@@ -72,7 +72,11 @@ struct MaxFlow {
         };
 
         auto global_relabel = [&]() {
-            std::fill(height, height + _n, unreachable);
+            // Preserve progress on returning excess to s for vertices that
+            // cannot reach t. Resetting their heights can repeat discharges.
+            for (int v = 0; v < _n; v++) {
+                height[v] = std::max(height[v], unreachable);
+            }
             std::fill(height_count, height_count + dead + 1, 0);
             std::fill(current, current + _n, 0);
             int head = 0;
@@ -83,7 +87,7 @@ struct MaxFlow {
             while (head != tail) {
                 int v = queue[head++];
                 for (const auto& e : _g[v]) {
-                    if (e.to == s || height[e.to] != unreachable) continue;
+                    if (height[e.to] <= _n) continue;
                     const auto& reverse = _g[e.to][e.rev];
                     if (reverse.cap == Cap(0)) continue;
                     height[e.to] = height[v] + 1;
