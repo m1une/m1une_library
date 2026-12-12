@@ -47,6 +47,8 @@ All vertex indices and component indices are zero-based.
 | `same_component` | `bool same_component(int first, int second) const` | Tests whether two vertices belong to the same weakly connected component. | $O(1)$ |
 | `on_cycle` | `bool on_cycle(int vertex) const` | Tests whether a vertex lies on a directed cycle. | $O(1)$ |
 | `cycle_size` | `int cycle_size(int vertex) const` | Returns the length of the cycle eventually reached from a vertex. | $O(1)$ |
+| `cycle_size_by_component` | `int cycle_size_by_component(int component_id) const` | Returns the length of the cycle in the given component. | $O(1)$ |
+| `cycle_by_component` | `const std::vector<int>& cycle_by_component(int component_id) const` | Returns a const reference to the cycle vertices in successor order, with each vertex appearing once. | $O(1)$ |
 | `orbit_size` | `int orbit_size(int vertex) const` | Returns the number of distinct vertices visited before the walk first repeats. | $O(1)$ |
 | `jump` | `int jump(int vertex, std::uint64_t steps) const` | Returns the vertex reached after exactly `steps` successor edges. | $O(\log N)$ |
 | `distance` | `long long distance(int from, int to) const` | Returns the minimum number of successor edges from `from` to `to`, or `-1` if `to` is unreachable. | $O(\log N)$ |
@@ -58,7 +60,8 @@ All vertex indices and component indices are zero-based.
 | `first_meeting_vertex` | `int first_meeting_vertex(int first, int second) const` | Returns the vertex at the first synchronized meeting, or `-1` if none exists. | $O(\log N)$ |
 
 Construction asserts that every successor is a valid vertex. Query methods
-assert that their vertex arguments are valid. No query mutates the object.
+assert that their vertex and component arguments are valid. A cycle reference
+is invalidated by `build`. No query mutates the object.
 
 ## Algorithm
 
@@ -101,5 +104,11 @@ int main() {
     std::cout << graph.cycle_size(4) << '\n';   // 3
     std::cout << graph.orbit_size(4) << '\n';   // 5
     std::cout << graph.visit_count(4, 2, 6) << '\n';  // 2
+
+    const int component_id = graph.component[4];
+    std::cout << graph.cycle_size_by_component(component_id) << '\n';  // 3
+    for (int vertex : graph.cycle_by_component(component_id)) {
+        std::cout << vertex << '\n';  // 0, 1, 2 on separate lines
+    }
 }
 ```

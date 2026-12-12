@@ -1,6 +1,8 @@
-#define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
+#define PROBLEM "https://judge.yosupo.jp/problem/cycle_detection"
 
 #include "../../graph/functional_graph.hpp"
+#include "../../graph/graph.hpp"
+#include "../../graph/scc.hpp"
 #include "../../utilities/fast_io.hpp"
 
 #include <cassert>
@@ -106,6 +108,10 @@ void test_focused_cases() {
     assert(graph.distance_to_cycle[4] == 2);
     assert(graph.cycle_size(4) == 3);
     assert(graph.cycle_size(7) == 2);
+    assert(graph.cycle_size_by_component(graph.component[4]) == 3);
+    assert(graph.cycle_size_by_component(graph.component[7]) == 2);
+    assert((graph.cycle_by_component(graph.component[4]) == std::vector<int>{0, 1, 2}));
+    assert((graph.cycle_by_component(graph.component[7]) == std::vector<int>{5, 6}));
     assert(graph.component_size[graph.component[4]] == 6);
     assert(graph.component_size[graph.component[7]] == 3);
     assert((graph.predecessors[3] == std::vector<int>{4, 8}));
@@ -155,6 +161,8 @@ void test_focused_cases() {
     assert(graph.size() == 1);
     assert(graph.component_count == 1);
     assert(graph.on_cycle(0));
+    assert(graph.cycle_size_by_component(0) == 1);
+    assert((graph.cycle_by_component(0) == std::vector<int>{0}));
     assert(graph.jump(0, UINT64_MAX) == 0);
     assert(graph.distance(0, 0) == 0);
     assert(graph.orbit_size(0) == 1);
@@ -188,8 +196,12 @@ void test_randomized() {
         assert(graph.component_size == expected_component_size);
         int cycle_vertex_count = 0;
         for (int component = 0; component < graph.component_count; component++) {
-            const std::vector<int>& cycle = graph.cycles[component];
+            const std::vector<int>& cycle = graph.cycle_by_component(component);
             assert(!cycle.empty());
+            const std::vector<int> expected_cycle = naive_orbit(successor, cycle.front());
+            assert(cycle == expected_cycle);
+            assert(graph.cycle_size_by_component(component) == int(expected_cycle.size()));
+            assert(&cycle == &graph.cycles[component]);
             cycle_vertex_count += int(cycle.size());
             for (int position = 0; position < int(cycle.size()); position++) {
                 const int vertex = cycle[position];
@@ -281,7 +293,36 @@ int main() {
 
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
-    long long first, second;
-    fast_input >> first >> second;
-    fast_output << first + second << '\n';
+    int vertex_count, edge_count;
+    fast_input >> vertex_count >> edge_count;
+    m1une::graph::Graph<> graph(vertex_count);
+    for (int i = 0; i < edge_count; i++) {
+        int from, to;
+        fast_input >> from >> to;
+        graph.add_directed_edge(from, to);
+    }
+
+    // Keep one outgoing edge per vertex, preferring edges within an SCC.
+    // Every SCC with a directed cycle then retains at least one cycle.
+    const auto scc = m1une::graph::strongly_connected_components(graph);
+    std::vector<int> successor(vertex_count);
+    std::vector<int> edge_id(vertex_count, -1);
+    for (int vertex = 0; vertex < vertex_count; vertex++) {
+        successor[vertex] = vertex;
+        for (const auto& edge : graph[vertex]) {
+            successor[vertex] = edge.to;
+            edge_id[vertex] = edge.id;
+            if (scc.same(vertex, edge.to)) break;
+        }
+    }
+
+    const m1une::graph::FunctionalGraph functional_graph(successor);
+    for (int component = 0; component < functional_graph.component_count; component++) {
+        const auto& cycle = functional_graph.cycle_by_component(component);
+        if (edge_id[cycle.front()] == -1) continue;  // Added self-loop at a sink.
+        fast_output << functional_graph.cycle_size_by_component(component) << '\n';
+        for (int vertex : cycle) fast_output << edge_id[vertex] << '\n';
+        return 0;
+    }
+    fast_output << -1 << '\n';
 }

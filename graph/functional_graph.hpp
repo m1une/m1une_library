@@ -148,7 +148,16 @@ struct FunctionalGraph {
 
     int cycle_size(int vertex) const {
         check_vertex(vertex);
-        return int(cycles[component[vertex]].size());
+        return cycle_size_by_component(component[vertex]);
+    }
+
+    int cycle_size_by_component(int component_id) const {
+        return int(cycle_by_component(component_id).size());
+    }
+
+    const std::vector<int>& cycle_by_component(int component_id) const {
+        assert(0 <= component_id && component_id < component_count);
+        return cycles[component_id];
     }
 
     int orbit_size(int vertex) const {
