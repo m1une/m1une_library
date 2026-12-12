@@ -5,6 +5,15 @@ data:
     path: graph/functional_graph.hpp
     title: Functional Graph
   - icon: ':heavy_check_mark:'
+    path: graph/graph.hpp
+    title: Graph
+  - icon: ':heavy_check_mark:'
+    path: graph/graph.hpp
+    title: Graph
+  - icon: ':heavy_check_mark:'
+    path: graph/scc.hpp
+    title: Strongly Connected Components
+  - icon: ':heavy_check_mark:'
     path: utilities/fast_io.hpp
     title: Fast IO
   _extendedRequiredBy: []
@@ -14,11 +23,11 @@ data:
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     '*NOT_SPECIAL_COMMENTS*': ''
-    PROBLEM: https://judge.yosupo.jp/problem/aplusb
+    PROBLEM: https://judge.yosupo.jp/problem/cycle_detection
     links:
-    - https://judge.yosupo.jp/problem/aplusb
+    - https://judge.yosupo.jp/problem/cycle_detection
   bundledCode: "#line 1 \"verify/graph/functional_graph.test.cpp\"\n#define PROBLEM\
-    \ \"https://judge.yosupo.jp/problem/aplusb\"\n\n#line 1 \"graph/functional_graph.hpp\"\
+    \ \"https://judge.yosupo.jp/problem/cycle_detection\"\n\n#line 1 \"graph/functional_graph.hpp\"\
     \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n#include\
     \ <queue>\n#include <utility>\n#include <vector>\n\nnamespace m1une {\nnamespace\
     \ graph {\n\nstruct FunctionalGraph {\n    int component_count;\n    std::vector<int>\
@@ -75,7 +84,11 @@ data:
     \        check_vertex(second);\n        return component[first] == component[second];\n\
     \    }\n\n    bool on_cycle(int vertex) const {\n        check_vertex(vertex);\n\
     \        return distance_to_cycle[vertex] == 0;\n    }\n\n    int cycle_size(int\
-    \ vertex) const {\n        check_vertex(vertex);\n        return int(cycles[component[vertex]].size());\n\
+    \ vertex) const {\n        check_vertex(vertex);\n        return cycle_size_by_component(component[vertex]);\n\
+    \    }\n\n    int cycle_size_by_component(int component_id) const {\n        return\
+    \ int(cycle_by_component(component_id).size());\n    }\n\n    const std::vector<int>&\
+    \ cycle_by_component(int component_id) const {\n        assert(0 <= component_id\
+    \ && component_id < component_count);\n        return cycles[component_id];\n\
     \    }\n\n    int orbit_size(int vertex) const {\n        check_vertex(vertex);\n\
     \        return distance_to_cycle[vertex] + cycle_size(vertex);\n    }\n\n   \
     \ int jump(int vertex, std::uint64_t steps) const {\n        check_vertex(vertex);\n\
@@ -132,12 +145,111 @@ data:
     \    }\n\n    int first_meeting_vertex(int first, int second) const {\n      \
     \  const long long time = first_meeting_time(first, second);\n        if (time\
     \ == -1) return -1;\n        return jump(first, std::uint64_t(time));\n    }\n\
-    };\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\
-    \n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include <array>\n#include <cerrno>\n\
-    #include <charconv>\n#include <cstddef>\n#include <cstdio>\n#include <cstdlib>\n\
-    #line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#include <iterator>\n\
-    #include <string>\n#include <sys/stat.h>\n#include <type_traits>\n#line 18 \"\
-    utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    };\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/graph.hpp\"\
+    \n\n\n\n#include <array>\n#line 8 \"graph/graph.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ graph {\n\ntemplate <class T = int>\nstruct Edge {\n    using cost_type = T;\n\
+    \n    int from;\n    int to;\n    T cost;\n    int id;\n    bool alive;\n\n  \
+    \  Edge() : from(-1), to(-1), cost(T()), id(-1), alive(true) {}\n    Edge(int\
+    \ from_, int to_, T cost_ = T(1), int id_ = -1, bool alive_ = true)\n        :\
+    \ from(from_), to(to_), cost(cost_), id(id_), alive(alive_) {}\n\n    int other(int\
+    \ v) const {\n        assert(v == from || v == to);\n        return from ^ to\
+    \ ^ v;\n    }\n};\n\ntemplate <class T = int>\nstruct Graph {\n    using edge_type\
+    \ = Edge<T>;\n    using cost_type = T;\n\n   private:\n    struct EdgePositions\
+    \ {\n        std::array<std::pair<int, int>, 2> value{};\n        int size = 0;\n\
+    \n        void push_back(std::pair<int, int> position) {\n            assert(size\
+    \ < 2);\n            value[size++] = position;\n        }\n    };\n\n    int _n;\n\
+    \    int _edge_count;\n    std::vector<std::vector<edge_type>> _g;\n    std::vector<EdgePositions>\
+    \ _edge_positions;\n\n   public:\n    Graph() : _n(0), _edge_count(0) {}\n   \
+    \ explicit Graph(int n) : _n(n), _edge_count(0), _g(n) {\n        assert(0 <=\
+    \ n);\n    }\n\n    int size() const {\n        return _n;\n    }\n\n    bool\
+    \ empty() const {\n        return _n == 0;\n    }\n\n    int edge_count() const\
+    \ {\n        return _edge_count;\n    }\n\n    int add_vertex() {\n        _g.emplace_back();\n\
+    \        return _n++;\n    }\n\n    int add_directed_edge(int from, int to, T\
+    \ cost = T(1)) {\n        assert(0 <= from && from < _n);\n        assert(0 <=\
+    \ to && to < _n);\n        int id = _edge_count++;\n        int idx = int(_g[from].size());\n\
+    \        _g[from].push_back(edge_type(from, to, cost, id));\n        _edge_positions.emplace_back();\n\
+    \        _edge_positions.back().push_back({from, idx});\n        return id;\n\
+    \    }\n\n    int add_edge(int u, int v, T cost = T(1)) {\n        assert(0 <=\
+    \ u && u < _n);\n        assert(0 <= v && v < _n);\n        int id = _edge_count++;\n\
+    \        int u_idx = int(_g[u].size());\n        _g[u].push_back(edge_type(u,\
+    \ v, cost, id));\n        int v_idx = int(_g[v].size());\n        _g[v].push_back(edge_type(v,\
+    \ u, cost, id));\n        _edge_positions.emplace_back();\n        _edge_positions.back().push_back({u,\
+    \ u_idx});\n        _edge_positions.back().push_back({v, v_idx});\n        return\
+    \ id;\n    }\n\n    void set_edge_alive(int id, bool alive) {\n        assert(0\
+    \ <= id && id < _edge_count);\n        for (int i = 0; i < _edge_positions[id].size;\
+    \ ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n        \
+    \    _g[v][idx].alive = alive;\n        }\n    }\n\n    void erase_edge(int id)\
+    \ {\n        set_edge_alive(id, false);\n    }\n\n    void revive_edge(int id)\
+    \ {\n        set_edge_alive(id, true);\n    }\n\n    bool is_edge_alive(int id)\
+    \ const {\n        assert(0 <= id && id < _edge_count);\n        assert(_edge_positions[id].size\
+    \ != 0);\n        auto [v, idx] = _edge_positions[id].value[0];\n        return\
+    \ _g[v][idx].alive;\n    }\n\n    const std::vector<edge_type>& operator[](int\
+    \ v) const {\n        assert(0 <= v && v < _n);\n        return _g[v];\n    }\n\
+    \n    std::vector<edge_type>& operator[](int v) {\n        assert(0 <= v && v\
+    \ < _n);\n        return _g[v];\n    }\n\n    const std::vector<std::vector<edge_type>>&\
+    \ adjacency() const {\n        return _g;\n    }\n\n    std::vector<std::vector<edge_type>>&\
+    \ adjacency() {\n        return _g;\n    }\n\n    std::vector<edge_type> edges(bool\
+    \ include_inactive = false) const {\n        std::vector<edge_type> result;\n\
+    \        result.reserve(_edge_count);\n        std::vector<char> used(_edge_count,\
+    \ false);\n        for (int v = 0; v < _n; v++) {\n            for (const auto&\
+    \ e : _g[v]) {\n                if (!include_inactive && !e.alive) continue;\n\
+    \                if (0 <= e.id && e.id < _edge_count) {\n                    if\
+    \ (used[e.id]) continue;\n                    used[e.id] = true;\n           \
+    \     }\n                result.push_back(e);\n            }\n        }\n    \
+    \    return result;\n    }\n\n    Graph reversed() const {\n        Graph result(_n);\n\
+    \        result._edge_count = _edge_count;\n        result._edge_positions.assign(_edge_count,\
+    \ {});\n        for (int v = 0; v < _n; v++) {\n            for (const auto& e\
+    \ : _g[v]) {\n                int idx = int(result._g[e.to].size());\n       \
+    \         result._g[e.to].push_back(edge_type(e.to, e.from, e.cost, e.id, e.alive));\n\
+    \                if (0 <= e.id && e.id < _edge_count) result._edge_positions[e.id].push_back({e.to,\
+    \ idx});\n            }\n        }\n        return result;\n    }\n};\n\n}  //\
+    \ namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/scc.hpp\"\n\n\n\n\
+    #line 6 \"graph/scc.hpp\"\n#include <cstddef>\n#line 9 \"graph/scc.hpp\"\n\n#line\
+    \ 11 \"graph/scc.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\nstruct SccResult\
+    \ {\n    int count;\n    std::vector<int> comp;\n    std::vector<std::vector<int>>\
+    \ groups;\n\n    bool same(int u, int v) const {\n        assert(0 <= u && u <\
+    \ int(comp.size()));\n        assert(0 <= v && v < int(comp.size()));\n      \
+    \  return comp[u] == comp[v];\n    }\n\n    template <class T>\n    Graph<int>\
+    \ dag(const Graph<T>& g) const {\n        std::vector<std::pair<int, int>> edges;\n\
+    \        for (int v = 0; v < g.size(); v++) {\n            for (const auto& e\
+    \ : g[v]) {\n                if (!e.alive) continue;\n                int a =\
+    \ comp[e.from], b = comp[e.to];\n                if (a != b) edges.emplace_back(a,\
+    \ b);\n            }\n        }\n        std::sort(edges.begin(), edges.end());\n\
+    \        edges.erase(std::unique(edges.begin(), edges.end()), edges.end());\n\n\
+    \        Graph<int> result(count);\n        for (auto [a, b] : edges) result.add_directed_edge(a,\
+    \ b);\n        return result;\n    }\n};\n\ntemplate <class T>\nSccResult strongly_connected_components(const\
+    \ Graph<T>& g) {\n    const int n = g.size();\n    std::vector<std::vector<int>>\
+    \ reverse_graph(n);\n    for (int vertex = 0; vertex < n; vertex++) {\n      \
+    \  for (const auto& edge : g[vertex]) {\n            if (edge.alive) reverse_graph[edge.to].push_back(vertex);\n\
+    \        }\n    }\n\n    std::vector<char> seen(n, false);\n    std::vector<int>\
+    \ order;\n    order.reserve(n);\n    std::vector<std::pair<int, std::size_t>>\
+    \ dfs_stack;\n    for (int start = 0; start < n; start++) {\n        if (seen[start])\
+    \ continue;\n        seen[start] = true;\n        dfs_stack.emplace_back(start,\
+    \ 0);\n        while (!dfs_stack.empty()) {\n            int vertex = dfs_stack.back().first;\n\
+    \            std::size_t& edge_index = dfs_stack.back().second;\n            while\
+    \ (edge_index < g[vertex].size() &&\n                   !g[vertex][edge_index].alive)\
+    \ {\n                edge_index++;\n            }\n            if (edge_index\
+    \ == g[vertex].size()) {\n                order.push_back(vertex);\n         \
+    \       dfs_stack.pop_back();\n                continue;\n            }\n    \
+    \        const int to = g[vertex][edge_index++].to;\n            if (!seen[to])\
+    \ {\n                seen[to] = true;\n                dfs_stack.emplace_back(to,\
+    \ 0);\n            }\n        }\n    }\n\n    std::vector<int> comp(n, -1);\n\
+    \    std::vector<std::vector<int>> groups;\n    std::vector<int> stack;\n    for\
+    \ (auto iterator = order.rbegin(); iterator != order.rend(); ++iterator) {\n \
+    \       const int start = *iterator;\n        if (comp[start] != -1) continue;\n\
+    \        const int component = int(groups.size());\n        groups.emplace_back();\n\
+    \        comp[start] = component;\n        stack.push_back(start);\n        while\
+    \ (!stack.empty()) {\n            const int vertex = stack.back();\n         \
+    \   stack.pop_back();\n            groups.back().push_back(vertex);\n        \
+    \    for (int to : reverse_graph[vertex]) {\n                if (comp[to] != -1)\
+    \ continue;\n                comp[to] = component;\n                stack.push_back(to);\n\
+    \            }\n        }\n    }\n\n    return SccResult{int(groups.size()), std::move(comp),\
+    \ std::move(groups)};\n}\n\n}  // namespace graph\n}  // namespace m1une\n\n\n\
+    #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\n#include\
+    \ <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n#include <cstdio>\n\
+    #include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#include\
+    \ <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
+    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
     \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
     \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
     \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
@@ -414,7 +526,7 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 5 \"verify/graph/functional_graph.test.cpp\"\n\n#line 9 \"\
+    \ m1une\n\n\n#line 7 \"verify/graph/functional_graph.test.cpp\"\n\n#line 11 \"\
     verify/graph/functional_graph.test.cpp\"\n\nnamespace {\n\nint naive_jump(\n \
     \   const std::vector<int>& successor,\n    int vertex,\n    std::uint64_t steps\n\
     ) {\n    const int n = int(successor.size());\n    std::vector<long long> first_visit(n,\
@@ -450,12 +562,15 @@ data:
     \ 5));\n    assert(graph.on_cycle(0));\n    assert(graph.on_cycle(5));\n    assert(!graph.on_cycle(4));\n\
     \    assert(graph.cycle_entry[4] == 2);\n    assert(graph.distance_to_cycle[4]\
     \ == 2);\n    assert(graph.cycle_size(4) == 3);\n    assert(graph.cycle_size(7)\
-    \ == 2);\n    assert(graph.component_size[graph.component[4]] == 6);\n    assert(graph.component_size[graph.component[7]]\
-    \ == 3);\n    assert((graph.predecessors[3] == std::vector<int>{4, 8}));\n   \
-    \ assert(graph.orbit_size(4) == 5);\n    assert((graph.orbit(4) == std::vector<int>{4,\
-    \ 3, 2, 0, 1}));\n\n    assert(graph.jump(4, 0) == 4);\n    assert(graph.jump(4,\
-    \ 1) == 3);\n    assert(graph.jump(4, 2) == 2);\n    assert(graph.jump(4, 4) ==\
-    \ 1);\n    assert(graph.jump(7, 3) == 6);\n    assert(graph.jump(4, UINT64_C(1000000000000000000))\
+    \ == 2);\n    assert(graph.cycle_size_by_component(graph.component[4]) == 3);\n\
+    \    assert(graph.cycle_size_by_component(graph.component[7]) == 2);\n    assert((graph.cycle_by_component(graph.component[4])\
+    \ == std::vector<int>{0, 1, 2}));\n    assert((graph.cycle_by_component(graph.component[7])\
+    \ == std::vector<int>{5, 6}));\n    assert(graph.component_size[graph.component[4]]\
+    \ == 6);\n    assert(graph.component_size[graph.component[7]] == 3);\n    assert((graph.predecessors[3]\
+    \ == std::vector<int>{4, 8}));\n    assert(graph.orbit_size(4) == 5);\n    assert((graph.orbit(4)\
+    \ == std::vector<int>{4, 3, 2, 0, 1}));\n\n    assert(graph.jump(4, 0) == 4);\n\
+    \    assert(graph.jump(4, 1) == 3);\n    assert(graph.jump(4, 2) == 2);\n    assert(graph.jump(4,\
+    \ 4) == 1);\n    assert(graph.jump(7, 3) == 6);\n    assert(graph.jump(4, UINT64_C(1000000000000000000))\
     \ ==\n           naive_jump(successor, 4, UINT64_C(1000000000000000000)));\n\n\
     \    assert(graph.distance(4, 4) == 0);\n    assert(graph.distance(4, 3) == 1);\n\
     \    assert(graph.distance(4, 2) == 2);\n    assert(graph.distance(4, 1) == 4);\n\
@@ -473,11 +588,12 @@ data:
     \ 5) == 1);\n    assert(graph.first_meeting_vertex(7, 5) == 6);\n    assert(graph.first_meeting_time(4,\
     \ 5) == -1);\n    assert(graph.first_meeting_time(2, 2) == 0);\n\n    graph.build(std::vector<int>{0});\n\
     \    assert(graph.size() == 1);\n    assert(graph.component_count == 1);\n   \
-    \ assert(graph.on_cycle(0));\n    assert(graph.jump(0, UINT64_MAX) == 0);\n  \
-    \  assert(graph.distance(0, 0) == 0);\n    assert(graph.orbit_size(0) == 1);\n\
-    \    assert(graph.visit_count(0, 0, UINT64_MAX) == UINT64_MAX);\n    assert(graph.first_meeting_time(0,\
-    \ 0) == 0);\n\n    graph.build(std::vector<int>());\n    assert(graph.empty());\n\
-    \    assert(graph.component_count == 0);\n    assert(graph.cycles.empty());\n\
+    \ assert(graph.on_cycle(0));\n    assert(graph.cycle_size_by_component(0) == 1);\n\
+    \    assert((graph.cycle_by_component(0) == std::vector<int>{0}));\n    assert(graph.jump(0,\
+    \ UINT64_MAX) == 0);\n    assert(graph.distance(0, 0) == 0);\n    assert(graph.orbit_size(0)\
+    \ == 1);\n    assert(graph.visit_count(0, 0, UINT64_MAX) == UINT64_MAX);\n   \
+    \ assert(graph.first_meeting_time(0, 0) == 0);\n\n    graph.build(std::vector<int>());\n\
+    \    assert(graph.empty());\n    assert(graph.component_count == 0);\n    assert(graph.cycles.empty());\n\
     }\n\nvoid test_randomized() {\n    std::uint64_t state = UINT64_C(0x5f3759df12345678);\n\
     \    auto random = [&state]() {\n        state ^= state << 7;\n        state ^=\
     \ state >> 9;\n        return state;\n    };\n\n    for (int trial = 0; trial\
@@ -489,18 +605,22 @@ data:
     \ 0);\n        for (int component : graph.component) expected_component_size[component]++;\n\
     \        assert(graph.component_size == expected_component_size);\n        int\
     \ cycle_vertex_count = 0;\n        for (int component = 0; component < graph.component_count;\
-    \ component++) {\n            const std::vector<int>& cycle = graph.cycles[component];\n\
-    \            assert(!cycle.empty());\n            cycle_vertex_count += int(cycle.size());\n\
-    \            for (int position = 0; position < int(cycle.size()); position++)\
-    \ {\n                const int vertex = cycle[position];\n                const\
-    \ int next = cycle[(position + 1) % cycle.size()];\n                assert(successor[vertex]\
-    \ == next);\n                assert(graph.component[vertex] == component);\n \
-    \               assert(graph.cycle_entry[vertex] == vertex);\n               \
-    \ assert(graph.cycle_position[vertex] == position);\n                assert(graph.distance_to_cycle[vertex]\
-    \ == 0);\n            }\n        }\n\n        int counted_cycle_vertices = 0;\n\
-    \        for (int vertex = 0; vertex < n; vertex++) {\n            assert(0 <=\
-    \ graph.component[vertex]);\n            assert(graph.component[vertex] < graph.component_count);\n\
-    \            assert(0 <= graph.cycle_position[vertex]);\n            assert(graph.cycle_position[vertex]\
+    \ component++) {\n            const std::vector<int>& cycle = graph.cycle_by_component(component);\n\
+    \            assert(!cycle.empty());\n            const std::vector<int> expected_cycle\
+    \ = naive_orbit(successor, cycle.front());\n            assert(cycle == expected_cycle);\n\
+    \            assert(graph.cycle_size_by_component(component) == int(expected_cycle.size()));\n\
+    \            assert(&cycle == &graph.cycles[component]);\n            cycle_vertex_count\
+    \ += int(cycle.size());\n            for (int position = 0; position < int(cycle.size());\
+    \ position++) {\n                const int vertex = cycle[position];\n       \
+    \         const int next = cycle[(position + 1) % cycle.size()];\n           \
+    \     assert(successor[vertex] == next);\n                assert(graph.component[vertex]\
+    \ == component);\n                assert(graph.cycle_entry[vertex] == vertex);\n\
+    \                assert(graph.cycle_position[vertex] == position);\n         \
+    \       assert(graph.distance_to_cycle[vertex] == 0);\n            }\n       \
+    \ }\n\n        int counted_cycle_vertices = 0;\n        for (int vertex = 0; vertex\
+    \ < n; vertex++) {\n            assert(0 <= graph.component[vertex]);\n      \
+    \      assert(graph.component[vertex] < graph.component_count);\n            assert(0\
+    \ <= graph.cycle_position[vertex]);\n            assert(graph.cycle_position[vertex]\
     \ < graph.cycle_size(vertex));\n            assert(graph.cycles[graph.component[vertex]][graph.cycle_position[vertex]]\
     \ ==\n                   graph.cycle_entry[vertex]);\n            assert(graph.jump(vertex,\
     \ graph.distance_to_cycle[vertex]) ==\n                   graph.cycle_entry[vertex]);\n\
@@ -541,15 +661,32 @@ data:
     \ == -1 ? -1 : naive_jump(successor, first, expected)));\n        }\n    }\n}\n\
     \n}  // namespace\n\nint main() {\n    test_focused_cases();\n    test_randomized();\n\
     \n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
-    \ fast_output;\n    long long first, second;\n    fast_input >> first >> second;\n\
-    \    fast_output << first + second << '\\n';\n}\n"
-  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include \"\
-    ../../graph/functional_graph.hpp\"\n#include \"../../utilities/fast_io.hpp\"\n\
-    \n#include <cassert>\n#include <cstdint>\n#include <vector>\n\nnamespace {\n\n\
-    int naive_jump(\n    const std::vector<int>& successor,\n    int vertex,\n   \
-    \ std::uint64_t steps\n) {\n    const int n = int(successor.size());\n    std::vector<long\
-    \ long> first_visit(n, -1);\n    std::vector<int> path;\n    while (first_visit[vertex]\
-    \ == -1) {\n        first_visit[vertex] = int(path.size());\n        path.push_back(vertex);\n\
+    \ fast_output;\n    int vertex_count, edge_count;\n    fast_input >> vertex_count\
+    \ >> edge_count;\n    m1une::graph::Graph<> graph(vertex_count);\n    for (int\
+    \ i = 0; i < edge_count; i++) {\n        int from, to;\n        fast_input >>\
+    \ from >> to;\n        graph.add_directed_edge(from, to);\n    }\n\n    // Keep\
+    \ one outgoing edge per vertex, preferring edges within an SCC.\n    // Every\
+    \ SCC with a directed cycle then retains at least one cycle.\n    const auto scc\
+    \ = m1une::graph::strongly_connected_components(graph);\n    std::vector<int>\
+    \ successor(vertex_count);\n    std::vector<int> edge_id(vertex_count, -1);\n\
+    \    for (int vertex = 0; vertex < vertex_count; vertex++) {\n        successor[vertex]\
+    \ = vertex;\n        for (const auto& edge : graph[vertex]) {\n            successor[vertex]\
+    \ = edge.to;\n            edge_id[vertex] = edge.id;\n            if (scc.same(vertex,\
+    \ edge.to)) break;\n        }\n    }\n\n    const m1une::graph::FunctionalGraph\
+    \ functional_graph(successor);\n    for (int component = 0; component < functional_graph.component_count;\
+    \ component++) {\n        const auto& cycle = functional_graph.cycle_by_component(component);\n\
+    \        if (edge_id[cycle.front()] == -1) continue;  // Added self-loop at a\
+    \ sink.\n        fast_output << functional_graph.cycle_size_by_component(component)\
+    \ << '\\n';\n        for (int vertex : cycle) fast_output << edge_id[vertex] <<\
+    \ '\\n';\n        return 0;\n    }\n    fast_output << -1 << '\\n';\n}\n"
+  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/cycle_detection\"\n\n#include\
+    \ \"../../graph/functional_graph.hpp\"\n#include \"../../graph/graph.hpp\"\n#include\
+    \ \"../../graph/scc.hpp\"\n#include \"../../utilities/fast_io.hpp\"\n\n#include\
+    \ <cassert>\n#include <cstdint>\n#include <vector>\n\nnamespace {\n\nint naive_jump(\n\
+    \    const std::vector<int>& successor,\n    int vertex,\n    std::uint64_t steps\n\
+    ) {\n    const int n = int(successor.size());\n    std::vector<long long> first_visit(n,\
+    \ -1);\n    std::vector<int> path;\n    while (first_visit[vertex] == -1) {\n\
+    \        first_visit[vertex] = int(path.size());\n        path.push_back(vertex);\n\
     \        vertex = successor[vertex];\n    }\n\n    if (steps < path.size()) return\
     \ path[steps];\n    const std::uint64_t cycle_start = std::uint64_t(first_visit[vertex]);\n\
     \    const std::uint64_t cycle_length = path.size() - cycle_start;\n    const\
@@ -580,12 +717,15 @@ data:
     \ 5));\n    assert(graph.on_cycle(0));\n    assert(graph.on_cycle(5));\n    assert(!graph.on_cycle(4));\n\
     \    assert(graph.cycle_entry[4] == 2);\n    assert(graph.distance_to_cycle[4]\
     \ == 2);\n    assert(graph.cycle_size(4) == 3);\n    assert(graph.cycle_size(7)\
-    \ == 2);\n    assert(graph.component_size[graph.component[4]] == 6);\n    assert(graph.component_size[graph.component[7]]\
-    \ == 3);\n    assert((graph.predecessors[3] == std::vector<int>{4, 8}));\n   \
-    \ assert(graph.orbit_size(4) == 5);\n    assert((graph.orbit(4) == std::vector<int>{4,\
-    \ 3, 2, 0, 1}));\n\n    assert(graph.jump(4, 0) == 4);\n    assert(graph.jump(4,\
-    \ 1) == 3);\n    assert(graph.jump(4, 2) == 2);\n    assert(graph.jump(4, 4) ==\
-    \ 1);\n    assert(graph.jump(7, 3) == 6);\n    assert(graph.jump(4, UINT64_C(1000000000000000000))\
+    \ == 2);\n    assert(graph.cycle_size_by_component(graph.component[4]) == 3);\n\
+    \    assert(graph.cycle_size_by_component(graph.component[7]) == 2);\n    assert((graph.cycle_by_component(graph.component[4])\
+    \ == std::vector<int>{0, 1, 2}));\n    assert((graph.cycle_by_component(graph.component[7])\
+    \ == std::vector<int>{5, 6}));\n    assert(graph.component_size[graph.component[4]]\
+    \ == 6);\n    assert(graph.component_size[graph.component[7]] == 3);\n    assert((graph.predecessors[3]\
+    \ == std::vector<int>{4, 8}));\n    assert(graph.orbit_size(4) == 5);\n    assert((graph.orbit(4)\
+    \ == std::vector<int>{4, 3, 2, 0, 1}));\n\n    assert(graph.jump(4, 0) == 4);\n\
+    \    assert(graph.jump(4, 1) == 3);\n    assert(graph.jump(4, 2) == 2);\n    assert(graph.jump(4,\
+    \ 4) == 1);\n    assert(graph.jump(7, 3) == 6);\n    assert(graph.jump(4, UINT64_C(1000000000000000000))\
     \ ==\n           naive_jump(successor, 4, UINT64_C(1000000000000000000)));\n\n\
     \    assert(graph.distance(4, 4) == 0);\n    assert(graph.distance(4, 3) == 1);\n\
     \    assert(graph.distance(4, 2) == 2);\n    assert(graph.distance(4, 1) == 4);\n\
@@ -603,11 +743,12 @@ data:
     \ 5) == 1);\n    assert(graph.first_meeting_vertex(7, 5) == 6);\n    assert(graph.first_meeting_time(4,\
     \ 5) == -1);\n    assert(graph.first_meeting_time(2, 2) == 0);\n\n    graph.build(std::vector<int>{0});\n\
     \    assert(graph.size() == 1);\n    assert(graph.component_count == 1);\n   \
-    \ assert(graph.on_cycle(0));\n    assert(graph.jump(0, UINT64_MAX) == 0);\n  \
-    \  assert(graph.distance(0, 0) == 0);\n    assert(graph.orbit_size(0) == 1);\n\
-    \    assert(graph.visit_count(0, 0, UINT64_MAX) == UINT64_MAX);\n    assert(graph.first_meeting_time(0,\
-    \ 0) == 0);\n\n    graph.build(std::vector<int>());\n    assert(graph.empty());\n\
-    \    assert(graph.component_count == 0);\n    assert(graph.cycles.empty());\n\
+    \ assert(graph.on_cycle(0));\n    assert(graph.cycle_size_by_component(0) == 1);\n\
+    \    assert((graph.cycle_by_component(0) == std::vector<int>{0}));\n    assert(graph.jump(0,\
+    \ UINT64_MAX) == 0);\n    assert(graph.distance(0, 0) == 0);\n    assert(graph.orbit_size(0)\
+    \ == 1);\n    assert(graph.visit_count(0, 0, UINT64_MAX) == UINT64_MAX);\n   \
+    \ assert(graph.first_meeting_time(0, 0) == 0);\n\n    graph.build(std::vector<int>());\n\
+    \    assert(graph.empty());\n    assert(graph.component_count == 0);\n    assert(graph.cycles.empty());\n\
     }\n\nvoid test_randomized() {\n    std::uint64_t state = UINT64_C(0x5f3759df12345678);\n\
     \    auto random = [&state]() {\n        state ^= state << 7;\n        state ^=\
     \ state >> 9;\n        return state;\n    };\n\n    for (int trial = 0; trial\
@@ -619,18 +760,22 @@ data:
     \ 0);\n        for (int component : graph.component) expected_component_size[component]++;\n\
     \        assert(graph.component_size == expected_component_size);\n        int\
     \ cycle_vertex_count = 0;\n        for (int component = 0; component < graph.component_count;\
-    \ component++) {\n            const std::vector<int>& cycle = graph.cycles[component];\n\
-    \            assert(!cycle.empty());\n            cycle_vertex_count += int(cycle.size());\n\
-    \            for (int position = 0; position < int(cycle.size()); position++)\
-    \ {\n                const int vertex = cycle[position];\n                const\
-    \ int next = cycle[(position + 1) % cycle.size()];\n                assert(successor[vertex]\
-    \ == next);\n                assert(graph.component[vertex] == component);\n \
-    \               assert(graph.cycle_entry[vertex] == vertex);\n               \
-    \ assert(graph.cycle_position[vertex] == position);\n                assert(graph.distance_to_cycle[vertex]\
-    \ == 0);\n            }\n        }\n\n        int counted_cycle_vertices = 0;\n\
-    \        for (int vertex = 0; vertex < n; vertex++) {\n            assert(0 <=\
-    \ graph.component[vertex]);\n            assert(graph.component[vertex] < graph.component_count);\n\
-    \            assert(0 <= graph.cycle_position[vertex]);\n            assert(graph.cycle_position[vertex]\
+    \ component++) {\n            const std::vector<int>& cycle = graph.cycle_by_component(component);\n\
+    \            assert(!cycle.empty());\n            const std::vector<int> expected_cycle\
+    \ = naive_orbit(successor, cycle.front());\n            assert(cycle == expected_cycle);\n\
+    \            assert(graph.cycle_size_by_component(component) == int(expected_cycle.size()));\n\
+    \            assert(&cycle == &graph.cycles[component]);\n            cycle_vertex_count\
+    \ += int(cycle.size());\n            for (int position = 0; position < int(cycle.size());\
+    \ position++) {\n                const int vertex = cycle[position];\n       \
+    \         const int next = cycle[(position + 1) % cycle.size()];\n           \
+    \     assert(successor[vertex] == next);\n                assert(graph.component[vertex]\
+    \ == component);\n                assert(graph.cycle_entry[vertex] == vertex);\n\
+    \                assert(graph.cycle_position[vertex] == position);\n         \
+    \       assert(graph.distance_to_cycle[vertex] == 0);\n            }\n       \
+    \ }\n\n        int counted_cycle_vertices = 0;\n        for (int vertex = 0; vertex\
+    \ < n; vertex++) {\n            assert(0 <= graph.component[vertex]);\n      \
+    \      assert(graph.component[vertex] < graph.component_count);\n            assert(0\
+    \ <= graph.cycle_position[vertex]);\n            assert(graph.cycle_position[vertex]\
     \ < graph.cycle_size(vertex));\n            assert(graph.cycles[graph.component[vertex]][graph.cycle_position[vertex]]\
     \ ==\n                   graph.cycle_entry[vertex]);\n            assert(graph.jump(vertex,\
     \ graph.distance_to_cycle[vertex]) ==\n                   graph.cycle_entry[vertex]);\n\
@@ -671,15 +816,34 @@ data:
     \ == -1 ? -1 : naive_jump(successor, first, expected)));\n        }\n    }\n}\n\
     \n}  // namespace\n\nint main() {\n    test_focused_cases();\n    test_randomized();\n\
     \n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
-    \ fast_output;\n    long long first, second;\n    fast_input >> first >> second;\n\
-    \    fast_output << first + second << '\\n';\n}\n"
+    \ fast_output;\n    int vertex_count, edge_count;\n    fast_input >> vertex_count\
+    \ >> edge_count;\n    m1une::graph::Graph<> graph(vertex_count);\n    for (int\
+    \ i = 0; i < edge_count; i++) {\n        int from, to;\n        fast_input >>\
+    \ from >> to;\n        graph.add_directed_edge(from, to);\n    }\n\n    // Keep\
+    \ one outgoing edge per vertex, preferring edges within an SCC.\n    // Every\
+    \ SCC with a directed cycle then retains at least one cycle.\n    const auto scc\
+    \ = m1une::graph::strongly_connected_components(graph);\n    std::vector<int>\
+    \ successor(vertex_count);\n    std::vector<int> edge_id(vertex_count, -1);\n\
+    \    for (int vertex = 0; vertex < vertex_count; vertex++) {\n        successor[vertex]\
+    \ = vertex;\n        for (const auto& edge : graph[vertex]) {\n            successor[vertex]\
+    \ = edge.to;\n            edge_id[vertex] = edge.id;\n            if (scc.same(vertex,\
+    \ edge.to)) break;\n        }\n    }\n\n    const m1une::graph::FunctionalGraph\
+    \ functional_graph(successor);\n    for (int component = 0; component < functional_graph.component_count;\
+    \ component++) {\n        const auto& cycle = functional_graph.cycle_by_component(component);\n\
+    \        if (edge_id[cycle.front()] == -1) continue;  // Added self-loop at a\
+    \ sink.\n        fast_output << functional_graph.cycle_size_by_component(component)\
+    \ << '\\n';\n        for (int vertex : cycle) fast_output << edge_id[vertex] <<\
+    \ '\\n';\n        return 0;\n    }\n    fast_output << -1 << '\\n';\n}\n"
   dependsOn:
   - graph/functional_graph.hpp
+  - graph/graph.hpp
+  - graph/scc.hpp
+  - graph/graph.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/graph/functional_graph.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-13 00:58:32+07:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/functional_graph.test.cpp

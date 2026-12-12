@@ -231,8 +231,8 @@ data:
   timestamp: '2026-07-13 03:44:35+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/sum_of_multiplicative_function.test.cpp
   - verify/math/counting_primes.test.cpp
+  - verify/math/sum_of_multiplicative_function.test.cpp
   - verify/math/math_algorithms.test.cpp
   - verify/math/enumerate_quotients.test.cpp
 documentation_of: math/multiplicative_function_prefix_sum.hpp

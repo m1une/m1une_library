@@ -2271,6 +2271,9 @@ data:
       path: verify/graph/flow/max_flow_dinic.test.cpp
       title: verify/graph/flow/max_flow_dinic.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/graph/flow/max_flow_minimum_cut.test.cpp
+      title: verify/graph/flow/max_flow_minimum_cut.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/graph/flow/max_flow_push_relabel.test.cpp
       title: verify/graph/flow/max_flow_push_relabel.test.cpp
     - icon: ':heavy_check_mark:'

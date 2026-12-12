@@ -328,10 +328,10 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/geometry/rational.test.cpp
-  - verify/geometry/centroid.test.cpp
+  - verify/geometry/point_data.test.cpp
   - verify/geometry/geometry_algorithms.test.cpp
   - verify/geometry/rectangle_union_area.test.cpp
-  - verify/geometry/point_data.test.cpp
+  - verify/geometry/centroid.test.cpp
 documentation_of: geometry/rectangle_union_area.hpp
 layout: document
 title: Area of Union of Rectangles

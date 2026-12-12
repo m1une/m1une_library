@@ -1085,7 +1085,11 @@ data:
     \        check_vertex(second);\n        return component[first] == component[second];\n\
     \    }\n\n    bool on_cycle(int vertex) const {\n        check_vertex(vertex);\n\
     \        return distance_to_cycle[vertex] == 0;\n    }\n\n    int cycle_size(int\
-    \ vertex) const {\n        check_vertex(vertex);\n        return int(cycles[component[vertex]].size());\n\
+    \ vertex) const {\n        check_vertex(vertex);\n        return cycle_size_by_component(component[vertex]);\n\
+    \    }\n\n    int cycle_size_by_component(int component_id) const {\n        return\
+    \ int(cycle_by_component(component_id).size());\n    }\n\n    const std::vector<int>&\
+    \ cycle_by_component(int component_id) const {\n        assert(0 <= component_id\
+    \ && component_id < component_count);\n        return cycles[component_id];\n\
     \    }\n\n    int orbit_size(int vertex) const {\n        check_vertex(vertex);\n\
     \        return distance_to_cycle[vertex] + cycle_size(vertex);\n    }\n\n   \
     \ int jump(int vertex, std::uint64_t steps) const {\n        check_vertex(vertex);\n\
@@ -2027,12 +2031,12 @@ data:
   path: graph/directed.hpp
   requiredBy:
   - graph/all.hpp
-  timestamp: '2026-08-24 02:34:24+09:00'
+  timestamp: '2026-12-13 00:58:32+07:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/graph_algorithms.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/directed.hpp
 layout: document
 title: Directed Graph Algorithms

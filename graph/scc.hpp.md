@@ -16,6 +16,9 @@ data:
     path: verify/graph/cow_game.test.cpp
     title: verify/graph/cow_game.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/functional_graph.test.cpp
+    title: verify/graph/functional_graph.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
@@ -180,16 +183,17 @@ data:
   isVerificationFile: false
   path: graph/scc.hpp
   requiredBy:
-  - graph/directed.hpp
   - graph/all.hpp
+  - graph/directed.hpp
   timestamp: '2026-08-13 01:41:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/incremental_scc.test.cpp
-  - verify/graph/scc.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/scc.test.cpp
+  - verify/graph/incremental_scc.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/functional_graph.test.cpp
 documentation_of: graph/scc.hpp
 layout: document
 title: Strongly Connected Components

@@ -316,10 +316,10 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/geometry/rational.test.cpp
-  - verify/geometry/centroid.test.cpp
+  - verify/geometry/point_data.test.cpp
   - verify/geometry/geometry_algorithms.test.cpp
   - verify/geometry/closest_pair.test.cpp
-  - verify/geometry/point_data.test.cpp
+  - verify/geometry/centroid.test.cpp
 documentation_of: geometry/closest_pair.hpp
 layout: document
 title: Closest Pair of Points

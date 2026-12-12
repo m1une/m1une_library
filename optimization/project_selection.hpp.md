@@ -56,26 +56,28 @@ data:
     \ = [&]() {\n            std::fill(bucket_head, bucket_head + dead + 1, -1);\n\
     \            std::fill(active.begin(), active.end(), false);\n            highest\
     \ = -1;\n            for (int v = 0; v < _n; v++) activate(v);\n        };\n\n\
-    \        auto global_relabel = [&]() {\n            std::fill(height, height +\
-    \ _n, unreachable);\n            std::fill(height_count, height_count + dead +\
-    \ 1, 0);\n            std::fill(current, current + _n, 0);\n            int head\
-    \ = 0;\n            int tail = 0;\n            height[t] = 0;\n            height[s]\
-    \ = _n;\n            queue[tail++] = t;\n            while (head != tail) {\n\
-    \                int v = queue[head++];\n                for (const auto& e :\
-    \ _g[v]) {\n                    if (e.to == s || height[e.to] != unreachable)\
-    \ continue;\n                    const auto& reverse = _g[e.to][e.rev];\n    \
-    \                if (reverse.cap == Cap(0)) continue;\n                    height[e.to]\
-    \ = height[v] + 1;\n                    queue[tail++] = e.to;\n              \
-    \  }\n            }\n            for (int v = 0; v < _n; v++) height_count[height[v]]++;\n\
-    \            rebuild_buckets();\n            work = 0;\n        };\n\n       \
-    \ auto gap = [&](int empty_height) {\n            for (int v = 0; v < _n; v++)\
-    \ {\n                if (v == s || v == t || height[v] <= empty_height ||\n  \
-    \                  height[v] >= _n) {\n                    continue;\n       \
-    \         }\n                height_count[height[v]]--;\n                height[v]\
-    \ = unreachable;\n                height_count[height[v]]++;\n               \
-    \ current[v] = 0;\n            }\n            rebuild_buckets();\n        };\n\
-    \n        auto relabel = [&](int v) -> bool {\n            int old_height = height[v];\n\
-    \            int new_height = dead;\n            work += int(_g[v].size());\n\
+    \        auto global_relabel = [&]() {\n            // Preserve progress on returning\
+    \ excess to s for vertices that\n            // cannot reach t. Resetting their\
+    \ heights can repeat discharges.\n            for (int v = 0; v < _n; v++) {\n\
+    \                height[v] = std::max(height[v], unreachable);\n            }\n\
+    \            std::fill(height_count, height_count + dead + 1, 0);\n          \
+    \  std::fill(current, current + _n, 0);\n            int head = 0;\n         \
+    \   int tail = 0;\n            height[t] = 0;\n            height[s] = _n;\n \
+    \           queue[tail++] = t;\n            while (head != tail) {\n         \
+    \       int v = queue[head++];\n                for (const auto& e : _g[v]) {\n\
+    \                    if (height[e.to] <= _n) continue;\n                    const\
+    \ auto& reverse = _g[e.to][e.rev];\n                    if (reverse.cap == Cap(0))\
+    \ continue;\n                    height[e.to] = height[v] + 1;\n             \
+    \       queue[tail++] = e.to;\n                }\n            }\n            for\
+    \ (int v = 0; v < _n; v++) height_count[height[v]]++;\n            rebuild_buckets();\n\
+    \            work = 0;\n        };\n\n        auto gap = [&](int empty_height)\
+    \ {\n            for (int v = 0; v < _n; v++) {\n                if (v == s ||\
+    \ v == t || height[v] <= empty_height ||\n                    height[v] >= _n)\
+    \ {\n                    continue;\n                }\n                height_count[height[v]]--;\n\
+    \                height[v] = unreachable;\n                height_count[height[v]]++;\n\
+    \                current[v] = 0;\n            }\n            rebuild_buckets();\n\
+    \        };\n\n        auto relabel = [&](int v) -> bool {\n            int old_height\
+    \ = height[v];\n            int new_height = dead;\n            work += int(_g[v].size());\n\
     \            for (const auto& e : _g[v]) {\n                if (e.cap != Cap(0))\
     \ {\n                    new_height = std::min(new_height, height[e.to] + 1);\n\
     \                }\n            }\n            height_count[old_height]--;\n \
@@ -384,12 +386,12 @@ data:
   requiredBy:
   - optimization/k_project_selection.hpp
   - optimization/all.hpp
-  timestamp: '2026-08-04 16:49:58+09:00'
+  timestamp: '2026-12-13 00:57:12+07:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/optimization/project_selection.test.cpp
   - verify/optimization/k_project_selection.test.cpp
   - verify/optimization/simplex.test.cpp
-  - verify/optimization/project_selection.test.cpp
   - verify/optimization/integer_lp.test.cpp
 documentation_of: optimization/project_selection.hpp
 layout: document

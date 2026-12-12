@@ -75,8 +75,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/hash_table/hash_map_associative_array.test.cpp
-  - verify/ds/hash_table/hash_map.test.cpp
   - verify/ds/hash_table/hash_set.test.cpp
+  - verify/ds/hash_table/hash_map.test.cpp
 documentation_of: ds/hash_table/hash_common.hpp
 layout: document
 redirect_from:

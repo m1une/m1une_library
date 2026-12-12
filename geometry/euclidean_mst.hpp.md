@@ -646,12 +646,12 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/geometry/rational.test.cpp
+  - verify/geometry/euclidean_mst.test.cpp
+  - verify/geometry/delaunay_triangulation.test.cpp
+  - verify/geometry/point_data.test.cpp
+  - verify/geometry/geometry_algorithms.test.cpp
   - verify/geometry/voronoi_diagram.test.cpp
   - verify/geometry/centroid.test.cpp
-  - verify/geometry/geometry_algorithms.test.cpp
-  - verify/geometry/delaunay_triangulation.test.cpp
-  - verify/geometry/euclidean_mst.test.cpp
-  - verify/geometry/point_data.test.cpp
 documentation_of: geometry/euclidean_mst.hpp
 layout: document
 title: Euclidean Minimum Spanning Tree

@@ -55,16 +55,19 @@ data:
     \    std::fill(bucket_head, bucket_head + dead + 1, -1);\n            std::fill(active.begin(),\
     \ active.end(), false);\n            highest = -1;\n            for (int v = 0;\
     \ v < _n; v++) activate(v);\n        };\n\n        auto global_relabel = [&]()\
-    \ {\n            std::fill(height, height + _n, unreachable);\n            std::fill(height_count,\
-    \ height_count + dead + 1, 0);\n            std::fill(current, current + _n, 0);\n\
-    \            int head = 0;\n            int tail = 0;\n            height[t] =\
-    \ 0;\n            height[s] = _n;\n            queue[tail++] = t;\n          \
-    \  while (head != tail) {\n                int v = queue[head++];\n          \
-    \      for (const auto& e : _g[v]) {\n                    if (e.to == s || height[e.to]\
-    \ != unreachable) continue;\n                    const auto& reverse = _g[e.to][e.rev];\n\
-    \                    if (reverse.cap == Cap(0)) continue;\n                  \
-    \  height[e.to] = height[v] + 1;\n                    queue[tail++] = e.to;\n\
-    \                }\n            }\n            for (int v = 0; v < _n; v++) height_count[height[v]]++;\n\
+    \ {\n            // Preserve progress on returning excess to s for vertices that\n\
+    \            // cannot reach t. Resetting their heights can repeat discharges.\n\
+    \            for (int v = 0; v < _n; v++) {\n                height[v] = std::max(height[v],\
+    \ unreachable);\n            }\n            std::fill(height_count, height_count\
+    \ + dead + 1, 0);\n            std::fill(current, current + _n, 0);\n        \
+    \    int head = 0;\n            int tail = 0;\n            height[t] = 0;\n  \
+    \          height[s] = _n;\n            queue[tail++] = t;\n            while\
+    \ (head != tail) {\n                int v = queue[head++];\n                for\
+    \ (const auto& e : _g[v]) {\n                    if (height[e.to] <= _n) continue;\n\
+    \                    const auto& reverse = _g[e.to][e.rev];\n                \
+    \    if (reverse.cap == Cap(0)) continue;\n                    height[e.to] =\
+    \ height[v] + 1;\n                    queue[tail++] = e.to;\n                }\n\
+    \            }\n            for (int v = 0; v < _n; v++) height_count[height[v]]++;\n\
     \            rebuild_buckets();\n            work = 0;\n        };\n\n       \
     \ auto gap = [&](int empty_height) {\n            for (int v = 0; v < _n; v++)\
     \ {\n                if (v == s || v == t || height[v] <= empty_height ||\n  \
@@ -815,7 +818,7 @@ data:
   isVerificationFile: true
   path: verify/optimization/k_project_selection.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-13 00:57:12+07:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/optimization/k_project_selection.test.cpp
