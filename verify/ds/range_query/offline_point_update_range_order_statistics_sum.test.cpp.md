@@ -20,8 +20,8 @@ data:
   bundledCode: "#line 1 \"verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp\"\
     \n#define PROBLEM \"https://judge.yosupo.jp/problem/point_set_range_frequency\"\
     \n\n#line 1 \"ds/range_query/offline_point_update_range_order_statistics_sum.hpp\"\
-    \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <concepts>\n#include\
-    \ <cstddef>\n#include <limits>\n#include <optional>\n#include <type_traits>\n\
+    \n\n\n\n#include <algorithm>\n#include <bit>\n#include <cassert>\n#include <concepts>\n\
+    #include <cstddef>\n#include <limits>\n#include <optional>\n#include <type_traits>\n\
     #include <utility>\n#include <vector>\n\n#ifdef M1UNE_OFFLINE_POINT_UPDATE_RANGE_ORDER_STATISTICS_SUM_PROFILE\n\
     #include <chrono>\n#include <cstdint>\n#endif\n\nnamespace m1une {\nnamespace\
     \ ds {\n\nnamespace offline_point_update_range_order_statistics_sum_detail {\n\
@@ -116,42 +116,40 @@ data:
     \ node, int target) const {\n        const NodeInfo& info = _nodes[node];\n  \
     \      assert(1 <= target);\n        assert(target <= fenwick_prefix_count(node,\
     \ info.position_count));\n        int position = 0;\n        int accumulated =\
-    \ 0;\n        int step = 1;\n        while ((step << 1) <= info.position_count)\
-    \ step <<= 1;\n        for (; step != 0; step >>= 1) {\n            int next =\
-    \ position + step;\n            if (next <= info.position_count &&\n         \
-    \       accumulated +\n                        _fenwick_counts[info.fenwick_offset\
-    \ + next - 1] <\n                    target) {\n                position = next;\n\
-    \                accumulated +=\n                    _fenwick_counts[info.fenwick_offset\
-    \ + next - 1];\n            }\n        }\n        return position;\n    }\n\n\
-    \    int fenwick_lower_bound_sum(int node, const Sum& target) const {\n      \
-    \  const NodeInfo& info = _nodes[node];\n        int position = 0;\n        Sum\
-    \ accumulated{};\n        int step = 1;\n        while ((step << 1) <= info.position_count)\
-    \ step <<= 1;\n        for (; step != 0; step >>= 1) {\n            int next =\
-    \ position + step;\n            if (next <= info.position_count) {\n         \
-    \       Sum candidate =\n                    accumulated +\n                 \
-    \   _fenwick_sums[info.fenwick_offset + next - 1];\n                if (candidate\
-    \ < target) {\n                    position = next;\n                    accumulated\
-    \ = candidate;\n                }\n            }\n        }\n        return position;\n\
-    \    }\n\n    int fenwick_max_prefix_sum_at_most(\n        int node,\n       \
-    \ const Sum& target,\n        int maximum_length\n    ) const {\n        const\
-    \ NodeInfo& info = _nodes[node];\n        assert(0 <= maximum_length &&\n    \
-    \           maximum_length <= info.position_count);\n        int position = 0;\n\
-    \        Sum accumulated{};\n        int step = 1;\n        while ((step << 1)\
-    \ <= info.position_count) step <<= 1;\n        for (; step != 0; step >>= 1) {\n\
-    \            int next = position + step;\n            if (next <= maximum_length)\
-    \ {\n                Sum candidate =\n                    accumulated +\n    \
-    \                _fenwick_sums[info.fenwick_offset + next - 1];\n            \
-    \    if (!(target < candidate)) {\n                    position = next;\n    \
-    \                accumulated = candidate;\n                }\n            }\n\
-    \        }\n        return position;\n    }\n\n    Sum sum_first_active(\n   \
-    \     int node,\n        int original_left,\n        int original_right,\n   \
-    \     int count\n    ) const {\n        if (count == 0) return Sum{};\n      \
-    \  int local_left = node_position_lower_bound(node, original_left);\n        int\
-    \ local_right = node_position_lower_bound(node, original_right);\n        int\
-    \ count_before = fenwick_prefix_count(node, local_left);\n        int range_count\
-    \ =\n            fenwick_prefix_count(node, local_right) - count_before;\n   \
-    \     assert(0 <= count && count <= range_count);\n        int boundary =\n  \
-    \          fenwick_lower_bound_count(node, count_before + count);\n        assert(boundary\
+    \ 0;\n        int step = std::bit_floor(unsigned(info.position_count));\n    \
+    \    for (; step != 0; step >>= 1) {\n            int next = position + step;\n\
+    \            if (next <= info.position_count &&\n                accumulated +\n\
+    \                        _fenwick_counts[info.fenwick_offset + next - 1] <\n \
+    \                   target) {\n                position = next;\n            \
+    \    accumulated +=\n                    _fenwick_counts[info.fenwick_offset +\
+    \ next - 1];\n            }\n        }\n        return position;\n    }\n\n  \
+    \  int fenwick_lower_bound_sum(int node, const Sum& target) const {\n        const\
+    \ NodeInfo& info = _nodes[node];\n        int position = 0;\n        Sum accumulated{};\n\
+    \        int step = std::bit_floor(unsigned(info.position_count));\n        for\
+    \ (; step != 0; step >>= 1) {\n            int next = position + step;\n     \
+    \       if (next <= info.position_count) {\n                Sum candidate =\n\
+    \                    accumulated +\n                    _fenwick_sums[info.fenwick_offset\
+    \ + next - 1];\n                if (candidate < target) {\n                  \
+    \  position = next;\n                    accumulated = candidate;\n          \
+    \      }\n            }\n        }\n        return position;\n    }\n\n    int\
+    \ fenwick_max_prefix_sum_at_most(\n        int node,\n        const Sum& target,\n\
+    \        int maximum_length\n    ) const {\n        const NodeInfo& info = _nodes[node];\n\
+    \        assert(0 <= maximum_length &&\n               maximum_length <= info.position_count);\n\
+    \        int position = 0;\n        Sum accumulated{};\n        int step = std::bit_floor(unsigned(info.position_count));\n\
+    \        for (; step != 0; step >>= 1) {\n            int next = position + step;\n\
+    \            if (next <= maximum_length) {\n                Sum candidate =\n\
+    \                    accumulated +\n                    _fenwick_sums[info.fenwick_offset\
+    \ + next - 1];\n                if (!(target < candidate)) {\n               \
+    \     position = next;\n                    accumulated = candidate;\n       \
+    \         }\n            }\n        }\n        return position;\n    }\n\n   \
+    \ Sum sum_first_active(\n        int node,\n        int original_left,\n     \
+    \   int original_right,\n        int count\n    ) const {\n        if (count ==\
+    \ 0) return Sum{};\n        int local_left = node_position_lower_bound(node, original_left);\n\
+    \        int local_right = node_position_lower_bound(node, original_right);\n\
+    \        int count_before = fenwick_prefix_count(node, local_left);\n        int\
+    \ range_count =\n            fenwick_prefix_count(node, local_right) - count_before;\n\
+    \        assert(0 <= count && count <= range_count);\n        int boundary =\n\
+    \            fenwick_lower_bound_count(node, count_before + count);\n        assert(boundary\
     \ < local_right);\n        return fenwick_prefix_sum(node, boundary + 1) -\n \
     \              fenwick_prefix_sum(node, local_left);\n    }\n\n    Sum sum_last_active(\n\
     \        int node,\n        int original_left,\n        int original_right,\n\
@@ -203,10 +201,9 @@ data:
     \                _compressed_keys.end(),\n                [](const T& left, const\
     \ T& right) {\n                    return equivalent(left, right);\n         \
     \       }\n            ),\n            _compressed_keys.end()\n        );\n  \
-    \      _key_count = as_int(_compressed_keys.size());\n        _tree_base = 1;\n\
-    \        _height = 0;\n        while (_tree_base < std::max(1, _key_count)) {\n\
-    \            assert(_tree_base <= std::numeric_limits<int>::max() / 2);\n    \
-    \        _tree_base <<= 1;\n            _height++;\n        }\n\n        std::vector<std::vector<int>>\
+    \      _key_count = as_int(_compressed_keys.size());\n        assert(_key_count\
+    \ <= std::numeric_limits<int>::max() / 2 + 1);\n        _tree_base = int(std::bit_ceil(unsigned(_key_count)));\n\
+    \        _height = std::countr_zero(unsigned(_tree_base));\n\n        std::vector<std::vector<int>>\
     \ candidate_keys(_size);\n        for (int position = 0; position < _size; position++)\
     \ {\n            int compressed = key_index(initial_keys[position]);\n       \
     \     assert(compressed != -1);\n            candidate_keys[position].push_back(compressed);\n\
@@ -862,7 +859,7 @@ data:
   isVerificationFile: true
   path: verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-12-19 01:37:36+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp

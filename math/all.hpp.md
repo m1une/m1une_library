@@ -271,8 +271,8 @@ data:
     \n#include <cstdint>\n#line 7 \"math/bernoulli.hpp\"\n\n#line 1 \"math/fps/formal_power_series.hpp\"\
     \n\n\n\n#line 8 \"math/fps/formal_power_series.hpp\"\n#include <utility>\n#line\
     \ 10 \"math/fps/formal_power_series.hpp\"\n\n#line 1 \"math/modular_square_root.hpp\"\
-    \n\n\n\n#line 7 \"math/modular_square_root.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ math {\n\nnamespace internal {\n\ninline uint64_t modular_square_root_multiply(uint64_t\
+    \n\n\n\n#include <bit>\n#line 8 \"math/modular_square_root.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace math {\n\nnamespace internal {\n\ninline uint64_t modular_square_root_multiply(uint64_t\
     \ lhs, uint64_t rhs, uint64_t mod) {\n    return static_cast<uint64_t>(static_cast<unsigned\
     \ __int128>(lhs) * rhs % mod);\n}\n\ninline uint64_t modular_square_root_power(uint64_t\
     \ base, uint64_t exponent, uint64_t mod) {\n    uint64_t result = 1 % mod;\n \
@@ -285,9 +285,9 @@ data:
     \ if (value == 0 || prime == 2) return value;\n\n    if (internal::modular_square_root_power(value,\
     \ (prime - 1) / 2, prime) != 1) {\n        return std::nullopt;\n    }\n    if\
     \ (prime % 4 == 3) {\n        return internal::modular_square_root_power(value,\
-    \ prime / 4 + 1, prime);\n    }\n\n    uint64_t odd_part = prime - 1;\n    int\
-    \ power_of_two = 0;\n    while ((odd_part & 1) == 0) {\n        odd_part >>= 1;\n\
-    \        power_of_two++;\n    }\n\n    uint64_t non_residue = 2;\n    while (internal::modular_square_root_power(non_residue,\
+    \ prime / 4 + 1, prime);\n    }\n\n    const int power_of_two = std::countr_zero(prime\
+    \ - 1);\n    const uint64_t odd_part = (prime - 1) >> power_of_two;\n\n    uint64_t\
+    \ non_residue = 2;\n    while (internal::modular_square_root_power(non_residue,\
     \ (prime - 1) / 2, prime) == 1) {\n        non_residue++;\n    }\n\n    uint64_t\
     \ c = internal::modular_square_root_power(non_residue, odd_part, prime);\n   \
     \ uint64_t root = internal::modular_square_root_power(value, odd_part / 2 + 1,\
@@ -1352,7 +1352,7 @@ data:
     \    }\n\n    uint32_t operator()(uint64_t n, uint64_t k) const {\n        return\
     \ binom(n, k);\n    }\n};\n\nusing ArbitraryModBinomialCoefficient = BinomialCoefficientMod;\n\
     \n}  // namespace math\n}  // namespace m1une\n\n\n#line 1 \"math/bitwise_convolution.hpp\"\
-    \n\n\n\n#line 8 \"math/bitwise_convolution.hpp\"\n\n#line 1 \"math/zeta_mobius_transform.hpp\"\
+    \n\n\n\n#line 10 \"math/bitwise_convolution.hpp\"\n\n#line 1 \"math/zeta_mobius_transform.hpp\"\
     \n\n\n\n#line 7 \"math/zeta_mobius_transform.hpp\"\n\nnamespace m1une {\nnamespace\
     \ math {\n\nnamespace zeta_mobius_transform_detail {\n\ninline bool is_power_of_two(std::size_t\
     \ size) noexcept {\n    return size != 0 && (size & (size - 1)) == 0;\n}\n\ninline\
@@ -1412,17 +1412,15 @@ data:
     \    for (std::size_t prime : primes) {\n        for (std::size_t value = 1; value\
     \ <= limit / prime; ++value) {\n            values[value] -= values[value * prime];\n\
     \        }\n    }\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line\
-    \ 10 \"math/bitwise_convolution.hpp\"\n\nnamespace m1une {\nnamespace math {\n\
+    \ 12 \"math/bitwise_convolution.hpp\"\n\nnamespace m1une {\nnamespace math {\n\
     \nnamespace bitwise_convolution_detail {\n\ninline std::size_t common_size(\n\
-    \    std::size_t first_size,\n    std::size_t second_size\n) {\n    std::size_t\
-    \ required = first_size > second_size\n        ? first_size\n        : second_size;\n\
-    \    std::size_t size = 1;\n    while (size < required) size <<= 1;\n    return\
-    \ size;\n}\n\ntemplate <typename T>\nstd::vector<T> pointwise_product(\n    std::vector<T>\
-    \ first,\n    const std::vector<T>& second\n) {\n    assert(first.size() == second.size());\n\
-    \    for (std::size_t index = 0; index < first.size(); ++index) {\n        first[index]\
-    \ *= second[index];\n    }\n    return first;\n}\n\n}  // namespace bitwise_convolution_detail\n\
-    \ntemplate <typename T>\nvoid walsh_hadamard_transform(\n    std::vector<T>& values,\n\
-    \    bool inverse = false\n) {\n    assert(zeta_mobius_transform_detail::is_power_of_two(values.size()));\n\
+    \    std::size_t first_size,\n    std::size_t second_size\n) {\n    return std::bit_ceil(std::max(first_size,\
+    \ second_size));\n}\n\ntemplate <typename T>\nstd::vector<T> pointwise_product(\n\
+    \    std::vector<T> first,\n    const std::vector<T>& second\n) {\n    assert(first.size()\
+    \ == second.size());\n    for (std::size_t index = 0; index < first.size(); ++index)\
+    \ {\n        first[index] *= second[index];\n    }\n    return first;\n}\n\n}\
+    \  // namespace bitwise_convolution_detail\n\ntemplate <typename T>\nvoid walsh_hadamard_transform(\n\
+    \    std::vector<T>& values,\n    bool inverse = false\n) {\n    assert(zeta_mobius_transform_detail::is_power_of_two(values.size()));\n\
     \    for (std::size_t length = 1; length < values.size(); length <<= 1) {\n  \
     \      for (\n            std::size_t block = 0;\n            block < values.size();\n\
     \            block += length << 1\n        ) {\n            for (std::size_t offset\
@@ -1454,25 +1452,29 @@ data:
     \    first = bitwise_convolution_detail::pointwise_product(\n        std::move(first),\n\
     \        second\n    );\n    walsh_hadamard_transform(first, true);\n    return\
     \ first;\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line 1 \"math/bit_ceil.hpp\"\
-    \n\n\n\nnamespace m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr\
-    \ T bit_ceil(T n) {\n    if (n <= 1) return 1;\n    T x = 1;\n    while (x < n)\
-    \ x <<= 1;\n    return x;\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\
-    \n#line 1 \"math/combinatorial_sequences.hpp\"\n\n\n\n#line 7 \"math/combinatorial_sequences.hpp\"\
-    \n\n#line 1 \"math/partition_function.hpp\"\n\n\n\n#line 5 \"math/partition_function.hpp\"\
-    \n\n#line 8 \"math/partition_function.hpp\"\n\nnamespace m1une {\nnamespace math\
-    \ {\n\n// Returns p(0), p(1), ..., p(maximum), where p(n) is the number of integer\n\
-    // partitions of n.\ntemplate <class Mint>\nstd::vector<Mint> partition_function(int\
-    \ maximum) {\n    assert(maximum >= 0);\n\n    using Fps = fps::FormalPowerSeries<Mint>;\n\
-    \    Fps denominator(maximum + 1);\n    denominator[0] = 1;\n    for (long long\
-    \ k = 1;; k++) {\n        long long first = k * (3 * k - 1) / 2;\n        long\
-    \ long second = k * (3 * k + 1) / 2;\n        if (first > maximum) break;\n\n\
-    \        Mint sign = (k & 1) ? Mint(-1) : Mint(1);\n        denominator[int(first)]\
-    \ += sign;\n        if (second <= maximum) denominator[int(second)] += sign;\n\
-    \    }\n    return denominator.inv(maximum + 1);\n}\n\ntemplate <class Mint>\n\
-    std::vector<Mint> partition_numbers(int maximum) {\n    return partition_function<Mint>(maximum);\n\
-    }\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line 12 \"math/combinatorial_sequences.hpp\"\
-    \n\nnamespace m1une {\nnamespace math {\n\ntemplate <class Mint>\nstd::vector<Mint>\
-    \ catalan_numbers(int maximum) {\n    assert(maximum >= 0);\n    assert(static_cast<uint64_t>(maximum)\
+    \n\n\n\n#line 6 \"math/bit_ceil.hpp\"\n\nnamespace m1une {\nnamespace math {\n\
+    \ntemplate <typename T>\nconstexpr T bit_ceil(T n) {\n    if (n <= 1) return 1;\n\
+    \    if constexpr (std::is_integral_v<T> && !std::is_same_v<T, bool>) {\n    \
+    \    using U = std::make_unsigned_t<T>;\n        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n\
+    \    }\n    // Preserve support for integer-like types with custom shift operators.\n\
+    \    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 1 \"math/combinatorial_sequences.hpp\"\
+    \n\n\n\n#line 7 \"math/combinatorial_sequences.hpp\"\n\n#line 1 \"math/partition_function.hpp\"\
+    \n\n\n\n#line 5 \"math/partition_function.hpp\"\n\n#line 8 \"math/partition_function.hpp\"\
+    \n\nnamespace m1une {\nnamespace math {\n\n// Returns p(0), p(1), ..., p(maximum),\
+    \ where p(n) is the number of integer\n// partitions of n.\ntemplate <class Mint>\n\
+    std::vector<Mint> partition_function(int maximum) {\n    assert(maximum >= 0);\n\
+    \n    using Fps = fps::FormalPowerSeries<Mint>;\n    Fps denominator(maximum +\
+    \ 1);\n    denominator[0] = 1;\n    for (long long k = 1;; k++) {\n        long\
+    \ long first = k * (3 * k - 1) / 2;\n        long long second = k * (3 * k + 1)\
+    \ / 2;\n        if (first > maximum) break;\n\n        Mint sign = (k & 1) ? Mint(-1)\
+    \ : Mint(1);\n        denominator[int(first)] += sign;\n        if (second <=\
+    \ maximum) denominator[int(second)] += sign;\n    }\n    return denominator.inv(maximum\
+    \ + 1);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> partition_numbers(int maximum)\
+    \ {\n    return partition_function<Mint>(maximum);\n}\n\n}  // namespace math\n\
+    }  // namespace m1une\n\n\n#line 12 \"math/combinatorial_sequences.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace math {\n\ntemplate <class Mint>\nstd::vector<Mint> catalan_numbers(int\
+    \ maximum) {\n    assert(maximum >= 0);\n    assert(static_cast<uint64_t>(maximum)\
     \ + 1 < Mint::mod());\n\n    std::vector<Mint> inverse(maximum + 2);\n    inverse[1]\
     \ = 1;\n    for (int i = 2; i <= maximum + 1; i++) {\n        inverse[i] = Mint(0)\
     \ - Mint(Mint::mod() / uint32_t(i)) * inverse[Mint::mod() % uint32_t(i)];\n  \
@@ -1501,7 +1503,7 @@ data:
     \ + result[n - 2]);\n    }\n    return result;\n}\n\n}  // namespace math\n} \
     \ // namespace m1une\n\n\n#line 1 \"math/cyclotomic_polynomial.hpp\"\n\n\n\n#line\
     \ 9 \"math/cyclotomic_polynomial.hpp\"\n\n#line 1 \"math/prime_factorization.hpp\"\
-    \n\n\n\n#line 7 \"math/prime_factorization.hpp\"\n#include <numeric>\n#line 10\
+    \n\n\n\n#line 8 \"math/prime_factorization.hpp\"\n#include <numeric>\n#line 11\
     \ \"math/prime_factorization.hpp\"\n\nnamespace m1une {\nnamespace math {\n\n\
     namespace internal {\n\ninline uint64_t multiply_mod(uint64_t a, uint64_t b, uint64_t\
     \ mod) {\n    return static_cast<uint64_t>(static_cast<unsigned __int128>(a) *\
@@ -1516,41 +1518,40 @@ data:
     \ ^ (value >> 31);\n}\n\n}  // namespace internal\n\ninline bool is_prime(uint64_t\
     \ value) {\n    if (value < 2) return false;\n    for (uint64_t prime : {2ULL,\
     \ 3ULL, 5ULL, 7ULL, 11ULL, 13ULL, 17ULL, 19ULL, 23ULL, 29ULL, 31ULL, 37ULL}) {\n\
-    \        if (value % prime == 0) return value == prime;\n    }\n\n    uint64_t\
-    \ odd_part = value - 1;\n    int power_of_two = 0;\n    while ((odd_part & 1)\
-    \ == 0) {\n        odd_part >>= 1;\n        power_of_two++;\n    }\n\n    for\
-    \ (uint64_t base : {2ULL, 325ULL, 9375ULL, 28178ULL, 450775ULL, 9780504ULL, 1795265022ULL})\
-    \ {\n        if (base % value == 0) continue;\n        uint64_t x = internal::power_mod(base\
-    \ % value, odd_part, value);\n        if (x == 1 || x == value - 1) continue;\n\
-    \n        bool composite = true;\n        for (int i = 1; i < power_of_two; i++)\
-    \ {\n            x = internal::multiply_mod(x, x, value);\n            if (x ==\
-    \ value - 1) {\n                composite = false;\n                break;\n \
-    \           }\n        }\n        if (composite) return false;\n    }\n    return\
-    \ true;\n}\n\nnamespace internal {\n\ninline uint64_t pollard_rho(uint64_t value)\
-    \ {\n    for (uint64_t prime : {2ULL, 3ULL, 5ULL, 7ULL, 11ULL, 13ULL, 17ULL, 19ULL,\
-    \ 23ULL, 29ULL, 31ULL, 37ULL}) {\n        if (value % prime == 0) return prime;\n\
-    \    }\n\n    while (true) {\n        const uint64_t constant = pollard_random()\
-    \ % (value - 1) + 1;\n        uint64_t y = pollard_random() % (value - 1) + 1;\n\
-    \        uint64_t x = 0;\n        uint64_t saved_y = 0;\n        uint64_t gcd\
-    \ = 1;\n        uint64_t segment_length = 1;\n\n        auto advance = [&](uint64_t\
-    \ current) {\n            return static_cast<uint64_t>(\n                (static_cast<unsigned\
-    \ __int128>(multiply_mod(current, current, value)) + constant) % value);\n   \
-    \     };\n\n        while (gcd == 1) {\n            x = y;\n            for (uint64_t\
-    \ i = 0; i < segment_length; i++) y = advance(y);\n\n            for (uint64_t\
-    \ offset = 0; offset < segment_length && gcd == 1; offset += 128) {\n        \
-    \        saved_y = y;\n                uint64_t product = 1;\n               \
-    \ const uint64_t block = std::min<uint64_t>(128, segment_length - offset);\n \
-    \               for (uint64_t i = 0; i < block; i++) {\n                    y\
-    \ = advance(y);\n                    const uint64_t difference = x > y ? x - y\
-    \ : y - x;\n                    product = multiply_mod(product, difference, value);\n\
-    \                }\n                gcd = std::gcd(product, value);\n        \
-    \    }\n            segment_length <<= 1;\n        }\n\n        if (gcd == value)\
-    \ {\n            do {\n                saved_y = advance(saved_y);\n         \
-    \       const uint64_t difference = x > saved_y ? x - saved_y : saved_y - x;\n\
-    \                gcd = std::gcd(difference, value);\n            } while (gcd\
-    \ == 1);\n        }\n        if (gcd != value) return gcd;\n    }\n}\n\ninline\
-    \ void factor_recursively(uint64_t value, std::vector<uint64_t>& factors) {\n\
-    \    if (value == 1) return;\n    if (is_prime(value)) {\n        factors.push_back(value);\n\
+    \        if (value % prime == 0) return value == prime;\n    }\n\n    const int\
+    \ power_of_two = std::countr_zero(value - 1);\n    const uint64_t odd_part = (value\
+    \ - 1) >> power_of_two;\n\n    for (uint64_t base : {2ULL, 325ULL, 9375ULL, 28178ULL,\
+    \ 450775ULL, 9780504ULL, 1795265022ULL}) {\n        if (base % value == 0) continue;\n\
+    \        uint64_t x = internal::power_mod(base % value, odd_part, value);\n  \
+    \      if (x == 1 || x == value - 1) continue;\n\n        bool composite = true;\n\
+    \        for (int i = 1; i < power_of_two; i++) {\n            x = internal::multiply_mod(x,\
+    \ x, value);\n            if (x == value - 1) {\n                composite = false;\n\
+    \                break;\n            }\n        }\n        if (composite) return\
+    \ false;\n    }\n    return true;\n}\n\nnamespace internal {\n\ninline uint64_t\
+    \ pollard_rho(uint64_t value) {\n    for (uint64_t prime : {2ULL, 3ULL, 5ULL,\
+    \ 7ULL, 11ULL, 13ULL, 17ULL, 19ULL, 23ULL, 29ULL, 31ULL, 37ULL}) {\n        if\
+    \ (value % prime == 0) return prime;\n    }\n\n    while (true) {\n        const\
+    \ uint64_t constant = pollard_random() % (value - 1) + 1;\n        uint64_t y\
+    \ = pollard_random() % (value - 1) + 1;\n        uint64_t x = 0;\n        uint64_t\
+    \ saved_y = 0;\n        uint64_t gcd = 1;\n        uint64_t segment_length = 1;\n\
+    \n        auto advance = [&](uint64_t current) {\n            return static_cast<uint64_t>(\n\
+    \                (static_cast<unsigned __int128>(multiply_mod(current, current,\
+    \ value)) + constant) % value);\n        };\n\n        while (gcd == 1) {\n  \
+    \          x = y;\n            for (uint64_t i = 0; i < segment_length; i++) y\
+    \ = advance(y);\n\n            for (uint64_t offset = 0; offset < segment_length\
+    \ && gcd == 1; offset += 128) {\n                saved_y = y;\n              \
+    \  uint64_t product = 1;\n                const uint64_t block = std::min<uint64_t>(128,\
+    \ segment_length - offset);\n                for (uint64_t i = 0; i < block; i++)\
+    \ {\n                    y = advance(y);\n                    const uint64_t difference\
+    \ = x > y ? x - y : y - x;\n                    product = multiply_mod(product,\
+    \ difference, value);\n                }\n                gcd = std::gcd(product,\
+    \ value);\n            }\n            segment_length <<= 1;\n        }\n\n   \
+    \     if (gcd == value) {\n            do {\n                saved_y = advance(saved_y);\n\
+    \                const uint64_t difference = x > saved_y ? x - saved_y : saved_y\
+    \ - x;\n                gcd = std::gcd(difference, value);\n            } while\
+    \ (gcd == 1);\n        }\n        if (gcd != value) return gcd;\n    }\n}\n\n\
+    inline void factor_recursively(uint64_t value, std::vector<uint64_t>& factors)\
+    \ {\n    if (value == 1) return;\n    if (is_prime(value)) {\n        factors.push_back(value);\n\
     \        return;\n    }\n    const uint64_t divisor = pollard_rho(value);\n  \
     \  factor_recursively(divisor, factors);\n    factor_recursively(value / divisor,\
     \ factors);\n}\n\n}  // namespace internal\n\ninline std::vector<uint64_t> prime_factors(uint64_t\
@@ -1922,7 +1923,7 @@ data:
     \ class I>\nT generalized_floor_sum(I n, I mod, I a, I b) {\n    return generalized_floor_sum_table<T,\
     \ Power, FloorPower>(n, mod, a, b)\n        [Power][FloorPower];\n}\n\n}  // namespace\
     \ math\n}  // namespace m1une\n\n\n#line 1 \"math/integer_arithmetic.hpp\"\n\n\
-    \n\n#line 10 \"math/integer_arithmetic.hpp\"\n\nnamespace m1une {\nnamespace math\
+    \n\n#line 11 \"math/integer_arithmetic.hpp\"\n\nnamespace m1une {\nnamespace math\
     \ {\n\nnamespace integer_arithmetic_detail {\n\ntemplate <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>,\
     \ bool>)\nconstexpr std::optional<T> checked_multiply(T first, T second) {\n \
     \   constexpr T minimum = std::numeric_limits<T>::min();\n    constexpr T maximum\
@@ -1934,13 +1935,8 @@ data:
     \            }\n        } else if (first < 0) {\n            if (0 < second) {\n\
     \                if (first < minimum / second) return std::nullopt;\n        \
     \    } else if (second < maximum / first) {\n                return std::nullopt;\n\
-    \            }\n        }\n    }\n    return T(first * second);\n}\n\ntemplate\
-    \ <std::unsigned_integral T>\nconstexpr bool kth_power_leq(T base, unsigned exponent,\
-    \ T limit) {\n    assert(exponent > 0);\n    if (base <= 1) return base <= limit;\n\
-    \n    const T multiplication_limit = limit / base;\n    T product = 1;\n    for\
-    \ (unsigned i = 0; i < exponent; i++) {\n        if (product > multiplication_limit)\
-    \ return false;\n        product *= base;\n    }\n    return true;\n}\n\n// U\
-    \ is an unsigned working type with 64 or 128 bits.\ntemplate <std::unsigned_integral\
+    \            }\n        }\n    }\n    return T(first * second);\n}\n\n// U is\
+    \ an unsigned working type with 64 or 128 bits.\ntemplate <std::unsigned_integral\
     \ U>\nU runtime_isqrt(U n) {\n    using Word = unsigned long long;\n    constexpr\
     \ int bits = std::numeric_limits<U>::digits;\n    constexpr U max_root = (U(1)\
     \ << (bits / 2)) - 1;\n    U r = static_cast<U>(std::sqrt(static_cast<double>(n)));\n\
@@ -1971,28 +1967,9 @@ data:
     template <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>, bool>)\n\
     constexpr T ceil_sqrt(T value) {\n    const T result = isqrt(value);\n    // The\
     \ floor root squared is at most value.\n    return result + (result * result !=\
-    \ value);\n}\n\n// Returns floor(value^(1 / degree)) exactly.\ntemplate <std::integral\
-    \ T, std::integral Degree>\nrequires(\n    !std::same_as<std::remove_cv_t<T>,\
-    \ bool>\n    && !std::same_as<std::remove_cv_t<Degree>, bool>\n)\nconstexpr T\
-    \ floor_kth_root(T value, Degree degree) {\n    if constexpr (std::signed_integral<T>)\
-    \ {\n        assert(0 <= value);\n        if (value < 0) return T();\n    }\n\
-    \    assert(0 < degree);\n    if (degree <= 0) return T();\n    if (value <= 1\
-    \ || degree == 1) return value;\n    if (degree == 2) return isqrt(value);\n\n\
-    \    using U = std::make_unsigned_t<T>;\n    using UDegree = std::make_unsigned_t<Degree>;\n\
-    \    constexpr int digits = std::numeric_limits<U>::digits;\n    const UDegree\
-    \ unsigned_degree = static_cast<UDegree>(degree);\n    if (unsigned_degree >=\
-    \ static_cast<UDegree>(digits)) return T(1);\n    const unsigned exponent = static_cast<unsigned>(unsigned_degree);\n\
-    \    const U unsigned_value = static_cast<U>(value);\n\n    int bit_width = 0;\n\
-    \    for (U remaining = unsigned_value; remaining != 0; remaining >>= 1) {\n \
-    \       bit_width++;\n    }\n    const int root_bits =\n        (bit_width + static_cast<int>(exponent)\
-    \ - 1) /\n        static_cast<int>(exponent);\n\n    U low = 1;\n    U high =\
-    \ U(1) << root_bits;\n    while (high - low > 1) {\n        const U middle = low\
-    \ + (high - low) / 2;\n        if (\n            integer_arithmetic_detail::kth_power_leq(\n\
-    \                middle, exponent, unsigned_value\n            )\n        ) {\n\
-    \            low = middle;\n        } else {\n            high = middle;\n   \
-    \     }\n    }\n    return static_cast<T>(low);\n}\n\n// Returns base^exponent,\
-    \ or nullopt when the result does not fit in T.\ntemplate <std::integral T, std::unsigned_integral\
-    \ Exponent>\nrequires(\n    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
+    \ value);\n}\n\n// Returns base^exponent, or nullopt when the result does not\
+    \ fit in T.\ntemplate <std::integral T, std::unsigned_integral Exponent>\nrequires(\n\
+    \    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
     \ bool>\n)\nconstexpr std::optional<T> checked_ipow(T base, Exponent exponent)\
     \ {\n    T result = 1;\n    while (exponent != 0) {\n        if (exponent & 1)\
     \ {\n            auto product =\n                integer_arithmetic_detail::checked_multiply(result,\
@@ -2000,13 +1977,43 @@ data:
     \     result = *product;\n        }\n        exponent >>= 1;\n        if (exponent\
     \ != 0) {\n            auto square =\n                integer_arithmetic_detail::checked_multiply(base,\
     \ base);\n            if (!square.has_value()) return std::nullopt;\n        \
-    \    base = *square;\n        }\n    }\n    return result;\n}\n\ntemplate <std::integral\
-    \ T, std::unsigned_integral Exponent>\nrequires(\n    !std::same_as<std::remove_cv_t<T>,\
-    \ bool>\n    && !std::same_as<std::remove_cv_t<Exponent>, bool>\n)\nconstexpr\
-    \ std::optional<T> checked_integer_pow(T base, Exponent exponent) {\n    return\
-    \ checked_ipow(base, exponent);\n}\n\n// Returns base^exponent. The result must\
-    \ be representable by T.\ntemplate <std::integral T, std::unsigned_integral Exponent>\n\
-    requires(\n    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
+    \    base = *square;\n        }\n    }\n    return result;\n}\n\n// Returns floor(value^(1\
+    \ / degree)) exactly.\ntemplate <std::integral T, std::integral Degree>\nrequires(\n\
+    \    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Degree>,\
+    \ bool>\n)\nconstexpr T floor_kth_root(T value, Degree degree) {\n    if constexpr\
+    \ (std::signed_integral<T>) {\n        assert(0 <= value);\n        if (value\
+    \ < 0) return T();\n    }\n    assert(0 < degree);\n    if (degree <= 0) return\
+    \ T();\n    if (value <= 1 || degree == 1) return value;\n    if (degree == 2)\
+    \ return isqrt(value);\n\n    using U = std::make_unsigned_t<T>;\n    using UDegree\
+    \ = std::make_unsigned_t<Degree>;\n    const U n = static_cast<U>(value);\n  \
+    \  const unsigned width = std::bit_width(n);\n    if (static_cast<UDegree>(degree)\
+    \ >= width) return T(1);\n    const unsigned k = static_cast<unsigned>(degree);\n\
+    \    auto fits = [=](U base) {\n        const auto power = checked_ipow(base,\
+    \ k);\n        return power && *power <= n;\n    };\n\n    // Here 2^k <= n. If\
+    \ n < 4^k, only 2 and 3 are possible.\n    if (2 * k >= width) {\n        // 3^(2k)\
+    \ > 2^(3k), so this can rule out 3 without a power.\n        if (3 * k >= 2 *\
+    \ width) return T(2);\n        return fits(3) ? T(3) : T(2);\n    }\n\n    if\
+    \ constexpr (std::numeric_limits<U>::digits <= 128) {\n        // When the answer\
+    \ is in [4, 7], two integer checks suffice.\n        if (!std::is_constant_evaluated()\
+    \ && 3 * k < width) {\n            if constexpr (std::numeric_limits<U>::digits\
+    \ <= 64) {\n                if (std::has_single_bit(k)) {\n                  \
+    \  // Repeated floor square roots give the exact 2^j-th root.\n              \
+    \      for (unsigned d = k; d > 1; d >>= 1) value = isqrt(value);\n          \
+    \          return value;\n                }\n            }\n            const\
+    \ double x = static_cast<double>(n);\n            U r = static_cast<U>(k == 3\
+    \ ? std::cbrt(x) : std::pow(x, 1.0 / k));\n            // Correct rounding on\
+    \ either side of a perfect power.\n            while (!fits(r)) --r;\n       \
+    \     while (fits(r + 1)) ++r;\n            return static_cast<T>(r);\n      \
+    \  }\n    }\n\n    const unsigned root_bits = (width + k - 1) / k;\n    U low\
+    \ = U(1) << (root_bits - 1);\n    U high = U(1) << root_bits;\n    while (high\
+    \ - low > 1) {\n        const U middle = low + (high - low) / 2;\n        if (fits(middle))\
+    \ low = middle;\n        else high = middle;\n    }\n    return static_cast<T>(low);\n\
+    }\n\ntemplate <std::integral T, std::unsigned_integral Exponent>\nrequires(\n\
+    \    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
+    \ bool>\n)\nconstexpr std::optional<T> checked_integer_pow(T base, Exponent exponent)\
+    \ {\n    return checked_ipow(base, exponent);\n}\n\n// Returns base^exponent.\
+    \ The result must be representable by T.\ntemplate <std::integral T, std::unsigned_integral\
+    \ Exponent>\nrequires(\n    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
     \ bool>\n)\nconstexpr T ipow(T base, Exponent exponent) {\n    std::optional<T>\
     \ result = checked_ipow(base, exponent);\n    assert(result.has_value());\n  \
     \  return result.value_or(T());\n}\n\ntemplate <std::integral T, std::unsigned_integral\
@@ -2173,15 +2180,15 @@ data:
     \ <= std::numeric_limits<long long>::max());\n        result[index] = static_cast<long\
     \ long>(centered);\n    }\n    return result;\n}\n\n}  // namespace fps\n}  //\
     \ namespace m1une\n\n\n#line 1 \"math/fps/floating_point_convolution.hpp\"\n\n\
-    \n\n#line 5 \"math/fps/floating_point_convolution.hpp\"\n#include <bit>\n#line\
-    \ 7 \"math/fps/floating_point_convolution.hpp\"\n#include <complex>\n#line 9 \"\
-    math/fps/floating_point_convolution.hpp\"\n#include <numbers>\n#line 12 \"math/fps/floating_point_convolution.hpp\"\
-    \n\nnamespace m1une {\nnamespace fps {\n\nnamespace floating_point_convolution_detail\
-    \ {\n\ntemplate <std::floating_point Real>\nvoid fft(std::vector<std::complex<Real>>&\
-    \ values, bool inverse) {\n    int size = int(values.size());\n    for (int index\
-    \ = 1, reversed = 0; index < size; ++index) {\n        int bit = size >> 1;\n\
-    \        while (reversed & bit) {\n            reversed ^= bit;\n            bit\
-    \ >>= 1;\n        }\n        reversed ^= bit;\n        if (index < reversed) std::swap(values[index],\
+    \n\n#line 7 \"math/fps/floating_point_convolution.hpp\"\n#include <complex>\n\
+    #line 9 \"math/fps/floating_point_convolution.hpp\"\n#include <numbers>\n#line\
+    \ 12 \"math/fps/floating_point_convolution.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ fps {\n\nnamespace floating_point_convolution_detail {\n\ntemplate <std::floating_point\
+    \ Real>\nvoid fft(std::vector<std::complex<Real>>& values, bool inverse) {\n \
+    \   int size = int(values.size());\n    for (int index = 1, reversed = 0; index\
+    \ < size; ++index) {\n        int bit = size >> 1;\n        while (reversed &\
+    \ bit) {\n            reversed ^= bit;\n            bit >>= 1;\n        }\n  \
+    \      reversed ^= bit;\n        if (index < reversed) std::swap(values[index],\
     \ values[reversed]);\n    }\n\n    for (int length = 2; length <= size; length\
     \ <<= 1) {\n        Real angle = Real(2) * std::numbers::pi_v<Real> / Real(length);\n\
     \        if (inverse) angle = -angle;\n        std::complex<Real> step(std::cos(angle),\
@@ -3419,7 +3426,7 @@ data:
     \ 1));\n    };\n    return sparse_determinant_with_randomizer<T>(size, entries,\
     \ random_nonzero);\n}\n\n}  // namespace matrix\n}  // namespace m1une\n\n\n#line\
     \ 13 \"math/matrix/all.hpp\"\n\n\n#line 1 \"math/modular_kth_root.hpp\"\n\n\n\n\
-    #line 11 \"math/modular_kth_root.hpp\"\n\n#line 13 \"math/modular_kth_root.hpp\"\
+    #line 12 \"math/modular_kth_root.hpp\"\n\n#line 14 \"math/modular_kth_root.hpp\"\
     \n\nnamespace m1une {\nnamespace math {\n\nnamespace modular_kth_root_detail {\n\
     \ninline uint64_t multiply(uint64_t first, uint64_t second, uint64_t mod) {\n\
     \    return static_cast<uint64_t>(static_cast<__uint128_t>(first) * second % mod);\n\
@@ -3499,10 +3506,10 @@ data:
     \ != 1) {\n        const uint64_t inverse_degree = modular_kth_root_detail::inverse(\n\
     \            degree / common_divisor, reduced_order\n        );\n        transformed\
     \ = modular_kth_root_detail::power(\n            value, inverse_degree, prime\n\
-    \        );\n    }\n\n    uint64_t remaining = common_divisor;\n    int exponent\
-    \ = 0;\n    while ((remaining & 1) == 0) {\n        remaining >>= 1;\n       \
-    \ exponent++;\n    }\n    if (exponent != 0) {\n        transformed = modular_kth_root_detail::extract_prime_power_root(\n\
-    \            transformed, 2, exponent, prime\n        );\n    }\n    for (uint64_t\
+    \        );\n    }\n\n    int exponent = std::countr_zero(common_divisor);\n \
+    \   uint64_t remaining = common_divisor >> exponent;\n    if (exponent != 0) {\n\
+    \        transformed = modular_kth_root_detail::extract_prime_power_root(\n  \
+    \          transformed, 2, exponent, prime\n        );\n    }\n    for (uint64_t\
     \ divisor = 3; divisor <= remaining / divisor; divisor += 2) {\n        exponent\
     \ = 0;\n        while (remaining % divisor == 0) {\n            remaining /= divisor;\n\
     \            exponent++;\n        }\n        if (exponent != 0) {\n          \
@@ -4228,29 +4235,29 @@ data:
     \ math {\n\ntemplate <typename T>\nstd::vector<T> subset_convolution(\n    std::vector<T>\
     \ first,\n    std::vector<T> second\n) {\n    assert(first.size() == second.size());\n\
     \    if (first.empty()) return {};\n    assert((first.size() & (first.size() -\
-    \ 1)) == 0);\n\n    const std::size_t size = first.size();\n    std::size_t bit_count\
-    \ = 0;\n    while ((std::size_t(1) << bit_count) < size) ++bit_count;\n    const\
-    \ std::size_t rank_count = bit_count + 1;\n\n    std::vector<T> first_ranked(size\
-    \ * rank_count);\n    std::vector<T> second_ranked(size * rank_count);\n    for\
-    \ (std::size_t mask = 0; mask < size; ++mask) {\n        const std::size_t rank\
-    \ = std::popcount(mask);\n        first_ranked[mask * rank_count + rank] = std::move(first[mask]);\n\
-    \        second_ranked[mask * rank_count + rank] = std::move(second[mask]);\n\
-    \    }\n\n    for (std::size_t bit = 1; bit < size; bit <<= 1) {\n        for\
-    \ (std::size_t mask = 0; mask < size; ++mask) {\n            if ((mask & bit)\
-    \ == 0) continue;\n            const std::size_t destination = mask * rank_count;\n\
-    \            const std::size_t source = (mask ^ bit) * rank_count;\n         \
-    \   for (std::size_t rank = 0; rank < rank_count; ++rank) {\n                first_ranked[destination\
-    \ + rank] +=\n                    first_ranked[source + rank];\n             \
-    \   second_ranked[destination + rank] +=\n                    second_ranked[source\
-    \ + rank];\n            }\n        }\n    }\n\n    std::vector<T> product(rank_count);\n\
-    \    for (std::size_t mask = 0; mask < size; ++mask) {\n        for (T& value\
-    \ : product) value = T{};\n        const std::size_t offset = mask * rank_count;\n\
-    \        const std::size_t rank_limit = std::popcount(mask);\n        for (std::size_t\
-    \ left = 0; left <= rank_limit; ++left) {\n            const std::size_t right_limit\
-    \ =\n                std::min(rank_limit, bit_count - left);\n            for\
-    \ (std::size_t right = 0; right <= right_limit; ++right) {\n                product[left\
-    \ + right] +=\n                    first_ranked[offset + left] *\n           \
-    \         second_ranked[offset + right];\n            }\n        }\n        for\
+    \ 1)) == 0);\n\n    const std::size_t size = first.size();\n    const std::size_t\
+    \ bit_count = std::countr_zero(size);\n    const std::size_t rank_count = bit_count\
+    \ + 1;\n\n    std::vector<T> first_ranked(size * rank_count);\n    std::vector<T>\
+    \ second_ranked(size * rank_count);\n    for (std::size_t mask = 0; mask < size;\
+    \ ++mask) {\n        const std::size_t rank = std::popcount(mask);\n        first_ranked[mask\
+    \ * rank_count + rank] = std::move(first[mask]);\n        second_ranked[mask *\
+    \ rank_count + rank] = std::move(second[mask]);\n    }\n\n    for (std::size_t\
+    \ bit = 1; bit < size; bit <<= 1) {\n        for (std::size_t mask = 0; mask <\
+    \ size; ++mask) {\n            if ((mask & bit) == 0) continue;\n            const\
+    \ std::size_t destination = mask * rank_count;\n            const std::size_t\
+    \ source = (mask ^ bit) * rank_count;\n            for (std::size_t rank = 0;\
+    \ rank < rank_count; ++rank) {\n                first_ranked[destination + rank]\
+    \ +=\n                    first_ranked[source + rank];\n                second_ranked[destination\
+    \ + rank] +=\n                    second_ranked[source + rank];\n            }\n\
+    \        }\n    }\n\n    std::vector<T> product(rank_count);\n    for (std::size_t\
+    \ mask = 0; mask < size; ++mask) {\n        for (T& value : product) value = T{};\n\
+    \        const std::size_t offset = mask * rank_count;\n        const std::size_t\
+    \ rank_limit = std::popcount(mask);\n        for (std::size_t left = 0; left <=\
+    \ rank_limit; ++left) {\n            const std::size_t right_limit =\n       \
+    \         std::min(rank_limit, bit_count - left);\n            for (std::size_t\
+    \ right = 0; right <= right_limit; ++right) {\n                product[left +\
+    \ right] +=\n                    first_ranked[offset + left] *\n             \
+    \       second_ranked[offset + right];\n            }\n        }\n        for\
     \ (std::size_t rank = 0; rank < rank_count; ++rank) {\n            first_ranked[offset\
     \ + rank] = std::move(product[rank]);\n        }\n    }\n\n    for (std::size_t\
     \ bit = 1; bit < size; bit <<= 1) {\n        for (std::size_t mask = 0; mask <\
@@ -4875,7 +4882,7 @@ data:
   isVerificationFile: false
   path: math/all.hpp
   requiredBy: []
-  timestamp: '2026-12-19 01:50:59+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/math_algorithms.test.cpp

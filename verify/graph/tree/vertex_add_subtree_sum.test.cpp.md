@@ -29,73 +29,72 @@ data:
   bundledCode: "#line 1 \"verify/graph/tree/vertex_add_subtree_sum.test.cpp\"\n#define\
     \ PROBLEM \"https://judge.yosupo.jp/problem/vertex_add_subtree_sum\"\n\n#include\
     \ <algorithm>\n#include <cassert>\n#include <random>\n#include <vector>\n\n#line\
-    \ 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#line 6 \"ds/range_query/fenwick_tree.hpp\"\
+    \ 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#include <bit>\n#line 7 \"ds/range_query/fenwick_tree.hpp\"\
     \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <typename T>\nstruct FenwickTree\
     \ {\n   private:\n    int _n;\n    int _max_power;\n    std::vector<T> _data;\n\
-    \n    static int max_power_leq(int n) {\n        int result = 1;\n        while\
-    \ (result <= n / 2) result <<= 1;\n        return result;\n    }\n\n    T prefix_sum(int\
-    \ r) const {\n        T result{};\n        const T* data = _data.data();\n   \
-    \     while (r > 0) {\n            result += data[r];\n            r -= r & -r;\n\
-    \        }\n        return result;\n    }\n\n   public:\n    FenwickTree() : _n(0),\
-    \ _max_power(0) {}\n\n    explicit FenwickTree(int n)\n        : _n(n), _max_power(max_power_leq(n\
-    \ > 0 ? n : 1)), _data(n + 1, T{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
-    \ a)\n        : _n(int(a.size())),\n          _max_power(max_power_leq(_n > 0\
-    \ ? _n : 1)),\n          _data(a.size() + 1, T{}) {\n        for (int i = 1; i\
-    \ <= _n; ++i) {\n            _data[i] += a[i - 1];\n            const int p =\
-    \ i + (i & -i);\n            if (p <= _n) {\n                _data[p] += _data[i];\n\
-    \            }\n        }\n    }\n\n    int size() const {\n        return _n;\n\
-    \    }\n\n    bool empty() const {\n        return _n == 0;\n    }\n\n    // Adds\
-    \ `x` to the element at zero-based index `p`.\n    void add(int p, const T& x)\
-    \ {\n        assert(0 <= p && p < _n);\n        ++p;\n        T* data = _data.data();\n\
-    \        while (p <= _n) {\n            data[p] += x;\n            p += p & -p;\n\
-    \        }\n    }\n\n    // Returns the sum of elements in the range [0, r).\n\
-    \    T sum(int r) const {\n        assert(0 <= r && r <= _n);\n        return\
-    \ prefix_sum(r);\n    }\n\n    // Returns the sum of elements in the range [l,\
-    \ r).\n    T sum(int l, int r) const {\n        assert(0 <= l && l <= r && r <=\
-    \ _n);\n        return prefix_sum(r) - prefix_sum(l);\n    }\n\n    // Returns\
-    \ the minimum index `r` such that the sum of [0, r) >= w.\n    // Requires all\
-    \ elements in the tree to be non-negative.\n    int lower_bound(T w) const {\n\
-    \        if (w <= 0) return 0;\n        int x = 0;\n        const T* data = _data.data();\n\
-    \        for (int k = _max_power; k > 0; k >>= 1) {\n            if (x + k <=\
-    \ _n && data[x + k] < w) {\n                w -= data[x + k];\n              \
-    \  x += k;\n            }\n        }\n        return x + 1;\n    }\n};\n\n}  //\
-    \ namespace ds\n}  // namespace m1une\n\n\n#line 1 \"graph/graph.hpp\"\n\n\n\n\
-    #include <array>\n#line 6 \"graph/graph.hpp\"\n#include <utility>\n#line 8 \"\
-    graph/graph.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\ntemplate <class T\
-    \ = int>\nstruct Edge {\n    using cost_type = T;\n\n    int from;\n    int to;\n\
-    \    T cost;\n    int id;\n    bool alive;\n\n    Edge() : from(-1), to(-1), cost(T()),\
-    \ id(-1), alive(true) {}\n    Edge(int from_, int to_, T cost_ = T(1), int id_\
-    \ = -1, bool alive_ = true)\n        : from(from_), to(to_), cost(cost_), id(id_),\
-    \ alive(alive_) {}\n\n    int other(int v) const {\n        assert(v == from ||\
-    \ v == to);\n        return from ^ to ^ v;\n    }\n};\n\ntemplate <class T = int>\n\
-    struct Graph {\n    using edge_type = Edge<T>;\n    using cost_type = T;\n\n \
-    \  private:\n    struct EdgePositions {\n        std::array<std::pair<int, int>,\
-    \ 2> value{};\n        int size = 0;\n\n        void push_back(std::pair<int,\
-    \ int> position) {\n            assert(size < 2);\n            value[size++] =\
-    \ position;\n        }\n    };\n\n    int _n;\n    int _edge_count;\n    std::vector<std::vector<edge_type>>\
-    \ _g;\n    std::vector<EdgePositions> _edge_positions;\n\n   public:\n    Graph()\
-    \ : _n(0), _edge_count(0) {}\n    explicit Graph(int n) : _n(n), _edge_count(0),\
-    \ _g(n) {\n        assert(0 <= n);\n    }\n\n    int size() const {\n        return\
-    \ _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n    }\n\n \
-    \   int edge_count() const {\n        return _edge_count;\n    }\n\n    int add_vertex()\
-    \ {\n        _g.emplace_back();\n        return _n++;\n    }\n\n    int add_directed_edge(int\
-    \ from, int to, T cost = T(1)) {\n        assert(0 <= from && from < _n);\n  \
-    \      assert(0 <= to && to < _n);\n        int id = _edge_count++;\n        int\
-    \ idx = int(_g[from].size());\n        _g[from].push_back(edge_type(from, to,\
-    \ cost, id));\n        _edge_positions.emplace_back();\n        _edge_positions.back().push_back({from,\
-    \ idx});\n        return id;\n    }\n\n    int add_edge(int u, int v, T cost =\
-    \ T(1)) {\n        assert(0 <= u && u < _n);\n        assert(0 <= v && v < _n);\n\
-    \        int id = _edge_count++;\n        int u_idx = int(_g[u].size());\n   \
-    \     _g[u].push_back(edge_type(u, v, cost, id));\n        int v_idx = int(_g[v].size());\n\
-    \        _g[v].push_back(edge_type(v, u, cost, id));\n        _edge_positions.emplace_back();\n\
-    \        _edge_positions.back().push_back({u, u_idx});\n        _edge_positions.back().push_back({v,\
-    \ v_idx});\n        return id;\n    }\n\n    void set_edge_alive(int id, bool\
-    \ alive) {\n        assert(0 <= id && id < _edge_count);\n        for (int i =\
-    \ 0; i < _edge_positions[id].size; ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n\
-    \            _g[v][idx].alive = alive;\n        }\n    }\n\n    void erase_edge(int\
-    \ id) {\n        set_edge_alive(id, false);\n    }\n\n    void revive_edge(int\
-    \ id) {\n        set_edge_alive(id, true);\n    }\n\n    bool is_edge_alive(int\
-    \ id) const {\n        assert(0 <= id && id < _edge_count);\n        assert(_edge_positions[id].size\
+    \n    T prefix_sum(int r) const {\n        T result{};\n        const T* data\
+    \ = _data.data();\n        while (r > 0) {\n            result += data[r];\n \
+    \           r -= r & -r;\n        }\n        return result;\n    }\n\n   public:\n\
+    \    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit FenwickTree(int n)\n\
+    \        : _n(n), _max_power(std::bit_floor(unsigned(n))), _data(n + 1, T{}) {}\n\
+    \n    explicit FenwickTree(const std::vector<T>& a)\n        : _n(int(a.size())),\n\
+    \          _max_power(std::bit_floor(unsigned(_n))),\n          _data(a.size()\
+    \ + 1, T{}) {\n        for (int i = 1; i <= _n; ++i) {\n            _data[i] +=\
+    \ a[i - 1];\n            const int p = i + (i & -i);\n            if (p <= _n)\
+    \ {\n                _data[p] += _data[i];\n            }\n        }\n    }\n\n\
+    \    int size() const {\n        return _n;\n    }\n\n    bool empty() const {\n\
+    \        return _n == 0;\n    }\n\n    // Adds `x` to the element at zero-based\
+    \ index `p`.\n    void add(int p, const T& x) {\n        assert(0 <= p && p <\
+    \ _n);\n        ++p;\n        T* data = _data.data();\n        while (p <= _n)\
+    \ {\n            data[p] += x;\n            p += p & -p;\n        }\n    }\n\n\
+    \    // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
+    \ {\n        assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\
+    \n    // Returns the sum of elements in the range [l, r).\n    T sum(int l, int\
+    \ r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r)\
+    \ - prefix_sum(l);\n    }\n\n    // Returns the minimum index `r` such that the\
+    \ sum of [0, r) >= w.\n    // Requires all elements in the tree to be non-negative.\n\
+    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        int\
+    \ x = 0;\n        const T* data = _data.data();\n        for (int k = _max_power;\
+    \ k > 0; k >>= 1) {\n            if (x + k <= _n && data[x + k] < w) {\n     \
+    \           w -= data[x + k];\n                x += k;\n            }\n      \
+    \  }\n        return x + 1;\n    }\n};\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n\n#line 1 \"graph/graph.hpp\"\n\n\n\n#include <array>\n#line 6 \"graph/graph.hpp\"\
+    \n#include <utility>\n#line 8 \"graph/graph.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ graph {\n\ntemplate <class T = int>\nstruct Edge {\n    using cost_type = T;\n\
+    \n    int from;\n    int to;\n    T cost;\n    int id;\n    bool alive;\n\n  \
+    \  Edge() : from(-1), to(-1), cost(T()), id(-1), alive(true) {}\n    Edge(int\
+    \ from_, int to_, T cost_ = T(1), int id_ = -1, bool alive_ = true)\n        :\
+    \ from(from_), to(to_), cost(cost_), id(id_), alive(alive_) {}\n\n    int other(int\
+    \ v) const {\n        assert(v == from || v == to);\n        return from ^ to\
+    \ ^ v;\n    }\n};\n\ntemplate <class T = int>\nstruct Graph {\n    using edge_type\
+    \ = Edge<T>;\n    using cost_type = T;\n\n   private:\n    struct EdgePositions\
+    \ {\n        std::array<std::pair<int, int>, 2> value{};\n        int size = 0;\n\
+    \n        void push_back(std::pair<int, int> position) {\n            assert(size\
+    \ < 2);\n            value[size++] = position;\n        }\n    };\n\n    int _n;\n\
+    \    int _edge_count;\n    std::vector<std::vector<edge_type>> _g;\n    std::vector<EdgePositions>\
+    \ _edge_positions;\n\n   public:\n    Graph() : _n(0), _edge_count(0) {}\n   \
+    \ explicit Graph(int n) : _n(n), _edge_count(0), _g(n) {\n        assert(0 <=\
+    \ n);\n    }\n\n    int size() const {\n        return _n;\n    }\n\n    bool\
+    \ empty() const {\n        return _n == 0;\n    }\n\n    int edge_count() const\
+    \ {\n        return _edge_count;\n    }\n\n    int add_vertex() {\n        _g.emplace_back();\n\
+    \        return _n++;\n    }\n\n    int add_directed_edge(int from, int to, T\
+    \ cost = T(1)) {\n        assert(0 <= from && from < _n);\n        assert(0 <=\
+    \ to && to < _n);\n        int id = _edge_count++;\n        int idx = int(_g[from].size());\n\
+    \        _g[from].push_back(edge_type(from, to, cost, id));\n        _edge_positions.emplace_back();\n\
+    \        _edge_positions.back().push_back({from, idx});\n        return id;\n\
+    \    }\n\n    int add_edge(int u, int v, T cost = T(1)) {\n        assert(0 <=\
+    \ u && u < _n);\n        assert(0 <= v && v < _n);\n        int id = _edge_count++;\n\
+    \        int u_idx = int(_g[u].size());\n        _g[u].push_back(edge_type(u,\
+    \ v, cost, id));\n        int v_idx = int(_g[v].size());\n        _g[v].push_back(edge_type(v,\
+    \ u, cost, id));\n        _edge_positions.emplace_back();\n        _edge_positions.back().push_back({u,\
+    \ u_idx});\n        _edge_positions.back().push_back({v, v_idx});\n        return\
+    \ id;\n    }\n\n    void set_edge_alive(int id, bool alive) {\n        assert(0\
+    \ <= id && id < _edge_count);\n        for (int i = 0; i < _edge_positions[id].size;\
+    \ ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n        \
+    \    _g[v][idx].alive = alive;\n        }\n    }\n\n    void erase_edge(int id)\
+    \ {\n        set_edge_alive(id, false);\n    }\n\n    void revive_edge(int id)\
+    \ {\n        set_edge_alive(id, true);\n    }\n\n    bool is_edge_alive(int id)\
+    \ const {\n        assert(0 <= id && id < _edge_count);\n        assert(_edge_positions[id].size\
     \ != 0);\n        auto [v, idx] = _edge_positions[id].value[0];\n        return\
     \ _g[v][idx].alive;\n    }\n\n    const std::vector<edge_type>& operator[](int\
     \ v) const {\n        assert(0 <= v && v < _n);\n        return _g[v];\n    }\n\
@@ -568,7 +567,7 @@ data:
   isVerificationFile: true
   path: verify/graph/tree/vertex_add_subtree_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/tree/vertex_add_subtree_sum.test.cpp

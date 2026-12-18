@@ -166,60 +166,64 @@ data:
     \    }\n};\n\n}  // namespace beats_acted_monoid\n}  // namespace m1une\n\n\n\
     #line 1 \"ds/segtree/segtree_beats.hpp\"\n\n\n\n#line 6 \"ds/segtree/segtree_beats.hpp\"\
     \n#include <utility>\n#line 8 \"ds/segtree/segtree_beats.hpp\"\n\n#line 1 \"math/bit_ceil.hpp\"\
-    \n\n\n\nnamespace m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr\
-    \ T bit_ceil(T n) {\n    if (n <= 1) return 1;\n    T x = 1;\n    while (x < n)\
-    \ x <<= 1;\n    return x;\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\
-    \n#line 11 \"ds/segtree/segtree_beats.hpp\"\n\nnamespace m1une {\nnamespace ds\
-    \ {\n\n// Generic Segment Tree Beats for actions that may require recursive descent.\n\
-    template <m1une::beats_acted_monoid::IsBeatsActedMonoid ActedMonoid>\nstruct SegtreeBeats\
-    \ {\n    using value_type = typename ActedMonoid::value_type;\n    using operator_type\
-    \ = typename ActedMonoid::operator_type;\n    using T = value_type;\n    using\
-    \ F = operator_type;\n\n   private:\n    int _n = 0;\n    int _size = 1;\n   \
-    \ std::vector<T> _data;\n    std::vector<F> _lazy;\n\n    static T mapping_at(const\
-    \ F& f, const T& value, long long ordinal) {\n        if constexpr (requires(F\
-    \ g, T x, long long i) {\n            ActedMonoid::mapping(g, x, i);\n       \
-    \ }) {\n            return ActedMonoid::mapping(f, value, ordinal);\n        }\
-    \ else {\n            return ActedMonoid::mapping(f, value);\n        }\n    }\n\
-    \n    static bool can_apply_at(const F& f, const T& value, long long ordinal)\
-    \ {\n        if constexpr (requires(F g, T x, long long i) {\n            ActedMonoid::can_apply(g,\
-    \ x, i);\n        }) {\n            return ActedMonoid::can_apply(f, value, ordinal);\n\
-    \        } else {\n            return ActedMonoid::can_apply(f, value);\n    \
-    \    }\n    }\n\n    static F shift_operator(const F& f, long long ordinal) {\n\
-    \        if constexpr (requires(F g, long long i) {\n            ActedMonoid::op_shift(g,\
-    \ i);\n        }) {\n            return ActedMonoid::op_shift(f, ordinal);\n \
-    \       } else {\n            return f;\n        }\n    }\n\n    void initialize(std::vector<T>&&\
-    \ values) {\n        _n = int(values.size());\n        _size = int(m1une::math::bit_ceil((unsigned\
-    \ int)_n));\n        _data.assign(2 * _size, ActedMonoid::id());\n        _lazy.assign(_size,\
-    \ ActedMonoid::op_id());\n        for (int i = 0; i < _n; ++i) {\n           \
-    \ _data[_size + i] = std::move(values[i]);\n        }\n        for (int k = _size\
-    \ - 1; k >= 1; --k) update(k);\n    }\n\n    void update(int node) {\n       \
-    \ _data[node] = ActedMonoid::op(\n            _data[node * 2],\n            _data[node\
-    \ * 2 + 1]\n        );\n    }\n\n    void all_apply(int node, int left, int right,\
-    \ const F& f) {\n        if (_n <= left) return;\n        if (can_apply_at(f,\
-    \ _data[node], 0)) {\n            _data[node] = mapping_at(f, _data[node], 0);\n\
-    \            if (node < _size) {\n                _lazy[node] = ActedMonoid::op_comp(f,\
-    \ _lazy[node]);\n            }\n            return;\n        }\n\n        assert(right\
-    \ - left > 1);\n        push(node, left, right);\n        int middle = left +\
-    \ (right - left) / 2;\n        all_apply(node * 2, left, middle, f);\n       \
-    \ all_apply(\n            node * 2 + 1,\n            middle,\n            right,\n\
-    \            shift_operator(f, middle - left)\n        );\n        update(node);\n\
-    \    }\n\n    void push(int node, int left, int right) {\n        assert(right\
-    \ - left > 1);\n        int middle = left + (right - left) / 2;\n        F f =\
-    \ _lazy[node];\n        _lazy[node] = ActedMonoid::op_id();\n        all_apply(node\
-    \ * 2, left, middle, f);\n        all_apply(\n            node * 2 + 1,\n    \
-    \        middle,\n            right,\n            shift_operator(f, middle - left)\n\
-    \        );\n    }\n\n    void set_impl(\n        int node,\n        int left,\n\
-    \        int right,\n        int index,\n        T value\n    ) {\n        if\
-    \ (right - left == 1) {\n            _data[node] = std::move(value);\n       \
-    \     return;\n        }\n        push(node, left, right);\n        int middle\
-    \ = left + (right - left) / 2;\n        if (index < middle) {\n            set_impl(node\
-    \ * 2, left, middle, index, std::move(value));\n        } else {\n           \
-    \ set_impl(\n                node * 2 + 1,\n                middle,\n        \
-    \        right,\n                index,\n                std::move(value)\n  \
-    \          );\n        }\n        update(node);\n    }\n\n    T get_impl(int node,\
-    \ int left, int right, int index) {\n        if (right - left == 1) return _data[node];\n\
+    \n\n\n\n#include <bit>\n#include <type_traits>\n\nnamespace m1une {\nnamespace\
+    \ math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T n) {\n    if (n <= 1)\
+    \ return 1;\n    if constexpr (std::is_integral_v<T> && !std::is_same_v<T, bool>)\
+    \ {\n        using U = std::make_unsigned_t<T>;\n        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n\
+    \    }\n    // Preserve support for integer-like types with custom shift operators.\n\
+    \    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 11 \"ds/segtree/segtree_beats.hpp\"\n\
+    \nnamespace m1une {\nnamespace ds {\n\n// Generic Segment Tree Beats for actions\
+    \ that may require recursive descent.\ntemplate <m1une::beats_acted_monoid::IsBeatsActedMonoid\
+    \ ActedMonoid>\nstruct SegtreeBeats {\n    using value_type = typename ActedMonoid::value_type;\n\
+    \    using operator_type = typename ActedMonoid::operator_type;\n    using T =\
+    \ value_type;\n    using F = operator_type;\n\n   private:\n    int _n = 0;\n\
+    \    int _size = 1;\n    std::vector<T> _data;\n    std::vector<F> _lazy;\n\n\
+    \    static T mapping_at(const F& f, const T& value, long long ordinal) {\n  \
+    \      if constexpr (requires(F g, T x, long long i) {\n            ActedMonoid::mapping(g,\
+    \ x, i);\n        }) {\n            return ActedMonoid::mapping(f, value, ordinal);\n\
+    \        } else {\n            return ActedMonoid::mapping(f, value);\n      \
+    \  }\n    }\n\n    static bool can_apply_at(const F& f, const T& value, long long\
+    \ ordinal) {\n        if constexpr (requires(F g, T x, long long i) {\n      \
+    \      ActedMonoid::can_apply(g, x, i);\n        }) {\n            return ActedMonoid::can_apply(f,\
+    \ value, ordinal);\n        } else {\n            return ActedMonoid::can_apply(f,\
+    \ value);\n        }\n    }\n\n    static F shift_operator(const F& f, long long\
+    \ ordinal) {\n        if constexpr (requires(F g, long long i) {\n           \
+    \ ActedMonoid::op_shift(g, i);\n        }) {\n            return ActedMonoid::op_shift(f,\
+    \ ordinal);\n        } else {\n            return f;\n        }\n    }\n\n   \
+    \ void initialize(std::vector<T>&& values) {\n        _n = int(values.size());\n\
+    \        _size = int(m1une::math::bit_ceil((unsigned int)_n));\n        _data.assign(2\
+    \ * _size, ActedMonoid::id());\n        _lazy.assign(_size, ActedMonoid::op_id());\n\
+    \        for (int i = 0; i < _n; ++i) {\n            _data[_size + i] = std::move(values[i]);\n\
+    \        }\n        for (int k = _size - 1; k >= 1; --k) update(k);\n    }\n\n\
+    \    void update(int node) {\n        _data[node] = ActedMonoid::op(\n       \
+    \     _data[node * 2],\n            _data[node * 2 + 1]\n        );\n    }\n\n\
+    \    void all_apply(int node, int left, int right, const F& f) {\n        if (_n\
+    \ <= left) return;\n        if (can_apply_at(f, _data[node], 0)) {\n         \
+    \   _data[node] = mapping_at(f, _data[node], 0);\n            if (node < _size)\
+    \ {\n                _lazy[node] = ActedMonoid::op_comp(f, _lazy[node]);\n   \
+    \         }\n            return;\n        }\n\n        assert(right - left > 1);\n\
     \        push(node, left, right);\n        int middle = left + (right - left)\
-    \ / 2;\n        if (index < middle) {\n            return get_impl(node * 2, left,\
+    \ / 2;\n        all_apply(node * 2, left, middle, f);\n        all_apply(\n  \
+    \          node * 2 + 1,\n            middle,\n            right,\n          \
+    \  shift_operator(f, middle - left)\n        );\n        update(node);\n    }\n\
+    \n    void push(int node, int left, int right) {\n        assert(right - left\
+    \ > 1);\n        int middle = left + (right - left) / 2;\n        F f = _lazy[node];\n\
+    \        _lazy[node] = ActedMonoid::op_id();\n        all_apply(node * 2, left,\
+    \ middle, f);\n        all_apply(\n            node * 2 + 1,\n            middle,\n\
+    \            right,\n            shift_operator(f, middle - left)\n        );\n\
+    \    }\n\n    void set_impl(\n        int node,\n        int left,\n        int\
+    \ right,\n        int index,\n        T value\n    ) {\n        if (right - left\
+    \ == 1) {\n            _data[node] = std::move(value);\n            return;\n\
+    \        }\n        push(node, left, right);\n        int middle = left + (right\
+    \ - left) / 2;\n        if (index < middle) {\n            set_impl(node * 2,\
+    \ left, middle, index, std::move(value));\n        } else {\n            set_impl(\n\
+    \                node * 2 + 1,\n                middle,\n                right,\n\
+    \                index,\n                std::move(value)\n            );\n  \
+    \      }\n        update(node);\n    }\n\n    T get_impl(int node, int left, int\
+    \ right, int index) {\n        if (right - left == 1) return _data[node];\n  \
+    \      push(node, left, right);\n        int middle = left + (right - left) /\
+    \ 2;\n        if (index < middle) {\n            return get_impl(node * 2, left,\
     \ middle, index);\n        }\n        return get_impl(node * 2 + 1, middle, right,\
     \ index);\n    }\n\n    T prod_impl(\n        int node,\n        int left,\n \
     \       int right,\n        int query_left,\n        int query_right\n    ) {\n\
@@ -336,15 +340,15 @@ data:
     \ 5 \"utilities/fast_io.hpp\"\n#include <array>\n#include <cerrno>\n#include <charconv>\n\
     #include <cstddef>\n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\
     \n#include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
-    #include <type_traits>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n\
-    #line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
-    \nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
-    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
-    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
-    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
-    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
-    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
-    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
+    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
+    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
+    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
+    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
+    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -736,7 +740,7 @@ data:
   isVerificationFile: true
   path: verify/beats_acted_monoid/range_chmin_chmax_add_range_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/beats_acted_monoid/range_chmin_chmax_add_range_sum.test.cpp

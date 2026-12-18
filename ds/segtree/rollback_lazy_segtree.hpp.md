@@ -41,12 +41,16 @@ data:
     \ laws.\ntemplate <typename AM>\nconcept IsCommutativeActedGroup = IsActedMonoid<AM>\
     \ && requires(typename AM::value_type a) {\n    { AM::inv(a) } -> std::same_as<typename\
     \ AM::value_type>;\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\
-    \n\n#line 1 \"math/bit_ceil.hpp\"\n\n\n\nnamespace m1une {\nnamespace math {\n\
-    \ntemplate <typename T>\nconstexpr T bit_ceil(T n) {\n    if (n <= 1) return 1;\n\
-    \    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace\
-    \ math\n}  // namespace m1une\n\n\n#line 1 \"ds/detail/rollback_journal.hpp\"\n\
-    \n\n\n#include <algorithm>\n#line 6 \"ds/detail/rollback_journal.hpp\"\n#include\
-    \ <cstddef>\n#include <cstdint>\n#include <limits>\n#line 11 \"ds/detail/rollback_journal.hpp\"\
+    \n\n#line 1 \"math/bit_ceil.hpp\"\n\n\n\n#line 5 \"math/bit_ceil.hpp\"\n#include\
+    \ <type_traits>\n\nnamespace m1une {\nnamespace math {\n\ntemplate <typename T>\n\
+    constexpr T bit_ceil(T n) {\n    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T>\
+    \ && !std::is_same_v<T, bool>) {\n        using U = std::make_unsigned_t<T>;\n\
+    \        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n    }\n   \
+    \ // Preserve support for integer-like types with custom shift operators.\n  \
+    \  T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace math\n\
+    }  // namespace m1une\n\n\n#line 1 \"ds/detail/rollback_journal.hpp\"\n\n\n\n\
+    #include <algorithm>\n#line 6 \"ds/detail/rollback_journal.hpp\"\n#include <cstddef>\n\
+    #include <cstdint>\n#include <limits>\n#line 11 \"ds/detail/rollback_journal.hpp\"\
     \n\nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\ntemplate <class Node>\n\
     struct RollbackJournal {\n    struct Change {\n        int index;\n        Node\
     \ value;\n    };\n\n    struct Checkpoint {\n        std::size_t change_size;\n\
@@ -138,12 +142,11 @@ data:
     \ | 1, middle, half, left, right, right_lazy, has_lazy)\n        );\n    }\n\n\
     \    template <class U>\n    void build(const std::vector<U>& values) {\n    \
     \    _n = int(values.size());\n        _size = int(m1une::math::bit_ceil(static_cast<unsigned\
-    \ int>(_n)));\n        _log = 0;\n        while ((1U << _log) < static_cast<unsigned\
-    \ int>(_size)) ++_log;\n        _journal.nodes.assign(2 * _size, Node());\n  \
-    \      _journal.saved_epoch.assign(_journal.nodes.size(), 0);\n        for (int\
-    \ index = 0; index < _n; ++index) {\n            _journal[_size + index].value\
-    \ = make_value(values[index], index);\n        }\n        for (int node = _size\
-    \ - 1; node > 0; --node) {\n            _journal[node].value = ActedMonoid::op(\n\
+    \ int>(_n)));\n        _log = std::countr_zero(unsigned(_size));\n        _journal.nodes.assign(2\
+    \ * _size, Node());\n        _journal.saved_epoch.assign(_journal.nodes.size(),\
+    \ 0);\n        for (int index = 0; index < _n; ++index) {\n            _journal[_size\
+    \ + index].value = make_value(values[index], index);\n        }\n        for (int\
+    \ node = _size - 1; node > 0; --node) {\n            _journal[node].value = ActedMonoid::op(\n\
     \                _journal[node << 1].value,\n                _journal[node <<\
     \ 1 | 1].value\n            );\n        }\n    }\n\n   public:\n    RollbackLazySegtree()\
     \ { build(std::vector<T>()); }\n    explicit RollbackLazySegtree(int n) {\n  \
@@ -201,29 +204,31 @@ data:
     \ left <= _n);\n        assert(predicate(ActedMonoid::id()));\n        if (left\
     \ == _n) return _n;\n        int node = left + _size;\n        for (int level\
     \ = _log; level >= 1; --level) push(node >> level);\n        T product = ActedMonoid::id();\n\
-    \        do {\n            while ((node & 1) == 0) node >>= 1;\n            T\
-    \ next = ActedMonoid::op(product, _journal[node].value);\n            if (!predicate(next))\
-    \ {\n                while (node < _size) {\n                    push(node);\n\
-    \                    node <<= 1;\n                    next = ActedMonoid::op(product,\
-    \ _journal[node].value);\n                    if (predicate(next)) {\n       \
-    \                 product = std::move(next);\n                        ++node;\n\
-    \                    }\n                }\n                return node - _size;\n\
-    \            }\n            product = std::move(next);\n            ++node;\n\
-    \        } while ((node & -node) != node);\n        return _n;\n    }\n\n    template\
-    \ <class Predicate>\n    int min_left(int right, Predicate predicate) {\n    \
-    \    assert(0 <= right && right <= _n);\n        assert(predicate(ActedMonoid::id()));\n\
+    \        do {\n            node >>= std::countr_zero(unsigned(node));\n      \
+    \      T next = ActedMonoid::op(product, _journal[node].value);\n            if\
+    \ (!predicate(next)) {\n                while (node < _size) {\n             \
+    \       push(node);\n                    node <<= 1;\n                    next\
+    \ = ActedMonoid::op(product, _journal[node].value);\n                    if (predicate(next))\
+    \ {\n                        product = std::move(next);\n                    \
+    \    ++node;\n                    }\n                }\n                return\
+    \ node - _size;\n            }\n            product = std::move(next);\n     \
+    \       ++node;\n        } while ((node & -node) != node);\n        return _n;\n\
+    \    }\n\n    template <class Predicate>\n    int min_left(int right, Predicate\
+    \ predicate) {\n        assert(0 <= right && right <= _n);\n        assert(predicate(ActedMonoid::id()));\n\
     \        if (right == 0) return 0;\n        int node = right + _size;\n      \
     \  for (int level = _log; level >= 1; --level) push((node - 1) >> level);\n  \
     \      T product = ActedMonoid::id();\n        do {\n            --node;\n   \
-    \         while (node > 1 && (node & 1)) node >>= 1;\n            T next = ActedMonoid::op(_journal[node].value,\
-    \ product);\n            if (!predicate(next)) {\n                while (node\
-    \ < _size) {\n                    push(node);\n                    node = node\
-    \ << 1 | 1;\n                    next = ActedMonoid::op(_journal[node].value,\
-    \ product);\n                    if (predicate(next)) {\n                    \
-    \    product = std::move(next);\n                        --node;\n           \
-    \         }\n                }\n                return node + 1 - _size;\n   \
-    \         }\n            product = std::move(next);\n        } while ((node &\
-    \ -node) != node);\n        return 0;\n    }\n\n    int snapshot() { return _journal.snapshot();\
+    \         // An all-ones index climbs to the root, never past it.\n          \
+    \  node >>= std::countr_one(unsigned(node));\n            if (node == 0) node\
+    \ = 1;\n            T next = ActedMonoid::op(_journal[node].value, product);\n\
+    \            if (!predicate(next)) {\n                while (node < _size) {\n\
+    \                    push(node);\n                    node = node << 1 | 1;\n\
+    \                    next = ActedMonoid::op(_journal[node].value, product);\n\
+    \                    if (predicate(next)) {\n                        product =\
+    \ std::move(next);\n                        --node;\n                    }\n \
+    \               }\n                return node + 1 - _size;\n            }\n \
+    \           product = std::move(next);\n        } while ((node & -node) != node);\n\
+    \        return 0;\n    }\n\n    int snapshot() { return _journal.snapshot();\
     \ }\n    int snapshot_count() const { return _journal.snapshot_count(); }\n  \
     \  void reserve_snapshots(int count) { _journal.reserve_snapshots(count); }\n\
     \    void rollback(int state) { _journal.rollback(state); }\n    void clear_history()\
@@ -286,12 +291,11 @@ data:
     \ | 1, middle, half, left, right, right_lazy, has_lazy)\n        );\n    }\n\n\
     \    template <class U>\n    void build(const std::vector<U>& values) {\n    \
     \    _n = int(values.size());\n        _size = int(m1une::math::bit_ceil(static_cast<unsigned\
-    \ int>(_n)));\n        _log = 0;\n        while ((1U << _log) < static_cast<unsigned\
-    \ int>(_size)) ++_log;\n        _journal.nodes.assign(2 * _size, Node());\n  \
-    \      _journal.saved_epoch.assign(_journal.nodes.size(), 0);\n        for (int\
-    \ index = 0; index < _n; ++index) {\n            _journal[_size + index].value\
-    \ = make_value(values[index], index);\n        }\n        for (int node = _size\
-    \ - 1; node > 0; --node) {\n            _journal[node].value = ActedMonoid::op(\n\
+    \ int>(_n)));\n        _log = std::countr_zero(unsigned(_size));\n        _journal.nodes.assign(2\
+    \ * _size, Node());\n        _journal.saved_epoch.assign(_journal.nodes.size(),\
+    \ 0);\n        for (int index = 0; index < _n; ++index) {\n            _journal[_size\
+    \ + index].value = make_value(values[index], index);\n        }\n        for (int\
+    \ node = _size - 1; node > 0; --node) {\n            _journal[node].value = ActedMonoid::op(\n\
     \                _journal[node << 1].value,\n                _journal[node <<\
     \ 1 | 1].value\n            );\n        }\n    }\n\n   public:\n    RollbackLazySegtree()\
     \ { build(std::vector<T>()); }\n    explicit RollbackLazySegtree(int n) {\n  \
@@ -349,29 +353,31 @@ data:
     \ left <= _n);\n        assert(predicate(ActedMonoid::id()));\n        if (left\
     \ == _n) return _n;\n        int node = left + _size;\n        for (int level\
     \ = _log; level >= 1; --level) push(node >> level);\n        T product = ActedMonoid::id();\n\
-    \        do {\n            while ((node & 1) == 0) node >>= 1;\n            T\
-    \ next = ActedMonoid::op(product, _journal[node].value);\n            if (!predicate(next))\
-    \ {\n                while (node < _size) {\n                    push(node);\n\
-    \                    node <<= 1;\n                    next = ActedMonoid::op(product,\
-    \ _journal[node].value);\n                    if (predicate(next)) {\n       \
-    \                 product = std::move(next);\n                        ++node;\n\
-    \                    }\n                }\n                return node - _size;\n\
-    \            }\n            product = std::move(next);\n            ++node;\n\
-    \        } while ((node & -node) != node);\n        return _n;\n    }\n\n    template\
-    \ <class Predicate>\n    int min_left(int right, Predicate predicate) {\n    \
-    \    assert(0 <= right && right <= _n);\n        assert(predicate(ActedMonoid::id()));\n\
+    \        do {\n            node >>= std::countr_zero(unsigned(node));\n      \
+    \      T next = ActedMonoid::op(product, _journal[node].value);\n            if\
+    \ (!predicate(next)) {\n                while (node < _size) {\n             \
+    \       push(node);\n                    node <<= 1;\n                    next\
+    \ = ActedMonoid::op(product, _journal[node].value);\n                    if (predicate(next))\
+    \ {\n                        product = std::move(next);\n                    \
+    \    ++node;\n                    }\n                }\n                return\
+    \ node - _size;\n            }\n            product = std::move(next);\n     \
+    \       ++node;\n        } while ((node & -node) != node);\n        return _n;\n\
+    \    }\n\n    template <class Predicate>\n    int min_left(int right, Predicate\
+    \ predicate) {\n        assert(0 <= right && right <= _n);\n        assert(predicate(ActedMonoid::id()));\n\
     \        if (right == 0) return 0;\n        int node = right + _size;\n      \
     \  for (int level = _log; level >= 1; --level) push((node - 1) >> level);\n  \
     \      T product = ActedMonoid::id();\n        do {\n            --node;\n   \
-    \         while (node > 1 && (node & 1)) node >>= 1;\n            T next = ActedMonoid::op(_journal[node].value,\
-    \ product);\n            if (!predicate(next)) {\n                while (node\
-    \ < _size) {\n                    push(node);\n                    node = node\
-    \ << 1 | 1;\n                    next = ActedMonoid::op(_journal[node].value,\
-    \ product);\n                    if (predicate(next)) {\n                    \
-    \    product = std::move(next);\n                        --node;\n           \
-    \         }\n                }\n                return node + 1 - _size;\n   \
-    \         }\n            product = std::move(next);\n        } while ((node &\
-    \ -node) != node);\n        return 0;\n    }\n\n    int snapshot() { return _journal.snapshot();\
+    \         // An all-ones index climbs to the root, never past it.\n          \
+    \  node >>= std::countr_one(unsigned(node));\n            if (node == 0) node\
+    \ = 1;\n            T next = ActedMonoid::op(_journal[node].value, product);\n\
+    \            if (!predicate(next)) {\n                while (node < _size) {\n\
+    \                    push(node);\n                    node = node << 1 | 1;\n\
+    \                    next = ActedMonoid::op(_journal[node].value, product);\n\
+    \                    if (predicate(next)) {\n                        product =\
+    \ std::move(next);\n                        --node;\n                    }\n \
+    \               }\n                return node + 1 - _size;\n            }\n \
+    \           product = std::move(next);\n        } while ((node & -node) != node);\n\
+    \        return 0;\n    }\n\n    int snapshot() { return _journal.snapshot();\
     \ }\n    int snapshot_count() const { return _journal.snapshot_count(); }\n  \
     \  void reserve_snapshots(int count) { _journal.reserve_snapshots(count); }\n\
     \    void rollback(int state) { _journal.rollback(state); }\n    void clear_history()\
@@ -385,7 +391,7 @@ data:
   isVerificationFile: false
   path: ds/segtree/rollback_lazy_segtree.hpp
   requiredBy: []
-  timestamp: '2026-10-24 12:29:25+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/rollback_counterparts.test.cpp

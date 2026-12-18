@@ -150,50 +150,53 @@ data:
     \ AM>\nconcept IsCommutativeActedGroup = IsActedMonoid<AM> && requires(typename\
     \ AM::value_type a) {\n    { AM::inv(a) } -> std::same_as<typename AM::value_type>;\n\
     };\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1 \"math/bit_ceil.hpp\"\
-    \n\n\n\nnamespace m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr\
-    \ T bit_ceil(T n) {\n    if (n <= 1) return 1;\n    T x = 1;\n    while (x < n)\
-    \ x <<= 1;\n    return x;\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\
-    \n#line 1 \"ds/detail/rollback_journal.hpp\"\n\n\n\n#line 6 \"ds/detail/rollback_journal.hpp\"\
-    \n#include <cstddef>\n#line 11 \"ds/detail/rollback_journal.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace ds {\nnamespace detail {\n\ntemplate <class Node>\nstruct\
-    \ RollbackJournal {\n    struct Change {\n        int index;\n        Node value;\n\
-    \    };\n\n    struct Checkpoint {\n        std::size_t change_size;\n       \
-    \ std::size_t node_size;\n        std::uint64_t epoch;\n    };\n\n    std::vector<Node>\
-    \ nodes;\n    std::vector<Change> changes;\n    std::vector<Checkpoint> checkpoints;\n\
-    \    std::vector<std::uint64_t> saved_epoch;\n    std::uint64_t next_epoch = 1;\n\
-    \n    std::uint64_t new_epoch() {\n        if (next_epoch == 0) {\n          \
-    \  std::fill(saved_epoch.begin(), saved_epoch.end(), 0);\n            next_epoch\
-    \ = 1;\n        }\n        return next_epoch++;\n    }\n\n    int size() const\
-    \ { return int(nodes.size()); }\n\n    Node& operator[](int index) { return nodes[index];\
-    \ }\n    const Node& operator[](int index) const { return nodes[index]; }\n\n\
-    \    template <class... Args>\n    int emplace(Args&&... args) {\n        assert(nodes.size()\
-    \ < std::size_t(std::numeric_limits<int>::max()));\n        int index = int(nodes.size());\n\
-    \        nodes.emplace_back(std::forward<Args>(args)...);\n        saved_epoch.push_back(0);\n\
-    \        return index;\n    }\n\n    int snapshot() {\n        assert(checkpoints.size()\
-    \ < std::size_t(std::numeric_limits<int>::max()));\n        checkpoints.push_back(Checkpoint{changes.size(),\
-    \ nodes.size(), new_epoch()});\n        return int(checkpoints.size());\n    }\n\
-    \n    void touch(int index) {\n        assert(0 <= index && index < size());\n\
-    \        if (checkpoints.empty()) return;\n        const Checkpoint& checkpoint\
-    \ = checkpoints.back();\n        if (std::size_t(index) >= checkpoint.node_size)\
-    \ return;\n        if (saved_epoch[index] == checkpoint.epoch) return;\n     \
-    \   saved_epoch[index] = checkpoint.epoch;\n        changes.push_back(Change{index,\
-    \ nodes[index]});\n    }\n\n    int snapshot_count() const { return int(checkpoints.size());\
-    \ }\n\n    void reserve_snapshots(int count) {\n        assert(0 <= count);\n\
-    \        checkpoints.reserve(count);\n    }\n\n    void reserve_changes(std::size_t\
-    \ count) { changes.reserve(count); }\n\n    void rollback(int state) {\n     \
-    \   assert(1 <= state && state <= snapshot_count());\n        Checkpoint checkpoint\
-    \ = checkpoints[state - 1];\n        while (changes.size() > checkpoint.change_size)\
-    \ {\n            Change change = std::move(changes.back());\n            changes.pop_back();\n\
-    \            nodes[change.index] = std::move(change.value);\n        }\n     \
-    \   nodes.erase(nodes.begin() + checkpoint.node_size, nodes.end());\n        saved_epoch.resize(checkpoint.node_size);\n\
-    \        checkpoints.resize(state);\n        checkpoints.back().change_size =\
-    \ changes.size();\n        checkpoints.back().node_size = nodes.size();\n    \
-    \    checkpoints.back().epoch = new_epoch();\n    }\n\n    void clear_history()\
-    \ {\n        changes.clear();\n        checkpoints.clear();\n        std::fill(saved_epoch.begin(),\
-    \ saved_epoch.end(), 0);\n    }\n\n    void clear() {\n        nodes.clear();\n\
-    \        changes.clear();\n        checkpoints.clear();\n        saved_epoch.clear();\n\
-    \        next_epoch = 1;\n    }\n};\n\n}  // namespace detail\n}  // namespace\
-    \ ds\n}  // namespace m1une\n\n\n#line 13 \"ds/segtree/rollback_lazy_segtree.hpp\"\
+    \n\n\n\n#line 6 \"math/bit_ceil.hpp\"\n\nnamespace m1une {\nnamespace math {\n\
+    \ntemplate <typename T>\nconstexpr T bit_ceil(T n) {\n    if (n <= 1) return 1;\n\
+    \    if constexpr (std::is_integral_v<T> && !std::is_same_v<T, bool>) {\n    \
+    \    using U = std::make_unsigned_t<T>;\n        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n\
+    \    }\n    // Preserve support for integer-like types with custom shift operators.\n\
+    \    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 1 \"ds/detail/rollback_journal.hpp\"\n\
+    \n\n\n#line 6 \"ds/detail/rollback_journal.hpp\"\n#include <cstddef>\n#line 11\
+    \ \"ds/detail/rollback_journal.hpp\"\n\nnamespace m1une {\nnamespace ds {\nnamespace\
+    \ detail {\n\ntemplate <class Node>\nstruct RollbackJournal {\n    struct Change\
+    \ {\n        int index;\n        Node value;\n    };\n\n    struct Checkpoint\
+    \ {\n        std::size_t change_size;\n        std::size_t node_size;\n      \
+    \  std::uint64_t epoch;\n    };\n\n    std::vector<Node> nodes;\n    std::vector<Change>\
+    \ changes;\n    std::vector<Checkpoint> checkpoints;\n    std::vector<std::uint64_t>\
+    \ saved_epoch;\n    std::uint64_t next_epoch = 1;\n\n    std::uint64_t new_epoch()\
+    \ {\n        if (next_epoch == 0) {\n            std::fill(saved_epoch.begin(),\
+    \ saved_epoch.end(), 0);\n            next_epoch = 1;\n        }\n        return\
+    \ next_epoch++;\n    }\n\n    int size() const { return int(nodes.size()); }\n\
+    \n    Node& operator[](int index) { return nodes[index]; }\n    const Node& operator[](int\
+    \ index) const { return nodes[index]; }\n\n    template <class... Args>\n    int\
+    \ emplace(Args&&... args) {\n        assert(nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
+    \        int index = int(nodes.size());\n        nodes.emplace_back(std::forward<Args>(args)...);\n\
+    \        saved_epoch.push_back(0);\n        return index;\n    }\n\n    int snapshot()\
+    \ {\n        assert(checkpoints.size() < std::size_t(std::numeric_limits<int>::max()));\n\
+    \        checkpoints.push_back(Checkpoint{changes.size(), nodes.size(), new_epoch()});\n\
+    \        return int(checkpoints.size());\n    }\n\n    void touch(int index) {\n\
+    \        assert(0 <= index && index < size());\n        if (checkpoints.empty())\
+    \ return;\n        const Checkpoint& checkpoint = checkpoints.back();\n      \
+    \  if (std::size_t(index) >= checkpoint.node_size) return;\n        if (saved_epoch[index]\
+    \ == checkpoint.epoch) return;\n        saved_epoch[index] = checkpoint.epoch;\n\
+    \        changes.push_back(Change{index, nodes[index]});\n    }\n\n    int snapshot_count()\
+    \ const { return int(checkpoints.size()); }\n\n    void reserve_snapshots(int\
+    \ count) {\n        assert(0 <= count);\n        checkpoints.reserve(count);\n\
+    \    }\n\n    void reserve_changes(std::size_t count) { changes.reserve(count);\
+    \ }\n\n    void rollback(int state) {\n        assert(1 <= state && state <= snapshot_count());\n\
+    \        Checkpoint checkpoint = checkpoints[state - 1];\n        while (changes.size()\
+    \ > checkpoint.change_size) {\n            Change change = std::move(changes.back());\n\
+    \            changes.pop_back();\n            nodes[change.index] = std::move(change.value);\n\
+    \        }\n        nodes.erase(nodes.begin() + checkpoint.node_size, nodes.end());\n\
+    \        saved_epoch.resize(checkpoint.node_size);\n        checkpoints.resize(state);\n\
+    \        checkpoints.back().change_size = changes.size();\n        checkpoints.back().node_size\
+    \ = nodes.size();\n        checkpoints.back().epoch = new_epoch();\n    }\n\n\
+    \    void clear_history() {\n        changes.clear();\n        checkpoints.clear();\n\
+    \        std::fill(saved_epoch.begin(), saved_epoch.end(), 0);\n    }\n\n    void\
+    \ clear() {\n        nodes.clear();\n        changes.clear();\n        checkpoints.clear();\n\
+    \        saved_epoch.clear();\n        next_epoch = 1;\n    }\n};\n\n}  // namespace\
+    \ detail\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 13 \"ds/segtree/rollback_lazy_segtree.hpp\"\
     \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <m1une::acted_monoid::IsActedMonoid\
     \ ActedMonoid>\nstruct RollbackLazySegtree {\n    using T = typename ActedMonoid::value_type;\n\
     \    using F = typename ActedMonoid::operator_type;\n\n   private:\n    struct\
@@ -246,12 +249,11 @@ data:
     \ | 1, middle, half, left, right, right_lazy, has_lazy)\n        );\n    }\n\n\
     \    template <class U>\n    void build(const std::vector<U>& values) {\n    \
     \    _n = int(values.size());\n        _size = int(m1une::math::bit_ceil(static_cast<unsigned\
-    \ int>(_n)));\n        _log = 0;\n        while ((1U << _log) < static_cast<unsigned\
-    \ int>(_size)) ++_log;\n        _journal.nodes.assign(2 * _size, Node());\n  \
-    \      _journal.saved_epoch.assign(_journal.nodes.size(), 0);\n        for (int\
-    \ index = 0; index < _n; ++index) {\n            _journal[_size + index].value\
-    \ = make_value(values[index], index);\n        }\n        for (int node = _size\
-    \ - 1; node > 0; --node) {\n            _journal[node].value = ActedMonoid::op(\n\
+    \ int>(_n)));\n        _log = std::countr_zero(unsigned(_size));\n        _journal.nodes.assign(2\
+    \ * _size, Node());\n        _journal.saved_epoch.assign(_journal.nodes.size(),\
+    \ 0);\n        for (int index = 0; index < _n; ++index) {\n            _journal[_size\
+    \ + index].value = make_value(values[index], index);\n        }\n        for (int\
+    \ node = _size - 1; node > 0; --node) {\n            _journal[node].value = ActedMonoid::op(\n\
     \                _journal[node << 1].value,\n                _journal[node <<\
     \ 1 | 1].value\n            );\n        }\n    }\n\n   public:\n    RollbackLazySegtree()\
     \ { build(std::vector<T>()); }\n    explicit RollbackLazySegtree(int n) {\n  \
@@ -309,29 +311,31 @@ data:
     \ left <= _n);\n        assert(predicate(ActedMonoid::id()));\n        if (left\
     \ == _n) return _n;\n        int node = left + _size;\n        for (int level\
     \ = _log; level >= 1; --level) push(node >> level);\n        T product = ActedMonoid::id();\n\
-    \        do {\n            while ((node & 1) == 0) node >>= 1;\n            T\
-    \ next = ActedMonoid::op(product, _journal[node].value);\n            if (!predicate(next))\
-    \ {\n                while (node < _size) {\n                    push(node);\n\
-    \                    node <<= 1;\n                    next = ActedMonoid::op(product,\
-    \ _journal[node].value);\n                    if (predicate(next)) {\n       \
-    \                 product = std::move(next);\n                        ++node;\n\
-    \                    }\n                }\n                return node - _size;\n\
-    \            }\n            product = std::move(next);\n            ++node;\n\
-    \        } while ((node & -node) != node);\n        return _n;\n    }\n\n    template\
-    \ <class Predicate>\n    int min_left(int right, Predicate predicate) {\n    \
-    \    assert(0 <= right && right <= _n);\n        assert(predicate(ActedMonoid::id()));\n\
+    \        do {\n            node >>= std::countr_zero(unsigned(node));\n      \
+    \      T next = ActedMonoid::op(product, _journal[node].value);\n            if\
+    \ (!predicate(next)) {\n                while (node < _size) {\n             \
+    \       push(node);\n                    node <<= 1;\n                    next\
+    \ = ActedMonoid::op(product, _journal[node].value);\n                    if (predicate(next))\
+    \ {\n                        product = std::move(next);\n                    \
+    \    ++node;\n                    }\n                }\n                return\
+    \ node - _size;\n            }\n            product = std::move(next);\n     \
+    \       ++node;\n        } while ((node & -node) != node);\n        return _n;\n\
+    \    }\n\n    template <class Predicate>\n    int min_left(int right, Predicate\
+    \ predicate) {\n        assert(0 <= right && right <= _n);\n        assert(predicate(ActedMonoid::id()));\n\
     \        if (right == 0) return 0;\n        int node = right + _size;\n      \
     \  for (int level = _log; level >= 1; --level) push((node - 1) >> level);\n  \
     \      T product = ActedMonoid::id();\n        do {\n            --node;\n   \
-    \         while (node > 1 && (node & 1)) node >>= 1;\n            T next = ActedMonoid::op(_journal[node].value,\
-    \ product);\n            if (!predicate(next)) {\n                while (node\
-    \ < _size) {\n                    push(node);\n                    node = node\
-    \ << 1 | 1;\n                    next = ActedMonoid::op(_journal[node].value,\
-    \ product);\n                    if (predicate(next)) {\n                    \
-    \    product = std::move(next);\n                        --node;\n           \
-    \         }\n                }\n                return node + 1 - _size;\n   \
-    \         }\n            product = std::move(next);\n        } while ((node &\
-    \ -node) != node);\n        return 0;\n    }\n\n    int snapshot() { return _journal.snapshot();\
+    \         // An all-ones index climbs to the root, never past it.\n          \
+    \  node >>= std::countr_one(unsigned(node));\n            if (node == 0) node\
+    \ = 1;\n            T next = ActedMonoid::op(_journal[node].value, product);\n\
+    \            if (!predicate(next)) {\n                while (node < _size) {\n\
+    \                    push(node);\n                    node = node << 1 | 1;\n\
+    \                    next = ActedMonoid::op(_journal[node].value, product);\n\
+    \                    if (predicate(next)) {\n                        product =\
+    \ std::move(next);\n                        --node;\n                    }\n \
+    \               }\n                return node + 1 - _size;\n            }\n \
+    \           product = std::move(next);\n        } while ((node & -node) != node);\n\
+    \        return 0;\n    }\n\n    int snapshot() { return _journal.snapshot();\
     \ }\n    int snapshot_count() const { return _journal.snapshot_count(); }\n  \
     \  void reserve_snapshots(int count) { _journal.reserve_snapshots(count); }\n\
     \    void rollback(int state) { _journal.rollback(state); }\n    void clear_history()\
@@ -872,7 +876,7 @@ data:
   isVerificationFile: true
   path: verify/ds/segtree/rollback_lazy_segtree.test.cpp
   requiredBy: []
-  timestamp: '2026-10-24 12:29:25+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/segtree/rollback_lazy_segtree.test.cpp

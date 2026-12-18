@@ -38,10 +38,10 @@ data:
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     links: []
-  bundledCode: "#line 1 \"math/integer_arithmetic.hpp\"\n\n\n\n#include <cassert>\n\
-    #include <cmath>\n#include <concepts>\n#include <limits>\n#include <optional>\n\
-    #include <type_traits>\n\nnamespace m1une {\nnamespace math {\n\nnamespace integer_arithmetic_detail\
-    \ {\n\ntemplate <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>,\
+  bundledCode: "#line 1 \"math/integer_arithmetic.hpp\"\n\n\n\n#include <bit>\n#include\
+    \ <cassert>\n#include <cmath>\n#include <concepts>\n#include <limits>\n#include\
+    \ <optional>\n#include <type_traits>\n\nnamespace m1une {\nnamespace math {\n\n\
+    namespace integer_arithmetic_detail {\n\ntemplate <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>,\
     \ bool>)\nconstexpr std::optional<T> checked_multiply(T first, T second) {\n \
     \   constexpr T minimum = std::numeric_limits<T>::min();\n    constexpr T maximum\
     \ = std::numeric_limits<T>::max();\n\n    if constexpr (std::unsigned_integral<T>)\
@@ -52,13 +52,8 @@ data:
     \            }\n        } else if (first < 0) {\n            if (0 < second) {\n\
     \                if (first < minimum / second) return std::nullopt;\n        \
     \    } else if (second < maximum / first) {\n                return std::nullopt;\n\
-    \            }\n        }\n    }\n    return T(first * second);\n}\n\ntemplate\
-    \ <std::unsigned_integral T>\nconstexpr bool kth_power_leq(T base, unsigned exponent,\
-    \ T limit) {\n    assert(exponent > 0);\n    if (base <= 1) return base <= limit;\n\
-    \n    const T multiplication_limit = limit / base;\n    T product = 1;\n    for\
-    \ (unsigned i = 0; i < exponent; i++) {\n        if (product > multiplication_limit)\
-    \ return false;\n        product *= base;\n    }\n    return true;\n}\n\n// U\
-    \ is an unsigned working type with 64 or 128 bits.\ntemplate <std::unsigned_integral\
+    \            }\n        }\n    }\n    return T(first * second);\n}\n\n// U is\
+    \ an unsigned working type with 64 or 128 bits.\ntemplate <std::unsigned_integral\
     \ U>\nU runtime_isqrt(U n) {\n    using Word = unsigned long long;\n    constexpr\
     \ int bits = std::numeric_limits<U>::digits;\n    constexpr U max_root = (U(1)\
     \ << (bits / 2)) - 1;\n    U r = static_cast<U>(std::sqrt(static_cast<double>(n)));\n\
@@ -89,28 +84,9 @@ data:
     template <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>, bool>)\n\
     constexpr T ceil_sqrt(T value) {\n    const T result = isqrt(value);\n    // The\
     \ floor root squared is at most value.\n    return result + (result * result !=\
-    \ value);\n}\n\n// Returns floor(value^(1 / degree)) exactly.\ntemplate <std::integral\
-    \ T, std::integral Degree>\nrequires(\n    !std::same_as<std::remove_cv_t<T>,\
-    \ bool>\n    && !std::same_as<std::remove_cv_t<Degree>, bool>\n)\nconstexpr T\
-    \ floor_kth_root(T value, Degree degree) {\n    if constexpr (std::signed_integral<T>)\
-    \ {\n        assert(0 <= value);\n        if (value < 0) return T();\n    }\n\
-    \    assert(0 < degree);\n    if (degree <= 0) return T();\n    if (value <= 1\
-    \ || degree == 1) return value;\n    if (degree == 2) return isqrt(value);\n\n\
-    \    using U = std::make_unsigned_t<T>;\n    using UDegree = std::make_unsigned_t<Degree>;\n\
-    \    constexpr int digits = std::numeric_limits<U>::digits;\n    const UDegree\
-    \ unsigned_degree = static_cast<UDegree>(degree);\n    if (unsigned_degree >=\
-    \ static_cast<UDegree>(digits)) return T(1);\n    const unsigned exponent = static_cast<unsigned>(unsigned_degree);\n\
-    \    const U unsigned_value = static_cast<U>(value);\n\n    int bit_width = 0;\n\
-    \    for (U remaining = unsigned_value; remaining != 0; remaining >>= 1) {\n \
-    \       bit_width++;\n    }\n    const int root_bits =\n        (bit_width + static_cast<int>(exponent)\
-    \ - 1) /\n        static_cast<int>(exponent);\n\n    U low = 1;\n    U high =\
-    \ U(1) << root_bits;\n    while (high - low > 1) {\n        const U middle = low\
-    \ + (high - low) / 2;\n        if (\n            integer_arithmetic_detail::kth_power_leq(\n\
-    \                middle, exponent, unsigned_value\n            )\n        ) {\n\
-    \            low = middle;\n        } else {\n            high = middle;\n   \
-    \     }\n    }\n    return static_cast<T>(low);\n}\n\n// Returns base^exponent,\
-    \ or nullopt when the result does not fit in T.\ntemplate <std::integral T, std::unsigned_integral\
-    \ Exponent>\nrequires(\n    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
+    \ value);\n}\n\n// Returns base^exponent, or nullopt when the result does not\
+    \ fit in T.\ntemplate <std::integral T, std::unsigned_integral Exponent>\nrequires(\n\
+    \    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
     \ bool>\n)\nconstexpr std::optional<T> checked_ipow(T base, Exponent exponent)\
     \ {\n    T result = 1;\n    while (exponent != 0) {\n        if (exponent & 1)\
     \ {\n            auto product =\n                integer_arithmetic_detail::checked_multiply(result,\
@@ -118,13 +94,43 @@ data:
     \     result = *product;\n        }\n        exponent >>= 1;\n        if (exponent\
     \ != 0) {\n            auto square =\n                integer_arithmetic_detail::checked_multiply(base,\
     \ base);\n            if (!square.has_value()) return std::nullopt;\n        \
-    \    base = *square;\n        }\n    }\n    return result;\n}\n\ntemplate <std::integral\
-    \ T, std::unsigned_integral Exponent>\nrequires(\n    !std::same_as<std::remove_cv_t<T>,\
-    \ bool>\n    && !std::same_as<std::remove_cv_t<Exponent>, bool>\n)\nconstexpr\
-    \ std::optional<T> checked_integer_pow(T base, Exponent exponent) {\n    return\
-    \ checked_ipow(base, exponent);\n}\n\n// Returns base^exponent. The result must\
-    \ be representable by T.\ntemplate <std::integral T, std::unsigned_integral Exponent>\n\
-    requires(\n    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
+    \    base = *square;\n        }\n    }\n    return result;\n}\n\n// Returns floor(value^(1\
+    \ / degree)) exactly.\ntemplate <std::integral T, std::integral Degree>\nrequires(\n\
+    \    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Degree>,\
+    \ bool>\n)\nconstexpr T floor_kth_root(T value, Degree degree) {\n    if constexpr\
+    \ (std::signed_integral<T>) {\n        assert(0 <= value);\n        if (value\
+    \ < 0) return T();\n    }\n    assert(0 < degree);\n    if (degree <= 0) return\
+    \ T();\n    if (value <= 1 || degree == 1) return value;\n    if (degree == 2)\
+    \ return isqrt(value);\n\n    using U = std::make_unsigned_t<T>;\n    using UDegree\
+    \ = std::make_unsigned_t<Degree>;\n    const U n = static_cast<U>(value);\n  \
+    \  const unsigned width = std::bit_width(n);\n    if (static_cast<UDegree>(degree)\
+    \ >= width) return T(1);\n    const unsigned k = static_cast<unsigned>(degree);\n\
+    \    auto fits = [=](U base) {\n        const auto power = checked_ipow(base,\
+    \ k);\n        return power && *power <= n;\n    };\n\n    // Here 2^k <= n. If\
+    \ n < 4^k, only 2 and 3 are possible.\n    if (2 * k >= width) {\n        // 3^(2k)\
+    \ > 2^(3k), so this can rule out 3 without a power.\n        if (3 * k >= 2 *\
+    \ width) return T(2);\n        return fits(3) ? T(3) : T(2);\n    }\n\n    if\
+    \ constexpr (std::numeric_limits<U>::digits <= 128) {\n        // When the answer\
+    \ is in [4, 7], two integer checks suffice.\n        if (!std::is_constant_evaluated()\
+    \ && 3 * k < width) {\n            if constexpr (std::numeric_limits<U>::digits\
+    \ <= 64) {\n                if (std::has_single_bit(k)) {\n                  \
+    \  // Repeated floor square roots give the exact 2^j-th root.\n              \
+    \      for (unsigned d = k; d > 1; d >>= 1) value = isqrt(value);\n          \
+    \          return value;\n                }\n            }\n            const\
+    \ double x = static_cast<double>(n);\n            U r = static_cast<U>(k == 3\
+    \ ? std::cbrt(x) : std::pow(x, 1.0 / k));\n            // Correct rounding on\
+    \ either side of a perfect power.\n            while (!fits(r)) --r;\n       \
+    \     while (fits(r + 1)) ++r;\n            return static_cast<T>(r);\n      \
+    \  }\n    }\n\n    const unsigned root_bits = (width + k - 1) / k;\n    U low\
+    \ = U(1) << (root_bits - 1);\n    U high = U(1) << root_bits;\n    while (high\
+    \ - low > 1) {\n        const U middle = low + (high - low) / 2;\n        if (fits(middle))\
+    \ low = middle;\n        else high = middle;\n    }\n    return static_cast<T>(low);\n\
+    }\n\ntemplate <std::integral T, std::unsigned_integral Exponent>\nrequires(\n\
+    \    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
+    \ bool>\n)\nconstexpr std::optional<T> checked_integer_pow(T base, Exponent exponent)\
+    \ {\n    return checked_ipow(base, exponent);\n}\n\n// Returns base^exponent.\
+    \ The result must be representable by T.\ntemplate <std::integral T, std::unsigned_integral\
+    \ Exponent>\nrequires(\n    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
     \ bool>\n)\nconstexpr T ipow(T base, Exponent exponent) {\n    std::optional<T>\
     \ result = checked_ipow(base, exponent);\n    assert(result.has_value());\n  \
     \  return result.value_or(T());\n}\n\ntemplate <std::integral T, std::unsigned_integral\
@@ -132,29 +138,24 @@ data:
     \ bool>\n)\nconstexpr T integer_pow(T base, Exponent exponent) {\n    return ipow(base,\
     \ exponent);\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_MATH_INTEGER_ARITHMETIC_HPP\n#define M1UNE_MATH_INTEGER_ARITHMETIC_HPP\
-    \ 1\n\n#include <cassert>\n#include <cmath>\n#include <concepts>\n#include <limits>\n\
-    #include <optional>\n#include <type_traits>\n\nnamespace m1une {\nnamespace math\
-    \ {\n\nnamespace integer_arithmetic_detail {\n\ntemplate <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>,\
-    \ bool>)\nconstexpr std::optional<T> checked_multiply(T first, T second) {\n \
-    \   constexpr T minimum = std::numeric_limits<T>::min();\n    constexpr T maximum\
-    \ = std::numeric_limits<T>::max();\n\n    if constexpr (std::unsigned_integral<T>)\
-    \ {\n        if (second != 0 && maximum / second < first) return std::nullopt;\n\
-    \    } else {\n        if (0 < first) {\n            if (0 < second) {\n     \
-    \           if (maximum / second < first) return std::nullopt;\n            }\
-    \ else if (second < minimum / first) {\n                return std::nullopt;\n\
-    \            }\n        } else if (first < 0) {\n            if (0 < second) {\n\
-    \                if (first < minimum / second) return std::nullopt;\n        \
-    \    } else if (second < maximum / first) {\n                return std::nullopt;\n\
-    \            }\n        }\n    }\n    return T(first * second);\n}\n\ntemplate\
-    \ <std::unsigned_integral T>\nconstexpr bool kth_power_leq(T base, unsigned exponent,\
-    \ T limit) {\n    assert(exponent > 0);\n    if (base <= 1) return base <= limit;\n\
-    \n    const T multiplication_limit = limit / base;\n    T product = 1;\n    for\
-    \ (unsigned i = 0; i < exponent; i++) {\n        if (product > multiplication_limit)\
-    \ return false;\n        product *= base;\n    }\n    return true;\n}\n\n// U\
-    \ is an unsigned working type with 64 or 128 bits.\ntemplate <std::unsigned_integral\
-    \ U>\nU runtime_isqrt(U n) {\n    using Word = unsigned long long;\n    constexpr\
-    \ int bits = std::numeric_limits<U>::digits;\n    constexpr U max_root = (U(1)\
-    \ << (bits / 2)) - 1;\n    U r = static_cast<U>(std::sqrt(static_cast<double>(n)));\n\
+    \ 1\n\n#include <bit>\n#include <cassert>\n#include <cmath>\n#include <concepts>\n\
+    #include <limits>\n#include <optional>\n#include <type_traits>\n\nnamespace m1une\
+    \ {\nnamespace math {\n\nnamespace integer_arithmetic_detail {\n\ntemplate <std::integral\
+    \ T>\nrequires(!std::same_as<std::remove_cv_t<T>, bool>)\nconstexpr std::optional<T>\
+    \ checked_multiply(T first, T second) {\n    constexpr T minimum = std::numeric_limits<T>::min();\n\
+    \    constexpr T maximum = std::numeric_limits<T>::max();\n\n    if constexpr\
+    \ (std::unsigned_integral<T>) {\n        if (second != 0 && maximum / second <\
+    \ first) return std::nullopt;\n    } else {\n        if (0 < first) {\n      \
+    \      if (0 < second) {\n                if (maximum / second < first) return\
+    \ std::nullopt;\n            } else if (second < minimum / first) {\n        \
+    \        return std::nullopt;\n            }\n        } else if (first < 0) {\n\
+    \            if (0 < second) {\n                if (first < minimum / second)\
+    \ return std::nullopt;\n            } else if (second < maximum / first) {\n \
+    \               return std::nullopt;\n            }\n        }\n    }\n    return\
+    \ T(first * second);\n}\n\n// U is an unsigned working type with 64 or 128 bits.\n\
+    template <std::unsigned_integral U>\nU runtime_isqrt(U n) {\n    using Word =\
+    \ unsigned long long;\n    constexpr int bits = std::numeric_limits<U>::digits;\n\
+    \    constexpr U max_root = (U(1) << (bits / 2)) - 1;\n    U r = static_cast<U>(std::sqrt(static_cast<double>(n)));\n\
     \n    if constexpr (bits == 128) {\n        // A double estimate can miss by thousands\
     \ near 2^128.\n        // Approximate the Newton correction |n - r^2| / (2r) by\n\
     \        // shifting both operands down 32 bits before a 64-bit division.\n  \
@@ -182,28 +183,9 @@ data:
     template <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>, bool>)\n\
     constexpr T ceil_sqrt(T value) {\n    const T result = isqrt(value);\n    // The\
     \ floor root squared is at most value.\n    return result + (result * result !=\
-    \ value);\n}\n\n// Returns floor(value^(1 / degree)) exactly.\ntemplate <std::integral\
-    \ T, std::integral Degree>\nrequires(\n    !std::same_as<std::remove_cv_t<T>,\
-    \ bool>\n    && !std::same_as<std::remove_cv_t<Degree>, bool>\n)\nconstexpr T\
-    \ floor_kth_root(T value, Degree degree) {\n    if constexpr (std::signed_integral<T>)\
-    \ {\n        assert(0 <= value);\n        if (value < 0) return T();\n    }\n\
-    \    assert(0 < degree);\n    if (degree <= 0) return T();\n    if (value <= 1\
-    \ || degree == 1) return value;\n    if (degree == 2) return isqrt(value);\n\n\
-    \    using U = std::make_unsigned_t<T>;\n    using UDegree = std::make_unsigned_t<Degree>;\n\
-    \    constexpr int digits = std::numeric_limits<U>::digits;\n    const UDegree\
-    \ unsigned_degree = static_cast<UDegree>(degree);\n    if (unsigned_degree >=\
-    \ static_cast<UDegree>(digits)) return T(1);\n    const unsigned exponent = static_cast<unsigned>(unsigned_degree);\n\
-    \    const U unsigned_value = static_cast<U>(value);\n\n    int bit_width = 0;\n\
-    \    for (U remaining = unsigned_value; remaining != 0; remaining >>= 1) {\n \
-    \       bit_width++;\n    }\n    const int root_bits =\n        (bit_width + static_cast<int>(exponent)\
-    \ - 1) /\n        static_cast<int>(exponent);\n\n    U low = 1;\n    U high =\
-    \ U(1) << root_bits;\n    while (high - low > 1) {\n        const U middle = low\
-    \ + (high - low) / 2;\n        if (\n            integer_arithmetic_detail::kth_power_leq(\n\
-    \                middle, exponent, unsigned_value\n            )\n        ) {\n\
-    \            low = middle;\n        } else {\n            high = middle;\n   \
-    \     }\n    }\n    return static_cast<T>(low);\n}\n\n// Returns base^exponent,\
-    \ or nullopt when the result does not fit in T.\ntemplate <std::integral T, std::unsigned_integral\
-    \ Exponent>\nrequires(\n    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
+    \ value);\n}\n\n// Returns base^exponent, or nullopt when the result does not\
+    \ fit in T.\ntemplate <std::integral T, std::unsigned_integral Exponent>\nrequires(\n\
+    \    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
     \ bool>\n)\nconstexpr std::optional<T> checked_ipow(T base, Exponent exponent)\
     \ {\n    T result = 1;\n    while (exponent != 0) {\n        if (exponent & 1)\
     \ {\n            auto product =\n                integer_arithmetic_detail::checked_multiply(result,\
@@ -211,13 +193,43 @@ data:
     \     result = *product;\n        }\n        exponent >>= 1;\n        if (exponent\
     \ != 0) {\n            auto square =\n                integer_arithmetic_detail::checked_multiply(base,\
     \ base);\n            if (!square.has_value()) return std::nullopt;\n        \
-    \    base = *square;\n        }\n    }\n    return result;\n}\n\ntemplate <std::integral\
-    \ T, std::unsigned_integral Exponent>\nrequires(\n    !std::same_as<std::remove_cv_t<T>,\
-    \ bool>\n    && !std::same_as<std::remove_cv_t<Exponent>, bool>\n)\nconstexpr\
-    \ std::optional<T> checked_integer_pow(T base, Exponent exponent) {\n    return\
-    \ checked_ipow(base, exponent);\n}\n\n// Returns base^exponent. The result must\
-    \ be representable by T.\ntemplate <std::integral T, std::unsigned_integral Exponent>\n\
-    requires(\n    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
+    \    base = *square;\n        }\n    }\n    return result;\n}\n\n// Returns floor(value^(1\
+    \ / degree)) exactly.\ntemplate <std::integral T, std::integral Degree>\nrequires(\n\
+    \    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Degree>,\
+    \ bool>\n)\nconstexpr T floor_kth_root(T value, Degree degree) {\n    if constexpr\
+    \ (std::signed_integral<T>) {\n        assert(0 <= value);\n        if (value\
+    \ < 0) return T();\n    }\n    assert(0 < degree);\n    if (degree <= 0) return\
+    \ T();\n    if (value <= 1 || degree == 1) return value;\n    if (degree == 2)\
+    \ return isqrt(value);\n\n    using U = std::make_unsigned_t<T>;\n    using UDegree\
+    \ = std::make_unsigned_t<Degree>;\n    const U n = static_cast<U>(value);\n  \
+    \  const unsigned width = std::bit_width(n);\n    if (static_cast<UDegree>(degree)\
+    \ >= width) return T(1);\n    const unsigned k = static_cast<unsigned>(degree);\n\
+    \    auto fits = [=](U base) {\n        const auto power = checked_ipow(base,\
+    \ k);\n        return power && *power <= n;\n    };\n\n    // Here 2^k <= n. If\
+    \ n < 4^k, only 2 and 3 are possible.\n    if (2 * k >= width) {\n        // 3^(2k)\
+    \ > 2^(3k), so this can rule out 3 without a power.\n        if (3 * k >= 2 *\
+    \ width) return T(2);\n        return fits(3) ? T(3) : T(2);\n    }\n\n    if\
+    \ constexpr (std::numeric_limits<U>::digits <= 128) {\n        // When the answer\
+    \ is in [4, 7], two integer checks suffice.\n        if (!std::is_constant_evaluated()\
+    \ && 3 * k < width) {\n            if constexpr (std::numeric_limits<U>::digits\
+    \ <= 64) {\n                if (std::has_single_bit(k)) {\n                  \
+    \  // Repeated floor square roots give the exact 2^j-th root.\n              \
+    \      for (unsigned d = k; d > 1; d >>= 1) value = isqrt(value);\n          \
+    \          return value;\n                }\n            }\n            const\
+    \ double x = static_cast<double>(n);\n            U r = static_cast<U>(k == 3\
+    \ ? std::cbrt(x) : std::pow(x, 1.0 / k));\n            // Correct rounding on\
+    \ either side of a perfect power.\n            while (!fits(r)) --r;\n       \
+    \     while (fits(r + 1)) ++r;\n            return static_cast<T>(r);\n      \
+    \  }\n    }\n\n    const unsigned root_bits = (width + k - 1) / k;\n    U low\
+    \ = U(1) << (root_bits - 1);\n    U high = U(1) << root_bits;\n    while (high\
+    \ - low > 1) {\n        const U middle = low + (high - low) / 2;\n        if (fits(middle))\
+    \ low = middle;\n        else high = middle;\n    }\n    return static_cast<T>(low);\n\
+    }\n\ntemplate <std::integral T, std::unsigned_integral Exponent>\nrequires(\n\
+    \    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
+    \ bool>\n)\nconstexpr std::optional<T> checked_integer_pow(T base, Exponent exponent)\
+    \ {\n    return checked_ipow(base, exponent);\n}\n\n// Returns base^exponent.\
+    \ The result must be representable by T.\ntemplate <std::integral T, std::unsigned_integral\
+    \ Exponent>\nrequires(\n    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
     \ bool>\n)\nconstexpr T ipow(T base, Exponent exponent) {\n    std::optional<T>\
     \ result = checked_ipow(base, exponent);\n    assert(result.has_value());\n  \
     \  return result.value_or(T());\n}\n\ntemplate <std::integral T, std::unsigned_integral\
@@ -228,19 +240,19 @@ data:
   isVerificationFile: false
   path: math/integer_arithmetic.hpp
   requiredBy:
+  - math/all.hpp
   - math/modular_kth_root.hpp
   - math/squarefree_count.hpp
   - math/two_square_sum.hpp
-  - math/all.hpp
-  timestamp: '2026-12-19 01:50:59+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/integer_arithmetic.test.cpp
-  - verify/math/modular_kth_root.test.cpp
-  - verify/math/two_square_sum.test.cpp
-  - verify/math/two_square_sum.test.cpp
-  - verify/math/math_algorithms.test.cpp
   - verify/math/squarefree_count.test.cpp
+  - verify/math/modular_kth_root.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/two_square_sum.test.cpp
+  - verify/math/two_square_sum.test.cpp
 documentation_of: math/integer_arithmetic.hpp
 layout: document
 title: Integer Roots and Powers
@@ -293,18 +305,30 @@ $O(\log n)$ time.
 
 ## K-th Root
 
-| Function | Exact signature | Result | Complexity |
-| --- | --- | --- | --- |
-| `floor_kth_root` | `template <std::integral T, std::integral Degree> constexpr T floor_kth_root(T value, Degree degree)` | $\lfloor\mathrm{value}^{1/\mathrm{degree}}\rfloor$ | $O(\log \mathrm{value})$ integer operations |
+Let $n$ be the nonnegative input `value` and $k$ the positive `degree`.
+The result is the largest integer $r$ with $r^k \le n$. The degree may be
+signed or unsigned.
 
-`value` must be non-negative and `degree` must be positive. Both signed and
-unsigned degree types are accepted. Degree `1` returns `value` and degree
-`2` calls `isqrt` with the bounds above.
-For positive `value`, any degree at least the number of value bits returns `1`.
+| Exact signature | Result | Runtime |
+| --- | --- | --- |
+| `template <std::integral T, std::integral Degree> constexpr T floor_kth_root(T value, Degree degree)` | $\lfloor n^{1/k}\rfloor$ | $O((1+c)\log(k+1))$ |
 
-Candidate powers are compared to `value` using a division bound. No
-intermediate multiplication can overflow, including for
-`std::numeric_limits<std::uint64_t>::max()`.
+Degree $1$ returns $n$ and degree $2$ calls `isqrt`. For $n > 0$, the
+answer is $1$ whenever $k$ reaches the bit width of $n$.
+
+For $k \ge 3$, the bit width can narrow the answer to a few small integers.
+Otherwise the runtime implementation uses `std::cbrt` for cube roots and
+`std::pow` for other roots. When $k$ is a power of two and the input type
+has at most 64 bits, repeated integer square roots give the exact answer.
+
+`checked_ipow` verifies floating-point estimates. An overflowing power is always
+larger than $n$. For example, `floor_kth_root(999999999999999999LL, 3)`
+returns $999999$ even if the floating-point estimate rounds up to $10^6$.
+
+The runtime bound assumes fixed-width arithmetic up to 128 bits. Here $c$
+counts integer corrections to the estimate, typically zero or one.
+Constant evaluation uses integer arithmetic and takes $O(\log(n+1))$ time.
+Both paths use $O(1)$ extra space.
 
 ## Integer Power
 

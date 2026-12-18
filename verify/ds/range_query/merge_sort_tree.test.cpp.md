@@ -25,11 +25,14 @@ data:
     \ 1 \"ds/range_query/merge_sort_tree.hpp\"\n\n\n\n#include <algorithm>\n#include\
     \ <cassert>\n#include <concepts>\n#include <cstddef>\n#include <iterator>\n#include\
     \ <limits>\n#include <optional>\n#include <utility>\n#include <vector>\n\n#line\
-    \ 1 \"math/bit_ceil.hpp\"\n\n\n\nnamespace m1une {\nnamespace math {\n\ntemplate\
-    \ <typename T>\nconstexpr T bit_ceil(T n) {\n    if (n <= 1) return 1;\n    T\
-    \ x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace math\n\
-    }  // namespace m1une\n\n\n#line 15 \"ds/range_query/merge_sort_tree.hpp\"\n\n\
-    namespace m1une {\nnamespace ds {\n\n// Static range counting, sums, and order\
+    \ 1 \"math/bit_ceil.hpp\"\n\n\n\n#include <bit>\n#include <type_traits>\n\nnamespace\
+    \ m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T n)\
+    \ {\n    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T> && !std::is_same_v<T,\
+    \ bool>) {\n        using U = std::make_unsigned_t<T>;\n        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n\
+    \    }\n    // Preserve support for integer-like types with custom shift operators.\n\
+    \    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 15 \"ds/range_query/merge_sort_tree.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\n// Static range counting, sums, and order\
     \ statistics for arbitrary ordered values.\ntemplate <class T, class Sum = T>\n\
     class MergeSortTree {\n   private:\n    struct Node {\n        std::vector<T>\
     \ values;\n        std::vector<Sum> prefix_sum;\n    };\n\n    static constexpr\
@@ -160,16 +163,15 @@ data:
     \ <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
     \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
     #include <cstring>\n#line 14 \"utilities/fast_io.hpp\"\n#include <string>\n#include\
-    \ <sys/stat.h>\n#include <type_traits>\n#line 18 \"utilities/fast_io.hpp\"\n#include\
-    \ <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with\
-    \ the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
-    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
-    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
-    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
-    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
-    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
-    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \ <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line\
+    \ 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\n\
+    struct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience helpers\
+    \ in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\n\
+    // Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
+    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
+    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
+    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
+    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -576,7 +578,7 @@ data:
   isVerificationFile: true
   path: verify/ds/range_query/merge_sort_tree.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/merge_sort_tree.test.cpp

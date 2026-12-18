@@ -48,12 +48,15 @@ data:
     \ = m1une::acted_monoid::IsActedMonoid<AM> &&\n    requires(typename AM::value_type\
     \ x, typename AM::operator_type f) {\n        { AM::can_apply(f, x) } -> std::same_as<bool>;\n\
     \    };\n\n}  // namespace beats_acted_monoid\n}  // namespace m1une\n\n\n#line\
-    \ 1 \"math/bit_ceil.hpp\"\n\n\n\nnamespace m1une {\nnamespace math {\n\ntemplate\
-    \ <typename T>\nconstexpr T bit_ceil(T n) {\n    if (n <= 1) return 1;\n    T\
-    \ x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace math\n\
-    }  // namespace m1une\n\n\n#line 1 \"ds/detail/rollback_journal.hpp\"\n\n\n\n\
-    #include <algorithm>\n#line 6 \"ds/detail/rollback_journal.hpp\"\n#include <cstddef>\n\
-    #include <cstdint>\n#include <limits>\n#line 11 \"ds/detail/rollback_journal.hpp\"\
+    \ 1 \"math/bit_ceil.hpp\"\n\n\n\n#include <bit>\n#include <type_traits>\n\nnamespace\
+    \ m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T n)\
+    \ {\n    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T> && !std::is_same_v<T,\
+    \ bool>) {\n        using U = std::make_unsigned_t<T>;\n        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n\
+    \    }\n    // Preserve support for integer-like types with custom shift operators.\n\
+    \    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 1 \"ds/detail/rollback_journal.hpp\"\n\
+    \n\n\n#include <algorithm>\n#line 6 \"ds/detail/rollback_journal.hpp\"\n#include\
+    \ <cstddef>\n#include <cstdint>\n#include <limits>\n#line 11 \"ds/detail/rollback_journal.hpp\"\
     \n\nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\ntemplate <class Node>\n\
     struct RollbackJournal {\n    struct Change {\n        int index;\n        Node\
     \ value;\n    };\n\n    struct Checkpoint {\n        std::size_t change_size;\n\
@@ -463,7 +466,7 @@ data:
   isVerificationFile: false
   path: ds/segtree/rollback_segtree_beats.hpp
   requiredBy: []
-  timestamp: '2026-08-12 17:21:09+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/rollback_counterparts.test.cpp

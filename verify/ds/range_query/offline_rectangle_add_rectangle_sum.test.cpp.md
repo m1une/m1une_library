@@ -27,24 +27,23 @@ data:
     \n#define PROBLEM \"https://judge.yosupo.jp/problem/static_rectangle_add_rectangle_sum\"\
     \n\n#line 1 \"ds/range_query/offline_rectangle_add_rectangle_sum.hpp\"\n\n\n\n\
     #include <algorithm>\n#include <cassert>\n#include <utility>\n#include <vector>\n\
-    \n#line 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#line 6 \"ds/range_query/fenwick_tree.hpp\"\
-    \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <typename T>\nstruct FenwickTree\
-    \ {\n   private:\n    int _n;\n    int _max_power;\n    std::vector<T> _data;\n\
-    \n    static int max_power_leq(int n) {\n        int result = 1;\n        while\
-    \ (result <= n / 2) result <<= 1;\n        return result;\n    }\n\n    T prefix_sum(int\
-    \ r) const {\n        T result{};\n        const T* data = _data.data();\n   \
-    \     while (r > 0) {\n            result += data[r];\n            r -= r & -r;\n\
-    \        }\n        return result;\n    }\n\n   public:\n    FenwickTree() : _n(0),\
-    \ _max_power(0) {}\n\n    explicit FenwickTree(int n)\n        : _n(n), _max_power(max_power_leq(n\
-    \ > 0 ? n : 1)), _data(n + 1, T{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
-    \ a)\n        : _n(int(a.size())),\n          _max_power(max_power_leq(_n > 0\
-    \ ? _n : 1)),\n          _data(a.size() + 1, T{}) {\n        for (int i = 1; i\
-    \ <= _n; ++i) {\n            _data[i] += a[i - 1];\n            const int p =\
-    \ i + (i & -i);\n            if (p <= _n) {\n                _data[p] += _data[i];\n\
-    \            }\n        }\n    }\n\n    int size() const {\n        return _n;\n\
-    \    }\n\n    bool empty() const {\n        return _n == 0;\n    }\n\n    // Adds\
-    \ `x` to the element at zero-based index `p`.\n    void add(int p, const T& x)\
-    \ {\n        assert(0 <= p && p < _n);\n        ++p;\n        T* data = _data.data();\n\
+    \n#line 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#include <bit>\n#line 7 \"\
+    ds/range_query/fenwick_tree.hpp\"\n\nnamespace m1une {\nnamespace ds {\n\ntemplate\
+    \ <typename T>\nstruct FenwickTree {\n   private:\n    int _n;\n    int _max_power;\n\
+    \    std::vector<T> _data;\n\n    T prefix_sum(int r) const {\n        T result{};\n\
+    \        const T* data = _data.data();\n        while (r > 0) {\n            result\
+    \ += data[r];\n            r -= r & -r;\n        }\n        return result;\n \
+    \   }\n\n   public:\n    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit\
+    \ FenwickTree(int n)\n        : _n(n), _max_power(std::bit_floor(unsigned(n))),\
+    \ _data(n + 1, T{}) {}\n\n    explicit FenwickTree(const std::vector<T>& a)\n\
+    \        : _n(int(a.size())),\n          _max_power(std::bit_floor(unsigned(_n))),\n\
+    \          _data(a.size() + 1, T{}) {\n        for (int i = 1; i <= _n; ++i) {\n\
+    \            _data[i] += a[i - 1];\n            const int p = i + (i & -i);\n\
+    \            if (p <= _n) {\n                _data[p] += _data[i];\n         \
+    \   }\n        }\n    }\n\n    int size() const {\n        return _n;\n    }\n\
+    \n    bool empty() const {\n        return _n == 0;\n    }\n\n    // Adds `x`\
+    \ to the element at zero-based index `p`.\n    void add(int p, const T& x) {\n\
+    \        assert(0 <= p && p < _n);\n        ++p;\n        T* data = _data.data();\n\
     \        while (p <= _n) {\n            data[p] += x;\n            p += p & -p;\n\
     \        }\n    }\n\n    // Returns the sum of elements in the range [0, r).\n\
     \    T sum(int r) const {\n        assert(0 <= r && r <= _n);\n        return\
@@ -670,7 +669,7 @@ data:
   isVerificationFile: true
   path: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp

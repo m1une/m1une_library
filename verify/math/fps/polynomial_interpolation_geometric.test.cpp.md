@@ -42,7 +42,7 @@ data:
     \n#include <utility>\n#line 8 \"math/fps/geometric_sequence_evaluation.hpp\"\n\
     \n#line 1 \"math/fps/formal_power_series.hpp\"\n\n\n\n#line 7 \"math/fps/formal_power_series.hpp\"\
     \n#include <optional>\n#line 10 \"math/fps/formal_power_series.hpp\"\n\n#line\
-    \ 1 \"math/modular_square_root.hpp\"\n\n\n\n#line 7 \"math/modular_square_root.hpp\"\
+    \ 1 \"math/modular_square_root.hpp\"\n\n\n\n#include <bit>\n#line 8 \"math/modular_square_root.hpp\"\
     \n\nnamespace m1une {\nnamespace math {\n\nnamespace internal {\n\ninline uint64_t\
     \ modular_square_root_multiply(uint64_t lhs, uint64_t rhs, uint64_t mod) {\n \
     \   return static_cast<uint64_t>(static_cast<unsigned __int128>(lhs) * rhs % mod);\n\
@@ -57,9 +57,9 @@ data:
     \ if (value == 0 || prime == 2) return value;\n\n    if (internal::modular_square_root_power(value,\
     \ (prime - 1) / 2, prime) != 1) {\n        return std::nullopt;\n    }\n    if\
     \ (prime % 4 == 3) {\n        return internal::modular_square_root_power(value,\
-    \ prime / 4 + 1, prime);\n    }\n\n    uint64_t odd_part = prime - 1;\n    int\
-    \ power_of_two = 0;\n    while ((odd_part & 1) == 0) {\n        odd_part >>= 1;\n\
-    \        power_of_two++;\n    }\n\n    uint64_t non_residue = 2;\n    while (internal::modular_square_root_power(non_residue,\
+    \ prime / 4 + 1, prime);\n    }\n\n    const int power_of_two = std::countr_zero(prime\
+    \ - 1);\n    const uint64_t odd_part = (prime - 1) >> power_of_two;\n\n    uint64_t\
+    \ non_residue = 2;\n    while (internal::modular_square_root_power(non_residue,\
     \ (prime - 1) / 2, prime) == 1) {\n        non_residue++;\n    }\n\n    uint64_t\
     \ c = internal::modular_square_root_power(non_residue, odd_part, prime);\n   \
     \ uint64_t root = internal::modular_square_root_power(value, odd_part / 2 + 1,\
@@ -1276,7 +1276,7 @@ data:
   isVerificationFile: true
   path: verify/math/fps/polynomial_interpolation_geometric.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/fps/polynomial_interpolation_geometric.test.cpp

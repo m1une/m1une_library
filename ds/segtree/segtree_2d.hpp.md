@@ -19,8 +19,12 @@ data:
     links: []
   bundledCode: "#line 1 \"ds/segtree/segtree_2d.hpp\"\n\n\n\n#include <algorithm>\n\
     #include <cassert>\n#include <tuple>\n#include <utility>\n#include <vector>\n\n\
-    #line 1 \"math/bit_ceil.hpp\"\n\n\n\nnamespace m1une {\nnamespace math {\n\ntemplate\
-    \ <typename T>\nconstexpr T bit_ceil(T n) {\n    if (n <= 1) return 1;\n    T\
+    #line 1 \"math/bit_ceil.hpp\"\n\n\n\n#include <bit>\n#include <type_traits>\n\n\
+    namespace m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T\
+    \ n) {\n    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T> &&\
+    \ !std::is_same_v<T, bool>) {\n        using U = std::make_unsigned_t<T>;\n  \
+    \      return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n    }\n    //\
+    \ Preserve support for integer-like types with custom shift operators.\n    T\
     \ x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace math\n\
     }  // namespace m1une\n\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#include <concepts>\n\
     \nnamespace m1une {\nnamespace monoid {\n\n// Concept to check if a type satisfies\
@@ -220,7 +224,7 @@ data:
   isVerificationFile: false
   path: ds/segtree/segtree_2d.hpp
   requiredBy: []
-  timestamp: '2026-07-16 20:44:42+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/segtree/segtree_2d.test.cpp

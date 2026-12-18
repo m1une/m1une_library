@@ -85,6 +85,9 @@ data:
     path: verify/ds/segtree/segtree.test.cpp
     title: verify/ds/segtree/segtree.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/segtree/segtree.test.cpp
+    title: verify/ds/segtree/segtree.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/segtree_2d.test.cpp
     title: verify/ds/segtree/segtree_2d.test.cpp
   - icon: ':heavy_check_mark:'
@@ -98,51 +101,60 @@ data:
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     links: []
-  bundledCode: "#line 1 \"math/bit_ceil.hpp\"\n\n\n\nnamespace m1une {\nnamespace\
-    \ math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T n) {\n    if (n <= 1)\
-    \ return 1;\n    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n} \
-    \ // namespace math\n}  // namespace m1une\n\n\n"
-  code: "#ifndef M1UNE_BIT_CEIL_HPP\n#define M1UNE_BIT_CEIL_HPP 1\n\nnamespace m1une\
-    \ {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T n) {\n\
-    \    if (n <= 1) return 1;\n    T x = 1;\n    while (x < n) x <<= 1;\n    return\
-    \ x;\n}\n\n}  // namespace math\n}  // namespace m1une\n\n#endif  // M1UNE_BIT_CEIL_HPP\n"
+  bundledCode: "#line 1 \"math/bit_ceil.hpp\"\n\n\n\n#include <bit>\n#include <type_traits>\n\
+    \nnamespace m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T\
+    \ n) {\n    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T> &&\
+    \ !std::is_same_v<T, bool>) {\n        using U = std::make_unsigned_t<T>;\n  \
+    \      return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n    }\n    //\
+    \ Preserve support for integer-like types with custom shift operators.\n    T\
+    \ x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace math\n\
+    }  // namespace m1une\n\n\n"
+  code: "#ifndef M1UNE_BIT_CEIL_HPP\n#define M1UNE_BIT_CEIL_HPP 1\n\n#include <bit>\n\
+    #include <type_traits>\n\nnamespace m1une {\nnamespace math {\n\ntemplate <typename\
+    \ T>\nconstexpr T bit_ceil(T n) {\n    if (n <= 1) return 1;\n    if constexpr\
+    \ (std::is_integral_v<T> && !std::is_same_v<T, bool>) {\n        using U = std::make_unsigned_t<T>;\n\
+    \        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n    }\n   \
+    \ // Preserve support for integer-like types with custom shift operators.\n  \
+    \  T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace math\n\
+    }  // namespace m1une\n\n#endif  // M1UNE_BIT_CEIL_HPP\n"
   dependsOn: []
   isVerificationFile: false
   path: math/bit_ceil.hpp
   requiredBy:
-  - ds/range_query/range_sort_range_composite.hpp
-  - ds/range_query/merge_sort_tree.hpp
-  - ds/segtree/segtree.hpp
-  - ds/segtree/dual_segtree.hpp
   - ds/segtree/rollback_lazy_segtree.hpp
+  - ds/segtree/segtree_beats.hpp
   - ds/segtree/lazy_segtree.hpp
   - ds/segtree/rollback_segtree_beats.hpp
-  - ds/segtree/segtree_beats.hpp
-  - ds/segtree/segtree_2d.hpp
+  - ds/segtree/segtree.hpp
+  - ds/segtree/dual_segtree.hpp
   - ds/segtree/dual_segtree_2d.hpp
+  - ds/segtree/segtree_2d.hpp
+  - ds/range_query/merge_sort_tree.hpp
+  - ds/range_query/range_sort_range_composite.hpp
   - math/all.hpp
-  timestamp: '2026-06-15 01:47:39+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/rollback_counterparts.test.cpp
-  - verify/ds/interval_set/interval_map.test.cpp
-  - verify/ds/range_query/merge_sort_tree.test.cpp
-  - verify/ds/range_query/merge_sort_tree_sum.test.cpp
-  - verify/ds/range_query/range_sort_range_composite.test.cpp
-  - verify/ds/segtree/segtree_2d.test.cpp
-  - verify/ds/segtree/range_add_range_min.test.cpp
+  - verify/ds/segtree/segtree.test.cpp
+  - verify/ds/segtree/segtree.test.cpp
+  - verify/ds/segtree/range_update_range_product.test.cpp
   - verify/ds/segtree/rollback_lazy_segtree.test.cpp
+  - verify/ds/segtree/segtree_2d.test.cpp
+  - verify/ds/segtree/dual_segtree_2d.test.cpp
   - verify/ds/segtree/lazy_segtree.test.cpp
   - verify/ds/segtree/segtree_beats.test.cpp
   - verify/ds/segtree/dual_segtree.test.cpp
-  - verify/ds/segtree/dual_segtree_2d.test.cpp
-  - verify/ds/segtree/segtree.test.cpp
-  - verify/ds/segtree/range_update_range_product.test.cpp
-  - verify/acted_monoid/range_add_range_gcd.test.cpp
-  - verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
+  - verify/ds/segtree/range_add_range_min.test.cpp
+  - verify/ds/range_query/range_sort_range_composite.test.cpp
+  - verify/ds/range_query/merge_sort_tree_sum.test.cpp
+  - verify/ds/range_query/merge_sort_tree.test.cpp
+  - verify/ds/interval_set/interval_map.test.cpp
   - verify/math/math_algorithms.test.cpp
   - verify/beats_acted_monoid/range_chmin_chmax_add_range_sum.test.cpp
   - verify/beats_acted_monoid/range_bitwise_and_or_range_sum.test.cpp
+  - verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
+  - verify/acted_monoid/range_add_range_gcd.test.cpp
 documentation_of: math/bit_ceil.hpp
 layout: document
 title: Bit Ceil
@@ -169,7 +181,9 @@ If `n <= 1`, it returns `T(1)`. The result must be representable by `T`.
 
 ## Complexity
 
-The running time is $O(\log n)$ and the additional memory usage is $O(1)$.
+Built-in integer types use `std::bit_ceil` on the corresponding unsigned
+type in $O(1)$ time. Custom integer-like types use $O(\log n)$ shifts.
+Both paths use $O(1)$ additional memory.
 
 ## Example
 

@@ -125,19 +125,22 @@ data:
     \n\n#line 7 \"verify/ds/interval_set/interval_map.test.cpp\"\n#include <cstdint>\n\
     #line 9 \"verify/ds/interval_set/interval_map.test.cpp\"\n#include <optional>\n\
     #line 12 \"verify/ds/interval_set/interval_map.test.cpp\"\n\n#line 1 \"ds/segtree/segtree.hpp\"\
-    \n\n\n\n#line 8 \"ds/segtree/segtree.hpp\"\n\n#line 1 \"math/bit_ceil.hpp\"\n\n\
-    \n\nnamespace m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T\
-    \ bit_ceil(T n) {\n    if (n <= 1) return 1;\n    T x = 1;\n    while (x < n)\
-    \ x <<= 1;\n    return x;\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\
-    \n#line 1 \"monoid/concept.hpp\"\n\n\n\n#line 5 \"monoid/concept.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace monoid {\n\n// Concept to check if a type satisfies the requirements\
-    \ of a Monoid.\n// A Monoid must have a `value_type`, an identity element `id()`,\
-    \ and an associative binary operation `op()`.\ntemplate <typename M>\nconcept\
-    \ IsMonoid = requires(typename M::value_type a, typename M::value_type b) {\n\
-    \    // 1. Must define `value_type`\n    typename M::value_type;\n\n    // 2.\
-    \ Must have a static method `id()` returning `value_type`\n    { M::id() } ->\
-    \ std::same_as<typename M::value_type>;\n\n    // 3. Must have a static method\
-    \ `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
+    \n\n\n\n#include <bit>\n#line 9 \"ds/segtree/segtree.hpp\"\n\n#line 1 \"math/bit_ceil.hpp\"\
+    \n\n\n\n#line 5 \"math/bit_ceil.hpp\"\n#include <type_traits>\n\nnamespace m1une\
+    \ {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T n) {\n\
+    \    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T> && !std::is_same_v<T,\
+    \ bool>) {\n        using U = std::make_unsigned_t<T>;\n        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n\
+    \    }\n    // Preserve support for integer-like types with custom shift operators.\n\
+    \    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#line\
+    \ 5 \"monoid/concept.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n// Concept\
+    \ to check if a type satisfies the requirements of a Monoid.\n// A Monoid must\
+    \ have a `value_type`, an identity element `id()`, and an associative binary operation\
+    \ `op()`.\ntemplate <typename M>\nconcept IsMonoid = requires(typename M::value_type\
+    \ a, typename M::value_type b) {\n    // 1. Must define `value_type`\n    typename\
+    \ M::value_type;\n\n    // 2. Must have a static method `id()` returning `value_type`\n\
+    \    { M::id() } -> std::same_as<typename M::value_type>;\n\n    // 3. Must have\
+    \ a static method `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
     \ M::value_type>;\n};\n\n// Concept for groups. A type satisfying this concept\
     \ must also obey the group\n// laws; concepts can check the interface but not\
     \ the algebraic properties.\ntemplate <typename M>\nconcept IsGroup = IsMonoid<M>\
@@ -145,7 +148,7 @@ data:
     \ M::value_type>;\n};\n\n// Concept for commutative groups. Commutativity is a\
     \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
     \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
-    \ namespace m1une\n\n\n#line 11 \"ds/segtree/segtree.hpp\"\n\nnamespace m1une\
+    \ namespace m1une\n\n\n#line 12 \"ds/segtree/segtree.hpp\"\n\nnamespace m1une\
     \ {\nnamespace ds {\n\n// A generic Segment Tree utilizing C++20 Concepts for\
     \ type safety.\n// It requires a Monoid struct that satisfies `m1une::monoid::IsMonoid`.\n\
     template <m1une::monoid::IsMonoid Monoid>\nstruct Segtree {\n    using T = typename\
@@ -156,24 +159,22 @@ data:
     \ initialized with the identity element.\n    explicit Segtree(int n) : Segtree(std::vector<T>(n,\
     \ Monoid::id())) {}\n\n    // Constructs a segment tree from an existing vector.\n\
     \    explicit Segtree(const std::vector<T>& v) : _n(int(v.size())) {\n       \
-    \ _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = 0;\n    \
-    \    while ((1U << _log) < (unsigned int)(_size)) _log++;\n        _d.assign(2\
-    \ * _size, Monoid::id());\n        for (int i = 0; i < _n; i++) _d[_size + i]\
-    \ = v[i];\n        for (int i = _size - 1; i >= 1; i--) update(i);\n    }\n  \
-    \  explicit Segtree(std::vector<T>&& v) : _n(int(v.size())) {\n        _size =\
-    \ m1une::math::bit_ceil((unsigned int)(_n));\n        _log = 0;\n        while\
-    \ ((1U << _log) < (unsigned int)(_size)) _log++;\n        _d.assign(2 * _size,\
-    \ Monoid::id());\n        for (int i = 0; i < _n; i++) _d[_size + i] = std::move(v[i]);\n\
-    \        for (int i = _size - 1; i >= 1; i--) update(i);\n    }\n\n    // Constructs\
-    \ a segment tree from a vector of a different type U.\n    // It automatically\
-    \ adapts to the Monoid's initialization requirements:\n    // 1. Monoid::make(val)\
-    \ if it exists.\n    // 2. Monoid::make(val, index) if the monoid requires global\
-    \ indices.\n    // 3. static_cast<T>(val) as a fallback for simple monoids.\n\
-    \    template <typename U>\n    requires (!std::same_as<U, T>) && (\n        requires(U\
-    \ x) { Monoid::make(x); } ||\n        requires(U x, int i) { Monoid::make(x, i);\
-    \ } ||\n        std::convertible_to<U, T>\n    )\n    explicit Segtree(const std::vector<U>&\
-    \ v) : _n(int(v.size())) {\n        _size = m1une::math::bit_ceil((unsigned int)(_n));\n\
-    \        _log = 0;\n        while ((1U << _log) < (unsigned int)(_size)) _log++;\n\
+    \ _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
+    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
+    \ i++) _d[_size + i] = v[i];\n        for (int i = _size - 1; i >= 1; i--) update(i);\n\
+    \    }\n    explicit Segtree(std::vector<T>&& v) : _n(int(v.size())) {\n     \
+    \   _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
+    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
+    \ i++) _d[_size + i] = std::move(v[i]);\n        for (int i = _size - 1; i >=\
+    \ 1; i--) update(i);\n    }\n\n    // Constructs a segment tree from a vector\
+    \ of a different type U.\n    // It automatically adapts to the Monoid's initialization\
+    \ requirements:\n    // 1. Monoid::make(val) if it exists.\n    // 2. Monoid::make(val,\
+    \ index) if the monoid requires global indices.\n    // 3. static_cast<T>(val)\
+    \ as a fallback for simple monoids.\n    template <typename U>\n    requires (!std::same_as<U,\
+    \ T>) && (\n        requires(U x) { Monoid::make(x); } ||\n        requires(U\
+    \ x, int i) { Monoid::make(x, i); } ||\n        std::convertible_to<U, T>\n  \
+    \  )\n    explicit Segtree(const std::vector<U>& v) : _n(int(v.size())) {\n  \
+    \      _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
     \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
     \ i++) {\n            if constexpr (requires(U x) { Monoid::make(x); }) {\n  \
     \              _d[_size + i] = Monoid::make(v[i]);\n            } else if constexpr\
@@ -207,35 +208,36 @@ data:
     \ <class F>\n    int max_right(int l, F f) const {\n        assert(0 <= l && l\
     \ <= _n);\n        assert(f(Monoid::id()));\n        if (l == _n) return _n;\n\
     \        l += _size;\n        T sm = Monoid::id();\n        do {\n           \
-    \ while (l % 2 == 0) l >>= 1;\n            if (!f(Monoid::op(sm, _d[l]))) {\n\
-    \                while (l < _size) {\n                    l = (2 * l);\n     \
-    \               if (f(Monoid::op(sm, _d[l]))) {\n                        sm =\
-    \ Monoid::op(sm, _d[l]);\n                        l++;\n                    }\n\
-    \                }\n                return l - _size;\n            }\n       \
-    \     sm = Monoid::op(sm, _d[l]);\n            l++;\n        } while ((l & -l)\
-    \ != l);\n        return _n;\n    }\n\n    // Finds the smallest `l` such that\
-    \ `f(prod(l, r))` is true.\n    template <class F>\n    int min_left(int r, F\
-    \ f) const {\n        assert(0 <= r && r <= _n);\n        assert(f(Monoid::id()));\n\
+    \ l >>= std::countr_zero(unsigned(l));\n            if (!f(Monoid::op(sm, _d[l])))\
+    \ {\n                while (l < _size) {\n                    l = (2 * l);\n \
+    \                   if (f(Monoid::op(sm, _d[l]))) {\n                        sm\
+    \ = Monoid::op(sm, _d[l]);\n                        l++;\n                   \
+    \ }\n                }\n                return l - _size;\n            }\n   \
+    \         sm = Monoid::op(sm, _d[l]);\n            l++;\n        } while ((l &\
+    \ -l) != l);\n        return _n;\n    }\n\n    // Finds the smallest `l` such\
+    \ that `f(prod(l, r))` is true.\n    template <class F>\n    int min_left(int\
+    \ r, F f) const {\n        assert(0 <= r && r <= _n);\n        assert(f(Monoid::id()));\n\
     \        if (r == 0) return 0;\n        r += _size;\n        T sm = Monoid::id();\n\
-    \        do {\n            r--;\n            while (r > 1 && (r % 2)) r >>= 1;\n\
-    \            if (!f(Monoid::op(_d[r], sm))) {\n                while (r < _size)\
-    \ {\n                    r = (2 * r + 1);\n                    if (f(Monoid::op(_d[r],\
-    \ sm))) {\n                        sm = Monoid::op(_d[r], sm);\n             \
-    \           r--;\n                    }\n                }\n                return\
-    \ r + 1 - _size;\n            }\n            sm = Monoid::op(_d[r], sm);\n   \
-    \     } while ((r & -r) != r);\n        return 0;\n    }\n};\n\n}  // namespace\
-    \ ds\n}  // namespace m1une\n\n\n#line 1 \"math/modint.hpp\"\n\n\n\n#line 6 \"\
-    math/modint.hpp\"\n#include <iostream>\n#include <type_traits>\n#line 9 \"math/modint.hpp\"\
-    \n\nnamespace m1une {\nnamespace math {\n\ntemplate <uint32_t Modulus>\nstruct\
-    \ ModInt {\n    static_assert(0 < Modulus, \"Modulus must be positive\");\n\n\
-    \   private:\n    uint32_t _v;\n\n   public:\n    static constexpr uint32_t mod()\
-    \ {\n        return Modulus;\n    }\n\n    static constexpr ModInt raw(uint32_t\
-    \ v) noexcept {\n        ModInt x;\n        x._v = v;\n        return x;\n   \
-    \ }\n\n    constexpr ModInt() noexcept : _v(0) {}\n\n    template <class Integer,\
-    \ std::enable_if_t<std::is_integral_v<Integer>, int> = 0>\n    constexpr ModInt(Integer\
-    \ v) noexcept {\n        if constexpr (std::is_signed_v<Integer>) {\n        \
-    \    int64_t x = static_cast<int64_t>(v) % static_cast<int64_t>(Modulus);\n  \
-    \          if (x < 0) x += Modulus;\n            _v = static_cast<uint32_t>(x);\n\
+    \        do {\n            r--;\n            // An all-ones index climbs to the\
+    \ root, never past it.\n            r >>= std::countr_one(unsigned(r));\n    \
+    \        if (r == 0) r = 1;\n            if (!f(Monoid::op(_d[r], sm))) {\n  \
+    \              while (r < _size) {\n                    r = (2 * r + 1);\n   \
+    \                 if (f(Monoid::op(_d[r], sm))) {\n                        sm\
+    \ = Monoid::op(_d[r], sm);\n                        r--;\n                   \
+    \ }\n                }\n                return r + 1 - _size;\n            }\n\
+    \            sm = Monoid::op(_d[r], sm);\n        } while ((r & -r) != r);\n \
+    \       return 0;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n\
+    #line 1 \"math/modint.hpp\"\n\n\n\n#line 6 \"math/modint.hpp\"\n#include <iostream>\n\
+    #line 9 \"math/modint.hpp\"\n\nnamespace m1une {\nnamespace math {\n\ntemplate\
+    \ <uint32_t Modulus>\nstruct ModInt {\n    static_assert(0 < Modulus, \"Modulus\
+    \ must be positive\");\n\n   private:\n    uint32_t _v;\n\n   public:\n    static\
+    \ constexpr uint32_t mod() {\n        return Modulus;\n    }\n\n    static constexpr\
+    \ ModInt raw(uint32_t v) noexcept {\n        ModInt x;\n        x._v = v;\n  \
+    \      return x;\n    }\n\n    constexpr ModInt() noexcept : _v(0) {}\n\n    template\
+    \ <class Integer, std::enable_if_t<std::is_integral_v<Integer>, int> = 0>\n  \
+    \  constexpr ModInt(Integer v) noexcept {\n        if constexpr (std::is_signed_v<Integer>)\
+    \ {\n            int64_t x = static_cast<int64_t>(v) % static_cast<int64_t>(Modulus);\n\
+    \            if (x < 0) x += Modulus;\n            _v = static_cast<uint32_t>(x);\n\
     \        } else {\n            _v = static_cast<uint32_t>(static_cast<uint64_t>(v)\
     \ % Modulus);\n        }\n    }\n\n    constexpr uint32_t val() const noexcept\
     \ {\n        return _v;\n    }\n\n    constexpr ModInt& operator++() noexcept\
@@ -925,7 +927,7 @@ data:
   isVerificationFile: true
   path: verify/ds/interval_set/interval_map.test.cpp
   requiredBy: []
-  timestamp: '2026-11-17 03:01:34+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/interval_set/interval_map.test.cpp

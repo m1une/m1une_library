@@ -25,26 +25,27 @@ data:
     - https://judge.yosupo.jp/problem/bitwise_and_convolution
   bundledCode: "#line 1 \"verify/math/bitwise_and_convolution.test.cpp\"\n#define\
     \ PROBLEM \"https://judge.yosupo.jp/problem/bitwise_and_convolution\"\n\n#line\
-    \ 1 \"math/bitwise_convolution.hpp\"\n\n\n\n#include <cassert>\n#include <cstddef>\n\
-    #include <utility>\n#include <vector>\n\n#line 1 \"math/zeta_mobius_transform.hpp\"\
-    \n\n\n\n#line 7 \"math/zeta_mobius_transform.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ math {\n\nnamespace zeta_mobius_transform_detail {\n\ninline bool is_power_of_two(std::size_t\
-    \ size) noexcept {\n    return size != 0 && (size & (size - 1)) == 0;\n}\n\ninline\
-    \ std::vector<std::size_t> primes_up_to(std::size_t limit) {\n    std::vector<std::size_t>\
-    \ primes;\n    std::vector<bool> is_prime(limit + 1, true);\n    if (!is_prime.empty())\
-    \ is_prime[0] = false;\n    if (limit >= 1) is_prime[1] = false;\n    for (std::size_t\
-    \ value = 2; value <= limit; ++value) {\n        if (!is_prime[value]) continue;\n\
-    \        primes.emplace_back(value);\n        if (value > limit / value) continue;\n\
-    \        for (\n            std::size_t multiple = value * value;\n          \
-    \  multiple <= limit;\n            multiple += value\n        ) {\n          \
-    \  is_prime[multiple] = false;\n        }\n    }\n    return primes;\n}\n\n} \
-    \ // namespace zeta_mobius_transform_detail\n\ntemplate <typename T>\nvoid subset_zeta_transform(std::vector<T>&\
-    \ values) {\n    assert(zeta_mobius_transform_detail::is_power_of_two(values.size()));\n\
-    \    for (std::size_t bit = 1; bit < values.size(); bit <<= 1) {\n        for\
-    \ (\n            std::size_t block = 0;\n            block < values.size();\n\
-    \            block += bit << 1\n        ) {\n            for (std::size_t offset\
-    \ = 0; offset < bit; ++offset) {\n                values[block + bit + offset]\
-    \ += values[block + offset];\n            }\n        }\n    }\n}\n\ntemplate <typename\
+    \ 1 \"math/bitwise_convolution.hpp\"\n\n\n\n#include <algorithm>\n#include <bit>\n\
+    #include <cassert>\n#include <cstddef>\n#include <utility>\n#include <vector>\n\
+    \n#line 1 \"math/zeta_mobius_transform.hpp\"\n\n\n\n#line 7 \"math/zeta_mobius_transform.hpp\"\
+    \n\nnamespace m1une {\nnamespace math {\n\nnamespace zeta_mobius_transform_detail\
+    \ {\n\ninline bool is_power_of_two(std::size_t size) noexcept {\n    return size\
+    \ != 0 && (size & (size - 1)) == 0;\n}\n\ninline std::vector<std::size_t> primes_up_to(std::size_t\
+    \ limit) {\n    std::vector<std::size_t> primes;\n    std::vector<bool> is_prime(limit\
+    \ + 1, true);\n    if (!is_prime.empty()) is_prime[0] = false;\n    if (limit\
+    \ >= 1) is_prime[1] = false;\n    for (std::size_t value = 2; value <= limit;\
+    \ ++value) {\n        if (!is_prime[value]) continue;\n        primes.emplace_back(value);\n\
+    \        if (value > limit / value) continue;\n        for (\n            std::size_t\
+    \ multiple = value * value;\n            multiple <= limit;\n            multiple\
+    \ += value\n        ) {\n            is_prime[multiple] = false;\n        }\n\
+    \    }\n    return primes;\n}\n\n}  // namespace zeta_mobius_transform_detail\n\
+    \ntemplate <typename T>\nvoid subset_zeta_transform(std::vector<T>& values) {\n\
+    \    assert(zeta_mobius_transform_detail::is_power_of_two(values.size()));\n \
+    \   for (std::size_t bit = 1; bit < values.size(); bit <<= 1) {\n        for (\n\
+    \            std::size_t block = 0;\n            block < values.size();\n    \
+    \        block += bit << 1\n        ) {\n            for (std::size_t offset =\
+    \ 0; offset < bit; ++offset) {\n                values[block + bit + offset] +=\
+    \ values[block + offset];\n            }\n        }\n    }\n}\n\ntemplate <typename\
     \ T>\nvoid subset_mobius_transform(std::vector<T>& values) {\n    assert(zeta_mobius_transform_detail::is_power_of_two(values.size()));\n\
     \    for (std::size_t bit = 1; bit < values.size(); bit <<= 1) {\n        for\
     \ (\n            std::size_t block = 0;\n            block < values.size();\n\
@@ -86,17 +87,15 @@ data:
     \    for (std::size_t prime : primes) {\n        for (std::size_t value = 1; value\
     \ <= limit / prime; ++value) {\n            values[value] -= values[value * prime];\n\
     \        }\n    }\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line\
-    \ 10 \"math/bitwise_convolution.hpp\"\n\nnamespace m1une {\nnamespace math {\n\
+    \ 12 \"math/bitwise_convolution.hpp\"\n\nnamespace m1une {\nnamespace math {\n\
     \nnamespace bitwise_convolution_detail {\n\ninline std::size_t common_size(\n\
-    \    std::size_t first_size,\n    std::size_t second_size\n) {\n    std::size_t\
-    \ required = first_size > second_size\n        ? first_size\n        : second_size;\n\
-    \    std::size_t size = 1;\n    while (size < required) size <<= 1;\n    return\
-    \ size;\n}\n\ntemplate <typename T>\nstd::vector<T> pointwise_product(\n    std::vector<T>\
-    \ first,\n    const std::vector<T>& second\n) {\n    assert(first.size() == second.size());\n\
-    \    for (std::size_t index = 0; index < first.size(); ++index) {\n        first[index]\
-    \ *= second[index];\n    }\n    return first;\n}\n\n}  // namespace bitwise_convolution_detail\n\
-    \ntemplate <typename T>\nvoid walsh_hadamard_transform(\n    std::vector<T>& values,\n\
-    \    bool inverse = false\n) {\n    assert(zeta_mobius_transform_detail::is_power_of_two(values.size()));\n\
+    \    std::size_t first_size,\n    std::size_t second_size\n) {\n    return std::bit_ceil(std::max(first_size,\
+    \ second_size));\n}\n\ntemplate <typename T>\nstd::vector<T> pointwise_product(\n\
+    \    std::vector<T> first,\n    const std::vector<T>& second\n) {\n    assert(first.size()\
+    \ == second.size());\n    for (std::size_t index = 0; index < first.size(); ++index)\
+    \ {\n        first[index] *= second[index];\n    }\n    return first;\n}\n\n}\
+    \  // namespace bitwise_convolution_detail\n\ntemplate <typename T>\nvoid walsh_hadamard_transform(\n\
+    \    std::vector<T>& values,\n    bool inverse = false\n) {\n    assert(zeta_mobius_transform_detail::is_power_of_two(values.size()));\n\
     \    for (std::size_t length = 1; length < values.size(); length <<= 1) {\n  \
     \      for (\n            std::size_t block = 0;\n            block < values.size();\n\
     \            block += length << 1\n        ) {\n            for (std::size_t offset\
@@ -230,10 +229,10 @@ data:
     \     return os << rhs._v;\n    }\n\n    friend std::istream& operator>>(std::istream&\
     \ is, DynamicModInt& rhs) {\n        long long value;\n        is >> value;\n\
     \        rhs = DynamicModInt(value);\n        return is;\n    }\n};\n\n}  // namespace\
-    \ math\n}  // namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#include\
-    \ <algorithm>\n#include <array>\n#include <cerrno>\n#include <charconv>\n#line\
-    \ 9 \"utilities/fast_io.hpp\"\n#include <cstdio>\n#include <cstdlib>\n#line 12\
-    \ \"utilities/fast_io.hpp\"\n#include <cstring>\n#include <iterator>\n#include\
+    \ math\n}  // namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line\
+    \ 5 \"utilities/fast_io.hpp\"\n#include <array>\n#include <cerrno>\n#include <charconv>\n\
+    #line 9 \"utilities/fast_io.hpp\"\n#include <cstdio>\n#include <cstdlib>\n#line\
+    \ 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#include <iterator>\n#include\
     \ <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\n#include\
     \ <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace\
     \ utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with\
@@ -542,7 +541,7 @@ data:
   isVerificationFile: true
   path: verify/math/bitwise_and_convolution.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/bitwise_and_convolution.test.cpp

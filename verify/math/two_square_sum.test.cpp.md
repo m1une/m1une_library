@@ -310,8 +310,8 @@ data:
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
     \ m1une\n\n\n#line 9 \"verify/math/two_square_sum.test.cpp\"\n\n#line 1 \"math/integer_arithmetic.hpp\"\
-    \n\n\n\n#line 5 \"math/integer_arithmetic.hpp\"\n#include <cmath>\n#include <concepts>\n\
-    #include <limits>\n#include <optional>\n#line 10 \"math/integer_arithmetic.hpp\"\
+    \n\n\n\n#include <bit>\n#line 6 \"math/integer_arithmetic.hpp\"\n#include <cmath>\n\
+    #include <concepts>\n#include <limits>\n#include <optional>\n#line 11 \"math/integer_arithmetic.hpp\"\
     \n\nnamespace m1une {\nnamespace math {\n\nnamespace integer_arithmetic_detail\
     \ {\n\ntemplate <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>,\
     \ bool>)\nconstexpr std::optional<T> checked_multiply(T first, T second) {\n \
@@ -324,13 +324,8 @@ data:
     \            }\n        } else if (first < 0) {\n            if (0 < second) {\n\
     \                if (first < minimum / second) return std::nullopt;\n        \
     \    } else if (second < maximum / first) {\n                return std::nullopt;\n\
-    \            }\n        }\n    }\n    return T(first * second);\n}\n\ntemplate\
-    \ <std::unsigned_integral T>\nconstexpr bool kth_power_leq(T base, unsigned exponent,\
-    \ T limit) {\n    assert(exponent > 0);\n    if (base <= 1) return base <= limit;\n\
-    \n    const T multiplication_limit = limit / base;\n    T product = 1;\n    for\
-    \ (unsigned i = 0; i < exponent; i++) {\n        if (product > multiplication_limit)\
-    \ return false;\n        product *= base;\n    }\n    return true;\n}\n\n// U\
-    \ is an unsigned working type with 64 or 128 bits.\ntemplate <std::unsigned_integral\
+    \            }\n        }\n    }\n    return T(first * second);\n}\n\n// U is\
+    \ an unsigned working type with 64 or 128 bits.\ntemplate <std::unsigned_integral\
     \ U>\nU runtime_isqrt(U n) {\n    using Word = unsigned long long;\n    constexpr\
     \ int bits = std::numeric_limits<U>::digits;\n    constexpr U max_root = (U(1)\
     \ << (bits / 2)) - 1;\n    U r = static_cast<U>(std::sqrt(static_cast<double>(n)));\n\
@@ -361,28 +356,9 @@ data:
     template <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>, bool>)\n\
     constexpr T ceil_sqrt(T value) {\n    const T result = isqrt(value);\n    // The\
     \ floor root squared is at most value.\n    return result + (result * result !=\
-    \ value);\n}\n\n// Returns floor(value^(1 / degree)) exactly.\ntemplate <std::integral\
-    \ T, std::integral Degree>\nrequires(\n    !std::same_as<std::remove_cv_t<T>,\
-    \ bool>\n    && !std::same_as<std::remove_cv_t<Degree>, bool>\n)\nconstexpr T\
-    \ floor_kth_root(T value, Degree degree) {\n    if constexpr (std::signed_integral<T>)\
-    \ {\n        assert(0 <= value);\n        if (value < 0) return T();\n    }\n\
-    \    assert(0 < degree);\n    if (degree <= 0) return T();\n    if (value <= 1\
-    \ || degree == 1) return value;\n    if (degree == 2) return isqrt(value);\n\n\
-    \    using U = std::make_unsigned_t<T>;\n    using UDegree = std::make_unsigned_t<Degree>;\n\
-    \    constexpr int digits = std::numeric_limits<U>::digits;\n    const UDegree\
-    \ unsigned_degree = static_cast<UDegree>(degree);\n    if (unsigned_degree >=\
-    \ static_cast<UDegree>(digits)) return T(1);\n    const unsigned exponent = static_cast<unsigned>(unsigned_degree);\n\
-    \    const U unsigned_value = static_cast<U>(value);\n\n    int bit_width = 0;\n\
-    \    for (U remaining = unsigned_value; remaining != 0; remaining >>= 1) {\n \
-    \       bit_width++;\n    }\n    const int root_bits =\n        (bit_width + static_cast<int>(exponent)\
-    \ - 1) /\n        static_cast<int>(exponent);\n\n    U low = 1;\n    U high =\
-    \ U(1) << root_bits;\n    while (high - low > 1) {\n        const U middle = low\
-    \ + (high - low) / 2;\n        if (\n            integer_arithmetic_detail::kth_power_leq(\n\
-    \                middle, exponent, unsigned_value\n            )\n        ) {\n\
-    \            low = middle;\n        } else {\n            high = middle;\n   \
-    \     }\n    }\n    return static_cast<T>(low);\n}\n\n// Returns base^exponent,\
-    \ or nullopt when the result does not fit in T.\ntemplate <std::integral T, std::unsigned_integral\
-    \ Exponent>\nrequires(\n    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
+    \ value);\n}\n\n// Returns base^exponent, or nullopt when the result does not\
+    \ fit in T.\ntemplate <std::integral T, std::unsigned_integral Exponent>\nrequires(\n\
+    \    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
     \ bool>\n)\nconstexpr std::optional<T> checked_ipow(T base, Exponent exponent)\
     \ {\n    T result = 1;\n    while (exponent != 0) {\n        if (exponent & 1)\
     \ {\n            auto product =\n                integer_arithmetic_detail::checked_multiply(result,\
@@ -390,13 +366,43 @@ data:
     \     result = *product;\n        }\n        exponent >>= 1;\n        if (exponent\
     \ != 0) {\n            auto square =\n                integer_arithmetic_detail::checked_multiply(base,\
     \ base);\n            if (!square.has_value()) return std::nullopt;\n        \
-    \    base = *square;\n        }\n    }\n    return result;\n}\n\ntemplate <std::integral\
-    \ T, std::unsigned_integral Exponent>\nrequires(\n    !std::same_as<std::remove_cv_t<T>,\
-    \ bool>\n    && !std::same_as<std::remove_cv_t<Exponent>, bool>\n)\nconstexpr\
-    \ std::optional<T> checked_integer_pow(T base, Exponent exponent) {\n    return\
-    \ checked_ipow(base, exponent);\n}\n\n// Returns base^exponent. The result must\
-    \ be representable by T.\ntemplate <std::integral T, std::unsigned_integral Exponent>\n\
-    requires(\n    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
+    \    base = *square;\n        }\n    }\n    return result;\n}\n\n// Returns floor(value^(1\
+    \ / degree)) exactly.\ntemplate <std::integral T, std::integral Degree>\nrequires(\n\
+    \    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Degree>,\
+    \ bool>\n)\nconstexpr T floor_kth_root(T value, Degree degree) {\n    if constexpr\
+    \ (std::signed_integral<T>) {\n        assert(0 <= value);\n        if (value\
+    \ < 0) return T();\n    }\n    assert(0 < degree);\n    if (degree <= 0) return\
+    \ T();\n    if (value <= 1 || degree == 1) return value;\n    if (degree == 2)\
+    \ return isqrt(value);\n\n    using U = std::make_unsigned_t<T>;\n    using UDegree\
+    \ = std::make_unsigned_t<Degree>;\n    const U n = static_cast<U>(value);\n  \
+    \  const unsigned width = std::bit_width(n);\n    if (static_cast<UDegree>(degree)\
+    \ >= width) return T(1);\n    const unsigned k = static_cast<unsigned>(degree);\n\
+    \    auto fits = [=](U base) {\n        const auto power = checked_ipow(base,\
+    \ k);\n        return power && *power <= n;\n    };\n\n    // Here 2^k <= n. If\
+    \ n < 4^k, only 2 and 3 are possible.\n    if (2 * k >= width) {\n        // 3^(2k)\
+    \ > 2^(3k), so this can rule out 3 without a power.\n        if (3 * k >= 2 *\
+    \ width) return T(2);\n        return fits(3) ? T(3) : T(2);\n    }\n\n    if\
+    \ constexpr (std::numeric_limits<U>::digits <= 128) {\n        // When the answer\
+    \ is in [4, 7], two integer checks suffice.\n        if (!std::is_constant_evaluated()\
+    \ && 3 * k < width) {\n            if constexpr (std::numeric_limits<U>::digits\
+    \ <= 64) {\n                if (std::has_single_bit(k)) {\n                  \
+    \  // Repeated floor square roots give the exact 2^j-th root.\n              \
+    \      for (unsigned d = k; d > 1; d >>= 1) value = isqrt(value);\n          \
+    \          return value;\n                }\n            }\n            const\
+    \ double x = static_cast<double>(n);\n            U r = static_cast<U>(k == 3\
+    \ ? std::cbrt(x) : std::pow(x, 1.0 / k));\n            // Correct rounding on\
+    \ either side of a perfect power.\n            while (!fits(r)) --r;\n       \
+    \     while (fits(r + 1)) ++r;\n            return static_cast<T>(r);\n      \
+    \  }\n    }\n\n    const unsigned root_bits = (width + k - 1) / k;\n    U low\
+    \ = U(1) << (root_bits - 1);\n    U high = U(1) << root_bits;\n    while (high\
+    \ - low > 1) {\n        const U middle = low + (high - low) / 2;\n        if (fits(middle))\
+    \ low = middle;\n        else high = middle;\n    }\n    return static_cast<T>(low);\n\
+    }\n\ntemplate <std::integral T, std::unsigned_integral Exponent>\nrequires(\n\
+    \    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
+    \ bool>\n)\nconstexpr std::optional<T> checked_integer_pow(T base, Exponent exponent)\
+    \ {\n    return checked_ipow(base, exponent);\n}\n\n// Returns base^exponent.\
+    \ The result must be representable by T.\ntemplate <std::integral T, std::unsigned_integral\
+    \ Exponent>\nrequires(\n    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
     \ bool>\n)\nconstexpr T ipow(T base, Exponent exponent) {\n    std::optional<T>\
     \ result = checked_ipow(base, exponent);\n    assert(result.has_value());\n  \
     \  return result.value_or(T());\n}\n\ntemplate <std::integral T, std::unsigned_integral\
@@ -404,8 +410,8 @@ data:
     \ bool>\n)\nconstexpr T integer_pow(T base, Exponent exponent) {\n    return ipow(base,\
     \ exponent);\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line 1 \"\
     math/two_square_sum.hpp\"\n\n\n\n#line 9 \"math/two_square_sum.hpp\"\n\n#line\
-    \ 1 \"math/prime_factorization.hpp\"\n\n\n\n#line 7 \"math/prime_factorization.hpp\"\
-    \n#include <numeric>\n#line 10 \"math/prime_factorization.hpp\"\n\nnamespace m1une\
+    \ 1 \"math/prime_factorization.hpp\"\n\n\n\n#line 8 \"math/prime_factorization.hpp\"\
+    \n#include <numeric>\n#line 11 \"math/prime_factorization.hpp\"\n\nnamespace m1une\
     \ {\nnamespace math {\n\nnamespace internal {\n\ninline uint64_t multiply_mod(uint64_t\
     \ a, uint64_t b, uint64_t mod) {\n    return static_cast<uint64_t>(static_cast<unsigned\
     \ __int128>(a) * b % mod);\n}\n\ninline uint64_t power_mod(uint64_t base, uint64_t\
@@ -419,41 +425,40 @@ data:
     \ ^ (value >> 31);\n}\n\n}  // namespace internal\n\ninline bool is_prime(uint64_t\
     \ value) {\n    if (value < 2) return false;\n    for (uint64_t prime : {2ULL,\
     \ 3ULL, 5ULL, 7ULL, 11ULL, 13ULL, 17ULL, 19ULL, 23ULL, 29ULL, 31ULL, 37ULL}) {\n\
-    \        if (value % prime == 0) return value == prime;\n    }\n\n    uint64_t\
-    \ odd_part = value - 1;\n    int power_of_two = 0;\n    while ((odd_part & 1)\
-    \ == 0) {\n        odd_part >>= 1;\n        power_of_two++;\n    }\n\n    for\
-    \ (uint64_t base : {2ULL, 325ULL, 9375ULL, 28178ULL, 450775ULL, 9780504ULL, 1795265022ULL})\
-    \ {\n        if (base % value == 0) continue;\n        uint64_t x = internal::power_mod(base\
-    \ % value, odd_part, value);\n        if (x == 1 || x == value - 1) continue;\n\
-    \n        bool composite = true;\n        for (int i = 1; i < power_of_two; i++)\
-    \ {\n            x = internal::multiply_mod(x, x, value);\n            if (x ==\
-    \ value - 1) {\n                composite = false;\n                break;\n \
-    \           }\n        }\n        if (composite) return false;\n    }\n    return\
-    \ true;\n}\n\nnamespace internal {\n\ninline uint64_t pollard_rho(uint64_t value)\
-    \ {\n    for (uint64_t prime : {2ULL, 3ULL, 5ULL, 7ULL, 11ULL, 13ULL, 17ULL, 19ULL,\
-    \ 23ULL, 29ULL, 31ULL, 37ULL}) {\n        if (value % prime == 0) return prime;\n\
-    \    }\n\n    while (true) {\n        const uint64_t constant = pollard_random()\
-    \ % (value - 1) + 1;\n        uint64_t y = pollard_random() % (value - 1) + 1;\n\
-    \        uint64_t x = 0;\n        uint64_t saved_y = 0;\n        uint64_t gcd\
-    \ = 1;\n        uint64_t segment_length = 1;\n\n        auto advance = [&](uint64_t\
-    \ current) {\n            return static_cast<uint64_t>(\n                (static_cast<unsigned\
-    \ __int128>(multiply_mod(current, current, value)) + constant) % value);\n   \
-    \     };\n\n        while (gcd == 1) {\n            x = y;\n            for (uint64_t\
-    \ i = 0; i < segment_length; i++) y = advance(y);\n\n            for (uint64_t\
-    \ offset = 0; offset < segment_length && gcd == 1; offset += 128) {\n        \
-    \        saved_y = y;\n                uint64_t product = 1;\n               \
-    \ const uint64_t block = std::min<uint64_t>(128, segment_length - offset);\n \
-    \               for (uint64_t i = 0; i < block; i++) {\n                    y\
-    \ = advance(y);\n                    const uint64_t difference = x > y ? x - y\
-    \ : y - x;\n                    product = multiply_mod(product, difference, value);\n\
-    \                }\n                gcd = std::gcd(product, value);\n        \
-    \    }\n            segment_length <<= 1;\n        }\n\n        if (gcd == value)\
-    \ {\n            do {\n                saved_y = advance(saved_y);\n         \
-    \       const uint64_t difference = x > saved_y ? x - saved_y : saved_y - x;\n\
-    \                gcd = std::gcd(difference, value);\n            } while (gcd\
-    \ == 1);\n        }\n        if (gcd != value) return gcd;\n    }\n}\n\ninline\
-    \ void factor_recursively(uint64_t value, std::vector<uint64_t>& factors) {\n\
-    \    if (value == 1) return;\n    if (is_prime(value)) {\n        factors.push_back(value);\n\
+    \        if (value % prime == 0) return value == prime;\n    }\n\n    const int\
+    \ power_of_two = std::countr_zero(value - 1);\n    const uint64_t odd_part = (value\
+    \ - 1) >> power_of_two;\n\n    for (uint64_t base : {2ULL, 325ULL, 9375ULL, 28178ULL,\
+    \ 450775ULL, 9780504ULL, 1795265022ULL}) {\n        if (base % value == 0) continue;\n\
+    \        uint64_t x = internal::power_mod(base % value, odd_part, value);\n  \
+    \      if (x == 1 || x == value - 1) continue;\n\n        bool composite = true;\n\
+    \        for (int i = 1; i < power_of_two; i++) {\n            x = internal::multiply_mod(x,\
+    \ x, value);\n            if (x == value - 1) {\n                composite = false;\n\
+    \                break;\n            }\n        }\n        if (composite) return\
+    \ false;\n    }\n    return true;\n}\n\nnamespace internal {\n\ninline uint64_t\
+    \ pollard_rho(uint64_t value) {\n    for (uint64_t prime : {2ULL, 3ULL, 5ULL,\
+    \ 7ULL, 11ULL, 13ULL, 17ULL, 19ULL, 23ULL, 29ULL, 31ULL, 37ULL}) {\n        if\
+    \ (value % prime == 0) return prime;\n    }\n\n    while (true) {\n        const\
+    \ uint64_t constant = pollard_random() % (value - 1) + 1;\n        uint64_t y\
+    \ = pollard_random() % (value - 1) + 1;\n        uint64_t x = 0;\n        uint64_t\
+    \ saved_y = 0;\n        uint64_t gcd = 1;\n        uint64_t segment_length = 1;\n\
+    \n        auto advance = [&](uint64_t current) {\n            return static_cast<uint64_t>(\n\
+    \                (static_cast<unsigned __int128>(multiply_mod(current, current,\
+    \ value)) + constant) % value);\n        };\n\n        while (gcd == 1) {\n  \
+    \          x = y;\n            for (uint64_t i = 0; i < segment_length; i++) y\
+    \ = advance(y);\n\n            for (uint64_t offset = 0; offset < segment_length\
+    \ && gcd == 1; offset += 128) {\n                saved_y = y;\n              \
+    \  uint64_t product = 1;\n                const uint64_t block = std::min<uint64_t>(128,\
+    \ segment_length - offset);\n                for (uint64_t i = 0; i < block; i++)\
+    \ {\n                    y = advance(y);\n                    const uint64_t difference\
+    \ = x > y ? x - y : y - x;\n                    product = multiply_mod(product,\
+    \ difference, value);\n                }\n                gcd = std::gcd(product,\
+    \ value);\n            }\n            segment_length <<= 1;\n        }\n\n   \
+    \     if (gcd == value) {\n            do {\n                saved_y = advance(saved_y);\n\
+    \                const uint64_t difference = x > saved_y ? x - saved_y : saved_y\
+    \ - x;\n                gcd = std::gcd(difference, value);\n            } while\
+    \ (gcd == 1);\n        }\n        if (gcd != value) return gcd;\n    }\n}\n\n\
+    inline void factor_recursively(uint64_t value, std::vector<uint64_t>& factors)\
+    \ {\n    if (value == 1) return;\n    if (is_prime(value)) {\n        factors.push_back(value);\n\
     \        return;\n    }\n    const uint64_t divisor = pollard_rho(value);\n  \
     \  factor_recursively(divisor, factors);\n    factor_recursively(value / divisor,\
     \ factors);\n}\n\n}  // namespace internal\n\ninline std::vector<uint64_t> prime_factors(uint64_t\
@@ -609,7 +614,7 @@ data:
   isVerificationFile: true
   path: verify/math/two_square_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-12-19 01:50:59+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/two_square_sum.test.cpp

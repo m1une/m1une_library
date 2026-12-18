@@ -15,26 +15,26 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"ds/segtree/rollback_segtree.hpp\"\n\n\n\n#include <algorithm>\n\
-    #include <cassert>\n#include <concepts>\n#include <cstdint>\n#include <utility>\n\
-    #include <vector>\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#line 5 \"monoid/concept.hpp\"\
-    \n\nnamespace m1une {\nnamespace monoid {\n\n// Concept to check if a type satisfies\
-    \ the requirements of a Monoid.\n// A Monoid must have a `value_type`, an identity\
-    \ element `id()`, and an associative binary operation `op()`.\ntemplate <typename\
-    \ M>\nconcept IsMonoid = requires(typename M::value_type a, typename M::value_type\
-    \ b) {\n    // 1. Must define `value_type`\n    typename M::value_type;\n\n  \
-    \  // 2. Must have a static method `id()` returning `value_type`\n    { M::id()\
-    \ } -> std::same_as<typename M::value_type>;\n\n    // 3. Must have a static method\
-    \ `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
-    \ M::value_type>;\n};\n\n// Concept for groups. A type satisfying this concept\
-    \ must also obey the group\n// laws; concepts can check the interface but not\
-    \ the algebraic properties.\ntemplate <typename M>\nconcept IsGroup = IsMonoid<M>\
-    \ && requires(typename M::value_type a) {\n    { M::inv(a) } -> std::same_as<typename\
-    \ M::value_type>;\n};\n\n// Concept for commutative groups. Commutativity is a\
-    \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
-    \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
-    \ namespace m1une\n\n\n#line 12 \"ds/segtree/rollback_segtree.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace ds {\n\ntemplate <m1une::monoid::IsMonoid Monoid>\nstruct\
-    \ RollbackSegtree {\n    using T = typename Monoid::value_type;\n\n   private:\n\
+    #include <bit>\n#include <cassert>\n#include <concepts>\n#include <cstdint>\n\
+    #include <utility>\n#include <vector>\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n\
+    #line 5 \"monoid/concept.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n//\
+    \ Concept to check if a type satisfies the requirements of a Monoid.\n// A Monoid\
+    \ must have a `value_type`, an identity element `id()`, and an associative binary\
+    \ operation `op()`.\ntemplate <typename M>\nconcept IsMonoid = requires(typename\
+    \ M::value_type a, typename M::value_type b) {\n    // 1. Must define `value_type`\n\
+    \    typename M::value_type;\n\n    // 2. Must have a static method `id()` returning\
+    \ `value_type`\n    { M::id() } -> std::same_as<typename M::value_type>;\n\n \
+    \   // 3. Must have a static method `op(a, b)` returning `value_type`\n    { M::op(a,\
+    \ b) } -> std::same_as<typename M::value_type>;\n};\n\n// Concept for groups.\
+    \ A type satisfying this concept must also obey the group\n// laws; concepts can\
+    \ check the interface but not the algebraic properties.\ntemplate <typename M>\n\
+    concept IsGroup = IsMonoid<M> && requires(typename M::value_type a) {\n    { M::inv(a)\
+    \ } -> std::same_as<typename M::value_type>;\n};\n\n// Concept for commutative\
+    \ groups. Commutativity is a semantic requirement and\n// cannot be checked by\
+    \ a C++ concept.\ntemplate <typename M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\
+    \n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 13 \"ds/segtree/rollback_segtree.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <m1une::monoid::IsMonoid Monoid>\n\
+    struct RollbackSegtree {\n    using T = typename Monoid::value_type;\n\n   private:\n\
     \    struct Entry {\n        int pos;\n        T value;\n    };\n    struct Checkpoint\
     \ {\n        std::size_t change_size;\n        std::uint64_t epoch;\n    };\n\n\
     \    int _n = 0;\n    int _size = 1;\n    std::vector<T> _data = std::vector<T>(2,\
@@ -52,9 +52,9 @@ data:
     \        while (node >>= 1) {\n            _data[node] = Monoid::op(_data[node\
     \ << 1], _data[node << 1 | 1]);\n        }\n    }\n\n    template <class U>\n\
     \    void build(const std::vector<U>& values) {\n        _n = int(values.size());\n\
-    \        _size = 1;\n        while (_size < _n) _size <<= 1;\n        _data.assign(2\
-    \ * _size, Monoid::id());\n        _saved_epoch.assign(_n, 0);\n        for (int\
-    \ index = 0; index < _n; ++index) {\n            _data[_size + index] = make_value(values[index],\
+    \        _size = int(std::bit_ceil(unsigned(_n)));\n        _data.assign(2 * _size,\
+    \ Monoid::id());\n        _saved_epoch.assign(_n, 0);\n        for (int index\
+    \ = 0; index < _n; ++index) {\n            _data[_size + index] = make_value(values[index],\
     \ index);\n        }\n        for (int node = _size - 1; node > 0; --node) {\n\
     \            _data[node] = Monoid::op(_data[node << 1], _data[node << 1 | 1]);\n\
     \        }\n    }\n\n   public:\n    RollbackSegtree() = default;\n    explicit\
@@ -86,19 +86,21 @@ data:
     \ Predicate predicate) const {\n        assert(0 <= left && left <= _n);\n   \
     \     assert(predicate(Monoid::id()));\n        if (left == _n) return _n;\n \
     \       int node = left + _size;\n        T product = Monoid::id();\n        do\
-    \ {\n            while ((node & 1) == 0) node >>= 1;\n            T next = Monoid::op(product,\
-    \ _data[node]);\n            if (!predicate(next)) {\n                while (node\
-    \ < _size) {\n                    node <<= 1;\n                    next = Monoid::op(product,\
-    \ _data[node]);\n                    if (predicate(next)) {\n                \
-    \        product = std::move(next);\n                        ++node;\n       \
-    \             }\n                }\n                return std::min(_n, node -\
-    \ _size);\n            }\n            product = std::move(next);\n           \
-    \ ++node;\n        } while ((node & -node) != node);\n        return _n;\n   \
-    \ }\n\n    template <class Predicate>\n    int min_left(int right, Predicate predicate)\
-    \ const {\n        assert(0 <= right && right <= _n);\n        assert(predicate(Monoid::id()));\n\
-    \        if (right == 0) return 0;\n        int node = right + _size;\n      \
-    \  T product = Monoid::id();\n        do {\n            --node;\n            while\
-    \ (node > 1 && (node & 1)) node >>= 1;\n            T next = Monoid::op(_data[node],\
+    \ {\n            node >>= std::countr_zero(unsigned(node));\n            T next\
+    \ = Monoid::op(product, _data[node]);\n            if (!predicate(next)) {\n \
+    \               while (node < _size) {\n                    node <<= 1;\n    \
+    \                next = Monoid::op(product, _data[node]);\n                  \
+    \  if (predicate(next)) {\n                        product = std::move(next);\n\
+    \                        ++node;\n                    }\n                }\n \
+    \               return std::min(_n, node - _size);\n            }\n          \
+    \  product = std::move(next);\n            ++node;\n        } while ((node & -node)\
+    \ != node);\n        return _n;\n    }\n\n    template <class Predicate>\n   \
+    \ int min_left(int right, Predicate predicate) const {\n        assert(0 <= right\
+    \ && right <= _n);\n        assert(predicate(Monoid::id()));\n        if (right\
+    \ == 0) return 0;\n        int node = right + _size;\n        T product = Monoid::id();\n\
+    \        do {\n            --node;\n            // An all-ones index climbs to\
+    \ the root, never past it.\n            node >>= std::countr_one(unsigned(node));\n\
+    \            if (node == 0) node = 1;\n            T next = Monoid::op(_data[node],\
     \ product);\n            if (!predicate(next)) {\n                while (node\
     \ < _size) {\n                    node = node << 1 | 1;\n                    next\
     \ = Monoid::op(_data[node], product);\n                    if (predicate(next))\
@@ -121,8 +123,8 @@ data:
     \        _checkpoints.clear();\n        _saved_epoch.clear();\n        _next_epoch\
     \ = 1;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_DS_SEGTREE_ROLLBACK_SEGTREE_HPP\n#define M1UNE_DS_SEGTREE_ROLLBACK_SEGTREE_HPP\
-    \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <concepts>\n#include\
-    \ <cstdint>\n#include <utility>\n#include <vector>\n\n#include \"../../monoid/concept.hpp\"\
+    \ 1\n\n#include <algorithm>\n#include <bit>\n#include <cassert>\n#include <concepts>\n\
+    #include <cstdint>\n#include <utility>\n#include <vector>\n\n#include \"../../monoid/concept.hpp\"\
     \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <m1une::monoid::IsMonoid Monoid>\n\
     struct RollbackSegtree {\n    using T = typename Monoid::value_type;\n\n   private:\n\
     \    struct Entry {\n        int pos;\n        T value;\n    };\n    struct Checkpoint\
@@ -142,9 +144,9 @@ data:
     \        while (node >>= 1) {\n            _data[node] = Monoid::op(_data[node\
     \ << 1], _data[node << 1 | 1]);\n        }\n    }\n\n    template <class U>\n\
     \    void build(const std::vector<U>& values) {\n        _n = int(values.size());\n\
-    \        _size = 1;\n        while (_size < _n) _size <<= 1;\n        _data.assign(2\
-    \ * _size, Monoid::id());\n        _saved_epoch.assign(_n, 0);\n        for (int\
-    \ index = 0; index < _n; ++index) {\n            _data[_size + index] = make_value(values[index],\
+    \        _size = int(std::bit_ceil(unsigned(_n)));\n        _data.assign(2 * _size,\
+    \ Monoid::id());\n        _saved_epoch.assign(_n, 0);\n        for (int index\
+    \ = 0; index < _n; ++index) {\n            _data[_size + index] = make_value(values[index],\
     \ index);\n        }\n        for (int node = _size - 1; node > 0; --node) {\n\
     \            _data[node] = Monoid::op(_data[node << 1], _data[node << 1 | 1]);\n\
     \        }\n    }\n\n   public:\n    RollbackSegtree() = default;\n    explicit\
@@ -176,19 +178,21 @@ data:
     \ Predicate predicate) const {\n        assert(0 <= left && left <= _n);\n   \
     \     assert(predicate(Monoid::id()));\n        if (left == _n) return _n;\n \
     \       int node = left + _size;\n        T product = Monoid::id();\n        do\
-    \ {\n            while ((node & 1) == 0) node >>= 1;\n            T next = Monoid::op(product,\
-    \ _data[node]);\n            if (!predicate(next)) {\n                while (node\
-    \ < _size) {\n                    node <<= 1;\n                    next = Monoid::op(product,\
-    \ _data[node]);\n                    if (predicate(next)) {\n                \
-    \        product = std::move(next);\n                        ++node;\n       \
-    \             }\n                }\n                return std::min(_n, node -\
-    \ _size);\n            }\n            product = std::move(next);\n           \
-    \ ++node;\n        } while ((node & -node) != node);\n        return _n;\n   \
-    \ }\n\n    template <class Predicate>\n    int min_left(int right, Predicate predicate)\
-    \ const {\n        assert(0 <= right && right <= _n);\n        assert(predicate(Monoid::id()));\n\
-    \        if (right == 0) return 0;\n        int node = right + _size;\n      \
-    \  T product = Monoid::id();\n        do {\n            --node;\n            while\
-    \ (node > 1 && (node & 1)) node >>= 1;\n            T next = Monoid::op(_data[node],\
+    \ {\n            node >>= std::countr_zero(unsigned(node));\n            T next\
+    \ = Monoid::op(product, _data[node]);\n            if (!predicate(next)) {\n \
+    \               while (node < _size) {\n                    node <<= 1;\n    \
+    \                next = Monoid::op(product, _data[node]);\n                  \
+    \  if (predicate(next)) {\n                        product = std::move(next);\n\
+    \                        ++node;\n                    }\n                }\n \
+    \               return std::min(_n, node - _size);\n            }\n          \
+    \  product = std::move(next);\n            ++node;\n        } while ((node & -node)\
+    \ != node);\n        return _n;\n    }\n\n    template <class Predicate>\n   \
+    \ int min_left(int right, Predicate predicate) const {\n        assert(0 <= right\
+    \ && right <= _n);\n        assert(predicate(Monoid::id()));\n        if (right\
+    \ == 0) return 0;\n        int node = right + _size;\n        T product = Monoid::id();\n\
+    \        do {\n            --node;\n            // An all-ones index climbs to\
+    \ the root, never past it.\n            node >>= std::countr_one(unsigned(node));\n\
+    \            if (node == 0) node = 1;\n            T next = Monoid::op(_data[node],\
     \ product);\n            if (!predicate(next)) {\n                while (node\
     \ < _size) {\n                    node = node << 1 | 1;\n                    next\
     \ = Monoid::op(_data[node], product);\n                    if (predicate(next))\
@@ -215,7 +219,7 @@ data:
   isVerificationFile: false
   path: ds/segtree/rollback_segtree.hpp
   requiredBy: []
-  timestamp: '2026-08-12 17:21:09+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/rollback_counterparts.test.cpp

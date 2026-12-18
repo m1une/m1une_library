@@ -39,63 +39,61 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"geometry/manhattan_segment_intersections.hpp\"\n\n\n\n#line\
-    \ 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#include <cassert>\n#include <vector>\n\
-    \nnamespace m1une {\nnamespace ds {\n\ntemplate <typename T>\nstruct FenwickTree\
-    \ {\n   private:\n    int _n;\n    int _max_power;\n    std::vector<T> _data;\n\
-    \n    static int max_power_leq(int n) {\n        int result = 1;\n        while\
-    \ (result <= n / 2) result <<= 1;\n        return result;\n    }\n\n    T prefix_sum(int\
-    \ r) const {\n        T result{};\n        const T* data = _data.data();\n   \
-    \     while (r > 0) {\n            result += data[r];\n            r -= r & -r;\n\
-    \        }\n        return result;\n    }\n\n   public:\n    FenwickTree() : _n(0),\
-    \ _max_power(0) {}\n\n    explicit FenwickTree(int n)\n        : _n(n), _max_power(max_power_leq(n\
-    \ > 0 ? n : 1)), _data(n + 1, T{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
-    \ a)\n        : _n(int(a.size())),\n          _max_power(max_power_leq(_n > 0\
-    \ ? _n : 1)),\n          _data(a.size() + 1, T{}) {\n        for (int i = 1; i\
-    \ <= _n; ++i) {\n            _data[i] += a[i - 1];\n            const int p =\
-    \ i + (i & -i);\n            if (p <= _n) {\n                _data[p] += _data[i];\n\
-    \            }\n        }\n    }\n\n    int size() const {\n        return _n;\n\
-    \    }\n\n    bool empty() const {\n        return _n == 0;\n    }\n\n    // Adds\
-    \ `x` to the element at zero-based index `p`.\n    void add(int p, const T& x)\
-    \ {\n        assert(0 <= p && p < _n);\n        ++p;\n        T* data = _data.data();\n\
-    \        while (p <= _n) {\n            data[p] += x;\n            p += p & -p;\n\
-    \        }\n    }\n\n    // Returns the sum of elements in the range [0, r).\n\
-    \    T sum(int r) const {\n        assert(0 <= r && r <= _n);\n        return\
-    \ prefix_sum(r);\n    }\n\n    // Returns the sum of elements in the range [l,\
-    \ r).\n    T sum(int l, int r) const {\n        assert(0 <= l && l <= r && r <=\
-    \ _n);\n        return prefix_sum(r) - prefix_sum(l);\n    }\n\n    // Returns\
-    \ the minimum index `r` such that the sum of [0, r) >= w.\n    // Requires all\
-    \ elements in the tree to be non-negative.\n    int lower_bound(T w) const {\n\
-    \        if (w <= 0) return 0;\n        int x = 0;\n        const T* data = _data.data();\n\
-    \        for (int k = _max_power; k > 0; k >>= 1) {\n            if (x + k <=\
-    \ _n && data[x + k] < w) {\n                w -= data[x + k];\n              \
-    \  x += k;\n            }\n        }\n        return x + 1;\n    }\n};\n\n}  //\
-    \ namespace ds\n}  // namespace m1une\n\n\n#line 1 \"geometry/linear.hpp\"\n\n\
-    \n\n#include <algorithm>\n#line 6 \"geometry/linear.hpp\"\n#include <cmath>\n\n\
-    #line 1 \"geometry/point.hpp\"\n\n\n\n#line 5 \"geometry/point.hpp\"\n#include\
-    \ <concepts>\n#line 7 \"geometry/point.hpp\"\n#include <type_traits>\n#include\
-    \ <utility>\n#line 10 \"geometry/point.hpp\"\n\n#line 1 \"geometry/detail/floating_predicate.hpp\"\
-    \n\n\n\nnamespace m1une {\nnamespace geometry {\nnamespace predicate_detail {\n\
-    \ntemplate <typename T>\nconstexpr T absolute(T value) {\n    return value < T(0)\
-    \ ? -value : value;\n}\n\ntemplate <typename T>\nconstexpr T max_value(T first,\
-    \ T second) {\n    return first < second ? second : first;\n}\n\ntemplate <typename\
-    \ T>\nconstexpr T vector_scale(T x, T y) {\n    return max_value(absolute(x),\
-    \ absolute(y));\n}\n\ntemplate <bool Exact, typename T>\nconstexpr int scaled_sign(T\
-    \ value, T scale, long double eps) {\n    if constexpr (Exact) {\n        return\
-    \ (value > T(0)) - (value < T(0));\n    } else {\n        const T tolerance =\
-    \ T(eps) * scale;\n        return (value > tolerance) - (value < -tolerance);\n\
-    \    }\n}\n\ntemplate <bool Exact, typename T>\nconstexpr T determinant_scale(T\
-    \ ax, T ay, T bx, T by) {\n    if constexpr (Exact) {\n        return T(0);\n\
-    \    } else {\n        return vector_scale(ax, ay) * vector_scale(bx, by);\n \
-    \   }\n}\n\ntemplate <bool Exact, typename T>\nconstexpr int determinant_sign(\n\
-    \    T ax,\n    T ay,\n    T bx,\n    T by,\n    long double eps\n) {\n    const\
-    \ T determinant = ax * by - ay * bx;\n    return scaled_sign<Exact>(\n       \
-    \ determinant,\n        determinant_scale<Exact>(ax, ay, bx, by),\n        eps\n\
-    \    );\n}\n\ntemplate <bool Exact, typename T>\nconstexpr int orientation_sign(\n\
-    \    T direction_x,\n    T direction_y,\n    T offset_x,\n    T offset_y,\n  \
-    \  long double eps\n) {\n    const T determinant =\n        direction_x * offset_y\
-    \ - direction_y * offset_x;\n    T scale = T(0);\n    if constexpr (!Exact) {\n\
-    \        const T direction_scale =\n            vector_scale(direction_x, direction_y);\n\
-    \        scale = direction_scale * max_value(\n            direction_scale,\n\
+    \ 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#include <bit>\n#include <cassert>\n\
+    #include <vector>\n\nnamespace m1une {\nnamespace ds {\n\ntemplate <typename T>\n\
+    struct FenwickTree {\n   private:\n    int _n;\n    int _max_power;\n    std::vector<T>\
+    \ _data;\n\n    T prefix_sum(int r) const {\n        T result{};\n        const\
+    \ T* data = _data.data();\n        while (r > 0) {\n            result += data[r];\n\
+    \            r -= r & -r;\n        }\n        return result;\n    }\n\n   public:\n\
+    \    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit FenwickTree(int n)\n\
+    \        : _n(n), _max_power(std::bit_floor(unsigned(n))), _data(n + 1, T{}) {}\n\
+    \n    explicit FenwickTree(const std::vector<T>& a)\n        : _n(int(a.size())),\n\
+    \          _max_power(std::bit_floor(unsigned(_n))),\n          _data(a.size()\
+    \ + 1, T{}) {\n        for (int i = 1; i <= _n; ++i) {\n            _data[i] +=\
+    \ a[i - 1];\n            const int p = i + (i & -i);\n            if (p <= _n)\
+    \ {\n                _data[p] += _data[i];\n            }\n        }\n    }\n\n\
+    \    int size() const {\n        return _n;\n    }\n\n    bool empty() const {\n\
+    \        return _n == 0;\n    }\n\n    // Adds `x` to the element at zero-based\
+    \ index `p`.\n    void add(int p, const T& x) {\n        assert(0 <= p && p <\
+    \ _n);\n        ++p;\n        T* data = _data.data();\n        while (p <= _n)\
+    \ {\n            data[p] += x;\n            p += p & -p;\n        }\n    }\n\n\
+    \    // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
+    \ {\n        assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\
+    \n    // Returns the sum of elements in the range [l, r).\n    T sum(int l, int\
+    \ r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r)\
+    \ - prefix_sum(l);\n    }\n\n    // Returns the minimum index `r` such that the\
+    \ sum of [0, r) >= w.\n    // Requires all elements in the tree to be non-negative.\n\
+    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        int\
+    \ x = 0;\n        const T* data = _data.data();\n        for (int k = _max_power;\
+    \ k > 0; k >>= 1) {\n            if (x + k <= _n && data[x + k] < w) {\n     \
+    \           w -= data[x + k];\n                x += k;\n            }\n      \
+    \  }\n        return x + 1;\n    }\n};\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n\n#line 1 \"geometry/linear.hpp\"\n\n\n\n#include <algorithm>\n#line\
+    \ 6 \"geometry/linear.hpp\"\n#include <cmath>\n\n#line 1 \"geometry/point.hpp\"\
+    \n\n\n\n#line 5 \"geometry/point.hpp\"\n#include <concepts>\n#line 7 \"geometry/point.hpp\"\
+    \n#include <type_traits>\n#include <utility>\n#line 10 \"geometry/point.hpp\"\n\
+    \n#line 1 \"geometry/detail/floating_predicate.hpp\"\n\n\n\nnamespace m1une {\n\
+    namespace geometry {\nnamespace predicate_detail {\n\ntemplate <typename T>\n\
+    constexpr T absolute(T value) {\n    return value < T(0) ? -value : value;\n}\n\
+    \ntemplate <typename T>\nconstexpr T max_value(T first, T second) {\n    return\
+    \ first < second ? second : first;\n}\n\ntemplate <typename T>\nconstexpr T vector_scale(T\
+    \ x, T y) {\n    return max_value(absolute(x), absolute(y));\n}\n\ntemplate <bool\
+    \ Exact, typename T>\nconstexpr int scaled_sign(T value, T scale, long double\
+    \ eps) {\n    if constexpr (Exact) {\n        return (value > T(0)) - (value <\
+    \ T(0));\n    } else {\n        const T tolerance = T(eps) * scale;\n        return\
+    \ (value > tolerance) - (value < -tolerance);\n    }\n}\n\ntemplate <bool Exact,\
+    \ typename T>\nconstexpr T determinant_scale(T ax, T ay, T bx, T by) {\n    if\
+    \ constexpr (Exact) {\n        return T(0);\n    } else {\n        return vector_scale(ax,\
+    \ ay) * vector_scale(bx, by);\n    }\n}\n\ntemplate <bool Exact, typename T>\n\
+    constexpr int determinant_sign(\n    T ax,\n    T ay,\n    T bx,\n    T by,\n\
+    \    long double eps\n) {\n    const T determinant = ax * by - ay * bx;\n    return\
+    \ scaled_sign<Exact>(\n        determinant,\n        determinant_scale<Exact>(ax,\
+    \ ay, bx, by),\n        eps\n    );\n}\n\ntemplate <bool Exact, typename T>\n\
+    constexpr int orientation_sign(\n    T direction_x,\n    T direction_y,\n    T\
+    \ offset_x,\n    T offset_y,\n    long double eps\n) {\n    const T determinant\
+    \ =\n        direction_x * offset_y - direction_y * offset_x;\n    T scale = T(0);\n\
+    \    if constexpr (!Exact) {\n        const T direction_scale =\n            vector_scale(direction_x,\
+    \ direction_y);\n        scale = direction_scale * max_value(\n            direction_scale,\n\
     \            vector_scale(offset_x, offset_y)\n        );\n    }\n    return scaled_sign<Exact>(determinant,\
     \ scale, eps);\n}\n\ntemplate <bool Exact, typename T>\nconstexpr int dot_sign(\n\
     \    T ax,\n    T ay,\n    T bx,\n    T by,\n    long double eps\n) {\n    const\
@@ -842,14 +840,14 @@ data:
   path: geometry/manhattan_segment_intersections.hpp
   requiredBy:
   - geometry/all.hpp
-  timestamp: '2026-10-24 23:29:06+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/geometry/centroid.test.cpp
-  - verify/geometry/geometry_algorithms.test.cpp
-  - verify/geometry/rational.test.cpp
   - verify/geometry/point_data.test.cpp
+  - verify/geometry/geometry_algorithms.test.cpp
   - verify/geometry/manhattan_segment_intersections.test.cpp
+  - verify/geometry/centroid.test.cpp
+  - verify/geometry/rational.test.cpp
 documentation_of: geometry/manhattan_segment_intersections.hpp
 layout: document
 title: Manhattan Segment Intersections

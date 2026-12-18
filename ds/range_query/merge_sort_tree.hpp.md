@@ -20,11 +20,15 @@ data:
   bundledCode: "#line 1 \"ds/range_query/merge_sort_tree.hpp\"\n\n\n\n#include <algorithm>\n\
     #include <cassert>\n#include <concepts>\n#include <cstddef>\n#include <iterator>\n\
     #include <limits>\n#include <optional>\n#include <utility>\n#include <vector>\n\
-    \n#line 1 \"math/bit_ceil.hpp\"\n\n\n\nnamespace m1une {\nnamespace math {\n\n\
-    template <typename T>\nconstexpr T bit_ceil(T n) {\n    if (n <= 1) return 1;\n\
-    \    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace\
-    \ math\n}  // namespace m1une\n\n\n#line 15 \"ds/range_query/merge_sort_tree.hpp\"\
-    \n\nnamespace m1une {\nnamespace ds {\n\n// Static range counting, sums, and order\
+    \n#line 1 \"math/bit_ceil.hpp\"\n\n\n\n#include <bit>\n#include <type_traits>\n\
+    \nnamespace m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T\
+    \ n) {\n    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T> &&\
+    \ !std::is_same_v<T, bool>) {\n        using U = std::make_unsigned_t<T>;\n  \
+    \      return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n    }\n    //\
+    \ Preserve support for integer-like types with custom shift operators.\n    T\
+    \ x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace math\n\
+    }  // namespace m1une\n\n\n#line 15 \"ds/range_query/merge_sort_tree.hpp\"\n\n\
+    namespace m1une {\nnamespace ds {\n\n// Static range counting, sums, and order\
     \ statistics for arbitrary ordered values.\ntemplate <class T, class Sum = T>\n\
     class MergeSortTree {\n   private:\n    struct Node {\n        std::vector<T>\
     \ values;\n        std::vector<Sum> prefix_sum;\n    };\n\n    static constexpr\
@@ -284,11 +288,11 @@ data:
   isVerificationFile: false
   path: ds/range_query/merge_sort_tree.hpp
   requiredBy: []
-  timestamp: '2026-07-14 01:36:28+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/range_query/merge_sort_tree.test.cpp
   - verify/ds/range_query/merge_sort_tree_sum.test.cpp
+  - verify/ds/range_query/merge_sort_tree.test.cpp
 documentation_of: ds/range_query/merge_sort_tree.hpp
 layout: document
 title: Merge Sort Tree

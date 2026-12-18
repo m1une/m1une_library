@@ -1242,8 +1242,8 @@ data:
     }\n\n}  // namespace fps\n}  // namespace m1une\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\
     #undef M1UNE_FPS_HAS_X86_SIMD\n#endif\n\n\n#line 1 \"math/fps/formal_power_series.hpp\"\
     \n\n\n\n#line 10 \"math/fps/formal_power_series.hpp\"\n\n#line 1 \"math/modular_square_root.hpp\"\
-    \n\n\n\n#line 7 \"math/modular_square_root.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ math {\n\nnamespace internal {\n\ninline uint64_t modular_square_root_multiply(uint64_t\
+    \n\n\n\n#include <bit>\n#line 8 \"math/modular_square_root.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace math {\n\nnamespace internal {\n\ninline uint64_t modular_square_root_multiply(uint64_t\
     \ lhs, uint64_t rhs, uint64_t mod) {\n    return static_cast<uint64_t>(static_cast<unsigned\
     \ __int128>(lhs) * rhs % mod);\n}\n\ninline uint64_t modular_square_root_power(uint64_t\
     \ base, uint64_t exponent, uint64_t mod) {\n    uint64_t result = 1 % mod;\n \
@@ -1256,9 +1256,9 @@ data:
     \ if (value == 0 || prime == 2) return value;\n\n    if (internal::modular_square_root_power(value,\
     \ (prime - 1) / 2, prime) != 1) {\n        return std::nullopt;\n    }\n    if\
     \ (prime % 4 == 3) {\n        return internal::modular_square_root_power(value,\
-    \ prime / 4 + 1, prime);\n    }\n\n    uint64_t odd_part = prime - 1;\n    int\
-    \ power_of_two = 0;\n    while ((odd_part & 1) == 0) {\n        odd_part >>= 1;\n\
-    \        power_of_two++;\n    }\n\n    uint64_t non_residue = 2;\n    while (internal::modular_square_root_power(non_residue,\
+    \ prime / 4 + 1, prime);\n    }\n\n    const int power_of_two = std::countr_zero(prime\
+    \ - 1);\n    const uint64_t odd_part = (prime - 1) >> power_of_two;\n\n    uint64_t\
+    \ non_residue = 2;\n    while (internal::modular_square_root_power(non_residue,\
     \ (prime - 1) / 2, prime) == 1) {\n        non_residue++;\n    }\n\n    uint64_t\
     \ c = internal::modular_square_root_power(non_residue, odd_part, prime);\n   \
     \ uint64_t root = internal::modular_square_root_power(value, odd_part / 2 + 1,\
@@ -3492,34 +3492,34 @@ data:
     \       continue;\n        }\n        int child = result.children[current][child_index++];\n\
     \        result.tin[child] = timer++;\n        tree_stack.emplace_back(child,\
     \ 0);\n    }\n    return result;\n}\n\n}  // namespace graph\n}  // namespace\
-    \ m1une\n\n\n#line 1 \"graph/doubling.hpp\"\n\n\n\n#line 5 \"graph/doubling.hpp\"\
-    \n#include <bit>\n#line 11 \"graph/doubling.hpp\"\n\n#line 1 \"monoid/concept.hpp\"\
-    \n\n\n\n#line 5 \"monoid/concept.hpp\"\n\nnamespace m1une {\nnamespace monoid\
-    \ {\n\n// Concept to check if a type satisfies the requirements of a Monoid.\n\
-    // A Monoid must have a `value_type`, an identity element `id()`, and an associative\
-    \ binary operation `op()`.\ntemplate <typename M>\nconcept IsMonoid = requires(typename\
-    \ M::value_type a, typename M::value_type b) {\n    // 1. Must define `value_type`\n\
-    \    typename M::value_type;\n\n    // 2. Must have a static method `id()` returning\
-    \ `value_type`\n    { M::id() } -> std::same_as<typename M::value_type>;\n\n \
-    \   // 3. Must have a static method `op(a, b)` returning `value_type`\n    { M::op(a,\
-    \ b) } -> std::same_as<typename M::value_type>;\n};\n\n// Concept for groups.\
-    \ A type satisfying this concept must also obey the group\n// laws; concepts can\
-    \ check the interface but not the algebraic properties.\ntemplate <typename M>\n\
-    concept IsGroup = IsMonoid<M> && requires(typename M::value_type a) {\n    { M::inv(a)\
-    \ } -> std::same_as<typename M::value_type>;\n};\n\n// Concept for commutative\
-    \ groups. Commutativity is a semantic requirement and\n// cannot be checked by\
-    \ a C++ concept.\ntemplate <typename M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\
-    \n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 13 \"graph/doubling.hpp\"\
-    \n\nnamespace m1une {\nnamespace graph {\n\n// Static binary lifting with ordered\
-    \ aggregates. A step collects values[v]\n// before moving to successor[v]. State\
-    \ -1 stays at -1 and contributes id().\ntemplate <m1une::monoid::IsMonoid Monoid>\n\
-    class Doubling {\n   public:\n    using value_type = typename Monoid::value_type;\n\
-    \n    struct Result {\n        int vertex;\n        value_type product;\n    };\n\
-    \n   private:\n    int _n = 0;\n    int _levels = 0;\n    std::uint64_t _max_steps\
-    \ = 0;\n    // Level-major flat tables: the entry at (bit, v) describes 2^bit\
-    \ steps.\n    std::vector<int> _next;\n    std::vector<value_type> _products;\n\
-    \n    void check_query(int vertex, std::uint64_t steps) const {\n        assert(-1\
-    \ <= vertex && vertex < _n);\n        assert(steps <= _max_steps);\n        (void)vertex;\n\
+    \ m1une\n\n\n#line 1 \"graph/doubling.hpp\"\n\n\n\n#line 11 \"graph/doubling.hpp\"\
+    \n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#line 5 \"monoid/concept.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace monoid {\n\n// Concept to check if a type satisfies the requirements\
+    \ of a Monoid.\n// A Monoid must have a `value_type`, an identity element `id()`,\
+    \ and an associative binary operation `op()`.\ntemplate <typename M>\nconcept\
+    \ IsMonoid = requires(typename M::value_type a, typename M::value_type b) {\n\
+    \    // 1. Must define `value_type`\n    typename M::value_type;\n\n    // 2.\
+    \ Must have a static method `id()` returning `value_type`\n    { M::id() } ->\
+    \ std::same_as<typename M::value_type>;\n\n    // 3. Must have a static method\
+    \ `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
+    \ M::value_type>;\n};\n\n// Concept for groups. A type satisfying this concept\
+    \ must also obey the group\n// laws; concepts can check the interface but not\
+    \ the algebraic properties.\ntemplate <typename M>\nconcept IsGroup = IsMonoid<M>\
+    \ && requires(typename M::value_type a) {\n    { M::inv(a) } -> std::same_as<typename\
+    \ M::value_type>;\n};\n\n// Concept for commutative groups. Commutativity is a\
+    \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
+    \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
+    \ namespace m1une\n\n\n#line 13 \"graph/doubling.hpp\"\n\nnamespace m1une {\n\
+    namespace graph {\n\n// Static binary lifting with ordered aggregates. A step\
+    \ collects values[v]\n// before moving to successor[v]. State -1 stays at -1 and\
+    \ contributes id().\ntemplate <m1une::monoid::IsMonoid Monoid>\nclass Doubling\
+    \ {\n   public:\n    using value_type = typename Monoid::value_type;\n\n    struct\
+    \ Result {\n        int vertex;\n        value_type product;\n    };\n\n   private:\n\
+    \    int _n = 0;\n    int _levels = 0;\n    std::uint64_t _max_steps = 0;\n  \
+    \  // Level-major flat tables: the entry at (bit, v) describes 2^bit steps.\n\
+    \    std::vector<int> _next;\n    std::vector<value_type> _products;\n\n    void\
+    \ check_query(int vertex, std::uint64_t steps) const {\n        assert(-1 <= vertex\
+    \ && vertex < _n);\n        assert(steps <= _max_steps);\n        (void)vertex;\n\
     \        (void)steps;\n    }\n\n   public:\n    Doubling() = default;\n\n    Doubling(const\
     \ std::vector<int>& successor, const std::vector<value_type>& values,\n      \
     \       std::uint64_t max_steps) {\n        build(successor, values, max_steps);\n\
@@ -8451,7 +8451,7 @@ data:
   isVerificationFile: true
   path: verify/graph/range_edge_graph.test.cpp
   requiredBy: []
-  timestamp: '2026-12-13 00:58:32+07:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/range_edge_graph.test.cpp

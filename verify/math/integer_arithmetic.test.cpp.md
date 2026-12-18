@@ -19,29 +19,24 @@ data:
     - https://judge.yosupo.jp/problem/kth_root_integer
   bundledCode: "#line 1 \"verify/math/integer_arithmetic.test.cpp\"\n#define PROBLEM\
     \ \"https://judge.yosupo.jp/problem/kth_root_integer\"\n\n#line 1 \"math/integer_arithmetic.hpp\"\
-    \n\n\n\n#include <cassert>\n#include <cmath>\n#include <concepts>\n#include <limits>\n\
-    #include <optional>\n#include <type_traits>\n\nnamespace m1une {\nnamespace math\
-    \ {\n\nnamespace integer_arithmetic_detail {\n\ntemplate <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>,\
-    \ bool>)\nconstexpr std::optional<T> checked_multiply(T first, T second) {\n \
-    \   constexpr T minimum = std::numeric_limits<T>::min();\n    constexpr T maximum\
-    \ = std::numeric_limits<T>::max();\n\n    if constexpr (std::unsigned_integral<T>)\
-    \ {\n        if (second != 0 && maximum / second < first) return std::nullopt;\n\
-    \    } else {\n        if (0 < first) {\n            if (0 < second) {\n     \
-    \           if (maximum / second < first) return std::nullopt;\n            }\
-    \ else if (second < minimum / first) {\n                return std::nullopt;\n\
-    \            }\n        } else if (first < 0) {\n            if (0 < second) {\n\
-    \                if (first < minimum / second) return std::nullopt;\n        \
-    \    } else if (second < maximum / first) {\n                return std::nullopt;\n\
-    \            }\n        }\n    }\n    return T(first * second);\n}\n\ntemplate\
-    \ <std::unsigned_integral T>\nconstexpr bool kth_power_leq(T base, unsigned exponent,\
-    \ T limit) {\n    assert(exponent > 0);\n    if (base <= 1) return base <= limit;\n\
-    \n    const T multiplication_limit = limit / base;\n    T product = 1;\n    for\
-    \ (unsigned i = 0; i < exponent; i++) {\n        if (product > multiplication_limit)\
-    \ return false;\n        product *= base;\n    }\n    return true;\n}\n\n// U\
-    \ is an unsigned working type with 64 or 128 bits.\ntemplate <std::unsigned_integral\
-    \ U>\nU runtime_isqrt(U n) {\n    using Word = unsigned long long;\n    constexpr\
-    \ int bits = std::numeric_limits<U>::digits;\n    constexpr U max_root = (U(1)\
-    \ << (bits / 2)) - 1;\n    U r = static_cast<U>(std::sqrt(static_cast<double>(n)));\n\
+    \n\n\n\n#include <bit>\n#include <cassert>\n#include <cmath>\n#include <concepts>\n\
+    #include <limits>\n#include <optional>\n#include <type_traits>\n\nnamespace m1une\
+    \ {\nnamespace math {\n\nnamespace integer_arithmetic_detail {\n\ntemplate <std::integral\
+    \ T>\nrequires(!std::same_as<std::remove_cv_t<T>, bool>)\nconstexpr std::optional<T>\
+    \ checked_multiply(T first, T second) {\n    constexpr T minimum = std::numeric_limits<T>::min();\n\
+    \    constexpr T maximum = std::numeric_limits<T>::max();\n\n    if constexpr\
+    \ (std::unsigned_integral<T>) {\n        if (second != 0 && maximum / second <\
+    \ first) return std::nullopt;\n    } else {\n        if (0 < first) {\n      \
+    \      if (0 < second) {\n                if (maximum / second < first) return\
+    \ std::nullopt;\n            } else if (second < minimum / first) {\n        \
+    \        return std::nullopt;\n            }\n        } else if (first < 0) {\n\
+    \            if (0 < second) {\n                if (first < minimum / second)\
+    \ return std::nullopt;\n            } else if (second < maximum / first) {\n \
+    \               return std::nullopt;\n            }\n        }\n    }\n    return\
+    \ T(first * second);\n}\n\n// U is an unsigned working type with 64 or 128 bits.\n\
+    template <std::unsigned_integral U>\nU runtime_isqrt(U n) {\n    using Word =\
+    \ unsigned long long;\n    constexpr int bits = std::numeric_limits<U>::digits;\n\
+    \    constexpr U max_root = (U(1) << (bits / 2)) - 1;\n    U r = static_cast<U>(std::sqrt(static_cast<double>(n)));\n\
     \n    if constexpr (bits == 128) {\n        // A double estimate can miss by thousands\
     \ near 2^128.\n        // Approximate the Newton correction |n - r^2| / (2r) by\n\
     \        // shifting both operands down 32 bits before a 64-bit division.\n  \
@@ -69,28 +64,9 @@ data:
     template <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>, bool>)\n\
     constexpr T ceil_sqrt(T value) {\n    const T result = isqrt(value);\n    // The\
     \ floor root squared is at most value.\n    return result + (result * result !=\
-    \ value);\n}\n\n// Returns floor(value^(1 / degree)) exactly.\ntemplate <std::integral\
-    \ T, std::integral Degree>\nrequires(\n    !std::same_as<std::remove_cv_t<T>,\
-    \ bool>\n    && !std::same_as<std::remove_cv_t<Degree>, bool>\n)\nconstexpr T\
-    \ floor_kth_root(T value, Degree degree) {\n    if constexpr (std::signed_integral<T>)\
-    \ {\n        assert(0 <= value);\n        if (value < 0) return T();\n    }\n\
-    \    assert(0 < degree);\n    if (degree <= 0) return T();\n    if (value <= 1\
-    \ || degree == 1) return value;\n    if (degree == 2) return isqrt(value);\n\n\
-    \    using U = std::make_unsigned_t<T>;\n    using UDegree = std::make_unsigned_t<Degree>;\n\
-    \    constexpr int digits = std::numeric_limits<U>::digits;\n    const UDegree\
-    \ unsigned_degree = static_cast<UDegree>(degree);\n    if (unsigned_degree >=\
-    \ static_cast<UDegree>(digits)) return T(1);\n    const unsigned exponent = static_cast<unsigned>(unsigned_degree);\n\
-    \    const U unsigned_value = static_cast<U>(value);\n\n    int bit_width = 0;\n\
-    \    for (U remaining = unsigned_value; remaining != 0; remaining >>= 1) {\n \
-    \       bit_width++;\n    }\n    const int root_bits =\n        (bit_width + static_cast<int>(exponent)\
-    \ - 1) /\n        static_cast<int>(exponent);\n\n    U low = 1;\n    U high =\
-    \ U(1) << root_bits;\n    while (high - low > 1) {\n        const U middle = low\
-    \ + (high - low) / 2;\n        if (\n            integer_arithmetic_detail::kth_power_leq(\n\
-    \                middle, exponent, unsigned_value\n            )\n        ) {\n\
-    \            low = middle;\n        } else {\n            high = middle;\n   \
-    \     }\n    }\n    return static_cast<T>(low);\n}\n\n// Returns base^exponent,\
-    \ or nullopt when the result does not fit in T.\ntemplate <std::integral T, std::unsigned_integral\
-    \ Exponent>\nrequires(\n    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
+    \ value);\n}\n\n// Returns base^exponent, or nullopt when the result does not\
+    \ fit in T.\ntemplate <std::integral T, std::unsigned_integral Exponent>\nrequires(\n\
+    \    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
     \ bool>\n)\nconstexpr std::optional<T> checked_ipow(T base, Exponent exponent)\
     \ {\n    T result = 1;\n    while (exponent != 0) {\n        if (exponent & 1)\
     \ {\n            auto product =\n                integer_arithmetic_detail::checked_multiply(result,\
@@ -98,13 +74,43 @@ data:
     \     result = *product;\n        }\n        exponent >>= 1;\n        if (exponent\
     \ != 0) {\n            auto square =\n                integer_arithmetic_detail::checked_multiply(base,\
     \ base);\n            if (!square.has_value()) return std::nullopt;\n        \
-    \    base = *square;\n        }\n    }\n    return result;\n}\n\ntemplate <std::integral\
-    \ T, std::unsigned_integral Exponent>\nrequires(\n    !std::same_as<std::remove_cv_t<T>,\
-    \ bool>\n    && !std::same_as<std::remove_cv_t<Exponent>, bool>\n)\nconstexpr\
-    \ std::optional<T> checked_integer_pow(T base, Exponent exponent) {\n    return\
-    \ checked_ipow(base, exponent);\n}\n\n// Returns base^exponent. The result must\
-    \ be representable by T.\ntemplate <std::integral T, std::unsigned_integral Exponent>\n\
-    requires(\n    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
+    \    base = *square;\n        }\n    }\n    return result;\n}\n\n// Returns floor(value^(1\
+    \ / degree)) exactly.\ntemplate <std::integral T, std::integral Degree>\nrequires(\n\
+    \    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Degree>,\
+    \ bool>\n)\nconstexpr T floor_kth_root(T value, Degree degree) {\n    if constexpr\
+    \ (std::signed_integral<T>) {\n        assert(0 <= value);\n        if (value\
+    \ < 0) return T();\n    }\n    assert(0 < degree);\n    if (degree <= 0) return\
+    \ T();\n    if (value <= 1 || degree == 1) return value;\n    if (degree == 2)\
+    \ return isqrt(value);\n\n    using U = std::make_unsigned_t<T>;\n    using UDegree\
+    \ = std::make_unsigned_t<Degree>;\n    const U n = static_cast<U>(value);\n  \
+    \  const unsigned width = std::bit_width(n);\n    if (static_cast<UDegree>(degree)\
+    \ >= width) return T(1);\n    const unsigned k = static_cast<unsigned>(degree);\n\
+    \    auto fits = [=](U base) {\n        const auto power = checked_ipow(base,\
+    \ k);\n        return power && *power <= n;\n    };\n\n    // Here 2^k <= n. If\
+    \ n < 4^k, only 2 and 3 are possible.\n    if (2 * k >= width) {\n        // 3^(2k)\
+    \ > 2^(3k), so this can rule out 3 without a power.\n        if (3 * k >= 2 *\
+    \ width) return T(2);\n        return fits(3) ? T(3) : T(2);\n    }\n\n    if\
+    \ constexpr (std::numeric_limits<U>::digits <= 128) {\n        // When the answer\
+    \ is in [4, 7], two integer checks suffice.\n        if (!std::is_constant_evaluated()\
+    \ && 3 * k < width) {\n            if constexpr (std::numeric_limits<U>::digits\
+    \ <= 64) {\n                if (std::has_single_bit(k)) {\n                  \
+    \  // Repeated floor square roots give the exact 2^j-th root.\n              \
+    \      for (unsigned d = k; d > 1; d >>= 1) value = isqrt(value);\n          \
+    \          return value;\n                }\n            }\n            const\
+    \ double x = static_cast<double>(n);\n            U r = static_cast<U>(k == 3\
+    \ ? std::cbrt(x) : std::pow(x, 1.0 / k));\n            // Correct rounding on\
+    \ either side of a perfect power.\n            while (!fits(r)) --r;\n       \
+    \     while (fits(r + 1)) ++r;\n            return static_cast<T>(r);\n      \
+    \  }\n    }\n\n    const unsigned root_bits = (width + k - 1) / k;\n    U low\
+    \ = U(1) << (root_bits - 1);\n    U high = U(1) << root_bits;\n    while (high\
+    \ - low > 1) {\n        const U middle = low + (high - low) / 2;\n        if (fits(middle))\
+    \ low = middle;\n        else high = middle;\n    }\n    return static_cast<T>(low);\n\
+    }\n\ntemplate <std::integral T, std::unsigned_integral Exponent>\nrequires(\n\
+    \    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
+    \ bool>\n)\nconstexpr std::optional<T> checked_integer_pow(T base, Exponent exponent)\
+    \ {\n    return checked_ipow(base, exponent);\n}\n\n// Returns base^exponent.\
+    \ The result must be representable by T.\ntemplate <std::integral T, std::unsigned_integral\
+    \ Exponent>\nrequires(\n    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
     \ bool>\n)\nconstexpr T ipow(T base, Exponent exponent) {\n    std::optional<T>\
     \ result = checked_ipow(base, exponent);\n    assert(result.has_value());\n  \
     \  return result.value_or(T());\n}\n\ntemplate <std::integral T, std::unsigned_integral\
@@ -433,7 +439,22 @@ data:
     \    static_assert(m1une::math::isqrt(root * root) == root);\n\n    constexpr\
     \ long long signed_maximum =\n        std::numeric_limits<long long>::max();\n\
     \    static_assert(m1une::math::isqrt(signed_maximum) == 3037000499LL);\n    static_assert(m1une::math::ceil_sqrt(signed_maximum)\
-    \ == 3037000500LL);\n}\n\nvoid test_kth_roots() {\n    using m1une::math::checked_ipow;\n\
+    \ == 3037000500LL);\n}\n\ntemplate <class T>\nvoid test_kth_root_boundaries()\
+    \ {\n    using m1une::math::floor_kth_root;\n    constexpr T maximum = std::numeric_limits<T>::max();\n\
+    \    constexpr int bits = std::numeric_limits<T>::digits;\n    std::mt19937_64\
+    \ rng(498231);\n    for (int k = 3; k <= bits; ++k) {\n        // Independent\
+    \ of the checked binary exponentiation in floor_kth_root.\n        auto fits =\
+    \ [k](T base, T n) {\n            const T limit = n / base;\n            T product\
+    \ = 1;\n            for (int i = 0; i < k; ++i) {\n                if (product\
+    \ > limit) return false;\n                product *= base;\n            }\n  \
+    \          return true;\n        };\n        const T largest = floor_kth_root(maximum,\
+    \ k);\n        assert(fits(largest, maximum) && !fits(largest + 1, maximum));\n\
+    \        for (int i = 0; i < 32; ++i) {\n            const T base = i == 0 ? largest\
+    \ : T(1 + rng() % largest);\n            T power = 1;\n            for (int j\
+    \ = 0; j < k; ++j) power *= base;\n            assert(floor_kth_root(T(power -\
+    \ 1), k) == base - 1);\n            assert(floor_kth_root(power, k) == base);\n\
+    \            if (power < maximum) assert(floor_kth_root(T(power + 1), k) == base);\n\
+    \        }\n    }\n}\n\nvoid test_kth_roots() {\n    using m1une::math::checked_ipow;\n\
     \    using m1une::math::floor_kth_root;\n    constexpr std::uint64_t maximum =\n\
     \        std::numeric_limits<std::uint64_t>::max();\n\n    static_assert(floor_kth_root(0ULL,\
     \ 1) == 0);\n    static_assert(floor_kth_root(1ULL, 64) == 1);\n    static_assert(floor_kth_root(7ULL,\
@@ -441,13 +462,18 @@ data:
     \ 4) == 2);\n    static_assert(floor_kth_root(81ULL, 4) == 3);\n    static_assert(floor_kth_root(maximum,\
     \ 1) == maximum);\n    static_assert(floor_kth_root(maximum, 2) == 4294967295ULL);\n\
     \    static_assert(floor_kth_root(maximum, 3) == 2642245ULL);\n    static_assert(floor_kth_root(maximum,\
-    \ 64) == 1);\n    static_assert(\n        floor_kth_root(std::numeric_limits<long\
-    \ long>::max(), 3U)\n        == 2097151LL\n    );\n\n    for (std::uint64_t value\
-    \ = 0; value <= 10000; value++) {\n        for (unsigned degree = 1; degree <=\
-    \ 16; degree++) {\n            std::uint64_t root = floor_kth_root(value, degree);\n\
-    \            std::optional<std::uint64_t> power = checked_ipow(root, degree);\n\
-    \            assert(power.has_value() && *power <= value);\n\n            std::optional<std::uint64_t>\
-    \ next_power =\n                checked_ipow(root + 1, degree);\n            assert(!next_power.has_value()\
+    \ 64) == 1);\n    static_assert(floor_kth_root(maximum, maximum) == 1);\n    static_assert(floor_kth_root(81,\
+    \ 4) == 3);\n    static_assert(floor_kth_root(243, 5) == 3);\n    test_kth_root_boundaries<unsigned\
+    \ char>();\n    test_kth_root_boundaries<long long>();\n    test_kth_root_boundaries<unsigned\
+    \ long long>();\n#if defined(__SIZEOF_INT128__)\n    test_kth_root_boundaries<__int128_t>();\n\
+    \    test_kth_root_boundaries<__uint128_t>();\n#endif\n    static_assert(\n  \
+    \      floor_kth_root(std::numeric_limits<long long>::max(), 3U)\n        == 2097151LL\n\
+    \    );\n\n    for (std::uint64_t value = 0; value <= 10000; value++) {\n    \
+    \    for (unsigned degree = 1; degree <= 16; degree++) {\n            std::uint64_t\
+    \ root = floor_kth_root(value, degree);\n            std::optional<std::uint64_t>\
+    \ power = checked_ipow(root, degree);\n            assert(power.has_value() &&\
+    \ *power <= value);\n\n            std::optional<std::uint64_t> next_power =\n\
+    \                checked_ipow(root + 1, degree);\n            assert(!next_power.has_value()\
     \ || value < *next_power);\n        }\n    }\n}\n\nvoid test_powers() {\n    using\
     \ m1une::math::checked_ipow;\n    using m1une::math::ipow;\n\n    static_assert(ipow(0LL,\
     \ 0U) == 1);\n    static_assert(ipow(2LL, 10U) == 1024);\n    static_assert(ipow(-3LL,\
@@ -515,7 +541,22 @@ data:
     \    static_assert(m1une::math::isqrt(root * root) == root);\n\n    constexpr\
     \ long long signed_maximum =\n        std::numeric_limits<long long>::max();\n\
     \    static_assert(m1une::math::isqrt(signed_maximum) == 3037000499LL);\n    static_assert(m1une::math::ceil_sqrt(signed_maximum)\
-    \ == 3037000500LL);\n}\n\nvoid test_kth_roots() {\n    using m1une::math::checked_ipow;\n\
+    \ == 3037000500LL);\n}\n\ntemplate <class T>\nvoid test_kth_root_boundaries()\
+    \ {\n    using m1une::math::floor_kth_root;\n    constexpr T maximum = std::numeric_limits<T>::max();\n\
+    \    constexpr int bits = std::numeric_limits<T>::digits;\n    std::mt19937_64\
+    \ rng(498231);\n    for (int k = 3; k <= bits; ++k) {\n        // Independent\
+    \ of the checked binary exponentiation in floor_kth_root.\n        auto fits =\
+    \ [k](T base, T n) {\n            const T limit = n / base;\n            T product\
+    \ = 1;\n            for (int i = 0; i < k; ++i) {\n                if (product\
+    \ > limit) return false;\n                product *= base;\n            }\n  \
+    \          return true;\n        };\n        const T largest = floor_kth_root(maximum,\
+    \ k);\n        assert(fits(largest, maximum) && !fits(largest + 1, maximum));\n\
+    \        for (int i = 0; i < 32; ++i) {\n            const T base = i == 0 ? largest\
+    \ : T(1 + rng() % largest);\n            T power = 1;\n            for (int j\
+    \ = 0; j < k; ++j) power *= base;\n            assert(floor_kth_root(T(power -\
+    \ 1), k) == base - 1);\n            assert(floor_kth_root(power, k) == base);\n\
+    \            if (power < maximum) assert(floor_kth_root(T(power + 1), k) == base);\n\
+    \        }\n    }\n}\n\nvoid test_kth_roots() {\n    using m1une::math::checked_ipow;\n\
     \    using m1une::math::floor_kth_root;\n    constexpr std::uint64_t maximum =\n\
     \        std::numeric_limits<std::uint64_t>::max();\n\n    static_assert(floor_kth_root(0ULL,\
     \ 1) == 0);\n    static_assert(floor_kth_root(1ULL, 64) == 1);\n    static_assert(floor_kth_root(7ULL,\
@@ -523,13 +564,18 @@ data:
     \ 4) == 2);\n    static_assert(floor_kth_root(81ULL, 4) == 3);\n    static_assert(floor_kth_root(maximum,\
     \ 1) == maximum);\n    static_assert(floor_kth_root(maximum, 2) == 4294967295ULL);\n\
     \    static_assert(floor_kth_root(maximum, 3) == 2642245ULL);\n    static_assert(floor_kth_root(maximum,\
-    \ 64) == 1);\n    static_assert(\n        floor_kth_root(std::numeric_limits<long\
-    \ long>::max(), 3U)\n        == 2097151LL\n    );\n\n    for (std::uint64_t value\
-    \ = 0; value <= 10000; value++) {\n        for (unsigned degree = 1; degree <=\
-    \ 16; degree++) {\n            std::uint64_t root = floor_kth_root(value, degree);\n\
-    \            std::optional<std::uint64_t> power = checked_ipow(root, degree);\n\
-    \            assert(power.has_value() && *power <= value);\n\n            std::optional<std::uint64_t>\
-    \ next_power =\n                checked_ipow(root + 1, degree);\n            assert(!next_power.has_value()\
+    \ 64) == 1);\n    static_assert(floor_kth_root(maximum, maximum) == 1);\n    static_assert(floor_kth_root(81,\
+    \ 4) == 3);\n    static_assert(floor_kth_root(243, 5) == 3);\n    test_kth_root_boundaries<unsigned\
+    \ char>();\n    test_kth_root_boundaries<long long>();\n    test_kth_root_boundaries<unsigned\
+    \ long long>();\n#if defined(__SIZEOF_INT128__)\n    test_kth_root_boundaries<__int128_t>();\n\
+    \    test_kth_root_boundaries<__uint128_t>();\n#endif\n    static_assert(\n  \
+    \      floor_kth_root(std::numeric_limits<long long>::max(), 3U)\n        == 2097151LL\n\
+    \    );\n\n    for (std::uint64_t value = 0; value <= 10000; value++) {\n    \
+    \    for (unsigned degree = 1; degree <= 16; degree++) {\n            std::uint64_t\
+    \ root = floor_kth_root(value, degree);\n            std::optional<std::uint64_t>\
+    \ power = checked_ipow(root, degree);\n            assert(power.has_value() &&\
+    \ *power <= value);\n\n            std::optional<std::uint64_t> next_power =\n\
+    \                checked_ipow(root + 1, degree);\n            assert(!next_power.has_value()\
     \ || value < *next_power);\n        }\n    }\n}\n\nvoid test_powers() {\n    using\
     \ m1une::math::checked_ipow;\n    using m1une::math::ipow;\n\n    static_assert(ipow(0LL,\
     \ 0U) == 1);\n    static_assert(ipow(2LL, 10U) == 1024);\n    static_assert(ipow(-3LL,\
@@ -561,7 +607,7 @@ data:
   isVerificationFile: true
   path: verify/math/integer_arithmetic.test.cpp
   requiredBy: []
-  timestamp: '2026-12-19 01:50:59+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/integer_arithmetic.test.cpp

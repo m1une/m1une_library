@@ -164,38 +164,38 @@ data:
     \  std::vector<T> to_vector() const {\n        std::vector<T> result;\n      \
     \  result.reserve(size());\n        dump_impl(root, result);\n        return result;\n\
     \    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 5 \"ds/range_query/range_majority.hpp\"\
-    \n\n#line 7 \"ds/range_query/range_majority.hpp\"\n#include <map>\n#include <optional>\n\
-    #line 11 \"ds/range_query/range_majority.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ ds {\n\n// Strict-majority queries and point assignments in O(log N) time.\n\
-    template <class T>\nstruct RangeMajority {\n    using result_type = std::optional<T>;\n\
-    \n   private:\n    struct Vote {\n        int candidate = -1;\n        int balance\
-    \ = 0;\n    };\n\n    int _n;\n    int _tree_size;\n    std::vector<T> _values;\n\
-    \    std::map<T, int> _ranks;\n    std::vector<int> _current;\n    std::vector<OrderedSet<int>>\
-    \ _positions;\n    std::vector<Vote> _tree;\n\n    int register_value(T value)\
-    \ {\n        int rank = int(_values.size());\n        auto [iterator, inserted]\
-    \ = _ranks.emplace(std::move(value), rank);\n        if (inserted) {\n       \
-    \     _values.push_back(iterator->first);\n            _positions.emplace_back();\n\
-    \        }\n        return iterator->second;\n    }\n\n    static Vote combine(Vote\
-    \ first, Vote second) {\n        if (first.balance == 0) return second;\n    \
-    \    if (second.balance == 0) return first;\n        if (first.candidate == second.candidate)\
-    \ {\n            return Vote{first.candidate, first.balance + second.balance};\n\
-    \        }\n        if (first.balance > second.balance) {\n            return\
-    \ Vote{first.candidate, first.balance - second.balance};\n        }\n        if\
-    \ (second.balance > first.balance) {\n            return Vote{second.candidate,\
-    \ second.balance - first.balance};\n        }\n        return Vote();\n    }\n\
-    \n    Vote range_vote(int left, int right) const {\n        Vote left_vote;\n\
-    \        Vote right_vote;\n        left += _tree_size;\n        right += _tree_size;\n\
-    \        while (left < right) {\n            if (left & 1) left_vote = combine(left_vote,\
-    \ _tree[left++]);\n            if (right & 1) right_vote = combine(_tree[--right],\
-    \ right_vote);\n            left >>= 1;\n            right >>= 1;\n        }\n\
-    \        return combine(left_vote, right_vote);\n    }\n\n   public:\n    RangeMajority()\
-    \ : _n(0), _tree_size(1), _tree(2) {}\n\n    explicit RangeMajority(const std::vector<T>&\
-    \ values)\n        : _n(int(values.size())),\n          _tree_size(1),\n     \
-    \     _current(values.size()) {\n        _values.reserve(values.size());\n   \
-    \     _positions.reserve(values.size());\n        while (_tree_size < _n) _tree_size\
-    \ <<= 1;\n        _tree.assign(2 * _tree_size, Vote());\n        for (int index\
-    \ = 0; index < _n; index++) {\n            int rank = register_value(values[index]);\n\
-    \            _current[index] = rank;\n            _positions[rank].insert(index);\n\
+    \n\n#include <bit>\n#line 8 \"ds/range_query/range_majority.hpp\"\n#include <map>\n\
+    #include <optional>\n#line 12 \"ds/range_query/range_majority.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace ds {\n\n// Strict-majority queries and point assignments\
+    \ in O(log N) time.\ntemplate <class T>\nstruct RangeMajority {\n    using result_type\
+    \ = std::optional<T>;\n\n   private:\n    struct Vote {\n        int candidate\
+    \ = -1;\n        int balance = 0;\n    };\n\n    int _n;\n    int _tree_size;\n\
+    \    std::vector<T> _values;\n    std::map<T, int> _ranks;\n    std::vector<int>\
+    \ _current;\n    std::vector<OrderedSet<int>> _positions;\n    std::vector<Vote>\
+    \ _tree;\n\n    int register_value(T value) {\n        int rank = int(_values.size());\n\
+    \        auto [iterator, inserted] = _ranks.emplace(std::move(value), rank);\n\
+    \        if (inserted) {\n            _values.push_back(iterator->first);\n  \
+    \          _positions.emplace_back();\n        }\n        return iterator->second;\n\
+    \    }\n\n    static Vote combine(Vote first, Vote second) {\n        if (first.balance\
+    \ == 0) return second;\n        if (second.balance == 0) return first;\n     \
+    \   if (first.candidate == second.candidate) {\n            return Vote{first.candidate,\
+    \ first.balance + second.balance};\n        }\n        if (first.balance > second.balance)\
+    \ {\n            return Vote{first.candidate, first.balance - second.balance};\n\
+    \        }\n        if (second.balance > first.balance) {\n            return\
+    \ Vote{second.candidate, second.balance - first.balance};\n        }\n       \
+    \ return Vote();\n    }\n\n    Vote range_vote(int left, int right) const {\n\
+    \        Vote left_vote;\n        Vote right_vote;\n        left += _tree_size;\n\
+    \        right += _tree_size;\n        while (left < right) {\n            if\
+    \ (left & 1) left_vote = combine(left_vote, _tree[left++]);\n            if (right\
+    \ & 1) right_vote = combine(_tree[--right], right_vote);\n            left >>=\
+    \ 1;\n            right >>= 1;\n        }\n        return combine(left_vote, right_vote);\n\
+    \    }\n\n   public:\n    RangeMajority() : _n(0), _tree_size(1), _tree(2) {}\n\
+    \n    explicit RangeMajority(const std::vector<T>& values)\n        : _n(int(values.size())),\n\
+    \          _tree_size(int(std::bit_ceil(unsigned(_n)))),\n          _current(values.size())\
+    \ {\n        _values.reserve(values.size());\n        _positions.reserve(values.size());\n\
+    \        _tree.assign(2 * _tree_size, Vote());\n        for (int index = 0; index\
+    \ < _n; index++) {\n            int rank = register_value(values[index]);\n  \
+    \          _current[index] = rank;\n            _positions[rank].insert(index);\n\
     \            _tree[_tree_size + index] = Vote{rank, 1};\n        }\n        for\
     \ (int node = _tree_size - 1; node > 0; node--) {\n            _tree[node] = combine(_tree[node\
     \ << 1], _tree[(node << 1) | 1]);\n        }\n    }\n\n    int size() const {\n\
@@ -221,10 +221,10 @@ data:
     \ query(left, right);\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\
     \n\n"
   code: "#ifndef M1UNE_DS_RANGE_QUERY_RANGE_MAJORITY_HPP\n#define M1UNE_DS_RANGE_QUERY_RANGE_MAJORITY_HPP\
-    \ 1\n\n#include \"../bst/ordered_set.hpp\"\n\n#include <cassert>\n#include <map>\n\
-    #include <optional>\n#include <utility>\n#include <vector>\n\nnamespace m1une\
-    \ {\nnamespace ds {\n\n// Strict-majority queries and point assignments in O(log\
-    \ N) time.\ntemplate <class T>\nstruct RangeMajority {\n    using result_type\
+    \ 1\n\n#include \"../bst/ordered_set.hpp\"\n\n#include <bit>\n#include <cassert>\n\
+    #include <map>\n#include <optional>\n#include <utility>\n#include <vector>\n\n\
+    namespace m1une {\nnamespace ds {\n\n// Strict-majority queries and point assignments\
+    \ in O(log N) time.\ntemplate <class T>\nstruct RangeMajority {\n    using result_type\
     \ = std::optional<T>;\n\n   private:\n    struct Vote {\n        int candidate\
     \ = -1;\n        int balance = 0;\n    };\n\n    int _n;\n    int _tree_size;\n\
     \    std::vector<T> _values;\n    std::map<T, int> _ranks;\n    std::vector<int>\
@@ -248,11 +248,11 @@ data:
     \ 1;\n            right >>= 1;\n        }\n        return combine(left_vote, right_vote);\n\
     \    }\n\n   public:\n    RangeMajority() : _n(0), _tree_size(1), _tree(2) {}\n\
     \n    explicit RangeMajority(const std::vector<T>& values)\n        : _n(int(values.size())),\n\
-    \          _tree_size(1),\n          _current(values.size()) {\n        _values.reserve(values.size());\n\
-    \        _positions.reserve(values.size());\n        while (_tree_size < _n) _tree_size\
-    \ <<= 1;\n        _tree.assign(2 * _tree_size, Vote());\n        for (int index\
-    \ = 0; index < _n; index++) {\n            int rank = register_value(values[index]);\n\
-    \            _current[index] = rank;\n            _positions[rank].insert(index);\n\
+    \          _tree_size(int(std::bit_ceil(unsigned(_n)))),\n          _current(values.size())\
+    \ {\n        _values.reserve(values.size());\n        _positions.reserve(values.size());\n\
+    \        _tree.assign(2 * _tree_size, Vote());\n        for (int index = 0; index\
+    \ < _n; index++) {\n            int rank = register_value(values[index]);\n  \
+    \          _current[index] = rank;\n            _positions[rank].insert(index);\n\
     \            _tree[_tree_size + index] = Vote{rank, 1};\n        }\n        for\
     \ (int node = _tree_size - 1; node > 0; node--) {\n            _tree[node] = combine(_tree[node\
     \ << 1], _tree[(node << 1) | 1]);\n        }\n    }\n\n    int size() const {\n\
@@ -282,7 +282,7 @@ data:
   isVerificationFile: false
   path: ds/range_query/range_majority.hpp
   requiredBy: []
-  timestamp: '2026-07-21 22:01:00+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/range_query/range_majority.test.cpp

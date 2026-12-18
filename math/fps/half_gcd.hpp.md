@@ -48,7 +48,7 @@ data:
     \ <optional>\n#include <utility>\n\n#line 1 \"math/fps/formal_power_series.hpp\"\
     \n\n\n\n#include <algorithm>\n#line 6 \"math/fps/formal_power_series.hpp\"\n#include\
     \ <cstdint>\n#line 9 \"math/fps/formal_power_series.hpp\"\n#include <vector>\n\
-    \n#line 1 \"math/modular_square_root.hpp\"\n\n\n\n#line 7 \"math/modular_square_root.hpp\"\
+    \n#line 1 \"math/modular_square_root.hpp\"\n\n\n\n#include <bit>\n#line 8 \"math/modular_square_root.hpp\"\
     \n\nnamespace m1une {\nnamespace math {\n\nnamespace internal {\n\ninline uint64_t\
     \ modular_square_root_multiply(uint64_t lhs, uint64_t rhs, uint64_t mod) {\n \
     \   return static_cast<uint64_t>(static_cast<unsigned __int128>(lhs) * rhs % mod);\n\
@@ -63,9 +63,9 @@ data:
     \ if (value == 0 || prime == 2) return value;\n\n    if (internal::modular_square_root_power(value,\
     \ (prime - 1) / 2, prime) != 1) {\n        return std::nullopt;\n    }\n    if\
     \ (prime % 4 == 3) {\n        return internal::modular_square_root_power(value,\
-    \ prime / 4 + 1, prime);\n    }\n\n    uint64_t odd_part = prime - 1;\n    int\
-    \ power_of_two = 0;\n    while ((odd_part & 1) == 0) {\n        odd_part >>= 1;\n\
-    \        power_of_two++;\n    }\n\n    uint64_t non_residue = 2;\n    while (internal::modular_square_root_power(non_residue,\
+    \ prime / 4 + 1, prime);\n    }\n\n    const int power_of_two = std::countr_zero(prime\
+    \ - 1);\n    const uint64_t odd_part = (prime - 1) >> power_of_two;\n\n    uint64_t\
+    \ non_residue = 2;\n    while (internal::modular_square_root_power(non_residue,\
     \ (prime - 1) / 2, prime) == 1) {\n        non_residue++;\n    }\n\n    uint64_t\
     \ c = internal::modular_square_root_power(non_residue, odd_part, prime);\n   \
     \ uint64_t root = internal::modular_square_root_power(value, odd_part / 2 + 1,\
@@ -1022,15 +1022,15 @@ data:
   isVerificationFile: false
   path: math/fps/half_gcd.hpp
   requiredBy:
-  - math/all.hpp
-  - math/fps/all.hpp
   - math/fps/polynomial_roots.hpp
-  timestamp: '2026-08-10 17:30:05+09:00'
+  - math/fps/all.hpp
+  - math/all.hpp
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/fps/fps_algorithms.test.cpp
-  - verify/math/fps/polynomial_roots.test.cpp
   - verify/math/fps/half_gcd.test.cpp
+  - verify/math/fps/polynomial_roots.test.cpp
   - verify/math/math_algorithms.test.cpp
 documentation_of: math/fps/half_gcd.hpp
 layout: document

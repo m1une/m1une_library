@@ -103,12 +103,16 @@ data:
     \ {bit_mask(), mask & bit_mask()};\n    }\n};\n\n}  // namespace beats_acted_monoid\n\
     }  // namespace m1une\n\n\n#line 1 \"ds/segtree/segtree_beats.hpp\"\n\n\n\n#line\
     \ 6 \"ds/segtree/segtree_beats.hpp\"\n#include <utility>\n#line 8 \"ds/segtree/segtree_beats.hpp\"\
-    \n\n#line 1 \"math/bit_ceil.hpp\"\n\n\n\nnamespace m1une {\nnamespace math {\n\
-    \ntemplate <typename T>\nconstexpr T bit_ceil(T n) {\n    if (n <= 1) return 1;\n\
-    \    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace\
-    \ math\n}  // namespace m1une\n\n\n#line 11 \"ds/segtree/segtree_beats.hpp\"\n\
-    \nnamespace m1une {\nnamespace ds {\n\n// Generic Segment Tree Beats for actions\
-    \ that may require recursive descent.\ntemplate <m1une::beats_acted_monoid::IsBeatsActedMonoid\
+    \n\n#line 1 \"math/bit_ceil.hpp\"\n\n\n\n#include <bit>\n#line 6 \"math/bit_ceil.hpp\"\
+    \n\nnamespace m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T\
+    \ bit_ceil(T n) {\n    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T>\
+    \ && !std::is_same_v<T, bool>) {\n        using U = std::make_unsigned_t<T>;\n\
+    \        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n    }\n   \
+    \ // Preserve support for integer-like types with custom shift operators.\n  \
+    \  T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace math\n\
+    }  // namespace m1une\n\n\n#line 11 \"ds/segtree/segtree_beats.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace ds {\n\n// Generic Segment Tree Beats for actions that may\
+    \ require recursive descent.\ntemplate <m1une::beats_acted_monoid::IsBeatsActedMonoid\
     \ ActedMonoid>\nstruct SegtreeBeats {\n    using value_type = typename ActedMonoid::value_type;\n\
     \    using operator_type = typename ActedMonoid::operator_type;\n    using T =\
     \ value_type;\n    using F = operator_type;\n\n   private:\n    int _n = 0;\n\
@@ -363,7 +367,7 @@ data:
   isVerificationFile: true
   path: verify/beats_acted_monoid/range_bitwise_and_or_range_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-08-12 01:20:42+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/beats_acted_monoid/range_bitwise_and_or_range_sum.test.cpp

@@ -53,125 +53,128 @@ data:
     \ groups. Commutativity is a semantic requirement and\n// cannot be checked by\
     \ a C++ concept.\ntemplate <typename M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\
     \n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 1 \"ds/segtree/segtree.hpp\"\
-    \n\n\n\n#line 8 \"ds/segtree/segtree.hpp\"\n\n#line 1 \"math/bit_ceil.hpp\"\n\n\
-    \n\nnamespace m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T\
-    \ bit_ceil(T n) {\n    if (n <= 1) return 1;\n    T x = 1;\n    while (x < n)\
-    \ x <<= 1;\n    return x;\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\
-    \n#line 11 \"ds/segtree/segtree.hpp\"\n\nnamespace m1une {\nnamespace ds {\n\n\
-    // A generic Segment Tree utilizing C++20 Concepts for type safety.\n// It requires\
-    \ a Monoid struct that satisfies `m1une::monoid::IsMonoid`.\ntemplate <m1une::monoid::IsMonoid\
-    \ Monoid>\nstruct Segtree {\n    using T = typename Monoid::value_type;\n\n  \
-    \ private:\n    int _n, _size, _log;\n    std::vector<T> _d;\n\n    void update(int\
-    \ k) {\n        _d[k] = Monoid::op(_d[2 * k], _d[2 * k + 1]);\n    }\n\n   public:\n\
-    \    // Constructs an empty segment tree.\n    Segtree() : Segtree(0) {}\n\n \
-    \   // Constructs a segment tree of size `n`, initialized with the identity element.\n\
-    \    explicit Segtree(int n) : Segtree(std::vector<T>(n, Monoid::id())) {}\n\n\
-    \    // Constructs a segment tree from an existing vector.\n    explicit Segtree(const\
-    \ std::vector<T>& v) : _n(int(v.size())) {\n        _size = m1une::math::bit_ceil((unsigned\
-    \ int)(_n));\n        _log = 0;\n        while ((1U << _log) < (unsigned int)(_size))\
-    \ _log++;\n        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0;\
-    \ i < _n; i++) _d[_size + i] = v[i];\n        for (int i = _size - 1; i >= 1;\
-    \ i--) update(i);\n    }\n    explicit Segtree(std::vector<T>&& v) : _n(int(v.size()))\
-    \ {\n        _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log\
-    \ = 0;\n        while ((1U << _log) < (unsigned int)(_size)) _log++;\n       \
-    \ _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n; i++) _d[_size\
-    \ + i] = std::move(v[i]);\n        for (int i = _size - 1; i >= 1; i--) update(i);\n\
-    \    }\n\n    // Constructs a segment tree from a vector of a different type U.\n\
-    \    // It automatically adapts to the Monoid's initialization requirements:\n\
-    \    // 1. Monoid::make(val) if it exists.\n    // 2. Monoid::make(val, index)\
-    \ if the monoid requires global indices.\n    // 3. static_cast<T>(val) as a fallback\
-    \ for simple monoids.\n    template <typename U>\n    requires (!std::same_as<U,\
+    \n\n\n\n#line 9 \"ds/segtree/segtree.hpp\"\n\n#line 1 \"math/bit_ceil.hpp\"\n\n\
+    \n\n#line 5 \"math/bit_ceil.hpp\"\n#include <type_traits>\n\nnamespace m1une {\n\
+    namespace math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T n) {\n    if\
+    \ (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T> && !std::is_same_v<T,\
+    \ bool>) {\n        using U = std::make_unsigned_t<T>;\n        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n\
+    \    }\n    // Preserve support for integer-like types with custom shift operators.\n\
+    \    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 12 \"ds/segtree/segtree.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace ds {\n\n// A generic Segment Tree utilizing C++20 Concepts\
+    \ for type safety.\n// It requires a Monoid struct that satisfies `m1une::monoid::IsMonoid`.\n\
+    template <m1une::monoid::IsMonoid Monoid>\nstruct Segtree {\n    using T = typename\
+    \ Monoid::value_type;\n\n   private:\n    int _n, _size, _log;\n    std::vector<T>\
+    \ _d;\n\n    void update(int k) {\n        _d[k] = Monoid::op(_d[2 * k], _d[2\
+    \ * k + 1]);\n    }\n\n   public:\n    // Constructs an empty segment tree.\n\
+    \    Segtree() : Segtree(0) {}\n\n    // Constructs a segment tree of size `n`,\
+    \ initialized with the identity element.\n    explicit Segtree(int n) : Segtree(std::vector<T>(n,\
+    \ Monoid::id())) {}\n\n    // Constructs a segment tree from an existing vector.\n\
+    \    explicit Segtree(const std::vector<T>& v) : _n(int(v.size())) {\n       \
+    \ _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
+    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
+    \ i++) _d[_size + i] = v[i];\n        for (int i = _size - 1; i >= 1; i--) update(i);\n\
+    \    }\n    explicit Segtree(std::vector<T>&& v) : _n(int(v.size())) {\n     \
+    \   _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
+    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
+    \ i++) _d[_size + i] = std::move(v[i]);\n        for (int i = _size - 1; i >=\
+    \ 1; i--) update(i);\n    }\n\n    // Constructs a segment tree from a vector\
+    \ of a different type U.\n    // It automatically adapts to the Monoid's initialization\
+    \ requirements:\n    // 1. Monoid::make(val) if it exists.\n    // 2. Monoid::make(val,\
+    \ index) if the monoid requires global indices.\n    // 3. static_cast<T>(val)\
+    \ as a fallback for simple monoids.\n    template <typename U>\n    requires (!std::same_as<U,\
     \ T>) && (\n        requires(U x) { Monoid::make(x); } ||\n        requires(U\
     \ x, int i) { Monoid::make(x, i); } ||\n        std::convertible_to<U, T>\n  \
     \  )\n    explicit Segtree(const std::vector<U>& v) : _n(int(v.size())) {\n  \
-    \      _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = 0;\n\
-    \        while ((1U << _log) < (unsigned int)(_size)) _log++;\n        _d.assign(2\
-    \ * _size, Monoid::id());\n        for (int i = 0; i < _n; i++) {\n          \
-    \  if constexpr (requires(U x) { Monoid::make(x); }) {\n                _d[_size\
-    \ + i] = Monoid::make(v[i]);\n            } else if constexpr (requires(U x, int\
-    \ idx) { Monoid::make(x, idx); }) {\n                _d[_size + i] = Monoid::make(v[i],\
-    \ i);\n            } else {\n                _d[_size + i] = static_cast<T>(v[i]);\n\
-    \            }\n        }\n        for (int i = _size - 1; i >= 1; i--) update(i);\n\
-    \    }\n\n    // Returns the number of elements.\n    int size() const {\n   \
-    \     return _n;\n    }\n\n    // Returns whether the tree is empty.\n    bool\
-    \ empty() const {\n        return _n == 0;\n    }\n\n    // Sets the value of\
-    \ the element at index `p` to `x`.\n    void set(int p, T x) {\n        assert(0\
-    \ <= p && p < _n);\n        p += _size;\n        _d[p] = x;\n        for (int\
-    \ i = 1; i <= _log; i++) update(p >> i);\n    }\n\n    // Returns the value of\
-    \ the element at index `p`.\n    T get(int p) const {\n        assert(0 <= p &&\
-    \ p < _n);\n        return _d[p + _size];\n    }\n\n    // Returns the value of\
-    \ the element at index `p`.\n    T operator[](int p) const {\n        return get(p);\n\
-    \    }\n\n    // Returns the product (result of the monoid operation) in the range\
-    \ [l, r).\n    T prod(int l, int r) const {\n        assert(0 <= l && l <= r &&\
-    \ r <= _n);\n        T sml = Monoid::id(), smr = Monoid::id();\n        l += _size;\n\
-    \        r += _size;\n        while (l < r) {\n            if (l & 1) sml = Monoid::op(sml,\
-    \ _d[l++]);\n            if (r & 1) smr = Monoid::op(_d[--r], smr);\n        \
-    \    l >>= 1;\n            r >>= 1;\n        }\n        return Monoid::op(sml,\
-    \ smr);\n    }\n\n    // Returns the product of the entire array.\n    T all_prod()\
-    \ const {\n        return _d[1];\n    }\n\n    // Returns all elements as a vector.\n\
-    \    std::vector<T> to_vector() const {\n        return to_vector(0, _n);\n  \
-    \  }\n\n    // Returns the elements in the range [l, r) as a vector.\n    std::vector<T>\
-    \ to_vector(int l, int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n\
-    \        std::vector<T> res;\n        res.reserve(r - l);\n        for (int i\
-    \ = l; i < r; i++) res.push_back(_d[_size + i]);\n        return res;\n    }\n\
-    \n    // Finds the largest `r` such that `f(prod(l, r))` is true.\n    // Uses\
-    \ a custom functor or lambda `f`.\n    template <class F>\n    int max_right(int\
-    \ l, F f) const {\n        assert(0 <= l && l <= _n);\n        assert(f(Monoid::id()));\n\
-    \        if (l == _n) return _n;\n        l += _size;\n        T sm = Monoid::id();\n\
-    \        do {\n            while (l % 2 == 0) l >>= 1;\n            if (!f(Monoid::op(sm,\
-    \ _d[l]))) {\n                while (l < _size) {\n                    l = (2\
-    \ * l);\n                    if (f(Monoid::op(sm, _d[l]))) {\n               \
-    \         sm = Monoid::op(sm, _d[l]);\n                        l++;\n        \
-    \            }\n                }\n                return l - _size;\n       \
-    \     }\n            sm = Monoid::op(sm, _d[l]);\n            l++;\n        }\
-    \ while ((l & -l) != l);\n        return _n;\n    }\n\n    // Finds the smallest\
-    \ `l` such that `f(prod(l, r))` is true.\n    template <class F>\n    int min_left(int\
+    \      _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
+    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
+    \ i++) {\n            if constexpr (requires(U x) { Monoid::make(x); }) {\n  \
+    \              _d[_size + i] = Monoid::make(v[i]);\n            } else if constexpr\
+    \ (requires(U x, int idx) { Monoid::make(x, idx); }) {\n                _d[_size\
+    \ + i] = Monoid::make(v[i], i);\n            } else {\n                _d[_size\
+    \ + i] = static_cast<T>(v[i]);\n            }\n        }\n        for (int i =\
+    \ _size - 1; i >= 1; i--) update(i);\n    }\n\n    // Returns the number of elements.\n\
+    \    int size() const {\n        return _n;\n    }\n\n    // Returns whether the\
+    \ tree is empty.\n    bool empty() const {\n        return _n == 0;\n    }\n\n\
+    \    // Sets the value of the element at index `p` to `x`.\n    void set(int p,\
+    \ T x) {\n        assert(0 <= p && p < _n);\n        p += _size;\n        _d[p]\
+    \ = x;\n        for (int i = 1; i <= _log; i++) update(p >> i);\n    }\n\n   \
+    \ // Returns the value of the element at index `p`.\n    T get(int p) const {\n\
+    \        assert(0 <= p && p < _n);\n        return _d[p + _size];\n    }\n\n \
+    \   // Returns the value of the element at index `p`.\n    T operator[](int p)\
+    \ const {\n        return get(p);\n    }\n\n    // Returns the product (result\
+    \ of the monoid operation) in the range [l, r).\n    T prod(int l, int r) const\
+    \ {\n        assert(0 <= l && l <= r && r <= _n);\n        T sml = Monoid::id(),\
+    \ smr = Monoid::id();\n        l += _size;\n        r += _size;\n        while\
+    \ (l < r) {\n            if (l & 1) sml = Monoid::op(sml, _d[l++]);\n        \
+    \    if (r & 1) smr = Monoid::op(_d[--r], smr);\n            l >>= 1;\n      \
+    \      r >>= 1;\n        }\n        return Monoid::op(sml, smr);\n    }\n\n  \
+    \  // Returns the product of the entire array.\n    T all_prod() const {\n   \
+    \     return _d[1];\n    }\n\n    // Returns all elements as a vector.\n    std::vector<T>\
+    \ to_vector() const {\n        return to_vector(0, _n);\n    }\n\n    // Returns\
+    \ the elements in the range [l, r) as a vector.\n    std::vector<T> to_vector(int\
+    \ l, int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        std::vector<T>\
+    \ res;\n        res.reserve(r - l);\n        for (int i = l; i < r; i++) res.push_back(_d[_size\
+    \ + i]);\n        return res;\n    }\n\n    // Finds the largest `r` such that\
+    \ `f(prod(l, r))` is true.\n    // Uses a custom functor or lambda `f`.\n    template\
+    \ <class F>\n    int max_right(int l, F f) const {\n        assert(0 <= l && l\
+    \ <= _n);\n        assert(f(Monoid::id()));\n        if (l == _n) return _n;\n\
+    \        l += _size;\n        T sm = Monoid::id();\n        do {\n           \
+    \ l >>= std::countr_zero(unsigned(l));\n            if (!f(Monoid::op(sm, _d[l])))\
+    \ {\n                while (l < _size) {\n                    l = (2 * l);\n \
+    \                   if (f(Monoid::op(sm, _d[l]))) {\n                        sm\
+    \ = Monoid::op(sm, _d[l]);\n                        l++;\n                   \
+    \ }\n                }\n                return l - _size;\n            }\n   \
+    \         sm = Monoid::op(sm, _d[l]);\n            l++;\n        } while ((l &\
+    \ -l) != l);\n        return _n;\n    }\n\n    // Finds the smallest `l` such\
+    \ that `f(prod(l, r))` is true.\n    template <class F>\n    int min_left(int\
     \ r, F f) const {\n        assert(0 <= r && r <= _n);\n        assert(f(Monoid::id()));\n\
     \        if (r == 0) return 0;\n        r += _size;\n        T sm = Monoid::id();\n\
-    \        do {\n            r--;\n            while (r > 1 && (r % 2)) r >>= 1;\n\
-    \            if (!f(Monoid::op(_d[r], sm))) {\n                while (r < _size)\
-    \ {\n                    r = (2 * r + 1);\n                    if (f(Monoid::op(_d[r],\
-    \ sm))) {\n                        sm = Monoid::op(_d[r], sm);\n             \
-    \           r--;\n                    }\n                }\n                return\
-    \ r + 1 - _size;\n            }\n            sm = Monoid::op(_d[r], sm);\n   \
-    \     } while ((r & -r) != r);\n        return 0;\n    }\n};\n\n}  // namespace\
-    \ ds\n}  // namespace m1une\n\n\n#line 15 \"ds/range_query/range_sort_range_composite.hpp\"\
-    \n\nnamespace m1une {\nnamespace ds {\n\nnamespace detail {\n\nclass RangeSortBoundarySet\
-    \ {\n   private:\n    static constexpr int word_bits = 64;\n\n    int _n;\n  \
-    \  std::vector<std::vector<std::uint64_t>> _levels;\n\n   public:\n    explicit\
-    \ RangeSortBoundarySet(int n = 0) : _n(n) {\n        assert(n >= 0);\n       \
-    \ int size = std::max(n, 1);\n        do {\n            int words = (size + word_bits\
-    \ - 1) / word_bits;\n            _levels.emplace_back(words, 0);\n           \
-    \ size = words;\n        } while (size > 1);\n    }\n\n    bool contains(int index)\
-    \ const {\n        assert(0 <= index && index < _n);\n        return ((_levels[0][index\
-    \ / word_bits] >> (index % word_bits)) & 1U) != 0;\n    }\n\n    void insert(int\
-    \ index) {\n        assert(0 <= index && index < _n);\n        for (auto& level\
-    \ : _levels) {\n            level[index / word_bits] |= std::uint64_t(1) << (index\
-    \ % word_bits);\n            index /= word_bits;\n        }\n    }\n\n    void\
-    \ erase(int index) {\n        assert(0 <= index && index < _n);\n        for (auto&\
-    \ level : _levels) {\n            level[index / word_bits] &= ~(std::uint64_t(1)\
-    \ << (index % word_bits));\n            if (level[index / word_bits] != 0) break;\n\
-    \            index /= word_bits;\n        }\n    }\n\n    int next(int index)\
-    \ const {\n        if (index < 0) index = 0;\n        for (int level = 0; level\
-    \ < int(_levels.size()); level++) {\n            if (index / word_bits >= int(_levels[level].size()))\
-    \ break;\n            std::uint64_t word = _levels[level][index / word_bits] >>\
-    \ (index % word_bits);\n            if (word == 0) {\n                index =\
-    \ index / word_bits + 1;\n                continue;\n            }\n         \
-    \   index += int(std::countr_zero(word));\n            for (int lower = level\
-    \ - 1; lower >= 0; lower--) {\n                index *= word_bits;\n         \
-    \       std::uint64_t lower_word = _levels[lower][index / word_bits];\n      \
-    \          index += int(std::countr_zero(lower_word));\n            }\n      \
-    \      return std::min(index, _n);\n        }\n        return _n;\n    }\n\n \
-    \   int previous(int index) const {\n        if (_n == 0 || index < 0) return\
-    \ -1;\n        if (index >= _n) index = _n - 1;\n        for (int level = 0; level\
-    \ < int(_levels.size()); level++) {\n            std::uint64_t word = _levels[level][index\
-    \ / word_bits]\n                               << (word_bits - 1 - index % word_bits);\n\
-    \            if (word == 0) {\n                index = index / word_bits - 1;\n\
-    \                if (index < 0) break;\n                continue;\n          \
-    \  }\n            index += 63 - int(std::countl_zero(word)) - (word_bits - 1);\n\
+    \        do {\n            r--;\n            // An all-ones index climbs to the\
+    \ root, never past it.\n            r >>= std::countr_one(unsigned(r));\n    \
+    \        if (r == 0) r = 1;\n            if (!f(Monoid::op(_d[r], sm))) {\n  \
+    \              while (r < _size) {\n                    r = (2 * r + 1);\n   \
+    \                 if (f(Monoid::op(_d[r], sm))) {\n                        sm\
+    \ = Monoid::op(_d[r], sm);\n                        r--;\n                   \
+    \ }\n                }\n                return r + 1 - _size;\n            }\n\
+    \            sm = Monoid::op(_d[r], sm);\n        } while ((r & -r) != r);\n \
+    \       return 0;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n\
+    #line 15 \"ds/range_query/range_sort_range_composite.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace ds {\n\nnamespace detail {\n\nclass RangeSortBoundarySet {\n  \
+    \ private:\n    static constexpr int word_bits = 64;\n\n    int _n;\n    std::vector<std::vector<std::uint64_t>>\
+    \ _levels;\n\n   public:\n    explicit RangeSortBoundarySet(int n = 0) : _n(n)\
+    \ {\n        assert(n >= 0);\n        int size = std::max(n, 1);\n        do {\n\
+    \            int words = (size + word_bits - 1) / word_bits;\n            _levels.emplace_back(words,\
+    \ 0);\n            size = words;\n        } while (size > 1);\n    }\n\n    bool\
+    \ contains(int index) const {\n        assert(0 <= index && index < _n);\n   \
+    \     return ((_levels[0][index / word_bits] >> (index % word_bits)) & 1U) !=\
+    \ 0;\n    }\n\n    void insert(int index) {\n        assert(0 <= index && index\
+    \ < _n);\n        for (auto& level : _levels) {\n            level[index / word_bits]\
+    \ |= std::uint64_t(1) << (index % word_bits);\n            index /= word_bits;\n\
+    \        }\n    }\n\n    void erase(int index) {\n        assert(0 <= index &&\
+    \ index < _n);\n        for (auto& level : _levels) {\n            level[index\
+    \ / word_bits] &= ~(std::uint64_t(1) << (index % word_bits));\n            if\
+    \ (level[index / word_bits] != 0) break;\n            index /= word_bits;\n  \
+    \      }\n    }\n\n    int next(int index) const {\n        if (index < 0) index\
+    \ = 0;\n        for (int level = 0; level < int(_levels.size()); level++) {\n\
+    \            if (index / word_bits >= int(_levels[level].size())) break;\n   \
+    \         std::uint64_t word = _levels[level][index / word_bits] >> (index % word_bits);\n\
+    \            if (word == 0) {\n                index = index / word_bits + 1;\n\
+    \                continue;\n            }\n            index += int(std::countr_zero(word));\n\
     \            for (int lower = level - 1; lower >= 0; lower--) {\n            \
     \    index *= word_bits;\n                std::uint64_t lower_word = _levels[lower][index\
-    \ / word_bits];\n                index += 63 - int(std::countl_zero(lower_word));\n\
+    \ / word_bits];\n                index += int(std::countr_zero(lower_word));\n\
+    \            }\n            return std::min(index, _n);\n        }\n        return\
+    \ _n;\n    }\n\n    int previous(int index) const {\n        if (_n == 0 || index\
+    \ < 0) return -1;\n        if (index >= _n) index = _n - 1;\n        for (int\
+    \ level = 0; level < int(_levels.size()); level++) {\n            std::uint64_t\
+    \ word = _levels[level][index / word_bits]\n                               <<\
+    \ (word_bits - 1 - index % word_bits);\n            if (word == 0) {\n       \
+    \         index = index / word_bits - 1;\n                if (index < 0) break;\n\
+    \                continue;\n            }\n            index += 63 - int(std::countl_zero(word))\
+    \ - (word_bits - 1);\n            for (int lower = level - 1; lower >= 0; lower--)\
+    \ {\n                index *= word_bits;\n                std::uint64_t lower_word\
+    \ = _levels[lower][index / word_bits];\n                index += 63 - int(std::countl_zero(lower_word));\n\
     \            }\n            return index;\n        }\n        return -1;\n   \
     \ }\n};\n\n}  // namespace detail\n\n// Maintains a sequence under point assignment,\
     \ range product, and range sorting\n// by distinct compressed integer keys.\n\
@@ -329,15 +332,15 @@ data:
     \n#include <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
     \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
     #include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
-    #include <type_traits>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n\
-    #line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
-    \nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
-    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
-    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
-    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
-    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
-    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
-    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
+    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
+    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
+    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
+    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
+    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -886,7 +889,7 @@ data:
   isVerificationFile: true
   path: verify/ds/range_query/range_sort_range_composite.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/range_sort_range_composite.test.cpp

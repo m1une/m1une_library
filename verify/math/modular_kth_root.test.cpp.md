@@ -25,10 +25,10 @@ data:
     - https://judge.yosupo.jp/problem/kth_root_mod
   bundledCode: "#line 1 \"verify/math/modular_kth_root.test.cpp\"\n#define PROBLEM\
     \ \"https://judge.yosupo.jp/problem/kth_root_mod\"\n\n#line 1 \"math/modular_kth_root.hpp\"\
-    \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n#include\
-    \ <numeric>\n#include <optional>\n#include <utility>\n#include <vector>\n\n#line\
-    \ 1 \"math/integer_arithmetic.hpp\"\n\n\n\n#line 5 \"math/integer_arithmetic.hpp\"\
-    \n#include <cmath>\n#include <concepts>\n#include <limits>\n#line 9 \"math/integer_arithmetic.hpp\"\
+    \n\n\n\n#include <algorithm>\n#include <bit>\n#include <cassert>\n#include <cstdint>\n\
+    #include <numeric>\n#include <optional>\n#include <utility>\n#include <vector>\n\
+    \n#line 1 \"math/integer_arithmetic.hpp\"\n\n\n\n#line 6 \"math/integer_arithmetic.hpp\"\
+    \n#include <cmath>\n#include <concepts>\n#include <limits>\n#line 10 \"math/integer_arithmetic.hpp\"\
     \n#include <type_traits>\n\nnamespace m1une {\nnamespace math {\n\nnamespace integer_arithmetic_detail\
     \ {\n\ntemplate <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>,\
     \ bool>)\nconstexpr std::optional<T> checked_multiply(T first, T second) {\n \
@@ -41,13 +41,8 @@ data:
     \            }\n        } else if (first < 0) {\n            if (0 < second) {\n\
     \                if (first < minimum / second) return std::nullopt;\n        \
     \    } else if (second < maximum / first) {\n                return std::nullopt;\n\
-    \            }\n        }\n    }\n    return T(first * second);\n}\n\ntemplate\
-    \ <std::unsigned_integral T>\nconstexpr bool kth_power_leq(T base, unsigned exponent,\
-    \ T limit) {\n    assert(exponent > 0);\n    if (base <= 1) return base <= limit;\n\
-    \n    const T multiplication_limit = limit / base;\n    T product = 1;\n    for\
-    \ (unsigned i = 0; i < exponent; i++) {\n        if (product > multiplication_limit)\
-    \ return false;\n        product *= base;\n    }\n    return true;\n}\n\n// U\
-    \ is an unsigned working type with 64 or 128 bits.\ntemplate <std::unsigned_integral\
+    \            }\n        }\n    }\n    return T(first * second);\n}\n\n// U is\
+    \ an unsigned working type with 64 or 128 bits.\ntemplate <std::unsigned_integral\
     \ U>\nU runtime_isqrt(U n) {\n    using Word = unsigned long long;\n    constexpr\
     \ int bits = std::numeric_limits<U>::digits;\n    constexpr U max_root = (U(1)\
     \ << (bits / 2)) - 1;\n    U r = static_cast<U>(std::sqrt(static_cast<double>(n)));\n\
@@ -78,28 +73,9 @@ data:
     template <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>, bool>)\n\
     constexpr T ceil_sqrt(T value) {\n    const T result = isqrt(value);\n    // The\
     \ floor root squared is at most value.\n    return result + (result * result !=\
-    \ value);\n}\n\n// Returns floor(value^(1 / degree)) exactly.\ntemplate <std::integral\
-    \ T, std::integral Degree>\nrequires(\n    !std::same_as<std::remove_cv_t<T>,\
-    \ bool>\n    && !std::same_as<std::remove_cv_t<Degree>, bool>\n)\nconstexpr T\
-    \ floor_kth_root(T value, Degree degree) {\n    if constexpr (std::signed_integral<T>)\
-    \ {\n        assert(0 <= value);\n        if (value < 0) return T();\n    }\n\
-    \    assert(0 < degree);\n    if (degree <= 0) return T();\n    if (value <= 1\
-    \ || degree == 1) return value;\n    if (degree == 2) return isqrt(value);\n\n\
-    \    using U = std::make_unsigned_t<T>;\n    using UDegree = std::make_unsigned_t<Degree>;\n\
-    \    constexpr int digits = std::numeric_limits<U>::digits;\n    const UDegree\
-    \ unsigned_degree = static_cast<UDegree>(degree);\n    if (unsigned_degree >=\
-    \ static_cast<UDegree>(digits)) return T(1);\n    const unsigned exponent = static_cast<unsigned>(unsigned_degree);\n\
-    \    const U unsigned_value = static_cast<U>(value);\n\n    int bit_width = 0;\n\
-    \    for (U remaining = unsigned_value; remaining != 0; remaining >>= 1) {\n \
-    \       bit_width++;\n    }\n    const int root_bits =\n        (bit_width + static_cast<int>(exponent)\
-    \ - 1) /\n        static_cast<int>(exponent);\n\n    U low = 1;\n    U high =\
-    \ U(1) << root_bits;\n    while (high - low > 1) {\n        const U middle = low\
-    \ + (high - low) / 2;\n        if (\n            integer_arithmetic_detail::kth_power_leq(\n\
-    \                middle, exponent, unsigned_value\n            )\n        ) {\n\
-    \            low = middle;\n        } else {\n            high = middle;\n   \
-    \     }\n    }\n    return static_cast<T>(low);\n}\n\n// Returns base^exponent,\
-    \ or nullopt when the result does not fit in T.\ntemplate <std::integral T, std::unsigned_integral\
-    \ Exponent>\nrequires(\n    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
+    \ value);\n}\n\n// Returns base^exponent, or nullopt when the result does not\
+    \ fit in T.\ntemplate <std::integral T, std::unsigned_integral Exponent>\nrequires(\n\
+    \    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
     \ bool>\n)\nconstexpr std::optional<T> checked_ipow(T base, Exponent exponent)\
     \ {\n    T result = 1;\n    while (exponent != 0) {\n        if (exponent & 1)\
     \ {\n            auto product =\n                integer_arithmetic_detail::checked_multiply(result,\
@@ -107,19 +83,49 @@ data:
     \     result = *product;\n        }\n        exponent >>= 1;\n        if (exponent\
     \ != 0) {\n            auto square =\n                integer_arithmetic_detail::checked_multiply(base,\
     \ base);\n            if (!square.has_value()) return std::nullopt;\n        \
-    \    base = *square;\n        }\n    }\n    return result;\n}\n\ntemplate <std::integral\
-    \ T, std::unsigned_integral Exponent>\nrequires(\n    !std::same_as<std::remove_cv_t<T>,\
-    \ bool>\n    && !std::same_as<std::remove_cv_t<Exponent>, bool>\n)\nconstexpr\
-    \ std::optional<T> checked_integer_pow(T base, Exponent exponent) {\n    return\
-    \ checked_ipow(base, exponent);\n}\n\n// Returns base^exponent. The result must\
-    \ be representable by T.\ntemplate <std::integral T, std::unsigned_integral Exponent>\n\
-    requires(\n    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
+    \    base = *square;\n        }\n    }\n    return result;\n}\n\n// Returns floor(value^(1\
+    \ / degree)) exactly.\ntemplate <std::integral T, std::integral Degree>\nrequires(\n\
+    \    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Degree>,\
+    \ bool>\n)\nconstexpr T floor_kth_root(T value, Degree degree) {\n    if constexpr\
+    \ (std::signed_integral<T>) {\n        assert(0 <= value);\n        if (value\
+    \ < 0) return T();\n    }\n    assert(0 < degree);\n    if (degree <= 0) return\
+    \ T();\n    if (value <= 1 || degree == 1) return value;\n    if (degree == 2)\
+    \ return isqrt(value);\n\n    using U = std::make_unsigned_t<T>;\n    using UDegree\
+    \ = std::make_unsigned_t<Degree>;\n    const U n = static_cast<U>(value);\n  \
+    \  const unsigned width = std::bit_width(n);\n    if (static_cast<UDegree>(degree)\
+    \ >= width) return T(1);\n    const unsigned k = static_cast<unsigned>(degree);\n\
+    \    auto fits = [=](U base) {\n        const auto power = checked_ipow(base,\
+    \ k);\n        return power && *power <= n;\n    };\n\n    // Here 2^k <= n. If\
+    \ n < 4^k, only 2 and 3 are possible.\n    if (2 * k >= width) {\n        // 3^(2k)\
+    \ > 2^(3k), so this can rule out 3 without a power.\n        if (3 * k >= 2 *\
+    \ width) return T(2);\n        return fits(3) ? T(3) : T(2);\n    }\n\n    if\
+    \ constexpr (std::numeric_limits<U>::digits <= 128) {\n        // When the answer\
+    \ is in [4, 7], two integer checks suffice.\n        if (!std::is_constant_evaluated()\
+    \ && 3 * k < width) {\n            if constexpr (std::numeric_limits<U>::digits\
+    \ <= 64) {\n                if (std::has_single_bit(k)) {\n                  \
+    \  // Repeated floor square roots give the exact 2^j-th root.\n              \
+    \      for (unsigned d = k; d > 1; d >>= 1) value = isqrt(value);\n          \
+    \          return value;\n                }\n            }\n            const\
+    \ double x = static_cast<double>(n);\n            U r = static_cast<U>(k == 3\
+    \ ? std::cbrt(x) : std::pow(x, 1.0 / k));\n            // Correct rounding on\
+    \ either side of a perfect power.\n            while (!fits(r)) --r;\n       \
+    \     while (fits(r + 1)) ++r;\n            return static_cast<T>(r);\n      \
+    \  }\n    }\n\n    const unsigned root_bits = (width + k - 1) / k;\n    U low\
+    \ = U(1) << (root_bits - 1);\n    U high = U(1) << root_bits;\n    while (high\
+    \ - low > 1) {\n        const U middle = low + (high - low) / 2;\n        if (fits(middle))\
+    \ low = middle;\n        else high = middle;\n    }\n    return static_cast<T>(low);\n\
+    }\n\ntemplate <std::integral T, std::unsigned_integral Exponent>\nrequires(\n\
+    \    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
+    \ bool>\n)\nconstexpr std::optional<T> checked_integer_pow(T base, Exponent exponent)\
+    \ {\n    return checked_ipow(base, exponent);\n}\n\n// Returns base^exponent.\
+    \ The result must be representable by T.\ntemplate <std::integral T, std::unsigned_integral\
+    \ Exponent>\nrequires(\n    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
     \ bool>\n)\nconstexpr T ipow(T base, Exponent exponent) {\n    std::optional<T>\
     \ result = checked_ipow(base, exponent);\n    assert(result.has_value());\n  \
     \  return result.value_or(T());\n}\n\ntemplate <std::integral T, std::unsigned_integral\
     \ Exponent>\nrequires(\n    !std::same_as<std::remove_cv_t<T>, bool>\n    && !std::same_as<std::remove_cv_t<Exponent>,\
     \ bool>\n)\nconstexpr T integer_pow(T base, Exponent exponent) {\n    return ipow(base,\
-    \ exponent);\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line 13 \"\
+    \ exponent);\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line 14 \"\
     math/modular_kth_root.hpp\"\n\nnamespace m1une {\nnamespace math {\n\nnamespace\
     \ modular_kth_root_detail {\n\ninline uint64_t multiply(uint64_t first, uint64_t\
     \ second, uint64_t mod) {\n    return static_cast<uint64_t>(static_cast<__uint128_t>(first)\
@@ -199,10 +205,10 @@ data:
     \ != 1) {\n        const uint64_t inverse_degree = modular_kth_root_detail::inverse(\n\
     \            degree / common_divisor, reduced_order\n        );\n        transformed\
     \ = modular_kth_root_detail::power(\n            value, inverse_degree, prime\n\
-    \        );\n    }\n\n    uint64_t remaining = common_divisor;\n    int exponent\
-    \ = 0;\n    while ((remaining & 1) == 0) {\n        remaining >>= 1;\n       \
-    \ exponent++;\n    }\n    if (exponent != 0) {\n        transformed = modular_kth_root_detail::extract_prime_power_root(\n\
-    \            transformed, 2, exponent, prime\n        );\n    }\n    for (uint64_t\
+    \        );\n    }\n\n    int exponent = std::countr_zero(common_divisor);\n \
+    \   uint64_t remaining = common_divisor >> exponent;\n    if (exponent != 0) {\n\
+    \        transformed = modular_kth_root_detail::extract_prime_power_root(\n  \
+    \          transformed, 2, exponent, prime\n        );\n    }\n    for (uint64_t\
     \ divisor = 3; divisor <= remaining / divisor; divisor += 2) {\n        exponent\
     \ = 0;\n        while (remaining % divisor == 0) {\n            remaining /= divisor;\n\
     \            exponent++;\n        }\n        if (exponent != 0) {\n          \
@@ -671,7 +677,7 @@ data:
   isVerificationFile: true
   path: verify/math/modular_kth_root.test.cpp
   requiredBy: []
-  timestamp: '2026-12-19 01:50:59+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/modular_kth_root.test.cpp

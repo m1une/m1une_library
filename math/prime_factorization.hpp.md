@@ -57,56 +57,55 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"math/prime_factorization.hpp\"\n\n\n\n#include <algorithm>\n\
-    #include <cassert>\n#include <cstdint>\n#include <numeric>\n#include <utility>\n\
-    #include <vector>\n\nnamespace m1une {\nnamespace math {\n\nnamespace internal\
-    \ {\n\ninline uint64_t multiply_mod(uint64_t a, uint64_t b, uint64_t mod) {\n\
-    \    return static_cast<uint64_t>(static_cast<unsigned __int128>(a) * b % mod);\n\
-    }\n\ninline uint64_t power_mod(uint64_t base, uint64_t exponent, uint64_t mod)\
-    \ {\n    uint64_t result = 1;\n    while (exponent > 0) {\n        if (exponent\
-    \ & 1) result = multiply_mod(result, base, mod);\n        base = multiply_mod(base,\
-    \ base, mod);\n        exponent >>= 1;\n    }\n    return result;\n}\n\ninline\
-    \ uint64_t pollard_random() {\n    static uint64_t state = 0x123456789abcdef0ULL;\n\
-    \    state += 0x9e3779b97f4a7c15ULL;\n    uint64_t value = state;\n    value =\
-    \ (value ^ (value >> 30)) * 0xbf58476d1ce4e5b9ULL;\n    value = (value ^ (value\
-    \ >> 27)) * 0x94d049bb133111ebULL;\n    return value ^ (value >> 31);\n}\n\n}\
-    \  // namespace internal\n\ninline bool is_prime(uint64_t value) {\n    if (value\
-    \ < 2) return false;\n    for (uint64_t prime : {2ULL, 3ULL, 5ULL, 7ULL, 11ULL,\
-    \ 13ULL, 17ULL, 19ULL, 23ULL, 29ULL, 31ULL, 37ULL}) {\n        if (value % prime\
-    \ == 0) return value == prime;\n    }\n\n    uint64_t odd_part = value - 1;\n\
-    \    int power_of_two = 0;\n    while ((odd_part & 1) == 0) {\n        odd_part\
-    \ >>= 1;\n        power_of_two++;\n    }\n\n    for (uint64_t base : {2ULL, 325ULL,\
-    \ 9375ULL, 28178ULL, 450775ULL, 9780504ULL, 1795265022ULL}) {\n        if (base\
-    \ % value == 0) continue;\n        uint64_t x = internal::power_mod(base % value,\
-    \ odd_part, value);\n        if (x == 1 || x == value - 1) continue;\n\n     \
-    \   bool composite = true;\n        for (int i = 1; i < power_of_two; i++) {\n\
-    \            x = internal::multiply_mod(x, x, value);\n            if (x == value\
-    \ - 1) {\n                composite = false;\n                break;\n       \
-    \     }\n        }\n        if (composite) return false;\n    }\n    return true;\n\
-    }\n\nnamespace internal {\n\ninline uint64_t pollard_rho(uint64_t value) {\n \
-    \   for (uint64_t prime : {2ULL, 3ULL, 5ULL, 7ULL, 11ULL, 13ULL, 17ULL, 19ULL,\
-    \ 23ULL, 29ULL, 31ULL, 37ULL}) {\n        if (value % prime == 0) return prime;\n\
-    \    }\n\n    while (true) {\n        const uint64_t constant = pollard_random()\
-    \ % (value - 1) + 1;\n        uint64_t y = pollard_random() % (value - 1) + 1;\n\
-    \        uint64_t x = 0;\n        uint64_t saved_y = 0;\n        uint64_t gcd\
-    \ = 1;\n        uint64_t segment_length = 1;\n\n        auto advance = [&](uint64_t\
-    \ current) {\n            return static_cast<uint64_t>(\n                (static_cast<unsigned\
-    \ __int128>(multiply_mod(current, current, value)) + constant) % value);\n   \
-    \     };\n\n        while (gcd == 1) {\n            x = y;\n            for (uint64_t\
-    \ i = 0; i < segment_length; i++) y = advance(y);\n\n            for (uint64_t\
-    \ offset = 0; offset < segment_length && gcd == 1; offset += 128) {\n        \
-    \        saved_y = y;\n                uint64_t product = 1;\n               \
-    \ const uint64_t block = std::min<uint64_t>(128, segment_length - offset);\n \
-    \               for (uint64_t i = 0; i < block; i++) {\n                    y\
-    \ = advance(y);\n                    const uint64_t difference = x > y ? x - y\
-    \ : y - x;\n                    product = multiply_mod(product, difference, value);\n\
-    \                }\n                gcd = std::gcd(product, value);\n        \
-    \    }\n            segment_length <<= 1;\n        }\n\n        if (gcd == value)\
-    \ {\n            do {\n                saved_y = advance(saved_y);\n         \
-    \       const uint64_t difference = x > saved_y ? x - saved_y : saved_y - x;\n\
-    \                gcd = std::gcd(difference, value);\n            } while (gcd\
-    \ == 1);\n        }\n        if (gcd != value) return gcd;\n    }\n}\n\ninline\
-    \ void factor_recursively(uint64_t value, std::vector<uint64_t>& factors) {\n\
-    \    if (value == 1) return;\n    if (is_prime(value)) {\n        factors.push_back(value);\n\
+    #include <bit>\n#include <cassert>\n#include <cstdint>\n#include <numeric>\n#include\
+    \ <utility>\n#include <vector>\n\nnamespace m1une {\nnamespace math {\n\nnamespace\
+    \ internal {\n\ninline uint64_t multiply_mod(uint64_t a, uint64_t b, uint64_t\
+    \ mod) {\n    return static_cast<uint64_t>(static_cast<unsigned __int128>(a) *\
+    \ b % mod);\n}\n\ninline uint64_t power_mod(uint64_t base, uint64_t exponent,\
+    \ uint64_t mod) {\n    uint64_t result = 1;\n    while (exponent > 0) {\n    \
+    \    if (exponent & 1) result = multiply_mod(result, base, mod);\n        base\
+    \ = multiply_mod(base, base, mod);\n        exponent >>= 1;\n    }\n    return\
+    \ result;\n}\n\ninline uint64_t pollard_random() {\n    static uint64_t state\
+    \ = 0x123456789abcdef0ULL;\n    state += 0x9e3779b97f4a7c15ULL;\n    uint64_t\
+    \ value = state;\n    value = (value ^ (value >> 30)) * 0xbf58476d1ce4e5b9ULL;\n\
+    \    value = (value ^ (value >> 27)) * 0x94d049bb133111ebULL;\n    return value\
+    \ ^ (value >> 31);\n}\n\n}  // namespace internal\n\ninline bool is_prime(uint64_t\
+    \ value) {\n    if (value < 2) return false;\n    for (uint64_t prime : {2ULL,\
+    \ 3ULL, 5ULL, 7ULL, 11ULL, 13ULL, 17ULL, 19ULL, 23ULL, 29ULL, 31ULL, 37ULL}) {\n\
+    \        if (value % prime == 0) return value == prime;\n    }\n\n    const int\
+    \ power_of_two = std::countr_zero(value - 1);\n    const uint64_t odd_part = (value\
+    \ - 1) >> power_of_two;\n\n    for (uint64_t base : {2ULL, 325ULL, 9375ULL, 28178ULL,\
+    \ 450775ULL, 9780504ULL, 1795265022ULL}) {\n        if (base % value == 0) continue;\n\
+    \        uint64_t x = internal::power_mod(base % value, odd_part, value);\n  \
+    \      if (x == 1 || x == value - 1) continue;\n\n        bool composite = true;\n\
+    \        for (int i = 1; i < power_of_two; i++) {\n            x = internal::multiply_mod(x,\
+    \ x, value);\n            if (x == value - 1) {\n                composite = false;\n\
+    \                break;\n            }\n        }\n        if (composite) return\
+    \ false;\n    }\n    return true;\n}\n\nnamespace internal {\n\ninline uint64_t\
+    \ pollard_rho(uint64_t value) {\n    for (uint64_t prime : {2ULL, 3ULL, 5ULL,\
+    \ 7ULL, 11ULL, 13ULL, 17ULL, 19ULL, 23ULL, 29ULL, 31ULL, 37ULL}) {\n        if\
+    \ (value % prime == 0) return prime;\n    }\n\n    while (true) {\n        const\
+    \ uint64_t constant = pollard_random() % (value - 1) + 1;\n        uint64_t y\
+    \ = pollard_random() % (value - 1) + 1;\n        uint64_t x = 0;\n        uint64_t\
+    \ saved_y = 0;\n        uint64_t gcd = 1;\n        uint64_t segment_length = 1;\n\
+    \n        auto advance = [&](uint64_t current) {\n            return static_cast<uint64_t>(\n\
+    \                (static_cast<unsigned __int128>(multiply_mod(current, current,\
+    \ value)) + constant) % value);\n        };\n\n        while (gcd == 1) {\n  \
+    \          x = y;\n            for (uint64_t i = 0; i < segment_length; i++) y\
+    \ = advance(y);\n\n            for (uint64_t offset = 0; offset < segment_length\
+    \ && gcd == 1; offset += 128) {\n                saved_y = y;\n              \
+    \  uint64_t product = 1;\n                const uint64_t block = std::min<uint64_t>(128,\
+    \ segment_length - offset);\n                for (uint64_t i = 0; i < block; i++)\
+    \ {\n                    y = advance(y);\n                    const uint64_t difference\
+    \ = x > y ? x - y : y - x;\n                    product = multiply_mod(product,\
+    \ difference, value);\n                }\n                gcd = std::gcd(product,\
+    \ value);\n            }\n            segment_length <<= 1;\n        }\n\n   \
+    \     if (gcd == value) {\n            do {\n                saved_y = advance(saved_y);\n\
+    \                const uint64_t difference = x > saved_y ? x - saved_y : saved_y\
+    \ - x;\n                gcd = std::gcd(difference, value);\n            } while\
+    \ (gcd == 1);\n        }\n        if (gcd != value) return gcd;\n    }\n}\n\n\
+    inline void factor_recursively(uint64_t value, std::vector<uint64_t>& factors)\
+    \ {\n    if (value == 1) return;\n    if (is_prime(value)) {\n        factors.push_back(value);\n\
     \        return;\n    }\n    const uint64_t divisor = pollard_rho(value);\n  \
     \  factor_recursively(divisor, factors);\n    factor_recursively(value / divisor,\
     \ factors);\n}\n\n}  // namespace internal\n\ninline std::vector<uint64_t> prime_factors(uint64_t\
@@ -133,56 +132,55 @@ data:
     \  }\n    return result;\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\
     \n"
   code: "#ifndef M1UNE_MATH_PRIME_FACTORIZATION_HPP\n#define M1UNE_MATH_PRIME_FACTORIZATION_HPP\
-    \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n#include\
-    \ <numeric>\n#include <utility>\n#include <vector>\n\nnamespace m1une {\nnamespace\
-    \ math {\n\nnamespace internal {\n\ninline uint64_t multiply_mod(uint64_t a, uint64_t\
-    \ b, uint64_t mod) {\n    return static_cast<uint64_t>(static_cast<unsigned __int128>(a)\
-    \ * b % mod);\n}\n\ninline uint64_t power_mod(uint64_t base, uint64_t exponent,\
-    \ uint64_t mod) {\n    uint64_t result = 1;\n    while (exponent > 0) {\n    \
-    \    if (exponent & 1) result = multiply_mod(result, base, mod);\n        base\
-    \ = multiply_mod(base, base, mod);\n        exponent >>= 1;\n    }\n    return\
-    \ result;\n}\n\ninline uint64_t pollard_random() {\n    static uint64_t state\
-    \ = 0x123456789abcdef0ULL;\n    state += 0x9e3779b97f4a7c15ULL;\n    uint64_t\
+    \ 1\n\n#include <algorithm>\n#include <bit>\n#include <cassert>\n#include <cstdint>\n\
+    #include <numeric>\n#include <utility>\n#include <vector>\n\nnamespace m1une {\n\
+    namespace math {\n\nnamespace internal {\n\ninline uint64_t multiply_mod(uint64_t\
+    \ a, uint64_t b, uint64_t mod) {\n    return static_cast<uint64_t>(static_cast<unsigned\
+    \ __int128>(a) * b % mod);\n}\n\ninline uint64_t power_mod(uint64_t base, uint64_t\
+    \ exponent, uint64_t mod) {\n    uint64_t result = 1;\n    while (exponent > 0)\
+    \ {\n        if (exponent & 1) result = multiply_mod(result, base, mod);\n   \
+    \     base = multiply_mod(base, base, mod);\n        exponent >>= 1;\n    }\n\
+    \    return result;\n}\n\ninline uint64_t pollard_random() {\n    static uint64_t\
+    \ state = 0x123456789abcdef0ULL;\n    state += 0x9e3779b97f4a7c15ULL;\n    uint64_t\
     \ value = state;\n    value = (value ^ (value >> 30)) * 0xbf58476d1ce4e5b9ULL;\n\
     \    value = (value ^ (value >> 27)) * 0x94d049bb133111ebULL;\n    return value\
     \ ^ (value >> 31);\n}\n\n}  // namespace internal\n\ninline bool is_prime(uint64_t\
     \ value) {\n    if (value < 2) return false;\n    for (uint64_t prime : {2ULL,\
     \ 3ULL, 5ULL, 7ULL, 11ULL, 13ULL, 17ULL, 19ULL, 23ULL, 29ULL, 31ULL, 37ULL}) {\n\
-    \        if (value % prime == 0) return value == prime;\n    }\n\n    uint64_t\
-    \ odd_part = value - 1;\n    int power_of_two = 0;\n    while ((odd_part & 1)\
-    \ == 0) {\n        odd_part >>= 1;\n        power_of_two++;\n    }\n\n    for\
-    \ (uint64_t base : {2ULL, 325ULL, 9375ULL, 28178ULL, 450775ULL, 9780504ULL, 1795265022ULL})\
-    \ {\n        if (base % value == 0) continue;\n        uint64_t x = internal::power_mod(base\
-    \ % value, odd_part, value);\n        if (x == 1 || x == value - 1) continue;\n\
-    \n        bool composite = true;\n        for (int i = 1; i < power_of_two; i++)\
-    \ {\n            x = internal::multiply_mod(x, x, value);\n            if (x ==\
-    \ value - 1) {\n                composite = false;\n                break;\n \
-    \           }\n        }\n        if (composite) return false;\n    }\n    return\
-    \ true;\n}\n\nnamespace internal {\n\ninline uint64_t pollard_rho(uint64_t value)\
-    \ {\n    for (uint64_t prime : {2ULL, 3ULL, 5ULL, 7ULL, 11ULL, 13ULL, 17ULL, 19ULL,\
-    \ 23ULL, 29ULL, 31ULL, 37ULL}) {\n        if (value % prime == 0) return prime;\n\
-    \    }\n\n    while (true) {\n        const uint64_t constant = pollard_random()\
-    \ % (value - 1) + 1;\n        uint64_t y = pollard_random() % (value - 1) + 1;\n\
-    \        uint64_t x = 0;\n        uint64_t saved_y = 0;\n        uint64_t gcd\
-    \ = 1;\n        uint64_t segment_length = 1;\n\n        auto advance = [&](uint64_t\
-    \ current) {\n            return static_cast<uint64_t>(\n                (static_cast<unsigned\
-    \ __int128>(multiply_mod(current, current, value)) + constant) % value);\n   \
-    \     };\n\n        while (gcd == 1) {\n            x = y;\n            for (uint64_t\
-    \ i = 0; i < segment_length; i++) y = advance(y);\n\n            for (uint64_t\
-    \ offset = 0; offset < segment_length && gcd == 1; offset += 128) {\n        \
-    \        saved_y = y;\n                uint64_t product = 1;\n               \
-    \ const uint64_t block = std::min<uint64_t>(128, segment_length - offset);\n \
-    \               for (uint64_t i = 0; i < block; i++) {\n                    y\
-    \ = advance(y);\n                    const uint64_t difference = x > y ? x - y\
-    \ : y - x;\n                    product = multiply_mod(product, difference, value);\n\
-    \                }\n                gcd = std::gcd(product, value);\n        \
-    \    }\n            segment_length <<= 1;\n        }\n\n        if (gcd == value)\
-    \ {\n            do {\n                saved_y = advance(saved_y);\n         \
-    \       const uint64_t difference = x > saved_y ? x - saved_y : saved_y - x;\n\
-    \                gcd = std::gcd(difference, value);\n            } while (gcd\
-    \ == 1);\n        }\n        if (gcd != value) return gcd;\n    }\n}\n\ninline\
-    \ void factor_recursively(uint64_t value, std::vector<uint64_t>& factors) {\n\
-    \    if (value == 1) return;\n    if (is_prime(value)) {\n        factors.push_back(value);\n\
+    \        if (value % prime == 0) return value == prime;\n    }\n\n    const int\
+    \ power_of_two = std::countr_zero(value - 1);\n    const uint64_t odd_part = (value\
+    \ - 1) >> power_of_two;\n\n    for (uint64_t base : {2ULL, 325ULL, 9375ULL, 28178ULL,\
+    \ 450775ULL, 9780504ULL, 1795265022ULL}) {\n        if (base % value == 0) continue;\n\
+    \        uint64_t x = internal::power_mod(base % value, odd_part, value);\n  \
+    \      if (x == 1 || x == value - 1) continue;\n\n        bool composite = true;\n\
+    \        for (int i = 1; i < power_of_two; i++) {\n            x = internal::multiply_mod(x,\
+    \ x, value);\n            if (x == value - 1) {\n                composite = false;\n\
+    \                break;\n            }\n        }\n        if (composite) return\
+    \ false;\n    }\n    return true;\n}\n\nnamespace internal {\n\ninline uint64_t\
+    \ pollard_rho(uint64_t value) {\n    for (uint64_t prime : {2ULL, 3ULL, 5ULL,\
+    \ 7ULL, 11ULL, 13ULL, 17ULL, 19ULL, 23ULL, 29ULL, 31ULL, 37ULL}) {\n        if\
+    \ (value % prime == 0) return prime;\n    }\n\n    while (true) {\n        const\
+    \ uint64_t constant = pollard_random() % (value - 1) + 1;\n        uint64_t y\
+    \ = pollard_random() % (value - 1) + 1;\n        uint64_t x = 0;\n        uint64_t\
+    \ saved_y = 0;\n        uint64_t gcd = 1;\n        uint64_t segment_length = 1;\n\
+    \n        auto advance = [&](uint64_t current) {\n            return static_cast<uint64_t>(\n\
+    \                (static_cast<unsigned __int128>(multiply_mod(current, current,\
+    \ value)) + constant) % value);\n        };\n\n        while (gcd == 1) {\n  \
+    \          x = y;\n            for (uint64_t i = 0; i < segment_length; i++) y\
+    \ = advance(y);\n\n            for (uint64_t offset = 0; offset < segment_length\
+    \ && gcd == 1; offset += 128) {\n                saved_y = y;\n              \
+    \  uint64_t product = 1;\n                const uint64_t block = std::min<uint64_t>(128,\
+    \ segment_length - offset);\n                for (uint64_t i = 0; i < block; i++)\
+    \ {\n                    y = advance(y);\n                    const uint64_t difference\
+    \ = x > y ? x - y : y - x;\n                    product = multiply_mod(product,\
+    \ difference, value);\n                }\n                gcd = std::gcd(product,\
+    \ value);\n            }\n            segment_length <<= 1;\n        }\n\n   \
+    \     if (gcd == value) {\n            do {\n                saved_y = advance(saved_y);\n\
+    \                const uint64_t difference = x > saved_y ? x - saved_y : saved_y\
+    \ - x;\n                gcd = std::gcd(difference, value);\n            } while\
+    \ (gcd == 1);\n        }\n        if (gcd != value) return gcd;\n    }\n}\n\n\
+    inline void factor_recursively(uint64_t value, std::vector<uint64_t>& factors)\
+    \ {\n    if (value == 1) return;\n    if (is_prime(value)) {\n        factors.push_back(value);\n\
     \        return;\n    }\n    const uint64_t divisor = pollard_rho(value);\n  \
     \  factor_recursively(divisor, factors);\n    factor_recursively(value / divisor,\
     \ factors);\n}\n\n}  // namespace internal\n\ninline std::vector<uint64_t> prime_factors(uint64_t\
@@ -212,25 +210,25 @@ data:
   isVerificationFile: false
   path: math/prime_factorization.hpp
   requiredBy:
-  - math/tetration.hpp
   - math/cyclotomic_polynomial.hpp
-  - math/two_square_sum.hpp
+  - math/tetration.hpp
   - math/all.hpp
-  - math/multivariate_convolution.hpp
   - math/primitive_root.hpp
-  timestamp: '2026-06-20 09:18:49+09:00'
+  - math/multivariate_convolution.hpp
+  - math/two_square_sum.hpp
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/math/multivariate_convolution_truncated.test.cpp
   - verify/math/tetration.test.cpp
   - verify/math/primality_test.test.cpp
   - verify/math/primitive_root.test.cpp
-  - verify/math/multivariate_convolution_cyclic.test.cpp
-  - verify/math/multivariate_convolution_truncated.test.cpp
   - verify/math/yosupo_factorize.test.cpp
   - verify/math/factorize.test.cpp
-  - verify/math/two_square_sum.test.cpp
   - verify/math/cyclotomic_polynomial.test.cpp
   - verify/math/math_algorithms.test.cpp
+  - verify/math/two_square_sum.test.cpp
+  - verify/math/multivariate_convolution_cyclic.test.cpp
 documentation_of: math/prime_factorization.hpp
 layout: document
 title: 64-bit Prime Factorization

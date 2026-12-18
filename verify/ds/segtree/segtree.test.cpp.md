@@ -8,6 +8,9 @@ data:
     path: math/bit_ceil.hpp
     title: Bit Ceil
   - icon: ':heavy_check_mark:'
+    path: math/bit_ceil.hpp
+    title: Bit Ceil
+  - icon: ':heavy_check_mark:'
     path: monoid/add.hpp
     title: Add Monoid
   - icon: ':heavy_check_mark:'
@@ -28,29 +31,33 @@ data:
     - https://judge.yosupo.jp/problem/point_add_range_sum
   bundledCode: "#line 1 \"verify/ds/segtree/segtree.test.cpp\"\n#define PROBLEM \"\
     https://judge.yosupo.jp/problem/point_add_range_sum\"\n\n#line 1 \"ds/segtree/segtree.hpp\"\
-    \n\n\n\n#include <cassert>\n#include <concepts>\n#include <utility>\n#include\
-    \ <vector>\n\n#line 1 \"math/bit_ceil.hpp\"\n\n\n\nnamespace m1une {\nnamespace\
-    \ math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T n) {\n    if (n <= 1)\
-    \ return 1;\n    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n} \
-    \ // namespace math\n}  // namespace m1une\n\n\n#line 1 \"monoid/concept.hpp\"\
-    \n\n\n\n#line 5 \"monoid/concept.hpp\"\n\nnamespace m1une {\nnamespace monoid\
-    \ {\n\n// Concept to check if a type satisfies the requirements of a Monoid.\n\
-    // A Monoid must have a `value_type`, an identity element `id()`, and an associative\
-    \ binary operation `op()`.\ntemplate <typename M>\nconcept IsMonoid = requires(typename\
-    \ M::value_type a, typename M::value_type b) {\n    // 1. Must define `value_type`\n\
-    \    typename M::value_type;\n\n    // 2. Must have a static method `id()` returning\
-    \ `value_type`\n    { M::id() } -> std::same_as<typename M::value_type>;\n\n \
-    \   // 3. Must have a static method `op(a, b)` returning `value_type`\n    { M::op(a,\
-    \ b) } -> std::same_as<typename M::value_type>;\n};\n\n// Concept for groups.\
-    \ A type satisfying this concept must also obey the group\n// laws; concepts can\
-    \ check the interface but not the algebraic properties.\ntemplate <typename M>\n\
-    concept IsGroup = IsMonoid<M> && requires(typename M::value_type a) {\n    { M::inv(a)\
-    \ } -> std::same_as<typename M::value_type>;\n};\n\n// Concept for commutative\
-    \ groups. Commutativity is a semantic requirement and\n// cannot be checked by\
-    \ a C++ concept.\ntemplate <typename M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\
-    \n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 11 \"ds/segtree/segtree.hpp\"\
-    \n\nnamespace m1une {\nnamespace ds {\n\n// A generic Segment Tree utilizing C++20\
-    \ Concepts for type safety.\n// It requires a Monoid struct that satisfies `m1une::monoid::IsMonoid`.\n\
+    \n\n\n\n#include <bit>\n#include <cassert>\n#include <concepts>\n#include <utility>\n\
+    #include <vector>\n\n#line 1 \"math/bit_ceil.hpp\"\n\n\n\n#line 5 \"math/bit_ceil.hpp\"\
+    \n#include <type_traits>\n\nnamespace m1une {\nnamespace math {\n\ntemplate <typename\
+    \ T>\nconstexpr T bit_ceil(T n) {\n    if (n <= 1) return 1;\n    if constexpr\
+    \ (std::is_integral_v<T> && !std::is_same_v<T, bool>) {\n        using U = std::make_unsigned_t<T>;\n\
+    \        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n    }\n   \
+    \ // Preserve support for integer-like types with custom shift operators.\n  \
+    \  T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace math\n\
+    }  // namespace m1une\n\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#line 5 \"monoid/concept.hpp\"\
+    \n\nnamespace m1une {\nnamespace monoid {\n\n// Concept to check if a type satisfies\
+    \ the requirements of a Monoid.\n// A Monoid must have a `value_type`, an identity\
+    \ element `id()`, and an associative binary operation `op()`.\ntemplate <typename\
+    \ M>\nconcept IsMonoid = requires(typename M::value_type a, typename M::value_type\
+    \ b) {\n    // 1. Must define `value_type`\n    typename M::value_type;\n\n  \
+    \  // 2. Must have a static method `id()` returning `value_type`\n    { M::id()\
+    \ } -> std::same_as<typename M::value_type>;\n\n    // 3. Must have a static method\
+    \ `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
+    \ M::value_type>;\n};\n\n// Concept for groups. A type satisfying this concept\
+    \ must also obey the group\n// laws; concepts can check the interface but not\
+    \ the algebraic properties.\ntemplate <typename M>\nconcept IsGroup = IsMonoid<M>\
+    \ && requires(typename M::value_type a) {\n    { M::inv(a) } -> std::same_as<typename\
+    \ M::value_type>;\n};\n\n// Concept for commutative groups. Commutativity is a\
+    \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
+    \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
+    \ namespace m1une\n\n\n#line 12 \"ds/segtree/segtree.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace ds {\n\n// A generic Segment Tree utilizing C++20 Concepts for\
+    \ type safety.\n// It requires a Monoid struct that satisfies `m1une::monoid::IsMonoid`.\n\
     template <m1une::monoid::IsMonoid Monoid>\nstruct Segtree {\n    using T = typename\
     \ Monoid::value_type;\n\n   private:\n    int _n, _size, _log;\n    std::vector<T>\
     \ _d;\n\n    void update(int k) {\n        _d[k] = Monoid::op(_d[2 * k], _d[2\
@@ -59,24 +66,22 @@ data:
     \ initialized with the identity element.\n    explicit Segtree(int n) : Segtree(std::vector<T>(n,\
     \ Monoid::id())) {}\n\n    // Constructs a segment tree from an existing vector.\n\
     \    explicit Segtree(const std::vector<T>& v) : _n(int(v.size())) {\n       \
-    \ _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = 0;\n    \
-    \    while ((1U << _log) < (unsigned int)(_size)) _log++;\n        _d.assign(2\
-    \ * _size, Monoid::id());\n        for (int i = 0; i < _n; i++) _d[_size + i]\
-    \ = v[i];\n        for (int i = _size - 1; i >= 1; i--) update(i);\n    }\n  \
-    \  explicit Segtree(std::vector<T>&& v) : _n(int(v.size())) {\n        _size =\
-    \ m1une::math::bit_ceil((unsigned int)(_n));\n        _log = 0;\n        while\
-    \ ((1U << _log) < (unsigned int)(_size)) _log++;\n        _d.assign(2 * _size,\
-    \ Monoid::id());\n        for (int i = 0; i < _n; i++) _d[_size + i] = std::move(v[i]);\n\
-    \        for (int i = _size - 1; i >= 1; i--) update(i);\n    }\n\n    // Constructs\
-    \ a segment tree from a vector of a different type U.\n    // It automatically\
-    \ adapts to the Monoid's initialization requirements:\n    // 1. Monoid::make(val)\
-    \ if it exists.\n    // 2. Monoid::make(val, index) if the monoid requires global\
-    \ indices.\n    // 3. static_cast<T>(val) as a fallback for simple monoids.\n\
-    \    template <typename U>\n    requires (!std::same_as<U, T>) && (\n        requires(U\
-    \ x) { Monoid::make(x); } ||\n        requires(U x, int i) { Monoid::make(x, i);\
-    \ } ||\n        std::convertible_to<U, T>\n    )\n    explicit Segtree(const std::vector<U>&\
-    \ v) : _n(int(v.size())) {\n        _size = m1une::math::bit_ceil((unsigned int)(_n));\n\
-    \        _log = 0;\n        while ((1U << _log) < (unsigned int)(_size)) _log++;\n\
+    \ _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
+    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
+    \ i++) _d[_size + i] = v[i];\n        for (int i = _size - 1; i >= 1; i--) update(i);\n\
+    \    }\n    explicit Segtree(std::vector<T>&& v) : _n(int(v.size())) {\n     \
+    \   _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
+    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
+    \ i++) _d[_size + i] = std::move(v[i]);\n        for (int i = _size - 1; i >=\
+    \ 1; i--) update(i);\n    }\n\n    // Constructs a segment tree from a vector\
+    \ of a different type U.\n    // It automatically adapts to the Monoid's initialization\
+    \ requirements:\n    // 1. Monoid::make(val) if it exists.\n    // 2. Monoid::make(val,\
+    \ index) if the monoid requires global indices.\n    // 3. static_cast<T>(val)\
+    \ as a fallback for simple monoids.\n    template <typename U>\n    requires (!std::same_as<U,\
+    \ T>) && (\n        requires(U x) { Monoid::make(x); } ||\n        requires(U\
+    \ x, int i) { Monoid::make(x, i); } ||\n        std::convertible_to<U, T>\n  \
+    \  )\n    explicit Segtree(const std::vector<U>& v) : _n(int(v.size())) {\n  \
+    \      _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
     \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
     \ i++) {\n            if constexpr (requires(U x) { Monoid::make(x); }) {\n  \
     \              _d[_size + i] = Monoid::make(v[i]);\n            } else if constexpr\
@@ -110,36 +115,37 @@ data:
     \ <class F>\n    int max_right(int l, F f) const {\n        assert(0 <= l && l\
     \ <= _n);\n        assert(f(Monoid::id()));\n        if (l == _n) return _n;\n\
     \        l += _size;\n        T sm = Monoid::id();\n        do {\n           \
-    \ while (l % 2 == 0) l >>= 1;\n            if (!f(Monoid::op(sm, _d[l]))) {\n\
-    \                while (l < _size) {\n                    l = (2 * l);\n     \
-    \               if (f(Monoid::op(sm, _d[l]))) {\n                        sm =\
-    \ Monoid::op(sm, _d[l]);\n                        l++;\n                    }\n\
-    \                }\n                return l - _size;\n            }\n       \
-    \     sm = Monoid::op(sm, _d[l]);\n            l++;\n        } while ((l & -l)\
-    \ != l);\n        return _n;\n    }\n\n    // Finds the smallest `l` such that\
-    \ `f(prod(l, r))` is true.\n    template <class F>\n    int min_left(int r, F\
-    \ f) const {\n        assert(0 <= r && r <= _n);\n        assert(f(Monoid::id()));\n\
+    \ l >>= std::countr_zero(unsigned(l));\n            if (!f(Monoid::op(sm, _d[l])))\
+    \ {\n                while (l < _size) {\n                    l = (2 * l);\n \
+    \                   if (f(Monoid::op(sm, _d[l]))) {\n                        sm\
+    \ = Monoid::op(sm, _d[l]);\n                        l++;\n                   \
+    \ }\n                }\n                return l - _size;\n            }\n   \
+    \         sm = Monoid::op(sm, _d[l]);\n            l++;\n        } while ((l &\
+    \ -l) != l);\n        return _n;\n    }\n\n    // Finds the smallest `l` such\
+    \ that `f(prod(l, r))` is true.\n    template <class F>\n    int min_left(int\
+    \ r, F f) const {\n        assert(0 <= r && r <= _n);\n        assert(f(Monoid::id()));\n\
     \        if (r == 0) return 0;\n        r += _size;\n        T sm = Monoid::id();\n\
-    \        do {\n            r--;\n            while (r > 1 && (r % 2)) r >>= 1;\n\
-    \            if (!f(Monoid::op(_d[r], sm))) {\n                while (r < _size)\
-    \ {\n                    r = (2 * r + 1);\n                    if (f(Monoid::op(_d[r],\
-    \ sm))) {\n                        sm = Monoid::op(_d[r], sm);\n             \
-    \           r--;\n                    }\n                }\n                return\
-    \ r + 1 - _size;\n            }\n            sm = Monoid::op(_d[r], sm);\n   \
-    \     } while ((r & -r) != r);\n        return 0;\n    }\n};\n\n}  // namespace\
-    \ ds\n}  // namespace m1une\n\n\n#line 1 \"monoid/add.hpp\"\n\n\n\nnamespace m1une\
-    \ {\nnamespace monoid {\n\n// Monoid for addition (Range Sum).\ntemplate <typename\
-    \ T>\nstruct Add {\n    using value_type = T;\n    static constexpr bool commutative\
-    \ = true;\n\n    // Returns the identity element for addition, which is 0.\n \
-    \   static constexpr T id() {\n        return T(0);\n    }\n\n    // Returns the\
-    \ sum of a and b.\n    static constexpr T op(const T& a, const T& b) {\n     \
-    \   return a + b;\n    }\n\n    static constexpr T inv(const T& x) {\n       \
-    \ return -x;\n    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n\
-    #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#include <algorithm>\n#include <array>\n\
-    #include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include <cstdio>\n\
-    #include <cstdlib>\n#include <cstdint>\n#include <cstring>\n#include <iterator>\n\
-    #include <string>\n#include <sys/stat.h>\n#include <type_traits>\n#line 18 \"\
-    utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \        do {\n            r--;\n            // An all-ones index climbs to the\
+    \ root, never past it.\n            r >>= std::countr_one(unsigned(r));\n    \
+    \        if (r == 0) r = 1;\n            if (!f(Monoid::op(_d[r], sm))) {\n  \
+    \              while (r < _size) {\n                    r = (2 * r + 1);\n   \
+    \                 if (f(Monoid::op(_d[r], sm))) {\n                        sm\
+    \ = Monoid::op(_d[r], sm);\n                        r--;\n                   \
+    \ }\n                }\n                return r + 1 - _size;\n            }\n\
+    \            sm = Monoid::op(_d[r], sm);\n        } while ((r & -r) != r);\n \
+    \       return 0;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n\
+    #line 1 \"monoid/add.hpp\"\n\n\n\nnamespace m1une {\nnamespace monoid {\n\n//\
+    \ Monoid for addition (Range Sum).\ntemplate <typename T>\nstruct Add {\n    using\
+    \ value_type = T;\n    static constexpr bool commutative = true;\n\n    // Returns\
+    \ the identity element for addition, which is 0.\n    static constexpr T id()\
+    \ {\n        return T(0);\n    }\n\n    // Returns the sum of a and b.\n    static\
+    \ constexpr T op(const T& a, const T& b) {\n        return a + b;\n    }\n\n \
+    \   static constexpr T inv(const T& x) {\n        return -x;\n    }\n};\n\n} \
+    \ // namespace monoid\n}  // namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\
+    \n\n\n\n#include <algorithm>\n#include <array>\n#include <cerrno>\n#include <charconv>\n\
+    #include <cstddef>\n#include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n\
+    #include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
+    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
     \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
     \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
     \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
@@ -416,7 +422,17 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 8 \"verify/ds/segtree/segtree.test.cpp\"\n\nint main() {\n\
+    \ m1une\n\n\n#line 7 \"verify/ds/segtree/segtree.test.cpp\"\n\n#line 11 \"verify/ds/segtree/segtree.test.cpp\"\
+    \n\nvoid test_search_boundaries() {\n    using m1une::math::bit_ceil;\n    static_assert(bit_ceil(-1)\
+    \ == 1 && bit_ceil(0U) == 1);\n    static_assert(bit_ceil((1ULL << 62) + 1) ==\
+    \ (1ULL << 63));\n    int padded = 1;\n    for (int n = 0; n <= 65; ++n) {\n \
+    \       if (n > padded) padded *= 2;\n        assert(bit_ceil(n) == padded);\n\
+    \        m1une::ds::Segtree<m1une::monoid::Add<int>> seg(std::vector<int>(n, 1));\n\
+    \        for (int i = 0; i <= n; ++i) {\n            for (int limit : {0, 1, n\
+    \ / 2, n}) {\n                auto fits = [limit](int sum) { return sum <= limit;\
+    \ };\n                assert(seg.max_right(i, fits) == std::min(n, i + limit));\n\
+    \                assert(seg.min_left(i, fits) == std::max(0, i - limit));\n  \
+    \          }\n        }\n    }\n}\n\nint main() {\n    test_search_boundaries();\n\
     \    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n    int n, q;\n    fast_input >> n >> q;\n\n    std::vector<long\
     \ long> a(n);\n    for (int i = 0; i < n; i++) {\n        fast_input >> a[i];\n\
@@ -430,30 +446,41 @@ data:
     \   fast_output << seg.prod(l, r) << \"\\n\";\n        }\n    }\n\n    return\
     \ 0;\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/point_add_range_sum\"\n\
-    \n#include \"../../../ds/segtree/segtree.hpp\"\n#include \"../../../monoid/add.hpp\"\
-    \n#include <cassert>\n#include \"../../../utilities/fast_io.hpp\"\n#include <vector>\n\
-    \nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
-    \ fast_output;\n\n    int n, q;\n    fast_input >> n >> q;\n\n    std::vector<long\
-    \ long> a(n);\n    for (int i = 0; i < n; i++) {\n        fast_input >> a[i];\n\
-    \    }\n\n    m1une::ds::Segtree<m1une::monoid::Add<long long>> seg(a);\n    assert(seg.size()\
-    \ == n);\n    assert(seg.empty() == (n == 0));\n    assert(seg.to_vector() ==\
-    \ a);\n    for (int i = 0; i < n; i++) assert(seg[i] == a[i]);\n\n    for (int\
-    \ i = 0; i < q; i++) {\n        int type;\n        fast_input >> type;\n     \
-    \   if (type == 0) {\n            int p;\n            long long x;\n         \
-    \   fast_input >> p >> x;\n            seg.set(p, seg.get(p) + x);\n        }\
-    \ else {\n            int l, r;\n            fast_input >> l >> r;\n         \
-    \   fast_output << seg.prod(l, r) << \"\\n\";\n        }\n    }\n\n    return\
-    \ 0;\n}\n"
+    \n#include \"../../../ds/segtree/segtree.hpp\"\n#include \"../../../math/bit_ceil.hpp\"\
+    \n#include \"../../../monoid/add.hpp\"\n#include \"../../../utilities/fast_io.hpp\"\
+    \n\n#include <algorithm>\n#include <cassert>\n#include <vector>\n\nvoid test_search_boundaries()\
+    \ {\n    using m1une::math::bit_ceil;\n    static_assert(bit_ceil(-1) == 1 &&\
+    \ bit_ceil(0U) == 1);\n    static_assert(bit_ceil((1ULL << 62) + 1) == (1ULL <<\
+    \ 63));\n    int padded = 1;\n    for (int n = 0; n <= 65; ++n) {\n        if\
+    \ (n > padded) padded *= 2;\n        assert(bit_ceil(n) == padded);\n        m1une::ds::Segtree<m1une::monoid::Add<int>>\
+    \ seg(std::vector<int>(n, 1));\n        for (int i = 0; i <= n; ++i) {\n     \
+    \       for (int limit : {0, 1, n / 2, n}) {\n                auto fits = [limit](int\
+    \ sum) { return sum <= limit; };\n                assert(seg.max_right(i, fits)\
+    \ == std::min(n, i + limit));\n                assert(seg.min_left(i, fits) ==\
+    \ std::max(0, i - limit));\n            }\n        }\n    }\n}\n\nint main() {\n\
+    \    test_search_boundaries();\n    m1une::utilities::FastInput fast_input;\n\
+    \    m1une::utilities::FastOutput fast_output;\n\n    int n, q;\n    fast_input\
+    \ >> n >> q;\n\n    std::vector<long long> a(n);\n    for (int i = 0; i < n; i++)\
+    \ {\n        fast_input >> a[i];\n    }\n\n    m1une::ds::Segtree<m1une::monoid::Add<long\
+    \ long>> seg(a);\n    assert(seg.size() == n);\n    assert(seg.empty() == (n ==\
+    \ 0));\n    assert(seg.to_vector() == a);\n    for (int i = 0; i < n; i++) assert(seg[i]\
+    \ == a[i]);\n\n    for (int i = 0; i < q; i++) {\n        int type;\n        fast_input\
+    \ >> type;\n        if (type == 0) {\n            int p;\n            long long\
+    \ x;\n            fast_input >> p >> x;\n            seg.set(p, seg.get(p) + x);\n\
+    \        } else {\n            int l, r;\n            fast_input >> l >> r;\n\
+    \            fast_output << seg.prod(l, r) << \"\\n\";\n        }\n    }\n\n \
+    \   return 0;\n}\n"
   dependsOn:
   - ds/segtree/segtree.hpp
   - math/bit_ceil.hpp
   - monoid/concept.hpp
+  - math/bit_ceil.hpp
   - monoid/add.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/ds/segtree/segtree.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/segtree/segtree.test.cpp

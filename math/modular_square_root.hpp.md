@@ -182,9 +182,9 @@ data:
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     links: []
-  bundledCode: "#line 1 \"math/modular_square_root.hpp\"\n\n\n\n#include <cassert>\n\
-    #include <cstdint>\n#include <optional>\n\nnamespace m1une {\nnamespace math {\n\
-    \nnamespace internal {\n\ninline uint64_t modular_square_root_multiply(uint64_t\
+  bundledCode: "#line 1 \"math/modular_square_root.hpp\"\n\n\n\n#include <bit>\n#include\
+    \ <cassert>\n#include <cstdint>\n#include <optional>\n\nnamespace m1une {\nnamespace\
+    \ math {\n\nnamespace internal {\n\ninline uint64_t modular_square_root_multiply(uint64_t\
     \ lhs, uint64_t rhs, uint64_t mod) {\n    return static_cast<uint64_t>(static_cast<unsigned\
     \ __int128>(lhs) * rhs % mod);\n}\n\ninline uint64_t modular_square_root_power(uint64_t\
     \ base, uint64_t exponent, uint64_t mod) {\n    uint64_t result = 1 % mod;\n \
@@ -197,9 +197,9 @@ data:
     \ if (value == 0 || prime == 2) return value;\n\n    if (internal::modular_square_root_power(value,\
     \ (prime - 1) / 2, prime) != 1) {\n        return std::nullopt;\n    }\n    if\
     \ (prime % 4 == 3) {\n        return internal::modular_square_root_power(value,\
-    \ prime / 4 + 1, prime);\n    }\n\n    uint64_t odd_part = prime - 1;\n    int\
-    \ power_of_two = 0;\n    while ((odd_part & 1) == 0) {\n        odd_part >>= 1;\n\
-    \        power_of_two++;\n    }\n\n    uint64_t non_residue = 2;\n    while (internal::modular_square_root_power(non_residue,\
+    \ prime / 4 + 1, prime);\n    }\n\n    const int power_of_two = std::countr_zero(prime\
+    \ - 1);\n    const uint64_t odd_part = (prime - 1) >> power_of_two;\n\n    uint64_t\
+    \ non_residue = 2;\n    while (internal::modular_square_root_power(non_residue,\
     \ (prime - 1) / 2, prime) == 1) {\n        non_residue++;\n    }\n\n    uint64_t\
     \ c = internal::modular_square_root_power(non_residue, odd_part, prime);\n   \
     \ uint64_t root = internal::modular_square_root_power(value, odd_part / 2 + 1,\
@@ -220,23 +220,24 @@ data:
     \ (!root.has_value()) return std::nullopt;\n    return Mint(*root);\n}\n\n}  //\
     \ namespace math\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_MATH_MODULAR_SQUARE_ROOT_HPP\n#define M1UNE_MATH_MODULAR_SQUARE_ROOT_HPP\
-    \ 1\n\n#include <cassert>\n#include <cstdint>\n#include <optional>\n\nnamespace\
-    \ m1une {\nnamespace math {\n\nnamespace internal {\n\ninline uint64_t modular_square_root_multiply(uint64_t\
-    \ lhs, uint64_t rhs, uint64_t mod) {\n    return static_cast<uint64_t>(static_cast<unsigned\
-    \ __int128>(lhs) * rhs % mod);\n}\n\ninline uint64_t modular_square_root_power(uint64_t\
-    \ base, uint64_t exponent, uint64_t mod) {\n    uint64_t result = 1 % mod;\n \
-    \   while (exponent > 0) {\n        if (exponent & 1) result = modular_square_root_multiply(result,\
-    \ base, mod);\n        base = modular_square_root_multiply(base, base, mod);\n\
-    \        exponent >>= 1;\n    }\n    return result;\n}\n\n}  // namespace internal\n\
+    \ 1\n\n#include <bit>\n#include <cassert>\n#include <cstdint>\n#include <optional>\n\
+    \nnamespace m1une {\nnamespace math {\n\nnamespace internal {\n\ninline uint64_t\
+    \ modular_square_root_multiply(uint64_t lhs, uint64_t rhs, uint64_t mod) {\n \
+    \   return static_cast<uint64_t>(static_cast<unsigned __int128>(lhs) * rhs % mod);\n\
+    }\n\ninline uint64_t modular_square_root_power(uint64_t base, uint64_t exponent,\
+    \ uint64_t mod) {\n    uint64_t result = 1 % mod;\n    while (exponent > 0) {\n\
+    \        if (exponent & 1) result = modular_square_root_multiply(result, base,\
+    \ mod);\n        base = modular_square_root_multiply(base, base, mod);\n     \
+    \   exponent >>= 1;\n    }\n    return result;\n}\n\n}  // namespace internal\n\
     \n// Returns x such that x * x = value (mod prime), or nullopt when no such x\
     \ exists.\n// The modulus must be prime.\ninline std::optional<uint64_t> modular_square_root(uint64_t\
     \ value, uint64_t prime) {\n    assert(prime >= 2);\n    value %= prime;\n   \
     \ if (value == 0 || prime == 2) return value;\n\n    if (internal::modular_square_root_power(value,\
     \ (prime - 1) / 2, prime) != 1) {\n        return std::nullopt;\n    }\n    if\
     \ (prime % 4 == 3) {\n        return internal::modular_square_root_power(value,\
-    \ prime / 4 + 1, prime);\n    }\n\n    uint64_t odd_part = prime - 1;\n    int\
-    \ power_of_two = 0;\n    while ((odd_part & 1) == 0) {\n        odd_part >>= 1;\n\
-    \        power_of_two++;\n    }\n\n    uint64_t non_residue = 2;\n    while (internal::modular_square_root_power(non_residue,\
+    \ prime / 4 + 1, prime);\n    }\n\n    const int power_of_two = std::countr_zero(prime\
+    \ - 1);\n    const uint64_t odd_part = (prime - 1) >> power_of_two;\n\n    uint64_t\
+    \ non_residue = 2;\n    while (internal::modular_square_root_power(non_residue,\
     \ (prime - 1) / 2, prime) == 1) {\n        non_residue++;\n    }\n\n    uint64_t\
     \ c = internal::modular_square_root_power(non_residue, odd_part, prime);\n   \
     \ uint64_t root = internal::modular_square_root_power(value, odd_part / 2 + 1,\
@@ -260,67 +261,67 @@ data:
   isVerificationFile: false
   path: math/modular_square_root.hpp
   requiredBy:
-  - math/partition_function.hpp
-  - math/combinatorial_sequences.hpp
-  - math/all.hpp
-  - math/all.hpp
-  - math/newton_method.hpp
-  - math/fps/linear_recurrence.hpp
-  - math/fps/multipoint_evaluation.hpp
-  - math/fps/lagrange_inversion.hpp
+  - math/fps/composition.hpp
+  - math/fps/polynomial_roots.hpp
   - math/fps/formal_power_series.hpp
-  - math/fps/solve_fps_equation.hpp
+  - math/fps/geometric_sequence_evaluation.hpp
   - math/fps/half_gcd.hpp
   - math/fps/all.hpp
-  - math/fps/polynomial_factorization.hpp
-  - math/fps/geometric_sequence_evaluation.hpp
-  - math/fps/polynomial_roots.hpp
-  - math/fps/sparse_formal_power_series.hpp
-  - math/fps/composition.hpp
+  - math/fps/lagrange_inversion.hpp
   - math/fps/compositional_inverse.hpp
+  - math/fps/multipoint_evaluation.hpp
+  - math/fps/polynomial_factorization.hpp
+  - math/fps/sparse_formal_power_series.hpp
+  - math/fps/solve_fps_equation.hpp
+  - math/fps/linear_recurrence.hpp
+  - math/all.hpp
+  - math/all.hpp
+  - math/partition_function.hpp
   - math/bernoulli.hpp
+  - math/combinatorial_sequences.hpp
+  - math/newton_method.hpp
   - graph/counting.hpp
   - graph/all.hpp
-  timestamp: '2026-07-11 19:26:27+09:00'
+  timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/bell_number.test.cpp
-  - verify/math/bernoulli_utilities.test.cpp
-  - verify/math/partition_function.test.cpp
-  - verify/math/bernoulli_number.test.cpp
-  - verify/math/newton_method.test.cpp
-  - verify/math/fps/fps_algorithms.test.cpp
-  - verify/math/fps/pow_of_formal_power_series.test.cpp
-  - verify/math/fps/lagrange_inversion.test.cpp
-  - verify/math/fps/multipoint_evaluation_geometric.test.cpp
-  - verify/math/fps/log_of_formal_power_series.test.cpp
-  - verify/math/fps/pow_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/log_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/inv_of_formal_power_series.test.cpp
-  - verify/math/fps/sqrt_of_formal_power_series.test.cpp
-  - verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp
-  - verify/math/fps/inv_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/composition.test.cpp
-  - verify/math/fps/polynomial_factorization.test.cpp
-  - verify/math/fps/polynomial_interpolation_geometric.test.cpp
-  - verify/math/fps/polynomial_taylor_shift.test.cpp
-  - verify/math/fps/polynomial_interpolation.test.cpp
-  - verify/math/fps/polynomial_roots.test.cpp
-  - verify/math/fps/compositional_inverse.test.cpp
-  - verify/math/fps/exp_of_formal_power_series.test.cpp
-  - verify/math/fps/multipoint_evaluation.test.cpp
-  - verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/half_gcd.test.cpp
-  - verify/math/fps/find_linear_recurrence.test.cpp
-  - verify/math/fps/sqrt_of_formal_power_series_sparse.test.cpp
-  - verify/math/math_algorithms.test.cpp
-  - verify/math/math_algorithms.test.cpp
-  - verify/math/modular_square_root.test.cpp
   - verify/math/stirling_number_of_the_second_kind.test.cpp
+  - verify/math/fps/compositional_inverse.test.cpp
+  - verify/math/fps/log_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/composition.test.cpp
+  - verify/math/fps/polynomial_interpolation_geometric.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
+  - verify/math/fps/find_linear_recurrence.test.cpp
+  - verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/inv_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/polynomial_interpolation.test.cpp
+  - verify/math/fps/inv_of_formal_power_series.test.cpp
+  - verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp
+  - verify/math/fps/multipoint_evaluation_geometric.test.cpp
+  - verify/math/fps/half_gcd.test.cpp
+  - verify/math/fps/polynomial_factorization.test.cpp
+  - verify/math/fps/log_of_formal_power_series.test.cpp
+  - verify/math/fps/sqrt_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/sqrt_of_formal_power_series.test.cpp
+  - verify/math/fps/lagrange_inversion.test.cpp
+  - verify/math/fps/pow_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/polynomial_roots.test.cpp
+  - verify/math/fps/multipoint_evaluation.test.cpp
+  - verify/math/fps/polynomial_taylor_shift.test.cpp
+  - verify/math/fps/pow_of_formal_power_series.test.cpp
+  - verify/math/fps/exp_of_formal_power_series.test.cpp
+  - verify/math/modular_square_root.test.cpp
+  - verify/math/bernoulli_utilities.test.cpp
+  - verify/math/newton_method.test.cpp
+  - verify/math/bell_number.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/bernoulli_number.test.cpp
+  - verify/math/partition_function.test.cpp
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/graph_counting.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/graph_counting.test.cpp
 documentation_of: math/modular_square_root.hpp
 layout: document
 title: Modular Square Root
