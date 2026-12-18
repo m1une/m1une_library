@@ -557,12 +557,22 @@ data:
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     links: []
-  bundledCode: "#line 1 \"math/modint.hpp\"\n\n\n\n#include <cassert>\n#include <cstdint>\n\
-    #include <iostream>\n#include <type_traits>\n#include <utility>\n\nnamespace m1une\
-    \ {\nnamespace math {\n\ntemplate <uint32_t Modulus>\nstruct ModInt {\n    static_assert(0\
-    \ < Modulus, \"Modulus must be positive\");\n\n   private:\n    uint32_t _v;\n\
-    \n   public:\n    static constexpr uint32_t mod() {\n        return Modulus;\n\
-    \    }\n\n    static constexpr ModInt raw(uint32_t v) noexcept {\n        ModInt\
+  bundledCode: "#line 1 \"math/modint.hpp\"\n\n\n\n#include <array>\n#include <cassert>\n\
+    #include <cstdint>\n#include <iostream>\n#include <type_traits>\n#include <utility>\n\
+    \nnamespace m1une {\nnamespace math {\n\ntemplate <uint32_t Modulus>\nstruct ModInt\
+    \ {\n    static_assert(0 < Modulus, \"Modulus must be positive\");\n\n   private:\n\
+    \    uint32_t _v;\n\n    // For moduli greater than one, zero marks a missing\
+    \ inverse.\n    static constexpr uint32_t inverse_or_zero(uint32_t value) noexcept\
+    \ {\n        int64_t a = Modulus, b = value, u = 0, v = 1;\n        while (b)\
+    \ {\n            const int64_t t = a / b;\n            a -= t * b;\n         \
+    \   std::swap(a, b);\n            u -= t * v;\n            std::swap(u, v);\n\
+    \        }\n        if (a != 1) return 0;\n        if (u < 0) u += Modulus;\n\
+    \        return static_cast<uint32_t>(u);\n    }\n\n    static constexpr auto\
+    \ small_inverses = [] {\n        std::array<uint32_t, 16> table{};\n        for\
+    \ (uint32_t i = 1; i <= table.size() && i < Modulus; ++i) {\n            table[i\
+    \ - 1] = inverse_or_zero(i);\n        }\n        return table;\n    }();\n\n \
+    \  public:\n    static constexpr uint32_t mod() {\n        return Modulus;\n \
+    \   }\n\n    static constexpr ModInt raw(uint32_t v) noexcept {\n        ModInt\
     \ x;\n        x._v = v;\n        return x;\n    }\n\n    constexpr ModInt() noexcept\
     \ : _v(0) {}\n\n    template <class Integer, std::enable_if_t<std::is_integral_v<Integer>,\
     \ int> = 0>\n    constexpr ModInt(Integer v) noexcept {\n        if constexpr\
@@ -598,28 +608,26 @@ data:
     \ uint64_t exponent = n < 0 ? uint64_t(-(n + 1)) + 1 : uint64_t(n);\n        while\
     \ (exponent > 0) {\n            if (exponent & 1) res *= x;\n            x *=\
     \ x;\n            exponent >>= 1;\n        }\n        return res;\n    }\n\n \
-    \   constexpr ModInt inv() const noexcept {\n        int64_t a = _v, b = Modulus,\
-    \ u = 1, v = 0;\n        while (b) {\n            int64_t t = a / b;\n       \
-    \     a -= t * b;\n            std::swap(a, b);\n            u -= t * v;\n   \
-    \         std::swap(u, v);\n        }\n        assert(a == 1);\n        u %= Modulus;\n\
-    \        if (u < 0) u += Modulus;\n        return raw(static_cast<uint32_t>(u));\n\
-    \    }\n\n    friend std::ostream& operator<<(std::ostream& os, const ModInt&\
-    \ rhs) {\n        return os << rhs._v;\n    }\n\n    friend std::istream& operator>>(std::istream&\
-    \ is, ModInt& rhs) {\n        long long v;\n        is >> v;\n        rhs = ModInt(v);\n\
-    \        return is;\n    }\n};\n\nusing modint998244353 = ModInt<998244353>;\n\
-    using modint1000000007 = ModInt<1000000007>;\n\ntemplate <int Id = 0>\nstruct\
-    \ DynamicModInt {\n   private:\n    uint32_t _v;\n    inline static uint32_t _mod\
-    \ = 1;\n\n   public:\n    static uint32_t mod() noexcept {\n        return _mod;\n\
-    \    }\n\n    static void set_mod(uint32_t modulus) noexcept {\n        assert(modulus\
-    \ > 0);\n        assert(modulus <= uint32_t(1) << 31);\n        _mod = modulus;\n\
-    \    }\n\n    static DynamicModInt raw(uint32_t v) noexcept {\n        assert(v\
-    \ < _mod);\n        DynamicModInt x;\n        x._v = v;\n        return x;\n \
-    \   }\n\n    DynamicModInt() noexcept : _v(0) {}\n\n    template <class Integer,\
-    \ std::enable_if_t<std::is_integral_v<Integer>, int> = 0>\n    DynamicModInt(Integer\
-    \ v) noexcept {\n        if constexpr (std::is_signed_v<Integer>) {\n        \
-    \    int64_t x = static_cast<int64_t>(v) % static_cast<int64_t>(_mod);\n     \
-    \       if (x < 0) x += _mod;\n            _v = static_cast<uint32_t>(x);\n  \
-    \      } else {\n            _v = static_cast<uint32_t>(static_cast<uint64_t>(v)\
+    \   constexpr ModInt inv() const noexcept {\n        const uint32_t index = _v\
+    \ - 1;\n        const uint32_t result = index < small_inverses.size()\n      \
+    \      ? small_inverses[index]\n            : inverse_or_zero(_v);\n        assert(result\
+    \ != 0 || Modulus == 1);\n        return raw(result);\n    }\n\n    friend std::ostream&\
+    \ operator<<(std::ostream& os, const ModInt& rhs) {\n        return os << rhs._v;\n\
+    \    }\n\n    friend std::istream& operator>>(std::istream& is, ModInt& rhs) {\n\
+    \        long long v;\n        is >> v;\n        rhs = ModInt(v);\n        return\
+    \ is;\n    }\n};\n\nusing modint998244353 = ModInt<998244353>;\nusing modint1000000007\
+    \ = ModInt<1000000007>;\n\ntemplate <int Id = 0>\nstruct DynamicModInt {\n   private:\n\
+    \    uint32_t _v;\n    inline static uint32_t _mod = 1;\n\n   public:\n    static\
+    \ uint32_t mod() noexcept {\n        return _mod;\n    }\n\n    static void set_mod(uint32_t\
+    \ modulus) noexcept {\n        assert(modulus > 0);\n        assert(modulus <=\
+    \ uint32_t(1) << 31);\n        _mod = modulus;\n    }\n\n    static DynamicModInt\
+    \ raw(uint32_t v) noexcept {\n        assert(v < _mod);\n        DynamicModInt\
+    \ x;\n        x._v = v;\n        return x;\n    }\n\n    DynamicModInt() noexcept\
+    \ : _v(0) {}\n\n    template <class Integer, std::enable_if_t<std::is_integral_v<Integer>,\
+    \ int> = 0>\n    DynamicModInt(Integer v) noexcept {\n        if constexpr (std::is_signed_v<Integer>)\
+    \ {\n            int64_t x = static_cast<int64_t>(v) % static_cast<int64_t>(_mod);\n\
+    \            if (x < 0) x += _mod;\n            _v = static_cast<uint32_t>(x);\n\
+    \        } else {\n            _v = static_cast<uint32_t>(static_cast<uint64_t>(v)\
     \ % _mod);\n        }\n    }\n\n    uint32_t val() const noexcept {\n        return\
     \ _v;\n    }\n\n    DynamicModInt& operator++() noexcept {\n        _v++;\n  \
     \      if (_v == _mod) _v = 0;\n        return *this;\n    }\n\n    DynamicModInt&\
@@ -661,18 +669,27 @@ data:
     \        rhs = DynamicModInt(value);\n        return is;\n    }\n};\n\n}  // namespace\
     \ math\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_MATH_MODINT_HPP\n#define M1UNE_MATH_MODINT_HPP 1\n\n#include\
-    \ <cassert>\n#include <cstdint>\n#include <iostream>\n#include <type_traits>\n\
-    #include <utility>\n\nnamespace m1une {\nnamespace math {\n\ntemplate <uint32_t\
-    \ Modulus>\nstruct ModInt {\n    static_assert(0 < Modulus, \"Modulus must be\
-    \ positive\");\n\n   private:\n    uint32_t _v;\n\n   public:\n    static constexpr\
-    \ uint32_t mod() {\n        return Modulus;\n    }\n\n    static constexpr ModInt\
-    \ raw(uint32_t v) noexcept {\n        ModInt x;\n        x._v = v;\n        return\
-    \ x;\n    }\n\n    constexpr ModInt() noexcept : _v(0) {}\n\n    template <class\
-    \ Integer, std::enable_if_t<std::is_integral_v<Integer>, int> = 0>\n    constexpr\
-    \ ModInt(Integer v) noexcept {\n        if constexpr (std::is_signed_v<Integer>)\
-    \ {\n            int64_t x = static_cast<int64_t>(v) % static_cast<int64_t>(Modulus);\n\
-    \            if (x < 0) x += Modulus;\n            _v = static_cast<uint32_t>(x);\n\
-    \        } else {\n            _v = static_cast<uint32_t>(static_cast<uint64_t>(v)\
+    \ <array>\n#include <cassert>\n#include <cstdint>\n#include <iostream>\n#include\
+    \ <type_traits>\n#include <utility>\n\nnamespace m1une {\nnamespace math {\n\n\
+    template <uint32_t Modulus>\nstruct ModInt {\n    static_assert(0 < Modulus, \"\
+    Modulus must be positive\");\n\n   private:\n    uint32_t _v;\n\n    // For moduli\
+    \ greater than one, zero marks a missing inverse.\n    static constexpr uint32_t\
+    \ inverse_or_zero(uint32_t value) noexcept {\n        int64_t a = Modulus, b =\
+    \ value, u = 0, v = 1;\n        while (b) {\n            const int64_t t = a /\
+    \ b;\n            a -= t * b;\n            std::swap(a, b);\n            u -=\
+    \ t * v;\n            std::swap(u, v);\n        }\n        if (a != 1) return\
+    \ 0;\n        if (u < 0) u += Modulus;\n        return static_cast<uint32_t>(u);\n\
+    \    }\n\n    static constexpr auto small_inverses = [] {\n        std::array<uint32_t,\
+    \ 16> table{};\n        for (uint32_t i = 1; i <= table.size() && i < Modulus;\
+    \ ++i) {\n            table[i - 1] = inverse_or_zero(i);\n        }\n        return\
+    \ table;\n    }();\n\n   public:\n    static constexpr uint32_t mod() {\n    \
+    \    return Modulus;\n    }\n\n    static constexpr ModInt raw(uint32_t v) noexcept\
+    \ {\n        ModInt x;\n        x._v = v;\n        return x;\n    }\n\n    constexpr\
+    \ ModInt() noexcept : _v(0) {}\n\n    template <class Integer, std::enable_if_t<std::is_integral_v<Integer>,\
+    \ int> = 0>\n    constexpr ModInt(Integer v) noexcept {\n        if constexpr\
+    \ (std::is_signed_v<Integer>) {\n            int64_t x = static_cast<int64_t>(v)\
+    \ % static_cast<int64_t>(Modulus);\n            if (x < 0) x += Modulus;\n   \
+    \         _v = static_cast<uint32_t>(x);\n        } else {\n            _v = static_cast<uint32_t>(static_cast<uint64_t>(v)\
     \ % Modulus);\n        }\n    }\n\n    constexpr uint32_t val() const noexcept\
     \ {\n        return _v;\n    }\n\n    constexpr ModInt& operator++() noexcept\
     \ {\n        _v++;\n        if (_v == Modulus) _v = 0;\n        return *this;\n\
@@ -702,28 +719,26 @@ data:
     \ uint64_t exponent = n < 0 ? uint64_t(-(n + 1)) + 1 : uint64_t(n);\n        while\
     \ (exponent > 0) {\n            if (exponent & 1) res *= x;\n            x *=\
     \ x;\n            exponent >>= 1;\n        }\n        return res;\n    }\n\n \
-    \   constexpr ModInt inv() const noexcept {\n        int64_t a = _v, b = Modulus,\
-    \ u = 1, v = 0;\n        while (b) {\n            int64_t t = a / b;\n       \
-    \     a -= t * b;\n            std::swap(a, b);\n            u -= t * v;\n   \
-    \         std::swap(u, v);\n        }\n        assert(a == 1);\n        u %= Modulus;\n\
-    \        if (u < 0) u += Modulus;\n        return raw(static_cast<uint32_t>(u));\n\
-    \    }\n\n    friend std::ostream& operator<<(std::ostream& os, const ModInt&\
-    \ rhs) {\n        return os << rhs._v;\n    }\n\n    friend std::istream& operator>>(std::istream&\
-    \ is, ModInt& rhs) {\n        long long v;\n        is >> v;\n        rhs = ModInt(v);\n\
-    \        return is;\n    }\n};\n\nusing modint998244353 = ModInt<998244353>;\n\
-    using modint1000000007 = ModInt<1000000007>;\n\ntemplate <int Id = 0>\nstruct\
-    \ DynamicModInt {\n   private:\n    uint32_t _v;\n    inline static uint32_t _mod\
-    \ = 1;\n\n   public:\n    static uint32_t mod() noexcept {\n        return _mod;\n\
-    \    }\n\n    static void set_mod(uint32_t modulus) noexcept {\n        assert(modulus\
-    \ > 0);\n        assert(modulus <= uint32_t(1) << 31);\n        _mod = modulus;\n\
-    \    }\n\n    static DynamicModInt raw(uint32_t v) noexcept {\n        assert(v\
-    \ < _mod);\n        DynamicModInt x;\n        x._v = v;\n        return x;\n \
-    \   }\n\n    DynamicModInt() noexcept : _v(0) {}\n\n    template <class Integer,\
-    \ std::enable_if_t<std::is_integral_v<Integer>, int> = 0>\n    DynamicModInt(Integer\
-    \ v) noexcept {\n        if constexpr (std::is_signed_v<Integer>) {\n        \
-    \    int64_t x = static_cast<int64_t>(v) % static_cast<int64_t>(_mod);\n     \
-    \       if (x < 0) x += _mod;\n            _v = static_cast<uint32_t>(x);\n  \
-    \      } else {\n            _v = static_cast<uint32_t>(static_cast<uint64_t>(v)\
+    \   constexpr ModInt inv() const noexcept {\n        const uint32_t index = _v\
+    \ - 1;\n        const uint32_t result = index < small_inverses.size()\n      \
+    \      ? small_inverses[index]\n            : inverse_or_zero(_v);\n        assert(result\
+    \ != 0 || Modulus == 1);\n        return raw(result);\n    }\n\n    friend std::ostream&\
+    \ operator<<(std::ostream& os, const ModInt& rhs) {\n        return os << rhs._v;\n\
+    \    }\n\n    friend std::istream& operator>>(std::istream& is, ModInt& rhs) {\n\
+    \        long long v;\n        is >> v;\n        rhs = ModInt(v);\n        return\
+    \ is;\n    }\n};\n\nusing modint998244353 = ModInt<998244353>;\nusing modint1000000007\
+    \ = ModInt<1000000007>;\n\ntemplate <int Id = 0>\nstruct DynamicModInt {\n   private:\n\
+    \    uint32_t _v;\n    inline static uint32_t _mod = 1;\n\n   public:\n    static\
+    \ uint32_t mod() noexcept {\n        return _mod;\n    }\n\n    static void set_mod(uint32_t\
+    \ modulus) noexcept {\n        assert(modulus > 0);\n        assert(modulus <=\
+    \ uint32_t(1) << 31);\n        _mod = modulus;\n    }\n\n    static DynamicModInt\
+    \ raw(uint32_t v) noexcept {\n        assert(v < _mod);\n        DynamicModInt\
+    \ x;\n        x._v = v;\n        return x;\n    }\n\n    DynamicModInt() noexcept\
+    \ : _v(0) {}\n\n    template <class Integer, std::enable_if_t<std::is_integral_v<Integer>,\
+    \ int> = 0>\n    DynamicModInt(Integer v) noexcept {\n        if constexpr (std::is_signed_v<Integer>)\
+    \ {\n            int64_t x = static_cast<int64_t>(v) % static_cast<int64_t>(_mod);\n\
+    \            if (x < 0) x += _mod;\n            _v = static_cast<uint32_t>(x);\n\
+    \        } else {\n            _v = static_cast<uint32_t>(static_cast<uint64_t>(v)\
     \ % _mod);\n        }\n    }\n\n    uint32_t val() const noexcept {\n        return\
     \ _v;\n    }\n\n    DynamicModInt& operator++() noexcept {\n        _v++;\n  \
     \      if (_v == _mod) _v = 0;\n        return *this;\n    }\n\n    DynamicModInt&\
@@ -768,190 +783,190 @@ data:
   isVerificationFile: false
   path: math/modint.hpp
   requiredBy:
-  - utilities/bigint.hpp
-  - math/fps/composition.hpp
-  - math/fps/polynomial_roots.hpp
-  - math/fps/formal_power_series.hpp
-  - math/fps/geometric_sequence_evaluation.hpp
-  - math/fps/half_gcd.hpp
-  - math/fps/all.hpp
-  - math/fps/lagrange_inversion.hpp
-  - math/fps/convolution.hpp
-  - math/fps/compositional_inverse.hpp
-  - math/fps/convolution_ll.hpp
-  - math/fps/multipoint_evaluation.hpp
-  - math/fps/polynomial_factorization.hpp
-  - math/fps/sparse_formal_power_series.hpp
-  - math/fps/solve_fps_equation.hpp
-  - math/fps/linear_recurrence.hpp
-  - math/all.hpp
-  - math/all.hpp
-  - math/partition_function.hpp
-  - math/bernoulli.hpp
-  - math/combinatorial_sequences.hpp
-  - math/multivariate_convolution.hpp
-  - math/newton_method.hpp
   - geometry/all.hpp
   - geometry/lattice_point_count.hpp
+  - utilities/bigint.hpp
+  - math/partition_function.hpp
+  - math/combinatorial_sequences.hpp
+  - math/all.hpp
+  - math/all.hpp
+  - math/multivariate_convolution.hpp
+  - math/newton_method.hpp
+  - math/fps/linear_recurrence.hpp
+  - math/fps/multipoint_evaluation.hpp
+  - math/fps/lagrange_inversion.hpp
+  - math/fps/formal_power_series.hpp
+  - math/fps/solve_fps_equation.hpp
+  - math/fps/half_gcd.hpp
+  - math/fps/all.hpp
+  - math/fps/polynomial_factorization.hpp
+  - math/fps/geometric_sequence_evaluation.hpp
+  - math/fps/polynomial_roots.hpp
+  - math/fps/sparse_formal_power_series.hpp
+  - math/fps/convolution_ll.hpp
+  - math/fps/composition.hpp
+  - math/fps/compositional_inverse.hpp
+  - math/fps/convolution.hpp
+  - math/bernoulli.hpp
   - graph/counting.hpp
+  - graph/all.hpp
+  - graph/all.hpp
   - graph/tree/all.hpp
   - graph/tree/all.hpp
   - graph/tree/distance_frequency.hpp
   - graph/tree/distance_frequency.hpp
-  - graph/all.hpp
-  - graph/all.hpp
   - string/all.hpp
   - string/wildcard_pattern_matching.hpp
-  timestamp: '2026-07-17 04:56:02+09:00'
+  timestamp: '2026-12-19 02:38:31+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/dsu/unionfind_with_potential_non_commutative_group.test.cpp
-  - verify/ds/dsu/range_parallel_dsu.test.cpp
-  - verify/ds/segtree/persistent_segtree_beats.test.cpp
-  - verify/ds/segtree/range_update_range_product.test.cpp
-  - verify/ds/segtree/rollback_lazy_segtree.test.cpp
-  - verify/ds/segtree/dynamic_dual_segtree.test.cpp
-  - verify/ds/segtree/dynamic_lazy_segtree.test.cpp
-  - verify/ds/segtree/lazy_segtree.test.cpp
-  - verify/ds/segtree/segtree_beats.test.cpp
-  - verify/ds/segtree/persistent_lazy_segtree.test.cpp
-  - verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
-  - verify/ds/segtree/dual_segtree.test.cpp
-  - verify/ds/dynamic_tree/yosupo_point_set_tree_path_composite_sum.test.cpp
-  - verify/ds/dynamic_tree/rake_compress_link_cut_tree.test.cpp
-  - verify/ds/range_query/range_sort_range_composite.test.cpp
-  - verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
-  - verify/ds/dynamic_array/dynamic_lazy_monoid_array.test.cpp
-  - verify/ds/interval_set/interval_map.test.cpp
-  - verify/utilities/bigint_division.test.cpp
-  - verify/utilities/bigint_addition.test.cpp
-  - verify/utilities/bigint_multiplication.test.cpp
-  - verify/utilities/bigint_gcd.test.cpp
-  - verify/utilities/basic_utilities.test.cpp
-  - verify/math/prefix_sum_of_binom.test.cpp
-  - verify/math/repunit.test.cpp
-  - verify/math/matrix/sparse_determinant.test.cpp
-  - verify/math/matrix/pfaffian.test.cpp
-  - verify/math/matrix/matrix_det.test.cpp
-  - verify/math/matrix/matrix.test.cpp
-  - verify/math/matrix/system_of_linear_equations.test.cpp
-  - verify/math/matrix/matrix_rank.test.cpp
-  - verify/math/matrix/adjugate.test.cpp
-  - verify/math/matrix/characteristic_polynomial.test.cpp
-  - verify/math/matrix/matrix_product.test.cpp
-  - verify/math/matrix/hafnian.test.cpp
-  - verify/math/matrix/inverse_matrix.test.cpp
-  - verify/math/multivariate_convolution_truncated.test.cpp
-  - verify/math/multivariate_convolution_truncated.test.cpp
-  - verify/math/stirling_number_of_the_second_kind.test.cpp
-  - verify/math/stirling_number_of_the_second_kind.test.cpp
-  - verify/math/fps/compositional_inverse.test.cpp
-  - verify/math/fps/compositional_inverse.test.cpp
-  - verify/math/fps/log_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/log_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/composition.test.cpp
-  - verify/math/fps/composition.test.cpp
-  - verify/math/fps/convolution_mod_large.test.cpp
-  - verify/math/fps/convolution_mod_large.test.cpp
-  - verify/math/fps/polynomial_interpolation_geometric.test.cpp
-  - verify/math/fps/polynomial_interpolation_geometric.test.cpp
-  - verify/math/fps/fps_algorithms.test.cpp
-  - verify/math/fps/fps_algorithms.test.cpp
-  - verify/math/fps/find_linear_recurrence.test.cpp
-  - verify/math/fps/find_linear_recurrence.test.cpp
-  - verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/inv_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/inv_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/polynomial_interpolation.test.cpp
-  - verify/math/fps/polynomial_interpolation.test.cpp
-  - verify/math/fps/convolution_ll.test.cpp
-  - verify/math/fps/inv_of_formal_power_series.test.cpp
-  - verify/math/fps/inv_of_formal_power_series.test.cpp
-  - verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp
-  - verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp
-  - verify/math/fps/convolution_mod.test.cpp
-  - verify/math/fps/convolution_mod.test.cpp
-  - verify/math/fps/multipoint_evaluation_geometric.test.cpp
-  - verify/math/fps/multipoint_evaluation_geometric.test.cpp
-  - verify/math/fps/half_gcd.test.cpp
-  - verify/math/fps/half_gcd.test.cpp
-  - verify/math/fps/polynomial_factorization.test.cpp
-  - verify/math/fps/polynomial_factorization.test.cpp
-  - verify/math/fps/log_of_formal_power_series.test.cpp
-  - verify/math/fps/log_of_formal_power_series.test.cpp
-  - verify/math/fps/sqrt_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/sqrt_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/sqrt_of_formal_power_series.test.cpp
-  - verify/math/fps/sqrt_of_formal_power_series.test.cpp
-  - verify/math/fps/lagrange_inversion.test.cpp
-  - verify/math/fps/lagrange_inversion.test.cpp
-  - verify/math/fps/pow_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/pow_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/polynomial_roots.test.cpp
-  - verify/math/fps/polynomial_roots.test.cpp
-  - verify/math/fps/multipoint_evaluation.test.cpp
-  - verify/math/fps/multipoint_evaluation.test.cpp
-  - verify/math/fps/polynomial_taylor_shift.test.cpp
-  - verify/math/fps/polynomial_taylor_shift.test.cpp
-  - verify/math/fps/pow_of_formal_power_series.test.cpp
-  - verify/math/fps/pow_of_formal_power_series.test.cpp
-  - verify/math/fps/exp_of_formal_power_series.test.cpp
-  - verify/math/fps/exp_of_formal_power_series.test.cpp
-  - verify/math/modular_square_root.test.cpp
-  - verify/math/sum_of_multiplicative_function.test.cpp
-  - verify/math/set_power_series_log.test.cpp
-  - verify/math/bitwise_and_convolution.test.cpp
-  - verify/math/bitwise_convolution.test.cpp
-  - verify/math/divisor_convolution.test.cpp
-  - verify/math/generalized_floor_sum.test.cpp
-  - verify/math/prefix_sum_of_binom_randomized.test.cpp
-  - verify/math/bernoulli_utilities.test.cpp
-  - verify/math/bernoulli_utilities.test.cpp
-  - verify/math/lcm_convolution.test.cpp
-  - verify/math/newton_method.test.cpp
-  - verify/math/newton_method.test.cpp
-  - verify/math/lucas.test.cpp
-  - verify/math/cyclotomic_polynomial.test.cpp
-  - verify/math/modular_kth_root.test.cpp
-  - verify/math/bell_number.test.cpp
-  - verify/math/bell_number.test.cpp
-  - verify/math/math_algorithms.test.cpp
-  - verify/math/math_algorithms.test.cpp
-  - verify/math/modint.test.cpp
-  - verify/math/set_power_series_exp.test.cpp
-  - verify/math/subset_convolution.test.cpp
-  - verify/math/bernoulli_number.test.cpp
-  - verify/math/bernoulli_number.test.cpp
-  - verify/math/partition_function.test.cpp
-  - verify/math/partition_function.test.cpp
-  - verify/math/multivariate_convolution_cyclic.test.cpp
-  - verify/math/multivariate_convolution_cyclic.test.cpp
-  - verify/math/rational.test.cpp
-  - verify/matroid/linear_matroid_intersection.test.cpp
-  - verify/matroid/matroids.test.cpp
-  - verify/geometry/point_data.test.cpp
+  - verify/geometry/centroid.test.cpp
   - verify/geometry/geometry_algorithms.test.cpp
   - verify/geometry/lattice_point_count.test.cpp
-  - verify/geometry/centroid.test.cpp
   - verify/geometry/rational.test.cpp
-  - verify/algo/sequence/number_of_subsequences.test.cpp
-  - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/cow_game.test.cpp
-  - verify/graph/cow_game.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/tree/distance_frequency.test.cpp
-  - verify/graph/tree/distance_frequency.test.cpp
-  - verify/graph/counting_spanning_tree_undirected.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/doubling.test.cpp
+  - verify/geometry/point_data.test.cpp
+  - verify/ds/interval_set/interval_map.test.cpp
+  - verify/ds/dynamic_array/dynamic_lazy_monoid_array.test.cpp
+  - verify/ds/dsu/range_parallel_dsu.test.cpp
+  - verify/ds/dsu/unionfind_with_potential_non_commutative_group.test.cpp
+  - verify/ds/dynamic_tree/rake_compress_link_cut_tree.test.cpp
+  - verify/ds/dynamic_tree/yosupo_point_set_tree_path_composite_sum.test.cpp
+  - verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
+  - verify/ds/range_query/range_sort_range_composite.test.cpp
+  - verify/ds/segtree/dynamic_lazy_segtree.test.cpp
+  - verify/ds/segtree/rollback_lazy_segtree.test.cpp
+  - verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
+  - verify/ds/segtree/persistent_segtree_beats.test.cpp
+  - verify/ds/segtree/lazy_segtree.test.cpp
+  - verify/ds/segtree/segtree_beats.test.cpp
+  - verify/ds/segtree/dual_segtree.test.cpp
+  - verify/ds/segtree/persistent_lazy_segtree.test.cpp
+  - verify/ds/segtree/dynamic_dual_segtree.test.cpp
+  - verify/ds/segtree/range_update_range_product.test.cpp
+  - verify/utilities/bigint_addition.test.cpp
+  - verify/utilities/bigint_division.test.cpp
+  - verify/utilities/bigint_gcd.test.cpp
+  - verify/utilities/basic_utilities.test.cpp
+  - verify/utilities/bigint_multiplication.test.cpp
+  - verify/math/bell_number.test.cpp
+  - verify/math/bell_number.test.cpp
+  - verify/math/set_power_series_exp.test.cpp
+  - verify/math/matrix/matrix_rank.test.cpp
+  - verify/math/matrix/sparse_determinant.test.cpp
+  - verify/math/matrix/pfaffian.test.cpp
+  - verify/math/matrix/hafnian.test.cpp
+  - verify/math/matrix/characteristic_polynomial.test.cpp
+  - verify/math/matrix/matrix_product.test.cpp
+  - verify/math/matrix/system_of_linear_equations.test.cpp
+  - verify/math/matrix/matrix_det.test.cpp
+  - verify/math/matrix/adjugate.test.cpp
+  - verify/math/matrix/matrix.test.cpp
+  - verify/math/matrix/inverse_matrix.test.cpp
+  - verify/math/set_power_series_log.test.cpp
+  - verify/math/bernoulli_utilities.test.cpp
+  - verify/math/bernoulli_utilities.test.cpp
+  - verify/math/multivariate_convolution_cyclic.test.cpp
+  - verify/math/multivariate_convolution_cyclic.test.cpp
+  - verify/math/modint.test.cpp
+  - verify/math/multivariate_convolution_truncated.test.cpp
+  - verify/math/multivariate_convolution_truncated.test.cpp
+  - verify/math/sum_of_multiplicative_function.test.cpp
+  - verify/math/partition_function.test.cpp
+  - verify/math/partition_function.test.cpp
+  - verify/math/bernoulli_number.test.cpp
+  - verify/math/bernoulli_number.test.cpp
+  - verify/math/subset_convolution.test.cpp
+  - verify/math/modular_kth_root.test.cpp
+  - verify/math/bitwise_and_convolution.test.cpp
+  - verify/math/newton_method.test.cpp
+  - verify/math/newton_method.test.cpp
+  - verify/math/rational.test.cpp
+  - verify/math/repunit.test.cpp
+  - verify/math/divisor_convolution.test.cpp
+  - verify/math/lcm_convolution.test.cpp
+  - verify/math/prefix_sum_of_binom.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
+  - verify/math/fps/pow_of_formal_power_series.test.cpp
+  - verify/math/fps/pow_of_formal_power_series.test.cpp
+  - verify/math/fps/lagrange_inversion.test.cpp
+  - verify/math/fps/lagrange_inversion.test.cpp
+  - verify/math/fps/multipoint_evaluation_geometric.test.cpp
+  - verify/math/fps/multipoint_evaluation_geometric.test.cpp
+  - verify/math/fps/log_of_formal_power_series.test.cpp
+  - verify/math/fps/log_of_formal_power_series.test.cpp
+  - verify/math/fps/pow_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/pow_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/log_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/log_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/inv_of_formal_power_series.test.cpp
+  - verify/math/fps/inv_of_formal_power_series.test.cpp
+  - verify/math/fps/sqrt_of_formal_power_series.test.cpp
+  - verify/math/fps/sqrt_of_formal_power_series.test.cpp
+  - verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp
+  - verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp
+  - verify/math/fps/inv_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/inv_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/convolution_mod.test.cpp
+  - verify/math/fps/convolution_mod.test.cpp
+  - verify/math/fps/convolution_mod_large.test.cpp
+  - verify/math/fps/convolution_mod_large.test.cpp
+  - verify/math/fps/composition.test.cpp
+  - verify/math/fps/composition.test.cpp
+  - verify/math/fps/polynomial_factorization.test.cpp
+  - verify/math/fps/polynomial_factorization.test.cpp
+  - verify/math/fps/polynomial_interpolation_geometric.test.cpp
+  - verify/math/fps/polynomial_interpolation_geometric.test.cpp
+  - verify/math/fps/polynomial_taylor_shift.test.cpp
+  - verify/math/fps/polynomial_taylor_shift.test.cpp
+  - verify/math/fps/polynomial_interpolation.test.cpp
+  - verify/math/fps/polynomial_interpolation.test.cpp
+  - verify/math/fps/polynomial_roots.test.cpp
+  - verify/math/fps/polynomial_roots.test.cpp
+  - verify/math/fps/compositional_inverse.test.cpp
+  - verify/math/fps/compositional_inverse.test.cpp
+  - verify/math/fps/exp_of_formal_power_series.test.cpp
+  - verify/math/fps/exp_of_formal_power_series.test.cpp
+  - verify/math/fps/multipoint_evaluation.test.cpp
+  - verify/math/fps/multipoint_evaluation.test.cpp
+  - verify/math/fps/convolution_ll.test.cpp
+  - verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/half_gcd.test.cpp
+  - verify/math/fps/half_gcd.test.cpp
+  - verify/math/fps/find_linear_recurrence.test.cpp
+  - verify/math/fps/find_linear_recurrence.test.cpp
+  - verify/math/fps/sqrt_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/sqrt_of_formal_power_series_sparse.test.cpp
+  - verify/math/cyclotomic_polynomial.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/lucas.test.cpp
+  - verify/math/generalized_floor_sum.test.cpp
+  - verify/math/modular_square_root.test.cpp
+  - verify/math/stirling_number_of_the_second_kind.test.cpp
+  - verify/math/stirling_number_of_the_second_kind.test.cpp
+  - verify/math/prefix_sum_of_binom_randomized.test.cpp
+  - verify/math/bitwise_convolution.test.cpp
+  - verify/matroid/matroids.test.cpp
+  - verify/matroid/linear_matroid_intersection.test.cpp
   - verify/graph/incremental_scc.test.cpp
+  - verify/graph/counting_spanning_tree_undirected.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_counting.test.cpp
   - verify/graph/graph_counting.test.cpp
+  - verify/graph/tree/distance_frequency.test.cpp
+  - verify/graph/tree/distance_frequency.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/cow_game.test.cpp
+  - verify/graph/cow_game.test.cpp
+  - verify/graph/doubling.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
   - verify/graph/counting_spanning_tree_directed.test.cpp
+  - verify/algo/sequence/number_of_subsequences.test.cpp
   - verify/string/wildcard_pattern_matching.test.cpp
   - verify/string/string_algorithms.test.cpp
 documentation_of: math/modint.hpp
@@ -972,19 +987,24 @@ divisible by the modulus. For example, modulo `7`, the values `2`, `9`, and
 
 ## Division and Modular Inverses
 
-Modular division is not ordinary integer division. Dividing by `b` means
-multiplying by a value `b.inv()` such that
+Let $M$ be the modulus. Dividing by `b` means multiplying by its modular
+inverse `b.inv()`, which satisfies
 
 $$
-b \cdot b^{-1} \equiv 1 \pmod{\text{Modulus}}.
+b \cdot b^{-1} \equiv 1 \pmod{M}.
 $$
 
-For example, modulo `11`, the inverse of `3` is `4`, because
-$3 \cdot 4 = 12$ has remainder `1`.
+For example, $3^{-1} \equiv 4 \pmod{11}$ because $3 \cdot 4 = 12$ has
+remainder $1$ modulo $11$.
 
 An inverse exists only when the value and modulus are coprime. In particular,
 with a prime modulus, every nonzero value has an inverse. This is why prime
 moduli such as `998244353` and `1000000007` are common in counting problems.
+
+For a fixed modulus, `b.inv()`, `a / b`, and `a /= b` use a compile-time
+lookup table when $1 \le b \le 16$ after normalization. The table takes
+64 bytes per modulus. All other values and all `DynamicModInt` inverses
+use the extended Euclidean algorithm.
 
 ## Template Parameters
 
@@ -1028,8 +1048,9 @@ The integral constructor accepts types such as `int`, `long long`,
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `uint32_t val() const` | Returns the stored value in `[0, Modulus - 1]`. | $O(1)$ |
-| `ModInt pow(long long n) const` | Computes the `n`-th power by binary exponentiation. For negative `n`, raises the modular inverse to the absolute magnitude of `n`. | $O(\log (\lvert n\rvert + 1))$ |
-| `ModInt inv() const` | Computes the modular inverse by the extended Euclidean algorithm. The value and modulus must be coprime. | $O(\log(\text{Modulus}))$ |
+| `ModInt pow(long long n) const` | Computes the $n$-th power by binary exponentiation. | $O(\log (\lvert n\rvert + 1))$ plus one `inv()` if $n < 0$ |
+| `ModInt inv() const` | Returns the modular inverse. The value and $M$ must be coprime. | $O(1)$ for stored values $1$ through $16$, otherwise $O(\log M)$ |
+| `DynamicModInt inv() const` | Returns the modular inverse under the current modulus. The value and $M$ must be coprime. | $O(\log M)$ |
 | `static uint32_t mod()` | Returns the modulus associated with this type. | $O(1)$ |
 | `static ModInt raw(uint32_t v)` | Constructs directly from `v` without applying `% Modulus`. Use only when `v < Modulus`. | $O(1)$ |
 | `static void DynamicModInt::set_mod(uint32_t modulus)` | Sets the modulus shared by this tagged dynamic type. | $O(1)$ |
@@ -1054,7 +1075,7 @@ the previous value.
 | Operators | Description | Complexity |
 | --- | --- | --- |
 | `+`, `-`, `*`, `+=`, `-=`, `*=` | Performs addition, subtraction, or multiplication with automatic modulo adjustment. | $O(1)$ |
-| `/`, `/=` | Multiplies by the modular inverse of the right-hand side. | $O(\log(\text{Modulus}))$ |
+| `/`, `/=` | Multiplies by the modular inverse of the right-hand side. | $O(1)$ for fixed moduli and normalized divisors $1$ through $16$, otherwise $O(\log M)$ |
 | `++`, `--` | Increments or decrements while wrapping around `0` and `Modulus - 1`. | $O(1)$ |
 | `==`, `!=` | Compares stored values. | $O(1)$ |
 | `<<`, `>>` | Outputs the stored value or inputs a standard integer. | $O(1)$ |

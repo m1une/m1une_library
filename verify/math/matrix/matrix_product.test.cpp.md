@@ -22,14 +22,23 @@ data:
     - https://judge.yosupo.jp/problem/matrix_product
   bundledCode: "#line 1 \"verify/math/matrix/matrix_product.test.cpp\"\n#define PROBLEM\
     \ \"https://judge.yosupo.jp/problem/matrix_product\"\n\n#line 1 \"math/modint.hpp\"\
-    \n\n\n\n#include <cassert>\n#include <cstdint>\n#include <iostream>\n#include\
-    \ <type_traits>\n#include <utility>\n\nnamespace m1une {\nnamespace math {\n\n\
-    template <uint32_t Modulus>\nstruct ModInt {\n    static_assert(0 < Modulus, \"\
-    Modulus must be positive\");\n\n   private:\n    uint32_t _v;\n\n   public:\n\
-    \    static constexpr uint32_t mod() {\n        return Modulus;\n    }\n\n   \
-    \ static constexpr ModInt raw(uint32_t v) noexcept {\n        ModInt x;\n    \
-    \    x._v = v;\n        return x;\n    }\n\n    constexpr ModInt() noexcept :\
-    \ _v(0) {}\n\n    template <class Integer, std::enable_if_t<std::is_integral_v<Integer>,\
+    \n\n\n\n#include <array>\n#include <cassert>\n#include <cstdint>\n#include <iostream>\n\
+    #include <type_traits>\n#include <utility>\n\nnamespace m1une {\nnamespace math\
+    \ {\n\ntemplate <uint32_t Modulus>\nstruct ModInt {\n    static_assert(0 < Modulus,\
+    \ \"Modulus must be positive\");\n\n   private:\n    uint32_t _v;\n\n    // For\
+    \ moduli greater than one, zero marks a missing inverse.\n    static constexpr\
+    \ uint32_t inverse_or_zero(uint32_t value) noexcept {\n        int64_t a = Modulus,\
+    \ b = value, u = 0, v = 1;\n        while (b) {\n            const int64_t t =\
+    \ a / b;\n            a -= t * b;\n            std::swap(a, b);\n            u\
+    \ -= t * v;\n            std::swap(u, v);\n        }\n        if (a != 1) return\
+    \ 0;\n        if (u < 0) u += Modulus;\n        return static_cast<uint32_t>(u);\n\
+    \    }\n\n    static constexpr auto small_inverses = [] {\n        std::array<uint32_t,\
+    \ 16> table{};\n        for (uint32_t i = 1; i <= table.size() && i < Modulus;\
+    \ ++i) {\n            table[i - 1] = inverse_or_zero(i);\n        }\n        return\
+    \ table;\n    }();\n\n   public:\n    static constexpr uint32_t mod() {\n    \
+    \    return Modulus;\n    }\n\n    static constexpr ModInt raw(uint32_t v) noexcept\
+    \ {\n        ModInt x;\n        x._v = v;\n        return x;\n    }\n\n    constexpr\
+    \ ModInt() noexcept : _v(0) {}\n\n    template <class Integer, std::enable_if_t<std::is_integral_v<Integer>,\
     \ int> = 0>\n    constexpr ModInt(Integer v) noexcept {\n        if constexpr\
     \ (std::is_signed_v<Integer>) {\n            int64_t x = static_cast<int64_t>(v)\
     \ % static_cast<int64_t>(Modulus);\n            if (x < 0) x += Modulus;\n   \
@@ -63,28 +72,26 @@ data:
     \ uint64_t exponent = n < 0 ? uint64_t(-(n + 1)) + 1 : uint64_t(n);\n        while\
     \ (exponent > 0) {\n            if (exponent & 1) res *= x;\n            x *=\
     \ x;\n            exponent >>= 1;\n        }\n        return res;\n    }\n\n \
-    \   constexpr ModInt inv() const noexcept {\n        int64_t a = _v, b = Modulus,\
-    \ u = 1, v = 0;\n        while (b) {\n            int64_t t = a / b;\n       \
-    \     a -= t * b;\n            std::swap(a, b);\n            u -= t * v;\n   \
-    \         std::swap(u, v);\n        }\n        assert(a == 1);\n        u %= Modulus;\n\
-    \        if (u < 0) u += Modulus;\n        return raw(static_cast<uint32_t>(u));\n\
-    \    }\n\n    friend std::ostream& operator<<(std::ostream& os, const ModInt&\
-    \ rhs) {\n        return os << rhs._v;\n    }\n\n    friend std::istream& operator>>(std::istream&\
-    \ is, ModInt& rhs) {\n        long long v;\n        is >> v;\n        rhs = ModInt(v);\n\
-    \        return is;\n    }\n};\n\nusing modint998244353 = ModInt<998244353>;\n\
-    using modint1000000007 = ModInt<1000000007>;\n\ntemplate <int Id = 0>\nstruct\
-    \ DynamicModInt {\n   private:\n    uint32_t _v;\n    inline static uint32_t _mod\
-    \ = 1;\n\n   public:\n    static uint32_t mod() noexcept {\n        return _mod;\n\
-    \    }\n\n    static void set_mod(uint32_t modulus) noexcept {\n        assert(modulus\
-    \ > 0);\n        assert(modulus <= uint32_t(1) << 31);\n        _mod = modulus;\n\
-    \    }\n\n    static DynamicModInt raw(uint32_t v) noexcept {\n        assert(v\
-    \ < _mod);\n        DynamicModInt x;\n        x._v = v;\n        return x;\n \
-    \   }\n\n    DynamicModInt() noexcept : _v(0) {}\n\n    template <class Integer,\
-    \ std::enable_if_t<std::is_integral_v<Integer>, int> = 0>\n    DynamicModInt(Integer\
-    \ v) noexcept {\n        if constexpr (std::is_signed_v<Integer>) {\n        \
-    \    int64_t x = static_cast<int64_t>(v) % static_cast<int64_t>(_mod);\n     \
-    \       if (x < 0) x += _mod;\n            _v = static_cast<uint32_t>(x);\n  \
-    \      } else {\n            _v = static_cast<uint32_t>(static_cast<uint64_t>(v)\
+    \   constexpr ModInt inv() const noexcept {\n        const uint32_t index = _v\
+    \ - 1;\n        const uint32_t result = index < small_inverses.size()\n      \
+    \      ? small_inverses[index]\n            : inverse_or_zero(_v);\n        assert(result\
+    \ != 0 || Modulus == 1);\n        return raw(result);\n    }\n\n    friend std::ostream&\
+    \ operator<<(std::ostream& os, const ModInt& rhs) {\n        return os << rhs._v;\n\
+    \    }\n\n    friend std::istream& operator>>(std::istream& is, ModInt& rhs) {\n\
+    \        long long v;\n        is >> v;\n        rhs = ModInt(v);\n        return\
+    \ is;\n    }\n};\n\nusing modint998244353 = ModInt<998244353>;\nusing modint1000000007\
+    \ = ModInt<1000000007>;\n\ntemplate <int Id = 0>\nstruct DynamicModInt {\n   private:\n\
+    \    uint32_t _v;\n    inline static uint32_t _mod = 1;\n\n   public:\n    static\
+    \ uint32_t mod() noexcept {\n        return _mod;\n    }\n\n    static void set_mod(uint32_t\
+    \ modulus) noexcept {\n        assert(modulus > 0);\n        assert(modulus <=\
+    \ uint32_t(1) << 31);\n        _mod = modulus;\n    }\n\n    static DynamicModInt\
+    \ raw(uint32_t v) noexcept {\n        assert(v < _mod);\n        DynamicModInt\
+    \ x;\n        x._v = v;\n        return x;\n    }\n\n    DynamicModInt() noexcept\
+    \ : _v(0) {}\n\n    template <class Integer, std::enable_if_t<std::is_integral_v<Integer>,\
+    \ int> = 0>\n    DynamicModInt(Integer v) noexcept {\n        if constexpr (std::is_signed_v<Integer>)\
+    \ {\n            int64_t x = static_cast<int64_t>(v) % static_cast<int64_t>(_mod);\n\
+    \            if (x < 0) x += _mod;\n            _v = static_cast<uint32_t>(x);\n\
+    \        } else {\n            _v = static_cast<uint32_t>(static_cast<uint64_t>(v)\
     \ % _mod);\n        }\n    }\n\n    uint32_t val() const noexcept {\n        return\
     \ _v;\n    }\n\n    DynamicModInt& operator++() noexcept {\n        _v++;\n  \
     \      if (_v == _mod) _v = 0;\n        return *this;\n    }\n\n    DynamicModInt&\
@@ -211,17 +218,17 @@ data:
     \ (exponent & 1) result *= base;\n            exponent >>= 1;\n            if\
     \ (exponent > 0) base *= base;\n        }\n        return result;\n    }\n};\n\
     \n}  // namespace matrix\n}  // namespace m1une\n\n\n#line 5 \"verify/math/matrix/matrix_product.test.cpp\"\
-    \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#include <algorithm>\n#include <array>\n\
-    #include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n#include\
-    \ <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n\
-    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
-    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
-    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
-    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
-    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
-    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
-    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
-    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#include <algorithm>\n#line 6 \"\
+    utilities/fast_io.hpp\"\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
+    \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
+    #include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
+    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
+    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
+    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
+    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
+    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
     \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
     \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
@@ -524,7 +531,7 @@ data:
   isVerificationFile: true
   path: verify/math/matrix/matrix_product.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-19 02:38:31+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/matrix/matrix_product.test.cpp

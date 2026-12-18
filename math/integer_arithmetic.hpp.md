@@ -240,19 +240,19 @@ data:
   isVerificationFile: false
   path: math/integer_arithmetic.hpp
   requiredBy:
-  - math/all.hpp
   - math/modular_kth_root.hpp
   - math/squarefree_count.hpp
   - math/two_square_sum.hpp
+  - math/all.hpp
   timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/integer_arithmetic.test.cpp
-  - verify/math/squarefree_count.test.cpp
   - verify/math/modular_kth_root.test.cpp
+  - verify/math/two_square_sum.test.cpp
+  - verify/math/two_square_sum.test.cpp
   - verify/math/math_algorithms.test.cpp
-  - verify/math/two_square_sum.test.cpp
-  - verify/math/two_square_sum.test.cpp
+  - verify/math/squarefree_count.test.cpp
 documentation_of: math/integer_arithmetic.hpp
 layout: document
 title: Integer Roots and Powers

@@ -2818,15 +2818,18 @@ and verification results. The source is available on
 Read the [library guide and conventions](https://m1une.github.io/m1une_library/guide.html)
 for a complete first example, range-data-structure selection, indexing,
 complexity notation, and persistent/rollback behavior.
-The category guides below provide a route into the reference.
+
+Press `/` to search by name, header path, alias, or method. Use the arrow
+keys and Enter to open a result.
 
 | Category | Guide |
 | --- | --- |
 | General algorithms | [Sequences, search, enumeration, offline processing, and DP](https://m1une.github.io/m1une_library/algo/all.hpp) |
-| Data structures | [Categorized header index](https://github.com/m1une/m1une_library/blob/main/ds/README.md) |
+| Data structures | [Selection guide and header index](https://m1une.github.io/m1une_library/data-structures.html) |
 | Graphs and trees | [Graph algorithms](https://m1une.github.io/m1une_library/graph/all.hpp) and [tree algorithms](https://m1une.github.io/m1une_library/graph/tree/all.hpp) |
 | Convex optimization | [Convex tools](https://m1une.github.io/m1une_library/convex/all.hpp) and [Monge selection guide](https://m1une.github.io/m1une_library/convex/monge/all.hpp) |
 | Mathematics | [Number theory, polynomials, and matrices](https://m1une.github.io/m1une_library/math/all.hpp) |
+| Contest tools | [Fast I/O](https://m1une.github.io/m1une_library/utilities/fast_io.hpp), [submission tools](https://m1une.github.io/m1une_library/guide.html#submission-tools), and [stress testing](https://m1une.github.io/m1une_library/utilities/random_testing.hpp) |
 | Other domains | [Strings](https://m1une.github.io/m1une_library/string/all.hpp), [geometry](https://m1une.github.io/m1une_library/geometry/all.hpp), [games](https://m1une.github.io/m1une_library/game/all.hpp), [matroids](https://m1une.github.io/m1une_library/matroid/all.hpp), [optimization](https://m1une.github.io/m1une_library/optimization/all.hpp), and [heuristics](https://m1une.github.io/m1une_library/heuristic/all.hpp) |
 
 ### Use and rights
@@ -2842,6 +2845,9 @@ The library is provided as-is, without warranty. See the
 [full CC0 text](https://github.com/m1une/m1une_library/blob/main/LICENSE).
 
 ### Development and feedback
+
+See [local verification and documentation builds](https://m1une.github.io/m1une_library/guide.html#local-verification-and-documentation-builds)
+to test a header or preview this site.
 
 Generative AI is used in development. To report bugs or suggest improvements,
 open a [GitHub issue](https://github.com/m1une/m1une_library/issues) or contact

@@ -38,12 +38,22 @@ data:
   bundledCode: "#line 1 \"verify/math/multivariate_convolution_truncated.test.cpp\"\
     \n#define PROBLEM \"https://judge.yosupo.jp/problem/multivariate_convolution\"\
     \n\n#pragma GCC optimize(\"O3\")\n\n#include <cassert>\n#include <cstdint>\n#include\
-    \ <vector>\n\n#line 1 \"math/modint.hpp\"\n\n\n\n#line 6 \"math/modint.hpp\"\n\
-    #include <iostream>\n#include <type_traits>\n#include <utility>\n\nnamespace m1une\
-    \ {\nnamespace math {\n\ntemplate <uint32_t Modulus>\nstruct ModInt {\n    static_assert(0\
-    \ < Modulus, \"Modulus must be positive\");\n\n   private:\n    uint32_t _v;\n\
-    \n   public:\n    static constexpr uint32_t mod() {\n        return Modulus;\n\
-    \    }\n\n    static constexpr ModInt raw(uint32_t v) noexcept {\n        ModInt\
+    \ <vector>\n\n#line 1 \"math/modint.hpp\"\n\n\n\n#include <array>\n#line 7 \"\
+    math/modint.hpp\"\n#include <iostream>\n#include <type_traits>\n#include <utility>\n\
+    \nnamespace m1une {\nnamespace math {\n\ntemplate <uint32_t Modulus>\nstruct ModInt\
+    \ {\n    static_assert(0 < Modulus, \"Modulus must be positive\");\n\n   private:\n\
+    \    uint32_t _v;\n\n    // For moduli greater than one, zero marks a missing\
+    \ inverse.\n    static constexpr uint32_t inverse_or_zero(uint32_t value) noexcept\
+    \ {\n        int64_t a = Modulus, b = value, u = 0, v = 1;\n        while (b)\
+    \ {\n            const int64_t t = a / b;\n            a -= t * b;\n         \
+    \   std::swap(a, b);\n            u -= t * v;\n            std::swap(u, v);\n\
+    \        }\n        if (a != 1) return 0;\n        if (u < 0) u += Modulus;\n\
+    \        return static_cast<uint32_t>(u);\n    }\n\n    static constexpr auto\
+    \ small_inverses = [] {\n        std::array<uint32_t, 16> table{};\n        for\
+    \ (uint32_t i = 1; i <= table.size() && i < Modulus; ++i) {\n            table[i\
+    \ - 1] = inverse_or_zero(i);\n        }\n        return table;\n    }();\n\n \
+    \  public:\n    static constexpr uint32_t mod() {\n        return Modulus;\n \
+    \   }\n\n    static constexpr ModInt raw(uint32_t v) noexcept {\n        ModInt\
     \ x;\n        x._v = v;\n        return x;\n    }\n\n    constexpr ModInt() noexcept\
     \ : _v(0) {}\n\n    template <class Integer, std::enable_if_t<std::is_integral_v<Integer>,\
     \ int> = 0>\n    constexpr ModInt(Integer v) noexcept {\n        if constexpr\
@@ -79,28 +89,26 @@ data:
     \ uint64_t exponent = n < 0 ? uint64_t(-(n + 1)) + 1 : uint64_t(n);\n        while\
     \ (exponent > 0) {\n            if (exponent & 1) res *= x;\n            x *=\
     \ x;\n            exponent >>= 1;\n        }\n        return res;\n    }\n\n \
-    \   constexpr ModInt inv() const noexcept {\n        int64_t a = _v, b = Modulus,\
-    \ u = 1, v = 0;\n        while (b) {\n            int64_t t = a / b;\n       \
-    \     a -= t * b;\n            std::swap(a, b);\n            u -= t * v;\n   \
-    \         std::swap(u, v);\n        }\n        assert(a == 1);\n        u %= Modulus;\n\
-    \        if (u < 0) u += Modulus;\n        return raw(static_cast<uint32_t>(u));\n\
-    \    }\n\n    friend std::ostream& operator<<(std::ostream& os, const ModInt&\
-    \ rhs) {\n        return os << rhs._v;\n    }\n\n    friend std::istream& operator>>(std::istream&\
-    \ is, ModInt& rhs) {\n        long long v;\n        is >> v;\n        rhs = ModInt(v);\n\
-    \        return is;\n    }\n};\n\nusing modint998244353 = ModInt<998244353>;\n\
-    using modint1000000007 = ModInt<1000000007>;\n\ntemplate <int Id = 0>\nstruct\
-    \ DynamicModInt {\n   private:\n    uint32_t _v;\n    inline static uint32_t _mod\
-    \ = 1;\n\n   public:\n    static uint32_t mod() noexcept {\n        return _mod;\n\
-    \    }\n\n    static void set_mod(uint32_t modulus) noexcept {\n        assert(modulus\
-    \ > 0);\n        assert(modulus <= uint32_t(1) << 31);\n        _mod = modulus;\n\
-    \    }\n\n    static DynamicModInt raw(uint32_t v) noexcept {\n        assert(v\
-    \ < _mod);\n        DynamicModInt x;\n        x._v = v;\n        return x;\n \
-    \   }\n\n    DynamicModInt() noexcept : _v(0) {}\n\n    template <class Integer,\
-    \ std::enable_if_t<std::is_integral_v<Integer>, int> = 0>\n    DynamicModInt(Integer\
-    \ v) noexcept {\n        if constexpr (std::is_signed_v<Integer>) {\n        \
-    \    int64_t x = static_cast<int64_t>(v) % static_cast<int64_t>(_mod);\n     \
-    \       if (x < 0) x += _mod;\n            _v = static_cast<uint32_t>(x);\n  \
-    \      } else {\n            _v = static_cast<uint32_t>(static_cast<uint64_t>(v)\
+    \   constexpr ModInt inv() const noexcept {\n        const uint32_t index = _v\
+    \ - 1;\n        const uint32_t result = index < small_inverses.size()\n      \
+    \      ? small_inverses[index]\n            : inverse_or_zero(_v);\n        assert(result\
+    \ != 0 || Modulus == 1);\n        return raw(result);\n    }\n\n    friend std::ostream&\
+    \ operator<<(std::ostream& os, const ModInt& rhs) {\n        return os << rhs._v;\n\
+    \    }\n\n    friend std::istream& operator>>(std::istream& is, ModInt& rhs) {\n\
+    \        long long v;\n        is >> v;\n        rhs = ModInt(v);\n        return\
+    \ is;\n    }\n};\n\nusing modint998244353 = ModInt<998244353>;\nusing modint1000000007\
+    \ = ModInt<1000000007>;\n\ntemplate <int Id = 0>\nstruct DynamicModInt {\n   private:\n\
+    \    uint32_t _v;\n    inline static uint32_t _mod = 1;\n\n   public:\n    static\
+    \ uint32_t mod() noexcept {\n        return _mod;\n    }\n\n    static void set_mod(uint32_t\
+    \ modulus) noexcept {\n        assert(modulus > 0);\n        assert(modulus <=\
+    \ uint32_t(1) << 31);\n        _mod = modulus;\n    }\n\n    static DynamicModInt\
+    \ raw(uint32_t v) noexcept {\n        assert(v < _mod);\n        DynamicModInt\
+    \ x;\n        x._v = v;\n        return x;\n    }\n\n    DynamicModInt() noexcept\
+    \ : _v(0) {}\n\n    template <class Integer, std::enable_if_t<std::is_integral_v<Integer>,\
+    \ int> = 0>\n    DynamicModInt(Integer v) noexcept {\n        if constexpr (std::is_signed_v<Integer>)\
+    \ {\n            int64_t x = static_cast<int64_t>(v) % static_cast<int64_t>(_mod);\n\
+    \            if (x < 0) x += _mod;\n            _v = static_cast<uint32_t>(x);\n\
+    \        } else {\n            _v = static_cast<uint32_t>(static_cast<uint64_t>(v)\
     \ % _mod);\n        }\n    }\n\n    uint32_t val() const noexcept {\n        return\
     \ _v;\n    }\n\n    DynamicModInt& operator++() noexcept {\n        _v++;\n  \
     \      if (_v == _mod) _v = 0;\n        return *this;\n    }\n\n    DynamicModInt&\
@@ -143,27 +151,26 @@ data:
     \ math\n}  // namespace m1une\n\n\n#line 1 \"math/multivariate_convolution.hpp\"\
     \n\n\n\n#include <algorithm>\n#line 7 \"math/multivariate_convolution.hpp\"\n\
     #include <limits>\n#line 11 \"math/multivariate_convolution.hpp\"\n\n#line 1 \"\
-    math/fps/convolution.hpp\"\n\n\n\n#line 5 \"math/fps/convolution.hpp\"\n#include\
-    \ <array>\n#line 8 \"math/fps/convolution.hpp\"\n#include <cstring>\n#include\
-    \ <new>\n#line 13 \"math/fps/convolution.hpp\"\n\n#if defined(__GNUC__) && !defined(__clang__)\
-    \ && \\\n    (defined(__x86_64__) || defined(__i386__)) && \\\n    !defined(M1UNE_FPS_DISABLE_X86_SIMD)\n\
-    #include <immintrin.h>\n#define M1UNE_FPS_HAS_X86_SIMD 1\n#pragma GCC push_options\n\
-    #pragma GCC target(\"avx2,bmi\")\n#endif\n\n#line 1 \"math/fps/internal/ntt998_faster.hpp\"\
-    \n\n\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\n#line 9 \"math/fps/internal/ntt998_faster.hpp\"\
-    \n\n#include <immintrin.h>\n\nnamespace m1une {\nnamespace fps {\nnamespace internal\
-    \ {\nnamespace fast998_v2 {\n\n// Fixed-modulus AVX2 transform with an in-register\
-    \ degree-8 residue product.\n\nusing u32=unsigned;\nusing u64=unsigned long long;\n\
-    using idt=std::size_t;\nusing I256=__m256i;\ninline void store256(void*p,I256\
-    \ x){\n    _mm256_store_si256((I256*)p,x);\n}\ninline I256 load256(const void*p){\n\
-    \    return _mm256_load_si256((const I256*)p);\n}\nconstexpr u32 shrk(u32 x,u32\
-    \ M){\n    return std::min(x,x-M);\n}\nconstexpr u32 dilt(u32 x,u32 M){\n    return\
-    \ std::min(x,x+M);\n}\nconstexpr u32 reduce(u64 x,u32 niv,u32 M){\n    return\
-    \ (x+u64(u32(x)*niv)*M)>>32;\n}\nconstexpr u32 mul(u32 x,u32 y,u32 niv,u32 M){\n\
-    \    return reduce(u64(x)*y,niv,M);\n}\nconstexpr u32 mul_s(u32 x,u32 y,u32 niv,u32\
-    \ M){\n    return shrk(reduce(u64(x)*y,niv,M),M);\n}\nconstexpr u32 qpw(u32 a,u32\
-    \ b,u32 niv,u32 M,u32 r){\n    for(;b;b>>=1,a=mul(a,a,niv,M)){\n        if(b&1){\n\
-    \            r=mul(r,a,niv,M);\n        }\n    }\n    return r;\n}\nconstexpr\
-    \ u32 qpw_s(u32 a,u32 b,u32 niv,u32 M,u32 r){\n    return shrk(qpw(a,b,niv,M,r),M);\n\
+    math/fps/convolution.hpp\"\n\n\n\n#line 8 \"math/fps/convolution.hpp\"\n#include\
+    \ <cstring>\n#include <new>\n#line 13 \"math/fps/convolution.hpp\"\n\n#if defined(__GNUC__)\
+    \ && !defined(__clang__) && \\\n    (defined(__x86_64__) || defined(__i386__))\
+    \ && \\\n    !defined(M1UNE_FPS_DISABLE_X86_SIMD)\n#include <immintrin.h>\n#define\
+    \ M1UNE_FPS_HAS_X86_SIMD 1\n#pragma GCC push_options\n#pragma GCC target(\"avx2,bmi\"\
+    )\n#endif\n\n#line 1 \"math/fps/internal/ntt998_faster.hpp\"\n\n\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\
+    \n#line 9 \"math/fps/internal/ntt998_faster.hpp\"\n\n#include <immintrin.h>\n\n\
+    namespace m1une {\nnamespace fps {\nnamespace internal {\nnamespace fast998_v2\
+    \ {\n\n// Fixed-modulus AVX2 transform with an in-register degree-8 residue product.\n\
+    \nusing u32=unsigned;\nusing u64=unsigned long long;\nusing idt=std::size_t;\n\
+    using I256=__m256i;\ninline void store256(void*p,I256 x){\n    _mm256_store_si256((I256*)p,x);\n\
+    }\ninline I256 load256(const void*p){\n    return _mm256_load_si256((const I256*)p);\n\
+    }\nconstexpr u32 shrk(u32 x,u32 M){\n    return std::min(x,x-M);\n}\nconstexpr\
+    \ u32 dilt(u32 x,u32 M){\n    return std::min(x,x+M);\n}\nconstexpr u32 reduce(u64\
+    \ x,u32 niv,u32 M){\n    return (x+u64(u32(x)*niv)*M)>>32;\n}\nconstexpr u32 mul(u32\
+    \ x,u32 y,u32 niv,u32 M){\n    return reduce(u64(x)*y,niv,M);\n}\nconstexpr u32\
+    \ mul_s(u32 x,u32 y,u32 niv,u32 M){\n    return shrk(reduce(u64(x)*y,niv,M),M);\n\
+    }\nconstexpr u32 qpw(u32 a,u32 b,u32 niv,u32 M,u32 r){\n    for(;b;b>>=1,a=mul(a,a,niv,M)){\n\
+    \        if(b&1){\n            r=mul(r,a,niv,M);\n        }\n    }\n    return\
+    \ r;\n}\nconstexpr u32 qpw_s(u32 a,u32 b,u32 niv,u32 M,u32 r){\n    return shrk(qpw(a,b,niv,M,r),M);\n\
     }\ninline I256 shrk32(I256 x,I256 M){\n    return _mm256_min_epu32(x,_mm256_sub_epi32(x,M));\n\
     }\ninline I256 dilt32(I256 x,I256 M){\n    return _mm256_min_epu32(x,_mm256_add_epi32(x,M));\n\
     }\ninline I256 Ladd32(I256 x,I256 y,I256){\n    return _mm256_add_epi32(x,y);\n\
@@ -1375,7 +1382,7 @@ data:
   isVerificationFile: true
   path: verify/math/multivariate_convolution_truncated.test.cpp
   requiredBy: []
-  timestamp: '2026-12-19 02:03:40+09:00'
+  timestamp: '2026-12-19 02:38:31+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/multivariate_convolution_truncated.test.cpp
