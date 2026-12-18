@@ -1,20 +1,21 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/kth_root_integer"
 
 #include "../../math/integer_arithmetic.hpp"
+#include "../../utilities/fast_io.hpp"
 
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
-#include "../../utilities/fast_io.hpp"
 #include <limits>
 #include <optional>
+#include <random>
 
 namespace {
 
 template <class T>
 void test_square_roots() {
     using U = std::make_unsigned_t<T>;
-    U limit = std::min<U>(std::numeric_limits<T>::max(), U(100000));
+    U limit = std::min<std::uint64_t>(std::numeric_limits<T>::max(), 100000);
     for (U value = 0;; ++value) {
         T input = static_cast<T>(value);
         [[maybe_unused]] T floor = m1une::math::isqrt(input);
@@ -30,6 +31,64 @@ void test_square_roots() {
         if (value == limit) break;
     }
 }
+
+template <class T>
+void check_root(T value) {
+    [[maybe_unused]] const T r = m1une::math::isqrt(value);
+    assert(r >= 0 && r < std::numeric_limits<T>::max());
+    assert(r == 0 || r <= value / r);
+    assert(r + 1 > value / (r + 1));
+    assert(m1une::math::ceil_sqrt(value) == r + (r * r != value));
+    assert(m1une::math::floor_sqrt(value) == r);
+    assert(m1une::math::floor_kth_root(value, 2) == r);
+}
+
+template <class T>
+void check_square(T root) {
+    if (root != 0) check_root(root * root - 1);
+    check_root(root * root);
+    check_root(root * root + 1);
+}
+
+void test_large_square_roots() {
+    // The floating-point estimate can round up across a square boundary.
+    check_square(1000000000LL);
+    check_square(3037000499LL);
+    check_square(4294967295ULL);
+    check_root(std::numeric_limits<long long>::max());
+    check_root(std::numeric_limits<unsigned long long>::max());
+    std::mt19937_64 rng(20261219);
+    for (int i = 0; i < 10000; ++i) {
+        check_root(rng());
+        check_square(rng() >> 32);
+    }
+}
+
+#if defined(__SIZEOF_INT128__)
+void test_wide_square_roots() {
+    using I = __int128_t;
+    using U = __uint128_t;
+    constexpr U max_root = (U(1) << 64) - 1;
+    constexpr U maximum = std::numeric_limits<U>::max();
+    static_assert(m1une::math::isqrt(maximum) == max_root);
+    static_assert(m1une::math::ceil_sqrt(maximum) == max_root + 1);
+
+    check_square(U(1) << 32);
+    check_square(I(1) << 63);
+    constexpr I signed_root = m1une::math::isqrt(std::numeric_limits<I>::max());
+    check_square(signed_root);
+    check_square(max_root);
+    check_root(std::numeric_limits<I>::max());
+    check_root(maximum);
+    std::mt19937_64 rng(1234567);
+    for (int i = 0; i < 10000; ++i) {
+        const U value = (U(rng()) << 64) | rng();
+        check_root(value);
+        check_root(static_cast<I>(value >> 1));
+        check_square(U(rng()));
+    }
+}
+#endif
 
 void test_boundaries() {
     constexpr std::uint64_t maximum =
@@ -125,6 +184,10 @@ int main() {
     test_square_roots<unsigned int>();
     test_square_roots<long long>();
     test_square_roots<unsigned long long>();
+    test_large_square_roots();
+#if defined(__SIZEOF_INT128__)
+    test_wide_square_roots();
+#endif
     test_boundaries();
     test_kth_roots();
     test_powers();

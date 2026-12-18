@@ -2,6 +2,7 @@
 #define M1UNE_MATH_INTEGER_ARITHMETIC_HPP 1
 
 #include <cassert>
+#include <cmath>
 #include <concepts>
 #include <limits>
 #include <optional>
@@ -52,14 +53,50 @@ constexpr bool kth_power_leq(T base, unsigned exponent, T limit) {
     return true;
 }
 
+// U is an unsigned working type with 64 or 128 bits.
+template <std::unsigned_integral U>
+U runtime_isqrt(U n) {
+    using Word = unsigned long long;
+    constexpr int bits = std::numeric_limits<U>::digits;
+    constexpr U max_root = (U(1) << (bits / 2)) - 1;
+    U r = static_cast<U>(std::sqrt(static_cast<double>(n)));
+
+    if constexpr (bits == 128) {
+        // A double estimate can miss by thousands near 2^128.
+        // Approximate the Newton correction |n - r^2| / (2r) by
+        // shifting both operands down 32 bits before a 64-bit division.
+        if (r >= (1ULL << 32)) {
+            if (r > max_root) r = max_root;
+            const U square = r * r;
+            const U error = square > n ? square - n : n - square;
+            const Word step = Word(error >> 32) / Word(r >> 31);
+            r = square > n ? r - step : r + step;
+        }
+    }
+    // The estimate can round up to 2^32 or 2^64.
+    while (r > max_root || r * r > n) --r;
+    // (r + 1)^2 <= n without overflowing at the largest root.
+    while (n - r * r > 2 * r) ++r;
+    return r;
+}
+
 }  // namespace integer_arithmetic_detail
 
-// Returns floor(sqrt(value)) exactly, without floating-point arithmetic.
+// Returns floor(sqrt(value)) exactly.
 template <std::integral T>
 requires(!std::same_as<std::remove_cv_t<T>, bool>)
 constexpr T isqrt(T value) {
     if constexpr (std::signed_integral<T>) assert(0 <= value);
     if (value <= 1) return value;
+
+    using Unsigned = std::make_unsigned_t<T>;
+    constexpr int bits = std::numeric_limits<Unsigned>::digits;
+    if constexpr (bits <= 64 || bits == 128) {
+        if (!std::is_constant_evaluated()) {
+            using U = std::conditional_t<bits == 128, Unsigned, unsigned long long>;
+            return static_cast<T>(integer_arithmetic_detail::runtime_isqrt<U>(value));
+        }
+    }
 
     T low = 1;
     T high = value / 2 + 1;
@@ -80,19 +117,16 @@ constexpr T floor_sqrt(T value) {
     return isqrt(value);
 }
 
-// Returns ceil(sqrt(value)) exactly, without floating-point arithmetic.
+// Returns ceil(sqrt(value)) exactly.
 template <std::integral T>
 requires(!std::same_as<std::remove_cv_t<T>, bool>)
 constexpr T ceil_sqrt(T value) {
-    T result = isqrt(value);
-    if (result == 0) return 0;
-    if (result != 0 && value / result == result && value % result == 0) {
-        return result;
-    }
-    return result + 1;
+    const T result = isqrt(value);
+    // The floor root squared is at most value.
+    return result + (result * result != value);
 }
 
-// Returns floor(value^(1 / degree)) exactly, without floating-point arithmetic.
+// Returns floor(value^(1 / degree)) exactly.
 template <std::integral T, std::integral Degree>
 requires(
     !std::same_as<std::remove_cv_t<T>, bool>

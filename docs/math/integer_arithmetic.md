@@ -5,8 +5,8 @@ documentation_of: ../../math/integer_arithmetic.hpp
 
 ## Overview
 
-This header provides exact integer roots and powers without converting through
-floating point.
+This header provides exact integer roots and powers. All functions are
+`constexpr`. Square roots return the same integer type as the input.
 
 ```cpp
 isqrt(value);
@@ -25,14 +25,28 @@ exponents must be unsigned integers.
 
 ## Square Root
 
-| Function | Result | Complexity |
-| --- | --- | --- |
-| `isqrt(value)` | $\lfloor\sqrt{\mathrm{value}}\rfloor$ | $O(\log \mathrm{value})$ |
-| `floor_sqrt(value)` | Alias of `isqrt` | $O(\log \mathrm{value})$ |
-| `ceil_sqrt(value)` | $\lceil\sqrt{\mathrm{value}}\rceil$ | $O(\log \mathrm{value})$ |
+Let $n$ be the nonnegative input `value`. The table assumes fixed-width
+integer arithmetic and IEEE 754 binary64 `double`.
 
-The implementation compares with division rather than multiplying candidate
-roots, so it remains correct near the maximum value of the integer type.
+| Function | Result | Runtime | Constant evaluation |
+| --- | --- | --- | --- |
+| `isqrt(value)` | $\lfloor\sqrt n\rfloor$ | $O(1)$ | $O(\log n)$ |
+| `floor_sqrt(value)` | Alias of `isqrt` | $O(1)$ | $O(\log n)$ |
+| `ceil_sqrt(value)` | $\lceil\sqrt n\rceil$ | $O(1)$ | $O(\log n)$ |
+
+The runtime bounds apply to types up to 64 bits and to 128-bit integers.
+You can pass `int` or `long long` directly. The aliases `i128` and `u128`
+from `template.hpp` also work when the standard library recognizes the
+underlying types as `std::integral`.
+
+At runtime, `std::sqrt` gives an initial estimate. For large 128-bit inputs,
+one approximate Newton step reduces the error using a 64-bit division.
+Integer comparisons then enforce $r^2 \le n < (r+1)^2$ without squaring
+an out-of-range candidate. This also handles values just below a square,
+such as $10^{18}-1$, whose square root can round up to $10^9$ in `double`.
+
+Constant evaluation and other integer widths use integer binary search in
+$O(\log n)$ time.
 
 ## K-th Root
 
@@ -41,7 +55,8 @@ roots, so it remains correct near the maximum value of the integer type.
 | `floor_kth_root` | `template <std::integral T, std::integral Degree> constexpr T floor_kth_root(T value, Degree degree)` | $\lfloor\mathrm{value}^{1/\mathrm{degree}}\rfloor$ | $O(\log \mathrm{value})$ integer operations |
 
 `value` must be non-negative and `degree` must be positive. Both signed and
-unsigned degree types are accepted. In particular, degree `1` returns `value`.
+unsigned degree types are accepted. Degree `1` returns `value` and degree
+`2` calls `isqrt` with the bounds above.
 For positive `value`, any degree at least the number of value bits returns `1`.
 
 Candidate powers are compared to `value` using a division bound. No
