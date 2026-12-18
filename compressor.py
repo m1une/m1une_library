@@ -525,6 +525,10 @@ def _declared_type_names(tokens: list[Token]) -> set[str]:
             continue
         previous = tokens[i - 1].text if i else ""
         following = tokens[i + 1].text if i + 1 < len(tokens) else ""
+        # A parameter in template<class T> is a known type, but its members
+        # may come from an external type, just as in template<typename T>.
+        if previous == "class" and following in {",", ">", ">>", "="}:
+            continue
         if previous in {"class", "struct", "union", "enum"}:
             result.add(token.text)
         if previous == "using" and following == "=":
@@ -1011,6 +1015,11 @@ def _variable_rename_plan(
             qualifier_owned = (
                 qualifier in declared_types or qualifier in declared_namespaces
             )
+            # An unresolved qualifier may be a template parameter. If we keep
+            # M::value_type unchanged, we must also keep its declaration in
+            # any local type that could be substituted for M.
+            if not qualifier_owned and qualifier != "std":
+                protected.add(token.text)
             conventional_external = (
                 token.text in CONVENTIONAL_EXTERNAL_QUALIFIED_MEMBERS
                 and qualifier not in declared_namespaces

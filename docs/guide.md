@@ -56,14 +56,13 @@ To shrink the file further, run the
 on the expanded solution. Compile and test the result before submitting.
 
 ```sh
-python3 "$LIB/compressor.py" combined.cpp -o submission.cpp --no-rename --stats
+python3 "$LIB/compressor.py" combined.cpp -o submission.cpp --stats
 ```
 
 The compressor removes comments, redundant whitespace, line markers, and
-duplicate unconditional includes. Keep `--no-rename` for the example above.
-The default mode also shortens identifiers and introduces aliases. It can
-rename a member such as `value_type` without updating the corresponding
-concept requirement, causing a compilation error.
+duplicate unconditional includes. By default, it also shortens identifiers
+and introduces aliases. Use `--no-rename` to keep the original names and
+disable aliases.
 
 Use `--extreme` only for a known judge environment. It moves direct includes
 to the top, making conditional includes unconditional, removes `assert` and
