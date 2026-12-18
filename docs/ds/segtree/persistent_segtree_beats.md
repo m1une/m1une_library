@@ -1,8 +1,7 @@
 ---
-
 title: Persistent Segment Tree Beats
 documentation_of: ../../../ds/segtree/persistent_segtree_beats.hpp
-------------------------------------------------------------------
+---
 
 ## Overview
 

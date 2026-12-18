@@ -1,0 +1,22 @@
+{% include file_list.html title="Depends on" files=page.data._extendedDependsOn %}
+{% include file_list.html title="Required by" files=page.data._extendedRequiredBy %}
+{% include file_list.html title="Verified with" files=page.data._extendedVerifiedWith %}
+
+<h2>Code</h2>
+<link rel="stylesheet" href="{{ '/assets/css/copy-button.css' | relative_url }}">
+<script defer src="{{ '/assets/js/copy-button.js' | relative_url }}?v={{ site.github.build_revision }}"></script>
+
+{% comment %}verification-helper records a Python traceback if expansion fails.{% endcomment %}
+{% if page.data.bundledCode and page.data.bundledCode contains "Traceback (most recent call last):" %}
+  {% assign bundle_path = nil %}
+{% elsif page.data.bundledCode %}
+  {% assign bundle_path = '/assets/bundles/' | append: page.data.path | append: '.html' | relative_url %}
+{% endif %}
+<div id="unbundled"{% if bundle_path %} data-bundle="{{ bundle_path | escape }}?v={{ site.github.build_revision }}"{% endif %}>
+  {% include highlight.html extension=page.data._pathExtension content=page.data.code %}
+</div>
+<div id="bundled" hidden></div>
+<div id="bundle-status" role="status"></div>
+{% if bundle_path %}
+<noscript><a href="{{ bundle_path | escape }}">View bundled code</a></noscript>
+{% endif %}

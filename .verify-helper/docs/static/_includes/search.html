@@ -1,0 +1,31 @@
+<link rel="stylesheet" href="{{ '/assets/css/search.css' | relative_url }}?v={{ site.github.build_revision }}">
+<script type="module" src="{{ '/assets/js/search.js' | relative_url }}?v={{ site.github.build_revision }}"></script>
+
+<button type="button" id="library-search-open" aria-haspopup="dialog" hidden>
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/>
+  </svg>
+  Search libraries…
+  <kbd>/</kbd>
+</button>
+<dialog id="library-search" aria-label="Search libraries"
+        data-root="{{ '/' | relative_url }}"
+        data-index="{{ '/assets/search-index.json' | relative_url }}?v={{ site.github.build_revision }}"
+        data-page="{{ page.data.path | escape }}">
+  <div class="search-bar">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/>
+    </svg>
+    <input type="text" autofocus role="combobox" aria-controls="search-results" aria-expanded="true"
+           aria-autocomplete="list" aria-label="Search libraries" placeholder="Search libraries…"
+           spellcheck="false" autocomplete="off" autocapitalize="none" maxlength="120">
+    <button type="button" aria-label="Close search">Esc</button>
+  </div>
+  <div class="search-status" role="status"></div>
+  <div id="search-results" role="listbox" aria-label="Libraries"></div>
+  <div class="search-keys">
+    <span><kbd>↑</kbd> <kbd>↓</kbd> Navigate</span>
+    <span><kbd>Enter</kbd> Open</span>
+    <span><kbd>Esc</kbd> Close</span>
+  </div>
+</dialog>

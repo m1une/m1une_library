@@ -9,3 +9,6 @@ in.txt
 *.gch
 stress-failure-*/
 __pycache__/
+
+/.verify-helper/docs/static/assets/search-index.json
+/.verify-helper/docs/static/assets/bundles/
