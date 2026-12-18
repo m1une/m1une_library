@@ -36,7 +36,7 @@ Query bounds may equal or exceed `2^BitWidth` and then naturally include the
 entire reduced-width key universe. Full-width signed keys preserve ordinary
 signed ordering, including the minimum and maximum values.
 
-Let `B = BitWidth` and let `N` be the current sequence length. Treap complexity
+Let $B$ = `BitWidth` and let $N$ be the current sequence length. Treap complexity
 is expected, and insertion and erasure are amortized because fixed-size chunks
 occasionally split or merge.
 

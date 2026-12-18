@@ -20,12 +20,12 @@ Elements must be sortable and equality-comparable.
 
 | Field or Method | Description | Complexity |
 | --- | --- | --- |
-| `int first_left`, `int first_right` | Half-open interval in the first sequence. | `O(1)` |
-| `int second_left`, `int second_right` | Half-open interval in the second sequence. | `O(1)` |
-| `int length() const` | Returns the common substring length. | `O(1)` |
-| `bool empty() const` | Returns whether the length is zero. | `O(1)` |
-| `std::pair<int, int> first_interval() const` | Returns `{first_left, first_right}`. | `O(1)` |
-| `std::pair<int, int> second_interval() const` | Returns `{second_left, second_right}`. | `O(1)` |
+| `int first_left`, `int first_right` | Half-open interval in the first sequence. | $O(1)$ |
+| `int second_left`, `int second_right` | Half-open interval in the second sequence. | $O(1)$ |
+| `int length() const` | Returns the common substring length. | $O(1)$ |
+| `bool empty() const` | Returns whether the length is zero. | $O(1)$ |
+| `std::pair<int, int> first_interval() const` | Returns `{first_left, first_right}`. | $O(1)$ |
+| `std::pair<int, int> second_interval() const` | Returns `{second_left, second_right}`. | $O(1)$ |
 
 If there is no common nonempty substring, all endpoints are zero. When several
 maximum substrings exist, any one of them may be returned.
@@ -34,9 +34,9 @@ maximum substrings exist, any one of them may be returned.
 
 | Function | Description | Complexity |
 | --- | --- | --- |
-| `LongestCommonSubstring longest_common_substring(const Sequence& first, const Sequence& second)` | Finds one longest common substring. | `O((N + M) \log(N + M))` |
+| `LongestCommonSubstring longest_common_substring(const Sequence& first, const Sequence& second)` | Finds one longest common substring. | $O((N + M) \log(N + M))$ |
 
-The memory usage is `O(N + M)`.
+The memory usage is $O(N + M)$.
 
 ## Example
 

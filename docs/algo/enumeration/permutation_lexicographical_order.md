@@ -24,7 +24,7 @@ The rank functions accept a random-access sequence whose `size()` fits in
 
 ## Functions
 
-Let `N` be the permutation size.
+Let $N$ be the permutation size.
 
 | Function | Description | Complexity |
 | --- | --- | --- |

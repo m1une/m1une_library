@@ -8,8 +8,8 @@ documentation_of: ../../string/eertree.hpp
 `Eertree` is a palindromic tree. It stores every distinct nonempty palindrome
 appearing in an incrementally built sequence.
 
-Appending one symbol takes amortized `O(1)` time. The complete structure uses
-at most `N + 2` nodes for a text of length `N`: one node per distinct
+Appending one symbol takes amortized $O(1)$ time. The complete structure uses
+at most $N + 2$ nodes for a text of length $N$: one node per distinct
 palindrome, plus roots representing lengths zero and minus one.
 
 The implementation uses fixed transition arrays and a contiguous alphabet,
@@ -52,32 +52,32 @@ roots.
 
 ## Methods
 
-Let `D` be the number of distinct palindromes.
+Let $D$ be the number of distinct palindromes.
 
 | Method | Description | Complexity |
 | --- | --- | --- |
-| `Eertree()` | Creates an empty tree. | `O(1)` |
-| `Eertree(sequence)` | Builds from a sequence. | `O(N)` amortized |
-| `int size() const` | Returns `D`. | `O(1)` |
-| `bool empty() const` | Returns whether `D` is zero. | `O(1)` |
-| `int node_count() const` | Returns `D + 2`. | `O(1)` |
-| `int text_length() const` | Returns the appended sequence length. | `O(1)` |
-| `node_id last() const` | Returns the longest palindromic suffix node. | `O(1)` |
-| `int longest_suffix_length() const` | Returns its length. | `O(1)` |
-| `const Node& node(id) const` | Returns node metadata. | `O(1)` |
-| `const std::vector<Node>& nodes() const` | Returns all nodes. | `O(1)` |
-| `node_id longest_suffix_node(prefix_length) const` | Returns the longest suffix of that nonempty prefix. | `O(1)` |
-| `const std::vector<node_id>& longest_suffix_nodes() const` | Returns this node for every prefix. | `O(1)` |
-| `void for_each_suffix(id, callback) const` | Enumerates nonempty palindromic suffix nodes beginning at `id`. | `O(P)` |
-| `void for_each_suffix(callback) const` | Enumerates suffixes of the complete current text. | `O(P)` |
-| `void reserve(capacity)` | Reserves text and node storage. | `O(D)` if reallocated |
-| `void clear()` | Resets to the two roots. | `O(D)` |
-| `node_id add(symbol)` | Appends one symbol and returns the new longest suffix. | Amortized `O(1)` |
-| `void build(sequence)` | Appends every symbol in the sequence. | Amortized `O(N)` |
-| `std::vector<long long> occurrence_counts() const` | Returns total occurrence counts by node id. | `O(D)` |
-| `std::pair<int, int> first_occurrence(id) const` | Returns its first half-open interval. | `O(1)` |
+| `Eertree()` | Creates an empty tree. | $O(1)$ |
+| `Eertree(sequence)` | Builds from a sequence. | $O(N)$ amortized |
+| `int size() const` | Returns $D$. | $O(1)$ |
+| `bool empty() const` | Returns whether $D$ is zero. | $O(1)$ |
+| `int node_count() const` | Returns $D + 2$. | $O(1)$ |
+| `int text_length() const` | Returns the appended sequence length. | $O(1)$ |
+| `node_id last() const` | Returns the longest palindromic suffix node. | $O(1)$ |
+| `int longest_suffix_length() const` | Returns its length. | $O(1)$ |
+| `const Node& node(id) const` | Returns node metadata. | $O(1)$ |
+| `const std::vector<Node>& nodes() const` | Returns all nodes. | $O(1)$ |
+| `node_id longest_suffix_node(prefix_length) const` | Returns the longest suffix of that nonempty prefix. | $O(1)$ |
+| `const std::vector<node_id>& longest_suffix_nodes() const` | Returns this node for every prefix. | $O(1)$ |
+| `void for_each_suffix(id, callback) const` | Enumerates nonempty palindromic suffix nodes beginning at `id`. | $O(P)$ |
+| `void for_each_suffix(callback) const` | Enumerates suffixes of the complete current text. | $O(P)$ |
+| `void reserve(capacity)` | Reserves text and node storage. | $O(D)$ if reallocated |
+| `void clear()` | Resets to the two roots. | $O(D)$ |
+| `node_id add(symbol)` | Appends one symbol and returns the new longest suffix. | Amortized $O(1)$ |
+| `void build(sequence)` | Appends every symbol in the sequence. | Amortized $O(N)$ |
+| `std::vector<long long> occurrence_counts() const` | Returns total occurrence counts by node id. | $O(D)$ |
+| `std::pair<int, int> first_occurrence(id) const` | Returns its first half-open interval. | $O(1)$ |
 
-Here `P` is the number of reported palindromic suffixes.
+Here $P$ is the number of reported palindromic suffixes.
 
 Node handles remain valid until `clear()`. References returned by `node()` may
 be invalidated by `add`, `build`, `reserve`, or `clear`.

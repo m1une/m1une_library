@@ -14,9 +14,9 @@ vector. For example, the mex of `0, 1, 1, 3` is `2`. The empty vector has mex `0
 | --- | --- | --- |
 | `template <class T> int mex(const std::vector<T>& values)` | Returns the mex without modifying `values`. | $O(N)$ time and $O(N)$ auxiliary space |
 
-`T` must be a standard integral type, signed or unsigned. The vector length `N`
+`T` must be a standard integral type, signed or unsigned. The vector length $N$
 must fit in `int`; this is checked by an assertion. Duplicates, negative values,
-and values at least `N` do not affect the answer. The result is always in `[0, N]`.
+and values at least $N$ do not affect the answer. The result is always in `[0, N]`.
 The implementation uses a byte per candidate and does not sort the input.
 
 For repeated queries with insertions and deletions, use

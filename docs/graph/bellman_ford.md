@@ -9,8 +9,8 @@ Bellman-Ford shortest paths for graphs that may contain negative edge costs.
 It also marks vertices reachable from a negative cycle that is reachable from
 the source set.
 
-The algorithm relaxes every edge up to `N` times. If a distance can still be
-improved on the `N`-th relaxation, that improvement must come from a negative
+The algorithm relaxes every edge up to $N$ times. If a distance can still be
+improved on the $N$-th relaxation, that improvement must come from a negative
 cycle. Every vertex reachable from such a cycle is marked as `negative`.
 
 Use Bellman-Ford when negative edge costs are possible. If all edge costs are

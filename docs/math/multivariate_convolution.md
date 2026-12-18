@@ -74,8 +74,8 @@ vector with the same type and shape as the inputs. In particular,
 Every dimension must be positive. An empty dimension vector represents a
 zero-variable polynomial, so both arrays must contain one scalar.
 
-`multivariate_convolution_truncated` requires a static-modulus `Mint`. If `S`
-is the smallest power of two with $S \geq 2N-1$, then `S` must divide
+`multivariate_convolution_truncated` requires a static-modulus `Mint`. If $S$
+is the smallest power of two with $S \geq 2N-1$, then $S$ must divide
 `Mint::mod() - 1`. In particular, `m1une::math::modint998244353` supports all
 sizes up to the usual $2^{22}$ coefficient limit for this routine.
 

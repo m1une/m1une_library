@@ -190,11 +190,11 @@ bound is meaningful.
 
 ## Complexity
 
-Let `N` be the number of variables and `M` the number of primitive constraints.
+Let $N$ be the number of variables and $M$ the number of primitive constraints.
 
 | Operation | Time | Additional working memory |
 | --- | --- | --- |
-| Construct with `N` variables | $O(N)$ | $O(N)$ |
+| Construct with $N$ variables | $O(N)$ | $O(N)$ |
 | Add or inspect one constraint | Amortized $O(1)$ | $O(1)$ |
 | `can_use_dijkstra` | $O(1)$ | $O(1)$ |
 | First `solve` or `is_feasible` after an addition, all upper bounds nonnegative | $O(N)$ | $O(N)$ |

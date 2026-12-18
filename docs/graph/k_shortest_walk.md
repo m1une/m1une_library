@@ -31,7 +31,7 @@ directed graphs with non-negative edge costs.
 | --- | --- | --- | --- |
 | `k_shortest_walk` | `template <class T> std::vector<T> k_shortest_walk(const Graph<T>& g, int s, int t, int k, T inf = std::numeric_limits<T>::max() / T(4))` | Returns up to `k` walk lengths from `s` to `t` in nondecreasing order. | $O((N+M)\log N + M\log M + K\log K)$ time and $O(N+M+N\log M+K)$ memory. |
 
-Here `M` counts alive adjacency entries, so an undirected edge stored by
+Here $M$ counts alive adjacency entries, so an undirected edge stored by
 `Graph::add_edge` contributes two entries. The graph itself is not modified.
 
 ## Example

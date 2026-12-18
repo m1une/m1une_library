@@ -12,7 +12,7 @@ $$
 c_S = \sum_{T \subseteq S} a_T b_{S \setminus T}.
 $$
 
-Equivalently, every term partitions `S` into two disjoint masks. This operation
+Equivalently, every term partitions $S$ into two disjoint masks. This operation
 appears in subset dynamic programming when two independently solved parts must
 cover the current set exactly.
 
@@ -37,7 +37,7 @@ std::vector<T> subset_convolution(
 | `subset_convolution(first, second)` | Returns the subset convolution of two equally sized mask arrays. | $O(K^2 2^K)$ time and $O(K 2^K)$ additional memory |
 
 Both input vectors must have the same size. Their size must be zero or a power
-of two; a nonempty vector of size $2^K$ represents masks on `K` bits. Empty
+of two; a nonempty vector of size $2^K$ represents masks on $K$ bits. Empty
 inputs produce an empty result. The result has the same size as each input.
 
 The arguments are passed by value and used as workspace, so the caller's

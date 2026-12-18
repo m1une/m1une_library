@@ -18,7 +18,7 @@ Both take $O(N\log N)$ time.
 
 ## Complexity Notation
 
-* `N` is the number of points being sorted.
+* $N$ is the number of points being sorted.
 
 `sort_by_angle` and `angle_sorted` take $O(N\log N)$ time. The comparator uses
 $O(1)$ additional memory per comparison.

@@ -16,7 +16,7 @@ array paths are reused.
 
 ## Complexity Notation
 
-* `N` is the number of elements.
+* $N$ is the number of elements.
 
 ## Methods
 

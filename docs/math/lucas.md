@@ -8,7 +8,7 @@ documentation_of: ../../math/lucas.hpp
 `Lucas<Mint>` computes binomial coefficients modulo a prime even when `n` and
 `k` are much larger than the modulus.
 
-Write the arguments in base `p`:
+Write the arguments in base $p$:
 
 ```text
 n = n0 + n1 p + n2 p^2 + ...
@@ -22,8 +22,8 @@ C(n, k) = product C(ni, ki) modulo p.
 ```
 
 The class precomputes factorials and inverse factorials for every value below
-`p`. Construction therefore costs `O(p)` time and memory, while each query
-takes `O(log_p n)`.
+$p$. Construction therefore costs $O(p)$ time and memory, while each query
+takes $O(\log_p n)$.
 
 `LucasTheorem<Mint>` is an alias for `Lucas<Mint>`.
 
@@ -40,10 +40,10 @@ This implementation is intended for small or moderate primes because it stores
 
 | Method | Description | Complexity |
 | --- | --- | --- |
-| `Lucas()` | Precomputes factorial tables below the modulus. | `O(p)` |
-| `uint32_t prime() const` | Returns the modulus. | `O(1)` |
-| `Mint binom(uint64_t n, uint64_t k) const` | Returns `C(n, k)` modulo `p`; returns zero when `k > n`. | `O(log_p n)` |
-| `Mint operator()(uint64_t n, uint64_t k) const` | Alias for `binom`. | `O(log_p n)` |
+| `Lucas()` | Precomputes factorial tables below the modulus. | $O(p)$ |
+| `uint32_t prime() const` | Returns the modulus. | $O(1)$ |
+| `Mint binom(uint64_t n, uint64_t k) const` | Returns $C(n, k)$ modulo $p$; returns zero when $k > n$. | $O(\log_p n)$ |
+| `Mint operator()(uint64_t n, uint64_t k) const` | Alias for `binom`. | $O(\log_p n)$ |
 
 ## Example
 

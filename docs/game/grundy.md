@@ -19,7 +19,7 @@ All functions are in namespace `m1une::game`.
 
 | Function signature | Description | Complexity |
 | --- | --- | --- |
-| `template<class Graph>`<br>`std::vector<int> grundy_numbers(const Graph& graph)` | Returns one Grundy number per state. `graph[v]` lists states reachable from `v`. | `O(V + E)` time, `O(V)` extra space |
+| `template<class Graph>`<br>`std::vector<int> grundy_numbers(const Graph& graph)` | Returns one Grundy number per state. `graph[v]` lists states reachable from `v`. | $O(V + E)$ time, $O(V)$ extra space |
 
 States and edges are zero-based. Every endpoint must be in `[0, V)`, and the
 graph must be acyclic; both conditions are asserted in debug builds. Parallel

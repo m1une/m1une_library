@@ -27,12 +27,12 @@ winning because the player already has no move, so no move can be constructed.
 
 | Function signature | Description | Complexity |
 | --- | --- | --- |
-| `template<class Iterator>`<br>`auto nim_sum(Iterator first, Iterator last)` | Returns the xor of the heap sizes in `[first, last)`. | `O(N)` time, `O(1)` space |
-| `template<class Range>`<br>`auto nim_sum(const Range& heaps)` | Range overload of `nim_sum`. | `O(N)` time, `O(1)` space |
-| `template<class Range>`<br>`bool nim_first_player_wins(const Range& heaps)` | Whether the first player wins ordinary Nim under normal play. | `O(N)` time, `O(1)` space |
-| `template<class Range>`<br>`std::optional<NimMove<T>> nim_winning_move(const Range& heaps)` | Returns a move to an ordinary-Nim losing position when one exists. | `O(N)` time, `O(1)` space |
-| `template<class Range>`<br>`bool misere_nim_first_player_wins(const Range& heaps)` | Whether the first player wins Nim when taking the last object loses. | `O(N)` time, `O(1)` space |
-| `template<class Range>`<br>`std::optional<NimMove<T>> misere_nim_winning_move(const Range& heaps)` | Returns a move to a misere-Nim losing position when one exists. | `O(N)` time, `O(1)` space |
+| `template<class Iterator>`<br>`auto nim_sum(Iterator first, Iterator last)` | Returns the xor of the heap sizes in `[first, last)`. | $O(N)$ time, $O(1)$ space |
+| `template<class Range>`<br>`auto nim_sum(const Range& heaps)` | Range overload of `nim_sum`. | $O(N)$ time, $O(1)$ space |
+| `template<class Range>`<br>`bool nim_first_player_wins(const Range& heaps)` | Whether the first player wins ordinary Nim under normal play. | $O(N)$ time, $O(1)$ space |
+| `template<class Range>`<br>`std::optional<NimMove<T>> nim_winning_move(const Range& heaps)` | Returns a move to an ordinary-Nim losing position when one exists. | $O(N)$ time, $O(1)$ space |
+| `template<class Range>`<br>`bool misere_nim_first_player_wins(const Range& heaps)` | Whether the first player wins Nim when taking the last object loses. | $O(N)$ time, $O(1)$ space |
+| `template<class Range>`<br>`std::optional<NimMove<T>> misere_nim_winning_move(const Range& heaps)` | Returns a move to a misere-Nim losing position when one exists. | $O(N)$ time, $O(1)$ space |
 
 ## Example
 

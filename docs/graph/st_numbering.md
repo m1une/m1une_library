@@ -38,9 +38,9 @@ std::vector<int> st_numbering(
 
 | Function | Description | Complexity |
 | --- | --- | --- |
-| `st_numbering(graph, source, sink)` | Returns vertex ranks, or an empty vector when impossible. | `O(N + M)` time and `O(N)` auxiliary memory |
+| `st_numbering(graph, source, sink)` | Returns vertex ranks, or an empty vector when impossible. | $O(N + M)$ time and $O(N)$ auxiliary memory |
 
-Here `M` is the number of active undirected edges. The returned vector is indexed by
+Here $M$ is the number of active undirected edges. The returned vector is indexed by
 vertex, not by rank: `result[v]` is the number assigned to `v`.
 
 ## Example

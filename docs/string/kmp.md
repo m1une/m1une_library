@@ -13,7 +13,7 @@ Both functions are generic over indexable sequences with comparable elements.
 
 ## Requirements
 
-`N` is the text length (the sequence length for `prefix_function`), and `M` is
+$N$ is the text length (the sequence length for `prefix_function`), and $M$ is
 the pattern length. Elements must support equality comparison; the sequences
 must support `size()` and indexed access. Returned positions are zero-based.
 

@@ -42,17 +42,17 @@ whose values are in `[0, 4)`, use
 
 ## Methods
 
-Let `N` be the sequence length, `D` the number of distinct nonempty
-palindromic substrings, and `L` the length of a queried or returned
+Let $N$ be the sequence length, $D$ the number of distinct nonempty
+palindromic substrings, and $L$ the length of a queried or returned
 palindrome.
 
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `PalindromeLexicographicalOrder()` | Constructs an empty index. | $O(1)$ |
 | `PalindromeLexicographicalOrder(sequence)` | Copies or moves the sequence and builds its index. | $O(N \cdot AlphabetSize + N \log N)$ time and $O(N \cdot AlphabetSize)$ memory |
-| `int size() const` | Returns `D`. | $O(1)$ |
-| `bool empty() const` | Returns whether `D == 0`. | $O(1)$ |
-| `int text_length() const` | Returns `N`. | $O(1)$ |
+| `int size() const` | Returns $D$. | $O(1)$ |
+| `bool empty() const` | Returns whether $D = 0$. | $O(1)$ |
+| `int text_length() const` | Returns $N$. | $O(1)$ |
 | `const Sequence& sequence() const` | Returns the indexed sequence. | $O(1)$ |
 | `const eertree_type& eertree() const` | Returns the underlying eertree. | $O(1)$ |
 | `const std::vector<node_id>& nodes_in_order() const` | Returns all real eertree nodes in increasing lexicographic order. | $O(1)$ |

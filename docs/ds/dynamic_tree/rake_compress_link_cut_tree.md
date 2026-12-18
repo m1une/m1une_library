@@ -21,7 +21,7 @@ operations are not exposed by the public API.
 
 ## Complexity Notation
 
-* `N` is the number of original vertices plus currently allocated helper nodes.
+* $N$ is the number of original vertices plus currently allocated helper nodes.
 
 ## Two Interface Layers
 

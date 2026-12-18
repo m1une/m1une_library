@@ -73,7 +73,7 @@ Before answering row `r`, LARSCH accesses only virtual columns `<=r`, though it
 may query future rows. Their sources are at most `r`, whose distances are already
 finalized since the destination is `r+D`. Leftmost virtual ties map to the
 smallest original parent. The construction and all row searches take $O(N)$
-time and memory, independently of `D`; no numeric padding is used.
+time and memory, independently of $D$; no numeric padding is used.
 
 The early return for `D>=N` precedes construction of LARSCH or evaluation of
 `r+D`. Otherwise `0<=r<N-D`, hence `r+D<=N-1`; the addition fits in `int`.
@@ -95,7 +95,7 @@ Let `p=max(l,m-D+1)` and `q=min(r,m+D-1)`. Partition cross edges into complete
 rectangles `[l,m) -> [q,r)` and `[l,p) -> [m,q)`, and scan legal pairs in the
 small corner `[p,m) -> [m,q)` directly. Stop recursion at blocks of size `<=D`.
 Rectangle work totals $O(N\log(N+1))$. There are $O(N/D)$ larger blocks and
-$O(D^2)$ corner pairs per block, hence $O(ND)$ boundary work. For `D=1,2`,
+$O(D^2)$ corner pairs per block, hence $O(ND)$ boundary work. For $D=1,2$,
 the corner contains no legal pairs. Arbitrary reordering is safe **inside a
 complete rectangle**, where every source-target pair exists; it cannot be
 applied blindly to the online triangle.

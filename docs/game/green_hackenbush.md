@@ -24,8 +24,8 @@ All functions are in namespace `m1une::game`.
 
 | Function signature | Description | Complexity |
 | --- | --- | --- |
-| `uint64_t green_hackenbush_grundy(const std::vector<int>& parent)` | Returns the forest's Grundy number. | `O(N)` time and space |
-| `bool green_hackenbush_first_player_wins(const std::vector<int>& parent)` | Whether the first player wins under normal play. | `O(N)` time and space |
+| `uint64_t green_hackenbush_grundy(const std::vector<int>& parent)` | Returns the forest's Grundy number. | $O(N)$ time and space |
+| `bool green_hackenbush_first_player_wins(const std::vector<int>& parent)` | Whether the first player wins under normal play. | $O(N)$ time and space |
 
 The parent relation must form a rooted forest, and each parent must be `-1` or a
 zero-based edge index. These conditions are asserted in debug builds.

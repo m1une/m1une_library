@@ -34,7 +34,7 @@ All types are in namespace `m1une::game`.
 
 | Function signature | Description | Complexity |
 | --- | --- | --- |
-| `RetrogradeResult retrograde_analysis(const std::vector<std::vector<int>>& graph)` | Analyzes all states; `graph[v]` lists states reachable from `v`. | `O(V + E)` time and space |
+| `RetrogradeResult retrograde_analysis(const std::vector<std::vector<int>>& graph)` | Analyzes all states; `graph[v]` lists states reachable from `v`. | $O(V + E)$ time and space |
 
 States and edges are zero-based. Every endpoint must be in `[0, V)`, which is
 asserted in debug builds. Self-loops and parallel edges are allowed.

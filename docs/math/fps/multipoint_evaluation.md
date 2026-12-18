@@ -17,8 +17,8 @@ tree is needed only once.
 
 ## Complexity Notation
 
-* `N` is the number of points.
-* `D` is the number of coefficients in the polynomial being evaluated.
+* $N$ is the number of points.
+* $D$ is the number of coefficients in the polynomial being evaluated.
 
 Polynomial multiplication uses the NTT-based convolution from
 `math/fps/convolution.hpp`.
@@ -103,9 +103,9 @@ struct SubproductTree {
 | `int size() const` | Returns the number of points. | $O(1)$ |
 | `const Fps& product() const` | Returns $\prod_i (x - x_i)$. For no points, returns the constant polynomial $1$. | $O(1)$ |
 | `evaluate(polynomial) const` | Returns `polynomial(points[i])` for every point. | $O(D \log D + N \log^2 N)$ |
-| `interpolate(values) const` | Returns the polynomial of degree less than `N` whose value at `points[i]` is `values[i]`. | $O(N \log^2 N)$ |
+| `interpolate(values) const` | Returns the polynomial of degree less than $N$ whose value at `points[i]` is `values[i]`. | $O(N \log^2 N)$ |
 
-If `D <= N`, evaluation simplifies to $O(N \log^2 N)$. The tree itself uses
+If $D \le N$, evaluation simplifies to $O(N \log^2 N)$. The tree itself uses
 $O(N \log N)$ memory. Evaluation and interpolation use
 $O(N \log N + D)$ auxiliary memory.
 

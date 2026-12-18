@@ -29,9 +29,9 @@ with `<`.
 
 | Function signature | Description | Complexity |
 | --- | --- | --- |
-| `template<class T>`<br>`MinimaxResult<T> dag_minimax(const std::vector<std::vector<int>>& graph, const std::vector<T>& terminal_value, const std::vector<bool>& maximize)` | Evaluates every state and recovers one optimal move. | `O(V + E)` time, `O(V)` extra space |
+| `template<class T>`<br>`MinimaxResult<T> dag_minimax(const std::vector<std::vector<int>>& graph, const std::vector<T>& terminal_value, const std::vector<bool>& maximize)` | Evaluates every state and recovers one optimal move. | $O(V + E)$ time, $O(V)$ extra space |
 
-All three arrays must have size `V`. `terminal_value[v]` is used only when
+All three arrays must have size $V$. `terminal_value[v]` is used only when
 `graph[v]` is empty. At a nonterminal state, `maximize[v]` selects maximum or
 minimum play. On equal values, the first optimal successor listed in `graph[v]`
 is returned. Endpoints must lie in `[0, V)`, and the graph must be acyclic;

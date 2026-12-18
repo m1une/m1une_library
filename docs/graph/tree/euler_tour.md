@@ -28,7 +28,7 @@ vertices keep `tin[v] == -1`.
 
 ## Public Members
 
-For a connected tree, all arrays have size `N`, and `order` also contains `N`
+For a connected tree, all arrays have size $N$, and `order` also contains $N$
 vertices.
 
 | Member | Type | Description |

@@ -9,9 +9,9 @@ documentation_of: ../../optimization/hungarian.hpp
 matrix. It chooses distinct columns for rows, or distinct rows for columns,
 minimizing the total selected cost.
 
-If the matrix has `H` rows and `W` columns, the algorithm creates
-`min(H, W)` pairs and completely matches the smaller side. When `H <= W`,
-every row is assigned to one column. When `H > W`, every column is assigned to
+If the matrix has $H$ rows and $W$ columns, the algorithm creates
+$\min(H, W)$ pairs and completely matches the smaller side. When $H \le W$,
+every row is assigned to one column. When $H > W$, every column is assigned to
 one row and the remaining rows are left unassigned.
 
 `hungarian_max(cost)` solves the corresponding maximization problem by

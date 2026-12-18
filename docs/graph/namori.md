@@ -46,8 +46,8 @@ function returns `std::nullopt`.
 
 | Function | Description | Complexity |
 | --- | --- | --- |
-| `namori_decomposition(graph)` | Returns the decomposition, or `nullopt` for a non-Namori component. | `O(N + M)` |
-| `decompose_namori(graph)` | Alias for `namori_decomposition`. | `O(N + M)` |
+| `namori_decomposition(graph)` | Returns the decomposition, or `nullopt` for a non-Namori component. | $O(N + M)$ |
+| `decompose_namori(graph)` | Alias for `namori_decomposition`. | $O(N + M)$ |
 
 The graph must be undirected and built with `Graph::add_edge`.
 

@@ -37,7 +37,7 @@ for stable values.
 
 ## Complexity Notation
 
-* `N` is the number of elements.
+* $N$ is the number of elements.
 
 ## Template Parameters
 

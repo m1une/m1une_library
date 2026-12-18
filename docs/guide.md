@@ -36,7 +36,7 @@ python3 /path/to/m1une_library/expander.py main.cpp > bundled.cpp
 
 Array indices and graph vertex IDs are zero-based unless a page explicitly
 specifies otherwise. A range `[l, r)` includes `l` and excludes `r`; its length
-is `r - l`. For an array of length `N`, valid range endpoints satisfy
+is `r - l`. For an array of length $N$, valid range endpoints satisfy
 `0 <= l <= r <= N`, and a valid element index satisfies `0 <= p < N`.
 Whether an empty range is accepted is part of each function's contract.
 
@@ -52,14 +52,15 @@ uses index zero, so the progression is `b, a + b, 2 * a + b, ...`.
 
 ## Complexity Notation
 
-Each page defines additional symbols or overrides these defaults when needed.
+Mathematical symbols such as $N$ denote quantities. Code such as `size()`
+refers to the C++ API. Each page can override the defaults below.
 
 | Symbol | Default meaning |
 | --- | --- |
-| `N` | Number of elements or graph vertices; for one sequence, its length. |
-| `M` | Number of logical graph edges; for two sequences, the second length. |
-| `Q` | Number of queries or updates. |
-| `K`, `B`, `H` | A page-specific capacity, bit width, or history size; see that page. |
+| $N$ | Number of elements or graph vertices; for one sequence, its length. |
+| $M$ | Number of logical graph edges; for two sequences, the second length. |
+| $Q$ | Number of queries or updates. |
+| $K$, $B$, $H$ | A page-specific capacity, bit width, or history size; see that page. |
 
 Bounds are worst-case unless marked **amortized** (averaged over a sequence of
 operations) or **expected** (averaged over randomness). Construction includes
@@ -67,7 +68,7 @@ initializing the data structure. Outputting a vector also takes time and space
 for its returned elements.
 
 Generic data-structure bounds assume constant-time operations and copies on
-their stored values. For a matrix monoid with dimension `D`, for example, each
+their stored values. For a matrix monoid with dimension $D$, for example, each
 matrix product costs $O(D^3)$, so a segment-tree range product costs
 $O(D^3 \log N)$. Bit-count aggregates similarly introduce a factor of `BITS`.
 Callback and predicate costs must also be included when they are not constant.
@@ -143,7 +144,7 @@ rollback. Check the relevant page before reusing a token or clearing history.
 [`Graph<T>`](https://m1une.github.io/m1une_library/graph/graph.hpp) stores directed
 edges with `add_directed_edge` and undirected edges with `add_edge`. One
 undirected logical edge has two adjacency arcs sharing an edge ID. Unless
-specified otherwise, `M` counts logical edges, including inactive edges that
+specified otherwise, $M$ counts logical edges, including inactive edges that
 remain stored and must be scanned. The graph's `edge_count()` includes them.
 
 Algorithm pages specify graph orientation, cost restrictions, unreachable

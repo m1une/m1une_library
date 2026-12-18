@@ -59,7 +59,7 @@ The result contains these members:
 | `bfs` | `template <class T, class Callback> BfsResult bfs(const Graph<T>& g, int source, Callback&& callback)` | Runs single-source BFS and invokes the callback on discovery. | $O(N + M + RF)$ |
 | `bfs` | `template <class T, class Callback> BfsResult bfs(const Graph<T>& g, const std::vector<int>& sources, Callback&& callback)` | Runs multi-source BFS and invokes the callback on discovery. | $O(N + M + RF)$ |
 
-Here, `R` is the number of reached vertices and `F` is the cost of one callback.
+Here, $R$ is the number of reached vertices and $F$ is the cost of one callback.
 
 ## Example
 

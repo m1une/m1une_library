@@ -36,8 +36,8 @@ The input graph is first rooted at `root`. Then vertices are reordered into the
 HLD base array. If you build a segment tree with HLD, position `tin[v]` is the
 position corresponding to original vertex `v`.
 
-For a connected tree, these arrays have size `N`, except `order`, which also
-has size `N`. The graph is expected to be a tree. If the graph is disconnected,
+For a connected tree, these arrays have size $N$, except `order`, which also
+has size $N$. The graph is expected to be a tree. If the graph is disconnected,
 only the component reachable from `root` gets valid HLD positions; vertices
 outside that component keep `tin[v] == -1`.
 

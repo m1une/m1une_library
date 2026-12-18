@@ -14,7 +14,7 @@ The function is generic over indexable sequences such as `std::string` and
 
 ## Requirements
 
-`N` is the input length. The sequence must support `size()` and indexed access,
+$N$ is the input length. The sequence must support `size()` and indexed access,
 and its elements need equality comparison. Bounds count one comparison as $O(1)$.
 
 ## Function

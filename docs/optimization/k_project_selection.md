@@ -93,10 +93,10 @@ condition that makes all such rewards graph-cut-representable.
 
 Let
 
-- `S` be the sum of `value_count(i) - 1` over all projects,
-- `P` be the sum of `value_count(i) * value_count(j)` over all added pairwise
+- $S$ be the sum of `value_count(i) - 1` over all projects,
+- $P$ be the sum of `value_count(i) * value_count(j)` over all added pairwise
   terms, and
-- `M = O(S + P)` be the number of generated flow edges.
+- $M = O(S + P)$ be the number of generated flow edges.
 
 | Method | Time | Extra stored memory |
 | --- | --- | --- |

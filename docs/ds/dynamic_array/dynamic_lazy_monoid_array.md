@@ -13,9 +13,9 @@ By default, each node stores both forward and reversed products, so `reverse(l, 
 
 In this document:
 
-* `N` is the current number of elements in the sequence.
-* `M` is the number of elements inserted or appended from another container.
-* `K` is the number of elements returned or moved into a newly returned sequence.
+* $N$ is the current number of elements in the sequence.
+* $M$ is the number of elements inserted or appended from another container.
+* $K$ is the number of elements returned or moved into a newly returned sequence.
 
 ## Template Parameters
 
@@ -70,8 +70,8 @@ In this document:
 | `T prod(int l, int r)` | Returns the acted-monoid product over `[l, r)`. | $O(\log N)$ |
 | `T all_prod() const` | Returns the acted-monoid product over the whole sequence. | $O(1)$ |
 | `std::vector<T> to_vector()` | Pushes lazy tags and dumps the sequence to `std::vector`. | $O(N)$ |
-| `std::vector<T> to_vector(int l, int r)` | Dumps `[l, r)` to `std::vector`, where `K = r - l`. | $O(K + \log N)$ |
-| `DynamicLazyMonoidArray split_off(int pos)` | Removes `[pos, N)` and returns it as a new sequence with its own pool, where `K = N - pos`. | $O(K + \log N)$ |
+| `std::vector<T> to_vector(int l, int r)` | Dumps `[l, r)` to `std::vector`, where $K = r - l$. | $O(K + \log N)$ |
+| `DynamicLazyMonoidArray split_off(int pos)` | Removes `[pos, N)` and returns it as a new sequence with its own pool, where $K = N - \mathrm{pos}$. | $O(K + \log N)$ |
 
 ## Notes
 

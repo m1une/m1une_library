@@ -33,7 +33,7 @@ $O(\log_{64} U)$, which is at most four levels for common contest constraints.
 | Constructor | `PredecessorSet()` | Constructs a set with an empty universe. | $O(1)$ |
 | Constructor | `explicit PredecessorSet(int universe_size)` | Constructs an empty set over `[0, universe_size)`. | $O(U / 64)$ |
 | Constructor | `explicit PredecessorSet(std::string_view membership)` | Constructs the set from a binary membership string. | $O(U)$ |
-| `universe_size` | `int universe_size() const` | Returns `U`. | $O(1)$ |
+| `universe_size` | `int universe_size() const` | Returns $U$. | $O(1)$ |
 | `size` | `int size() const` | Returns the number of stored keys. | $O(1)$ |
 | `empty` | `bool empty() const` | Returns whether the set has no keys. | $O(1)$ |
 | `contains` | `bool contains(int key) const` | Returns whether `key` is stored. | $O(1)$ |

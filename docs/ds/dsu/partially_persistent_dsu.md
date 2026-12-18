@@ -18,8 +18,8 @@ remain queryable.
 
 ## Complexity Notation
 
-* `N` is the number of elements.
-* `Q` is the number of merge calls already made.
+* $N$ is the number of elements.
+* $Q$ is the number of merge calls already made.
 
 ## Methods
 

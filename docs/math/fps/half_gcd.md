@@ -20,12 +20,12 @@ coefficients are ignored by every public algorithm.
 integer types meet this requirement when their modulus is prime.
 
 For `half_gcd(first, second)`, the normalized degree of `first` must be at least
-the normalized degree of `second`. The returned matrix `M` combines several
-consecutive steps from the beginning of the polynomial Euclidean algorithm:
+the normalized degree of `second`. For inputs $a$ and $b$, the returned matrix
+$M$ combines the first few Euclidean steps and gives
 
-\[
-(c,d)^T = M (first,second)^T, \qquad \gcd(c,d)=\gcd(first,second).
-\]
+$$
+(c,d)^T = M (a,b)^T, \qquad \gcd(c,d)=\gcd(a,b).
+$$
 
 The recursion chooses the block from the high halves of the inputs. If the
 second input is already below the half-size boundary, the result is the

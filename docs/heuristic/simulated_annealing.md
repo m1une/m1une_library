@@ -119,15 +119,15 @@ double progress = std::min(timer.elapsed() / time_limit, 1.0);
 
 Two schedules are available:
 
-| Schedule | Temperature at progress `p` | Notes |
+| Schedule | Temperature at progress $p$ | Notes |
 | --- | --- | --- |
 | `AnnealingCooling::exponential` | `start * pow(end / start, p)` | Default; both temperatures must be positive. |
 | `AnnealingCooling::linear` | `start + (end - start) * p` | May end at exactly zero for greedy final moves. |
 
 Temperature is measured in the same scale as the score difference. As a
-practical starting point, estimate the magnitude `D` of a typical worsening
+practical starting point, estimate the magnitude $D$ of a typical worsening
 move and choose a starting temperature that accepts a useful fraction of those
-moves. To target probability `p`, use `T = -D / log(p)`. Then tune from observed
+moves. To target probability $p$, use $T = -D / \log(p)$. Then tune from observed
 acceptance rates and solution quality.
 
 ## Interface

@@ -20,7 +20,7 @@ any order. Inputs are not modified.
 
 ## Interface
 
-Let `H` be the target count and `W` the source count.
+Let $H$ be the target count and $W$ the source count.
 
 | Exact signature (deduced return type as above) | Required property | Time |
 | --- | --- | --- |

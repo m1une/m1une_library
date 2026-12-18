@@ -71,7 +71,7 @@ is not needed.
 | `dfs` | `template <class T, class Callback> DfsResult dfs(const Graph<T>& graph, const std::vector<int>& sources, Callback&& callback)` | Ordered multi-source DFS with discovery callbacks. | $O(N + M + RF)$ time and $O(N)$ memory |
 | `dfs` | `template <class T, class Callback> DfsResult dfs(const Graph<T>& graph, Callback&& callback)` | Complete DFS forest with discovery callbacks. | $O(N + M + NF)$ time and $O(N)$ memory |
 
-Here, `R` is the number of reached vertices and `F` is the cost of one callback.
+Here, $R$ is the number of reached vertices and $F$ is the cost of one callback.
 
 ## Example
 

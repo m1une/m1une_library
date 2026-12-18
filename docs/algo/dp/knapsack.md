@@ -21,7 +21,7 @@ capacity, or value depending on the function.
 | `bounded_knapsack_max_value(weights, values, counts, capacity, neg_inf)` | Returns max value for each capacity at most `c` with item limits. | $O(NC)$ time, $O(C)$ memory |
 | `zero_one_knapsack_min_weight_for_value(weights, values, value_limit, inf)` | Returns minimum exact weight for each total value. | $O(NV)$ time, $O(V)$ memory |
 
-Here `L` is `limit`, `C` is `capacity`, `V` is `value_limit`, and `W` is the
+Here $L$ is `limit`, $C$ is `capacity`, $V$ is `value_limit`, and $W$ is the
 number of bits in an unsigned machine word.
 
 The max-value functions return arrays of length `capacity + 1`; entry `c` is

@@ -56,7 +56,7 @@ if the later column is preferred in row `r`, it must remain preferred in row
 `s`. This requirement is on positions in the supplied lists, not numeric IDs.
 
 `row_count` and `column_count` must be nonnegative. Matrix overloads assert
-rectangular shape. With no columns return `H` copies of `-1`; with no rows
+rectangular shape. With no columns return $H$ copies of `-1`; with no rows
 return an empty vector. Callback values may be references and need only the
 selected comparison. Inputs are not modified. Complexity counts callback
 calls, assuming constant-time comparison and evaluation.

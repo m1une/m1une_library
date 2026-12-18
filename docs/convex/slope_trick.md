@@ -18,8 +18,8 @@ and dynamic programs with convex piecewise-linear states.
 
 ## Complexity Notation
 
-* `N` is the number of breakpoints stored in the current object.
-* `M` is the number of breakpoints stored in another object passed to `merge`
+* $N$ is the number of breakpoints stored in the current object.
+* $M$ is the number of breakpoints stored in another object passed to `merge`
   or `min_plus_convolve`.
 
 ## Represented Function
@@ -39,7 +39,7 @@ intermediate sums must fit in `T`.
 | `void add_a_minus_x(T a)` | Adds `max(a - x, 0)`. |
 | `void add_abs(T a)` | Adds `abs(x - a)`. |
 
-Each hinge insertion takes amortized $O(\log N)$ time, where `N` is the current
+Each hinge insertion takes amortized $O(\log N)$ time, where $N$ is the current
 number of stored breakpoints. `add_abs` inserts two hinges.
 
 ## Minimum and Argmin

@@ -459,7 +459,7 @@ unfilled circles are disjoint, while nested filled circles intersect.
 
 For `AngularCoverageKind::Arc`, `begin` is normalized into $[0,2\pi)$ and
 `end` is unwrapped into $(begin, begin+2\pi)$. Thus `end - begin` directly
-gives the counterclockwise angle. `Full` always has range $[0,2\pi]`, while
+gives the counterclockwise angle. `Full` always has range $[0,2\pi]$, while
 `Point` has `begin == end`. For proper circle crossings, `contacts[0]` and
 `contacts[1]` are respectively the endpoints of `first_inside_second`.
 The second circle's inside arc runs from `contacts[1]` to `contacts[0]`.

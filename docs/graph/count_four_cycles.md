@@ -32,7 +32,7 @@ group.
 | `count_four_cycles_per_edge` | `template <class T> std::vector<long long> count_four_cycles_per_edge(const Graph<T>& graph)` | Returns the number of four-cycles containing every edge id. | $O(N + M\sqrt M)$ time and $O(N + M)$ memory |
 | `count_four_cycles` | `template <class T> long long count_four_cycles(const Graph<T>& graph)` | Returns the total number of four-cycles. | $O(N + M\sqrt M)$ time and $O(N + M)$ memory |
 
-`M` denotes the number of active edges, including parallel copies. Counts must
+$M$ denotes the number of active edges, including parallel copies. Counts must
 fit in `long long`.
 
 ## Example

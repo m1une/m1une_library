@@ -78,7 +78,7 @@ returns `T{}`.
 
 ## Complexity
 
-Let `N = n`.
+Let $N = n$.
 
 | Method | Time | Extra returned memory |
 | --- | --- | --- |

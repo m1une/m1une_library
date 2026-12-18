@@ -15,7 +15,7 @@ The function is generic over indexable sequences with comparable elements.
 
 | Function | Description | Complexity |
 | --- | --- | --- |
-| `template <class Sequence> ManacherResult manacher(const Sequence& sequence)` | Builds odd and even palindrome radii. Elements need equality comparison, `int size() const`, and indexed access. | $O(N)$ time and space, where `N = sequence.size()`. |
+| `template <class Sequence> ManacherResult manacher(const Sequence& sequence)` | Builds odd and even palindrome radii. Elements need equality comparison, `int size() const`, and indexed access. | $O(N)$ time and space, where $N$ = `sequence.size()`. |
 
 An empty input is supported. `is_palindrome(l, r)` accepts
 `0 <= l <= r <= N`; the empty substring is a palindrome.

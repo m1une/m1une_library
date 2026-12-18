@@ -128,7 +128,7 @@ If no state generates a child, search stops early and returns the best state in
 the previous non-empty layer. The function returns the best state from the
 final layer, not the best score seen across incomparable depths.
 
-If `C_d` children are generated at depth `d` and `B` is the beam width, time is
+If $C_d$ children are generated at depth $d$ and $B$ is the beam width, time is
 $O(\sum_d C_d \log(B+1))$ plus expansion and evaluation. Extra memory is
 $O(B)$ states, excluding temporary vectors returned by the simple interface.
 

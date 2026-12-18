@@ -9,7 +9,7 @@ Warshall-Floyd computes shortest paths between every pair of vertices. It keeps
 a distance matrix and tries each vertex `k` as an intermediate point, improving
 `dist[i][j]` with `dist[i][k] + dist[k][j]`.
 
-Use it when `N` is small enough for $O(N^3)$ time and you need many shortest
+Use it when $N$ is small enough for $O(N^3)$ time and you need many shortest
 path queries after preprocessing. It can handle negative edge costs, but if a
 negative cycle exists, shortest distances involving that cycle are not
 well-defined.

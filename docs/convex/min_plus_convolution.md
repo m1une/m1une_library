@@ -205,7 +205,7 @@ accepted. The convolution functions do not run these checks automatically.
 
 ## Complexity
 
-For input lengths `N` and `M`:
+For input lengths $N$ and $M$:
 
 | Function | Time | Memory, including the result |
 | --- | --- | --- |

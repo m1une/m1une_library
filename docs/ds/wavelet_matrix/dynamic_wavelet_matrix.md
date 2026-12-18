@@ -21,7 +21,7 @@ their usual numeric order, and the full range of `T` is supported. Treap bounds
 are expected and insertion and erasure bounds are amortized because packed
 chunks occasionally split or merge.
 
-Let `B = numeric_limits<make_unsigned_t<T>>::digits` and let `N` be the current
+Let $B$ = `numeric_limits<make_unsigned_t<T>>::digits` and let $N$ be the current
 sequence length.
 
 ## Interface

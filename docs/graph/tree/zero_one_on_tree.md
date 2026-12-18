@@ -13,9 +13,9 @@ sequence.
 The algorithm maintains contracted vertex groups. A non-root group with the
 largest ratio
 
-\[
+$$
 \frac{\text{number of zeros}}{\text{number of ones}}
-\]
+$$
 
 is appended to its current parent group. A group containing no ones has
 infinite ratio. A set maintains the ratios, and a disjoint-set structure finds
@@ -50,7 +50,7 @@ Inactive edges are ignored. For an empty graph it returns `0` without using
 | `zero_one_on_tree(parent, value)` | $O(N \log N)$ | $O(N)$ |
 | `zero_one_on_tree(graph, value, root)` | $O(N \log N)$ | $O(N)$ |
 
-The answer can be quadratic in `N`, so the return type is `long long`. Neither
+The answer can be quadratic in $N$, so the return type is `long long`. Neither
 overload mutates its arguments.
 
 ## Example

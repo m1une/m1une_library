@@ -18,7 +18,7 @@ from a persistent base.
 
 ## Requirements and Behavior
 
-Let `N = size()`. Point indices must satisfy `0 <= p < N`, and ranges must
+Let $N$ = `size()`. Point indices must satisfy `0 <= p < N`, and ranges must
 satisfy `0 <= l <= r <= N`. An empty product is the identity. Products combine
 elements from left to right; commutativity is not required.
 
@@ -29,7 +29,7 @@ For `max_right` and `min_left`, the predicate must return `true` on the identity
 and must be monotone as the range grows: once it becomes `false`, it must stay
 false. It must return the same result each time for the same value. For
 example, `sum <= limit` works with nonnegative array values and `limit >= 0`;
-negative elements can violate this requirement. Searches return `N` or `0`
+negative elements can violate this requirement. Searches return $N$ or `0`
 when the whole available range satisfies the predicate.
 
 ## Methods

@@ -19,7 +19,7 @@ do not; use a disjoint sparse table for those operations.
 
 ## Requirements and Behavior
 
-`N` is the array length and `T` is `typename Monoid::value_type`. Ranges satisfy
+$N$ is the array length and `T` is `typename Monoid::value_type`. Ranges satisfy
 `0 <= l <= r <= N`; an empty query returns `Monoid::id()`. Products preserve
 array order. Queries do not mutate the table.
 

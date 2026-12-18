@@ -34,8 +34,8 @@ usual exact integer arithmetic operations (`+`, `-`, `*`, `/`, and `%`).
 
 ## Complexity Notation
 
-* `N` is the maximum storage size of a numerator, denominator, or intermediate.
-* `C(N)`, `M(N)`, `D(N)`, and `G(N)` are the costs of copying, multiplying,
+* $N$ is the maximum storage size of a numerator, denominator, or intermediate.
+* $C(N)$, $M(N)$, $D(N)$, and $G(N)$ are the costs of copying, multiplying,
   dividing, and computing a gcd with `T`, respectively.
 
 ## Methods

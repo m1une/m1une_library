@@ -22,17 +22,17 @@ For an unchanged array, use
 
 ## Complexity
 
-Let `N` be the array length, `Q` the number of queries, and `U` the number of
-point updates. Set `M = max(1, N, Q, U)`.
+Let $N$ be the array length, $Q$ the number of queries, and $U$ the number of
+point updates. Set $M = \max(1, N, Q, U)$.
 
 **With the automatic block size and constant-time callbacks, the total time is
 $O(M^{5/3})$ for the entire batch.** This includes sorting and processing all
 queries and updates; it is not a cost charged separately to each query.
 
-For example, if `N`, `Q`, and `U` are all about `n`, use **$O(n^{5/3})$ total**
+For example, if $N$, $Q$, and $U$ are all about $n$, use **$O(n^{5/3})$ total**
 when estimating the work. If each callback costs $O(\log n)$, use
 **$O(n^{5/3}\log n)$ total** instead. More generally, if every callback takes
-at most $O(F)$ time, with `F >= 1`, the bound is $O(M^{5/3}F)$.
+at most $O(F)$ time, with $F \ge 1$, the bound is $O(M^{5/3}F)$.
 
 The scheduler needs $O(Q)$ memory. Keeping the working array, update records,
 and answers usually makes the total memory **$O(N + Q + U)$**. Reserved query
@@ -209,7 +209,7 @@ int main() {
 
 Normally, leave `block_size = 0`; the implementation chooses it automatically.
 A positive value overrides that choice, so the bound then depends on your
-chosen block size `B`:
+chosen block size $B$:
 
 $$
 O\left(

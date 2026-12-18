@@ -9,9 +9,9 @@ documentation_of: ../../../graph/tree/virtual_tree.hpp
 minimal rooted tree containing a selected set of key vertices and all LCAs
 needed to connect them.
 
-If there are `K` distinct key vertices, the result contains at most `2K - 1`
-vertices. Construction takes `O(K log K)` time for sorting; LCA queries are
-`O(1)` through an internal `SparseTableLca`.
+If there are $K$ distinct key vertices, the result contains at most $2K - 1$
+vertices. Construction takes $O(K \log K)$ time for sorting; LCA queries are
+$O(1)$ through an internal `SparseTableLca`.
 
 This is useful for tree DP when each query mentions only a small subset of the
 original vertices.
@@ -45,12 +45,12 @@ return `-1` for an empty result.
 
 | Method | Description | Complexity |
 | --- | --- | --- |
-| `VirtualTree()` | Creates an uninitialized builder. | `O(1)` |
-| `VirtualTree(graph, root)` | Preprocesses the original tree. | `O(N log N)` |
-| `void build_lca(graph, root)` | Replaces the original tree and preprocesses it. | `O(N log N)` |
-| `int original_size() const` | Returns the original number of vertices. | `O(1)` |
-| `const SparseTableLca<T>& lca_data() const` | Exposes original rooted-tree metadata. | `O(1)` |
-| `result_type build(keys)` | Builds a virtual tree for the selected vertices. | `O(K log K)` |
+| `VirtualTree()` | Creates an uninitialized builder. | $O(1)$ |
+| `VirtualTree(graph, root)` | Preprocesses the original tree. | $O(N \log N)$ |
+| `void build_lca(graph, root)` | Replaces the original tree and preprocesses it. | $O(N \log N)$ |
+| `int original_size() const` | Returns the original number of vertices. | $O(1)$ |
+| `const SparseTableLca<T>& lca_data() const` | Exposes original rooted-tree metadata. | $O(1)$ |
+| `result_type build(keys)` | Builds a virtual tree for the selected vertices. | $O(K \log K)$ |
 
 All selected vertices must belong to the component reached from the
 preprocessing root.

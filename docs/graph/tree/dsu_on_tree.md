@@ -18,8 +18,8 @@ is safe on a path-shaped tree with many vertices.
 
 ## Complexity Notation
 
-* `N` is the number of vertices.
-* `F` is the cost of one user callback.
+* $N$ is the number of vertices.
+* $F$ is the cost of one user callback.
 
 ## Construction
 

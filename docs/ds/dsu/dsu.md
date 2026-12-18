@@ -11,7 +11,7 @@ It is implemented using **Path Compression** and **Union by Size**, achieving an
 
 ## Complexity Notation
 
-* `N` is the number of elements.
+* $N$ is the number of elements.
 
 ## Interface
 

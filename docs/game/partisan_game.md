@@ -29,7 +29,7 @@ All APIs are in namespace `m1une::game`.
 
 | Function signature | Description | Complexity |
 | --- | --- | --- |
-| `std::vector<PartisanOutcome> partisan_outcomes(const std::vector<std::vector<int>>& left_moves, const std::vector<std::vector<int>>& right_moves)` | Returns the outcome class of every state. | `O(V + E_left + E_right)` time, `O(V)` extra space |
+| `std::vector<PartisanOutcome> partisan_outcomes(const std::vector<std::vector<int>>& left_moves, const std::vector<std::vector<int>>& right_moves)` | Returns the outcome class of every state. | $O(V + E_{\mathrm{left}} + E_{\mathrm{right}})$ time, $O(V)$ extra space |
 
 `left_moves[v]` and `right_moves[v]` list the states available to the respective
 player from state `v`. Both arrays must have the same size, all endpoints must

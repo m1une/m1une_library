@@ -29,8 +29,8 @@ std::vector<T> characteristic_polynomial(Matrix<T> matrix);
 | --- | --- | --- |
 | `characteristic_polynomial(matrix)` | Returns the coefficients of $\det(xI-A)$ in ascending degree order. | $O(N^3)$ time and $O(N^2)$ additional memory |
 
-The input must be square. For an `N` by `N` matrix, the returned vector has
-`N + 1` elements and satisfies
+The input must be square. For an $N$ by $N$ matrix, the returned vector has
+$N + 1$ elements and satisfies
 
 $$
 p(x) = p_0 + p_1x + \dots + p_Nx^N.

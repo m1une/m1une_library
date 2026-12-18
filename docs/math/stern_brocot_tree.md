@@ -58,22 +58,25 @@ count; decoding or bound construction asserts this condition.
 
 ## Functions
 
+Let $R$ be the total number of runs in the compressed input paths, including
+paths computed from fractions.
+
 All functions are in namespace `m1une::math`. Template parameter `T` must be a
 signed integer type supported by `Rational<T>`, such as `int` or `long long`.
 
 | Function signature | Description | Complexity |
 | --- | --- | --- |
-| `template<class T>`<br>`SternBrocotPath stern_brocot_path(T p, T q)` | Encodes the positive reduced fraction `p/q`. | `O(log max(p,q))` runs |
-| `template<class T = long long>`<br>`Rational<T> stern_brocot_decode(const SternBrocotPath& path)` | Decodes a path. | `O(number of runs)` |
-| `template<class T>`<br>`uint64_t stern_brocot_depth(T p, T q)` | Returns the expanded tree depth. | `O(log max(p,q))` |
-| `SternBrocotPath stern_brocot_lca_path(const SternBrocotPath& a, const SternBrocotPath& b)` | Returns the compressed common path prefix. | `O(number of runs)` |
-| `template<class T>`<br>`Rational<T> stern_brocot_lca(T a, T b, T c, T d)` | Returns the LCA of `a/b` and `c/d`. | `O(log max values)` |
-| `template<class T>`<br>`Rational<T> stern_brocot_ancestor(T p, T q, uint64_t up)` | Returns the ancestor `up` edges above `p/q`. | `O(number of runs)` |
-| `template<class T>`<br>`Rational<T> stern_brocot_parent(T p, T q)` | Returns the parent. | `O(log max(p,q))` |
-| `template<class T>`<br>`Rational<T> stern_brocot_move(T p, T q, SternBrocotDirection direction, uint64_t count = 1)` | Descends repeatedly. | `O(log max(p,q))` |
-| `template<class T = long long>`<br>`SternBrocotBounds<T> stern_brocot_bounds(const SternBrocotPath& path)` | Returns the open interval boundaries of the path subtree. | `O(number of runs)` |
+| `template<class T>`<br>`SternBrocotPath stern_brocot_path(T p, T q)` | Encodes the positive reduced fraction `p/q`. | $O(\log \max(p,q))$ runs |
+| `template<class T = long long>`<br>`Rational<T> stern_brocot_decode(const SternBrocotPath& path)` | Decodes a path. | $O(R)$ |
+| `template<class T>`<br>`uint64_t stern_brocot_depth(T p, T q)` | Returns the expanded tree depth. | $O(\log \max(p,q))$ |
+| `SternBrocotPath stern_brocot_lca_path(const SternBrocotPath& a, const SternBrocotPath& b)` | Returns the compressed common path prefix. | $O(R)$ |
+| `template<class T>`<br>`Rational<T> stern_brocot_lca(T a, T b, T c, T d)` | Returns the LCA of `a/b` and `c/d`. | $O(\log \max(a,b,c,d))$ |
+| `template<class T>`<br>`Rational<T> stern_brocot_ancestor(T p, T q, uint64_t up)` | Returns the ancestor `up` edges above `p/q`. | $O(R)$ |
+| `template<class T>`<br>`Rational<T> stern_brocot_parent(T p, T q)` | Returns the parent. | $O(\log \max(p,q))$ |
+| `template<class T>`<br>`Rational<T> stern_brocot_move(T p, T q, SternBrocotDirection direction, uint64_t count = 1)` | Descends repeatedly. | $O(\log \max(p,q))$ |
+| `template<class T = long long>`<br>`SternBrocotBounds<T> stern_brocot_bounds(const SternBrocotPath& path)` | Returns the open interval boundaries of the path subtree. | $O(R)$ |
 
-Here `O(log max(p,q))` means the number of Euclidean divisions, not the expanded
+Here $O(\log \max(p,q))$ means the number of Euclidean divisions, not the expanded
 tree depth. For example, `stern_brocot_path(1, 1000000000000000000)` creates one
 run.
 

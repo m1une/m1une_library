@@ -28,14 +28,14 @@ std::vector<long long> tree_distance_frequency(
 | --- | --- | --- |
 | `tree_distance_frequency(tree)` | Returns the number of unordered vertex pairs at each edge distance. | $O(N \log^2 N)$ time and $O(N)$ additional memory |
 
-For a tree with `N` vertices, the result has length `N`:
+For a tree with $N$ vertices, the result has length $N$:
 
-* `result[0]` is `N`, counting each vertex paired with itself;
+* `result[0]` is $N$, counting each vertex paired with itself;
 * for `distance > 0`, `result[distance]` is the number of pairs `(u, v)` with
   `u < v` whose path contains exactly `distance` edges.
 
 The empty tree produces an empty vector. Otherwise, the graph must be a
-connected undirected tree with `N - 1` active edges. Edge costs are ignored.
+connected undirected tree with $N - 1$ active edges. Edge costs are ignored.
 The result is exact rather than reduced modulo a number.
 
 ## Algorithm

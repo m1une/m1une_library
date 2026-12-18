@@ -17,9 +17,9 @@ elements are sortable. String bytes are compared as unsigned characters.
 
 ## Requirements
 
-`N` is the input length. The input must support `size()` and indexed access.
+$N$ is the input length. The input must support `size()` and indexed access.
 All returned positions and LCP lengths refer to the original sequence; the
-empty suffix at position `N` is not included in the suffix array.
+empty suffix at position $N$ is not included in the suffix array.
 
 Generic suffix-array construction also needs iterators `begin()` and `end()`,
 and element comparisons `<` and `==` must agree. `lcp_array` requires the suffix

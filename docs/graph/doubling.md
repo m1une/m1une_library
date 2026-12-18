@@ -99,10 +99,10 @@ struct Result {
 };
 ```
 
-Let `N = size()`, `B = bit_width(max_steps())` (`0 <= B <= 64`), and `S_old`
-be the previous table-entry count when rebuilding. Let `P = popcount(steps)`.
+Let $N$ = `size()`, $B$ = `bit_width(max_steps())` ($0 \le B \le 64$), and $S_{old}$
+be the previous table-entry count when rebuilding. Let $P$ = `popcount(steps)`.
 Bounds count each monoid operation, value copy, and value destruction as
-constant time. The tables store `N * B` integers and `N * B` aggregate values.
+constant time. The tables store $NB$ integers and $NB$ aggregate values.
 
 | Method | Description | Complexity |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ constant time. The tables store `N * B` integers and `N * B` aggregate values.
 | `void build(const std::vector<int>& successor, const std::vector<value_type>& values, std::uint64_t max_steps)` | Replaces all transitions, values, and the query bound; releases the old tables. | $O(1 + S_{old} + N + NB)$ time |
 | `int size() const` | Returns the number of ordinary states, excluding `-1`. | $O(1)$ |
 | `bool empty() const` | Returns whether there are no ordinary states. | $O(1)$ |
-| `int levels() const` | Returns `B`, the table height. | $O(1)$ |
+| `int levels() const` | Returns $B$, the table height. | $O(1)$ |
 | `std::uint64_t max_steps() const` | Returns the inclusive query bound. | $O(1)$ |
 | `int jump(int vertex, std::uint64_t steps) const` | Returns the destination only; performs no monoid operations. | $O(1 + P)$ |
 | `Result walk(int vertex, std::uint64_t steps) const` | Returns both destination and ordered product. | $O(1 + P)$ |
