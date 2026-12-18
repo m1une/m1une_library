@@ -1,3 +1,6 @@
-exclude: []
+exclude:
+  - AGENTS.md
+  - README.md
+  - "**/README.md"
 title: m1une's library
 theme: jekyll-theme-hacker

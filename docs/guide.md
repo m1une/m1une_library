@@ -7,9 +7,9 @@ permalink: /guide.html
 ## Getting Started
 
 Add the repository root to your include path and compile with C++20 or later.
-Include the headers you use; a category's `all.hpp` includes its public headers
-for convenience. Public names are under `m1une`; each header's example shows
-the namespace to use.
+Include the headers you use. A category's `all.hpp` includes its public headers
+for convenience. The following example replaces one element and computes the
+sum of the first two elements.
 
 ```cpp
 #include "ds/segtree/segtree.hpp"
@@ -25,12 +25,64 @@ int main() {
 }
 ```
 
-Compile a solution and optionally expand its library includes for submission:
+Save the example as `main.cpp`. Set `LIB` to the repository root, then
+compile and run the solution.
 
 ```sh
-g++ -std=c++20 -O2 -I /path/to/m1une_library main.cpp -o main
-python3 /path/to/m1une_library/expander.py main.cpp > bundled.cpp
+LIB=/path/to/m1une_library
+g++ -std=c++20 -O2 -I "$LIB" main.cpp -o main
+./main
 ```
+
+### Submission Tools
+
+Run the [expander](https://github.com/m1une/m1une_library/blob/main/expander.py)
+on your solution to produce a single file for submission. It inlines local
+headers and records their GitHub source links in comments.
+
+```sh
+python3 "$LIB/expander.py" main.cpp > combined.cpp
+```
+
+On a reference page, **Bundle** loads the expanded source for that file.
+**Copy** copies whichever version is currently displayed.
+
+For a strict source-size limit, add `--no-x86-simd` to the expander command
+to omit the optional AVX2 convolution code. Large convolutions may run more
+slowly with the scalar NTT.
+
+To shrink the file further, run the
+[compressor](https://github.com/m1une/m1une_library/blob/main/compressor.py)
+on the expanded solution. Compile and test the result before submitting.
+
+```sh
+python3 "$LIB/compressor.py" combined.cpp -o submission.cpp --no-rename --stats
+```
+
+The compressor removes comments, redundant whitespace, line markers, and
+duplicate unconditional includes. Keep `--no-rename` for the example above.
+The default mode also shortens identifiers and introduces aliases. It can
+rename a member such as `value_type` without updating the corresponding
+concept requirement, causing a compilation error.
+
+Use `--extreme` only for a known judge environment. It moves direct includes
+to the top, making conditional includes unconditional, removes `assert` and
+`static_assert`, and uses macros for common keywords. Check that the judge
+supports every included header and test the ordinary build first.
+
+### Namespaces
+
+Public names usually follow the top-level directory, such as `m1une::ds`,
+`m1une::monoid`, and `m1une::utilities`. The following directories have
+their own short namespaces.
+
+| Directory | Namespace |
+| --- | --- |
+| `graph/flow/` | `m1une::flow` |
+| `graph/tree/` | `m1une::tree` |
+| `math/fps/` | `m1une::fps` |
+| `math/matrix/` | `m1une::matrix` |
+| `optimization/` | `m1une::opt` |
 
 ## Indices and Ranges
 
@@ -78,6 +130,9 @@ Numeric types must represent all intermediate values; choosing `long long`
 does not itself guarantee that sums or products cannot overflow.
 
 ## Choosing a Range Data Structure
+
+For more options, including connectivity, ordered sets, and persistent
+containers, browse the [data structure index](https://m1une.github.io/m1une_library/data-structures.html).
 
 | Workload | Start with | Requirement |
 | --- | --- | --- |
@@ -151,3 +206,28 @@ Algorithm pages specify graph orientation, cost restrictions, unreachable
 results, and failure behavior. For example, Dijkstra requires nonnegative
 costs and its `reachable(v)` method distinguishes an unreachable vertex from a
 finite distance equal to a sentinel.
+
+## Local Verification and Documentation Builds
+
+From the repository root, compile a verification program and run it with
+input for the problem named in its `PROBLEM` definition.
+
+```sh
+g++ -std=c++20 -O2 -Wall -Wextra -I. verify/ds/segtree/segtree.test.cpp -o verify-segtree
+```
+
+For randomized comparisons between a contest solution and a brute-force
+implementation, follow the [stress-testing guide](https://m1une.github.io/m1une_library/utilities/random_testing.hpp).
+
+To preview the site, install `online-judge-verify-helper`, Ruby, and Bundler.
+Run these commands from the repository root to generate the bundle pages
+and search index before building the reference.
+
+```sh
+python3 .verify-helper/docs/generate_bundles.py
+python3 .verify-helper/docs/search/generate_search_index.py
+oj-verify docs
+cd .verify-helper/markdown
+bundle install
+bundle exec jekyll serve
+```

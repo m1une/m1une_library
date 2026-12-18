@@ -3,6 +3,7 @@
 
 .vscode
 .venv
+/AGENTS.md
 .DS_Store
 combined.cpp
 in.txt
