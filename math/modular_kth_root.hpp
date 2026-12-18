@@ -2,6 +2,7 @@
 #define M1UNE_MATH_MODULAR_KTH_ROOT_HPP 1
 
 #include <algorithm>
+#include <bit>
 #include <cassert>
 #include <cstdint>
 #include <numeric>
@@ -203,12 +204,8 @@ inline std::optional<uint64_t> modular_kth_root(
         );
     }
 
-    uint64_t remaining = common_divisor;
-    int exponent = 0;
-    while ((remaining & 1) == 0) {
-        remaining >>= 1;
-        exponent++;
-    }
+    int exponent = std::countr_zero(common_divisor);
+    uint64_t remaining = common_divisor >> exponent;
     if (exponent != 0) {
         transformed = modular_kth_root_detail::extract_prime_power_root(
             transformed, 2, exponent, prime

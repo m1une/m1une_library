@@ -24,7 +24,9 @@ If `n <= 1`, it returns `T(1)`. The result must be representable by `T`.
 
 ## Complexity
 
-The running time is $O(\log n)$ and the additional memory usage is $O(1)$.
+Built-in integer types use `std::bit_ceil` on the corresponding unsigned
+type in $O(1)$ time. Custom integer-like types use $O(\log n)$ shifts.
+Both paths use $O(1)$ additional memory.
 
 ## Example
 

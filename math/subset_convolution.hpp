@@ -21,8 +21,7 @@ std::vector<T> subset_convolution(
     assert((first.size() & (first.size() - 1)) == 0);
 
     const std::size_t size = first.size();
-    std::size_t bit_count = 0;
-    while ((std::size_t(1) << bit_count) < size) ++bit_count;
+    const std::size_t bit_count = std::countr_zero(size);
     const std::size_t rank_count = bit_count + 1;
 
     std::vector<T> first_ranked(size * rank_count);

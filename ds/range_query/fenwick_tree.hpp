@@ -1,6 +1,7 @@
 #ifndef M1UNE_DS_FENWICK_TREE_HPP
 #define M1UNE_DS_FENWICK_TREE_HPP 1
 
+#include <bit>
 #include <cassert>
 #include <vector>
 
@@ -13,12 +14,6 @@ struct FenwickTree {
     int _n;
     int _max_power;
     std::vector<T> _data;
-
-    static int max_power_leq(int n) {
-        int result = 1;
-        while (result <= n / 2) result <<= 1;
-        return result;
-    }
 
     T prefix_sum(int r) const {
         T result{};
@@ -34,11 +29,11 @@ struct FenwickTree {
     FenwickTree() : _n(0), _max_power(0) {}
 
     explicit FenwickTree(int n)
-        : _n(n), _max_power(max_power_leq(n > 0 ? n : 1)), _data(n + 1, T{}) {}
+        : _n(n), _max_power(std::bit_floor(unsigned(n))), _data(n + 1, T{}) {}
 
     explicit FenwickTree(const std::vector<T>& a)
         : _n(int(a.size())),
-          _max_power(max_power_leq(_n > 0 ? _n : 1)),
+          _max_power(std::bit_floor(unsigned(_n))),
           _data(a.size() + 1, T{}) {
         for (int i = 1; i <= _n; ++i) {
             _data[i] += a[i - 1];

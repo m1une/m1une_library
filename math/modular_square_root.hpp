@@ -1,6 +1,7 @@
 #ifndef M1UNE_MATH_MODULAR_SQUARE_ROOT_HPP
 #define M1UNE_MATH_MODULAR_SQUARE_ROOT_HPP 1
 
+#include <bit>
 #include <cassert>
 #include <cstdint>
 #include <optional>
@@ -40,12 +41,8 @@ inline std::optional<uint64_t> modular_square_root(uint64_t value, uint64_t prim
         return internal::modular_square_root_power(value, prime / 4 + 1, prime);
     }
 
-    uint64_t odd_part = prime - 1;
-    int power_of_two = 0;
-    while ((odd_part & 1) == 0) {
-        odd_part >>= 1;
-        power_of_two++;
-    }
+    const int power_of_two = std::countr_zero(prime - 1);
+    const uint64_t odd_part = (prime - 1) >> power_of_two;
 
     uint64_t non_residue = 2;
     while (internal::modular_square_root_power(non_residue, (prime - 1) / 2, prime) == 1) {

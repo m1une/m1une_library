@@ -2,6 +2,7 @@
 #define M1UNE_DS_SEGTREE_ROLLBACK_SEGTREE_HPP 1
 
 #include <algorithm>
+#include <bit>
 #include <cassert>
 #include <concepts>
 #include <cstdint>
@@ -65,8 +66,7 @@ struct RollbackSegtree {
     template <class U>
     void build(const std::vector<U>& values) {
         _n = int(values.size());
-        _size = 1;
-        while (_size < _n) _size <<= 1;
+        _size = int(std::bit_ceil(unsigned(_n)));
         _data.assign(2 * _size, Monoid::id());
         _saved_epoch.assign(_n, 0);
         for (int index = 0; index < _n; ++index) {
@@ -136,7 +136,7 @@ struct RollbackSegtree {
         int node = left + _size;
         T product = Monoid::id();
         do {
-            while ((node & 1) == 0) node >>= 1;
+            node >>= std::countr_zero(unsigned(node));
             T next = Monoid::op(product, _data[node]);
             if (!predicate(next)) {
                 while (node < _size) {
@@ -164,7 +164,9 @@ struct RollbackSegtree {
         T product = Monoid::id();
         do {
             --node;
-            while (node > 1 && (node & 1)) node >>= 1;
+            // An all-ones index climbs to the root, never past it.
+            node >>= std::countr_one(unsigned(node));
+            if (node == 0) node = 1;
             T next = Monoid::op(_data[node], product);
             if (!predicate(next)) {
                 while (node < _size) {

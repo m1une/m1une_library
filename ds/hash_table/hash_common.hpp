@@ -2,6 +2,7 @@
 #define M1UNE_HASH_COMMON_HPP 1
 
 #include <algorithm>
+#include <bit>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -28,9 +29,7 @@ std::size_t mixed_hash(const Key& key, const Hash& hash) {
 }
 
 inline std::size_t bit_ceil(std::size_t n) {
-    std::size_t result = 1;
-    while (result < n) result <<= 1;
-    return result;
+    return std::bit_ceil(n);
 }
 
 inline std::size_t bucket_count_for(std::size_t expected_size) {

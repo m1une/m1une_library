@@ -2,6 +2,7 @@
 #define M1UNE_MATH_PRIME_FACTORIZATION_HPP 1
 
 #include <algorithm>
+#include <bit>
 #include <cassert>
 #include <cstdint>
 #include <numeric>
@@ -44,12 +45,8 @@ inline bool is_prime(uint64_t value) {
         if (value % prime == 0) return value == prime;
     }
 
-    uint64_t odd_part = value - 1;
-    int power_of_two = 0;
-    while ((odd_part & 1) == 0) {
-        odd_part >>= 1;
-        power_of_two++;
-    }
+    const int power_of_two = std::countr_zero(value - 1);
+    const uint64_t odd_part = (value - 1) >> power_of_two;
 
     for (uint64_t base : {2ULL, 325ULL, 9375ULL, 28178ULL, 450775ULL, 9780504ULL, 1795265022ULL}) {
         if (base % value == 0) continue;

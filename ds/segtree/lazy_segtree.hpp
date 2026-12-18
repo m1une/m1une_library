@@ -82,8 +82,7 @@ struct LazySegtree {
     // Constructs a lazy segment tree from an existing vector.
     explicit LazySegtree(const std::vector<T>& v) : _n(int(v.size())) {
         _size = m1une::math::bit_ceil((unsigned int)(_n));
-        _log = 0;
-        while ((1U << _log) < (unsigned int)(_size)) _log++;
+        _log = std::countr_zero(unsigned(_size));
         _d.assign(2 * _size, ActedMonoid::id());
         _lz.assign(_size, ActedMonoid::op_id());
         for (int i = 0; i < _n; i++) _d[_size + i] = v[i];
@@ -91,8 +90,7 @@ struct LazySegtree {
     }
     explicit LazySegtree(std::vector<T>&& v) : _n(int(v.size())) {
         _size = m1une::math::bit_ceil((unsigned int)(_n));
-        _log = 0;
-        while ((1U << _log) < (unsigned int)(_size)) _log++;
+        _log = std::countr_zero(unsigned(_size));
         _d.assign(2 * _size, ActedMonoid::id());
         _lz.assign(_size, ActedMonoid::op_id());
         for (int i = 0; i < _n; i++) _d[_size + i] = std::move(v[i]);
@@ -112,8 +110,7 @@ struct LazySegtree {
     )
     explicit LazySegtree(const std::vector<U>& v) : _n(int(v.size())) {
         _size = m1une::math::bit_ceil((unsigned int)(_n));
-        _log = 0;
-        while ((1U << _log) < (unsigned int)(_size)) _log++;
+        _log = std::countr_zero(unsigned(_size));
         _d.assign(2 * _size, ActedMonoid::id());
         _lz.assign(_size, ActedMonoid::op_id());
         for (int i = 0; i < _n; i++) {
@@ -264,7 +261,7 @@ struct LazySegtree {
         for (int i = _log; i >= 1; i--) push(l >> i);
         T sm = ActedMonoid::id();
         do {
-            while (l % 2 == 0) l >>= 1;
+            l >>= std::countr_zero(unsigned(l));
             if (!g(ActedMonoid::op(sm, _d[l]))) {
                 while (l < _size) {
                     push(l);
@@ -293,7 +290,9 @@ struct LazySegtree {
         T sm = ActedMonoid::id();
         do {
             r--;
-            while (r > 1 && (r % 2)) r >>= 1;
+            // An all-ones index climbs to the root, never past it.
+            r >>= std::countr_one(unsigned(r));
+            if (r == 0) r = 1;
             if (!g(ActedMonoid::op(_d[r], sm))) {
                 while (r < _size) {
                     push(r);

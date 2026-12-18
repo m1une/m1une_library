@@ -128,8 +128,7 @@ struct RollbackLazySegtree {
     void build(const std::vector<U>& values) {
         _n = int(values.size());
         _size = int(m1une::math::bit_ceil(static_cast<unsigned int>(_n)));
-        _log = 0;
-        while ((1U << _log) < static_cast<unsigned int>(_size)) ++_log;
+        _log = std::countr_zero(unsigned(_size));
         _journal.nodes.assign(2 * _size, Node());
         _journal.saved_epoch.assign(_journal.nodes.size(), 0);
         for (int index = 0; index < _n; ++index) {
@@ -259,7 +258,7 @@ struct RollbackLazySegtree {
         for (int level = _log; level >= 1; --level) push(node >> level);
         T product = ActedMonoid::id();
         do {
-            while ((node & 1) == 0) node >>= 1;
+            node >>= std::countr_zero(unsigned(node));
             T next = ActedMonoid::op(product, _journal[node].value);
             if (!predicate(next)) {
                 while (node < _size) {
@@ -289,7 +288,9 @@ struct RollbackLazySegtree {
         T product = ActedMonoid::id();
         do {
             --node;
-            while (node > 1 && (node & 1)) node >>= 1;
+            // An all-ones index climbs to the root, never past it.
+            node >>= std::countr_one(unsigned(node));
+            if (node == 0) node = 1;
             T next = ActedMonoid::op(_journal[node].value, product);
             if (!predicate(next)) {
                 while (node < _size) {

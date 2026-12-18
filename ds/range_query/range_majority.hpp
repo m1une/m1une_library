@@ -3,6 +3,7 @@
 
 #include "../bst/ordered_set.hpp"
 
+#include <bit>
 #include <cassert>
 #include <map>
 #include <optional>
@@ -75,11 +76,10 @@ struct RangeMajority {
 
     explicit RangeMajority(const std::vector<T>& values)
         : _n(int(values.size())),
-          _tree_size(1),
+          _tree_size(int(std::bit_ceil(unsigned(_n)))),
           _current(values.size()) {
         _values.reserve(values.size());
         _positions.reserve(values.size());
-        while (_tree_size < _n) _tree_size <<= 1;
         _tree.assign(2 * _tree_size, Vote());
         for (int index = 0; index < _n; index++) {
             int rank = register_value(values[index]);

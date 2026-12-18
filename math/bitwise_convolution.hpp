@@ -1,6 +1,8 @@
 #ifndef M1UNE_MATH_BITWISE_CONVOLUTION_HPP
 #define M1UNE_MATH_BITWISE_CONVOLUTION_HPP 1
 
+#include <algorithm>
+#include <bit>
 #include <cassert>
 #include <cstddef>
 #include <utility>
@@ -17,12 +19,7 @@ inline std::size_t common_size(
     std::size_t first_size,
     std::size_t second_size
 ) {
-    std::size_t required = first_size > second_size
-        ? first_size
-        : second_size;
-    std::size_t size = 1;
-    while (size < required) size <<= 1;
-    return size;
+    return std::bit_ceil(std::max(first_size, second_size));
 }
 
 template <typename T>

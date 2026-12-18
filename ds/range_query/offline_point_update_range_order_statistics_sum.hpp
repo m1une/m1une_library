@@ -2,6 +2,7 @@
 #define M1UNE_DS_RANGE_QUERY_OFFLINE_POINT_UPDATE_RANGE_ORDER_STATISTICS_SUM_HPP 1
 
 #include <algorithm>
+#include <bit>
 #include <cassert>
 #include <concepts>
 #include <cstddef>
@@ -241,8 +242,7 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
         assert(target <= fenwick_prefix_count(node, info.position_count));
         int position = 0;
         int accumulated = 0;
-        int step = 1;
-        while ((step << 1) <= info.position_count) step <<= 1;
+        int step = std::bit_floor(unsigned(info.position_count));
         for (; step != 0; step >>= 1) {
             int next = position + step;
             if (next <= info.position_count &&
@@ -261,8 +261,7 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
         const NodeInfo& info = _nodes[node];
         int position = 0;
         Sum accumulated{};
-        int step = 1;
-        while ((step << 1) <= info.position_count) step <<= 1;
+        int step = std::bit_floor(unsigned(info.position_count));
         for (; step != 0; step >>= 1) {
             int next = position + step;
             if (next <= info.position_count) {
@@ -288,8 +287,7 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
                maximum_length <= info.position_count);
         int position = 0;
         Sum accumulated{};
-        int step = 1;
-        while ((step << 1) <= info.position_count) step <<= 1;
+        int step = std::bit_floor(unsigned(info.position_count));
         for (; step != 0; step >>= 1) {
             int next = position + step;
             if (next <= maximum_length) {
@@ -428,13 +426,9 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
             _compressed_keys.end()
         );
         _key_count = as_int(_compressed_keys.size());
-        _tree_base = 1;
-        _height = 0;
-        while (_tree_base < std::max(1, _key_count)) {
-            assert(_tree_base <= std::numeric_limits<int>::max() / 2);
-            _tree_base <<= 1;
-            _height++;
-        }
+        assert(_key_count <= std::numeric_limits<int>::max() / 2 + 1);
+        _tree_base = int(std::bit_ceil(unsigned(_key_count)));
+        _height = std::countr_zero(unsigned(_tree_base));
 
         std::vector<std::vector<int>> candidate_keys(_size);
         for (int position = 0; position < _size; position++) {

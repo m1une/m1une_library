@@ -1,6 +1,7 @@
 #ifndef M1UNE_DUAL_SEGTREE_HPP
 #define M1UNE_DUAL_SEGTREE_HPP 1
 
+#include <bit>
 #include <cassert>
 #include <concepts>
 #include <utility>
@@ -41,15 +42,13 @@ struct DualSegtree {
     // Constructs a dual segment tree from an existing vector.
     explicit DualSegtree(const std::vector<T>& v) : _n(int(v.size())) {
         _size = m1une::math::bit_ceil((unsigned int)(_n));
-        _log = 0;
-        while ((1U << _log) < (unsigned int)(_size)) _log++;
+        _log = std::countr_zero(unsigned(_size));
         _d.assign(2 * _size, Monoid::id());
         for (int i = 0; i < _n; i++) _d[_size + i] = v[i];
     }
     explicit DualSegtree(std::vector<T>&& v) : _n(int(v.size())) {
         _size = m1une::math::bit_ceil((unsigned int)(_n));
-        _log = 0;
-        while ((1U << _log) < (unsigned int)(_size)) _log++;
+        _log = std::countr_zero(unsigned(_size));
         _d.assign(2 * _size, Monoid::id());
         for (int i = 0; i < _n; i++) _d[_size + i] = std::move(v[i]);
     }
@@ -67,8 +66,7 @@ struct DualSegtree {
     )
     explicit DualSegtree(const std::vector<U>& v) : _n(int(v.size())) {
         _size = m1une::math::bit_ceil((unsigned int)(_n));
-        _log = 0;
-        while ((1U << _log) < (unsigned int)(_size)) _log++;
+        _log = std::countr_zero(unsigned(_size));
         _d.assign(2 * _size, Monoid::id());
         for (int i = 0; i < _n; i++) {
             if constexpr (requires(U x) { Monoid::make(x); }) {
