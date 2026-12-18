@@ -89,6 +89,7 @@
 "verify/ds/range_query/kd_tree.test.cpp": "2026-10-06 01:57:24 +0900",
 "verify/ds/range_query/merge_sort_tree.test.cpp": "2026-10-06 01:57:24 +0900",
 "verify/ds/range_query/merge_sort_tree_sum.test.cpp": "2026-10-06 01:57:24 +0900",
+"verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp": "2026-12-19 01:37:36 +0900",
 "verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp": "2026-10-06 01:57:24 +0900",
 "verify/ds/range_query/range_inversion_count.test.cpp": "2026-10-06 01:57:24 +0900",
 "verify/ds/range_query/range_lis_query.test.cpp": "2026-10-06 01:57:24 +0900",
