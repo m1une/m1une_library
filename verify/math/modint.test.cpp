@@ -4,6 +4,7 @@
 #include <cstdint>
 #include "../../utilities/fast_io.hpp"
 #include <limits>
+#include <numeric>
 #include <random>
 #include <type_traits>
 
@@ -39,6 +40,41 @@ constexpr bool test_constexpr_construction() {
 static_assert(test_constexpr_construction());
 static_assert(mint(2).pow(-1) * mint(2) == mint(1));
 static_assert(mint(2).pow(-3) == mint(8).inv());
+
+template <uint32_t M>
+constexpr bool test_small_inverses() {
+    using Mint = m1une::math::ModInt<M>;
+    for (int i = 1; i <= 17; ++i) {
+        if (std::gcd(i, M) != 1) continue;
+        const Mint x = i;
+        if (x * x.inv() != Mint(1)) return false;
+        if (Mint(i - int64_t(M)).inv() != x.inv()) return false;
+        if (Mint(23) / x * x != Mint(23)) return false;
+    }
+    return true;
+}
+
+static_assert(test_small_inverses<1>());
+static_assert(test_small_inverses<12>());
+static_assert(test_small_inverses<17>());
+static_assert(test_small_inverses<35>());
+static_assert(test_small_inverses<998244353>());
+static_assert(test_small_inverses<1000000007>());
+
+template <uint32_t M>
+void test_inverses() {
+    using Mint = m1une::math::ModInt<M>;
+    std::mt19937 random(123456789);
+    for (unsigned i = 0; i < 4096; ++i) {
+        const Mint x = i < 64 ? i : random();
+        if (std::gcd(x.val(), M) != 1) continue;
+        assert(x.inv() * x == Mint(1));
+        const Mint a = random();
+        Mint b = a;
+        b /= x;
+        assert(b * x == a);
+    }
+}
 
 void test_integral_construction() {
     assert(mint(-1).val() == mint::mod() - 1);
@@ -88,6 +124,10 @@ int main() {
     m1une::utilities::FastOutput fast_output;
 
     test_integral_construction();
+    test_inverses<35>();
+    test_inverses<998244353>();
+    test_inverses<1000000007>();
+    test_inverses<4294967295U>();
     test_static_modint_pow();
     test_dynamic_modint();
 

@@ -1,6 +1,7 @@
 #ifndef M1UNE_MATH_MODINT_HPP
 #define M1UNE_MATH_MODINT_HPP 1
 
+#include <array>
 #include <cassert>
 #include <cstdint>
 #include <iostream>
@@ -16,6 +17,29 @@ struct ModInt {
 
    private:
     uint32_t _v;
+
+    // For moduli greater than one, zero marks a missing inverse.
+    static constexpr uint32_t inverse_or_zero(uint32_t value) noexcept {
+        int64_t a = Modulus, b = value, u = 0, v = 1;
+        while (b) {
+            const int64_t t = a / b;
+            a -= t * b;
+            std::swap(a, b);
+            u -= t * v;
+            std::swap(u, v);
+        }
+        if (a != 1) return 0;
+        if (u < 0) u += Modulus;
+        return static_cast<uint32_t>(u);
+    }
+
+    static constexpr auto small_inverses = [] {
+        std::array<uint32_t, 16> table{};
+        for (uint32_t i = 1; i <= table.size() && i < Modulus; ++i) {
+            table[i - 1] = inverse_or_zero(i);
+        }
+        return table;
+    }();
 
    public:
     static constexpr uint32_t mod() {
@@ -125,18 +149,12 @@ struct ModInt {
     }
 
     constexpr ModInt inv() const noexcept {
-        int64_t a = _v, b = Modulus, u = 1, v = 0;
-        while (b) {
-            int64_t t = a / b;
-            a -= t * b;
-            std::swap(a, b);
-            u -= t * v;
-            std::swap(u, v);
-        }
-        assert(a == 1);
-        u %= Modulus;
-        if (u < 0) u += Modulus;
-        return raw(static_cast<uint32_t>(u));
+        const uint32_t index = _v - 1;
+        const uint32_t result = index < small_inverses.size()
+            ? small_inverses[index]
+            : inverse_or_zero(_v);
+        assert(result != 0 || Modulus == 1);
+        return raw(result);
     }
 
     friend std::ostream& operator<<(std::ostream& os, const ModInt& rhs) {

@@ -16,19 +16,24 @@ divisible by the modulus. For example, modulo `7`, the values `2`, `9`, and
 
 ## Division and Modular Inverses
 
-Modular division is not ordinary integer division. Dividing by `b` means
-multiplying by a value `b.inv()` such that
+Let $M$ be the modulus. Dividing by `b` means multiplying by its modular
+inverse `b.inv()`, which satisfies
 
 $$
-b \cdot b^{-1} \equiv 1 \pmod{\text{Modulus}}.
+b \cdot b^{-1} \equiv 1 \pmod{M}.
 $$
 
-For example, modulo `11`, the inverse of `3` is `4`, because
-$3 \cdot 4 = 12$ has remainder `1`.
+For example, $3^{-1} \equiv 4 \pmod{11}$ because $3 \cdot 4 = 12$ has
+remainder $1$ modulo $11$.
 
 An inverse exists only when the value and modulus are coprime. In particular,
 with a prime modulus, every nonzero value has an inverse. This is why prime
 moduli such as `998244353` and `1000000007` are common in counting problems.
+
+For a fixed modulus, `b.inv()`, `a / b`, and `a /= b` use a compile-time
+lookup table when $1 \le b \le 16$ after normalization. The table takes
+64 bytes per modulus. All other values and all `DynamicModInt` inverses
+use the extended Euclidean algorithm.
 
 ## Template Parameters
 
@@ -72,8 +77,9 @@ The integral constructor accepts types such as `int`, `long long`,
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `uint32_t val() const` | Returns the stored value in `[0, Modulus - 1]`. | $O(1)$ |
-| `ModInt pow(long long n) const` | Computes the `n`-th power by binary exponentiation. For negative `n`, raises the modular inverse to the absolute magnitude of `n`. | $O(\log (\lvert n\rvert + 1))$ |
-| `ModInt inv() const` | Computes the modular inverse by the extended Euclidean algorithm. The value and modulus must be coprime. | $O(\log(\text{Modulus}))$ |
+| `ModInt pow(long long n) const` | Computes the $n$-th power by binary exponentiation. | $O(\log (\lvert n\rvert + 1))$ plus one `inv()` if $n < 0$ |
+| `ModInt inv() const` | Returns the modular inverse. The value and $M$ must be coprime. | $O(1)$ for stored values $1$ through $16$, otherwise $O(\log M)$ |
+| `DynamicModInt inv() const` | Returns the modular inverse under the current modulus. The value and $M$ must be coprime. | $O(\log M)$ |
 | `static uint32_t mod()` | Returns the modulus associated with this type. | $O(1)$ |
 | `static ModInt raw(uint32_t v)` | Constructs directly from `v` without applying `% Modulus`. Use only when `v < Modulus`. | $O(1)$ |
 | `static void DynamicModInt::set_mod(uint32_t modulus)` | Sets the modulus shared by this tagged dynamic type. | $O(1)$ |
@@ -98,7 +104,7 @@ the previous value.
 | Operators | Description | Complexity |
 | --- | --- | --- |
 | `+`, `-`, `*`, `+=`, `-=`, `*=` | Performs addition, subtraction, or multiplication with automatic modulo adjustment. | $O(1)$ |
-| `/`, `/=` | Multiplies by the modular inverse of the right-hand side. | $O(\log(\text{Modulus}))$ |
+| `/`, `/=` | Multiplies by the modular inverse of the right-hand side. | $O(1)$ for fixed moduli and normalized divisors $1$ through $16$, otherwise $O(\log M)$ |
 | `++`, `--` | Increments or decrements while wrapping around `0` and `Modulus - 1`. | $O(1)$ |
 | `==`, `!=` | Compares stored values. | $O(1)$ |
 | `<<`, `>>` | Outputs the stored value or inputs a standard integer. | $O(1)$ |
