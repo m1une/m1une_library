@@ -245,8 +245,8 @@ data:
   timestamp: '2026-08-13 01:41:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/namori.test.cpp
   - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/namori.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/namori.hpp
@@ -297,8 +297,8 @@ function returns `std::nullopt`.
 
 | Function | Description | Complexity |
 | --- | --- | --- |
-| `namori_decomposition(graph)` | Returns the decomposition, or `nullopt` for a non-Namori component. | `O(N + M)` |
-| `decompose_namori(graph)` | Alias for `namori_decomposition`. | `O(N + M)` |
+| `namori_decomposition(graph)` | Returns the decomposition, or `nullopt` for a non-Namori component. | $O(N + M)$ |
+| `decompose_namori(graph)` | Alias for `namori_decomposition`. | $O(N + M)$ |
 
 The graph must be undirected and built with `Graph::add_edge`.
 

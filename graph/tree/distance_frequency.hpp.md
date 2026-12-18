@@ -919,15 +919,15 @@ data:
   isVerificationFile: false
   path: graph/tree/distance_frequency.hpp
   requiredBy:
-  - graph/all.hpp
   - graph/tree/all.hpp
+  - graph/all.hpp
   timestamp: '2026-08-13 01:41:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/tree/distance_frequency.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/cow_game.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/distance_frequency.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/distance_frequency.hpp
 layout: document
@@ -959,14 +959,14 @@ std::vector<long long> tree_distance_frequency(
 | --- | --- | --- |
 | `tree_distance_frequency(tree)` | Returns the number of unordered vertex pairs at each edge distance. | $O(N \log^2 N)$ time and $O(N)$ additional memory |
 
-For a tree with `N` vertices, the result has length `N`:
+For a tree with $N$ vertices, the result has length $N$:
 
-* `result[0]` is `N`, counting each vertex paired with itself;
+* `result[0]` is $N$, counting each vertex paired with itself;
 * for `distance > 0`, `result[distance]` is the number of pairs `(u, v)` with
   `u < v` whose path contains exactly `distance` edges.
 
 The empty tree produces an empty vector. Otherwise, the graph must be a
-connected undirected tree with `N - 1` active edges. Edge costs are ignored.
+connected undirected tree with $N - 1$ active edges. Edge costs are ignored.
 The result is exact rather than reduced modulo a number.
 
 ## Algorithm

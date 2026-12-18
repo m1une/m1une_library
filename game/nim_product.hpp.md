@@ -131,10 +131,10 @@ All functions are in namespace `m1une::game` and use `uint64_t`.
 
 | Function signature | Description | Complexity |
 | --- | --- | --- |
-| `uint64_t nim_product(uint64_t x, uint64_t y)` | Returns `x` nim-multiplied by `y`. | `O(1)` time and `O(1)` extra space per call |
-| `uint64_t nim_power(uint64_t base, uint64_t exponent)` | Returns the nim-product power of `base`. The zeroth power is one. | `O(log exponent)` nim products |
-| `uint64_t nim_inverse(uint64_t value)` | Returns the nonzero value's multiplicative inverse. | `O(64)` nim products |
-| `uint64_t nim_quotient(uint64_t numerator, uint64_t denominator)` | Returns the nim-field quotient. | `O(64)` nim products |
+| `uint64_t nim_product(uint64_t x, uint64_t y)` | Returns `x` nim-multiplied by `y`. | $O(1)$ time and $O(1)$ extra space per call |
+| `uint64_t nim_power(uint64_t base, uint64_t exponent)` | Returns the nim-product power of `base`. The zeroth power is one. | $O(\log \mathrm{exponent})$ nim products |
+| `uint64_t nim_inverse(uint64_t value)` | Returns the nonzero value's multiplicative inverse. | $O(64)$ nim products |
+| `uint64_t nim_quotient(uint64_t numerator, uint64_t denominator)` | Returns the nim-field quotient. | $O(64)$ nim products |
 
 The first operation that uses this header initializes a 64 KiB lookup table.
 `nim_inverse` asserts that `value != 0`, and `nim_quotient` asserts that the

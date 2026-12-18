@@ -1196,9 +1196,9 @@ data:
   timestamp: '2026-08-10 17:30:05+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/multivariate_convolution_cyclic.test.cpp
   - verify/math/multivariate_convolution_truncated.test.cpp
   - verify/math/math_algorithms.test.cpp
+  - verify/math/multivariate_convolution_cyclic.test.cpp
 documentation_of: math/multivariate_convolution.hpp
 layout: document
 title: Multidimensional Convolution
@@ -1275,8 +1275,8 @@ vector with the same type and shape as the inputs. In particular,
 Every dimension must be positive. An empty dimension vector represents a
 zero-variable polynomial, so both arrays must contain one scalar.
 
-`multivariate_convolution_truncated` requires a static-modulus `Mint`. If `S`
-is the smallest power of two with $S \geq 2N-1$, then `S` must divide
+`multivariate_convolution_truncated` requires a static-modulus `Mint`. If $S$
+is the smallest power of two with $S \geq 2N-1$, then $S$ must divide
 `Mint::mod() - 1`. In particular, `m1une::math::modint998244353` supports all
 sizes up to the usual $2^{22}$ coefficient limit for this routine.
 

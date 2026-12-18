@@ -226,8 +226,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/enumerate_cliques.test.cpp
   - verify/graph/cow_game.test.cpp
+  - verify/graph/enumerate_cliques.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/enumerate_cliques.hpp
 layout: document
@@ -270,8 +270,8 @@ The callback must not mutate the graph.
 | --- | --- | --- | --- |
 | `enumerate_cliques` | `template <class T, class Callback> void enumerate_cliques(const Graph<T>& graph, Callback&& callback)` | Invokes `callback` once for every nonempty clique without mutating `graph`. | $O(N + M + Md\log N + K(d + F))$ time and $O(N + M + d^2)$ memory |
 
-Here, `d` is the graph degeneracy, `K` is the number of nonempty cliques, and
-`F` is the cost of one callback. Since $d = O(\sqrt M)$ for a simple graph, the
+Here, `d` is the graph degeneracy, $K$ is the number of nonempty cliques, and
+$F$ is the cost of one callback. Since $d = O(\sqrt M)$ for a simple graph, the
 bound is practical for sparse graphs whose clique output is manageable.
 
 ## Example

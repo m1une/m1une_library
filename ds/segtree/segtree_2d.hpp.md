@@ -239,11 +239,11 @@ It supports:
 * point access
 * rectangle product queries
 
-The query rectangle is half-open:
+The query rectangle is half-open in both dimensions.
 
-[
+$$
 [x_l, x_r) \times [y_l, y_r)
-]
+$$
 
 All points that may be updated must be registered before construction.
 
@@ -330,28 +330,29 @@ If duplicate coordinates are given, the last `set` performed by the constructor 
 
 ## Methods
 
-Let:
+Let $P$ count the input points including duplicates, $N$ the distinct
+points and $X_N$ the distinct x-coordinates. A rectangle query visits
+$O(\log X_N)$ canonical nodes of the outer segment tree.
 
-* (N) be the number of registered distinct points
-* (X_N) be the number of distinct x-coordinates
-* (K_x) be the number of x-segment nodes visited by a query
-
-Usually, (K_x = O(\log X_N)).
+The empty constructor takes $O(1)$ time. The coordinate constructors take
+$O(P \log P + N \log^2 N)$ time, including sorting and deduplication.
+The weighted constructor also performs $P$ point assignments, taking
+$O(P \log^2 N)$ additional time.
 
 | Method                                                             | Description                                                                                 | Complexity      |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- | --------------- |
-| `void build(std::vector<std::pair<X, Y>> points)`                  | Rebuilds the data structure from registered points. All values are reset to `Monoid::id()`. | (O(N \log^2 N)) |
-| `int size() const`                                                 | Returns the number of registered distinct points.                                           | (O(1))          |
-| `bool empty() const`                                               | Returns whether no point is registered.                                                     | (O(1))          |
-| `int x_size() const`                                               | Returns the number of distinct x-coordinates.                                               | (O(1))          |
-| `const std::vector<X>& xs() const`                                 | Returns the compressed x-coordinates.                                                       | (O(1))          |
-| `bool contains_point(const X& x, const Y& y) const`                | Returns whether `(x, y)` is registered.                                                     | (O(\log N))     |
-| `void set(const X& x, const Y& y, T value)`                        | Assigns `value` to the registered point `(x, y)`. Requires that `(x, y)` is registered.     | (O(\log^2 N))   |
-| `T get(const X& x, const Y& y) const`                              | Returns the value at `(x, y)`. If the point is not registered, returns `Monoid::id()`.      | (O(\log N))     |
-| `T operator()(const X& x, const Y& y) const`                       | Alias of `get(x, y)`.                                                                       | (O(\log N))     |
-| `T prod(const X& xl, const X& xr, const Y& yl, const Y& yr) const` | Returns the product over registered points inside `[xl, xr) x [yl, yr)`.                    | (O(\log^2 N))   |
-| `T all_prod() const`                                               | Returns the product over all registered points.                                             | (O(1))          |
-| `std::vector<std::tuple<X, Y, T>> to_vector() const`               | Returns all registered points with their current values.                                    | (O(N))          |
+| `void build(std::vector<std::pair<X, Y>> points)`                  | Rebuilds the data structure from registered points. All values are reset to `Monoid::id()`. | $O(P \log P + N \log^2 N)$ |
+| `int size() const`                                                 | Returns the number of registered distinct points.                                           | $O(1)$          |
+| `bool empty() const`                                               | Returns whether no point is registered.                                                     | $O(1)$          |
+| `int x_size() const`                                               | Returns the number of distinct x-coordinates.                                               | $O(1)$          |
+| `const std::vector<X>& xs() const`                                 | Returns the compressed x-coordinates.                                                       | $O(1)$          |
+| `bool contains_point(const X& x, const Y& y) const`                | Returns whether `(x, y)` is registered.                                                     | $O(\log N)$     |
+| `void set(const X& x, const Y& y, T value)`                        | Assigns `value` to the registered point `(x, y)`. Requires that `(x, y)` is registered.     | $O(\log^2 N)$   |
+| `T get(const X& x, const Y& y) const`                              | Returns the value at `(x, y)`. If the point is not registered, returns `Monoid::id()`.      | $O(\log N)$     |
+| `T operator()(const X& x, const Y& y) const`                       | Alias of `get(x, y)`.                                                                       | $O(\log N)$     |
+| `T prod(const X& xl, const X& xr, const Y& yl, const Y& yr) const` | Returns the product over registered points inside `[xl, xr) x [yl, yr)`.                    | $O(\log^2 N)$   |
+| `T all_prod() const`                                               | Returns the product over all registered points.                                             | $O(1)$          |
+| `std::vector<std::tuple<X, Y, T>> to_vector() const`               | Returns all registered points with their current values.                                    | $O(N)$          |
 
 ## Example
 

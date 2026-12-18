@@ -74,8 +74,8 @@ nonnegative integer-like type supporting comparison, subtraction, and xor.
 
 | Function signature | Description | Complexity |
 | --- | --- | --- |
-| `template<class T>`<br>`T silver_dollar_grundy(const std::vector<T>& coins)` | Returns the position's Grundy number. | `O(N)` time, `O(1)` extra space |
-| `template<class T>`<br>`bool silver_dollar_first_player_wins(const std::vector<T>& coins)` | Whether the first player wins under normal play. | `O(N)` time, `O(1)` extra space |
+| `template<class T>`<br>`T silver_dollar_grundy(const std::vector<T>& coins)` | Returns the position's Grundy number. | $O(N)$ time, $O(1)$ extra space |
+| `template<class T>`<br>`bool silver_dollar_first_player_wins(const std::vector<T>& coins)` | Whether the first player wins under normal play. | $O(N)$ time, $O(1)$ extra space |
 
 `coins` must be strictly increasing and nonnegative. This is asserted in debug
 builds. The empty position has Grundy number zero.

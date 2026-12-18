@@ -175,17 +175,17 @@ data:
   isVerificationFile: false
   path: graph/bfs.hpp
   requiredBy:
-  - graph/directed.hpp
   - graph/undirected.hpp
-  - graph/all.hpp
   - graph/shortest_path.hpp
+  - graph/all.hpp
+  - graph/directed.hpp
   timestamp: '2026-08-13 01:41:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/bfs.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/bfs.test.cpp
 documentation_of: graph/bfs.hpp
 layout: document
 title: BFS
@@ -247,7 +247,7 @@ The result contains these members:
 | `bfs` | `template <class T, class Callback> BfsResult bfs(const Graph<T>& g, int source, Callback&& callback)` | Runs single-source BFS and invokes the callback on discovery. | $O(N + M + RF)$ |
 | `bfs` | `template <class T, class Callback> BfsResult bfs(const Graph<T>& g, const std::vector<int>& sources, Callback&& callback)` | Runs multi-source BFS and invokes the callback on discovery. | $O(N + M + RF)$ |
 
-Here, `R` is the number of reached vertices and `F` is the cost of one callback.
+Here, $R$ is the number of reached vertices and $F$ is the cost of one callback.
 
 ## Example
 

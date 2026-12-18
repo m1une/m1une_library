@@ -365,8 +365,8 @@ data:
   timestamp: '2026-08-13 01:41:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/library_checker_maximum_independent_set.test.cpp
   - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/library_checker_maximum_independent_set.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/maximum_clique.hpp
@@ -423,7 +423,7 @@ minimum vertex cover is the complement of a maximum independent set.
 
 ## Complexity Note
 
-Let `N` be the number of vertices. This implementation is exact and has
+Let $N$ be the number of vertices. This implementation is exact and has
 exponential worst-case complexity. The branching step gives the recurrence
 
 ```cpp
@@ -483,7 +483,7 @@ Returned vertices are sorted in increasing order.
 | `is_independent_set` | `template <class T> bool is_independent_set(const Graph<T>& g, const std::vector<int>& vertices)` | Checks whether `vertices` is an independent set. | $O(N + M + K^2)$ |
 | `is_vertex_cover` | `template <class T> bool is_vertex_cover(const Graph<T>& g, const std::vector<int>& vertices)` | Checks whether `vertices` is a vertex cover. | $O(N + M + K)$ |
 
-Here, `K = vertices.size()`.
+Here, $K$ = `vertices.size()`.
 
 ## Example
 

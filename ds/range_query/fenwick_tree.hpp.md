@@ -112,21 +112,21 @@ data:
   isVerificationFile: false
   path: ds/range_query/fenwick_tree.hpp
   requiredBy:
-  - geometry/manhattan_segment_intersections.hpp
-  - geometry/all.hpp
   - ds/range_query/offline_rectangle_add_rectangle_sum.hpp
+  - geometry/all.hpp
+  - geometry/manhattan_segment_intersections.hpp
   timestamp: '2026-06-27 04:10:54+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/geometry/centroid.test.cpp
-  - verify/geometry/geometry_algorithms.test.cpp
-  - verify/geometry/rational.test.cpp
-  - verify/geometry/point_data.test.cpp
-  - verify/geometry/manhattan_segment_intersections.test.cpp
   - verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
   - verify/ds/range_query/fenwick_tree.test.cpp
-  - verify/graph/tree/vertex_add_subtree_sum.test.cpp
+  - verify/geometry/point_data.test.cpp
+  - verify/geometry/geometry_algorithms.test.cpp
+  - verify/geometry/manhattan_segment_intersections.test.cpp
+  - verify/geometry/centroid.test.cpp
+  - verify/geometry/rational.test.cpp
   - verify/algo/offline/mo.test.cpp
+  - verify/graph/tree/vertex_add_subtree_sum.test.cpp
 documentation_of: ds/range_query/fenwick_tree.hpp
 layout: document
 title: Fenwick Tree (Binary Indexed Tree)
@@ -145,13 +145,13 @@ Indices are zero-based and range queries use half-open intervals `[l, r)`.
 
 ## Requirements and Behavior
 
-`N` is the array length. `T{}` must be zero; prefix sums and updates use `+=`,
+$N$ is the array length. `T{}` must be zero; prefix sums and updates use `+=`,
 and range sums use subtraction. Addition must form a commutative group for
 arbitrary signed updates and range sums. All intermediate sums must fit in `T`.
 
 `lower_bound(w)` has extra requirements: values must be nonnegative, and `T`
 must support the comparisons and subtraction used by the search. Its return
-value is a **prefix length**, which can be `N + 1` when no prefix reaches `w`.
+value is a **prefix length**, which can be $N + 1$ when no prefix reaches `w`.
 Ordinary sums and updates do not require an ordering, so they also work with
 modular integers.
 

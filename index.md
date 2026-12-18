@@ -451,9 +451,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: ds/range_query/merge_sort_tree.hpp
       title: Merge Sort Tree
-    - icon: ':warning:'
+    - icon: ':heavy_check_mark:'
       path: ds/range_query/offline_point_update_range_order_statistics_sum.hpp
-      title: Offline-Registered Point-Update Range Order Statistics with Sums
+      title: Range Order Statistics and Sums with Point Updates (Pre-registered Keys)
     - icon: ':heavy_check_mark:'
       path: ds/range_query/offline_rectangle_add_rectangle_sum.hpp
       title: Offline Rectangle Add Rectangle Sum
@@ -1815,6 +1815,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/ds/range_query/merge_sort_tree_sum.test.cpp
       title: verify/ds/range_query/merge_sort_tree_sum.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp
+      title: verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
       title: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp

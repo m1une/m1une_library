@@ -156,7 +156,7 @@ Unlike a normal Sparse Table, the monoid operation does not need to be idempoten
 
 ## Requirements and Behavior
 
-`N` is the array length and `T` is `typename Monoid::value_type`. Ranges satisfy
+$N$ is the array length and `T` is `typename Monoid::value_type`. Ranges satisfy
 `0 <= l <= r <= N`; an empty query returns `Monoid::id()`. Products preserve
 array order. Queries do not mutate the table.
 

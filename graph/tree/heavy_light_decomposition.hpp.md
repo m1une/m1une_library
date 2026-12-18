@@ -266,17 +266,17 @@ data:
   isVerificationFile: false
   path: graph/tree/heavy_light_decomposition.hpp
   requiredBy:
-  - graph/all.hpp
-  - graph/tree/all.hpp
   - graph/tree/mo_on_tree.hpp
+  - graph/tree/all.hpp
+  - graph/all.hpp
   timestamp: '2026-08-13 01:41:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/tree/jump_on_tree.test.cpp
+  - verify/graph/cow_game.test.cpp
   - verify/graph/tree/mo_on_tree.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/cow_game.test.cpp
+  - verify/graph/tree/jump_on_tree.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/heavy_light_decomposition.hpp
 layout: document
@@ -316,8 +316,8 @@ The input graph is first rooted at `root`. Then vertices are reordered into the
 HLD base array. If you build a segment tree with HLD, position `tin[v]` is the
 position corresponding to original vertex `v`.
 
-For a connected tree, these arrays have size `N`, except `order`, which also
-has size `N`. The graph is expected to be a tree. If the graph is disconnected,
+For a connected tree, these arrays have size $N$, except `order`, which also
+has size $N$. The graph is expected to be a tree. If the graph is disconnected,
 only the component reachable from `root` gets valid HLD positions; vertices
 outside that component keep `tin[v] == -1`.
 

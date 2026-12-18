@@ -85,13 +85,15 @@ the full Grundy sequence is needed for later queries.
 
 ## Functions
 
-All functions are in namespace `m1une::game`.
+All functions are in namespace `m1une::game`. Let $H$ be `max_heap` or the
+largest heap size (zero for empty input), $M$ the number of moves, and $N$
+the number of heaps.
 
 | Function signature | Description | Complexity |
 | --- | --- | --- |
-| `std::vector<int> subtraction_game_grundy(int max_heap, const std::vector<int>& moves)` | Returns Grundy numbers for heap sizes in `[0, max_heap]`. | `O(max_heap * moves.size())` time, `O(max_heap + moves.size())` space |
-| `int subtraction_game_nim_sum(const std::vector<int>& heaps, const std::vector<int>& moves)` | Returns the xor of the heaps' Grundy numbers. | `O(max(heaps) * moves.size() + heaps.size())` time |
-| `bool subtraction_game_first_player_wins(const std::vector<int>& heaps, const std::vector<int>& moves)` | Whether the first player wins the disjoint sum under normal play. | `O(max(heaps) * moves.size() + heaps.size())` time |
+| `std::vector<int> subtraction_game_grundy(int max_heap, const std::vector<int>& moves)` | Returns Grundy numbers for heap sizes in `[0, max_heap]`. | $O((H+1)(M+1))$ time, $O(H + M + 1)$ space |
+| `int subtraction_game_nim_sum(const std::vector<int>& heaps, const std::vector<int>& moves)` | Returns the xor of the heaps' Grundy numbers. | $O((H+1)(M+1) + N)$ time |
+| `bool subtraction_game_first_player_wins(const std::vector<int>& heaps, const std::vector<int>& moves)` | Whether the first player wins the disjoint sum under normal play. | $O((H+1)(M+1) + N)$ time |
 
 `max_heap` and every heap size must be nonnegative. Every move must be positive.
 These conditions are asserted in debug builds. Duplicate moves are allowed.

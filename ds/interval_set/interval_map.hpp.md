@@ -235,8 +235,8 @@ intervals separated by a gap remain separate.
 
 ## Interface and Complexity
 
-Let `I` be the number of stored intervals, `N` the number of constructor input
-records or array elements, and `K` the number of stored intervals intersecting
+Let $I$ be the number of stored intervals, $N$ the number of constructor input
+records or array elements, and $K$ the number of stored intervals intersecting
 the requested range. Bounds assume constant-time coordinate comparisons, value
 copies, and value equality tests. Add the cost of each callback invocation.
 Memory usage is $O(I)$, with one balanced-tree node per stored interval.
@@ -293,8 +293,8 @@ is read-only so values cannot be changed without restoring the run invariant.
 
 One update can visit every stored interval. Over a sequence of assignments and
 erasures, however, each update creates at most a constant number of new runs.
-Starting with `I0` runs, `Q` updates therefore take
-$O((I0 + Q)\log(I0 + Q + 1))$ amortized time, excluding callback costs.
+Starting with $I_0$ runs, $Q$ updates therefore take
+$O((I_0 + Q)\log(I_0 + Q + 1))$ amortized time, excluding callback costs.
 Repeated `for_each` queries still pay for every run they visit.
 
 ## Example

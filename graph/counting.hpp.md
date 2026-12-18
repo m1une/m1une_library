@@ -1161,9 +1161,9 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/graph_counting.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/graph_counting.test.cpp
 documentation_of: graph/counting.hpp
 layout: document
 title: Graph Counting
@@ -1184,11 +1184,11 @@ of edges.
 
 ## Requirements and Conventions
 
-Let `N = maximum`. In the complexity table, `M(N)` means the cost of one
-polynomial multiplication where both inputs have length `O(N)`, and only the
-first `N + 1` coefficients may be needed. Equivalently, it is the convolution
-cost for formal power series truncated to degree at most `N`. With the supplied
-convolution over NTT-friendly static modints, `M(N) = O(N log N)`.
+Let $N$ = `maximum`. In the complexity table, $M(N)$ means the cost of one
+polynomial multiplication where both inputs have length $O(N)$, and only the
+first $N + 1$ coefficients may be needed. Equivalently, it is the convolution
+cost for formal power series truncated to degree at most $N$. With the supplied
+convolution over NTT-friendly static modints, $M(N) = O(N \log N)$.
 
 `Mint` must support the operations required by
 `fps::FormalPowerSeries<Mint>`: addition, subtraction, multiplication,
@@ -1219,23 +1219,23 @@ All signatures below are in namespace `m1une::graph`.
 
 | Function | Counts | Time |
 | --- | --- | --- |
-| `template <class Mint> std::vector<Mint> count_labeled_undirected_graphs(int maximum)` | Simple undirected labeled graphs. | `O(N)` |
-| `template <class Mint> std::vector<Mint> count_labeled_connected_graphs(int maximum)` | Connected simple undirected labeled graphs. | `O(M(N) log N)` |
-| `template <class Mint> std::vector<Mint> count_labeled_trees(int maximum)` | Labeled trees, using Cayley's formula. | `O(N log N)` |
-| `template <class Mint> std::vector<Mint> count_labeled_forests(int maximum)` | Labeled forests. | `O(N log N + M(N) log N)` |
-| `template <class Mint> std::vector<Mint> count_labeled_unicyclic_connected_graphs(int maximum)` | Connected labeled graphs with exactly `n` edges on `n` vertices. | `O(N log N + M(N) log N)` |
-| `template <class Mint> std::vector<Mint> count_labeled_connected_eulerian_graphs(int maximum)` | Connected undirected labeled graphs where every degree is even. | `O(M(N) log N)` |
-| `template <class Mint> std::vector<Mint> count_labeled_connected_bipartite_graphs(int maximum)` | Connected undirected labeled bipartite graphs. | `O(M(N) log N)` |
-| `template <class Mint> std::vector<Mint> count_labeled_bipartite_graphs(int maximum)` | Undirected labeled bipartite graphs, not necessarily connected. | `O(M(N) log N)` |
-| `template <class Mint> std::vector<Mint> count_labeled_directed_graphs(int maximum)` | Simple directed labeled graphs without loops. | `O(N)` |
-| `template <class Mint> std::vector<Mint> count_labeled_dags(int maximum)` | Labeled directed acyclic graphs. | `O(M(N) log N)` |
-| `template <class Mint> std::vector<Mint> count_labeled_strongly_connected_digraphs(int maximum)` | Strongly connected simple directed labeled graphs without loops. | `O(M(N) log N)` |
-| `template <class Mint> std::vector<Mint> count_labeled_tournaments(int maximum)` | Labeled tournaments. | `O(N)` |
-| `template <class Mint> std::vector<Mint> count_labeled_strongly_connected_tournaments(int maximum)` | Strongly connected labeled tournaments. | `O(M(N) log N)` |
-| `template <class Mint> std::vector<Mint> count_unlabeled_rooted_trees(int maximum)` | Unlabeled rooted trees. | `O(N^2)` |
-| `template <class Mint> std::vector<Mint> count_unlabeled_trees(int maximum)` | Unlabeled unrooted trees. | `O(N^2 + M(N))` |
+| `template <class Mint> std::vector<Mint> count_labeled_undirected_graphs(int maximum)` | Simple undirected labeled graphs. | $O(N)$ |
+| `template <class Mint> std::vector<Mint> count_labeled_connected_graphs(int maximum)` | Connected simple undirected labeled graphs. | $O(M(N) \log N)$ |
+| `template <class Mint> std::vector<Mint> count_labeled_trees(int maximum)` | Labeled trees, using Cayley's formula. | $O(N \log N)$ |
+| `template <class Mint> std::vector<Mint> count_labeled_forests(int maximum)` | Labeled forests. | $O(N \log N + M(N) \log N)$ |
+| `template <class Mint> std::vector<Mint> count_labeled_unicyclic_connected_graphs(int maximum)` | Connected labeled graphs with exactly `n` edges on `n` vertices. | $O(N \log N + M(N) \log N)$ |
+| `template <class Mint> std::vector<Mint> count_labeled_connected_eulerian_graphs(int maximum)` | Connected undirected labeled graphs where every degree is even. | $O(M(N) \log N)$ |
+| `template <class Mint> std::vector<Mint> count_labeled_connected_bipartite_graphs(int maximum)` | Connected undirected labeled bipartite graphs. | $O(M(N) \log N)$ |
+| `template <class Mint> std::vector<Mint> count_labeled_bipartite_graphs(int maximum)` | Undirected labeled bipartite graphs, not necessarily connected. | $O(M(N) \log N)$ |
+| `template <class Mint> std::vector<Mint> count_labeled_directed_graphs(int maximum)` | Simple directed labeled graphs without loops. | $O(N)$ |
+| `template <class Mint> std::vector<Mint> count_labeled_dags(int maximum)` | Labeled directed acyclic graphs. | $O(M(N) \log N)$ |
+| `template <class Mint> std::vector<Mint> count_labeled_strongly_connected_digraphs(int maximum)` | Strongly connected simple directed labeled graphs without loops. | $O(M(N) \log N)$ |
+| `template <class Mint> std::vector<Mint> count_labeled_tournaments(int maximum)` | Labeled tournaments. | $O(N)$ |
+| `template <class Mint> std::vector<Mint> count_labeled_strongly_connected_tournaments(int maximum)` | Strongly connected labeled tournaments. | $O(M(N) \log N)$ |
+| `template <class Mint> std::vector<Mint> count_unlabeled_rooted_trees(int maximum)` | Unlabeled rooted trees. | $O(N^2)$ |
+| `template <class Mint> std::vector<Mint> count_unlabeled_trees(int maximum)` | Unlabeled unrooted trees. | $O(N^2 + M(N))$ |
 
-All functions use `O(N)` memory, apart from temporary polynomial buffers.
+All functions use $O(N)$ memory, apart from temporary polynomial buffers.
 
 ## Example
 

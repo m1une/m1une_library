@@ -263,15 +263,15 @@ data:
   isVerificationFile: false
   path: graph/incremental_scc.hpp
   requiredBy:
-  - graph/directed.hpp
   - graph/all.hpp
+  - graph/directed.hpp
   timestamp: '2026-08-13 01:41:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/incremental_scc.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/incremental_scc.test.cpp
 documentation_of: graph/incremental_scc.hpp
 layout: document
 title: Incremental Strongly Connected Components
@@ -284,7 +284,7 @@ insertions offline. Edge IDs are their insertion positions.
 
 For an edge with ID `e`, the returned value `merge_time[e]` is the smallest
 time `t` satisfying `e < t <= M` such that its endpoints belong to the same SCC
-after inserting all active edges with IDs less than `t`. The value `M + 1`
+after inserting all active edges with IDs less than `t`. The value $M + 1$
 means this never happens.
 
 These times describe every SCC merge. Starting with a DSU of singleton
@@ -296,10 +296,10 @@ first `t` insertion positions.
 
 Build the graph with `Graph<T>::add_directed_edge`. Parallel edges and
 self-loops are supported. Inactive edges are treated as no-op insertion
-positions and receive merge time `M + 1`.
+positions and receive merge time $M + 1$.
 
 The SCC traversals are iterative; only the divide-and-conquer recursion remains,
-and its depth is `O(log(M + 1))`. The function does not mutate the graph.
+and its depth is $O(\log(M + 1))$. The function does not mutate the graph.
 
 ## Interface
 
@@ -310,7 +310,7 @@ std::vector<int> incremental_scc(const Graph<T>& graph);
 
 | Function | Description | Complexity |
 | --- | --- | --- |
-| `incremental_scc(graph)` | Returns the first same-SCC time for every edge ID. | `O((N + M) log(M + 1))` time and `O(N + M)` auxiliary memory |
+| `incremental_scc(graph)` | Returns the first same-SCC time for every edge ID. | $O((N + M) \log(M + 1))$ time and $O(N + M)$ auxiliary memory |
 
 ## Example
 

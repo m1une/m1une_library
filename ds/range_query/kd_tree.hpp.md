@@ -380,7 +380,7 @@ All boxes are the Cartesian product of half-open ranges
 | `std::optional<Neighbor> nearest(const point_type& query) const` | Returns the nearest point, or `nullopt` for an empty tree. | Typically $O(K\log N)$; $O(KN)$ worst case |
 | `std::vector<Neighbor> k_nearest(const point_type& query, int k) const` | Returns the `k` nearest points for `0 <= k <= size()`. | $O(1)$ for `k = 0`; otherwise typically $O((K+\log k)(\log N+k))$ and $O(N(K+\log k))$ worst case |
 
-Here, `A` is the number of reported points. Typical query bounds assume a
+Here, $A$ is the number of reported points. Typical query bounds assume a
 low-dimensional, reasonably distributed point set. Adversarial layouts can
 force a query to visit every node.
 

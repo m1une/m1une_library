@@ -235,15 +235,15 @@ data:
   isVerificationFile: false
   path: graph/tree/dsu_on_tree.hpp
   requiredBy:
-  - graph/all.hpp
   - graph/tree/all.hpp
+  - graph/all.hpp
   timestamp: '2026-08-13 01:41:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/tree/dsu_on_tree.test.cpp
   - verify/graph/cow_game.test.cpp
+  - verify/graph/tree/dsu_on_tree.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/dsu_on_tree.hpp
 layout: document
@@ -265,8 +265,8 @@ is safe on a path-shaped tree with many vertices.
 
 ## Complexity Notation
 
-* `N` is the number of vertices.
-* `F` is the cost of one user callback.
+* $N$ is the number of vertices.
+* $F$ is the cost of one user callback.
 
 ## Construction
 

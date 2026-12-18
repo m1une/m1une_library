@@ -265,9 +265,9 @@ data:
   isVerificationFile: false
   path: graph/eulerian_trail.hpp
   requiredBy:
-  - graph/directed.hpp
   - graph/undirected.hpp
   - graph/all.hpp
+  - graph/directed.hpp
   timestamp: '2026-08-13 01:41:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
@@ -321,7 +321,7 @@ std::optional<EulerianTrail> undirected_eulerian_trail(
 
 | Interface | Description | Complexity |
 | --- | --- | --- |
-| `vertices` | Trail vertices; for `M` used edges, contains `M + 1` vertices unless the graph itself has no vertices. | -- |
+| `vertices` | Trail vertices; for $M$ used edges, contains $M + 1$ vertices unless the graph itself has no vertices. | -- |
 | `edge_ids` | Active edge IDs in traversal order. | -- |
 | `edge_count()` | Number of edges in the trail. | $O(1)$ |
 | `is_circuit()` | Whether the trail is closed. An empty-graph trail is considered closed. | $O(1)$ |

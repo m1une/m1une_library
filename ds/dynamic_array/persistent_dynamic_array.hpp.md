@@ -507,8 +507,8 @@ data:
   timestamp: '2026-08-12 03:11:00+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/persistent_release.test.cpp
   - verify/ds/dynamic_array/persistent_dynamic_array.test.cpp
+  - verify/ds/persistent_release.test.cpp
   - verify/ds/persistent_cow.test.cpp
 documentation_of: ds/dynamic_array/persistent_dynamic_array.hpp
 layout: document
@@ -530,9 +530,9 @@ continue to use the persistent-returning interface.
 
 ## Complexity Notation
 
-* `N` is the current number of elements in the array.
-* `M` is the number of inserted or appended elements.
-* `K` is the number of elements returned by `to_vector`.
+* $N$ is the current number of elements in the array.
+* $M$ is the number of inserted or appended elements.
+* $K$ is the number of elements returned by `to_vector`.
 
 ## Template Parameters
 
@@ -586,7 +586,7 @@ continue to use the persistent-returning interface.
 | `std::pair<PersistentDynamicArray, PersistentDynamicArray> split(int pos) const` | Returns `{prefix, suffix}` split at `pos`. | Expected $O(\log N)$ |
 | `PersistentDynamicArray split_off(int pos) const` | Returns the suffix `[pos, N)` while leaving the current version unchanged. | Expected $O(\log N)$ |
 | `std::vector<T> to_vector() const` | Dumps the entire array. | $O(N)$ |
-| `std::vector<T> to_vector(int l, int r) const` | Dumps `[l, r)`, where `K = r - l`. | $O(K + \log N)$ |
+| `std::vector<T> to_vector(int l, int r) const` | Dumps `[l, r)`, where $K = r - l$. | $O(K + \log N)$ |
 
 Here $F$ is the number of nodes that become unreachable. Destruction and
 assignment release roots automatically.

@@ -227,14 +227,14 @@ data:
   isVerificationFile: false
   path: optimization/simplex.hpp
   requiredBy:
-  - optimization/integer_lp.hpp
   - optimization/all.hpp
+  - optimization/integer_lp.hpp
   timestamp: '2026-07-07 14:26:59+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/optimization/integer_lp.test.cpp
-  - verify/optimization/project_selection.test.cpp
   - verify/optimization/simplex.test.cpp
+  - verify/optimization/project_selection.test.cpp
 documentation_of: optimization/simplex.hpp
 layout: document
 title: Simplex Algorithm
@@ -298,7 +298,7 @@ The inputs are:
 
 | Function | Signature | Description | Complexity |
 | --- | --- | --- | --- |
-| `simplex_maximize` | `template <class T> SimplexResult<T> simplex_maximize(const std::vector<std::vector<T>>& a, const std::vector<T>& b, const std::vector<T>& c, T eps = T(1e-10))` | Maximizes `c^T x` subject to `A x <= b` and `x >= 0`. | $O(P \cdot H \cdot W)$ where `P` is the number of pivots, `H = b.size()`, and `W = c.size()`. Simplex has exponential worst-case behavior. |
+| `simplex_maximize` | `template <class T> SimplexResult<T> simplex_maximize(const std::vector<std::vector<T>>& a, const std::vector<T>& b, const std::vector<T>& c, T eps = T(1e-10))` | Maximizes `c^T x` subject to `A x <= b` and `x >= 0`. | $O(P \cdot H \cdot W)$ where $P$ is the number of pivots, $H$ = `b.size()`, and $W$ = `c.size()`. Simplex has exponential worst-case behavior. |
 | `simplex_minimize` | `template <class T> SimplexResult<T> simplex_minimize(const std::vector<std::vector<T>>& a, const std::vector<T>& b, const std::vector<T>& c, T eps = T(1e-10))` | Minimizes `c^T x` under the same constraints. | Same as above. |
 | `simplex` | `template <class T> SimplexResult<T> simplex(const std::vector<std::vector<T>>& a, const std::vector<T>& b, const std::vector<T>& c, T eps = T(1e-10))` | Alias of `simplex_maximize`. | Same as above. |
 

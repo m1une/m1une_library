@@ -230,23 +230,23 @@ edge id, and deletion refers to that id.
 
 | Method | Description | Complexity |
 | --- | --- | --- |
-| `OfflineDynamicConnectivity()` | Creates an empty graph. | `O(1)` |
-| `OfflineDynamicConnectivity(int n)` | Creates `n` vertices. | `O(1)` |
-| `int size() const` | Returns the number of vertices. | `O(1)` |
-| `int edge_count() const` | Returns the number of inserted edge ids. | `O(1)` |
-| `int query_count() const` | Returns the number of recorded queries. | `O(1)` |
-| `int operation_count() const` | Returns the number of recorded operations. | `O(1)` |
-| `void reserve_edges(int count)` | Reserves storage for inserted edges. | `O(L)` when reallocation occurs |
-| `void reserve_queries(int count)` | Reserves storage for connectivity queries. | `O(K)` when reallocation occurs |
-| `bool edge_alive(int id) const` | Returns whether edge `id` is active at the end of the log. | `O(1)` |
-| `int add_edge(int u, int v)` | Records an insertion and returns its edge id. | Amortized `O(1)` |
-| `bool erase_edge(int id)` | Records deletion of an active edge. Returns false if already erased. | `O(1)` |
-| `int add_query(int u, int v)` | Records a query and returns its query id. | Amortized `O(1)` |
-| `std::vector<bool> solve() const` | Returns answers in query-id order. | `O((Q + L log Q) log N)` |
+| `OfflineDynamicConnectivity()` | Creates an empty graph. | $O(1)$ |
+| `OfflineDynamicConnectivity(int n)` | Creates `n` vertices. | $O(1)$ |
+| `int size() const` | Returns the number of vertices. | $O(1)$ |
+| `int edge_count() const` | Returns the number of inserted edge ids. | $O(1)$ |
+| `int query_count() const` | Returns the number of recorded queries. | $O(1)$ |
+| `int operation_count() const` | Returns the number of recorded operations. | $O(1)$ |
+| `void reserve_edges(int count)` | Reserves storage for inserted edges. | $O(L)$ when reallocation occurs |
+| `void reserve_queries(int count)` | Reserves storage for connectivity queries. | $O(K)$ when reallocation occurs |
+| `bool edge_alive(int id) const` | Returns whether edge `id` is active at the end of the log. | $O(1)$ |
+| `int add_edge(int u, int v)` | Records an insertion and returns its edge id. | Amortized $O(1)$ |
+| `bool erase_edge(int id)` | Records deletion of an active edge. Returns false if already erased. | $O(1)$ |
+| `int add_query(int u, int v)` | Records a query and returns its query id. | Amortized $O(1)$ |
+| `std::vector<bool> solve() const` | Returns answers in query-id order. | $O((Q + L \log Q) \log N)$ |
 
-Here `Q` is the number of recorded operations and `L` is the number of inserted
-edges. The segment-tree storage uses `O(Q + L log Q)` memory. The extra
-`log N` factor comes from rollback DSU leaders, which use union by size without
+Here $Q$ counts all recorded operations, $K$ counts connectivity queries,
+and $L$ counts inserted edges. The segment-tree storage uses $O(Q + L \log Q)$ memory. The extra
+$\log N$ factor comes from rollback DSU leaders, which use union by size without
 path compression.
 
 Calling `solve()` does not modify the recorded log, so it may be called again.

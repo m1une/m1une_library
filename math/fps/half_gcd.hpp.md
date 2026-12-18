@@ -1022,15 +1022,15 @@ data:
   isVerificationFile: false
   path: math/fps/half_gcd.hpp
   requiredBy:
-  - math/all.hpp
-  - math/fps/all.hpp
   - math/fps/polynomial_roots.hpp
+  - math/fps/all.hpp
+  - math/all.hpp
   timestamp: '2026-08-10 17:30:05+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/fps/fps_algorithms.test.cpp
-  - verify/math/fps/polynomial_roots.test.cpp
   - verify/math/fps/half_gcd.test.cpp
+  - verify/math/fps/polynomial_roots.test.cpp
   - verify/math/math_algorithms.test.cpp
 documentation_of: math/fps/half_gcd.hpp
 layout: document
@@ -1054,12 +1054,12 @@ coefficients are ignored by every public algorithm.
 integer types meet this requirement when their modulus is prime.
 
 For `half_gcd(first, second)`, the normalized degree of `first` must be at least
-the normalized degree of `second`. The returned matrix `M` combines several
-consecutive steps from the beginning of the polynomial Euclidean algorithm:
+the normalized degree of `second`. For inputs $a$ and $b$, the returned matrix
+$M$ combines the first few Euclidean steps and gives
 
-\[
-(c,d)^T = M (first,second)^T, \qquad \gcd(c,d)=\gcd(first,second).
-\]
+$$
+(c,d)^T = M (a,b)^T, \qquad \gcd(c,d)=\gcd(a,b).
+$$
 
 The recursion chooses the block from the high halves of the inputs. If the
 second input is already below the half-size boundary, the result is the

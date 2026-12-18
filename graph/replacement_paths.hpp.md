@@ -494,9 +494,9 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/replacement_paths.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/replacement_paths.test.cpp
 documentation_of: graph/replacement_paths.hpp
 layout: document
 title: Replacement Paths
@@ -583,7 +583,7 @@ in the component containing $p_i$.
 
 Consider an active non-path logical edge joining blocks $a<b$, oriented from
 `u` in block $a$ to `v` in block $b$. The tree shortest path from $s$ to `u`
-stays on the source side of every fixed-path edge with index in $[a,b)`. Thus
+stays on the source side of every fixed-path edge with index in $[a,b)$. Thus
 
 ```text
 dist_s[u] + cost(u, v) + dist_t[v]
@@ -602,7 +602,7 @@ edge cannot replace itself. A parallel edge has a different id and remains a
 valid detour, even when its endpoints and cost are equal.
 
 For a vertex $p_i$, an edge between blocks $a<b$ can similarly participate in
-a bypass only for internal indices $a<i<b$, the integer range $[a+1,b)`, when
+a bypass only for internal indices $a<i<b$, the integer range $[a+1,b)$, when
 its prefix and suffix avoid $p_i$. Unlike edge failure, these one-edge ranges
 are not complete: an optimal vertex-avoiding route can enter the failed
 vertex's tree block through one detour edge and leave through another without

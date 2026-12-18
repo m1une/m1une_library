@@ -67,8 +67,8 @@ data:
   timestamp: '2026-07-16 20:44:42+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/interval_set/interval_map.test.cpp
   - verify/ds/segtree/range_update_range_product.test.cpp
+  - verify/ds/interval_set/interval_map.test.cpp
   - verify/monoid/commutative_flags.test.cpp
 documentation_of: monoid/power.hpp
 layout: document
@@ -96,7 +96,7 @@ Use it for fast matrix exponentiation, string repetition, or finding the $n$-th 
 | `template <IsMonoid M> constexpr typename M::value_type power(typename M::value_type a, long long n)` | Combines `n` copies of `a`; returns `M::id()` for `n == 0`. Requires `n >= 0`. | $O(\log(n + 1))$ calls to `M::op`, plus value copies. |
 
 The function does not modify the supplied value. For a matrix monoid with
-dimension `D`, the time is $O(D^3 \log(n + 1))$.
+dimension $D$, the time is $O(D^3 \log(n + 1))$.
 
 ## Example
 

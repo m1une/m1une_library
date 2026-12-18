@@ -267,15 +267,15 @@ data:
   isVerificationFile: false
   path: graph/tree/zero_one_on_tree.hpp
   requiredBy:
-  - graph/all.hpp
   - graph/tree/all.hpp
+  - graph/all.hpp
   timestamp: '2026-08-13 01:41:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/tree/zero_one_on_tree.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/cow_game.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/zero_one_on_tree.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/zero_one_on_tree.hpp
 layout: document
@@ -292,9 +292,9 @@ sequence.
 The algorithm maintains contracted vertex groups. A non-root group with the
 largest ratio
 
-\[
+$$
 \frac{\text{number of zeros}}{\text{number of ones}}
-\]
+$$
 
 is appended to its current parent group. A group containing no ones has
 infinite ratio. A set maintains the ratios, and a disjoint-set structure finds
@@ -329,7 +329,7 @@ Inactive edges are ignored. For an empty graph it returns `0` without using
 | `zero_one_on_tree(parent, value)` | $O(N \log N)$ | $O(N)$ |
 | `zero_one_on_tree(graph, value, root)` | $O(N \log N)$ | $O(N)$ |
 
-The answer can be quadratic in `N`, so the return type is `long long`. Neither
+The answer can be quadratic in $N$, so the return type is `long long`. Neither
 overload mutates its arguments.
 
 ## Example

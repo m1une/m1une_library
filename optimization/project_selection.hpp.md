@@ -390,9 +390,9 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/optimization/integer_lp.test.cpp
-  - verify/optimization/project_selection.test.cpp
-  - verify/optimization/k_project_selection.test.cpp
   - verify/optimization/simplex.test.cpp
+  - verify/optimization/k_project_selection.test.cpp
+  - verify/optimization/project_selection.test.cpp
 documentation_of: optimization/project_selection.hpp
 layout: document
 title: Project Selection
@@ -510,14 +510,14 @@ Calling `solve()` does not mutate the model, so it may be called repeatedly.
 
 ## Methods and Complexity
 
-Let `N` be the number of original projects plus internally created auxiliary
-vertices, and let `M` be the number of generated flow edges.
+Let $N$ be the number of original projects plus internally created auxiliary
+vertices, and let $M$ be the number of generated flow edges.
 
 | Method | Complexity |
 | --- | --- |
 | Constructor, `size` | $O(1)$ |
 | `add_gain`, `add_penalty`, `add_penalty_if_different`, `add_gain_if_same`, hard single-project methods | Amortized $O(1)$ |
-| `add_gain_if_all_selected`, `add_gain_if_all_unselected` | $O(K)$ for a group of size `K` |
+| `add_gain_if_all_selected`, `add_gain_if_all_unselected` | $O(K)$ for a group of size $K$ |
 | `solve` | General-case $O(N^2 M)$ time and $O(N + M)$ memory |
 
 A group-reward call creates one auxiliary vertex when its group has at least

@@ -84,7 +84,7 @@ Since the state is a `std::vector<T>`, you can use the `make(val)` helper to aut
 
 ## Requirements and Behavior
 
-Use `K >= 1`. Aggregates contain at most `K` entries, including duplicates,
+Use $K \ge 1$. Aggregates contain at most $K$ entries, including duplicates,
 in descending order by default. A custom `Compare` must define a strict weak
 ordering consistent with value equality.
 

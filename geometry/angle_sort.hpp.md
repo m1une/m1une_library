@@ -267,11 +267,11 @@ data:
   timestamp: '2026-10-24 23:29:06+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/geometry/centroid.test.cpp
+  - verify/geometry/point_data.test.cpp
   - verify/geometry/geometry_algorithms.test.cpp
   - verify/geometry/angle_sort.test.cpp
+  - verify/geometry/centroid.test.cpp
   - verify/geometry/rational.test.cpp
-  - verify/geometry/point_data.test.cpp
 documentation_of: geometry/angle_sort.hpp
 layout: document
 title: Angle Sort
@@ -292,7 +292,7 @@ Both take $O(N\log N)$ time.
 
 ## Complexity Notation
 
-* `N` is the number of points being sorted.
+* $N$ is the number of points being sorted.
 
 `sort_by_angle` and `angle_sorted` take $O(N\log N)$ time. The comparator uses
 $O(1)$ additional memory per comparison.

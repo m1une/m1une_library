@@ -189,8 +189,8 @@ data:
   timestamp: '2026-07-09 02:40:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/string/longest_common_extension.test.cpp
   - verify/string/string_algorithms.test.cpp
+  - verify/string/longest_common_extension.test.cpp
 documentation_of: string/longest_common_extension.hpp
 layout: document
 title: Longest Common Extension
@@ -212,32 +212,32 @@ element `<`.
 
 ## Methods
 
-Let `N = size()`.
+Let $N$ = `size()`.
 
 | Method | Description | Complexity |
 | --- | --- | --- |
-| `LongestCommonExtension()` | Creates an empty structure. | `O(1)` |
-| `LongestCommonExtension(const Sequence& sequence)` | Copies `sequence` and builds the structure. | `O(N \log N)` |
-| `LongestCommonExtension(Sequence&& sequence)` | Moves `sequence` and builds the structure. | `O(N \log N)` |
-| `int size() const` | Returns `N`. | `O(1)` |
-| `bool empty() const` | Returns whether `N == 0`. | `O(1)` |
-| `const Sequence& sequence() const` | Returns the stored sequence. | `O(1)` |
-| `const std::vector<int>& suffix_array() const` | Returns suffix starts in lexicographic order. | `O(1)` |
-| `const std::vector<int>& rank() const` | Returns inverse suffix-array ranks. | `O(1)` |
-| `const std::vector<int>& lcp_array() const` | Returns adjacent suffix LCP lengths. | `O(1)` |
-| `int longest_common_extension(int i, int j) const` | Returns `LCP(sequence[i..], sequence[j..])`. | `O(1)` |
-| `int longest_common_extension(int i, int j, int limit) const` | Returns `min(longest_common_extension(i, j), limit)`. | `O(1)` |
-| `int lcp(int i, int j) const` | Alias of `longest_common_extension(i, j)`. | `O(1)` |
-| `int operator()(int i, int j) const` | Alias of `longest_common_extension(i, j)`. | `O(1)` |
-| `int compare_suffix(int i, int j) const` | Lexicographically compares suffixes. | `O(1)` |
-| `int compare(int l1, int r1, int l2, int r2) const` | Lexicographically compares two half-open substrings. | `O(1)` |
+| `LongestCommonExtension()` | Creates an empty structure. | $O(1)$ |
+| `LongestCommonExtension(const Sequence& sequence)` | Copies `sequence` and builds the structure. | $O(N \log N)$ |
+| `LongestCommonExtension(Sequence&& sequence)` | Moves `sequence` and builds the structure. | $O(N \log N)$ |
+| `int size() const` | Returns $N$. | $O(1)$ |
+| `bool empty() const` | Returns whether $N = 0$. | $O(1)$ |
+| `const Sequence& sequence() const` | Returns the stored sequence. | $O(1)$ |
+| `const std::vector<int>& suffix_array() const` | Returns suffix starts in lexicographic order. | $O(1)$ |
+| `const std::vector<int>& rank() const` | Returns inverse suffix-array ranks. | $O(1)$ |
+| `const std::vector<int>& lcp_array() const` | Returns adjacent suffix LCP lengths. | $O(1)$ |
+| `int longest_common_extension(int i, int j) const` | Returns `LCP(sequence[i..], sequence[j..])`. | $O(1)$ |
+| `int longest_common_extension(int i, int j, int limit) const` | Returns `min(longest_common_extension(i, j), limit)`. | $O(1)$ |
+| `int lcp(int i, int j) const` | Alias of `longest_common_extension(i, j)`. | $O(1)$ |
+| `int operator()(int i, int j) const` | Alias of `longest_common_extension(i, j)`. | $O(1)$ |
+| `int compare_suffix(int i, int j) const` | Lexicographically compares suffixes. | $O(1)$ |
+| `int compare(int l1, int r1, int l2, int r2) const` | Lexicographically compares two half-open substrings. | $O(1)$ |
 
-`longest_common_extension(i, i)` returns `N - i`. Positions `i` and `j` may be
-`N`, representing the empty suffix. Other indices must be in `[0, N]`.
+`longest_common_extension(i, i)` returns $N - i$. Positions `i` and `j` may be
+$N$, representing the empty suffix. Other indices must be in `[0, N]`.
 
 `compare_suffix` and `compare` return `-1`, `0`, or `1`.
 
-The memory usage is `O(N \log N)`.
+The memory usage is $O(N \log N)$.
 
 ## Example
 

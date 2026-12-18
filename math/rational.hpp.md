@@ -353,12 +353,12 @@ data:
   timestamp: '2026-10-05 22:23:07+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/geometry/rational.test.cpp
-  - verify/geometry/point_data.test.cpp
+  - verify/math/stern_brocot_tree.test.cpp
+  - verify/math/math_algorithms.test.cpp
   - verify/math/yosupo_stern_brocot_tree.test.cpp
   - verify/math/rational.test.cpp
-  - verify/math/math_algorithms.test.cpp
-  - verify/math/stern_brocot_tree.test.cpp
+  - verify/geometry/point_data.test.cpp
+  - verify/geometry/rational.test.cpp
 documentation_of: math/rational.hpp
 layout: document
 title: Rational Number
@@ -395,8 +395,8 @@ usual exact integer arithmetic operations (`+`, `-`, `*`, `/`, and `%`).
 
 ## Complexity Notation
 
-* `N` is the maximum storage size of a numerator, denominator, or intermediate.
-* `C(N)`, `M(N)`, `D(N)`, and `G(N)` are the costs of copying, multiplying,
+* $N$ is the maximum storage size of a numerator, denominator, or intermediate.
+* $C(N)$, $M(N)$, $D(N)$, and $G(N)$ are the costs of copying, multiplying,
   dividing, and computing a gcd with `T`, respectively.
 
 ## Methods

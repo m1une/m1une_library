@@ -762,18 +762,18 @@ data:
   isVerificationFile: false
   path: graph/flow/bounded_min_cost_flow.hpp
   requiredBy:
-  - graph/flow/flow.hpp
-  - graph/flow/min_cost_flow.hpp
   - graph/all.hpp
+  - graph/flow/min_cost_flow.hpp
+  - graph/flow/flow.hpp
   timestamp: '2026-07-15 13:35:29+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/flow/min_cost_b_flow.test.cpp
-  - verify/graph/flow/min_cost_flow.test.cpp
-  - verify/graph/flow/flow_algorithms.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/flow/min_cost_flow.test.cpp
+  - verify/graph/flow/min_cost_b_flow.test.cpp
+  - verify/graph/flow/flow_algorithms.test.cpp
 documentation_of: graph/flow/bounded_min_cost_flow.hpp
 layout: document
 title: Bounded Min Cost Flow
@@ -932,8 +932,8 @@ has minimum cost.
 | `min_cost_st_flow` | `std::optional<Result> min_cost_st_flow(int s, int t, Cap flow_value) const` | Solves exact `s-t` flow with value `flow_value`. | $O((N + M)^2 + M \log U (M + N \log N))$ worst case |
 | `min_cost_st_flow_polynomial` | `std::optional<Result> min_cost_st_flow_polynomial(int s, int t, Cap flow_value) const` | Solves exact `s-t` flow directly with capacity scaling. | $O(M \log U (M + N \log N) + NM)$ |
 
-Here, `P <= PivotLimitFactor * (N + M + 1)` is the number of network-simplex
-pivots completed before termination or fallback. `U` is the maximum absolute
+Here, $P \le \mathrm{PivotLimitFactor} \cdot (N + M + 1)$ is the number of network-simplex
+pivots completed before termination or fallback. $U$ is the maximum absolute
 capacity or balance, with a minimum value of two. Without fallback, the actual
 time is $O(N + M + P(N + M))$. Thus the default hybrid keeps the simplex fast
 path while having the polynomial worst-case bounds shown above.
@@ -958,7 +958,7 @@ Library Checker `min_cost_b_flow` cases, the pivot count had median `16.5`, mean
 was `1924` pivots, while the ten 1000-edge `goto` cases averaged `968`. Thus a
 useful practical estimate on the larger cases is $\bar P \approx M$ to $2M$,
 giving the coarse average bound $O(M(N + M))$. For comparison, the default
-budget is `8808` pivots when `N = 100` and `M = 1000`.
+budget is `8808` pivots when $N = 100$ and $M = 1000$.
 
 The observed running time is usually better than that coarse bound suggests:
 candidate lists avoid a full edge scan before every pivot, and a pivot normally

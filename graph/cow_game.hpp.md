@@ -254,10 +254,10 @@ data:
   isVerificationFile: false
   path: graph/cow_game.hpp
   requiredBy:
-  - graph/directed.hpp
   - graph/undirected.hpp
-  - graph/all.hpp
   - graph/shortest_path.hpp
+  - graph/all.hpp
+  - graph/directed.hpp
   timestamp: '2026-07-17 02:44:01+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
@@ -456,11 +456,11 @@ bound is meaningful.
 
 ## Complexity
 
-Let `N` be the number of variables and `M` the number of primitive constraints.
+Let $N$ be the number of variables and $M$ the number of primitive constraints.
 
 | Operation | Time | Additional working memory |
 | --- | --- | --- |
-| Construct with `N` variables | $O(N)$ | $O(N)$ |
+| Construct with $N$ variables | $O(N)$ | $O(N)$ |
 | Add or inspect one constraint | Amortized $O(1)$ | $O(1)$ |
 | `can_use_dijkstra` | $O(1)$ | $O(1)$ |
 | First `solve` or `is_feasible` after an addition, all upper bounds nonnegative | $O(N)$ | $O(N)$ |

@@ -121,8 +121,8 @@ data:
   timestamp: '2026-07-11 19:52:35+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/dsu/rollback_dsu.test.cpp
   - verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
+  - verify/ds/dsu/rollback_dsu.test.cpp
 documentation_of: ds/dsu/rollback_dsu.hpp
 layout: document
 title: Rollback DSU
@@ -191,7 +191,7 @@ Indices must lie in `[0, size())`. A rollback state must lie between `0` and
 the current `history_size()`. Rolling forward to a discarded state is not
 supported. Query methods are `const` and never change the represented state.
 
-The DSU stores $O(N + H)$ integers, where `H` is the current history length.
+The DSU stores $O(N + H)$ integers, where $H$ is the current history length.
 
 ## Example
 

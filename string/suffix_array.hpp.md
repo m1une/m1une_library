@@ -147,17 +147,17 @@ data:
   isVerificationFile: false
   path: string/suffix_array.hpp
   requiredBy:
-  - string/palindrome_lexicographical_order.hpp
+  - string/longest_common_substring.hpp
   - string/all.hpp
   - string/longest_common_extension.hpp
-  - string/longest_common_substring.hpp
+  - string/palindrome_lexicographical_order.hpp
   timestamp: '2026-06-21 02:43:08+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/string/longest_common_extension.test.cpp
   - verify/string/string_algorithms.test.cpp
   - verify/string/suffix_array.test.cpp
   - verify/string/longest_common_substring.test.cpp
+  - verify/string/longest_common_extension.test.cpp
   - verify/string/palindrome_lexicographical_order.test.cpp
 documentation_of: string/suffix_array.hpp
 layout: document
@@ -178,9 +178,9 @@ elements are sortable. String bytes are compared as unsigned characters.
 
 ## Requirements
 
-`N` is the input length. The input must support `size()` and indexed access.
+$N$ is the input length. The input must support `size()` and indexed access.
 All returned positions and LCP lengths refer to the original sequence; the
-empty suffix at position `N` is not included in the suffix array.
+empty suffix at position $N$ is not included in the suffix array.
 
 Generic suffix-array construction also needs iterators `begin()` and `end()`,
 and element comparisons `<` and `==` must agree. `lcp_array` requires the suffix

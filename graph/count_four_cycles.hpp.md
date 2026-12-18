@@ -266,10 +266,10 @@ data:
   timestamp: '2026-08-13 01:41:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/count_four_cycles.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/count_four_cycles.test.cpp
 documentation_of: graph/count_four_cycles.hpp
 layout: document
 title: Count Four Cycles
@@ -304,7 +304,7 @@ group.
 | `count_four_cycles_per_edge` | `template <class T> std::vector<long long> count_four_cycles_per_edge(const Graph<T>& graph)` | Returns the number of four-cycles containing every edge id. | $O(N + M\sqrt M)$ time and $O(N + M)$ memory |
 | `count_four_cycles` | `template <class T> long long count_four_cycles(const Graph<T>& graph)` | Returns the total number of four-cycles. | $O(N + M\sqrt M)$ time and $O(N + M)$ memory |
 
-`M` denotes the number of active edges, including parallel copies. Counts must
+$M$ denotes the number of active edges, including parallel copies. Counts must
 fit in `long long`.
 
 ## Example

@@ -161,18 +161,18 @@ data:
   isVerificationFile: false
   path: math/zeta_mobius_transform.hpp
   requiredBy:
+  - math/all.hpp
   - math/bitwise_convolution.hpp
   - math/divisor_convolution.hpp
-  - math/all.hpp
   timestamp: '2026-06-22 22:56:44+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/zeta_mobius_transform.test.cpp
   - verify/math/bitwise_and_convolution.test.cpp
+  - verify/math/bitwise_convolution.test.cpp
   - verify/math/divisor_convolution.test.cpp
   - verify/math/lcm_convolution.test.cpp
   - verify/math/math_algorithms.test.cpp
-  - verify/math/bitwise_convolution.test.cpp
+  - verify/math/zeta_mobius_transform.test.cpp
 documentation_of: math/zeta_mobius_transform.hpp
 layout: document
 title: Zeta and Mobius Transform
@@ -236,7 +236,7 @@ $$
 F(S) = \sum_{T \subseteq S} f(T),
 $$
 
-so the new value at `S` includes the old value at `S` and the old values at all
+so the new value at $S$ includes the old value at $S$ and the old values at all
 of its submasks. The subset Mobius transform performs the inverse operation: if
 the input stores $F$, it recovers
 
@@ -250,14 +250,14 @@ $$
 G(S) = \sum_{T \supseteq S} f(T),
 $$
 
-which includes the old values at `S` and all of its supermasks. The superset
+which includes the old values at $S$ and all of its supermasks. The superset
 Mobius transform recovers $f$ from $G$:
 
 $$
 f(S) = \sum_{T \supseteq S} (-1)^{|T \setminus S|} G(T).
 $$
 
-| Function | Input at mask `S` | Output at mask `S` | Time |
+| Function | Input at mask $S$ | Output at mask $S$ | Time |
 | --- | --- | --- | --- |
 | `subset_zeta_transform(values)` | $f(S)$ | $\sum_{T \subseteq S} f(T)$ | $O(N \log N)$ |
 | `subset_mobius_transform(values)` | $F(S)$ | $\sum_{T \subseteq S} (-1)^{\lvert S \setminus T \rvert} F(T)$ | $O(N \log N)$ |
@@ -276,14 +276,14 @@ Applying the matching Mobius transform to either result restores
 
 ## Divisor and Multiple Transforms
 
-An array of length `N + 1` represents values for the integers from `1` through
-`N`; element `0` is left unchanged.
+An array of length $N + 1$ represents values for the integers from `1` through
+$N$; element `0` is left unchanged.
 
 | Function | Result at index `x` |
 | --- | --- |
 | `divisor_zeta_transform(values)` | Sum of the original values at all divisors of `x`. |
 | `divisor_mobius_transform(values)` | Inverse of the divisor zeta transform. |
-| `multiple_zeta_transform(values)` | Sum of the original values at all multiples of `x` through `N`. |
+| `multiple_zeta_transform(values)` | Sum of the original values at all multiples of `x` through $N$. |
 | `multiple_mobius_transform(values)` | Inverse of the multiple zeta transform. |
 
 More precisely, the divisor zeta transform computes
@@ -303,7 +303,7 @@ must support addition and subtraction.
 
 ### Complexity
 
-Each transform first enumerates all primes through `N` with the sieve of
+Each transform first enumerates all primes through $N$ with the sieve of
 Eratosthenes, which takes $O(N \log \log N)$ time and $O(N)$ temporary memory.
 
 For every prime $p$, the transform visits $\lfloor N/p \rfloor$ indices.

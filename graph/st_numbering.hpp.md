@@ -217,9 +217,9 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/st_numbering.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/st_numbering.test.cpp
 documentation_of: graph/st_numbering.hpp
 layout: document
 title: st-Numbering
@@ -260,9 +260,9 @@ std::vector<int> st_numbering(
 
 | Function | Description | Complexity |
 | --- | --- | --- |
-| `st_numbering(graph, source, sink)` | Returns vertex ranks, or an empty vector when impossible. | `O(N + M)` time and `O(N)` auxiliary memory |
+| `st_numbering(graph, source, sink)` | Returns vertex ranks, or an empty vector when impossible. | $O(N + M)$ time and $O(N)$ auxiliary memory |
 
-Here `M` is the number of active undirected edges. The returned vector is indexed by
+Here $M$ is the number of active undirected edges. The returned vector is indexed by
 vertex, not by rank: `result[v]` is the number assigned to `v`.
 
 ## Example

@@ -220,7 +220,7 @@ time and store $O(N)$ values, assuming constant-time monoid operations and copie
 
 ## Requirements and Behavior
 
-Let `N = size()`. Point indices must satisfy `0 <= p < N`, and ranges must
+Let $N$ = `size()`. Point indices must satisfy `0 <= p < N`, and ranges must
 satisfy `0 <= l <= r <= N`. Empty range updates do nothing. Commutativity is not required.
 
 The stated bounds assume constant-time algebra operations and value copies.

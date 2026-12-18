@@ -471,9 +471,9 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/optimization/integer_lp.test.cpp
-  - verify/optimization/project_selection.test.cpp
-  - verify/optimization/k_project_selection.test.cpp
   - verify/optimization/simplex.test.cpp
+  - verify/optimization/k_project_selection.test.cpp
+  - verify/optimization/project_selection.test.cpp
 documentation_of: optimization/k_project_selection.hpp
 layout: document
 title: K-Value Project Selection
@@ -569,10 +569,10 @@ condition that makes all such rewards graph-cut-representable.
 
 Let
 
-- `S` be the sum of `value_count(i) - 1` over all projects,
-- `P` be the sum of `value_count(i) * value_count(j)` over all added pairwise
+- $S$ be the sum of `value_count(i) - 1` over all projects,
+- $P$ be the sum of `value_count(i) * value_count(j)` over all added pairwise
   terms, and
-- `M = O(S + P)` be the number of generated flow edges.
+- $M = O(S + P)$ be the number of generated flow edges.
 
 | Method | Time | Extra stored memory |
 | --- | --- | --- |

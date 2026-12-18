@@ -235,17 +235,17 @@ data:
   isVerificationFile: false
   path: graph/k_shortest_walk.hpp
   requiredBy:
-  - graph/directed.hpp
   - graph/undirected.hpp
-  - graph/all.hpp
   - graph/shortest_path.hpp
+  - graph/all.hpp
+  - graph/directed.hpp
   timestamp: '2026-08-13 01:41:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/k_shortest_walk.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/k_shortest_walk.test.cpp
 documentation_of: graph/k_shortest_walk.hpp
 layout: document
 title: K-Shortest Walk
@@ -279,7 +279,7 @@ directed graphs with non-negative edge costs.
 | --- | --- | --- | --- |
 | `k_shortest_walk` | `template <class T> std::vector<T> k_shortest_walk(const Graph<T>& g, int s, int t, int k, T inf = std::numeric_limits<T>::max() / T(4))` | Returns up to `k` walk lengths from `s` to `t` in nondecreasing order. | $O((N+M)\log N + M\log M + K\log K)$ time and $O(N+M+N\log M+K)$ memory. |
 
-Here `M` counts alive adjacency entries, so an undirected edge stored by
+Here $M$ counts alive adjacency entries, so an undirected edge stored by
 `Graph::add_edge` contributes two entries. The graph itself is not modified.
 
 ## Example

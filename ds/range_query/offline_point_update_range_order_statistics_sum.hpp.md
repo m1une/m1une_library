@@ -2,10 +2,13 @@
 data:
   _extendedDependsOn: []
   _extendedRequiredBy: []
-  _extendedVerifiedWith: []
+  _extendedVerifiedWith:
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp
+    title: verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
-  _verificationStatusIcon: ':warning:'
+  _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     links: []
   bundledCode: "#line 1 \"ds/range_query/offline_point_update_range_order_statistics_sum.hpp\"\
@@ -804,211 +807,186 @@ data:
   path: ds/range_query/offline_point_update_range_order_statistics_sum.hpp
   requiredBy: []
   timestamp: '2026-07-19 03:31:30+09:00'
-  verificationStatus: LIBRARY_NO_TESTS
-  verifiedWith: []
+  verificationStatus: LIBRARY_ALL_AC
+  verifiedWith:
+  - verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp
 documentation_of: ds/range_query/offline_point_update_range_order_statistics_sum.hpp
 layout: document
-title: Offline-Registered Point-Update Range Order Statistics with Sums
+title: Range Order Statistics and Sums with Point Updates (Pre-registered Keys)
 ---
 
-## Overview
+## What needs to be known in advance?
 
-`OfflinePointUpdateRangeOrderStatisticsSum<T, Sum>` maintains a fixed-length
-sequence of `(key, weight)` pairs. It supports point replacement, range
-frequencies and order statistics, sums selected by key order, and direct
-minimum-count threshold searches.
+Maintain a fixed-length array of **keys** and **weights**. In any subarray,
+you can find the $k$-th smallest key, sum the weights of the $k$ smallest
+keys, or count how many keys you need to reach a target weight.
 
-The structure is intended for problems in which every key that may be assigned
-to each position is known before processing begins. Initial keys are registered
-automatically; future `(position, key)` states are passed to the constructor.
-Weights need not be known in advance. Query and update processing is still
-sequential: only the possible update states are collected offline.
+**Register possible keys offline, then update and query online.** For each
+position, list the keys you might assign there. The initial key is always
+allowed. You can decide which update to make after seeing a query result.
+Weights and query bounds can be chosen freely at runtime.
 
-This is not a fully dynamic wavelet matrix. The sequence length never changes,
-and there is no insertion or erasure API. In exchange, precomputed update
-handles and flat Fenwick storage make point updates substantially cheaper than
-rerouting elements through mutable sequence trees.
+If the keys are the values you want to sum, use the two-argument constructor
+and `set(position, key)`. Both use the key as its own weight.
 
-## Requirements
+## Quick start
 
-`T` must be copyable, sortable by `operator<`, and equality comparable under
-the induced ordering. Values `a` and `b` are equivalent when neither `a < b`
-nor `b < a` holds.
+```cpp
+#include "ds/range_query/offline_point_update_range_order_statistics_sum.hpp"
+#include <cassert>
+#include <utility>
+#include <vector>
 
-`Sum{}` must be the additive identity. `Sum` must support copying, addition,
-and subtraction. The key-only constructor and `set(position, key)` additionally
-require `T` to be convertible to `Sum`. Arithmetic overflow is unchecked.
+int main() {
+    using Tree =
+        m1une::ds::OfflinePointUpdateRangeOrderStatisticsSum<int, long long>;
+    std::vector<int> values = {4, 1, 7};
+    std::vector<std::pair<int, int>> candidates;
+    candidates.emplace_back(2, 5);
+    candidates.emplace_back(2, 9);
+    Tree tree(values, candidates);
 
-Every key assigned to a position must have been registered for that position.
-Initial keys are always registered. Duplicate candidate pairs and arbitrary
-candidate order are accepted and deduplicated. Candidate positions and
-unregistered updates are asserted in debug builds; an unregistered update is
-an invalid operation.
+    int median = tree.kth_smallest(0, 3, 1);  // 4
+    tree.set(2, median < 5 ? 5 : 9);         // [4, 1, 5]
+    assert(tree.sum_k_largest(0, 3, 2) == 9);
 
-## Interface
+    tree.set_weight(2, 100);  // key 5 now has weight 100
+    assert(tree.sum_k_largest(0, 3, 2) == 104);
+    assert(tree.min_count_largest_sum_at_least(0, 3, 101) == 2);
+}
+```
 
-All positions are zero-based and all index and key ranges are half-open.
+Here `set(2, 7)` would restore the initial value. `set(0, 5)` is invalid
+because the example registered $5$ only at position $2$. If new keys arrive
+without warning or you need insertions and erasures, consider
+[Dynamic Wavelet Matrix with Sums](https://m1une.github.io/m1une_library/ds/wavelet_matrix/dynamic_wavelet_matrix_sum.hpp)
+for integral keys.
+
+## Construction
 
 ```cpp
 template <class T, class Sum = T>
 class OfflinePointUpdateRangeOrderStatisticsSum;
 ```
 
-Let `N` be the fixed sequence length, `V` the number of distinct registered
-keys, `H = ceil(log2(V))`, and `M` the number of distinct registered
-`(position, key)` states.
+| Constructor | Initial weights |
+| --- | --- |
+| `OfflinePointUpdateRangeOrderStatisticsSum(const std::vector<T>& initial_values, const std::vector<std::pair<int, T>>& update_candidates)` | Each key converted to `Sum`. |
+| `OfflinePointUpdateRangeOrderStatisticsSum(const std::vector<T>& initial_keys, const std::vector<Sum>& initial_weights, const std::vector<std::pair<int, T>>& update_candidates)` | One weight per key, in the same order. |
 
-### Construction and access
+Pass candidates as `(position, key)` pairs in any order. Duplicates are
+allowed. Positions are zero-based and all ranges are half-open. Invalid
+positions and unregistered assignments trigger assertions in debug builds.
 
-| Method | Description | Complexity |
+### Complexity
+
+| Symbol | Meaning |
+| --- | --- |
+| $N$ | Array length, fixed at construction. |
+| $C$ | Number of supplied candidate pairs, including duplicates. |
+| $M$ | Number of distinct position–key pairs, including the initial pairs. |
+| $V$ | Number of distinct keys across all $M$ pairs. |
+| $H$ | Nodes on a root-to-leaf path, $1 + \lceil \log_2 \max(1,V) \rceil$. |
+
+In the example, $N = 3$, $C = 2$, $M = 5$, $V = 5$ and $H = 4$.
+
+Both constructors take $O((N+C)\log(N+C) + MH\log N)$ time and
+$O(N+C+MH)$ memory. The first time term covers sorting and deduplication.
+The second builds a path for each distinct pair. Logarithmic factors in
+complexity bounds are at least one.
+
+## Access and point updates
+
+All accessors take $O(1)$ time.
+
+| Method | Result |
+| --- | --- |
+| `int size() const` | Array length. |
+| `bool empty() const` | Whether the array is empty. |
+| `T access(int position) const` | Current key. |
+| `T operator[](int position) const` | Same as `access(position)`. |
+| `Sum weight(int position) const` | Current weight. |
+| `std::pair<T, Sum> get(int position) const` | Current `(key, weight)` pair. |
+
+All updates take $O(H\log N)$ time and change the array in place.
+
+| Method | New key | New weight |
 | --- | --- | --- |
-| `OfflinePointUpdateRangeOrderStatisticsSum(const std::vector<T>& initial_values, const std::vector<std::pair<int, T>>& update_candidates)` | Registers candidates and uses every initial key as its weight. | $O(MH\log N)$ time, $O(MH)$ memory |
-| `OfflinePointUpdateRangeOrderStatisticsSum(const std::vector<T>& initial_keys, const std::vector<Sum>& initial_weights, const std::vector<std::pair<int, T>>& update_candidates)` | Registers candidates and builds separate initial weights. | $O(MH\log N)$ time, $O(MH)$ memory |
-| `int size() const` | Returns the fixed sequence length. | $O(1)$ |
-| `bool empty() const` | Returns whether the sequence is empty. | $O(1)$ |
-| `T access(int position) const` | Returns the active key. | $O(1)$ |
-| `T operator[](int position) const` | Equivalent to `access(position)`. | $O(1)$ |
-| `Sum weight(int position) const` | Returns the active weight. | $O(1)$ |
-| `std::pair<T, Sum> get(int position) const` | Returns the active key and weight. | $O(1)$ |
+| `void set(int position, T key)` | `key` | `key` converted to `Sum` |
+| `void set(int position, T key, const Sum& new_weight)` | `key` | `new_weight` |
+| `void set_value(int position, T key)` | `key` | Unchanged |
+| `void set_weight(int position, const Sum& new_weight)` | Unchanged | `new_weight` |
+| `void add_weight(int position, const Sum& delta)` | Unchanged | Old weight plus `delta` |
 
-Candidate sorting and key compression also cost
-`O((N + candidates) log(N + candidates))`; the displayed construction bound
-covers the root-to-leaf registrations, handle lookup, and activation work.
+## Range queries
 
-### Point updates
+All queries below use `[left, right)` unless stated otherwise. Query keys
+and bounds need no registration.
 
-| Method | Description | Complexity |
+### Counts and sums
+
+| Method | Result | Time |
 | --- | --- | --- |
-| `void set(int position, T key)` | Replaces both key and weight with `key`. | $O(H\log N)$ |
-| `void set(int position, T key, const Sum& weight)` | Replaces both key and weight. | $O(H\log N)$ |
-| `void set_value(int position, T key)` | Replaces the key and preserves the weight. | $O(H\log N)$ |
-| `void set_weight(int position, const Sum& weight)` | Replaces the weight and preserves the key. | $O(H\log N)$ |
-| `void add_weight(int position, const Sum& delta)` | Adds to the weight and preserves the key. | $O(H\log N)$ |
+| `int rank(T key, int right) const` | Count of `key` in `[0, right)`. | $O(\log V + \log N)$ |
+| `int rank(T key, int left, int right) const` | Count of `key`. | $O(\log V + \log N)$ |
+| `int range_freq(int left, int right, T upper) const` | Count of keys below `upper`. | $O(H\log N)$ |
+| `int range_freq(int left, int right, T lower, T upper) const` | Count of keys in `[lower, upper)`. | $O(H\log N)$ |
+| `Sum range_sum(int left, int right) const` | Total weight. | $O(\log N)$ |
+| `Sum range_sum(int left, int right, T upper) const` | Weight of keys below `upper`. | $O(H\log N)$ |
+| `Sum range_sum(int left, int right, T lower, T upper) const` | Weight of keys in `[lower, upper)`. | $O(H\log N)$ |
 
-The hot path performs one candidate-list binary search, then follows
-precomputed Fenwick-local handles. It performs no per-level `lower_bound` and
-does not allocate.
+`rank` first looks up the key among $V$ registered keys, then counts
+positions in its leaf. Even a single position can have many candidate keys.
 
-### Order-statistic queries
+### Selection by key
 
-| Method | Description | Complexity |
-| --- | --- | --- |
-| `int rank(T key, int right) const` | Counts `key` in `[0, right)`. | $O(\log N)$ |
-| `int rank(T key, int left, int right) const` | Counts `key` in the index range. | $O(\log N)$ |
-| `int range_freq(int left, int right, T upper) const` | Counts keys less than `upper`. | $O(H\log N)$ |
-| `int range_freq(int left, int right, T lower, T upper) const` | Counts keys in `[lower, upper)`. | $O(H\log N)$ |
-| `T kth_smallest(int left, int right, int k) const` | Returns the zero-based `k`-th smallest key. | $O(H\log N)$ |
-| `T kth_largest(int left, int right, int k) const` | Returns the zero-based `k`-th largest key. | $O(H\log N)$ |
-| `std::optional<T> prev_value(int left, int right, T upper) const` | Returns the greatest key below `upper`, or `nullopt`. | $O(H\log N)$ |
-| `std::optional<T> next_value(int left, int right, T lower) const` | Returns the smallest key at least `lower`, or `nullopt`. | $O(H\log N)$ |
+Each method takes $O(H\log N)$ time. For a range of length $L$,
+`kth_smallest` and `kth_largest` take a zero-based rank $0 \le k < L$.
+`sum_k_smallest` and `sum_k_largest` take a count $0 \le k \le L$.
 
-The `k`-th methods require `0 <= k < right - left`.
+| Method | Result |
+| --- | --- |
+| `T kth_smallest(int left, int right, int k) const` | Key at rank $k$ in ascending order. |
+| `T kth_largest(int left, int right, int k) const` | Key at rank $k$ in descending order. |
+| `Sum sum_k_smallest(int left, int right, int k) const` | Total weight of the first $k$ entries in ascending order. |
+| `Sum sum_k_largest(int left, int right, int k) const` | Total weight of the first $k$ entries in descending order. |
+| `std::optional<T> prev_value(int left, int right, T upper) const` | Greatest key below `upper`, or `std::nullopt`. |
+| `std::optional<T> next_value(int left, int right, T lower) const` | Smallest key at least `lower`, or `std::nullopt`. |
 
-### Sum and threshold queries
+Equal keys use increasing position for ascending order and decreasing
+position for descending order. This matters when their weights differ.
 
-| Method | Description | Complexity |
-| --- | --- | --- |
-| `Sum range_sum(int left, int right) const` | Sums every active weight in the index range. | $O(\log N)$ |
-| `Sum range_sum(int left, int right, T upper) const` | Sums weights whose keys are less than `upper`. | $O(H\log N)$ |
-| `Sum range_sum(int left, int right, T lower, T upper) const` | Sums weights whose keys are in `[lower, upper)`. | $O(H\log N)$ |
-| `Sum sum_k_smallest(int left, int right, int k) const` | Sums the first `k` elements in ascending key order. | $O(H\log N)$ |
-| `Sum sum_k_largest(int left, int right, int k) const` | Sums the first `k` elements in descending key order. | $O(H\log N)$ |
-| `std::optional<int> min_count_smallest_sum_at_least(int left, int right, const Sum& target) const` | Returns the minimum ascending-order count whose sum reaches `target`. | $O(H\log N)$ |
-| `std::optional<int> min_count_largest_sum_at_least(int left, int right, const Sum& target) const` | Returns the minimum descending-order count whose sum reaches `target`. | $O(H\log N)$ |
+### Minimum count to reach a target
 
-Sum methods allow `0 <= k <= right - left`. Equal keys use increasing current
-sequence index for `smallest` and decreasing current sequence index for
-`largest`.
+These two methods require a **positive target** and **nonnegative weights
+throughout the array**. Each takes $O(H\log N)$ time.
 
-The threshold methods require `Sum{} < target` and all active weights in the
-structure to be nonnegative while either threshold method is used. They return
-`nullopt` when the index-range sum is below `target`. Zero weights are selected
-and counted when they occur before the element that reaches the threshold.
-Threshold traversal descends the value tree once and uses Fenwick prefix-sum
-selection at the final equal-key leaf; it does not binary-search an answer or
-call a `sum_k` query repeatedly.
+| Method | Result |
+| --- | --- |
+| `std::optional<int> min_count_smallest_sum_at_least(int left, int right, const Sum& target) const` | Shortest prefix whose weight reaches `target` in ascending key order. |
+| `std::optional<int> min_count_largest_sum_at_least(int left, int right, const Sum& target) const` | Shortest prefix whose weight reaches `target` in descending key order. |
 
-## Implementation
+The result is the prefix length, including any zero-weight entries before
+the threshold. Both methods return `std::nullopt` if the total is too small.
 
-Keys are coordinate-compressed and form the leaves of a value segment tree.
-Every registered state contributes its original position to each node on its
-root-to-leaf value path. Construction deduplicates those positions and flattens
-all node coordinates and Fenwick arrays into CSR-like global vectors.
+## Type requirements
 
-Each active position contributes count one and its current weight along one
-value path. A candidate state stores precomputed `(node, local_position)`
-handles, so replacement removes the old path and activates the new path without
-searching node coordinate arrays. Ordinary updates and queries allocate no
-memory.
+* `T` must be copyable and ordered by `operator<`. Two keys are equivalent
+  if neither compares less than the other. The ordering must be a strict weak ordering.
+* `Sum{}` must represent zero. `Sum` must support copying, addition and
+  subtraction. Threshold searches also require comparison by `operator<`.
+  Choose a type wide enough for intermediate sums. Overflow is unchecked.
+* The key-only constructor and `set(position, key)` require implicit
+  conversion from `T` to `Sum`.
 
-## Example: Offline Updates and Threshold Queries
+## How registration speeds up updates
 
-The input is `n q`, followed by `n` nonnegative initial values and `q` queries
-`position value left right target`. Each query first assigns `value` to one
-position, then asks how many of the largest values in the inclusive interval
-`[left, right]` are needed to reach the positive `target`. Input positions are
-one-based; the program converts them to zero-based, half-open ranges.
-It prints `-1` when the interval sum is too small.
+A segment tree over the compressed keys stores a Fenwick tree of counts and
+weights at each node. Each Fenwick tree covers only the positions that can
+reach that node. Registration precomputes the local index at every node on
+each candidate's path.
 
-All future `(position, value)` assignments are registered before construction.
-
-```cpp
-#include "ds/range_query/offline_point_update_range_order_statistics_sum.hpp"
-
-#include <iostream>
-#include <optional>
-#include <utility>
-#include <vector>
-
-struct Query {
-    int position;
-    int value;
-    int left;
-    int right;
-    long long target;
-};
-
-int main() {
-    int n, q;
-    if (!(std::cin >> n >> q)) return 0;
-    std::vector<int> initial_values(n);
-    for (int& value : initial_values) std::cin >> value;
-
-    std::vector<Query> queries(q);
-    std::vector<std::pair<int, int>> candidates;
-    candidates.reserve(q);
-    for (Query& query : queries) {
-        std::cin >> query.position >> query.value
-                 >> query.left >> query.right >> query.target;
-        query.position--;
-        query.left--;
-        candidates.emplace_back(query.position, query.value);
-    }
-
-    using Matrix =
-        m1une::ds::OfflinePointUpdateRangeOrderStatisticsSum<int, long long>;
-    Matrix matrix(initial_values, candidates);
-    for (const Query& query : queries) {
-        matrix.set(query.position, query.value);
-        std::optional<int> answer =
-            matrix.min_count_largest_sum_at_least(
-                query.left,
-                query.right,
-                query.target
-            );
-        std::cout << answer.value_or(-1) << '\n';
-    }
-}
-```
-
-A complete compilable example is under `examples/ds/range_query/`. It is not an
-`oj-verify` target.
-
-## Limitations
-
-The sequence length and candidate states are fixed after construction. Memory
-is proportional to every distinct registered state times its value-tree path,
-so registering many keys for every position can be expensive. Construction is
-also heavier than a dynamic wavelet matrix built only from the initial state.
-Use the fully dynamic structure when insertion, erasure, or previously unknown
-keys are required.
+An update finds the candidate once, removes the old contribution and adds
+the new one using those indices. Updates and queries allocate no memory.
+Threshold searches descend the key tree once, then use a Fenwick prefix
+search to break ties at the final leaf.

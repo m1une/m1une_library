@@ -67,8 +67,8 @@ data:
   timestamp: '2026-07-13 04:27:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/string/kmp.test.cpp
   - verify/string/string_algorithms.test.cpp
+  - verify/string/kmp.test.cpp
 documentation_of: string/kmp.hpp
 layout: document
 title: Knuth-Morris-Pratt
@@ -84,7 +84,7 @@ Both functions are generic over indexable sequences with comparable elements.
 
 ## Requirements
 
-`N` is the text length (the sequence length for `prefix_function`), and `M` is
+$N$ is the text length (the sequence length for `prefix_function`), and $M$ is
 the pattern length. Elements must support equality comparison; the sequences
 must support `size()` and indexed access. Returned positions are zero-based.
 

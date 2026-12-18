@@ -168,19 +168,19 @@ data:
   isVerificationFile: false
   path: ds/range_query/sparse_table.hpp
   requiredBy:
-  - graph/all.hpp
-  - graph/tree/all.hpp
-  - graph/tree/virtual_tree.hpp
-  - graph/tree/sparse_table_lca.hpp
   - graph/tree/tree.hpp
+  - graph/tree/all.hpp
+  - graph/tree/sparse_table_lca.hpp
+  - graph/tree/virtual_tree.hpp
+  - graph/all.hpp
   timestamp: '2026-07-16 20:44:42+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/range_query/sparse_table.test.cpp
-  - verify/graph/library_checker_lowest_common_ancestor.test.cpp
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/library_checker_lowest_common_ancestor.test.cpp
   - verify/graph/cow_game.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: ds/range_query/sparse_table.hpp
 layout: document
@@ -203,7 +203,7 @@ do not; use a disjoint sparse table for those operations.
 
 ## Requirements and Behavior
 
-`N` is the array length and `T` is `typename Monoid::value_type`. Ranges satisfy
+$N$ is the array length and `T` is `typename Monoid::value_type`. Ranges satisfy
 `0 <= l <= r <= N`; an empty query returns `Monoid::id()`. Products preserve
 array order. Queries do not mutate the table.
 

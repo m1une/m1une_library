@@ -244,7 +244,7 @@ algorithm that supports those costs.
 
 ## Vertex IDs
 
-The original `N` point vertices always have IDs `0, 1, ..., N - 1`.
+The original $N$ point vertices always have IDs `0, 1, ..., N - 1`.
 `point_vertex(i)` returns `i`.
 
 The constructor adds internal segment-tree vertices after the original points.
@@ -312,7 +312,7 @@ and then reaches the destination-side cover with zero-cost edges.
 
 ## Complexity
 
-Let `N` be the number of original points.
+Let $N$ be the number of original points.
 
 | Operation | Added vertices | Added edges | Time |
 | --- | --- | --- | --- |
@@ -323,7 +323,7 @@ Let `N` be the number of original points.
 | Range to range | 1 | $O(\log N)$ | $O(\log N)$ |
 | Either cover query | 0 | 0 | $O(\log N)$ |
 
-After `Q` range-to-range additions, the expanded graph has $O(N + Q)$
+After $Q$ range-to-range additions, the expanded graph has $O(N + Q)$
 vertices and $O(N + Q\log N)$ edges.
 
 ## Example

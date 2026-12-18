@@ -404,10 +404,10 @@ Because it relies on an array-based memory pool instead of standard pointers, co
 
 In this document:
 
-* `N` is the current number of elements in the array.
-* `M` is the number of elements inserted or appended from another container.
-* `K` is the number of elements returned or moved into a newly returned array.
-* `V` is the current size of the internal memory pool, including erased nodes that have not been reused.
+* $N$ is the current number of elements in the array.
+* $M$ is the number of elements inserted or appended from another container.
+* $K$ is the number of elements returned or moved into a newly returned array.
+* $V$ is the current size of the internal memory pool, including erased nodes that have not been reused.
 
 ## Template Parameters
 
@@ -468,8 +468,8 @@ In this document:
 | `void reverse()` | Reverses the entire array lazily. | Amortized $O(1)$ |
 | `void rotate(int l, int m, int r)` | Moves `[m, r)` before `[l, m)`, like `std::rotate`. | $O(\log N)$ |
 | `std::vector<T> to_vector() const` | Dumps the entire array to `std::vector`. | $O(N)$ |
-| `std::vector<T> to_vector(int l, int r) const` | Dumps `[l, r)` to `std::vector`, where `K = r - l`. | $O(K + \log N)$ |
-| `DynamicArray split_off(int pos)` | Removes `[pos, N)` and returns it as a new array with its own pool, where `K = N - pos`. | $O(K + \log N)$ |
+| `std::vector<T> to_vector(int l, int r) const` | Dumps `[l, r)` to `std::vector`, where $K = r - l$. | $O(K + \log N)$ |
+| `DynamicArray split_off(int pos)` | Removes `[pos, N)` and returns it as a new array with its own pool, where $K = N - \mathrm{pos}$. | $O(K + \log N)$ |
 
 ## Example
 

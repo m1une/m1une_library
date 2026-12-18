@@ -6,4 +6,16 @@ layout: default
 {% include theme_fix.html %}
 {% include search.html %}
 
+<style>
+  #main_content :is(h1, li, p) {
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 1000px) {
+    #main_content > table {
+      display: block;
+      overflow-x: auto;
+    }
+  }
+</style>
+
 {{ content }}

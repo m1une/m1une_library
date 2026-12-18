@@ -455,7 +455,7 @@ public:
 | `bool empty() const` | Returns whether no points are stored. | $O(1)$ |
 | `Sum sum(const X& left, const X& right, const Y& lower, const Y& upper) const` | Returns the weight sum in `[left,right) x [lower,upper)`. | $O(\log N+B)$ |
 
-Here `B = 32`, the bit width of the compressed y-rank type. Construction uses
+Here $B = 32$, the bit width of the compressed y-rank type. Construction uses
 $O(NB)$ memory. Calls to `sum` do not mutate the structure. Empty rectangles
 and rectangles outside all stored coordinates return `Sum{}`.
 

@@ -397,15 +397,15 @@ data:
   isVerificationFile: false
   path: graph/directed_mst.hpp
   requiredBy:
-  - graph/directed.hpp
   - graph/all.hpp
+  - graph/directed.hpp
   timestamp: '2026-08-13 01:41:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/directed_mst.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/directed_mst.test.cpp
 documentation_of: graph/directed_mst.hpp
 layout: document
 title: Directed Minimum Spanning Tree
@@ -458,7 +458,7 @@ directed_mst(const Graph<T>& graph);
 | `cost` | Sum of the selected edge costs. |
 | `parent[v]` | Parent of `v`; `parent[root] == root`. |
 | `parent_edge[v]` | ID of the selected edge entering `v`; `-1` for the root. |
-| `edges` | The `N - 1` selected original edges, ordered by destination vertex except for the root. |
+| `edges` | The $N - 1$ selected original edges, ordered by destination vertex except for the root. |
 | `root` | The specified root vertex, or the root selected by the root-free overload. |
 
 ## Operations
@@ -470,8 +470,8 @@ directed_mst(const Graph<T>& graph);
 
 ## Complexity
 
-For `N` vertices and `M` stored edges, the running time is
-`O((N + M) log M)` amortized and the memory usage is `O(N + M)`. The
+For $N$ vertices and $M$ stored edges, the running time is
+$O((N + M) \log M)$ amortized and the memory usage is $O(N + M)$. The
 implementation is iterative.
 
 The root-free overload uses a lexicographic artificial-root cost. It minimizes

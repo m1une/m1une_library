@@ -193,11 +193,11 @@ operators or string conversion for 128-bit integers.
 
 ## Complexity
 
-Construction takes $O(B)$ time and memory, where `B` is
+Construction takes $O(B)$ time and memory, where $B$ is
 `precalculation_limit`.
 
 For one query with value `n`, the memoized recursive states are among the
-distinct values `floor(n / k)` that are larger than `B`, so there are
+distinct values `floor(n / k)` that are larger than $B$, so there are
 $O(n / B)$ such states. Each state `x` is processed by quotient grouping in
 $O(\sqrt x)$ time. Summed over all newly computed states, one query takes
 
@@ -207,8 +207,8 @@ $$
 
 time including construction, and uses $O(B + n/B)$ memory.
 
-Choosing `B` around $n^{2/3}$ gives the usual $O(n^{2/3})$ total time and
-$O(n^{2/3})$ memory for a single large query. The default `B = 1000000` is a
+Choosing $B$ around $n^{2/3}$ gives the usual $O(n^{2/3})$ total time and
+$O(n^{2/3})$ memory for a single large query. The default $B = 10^6$ is a
 practical fixed choice; tune it when `n` is known to be much larger.
 
 Repeated queries on the same `TotientSum` object reuse the cached large states.

@@ -141,10 +141,10 @@ data:
   timestamp: '2026-07-07 14:26:59+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/optimization/integer_lp.test.cpp
   - verify/optimization/hungarian.test.cpp
-  - verify/optimization/project_selection.test.cpp
+  - verify/optimization/integer_lp.test.cpp
   - verify/optimization/simplex.test.cpp
+  - verify/optimization/project_selection.test.cpp
 documentation_of: optimization/hungarian.hpp
 layout: document
 title: Hungarian Algorithm
@@ -156,9 +156,9 @@ title: Hungarian Algorithm
 matrix. It chooses distinct columns for rows, or distinct rows for columns,
 minimizing the total selected cost.
 
-If the matrix has `H` rows and `W` columns, the algorithm creates
-`min(H, W)` pairs and completely matches the smaller side. When `H <= W`,
-every row is assigned to one column. When `H > W`, every column is assigned to
+If the matrix has $H$ rows and $W$ columns, the algorithm creates
+$\min(H, W)$ pairs and completely matches the smaller side. When $H \le W$,
+every row is assigned to one column. When $H > W$, every column is assigned to
 one row and the remaining rows are left unassigned.
 
 `hungarian_max(cost)` solves the corresponding maximization problem by
