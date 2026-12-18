@@ -50,18 +50,30 @@ $O(\log n)$ time.
 
 ## K-th Root
 
-| Function | Exact signature | Result | Complexity |
-| --- | --- | --- | --- |
-| `floor_kth_root` | `template <std::integral T, std::integral Degree> constexpr T floor_kth_root(T value, Degree degree)` | $\lfloor\mathrm{value}^{1/\mathrm{degree}}\rfloor$ | $O(\log \mathrm{value})$ integer operations |
+Let $n$ be the nonnegative input `value` and $k$ the positive `degree`.
+The result is the largest integer $r$ with $r^k \le n$. The degree may be
+signed or unsigned.
 
-`value` must be non-negative and `degree` must be positive. Both signed and
-unsigned degree types are accepted. Degree `1` returns `value` and degree
-`2` calls `isqrt` with the bounds above.
-For positive `value`, any degree at least the number of value bits returns `1`.
+| Exact signature | Result | Runtime |
+| --- | --- | --- |
+| `template <std::integral T, std::integral Degree> constexpr T floor_kth_root(T value, Degree degree)` | $\lfloor n^{1/k}\rfloor$ | $O((1+c)\log(k+1))$ |
 
-Candidate powers are compared to `value` using a division bound. No
-intermediate multiplication can overflow, including for
-`std::numeric_limits<std::uint64_t>::max()`.
+Degree $1$ returns $n$ and degree $2$ calls `isqrt`. For $n > 0$, the
+answer is $1$ whenever $k$ reaches the bit width of $n$.
+
+For $k \ge 3$, the bit width can narrow the answer to a few small integers.
+Otherwise the runtime implementation uses `std::cbrt` for cube roots and
+`std::pow` for other roots. When $k$ is a power of two and the input type
+has at most 64 bits, repeated integer square roots give the exact answer.
+
+`checked_ipow` verifies floating-point estimates. An overflowing power is always
+larger than $n$. For example, `floor_kth_root(999999999999999999LL, 3)`
+returns $999999$ even if the floating-point estimate rounds up to $10^6$.
+
+The runtime bound assumes fixed-width arithmetic up to 128 bits. Here $c$
+counts integer corrections to the estimate, typically zero or one.
+Constant evaluation uses integer arithmetic and takes $O(\log(n+1))$ time.
+Both paths use $O(1)$ extra space.
 
 ## Integer Power
 

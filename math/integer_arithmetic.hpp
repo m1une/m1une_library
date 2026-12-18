@@ -1,6 +1,7 @@
 #ifndef M1UNE_MATH_INTEGER_ARITHMETIC_HPP
 #define M1UNE_MATH_INTEGER_ARITHMETIC_HPP 1
 
+#include <bit>
 #include <cassert>
 #include <cmath>
 #include <concepts>
@@ -37,20 +38,6 @@ constexpr std::optional<T> checked_multiply(T first, T second) {
         }
     }
     return T(first * second);
-}
-
-template <std::unsigned_integral T>
-constexpr bool kth_power_leq(T base, unsigned exponent, T limit) {
-    assert(exponent > 0);
-    if (base <= 1) return base <= limit;
-
-    const T multiplication_limit = limit / base;
-    T product = 1;
-    for (unsigned i = 0; i < exponent; i++) {
-        if (product > multiplication_limit) return false;
-        product *= base;
-    }
-    return true;
 }
 
 // U is an unsigned working type with 64 or 128 bits.
@@ -126,55 +113,6 @@ constexpr T ceil_sqrt(T value) {
     return result + (result * result != value);
 }
 
-// Returns floor(value^(1 / degree)) exactly.
-template <std::integral T, std::integral Degree>
-requires(
-    !std::same_as<std::remove_cv_t<T>, bool>
-    && !std::same_as<std::remove_cv_t<Degree>, bool>
-)
-constexpr T floor_kth_root(T value, Degree degree) {
-    if constexpr (std::signed_integral<T>) {
-        assert(0 <= value);
-        if (value < 0) return T();
-    }
-    assert(0 < degree);
-    if (degree <= 0) return T();
-    if (value <= 1 || degree == 1) return value;
-    if (degree == 2) return isqrt(value);
-
-    using U = std::make_unsigned_t<T>;
-    using UDegree = std::make_unsigned_t<Degree>;
-    constexpr int digits = std::numeric_limits<U>::digits;
-    const UDegree unsigned_degree = static_cast<UDegree>(degree);
-    if (unsigned_degree >= static_cast<UDegree>(digits)) return T(1);
-    const unsigned exponent = static_cast<unsigned>(unsigned_degree);
-    const U unsigned_value = static_cast<U>(value);
-
-    int bit_width = 0;
-    for (U remaining = unsigned_value; remaining != 0; remaining >>= 1) {
-        bit_width++;
-    }
-    const int root_bits =
-        (bit_width + static_cast<int>(exponent) - 1) /
-        static_cast<int>(exponent);
-
-    U low = 1;
-    U high = U(1) << root_bits;
-    while (high - low > 1) {
-        const U middle = low + (high - low) / 2;
-        if (
-            integer_arithmetic_detail::kth_power_leq(
-                middle, exponent, unsigned_value
-            )
-        ) {
-            low = middle;
-        } else {
-            high = middle;
-        }
-    }
-    return static_cast<T>(low);
-}
-
 // Returns base^exponent, or nullopt when the result does not fit in T.
 template <std::integral T, std::unsigned_integral Exponent>
 requires(
@@ -199,6 +137,70 @@ constexpr std::optional<T> checked_ipow(T base, Exponent exponent) {
         }
     }
     return result;
+}
+
+// Returns floor(value^(1 / degree)) exactly.
+template <std::integral T, std::integral Degree>
+requires(
+    !std::same_as<std::remove_cv_t<T>, bool>
+    && !std::same_as<std::remove_cv_t<Degree>, bool>
+)
+constexpr T floor_kth_root(T value, Degree degree) {
+    if constexpr (std::signed_integral<T>) {
+        assert(0 <= value);
+        if (value < 0) return T();
+    }
+    assert(0 < degree);
+    if (degree <= 0) return T();
+    if (value <= 1 || degree == 1) return value;
+    if (degree == 2) return isqrt(value);
+
+    using U = std::make_unsigned_t<T>;
+    using UDegree = std::make_unsigned_t<Degree>;
+    const U n = static_cast<U>(value);
+    const unsigned width = std::bit_width(n);
+    if (static_cast<UDegree>(degree) >= width) return T(1);
+    const unsigned k = static_cast<unsigned>(degree);
+    auto fits = [=](U base) {
+        const auto power = checked_ipow(base, k);
+        return power && *power <= n;
+    };
+
+    // Here 2^k <= n. If n < 4^k, only 2 and 3 are possible.
+    if (2 * k >= width) {
+        // 3^(2k) > 2^(3k), so this can rule out 3 without a power.
+        if (3 * k >= 2 * width) return T(2);
+        return fits(3) ? T(3) : T(2);
+    }
+
+    if constexpr (std::numeric_limits<U>::digits <= 128) {
+        // When the answer is in [4, 7], two integer checks suffice.
+        if (!std::is_constant_evaluated() && 3 * k < width) {
+            if constexpr (std::numeric_limits<U>::digits <= 64) {
+                if (std::has_single_bit(k)) {
+                    // Repeated floor square roots give the exact 2^j-th root.
+                    for (unsigned d = k; d > 1; d >>= 1) value = isqrt(value);
+                    return value;
+                }
+            }
+            const double x = static_cast<double>(n);
+            U r = static_cast<U>(k == 3 ? std::cbrt(x) : std::pow(x, 1.0 / k));
+            // Correct rounding on either side of a perfect power.
+            while (!fits(r)) --r;
+            while (fits(r + 1)) ++r;
+            return static_cast<T>(r);
+        }
+    }
+
+    const unsigned root_bits = (width + k - 1) / k;
+    U low = U(1) << (root_bits - 1);
+    U high = U(1) << root_bits;
+    while (high - low > 1) {
+        const U middle = low + (high - low) / 2;
+        if (fits(middle)) low = middle;
+        else high = middle;
+    }
+    return static_cast<T>(low);
 }
 
 template <std::integral T, std::unsigned_integral Exponent>

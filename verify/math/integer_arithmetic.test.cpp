@@ -104,6 +104,36 @@ void test_boundaries() {
     static_assert(m1une::math::ceil_sqrt(signed_maximum) == 3037000500LL);
 }
 
+template <class T>
+void test_kth_root_boundaries() {
+    using m1une::math::floor_kth_root;
+    constexpr T maximum = std::numeric_limits<T>::max();
+    constexpr int bits = std::numeric_limits<T>::digits;
+    std::mt19937_64 rng(498231);
+    for (int k = 3; k <= bits; ++k) {
+        // Independent of the checked binary exponentiation in floor_kth_root.
+        auto fits = [k](T base, T n) {
+            const T limit = n / base;
+            T product = 1;
+            for (int i = 0; i < k; ++i) {
+                if (product > limit) return false;
+                product *= base;
+            }
+            return true;
+        };
+        const T largest = floor_kth_root(maximum, k);
+        assert(fits(largest, maximum) && !fits(largest + 1, maximum));
+        for (int i = 0; i < 32; ++i) {
+            const T base = i == 0 ? largest : T(1 + rng() % largest);
+            T power = 1;
+            for (int j = 0; j < k; ++j) power *= base;
+            assert(floor_kth_root(T(power - 1), k) == base - 1);
+            assert(floor_kth_root(power, k) == base);
+            if (power < maximum) assert(floor_kth_root(T(power + 1), k) == base);
+        }
+    }
+}
+
 void test_kth_roots() {
     using m1une::math::checked_ipow;
     using m1une::math::floor_kth_root;
@@ -120,6 +150,16 @@ void test_kth_roots() {
     static_assert(floor_kth_root(maximum, 2) == 4294967295ULL);
     static_assert(floor_kth_root(maximum, 3) == 2642245ULL);
     static_assert(floor_kth_root(maximum, 64) == 1);
+    static_assert(floor_kth_root(maximum, maximum) == 1);
+    static_assert(floor_kth_root(81, 4) == 3);
+    static_assert(floor_kth_root(243, 5) == 3);
+    test_kth_root_boundaries<unsigned char>();
+    test_kth_root_boundaries<long long>();
+    test_kth_root_boundaries<unsigned long long>();
+#if defined(__SIZEOF_INT128__)
+    test_kth_root_boundaries<__int128_t>();
+    test_kth_root_boundaries<__uint128_t>();
+#endif
     static_assert(
         floor_kth_root(std::numeric_limits<long long>::max(), 3U)
         == 2097151LL
