@@ -257,46 +257,49 @@ data:
     \ set[str] = set()\n    for i, token in enumerate(tokens):\n        if token.kind\
     \ != \"identifier\":\n            continue\n        previous = tokens[i - 1].text\
     \ if i else \"\"\n        following = tokens[i + 1].text if i + 1 < len(tokens)\
-    \ else \"\"\n        if previous in {\"class\", \"struct\", \"union\", \"enum\"\
-    }:\n            result.add(token.text)\n        if previous == \"using\" and following\
-    \ == \"=\":\n            result.add(token.text)\n\n    start = 0\n    for i, token\
-    \ in enumerate(tokens):\n        if token.text in {\";\", \"{\", \"}\"}:\n   \
-    \         statement = tokens[start:i]\n            if statement and statement[0].text\
-    \ == \"typedef\":\n                identifiers = [t.text for t in statement if\
-    \ t.kind == \"identifier\"]\n                if identifiers:\n               \
-    \     result.add(identifiers[-1])\n            start = i + 1\n    return result\n\
-    \n\ndef _declared_namespace_names(tokens: list[Token]) -> set[str]:\n    \"\"\"\
-    Collect namespace definitions owned by the translation unit.\"\"\"\n    result:\
-    \ set[str] = set()\n    for i, token in enumerate(tokens[:-1]):\n        if token.text\
-    \ != \"namespace\":\n            continue\n        j = i + 1\n        components:\
-    \ list[str] = []\n        while j < len(tokens):\n            if tokens[j].kind\
-    \ == \"identifier\":\n                components.append(tokens[j].text)\n    \
-    \            j += 1\n                if j < len(tokens) and tokens[j].text ==\
-    \ \"::\":\n                    j += 1\n                    continue\n        \
-    \    break\n        # A namespace alias such as ``namespace s=std`` does not own\
-    \ members of\n        # its target and must not make ``s::external_name`` eligible\
-    \ to rename.\n        if j < len(tokens) and tokens[j].text == \"{\":\n      \
-    \      result.update(components)\n    result.discard(\"std\")\n    return result\n\
-    \n\ndef _direct_class_context(tokens: list[Token]) -> list[bool]:\n    \"\"\"\
-    Mark tokens whose innermost brace is a class/struct/union body.\"\"\"\n    result\
-    \ = [False] * len(tokens)\n    stack: list[str] = []\n    statement_start = 0\n\
-    \    for i, token in enumerate(tokens):\n        result[i] = bool(stack and stack[-1]\
-    \ == \"class\")\n        if token.text == \"{\":\n            prefix = tokens[statement_start:i]\n\
-    \            class_keywords = [\n                j for j, item in enumerate(prefix)\n\
-    \                if item.text in {\"class\", \"struct\", \"union\"}\n        \
-    \    ]\n            is_class = bool(class_keywords) and not any(\n           \
-    \     item.text == \")\" for item in prefix[class_keywords[-1] + 1:]\n       \
-    \     )\n            kind = \"class\" if is_class else \"other\"\n           \
-    \ stack.append(kind)\n            statement_start = i + 1\n        elif token.text\
-    \ == \"}\":\n            if stack:\n                stack.pop()\n            statement_start\
-    \ = i + 1\n        elif token.text == \";\":\n            statement_start = i\
-    \ + 1\n    return result\n\n\ndef _direct_namespace_context(tokens: list[Token])\
-    \ -> list[bool]:\n    \"\"\"Mark tokens whose innermost brace is an owned namespace\
-    \ body.\"\"\"\n    result = [False] * len(tokens)\n    stack: list[str] = []\n\
-    \    statement_start = 0\n    for i, token in enumerate(tokens):\n        result[i]\
-    \ = bool(stack and stack[-1] == \"namespace\")\n        if token.text == \"{\"\
-    :\n            prefix = tokens[statement_start:i]\n            is_namespace =\
-    \ any(item.text == \"namespace\" for item in prefix)\n            stack.append(\"\
+    \ else \"\"\n        # A parameter in template<class T> is a known type, but its\
+    \ members\n        # may come from an external type, just as in template<typename\
+    \ T>.\n        if previous == \"class\" and following in {\",\", \">\", \">>\"\
+    , \"=\"}:\n            continue\n        if previous in {\"class\", \"struct\"\
+    , \"union\", \"enum\"}:\n            result.add(token.text)\n        if previous\
+    \ == \"using\" and following == \"=\":\n            result.add(token.text)\n\n\
+    \    start = 0\n    for i, token in enumerate(tokens):\n        if token.text\
+    \ in {\";\", \"{\", \"}\"}:\n            statement = tokens[start:i]\n       \
+    \     if statement and statement[0].text == \"typedef\":\n                identifiers\
+    \ = [t.text for t in statement if t.kind == \"identifier\"]\n                if\
+    \ identifiers:\n                    result.add(identifiers[-1])\n            start\
+    \ = i + 1\n    return result\n\n\ndef _declared_namespace_names(tokens: list[Token])\
+    \ -> set[str]:\n    \"\"\"Collect namespace definitions owned by the translation\
+    \ unit.\"\"\"\n    result: set[str] = set()\n    for i, token in enumerate(tokens[:-1]):\n\
+    \        if token.text != \"namespace\":\n            continue\n        j = i\
+    \ + 1\n        components: list[str] = []\n        while j < len(tokens):\n  \
+    \          if tokens[j].kind == \"identifier\":\n                components.append(tokens[j].text)\n\
+    \                j += 1\n                if j < len(tokens) and tokens[j].text\
+    \ == \"::\":\n                    j += 1\n                    continue\n     \
+    \       break\n        # A namespace alias such as ``namespace s=std`` does not\
+    \ own members of\n        # its target and must not make ``s::external_name``\
+    \ eligible to rename.\n        if j < len(tokens) and tokens[j].text == \"{\"\
+    :\n            result.update(components)\n    result.discard(\"std\")\n    return\
+    \ result\n\n\ndef _direct_class_context(tokens: list[Token]) -> list[bool]:\n\
+    \    \"\"\"Mark tokens whose innermost brace is a class/struct/union body.\"\"\
+    \"\n    result = [False] * len(tokens)\n    stack: list[str] = []\n    statement_start\
+    \ = 0\n    for i, token in enumerate(tokens):\n        result[i] = bool(stack\
+    \ and stack[-1] == \"class\")\n        if token.text == \"{\":\n            prefix\
+    \ = tokens[statement_start:i]\n            class_keywords = [\n              \
+    \  j for j, item in enumerate(prefix)\n                if item.text in {\"class\"\
+    , \"struct\", \"union\"}\n            ]\n            is_class = bool(class_keywords)\
+    \ and not any(\n                item.text == \")\" for item in prefix[class_keywords[-1]\
+    \ + 1:]\n            )\n            kind = \"class\" if is_class else \"other\"\
+    \n            stack.append(kind)\n            statement_start = i + 1\n      \
+    \  elif token.text == \"}\":\n            if stack:\n                stack.pop()\n\
+    \            statement_start = i + 1\n        elif token.text == \";\":\n    \
+    \        statement_start = i + 1\n    return result\n\n\ndef _direct_namespace_context(tokens:\
+    \ list[Token]) -> list[bool]:\n    \"\"\"Mark tokens whose innermost brace is\
+    \ an owned namespace body.\"\"\"\n    result = [False] * len(tokens)\n    stack:\
+    \ list[str] = []\n    statement_start = 0\n    for i, token in enumerate(tokens):\n\
+    \        result[i] = bool(stack and stack[-1] == \"namespace\")\n        if token.text\
+    \ == \"{\":\n            prefix = tokens[statement_start:i]\n            is_namespace\
+    \ = any(item.text == \"namespace\" for item in prefix)\n            stack.append(\"\
     namespace\" if is_namespace else \"other\")\n            statement_start = i +\
     \ 1\n        elif token.text == \"}\":\n            if stack:\n              \
     \  stack.pop()\n            statement_start = i + 1\n        elif token.text ==\
@@ -480,7 +483,11 @@ data:
     \ external method at call sites.\n                protected.add(token.text)\n\
     \        if previous == \"::\":\n            qualifier = _qualified_owner_name(tokens,\
     \ i)\n            qualifier_owned = (\n                qualifier in declared_types\
-    \ or qualifier in declared_namespaces\n            )\n            conventional_external\
+    \ or qualifier in declared_namespaces\n            )\n            # An unresolved\
+    \ qualifier may be a template parameter. If we keep\n            # M::value_type\
+    \ unchanged, we must also keep its declaration in\n            # any local type\
+    \ that could be substituted for M.\n            if not qualifier_owned and qualifier\
+    \ != \"std\":\n                protected.add(token.text)\n            conventional_external\
     \ = (\n                token.text in CONVENTIONAL_EXTERNAL_QUALIFIED_MEMBERS\n\
     \                and qualifier not in declared_namespaces\n            )\n   \
     \         if conventional_external or not qualifier_owned or not (\n         \
