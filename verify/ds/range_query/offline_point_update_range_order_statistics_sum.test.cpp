@@ -1,0 +1,162 @@
+#define PROBLEM "https://judge.yosupo.jp/problem/point_set_range_frequency"
+
+#include "../../../ds/range_query/offline_point_update_range_order_statistics_sum.hpp"
+#include "../../../utilities/fast_io.hpp"
+
+#include <algorithm>
+#include <cassert>
+#include <optional>
+#include <random>
+#include <utility>
+#include <vector>
+
+namespace {
+
+using Tree = m1une::ds::OfflinePointUpdateRangeOrderStatisticsSum<int, long long>;
+
+void check_range(
+    const Tree& tree, const std::vector<int>& keys,
+    const std::vector<long long>& weights, int left, int right,
+    int lower, int upper
+) {
+    std::vector<std::pair<int, int>> order;
+    long long total = 0, below_sum = 0, between_sum = 0;
+    int below = 0, between = 0;
+    std::optional<int> prev, next;
+    for (int i = left; i < right; ++i) {
+        order.emplace_back(keys[i], i);
+        total += weights[i];
+        if (keys[i] < upper) {
+            ++below;
+            below_sum += weights[i];
+            if (!prev || *prev < keys[i]) prev = keys[i];
+        }
+        if (lower <= keys[i] && keys[i] < upper) {
+            ++between;
+            between_sum += weights[i];
+        }
+        if (lower <= keys[i] && (!next || keys[i] < *next)) next = keys[i];
+    }
+    assert(tree.rank(lower, right) ==
+           std::count(keys.begin(), keys.begin() + right, lower));
+    assert(tree.range_freq(left, right, upper) == below);
+    assert(tree.range_freq(left, right, lower, upper) == between);
+    assert(tree.range_sum(left, right) == total);
+    assert(tree.range_sum(left, right, upper) == below_sum);
+    assert(tree.range_sum(left, right, lower, upper) == between_sum);
+    assert(tree.prev_value(left, right, upper) == prev);
+    assert(tree.next_value(left, right, lower) == next);
+
+    std::sort(order.begin(), order.end());
+    bool nonnegative = std::all_of(weights.begin(), weights.end(),
+                                   [](long long w) { return w >= 0; });
+    for (bool largest : {false, true}) {
+        if (largest) std::reverse(order.begin(), order.end());
+        auto min_count = [&](long long target) {
+            return largest ? tree.min_count_largest_sum_at_least(left, right, target)
+                           : tree.min_count_smallest_sum_at_least(left, right, target);
+        };
+        long long sum = 0;
+        for (int k = 0; k <= right - left; ++k) {
+            assert((largest ? tree.sum_k_largest(left, right, k)
+                            : tree.sum_k_smallest(left, right, k)) == sum);
+            if (k == right - left) break;
+            auto [key, position] = order[k];
+            assert((largest ? tree.kth_largest(left, right, k)
+                            : tree.kth_smallest(left, right, k)) == key);
+            if (nonnegative && weights[position] > 0) {
+                // Both ends of the target interval must give the first such k.
+                assert(min_count(sum + 1) == k + 1);
+                assert(min_count(sum + weights[position]) == k + 1);
+            }
+            sum += weights[position];
+        }
+        if (nonnegative) assert(!min_count(total + 1));
+    }
+}
+
+void test_randomized() {
+    std::mt19937 rng(712367);
+    for (int n = 0; n <= 16; ++n) {
+        for (bool allow_negative : {false, true}) {
+            std::vector<int> keys(n);
+            std::vector<long long> weights(n);
+            std::vector<std::pair<int, int>> candidates;
+            for (int i = 0; i < n; ++i) {
+                keys[i] = int(rng() % 5) - 2;
+                weights[i] = i % 3 == 1 ? 1LL << 34 : 0;
+                for (int j = 0; j < 4; ++j) {
+                    candidates.emplace_back(i, int(rng() % 7) - 3);
+                }
+            }
+            Tree tree(keys, weights, candidates);
+            assert(tree.size() == n && tree.empty() == (n == 0));
+            check_range(tree, keys, weights, 0, n, -1, 2);
+            for (int step = 0; n && step < 50; ++step) {
+                auto [i, key] = candidates[rng() % candidates.size()];
+                long long w = int(rng() % 9) - (allow_negative ? 4 : 0);
+                switch (step % 5) {
+                    case 0:
+                        if (key < 0 && !allow_negative) continue;
+                        tree.set(i, key);
+                        keys[i] = key;
+                        weights[i] = key;
+                        break;
+                    case 1:
+                        tree.set(i, key, w);
+                        keys[i] = key;
+                        weights[i] = w;
+                        break;
+                    case 2:
+                        tree.set_value(i, key);
+                        keys[i] = key;
+                        break;
+                    case 3:
+                        tree.set_weight(i, w);
+                        weights[i] = w;
+                        break;
+                    case 4:
+                        tree.add_weight(i, w - weights[i]);
+                        weights[i] = w;
+                        break;
+                }
+                assert(tree[i] == keys[i] && tree.weight(i) == weights[i]);
+                assert(tree.get(i) == std::make_pair(keys[i], weights[i]));
+                int left = rng() % (n + 1), right = rng() % (n + 1);
+                if (left > right) std::swap(left, right);
+                int lower = int(rng() % 9) - 4, upper = int(rng() % 9) - 4;
+                check_range(tree, keys, weights, left, right, lower, upper);
+                check_range(tree, keys, weights, 0, n, lower, upper);
+            }
+        }
+    }
+}
+
+struct Query {
+    int type, left, right, value;
+};
+
+}  // namespace
+
+int main() {
+    test_randomized();
+    m1une::utilities::FastInput input;
+    m1une::utilities::FastOutput output;
+    int n, q;
+    input >> n >> q;
+    std::vector<int> values(n);
+    for (int& value : values) input >> value;
+    std::vector<Query> queries(q);
+    std::vector<std::pair<int, int>> candidates;
+    for (auto& [type, left, right, value] : queries) {
+        input >> type >> left;
+        if (type == 1) input >> right;
+        input >> value;
+        if (type == 0) candidates.emplace_back(left, value);
+    }
+    Tree tree(values, candidates);
+    for (auto [type, left, right, value] : queries) {
+        if (type == 0) tree.set(left, value);
+        else output << tree.rank(value, left, right) << '\n';
+    }
+}
