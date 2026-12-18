@@ -29,6 +29,23 @@ for indexing, complexity notation, algebraic operations, and version semantics.
 The [published reference](https://m1une.github.io/m1une_library/) lists every
 header with its interface, examples, and verification results.
 
+Press `/` to search by name, header path, alias, or method. Use the arrow keys
+and Enter to open a result. The **Bundle** button in the Code section loads
+the expanded source on demand. **Copy** copies the currently displayed code.
+
+To build the reference locally, run these commands from the repository root
+with `online-judge-verify-helper` installed. The first two commands generate
+the bundle page templates and search index used by Jekyll.
+
+```sh
+python3 .verify-helper/docs/generate_bundles.py
+python3 .verify-helper/docs/search/generate_search_index.py
+oj-verify docs
+cd .verify-helper/markdown
+bundle install
+bundle exec jekyll serve
+```
+
 ## Structure
 
 | Directory | Contents |

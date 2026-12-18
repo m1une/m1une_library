@@ -325,8 +325,8 @@ data:
   timestamp: '2026-07-25 23:09:52+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/string/palindrome_lexicographical_order.test.cpp
   - verify/string/string_algorithms.test.cpp
+  - verify/string/palindrome_lexicographical_order.test.cpp
 documentation_of: string/palindrome_lexicographical_order.hpp
 layout: document
 title: Palindrome Lexicographical Order

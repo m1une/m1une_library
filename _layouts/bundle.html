@@ -1,0 +1,9 @@
+---
+layout: null
+---
+{% assign source_page = site.pages | where: "path", page.source_path | first %}
+{% if source_page.data.bundledCode %}
+{% unless source_page.data.bundledCode contains "Traceback (most recent call last):" %}
+{% include highlight.html extension=source_page.data._pathExtension content=source_page.data.bundledCode %}
+{% endunless %}
+{% endif %}

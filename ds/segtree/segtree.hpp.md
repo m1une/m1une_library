@@ -219,8 +219,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/interval_set/interval_map.test.cpp
-  - verify/ds/segtree/segtree.test.cpp
   - verify/ds/range_query/range_sort_range_composite.test.cpp
+  - verify/ds/segtree/segtree.test.cpp
 documentation_of: ds/segtree/segtree.hpp
 layout: document
 title: Segment Tree

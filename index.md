@@ -545,7 +545,7 @@ data:
       title: Persistent Segment Tree
     - icon: ':heavy_check_mark:'
       path: ds/segtree/persistent_segtree_beats.hpp
-      title: ds/segtree/persistent_segtree_beats.hpp
+      title: Persistent Segment Tree Beats
     - icon: ':heavy_check_mark:'
       path: ds/segtree/rollback_dual_segtree.hpp
       title: Rollback Dual Segment Tree

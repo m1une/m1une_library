@@ -1,0 +1,10 @@
+{% if include.files.size > 0 %}
+<h2>{{ include.title }}</h2>
+<ul>
+{% for item in include.files %}
+  <li><a href="{{ item.path | absolute_url }}">{{ item.icon }} {{ item.title | escape }}
+    {% if item.title != item.path %}<small>({{ item.path | escape }})</small>{% endif %}
+  </a></li>
+{% endfor %}
+</ul>
+{% endif %}

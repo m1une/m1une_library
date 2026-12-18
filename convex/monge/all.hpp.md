@@ -263,8 +263,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/convex/monge/ordered_matrix.test.cpp
-  - verify/convex/monge/monge_algorithms.test.cpp
   - verify/convex/monge/monge_dp_optimization.test.cpp
+  - verify/convex/monge/monge_algorithms.test.cpp
 documentation_of: convex/monge/all.hpp
 layout: document
 title: Monge Matrix Primitives and Algorithm Guide
