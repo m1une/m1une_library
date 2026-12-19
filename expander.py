@@ -1,12 +1,14 @@
 import argparse
 import os
 import re
+from dataclasses import dataclass
 
 LIBRARY_ROOT = os.path.abspath(os.path.dirname(__file__))
 LIBRARY_PARENT = os.path.dirname(LIBRARY_ROOT)
 INCLUDE_PATHS = ('.', LIBRARY_ROOT, LIBRARY_PARENT)
 GITHUB_SOURCE_ROOT = 'https://github.com/m1une/m1une_library/blob/main'
 visited = set()
+conditional_guards = {}
 skipped_defined_macros = {'LOCAL'}
 
 
@@ -47,16 +49,139 @@ def library_source_url(path):
     return f'{GITHUB_SOURCE_ROOT}/{relative_path.replace(os.sep, "/")}'
 
 
-def expand_file(path, display_name=None, mention_source=False):
-    """
-    Recursively expands a C++ file by inlining its local #include directives.
-    It removes include guards and skips blocks guarded by a macro configured as
-    unavailable for the generated submission.
-    """
+def macro_name(value):
+    if not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', value):
+        raise argparse.ArgumentTypeError('expected a C++ macro name')
+    return value
+
+
+def branch_condition(directive, expression):
+    """Return True/False for known branches, or None to defer to the compiler."""
+    if directive == 'else':
+        return True
+    expression = re.sub(r'/\*.*?\*/|//.*', ' ', expression).strip()
+    if directive.endswith('def'):
+        if expression in skipped_defined_macros:
+            return directive.endswith('ndef')
+        return None
+
+    # Match the whole expression. In particular, defined(LOCAL) || FEATURE
+    # must still depend on FEATURE in the submission.
+    match = re.fullmatch(
+        r'(!?)\s*(?:defined\s*\(\s*(\w+)\s*\)|defined\s+(\w+)|(\w+))',
+        expression,
+    )
+    if match and any(name in skipped_defined_macros for name in match.groups()[1:]):
+        return bool(match[1])
+    return None
+
+
+@dataclass
+class Conditional:
+    parent_seen: set
+    done: bool = False       # A branch is guaranteed to match, or the parent is skipped.
+    skip: bool = False       # Discard the current branch.
+    emitted: bool = False    # An unresolved condition needs a matching #endif.
+
+
+CONDITIONAL_DIRECTIVE = re.compile(r'\s*#\s*(if|ifdef|ifndef|elif|elifdef|elifndef|else|endif)\b')
+
+
+def include_guard_lines(lines):
+    """Strip an include guard only if it encloses the entire file."""
+    for i, line in enumerate(lines):
+        if line.strip() == '#pragma once':
+            return {i}
+
+    nonempty = (i for i, line in enumerate(lines) if line.strip())
+    first, second = next(nonempty, None), next(nonempty, None)
+    if second is None:
+        return set()
+    guard = re.match(r'\s*#\s*ifndef\s+(\w+)\b', lines[first])
+    define = re.match(r'\s*#\s*define\s+(\w+)\b', lines[second])
+    if not guard or not define or guard[1] != define[1]:
+        return set()
+
+    depth = 1
+    for i in nonempty:
+        match = CONDITIONAL_DIRECTIVE.match(lines[i])
+        if not match:
+            continue
+        if match[1].startswith('if'):
+            depth += 1
+        elif match[1] == 'endif':
+            depth -= 1
+            if depth == 0:
+                if next(nonempty, None) is None:
+                    return {first, second, i}
+                return set()
+        elif depth == 1:
+            return set()  # An outer #else or #elif is not an include guard.
+    return set()
+
+
+def submission_lines(numbered_lines, seen):
+    """Remove local branches while preserving unresolved conditional chains."""
+    stack = []
+    for i, line in numbered_lines:
+        match = CONDITIONAL_DIRECTIVE.match(line)
+        if not match:
+            if not stack or not stack[-1].skip:
+                yield i, line, seen
+            continue
+
+        directive = match[1]
+        if directive.startswith('if'):
+            stack.append(Conditional(seen, done=bool(stack and stack[-1].skip)))
+        elif not stack:
+            yield i, line, seen  # Let the compiler diagnose unmatched directives.
+            continue
+
+        frame = stack[-1]
+        if directive == 'endif':
+            stack.pop()
+            seen = frame.parent_seen
+            if frame.emitted:
+                yield i, line, seen
+            continue
+
+        condition = branch_condition(directive, line[match.end():])
+        frame.skip = frame.done or condition is False
+        if frame.skip:
+            continue
+        frame.done = condition is True
+        if frame.done:
+            if not frame.emitted:
+                continue
+            if directive != 'else':
+                line = '#else\n'
+        else:
+            if not frame.emitted and directive.startswith('elif'):
+                line = '#' + directive[2:] + line[match.end():]
+            frame.emitted = True
+
+        # An include in one possible branch is not guaranteed in another.
+        seen = frame.parent_seen.copy()
+        yield i, line, seen
+
+
+def expand_file(path, display_name=None, mention_source=False, seen=None):
+    """Recursively inline local includes and remove redundant guards."""
+    if seen is None:
+        seen = visited
     abs_path = os.path.abspath(path)
-    if abs_path in visited:
+    if abs_path in seen:
         return
-    visited.add(abs_path)
+    seen.add(abs_path)
+
+    # A conditionally included file may also be needed later. Let the
+    # compiler deduplicate those copies, including headers using pragma once.
+    if seen is not visited and abs_path not in conditional_guards:
+        conditional_guards[abs_path] = f'M1UNE_EXPANDED_HEADER_{len(conditional_guards)}'
+    guard = conditional_guards.get(abs_path)
+    if guard:
+        print(f'#ifndef {guard}')
+        print(f'#define {guard}')
 
     if display_name is None:
         display_name = os.path.relpath(path, LIBRARY_ROOT)
@@ -71,99 +196,12 @@ def expand_file(path, display_name=None, mention_source=False):
     with open(path, encoding='utf-8') as f:
         lines = f.readlines()
 
-    # --- Pre-processing Step: Identify lines to skip ---
-    lines_to_skip = set()
-
-    # Identify and mark include guards for removal
-    if lines:
-        # Method 1: #pragma once
-        for i, line in enumerate(lines):
-            if line.strip() == "#pragma once":
-                lines_to_skip.add(i)
-                break
-
-        # Method 2: #ifndef/#define/#endif guards
-        if not lines_to_skip and len(lines) >= 2:
-            first_line_idx, first_line = -1, ""
-            for i, line in enumerate(lines):
-                if line.strip():
-                    first_line_idx, first_line = i, line
-                    break
-
-            second_line_idx, second_line = -1, ""
-            if first_line_idx != -1:
-                for i in range(first_line_idx + 1, len(lines)):
-                    if lines[i].strip():
-                        second_line_idx, second_line = i, lines[i]
-                        break
-
-            last_endif_idx = -1
-            for i in range(len(lines) - 1, -1, -1):
-                if lines[i].strip().startswith('#endif'):
-                    last_endif_idx = i
-                    break
-
-            if first_line_idx != -1 and second_line_idx != -1 and last_endif_idx != -1:
-                ifndef_match = re.match(r'#\s*ifndef\s+([A-Z0-9_]+)\s*', first_line)
-                if ifndef_match:
-                    guard_macro = ifndef_match.group(1)
-                    define_pattern = r'#\s*define\s+' + re.escape(guard_macro)
-                    if re.match(define_pattern, second_line.strip()):
-                        lines_to_skip.add(first_line_idx)
-                        lines_to_skip.add(second_line_idx)
-                        lines_to_skip.add(last_endif_idx)
-
-    # --- Main Processing Loop ---
+    lines_to_skip = include_guard_lines(lines)
     first_line_emitted = False
-    conditional_depth = 0
-    skipped_block_depth = None
-    skipping_guarded_branch = False
     current_file_dir = os.path.dirname(path)
-
-    for i, line in enumerate(lines):
+    source = ((i, line) for i, line in enumerate(lines) if i not in lines_to_skip)
+    for i, line, branch_seen in submission_lines(source, seen):
         stripped_line = line.strip()
-
-        is_conditional_start = re.match(r'#\s*(?:if|ifdef|ifndef)\b', stripped_line)
-        is_skipped_start = any(
-            re.match(
-                r'#\s*(?:ifdef\s+' + re.escape(macro)
-                + r'\b|if\s+defined\s*(?:\(\s*' + re.escape(macro)
-                + r'\s*\)|' + re.escape(macro) + r'\b))',
-                stripped_line,
-            )
-            for macro in skipped_defined_macros
-        )
-        if is_conditional_start:
-            if skipped_block_depth is None and is_skipped_start:
-                skipped_block_depth = conditional_depth
-                skipping_guarded_branch = True
-                conditional_depth += 1
-                continue
-            conditional_depth += 1
-        elif (
-            re.match(r'#\s*else\b', stripped_line)
-            and skipped_block_depth is not None
-            and conditional_depth == skipped_block_depth + 1
-        ):
-            skipping_guarded_branch = False
-            continue
-        elif re.match(r'#\s*endif\b', stripped_line):
-            if (
-                skipped_block_depth is not None
-                and conditional_depth == skipped_block_depth + 1
-            ):
-                conditional_depth -= 1
-                skipped_block_depth = None
-                skipping_guarded_branch = False
-                continue
-            conditional_depth = max(0, conditional_depth - 1)
-
-        if skipping_guarded_branch:
-            continue
-
-        if i in lines_to_skip:
-            continue
-
         if not first_line_emitted:
             print(f'#line {i + 1} "{marker_name}"')
             first_line_emitted = True
@@ -173,7 +211,7 @@ def expand_file(path, display_name=None, mention_source=False):
             header = m.group(1)
             resolved = resolve_include(header, current_file_dir)
             if resolved:
-                expand_file(resolved, header, mention_source=True)
+                expand_file(resolved, header, mention_source=True, seen=branch_seen)
                 print(f'#line {i + 2} "{marker_name}"')
             else:
                 print(f'// [warning] include not found: {header}')
@@ -182,11 +220,17 @@ def expand_file(path, display_name=None, mention_source=False):
             print(line, end='')
 
     print(f'// END: {display_name}')
+    if guard:
+        print(f'#endif  // {guard}')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(
         description='Inline local C++ headers into a submission source.'
+    )
+    parser.add_argument(
+        '--local-macro', type=macro_name, default='LOCAL', metavar='NAME',
+        help='treat NAME as undefined for submission (default: LOCAL)',
     )
     parser.add_argument(
         '--no-x86-simd',
@@ -196,6 +240,9 @@ if __name__ == '__main__':
     parser.add_argument('main_file', help='the C++ source file to expand')
     arguments = parser.parse_args()
 
+    skipped_defined_macros = {arguments.local_macro}
+    # Leave compound expressions to the preprocessor with the same assumption.
+    print(f'#undef {arguments.local_macro}')
     if arguments.no_x86_simd:
         skipped_defined_macros.add('M1UNE_FPS_HAS_X86_SIMD')
         print('#define M1UNE_FPS_DISABLE_X86_SIMD 1')
