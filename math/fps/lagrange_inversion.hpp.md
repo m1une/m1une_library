@@ -931,27 +931,21 @@ title: Lagrange Inversion Formula
 
 ## Overview
 
-This header finds one coefficient of a formal power series that is defined
-implicitly. You provide a series $\phi(t)$ and consider the unique series
-$w(x)$ satisfying
+Suppose you know the equation
 
-$$w(x)=x\phi(w(x)).$$
+$$w(x)=x\phi(w(x))$$
 
-The important point is that **`w` is defined by `phi`**. It is not another
-function argument, and the library does not construct all of `w`. The Lagrange
-inversion formula obtains the requested coefficient directly from $\phi$:
+and want one coefficient $[x^n]w(x)$ of its solution. Pass the coefficients
+of $\phi(t)$ and the index $n$ to `lagrange_inversion_coefficient(phi, n)`.
+The equation determines $w$ uniquely with $w(0)=0$.
 
-$$[x^n]w(x)=\frac{1}{n}[t^{n-1}]\phi(t)^n.$$
+For example, in $w=x(1+w)^2$, the factor after $x$ is $(1+w)^2$.
+Replace $w$ in that factor by $t$ to read off the input
+$\phi(t)=(1+t)^2=1+2t+t^2$. Use `phi = {1, 2, 1}` for **every** $n$.
 
-For example, if
-
-$$\phi(t)=(1+t)^2,$$
-
-then `w` means the solution of
-
-$$w=x(1+w)^2=x+2x^2+5x^3+14x^4+\cdots.$$
-
-The coefficient of $x^4$ is therefore `14`.
+If your equation is $y=1+xy^2$, set $w=y-1$. Then $w=x(1+w)^2$ and
+$[x^n]y=[x^n]w$ for $n>0$. To compute the first several coefficients
+together, see the [Catalan example with `solve_fps_equation`](https://m1une.github.io/m1une_library/math/fps/solve_fps_equation.hpp#catalan-numbers).
 
 ## Which Function Should I Use?
 
@@ -961,13 +955,25 @@ The coefficient of $x^4$ is therefore `14`.
 Mint lagrange_inversion_coefficient(const Fps& phi, int n);
 ```
 
-Use this when `w` is defined by $w=x\phi(w)$ and you want $[x^n]w$.
+For $w=x\phi(w)$, pass $\phi(t)$ itself. For example, when $w=x(1+w)^2$,
+the solution starts with
+$w(x)=x+2x^2+5x^3+14x^4+\cdots$.
 
 ```cpp
 Fps phi = {1, 2, 1}; // phi(t) = (1+t)^2
-mint answer = m1une::fps::lagrange_inversion_coefficient(phi, 4);
-// answer = [x^4]w(x) = 14
+mint a3 = m1une::fps::lagrange_inversion_coefficient(phi, 3); // 5
+mint a4 = m1une::fps::lagrange_inversion_coefficient(phi, 4); // 14
 ```
+
+**How the coefficient is computed.** The library applies the Lagrange
+inversion formula internally.
+
+$$[x^n]w(x)=\frac{1}{n}[t^{n-1}]\phi(t)^n.$$
+
+The exponent $n$ appears only in this calculation. For $n=3$, the library
+cubes the supplied series and extracts the coefficient of $t^2$.
+
+$$[x^3]w(x)=\frac{1}{3}[t^2]\left(1+t\right)^6=\frac{15}{3}=5.$$
 
 ### Coefficient after applying another series
 
@@ -976,18 +982,15 @@ Mint lagrange_burmann_coefficient(
     const Fps& phi, const Fps& outer, int n);
 ```
 
-This is the generalized form. As before, `phi` implicitly defines
-$w=x\phi(w)$. The `outer` argument stores a second series $H(t)$. The function
-returns
+For $w=x\phi(w)$, pass $\phi(t)$ as `phi` and $H(t)$ as `outer`.
+The function returns
 
 $$[x^n]H(w(x)).$$
 
 It uses the Lagrange-Bürmann formula
 
 $$[x^n]H(w(x))
-=\frac{1}{n}[t^{n-1}]H'(t)\phi(t)^n.$$
-
-For example:
+=\frac{1}{n}[t^{n-1}]H^{\prime}(t)\phi(t)^n.$$
 
 ```cpp
 Fps phi = {1, 2, 1};  // w = x(1+w)^2
@@ -997,11 +1000,9 @@ mint answer = m1une::fps::lagrange_burmann_coefficient(phi, outer, 5);
 // answer = [x^5]H(w(x)) = [x^5]w(x)^2 = 48
 ```
 
-The parameter correspondence is:
-
 | C++ argument | Mathematical meaning |
 | --- | --- |
-| `phi` | Defines the otherwise-unwritten series `w` through $w=x\phi(w)$. |
+| `phi` | Coefficients of $\phi(t)$ in $w=x\phi(w)$. |
 | `outer` | Coefficients of $H(t)$. |
 | `n` | The requested degree of $x$. |
 | return value | $[x^n]H(w(x))$. |

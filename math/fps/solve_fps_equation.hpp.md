@@ -1016,6 +1016,10 @@ modulo $x^2$. The solver uses these values to obtain $y=1+x$ modulo
 $x^2$ and continues until it has all eight coefficients.
 In the result, `ans[k]` is the coefficient of $x^k$, so `ans[4]` is 14.
 
+If you only need $[x^4]y$, set $w=y-1$ to obtain $w=x(1+w)^2$.
+Then $[x^4]y=[x^4]w$, which you can compute directly with
+[Lagrange inversion](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp#coefficient-of-w).
+
 ## Interface
 
 ```cpp
