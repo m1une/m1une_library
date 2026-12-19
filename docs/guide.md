@@ -242,6 +242,16 @@ g++ -std=c++20 -O2 -Wall -Wextra -I. verify/ds/segtree/segtree.test.cpp -o verif
 For randomized comparisons between a contest solution and a brute-force
 implementation, follow the [stress-testing guide](https://m1une.github.io/m1une_library/utilities/random_testing.hpp).
 
+CI checks standalone C++ examples in changed Markdown files under `docs/`.
+Each C++ block containing a `main` function is compiled independently with
+`-fsyntax-only`. The check reports Markdown line numbers and does not run
+the examples. Use `CXX` to select a compiler (default: `g++`).
+
+```sh
+python3 .verify-helper/docs/check_examples.py docs/ds/segtree/segtree.md
+python3 .verify-helper/docs/check_examples.py --all
+```
+
 To preview the site, install `online-judge-verify-helper`, Ruby, and Bundler.
 Run these commands from the repository root to generate the bundle pages
 and search index before building the reference.

@@ -777,7 +777,7 @@ For positive unequal ratios, the point lies outside the segment. It is beyond
 ```cpp
 #include "geometry/point.hpp"
 
-#include <iostream>
+#include <cassert>
 
 int main() {
     using Point = m1une::geometry::Point<long long>;
@@ -785,8 +785,8 @@ int main() {
     Point b(3, 0);
     Point c(1, 2);
 
-    std::cout << m1une::geometry::orientation(a, b, c) << "\n"; // 1
-    std::cout << m1une::geometry::cross(a, b, c) << "\n";       // 6
+    assert(m1une::geometry::orientation(a, b, c) == 1);
+    assert(m1une::geometry::cross(a, b, c) == 6);
 }
 ```
 

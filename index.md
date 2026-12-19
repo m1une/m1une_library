@@ -2820,7 +2820,8 @@ for a complete first example, range-data-structure selection, indexing,
 complexity notation, and persistent/rollback behavior.
 
 Press `/` to search by name, header path, alias, or method. Use the arrow
-keys and Enter to open a result.
+keys to select a result. Press `Enter` to open it or `Shift + Enter` to
+copy its `#include` line. You can also use the copy button beside each result.
 
 | Category | Guide |
 | --- | --- |

@@ -17,15 +17,18 @@
       <circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/>
     </svg>
     <input type="text" autofocus role="combobox" aria-controls="search-results" aria-expanded="true"
+           aria-haspopup="grid" aria-keyshortcuts="Shift+Enter"
            aria-autocomplete="list" aria-label="Search libraries" placeholder="Search libraries…"
            spellcheck="false" autocomplete="off" autocapitalize="none" maxlength="120">
     <button type="button" aria-label="Close search">Esc</button>
   </div>
   <div class="search-status" role="status"></div>
-  <div id="search-results" role="listbox" aria-label="Libraries"></div>
+  <input class="search-manual-copy" aria-label="Copy include directive manually" readonly hidden>
+  <div id="search-results" role="grid" aria-label="Libraries"></div>
   <div class="search-keys">
     <span><kbd>↑</kbd> <kbd>↓</kbd> Navigate</span>
     <span><kbd>Enter</kbd> Open</span>
+    <span><kbd>Shift</kbd> + <kbd>Enter</kbd> Copy #include</span>
     <span><kbd>Esc</kbd> Close</span>
   </div>
 </dialog>

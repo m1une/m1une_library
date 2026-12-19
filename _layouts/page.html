@@ -19,3 +19,7 @@ layout: default
 </style>
 
 {{ content }}
+
+{% if page.data._pathExtension == "hpp" or page.layout == "page" %}
+  {% include page_toc.html %}
+{% endif %}
