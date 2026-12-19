@@ -69,6 +69,9 @@ data:
     path: math/fps/polynomial_roots.hpp
     title: Polynomial Roots over a Finite Field
   - icon: ':heavy_check_mark:'
+    path: math/fps/power_projection.hpp
+    title: Power Projection
+  - icon: ':heavy_check_mark:'
     path: math/fps/solve_fps_equation.hpp
     title: Solve Formal Power Series Equation
   - icon: ':heavy_check_mark:'
@@ -171,6 +174,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/pow_of_formal_power_series_sparse.test.cpp
     title: verify/math/fps/pow_of_formal_power_series_sparse.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/fps/power_projection.test.cpp
+    title: verify/math/fps/power_projection.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/sqrt_of_formal_power_series.test.cpp
     title: verify/math/fps/sqrt_of_formal_power_series.test.cpp
@@ -1178,69 +1184,71 @@ data:
   isVerificationFile: false
   path: math/fps/formal_power_series.hpp
   requiredBy:
-  - math/partition_function.hpp
-  - math/combinatorial_sequences.hpp
-  - math/all.hpp
-  - math/all.hpp
-  - math/all.hpp
-  - math/newton_method.hpp
-  - math/fps/linear_recurrence.hpp
-  - math/fps/multipoint_evaluation.hpp
-  - math/fps/lagrange_inversion.hpp
-  - math/fps/solve_fps_equation.hpp
+  - math/fps/power_projection.hpp
+  - math/fps/composition.hpp
+  - math/fps/polynomial_roots.hpp
+  - math/fps/geometric_sequence_evaluation.hpp
   - math/fps/half_gcd.hpp
   - math/fps/all.hpp
   - math/fps/all.hpp
-  - math/fps/polynomial_factorization.hpp
-  - math/fps/geometric_sequence_evaluation.hpp
-  - math/fps/polynomial_roots.hpp
-  - math/fps/sparse_formal_power_series.hpp
-  - math/fps/composition.hpp
+  - math/fps/lagrange_inversion.hpp
   - math/fps/compositional_inverse.hpp
+  - math/fps/multipoint_evaluation.hpp
+  - math/fps/polynomial_factorization.hpp
+  - math/fps/sparse_formal_power_series.hpp
+  - math/fps/solve_fps_equation.hpp
+  - math/fps/linear_recurrence.hpp
+  - math/all.hpp
+  - math/all.hpp
+  - math/all.hpp
+  - math/partition_function.hpp
   - math/bernoulli.hpp
+  - math/combinatorial_sequences.hpp
+  - math/newton_method.hpp
   - graph/counting.hpp
   - graph/all.hpp
   timestamp: '2026-12-19 02:38:31+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/bell_number.test.cpp
-  - verify/math/bernoulli_utilities.test.cpp
-  - verify/math/partition_function.test.cpp
-  - verify/math/bernoulli_number.test.cpp
-  - verify/math/newton_method.test.cpp
-  - verify/math/fps/fps_algorithms.test.cpp
-  - verify/math/fps/fps_algorithms.test.cpp
-  - verify/math/fps/pow_of_formal_power_series.test.cpp
-  - verify/math/fps/lagrange_inversion.test.cpp
-  - verify/math/fps/multipoint_evaluation_geometric.test.cpp
-  - verify/math/fps/log_of_formal_power_series.test.cpp
-  - verify/math/fps/pow_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/log_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/inv_of_formal_power_series.test.cpp
-  - verify/math/fps/sqrt_of_formal_power_series.test.cpp
-  - verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp
-  - verify/math/fps/inv_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/composition.test.cpp
-  - verify/math/fps/polynomial_factorization.test.cpp
-  - verify/math/fps/polynomial_interpolation_geometric.test.cpp
-  - verify/math/fps/polynomial_taylor_shift.test.cpp
-  - verify/math/fps/polynomial_interpolation.test.cpp
-  - verify/math/fps/polynomial_roots.test.cpp
-  - verify/math/fps/compositional_inverse.test.cpp
-  - verify/math/fps/exp_of_formal_power_series.test.cpp
-  - verify/math/fps/multipoint_evaluation.test.cpp
-  - verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/half_gcd.test.cpp
-  - verify/math/fps/find_linear_recurrence.test.cpp
-  - verify/math/fps/sqrt_of_formal_power_series_sparse.test.cpp
-  - verify/math/math_algorithms.test.cpp
-  - verify/math/math_algorithms.test.cpp
-  - verify/math/math_algorithms.test.cpp
   - verify/math/stirling_number_of_the_second_kind.test.cpp
+  - verify/math/fps/compositional_inverse.test.cpp
+  - verify/math/fps/log_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/composition.test.cpp
+  - verify/math/fps/polynomial_interpolation_geometric.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
+  - verify/math/fps/find_linear_recurrence.test.cpp
+  - verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/inv_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/polynomial_interpolation.test.cpp
+  - verify/math/fps/inv_of_formal_power_series.test.cpp
+  - verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp
+  - verify/math/fps/multipoint_evaluation_geometric.test.cpp
+  - verify/math/fps/half_gcd.test.cpp
+  - verify/math/fps/polynomial_factorization.test.cpp
+  - verify/math/fps/log_of_formal_power_series.test.cpp
+  - verify/math/fps/sqrt_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/sqrt_of_formal_power_series.test.cpp
+  - verify/math/fps/lagrange_inversion.test.cpp
+  - verify/math/fps/power_projection.test.cpp
+  - verify/math/fps/pow_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/polynomial_roots.test.cpp
+  - verify/math/fps/multipoint_evaluation.test.cpp
+  - verify/math/fps/polynomial_taylor_shift.test.cpp
+  - verify/math/fps/pow_of_formal_power_series.test.cpp
+  - verify/math/fps/exp_of_formal_power_series.test.cpp
+  - verify/math/bernoulli_utilities.test.cpp
+  - verify/math/newton_method.test.cpp
+  - verify/math/bell_number.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/bernoulli_number.test.cpp
+  - verify/math/partition_function.test.cpp
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/graph_counting.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/graph_counting.test.cpp
 documentation_of: math/fps/formal_power_series.hpp
 layout: document
 title: Formal Power Series

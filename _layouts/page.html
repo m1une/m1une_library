@@ -16,6 +16,20 @@ layout: default
       overflow-x: auto;
     }
   }
+  #main_content > .header-list th:first-child { width: 42%; }
+  #main_content > .header-list code { overflow-wrap: anywhere; }
+  @media (max-width: 760px) {
+    #main_content > .header-list thead {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    #main_content > .header-list :is(tbody, tr, td) { display: block; }
+    #main_content > .header-list tr {
+      padding: 8px 0;
+      border-top: 1px solid #363a40;
+    }
+    #main_content > .header-list td { padding: 2px 0; }
+  }
 </style>
 
 {{ content }}

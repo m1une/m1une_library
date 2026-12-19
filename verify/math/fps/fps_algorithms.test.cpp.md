@@ -50,6 +50,9 @@ data:
     path: math/fps/polynomial_roots.hpp
     title: Polynomial Roots over a Finite Field
   - icon: ':heavy_check_mark:'
+    path: math/fps/power_projection.hpp
+    title: Power Projection
+  - icon: ':heavy_check_mark:'
     path: math/fps/solve_fps_equation.hpp
     title: Solve Formal Power Series Equation
   - icon: ':heavy_check_mark:'
@@ -1799,8 +1802,52 @@ data:
     \n    std::sort(result.begin(), result.end(), [](Mint lhs, Mint rhs) {\n     \
     \   return lhs.val() < rhs.val();\n    });\n    result.erase(std::unique(result.begin(),\
     \ result.end()), result.end());\n    return result;\n}\n\n}  // namespace fps\n\
-    }  // namespace m1une\n\n\n#line 1 \"math/fps/solve_fps_equation.hpp\"\n\n\n\n\
-    #line 6 \"math/fps/solve_fps_equation.hpp\"\n\n#line 1 \"math/newton_method.hpp\"\
+    }  // namespace m1une\n\n\n#line 1 \"math/fps/power_projection.hpp\"\n\n\n\n#line\
+    \ 9 \"math/fps/power_projection.hpp\"\n\n#line 11 \"math/fps/power_projection.hpp\"\
+    \n\nnamespace m1une {\nnamespace fps {\n\n// Returns [x^degree] g(x) f(x)^k for\
+    \ 0 <= k < count.\ntemplate <class Mint>\nFormalPowerSeries<Mint> power_projection(const\
+    \ FormalPowerSeries<Mint>& f,\n                                         const\
+    \ FormalPowerSeries<Mint>& g,\n                                         int degree,\
+    \ int count = -1) {\n    using Fps = FormalPowerSeries<Mint>;\n    assert(degree\
+    \ >= 0 && count >= -1);\n    if (count == -1) count = degree + 1;\n    if (count\
+    \ == 0) return {};\n    if (degree == 0 || f.size() <= 1 || g.empty() || count\
+    \ == 1) {\n        Fps result(count);\n        if (degree < int(g.size())) result[0]\
+    \ = g[degree];\n        if (!f.empty() && result[0] != Mint(0)) {\n          \
+    \  for (int k = 1; k < count; k++) result[k] = result[k - 1] * f[0];\n       \
+    \ }\n        return result;\n    }\n\n    // Extract [x^degree] P(x,y)/(1-y R(x,y)),\
+    \ initially P=g, R=f.\n    // Pack each y coefficient into a block padded for\
+    \ multiplication in x.\n    int blocks = 1;\n    std::size_t stride = 2 * (std::size_t(degree)\
+    \ + 1);\n    std::vector<Mint> p(stride), r(stride);\n    std::copy_n(g.begin(),\
+    \ std::min<int>(g.size(), degree + 1), p.begin());\n    std::copy_n(f.begin(),\
+    \ std::min<int>(f.size(), degree + 1), r.begin());\n\n    while (degree > 0) {\n\
+    \        // Multiply both parts by 1-y R(-x,y). The denominator becomes even\n\
+    \        // in x, so keep only terms of P with the requested parity.\n       \
+    \ std::vector<Mint> conjugate = r;\n        for (std::size_t i = 1; i < conjugate.size();\
+    \ i += 2) {\n            conjugate[i] = Mint(0) - conjugate[i];\n        }\n \
+    \       auto pr = convolution(p, conjugate);\n        auto rr = convolution(r,\
+    \ conjugate);\n        const int next_blocks = std::min(2 * blocks, count);\n\
+    \        const std::size_t next_stride = 2 * (degree / 2 + 1);\n        std::vector<Mint>\
+    \ next_p(next_stride * next_blocks), next_r(next_stride * next_blocks);\n    \
+    \    for (int j = 0; j < next_blocks; j++) {\n            for (int i = 0; i <=\
+    \ degree / 2; i++) {\n                const std::size_t dst = j * next_stride\
+    \ + i;\n                const std::size_t src = j * stride + 2 * i;\n        \
+    \        if (j < blocks) {\n                    next_p[dst] = p[src + (degree\
+    \ & 1)];\n                    next_r[dst] = r[src] + r[src];\n               \
+    \ }\n                if (j > 0) {\n                    next_p[dst] -= pr[src -\
+    \ stride + (degree & 1)];\n                    next_r[dst] -= rr[src - stride];\n\
+    \                }\n            }\n        }\n        p = std::move(next_p);\n\
+    \        r = std::move(next_r);\n        stride = next_stride;\n        blocks\
+    \ = next_blocks;\n        degree >>= 1;\n    }\n\n    // Only x^0 remains. When\
+    \ f(0)=0 the denominator is already 1.\n    Fps result(count);\n    for (int j\
+    \ = 0; j < blocks; j++) result[j] = p[j * stride];\n    if (f[0] == Mint(0)) return\
+    \ result;\n    Fps denominator(count);\n    denominator[0] = 1;\n    for (int\
+    \ j = 0; j < blocks && j + 1 < count; j++) denominator[j + 1] -= r[j * stride];\n\
+    \    return (result * denominator.inv(count)).pre(count);\n}\n\ntemplate <class\
+    \ Mint>\nFormalPowerSeries<Mint> power_projection(const FormalPowerSeries<Mint>&\
+    \ f,\n                                         int degree, int count = -1) {\n\
+    \    return power_projection(f, FormalPowerSeries<Mint>{1}, degree, count);\n\
+    }\n\n}  // namespace fps\n}  // namespace m1une\n\n\n#line 1 \"math/fps/solve_fps_equation.hpp\"\
+    \n\n\n\n#line 6 \"math/fps/solve_fps_equation.hpp\"\n\n#line 1 \"math/newton_method.hpp\"\
     \n\n\n\n#line 5 \"math/newton_method.hpp\"\n\n#line 7 \"math/newton_method.hpp\"\
     \n\nnamespace m1une {\nnamespace math {\n\nnamespace newton_method_detail {\n\n\
     template <class T>\nstruct DefaultQuotient {\n    template <class Numerator, class\
@@ -1938,7 +1985,7 @@ data:
     \n    FormalPowerSeries<Mint> result(degree);\n    const int offset = leading_degree\
     \ / 2;\n    for (int i = 0; i < normalized_degree; i++) {\n        result[offset\
     \ + i] = unit[i] * *leading_root;\n    }\n    return result;\n}\n\n}  // namespace\
-    \ fps\n}  // namespace m1une\n\n\n#line 19 \"math/fps/all.hpp\"\n\n\n#line 12\
+    \ fps\n}  // namespace m1une\n\n\n#line 20 \"math/fps/all.hpp\"\n\n\n#line 12\
     \ \"verify/math/fps/fps_algorithms.test.cpp\"\n\nusing mint = m1une::math::modint998244353;\n\
     using mint1e9 = m1une::math::modint1000000007;\nusing Fps = m1une::fps::FormalPowerSeries<mint>;\n\
     \ntemplate <class Mint>\nvoid assert_equal(const std::vector<Mint>& lhs, const\
@@ -2167,6 +2214,7 @@ data:
   - math/fps/multipoint_evaluation.hpp
   - math/fps/polynomial_factorization.hpp
   - math/fps/polynomial_roots.hpp
+  - math/fps/power_projection.hpp
   - math/fps/solve_fps_equation.hpp
   - math/newton_method.hpp
   - math/fps/formal_power_series.hpp
@@ -2175,7 +2223,7 @@ data:
   isVerificationFile: true
   path: verify/math/fps/fps_algorithms.test.cpp
   requiredBy: []
-  timestamp: '2026-12-19 02:38:31+09:00'
+  timestamp: '2026-12-19 19:30:38+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/fps/fps_algorithms.test.cpp

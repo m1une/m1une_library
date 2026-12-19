@@ -86,6 +86,9 @@ data:
     path: math/fps/polynomial_roots.hpp
     title: Polynomial Roots over a Finite Field
   - icon: ':heavy_check_mark:'
+    path: math/fps/power_projection.hpp
+    title: Power Projection
+  - icon: ':heavy_check_mark:'
     path: math/fps/solve_fps_equation.hpp
     title: Solve Formal Power Series Equation
   - icon: ':heavy_check_mark:'
@@ -2658,8 +2661,52 @@ data:
     \n    std::sort(result.begin(), result.end(), [](Mint lhs, Mint rhs) {\n     \
     \   return lhs.val() < rhs.val();\n    });\n    result.erase(std::unique(result.begin(),\
     \ result.end()), result.end());\n    return result;\n}\n\n}  // namespace fps\n\
-    }  // namespace m1une\n\n\n#line 1 \"math/fps/solve_fps_equation.hpp\"\n\n\n\n\
-    #line 6 \"math/fps/solve_fps_equation.hpp\"\n\n#line 1 \"math/newton_method.hpp\"\
+    }  // namespace m1une\n\n\n#line 1 \"math/fps/power_projection.hpp\"\n\n\n\n#line\
+    \ 9 \"math/fps/power_projection.hpp\"\n\n#line 11 \"math/fps/power_projection.hpp\"\
+    \n\nnamespace m1une {\nnamespace fps {\n\n// Returns [x^degree] g(x) f(x)^k for\
+    \ 0 <= k < count.\ntemplate <class Mint>\nFormalPowerSeries<Mint> power_projection(const\
+    \ FormalPowerSeries<Mint>& f,\n                                         const\
+    \ FormalPowerSeries<Mint>& g,\n                                         int degree,\
+    \ int count = -1) {\n    using Fps = FormalPowerSeries<Mint>;\n    assert(degree\
+    \ >= 0 && count >= -1);\n    if (count == -1) count = degree + 1;\n    if (count\
+    \ == 0) return {};\n    if (degree == 0 || f.size() <= 1 || g.empty() || count\
+    \ == 1) {\n        Fps result(count);\n        if (degree < int(g.size())) result[0]\
+    \ = g[degree];\n        if (!f.empty() && result[0] != Mint(0)) {\n          \
+    \  for (int k = 1; k < count; k++) result[k] = result[k - 1] * f[0];\n       \
+    \ }\n        return result;\n    }\n\n    // Extract [x^degree] P(x,y)/(1-y R(x,y)),\
+    \ initially P=g, R=f.\n    // Pack each y coefficient into a block padded for\
+    \ multiplication in x.\n    int blocks = 1;\n    std::size_t stride = 2 * (std::size_t(degree)\
+    \ + 1);\n    std::vector<Mint> p(stride), r(stride);\n    std::copy_n(g.begin(),\
+    \ std::min<int>(g.size(), degree + 1), p.begin());\n    std::copy_n(f.begin(),\
+    \ std::min<int>(f.size(), degree + 1), r.begin());\n\n    while (degree > 0) {\n\
+    \        // Multiply both parts by 1-y R(-x,y). The denominator becomes even\n\
+    \        // in x, so keep only terms of P with the requested parity.\n       \
+    \ std::vector<Mint> conjugate = r;\n        for (std::size_t i = 1; i < conjugate.size();\
+    \ i += 2) {\n            conjugate[i] = Mint(0) - conjugate[i];\n        }\n \
+    \       auto pr = convolution(p, conjugate);\n        auto rr = convolution(r,\
+    \ conjugate);\n        const int next_blocks = std::min(2 * blocks, count);\n\
+    \        const std::size_t next_stride = 2 * (degree / 2 + 1);\n        std::vector<Mint>\
+    \ next_p(next_stride * next_blocks), next_r(next_stride * next_blocks);\n    \
+    \    for (int j = 0; j < next_blocks; j++) {\n            for (int i = 0; i <=\
+    \ degree / 2; i++) {\n                const std::size_t dst = j * next_stride\
+    \ + i;\n                const std::size_t src = j * stride + 2 * i;\n        \
+    \        if (j < blocks) {\n                    next_p[dst] = p[src + (degree\
+    \ & 1)];\n                    next_r[dst] = r[src] + r[src];\n               \
+    \ }\n                if (j > 0) {\n                    next_p[dst] -= pr[src -\
+    \ stride + (degree & 1)];\n                    next_r[dst] -= rr[src - stride];\n\
+    \                }\n            }\n        }\n        p = std::move(next_p);\n\
+    \        r = std::move(next_r);\n        stride = next_stride;\n        blocks\
+    \ = next_blocks;\n        degree >>= 1;\n    }\n\n    // Only x^0 remains. When\
+    \ f(0)=0 the denominator is already 1.\n    Fps result(count);\n    for (int j\
+    \ = 0; j < blocks; j++) result[j] = p[j * stride];\n    if (f[0] == Mint(0)) return\
+    \ result;\n    Fps denominator(count);\n    denominator[0] = 1;\n    for (int\
+    \ j = 0; j < blocks && j + 1 < count; j++) denominator[j + 1] -= r[j * stride];\n\
+    \    return (result * denominator.inv(count)).pre(count);\n}\n\ntemplate <class\
+    \ Mint>\nFormalPowerSeries<Mint> power_projection(const FormalPowerSeries<Mint>&\
+    \ f,\n                                         int degree, int count = -1) {\n\
+    \    return power_projection(f, FormalPowerSeries<Mint>{1}, degree, count);\n\
+    }\n\n}  // namespace fps\n}  // namespace m1une\n\n\n#line 1 \"math/fps/solve_fps_equation.hpp\"\
+    \n\n\n\n#line 6 \"math/fps/solve_fps_equation.hpp\"\n\n#line 1 \"math/newton_method.hpp\"\
     \n\n\n\n#line 5 \"math/newton_method.hpp\"\n\n#line 7 \"math/newton_method.hpp\"\
     \n\nnamespace m1une {\nnamespace math {\n\nnamespace newton_method_detail {\n\n\
     template <class T>\nstruct DefaultQuotient {\n    template <class Numerator, class\
@@ -2797,7 +2844,7 @@ data:
     \n    FormalPowerSeries<Mint> result(degree);\n    const int offset = leading_degree\
     \ / 2;\n    for (int i = 0; i < normalized_degree; i++) {\n        result[offset\
     \ + i] = unit[i] * *leading_root;\n    }\n    return result;\n}\n\n}  // namespace\
-    \ fps\n}  // namespace m1une\n\n\n#line 19 \"math/fps/all.hpp\"\n\n\n#line 1 \"\
+    \ fps\n}  // namespace m1une\n\n\n#line 20 \"math/fps/all.hpp\"\n\n\n#line 1 \"\
     math/matrix/all.hpp\"\n\n\n\n#line 1 \"math/matrix/adjugate.hpp\"\n\n\n\n#line\
     \ 6 \"math/matrix/adjugate.hpp\"\n\n#line 1 \"math/matrix/matrix.hpp\"\n\n\n\n\
     #line 9 \"math/matrix/matrix.hpp\"\n\nnamespace m1une {\nnamespace matrix {\n\n\
@@ -4851,6 +4898,7 @@ data:
   - math/fps/multipoint_evaluation.hpp
   - math/fps/polynomial_factorization.hpp
   - math/fps/polynomial_roots.hpp
+  - math/fps/power_projection.hpp
   - math/fps/solve_fps_equation.hpp
   - math/newton_method.hpp
   - math/fps/formal_power_series.hpp
@@ -4889,7 +4937,7 @@ data:
   isVerificationFile: false
   path: math/all.hpp
   requiredBy: []
-  timestamp: '2026-12-19 02:38:31+09:00'
+  timestamp: '2026-12-19 19:30:38+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/math_algorithms.test.cpp
@@ -4900,16 +4948,108 @@ title: Math All
 
 ## Overview
 
-`math/all.hpp` includes every general math header in this directory, including
-the FPS/polynomial and dense-matrix subcategories.
+Use the links below to include just the header you need. `math/all.hpp`
+includes all of them. The default namespace is `m1une::math`, with
+`m1une::fps` for series and `m1une::matrix` for matrices.
 
-Public namespaces stay flat and short: general math helpers use `m1une::math`,
-FPS helpers use `m1une::fps`, and dense matrix helpers use `m1une::matrix`.
+<a id="choosing-a-header"></a>
 
-For polynomial operations, see the [FPS formula tables](https://m1une.github.io/m1une_library/math/fps/all.hpp#choosing-an-fps-operation)
-and the [convolution guide](https://m1une.github.io/m1une_library/math/fps/all.hpp#choosing-a-convolution).
-For linear systems or determinants, [choose a matrix algorithm](https://m1une.github.io/m1une_library/math/matrix/all.hpp#choosing-a-matrix-algorithm)
-by coefficient domain and sparsity.
+## Choosing a Math Header
+
+| Task | Jump to |
+| --- | --- |
+| Binomials and counting sequences | [Combinatorics](https://m1une.github.io/m1une_library/math/all.hpp#combinatorics) |
+| Roots and powers | [Integers and digits](https://m1une.github.io/m1une_library/math/all.hpp#integers-and-digits) or [modular arithmetic](https://m1une.github.io/m1une_library/math/all.hpp#modular-arithmetic) |
+| Number theory | [Prime tests and factorization](https://m1une.github.io/m1une_library/math/all.hpp#choosing-a-prime-tool) or [arithmetic sums](https://m1une.github.io/m1une_library/math/all.hpp#primes-and-arithmetic-sums) |
+| Convolution | [Polynomials](https://m1une.github.io/m1une_library/math/fps/all.hpp#choosing-a-convolution) or [masks, divisors and grids](https://m1une.github.io/m1une_library/math/all.hpp#convolutions-and-subsets) |
+| Generating functions | [FPS formulas](https://m1une.github.io/m1une_library/math/fps/all.hpp#choosing-an-fps-operation) or [Lagrange inversion](https://m1une.github.io/m1une_library/math/fps/all.hpp#lagrange-inversion) |
+| Exact and bounded ratios | [Fractions](https://m1une.github.io/m1une_library/math/all.hpp#fractions) |
+| Linear algebra | [Matrix algorithms](https://m1une.github.io/m1une_library/math/matrix/all.hpp#choosing-a-matrix-algorithm) or [XOR basis](https://m1une.github.io/m1une_library/math/xor_basis.hpp) |
+| Polynomial tools and Newton iteration | [Polynomials and linear algebra](https://m1une.github.io/m1une_library/math/all.hpp#polynomials-and-linear-algebra) |
+
+## Included Headers
+
+### Combinatorics
+
+| Header | Use for |
+| --- | --- |
+| [`math/combinatorics.hpp`](https://m1une.github.io/m1une_library/math/combinatorics.hpp) | Factorials, permutations and $\binom{n}{k}$ with $n<p$ for a prime $p$. Precompute through the largest $n$. |
+| [`math/lucas.hpp`](https://m1une.github.io/m1une_library/math/lucas.hpp) | $\binom{n}{k}$ for large $n$ and a small prime $p$. The tables need $O(p)$ space. |
+| [`math/binomial_coefficient_mod.hpp`](https://m1une.github.io/m1une_library/math/binomial_coefficient_mod.hpp) | $\binom{n}{k}$ for a fixed composite modulus. Tables must fit for each prime power. |
+| [`math/prefix_sum_of_binom.hpp`](https://m1une.github.io/m1une_library/math/prefix_sum_of_binom.hpp) | Online or offline queries for $\sum_{k=0}^{m-1}\binom{n}{k}$. |
+| [`math/combinatorial_sequences.hpp`](https://m1une.github.io/m1une_library/math/combinatorial_sequences.hpp) | Catalan, Bell, Stirling, partition and derangement numbers. |
+| [`math/partition_function.hpp`](https://m1une.github.io/m1une_library/math/partition_function.hpp) | Integer partition numbers alone. |
+| [`math/bernoulli.hpp`](https://m1une.github.io/m1une_library/math/bernoulli.hpp) | Bernoulli numbers and polynomials, sums of powers and discrete integration. |
+{: .header-list}
+
+### Integers and digits
+
+| Header | Use for |
+| --- | --- |
+| [`math/integer_arithmetic.hpp`](https://m1une.github.io/m1une_library/math/integer_arithmetic.hpp) | Exact $\lfloor\sqrt{x}\rfloor$, $\lfloor\sqrt[k]{x}\rfloor$ and powers with overflow checks. |
+| [`math/bit_ceil.hpp`](https://m1une.github.io/m1une_library/math/bit_ceil.hpp) | Smallest power of two at least $n$. |
+| [`math/base_n.hpp`](https://m1une.github.io/m1une_library/math/base_n.hpp) | Convert integers to and from base-$b$ digits. |
+| [`math/repunit.hpp`](https://m1une.github.io/m1une_library/math/repunit.hpp) | Repunits, repeated digits, concatenated blocks and divisibility lengths. |
+| [`math/two_square_sum.hpp`](https://m1une.github.io/m1une_library/math/two_square_sum.hpp) | Enumerate nonnegative pairs with $a^2+b^2=n$. |
+| [`math/gaussian_integer.hpp`](https://m1une.github.io/m1une_library/math/gaussian_integer.hpp) | Exact arithmetic, Euclidean division and extended GCD in $\mathbb{Z}[i]$. |
+{: .header-list}
+
+### Modular arithmetic
+
+| Header | Use for |
+| --- | --- |
+| [`math/modint.hpp`](https://m1une.github.io/m1une_library/math/modint.hpp) | Fixed or runtime modulus for arithmetic on residues. |
+| [`math/number_theory.hpp`](https://m1une.github.io/m1une_library/math/number_theory.hpp) | Extended GCD, modular powers and inverses, CRT and floor sums. |
+| [`math/modular_square_root.hpp`](https://m1une.github.io/m1une_library/math/modular_square_root.hpp) | Solve $x^2\equiv a\pmod p$ for prime $p$. |
+| [`math/modular_kth_root.hpp`](https://m1une.github.io/m1une_library/math/modular_kth_root.hpp) | Solve $x^k\equiv a\pmod p$ for prime $p$. |
+| [`math/discrete_logarithm.hpp`](https://m1une.github.io/m1une_library/math/discrete_logarithm.hpp) | Smallest nonnegative exponent in a modular power equation. |
+| [`math/primitive_root.hpp`](https://m1une.github.io/m1une_library/math/primitive_root.hpp) | Smallest primitive root modulo an integer, if one exists. |
+| [`math/tetration.hpp`](https://m1une.github.io/m1une_library/math/tetration.hpp) | Modular tetration, power towers and bounded tower comparisons. |
+{: .header-list}
+
+### Primes and arithmetic sums
+
+| Header | Use for |
+| --- | --- |
+| [`math/prime_sieve.hpp`](https://m1une.github.io/m1une_library/math/prime_sieve.hpp) | Many bounded queries for primes, factors, divisors, $\varphi$ or $\mu$. |
+| [`math/prime_factorization.hpp`](https://m1une.github.io/m1une_library/math/prime_factorization.hpp) | Primality and factorization for individual 64-bit integers. |
+| [`math/totient_sum.hpp`](https://m1une.github.io/m1une_library/math/totient_sum.hpp) | $\sum_{i=1}^n \varphi(i)$. |
+| [`math/squarefree_count.hpp`](https://m1une.github.io/m1une_library/math/squarefree_count.hpp) | Number of square-free integers through $n$ in $O(n^{2/5})$ time. |
+| [`math/multiplicative_function_prefix_sum.hpp`](https://m1une.github.io/m1une_library/math/multiplicative_function_prefix_sum.hpp) | $\sum_{i=1}^n f(i)$ for a multiplicative function using Min_25 summation. |
+| [`math/generalized_floor_sum.hpp`](https://m1une.github.io/m1une_library/math/generalized_floor_sum.hpp) | Polynomial moments of $\lfloor (ai+b)/m \rfloor$. |
+{: .header-list}
+
+### Convolutions and subsets
+
+| Header | Use for |
+| --- | --- |
+| [`math/bitwise_convolution.hpp`](https://m1une.github.io/m1une_library/math/bitwise_convolution.hpp) | Combine indices by bitwise OR, AND or XOR. |
+| [`math/divisor_convolution.hpp`](https://m1une.github.io/m1une_library/math/divisor_convolution.hpp) | Combine positive indices by GCD or LCM. |
+| [`math/subset_convolution.hpp`](https://m1une.github.io/m1une_library/math/subset_convolution.hpp) | Combine disjoint subsets by union. |
+| [`math/set_power_series.hpp`](https://m1une.github.io/m1une_library/math/set_power_series.hpp) | Inverse, division, exp, log, powers and normalized square roots under subset convolution. |
+| [`math/multivariate_convolution.hpp`](https://m1une.github.io/m1une_library/math/multivariate_convolution.hpp) | Truncated or cyclic convolution on multidimensional grids. |
+| [`math/zeta_mobius_transform.hpp`](https://m1une.github.io/m1une_library/math/zeta_mobius_transform.hpp) | Zeta and Möbius transforms over subsets, supersets, divisors or multiples. |
+{: .header-list}
+
+### Fractions
+
+| Header | Use for |
+| --- | --- |
+| [`math/rational.hpp`](https://m1une.github.io/m1une_library/math/rational.hpp) | Exact arithmetic on reduced fractions. |
+| [`math/rational_approximation.hpp`](https://m1une.github.io/m1une_library/math/rational_approximation.hpp) | Closest lower and upper fractions with bounds on numerator and denominator. |
+| [`math/stern_brocot_tree.hpp`](https://m1une.github.io/m1une_library/math/stern_brocot_tree.hpp) | Compressed paths, ancestors and lowest common ancestors of positive fractions. |
+{: .header-list}
+
+### Polynomials and linear algebra
+
+| Header | Use for |
+| --- | --- |
+| [`math/fps/all.hpp`](https://m1une.github.io/m1une_library/math/fps/all.hpp) | Ordinary convolution, formal power series, polynomial operations and linear recurrences. |
+| [`math/cyclotomic_polynomial.hpp`](https://m1une.github.io/m1une_library/math/cyclotomic_polynomial.hpp) | Integer coefficients of $\Phi_n(x)$. |
+| [`math/newton_method.hpp`](https://m1une.github.io/m1une_library/math/newton_method.hpp) | Fixed-count Newton iteration on numbers or formal power series. |
+| [`math/matrix/all.hpp`](https://m1une.github.io/m1une_library/math/matrix/all.hpp) | Linear systems, determinants, inverses, binary matrices, Pfaffians and hafnians. |
+| [`math/xor_basis.hpp`](https://m1une.github.io/m1une_library/math/xor_basis.hpp) | XOR span, membership, maximum XOR and ordered enumeration. |
+{: .header-list}
 
 ## Choosing a Prime Tool
 
@@ -4929,124 +5069,3 @@ your sieve limit, use the 64-bit functions for those outliers.
 
 `sieve.factorize(x)` and `prime_factorize(x)` return prime-exponent pairs.
 For the repeated list of factors, use `prime_factors(x)`.
-
-## Choosing a Header
-
-You usually do not need to include this entire bundle:
-
-* Use `modint.hpp` for arithmetic modulo a fixed number such as `998244353`.
-* Use `modular_square_root.hpp` to solve `x * x = value (mod prime)`.
-* Use `modular_kth_root.hpp` to solve `x^k = value (mod prime)`.
-* Use `discrete_logarithm.hpp` to solve `base^x = target (mod mod)` for the
-  smallest nonnegative exponent.
-* Use `base_n.hpp` to convert nonnegative integers to and from arbitrary-base
-  digit sequences.
-* Use `bitwise_convolution.hpp` for OR, AND, or XOR convolution over mask
-  indices.
-* Use `divisor_convolution.hpp` for GCD or LCM convolution over positive
-  integer indices.
-* Use `subset_convolution.hpp` to combine values indexed by disjoint submasks.
-* Use `set_power_series.hpp` for inverse, division, exponential, logarithm,
-  integer powers, and normalized square roots under subset convolution.
-* Use `multivariate_convolution.hpp` for truncated or cyclic convolution of
-  flattened multidimensional arrays.
-* Use `xor_basis.hpp` to maintain the XOR span of a set of unsigned integers.
-* Use `gaussian_integer.hpp` for exact arithmetic, Euclidean division, and GCDs
-  in the Gaussian integers.
-* Use `generalized_floor_sum.hpp` for polynomial moments of
-  `floor((a * i + b) / mod)`.
-* Use `zeta_mobius_transform.hpp` for subset, superset, divisor, and multiple
-  transforms.
-* Use `combinatorics.hpp` for many factorial, combination, or permutation
-  queries under a prime modulus.
-* Use `binomial_coefficient_mod.hpp` for huge binomial arguments modulo one
-  fixed prime-power or composite modulus.
-* Use `lucas.hpp` for binomial coefficients with huge arguments modulo a small
-  prime.
-* Use `bernoulli.hpp` for Bernoulli numbers, Bernoulli polynomials, Faulhaber
-  sums, and polynomial discrete integration.
-* Use `combinatorial_sequences.hpp` for Catalan, Bell, Stirling, partition, or
-  derangement numbers.
-* Use `partition_function.hpp` when only integer partition numbers are needed.
-* Use `prefix_sum_of_binom.hpp` for online or offline queries of
-  $\sum_{k=0}^{m-1}\binom{n}{k}$.
-* Use `cyclotomic_polynomial.hpp` to construct the polynomial of primitive
-  roots of unity of a given order.
-* Use `prime_sieve.hpp` when all queried integers are at most a manageable
-  limit, usually a few million or tens of millions.
-* Use `prime_factorization.hpp` for isolated 64-bit integers that are too large
-  for a sieve.
-* Use `primitive_root.hpp` to find a generator of the multiplicative group
-  modulo an integer when one exists.
-* Use `two_square_sum.hpp` to enumerate non-negative pairs `(a, b)` satisfying
-  `n = a * a + b * b`.
-* Use `number_theory.hpp` for extended GCD, modular inverses, simultaneous
-  remainder constraints, and sums involving floor division.
-* Use `integer_arithmetic.hpp` for exact integer roots and powers.
-* Use `repunit.hpp` for a repeated-one numeral or geometric sum in an
-  arbitrary base.
-* Use `tetration.hpp` for modular tetration and arbitrary power towers.
-* Use `multiplicative_function_prefix_sum.hpp` for Min_25 summation of a
-  multiplicative function from its prime-power values.
-* Use `totient_sum.hpp` for summatory Euler totient queries.
-* Use `rational.hpp` for normalized exact fractions.
-* Use `rational_approximation.hpp` for the closest fraction on each side under
-  numerator and denominator bounds.
-* Use `newton_method.hpp` for fixed-count Newton iteration over numeric values or
-  formal power series.
-* Use `squarefree_count.hpp` to count square-free integers through a 64-bit
-  limit.
-* Use `stern_brocot_tree.hpp` for positive rational tree paths, ancestors, and
-  LCA operations.
-* Use `fps/` for formal power series, convolution, multipoint evaluation,
-  interpolation, and linear recurrences.
-* Use `matrix/` for dense matrices, Pfaffians, hafnians, sparse determinants,
-  and linear algebra.
-
-`math/all.hpp` is convenient during a contest when compile time and including a
-few unused headers do not matter.
-
-## Included Headers
-
-| Header | Contents |
-| --- | --- |
-| [`math/base_n.hpp`](https://m1une.github.io/m1une_library/math/base_n.hpp) | Checked conversion between integers and arbitrary-base digits. |
-| [`math/bernoulli.hpp`](https://m1une.github.io/m1une_library/math/bernoulli.hpp) | Bernoulli numbers and polynomials, power sums, and polynomial discrete integration. |
-| [`math/binomial_coefficient_mod.hpp`](https://m1une.github.io/m1une_library/math/binomial_coefficient_mod.hpp) | Binomial coefficients with 64-bit arguments modulo a fixed arbitrary modulus. |
-| [`math/bitwise_convolution.hpp`](https://m1une.github.io/m1une_library/math/bitwise_convolution.hpp) | OR, AND, XOR convolutions and the Walsh-Hadamard transform. |
-| [`math/bit_ceil.hpp`](https://m1une.github.io/m1une_library/math/bit_ceil.hpp) | Smallest power of two at least a given value. |
-| [`math/integer_arithmetic.hpp`](https://m1une.github.io/m1une_library/math/integer_arithmetic.hpp) | Exact integer square/k-th roots and overflow-aware powers. |
-| [`math/lucas.hpp`](https://m1une.github.io/m1une_library/math/lucas.hpp) | Lucas's theorem for huge binomial arguments modulo a small prime. |
-| [`math/modint.hpp`](https://m1une.github.io/m1une_library/math/modint.hpp) | Static and tagged dynamic modular integer types. |
-| [`math/modular_kth_root.hpp`](https://m1une.github.io/m1une_library/math/modular_kth_root.hpp) | Generalized Tonelli--Shanks kth roots modulo a prime. |
-| [`math/modular_square_root.hpp`](https://m1une.github.io/m1une_library/math/modular_square_root.hpp) | Modular square roots for prime moduli using Tonelli-Shanks. |
-| [`math/multivariate_convolution.hpp`](https://m1une.github.io/m1une_library/math/multivariate_convolution.hpp) | Truncated and cyclic multidimensional convolution. |
-| [`math/multiplicative_function_prefix_sum.hpp`](https://m1une.github.io/m1une_library/math/multiplicative_function_prefix_sum.hpp) | Min_25 prefix sums of a multiplicative function. |
-| [`math/newton_method.hpp`](https://m1une.github.io/m1une_library/math/newton_method.hpp) | Generic fixed-count Newton iteration with formal-power-series division support. |
-| [`math/fps/all.hpp`](https://m1une.github.io/m1une_library/math/fps/all.hpp) | Convolution, formal power series, polynomial algorithms, and linear recurrences. |
-| [`math/matrix/all.hpp`](https://m1une.github.io/m1une_library/math/matrix/all.hpp) | Dense and packed GF(2) matrices, Pfaffian, hafnian, sparse determinant, Gaussian elimination, inverse, and linear systems. |
-| [`math/combinatorics.hpp`](https://m1une.github.io/m1une_library/math/combinatorics.hpp) | Factorials, binomial coefficients, permutations, and multiset counts. |
-| [`math/combinatorial_sequences.hpp`](https://m1une.github.io/m1une_library/math/combinatorial_sequences.hpp) | Fast standard counting sequences and special numbers. |
-| [`math/cyclotomic_polynomial.hpp`](https://m1une.github.io/m1une_library/math/cyclotomic_polynomial.hpp) | Integer coefficients of cyclotomic polynomials. |
-| [`math/discrete_logarithm.hpp`](https://m1une.github.io/m1une_library/math/discrete_logarithm.hpp) | Extended baby-step--giant-step for discrete logarithms modulo any positive integer. |
-| [`math/divisor_convolution.hpp`](https://m1une.github.io/m1une_library/math/divisor_convolution.hpp) | GCD and LCM convolutions over positive integer indices. |
-| [`math/gaussian_integer.hpp`](https://m1une.github.io/m1une_library/math/gaussian_integer.hpp) | Exact Gaussian-integer arithmetic, Euclidean division, and extended GCD. |
-| [`math/generalized_floor_sum.hpp`](https://m1une.github.io/m1une_library/math/generalized_floor_sum.hpp) | Polynomial moments of a linear floor sequence using monoid floor sum. |
-| [`math/number_theory.hpp`](https://m1une.github.io/m1une_library/math/number_theory.hpp) | Extended GCD, modular power and inverse, CRT, and floor sum. |
-| [`math/partition_function.hpp`](https://m1une.github.io/m1une_library/math/partition_function.hpp) | Integer partition numbers via Euler's pentagonal theorem and FPS inversion. |
-| [`math/prefix_sum_of_binom.hpp`](https://m1une.github.io/m1une_library/math/prefix_sum_of_binom.hpp) | Online and offline prefix sums of binomial coefficients. |
-| [`math/prime_sieve.hpp`](https://m1une.github.io/m1une_library/math/prime_sieve.hpp) | Linear sieve with smallest prime factors. |
-| [`math/prime_factorization.hpp`](https://m1une.github.io/m1une_library/math/prime_factorization.hpp) | Deterministic 64-bit primality test and Pollard-Rho factorization. |
-| [`math/primitive_root.hpp`](https://m1une.github.io/m1une_library/math/primitive_root.hpp) | Smallest primitive root modulo an integer, when one exists. |
-| [`math/repunit.hpp`](https://m1une.github.io/m1une_library/math/repunit.hpp) | Repunits, repdigits, digit-block concatenation, and divisibility lengths. |
-| [`math/set_power_series.hpp`](https://m1une.github.io/m1une_library/math/set_power_series.hpp) | Set-series division, inverse, exponential, logarithm, powers, and square roots. |
-| [`math/two_square_sum.hpp`](https://m1une.github.io/m1une_library/math/two_square_sum.hpp) | Enumerates representations as a sum of two non-negative squares. |
-| [`math/xor_basis.hpp`](https://m1une.github.io/m1une_library/math/xor_basis.hpp) | XOR linear basis with membership, optimization, merging, and ordered enumeration. |
-| [`math/tetration.hpp`](https://m1une.github.io/m1une_library/math/tetration.hpp) | Modular tetration, arbitrary power towers, and bounded tower comparison. |
-| [`math/totient_sum.hpp`](https://m1une.github.io/m1une_library/math/totient_sum.hpp) | Summatory Euler totient function. |
-| [`math/rational.hpp`](https://m1une.github.io/m1une_library/math/rational.hpp) | Exact normalized rational arithmetic over signed integers. |
-| [`math/rational_approximation.hpp`](https://m1une.github.io/m1une_library/math/rational_approximation.hpp) | Closest bounded fractions below and above a target rational. |
-| [`math/squarefree_count.hpp`](https://m1une.github.io/m1une_library/math/squarefree_count.hpp) | Counts square-free integers in $O(n^{2/5})$. |
-| [`math/stern_brocot_tree.hpp`](https://m1une.github.io/m1une_library/math/stern_brocot_tree.hpp) | Compressed Stern-Brocot paths and tree navigation. |
-| [`math/subset_convolution.hpp`](https://m1une.github.io/m1une_library/math/subset_convolution.hpp) | Ranked-zeta subset convolution over disjoint masks. |
-| [`math/zeta_mobius_transform.hpp`](https://m1une.github.io/m1une_library/math/zeta_mobius_transform.hpp) | Subset, superset, divisor, and multiple zeta/Mobius transforms. |

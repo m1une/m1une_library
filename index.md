@@ -1165,6 +1165,9 @@ data:
       path: math/fps/polynomial_roots.hpp
       title: Polynomial Roots over a Finite Field
     - icon: ':heavy_check_mark:'
+      path: math/fps/power_projection.hpp
+      title: Power Projection
+    - icon: ':heavy_check_mark:'
       path: math/fps/solve_fps_equation.hpp
       title: Solve Formal Power Series Equation
     - icon: ':heavy_check_mark:'
@@ -2573,6 +2576,9 @@ data:
       path: verify/math/fps/pow_of_formal_power_series_sparse.test.cpp
       title: verify/math/fps/pow_of_formal_power_series_sparse.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/math/fps/power_projection.test.cpp
+      title: verify/math/fps/power_projection.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/math/fps/sqrt_of_formal_power_series.test.cpp
       title: verify/math/fps/sqrt_of_formal_power_series.test.cpp
     - icon: ':heavy_check_mark:'
@@ -2833,7 +2839,7 @@ button to copy the `#include` line.
 | Network optimization | [Flow and cuts](https://m1une.github.io/m1une_library/graph/flow/flow.hpp#choosing-a-flow-algorithm) and [matching and assignment](https://m1une.github.io/m1une_library/graph/all.hpp#choosing-a-matching-algorithm) |
 | Strings | [Pattern matching, substring queries, and palindromes](https://m1une.github.io/m1une_library/string/all.hpp#choosing-a-string-algorithm) |
 | Convex optimization | [Convex tools](https://m1une.github.io/m1une_library/convex/all.hpp) and [Monge selection guide](https://m1une.github.io/m1une_library/convex/monge/all.hpp) |
-| Mathematics | [Math index](https://m1une.github.io/m1une_library/math/all.hpp), [primes and factorization](https://m1une.github.io/m1une_library/math/all.hpp#choosing-a-prime-tool), and [matrices](https://m1une.github.io/m1une_library/math/matrix/all.hpp#choosing-a-matrix-algorithm) |
+| Mathematics | [Math index](https://m1une.github.io/m1une_library/math/all.hpp#choosing-a-math-header), [primes and factorization](https://m1une.github.io/m1une_library/math/all.hpp#choosing-a-prime-tool), and [matrices](https://m1une.github.io/m1une_library/math/matrix/all.hpp#choosing-a-matrix-algorithm) |
 | Polynomials | [FPS formula tables](https://m1une.github.io/m1une_library/math/fps/all.hpp#choosing-an-fps-operation) and [convolution](https://m1une.github.io/m1une_library/math/fps/all.hpp#choosing-a-convolution) |
 | Geometry | [Coordinates, point sets, polygons, and circles](https://m1une.github.io/m1une_library/geometry/all.hpp#choosing-a-geometry-algorithm) |
 | Contest tools | [Fast I/O](https://m1une.github.io/m1une_library/utilities/fast_io.hpp), [submission tools](https://m1une.github.io/m1une_library/guide.html#submission-tools), and [stress testing](https://m1une.github.io/m1une_library/utilities/random_testing.hpp) |
