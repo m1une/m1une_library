@@ -23,7 +23,8 @@ The monoid must provide:
 * `static T id()`
 * `static T op(const T& a, const T& b)`
 
-Ready-made monoids are available in `monoid/`.
+Use the [monoid table](https://m1une.github.io/m1une_library/monoid/concept.hpp#choosing-a-monoid)
+to choose a type and see which fields to read from `prod(l, r)`.
 
 ## Construction
 

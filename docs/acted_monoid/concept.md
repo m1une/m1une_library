@@ -5,20 +5,114 @@ documentation_of: ../../acted_monoid/concept.hpp
 
 ## Overview
 
-`m1une::acted_monoid::IsActedMonoid` is the C++20 concept used by lazy
-propagation data structures such as `LazySegtree`.
+An acted monoid describes how to merge adjacent ranges (`op`), apply an
+update to a range (`mapping`) and combine pending updates (`op_comp`).
 
-An acted monoid has three parts:
+For [`LazySegtree<AM>`](https://m1une.github.io/m1une_library/ds/segtree/lazy_segtree.hpp), choose the
+type `AM` by pairing an update with the quantity you want to query.
+For point assignments alone, see [Choosing a Monoid](https://m1une.github.io/m1une_library/monoid/concept.hpp#choosing-a-monoid).
 
-1. A value monoid, which combines segment values for queries.
-2. An operator monoid, which combines lazy update operations.
-3. A mapping function, which applies one operator to one value.
+## Choosing an Acted Monoid
 
-For example, in range-add range-sum:
+All types below are in `m1une::acted_monoid`. The update column gives
+the third argument of `seg.apply(l, r, tag)`. Read the result from
+`q = seg.prod(l, r)`. Both calls use $[l,r)$.
 
-* the value stores `(sum, size)`,
-* the lazy operator stores the amount to add,
-* `mapping(add, value)` increases the sum by `add * size`.
+### Add or multiply
+
+| Update and tag | Query | Type `AM` | Result |
+| --- | --- | --- | --- |
+| Add `v` | Sum | [`RangeAddRangeSum<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_sum.hpp) | `q.sum` |
+| Add `v` | Minimum | [`RangeAddRangeMin<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_min.hpp) | `q` |
+| Add `v` | Maximum | [`RangeAddRangeMax<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_max.hpp) | `q` |
+| Add `v` | Minimum and count | [`RangeAddRangeMinCount<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_min_count.hpp) | `q.first`, `q.second` |
+| Add `v` | Leftmost minimum | [`RangeAddRangeArgMin<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_arg_min.hpp) | `q.value`, `l + q.ord` |
+| Add `v` | Leftmost maximum | [`RangeAddRangeArgMax<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_arg_max.hpp) | `q.max_val`, `l + q.ord` |
+| Add `v` | GCD | [`RangeAddRangeGcd<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_gcd.hpp) | `AM::gcd(q)` |
+| Multiply by `v` | Sum | [`RangeMulRangeSum<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_mul_range_sum.hpp) | `q` |
+{: .choice-list}
+
+For both position queries, use a nonempty range. The stored offset
+`q.ord` starts at zero within the range.
+
+### Assign a constant
+
+| Assign with tag | Query | Type `AM` | Result |
+| --- | --- | --- | --- |
+| `v` | Sum | [`RangeUpdateRangeSum<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_update_range_sum.hpp) | `q.sum` |
+| `v` | Minimum | [`RangeUpdateRangeMin<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_update_range_min.hpp) | `q` |
+| `v` | Maximum | [`RangeUpdateRangeMax<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_update_range_max.hpp) | `q` |
+| `v` | Maximum subarray sum, empty allowed | [`RangeUpdateRangeMaxSubarray<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_update_range_max_subarray.hpp) | `q.max_sub` |
+| `true` or `false` | Longest run of true bits | [`RangeUpdateRangeLongestTrue`](https://m1une.github.io/m1une_library/acted_monoid/range_update_range_longest_true.hpp) | `q.max_len` |
+| Value of monoid `M` | Product under `M::op` | [`RangeUpdateRangeProduct<M>`](https://m1une.github.io/m1une_library/acted_monoid/range_update_range_product.hpp) | `q.product` |
+{: .choice-list}
+
+Assignment actions use `std::optional`. Assigning zero or `false` is a
+real update. `std::nullopt` leaves the interval unchanged.
+
+### Affine functions and arithmetic progressions
+
+For an affine update, pass `{a, b}` to replace each value $v$ by $av+b$.
+For an arithmetic progression (AP), the pair describes $a(i-l)+b$ at
+index $i$. Its first term is $b$ even when $l$ is nonzero.
+
+| Update | Query | Type `AM` | Result |
+| --- | --- | --- | --- |
+| Affine | Sum | [`RangeAffineRangeSum<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_affine_range_sum.hpp) | `q.sum` |
+| Affine | Sum and sum of squares | [`RangeAffineRangeSumOfSquares<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_affine_range_sum_of_squares.hpp) | `q.sum`, `q.sum_sq` |
+| Affine | Both extrema | [`RangeAffineRangeMinMax<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_affine_range_min_max.hpp) | `q.min_val`, `q.max_val` |
+| Add AP | Sum | [`RangeApAddRangeSum<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_ap_add_range_sum.hpp) | `q.sum` |
+| Assign AP | Sum | [`RangeApUpdateRangeSum<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_ap_update_range_sum.hpp) | `q.sum` |
+| Assign AP | Both extrema | [`RangeApUpdateRangeMinMax<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_ap_update_range_min_max.hpp) | `q.min_val`, `q.max_val` |
+{: .choice-list}
+
+For AP assignment, pass `std::pair<T, T>{a, b}` to construct the optional
+tag. For example, assigning the pair $(2,5)$ on $[3,6)$ writes $5,7,9$.
+
+### Bits and masks
+
+| Update and tag | Query | Type `AM` | Result |
+| --- | --- | --- | --- |
+| Flip bits with `true` | Number of ones | [`RangeFlipRangeSum<>`](https://m1une.github.io/m1une_library/acted_monoid/range_flip_range_sum.hpp) | `q.sum` |
+| Flip bits with `true` | Binary inversions | [`RangeFlipRangeBinaryInversion<>`](https://m1une.github.io/m1une_library/acted_monoid/range_flip_range_binary_inversion.hpp) | `q.inversions` |
+| XOR with `mask` | XOR | [`RangeXorRangeXor<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_xor_range_xor.hpp) | `q.val` |
+| XOR with `mask` | Sum | [`RangeXorRangeSum<T, B>`](https://m1une.github.io/m1une_library/acted_monoid/range_xor_range_sum.hpp) | `q.sum` |
+| OR with `mask` | Sum | [`RangeOrRangeSum<T, B>`](https://m1une.github.io/m1une_library/acted_monoid/range_or_range_sum.hpp) | `q.sum` |
+| Mix AND, OR and XOR | Sum | [`RangeBitwiseAndOrXorRangeSum<T, B>`](https://m1une.github.io/m1une_library/acted_monoid/range_bitwise_and_or_xor_range_sum.hpp) | `q.sum` |
+{: .choice-list}
+
+For mixed masks, pass `AM::make_and(mask)`, `AM::make_or(mask)` or
+`AM::make_xor(mask)`. Choose $B$ to cover every bit of the nonnegative
+values and masks. Choose `T` wide enough for the total sum.
+
+A lazy tree of length $n$ uses $O(\log n)$ node operations per range
+update or query. The bit-counting sum variants cost $O(B)$ per node.
+`RangeUpdateRangeProduct` can take $O(\log n)$ monoid operations per
+mapping, including when a query pushes a pending assignment.
+
+### Example with mixed updates
+
+Use `RangeAffineRangeSum` when the same array receives additions,
+multiplications and assignments. Initialize from actual values so that
+each leaf has size one. `LazySegtree<AM>(n)` initializes leaves with
+`AM::id()`, which has size zero for this type.
+
+```cpp
+#include "acted_monoid/range_affine_range_sum.hpp"
+#include "ds/segtree/lazy_segtree.hpp"
+#include <cassert>
+#include <vector>
+
+int main() {
+    using AM = m1une::acted_monoid::RangeAffineRangeSum<long long>;
+    m1une::ds::LazySegtree<AM> seg(std::vector<long long>{1, 2, 3, 4});
+    seg.apply(0, 2, {1, 3});  // Add 3         -> 4, 5, 3, 4
+    seg.apply(1, 3, {2, 0});  // Multiply by 2 -> 4, 10, 6, 4
+    seg.apply(2, 4, {0, 5});  // Assign 5      -> 4, 10, 5, 5
+    assert(seg.prod(1, 4).sum == 20);
+    assert(seg.all_prod().sum == 24);
+}
+```
 
 ## Requirements
 

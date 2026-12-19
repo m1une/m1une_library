@@ -18,17 +18,30 @@ layout: default
   }
   #main_content > .header-list th:first-child { width: 42%; }
   #main_content > .header-list code { overflow-wrap: anywhere; }
+  #main_content > .choice-list code { white-space: nowrap; }
   @media (max-width: 760px) {
-    #main_content > .header-list thead {
+    #main_content > .choice-list code {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    #main_content > .MJXc-display {
+      overflow-x: auto;
+      padding-block: 4px;
+    }
+    #main_content > :is(.header-list, .choice-list) thead {
       position: absolute;
       clip-path: inset(50%);
     }
-    #main_content > .header-list :is(tbody, tr, td) { display: block; }
-    #main_content > .header-list tr {
+    #main_content > :is(.header-list, .choice-list) :is(tbody, tr, td) { display: block; }
+    #main_content > :is(.header-list, .choice-list) tr {
       padding: 8px 0;
       border-top: 1px solid #363a40;
     }
-    #main_content > .header-list td { padding: 2px 0; }
+    #main_content > :is(.header-list, .choice-list) td { padding: 2px 0; }
+    /* Keep the update and query together in four-column guides. */
+    #main_content > .choice-list td:nth-last-child(4),
+    #main_content > .choice-list td:nth-last-child(4) + td { display: inline; }
+    #main_content > .choice-list td:nth-last-child(4)::after { content: " → "; }
   }
 </style>
 

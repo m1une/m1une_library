@@ -44,6 +44,11 @@ for (const [query, expected] of Object.entries({
     "最短経路ガイド": "graph/shortest_path.hpp#choosing-a-shortest-path-algorithm",
     "fps guide": "math/fps/all.hpp#choosing-an-fps-operation",
     "数学ガイド": "math/all.hpp#choosing-a-math-header",
+    "モノイドガイド": "monoid/concept.hpp#choosing-a-monoid",
+    "acted monoid guide": "acted_monoid/concept.hpp#choosing-an-acted-monoid",
+    "線形漸化式ガイド": "math/fps/linear_recurrence.hpp#choosing-a-recurrence-algorithm",
+    "組合せ数列ガイド": "math/combinatorial_sequences.hpp#choosing-a-counting-sequence",
+    "number theory guide": "math/number_theory.hpp#choosing-a-number-theory-function",
     "power projection": "math/fps/power_projection.hpp",
     "パワープロジェクション": "math/fps/power_projection.hpp",
     "ガイド 畳み込み": "math/fps/all.hpp#choosing-a-convolution",
@@ -54,7 +59,7 @@ for (const [query, expected] of Object.entries({
 }
 
 const guides = search(index, "guide");
-assert.equal(guides.length, 13);
+assert.equal(guides.length, 18);
 assert(guides.every(hit => hit.guide && hit.entry.path.includes(".hpp#")));
 assert.equal(new Set(paths("guide")).size, guides.length);
 assert.deepEqual(paths("ガイド"), paths("guide"));
