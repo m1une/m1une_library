@@ -1908,9 +1908,9 @@ $w=y-1$ to get the same equation and $[x^4]y=[x^4]w$.
 
 Here $d$ bounds the lengths of $P,Q$ or is the recurrence
 order. The index $k$ can be a 64-bit unsigned integer. Supply
-$a_0,\ldots,a_{d-1}$ and $c_1,\ldots,c_d$. To infer a recurrence from $n$
-observed terms, [`berlekamp_massey`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp)
-takes $O(n^2)$.
+$a_0,\ldots,a_{d-1}$ and $c_1,\ldots,c_d$. For $n$ observed terms,
+[`berlekamp_massey`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp#from-observations-to-a-prediction)
+finds a shortest fitting recurrence in $O(n^2)$. See the [worked comparison of all three inputs](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp#choosing-a-recurrence-algorithm).
 
 ### Polynomial operations
 

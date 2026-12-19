@@ -356,7 +356,8 @@ The acted monoid must provide:
 * `op_id()` and `op_comp(f, g)` for lazy operators
 * `mapping(f, x)` to apply an operator to a value
 
-Ready-made acted monoids are available in `acted_monoid/`.
+Use the [acted monoid table](https://m1une.github.io/m1une_library/acted_monoid/concept.hpp#choosing-an-acted-monoid)
+to match an update and query with the tag for `apply` and result of `prod`.
 
 ## Construction
 
@@ -407,7 +408,7 @@ when the whole available range satisfies the predicate.
 | `void set(int p, T x)` | Assigns `x` to index `p`. | $O(\log N)$ |
 | `T get(int p)` | Pushes pending lazy updates on the path and returns the value at index `p`. | $O(\log N)$ |
 | `T operator[](int p)` | Returns the value at index `p`. | $O(\log N)$ |
-| `T prod(int l, int r) const` | Returns the value monoid product over `[l, r)`. | $O(\log N)$ |
+| `T prod(int l, int r)` | Returns the value monoid product over `[l, r)`. | $O(\log N)$ |
 | `T all_prod() const` | Returns the product of the entire array. | $O(1)$ |
 | `std::vector<T> to_vector()` | Pushes all pending updates and returns all elements. | $O(N)$ |
 | `std::vector<T> to_vector(int l, int r)` | Returns the elements in `[l, r)`. | $O((r - l) \log N)$ |

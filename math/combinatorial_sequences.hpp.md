@@ -1091,54 +1091,76 @@ title: Combinatorial Sequences
 
 ## Overview
 
-This header generates several standard counting sequences:
+Use `m1une::math` to generate a whole prefix of a counting sequence
+or one row of Stirling numbers. A call with argument $n$ returns $n+1$
+entries indexed from $0$ through $n$.
 
-* Catalan numbers;
-* Bernoulli numbers;
-* Bell numbers;
-* Stirling numbers of the second kind;
-* integer partition numbers;
-* derangement numbers.
+## Choosing a Counting Sequence
 
-Every function returns a vector of modular values. Except for the Stirling
-function, requesting `maximum` returns every value from index `0` through
-`maximum`.
+| What you want to count or compute | Read this entry | Total time |
+| --- | --- | --- |
+| Balanced parentheses with $n$ pairs | `catalan_numbers<Mint>(n)[n]` | $O(n)$ |
+| Split $n$ distinct objects into exactly $k$ nonempty unlabeled groups | `stirling_numbers_second_kind<Mint>(n)[k]` | $O(n\log n)$ |
+| Split $n$ distinct objects into any number of unlabeled groups | `bell_numbers<Mint>(n)[n]` | $O(n\log n)$ |
+| Write $n$ as an unordered sum of positive integers | `partition_function<Mint>(n)[n]` | $O(n\log n)$ |
+| Permutations of $n$ elements without fixed points | `derangement_numbers<Mint>(n)[n]` | $O(n)$ |
+| Bernoulli numbers with $B_1=-1/2$ | `bernoulli_numbers<Mint>(n)[n]` | $O(n\log n)$ |
+{: .choice-list}
 
-The Bernoulli, Bell, Stirling, and partition implementations use formal power
-series and fast convolution. They are suitable for hundreds of thousands of
-terms, rather than only the small sizes supported by quadratic dynamic
-programming.
+**Which partition?** With five distinct objects there are $S(5,2)=15$
+splits into exactly two groups and $52$ splits in total. If only the group
+sizes matter, there are $7$ integer partitions of $5$. The Stirling call
+fixes $n$ and varies $k$. All other calls vary the input size.
+
+For many queries, save the vector once and read each entry in $O(1)$.
+The bounds assume fast convolution and a fixed prime modulus. Check the
+[modulus requirements](https://m1une.github.io/m1une_library/math/combinatorial_sequences.hpp#requirements)
+before choosing the maximum index.
+
+### Generating functions
+
+An ordinary generating function stores $a_n$ at degree $n$. An exponential
+generating function stores $a_n/n!$. The functions above return $a_n$
+in both cases. For the Stirling identity, $k$ is fixed in the formula.
+
+| Sequence | Generating function | Kind |
+| --- | --- | --- |
+| Catalan $C_n$ | $C(x)=1+xC(x)^2$ | Ordinary |
+| Stirling $S(n,k)$ | $\frac{(e^x-1)^k}{k!}$ | Exponential |
+| Bell $\operatorname{Bell}_n$ | $\exp(e^x-1)$ | Exponential |
+| Partitions $p(n)$ | $\prod_{j\ge 1}(1-x^j)^{-1}$ | Ordinary |
+| Derangements $D_n$ | $\frac{e^{-x}}{1-x}$ | Exponential |
+| Bernoulli $B_n$ | $\frac{x}{e^x-1}$ | Exponential |
+{: .choice-list}
 
 ## Catalan Numbers
 
-The `n`-th Catalan number is
+The Catalan number $C_n$ is
 
 $$
 C_n = \frac{1}{n+1}\binom{2n}{n}.
 $$
-
-The first values are:
 
 ```text
 n:   0  1  2  3   4   5
 C_n: 1  1  2  5  14  42
 ```
 
-Catalan numbers count many equivalent structures, including:
+The following families all have $C_n$ members.
 
-* balanced parenthesis strings containing `n` pairs;
-* binary tree shapes with `n` internal vertices;
-* ways to triangulate a convex polygon with `n + 2` vertices;
-* monotone grid paths that never cross above the diagonal.
+* balanced parenthesis strings containing $n$ pairs,
+* full ordered binary tree shapes with $n$ internal vertices,
+* ways to triangulate a convex polygon with $n+2$ vertices,
+* paths from $(0,0)$ to $(n,n)$ using unit steps right or up that stay on or below the diagonal.
 
-For example, the two balanced strings with two pairs are:
+There are two balanced strings with two pairs.
 
 ```text
 ()()
 (())
 ```
 
-`catalan_numbers<Mint>(maximum)` computes the sequence in $O(\text{maximum})$
+`catalan_numbers<Mint>(n)` computes the sequence in $O(n)$
 time using
 
 $$
@@ -1146,7 +1168,7 @@ C_{n+1}
 = C_n \frac{2(2n+1)}{n+2}.
 $$
 
-If a `Combinatorics<Mint>` object already contains factorials through `2 * n`,
+If a `Combinatorics<Mint>` object already contains factorials through $2n$,
 its `catalan(n)` method returns one Catalan number in $O(1)$ time.
 
 ## Bernoulli Numbers
@@ -1164,8 +1186,6 @@ This header uses the convention
 $$
 B_1 = -\frac{1}{2}.
 $$
-
-The first values are:
 
 ```text
 B_0 = 1
@@ -1191,10 +1211,10 @@ They also appear in finite differences, polynomial interpolation, and advanced
 number theory.
 
 The returned values are modular representations of the rational numbers.
-For example, `B_1` is `-1 * inverse(2)` modulo `Mint::mod()`.
+For example, $2B_1=-1$ modulo the chosen prime.
 
-`bernoulli_numbers<Mint>(maximum)` computes all terms in
-$O(\text{maximum} \log \text{maximum})$ time by inverting the series
+`bernoulli_numbers<Mint>(n)` computes all terms in
+$O(n\log n)$ time by inverting the series
 
 $$
 \frac{e^x-1}{x}
@@ -1208,15 +1228,12 @@ integration. It remains available through this header for compatibility.
 ## Stirling Numbers of the Second Kind
 
 The Stirling number of the second kind $S(n,k)$ counts ways to divide a set of
-`n` distinct elements into exactly `k` nonempty, unlabeled groups.
+$n$ distinct elements into exactly $k$ nonempty, unlabeled groups.
 
-For the set containing `a`, `b`, and `c`:
+For three distinct elements, $S(3,2)=3$ because any one element can be
+the singleton. Both $S(3,1)$ and $S(3,3)$ equal one.
 
-* $S(3,1)=1$: all elements are in one group;
-* $S(3,2)=3$: one element is alone and the other two are together;
-* $S(3,3)=1$: every element is alone.
-
-The row for `n = 5` is:
+For $n=5$ the function returns this row.
 
 ```text
 k:       0  1   2   3   4  5
@@ -1236,10 +1253,8 @@ and runs in $O(n \log n)$ time.
 
 ## Bell Numbers
 
-The Bell number counts ways to divide a set of `n` distinct elements into any
+The Bell number counts ways to divide a set of $n$ distinct elements into any
 number of nonempty, unlabeled groups.
-
-The first values are:
 
 ```text
 n:       0  1  2  3   4   5
@@ -1260,19 +1275,19 @@ $$
   \operatorname{Bell}_n \frac{x^n}{n!}.
 $$
 
-`bell_numbers<Mint>(maximum)` evaluates this series in
-$O(\text{maximum} \log \text{maximum})$ time.
+`bell_numbers<Mint>(n)` evaluates this series in
+$O(n\log n)$ time.
 
-Bernoulli numbers and Bell numbers are both traditionally written as `B_n`,
+Bernoulli numbers and Bell numbers are both traditionally written as $B_n$,
 but they are unrelated sequences. The API uses distinct function names to
 avoid that ambiguity.
 
 ## Integer Partition Numbers
 
-The partition number $p(n)$ counts ways to write `n` as a sum of positive
+The partition number $p(n)$ counts ways to write $n$ as a sum of positive
 integers when order does not matter.
 
-For example, $p(5)=7$:
+The seven partitions of $5$ give $p(5)=7$.
 
 ```text
 5
@@ -1284,9 +1299,6 @@ For example, $p(5)=7$:
 1 + 1 + 1 + 1 + 1
 ```
 
-This is different from a Bell number: integer partitions split an integer,
-while Bell numbers split a set of distinct elements.
-
 The generating function is
 
 $$
@@ -1296,110 +1308,85 @@ $$
 
 Euler's pentagonal number theorem gives a sparse denominator, which the
 implementation inverts with formal power series. Therefore
-`partition_function<Mint>(maximum)` and its compatibility alias
-`partition_numbers<Mint>(maximum)` run in
-$O(\text{maximum} \log \text{maximum})$ time.
+`partition_function<Mint>(n)` and its compatibility alias
+`partition_numbers<Mint>(n)` run in
+$O(n\log n)$ time.
 
 ## Derangements
 
 A derangement is a permutation in which no element remains in its original
 position.
 
-For three elements, the two derangements are:
+Three elements have two derangements.
 
 ```text
 2 3 1
 3 1 2
 ```
 
-The first values are:
-
 ```text
 n:    0  1  2  3  4   5
 D_n:  1  0  1  2  9  44
 ```
 
-The sequence satisfies
+Starting with $D_0=1$ and $D_1=0$, for $n\ge 2$ use
 
 $$
 D_n = (n-1)(D_{n-1}+D_{n-2}).
 $$
 
-`derangement_numbers<Mint>(maximum)` uses this recurrence and runs in
-$O(\text{maximum})$ time.
+`derangement_numbers<Mint>(n)` uses this recurrence and runs in
+$O(n)$ time.
 
 ## Interface
 
-```cpp
-template <class Mint>
-std::vector<Mint> catalan_numbers(int maximum);
+Each declaration below starts with `template <class Mint>`. Each call
+uses $O(n+1)$ memory. Here $n$ denotes the nonnegative argument `maximum` or the row index of the Stirling call.
 
-template <class Mint>
-std::vector<Mint> bernoulli_numbers(int maximum);
-
-template <class Mint>
-std::vector<Mint> bell_numbers(int maximum);
-
-template <class Mint>
-std::vector<Mint> stirling_numbers_second_kind(int n);
-
-template <class Mint>
-std::vector<Mint> partition_numbers(int maximum);
-
-template <class Mint>
-std::vector<Mint> derangement_numbers(int maximum);
-```
-
-The template argument `Mint` is the element type of the returned
-`std::vector<Mint>`. The function argument is an `int` and must be
-nonnegative. Except for Stirling numbers, a call with `maximum` returns a
-vector of length `maximum + 1`. The Stirling function returns a vector of
-length `n + 1`.
-
-| Function | Returned values | Complexity |
+| Function | Entry $i$ for $0\le i\le n$ | Time |
 | --- | --- | --- |
-| `catalan_numbers<Mint>(maximum)` | `C_0` through `C_maximum` | $O(n)$ |
-| `bernoulli_numbers<Mint>(maximum)` | `B_0` through `B_maximum` | $O(n \log n)$ |
-| `bell_numbers<Mint>(maximum)` | Bell numbers `0` through `maximum` | $O(n \log n)$ |
-| `stirling_numbers_second_kind<Mint>(n)` | `S(n, 0)` through `S(n, n)` | $O(n \log n)$ |
-| `partition_numbers<Mint>(maximum)` | `p(0)` through `p(maximum)` | $O(n \log n)$ |
-| `derangement_numbers<Mint>(maximum)` | `D_0` through `D_maximum` | $O(n)$ |
-
-Every function uses $O(n)$ memory.
+| `std::vector<Mint> catalan_numbers(int maximum)` | $C_i$ | $O(n)$ |
+| `std::vector<Mint> bernoulli_numbers(int maximum)` | $B_i$ | $O(n\log n)$ |
+| `std::vector<Mint> bell_numbers(int maximum)` | $\operatorname{Bell}_i$ | $O(n\log n)$ |
+| `std::vector<Mint> stirling_numbers_second_kind(int n)` | $S(n,i)$ | $O(n\log n)$ |
+| `std::vector<Mint> partition_function(int maximum)` | $p(i)$ | $O(n\log n)$ |
+| `std::vector<Mint> partition_numbers(int maximum)` | $p(i)$, alias of `partition_function` | $O(n\log n)$ |
+| `std::vector<Mint> derangement_numbers(int maximum)` | $D_i$ | $O(n)$ |
 
 ## Requirements
 
-The fast formulas are intended for a static modular integer such as
-`modint998244353`.
+Use a static modular integer such as `modint998244353`. Values are
+returned modulo `Mint::mod()`. For a prime modulus $p$ the index bounds are
 
-* The modulus should be prime for Catalan, Bernoulli, Bell, and Stirling
-  numbers because the algorithms use modular inverses.
-* `maximum + 1` must be smaller than the modulus for Catalan and Bernoulli
-  numbers.
-* `maximum` must be smaller than the modulus for Bell and Stirling numbers.
-* The formal-power-series transform length must be supported by the convolution
-  implementation. Modulus `998244353` is the standard fast choice.
+* $n+1<p$ for Catalan and Bernoulli numbers,
+* $n<p$ for Bell and Stirling numbers.
 
-These functions return residues modulo `Mint::mod()`, not arbitrary-precision
-integers.
+Bernoulli, Bell, Stirling and partition numbers require supported
+[convolution lengths](https://m1une.github.io/m1une_library/math/fps/convolution.hpp#complexity).
+The derangement recurrence uses only addition and multiplication.
 
 ## Example
 
 ```cpp
 #include "math/combinatorial_sequences.hpp"
 #include "math/modint.hpp"
-
-#include <iostream>
+#include <cassert>
+#include <numeric>
 
 using Mint = m1une::math::modint998244353;
 
 int main() {
-    auto catalan = m1une::math::catalan_numbers<Mint>(10);
-    auto bernoulli = m1une::math::bernoulli_numbers<Mint>(10);
-    auto partitions = m1une::math::partition_numbers<Mint>(10);
+    using namespace m1une::math;
+    auto row = stirling_numbers_second_kind<Mint>(5);
+    auto bell = bell_numbers<Mint>(5);
+    auto partitions = partition_function<Mint>(5);
+    assert(row[2] == 15);
+    assert(bell[5] == 52);
+    assert(std::accumulate(row.begin(), row.end(), Mint(0)) == bell[5]);
+    assert(partitions[5] == 7);
 
-    std::cout << catalan[5] << "\n";     // 42
-    std::cout << bernoulli[1] * 2 << "\n";  // -1 modulo 998244353
-    std::cout << partitions[5] << "\n";  // 7
+    assert(catalan_numbers<Mint>(5)[5] == 42);
+    assert(derangement_numbers<Mint>(5)[5] == 44);
+    assert(bernoulli_numbers<Mint>(1)[1] * 2 == Mint(-1));
 }
 ```

@@ -4970,11 +4970,13 @@ includes all of them. The default namespace is `m1une::math`, with
 
 | Task | Jump to |
 | --- | --- |
-| Binomials and counting sequences | [Combinatorics](https://m1une.github.io/m1une_library/math/all.hpp#combinatorics) |
+| Binomials and counting sequences | [Binomial coefficients](https://m1une.github.io/m1une_library/math/all.hpp#combinatorics) or [counting sequences](https://m1une.github.io/m1une_library/math/combinatorial_sequences.hpp#choosing-a-counting-sequence) |
 | Roots and powers | [Integers and digits](https://m1une.github.io/m1une_library/math/all.hpp#integers-and-digits) or [modular arithmetic](https://m1une.github.io/m1une_library/math/all.hpp#modular-arithmetic) |
 | Number theory | [Prime tests and factorization](https://m1une.github.io/m1une_library/math/all.hpp#choosing-a-prime-tool) or [arithmetic sums](https://m1une.github.io/m1une_library/math/all.hpp#primes-and-arithmetic-sums) |
+| Congruences and floor sums | [Number theory functions](https://m1une.github.io/m1une_library/math/number_theory.hpp#choosing-a-number-theory-function) |
 | Convolution | [Polynomials](https://m1une.github.io/m1une_library/math/fps/all.hpp#choosing-a-convolution) or [masks, divisors and grids](https://m1une.github.io/m1une_library/math/all.hpp#convolutions-and-subsets) |
 | Generating functions | [FPS formulas](https://m1une.github.io/m1une_library/math/fps/all.hpp#choosing-an-fps-operation) or [Lagrange inversion](https://m1une.github.io/m1une_library/math/fps/all.hpp#lagrange-inversion) |
+| Distant terms and rational series | [Linear recurrences](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp#choosing-a-recurrence-algorithm) |
 | Exact and bounded ratios | [Fractions](https://m1une.github.io/m1une_library/math/all.hpp#fractions) |
 | Linear algebra | [Matrix algorithms](https://m1une.github.io/m1une_library/math/matrix/all.hpp#choosing-a-matrix-algorithm) or [XOR basis](https://m1une.github.io/m1une_library/math/xor_basis.hpp) |
 | Polynomial tools and Newton iteration | [Polynomials and linear algebra](https://m1une.github.io/m1une_library/math/all.hpp#polynomials-and-linear-algebra) |

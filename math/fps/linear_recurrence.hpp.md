@@ -990,70 +990,106 @@ title: Linear Recurrences and Bostan-Mori
 
 ## Overview
 
-This header discovers a shortest linear recurrence from observed terms with
-the Berlekamp--Massey algorithm. It also computes distant coefficients of
-rational generating functions with Bostan--Mori and provides a convenience
-wrapper for evaluating a known recurrence without constructing all preceding
-terms.
+Use `m1une::fps` to jump to a distant term $a_k$ or to infer a recurrence
+from a finite prefix. All indices start at zero.
 
-`Mint` must represent a field and support construction from integers,
-arithmetic operations, division by a nonzero value, and equality comparison.
-The algorithms are primarily intended for modular arithmetic over a prime
-modulus.
+## Choosing a Recurrence Algorithm
+
+| What you have | What you want | Call |
+| --- | --- | --- |
+| $a_0,\ldots,a_{d-1}$ and $a_i=\sum_{j=1}^d c_j a_{i-j}$ | $a_k$ | `linear_recurrence_kth(initial, c, k)` |
+| $A(x)=P(x)/Q(x)$ with $Q(0)\ne 0$ | $[x^k]A(x)$ | `coefficient_of_rational(P, Q, k)` |
+| Observations $a_0,\ldots,a_{N-1}$ | Shortest recurrence fitting the prefix | `berlekamp_massey(observed)` |
+{: .choice-list}
+
+If you need every term through $a_k$, a direct recurrence costs $O(kd)$
+after initialization. For a rational series, compute the first $k+1$
+coefficients with `(P * Q.inv(k + 1)).pre(k + 1)`.
+
+### From a recurrence to the arguments
+
+Suppose $a_0=2$, $a_1=5$ and $a_i=2a_{i-1}+3a_{i-2}$.
+The first coefficient multiplies the **most recent** term. Pass
+`initial = {2, 5}` and `c = {2, 3}`. The sequence starts
+$2,5,16,47,142,425,\ldots$, so index $5$ gives $425$.
+
+### From a generating function to the arguments
+
+For the same sequence, move the recurrence terms to the left.
+With $A(x)=\sum_{i\ge 0}a_ix^i$ this gives
+
+$$
+(1-2x-3x^2)A(x)=a_0+(a_1-2a_0)x=2+x.
+$$
+
+Pass `P = {2, 1}` and `Q = {1, -2, -3}` in increasing degree order.
+The minus signs belong to the denominator. In general,
+
+$$
+Q(x)=1-\sum_{j=1}^{d}c_jx^j,\qquad
+P(x)=Q(x)\left(\sum_{i=0}^{d-1}a_ix^i\right)\bmod x^d.
+$$
+
+`linear_recurrence_kth` builds these polynomials internally and uses
+Bostan–Mori to extract the coefficient.
+
+### From observations to a prediction
+
+Berlekamp–Massey returns coefficients in the same order as `c`. If it
+returns $d$ coefficients, pass the first $d$ observations as `initial`.
+An empty or all-zero prefix gives an empty recurrence. In that case,
+the fitted sequence is zero and `linear_recurrence_kth` requires a
+nonempty input, so handle it separately.
+
+A prefix can fit several recurrences. Extrapolation needs an assumption
+about the underlying sequence. If it is known to satisfy a homogeneous
+linear recurrence of order at most $D$ from the start, $2D$ consecutive
+terms starting at $a_0$ suffice over a field.
+
+Two such generating functions that agree to this precision coincide,
+since the numerator of their difference has degree below $2D$.
 
 ## Methods
 
-| Signature | Description | Time |
+Use a static modular integer over a prime field such as `modint998244353`.
+For the two coefficient queries, `Mint` must also support
+[convolution](https://m1une.github.io/m1une_library/math/fps/convolution.hpp). The index $k$ is an unsigned
+64-bit integer. Write $M(s)$ for the cost of multiplying two length-$s$
+polynomials and $L$ for the larger of the two input polynomial lengths.
+
+| Signature | Requirements | Time |
 | --- | --- | --- |
-| `template <class Mint> std::vector<Mint> berlekamp_massey(const std::vector<Mint>& sequence)` | Returns a minimum-order recurrence fitting the observed sequence. | $O(N^2)$ |
-| `template <class Mint> Mint coefficient_of_rational(FormalPowerSeries<Mint> numerator, FormalPowerSeries<Mint> denominator, uint64_t index)` | Returns the coefficient of $x^\mathrm{index}$ in `numerator / denominator`. | $O(M(D) \log \mathrm{index})$ |
-| `template <class Mint> Mint linear_recurrence_kth(const std::vector<Mint>& initial, const std::vector<Mint>& recurrence, uint64_t index)` | Returns the indexed term of a known recurrence. | $O(M(D) \log \mathrm{index})$ |
+| `template <class Mint> Mint linear_recurrence_kth(const std::vector<Mint>& initial, const std::vector<Mint>& recurrence, uint64_t index)` | Both vectors have the same length $d>0$. | $O(M(d)\log(k+2))$ |
+| `template <class Mint> Mint coefficient_of_rational(FormalPowerSeries<Mint> numerator, FormalPowerSeries<Mint> denominator, uint64_t index)` | The denominator is nonempty with $Q(0)\ne 0$. | $O(M(L)\log(k+2))$ |
+| `template <class Mint> std::vector<Mint> berlekamp_massey(const std::vector<Mint>& sequence)` | Any prefix of length $N$, including an empty one. | $O(N^2)$ |
 
-All recurrence interfaces use the following convention for order `d`:
-
-```text
-a[n] = recurrence[0] * a[n - 1]
-     + recurrence[1] * a[n - 2]
-     + ...
-     + recurrence[d - 1] * a[n - d]
-```
-
-`berlekamp_massey(sequence)` returns a recurrence of minimum order that
-reproduces every applicable term of the finite observed sequence. It returns
-an empty vector for an empty or all-zero sequence. When several minimum-order
-recurrences fit the observations, it may return any one of them.
-
-`coefficient_of_rational(numerator, denominator, index)` returns the
-coefficient of $x^\mathrm{index}$ in `numerator / denominator`. The
-denominator's constant term must be nonzero.
-
-`linear_recurrence_kth(initial, recurrence, index)` returns `a[index]`.
-`initial` must contain exactly `a[0]` through `a[d - 1]`, where `d` is the
-recurrence order, and must be nonempty.
-
-Here $N$ is the number of observed terms, $D$ is the maximum polynomial or
-recurrence degree, and $M(D)$ is the cost of multiplying degree-$D$
-polynomials. Berlekamp--Massey uses $O(N)$ extra memory. The other functions
-use $O(D)$ extra memory apart from convolution buffers.
+The calls use $O(d)$, $O(L)$ and $O(N)$ auxiliary space, respectively,
+with linear-space convolution. A known initial term ($k<d$) takes $O(1)$.
 
 ## Example
 
 ```cpp
 #include "math/fps/linear_recurrence.hpp"
 #include "math/modint.hpp"
-
-#include <iostream>
+#include <cassert>
 #include <vector>
 
 using mint = m1une::math::modint998244353;
+using Fps = m1une::fps::FormalPowerSeries<mint>;
 
 int main() {
-    std::vector<mint> observed = {0, 1, 1, 2, 3, 5, 8, 13};
-    std::vector<mint> recurrence = m1une::fps::berlekamp_massey(observed);
-    std::vector<mint> initial(observed.begin(),
-                              observed.begin() + recurrence.size());
-    mint fibonacci_100 = m1une::fps::linear_recurrence_kth(
-        initial, recurrence, 100);
-    std::cout << fibonacci_100 << "\n";
+    using namespace m1une::fps;
+    std::vector<mint> initial = {2, 5};
+    std::vector<mint> c = {2, 3};
+    assert(linear_recurrence_kth(initial, c, 5) == 425);
+
+    Fps P = {2, 1};
+    Fps Q = {1, -2, -3};
+    assert(coefficient_of_rational(P, Q, 5) == 425);
+
+    std::vector<mint> observed = {2, 5, 16, 47};
+    auto inferred = berlekamp_massey(observed);
+    assert(inferred == c);
+    assert(linear_recurrence_kth(initial, inferred, 5) == 425);
 }
 ```
