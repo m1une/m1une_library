@@ -43,6 +43,9 @@ for (const [query, expected] of Object.entries({
     "最短経路": "graph/shortest_path.hpp",
     "最短経路ガイド": "graph/shortest_path.hpp#choosing-a-shortest-path-algorithm",
     "fps guide": "math/fps/all.hpp#choosing-an-fps-operation",
+    "数学ガイド": "math/all.hpp#choosing-a-math-header",
+    "power projection": "math/fps/power_projection.hpp",
+    "パワープロジェクション": "math/fps/power_projection.hpp",
     "ガイド 畳み込み": "math/fps/all.hpp#choosing-a-convolution",
     "tree guide": "graph/tree/all.hpp#choosing-a-tree-algorithm",
     "dp optimization": "algo/dp/all.hpp#choosing-a-dp-optimization",
@@ -51,7 +54,7 @@ for (const [query, expected] of Object.entries({
 }
 
 const guides = search(index, "guide");
-assert.equal(guides.length, 12);
+assert.equal(guides.length, 13);
 assert(guides.every(hit => hit.guide && hit.entry.path.includes(".hpp#")));
 assert.equal(new Set(paths("guide")).size, guides.length);
 assert.deepEqual(paths("ガイド"), paths("guide"));

@@ -79,30 +79,47 @@ output is dense.
 
 ### Composition and equations
 
-| Desired series modulo $x^n$ | Call | Condition | Time |
+| Desired result | Call | Condition | Time |
 | --- | --- | --- | --- |
-| $f(g(x))$ | [`compose(f, g, n)`](https://m1une.github.io/m1une_library/math/fps/composition.hpp) | $g_0=0$ | $O(M(n)\log n)$ |
-| $g$ such that $f(g(x))=x$ | [`compositional_inverse(f, n)`](https://m1une.github.io/m1une_library/math/fps/compositional_inverse.hpp) | $f_0=0,\ f_1\ne 0$ | $O(M(n)\log n)$ |
-| $G(x,y(x))=0$ with $y(0)=c$ | [`solve_fps_equation(n, c, G, dG)`](https://m1une.github.io/m1une_library/math/fps/solve_fps_equation.hpp) | $G(0,c)=0,\ \partial_y G(0,c)\ne 0$ | Newton steps with doubling precision. Cost depends on both callbacks. |
+| $f(g(x))\bmod x^n$ | [`compose(f, g, n)`](https://m1une.github.io/m1une_library/math/fps/composition.hpp) | $g_0=0$ | $O(M(n)\log n)$ |
+| $g$ with $f(g(x))=x\pmod{x^n}$ | [`compositional_inverse(f, n)`](https://m1une.github.io/m1une_library/math/fps/compositional_inverse.hpp) | $f_0=0,\ f_1\ne 0$ | $O(M(n)\log n)$ |
+| $[x^n]g(x)f(x)^k$ for $0\le k\le n$ | [`power_projection(f, g, n)`](https://m1une.github.io/m1une_library/math/fps/power_projection.hpp) | Omit `g` for $g=1$. | $O(M(n)\log n)$ |
+| Solve for $y(x)$ in $G(x,y)=0$ given $y(0)=c$ | [`solve_fps_equation(n, c, G, dG)`](https://m1une.github.io/m1une_library/math/fps/solve_fps_equation.hpp) | $G(0,c)=0,\ \partial_y G(0,c)\ne 0$ | Newton steps with doubling precision. Cost depends on both callbacks. |
 
 For example, $1+x$ has a multiplicative inverse. The series $x+x^2$
 has a compositional inverse. The constant term tells you which operation
 can apply.
 
-### One coefficient or term
+For the [Catalan numbers](https://m1une.github.io/m1une_library/math/fps/solve_fps_equation.hpp#catalan-numbers),
+$y=1+xy^2$ gives $c=1$, $G(x,y)=y-1-xy^2$ and $\partial_y G(x,y)=1-2xy$.
+Capture the fixed series `x = {0, 1}` in both lambdas. The solver calls
+`G(y, m)` and `dG(y, m)` with its current guess `y` and the requested number
+of coefficients `m`.
 
-For the first three rows take $0<k<p$. In the first two, $w=x\phi(w)$
-and $\phi(0)\ne 0$. Supply the coefficients of $\phi$ directly.
+If you only need one coefficient and can write the equation as $w=x\phi(w)$,
+use [Lagrange inversion](https://m1une.github.io/m1une_library/math/fps/all.hpp#lagrange-inversion).
+
+### Lagrange inversion
+
+For $w=x\phi(w)$ with $\phi(0)\ne 0$, supply the coefficients of $\phi$.
+For example, the Catalan equation above becomes $w=x(1+w)^2$ after
+setting $w=y-1$. Pass `phi = {1, 2, 1}` to get a single coefficient
+$[x^k]y=[x^k]w$ for $0<k<p$.
+
+| Desired value for $0<k<p$ | Call | Time |
+| --- | --- | --- |
+| $[x^k]w(x)=\frac{1}{k}[t^{k-1}]\phi(t)^k$ | [`lagrange_inversion_coefficient(phi, k)`](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp) | $O(M(k))$ |
+| $[x^k]H(w(x))=\frac{1}{k}[t^{k-1}]H^{\prime}(t)\phi(t)^k$ | [`lagrange_burmann_coefficient(phi, H, k)`](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp) | $O(M(k))$ |
+| $[x^k]g(x)$ where $f(g(x))=x$, $f_0=0$, $f_1\ne 0$ | [`compositional_inverse_coefficient(f, k)`](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp) | $O(M(k))$ |
+
+### One coefficient or term
 
 | Desired value | Call | Time |
 | --- | --- | --- |
-| $[x^k]w(x)$ | [`lagrange_inversion_coefficient(phi, k)`](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp) | $O(M(k))$ |
-| $[x^k]H(w(x))$ | [`lagrange_burmann_coefficient(phi, H, k)`](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp) | $O(M(k))$ |
-| $[x^k]g(x)$ where $f(g(x))=x$, $f_0=0$, $f_1\ne 0$ | [`compositional_inverse_coefficient(f, k)`](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp) | $O(M(k))$ |
 | $[x^k]\frac{P(x)}{Q(x)}$ with $Q(0)\ne 0$ | [`coefficient_of_rational(P, Q, k)`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp) | $O(M(d)\log(k+2))$ |
 | $a_k$ from $a_i=\sum_{j=1}^d c_j a_{i-j}$ | [`linear_recurrence_kth(initial, recurrence, k)`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp) | $O(M(d)\log(k+2))$ |
 
-In the last two rows, $d$ bounds the lengths of $P,Q$ or is the recurrence
+Here $d$ bounds the lengths of $P,Q$ or is the recurrence
 order. The index $k$ can be a 64-bit unsigned integer. Supply
 $a_0,\ldots,a_{d-1}$ and $c_1,\ldots,c_d$. To infer a recurrence from $n$
 observed terms, [`berlekamp_massey`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp)
@@ -142,5 +159,7 @@ polynomial quotient. For a series quotient with $g_0\ne 0$, use
 | [`math/fps/multipoint_evaluation.hpp`](https://m1une.github.io/m1une_library/math/fps/multipoint_evaluation.hpp) | Multipoint evaluation and polynomial interpolation. |
 | [`math/fps/polynomial_factorization.hpp`](https://m1une.github.io/m1une_library/math/fps/polynomial_factorization.hpp) | Factorization into monic irreducible polynomials over a prime field. |
 | [`math/fps/polynomial_roots.hpp`](https://m1une.github.io/m1une_library/math/fps/polynomial_roots.hpp) | Distinct roots of a polynomial over a finite prime field. |
+| [`math/fps/power_projection.hpp`](https://m1une.github.io/m1une_library/math/fps/power_projection.hpp) | Extract a fixed coefficient from successive powers of a series. |
 | [`math/fps/solve_fps_equation.hpp`](https://m1une.github.io/m1une_library/math/fps/solve_fps_equation.hpp) | Newton lifting for equations over formal power series. |
 | [`math/fps/sparse_formal_power_series.hpp`](https://m1une.github.io/m1une_library/math/fps/sparse_formal_power_series.hpp) | Sparse inverse, logarithm, exponential, power, and square root. |
+{: .header-list}
