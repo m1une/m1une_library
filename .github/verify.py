@@ -1,0 +1,110 @@
+"""Run incremental checks for the checked-out push, without publishing from oj-verify."""
+from datetime import datetime
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+
+TIMESTAMPS = Path(".verify-helper/timestamps.remote.json")
+CONFIG = ".verify-helper/config.toml"
+WORKFLOW = (".github/workflows/verify.yml", ".github/verify.py")
+STRESS = "verify/utilities/stress_test.py"
+SUBMISSION = "verify/utilities/submission_tools_test.sh"
+# Only skip the dependency scan for known documentation and tooling changes.
+# Unknown inputs still go through oj-verify, including new header extensions.
+NON_CPP = ("*.md", ".verify-helper/docs", TIMESTAMPS, STRESS, SUBMISSION,
+           "stress.py", "expander.py", "compressor.py")
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], text=True).strip()
+
+
+def changed(base, *paths):
+    # Inspect the entire interval. A newer push may have replaced a pending run,
+    # and even a reverted header edit changes verification-helper's git timestamp.
+    return not base or bool(git("rev-list", "-1", f"{base}..HEAD", "--", *paths))
+
+
+def restore(cache):
+    if not cache.is_file():
+        return None
+    try:
+        data = json.loads(cache.read_text())
+        base = data["commit"]
+        results = data["timestamps"]
+        if not re.fullmatch(r"[0-9a-f]{40}", base) or not isinstance(results, dict):
+            return None
+        if subprocess.run(["git", "merge-base", "--is-ancestor", base, "HEAD"]).returncode:
+            return None
+        if changed(base, CONFIG):
+            return None
+        # A subsequent auto-verifier commit may already contain these results.
+        # Never replace a different, newer set of committed timestamps.
+        if changed(base, TIMESTAMPS) and (
+            not TIMESTAMPS.exists() or json.loads(TIMESTAMPS.read_text()) != results
+        ):
+            return None
+        for path, timestamp in results.items():
+            if not re.fullmatch(r"verify/.+\.test\.cpp", path) or ".." in Path(path).parts:
+                return None
+            datetime.strptime(timestamp, "%Y-%m-%d %H:%M:%S %z")
+        TIMESTAMPS.write_text(json.dumps(results, sort_keys=True, indent=0))
+        return base if data.get("complete") is True else None
+    except (KeyError, TypeError, ValueError):
+        print("Ignoring malformed verification cache", flush=True)
+        return None
+
+
+def main():
+    if not os.environ.get("GITHUB_ACTION"):
+        sys.exit("Use oj-verify run locally. This script requires CI git timestamps.")
+    token = os.environ.pop("YUKICODER_TOKEN", None)
+    cache = Path(os.environ["RUNNER_TEMP"]) / "verify-state.json"
+    base = restore(cache)
+    expected = set(git("ls-files", "verify/*.test.cpp").splitlines())
+    if not expected:
+        sys.exit("No verification targets found")
+
+    stress = changed(base, *WORKFLOW, STRESS, "stress.py", "examples/stress", "*.hpp")
+    submission = changed(base, *WORKFLOW, SUBMISSION, "expander.py", "compressor.py")
+    if stress:
+        subprocess.run([sys.executable, STRESS], check=True)
+    if submission:
+        subprocess.run(["bash", SUBMISSION], check=True)
+
+    results = json.loads(TIMESTAMPS.read_text()) if TIMESTAMPS.exists() else {}
+    if results.keys() == expected and not changed(base, ".", *(f":!{p}" for p in NON_CPP)):
+        print(f"Reusing all {len(expected)} checks from {base}")
+        if not stress and not submission:
+            return
+        complete = True
+    else:
+        # GITHUB_ACTION selects git timestamps. Withhold GITHUB_TOKEN to stop
+        # verification-helper pushing to a branch that may have advanced.
+        env = os.environ.copy()
+        env.pop("GITHUB_TOKEN", None)
+        if token:
+            env["YUKICODER_TOKEN"] = token
+        status = subprocess.run(["oj-verify", "run", "-j", "2", "--timeout", "7200"], env=env)
+        results = json.loads(TIMESTAMPS.read_text())
+        complete = status.returncode == 0 and results.keys() == expected
+
+    # oj-verify also records individual successes on failure or timeout.
+    state = dict(commit=git("rev-parse", "HEAD"), timestamps=results, complete=complete)
+    cache.write_text(json.dumps(state))
+    with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+        print("save=true", file=output)
+    if results.keys() != expected:
+        print("Missing verification results:", sorted(expected - results.keys()))
+        print("Unexpected verification results:", sorted(results.keys() - expected))
+    if not complete:
+        sys.exit("Verification failed or did not finish")
+    print(f"All {len(expected)} targets verified")
+
+
+if __name__ == "__main__":
+    main()
