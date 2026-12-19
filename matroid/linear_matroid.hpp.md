@@ -119,8 +119,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/matroid/matroid_intersection.test.cpp
-  - verify/matroid/linear_matroid_intersection.test.cpp
   - verify/matroid/matroids.test.cpp
+  - verify/matroid/linear_matroid_intersection.test.cpp
 documentation_of: matroid/linear_matroid.hpp
 layout: document
 title: Linear Matroid

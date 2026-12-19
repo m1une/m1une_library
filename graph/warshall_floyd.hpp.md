@@ -188,10 +188,10 @@ data:
   isVerificationFile: false
   path: graph/warshall_floyd.hpp
   requiredBy:
-  - graph/undirected.hpp
-  - graph/shortest_path.hpp
-  - graph/all.hpp
   - graph/directed.hpp
+  - graph/undirected.hpp
+  - graph/all.hpp
+  - graph/shortest_path.hpp
   timestamp: '2026-08-13 01:41:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
@@ -273,9 +273,13 @@ changed.
 
 ## Functions
 
+Let $N$ be the number of vertices and $M$ the number of stored edges,
+including inactive ones. The graph overload scans all adjacency lists
+before the cubic matrix computation, including parallel edges.
+
 | Function | Signature | Description | Complexity |
 | --- | --- | --- | --- |
-| `warshall_floyd` | `template <class T> std::vector<std::vector<T>> warshall_floyd(const Graph<T>& g, T inf = std::numeric_limits<T>::max() / T(4))` | Builds and relaxes the distance matrix from a graph. | $O(N^3)$ |
+| `warshall_floyd` | `template <class T> std::vector<std::vector<T>> warshall_floyd(const Graph<T>& g, T inf = std::numeric_limits<T>::max() / T(4))` | Builds and relaxes the distance matrix from a graph. | $O(N^3+M)$ |
 | `warshall_floyd` | `template <class T> std::vector<std::vector<T>> warshall_floyd(std::vector<std::vector<T>> dist, T inf = std::numeric_limits<T>::max() / T(4))` | Runs the full Floyd-Warshall transition on a matrix you initialized yourself. | $O(N^3)$ |
 | `warshall_floyd_add_directed_edge` | `template <class T> bool warshall_floyd_add_directed_edge(std::vector<std::vector<T>>& dist, int from, int to, T cost, T inf = std::numeric_limits<T>::max() / T(4))` | Adds one directed edge to an already-computed distance matrix. | $O(N^2)$ |
 | `warshall_floyd_add_undirected_edge` | `template <class T> bool warshall_floyd_add_undirected_edge(std::vector<std::vector<T>>& dist, int u, int v, T cost, T inf = std::numeric_limits<T>::max() / T(4))` | Adds one undirected edge to an already-computed distance matrix. | $O(N^2)$ |

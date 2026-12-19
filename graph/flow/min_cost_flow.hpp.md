@@ -1026,16 +1026,16 @@ data:
   isVerificationFile: false
   path: graph/flow/min_cost_flow.hpp
   requiredBy:
-  - graph/all.hpp
   - graph/flow/flow.hpp
+  - graph/all.hpp
   timestamp: '2026-12-13 00:57:12+07:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/graph/flow/min_cost_flow.test.cpp
+  - verify/graph/flow/flow_algorithms.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/flow/min_cost_flow.test.cpp
-  - verify/graph/flow/flow_algorithms.test.cpp
 documentation_of: graph/flow/min_cost_flow.hpp
 layout: document
 title: Min Cost Flow
@@ -1156,9 +1156,12 @@ terminals. These are performance heuristics and do not affect correctness.
 ## Notes
 
 Costs may be negative, but the residual graph must not contain a reachable
-negative-cost cycle. If such a cycle exists, the minimum cost is not
-well-defined. Adding any negative-cost edge keeps `flow` on the
-successive-shortest-path path.
+negative-cost cycle. Such a cycle prevents the shortest-path step from
+computing finite distances. For finite capacities and a fixed flow value
+with possible negative cycles, use
+[`BoundedMinCostFlow`](https://m1une.github.io/m1une_library/graph/flow/bounded_min_cost_flow.hpp).
+Adding any negative-cost edge keeps `flow` on the successive shortest path
+algorithm.
 
 Calling `flow` or `slope` a second time continues from the current residual
 state and sends additional flow.

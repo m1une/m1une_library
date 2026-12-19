@@ -4906,6 +4906,30 @@ the FPS/polynomial and dense-matrix subcategories.
 Public namespaces stay flat and short: general math helpers use `m1une::math`,
 FPS helpers use `m1une::fps`, and dense matrix helpers use `m1une::matrix`.
 
+For polynomial operations, see the [FPS formula tables](https://m1une.github.io/m1une_library/math/fps/all.hpp#choosing-an-fps-operation)
+and the [convolution guide](https://m1une.github.io/m1une_library/math/fps/all.hpp#choosing-a-convolution).
+For linear systems or determinants, [choose a matrix algorithm](https://m1une.github.io/m1une_library/math/matrix/all.hpp#choosing-a-matrix-algorithm)
+by coefficient domain and sparsity.
+
+## Choosing a Prime Tool
+
+Let $B$ be the largest value you will query. For factorization use a
+positive integer $x$. Primality tests also accept zero.
+
+| Workload | Use | Cost |
+| --- | --- | --- |
+| Enumerate primes through $B$ or answer many bounded queries | [`PrimeSieve(B)`](https://m1une.github.io/m1une_library/math/prime_sieve.hpp) | $O(B)$ setup and space, $O(1)$ per primality test and $O(\log x)$ to factor $x\ge 2$ |
+| Test an isolated unsigned 64-bit value | [`is_prime(x)`](https://m1une.github.io/m1une_library/math/prime_factorization.hpp) | Deterministic on this range, $O(\log(x+2))$ modular multiplications |
+| Factor isolated positive 64-bit values | [`prime_factorize(x)`](https://m1une.github.io/m1une_library/math/prime_factorization.hpp) | No table up to $B$. Running time varies with the input. |
+
+Check memory before building the sieve. Its smallest-factor array stores
+$B+1$ integers in addition to the prime list. With four-byte integers and
+$B=10^7$, that array alone needs about 38 MiB. If only a few queries exceed
+your sieve limit, use the 64-bit functions for those outliers.
+
+`sieve.factorize(x)` and `prime_factorize(x)` return prime-exponent pairs.
+For the repeated list of factors, use `prime_factors(x)`.
+
 ## Choosing a Header
 
 You usually do not need to include this entire bundle:

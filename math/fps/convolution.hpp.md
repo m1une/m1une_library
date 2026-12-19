@@ -1264,103 +1264,103 @@ data:
   isVerificationFile: false
   path: math/fps/convolution.hpp
   requiredBy:
-  - utilities/bigint.hpp
-  - math/fps/composition.hpp
-  - math/fps/polynomial_roots.hpp
-  - math/fps/formal_power_series.hpp
-  - math/fps/geometric_sequence_evaluation.hpp
-  - math/fps/half_gcd.hpp
-  - math/fps/all.hpp
-  - math/fps/lagrange_inversion.hpp
-  - math/fps/compositional_inverse.hpp
-  - math/fps/convolution_ll.hpp
-  - math/fps/multipoint_evaluation.hpp
-  - math/fps/polynomial_factorization.hpp
-  - math/fps/sparse_formal_power_series.hpp
-  - math/fps/solve_fps_equation.hpp
-  - math/fps/linear_recurrence.hpp
-  - math/all.hpp
-  - math/all.hpp
-  - math/partition_function.hpp
-  - math/bernoulli.hpp
-  - math/combinatorial_sequences.hpp
-  - math/multivariate_convolution.hpp
-  - math/newton_method.hpp
   - geometry/all.hpp
   - geometry/lattice_point_count.hpp
+  - utilities/bigint.hpp
+  - math/partition_function.hpp
+  - math/combinatorial_sequences.hpp
+  - math/all.hpp
+  - math/all.hpp
+  - math/multivariate_convolution.hpp
+  - math/newton_method.hpp
+  - math/fps/linear_recurrence.hpp
+  - math/fps/multipoint_evaluation.hpp
+  - math/fps/lagrange_inversion.hpp
+  - math/fps/formal_power_series.hpp
+  - math/fps/solve_fps_equation.hpp
+  - math/fps/half_gcd.hpp
+  - math/fps/all.hpp
+  - math/fps/polynomial_factorization.hpp
+  - math/fps/geometric_sequence_evaluation.hpp
+  - math/fps/polynomial_roots.hpp
+  - math/fps/sparse_formal_power_series.hpp
+  - math/fps/convolution_ll.hpp
+  - math/fps/composition.hpp
+  - math/fps/compositional_inverse.hpp
+  - math/bernoulli.hpp
   - graph/counting.hpp
   - graph/counting.hpp
+  - graph/all.hpp
+  - graph/all.hpp
+  - graph/all.hpp
   - graph/tree/all.hpp
   - graph/tree/distance_frequency.hpp
-  - graph/all.hpp
-  - graph/all.hpp
-  - graph/all.hpp
   - string/all.hpp
   - string/wildcard_pattern_matching.hpp
   timestamp: '2026-12-19 02:38:31+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/utilities/bigint_division.test.cpp
-  - verify/utilities/bigint_addition.test.cpp
-  - verify/utilities/bigint_multiplication.test.cpp
-  - verify/utilities/bigint_gcd.test.cpp
-  - verify/utilities/basic_utilities.test.cpp
-  - verify/math/multivariate_convolution_truncated.test.cpp
-  - verify/math/stirling_number_of_the_second_kind.test.cpp
-  - verify/math/fps/compositional_inverse.test.cpp
-  - verify/math/fps/log_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/composition.test.cpp
-  - verify/math/fps/convolution_mod_large.test.cpp
-  - verify/math/fps/polynomial_interpolation_geometric.test.cpp
-  - verify/math/fps/fps_algorithms.test.cpp
-  - verify/math/fps/find_linear_recurrence.test.cpp
-  - verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/inv_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/polynomial_interpolation.test.cpp
-  - verify/math/fps/convolution_ll.test.cpp
-  - verify/math/fps/inv_of_formal_power_series.test.cpp
-  - verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp
-  - verify/math/fps/convolution_mod.test.cpp
-  - verify/math/fps/multipoint_evaluation_geometric.test.cpp
-  - verify/math/fps/half_gcd.test.cpp
-  - verify/math/fps/polynomial_factorization.test.cpp
-  - verify/math/fps/log_of_formal_power_series.test.cpp
-  - verify/math/fps/sqrt_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/sqrt_of_formal_power_series.test.cpp
-  - verify/math/fps/lagrange_inversion.test.cpp
-  - verify/math/fps/pow_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/polynomial_roots.test.cpp
-  - verify/math/fps/multipoint_evaluation.test.cpp
-  - verify/math/fps/polynomial_taylor_shift.test.cpp
-  - verify/math/fps/pow_of_formal_power_series.test.cpp
-  - verify/math/fps/exp_of_formal_power_series.test.cpp
-  - verify/math/bernoulli_utilities.test.cpp
-  - verify/math/newton_method.test.cpp
-  - verify/math/bell_number.test.cpp
-  - verify/math/math_algorithms.test.cpp
-  - verify/math/math_algorithms.test.cpp
-  - verify/math/bernoulli_number.test.cpp
-  - verify/math/partition_function.test.cpp
-  - verify/math/multivariate_convolution_cyclic.test.cpp
-  - verify/math/rational.test.cpp
-  - verify/geometry/point_data.test.cpp
+  - verify/geometry/centroid.test.cpp
   - verify/geometry/geometry_algorithms.test.cpp
   - verify/geometry/lattice_point_count.test.cpp
-  - verify/geometry/centroid.test.cpp
   - verify/geometry/rational.test.cpp
+  - verify/geometry/point_data.test.cpp
+  - verify/utilities/bigint_addition.test.cpp
+  - verify/utilities/bigint_division.test.cpp
+  - verify/utilities/bigint_gcd.test.cpp
+  - verify/utilities/basic_utilities.test.cpp
+  - verify/utilities/bigint_multiplication.test.cpp
+  - verify/math/bell_number.test.cpp
+  - verify/math/bernoulli_utilities.test.cpp
+  - verify/math/multivariate_convolution_cyclic.test.cpp
+  - verify/math/multivariate_convolution_truncated.test.cpp
+  - verify/math/partition_function.test.cpp
+  - verify/math/bernoulli_number.test.cpp
+  - verify/math/newton_method.test.cpp
+  - verify/math/rational.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
+  - verify/math/fps/pow_of_formal_power_series.test.cpp
+  - verify/math/fps/lagrange_inversion.test.cpp
+  - verify/math/fps/multipoint_evaluation_geometric.test.cpp
+  - verify/math/fps/log_of_formal_power_series.test.cpp
+  - verify/math/fps/pow_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/log_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/inv_of_formal_power_series.test.cpp
+  - verify/math/fps/sqrt_of_formal_power_series.test.cpp
+  - verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp
+  - verify/math/fps/inv_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/convolution_mod.test.cpp
+  - verify/math/fps/convolution_mod_large.test.cpp
+  - verify/math/fps/composition.test.cpp
+  - verify/math/fps/polynomial_factorization.test.cpp
+  - verify/math/fps/polynomial_interpolation_geometric.test.cpp
+  - verify/math/fps/polynomial_taylor_shift.test.cpp
+  - verify/math/fps/polynomial_interpolation.test.cpp
+  - verify/math/fps/polynomial_roots.test.cpp
+  - verify/math/fps/compositional_inverse.test.cpp
+  - verify/math/fps/exp_of_formal_power_series.test.cpp
+  - verify/math/fps/multipoint_evaluation.test.cpp
+  - verify/math/fps/convolution_ll.test.cpp
+  - verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/half_gcd.test.cpp
+  - verify/math/fps/find_linear_recurrence.test.cpp
+  - verify/math/fps/sqrt_of_formal_power_series_sparse.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/stirling_number_of_the_second_kind.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/cow_game.test.cpp
-  - verify/graph/cow_game.test.cpp
-  - verify/graph/cow_game.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/graph_counting.test.cpp
+  - verify/graph/graph_counting.test.cpp
   - verify/graph/tree/distance_frequency.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/cow_game.test.cpp
+  - verify/graph/cow_game.test.cpp
+  - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/graph_counting.test.cpp
-  - verify/graph/graph_counting.test.cpp
   - verify/string/wildcard_pattern_matching.test.cpp
   - verify/string/string_algorithms.test.cpp
 documentation_of: math/fps/convolution.hpp
@@ -1432,11 +1432,15 @@ $Q=\lceil 2B/T\rceil$ are the block counts, this path takes
 $O((P+Q)T\log T+PQT)$ time and $O((P+Q)T+R)$ memory including the returned
 vector. Under the stated Library Checker bounds, $P,Q\le4$.
 
-For an NTT-friendly modulus, the transform length must divide
-`Mint::mod() - 1`. The CRT fallback supports transform lengths up to
-$2^{24}$ and requires the exact integer coefficient bound to fit in the
-product of its three internal primes. These conditions cover ordinary
-competitive-programming use with modulus `1000000007`.
+For a single NTT convolution under a prime modulus $p$, $L$ must divide
+$p-1$. The CRT fallback checks both $L\le 2^{24}$ and
+
+$$
+\min(A,B)(p-1)^2 < 167772161 \cdot 469762049 \cdot 754974721.
+$$
+
+This bound uses the largest possible residue even if the actual coefficients
+are small. For $p=10^9+7$, the length limit already ensures the bound holds.
 
 ## Example
 

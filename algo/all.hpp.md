@@ -848,7 +848,9 @@ title: Algorithms All
 `algo/all.hpp` includes one-shot, domain-neutral algorithms. The public
 namespace is `m1une::algo`; subdirectories are only browsing categories.
 
-Convex optimization helpers live under `convex/`.
+The [DP optimization guide](https://m1une.github.io/m1une_library/algo/dp/all.hpp#choosing-a-dp-optimization)
+compares interval DP, line queries and Monge transitions across `algo/dp/`
+and `convex/`.
 
 If a header builds an object and then answers repeated queries, it belongs in
 `ds/` instead, even when it is static. For example, cumulative sums live in

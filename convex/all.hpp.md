@@ -776,9 +776,9 @@ data:
   timestamp: '2026-10-30 16:04:50+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/convex/monge/ordered_matrix.test.cpp
   - verify/convex/monge/monge_dp_optimization.test.cpp
   - verify/convex/monge/monge_algorithms.test.cpp
-  - verify/convex/monge/ordered_matrix.test.cpp
 documentation_of: convex/all.hpp
 layout: document
 title: Convex All
@@ -788,6 +788,9 @@ title: Convex All
 
 `convex/all.hpp` includes convex data structures and convex optimization
 helpers. The public namespace is `m1une::convex`.
+
+See the [DP optimization guide](https://m1une.github.io/m1une_library/algo/dp/all.hpp#choosing-a-dp-optimization)
+to choose between line queries, layer transitions and interval DP.
 
 ## Included Headers
 

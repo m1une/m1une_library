@@ -254,10 +254,10 @@ data:
   timestamp: '2026-12-19 02:38:31+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/geometry/point_data.test.cpp
-  - verify/geometry/geometry_algorithms.test.cpp
   - verify/geometry/centroid.test.cpp
+  - verify/geometry/geometry_algorithms.test.cpp
   - verify/geometry/rational.test.cpp
+  - verify/geometry/point_data.test.cpp
 documentation_of: geometry/all.hpp
 layout: document
 title: Geometry Bundle
@@ -266,6 +266,41 @@ title: Geometry Bundle
 ## Overview
 
 `geometry/all.hpp` includes the complete 2D geometry module.
+
+## Choosing a Geometry Algorithm
+
+### Coordinate type
+
+* For integer input, keep integer coordinates for orientation and squared
+  distance comparisons. [`Point`](https://m1une.github.io/m1une_library/geometry/point.hpp) widens these
+  computations to signed 128-bit arithmetic. Check that intermediate products
+  and sums fit, especially across the full range of `long long`.
+* For exact fractional coordinates, use [`Rational`](https://m1une.github.io/m1une_library/math/rational.hpp)
+  where the API accepts exact coordinates. A function returning `long double`
+  still gives an approximation.
+* For measured coordinates or constructions involving angles, use floating
+  point and choose the tolerance for the input scale. Near a boundary,
+  check whether the operation returns a classification or a Boolean.
+
+### Input shape and query count
+
+Let $N$ count input points, boundary vertices or circles. The bounds count
+scalar operations.
+
+| Input and goal | Use | Time |
+| --- | --- | --- |
+| Unordered points, outer boundary | [`convex_hull`](https://m1une.github.io/m1une_library/geometry/convex_hull.hpp) | $O(N\log N)$. Set `include_collinear` to keep points along boundary edges. |
+| Ordered simple polygon, possibly concave, classify a point | [`point_in_polygon`](https://m1une.github.io/m1une_library/geometry/polygon.hpp) | $O(N)$ per point |
+| Ordered convex boundary, many containment queries | [`ConvexPolygon`](https://m1une.github.io/m1une_library/geometry/convex_polygon.hpp) | $O(N)$ build, $O(\log N)$ per `contains` |
+| Closest or farthest pair in a point set | [`closest_pair`](https://m1une.github.io/m1une_library/geometry/closest_pair.hpp) or [`farthest_pair`](https://m1une.github.io/m1une_library/geometry/farthest_pair.hpp) | $O(N\log N)$ |
+| Squared diameter of an ordered convex polygon | [`convex_diameter2`](https://m1une.github.io/m1une_library/geometry/convex_polygon.hpp) | $O(N)$ |
+| Minimum spanning tree under Manhattan or Euclidean distance | [`manhattan_mst`](https://m1une.github.io/m1une_library/geometry/manhattan_mst.hpp) or [`euclidean_mst`](https://m1une.github.io/m1une_library/geometry/euclidean_mst.hpp) | $O(N\log N)$. Both require exact coordinates. |
+| Area covered by at least one disk or by exactly $k$ disks for every $k$ | [`circle_union_area`](https://m1une.github.io/m1une_library/geometry/circle_union_area.hpp) or [`circle_coverage_areas`](https://m1une.github.io/m1une_library/geometry/circle_coverage_areas.hpp) | $O(N^2\log N)$ |
+
+Taking the convex hull of a concave polygon fills its indentations and
+changes containment answers. For the original polygon, `point_in_polygon`
+classifies against the enclosed region. The Boolean `contains` overload for
+`Polygon` respects its `filled` flag.
 
 ## Included Headers
 

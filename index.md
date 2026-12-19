@@ -2825,13 +2825,17 @@ copy its `#include` line. You can also use the copy button beside each result.
 
 | Category | Guide |
 | --- | --- |
-| General algorithms | [Sequences, search, enumeration, offline processing, and DP](https://m1une.github.io/m1une_library/algo/all.hpp) |
-| Data structures | [Selection guide and header index](https://m1une.github.io/m1une_library/data-structures.html) |
-| Graphs and trees | [Graph algorithms](https://m1une.github.io/m1une_library/graph/all.hpp) and [tree algorithms](https://m1une.github.io/m1une_library/graph/tree/all.hpp) |
+| General algorithms | [Algorithms](https://m1une.github.io/m1une_library/algo/all.hpp) and [DP optimization](https://m1une.github.io/m1une_library/algo/dp/all.hpp#choosing-a-dp-optimization) |
+| Data structures | [Selection guide and header index](https://m1une.github.io/m1une_library/data-structures.html) and [connectivity](https://m1une.github.io/m1une_library/ds/dynamic_connectivity/all.hpp#choosing-a-connectivity-algorithm) |
+| Graphs and trees | [Graph algorithms](https://m1une.github.io/m1une_library/graph/all.hpp), [shortest paths](https://m1une.github.io/m1une_library/graph/shortest_path.hpp#choosing-a-shortest-path-algorithm), and [tree queries](https://m1une.github.io/m1une_library/graph/tree/all.hpp#choosing-a-tree-algorithm) |
+| Network optimization | [Flow and cuts](https://m1une.github.io/m1une_library/graph/flow/flow.hpp#choosing-a-flow-algorithm) and [matching and assignment](https://m1une.github.io/m1une_library/graph/all.hpp#choosing-a-matching-algorithm) |
+| Strings | [Pattern matching, substring queries, and palindromes](https://m1une.github.io/m1une_library/string/all.hpp#choosing-a-string-algorithm) |
 | Convex optimization | [Convex tools](https://m1une.github.io/m1une_library/convex/all.hpp) and [Monge selection guide](https://m1une.github.io/m1une_library/convex/monge/all.hpp) |
-| Mathematics | [Number theory, polynomials, and matrices](https://m1une.github.io/m1une_library/math/all.hpp) |
+| Mathematics | [Math index](https://m1une.github.io/m1une_library/math/all.hpp), [primes and factorization](https://m1une.github.io/m1une_library/math/all.hpp#choosing-a-prime-tool), and [matrices](https://m1une.github.io/m1une_library/math/matrix/all.hpp#choosing-a-matrix-algorithm) |
+| Polynomials | [FPS formula tables](https://m1une.github.io/m1une_library/math/fps/all.hpp#choosing-an-fps-operation) and [convolution](https://m1une.github.io/m1une_library/math/fps/all.hpp#choosing-a-convolution) |
+| Geometry | [Coordinates, point sets, polygons, and circles](https://m1une.github.io/m1une_library/geometry/all.hpp#choosing-a-geometry-algorithm) |
 | Contest tools | [Fast I/O](https://m1une.github.io/m1une_library/utilities/fast_io.hpp), [submission tools](https://m1une.github.io/m1une_library/guide.html#submission-tools), and [stress testing](https://m1une.github.io/m1une_library/utilities/random_testing.hpp) |
-| Other domains | [Strings](https://m1une.github.io/m1une_library/string/all.hpp), [geometry](https://m1une.github.io/m1une_library/geometry/all.hpp), [games](https://m1une.github.io/m1une_library/game/all.hpp), [matroids](https://m1une.github.io/m1une_library/matroid/all.hpp), [optimization](https://m1une.github.io/m1une_library/optimization/all.hpp), and [heuristics](https://m1une.github.io/m1une_library/heuristic/all.hpp) |
+| Other domains | [Games](https://m1une.github.io/m1une_library/game/all.hpp), [matroids](https://m1une.github.io/m1une_library/matroid/all.hpp), [optimization](https://m1une.github.io/m1une_library/optimization/all.hpp), and [heuristics](https://m1une.github.io/m1une_library/heuristic/all.hpp) |
 
 ### Use and rights
 

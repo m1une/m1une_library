@@ -2231,6 +2231,52 @@ title: String Algorithms Bundle
 Use individual headers when compile time matters, or this bundle during a
 contest when convenience matters more.
 
+## Choosing a String Algorithm
+
+Let $N$ be the text length and $M$ the length of one pattern. Bounds for
+array-based automata assume a fixed contiguous alphabet. The defaults for
+`AhoCorasick`, `SuffixAutomaton` and both eertrees accept lowercase English
+letters.
+
+### Pattern matching
+
+| Goal | Use | Time |
+| --- | --- | --- |
+| Find every occurrence of one pattern, including overlaps | [`kmp_search`](https://m1une.github.io/m1une_library/string/kmp.hpp) | $O(N+M)$ |
+| Compare the text's prefix with every suffix | [`z_algorithm`](https://m1une.github.io/m1une_library/string/z_algorithm.hpp) | $O(N)$ |
+| Report matches of many known patterns while scanning a text | [`AhoCorasick`](https://m1une.github.io/m1une_library/string/aho_corasick.hpp) | $O(N+Z)$ per scan after construction |
+| Match a wildcard byte in either the text or the pattern | [`wildcard_pattern_matching`](https://m1une.github.io/m1une_library/string/wildcard_pattern_matching.hpp) | $O((N+M)\log(N+M))$ |
+
+For Aho-Corasick, insert all patterns before `build()`. With $K$ trie nodes
+and alphabet size $\sigma$, building transitions takes $O(K\sigma)$ time
+and space. Reporting $Z$ matches assumes constant work per match. If you
+only need counts for $P$ patterns, `count_occurrences` takes $O(N+K+P)$
+even when matches overlap heavily.
+
+### Substring queries
+
+| Goal | Use | Cost |
+| --- | --- | --- |
+| Sort suffixes or obtain adjacent longest common prefix (LCP) lengths | [`suffix_array` and `lcp_array`](https://m1une.github.io/m1une_library/string/suffix_array.hpp) | $O(N\log N)$ build, $O(N)$ space |
+| Compare arbitrary substrings or find their LCP exactly in one fixed text | [`LongestCommonExtension`](https://m1une.github.io/m1une_library/string/longest_common_extension.hpp) | $O(N\log N)$ build and space, $O(1)$ per query |
+| Obtain substring hashes or concatenate hashes | [`RollingHash`](https://m1une.github.io/m1une_library/string/rolling_hash.hpp) | $O(N)$ build and space, $O(1)$ per hash, $O(\log N)$ for LCP |
+| Append to the text and test whether it contains a pattern | [`SuffixAutomaton`](https://m1une.github.io/m1une_library/string/suffix_automaton.hpp) | Amortized $O(1)$ per append, $O(M)$ per lookup |
+
+Equal hashes can collide. Choose `LongestCommonExtension` when equality or
+lexicographic order must be exact and the extra memory fits.
+
+### Palindromes
+
+| Goal | Use | Cost |
+| --- | --- | --- |
+| Find all palindrome radii or test whether a fixed text's interval is a palindrome | [`manacher`](https://m1une.github.io/m1une_library/string/manacher.hpp) | $O(N)$ build, $O(1)$ per interval |
+| Count distinct palindromes as the text grows at the back | [`Eertree`](https://m1une.github.io/m1une_library/string/eertree.hpp) | Amortized $O(1)$ per append |
+| Maintain distinct palindromes while pushing or popping at either end | [`DequeEertree`](https://m1une.github.io/m1une_library/string/deque_eertree.hpp) | Amortized $O(1)$ per operation |
+
+Both eertrees report the number of distinct nonempty palindromes with
+`size()`. For example, `aaa` has six palindromic occurrences but only
+three distinct palindromes.
+
 ## Included Headers
 
 | Header | Contents |

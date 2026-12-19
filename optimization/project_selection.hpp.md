@@ -390,9 +390,9 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/optimization/integer_lp.test.cpp
-  - verify/optimization/simplex.test.cpp
-  - verify/optimization/k_project_selection.test.cpp
   - verify/optimization/project_selection.test.cpp
+  - verify/optimization/k_project_selection.test.cpp
+  - verify/optimization/simplex.test.cpp
 documentation_of: optimization/project_selection.hpp
 layout: document
 title: Project Selection
