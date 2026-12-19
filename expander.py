@@ -1,6 +1,9 @@
 import argparse
+import io
 import os
 import re
+import sys
+from contextlib import redirect_stdout
 from dataclasses import dataclass
 
 LIBRARY_ROOT = os.path.abspath(os.path.dirname(__file__))
@@ -214,7 +217,8 @@ def expand_file(path, display_name=None, mention_source=False, seen=None):
                 expand_file(resolved, header, mention_source=True, seen=branch_seen)
                 print(f'#line {i + 2} "{marker_name}"')
             else:
-                print(f'// [warning] include not found: {header}')
+                print(f'{path}:{i + 1}: warning: include not found: "{header}"',
+                      file=sys.stderr)
                 print(line, end='')
         else:
             print(line, end='')
@@ -233,6 +237,11 @@ if __name__ == '__main__':
         help='treat NAME as undefined for submission (default: LOCAL)',
     )
     parser.add_argument(
+        '--compress',
+        action='store_true',
+        help='compress the expanded source using compressor.py',
+    )
+    parser.add_argument(
         '--no-x86-simd',
         action='store_true',
         help='omit code guarded by M1UNE_FPS_HAS_X86_SIMD',
@@ -241,14 +250,23 @@ if __name__ == '__main__':
     arguments = parser.parse_args()
 
     skipped_defined_macros = {arguments.local_macro}
-    # Leave compound expressions to the preprocessor with the same assumption.
-    print(f'#undef {arguments.local_macro}')
-    if arguments.no_x86_simd:
-        skipped_defined_macros.add('M1UNE_FPS_HAS_X86_SIMD')
-        print('#define M1UNE_FPS_DISABLE_X86_SIMD 1')
+    with io.StringIO() as buffer, redirect_stdout(buffer):
+        # Leave compound expressions to the preprocessor with the same assumption.
+        print(f'#undef {arguments.local_macro}')
+        if arguments.no_x86_simd:
+            skipped_defined_macros.add('M1UNE_FPS_HAS_X86_SIMD')
+            print('#define M1UNE_FPS_DISABLE_X86_SIMD 1')
+        expand_file(arguments.main_file)
+        if arguments.no_x86_simd:
+            print('#undef M1UNE_FPS_DISABLE_X86_SIMD')
+        source = buffer.getvalue()
 
-    visited.clear()
-    expand_file(arguments.main_file)
+    output = source.encode('utf-8')
+    print(f'Expanded {len(output)} bytes', file=sys.stderr)
+    if arguments.compress:
+        from compressor import minify
 
-    if arguments.no_x86_simd:
-        print('#undef M1UNE_FPS_DISABLE_X86_SIMD')
+        compressed, _ = minify(source)
+        output = compressed.encode('utf-8')
+        print(f'Compressed {len(output)} bytes', file=sys.stderr)
+    sys.stdout.buffer.write(output)

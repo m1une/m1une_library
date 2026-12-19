@@ -29,7 +29,12 @@ constexpr int mode = FALLBACK;
 constexpr int extra = 3;
 #endif
 CPP
-python3 "$root/expander.py" --local-macro MY_DEBUG "$work/flags.cpp" > "$work/flags-expanded.cpp"
+python3 "$root/expander.py" --local-macro MY_DEBUG "$work/flags.cpp" \
+    > "$work/flags-expanded.cpp" 2> "$work/flags.log"
+if grep -q 'warning' "$work/flags.log"; then
+    cat "$work/flags.log" >&2
+    exit 1
+fi
 if grep -q 'debug_only.hpp' "$work/flags-expanded.cpp"; then
     echo "The local-only include survived expansion" >&2
     exit 1
@@ -40,7 +45,20 @@ for flag in -UONLINE_JUDGE -DONLINE_JUDGE -DLOCAL; do
     diff -u "$work/expected" "$work/actual"
 done
 
+cat > "$work/nested.hpp" <<'CPP'
+#include <vector>
+#include "missing.hpp"
+CPP
+echo '#include "nested.hpp"' > "$work/missing.cpp"
+python3 "$root/expander.py" "$work/missing.cpp" > "$work/missing-expanded.cpp" 2> "$work/missing.log"
+grep -Fq 'nested.hpp:2: warning: include not found: "missing.hpp"' "$work/missing.log"
+grep -Fxq '#include "missing.hpp"' "$work/missing-expanded.cpp"
+if grep -q 'warning' "$work/missing-expanded.cpp"; then
+    exit 1
+fi
+
 cat > "$work/main.cpp" <<'CPP'
+// 日本語も UTF-8 のバイト数で数える。
 #ifdef LOCAL
 #error This branch must be removed.
 #elif !defined(LOCAL)
@@ -74,7 +92,13 @@ int main() {
 }
 CPP
 
-python3 "$root/expander.py" "$work/main.cpp" > "$work/combined.cpp"
-python3 "$root/compressor.py" "$work/combined.cpp" -o "$work/submission.cpp"
+python3 "$root/expander.py" "$work/main.cpp" > "$work/combined.cpp" 2> "$work/expand.log"
+python3 "$root/compressor.py" "$work/combined.cpp" -o "$work/reference.cpp"
+python3 "$root/expander.py" --compress "$work/main.cpp" > "$work/submission.cpp" 2> "$work/compress.log"
+cmp "$work/reference.cpp" "$work/submission.cpp"
+printf 'Expanded %d bytes\n' "$(wc -c < "$work/combined.cpp")" > "$work/sizes"
+diff -u "$work/sizes" "$work/expand.log"
+printf 'Compressed %d bytes\n' "$(wc -c < "$work/submission.cpp")" >> "$work/sizes"
+diff -u "$work/sizes" "$work/compress.log"
 "${CXX:-g++}" -std=c++20 -DLOCAL "$work/submission.cpp" -o "$work/submission"
 "$work/submission"

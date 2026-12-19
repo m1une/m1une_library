@@ -44,6 +44,19 @@ headers and records their GitHub source links in comments.
 python3 "$LIB/expander.py" main.cpp > combined.cpp
 ```
 
+Only C++ source goes to standard output. The expander reports the expanded
+size in UTF-8 bytes on standard error. If it cannot find a quoted header,
+it warns with the file name and line number and keeps the `#include` in
+the output. Check that the judge can resolve any remaining includes.
+
+To expand and compress in one step, use `--compress`. This runs the default
+[compressor](https://github.com/m1une/m1une_library/blob/main/compressor.py)
+and reports both sizes. Compile and test the result before submitting.
+
+```sh
+python3 "$LIB/expander.py" --compress main.cpp > combined.cpp
+```
+
 The expander treats `LOCAL` as undefined for submission. If your solution
 uses a different macro for local debugging, replace the default with
 `--local-macro`.
@@ -63,9 +76,8 @@ For a strict source-size limit, add `--no-x86-simd` to the expander command
 to omit the optional AVX2 convolution code. Large convolutions may run more
 slowly with the scalar NTT.
 
-To shrink the file further, run the
-[compressor](https://github.com/m1une/m1une_library/blob/main/compressor.py)
-on the expanded solution. Compile and test the result before submitting.
+For more control over compression, run `compressor.py` separately on an
+expanded file generated without `--compress`.
 
 ```sh
 python3 "$LIB/compressor.py" combined.cpp -o submission.cpp --stats
