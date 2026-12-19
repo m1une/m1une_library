@@ -123,6 +123,17 @@ html:has(#library-search[open]) { overflow: hidden; }
   font-size: 13px;
 }
 #search-results .search-match { color: #9ad3ef; }
+#search-results .search-guide {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 6px;
+  border: 1px solid #416276;
+  border-radius: 4px;
+  background: #1b3140;
+  color: #abe0ff;
+  font: 600 12px/1.4 system-ui, sans-serif;
+  vertical-align: 1px;
+}
 #search-results strong { font-weight: 500; }
 #search-results mark { color: var(--accent); background: transparent; font-weight: bold; }
 #library-search .search-keys {

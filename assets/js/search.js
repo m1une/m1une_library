@@ -1,4 +1,4 @@
-import { normalize, prepareIndex, search } from "./search-engine.js";
+import { normalize, prepareIndex, search } from "./search-engine.js?v=2";
 
 const dialog = document.querySelector("#library-search");
 const launcher = document.querySelector("#library-search-open");
@@ -6,6 +6,7 @@ const input = dialog.querySelector("input");
 const results = dialog.querySelector("#search-results");
 const status = dialog.querySelector(".search-status");
 const manualCopy = dialog.querySelector(".search-manual-copy");
+const copyHint = dialog.querySelector(".search-copy-hint");
 const historyKey = "m1une.recent";
 let index, loading, previousFocus;
 let selected = -1;
@@ -30,6 +31,16 @@ function remember(path) {
     } catch { /* Search works without persistent history. */ }
 }
 
+function rememberPage() {
+    if (!index || !dialog.dataset.page) return;
+    const path = dialog.dataset.page;
+    const section = path + location.hash;
+    if (location.hash && index.some(item => item.entry.path === section)) remember(section);
+    else if (index.some(item => item.entry.path === path)) remember(path);
+}
+
+window.addEventListener("hashchange", rememberPage);
+
 async function load() {
     if (index || loading) return;
     loading = true;
@@ -38,7 +49,7 @@ async function load() {
         const response = await fetch(dialog.dataset.index);
         if (!response.ok) throw new Error(response.status);
         index = prepareIndex(await response.json());
-        if (index.some(item => item.entry.path === dialog.dataset.page)) remember(dialog.dataset.page);
+        rememberPage();
         if (dialog.open) render();
     } catch {
         status.textContent = "Could not load libraries. Close and reopen to retry.";
@@ -51,6 +62,7 @@ function select(i) {
     if (i >= results.childElementCount) appendRows(i + batchSize);
     if (selected !== -1) results.children[selected].setAttribute("aria-selected", "false");
     selected = i;
+    copyHint.hidden = hits[i].guide;
     const row = results.children[i];
     row.setAttribute("aria-selected", "true");
     input.setAttribute("aria-activedescendant", row.id);
@@ -82,21 +94,28 @@ function render() {
             "No results. Try a shorter name or an abbreviation.";
     } else {
         hits = recentPaths().map(path => index.find(item => item.entry.path === path)).filter(Boolean);
-        status.textContent = hits.length ? "Recently viewed" : "Try a name, path or method";
+        status.textContent = hits.length ? "Recently viewed" : "Try a name, path, method or “guide”";
         if (!hits.length) {
             hits = ["segtree", "BIT", "DSU", "Dijkstra", "HLD"].map(name => search(index, name)[0]).filter(Boolean);
         }
     }
     resultStatus = status.textContent;
     const terms = normalize(query).split(" ").filter(Boolean).sort((a, b) => b.length - a.length);
-    pattern = terms.length ? new RegExp("(" + terms.join("|") + ")", "ig") : null;
+    pattern = terms.length ? new RegExp("(" + terms.join("|") + ")", "igu") : null;
     results.replaceChildren();
+    copyHint.hidden = !hits.length;
     selected = -1;
     input.removeAttribute("aria-activedescendant");
     if (hits.length) select(0);
 }
 
 async function copyInclude(i) {
+    if (hits[i].guide) {
+        clearTimeout(copyTimer);
+        status.textContent = "This is a guide. Press Enter to open it.";
+        copyTimer = setTimeout(() => { status.textContent = resultStatus; }, 1600);
+        return;
+    }
     const row = results.children[i];
     const directive = '#include "' + hits[i].entry.path + '"';
     clearTimeout(copyTimer);
@@ -123,7 +142,7 @@ async function copyInclude(i) {
 function appendRows(end) {
     const fragment = document.createDocumentFragment();
     for (let i = results.childElementCount; i < Math.min(end, hits.length); ++i) {
-        const { entry, reason } = hits[i];
+        const { entry, reason, guide } = hits[i];
         const row = document.createElement("div");
         row.id = "library-hit-" + i;
         row.setAttribute("role", "row");
@@ -135,11 +154,18 @@ function appendRows(end) {
         link.tabIndex = -1;
         const title = document.createElement("strong");
         const path = document.createElement("small");
+        if (guide) {
+            const badge = document.createElement("span");
+            badge.className = "search-guide";
+            badge.textContent = "Guide";
+            title.append(badge);
+        }
         highlight(title, entry.title, pattern);
-        const split = entry.path.lastIndexOf("/") + 1;
-        highlight(path, entry.path.slice(0, split), pattern);
+        const header = entry.path.split("#")[0];
+        const split = header.lastIndexOf("/") + 1;
+        highlight(path, header.slice(0, split), pattern);
         path.append(document.createElement("wbr"));
-        highlight(path, entry.path.slice(split), pattern);
+        highlight(path, header.slice(split), pattern);
         link.append(title, path);
         if (pattern && reason && !["Title", "File", "Path"].includes(reason.kind)) {
             const detail = document.createElement("small");
@@ -149,6 +175,14 @@ function appendRows(end) {
             link.append(detail);
         }
         page.append(link);
+        row.append(page);
+        fragment.append(row);
+        if (guide) {
+            link.addEventListener("click", event => {
+                if (!event.ctrlKey && !event.metaKey && !event.shiftKey) dialog.close();
+            });
+            continue;
+        }
         const action = document.createElement("div");
         action.setAttribute("role", "gridcell");
         const button = document.createElement("button");
@@ -162,8 +196,7 @@ function appendRows(end) {
             copyInclude(i);
         });
         action.append(button);
-        row.append(page, action);
-        fragment.append(row);
+        row.append(action);
     }
     results.append(fragment);
 }
