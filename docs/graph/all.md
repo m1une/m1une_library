@@ -17,61 +17,61 @@ Public namespaces stay flat and short: general graph helpers use
 
 | Header | Graph orientation | Contents |
 | --- | --- | --- |
-| `graph/graph.hpp` | Container | `Graph<T>` and `Edge<T>` adjacency-list container. |
-| `graph/dag.hpp` | Directed DAG only | Ordering, shortest and longest paths, path counts, reachability, transitive reduction, and minimum path cover. |
-| `graph/tree/all.hpp` | Tree algorithms | Euler tours, rooted-tree metadata, LCA, HLD, Mo path queries, distance frequencies, Cartesian trees, virtual trees, tree hashing, rerooting DP, static top trees, and centroid decomposition. |
-| `graph/flow/flow.hpp` | Flow networks | Max flow, min-cost flow, bounded flow, bounded min-cost flow, and Gomory-Hu trees. |
-| `graph/counting.hpp` | Counting formulas | Counts common labeled graph classes, tournaments, DAGs, and unlabeled trees by vertex number. |
-| `graph/matrix_tree_theorem.hpp` | Undirected or directed | Counts weighted spanning trees and rooted arborescences by determinant. |
-| `graph/range_edge_graph.hpp` | Directed graph builder | Compact point-to-range, range-to-point, and range-to-range edges using segment trees. |
-| `graph/shortest_path.hpp` | Direction-respecting / DAG-specific | Cow game difference constraints, BFS, 0-1 BFS, DAG shortest path, Dijkstra, k-shortest walk, Bellman-Ford, and Warshall-Floyd. |
-| `graph/directed.hpp` | Directed-oriented bundle | Directed algorithms plus shortest paths. |
-| `graph/undirected.hpp` | Undirected-oriented bundle | Undirected algorithms plus shortest paths and grid helpers. |
-| `graph/bfs.hpp` | Direction-respecting | Unweighted shortest paths. |
-| `graph/dfs.hpp` | Direction-respecting | Iterative DFS forests with parent paths, timestamps, and traversal orders. |
-| `graph/zero_one_bfs.hpp` | Direction-respecting | Shortest paths with edge costs `0` or `1`. |
-| `graph/dag_shortest_path.hpp` | Directed DAG only | Shortest paths in a DAG, including negative edge costs. |
-| `graph/dijkstra.hpp` | Direction-respecting | Non-negative weighted shortest paths. |
-| `graph/k_shortest_walk.hpp` | Direction-respecting | The first `k` walk lengths with non-negative edge costs. |
-| `graph/bellman_ford.hpp` | Direction-respecting | Shortest paths with negative edges and negative-cycle marking. |
-| `graph/cow_game.hpp` | Difference constraints | Feasibility, assignments, and tight bounds for systems of difference inequalities. |
-| `graph/warshall_floyd.hpp` | Direction-respecting | All-pairs shortest paths. |
-| `graph/grid.hpp` | Undirected graph builder | Helper for converting 2D grid cells to graph vertex ids. |
-| `graph/topological_sort.hpp` | Directed only | DAG ordering and cycle check. |
-| `graph/dag_longest_path.hpp` | Directed DAG only | Maximum-cost paths from one or more sources with reconstruction. |
-| `graph/dag_path_count.hpp` | Directed DAG only | Path counts from one or more sources. |
-| `graph/dag_reachability.hpp` | Directed DAG only | Batched reachability queries and transitive reduction. |
-| `graph/dag_path_cover.hpp` | Directed DAG only | Minimum vertex-disjoint path cover. |
-| `graph/dominator_tree.hpp` | Directed rooted graph | Lengauer-Tarjan immediate dominators and dominator tree. |
-| `graph/directed_mst.hpp` | Directed rooted graph | Minimum-cost spanning arborescence with edge reconstruction. |
-| `graph/scc.hpp` | Directed only | Strongly connected components and condensation DAG. |
-| `graph/incremental_scc.hpp` | Directed only | Offline SCC merge times under edge insertions. |
-| `graph/functional_graph.hpp` | One successor per vertex | Cycle decomposition, large jumps, paths and orbits, visit counts, reachability distances, and synchronized meetings. |
-| `graph/doubling.hpp` | Fixed successor transitions | Binary lifting with ordered monoid aggregates, optional stop state, and 64-bit step counts. |
-| `graph/two_sat.hpp` | Implication graph | 2-SAT clauses, satisfiability, and one assignment. |
-| `graph/lowlink.hpp` | Undirected only | Articulation points and bridges. |
-| `graph/biconnected_components.hpp` | Undirected only | Vertex-biconnected blocks, articulation points, and block incidence. |
-| `graph/block_cut_tree.hpp` | Undirected only | Block-cut forest and original-vertex-to-node mappings. |
-| `graph/two_edge_connected_components.hpp` | Undirected only | Two-edge-connected components, bridges, and the contracted bridge forest. |
-| `graph/three_edge_connected_components.hpp` | Undirected only | Linear-time three-edge-connected vertex decomposition. |
-| `graph/st_numbering.hpp` | Undirected only | Bipolar numbering between specified source and sink vertices. |
-| `graph/chordal_graph_recognition.hpp` | Direction ignored | Linear-time recognition with a perfect elimination ordering or induced-cycle certificate. |
-| `graph/complement_connected_components.hpp` | Direction ignored | Linear-time connected components of the complement graph without constructing it. |
-| `graph/bipartite.hpp` | Direction ignored / explicit bipartite sides | Two-colorability, matching, vertex/edge covers, independent sets, and optimal bipartite edge coloring. |
-| `graph/general_matching.hpp` | Undirected only | Maximum-cardinality matching and minimum edge cover in general undirected graphs. |
-| `graph/general_weighted_matching.hpp` | Undirected only | Maximum-total-weight matching in general undirected graphs. |
-| `graph/maximum_clique.hpp` | Direction ignored | Exact maximum clique, maximum independent set, and minimum vertex cover with bitset branch-and-bound. |
-| `graph/chromatic_number.hpp` | Direction ignored | Exact chromatic number for graphs with at most 20 vertices. |
-| `graph/minimum_steiner_tree.hpp` | Undirected only | Exact edge- and vertex-weighted minimum Steiner-tree costs and reconstruction for a small terminal set. |
-| `graph/replacement_paths.hpp` | Undirected positive-weight graphs | Edge- and vertex-failure replacement distances along one fixed shortest path. |
-| `graph/namori.hpp` | Undirected Namori graph | Decomposes each unicyclic component into its cycle and attached rooted trees. |
-| `graph/connected_components.hpp` | Direction ignored | Weak/ordinary connected components. |
-| `graph/count_four_cycles.hpp` | Direction ignored | Counts four-cycles globally and for every edge, including parallel-edge choices. |
-| `graph/cycle_detection.hpp` | Directed and undirected variants | Finds one cycle with the matching function. |
-| `graph/enumerate_cliques.hpp` | Direction ignored | Enumerates every nonempty clique through a callback. |
-| `graph/enumerate_triangles.hpp` | Direction ignored | Enumerates every triangle through a callback. |
-| `graph/eulerian_trail.hpp` | Directed and undirected variants | Hierholzer Eulerian trails with original edge IDs. |
-| `graph/kruskal.hpp` | Undirected only | Minimum spanning forest. |
+| [`graph/graph.hpp`](https://m1une.github.io/m1une_library/graph/graph.hpp) | Container | `Graph<T>` and `Edge<T>` adjacency-list container. |
+| [`graph/dag.hpp`](https://m1une.github.io/m1une_library/graph/dag.hpp) | Directed DAG only | Ordering, shortest and longest paths, path counts, reachability, transitive reduction, and minimum path cover. |
+| [`graph/tree/all.hpp`](https://m1une.github.io/m1une_library/graph/tree/all.hpp) | Tree algorithms | Euler tours, rooted-tree metadata, LCA, HLD, Mo path queries, distance frequencies, Cartesian trees, virtual trees, tree hashing, rerooting DP, static top trees, and centroid decomposition. |
+| [`graph/flow/flow.hpp`](https://m1une.github.io/m1une_library/graph/flow/flow.hpp) | Flow networks | Max flow, min-cost flow, bounded flow, bounded min-cost flow, and Gomory-Hu trees. |
+| [`graph/counting.hpp`](https://m1une.github.io/m1une_library/graph/counting.hpp) | Counting formulas | Counts common labeled graph classes, tournaments, DAGs, and unlabeled trees by vertex number. |
+| [`graph/matrix_tree_theorem.hpp`](https://m1une.github.io/m1une_library/graph/matrix_tree_theorem.hpp) | Undirected or directed | Counts weighted spanning trees and rooted arborescences by determinant. |
+| [`graph/range_edge_graph.hpp`](https://m1une.github.io/m1une_library/graph/range_edge_graph.hpp) | Directed graph builder | Compact point-to-range, range-to-point, and range-to-range edges using segment trees. |
+| [`graph/shortest_path.hpp`](https://m1une.github.io/m1une_library/graph/shortest_path.hpp) | Direction-respecting / DAG-specific | Cow game difference constraints, BFS, 0-1 BFS, DAG shortest path, Dijkstra, k-shortest walk, Bellman-Ford, and Warshall-Floyd. |
+| [`graph/directed.hpp`](https://m1une.github.io/m1une_library/graph/directed.hpp) | Directed-oriented bundle | Directed algorithms plus shortest paths. |
+| [`graph/undirected.hpp`](https://m1une.github.io/m1une_library/graph/undirected.hpp) | Undirected-oriented bundle | Undirected algorithms plus shortest paths and grid helpers. |
+| [`graph/bfs.hpp`](https://m1une.github.io/m1une_library/graph/bfs.hpp) | Direction-respecting | Unweighted shortest paths. |
+| [`graph/dfs.hpp`](https://m1une.github.io/m1une_library/graph/dfs.hpp) | Direction-respecting | Iterative DFS forests with parent paths, timestamps, and traversal orders. |
+| [`graph/zero_one_bfs.hpp`](https://m1une.github.io/m1une_library/graph/zero_one_bfs.hpp) | Direction-respecting | Shortest paths with edge costs `0` or `1`. |
+| [`graph/dag_shortest_path.hpp`](https://m1une.github.io/m1une_library/graph/dag_shortest_path.hpp) | Directed DAG only | Shortest paths in a DAG, including negative edge costs. |
+| [`graph/dijkstra.hpp`](https://m1une.github.io/m1une_library/graph/dijkstra.hpp) | Direction-respecting | Non-negative weighted shortest paths. |
+| [`graph/k_shortest_walk.hpp`](https://m1une.github.io/m1une_library/graph/k_shortest_walk.hpp) | Direction-respecting | The first `k` walk lengths with non-negative edge costs. |
+| [`graph/bellman_ford.hpp`](https://m1une.github.io/m1une_library/graph/bellman_ford.hpp) | Direction-respecting | Shortest paths with negative edges and negative-cycle marking. |
+| [`graph/cow_game.hpp`](https://m1une.github.io/m1une_library/graph/cow_game.hpp) | Difference constraints | Feasibility, assignments, and tight bounds for systems of difference inequalities. |
+| [`graph/warshall_floyd.hpp`](https://m1une.github.io/m1une_library/graph/warshall_floyd.hpp) | Direction-respecting | All-pairs shortest paths. |
+| [`graph/grid.hpp`](https://m1une.github.io/m1une_library/graph/grid.hpp) | Undirected graph builder | Helper for converting 2D grid cells to graph vertex ids. |
+| [`graph/topological_sort.hpp`](https://m1une.github.io/m1une_library/graph/topological_sort.hpp) | Directed only | DAG ordering and cycle check. |
+| [`graph/dag_longest_path.hpp`](https://m1une.github.io/m1une_library/graph/dag_longest_path.hpp) | Directed DAG only | Maximum-cost paths from one or more sources with reconstruction. |
+| [`graph/dag_path_count.hpp`](https://m1une.github.io/m1une_library/graph/dag_path_count.hpp) | Directed DAG only | Path counts from one or more sources. |
+| [`graph/dag_reachability.hpp`](https://m1une.github.io/m1une_library/graph/dag_reachability.hpp) | Directed DAG only | Batched reachability queries and transitive reduction. |
+| [`graph/dag_path_cover.hpp`](https://m1une.github.io/m1une_library/graph/dag_path_cover.hpp) | Directed DAG only | Minimum vertex-disjoint path cover. |
+| [`graph/dominator_tree.hpp`](https://m1une.github.io/m1une_library/graph/dominator_tree.hpp) | Directed rooted graph | Lengauer-Tarjan immediate dominators and dominator tree. |
+| [`graph/directed_mst.hpp`](https://m1une.github.io/m1une_library/graph/directed_mst.hpp) | Directed rooted graph | Minimum-cost spanning arborescence with edge reconstruction. |
+| [`graph/scc.hpp`](https://m1une.github.io/m1une_library/graph/scc.hpp) | Directed only | Strongly connected components and condensation DAG. |
+| [`graph/incremental_scc.hpp`](https://m1une.github.io/m1une_library/graph/incremental_scc.hpp) | Directed only | Offline SCC merge times under edge insertions. |
+| [`graph/functional_graph.hpp`](https://m1une.github.io/m1une_library/graph/functional_graph.hpp) | One successor per vertex | Cycle decomposition, large jumps, paths and orbits, visit counts, reachability distances, and synchronized meetings. |
+| [`graph/doubling.hpp`](https://m1une.github.io/m1une_library/graph/doubling.hpp) | Fixed successor transitions | Binary lifting with ordered monoid aggregates, optional stop state, and 64-bit step counts. |
+| [`graph/two_sat.hpp`](https://m1une.github.io/m1une_library/graph/two_sat.hpp) | Implication graph | 2-SAT clauses, satisfiability, and one assignment. |
+| [`graph/lowlink.hpp`](https://m1une.github.io/m1une_library/graph/lowlink.hpp) | Undirected only | Articulation points and bridges. |
+| [`graph/biconnected_components.hpp`](https://m1une.github.io/m1une_library/graph/biconnected_components.hpp) | Undirected only | Vertex-biconnected blocks, articulation points, and block incidence. |
+| [`graph/block_cut_tree.hpp`](https://m1une.github.io/m1une_library/graph/block_cut_tree.hpp) | Undirected only | Block-cut forest and original-vertex-to-node mappings. |
+| [`graph/two_edge_connected_components.hpp`](https://m1une.github.io/m1une_library/graph/two_edge_connected_components.hpp) | Undirected only | Two-edge-connected components, bridges, and the contracted bridge forest. |
+| [`graph/three_edge_connected_components.hpp`](https://m1une.github.io/m1une_library/graph/three_edge_connected_components.hpp) | Undirected only | Linear-time three-edge-connected vertex decomposition. |
+| [`graph/st_numbering.hpp`](https://m1une.github.io/m1une_library/graph/st_numbering.hpp) | Undirected only | Bipolar numbering between specified source and sink vertices. |
+| [`graph/chordal_graph_recognition.hpp`](https://m1une.github.io/m1une_library/graph/chordal_graph_recognition.hpp) | Direction ignored | Linear-time recognition with a perfect elimination ordering or induced-cycle certificate. |
+| [`graph/complement_connected_components.hpp`](https://m1une.github.io/m1une_library/graph/complement_connected_components.hpp) | Direction ignored | Linear-time connected components of the complement graph without constructing it. |
+| [`graph/bipartite.hpp`](https://m1une.github.io/m1une_library/graph/bipartite.hpp) | Direction ignored / explicit bipartite sides | Two-colorability, matching, vertex/edge covers, independent sets, and optimal bipartite edge coloring. |
+| [`graph/general_matching.hpp`](https://m1une.github.io/m1une_library/graph/general_matching.hpp) | Undirected only | Maximum-cardinality matching and minimum edge cover in general undirected graphs. |
+| [`graph/general_weighted_matching.hpp`](https://m1une.github.io/m1une_library/graph/general_weighted_matching.hpp) | Undirected only | Maximum-total-weight matching in general undirected graphs. |
+| [`graph/maximum_clique.hpp`](https://m1une.github.io/m1une_library/graph/maximum_clique.hpp) | Direction ignored | Exact maximum clique, maximum independent set, and minimum vertex cover with bitset branch-and-bound. |
+| [`graph/chromatic_number.hpp`](https://m1une.github.io/m1une_library/graph/chromatic_number.hpp) | Direction ignored | Exact chromatic number for graphs with at most 20 vertices. |
+| [`graph/minimum_steiner_tree.hpp`](https://m1une.github.io/m1une_library/graph/minimum_steiner_tree.hpp) | Undirected only | Exact edge- and vertex-weighted minimum Steiner-tree costs and reconstruction for a small terminal set. |
+| [`graph/replacement_paths.hpp`](https://m1une.github.io/m1une_library/graph/replacement_paths.hpp) | Undirected positive-weight graphs | Edge- and vertex-failure replacement distances along one fixed shortest path. |
+| [`graph/namori.hpp`](https://m1une.github.io/m1une_library/graph/namori.hpp) | Undirected Namori graph | Decomposes each unicyclic component into its cycle and attached rooted trees. |
+| [`graph/connected_components.hpp`](https://m1une.github.io/m1une_library/graph/connected_components.hpp) | Direction ignored | Weak/ordinary connected components. |
+| [`graph/count_four_cycles.hpp`](https://m1une.github.io/m1une_library/graph/count_four_cycles.hpp) | Direction ignored | Counts four-cycles globally and for every edge, including parallel-edge choices. |
+| [`graph/cycle_detection.hpp`](https://m1une.github.io/m1une_library/graph/cycle_detection.hpp) | Directed and undirected variants | Finds one cycle with the matching function. |
+| [`graph/enumerate_cliques.hpp`](https://m1une.github.io/m1une_library/graph/enumerate_cliques.hpp) | Direction ignored | Enumerates every nonempty clique through a callback. |
+| [`graph/enumerate_triangles.hpp`](https://m1une.github.io/m1une_library/graph/enumerate_triangles.hpp) | Direction ignored | Enumerates every triangle through a callback. |
+| [`graph/eulerian_trail.hpp`](https://m1une.github.io/m1une_library/graph/eulerian_trail.hpp) | Directed and undirected variants | Hierholzer Eulerian trails with original edge IDs. |
+| [`graph/kruskal.hpp`](https://m1une.github.io/m1une_library/graph/kruskal.hpp) | Undirected only | Minimum spanning forest. |
 
 ## Example
 

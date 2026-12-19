@@ -15,11 +15,11 @@ For the full tree toolbox, include `graph/tree/all.hpp`.
 
 | Header | Contents |
 | --- | --- |
-| `graph/tree/cumulative_sum.hpp` | Static commutative-group products and additive sums on vertex- or edge-weighted paths. |
-| `graph/tree/euler_tour.hpp` | Lightweight rooted-tree preorder, subtree ranges, and parent/depth metadata. |
-| `graph/tree/rooted_tree.hpp` | Rooted metadata, Euler intervals, LCA, jumps, paths, and distances. |
-| `graph/tree/sparse_table_lca.hpp` | Euler-tour sparse-table LCA with $O(1)$ queries. |
-| `graph/tree/diameter.hpp` | Weighted tree/forest diameter path. |
+| [`graph/tree/cumulative_sum.hpp`](https://m1une.github.io/m1une_library/graph/tree/cumulative_sum.hpp) | Static commutative-group products and additive sums on vertex- or edge-weighted paths. |
+| [`graph/tree/euler_tour.hpp`](https://m1une.github.io/m1une_library/graph/tree/euler_tour.hpp) | Lightweight rooted-tree preorder, subtree ranges, and parent/depth metadata. |
+| [`graph/tree/rooted_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/rooted_tree.hpp) | Rooted metadata, Euler intervals, LCA, jumps, paths, and distances. |
+| [`graph/tree/sparse_table_lca.hpp`](https://m1une.github.io/m1une_library/graph/tree/sparse_table_lca.hpp) | Euler-tour sparse-table LCA with $O(1)$ queries. |
+| [`graph/tree/diameter.hpp`](https://m1une.github.io/m1une_library/graph/tree/diameter.hpp) | Weighted tree/forest diameter path. |
 
 ## Complexity
 

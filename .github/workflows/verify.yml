@@ -28,8 +28,9 @@ jobs:
       with:
         node-version: 22
 
-    - name: Prepare documentation assets and test search
+    - name: Check header tables and prepare documentation assets
       run: |
+        python3 .verify-helper/docs/check_header_tables.py
         python3 .verify-helper/docs/generate_bundles.py
         python3 .verify-helper/docs/search/generate_search_index.py
         node .verify-helper/docs/search/test_search.mjs

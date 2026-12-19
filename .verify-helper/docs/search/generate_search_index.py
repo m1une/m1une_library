@@ -71,9 +71,8 @@ def api_names(body, header):
     }
 
 
-def build_index():
-    aliases = json.loads((HERE / "aliases.json").read_text(encoding="utf-8"))
-    entries = {}
+def documented_headers():
+    """Resolve documentation_of to the path used on the published site."""
     for page in sorted((ROOT / "docs").rglob("*.md")):
         source = page.read_text(encoding="utf-8")
         if not source.startswith("---\n"):
@@ -87,6 +86,13 @@ def build_index():
         path = header.resolve(strict=True).relative_to(ROOT)
         if path.suffix != ".hpp" or {"detail", "internal", "verify"}.intersection(path.parts):
             continue
+        yield page, path, meta, body
+
+
+def build_index():
+    aliases = json.loads((HERE / "aliases.json").read_text(encoding="utf-8"))
+    entries = {}
+    for page, path, meta, body in documented_headers():
         key = path.as_posix()
         if key in entries or not meta.get("title"):
             raise ValueError(f"{page}: duplicate header or missing title for {key}")
@@ -95,7 +101,7 @@ def build_index():
             "title": meta["title"],
             "path": key,
             "category": CATEGORIES.get(category, category.replace("_", " ").title()),
-            **api_names(body, header.read_text(encoding="utf-8")),
+            **api_names(body, (ROOT / path).read_text(encoding="utf-8")),
         }
         if key in aliases:
             entry["aliases"] = aliases.pop(key)

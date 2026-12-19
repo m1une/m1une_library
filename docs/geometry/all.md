@@ -11,32 +11,32 @@ documentation_of: ../../geometry/all.hpp
 
 | Header | Contents |
 | --- | --- |
-| `geometry/angle_sort.hpp` | Atan-free counterclockwise angle sorting around an arbitrary origin. |
-| `geometry/circle_coverage_areas.hpp` | Areas covered by exactly $k$ enclosed circles for every $k$ in $O(N^2\log N)$. |
-| `geometry/circle_union_area.hpp` | Union area of enclosed circles in $O(N^2\log N)$. |
-| `geometry/point.hpp` | Points with optional metadata, coordinate-only conversion, vectors, dot/cross products, exact orientation, distance, centroid, and rotation. |
-| `geometry/closest_pair.hpp` | Euclidean closest pair with original indices in $O(N\log N)$. |
-| `geometry/convex_decomposition.hpp` | Hertel--Mehlhorn approximate and Keil--Snoeyink minimum convex decompositions of a simple polygon. |
-| `geometry/convex_hull.hpp` | Monotone-chain convex hull with optional boundary-collinear points. |
-| `geometry/convex_layers.hpp` | Onion decomposition into successive convex-hull boundaries in $O(N\log^2 N)$. |
-| `geometry/convex_polygon.hpp` | Normalized convex-polygon queries, centroid, cuts, diameter, intersections, distance, and triangulation. |
-| `geometry/count_points_in_triangle.hpp` | Preprocessed strict point counts for indexed triangle queries in $O(1)$ per query. |
-| `geometry/delaunay_triangulation.hpp` | Exact Delaunay edges and counterclockwise triangular faces for integral points in $O(N\log N)$. |
-| `geometry/euclidean_mst.hpp` | Euclidean minimum spanning tree for integral points in $O(N\log N)$. |
-| `geometry/farthest_pair.hpp` | Euclidean farthest pair with original indices in $O(N\log N)$. |
-| `geometry/half_plane_intersection.hpp` | Bounded intersection polygon of directed closed half-planes in $O(N\log N)$. |
-| `geometry/lattice_point_count.hpp` | Exact lattice-point counting in a bounded intersection of integer linear inequalities. |
-| `geometry/manhattan_mst.hpp` | Manhattan minimum spanning tree for integral points in $O(N\log N)$. |
-| `geometry/manhattan_segment_intersections.hpp` | Counts or enumerates intersections of axis-aligned integral segments. |
-| `geometry/minimum_enclosing_circle.hpp` | Randomized linear-time minimum enclosing circle with support indices. |
-| `geometry/minkowski_sum.hpp` | Linear-time Minkowski sum of two ordered convex polygons. |
-| `geometry/linear.hpp` | Lines, segments, rays, classified linear intersections, projection, reflection, centroids, and distances. |
-| `geometry/perpendicular_bisector.hpp` | Floating-point and lattice-point perpendicular bisectors of two distinct points. |
-| `geometry/rectangle_union_area.hpp` | Exact union area of axis-aligned rectangles in $O(N\log N)$. |
-| `geometry/steiner_convex_decomposition.hpp` | Floating-point Steiner convex decomposition with an exact union and a strict 2-approximation piece count. |
-| `geometry/voronoi_diagram.hpp` | Exact-topology Euclidean Voronoi diagrams with segments, rays, lines, and per-site boundary edges in $O(N\log N)$. |
-| `geometry/polygon.hpp` | Filled-or-boundary polygons, path clipping, area, centroids, triangulation, containment, intersections, and distance. |
-| `geometry/circle.hpp` | Filled-or-boundary circles, relations, intersections, closest points, areas, tangents, and reflection. |
+| [`geometry/angle_sort.hpp`](https://m1une.github.io/m1une_library/geometry/angle_sort.hpp) | Atan-free counterclockwise angle sorting around an arbitrary origin. |
+| [`geometry/circle_coverage_areas.hpp`](https://m1une.github.io/m1une_library/geometry/circle_coverage_areas.hpp) | Areas covered by exactly $k$ enclosed circles for every $k$ in $O(N^2\log N)$. |
+| [`geometry/circle_union_area.hpp`](https://m1une.github.io/m1une_library/geometry/circle_union_area.hpp) | Union area of enclosed circles in $O(N^2\log N)$. |
+| [`geometry/point.hpp`](https://m1une.github.io/m1une_library/geometry/point.hpp) | Points with optional metadata, coordinate-only conversion, vectors, dot/cross products, exact orientation, distance, centroid, and rotation. |
+| [`geometry/closest_pair.hpp`](https://m1une.github.io/m1une_library/geometry/closest_pair.hpp) | Euclidean closest pair with original indices in $O(N\log N)$. |
+| [`geometry/convex_decomposition.hpp`](https://m1une.github.io/m1une_library/geometry/convex_decomposition.hpp) | Hertel--Mehlhorn approximate and Keil--Snoeyink minimum convex decompositions of a simple polygon. |
+| [`geometry/convex_hull.hpp`](https://m1une.github.io/m1une_library/geometry/convex_hull.hpp) | Monotone-chain convex hull with optional boundary-collinear points. |
+| [`geometry/convex_layers.hpp`](https://m1une.github.io/m1une_library/geometry/convex_layers.hpp) | Onion decomposition into successive convex-hull boundaries in $O(N\log^2 N)$. |
+| [`geometry/convex_polygon.hpp`](https://m1une.github.io/m1une_library/geometry/convex_polygon.hpp) | Normalized convex-polygon queries, centroid, cuts, diameter, intersections, distance, and triangulation. |
+| [`geometry/count_points_in_triangle.hpp`](https://m1une.github.io/m1une_library/geometry/count_points_in_triangle.hpp) | Preprocessed strict point counts for indexed triangle queries in $O(1)$ per query. |
+| [`geometry/delaunay_triangulation.hpp`](https://m1une.github.io/m1une_library/geometry/delaunay_triangulation.hpp) | Exact Delaunay edges and counterclockwise triangular faces for integral points in $O(N\log N)$. |
+| [`geometry/euclidean_mst.hpp`](https://m1une.github.io/m1une_library/geometry/euclidean_mst.hpp) | Euclidean minimum spanning tree for integral points in $O(N\log N)$. |
+| [`geometry/farthest_pair.hpp`](https://m1une.github.io/m1une_library/geometry/farthest_pair.hpp) | Euclidean farthest pair with original indices in $O(N\log N)$. |
+| [`geometry/half_plane_intersection.hpp`](https://m1une.github.io/m1une_library/geometry/half_plane_intersection.hpp) | Bounded intersection polygon of directed closed half-planes in $O(N\log N)$. |
+| [`geometry/lattice_point_count.hpp`](https://m1une.github.io/m1une_library/geometry/lattice_point_count.hpp) | Exact lattice-point counting in a bounded intersection of integer linear inequalities. |
+| [`geometry/manhattan_mst.hpp`](https://m1une.github.io/m1une_library/geometry/manhattan_mst.hpp) | Manhattan minimum spanning tree for integral points in $O(N\log N)$. |
+| [`geometry/manhattan_segment_intersections.hpp`](https://m1une.github.io/m1une_library/geometry/manhattan_segment_intersections.hpp) | Counts or enumerates intersections of axis-aligned integral segments. |
+| [`geometry/minimum_enclosing_circle.hpp`](https://m1une.github.io/m1une_library/geometry/minimum_enclosing_circle.hpp) | Randomized linear-time minimum enclosing circle with support indices. |
+| [`geometry/minkowski_sum.hpp`](https://m1une.github.io/m1une_library/geometry/minkowski_sum.hpp) | Linear-time Minkowski sum of two ordered convex polygons. |
+| [`geometry/linear.hpp`](https://m1une.github.io/m1une_library/geometry/linear.hpp) | Lines, segments, rays, classified linear intersections, projection, reflection, centroids, and distances. |
+| [`geometry/perpendicular_bisector.hpp`](https://m1une.github.io/m1une_library/geometry/perpendicular_bisector.hpp) | Floating-point and lattice-point perpendicular bisectors of two distinct points. |
+| [`geometry/rectangle_union_area.hpp`](https://m1une.github.io/m1une_library/geometry/rectangle_union_area.hpp) | Exact union area of axis-aligned rectangles in $O(N\log N)$. |
+| [`geometry/steiner_convex_decomposition.hpp`](https://m1une.github.io/m1une_library/geometry/steiner_convex_decomposition.hpp) | Floating-point Steiner convex decomposition with an exact union and a strict 2-approximation piece count. |
+| [`geometry/voronoi_diagram.hpp`](https://m1une.github.io/m1une_library/geometry/voronoi_diagram.hpp) | Exact-topology Euclidean Voronoi diagrams with segments, rays, lines, and per-site boundary edges in $O(N\log N)$. |
+| [`geometry/polygon.hpp`](https://m1une.github.io/m1une_library/geometry/polygon.hpp) | Filled-or-boundary polygons, path clipping, area, centroids, triangulation, containment, intersections, and distance. |
+| [`geometry/circle.hpp`](https://m1une.github.io/m1une_library/geometry/circle.hpp) | Filled-or-boundary circles, relations, intersections, closest points, areas, tangents, and reflection. |
 
 Integral predicates promote to signed 128-bit arithmetic. Constructions that
 may be non-integral return `Point<long double>`.

@@ -252,6 +252,16 @@ python3 .verify-helper/docs/check_examples.py docs/ds/segtree/segtree.md
 python3 .verify-helper/docs/check_examples.py --all
 ```
 
+When adding a public header to a bundle, link it in the bundle's
+**Included Headers** table. Use the repository-relative header path as the
+label and the full published URL as the destination. CI checks that each
+direct include is listed and that extra entries are reachable through nested
+includes. Run the same check locally with PyYAML installed.
+
+```sh
+python3 .verify-helper/docs/check_header_tables.py
+```
+
 To preview the site, install `online-judge-verify-helper`, Ruby, and Bundler.
 Run these commands from the repository root to generate the bundle pages
 and search index before building the reference.

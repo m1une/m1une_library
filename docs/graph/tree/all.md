@@ -14,25 +14,25 @@ same graph container.
 
 | Header | Contents |
 | --- | --- |
-| `graph/tree/cartesian_tree.hpp` | Cartesian tree construction from an array. |
-| `graph/tree/tree.hpp` | Core rooted tree and diameter bundle. |
-| `graph/tree/cumulative_sum.hpp` | Static commutative-group products and additive sums on vertex- or edge-weighted tree paths. |
-| `graph/tree/euler_tour.hpp` | Lightweight rooted-tree preorder, subtree ranges, and parent/depth metadata. |
-| `graph/tree/rooted_tree.hpp` | Rooted metadata, Euler intervals, LCA, jumps, paths, and distances. |
-| `graph/tree/sparse_table_lca.hpp` | Euler-tour sparse-table LCA with $O(1)$ queries. |
-| `graph/tree/heavy_light_decomposition.hpp` | HLD order, path segments, subtree ranges, LCA, and jumps. |
-| `graph/tree/mo_on_tree.hpp` | Offline Mo ordering for static vertex-path or edge-path queries. |
-| `graph/tree/range_contour_query.hpp` | Commutative-group contour products and applications by unweighted tree distance, with additive wrappers. |
-| `graph/tree/diameter.hpp` | Weighted tree/forest diameter path. |
-| `graph/tree/distance_frequency.hpp` | Counts unordered vertex pairs at every unweighted tree distance. |
-| `graph/tree/tree_hash.hpp` | Probabilistic rooted-subtree and unrooted-tree isomorphism hashes. |
-| `graph/tree/dsu_on_tree.hpp` | Iterative small-to-large subtree processing with user callbacks. |
-| `graph/tree/rerooting_dp.hpp` | Generic rerooting DP helper. |
-| `graph/tree/static_top_tree.hpp` | Dynamic one-root tree DP on a fixed tree using static top-tree clusters. |
-| `graph/tree/rerooting_static_top_tree.hpp` | Bidirectional static top-tree clusters for dynamic rerooting-DP solutions. |
-| `graph/tree/centroid_decomposition.hpp` | Centroid decomposition for trees and forests. |
-| `graph/tree/virtual_tree.hpp` | Virtual-tree compression for a selected vertex set. |
-| `graph/tree/zero_one_on_tree.hpp` | Minimum inversions in an ancestor-respecting order of binary-labeled vertices. |
+| [`graph/tree/cartesian_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/cartesian_tree.hpp) | Cartesian tree construction from an array. |
+| [`graph/tree/tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/tree.hpp) | Core rooted tree and diameter bundle. |
+| [`graph/tree/cumulative_sum.hpp`](https://m1une.github.io/m1une_library/graph/tree/cumulative_sum.hpp) | Static commutative-group products and additive sums on vertex- or edge-weighted tree paths. |
+| [`graph/tree/euler_tour.hpp`](https://m1une.github.io/m1une_library/graph/tree/euler_tour.hpp) | Lightweight rooted-tree preorder, subtree ranges, and parent/depth metadata. |
+| [`graph/tree/rooted_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/rooted_tree.hpp) | Rooted metadata, Euler intervals, LCA, jumps, paths, and distances. |
+| [`graph/tree/sparse_table_lca.hpp`](https://m1une.github.io/m1une_library/graph/tree/sparse_table_lca.hpp) | Euler-tour sparse-table LCA with $O(1)$ queries. |
+| [`graph/tree/heavy_light_decomposition.hpp`](https://m1une.github.io/m1une_library/graph/tree/heavy_light_decomposition.hpp) | HLD order, path segments, subtree ranges, LCA, and jumps. |
+| [`graph/tree/mo_on_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/mo_on_tree.hpp) | Offline Mo ordering for static vertex-path or edge-path queries. |
+| [`graph/tree/range_contour_query.hpp`](https://m1une.github.io/m1une_library/graph/tree/range_contour_query.hpp) | Commutative-group contour products and applications by unweighted tree distance, with additive wrappers. |
+| [`graph/tree/diameter.hpp`](https://m1une.github.io/m1une_library/graph/tree/diameter.hpp) | Weighted tree/forest diameter path. |
+| [`graph/tree/distance_frequency.hpp`](https://m1une.github.io/m1une_library/graph/tree/distance_frequency.hpp) | Counts unordered vertex pairs at every unweighted tree distance. |
+| [`graph/tree/tree_hash.hpp`](https://m1une.github.io/m1une_library/graph/tree/tree_hash.hpp) | Probabilistic rooted-subtree and unrooted-tree isomorphism hashes. |
+| [`graph/tree/dsu_on_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/dsu_on_tree.hpp) | Iterative small-to-large subtree processing with user callbacks. |
+| [`graph/tree/rerooting_dp.hpp`](https://m1une.github.io/m1une_library/graph/tree/rerooting_dp.hpp) | Generic rerooting DP helper. |
+| [`graph/tree/static_top_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/static_top_tree.hpp) | Dynamic one-root tree DP on a fixed tree using static top-tree clusters. |
+| [`graph/tree/rerooting_static_top_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/rerooting_static_top_tree.hpp) | Bidirectional static top-tree clusters for dynamic rerooting-DP solutions. |
+| [`graph/tree/centroid_decomposition.hpp`](https://m1une.github.io/m1une_library/graph/tree/centroid_decomposition.hpp) | Centroid decomposition for trees and forests. |
+| [`graph/tree/virtual_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/virtual_tree.hpp) | Virtual-tree compression for a selected vertex set. |
+| [`graph/tree/zero_one_on_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/zero_one_on_tree.hpp) | Minimum inversions in an ancestor-respecting order of binary-labeled vertices. |
 
 ## Example
 
