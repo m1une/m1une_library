@@ -13,8 +13,9 @@ The algorithm relaxes every edge up to $N$ times. If a distance can still be
 improved on the $N$-th relaxation, that improvement must come from a negative
 cycle. Every vertex reachable from such a cycle is marked as `negative`.
 
-Use Bellman-Ford when negative edge costs are possible. If all edge costs are
-non-negative, Dijkstra is much faster.
+If the graph is a DAG, [`dag_shortest_path`](https://m1une.github.io/m1une_library/graph/dag_shortest_path.hpp)
+handles negative costs in linear time. For nonnegative costs, see the
+[shortest path guide](https://m1une.github.io/m1une_library/graph/shortest_path.hpp#choosing-a-shortest-path-algorithm).
 
 ## Graph Orientation
 
@@ -45,10 +46,16 @@ because it can be made arbitrarily small.
 
 ## Functions
 
+Let $N$ be the number of vertices, $M$ the number of stored edges including
+inactive ones, and $S$ the number of source entries. Each of at most $N$
+passes scans all vertices and the adjacency lists of reachable vertices.
+The vertex scans matter even if $M$ is small. For example, one reachable
+negative self-loop forces all $N$ passes.
+
 | Function | Signature | Description | Complexity |
 | --- | --- | --- | --- |
-| `bellman_ford` | `template <class T> BellmanFordResult<T> bellman_ford(const Graph<T>& g, int s, T inf = std::numeric_limits<T>::max() / T(4))` | Runs from one source. | $O(N \cdot M)$ |
-| `bellman_ford` | `template <class T> BellmanFordResult<T> bellman_ford(const Graph<T>& g, const std::vector<int>& sources, T inf = std::numeric_limits<T>::max() / T(4))` | Runs from multiple sources. | $O(N \cdot M)$ |
+| `bellman_ford` | `template <class T> BellmanFordResult<T> bellman_ford(const Graph<T>& g, int s, T inf = std::numeric_limits<T>::max() / T(4))` | Runs from one source. | $O(N(N+M))$ |
+| `bellman_ford` | `template <class T> BellmanFordResult<T> bellman_ford(const Graph<T>& g, const std::vector<int>& sources, T inf = std::numeric_limits<T>::max() / T(4))` | Runs from multiple sources. | $O(S+N(N+M))$ |
 
 ## Example
 

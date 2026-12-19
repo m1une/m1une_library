@@ -67,11 +67,15 @@ $Q=\lceil 2B/T\rceil$ are the block counts, this path takes
 $O((P+Q)T\log T+PQT)$ time and $O((P+Q)T+R)$ memory including the returned
 vector. Under the stated Library Checker bounds, $P,Q\le4$.
 
-For an NTT-friendly modulus, the transform length must divide
-`Mint::mod() - 1`. The CRT fallback supports transform lengths up to
-$2^{24}$ and requires the exact integer coefficient bound to fit in the
-product of its three internal primes. These conditions cover ordinary
-competitive-programming use with modulus `1000000007`.
+For a single NTT convolution under a prime modulus $p$, $L$ must divide
+$p-1$. The CRT fallback checks both $L\le 2^{24}$ and
+
+$$
+\min(A,B)(p-1)^2 < 167772161 \cdot 469762049 \cdot 754974721.
+$$
+
+This bound uses the largest possible residue even if the actual coefficients
+are small. For $p=10^9+7$, the length limit already ensures the bound holds.
 
 ## Example
 

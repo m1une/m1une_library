@@ -13,6 +13,38 @@ Public namespaces stay flat and short: general graph helpers use
 `m1une::graph`, tree helpers use `m1une::tree`, and flow helpers use
 `m1une::flow`.
 
+Choose a [shortest path algorithm](https://m1une.github.io/m1une_library/graph/shortest_path.hpp#choosing-a-shortest-path-algorithm)
+by edge costs and source count, or a
+[tree algorithm](https://m1une.github.io/m1une_library/graph/tree/all.hpp#choosing-a-tree-algorithm)
+by the queries and updates you need.
+For changing edge sets, check the
+[connectivity guide](https://m1une.github.io/m1une_library/ds/dynamic_connectivity/all.hpp#choosing-a-connectivity-algorithm).
+For capacities, costs and cuts, see the
+[flow guide](https://m1une.github.io/m1une_library/graph/flow/flow.hpp#choosing-a-flow-algorithm).
+
+## Choosing a Matching Algorithm
+
+Let $N$ count vertices and $M$ count edges. For bipartite graphs let $L$
+and $R$ be the side sizes. Decide whether the objective is the number of
+pairs, their total weight, or a required assignment.
+
+| Problem | Use | Time or construction |
+| --- | --- | --- |
+| Most pairs, two known sides | [`BipartiteMatching`](https://m1une.github.io/m1une_library/graph/bipartite.hpp) | $O((N+M)\sqrt N)$ |
+| Most pairs, odd cycles allowed | [`GeneralMatching`](https://m1une.github.io/m1une_library/graph/general_matching.hpp) | $O((N+M)\sqrt N)$ |
+| Maximum total integer weight, vertices may stay unmatched | [`GeneralWeightedMatching`](https://m1une.github.io/m1une_library/graph/general_weighted_matching.hpp) | $O(N+NM\log N)$ |
+| Rectangular cost matrix, match every vertex on the smaller side | [`hungarian_min` or `hungarian_max`](https://m1une.github.io/m1une_library/optimization/hungarian.hpp) | $O(\min(L,R)^2\max(L,R))$ |
+| Bipartite graph with forbidden pairs, quotas or a prescribed number of pairs | [Minimum-cost flow](https://m1une.github.io/m1une_library/graph/flow/flow.hpp#choosing-a-flow-algorithm) | Add only allowed pairs, each with unit capacity. Put quotas on the terminal edges. |
+
+If the sides are unknown, `make_bipartite_matching(g)` returns `std::nullopt`
+when two-coloring fails. On a bipartite graph, the same solver also provides
+a minimum vertex cover and a maximum independent set.
+
+For a matrix of all negative weights, `hungarian_max` still fills the smaller
+side, while `GeneralWeightedMatching` selects no edges. The latter ignores
+nonpositive weights and does not break ties by cardinality. Include
+`optimization/hungarian.hpp` separately for assignment.
+
 ## Included Headers
 
 | Header | Graph orientation | Contents |

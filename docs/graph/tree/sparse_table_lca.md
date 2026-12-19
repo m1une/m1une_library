@@ -20,7 +20,8 @@ That minimum-depth query is static RMQ, so this structure uses
 `ds::SparseTable` internally.
 
 Use this when you need many LCA queries and want $O(1)$ per query. If you also
-need `kth_ancestor` or `jump`, use `RootedTree` instead.
+need `kth_ancestor` or `jump`, compare HLD and `RootedTree` in the
+[tree algorithm guide](https://m1une.github.io/m1une_library/graph/tree/all.hpp#choosing-a-tree-algorithm).
 
 The graph should be an undirected tree built with `add_edge`. Inactive edges are
 ignored. If the graph is disconnected, only the component reachable from `root`

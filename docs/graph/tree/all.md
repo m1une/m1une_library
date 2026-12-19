@@ -10,6 +10,42 @@ algorithms use `m1une::graph::Graph<T>` as their input container, and
 sequence-derived helpers such as Cartesian tree can convert their result to the
 same graph container.
 
+## Choosing a Tree Algorithm
+
+Assume a fixed undirected tree with $N$ vertices and $N-1$ stored edges.
+The bounds assume constant-time operations on values and updates.
+
+### Navigation and subtree ranges
+
+| What do you need? | Structure | Build and space | Query |
+| --- | --- | --- | --- |
+| Parent, depth, ancestor tests or a subtree as one interval | [`EulerTour`](https://m1une.github.io/m1une_library/graph/tree/euler_tour.hpp) | $O(N)$ | $O(1)$ |
+| Many lowest common ancestor (LCA) queries | [`SparseTableLca`](https://m1une.github.io/m1une_library/graph/tree/sparse_table_lca.hpp) | $O(N\log N)$ | $O(1)$ |
+| LCA, `kth_ancestor` or `jump` with linear space | [`HeavyLightDecomposition`](https://m1une.github.io/m1une_library/graph/tree/heavy_light_decomposition.hpp) | $O(N)$ | $O(\log N)$ |
+| Direct access to the binary lifting table `up` | [`RootedTree`](https://m1une.github.io/m1une_library/graph/tree/rooted_tree.hpp) | $O(N\log N)$ | $O(\log N)$ for LCA or jumps |
+
+For subtree queries alone, place each vertex value at `tin[v]` and query
+`subtree_range(v)` with a range data structure. If you also need arbitrary
+paths, heavy-light decomposition (HLD) supports both workloads in one array.
+
+### Path aggregates
+
+All rows below take $O(N)$ time and space to build. The update costs refer
+to changes in values on a fixed tree.
+
+| Workload | Structure | Update | Path query |
+| --- | --- | --- | --- |
+| Static vertex or edge sums | [`TreeCumulativeSum` or `TreeEdgeCumulativeSum`](https://m1une.github.io/m1une_library/graph/tree/cumulative_sum.hpp) | Static | $O(\log N)$ |
+| Static product in a commutative group, such as XOR | [`TreeCumulativeProduct` or `TreeEdgeCumulativeProduct`](https://m1une.github.io/m1une_library/graph/tree/cumulative_sum.hpp) | Static | $O(\log N)$ |
+| Point assignment and a monoid product | HLD + [`Segtree`](https://m1une.github.io/m1une_library/ds/segtree/segtree.hpp) | $O(\log N)$ | $O(\log^2 N)$ |
+| Path updates compatible with the aggregate | HLD + [`LazySegtree`](https://m1une.github.io/m1une_library/ds/segtree/lazy_segtree.hpp) | $O(\log^2 N)$ | $O(\log^2 N)$ |
+
+The cumulative structures answer root-to-vertex queries in $O(1)$.
+HLD splits a path into $O(\log N)$ intervals. Include the chosen segment
+tree separately and store each edge at its deeper endpoint. Use `edge=true`
+to exclude the LCA position. For order-sensitive products, store both
+directions and honor each segment's `reversed` flag.
+
 ## Included Headers
 
 | Header | Contents |

@@ -118,9 +118,12 @@ terminals. These are performance heuristics and do not affect correctness.
 ## Notes
 
 Costs may be negative, but the residual graph must not contain a reachable
-negative-cost cycle. If such a cycle exists, the minimum cost is not
-well-defined. Adding any negative-cost edge keeps `flow` on the
-successive-shortest-path path.
+negative-cost cycle. Such a cycle prevents the shortest-path step from
+computing finite distances. For finite capacities and a fixed flow value
+with possible negative cycles, use
+[`BoundedMinCostFlow`](https://m1une.github.io/m1une_library/graph/flow/bounded_min_cost_flow.hpp).
+Adding any negative-cost edge keeps `flow` on the successive shortest path
+algorithm.
 
 Calling `flow` or `slope` a second time continues from the current residual
 state and sends additional flow.

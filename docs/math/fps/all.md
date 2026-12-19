@@ -7,6 +7,124 @@ documentation_of: ../../../math/fps/all.hpp
 
 `math/fps/all.hpp` includes every formal power series header in this directory.
 
+## Choosing a Convolution
+
+For ordinary polynomial multiplication, coefficient $k$ sums the products
+with $i+j=k$. For nonempty inputs of lengths $A$ and $B$, let $R=A+B-1$
+and let $L$ be the smallest power of two at least $R$.
+
+| Desired result | Use | Check before calling |
+| --- | --- | --- |
+| Coefficients modulo a prime, e.g. $998244353$ or $10^9+7$ | [`convolution`](https://m1une.github.io/m1une_library/math/fps/convolution.hpp) | Use modular integers. The modulus and $L$ determine the algorithm. |
+| Exact signed integer coefficients | [`convolution_ll`](https://m1une.github.io/m1une_library/math/fps/convolution_ll.hpp) | Every output must fit in `long long` and $L\le 2^{24}$. |
+| Approximate real or complex coefficients | [`convolution_fft`](https://m1une.github.io/m1une_library/math/fps/floating_point_convolution.hpp) | Choose `float`, `double`, `long double` or the corresponding `std::complex` type. |
+| Integer coefficients obtained by rounding an FFT | [`convolution_round`](https://m1une.github.io/m1une_library/math/fps/floating_point_convolution.hpp) | Every output must fit the input type and the absolute error must stay below $1/2$. |
+
+For exact integer answers, prefer `convolution_ll` even when the inputs are
+small integers. Large coefficients or long transforms can make rounding
+unreliable. The precision of `long double` depends on the platform.
+
+### Modular inputs
+
+Start with `convolution(a, b)`. It uses a quadratic loop when
+$\min(A,B)\le 32$. For larger inputs the usual transform paths take
+$O(L\log L)$ time and $O(L)$ space, as do the FFT and exact integer
+transforms above.
+
+* For a static prime modulus $p$ with $L$ dividing $p-1$, one number-theoretic
+  transform (NTT) convolution suffices. With $p=998244353$ this covers
+  $L\le 2^{23}$. Larger products under this modulus use
+  [block NTTs](https://m1une.github.io/m1une_library/math/fps/convolution.hpp#complexity) with different bounds.
+* For $p=10^9+7$, the fast path uses three NTT primes and the Chinese
+  remainder theorem (CRT). This costs more than one NTT convolution. The CRT
+  path requires $L\le 2^{24}$ and the
+  [coefficient bound](https://m1une.github.io/m1une_library/math/fps/convolution.hpp#complexity).
+
+For indices combined by bitwise OR, AND or XOR, use
+[bitwise convolution](https://m1une.github.io/m1une_library/math/bitwise_convolution.hpp). For disjoint subsets
+use [subset convolution](https://m1une.github.io/m1une_library/math/subset_convolution.hpp). These operations
+have separate headers outside the FPS bundle.
+
+## Choosing an FPS Operation
+
+Write $f(x)=\sum_{i\ge 0} f_i x^i$. In `m1une::fps`, `f[i]` stores $f_i$.
+A precision of $n$ means degrees $0$ through $n-1$. The notation $[x^k]f$
+asks for just the coefficient $f_k$.
+
+The tables assume a static odd prime modulus $p$, supported transform
+lengths and $0<n<p$. These are convenient common conditions. Individual
+functions may allow more. Let $M(n)$ be the cost of multiplying two
+length-$n$ polynomials, usually $O(n\log n)$.
+
+### Dense and sparse series
+
+Use `FormalPowerSeries<Mint>` for a coefficient array or
+`SparseFormalPowerSeries<Mint>` for a short list `terms` of nonzero
+`(degree, coefficient)` pairs. List the degrees in strictly increasing order
+below $n$. Both versions return dense results.
+
+| Result modulo $x^n$ | [Dense FPS](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp) | [Sparse FPS](https://m1une.github.io/m1une_library/math/fps/sparse_formal_power_series.hpp) | Condition |
+| --- | --- | --- | --- |
+| $1/f(x)$ | `f.inv(n)` | `sparse_fps_inv(terms, n)` | $f_0\ne 0$ |
+| $\log f(x)$ | `f.log(n)` | `sparse_fps_log(terms, n)` | $f_0=1$ |
+| $\exp f(x)$ | `f.exp(n)` | `sparse_fps_exp(terms, n)` | $f_0=0$ |
+| $f(x)^k$ | `f.pow(k, n)` | `sparse_fps_pow(terms, k, n)` | Integer $k\ge 0$ |
+| $g(x)^2=f(x)$ | `f.sqrt(n)` | `sparse_fps_sqrt(terms, n)` | A root exists |
+
+Both square-root functions return `std::nullopt` if no root exists.
+For fixed-width exponents and modulus, a dense input of length $n$ takes
+$O(M(n))$ time. A sparse input with $s$ terms takes $O(n(s+1))$ time.
+For example, $1/(1-x-x^2)$ needs only three input terms even though the
+output is dense.
+
+### Composition and equations
+
+| Desired series modulo $x^n$ | Call | Condition | Time |
+| --- | --- | --- | --- |
+| $f(g(x))$ | [`compose(f, g, n)`](https://m1une.github.io/m1une_library/math/fps/composition.hpp) | $g_0=0$ | $O(M(n)\log n)$ |
+| $g$ such that $f(g(x))=x$ | [`compositional_inverse(f, n)`](https://m1une.github.io/m1une_library/math/fps/compositional_inverse.hpp) | $f_0=0,\ f_1\ne 0$ | $O(M(n)\log n)$ |
+| $G(x,y(x))=0$ with $y(0)=c$ | [`solve_fps_equation(n, c, G, dG)`](https://m1une.github.io/m1une_library/math/fps/solve_fps_equation.hpp) | $G(0,c)=0,\ \partial_y G(0,c)\ne 0$ | Newton steps with doubling precision. Cost depends on both callbacks. |
+
+For example, $1+x$ has a multiplicative inverse. The series $x+x^2$
+has a compositional inverse. The constant term tells you which operation
+can apply.
+
+### One coefficient or term
+
+For the first three rows take $0<k<p$. In the first two, $w=x\phi(w)$
+and $\phi(0)\ne 0$. Supply the coefficients of $\phi$ directly.
+
+| Desired value | Call | Time |
+| --- | --- | --- |
+| $[x^k]w(x)$ | [`lagrange_inversion_coefficient(phi, k)`](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp) | $O(M(k))$ |
+| $[x^k]H(w(x))$ | [`lagrange_burmann_coefficient(phi, H, k)`](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp) | $O(M(k))$ |
+| $[x^k]g(x)$ where $f(g(x))=x$, $f_0=0$, $f_1\ne 0$ | [`compositional_inverse_coefficient(f, k)`](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp) | $O(M(k))$ |
+| $[x^k]\frac{P(x)}{Q(x)}$ with $Q(0)\ne 0$ | [`coefficient_of_rational(P, Q, k)`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp) | $O(M(d)\log(k+2))$ |
+| $a_k$ from $a_i=\sum_{j=1}^d c_j a_{i-j}$ | [`linear_recurrence_kth(initial, recurrence, k)`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp) | $O(M(d)\log(k+2))$ |
+
+In the last two rows, $d$ bounds the lengths of $P,Q$ or is the recurrence
+order. The index $k$ can be a 64-bit unsigned integer. Supply
+$a_0,\ldots,a_{d-1}$ and $c_1,\ldots,c_d$. To infer a recurrence from $n$
+observed terms, [`berlekamp_massey`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp)
+takes $O(n^2)$.
+
+### Polynomial operations
+
+These operate on whole polynomials. In particular, `f / g` computes a
+polynomial quotient. For a series quotient with $g_0\ne 0$, use
+`(f * g.inv(n)).pre(n)`.
+
+| Desired result | Call | Requirement |
+| --- | --- | --- |
+| $f^{\prime}(x)$ or $\int_0^x f(t)\,dt$ | [`f.derivative()` or `f.integral()`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#basic-operations) | Integration divides by the new exponents. |
+| $f(x+c)$ | [`f.taylor_shift(c)`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#polynomial-operations) | `f.size()` below $p$ |
+| $f=qg+r$ with $\deg r<\deg g$ or $r=0$ | [`f.divmod(g)`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#polynomial-operations) | $g\ne 0$ |
+| $fh\equiv 1\pmod g$ | [`polynomial_inv_mod(f, g)`](https://m1une.github.io/m1une_library/math/fps/half_gcd.hpp) | $g\ne 0$, returns `std::nullopt` if impossible |
+| $y_i=f(x_i)$ or recover $f$ from $(x_i,y_i)$ | [`multipoint_evaluate` or `polynomial_interpolate`](https://m1une.github.io/m1une_library/math/fps/multipoint_evaluation.hpp) | Interpolation needs distinct points. |
+| $y_i=f(ar^i)$ or recover $f$ from these values | [`multipoint_evaluate_geometric` or `polynomial_interpolate_geometric`](https://m1une.github.io/m1une_library/math/fps/geometric_sequence_evaluation.hpp) | For interpolation at two or more points, $a,r\ne 0$ and points must be distinct. |
+| All distinct $a$ with $f(a)=0$ in the field | [`polynomial_roots`](https://m1une.github.io/m1une_library/math/fps/polynomial_roots.hpp) | $f\ne 0$ |
+| $f=c\prod_i p_i^{e_i}$ with monic irreducible $p_i$ | [`polynomial_factorize`](https://m1une.github.io/m1une_library/math/fps/polynomial_factorization.hpp) | $f\ne 0$ |
+
 ## Included Headers
 
 | Header | Contents |

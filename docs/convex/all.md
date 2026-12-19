@@ -8,6 +8,9 @@ documentation_of: ../../convex/all.hpp
 `convex/all.hpp` includes convex data structures and convex optimization
 helpers. The public namespace is `m1une::convex`.
 
+See the [DP optimization guide](https://m1une.github.io/m1une_library/algo/dp/all.hpp#choosing-a-dp-optimization)
+to choose between line queries, layer transitions and interval DP.
+
 ## Included Headers
 
 | Header | Contents |
