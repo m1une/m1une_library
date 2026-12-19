@@ -44,6 +44,18 @@ headers and records their GitHub source links in comments.
 python3 "$LIB/expander.py" main.cpp > combined.cpp
 ```
 
+The expander treats `LOCAL` as undefined for submission. If your solution
+uses a different macro for local debugging, replace the default with
+`--local-macro`.
+
+```sh
+python3 "$LIB/expander.py" --local-macro MY_DEBUG main.cpp > combined.cpp
+```
+
+This command removes branches guarded by `#ifdef MY_DEBUG` and leaves
+`LOCAL` to the compiler. The judge's compiler also decides whether
+`ONLINE_JUDGE` is defined. The library's `pch.hpp` uses `LOCAL` for debugging.
+
 On a reference page, **Bundle** loads the expanded source for that file.
 **Copy** copies whichever version is currently displayed.
 
