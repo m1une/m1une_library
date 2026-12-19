@@ -96,21 +96,23 @@ Capture the fixed series `x = {0, 1}` in both lambdas. The solver calls
 `G(y, m)` and `dG(y, m)` with its current guess `y` and the requested number
 of coefficients `m`.
 
-If you only need one coefficient and can write the equation as $w=x\phi(w)$,
-use [Lagrange inversion](https://m1une.github.io/m1une_library/math/fps/all.hpp#lagrange-inversion).
+For just one coefficient of the same solution, use the table below.
 
 ### Lagrange inversion
 
-For $w=x\phi(w)$ with $\phi(0)\ne 0$, supply the coefficients of $\phi$.
-For example, the Catalan equation above becomes $w=x(1+w)^2$ after
-setting $w=y-1$. Pass `phi = {1, 2, 1}` to get a single coefficient
-$[x^k]y=[x^k]w$ for $0<k<p$.
-
-| Desired value for $0<k<p$ | Call | Time |
+| Equation you have | Coefficient you want | Call |
 | --- | --- | --- |
-| $[x^k]w(x)=\frac{1}{k}[t^{k-1}]\phi(t)^k$ | [`lagrange_inversion_coefficient(phi, k)`](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp) | $O(M(k))$ |
-| $[x^k]H(w(x))=\frac{1}{k}[t^{k-1}]H^{\prime}(t)\phi(t)^k$ | [`lagrange_burmann_coefficient(phi, H, k)`](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp) | $O(M(k))$ |
-| $[x^k]g(x)$ where $f(g(x))=x$, $f_0=0$, $f_1\ne 0$ | [`compositional_inverse_coefficient(f, k)`](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp) | $O(M(k))$ |
+| $w(x)=x\phi(w(x))$ | $[x^n]w(x)$ | [`lagrange_inversion_coefficient(phi, n)`](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp#coefficient-of-w) |
+| $w(x)=x\phi(w(x))$ | $[x^n]H(w(x))$ | [`lagrange_burmann_coefficient(phi, H, n)`](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp#coefficient-after-applying-another-series) |
+| $f(g(x))=x$ | $[x^n]g(x)$ | [`compositional_inverse_coefficient(f, n)`](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp#coefficient-of-a-compositional-inverse) |
+
+For $0<n<p$ each call takes $O(M(n))$ time. The first two rows require
+$\phi(0)\ne 0$. The last requires $f(0)=0$ and $f^{\prime}(0)\ne 0$.
+
+**Example.** For $w=x(1+w)^2$, pass `phi = {1, 2, 1}` since
+$\phi(t)=(1+t)^2$. The call `lagrange_inversion_coefficient(phi, 4)`
+returns $[x^4]w=14$. For the Catalan equation $y=1+xy^2$ above, set
+$w=y-1$ to get the same equation and $[x^4]y=[x^4]w$.
 
 ### One coefficient or term
 
