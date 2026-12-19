@@ -77,11 +77,39 @@ void randomized_test() {
     assert_identity(f, inverse, int(f.size()));
 }
 
+void test_precision() {
+    using m1une::fps::compositional_inverse;
+    assert(compositional_inverse(Fps{}).empty());
+    const Fps f = {0, 3, 2, 5, 7};
+    for (int n : {0, 1, 2, 3, 4, 9, 32, 33, 64, 65}) {
+        Fps inverse = compositional_inverse(f, n);
+        assert(int(inverse.size()) == n);
+        assert_identity(f, inverse, n);
+    }
+
+    Fps linear(129);
+    linear[1] = 7;
+    linear[128] = 1;  // Outside the requested precision.
+    Fps expected(128);
+    expected[1] = mint(7).inv();
+    assert(compositional_inverse(linear, 128) == expected);
+
+    // The projection formula divides by 1,...,n-1. Check the switch at n=p+1.
+    using SmallFps = m1une::fps::FormalPowerSeries<m1une::math::ModInt<17>>;
+    const SmallFps small = {0, 5, 7, 1, 3};
+    for (int n : {16, 17, 18, 34, 35}) {
+        SmallFps inverse = compositional_inverse(small, n);
+        assert(inverse == naive_compositional_inverse(small, n));
+        assert_identity(small, inverse, n);
+    }
+}
+
 int main() {
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 
     randomized_test();
+    test_precision();
 
     int n;
     fast_input >> n;
