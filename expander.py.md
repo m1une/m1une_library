@@ -15,12 +15,12 @@ data:
     \         ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\
     \  File \"/home/runner/.local/lib/python3.14/site-packages/onlinejudge_verify/languages/python.py\"\
     , line 96, in bundle\n    raise NotImplementedError\nNotImplementedError\n"
-  code: "import argparse\nimport os\nimport re\nfrom dataclasses import dataclass\n\
-    \nLIBRARY_ROOT = os.path.abspath(os.path.dirname(__file__))\nLIBRARY_PARENT =\
-    \ os.path.dirname(LIBRARY_ROOT)\nINCLUDE_PATHS = ('.', LIBRARY_ROOT, LIBRARY_PARENT)\n\
-    GITHUB_SOURCE_ROOT = 'https://github.com/m1une/m1une_library/blob/main'\nvisited\
-    \ = set()\nconditional_guards = {}\nskipped_defined_macros = {'LOCAL'}\n\n\ndef\
-    \ line_marker_name(display_name):\n    \"\"\"\n    Builds a diagnostic filename\
+  code: "import argparse\nimport io\nimport os\nimport re\nimport sys\nfrom contextlib\
+    \ import redirect_stdout\nfrom dataclasses import dataclass\n\nLIBRARY_ROOT =\
+    \ os.path.abspath(os.path.dirname(__file__))\nLIBRARY_PARENT = os.path.dirname(LIBRARY_ROOT)\n\
+    INCLUDE_PATHS = ('.', LIBRARY_ROOT, LIBRARY_PARENT)\nGITHUB_SOURCE_ROOT = 'https://github.com/m1une/m1une_library/blob/main'\n\
+    visited = set()\nconditional_guards = {}\nskipped_defined_macros = {'LOCAL'}\n\
+    \n\ndef line_marker_name(display_name):\n    \"\"\"\n    Builds a diagnostic filename\
     \ that is safe for syntax highlighters.\n\n    Ace misparses a #line filename\
     \ containing a path separator and can treat the\n    following source line as\
     \ part of a string. The filename is only used for\n    diagnostics, so keep its\
@@ -111,23 +111,30 @@ data:
     \        if m:\n            header = m.group(1)\n            resolved = resolve_include(header,\
     \ current_file_dir)\n            if resolved:\n                expand_file(resolved,\
     \ header, mention_source=True, seen=branch_seen)\n                print(f'#line\
-    \ {i + 2} \"{marker_name}\"')\n            else:\n                print(f'// [warning]\
-    \ include not found: {header}')\n                print(line, end='')\n       \
-    \ else:\n            print(line, end='')\n\n    print(f'// END: {display_name}')\n\
-    \    if guard:\n        print(f'#endif  // {guard}')\n\n\nif __name__ == '__main__':\n\
-    \    parser = argparse.ArgumentParser(\n        description='Inline local C++\
-    \ headers into a submission source.'\n    )\n    parser.add_argument(\n      \
-    \  '--local-macro', type=macro_name, default='LOCAL', metavar='NAME',\n      \
-    \  help='treat NAME as undefined for submission (default: LOCAL)',\n    )\n  \
-    \  parser.add_argument(\n        '--no-x86-simd',\n        action='store_true',\n\
+    \ {i + 2} \"{marker_name}\"')\n            else:\n                print(f'{path}:{i\
+    \ + 1}: warning: include not found: \"{header}\"',\n                      file=sys.stderr)\n\
+    \                print(line, end='')\n        else:\n            print(line, end='')\n\
+    \n    print(f'// END: {display_name}')\n    if guard:\n        print(f'#endif\
+    \  // {guard}')\n\n\nif __name__ == '__main__':\n    parser = argparse.ArgumentParser(\n\
+    \        description='Inline local C++ headers into a submission source.'\n  \
+    \  )\n    parser.add_argument(\n        '--local-macro', type=macro_name, default='LOCAL',\
+    \ metavar='NAME',\n        help='treat NAME as undefined for submission (default:\
+    \ LOCAL)',\n    )\n    parser.add_argument(\n        '--compress',\n        action='store_true',\n\
+    \        help='compress the expanded source using compressor.py',\n    )\n   \
+    \ parser.add_argument(\n        '--no-x86-simd',\n        action='store_true',\n\
     \        help='omit code guarded by M1UNE_FPS_HAS_X86_SIMD',\n    )\n    parser.add_argument('main_file',\
     \ help='the C++ source file to expand')\n    arguments = parser.parse_args()\n\
-    \n    skipped_defined_macros = {arguments.local_macro}\n    # Leave compound expressions\
-    \ to the preprocessor with the same assumption.\n    print(f'#undef {arguments.local_macro}')\n\
-    \    if arguments.no_x86_simd:\n        skipped_defined_macros.add('M1UNE_FPS_HAS_X86_SIMD')\n\
-    \        print('#define M1UNE_FPS_DISABLE_X86_SIMD 1')\n\n    visited.clear()\n\
-    \    expand_file(arguments.main_file)\n\n    if arguments.no_x86_simd:\n     \
-    \   print('#undef M1UNE_FPS_DISABLE_X86_SIMD')\n"
+    \n    skipped_defined_macros = {arguments.local_macro}\n    with io.StringIO()\
+    \ as buffer, redirect_stdout(buffer):\n        # Leave compound expressions to\
+    \ the preprocessor with the same assumption.\n        print(f'#undef {arguments.local_macro}')\n\
+    \        if arguments.no_x86_simd:\n            skipped_defined_macros.add('M1UNE_FPS_HAS_X86_SIMD')\n\
+    \            print('#define M1UNE_FPS_DISABLE_X86_SIMD 1')\n        expand_file(arguments.main_file)\n\
+    \        if arguments.no_x86_simd:\n            print('#undef M1UNE_FPS_DISABLE_X86_SIMD')\n\
+    \        source = buffer.getvalue()\n\n    output = source.encode('utf-8')\n \
+    \   print(f'Expanded {len(output)} bytes', file=sys.stderr)\n    if arguments.compress:\n\
+    \        from compressor import minify\n\n        compressed, _ = minify(source)\n\
+    \        output = compressed.encode('utf-8')\n        print(f'Compressed {len(output)}\
+    \ bytes', file=sys.stderr)\n    sys.stdout.buffer.write(output)\n"
   dependsOn: []
   isVerificationFile: false
   path: expander.py
