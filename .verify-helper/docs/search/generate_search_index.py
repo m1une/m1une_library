@@ -105,6 +105,15 @@ def build_index():
         }
         if key in aliases:
             entry["aliases"] = aliases.pop(key)
+        # Guide aliases opt in specific sections. Resolve their titles from
+        # Markdown so a renamed or deleted heading leaves an unknown target.
+        for title in re.findall(r"^## (Choosing an? [A-Za-z0-9 ]+)$", body, re.M):
+            fragment = title.lower().replace(" ", "-")
+            target = f"{key}#{fragment}"
+            if target in aliases:
+                entry.setdefault("guides", []).append({
+                    "title": title, "path": target, "aliases": aliases.pop(target),
+                })
         entries[key] = entry
     if aliases:
         raise ValueError(f"Unknown search alias targets: {sorted(aliases)}")
@@ -114,4 +123,5 @@ def build_index():
 if __name__ == "__main__":
     index = build_index()
     OUTPUT.write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-    print(f"Indexed {len(index)} library pages ({OUTPUT.stat().st_size} bytes)")
+    guides = sum(len(page.get("guides", [])) for page in index)
+    print(f"Indexed {len(index)} library pages and {guides} guides ({OUTPUT.stat().st_size} bytes)")

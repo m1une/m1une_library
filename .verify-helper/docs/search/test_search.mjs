@@ -24,13 +24,54 @@ for (const [query, expected] of Object.entries({
     "dijsktra": "graph/dijkstra.hpp",
     "fenwik": "ds/range_query/fenwick_tree.hpp",
     "segtreee": "ds/segtree/segtree.hpp",
+    "NTT": "math/fps/convolution.hpp",
+    "ＦＦＴ": "math/fps/floating_point_convolution.hpp",
+    "nCr": "math/combinatorics.hpp",
+    "kth root": "math/integer_arithmetic.hpp",
+    "modular kth root": "math/modular_kth_root.hpp",
+    "longest common prefix": "string/longest_common_extension.hpp",
+    "f.inv": "math/fps/formal_power_series.hpp",
+    "FPS": "math/fps/formal_power_series.hpp",
+    "遅延セグ木": "ds/segtree/lazy_segtree.hpp",
+    "遅延ｾｸﾞ木": "ds/segtree/lazy_segtree.hpp",
+    "形式的冪級数": "math/fps/formal_power_series.hpp",
+    "全方位木ＤＰ": "graph/tree/rerooting_dp.hpp",
+    "重み付きUnionFind": "ds/dsu/potentialized_dsu.hpp",
+    "重み付き union find": "ds/dsu/potentialized_dsu.hpp",
+    "中国剰余定理": "math/number_theory.hpp",
+    "ベルマンフォード": "graph/bellman_ford.hpp",
+    "最短経路": "graph/shortest_path.hpp",
+    "最短経路ガイド": "graph/shortest_path.hpp#choosing-a-shortest-path-algorithm",
+    "fps guide": "math/fps/all.hpp#choosing-an-fps-operation",
+    "ガイド 畳み込み": "math/fps/all.hpp#choosing-a-convolution",
+    "tree guide": "graph/tree/all.hpp#choosing-a-tree-algorithm",
+    "dp optimization": "algo/dp/all.hpp#choosing-a-dp-optimization",
 })) {
     assert.equal(paths(query)[0], expected, query);
+}
+
+const guides = search(index, "guide");
+assert.equal(guides.length, 12);
+assert(guides.every(hit => hit.guide && hit.entry.path.includes(".hpp#")));
+assert.equal(new Set(paths("guide")).size, guides.length);
+assert.deepEqual(paths("ガイド"), paths("guide"));
+assert.deepEqual(paths("ガイド一覧"), paths("guide"));
+assert(paths("matching").includes("graph/all.hpp#choosing-a-matching-algorithm"));
+assert(paths("longest common prefix").includes("string/suffix_array.hpp"));
+assert(!paths("nCr").includes("algo/sequence/lis.hpp"));
+assert.deepEqual(paths("unmatchedword guide"), []);
+for (const { entry } of guides) {
+    for (const alias of entry.aliases) {
+        assert.equal(paths(alias + " guide")[0], entry.path, alias);
+    }
 }
 
 for (const page of pages) {
     assert.equal(paths(page.path)[0], page.path);
     assert.doesNotMatch(page.path, /(^|\/)(verify|internal|detail)\//);
+    for (const alias of page.aliases || []) {
+        assert(paths(alias).includes(page.path), alias);
+    }
 }
 const boundary = search(index, "max_right");
 assert(boundary.every(hit => hit.reason.kind === "Method" && hit.reason.text === "max_right"));
@@ -41,4 +82,4 @@ assert(!paths("DijkstraHeap").includes("graph/dijkstra.hpp"));
 assert(!paths("segtree").includes("monoid/add.hpp"));
 assert.deepEqual(paths("  "), []);
 assert.deepEqual(paths("segtree unmatchedword"), []);
-console.log("Search checks passed for", pages.length, "pages.");
+console.log("Search checks passed for", pages.length, "pages and", guides.length, "guides.");

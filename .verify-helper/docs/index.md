@@ -15,9 +15,11 @@ Read the [library guide and conventions](https://m1une.github.io/m1une_library/g
 for a complete first example, range-data-structure selection, indexing,
 complexity notation, and persistent/rollback behavior.
 
-Press `/` to search by name, header path, alias, or method. Use the arrow
-keys to select a result. Press `Enter` to open it or `Shift + Enter` to
-copy its `#include` line. You can also use the copy button beside each result.
+Press `/` to search by name, header path, method, or alias in English or
+Japanese. Type `guide` to list the selection guides or `fps guide` to jump
+to the FPS formula tables. Use the arrow keys to select a result and
+`Enter` to open it. For headers, press `Shift + Enter` or click the copy
+button to copy the `#include` line.
 
 | Category | Guide |
 | --- | --- |
@@ -61,6 +63,10 @@ open a [GitHub issue](https://github.com/m1une/m1une_library/issues) or contact
 ソースコードは [GitHub](https://github.com/m1une/m1une_library) で公開しています。
 [利用ガイドと表記の規約](https://m1une.github.io/m1une_library/guide.html)から、基本的な使い方やデータ構造の選び方を確認できます。
 各機能のドキュメントは英語で記載しています。必要に応じて翻訳をご利用ください。
+
+`/` で検索を開き、`遅延セグ木` や `全方位木DP` などの日本語名でも検索できます。
+`ガイド` で選択ガイドの一覧を表示し、`最短経路ガイド` や `fps guide` で絞り込めます。
+矢印キーで選んで `Enter` で開き、ヘッダーなら `Shift + Enter` で `#include` をコピーできます。
 
 ### 利用と権利
 
