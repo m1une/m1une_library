@@ -2417,26 +2417,82 @@ data:
     \ std::move(denominator));\n\n    FormalPowerSeries<Mint> result(degree);\n  \
     \  for (int i = 0; i < degree; i++) result[i] = transposed[i][0];\n    std::reverse(result.begin(),\
     \ result.end());\n    return result;\n}\n\n}  // namespace fps\n}  // namespace\
-    \ m1une\n\n\n#line 1 \"math/fps/compositional_inverse.hpp\"\n\n\n\n#line 6 \"\
-    math/fps/compositional_inverse.hpp\"\n\n#line 8 \"math/fps/compositional_inverse.hpp\"\
+    \ m1une\n\n\n#line 1 \"math/fps/compositional_inverse.hpp\"\n\n\n\n#line 7 \"\
+    math/fps/compositional_inverse.hpp\"\n\n#line 1 \"math/fps/power_projection.hpp\"\
+    \n\n\n\n#line 9 \"math/fps/power_projection.hpp\"\n\n#line 11 \"math/fps/power_projection.hpp\"\
+    \n\nnamespace m1une {\nnamespace fps {\n\n// Returns [x^degree] g(x) f(x)^k for\
+    \ 0 <= k < count.\ntemplate <class Mint>\nFormalPowerSeries<Mint> power_projection(const\
+    \ FormalPowerSeries<Mint>& f,\n                                         const\
+    \ FormalPowerSeries<Mint>& g,\n                                         int degree,\
+    \ int count = -1) {\n    using Fps = FormalPowerSeries<Mint>;\n    assert(degree\
+    \ >= 0 && count >= -1);\n    if (count == -1) count = degree + 1;\n    if (count\
+    \ == 0) return {};\n    if (degree == 0 || f.size() <= 1 || g.empty() || count\
+    \ == 1) {\n        Fps result(count);\n        if (degree < int(g.size())) result[0]\
+    \ = g[degree];\n        if (!f.empty() && result[0] != Mint(0)) {\n          \
+    \  for (int k = 1; k < count; k++) result[k] = result[k - 1] * f[0];\n       \
+    \ }\n        return result;\n    }\n\n    // Extract [x^degree] P(x,y)/(1-y R(x,y)),\
+    \ initially P=g, R=f.\n    // Pack each y coefficient into a block padded for\
+    \ multiplication in x.\n    int blocks = 1;\n    std::size_t stride = 2 * (std::size_t(degree)\
+    \ + 1);\n    std::vector<Mint> p(stride), r(stride);\n    std::copy_n(g.begin(),\
+    \ std::min<int>(g.size(), degree + 1), p.begin());\n    std::copy_n(f.begin(),\
+    \ std::min<int>(f.size(), degree + 1), r.begin());\n\n    while (degree > 0) {\n\
+    \        // Multiply both parts by 1-y R(-x,y). The denominator becomes even\n\
+    \        // in x, so keep only terms of P with the requested parity.\n       \
+    \ std::vector<Mint> conjugate = r;\n        for (std::size_t i = 1; i < conjugate.size();\
+    \ i += 2) {\n            conjugate[i] = Mint(0) - conjugate[i];\n        }\n \
+    \       auto pr = convolution(p, conjugate);\n        auto rr = convolution(r,\
+    \ conjugate);\n        const int next_blocks = std::min(2 * blocks, count);\n\
+    \        const std::size_t next_stride = 2 * (degree / 2 + 1);\n        std::vector<Mint>\
+    \ next_p(next_stride * next_blocks), next_r(next_stride * next_blocks);\n    \
+    \    for (int j = 0; j < next_blocks; j++) {\n            for (int i = 0; i <=\
+    \ degree / 2; i++) {\n                const std::size_t dst = j * next_stride\
+    \ + i;\n                const std::size_t src = j * stride + 2 * i;\n        \
+    \        if (j < blocks) {\n                    next_p[dst] = p[src + (degree\
+    \ & 1)];\n                    next_r[dst] = r[src] + r[src];\n               \
+    \ }\n                if (j > 0) {\n                    next_p[dst] -= pr[src -\
+    \ stride + (degree & 1)];\n                    next_r[dst] -= rr[src - stride];\n\
+    \                }\n            }\n        }\n        p = std::move(next_p);\n\
+    \        r = std::move(next_r);\n        stride = next_stride;\n        blocks\
+    \ = next_blocks;\n        degree >>= 1;\n    }\n\n    // Only x^0 remains. When\
+    \ f(0)=0 the denominator is already 1.\n    Fps result(count);\n    for (int j\
+    \ = 0; j < blocks; j++) result[j] = p[j * stride];\n    if (f[0] == Mint(0)) return\
+    \ result;\n    Fps denominator(count);\n    denominator[0] = 1;\n    for (int\
+    \ j = 0; j < blocks && j + 1 < count; j++) denominator[j + 1] -= r[j * stride];\n\
+    \    return (result * denominator.inv(count)).pre(count);\n}\n\ntemplate <class\
+    \ Mint>\nFormalPowerSeries<Mint> power_projection(const FormalPowerSeries<Mint>&\
+    \ f,\n                                         int degree, int count = -1) {\n\
+    \    return power_projection(f, FormalPowerSeries<Mint>{1}, degree, count);\n\
+    }\n\n}  // namespace fps\n}  // namespace m1une\n\n\n#line 10 \"math/fps/compositional_inverse.hpp\"\
     \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nFormalPowerSeries<Mint>\
     \ compositional_inverse(const FormalPowerSeries<Mint>& f,\n                  \
     \                            int degree = -1) {\n    using Fps = FormalPowerSeries<Mint>;\n\
     \    if (degree < 0) degree = int(f.size());\n    assert(degree >= 0);\n    if\
     \ (degree == 0) return {};\n    assert(f.size() >= 2 && f[0] == Mint(0) && f[1]\
-    \ != Mint(0));\n\n    Fps result(2);\n    result[1] = f[1].inv();\n    if (degree\
-    \ == 1) return result.pre(1);\n\n    for (int size = 2; size < degree;) {\n  \
-    \      const int next_size = std::min(size << 1, degree);\n        Fps composed\
-    \ = compose(f.pre(next_size), result, next_size);\n        const int correction_size\
-    \ = next_size - size;\n        Fps inverse_derivative = composed.derivative().inv(correction_size);\n\
-    \        composed[1] -= Mint(1);\n        Fps inverse_jacobian =\n           \
-    \ (result.derivative().pre(correction_size) * inverse_derivative)\n          \
-    \      .pre(correction_size);\n        Fps correction = ((composed >> size) *\
-    \ inverse_jacobian).pre(correction_size);\n        correction <<= size;\n\n  \
-    \      result = result.pre(next_size) - correction;\n        result.resize(next_size);\n\
-    \        size = next_size;\n    }\n    return result.pre(degree);\n}\n\n}  //\
-    \ namespace fps\n}  // namespace m1une\n\n\n#line 1 \"math/fps/convolution_ll.hpp\"\
-    \n\n\n\n#line 8 \"math/fps/convolution_ll.hpp\"\n\n#line 11 \"math/fps/convolution_ll.hpp\"\
+    \ != Mint(0));\n    if (degree == 1) return Fps(1);\n\n    const int limit = std::min<int>(degree,\
+    \ f.size());\n    if (std::all_of(f.begin() + 2, f.begin() + limit, [](Mint x)\
+    \ { return x == Mint(0); })) {\n        Fps result(degree);\n        result[1]\
+    \ = f[1].inv();\n        return result;\n    }\n\n    const int d = degree - 1;\n\
+    \    if (uint32_t(d) < Mint::mod()) {\n        // For g = inverse(f), Lagrange\
+    \ inversion gives\n        // [x^d] f(x)^k / k = [x^(d-k)] (x/g(x))^d / d.\n \
+    \       Fps projected = power_projection(f, d);\n        projected >>= 1;\n  \
+    \      Fps h = projected.integral();  // Divide the k-th projection by k.\n  \
+    \      std::reverse(h.begin(), h.end());\n        h.pop_back();\n\n        //\
+    \ Normalize to h = (x / (f[1] * g(x)))^d, so h(0) = 1.\n        h /= h[0];\n \
+    \       Fps result = (h.log(d) / Mint(-d)).exp(d);\n        result /= f[1];\n\
+    \        result <<= 1;\n        return result;\n    }\n\n    // Division by 1,...,d\
+    \ is unavailable in small characteristic.\n    // Newton lifting only needs the\
+    \ inverse of the linear coefficient.\n    Fps result(2);\n    result[1] = f[1].inv();\n\
+    \n    for (int size = 2; size < degree;) {\n        const int next_size = std::min(size\
+    \ << 1, degree);\n        Fps composed = compose(f.pre(next_size), result, next_size);\n\
+    \        const int correction_size = next_size - size;\n        Fps inverse_derivative\
+    \ = composed.derivative().inv(correction_size);\n        composed[1] -= Mint(1);\n\
+    \        Fps inverse_jacobian =\n            (result.derivative().pre(correction_size)\
+    \ * inverse_derivative)\n                .pre(correction_size);\n        Fps correction\
+    \ = ((composed >> size) * inverse_jacobian).pre(correction_size);\n        correction\
+    \ <<= size;\n\n        result = result.pre(next_size) - correction;\n        result.resize(next_size);\n\
+    \        size = next_size;\n    }\n    return result;\n}\n\n}  // namespace fps\n\
+    }  // namespace m1une\n\n\n#line 1 \"math/fps/convolution_ll.hpp\"\n\n\n\n#line\
+    \ 8 \"math/fps/convolution_ll.hpp\"\n\n#line 11 \"math/fps/convolution_ll.hpp\"\
     \n\nnamespace m1une {\nnamespace fps {\n\n// Exact convolution of signed 64-bit\
     \ coefficients.\n// Every result coefficient must fit in long long.\ninline std::vector<long\
     \ long> convolution_ll(\n    const std::vector<long long>& first,\n    const std::vector<long\
@@ -2947,52 +3003,8 @@ data:
     \n    std::sort(result.begin(), result.end(), [](Mint lhs, Mint rhs) {\n     \
     \   return lhs.val() < rhs.val();\n    });\n    result.erase(std::unique(result.begin(),\
     \ result.end()), result.end());\n    return result;\n}\n\n}  // namespace fps\n\
-    }  // namespace m1une\n\n\n#line 1 \"math/fps/power_projection.hpp\"\n\n\n\n#line\
-    \ 9 \"math/fps/power_projection.hpp\"\n\n#line 11 \"math/fps/power_projection.hpp\"\
-    \n\nnamespace m1une {\nnamespace fps {\n\n// Returns [x^degree] g(x) f(x)^k for\
-    \ 0 <= k < count.\ntemplate <class Mint>\nFormalPowerSeries<Mint> power_projection(const\
-    \ FormalPowerSeries<Mint>& f,\n                                         const\
-    \ FormalPowerSeries<Mint>& g,\n                                         int degree,\
-    \ int count = -1) {\n    using Fps = FormalPowerSeries<Mint>;\n    assert(degree\
-    \ >= 0 && count >= -1);\n    if (count == -1) count = degree + 1;\n    if (count\
-    \ == 0) return {};\n    if (degree == 0 || f.size() <= 1 || g.empty() || count\
-    \ == 1) {\n        Fps result(count);\n        if (degree < int(g.size())) result[0]\
-    \ = g[degree];\n        if (!f.empty() && result[0] != Mint(0)) {\n          \
-    \  for (int k = 1; k < count; k++) result[k] = result[k - 1] * f[0];\n       \
-    \ }\n        return result;\n    }\n\n    // Extract [x^degree] P(x,y)/(1-y R(x,y)),\
-    \ initially P=g, R=f.\n    // Pack each y coefficient into a block padded for\
-    \ multiplication in x.\n    int blocks = 1;\n    std::size_t stride = 2 * (std::size_t(degree)\
-    \ + 1);\n    std::vector<Mint> p(stride), r(stride);\n    std::copy_n(g.begin(),\
-    \ std::min<int>(g.size(), degree + 1), p.begin());\n    std::copy_n(f.begin(),\
-    \ std::min<int>(f.size(), degree + 1), r.begin());\n\n    while (degree > 0) {\n\
-    \        // Multiply both parts by 1-y R(-x,y). The denominator becomes even\n\
-    \        // in x, so keep only terms of P with the requested parity.\n       \
-    \ std::vector<Mint> conjugate = r;\n        for (std::size_t i = 1; i < conjugate.size();\
-    \ i += 2) {\n            conjugate[i] = Mint(0) - conjugate[i];\n        }\n \
-    \       auto pr = convolution(p, conjugate);\n        auto rr = convolution(r,\
-    \ conjugate);\n        const int next_blocks = std::min(2 * blocks, count);\n\
-    \        const std::size_t next_stride = 2 * (degree / 2 + 1);\n        std::vector<Mint>\
-    \ next_p(next_stride * next_blocks), next_r(next_stride * next_blocks);\n    \
-    \    for (int j = 0; j < next_blocks; j++) {\n            for (int i = 0; i <=\
-    \ degree / 2; i++) {\n                const std::size_t dst = j * next_stride\
-    \ + i;\n                const std::size_t src = j * stride + 2 * i;\n        \
-    \        if (j < blocks) {\n                    next_p[dst] = p[src + (degree\
-    \ & 1)];\n                    next_r[dst] = r[src] + r[src];\n               \
-    \ }\n                if (j > 0) {\n                    next_p[dst] -= pr[src -\
-    \ stride + (degree & 1)];\n                    next_r[dst] -= rr[src - stride];\n\
-    \                }\n            }\n        }\n        p = std::move(next_p);\n\
-    \        r = std::move(next_r);\n        stride = next_stride;\n        blocks\
-    \ = next_blocks;\n        degree >>= 1;\n    }\n\n    // Only x^0 remains. When\
-    \ f(0)=0 the denominator is already 1.\n    Fps result(count);\n    for (int j\
-    \ = 0; j < blocks; j++) result[j] = p[j * stride];\n    if (f[0] == Mint(0)) return\
-    \ result;\n    Fps denominator(count);\n    denominator[0] = 1;\n    for (int\
-    \ j = 0; j < blocks && j + 1 < count; j++) denominator[j + 1] -= r[j * stride];\n\
-    \    return (result * denominator.inv(count)).pre(count);\n}\n\ntemplate <class\
-    \ Mint>\nFormalPowerSeries<Mint> power_projection(const FormalPowerSeries<Mint>&\
-    \ f,\n                                         int degree, int count = -1) {\n\
-    \    return power_projection(f, FormalPowerSeries<Mint>{1}, degree, count);\n\
-    }\n\n}  // namespace fps\n}  // namespace m1une\n\n\n#line 1 \"math/fps/solve_fps_equation.hpp\"\
-    \n\n\n\n#line 6 \"math/fps/solve_fps_equation.hpp\"\n\n#line 1 \"math/newton_method.hpp\"\
+    }  // namespace m1une\n\n\n#line 1 \"math/fps/solve_fps_equation.hpp\"\n\n\n\n\
+    #line 6 \"math/fps/solve_fps_equation.hpp\"\n\n#line 1 \"math/newton_method.hpp\"\
     \n\n\n\n#line 5 \"math/newton_method.hpp\"\n\n#line 7 \"math/newton_method.hpp\"\
     \n\nnamespace m1une {\nnamespace math {\n\nnamespace newton_method_detail {\n\n\
     template <class T>\nstruct DefaultQuotient {\n    template <class Numerator, class\
@@ -5422,6 +5434,7 @@ data:
   - math/fps/composition.hpp
   - math/fps/formal_power_series.hpp
   - math/fps/compositional_inverse.hpp
+  - math/fps/power_projection.hpp
   - math/fps/convolution_ll.hpp
   - math/fps/floating_point_convolution.hpp
   - math/fps/geometric_sequence_evaluation.hpp
@@ -5431,7 +5444,6 @@ data:
   - math/fps/multipoint_evaluation.hpp
   - math/fps/polynomial_factorization.hpp
   - math/fps/polynomial_roots.hpp
-  - math/fps/power_projection.hpp
   - math/fps/solve_fps_equation.hpp
   - math/newton_method.hpp
   - math/fps/formal_power_series.hpp
@@ -5470,7 +5482,7 @@ data:
   isVerificationFile: true
   path: verify/math/math_algorithms.test.cpp
   requiredBy: []
-  timestamp: '2026-12-19 19:30:38+09:00'
+  timestamp: '2026-12-19 21:32:38+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/math_algorithms.test.cpp

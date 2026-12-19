@@ -23,7 +23,13 @@ data:
   - icon: ':heavy_check_mark:'
     path: math/fps/all.hpp
     title: Formal Power Series All
+  - icon: ':heavy_check_mark:'
+    path: math/fps/compositional_inverse.hpp
+    title: Compositional Inverse of Formal Power Series
   _extendedVerifiedWith:
+  - icon: ':heavy_check_mark:'
+    path: verify/math/fps/compositional_inverse.test.cpp
+    title: verify/math/fps/compositional_inverse.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/fps_algorithms.test.cpp
     title: verify/math/fps/fps_algorithms.test.cpp
@@ -966,10 +972,12 @@ data:
   path: math/fps/power_projection.hpp
   requiredBy:
   - math/fps/all.hpp
+  - math/fps/compositional_inverse.hpp
   - math/all.hpp
   timestamp: '2026-12-19 19:30:38+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/math/fps/compositional_inverse.test.cpp
   - verify/math/fps/fps_algorithms.test.cpp
   - verify/math/fps/power_projection.test.cpp
   - verify/math/math_algorithms.test.cpp

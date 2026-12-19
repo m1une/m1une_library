@@ -14,6 +14,9 @@ data:
     path: math/fps/internal/ntt998_faster.hpp
     title: math/fps/internal/ntt998_faster.hpp
   - icon: ':heavy_check_mark:'
+    path: math/fps/power_projection.hpp
+    title: Power Projection
+  - icon: ':heavy_check_mark:'
     path: math/modint.hpp
     title: ModInt
   - icon: ':heavy_check_mark:'
@@ -42,19 +45,19 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"math/fps/compositional_inverse.hpp\"\n\n\n\n#include <algorithm>\n\
-    #include <cassert>\n\n#line 1 \"math/fps/composition.hpp\"\n\n\n\n#line 6 \"math/fps/composition.hpp\"\
-    \n#include <cstddef>\n#include <cstdint>\n#include <utility>\n#include <vector>\n\
-    \n#line 1 \"math/fps/formal_power_series.hpp\"\n\n\n\n#line 7 \"math/fps/formal_power_series.hpp\"\
-    \n#include <optional>\n#line 10 \"math/fps/formal_power_series.hpp\"\n\n#line\
-    \ 1 \"math/modular_square_root.hpp\"\n\n\n\n#include <bit>\n#line 8 \"math/modular_square_root.hpp\"\
-    \n\nnamespace m1une {\nnamespace math {\n\nnamespace internal {\n\ninline uint64_t\
-    \ modular_square_root_multiply(uint64_t lhs, uint64_t rhs, uint64_t mod) {\n \
-    \   return static_cast<uint64_t>(static_cast<unsigned __int128>(lhs) * rhs % mod);\n\
-    }\n\ninline uint64_t modular_square_root_power(uint64_t base, uint64_t exponent,\
-    \ uint64_t mod) {\n    uint64_t result = 1 % mod;\n    while (exponent > 0) {\n\
-    \        if (exponent & 1) result = modular_square_root_multiply(result, base,\
-    \ mod);\n        base = modular_square_root_multiply(base, base, mod);\n     \
-    \   exponent >>= 1;\n    }\n    return result;\n}\n\n}  // namespace internal\n\
+    #include <cassert>\n#include <cstdint>\n\n#line 1 \"math/fps/composition.hpp\"\
+    \n\n\n\n#line 6 \"math/fps/composition.hpp\"\n#include <cstddef>\n#line 8 \"math/fps/composition.hpp\"\
+    \n#include <utility>\n#include <vector>\n\n#line 1 \"math/fps/formal_power_series.hpp\"\
+    \n\n\n\n#line 7 \"math/fps/formal_power_series.hpp\"\n#include <optional>\n#line\
+    \ 10 \"math/fps/formal_power_series.hpp\"\n\n#line 1 \"math/modular_square_root.hpp\"\
+    \n\n\n\n#include <bit>\n#line 8 \"math/modular_square_root.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace math {\n\nnamespace internal {\n\ninline uint64_t modular_square_root_multiply(uint64_t\
+    \ lhs, uint64_t rhs, uint64_t mod) {\n    return static_cast<uint64_t>(static_cast<unsigned\
+    \ __int128>(lhs) * rhs % mod);\n}\n\ninline uint64_t modular_square_root_power(uint64_t\
+    \ base, uint64_t exponent, uint64_t mod) {\n    uint64_t result = 1 % mod;\n \
+    \   while (exponent > 0) {\n        if (exponent & 1) result = modular_square_root_multiply(result,\
+    \ base, mod);\n        base = modular_square_root_multiply(base, base, mod);\n\
+    \        exponent >>= 1;\n    }\n    return result;\n}\n\n}  // namespace internal\n\
     \n// Returns x such that x * x = value (mod prime), or nullopt when no such x\
     \ exists.\n// The modulus must be prime.\ninline std::optional<uint64_t> modular_square_root(uint64_t\
     \ value, uint64_t prime) {\n    assert(prime >= 2);\n    value %= prime;\n   \
@@ -948,13 +951,70 @@ data:
     \ std::move(denominator));\n\n    FormalPowerSeries<Mint> result(degree);\n  \
     \  for (int i = 0; i < degree; i++) result[i] = transposed[i][0];\n    std::reverse(result.begin(),\
     \ result.end());\n    return result;\n}\n\n}  // namespace fps\n}  // namespace\
-    \ m1une\n\n\n#line 8 \"math/fps/compositional_inverse.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace fps {\n\ntemplate <class Mint>\nFormalPowerSeries<Mint> compositional_inverse(const\
-    \ FormalPowerSeries<Mint>& f,\n                                              int\
-    \ degree = -1) {\n    using Fps = FormalPowerSeries<Mint>;\n    if (degree < 0)\
-    \ degree = int(f.size());\n    assert(degree >= 0);\n    if (degree == 0) return\
-    \ {};\n    assert(f.size() >= 2 && f[0] == Mint(0) && f[1] != Mint(0));\n\n  \
-    \  Fps result(2);\n    result[1] = f[1].inv();\n    if (degree == 1) return result.pre(1);\n\
+    \ m1une\n\n\n#line 1 \"math/fps/power_projection.hpp\"\n\n\n\n#line 9 \"math/fps/power_projection.hpp\"\
+    \n\n#line 11 \"math/fps/power_projection.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ fps {\n\n// Returns [x^degree] g(x) f(x)^k for 0 <= k < count.\ntemplate <class\
+    \ Mint>\nFormalPowerSeries<Mint> power_projection(const FormalPowerSeries<Mint>&\
+    \ f,\n                                         const FormalPowerSeries<Mint>&\
+    \ g,\n                                         int degree, int count = -1) {\n\
+    \    using Fps = FormalPowerSeries<Mint>;\n    assert(degree >= 0 && count >=\
+    \ -1);\n    if (count == -1) count = degree + 1;\n    if (count == 0) return {};\n\
+    \    if (degree == 0 || f.size() <= 1 || g.empty() || count == 1) {\n        Fps\
+    \ result(count);\n        if (degree < int(g.size())) result[0] = g[degree];\n\
+    \        if (!f.empty() && result[0] != Mint(0)) {\n            for (int k = 1;\
+    \ k < count; k++) result[k] = result[k - 1] * f[0];\n        }\n        return\
+    \ result;\n    }\n\n    // Extract [x^degree] P(x,y)/(1-y R(x,y)), initially P=g,\
+    \ R=f.\n    // Pack each y coefficient into a block padded for multiplication\
+    \ in x.\n    int blocks = 1;\n    std::size_t stride = 2 * (std::size_t(degree)\
+    \ + 1);\n    std::vector<Mint> p(stride), r(stride);\n    std::copy_n(g.begin(),\
+    \ std::min<int>(g.size(), degree + 1), p.begin());\n    std::copy_n(f.begin(),\
+    \ std::min<int>(f.size(), degree + 1), r.begin());\n\n    while (degree > 0) {\n\
+    \        // Multiply both parts by 1-y R(-x,y). The denominator becomes even\n\
+    \        // in x, so keep only terms of P with the requested parity.\n       \
+    \ std::vector<Mint> conjugate = r;\n        for (std::size_t i = 1; i < conjugate.size();\
+    \ i += 2) {\n            conjugate[i] = Mint(0) - conjugate[i];\n        }\n \
+    \       auto pr = convolution(p, conjugate);\n        auto rr = convolution(r,\
+    \ conjugate);\n        const int next_blocks = std::min(2 * blocks, count);\n\
+    \        const std::size_t next_stride = 2 * (degree / 2 + 1);\n        std::vector<Mint>\
+    \ next_p(next_stride * next_blocks), next_r(next_stride * next_blocks);\n    \
+    \    for (int j = 0; j < next_blocks; j++) {\n            for (int i = 0; i <=\
+    \ degree / 2; i++) {\n                const std::size_t dst = j * next_stride\
+    \ + i;\n                const std::size_t src = j * stride + 2 * i;\n        \
+    \        if (j < blocks) {\n                    next_p[dst] = p[src + (degree\
+    \ & 1)];\n                    next_r[dst] = r[src] + r[src];\n               \
+    \ }\n                if (j > 0) {\n                    next_p[dst] -= pr[src -\
+    \ stride + (degree & 1)];\n                    next_r[dst] -= rr[src - stride];\n\
+    \                }\n            }\n        }\n        p = std::move(next_p);\n\
+    \        r = std::move(next_r);\n        stride = next_stride;\n        blocks\
+    \ = next_blocks;\n        degree >>= 1;\n    }\n\n    // Only x^0 remains. When\
+    \ f(0)=0 the denominator is already 1.\n    Fps result(count);\n    for (int j\
+    \ = 0; j < blocks; j++) result[j] = p[j * stride];\n    if (f[0] == Mint(0)) return\
+    \ result;\n    Fps denominator(count);\n    denominator[0] = 1;\n    for (int\
+    \ j = 0; j < blocks && j + 1 < count; j++) denominator[j + 1] -= r[j * stride];\n\
+    \    return (result * denominator.inv(count)).pre(count);\n}\n\ntemplate <class\
+    \ Mint>\nFormalPowerSeries<Mint> power_projection(const FormalPowerSeries<Mint>&\
+    \ f,\n                                         int degree, int count = -1) {\n\
+    \    return power_projection(f, FormalPowerSeries<Mint>{1}, degree, count);\n\
+    }\n\n}  // namespace fps\n}  // namespace m1une\n\n\n#line 10 \"math/fps/compositional_inverse.hpp\"\
+    \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nFormalPowerSeries<Mint>\
+    \ compositional_inverse(const FormalPowerSeries<Mint>& f,\n                  \
+    \                            int degree = -1) {\n    using Fps = FormalPowerSeries<Mint>;\n\
+    \    if (degree < 0) degree = int(f.size());\n    assert(degree >= 0);\n    if\
+    \ (degree == 0) return {};\n    assert(f.size() >= 2 && f[0] == Mint(0) && f[1]\
+    \ != Mint(0));\n    if (degree == 1) return Fps(1);\n\n    const int limit = std::min<int>(degree,\
+    \ f.size());\n    if (std::all_of(f.begin() + 2, f.begin() + limit, [](Mint x)\
+    \ { return x == Mint(0); })) {\n        Fps result(degree);\n        result[1]\
+    \ = f[1].inv();\n        return result;\n    }\n\n    const int d = degree - 1;\n\
+    \    if (uint32_t(d) < Mint::mod()) {\n        // For g = inverse(f), Lagrange\
+    \ inversion gives\n        // [x^d] f(x)^k / k = [x^(d-k)] (x/g(x))^d / d.\n \
+    \       Fps projected = power_projection(f, d);\n        projected >>= 1;\n  \
+    \      Fps h = projected.integral();  // Divide the k-th projection by k.\n  \
+    \      std::reverse(h.begin(), h.end());\n        h.pop_back();\n\n        //\
+    \ Normalize to h = (x / (f[1] * g(x)))^d, so h(0) = 1.\n        h /= h[0];\n \
+    \       Fps result = (h.log(d) / Mint(-d)).exp(d);\n        result /= f[1];\n\
+    \        result <<= 1;\n        return result;\n    }\n\n    // Division by 1,...,d\
+    \ is unavailable in small characteristic.\n    // Newton lifting only needs the\
+    \ inverse of the linear coefficient.\n    Fps result(2);\n    result[1] = f[1].inv();\n\
     \n    for (int size = 2; size < degree;) {\n        const int next_size = std::min(size\
     \ << 1, degree);\n        Fps composed = compose(f.pre(next_size), result, next_size);\n\
     \        const int correction_size = next_size - size;\n        Fps inverse_derivative\
@@ -963,27 +1023,40 @@ data:
     \ * inverse_derivative)\n                .pre(correction_size);\n        Fps correction\
     \ = ((composed >> size) * inverse_jacobian).pre(correction_size);\n        correction\
     \ <<= size;\n\n        result = result.pre(next_size) - correction;\n        result.resize(next_size);\n\
-    \        size = next_size;\n    }\n    return result.pre(degree);\n}\n\n}  //\
-    \ namespace fps\n}  // namespace m1une\n\n\n"
+    \        size = next_size;\n    }\n    return result;\n}\n\n}  // namespace fps\n\
+    }  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_FPS_COMPOSITIONAL_INVERSE_HPP\n#define M1UNE_FPS_COMPOSITIONAL_INVERSE_HPP\
-    \ 1\n\n#include <algorithm>\n#include <cassert>\n\n#include \"composition.hpp\"\
-    \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nFormalPowerSeries<Mint>\
-    \ compositional_inverse(const FormalPowerSeries<Mint>& f,\n                  \
-    \                            int degree = -1) {\n    using Fps = FormalPowerSeries<Mint>;\n\
-    \    if (degree < 0) degree = int(f.size());\n    assert(degree >= 0);\n    if\
-    \ (degree == 0) return {};\n    assert(f.size() >= 2 && f[0] == Mint(0) && f[1]\
-    \ != Mint(0));\n\n    Fps result(2);\n    result[1] = f[1].inv();\n    if (degree\
-    \ == 1) return result.pre(1);\n\n    for (int size = 2; size < degree;) {\n  \
-    \      const int next_size = std::min(size << 1, degree);\n        Fps composed\
-    \ = compose(f.pre(next_size), result, next_size);\n        const int correction_size\
-    \ = next_size - size;\n        Fps inverse_derivative = composed.derivative().inv(correction_size);\n\
-    \        composed[1] -= Mint(1);\n        Fps inverse_jacobian =\n           \
-    \ (result.derivative().pre(correction_size) * inverse_derivative)\n          \
-    \      .pre(correction_size);\n        Fps correction = ((composed >> size) *\
-    \ inverse_jacobian).pre(correction_size);\n        correction <<= size;\n\n  \
-    \      result = result.pre(next_size) - correction;\n        result.resize(next_size);\n\
-    \        size = next_size;\n    }\n    return result.pre(degree);\n}\n\n}  //\
-    \ namespace fps\n}  // namespace m1une\n\n#endif  // M1UNE_FPS_COMPOSITIONAL_INVERSE_HPP\n"
+    \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n\n#include\
+    \ \"composition.hpp\"\n#include \"power_projection.hpp\"\n\nnamespace m1une {\n\
+    namespace fps {\n\ntemplate <class Mint>\nFormalPowerSeries<Mint> compositional_inverse(const\
+    \ FormalPowerSeries<Mint>& f,\n                                              int\
+    \ degree = -1) {\n    using Fps = FormalPowerSeries<Mint>;\n    if (degree < 0)\
+    \ degree = int(f.size());\n    assert(degree >= 0);\n    if (degree == 0) return\
+    \ {};\n    assert(f.size() >= 2 && f[0] == Mint(0) && f[1] != Mint(0));\n    if\
+    \ (degree == 1) return Fps(1);\n\n    const int limit = std::min<int>(degree,\
+    \ f.size());\n    if (std::all_of(f.begin() + 2, f.begin() + limit, [](Mint x)\
+    \ { return x == Mint(0); })) {\n        Fps result(degree);\n        result[1]\
+    \ = f[1].inv();\n        return result;\n    }\n\n    const int d = degree - 1;\n\
+    \    if (uint32_t(d) < Mint::mod()) {\n        // For g = inverse(f), Lagrange\
+    \ inversion gives\n        // [x^d] f(x)^k / k = [x^(d-k)] (x/g(x))^d / d.\n \
+    \       Fps projected = power_projection(f, d);\n        projected >>= 1;\n  \
+    \      Fps h = projected.integral();  // Divide the k-th projection by k.\n  \
+    \      std::reverse(h.begin(), h.end());\n        h.pop_back();\n\n        //\
+    \ Normalize to h = (x / (f[1] * g(x)))^d, so h(0) = 1.\n        h /= h[0];\n \
+    \       Fps result = (h.log(d) / Mint(-d)).exp(d);\n        result /= f[1];\n\
+    \        result <<= 1;\n        return result;\n    }\n\n    // Division by 1,...,d\
+    \ is unavailable in small characteristic.\n    // Newton lifting only needs the\
+    \ inverse of the linear coefficient.\n    Fps result(2);\n    result[1] = f[1].inv();\n\
+    \n    for (int size = 2; size < degree;) {\n        const int next_size = std::min(size\
+    \ << 1, degree);\n        Fps composed = compose(f.pre(next_size), result, next_size);\n\
+    \        const int correction_size = next_size - size;\n        Fps inverse_derivative\
+    \ = composed.derivative().inv(correction_size);\n        composed[1] -= Mint(1);\n\
+    \        Fps inverse_jacobian =\n            (result.derivative().pre(correction_size)\
+    \ * inverse_derivative)\n                .pre(correction_size);\n        Fps correction\
+    \ = ((composed >> size) * inverse_jacobian).pre(correction_size);\n        correction\
+    \ <<= size;\n\n        result = result.pre(next_size) - correction;\n        result.resize(next_size);\n\
+    \        size = next_size;\n    }\n    return result;\n}\n\n}  // namespace fps\n\
+    }  // namespace m1une\n\n#endif  // M1UNE_FPS_COMPOSITIONAL_INVERSE_HPP\n"
   dependsOn:
   - math/fps/composition.hpp
   - math/fps/formal_power_series.hpp
@@ -991,12 +1064,13 @@ data:
   - math/fps/convolution.hpp
   - math/fps/internal/ntt998_faster.hpp
   - math/modint.hpp
+  - math/fps/power_projection.hpp
   isVerificationFile: false
   path: math/fps/compositional_inverse.hpp
   requiredBy:
   - math/fps/all.hpp
   - math/all.hpp
-  timestamp: '2026-12-19 02:38:31+09:00'
+  timestamp: '2026-12-19 21:32:38+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/fps/compositional_inverse.test.cpp
@@ -1009,9 +1083,20 @@ title: Compositional Inverse of Formal Power Series
 
 ## Overview
 
-`compositional_inverse` computes the formal power series $g$ satisfying
-$f(g(x)) = g(f(x)) = x$. This is function inversion under composition, not the
-multiplicative inverse returned by `f.inv()`.
+Given $f(x)$, use `compositional_inverse(f, n)` to find the first $n$
+coefficients of $g(x)$ satisfying
+
+$$
+f(g(x))=g(f(x))=x \pmod{x^n}.
+$$
+
+For example, if $f(x)=x+x^2$, the equation for $g$ is $g+g^2=x$.
+The solution starting at zero is $g=x-x^2+2x^3-5x^4+14x^5+\cdots$.
+
+For a single coefficient, see
+[`compositional_inverse_coefficient(f, k)`](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp#coefficient-of-a-compositional-inverse).
+For the multiplicative inverse satisfying $f(x)g(x)=1$, use
+[`f.inv(n)`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#series-functions).
 
 ## Interface
 
@@ -1022,29 +1107,30 @@ FormalPowerSeries<Mint> compositional_inverse(
     int degree = -1);
 ```
 
-`Mint` must satisfy the static modular-integer interface required by
-`FormalPowerSeries` and `compose`, and its coefficients must form a field. The
-modular integer types in `math/modint.hpp` with a prime modulus satisfy these
-requirements.
+Use a static modular integer type with prime modulus $p$ supported by
+[`FormalPowerSeries`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp).
+The function belongs to `m1une::fps`.
 
-| Function | Result | Complexity |
+| Function | Result | Time |
 | --- | --- | --- |
-| `compositional_inverse(f, n)` | $f^{\langle-1\rangle}(x) \bmod x^n$ as exactly `n` coefficients. | $O(M(n) \log n)$ time and $O(n \log n)$ memory |
-| `compositional_inverse(f)` | The same result with `n = f.size()`. | $O(M(n) \log n)$ time and $O(n \log n)$ memory |
+| `compositional_inverse(f, n)` | The coefficients of $g$ from degree $0$ through $n-1$. | $O(M(n)\log n)$ |
+| `compositional_inverse(f)` | The same result with `n = f.size()`. | $O(M(n)\log n)$ |
 
-Here $M(n)$ is the cost of multiplying degree-$n$ polynomials. With NTT
-convolution, the time is $O(n \log^2 n)$.
-
-The series must satisfy `f[0] == 0` and `f[1] != 0`; these conditions guarantee
-that the compositional inverse exists and is unique. The function asserts the
-conditions and does not modify `f`.
+* For $n=0$ the result is empty. Otherwise `f` must contain at least two
+  coefficients with $f_0=0$ and $f_1\ne 0$. Missing higher coefficients
+  count as zero. The input stays unchanged.
+* $M(n)$ is the cost of multiplying two length-$n$ polynomials. With NTT
+  multiplication the time is $O(n\log^2 n)$.
+* Auxiliary space is $O(n)$ for $n\le p$ and $O(n\log n)$ for $n>p$.
+  If $f(x)=f_1x\pmod{x^n}$, the function returns $x/f_1$ truncated to
+  $n$ terms in $O(n)$ time.
 
 ## Example
 
 ```cpp
 #include "math/fps/compositional_inverse.hpp"
 #include "math/modint.hpp"
-#include <iostream>
+#include <cassert>
 
 using mint = m1une::math::modint998244353;
 using Fps = m1une::fps::FormalPowerSeries<mint>;
@@ -1052,24 +1138,35 @@ using Fps = m1une::fps::FormalPowerSeries<mint>;
 int main() {
     Fps f = {0, 1, 1};
     Fps g = m1une::fps::compositional_inverse(f, 6);
-    Fps identity = m1une::fps::compose(f, g, 6);
+    Fps expected = {0, 1, -1, 2, -5, 14};
+    assert(g == expected);
 
-    for (mint coefficient : identity) std::cout << coefficient << ' ';
-    std::cout << '\n';
+    Fps x = {0, 1, 0, 0, 0, 0};
+    assert(m1une::fps::compose(f, g, 6) == x);
+    assert(m1une::fps::compose(g, f, 6) == x);
 }
 ```
 
 ## Algorithm
 
-Suppose $g$ is already correct modulo $x^m$. Newton's method doubles the known
-precision with
+For $2\le n\le p$, set $d=n-1$.
+[Power projection](https://m1une.github.io/m1une_library/math/fps/power_projection.hpp)
+computes $a_k=[x^d]f(x)^k$ for every $1\le k\le d$ in one call.
+Since $f$ is also the compositional inverse of $g$, Lagrange inversion gives
 
 $$
-g \leftarrow g - \frac{f(g)-x}{f'(g)}.
+\frac{a_k}{k}=\frac{1}{d}[t^{d-k}]\left(\frac{t}{g(t)}\right)^d.
 $$
 
-The correction begins at degree $m$, so its square cannot affect terms below
-degree $2m$. The implementation computes only one composition per step. If
-$h=f(g)$, differentiating gives $h'=f'(g)g'$, hence
-$1/f'(g)=g'/h'$. All remaining operations are ordinary FPS multiplication and
-inversion.
+Divide each $a_k$ by $k$, reverse the order and normalize the constant
+term to one. The resulting series is $h(t)=(t/(f_1g(t)))^d$ modulo $t^d$.
+Recover $g$ using
+
+$$
+g(x)=\frac{x}{f_1}\exp\left(-\frac{\log h(x)}{d}\right)\pmod{x^n}.
+$$
+
+For $n>p$, division by $k=p$ is undefined. The function uses Newton
+lifting instead. Each step doubles the precision with one composition
+$u=f(g)$ and the update $g\leftarrow g-(u-x)g^{\prime}/u^{\prime}$.
+The denominator has nonzero constant term.
