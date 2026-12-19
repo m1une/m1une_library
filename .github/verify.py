@@ -29,6 +29,31 @@ def changed(base, *paths):
     return not base or bool(git("rev-list", "-1", f"{base}..HEAD", "--", *paths))
 
 
+def is_ancestor(commit):
+    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}", commit):
+        return False
+    return subprocess.run(
+        ["git", "merge-base", "--is-ancestor", commit, "HEAD"], stderr=subprocess.DEVNULL
+    ).returncode == 0
+
+
+def changed_pages(base):
+    if not base:
+        # A cold cache should still check just this push. Prefer the last
+        # published revision to cover pushes skipped while CI was busy.
+        published = git("for-each-ref", "--format=%(subject)", "refs/remotes/origin/gh-pages")
+        match = re.fullmatch(r"\[auto-verifier\] docs commit ([0-9a-f]{40})", published)
+        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+        candidates = (match and match[1], event.get("before"))
+        base = next((commit for commit in candidates if is_ancestor(commit)), None)
+    if not base:
+        base = git("rev-list", "--max-count=1", "--skip=1", "HEAD")
+    args = (["diff", "--no-renames", "--name-only", "--diff-filter=AMT", base, "HEAD"]
+            if base else ["ls-files"])
+    names = subprocess.check_output(["git", *args, "-z", "--", "docs/*.md"], text=True)
+    return [name for name in names.split("\0") if name]
+
+
 def restore(cache):
     if not cache.is_file():
         return None
@@ -36,9 +61,7 @@ def restore(cache):
         data = json.loads(cache.read_text())
         base = data["commit"]
         results = data["timestamps"]
-        if not re.fullmatch(r"[0-9a-f]{40}", base) or not isinstance(results, dict):
-            return None
-        if subprocess.run(["git", "merge-base", "--is-ancestor", base, "HEAD"]).returncode:
+        if not is_ancestor(base) or not isinstance(results, dict):
             return None
         if changed(base, CONFIG):
             return None
@@ -69,6 +92,12 @@ def main():
     if not expected:
         sys.exit("No verification targets found")
 
+    pages = changed_pages(base)
+    if pages:
+        check = subprocess.run([sys.executable, ".verify-helper/docs/check_examples.py", *pages])
+        if check.returncode:
+            sys.exit("Documentation example check failed")
+
     stress = changed(base, *WORKFLOW, STRESS, "stress.py", "examples/stress", "*.hpp")
     submission = changed(base, *WORKFLOW, SUBMISSION, "expander.py", "compressor.py")
     if stress:
@@ -79,7 +108,7 @@ def main():
     results = json.loads(TIMESTAMPS.read_text()) if TIMESTAMPS.exists() else {}
     if results.keys() == expected and not changed(base, ".", *(f":!{p}" for p in NON_CPP)):
         print(f"Reusing all {len(expected)} checks from {base}")
-        if not stress and not submission:
+        if not stress and not submission and not pages:
             return
         complete = True
     else:

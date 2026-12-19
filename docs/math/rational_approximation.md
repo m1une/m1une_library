@@ -60,7 +60,7 @@ positive bounded set.
 int main() {
     auto result = m1une::math::rational_approximation(5LL, 7LL, 10LL);
 
-    assert(result.lower == std::pair<long long, long long>(2, 3));
-    assert(result.upper == std::pair<long long, long long>(3, 4));
+    assert(result.lower == std::pair(2LL, 3LL));
+    assert(result.upper == std::pair(3LL, 4LL));
 }
 ```

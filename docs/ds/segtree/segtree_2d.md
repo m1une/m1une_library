@@ -172,10 +172,8 @@ int main() {
 This data structure can be used for static rectangle sum queries.
 
 ```cpp
-#define PROBLEM "https://judge.yosupo.jp/problem/rectangle_sum"
-
-#include "../../../ds/segtree/segtree_2d.hpp"
-#include "../../../monoid/add.hpp"
+#include "ds/segtree/segtree_2d.hpp"
+#include "monoid/add.hpp"
 
 #include <iostream>
 #include <tuple>

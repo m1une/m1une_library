@@ -1,0 +1,43 @@
+<style>
+  .page-toc {
+    margin: 0 0 24px;
+    padding: 10px 16px;
+    border-left: 3px solid #b5e853;
+    background: #191b1f;
+    font-size: 14px;
+  }
+  .page-toc summary { cursor: pointer; color: #b5e853; }
+  .page-toc nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+  }
+  .page-toc a { text-shadow: none; }
+  #main_content > h2[id] { scroll-margin-top: 12px; }
+</style>
+<script>
+  (() => {
+    // Only Markdown sections have IDs. Skip generated dependency lists and code.
+    const main = document.getElementById("main_content");
+    const sections = Array.from(main.children).filter(el => el.tagName === "H2" && el.id);
+    if (sections.length < 2) return;
+
+    const toc = document.createElement("details");
+    toc.className = "page-toc";
+    toc.open = matchMedia("(min-width: 601px)").matches;
+    const summary = document.createElement("summary");
+    summary.textContent = "On this page";
+    const nav = document.createElement("nav");
+    nav.setAttribute("aria-label", summary.textContent);
+    for (const section of sections) {
+      const link = document.createElement("a");
+      link.href = "#" + encodeURIComponent(section.id);
+      link.textContent = section.textContent.trim();
+      nav.append(link);
+    }
+    toc.append(summary, nav);
+    sections[0].before(toc);
+  })();
+</script>

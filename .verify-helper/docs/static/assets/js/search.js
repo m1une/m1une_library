@@ -5,11 +5,14 @@ const launcher = document.querySelector("#library-search-open");
 const input = dialog.querySelector("input");
 const results = dialog.querySelector("#search-results");
 const status = dialog.querySelector(".search-status");
+const manualCopy = dialog.querySelector(".search-manual-copy");
 const historyKey = "m1une.recent";
 let index, loading, previousFocus;
 let selected = -1;
 let hits = [];
 let pattern;
+let copyTimer;
+let resultStatus;
 const batchSize = 16;
 
 function recentPaths() {
@@ -70,6 +73,8 @@ function highlight(parent, text, pattern) {
 
 function render() {
     if (!index) return;
+    clearTimeout(copyTimer);
+    manualCopy.hidden = true;
     const query = input.value.trim();
     if (query) {
         hits = search(index, query);
@@ -82,6 +87,7 @@ function render() {
             hits = ["segtree", "BIT", "DSU", "Dijkstra", "HLD"].map(name => search(index, name)[0]).filter(Boolean);
         }
     }
+    resultStatus = status.textContent;
     const terms = normalize(query).split(" ").filter(Boolean).sort((a, b) => b.length - a.length);
     pattern = terms.length ? new RegExp("(" + terms.join("|") + ")", "ig") : null;
     results.replaceChildren();
@@ -90,18 +96,43 @@ function render() {
     if (hits.length) select(0);
 }
 
+async function copyInclude(i) {
+    const row = results.children[i];
+    const directive = '#include "' + hits[i].entry.path + '"';
+    clearTimeout(copyTimer);
+    manualCopy.hidden = true;
+    input.focus({ preventScroll: true });
+    try {
+        await navigator.clipboard.writeText(directive);
+    } catch {
+        if (!dialog.open || !row.isConnected || selected !== i) return;
+        status.textContent = "Copy the selected line manually";
+        manualCopy.value = directive;
+        manualCopy.hidden = false;
+        manualCopy.focus();
+        manualCopy.select();
+        return;
+    }
+    if (!dialog.open || !row.isConnected || selected !== i) return;
+    status.textContent = "Copied " + directive;
+    copyTimer = setTimeout(() => { status.textContent = resultStatus; }, 1600);
+}
+
 // A single letter can match almost the entire library. Only create more
 // highlighted rows when the user scrolls or navigates past the first batch.
 function appendRows(end) {
     const fragment = document.createDocumentFragment();
     for (let i = results.childElementCount; i < Math.min(end, hits.length); ++i) {
         const { entry, reason } = hits[i];
-        const row = document.createElement("a");
-        row.href = dialog.dataset.root + entry.path;
+        const row = document.createElement("div");
         row.id = "library-hit-" + i;
-        row.setAttribute("role", "option");
+        row.setAttribute("role", "row");
         row.setAttribute("aria-selected", "false");
-        row.tabIndex = -1;
+        const page = document.createElement("div");
+        page.setAttribute("role", "gridcell");
+        const link = document.createElement("a");
+        link.href = dialog.dataset.root + entry.path;
+        link.tabIndex = -1;
         const title = document.createElement("strong");
         const path = document.createElement("small");
         highlight(title, entry.title, pattern);
@@ -109,14 +140,29 @@ function appendRows(end) {
         highlight(path, entry.path.slice(0, split), pattern);
         path.append(document.createElement("wbr"));
         highlight(path, entry.path.slice(split), pattern);
-        row.append(title, path);
+        link.append(title, path);
         if (pattern && reason && !["Title", "File", "Path"].includes(reason.kind)) {
             const detail = document.createElement("small");
             detail.className = "search-match";
             detail.append(reason.kind + " · ");
             highlight(detail, reason.text, pattern);
-            row.append(detail);
+            link.append(detail);
         }
+        page.append(link);
+        const action = document.createElement("div");
+        action.setAttribute("role", "gridcell");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.tabIndex = -1;
+        button.textContent = "Copy";
+        button.title = 'Copy #include "' + entry.path + '"';
+        button.setAttribute("aria-label", button.title);
+        button.addEventListener("click", () => {
+            select(i);
+            copyInclude(i);
+        });
+        action.append(button);
+        row.append(page, action);
         fragment.append(row);
     }
     results.append(fragment);
@@ -142,7 +188,7 @@ function openSearch() {
 
 launcher.hidden = false;
 launcher.addEventListener("click", openSearch);
-dialog.querySelector("button").addEventListener("click", () => dialog.close());
+dialog.querySelector(".search-bar button").addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => previousFocus?.focus({ preventScroll: true }));
 dialog.addEventListener("click", event => {
     if (event.target === dialog) dialog.close();
@@ -156,9 +202,10 @@ input.addEventListener("keydown", event => {
         select((selected + (event.key === "ArrowUp" ? -1 : 1) + n) % n);
     } else if (event.key === "Enter") {
         event.preventDefault();
-        const row = results.children[selected];
-        if (event.ctrlKey || event.metaKey) window.open(row.href, "_blank", "noopener");
-        else row.click();
+        const link = results.children[selected].querySelector("a");
+        if (event.ctrlKey || event.metaKey) window.open(link.href, "_blank", "noopener");
+        else if (event.shiftKey) copyInclude(selected);
+        else link.click();
     }
 });
 document.addEventListener("keydown", event => {
