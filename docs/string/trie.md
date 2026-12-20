@@ -18,6 +18,7 @@ per-edge allocations.
 * `AlphabetSize`: Number of symbols in the alphabet. Defaults to `26`.
 * `FirstCharacter`: Character code corresponding to transition `0`. Defaults
   to `'a'`.
+* `ReuseNodes` (default `true`) controls whether erased paths can be reused.
 
 The default `Trie<>` accepts lowercase English letters. For decimal digits,
 use `Trie<10, '0'>`.
@@ -25,6 +26,10 @@ use `Trie<10, '0'>`.
 Methods are generic over iterable sequences whose symbols can be converted to
 integers, including `std::string`, `std::string_view`, and character vectors.
 Every symbol must lie in the configured alphabet.
+
+You can pass string literals directly. For a `char` array, only a final
+null terminator is excluded. Use `std::string_view(data, length)` to specify
+the exact length.
 
 ## Methods
 
@@ -38,7 +43,7 @@ Let $L$ be the sequence length.
 | `node_id root()` | Returns the root node handle. | $O(1)$ |
 | `node_id find(sequence)` | Returns the node reached by an active path, or `null_node` if it is absent. | $O(L)$ |
 | `const Node& node(node_id id)` | Returns a read-only view of a node. | $O(1)$ |
-| `size_t node_count()` | Returns allocated nodes, including the root. | $O(1)$ |
+| `size_t node_count()` | Counts allocated slots, including the root and reusable slots. | $O(1)$ |
 | `void reserve(size_t n)` | Reserves storage for approximately `n` nodes. | $O(K)$ |
 | `void clear()` | Removes all strings. | $O(K)$ |
 | `node_id insert(sequence, int multiplicity = 1)` | Inserts copies of `sequence` and returns its endpoint node handle. | $O(L)$ |
@@ -51,15 +56,21 @@ Let $L$ be the sequence length.
 | `void for_each_prefix(sequence, callback)` | Calls `callback(length, multiplicity)` for each stored string that is a prefix of `sequence`. | $O(L)$ |
 | `int longest_prefix(sequence)` | Returns the longest stored prefix length, or `-1` if none exists. | $O(L)$ |
 
-Here $K$ is the allocated node count. Erasing does not reclaim nodes; `clear`
-releases all logical contents at once.
+Here $K$ is the allocated node count. Each `Node` exposes `child`,
+`subtree_count`, and `terminal_count`.
 
-`node_id` is an integer handle and `null_node` is its invalid value. A `Node`
-exposes `child`, `subtree_count`, and `terminal_count`. Node handles remain
-valid across insertions and erasures, so they can also index user-owned
-metadata. `clear()` invalidates every old handle except the root. References
-returned by `node()` may be invalidated by insertion, `reserve()`, or `clear()`;
-keep the handle rather than the reference.
+## Node IDs and erasure
+
+`node_id` is an integer handle. `null_node` denotes a missing path.
+By default, deleting the last string with a given prefix invalidates the
+ID for that prefix. The next insertion can reuse the slot. IDs for prefixes
+still in use remain valid. For example, if `"ab"` and `"ac"` are stored,
+erasing `"ab"` preserves the ID of `"a"`.
+
+Use `Trie<26, 'a', false>` to keep IDs and paths across erasures and
+reinsertions. In both modes, `clear()` resets the slot count to one and
+invalidates all IDs except the root. Insertion, `reserve()` and `clear()`
+can invalidate references returned by `node()`.
 
 The empty string is supported. When stored, it is reported by
 `for_each_prefix` with length `0`, and `prefix_count("")` equals `size()`.

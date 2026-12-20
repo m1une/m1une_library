@@ -9,6 +9,8 @@
 #include <utility>
 #include <vector>
 
+#include "detail/symbols.hpp"
+
 namespace m1une {
 namespace string {
 
@@ -166,13 +168,13 @@ struct SuffixAutomaton {
 
     template <class Sequence>
     void build(const Sequence& sequence) {
-        for (const auto& symbol : sequence) add(symbol);
+        for (const auto& symbol : detail::symbols(sequence)) add(symbol);
     }
 
     template <class Sequence>
     state_id find(const Sequence& sequence) const {
         state_id current = root_state;
-        for (const auto& symbol : sequence) {
+        for (const auto& symbol : detail::symbols(sequence)) {
             current = transition(current, symbol);
             if (current == null_state) return null_state;
         }
@@ -235,7 +237,7 @@ struct SuffixAutomaton {
     std::pair<int, int> representative_occurrence(const Sequence& sequence) const {
         state_id id = root_state;
         int length = 0;
-        for (const auto& symbol : sequence) {
+        for (const auto& symbol : detail::symbols(sequence)) {
             id = transition(id, symbol);
             if (id == null_state) return {-1, -1};
             length++;
@@ -252,7 +254,7 @@ struct SuffixAutomaton {
         int best_end = 0;
         int end = 0;
 
-        for (const auto& value : sequence) {
+        for (const auto& value : detail::symbols(sequence)) {
             int symbol = symbol_index(value);
             while (current != root_state && _states[current].next[symbol] == null_state) {
                 current = _states[current].suffix_link;

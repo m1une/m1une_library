@@ -4,13 +4,15 @@
 #include <algorithm>
 #include <vector>
 
+#include "detail/symbols.hpp"
+
 namespace m1une {
 namespace string {
 
 // Returns z[i] = LCP(sequence, sequence[i..]).
 template <class Sequence>
 std::vector<int> z_algorithm(const Sequence& sequence) {
-    int n = int(sequence.size());
+    int n = int(detail::symbols(sequence).size());
     if (n == 0) return {};
 
     std::vector<int> z(n);

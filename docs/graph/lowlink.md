@@ -7,7 +7,8 @@ documentation_of: ../../graph/lowlink.hpp
 
 LowLink is a DFS technique for undirected graphs. It records, for each vertex,
 the earliest DFS-order vertex reachable by going down zero or more tree edges
-and then using at most one back edge.
+and then using at most one back edge. The DFS uses an explicit stack, so a
+long path requires no recursive calls.
 
 This information identifies:
 

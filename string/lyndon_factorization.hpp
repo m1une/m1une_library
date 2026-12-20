@@ -6,6 +6,8 @@
 
 #include "minimum_rotation.hpp"
 
+#include "detail/symbols.hpp"
+
 namespace m1une {
 namespace string {
 
@@ -13,7 +15,7 @@ namespace string {
 // of the Lyndon factorization.
 template <class Sequence>
 std::vector<int> lyndon_factor_boundaries(const Sequence& sequence) {
-    int n = int(sequence.size());
+    int n = int(detail::symbols(sequence).size());
     std::vector<int> boundaries;
     boundaries.push_back(0);
 

@@ -62,7 +62,8 @@ def branch_condition(directive, expression):
     """Return True/False for known branches, or None to defer to the compiler."""
     if directive == 'else':
         return True
-    expression = re.sub(r'/\*.*?\*/|//.*', ' ', expression).strip()
+    expression = expression.replace('\\\n', '')
+    expression = re.sub(r'/\*.*?\*/|//.*', ' ', expression, flags=re.DOTALL).strip()
     if directive.endswith('def'):
         if expression in skipped_defined_macros:
             return directive.endswith('ndef')
@@ -88,6 +89,33 @@ class Conditional:
 
 
 CONDITIONAL_DIRECTIVE = re.compile(r'\s*#\s*(if|ifdef|ifndef|elif|elifdef|elifndef|else|endif)\b')
+
+
+# Only a newline outside these tokens can begin a new directive. Keep the
+# original spelling (including raw-string payloads) for the compiler.
+LOGICAL_LINE_TOKEN = re.compile(
+    r'//(?:\\\n|[^\n])*|/\*[\s\S]*?\*/'
+    r'|(?:u8|[LuU])?R"(?P<delimiter>[^\s()\\]{0,16})\([\s\S]*?\)(?P=delimiter)"'
+    r'|"(?:\\[\s\S]|[^"\\\n])*"'
+    r"|(?<!\w)(?:u8|[LuU])?'(?:\\[\s\S]|[^'\\\n])*'"
+    r'|\\\n|\n'
+)
+
+
+def logical_lines(source):
+    """Group physical lines without losing original line numbers for #line."""
+    lines = []
+    start = 0
+    for token in LOGICAL_LINE_TOKEN.finditer(source):
+        if token[0] != '\n':
+            continue
+        line = source[start:token.end()]
+        lines.append(line)
+        lines.extend([''] * (line.count('\n') - 1))
+        start = token.end()
+    if start < len(source):
+        lines.append(source[start:] + '\n')
+    return lines
 
 
 def include_guard_lines(lines):
@@ -197,12 +225,12 @@ def expand_file(path, display_name=None, mention_source=False, seen=None):
             print(f'// Source: {source_url}')
 
     with open(path, encoding='utf-8') as f:
-        lines = f.readlines()
+        lines = logical_lines(f.read())
 
     lines_to_skip = include_guard_lines(lines)
     first_line_emitted = False
     current_file_dir = os.path.dirname(path)
-    source = ((i, line) for i, line in enumerate(lines) if i not in lines_to_skip)
+    source = ((i, line) for i, line in enumerate(lines) if line and i not in lines_to_skip)
     for i, line, branch_seen in submission_lines(source, seen):
         stripped_line = line.strip()
         if not first_line_emitted:
@@ -215,7 +243,8 @@ def expand_file(path, display_name=None, mention_source=False, seen=None):
             resolved = resolve_include(header, current_file_dir)
             if resolved:
                 expand_file(resolved, header, mention_source=True, seen=branch_seen)
-                print(f'#line {i + 2} "{marker_name}"')
+                next_line = i + 1 + line.count("\n")
+                print(f'#line {next_line} "{marker_name}"')
             else:
                 print(f'{path}:{i + 1}: warning: include not found: "{header}"',
                       file=sys.stderr)

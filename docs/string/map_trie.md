@@ -18,10 +18,15 @@ contiguous vector, while each node allocates only the transitions it uses.
 * `Symbol`: Key type stored on each edge.
 * `Compare`: Strict weak ordering for `Symbol`. Defaults to
   `std::less<Symbol>` and must be default-constructible.
+* `ReuseNodes` (default `true`) controls whether erased paths can be reused.
 
 The input to an operation may be any iterable sequence whose elements can be
 used to search for and construct `Symbol` values. Examples include strings,
 integer vectors, and vectors of coordinate pairs with a suitable comparator.
+
+You can pass string literals directly. For a `char` array, only a final
+null terminator is excluded. Use `std::string_view(data, length)` to specify
+the exact length.
 
 ## Methods
 
@@ -39,7 +44,7 @@ otherwise, multiply the logarithmic terms by the comparison cost.
 | `node_id root() const` | Returns the root node handle. | $O(1)$ |
 | `node_id find(const Sequence& sequence) const` | Returns the node reached by an active path, or `null_node` if absent. | $O(\sum_i \log d_i)$ |
 | `const Node& node(node_id id) const` | Returns a read-only node view. | $O(1)$ |
-| `size_t node_count() const` | Returns allocated nodes, including the root. | $O(1)$ |
+| `size_t node_count() const` | Counts allocated slots, including the root and reusable slots. | $O(1)$ |
 | `void reserve(size_t n)` | Reserves vector storage for approximately `n` nodes. | $O(K)$ |
 | `void clear()` | Removes all sequences and returns to one root node. | $O(K)$ |
 | `node_id insert(const Sequence& sequence, int multiplicity = 1)` | Inserts copies and returns the endpoint node handle. | $O(\sum_i \log d_i)$ |
@@ -53,12 +58,22 @@ otherwise, multiply the logarithmic terms by the comparison cost.
 | `int longest_prefix(const Sequence& sequence) const` | Returns the longest stored prefix length, or `-1` if none exists. | $O(\sum_i \log d_i)$ |
 
 Each `Node` exposes `child`, `subtree_count`, and `terminal_count`. The `child`
-member has type `std::map<Symbol, node_id, Compare>`. Node handles remain valid
-across insertions and erasures and may index user-owned metadata. References
-returned by `node()` can be invalidated by insertion, `reserve()`, or `clear()`.
+member has type `std::map<Symbol, node_id, Compare>`.
 
-Erasing does not reclaim nodes or transitions. `clear()` invalidates all old
-handles except the root. The empty sequence is supported and is reported by
+## Node IDs and erasure
+
+`node_id` is an integer handle. `null_node` denotes a missing path.
+By default, deleting the last string with a given prefix invalidates the
+ID for that prefix. The next insertion can reuse the slot. IDs for prefixes
+still in use remain valid. For example, if `"ab"` and `"ac"` are stored,
+erasing `"ab"` preserves the ID of `"a"`.
+
+Use `MapTrie<char, std::less<char>, false>` to keep IDs and paths across erasures and
+reinsertions. In both modes, `clear()` resets the slot count to one and
+invalidates all IDs except the root. Insertion, `reserve()` and `clear()`
+can invalidate references returned by `node()`.
+
+The empty sequence is supported and is reported by
 `for_each_prefix` with length `0` when stored.
 
 For a small contiguous character alphabet, prefer `m1une::string::Trie`: its

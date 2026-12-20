@@ -9,6 +9,8 @@
 #include <utility>
 #include <vector>
 
+#include "detail/symbols.hpp"
+
 namespace m1une {
 namespace string {
 
@@ -297,7 +299,7 @@ struct SuffixTree {
     template <class Sequence>
     void build(const Sequence& sequence) {
         _text.clear();
-        for (const auto& symbol : sequence) _text.push_back(symbol_index(symbol));
+        for (const auto& symbol : detail::symbols(sequence)) _text.push_back(symbol_index(symbol));
         assert(_text.size() < std::size_t(std::numeric_limits<int>::max()));
         _text_length = int(_text.size());
         _text.push_back(terminal_symbol);
@@ -307,7 +309,7 @@ struct SuffixTree {
     template <class Sequence>
     Locus find(const Sequence& sequence) const {
         ActivePoint point = {root_node, 0};
-        for (const auto& value : sequence) {
+        for (const auto& value : detail::symbols(sequence)) {
             int symbol = symbol_index(value);
             if (point.offset == edge_length_unchecked(point.node)) {
                 point = {_nodes[point.node].next[symbol], 0};
@@ -336,7 +338,7 @@ struct SuffixTree {
     std::pair<int, int> representative_occurrence(const Sequence& sequence) const {
         Locus locus = {root_node, 0};
         int length = 0;
-        for (const auto& value : sequence) {
+        for (const auto& value : detail::symbols(sequence)) {
             int symbol = symbol_index(value);
             if (locus.offset == edge_length_unchecked(locus.node)) {
                 locus = {_nodes[locus.node].next[symbol], 0};

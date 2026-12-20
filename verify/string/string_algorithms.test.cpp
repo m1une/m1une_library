@@ -12,6 +12,31 @@
 
 namespace {
 
+void test_literals() {
+    using namespace m1une::string;
+    assert(z_algorithm("").empty());
+    assert(z_algorithm("aba") == std::vector<int>({3, 0, 1}));
+    assert(prefix_function("aba") == std::vector<int>({0, 0, 1}));
+    assert(kmp_search("aba", "a") == std::vector<int>({0, 2}));
+    assert(kmp_search("ab", "").size() == 3);
+    assert(levenshtein_distance("ab", "") == 2);
+    assert(levenshtein_distance("ab", "a", 1) == 1);
+    assert(longest_common_subsequence_length("aba", "aa") == 2);
+    assert(longest_common_subsequence("aba", "aa").length() == 2);
+    assert(longest_common_substring("aba", "ba").length() == 2);
+    assert(lyndon_factor_boundaries("abc") == std::vector<int>({0, 3}));
+    assert(minimum_cyclic_shift("ba") == 1);
+    assert(manacher("aba").size() == 3);
+    assert(enumerate_runs("abab").size() == 1);
+    auto sa = suffix_array("aba");
+    assert(sa == std::vector<int>({2, 0, 1}));
+    assert(lcp_array("aba", sa) == std::vector<int>({1, 0}));
+    assert(Eertree<>("aba").size() == 3);
+    assert(DequeEertree<>("aba").size() == 3);
+    assert(SuffixAutomaton<>("aba").contains("ba"));
+    assert(SuffixTree<>("aba").count_occurrences("a") == 2);
+}
+
 void test_edge_cases() {
     std::string empty;
     assert(m1une::string::z_algorithm(empty).empty());
@@ -190,6 +215,7 @@ int main() {
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 
+    test_literals();
     test_edge_cases();
     test_randomized();
 

@@ -231,28 +231,45 @@ struct BipartiteMatching {
             return found;
         };
 
-        auto dfs = [&](auto self, int l) -> bool {
-            for (int id : _adj[l]) {
-                const auto& e = _edges[id];
-                if (!e.alive) continue;
-                int next_left = _right_match[e.right];
-                if (next_left != -1 && (dist[next_left] != dist[l] + 1 || !self(self, next_left))) {
+        struct Frame {
+            int left, next;
+        };
+        std::vector<Frame> path;
+        auto augment = [&](int root) {
+            path.clear();
+            path.push_back({root, 0});
+            while (!path.empty()) {
+                auto& frame = path.back();
+                const int l = frame.left;
+                if (frame.next == int(_adj[l].size())) {
+                    dist[l] = -1;
+                    path.pop_back();
                     continue;
                 }
-                _left_match[l] = e.right;
-                _right_match[e.right] = l;
-                _left_match_edge[l] = id;
-                _right_match_edge[e.right] = id;
+                const auto& e = _edges[_adj[l][frame.next++]];
+                if (!e.alive) continue;
+                const int next_left = _right_match[e.right];
+                if (next_left != -1) {
+                    if (dist[next_left] == dist[l] + 1) path.push_back({next_left, 0});
+                    continue;
+                }
+                // Each frame's last inspected edge belongs to this augmenting path.
+                for (const auto& step : path) {
+                    const int id = _adj[step.left][step.next - 1];
+                    const int r = _edges[id].right;
+                    _left_match[step.left] = r;
+                    _right_match[r] = step.left;
+                    _left_match_edge[step.left] = _right_match_edge[r] = id;
+                }
                 return true;
             }
-            dist[l] = -1;
             return false;
         };
 
         int result = 0;
         while (bfs()) {
             for (int l = 0; l < _left_size; l++) {
-                if (_left_match[l] == -1 && dfs(dfs, l)) result++;
+                if (_left_match[l] == -1 && augment(l)) result++;
             }
         }
 

@@ -13,8 +13,9 @@ The implementation builds a suffix array and adjacent LCP array over the two
 inputs joined by a unique separator. Input symbols are coordinate-compressed, so
 the separator cannot collide with a real symbol.
 
-`Sequence` must provide `size()`, `operator[]`, `begin()`, and `end()`.
-Elements must be sortable and equality-comparable.
+The two inputs may be string literals of different lengths or containers
+with `size()`, `operator[]`, `begin()` and `end()`. Both must use the same
+sortable, equality-comparable element type.
 
 ## Result
 
@@ -34,7 +35,7 @@ maximum substrings exist, any one of them may be returned.
 
 | Function | Description | Complexity |
 | --- | --- | --- |
-| `LongestCommonSubstring longest_common_substring(const Sequence& first, const Sequence& second)` | Finds one longest common substring. | $O((N + M) \log(N + M))$ |
+| `LongestCommonSubstring longest_common_substring(const First& first, const Second& second)` | Finds one longest common substring. | $O((N + M) \log(N + M))$ |
 
 The memory usage is $O(N + M)$.
 

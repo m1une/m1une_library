@@ -27,6 +27,44 @@ cat > "$work/shared.hpp" <<'CPP'
 #pragma once
 constexpr int shared = 42;
 CPP
+# Text resembling directives inside comments and literals must remain inert.
+cat > "$work/literals.cpp" <<'CPP'
+/*
+#include "shared.hpp"
+#ifdef LOCAL
+*/
+#include "shared.hpp"
+#ifdef LOCAL /*
+#endif
+*/
+#include "debug_only.hpp"
+#endif
+#if defined(\
+LOCAL)
+#include "debug_only.hpp"
+#endif
+constexpr char text[] = R"tag(
+#pragma once
+#ifdef LOCAL
+#include "missing.hpp"
+#endif
+)tag";
+static_assert(shared == 42);
+static_assert(sizeof(text) == sizeof("\n#pragma once\n#ifdef LOCAL\n#include \"missing.hpp\"\n#endif\n"));
+int main() {}
+CPP
+for mode in plain compressed; do
+    options=("$work/literals.cpp")
+    if [ "$mode" = compressed ]; then options+=(--compress); fi
+    python3 "$root/expander.py" "${options[@]}" \
+        > "$work/literals-$mode.cpp" 2> "$work/literals-$mode.log"
+    if grep -q 'include not found' "$work/literals-$mode.log"; then
+        cat "$work/literals-$mode.log" >&2
+        exit 1
+    fi
+    "${CXX:-g++}" -std=gnu++20 -fsyntax-only "$work/literals-$mode.cpp"
+done
+
 cat > "$work/flags.cpp" <<'CPP'
 #ifndef FALLBACK
 #define FALLBACK 2

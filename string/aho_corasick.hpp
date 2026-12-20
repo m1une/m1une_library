@@ -1,12 +1,17 @@
 #ifndef M1UNE_STRING_AHO_CORASICK_HPP
 #define M1UNE_STRING_AHO_CORASICK_HPP 1
 
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <cstddef>
+#include <iterator>
 #include <limits>
-#include <queue>
+#include <memory>
+#include <span>
 #include <vector>
+
+#include "detail/symbols.hpp"
 
 namespace m1une {
 namespace string {
@@ -27,9 +32,10 @@ struct AhoCorasick {
         node_id parent;
         int parent_symbol;
         int depth;
-        std::vector<node_id> children;
-        std::vector<node_id> failure_children;
-        std::vector<int> pattern_ids;
+        // Read-only lists packed into a single allocation by build().
+        std::span<const node_id> children;
+        std::span<const node_id> failure_children;
+        std::span<const int> pattern_ids;
 
         Node(
             node_id parent_value = null_node,
@@ -49,7 +55,25 @@ struct AhoCorasick {
     std::vector<int> _pattern_length;
     std::vector<node_id> _pattern_node;
     std::vector<node_id> _bfs_order;
+    // Copies of a built automaton share only this immutable backing array.
+    std::shared_ptr<int[]> _links;
     bool _built;
+
+    template <class Parent, class Item>
+    void pack_lists(std::span<const int> Node::*field, int count,
+                    Parent parent, Item item, std::vector<int>& offsets,
+                    int* data) {
+        std::fill(offsets.begin(), offsets.end(), 0);
+        for (int i = 0; i < count; ++i) ++offsets[parent(i)];
+        int offset = 0;
+        for (std::size_t v = 0; v < _nodes.size(); ++v) {
+            const int length = offsets[v];
+            _nodes[v].*field = std::span<const int>(data + offset, length);
+            offsets[v] = offset;
+            offset += length;
+        }
+        for (int i = 0; i < count; ++i) data[offsets[parent(i)]++] = item(i);
+    }
 
     template <class Symbol>
     static int symbol_index(const Symbol& symbol) {
@@ -120,6 +144,7 @@ struct AhoCorasick {
         _pattern_length.clear();
         _pattern_node.clear();
         _bfs_order.clear();
+        _links.reset();
         _built = false;
     }
 
@@ -130,18 +155,24 @@ struct AhoCorasick {
         int pattern_id = pattern_count();
         int length = 0;
         node_id state = root();
-        for (const auto& symbol : pattern) {
+        const auto& input = detail::symbols(pattern);
+        for (const auto& symbol : input) {
             assert(length < std::numeric_limits<int>::max());
             int index = symbol_index(symbol);
             if (_nodes[state].next[index] == null_node) {
+                // After the first missing transition, the entire suffix is new.
+                if constexpr (requires { std::size(input); }) {
+                    if (_nodes.size() == _nodes.capacity()) {
+                        const auto required = _nodes.size() + std::size(input) - length;
+                        if (required > 2 * _nodes.capacity()) _nodes.reserve(required);
+                    }
+                }
                 node_id child = new_node(state, index);
                 _nodes[state].next[index] = child;
-                _nodes[state].children.push_back(child);
             }
             state = _nodes[state].next[index];
             length++;
         }
-        _nodes[state].pattern_ids.push_back(pattern_id);
         _pattern_length.push_back(length);
         _pattern_node.push_back(state);
         return pattern_id;
@@ -150,7 +181,18 @@ struct AhoCorasick {
     // Builds failure links and completes every automaton transition.
     void build() {
         assert(!_built);
-        std::queue<node_id> queue;
+        const int edges = int(_nodes.size()) - 1;
+        _links = std::make_shared_for_overwrite<int[]>(2 * std::size_t(edges) + _pattern_node.size());
+        std::vector<int> offsets(_nodes.size());
+        pack_lists(&Node::pattern_ids, pattern_count(),
+                   [&](int i) { return _pattern_node[i]; },
+                   [](int i) { return i; }, offsets, _links.get());
+        int* children = _links.get() + pattern_count();
+        pack_lists(&Node::children, edges,
+                   [&](int i) { return _nodes[i + 1].parent; },
+                   [](int i) { return i + 1; }, offsets, children);
+
+        // The traversal order also serves as the BFS queue.
         _bfs_order.clear();
         _bfs_order.reserve(_nodes.size());
         _bfs_order.push_back(root());
@@ -164,15 +206,12 @@ struct AhoCorasick {
                 _nodes[child].failure = root();
                 _nodes[child].output_link =
                     _nodes[root()].pattern_ids.empty() ? null_node : root();
-                _nodes[root()].failure_children.push_back(child);
-                queue.push(child);
+                _bfs_order.push_back(child);
             }
         }
 
-        while (!queue.empty()) {
-            node_id state = queue.front();
-            queue.pop();
-            _bfs_order.push_back(state);
+        for (std::size_t i = 1; i < _bfs_order.size(); ++i) {
+            node_id state = _bfs_order[i];
 
             for (int symbol = 0; symbol < AlphabetSize; ++symbol) {
                 node_id child = _nodes[state].next[symbol];
@@ -190,10 +229,12 @@ struct AhoCorasick {
                     _nodes[failure].pattern_ids.empty()
                         ? _nodes[failure].output_link
                         : failure;
-                _nodes[failure].failure_children.push_back(child);
-                queue.push(child);
+                _bfs_order.push_back(child);
             }
         }
+        pack_lists(&Node::failure_children, edges,
+                   [&](int i) { return _nodes[_bfs_order[i + 1]].failure; },
+                   [&](int i) { return _bfs_order[i + 1]; }, offsets, children + edges);
         _built = true;
     }
 
@@ -228,7 +269,7 @@ struct AhoCorasick {
         });
 
         int end = 0;
-        for (const auto& symbol : text) {
+        for (const auto& symbol : detail::symbols(text)) {
             state = transition(state, symbol);
             end++;
             for_each_output(state, [&callback, end](int pattern_id) {
@@ -244,7 +285,7 @@ struct AhoCorasick {
         std::vector<long long> visits(_nodes.size(), 0);
         node_id state = root();
         visits[root()]++;
-        for (const auto& symbol : text) {
+        for (const auto& symbol : detail::symbols(text)) {
             state = transition(state, symbol);
             visits[state]++;
         }

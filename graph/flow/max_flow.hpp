@@ -4,7 +4,9 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
+#include <type_traits>
 #include <vector>
 
 namespace m1une {
@@ -20,6 +22,11 @@ struct MaxFlow {
     };
 
    private:
+    // A preflow can saturate every source edge even when the final flow is small.
+    using Excess = std::conditional_t<
+        std::numeric_limits<Cap>::is_integer && sizeof(Cap) <= 8,
+        std::conditional_t<(sizeof(Cap) <= 4), long long, __int128_t>, Cap>;
+
     struct InternalEdge {
         int to;
         int rev;
@@ -38,7 +45,7 @@ struct MaxFlow {
     Cap highest_label_preflow_push(int s, int t) {
         const int dead = 2 * _n;
         const int unreachable = _n + 1;
-        std::vector<Cap> excess(_n, Cap(0));
+        std::vector<Excess> excess(_n, Cap(0));
         std::vector<int> state(8 * std::size_t(_n) + 2);
         int* height = state.data();
         int* height_count = height + _n;
@@ -134,7 +141,7 @@ struct MaxFlow {
         };
 
         auto push = [&](int v, InternalEdge& e) {
-            Cap sent = std::min(excess[v], e.cap);
+            Cap sent = Cap(std::min(excess[v], Excess(e.cap)));
             bool was_zero = excess[e.to] == Cap(0);
             e.cap -= sent;
             _g[e.to][e.rev].cap += sent;
@@ -181,7 +188,8 @@ struct MaxFlow {
             discharge(v);
             if (work >= work_limit) global_relabel();
         }
-        return excess[t];
+        assert(excess[t] <= std::numeric_limits<Cap>::max());
+        return Cap(excess[t]);
     }
 
    public:
@@ -344,36 +352,48 @@ struct MaxFlow {
             return level[t] != -1;
         };
 
-        auto dfs = [&](auto&& self, int v, Cap up) -> Cap {
-            if (v == s) return up;
-            Cap result = Cap(0);
-            const int current_level = level[v];
-            auto& edges = _g[v];
-            const int edge_count = int(edges.size());
-            for (int& i = iter[v]; i < edge_count; i++) {
-                auto& e = edges[i];
-                if (level[e.to] + 1 != current_level) continue;
-                auto& reverse = _g[e.to][e.rev];
-                if (reverse.cap == Cap(0)) continue;
-                Cap d = self(
-                    self,
-                    e.to,
-                    std::min(up - result, reverse.cap)
-                );
-                if (d == Cap(0)) continue;
-                e.cap += d;
-                reverse.cap -= d;
-                result += d;
-                if (result == up) return result;
-            }
-            level[v] = _n;
-            return result;
+        // Reuse the BFS queue for the vertices on the current reverse path.
+        // A suspended frame keeps its edge cursor until the child returns.
+        struct Frame {
+            Cap limit, sent;
         };
-
+        std::vector<Frame> path;
         Cap flow = 0;
         while (flow < flow_limit && bfs()) {
             std::fill(iter, iter + _n, 0);
-            flow += dfs(dfs, t, flow_limit - flow);
+            queue[0] = t;
+            path.push_back({flow_limit - flow, Cap(0)});
+            while (!path.empty()) {
+                const int v = queue[path.size() - 1];
+                auto& frame = path.back();
+                if (v == s) frame.sent = frame.limit;
+                if (frame.sent < frame.limit) {
+                    int& i = iter[v];
+                    for (; i < int(_g[v].size()); ++i) {
+                        const auto& e = _g[v][i];
+                        if (level[e.to] + 1 != level[v]) continue;
+                        const Cap cap = _g[e.to][e.rev].cap;
+                        if (cap == Cap(0)) continue;
+                        queue[path.size()] = e.to;
+                        path.push_back({std::min(Cap(frame.limit - frame.sent), cap), Cap(0)});
+                        break;
+                    }
+                    if (i < int(_g[v].size())) continue;
+                    level[v] = _n;
+                }
+                const Cap sent = frame.sent;
+                path.pop_back();
+                if (path.empty()) {
+                    flow += sent;
+                    break;
+                }
+                const int parent = queue[path.size() - 1];
+                auto& e = _g[parent][iter[parent]];
+                e.cap += sent;
+                _g[v][e.rev].cap -= sent;
+                path.back().sent += sent;
+                if (path.back().sent < path.back().limit) ++iter[parent];
+            }
         }
         return flow;
     }

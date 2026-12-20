@@ -3,7 +3,9 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cstdint>
 #include <limits>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -19,6 +21,11 @@ struct GomoryHu {
     };
 
    private:
+    // A preflow can saturate every source edge even when the final flow is small.
+    using Excess = std::conditional_t<
+        std::numeric_limits<Cap>::is_integer && sizeof(Cap) <= 8,
+        std::conditional_t<(sizeof(Cap) <= 4), long long, __int128_t>, Cap>;
+
     struct FlowEdge {
         int to;
         int rev;
@@ -38,7 +45,7 @@ struct GomoryHu {
     std::vector<int> _depth;
 
     std::vector<std::vector<FlowEdge>> _graph;
-    std::vector<Cap> _excess;
+    std::vector<Excess> _excess;
     std::vector<int> _height;
     std::vector<int> _height_count;
     std::vector<int> _current;
@@ -51,10 +58,19 @@ struct GomoryHu {
 
     void add_flow_edge(int u, int v, Cap cap) {
         if (u == v || cap == Cap(0)) return;
-        int ui = int(_graph[u].size());
-        int vi = int(_graph[v].size());
-        _graph[u].push_back(FlowEdge{v, vi, cap, cap});
-        _graph[v].push_back(FlowEdge{u, ui, cap, cap});
+        auto add_pair = [&](Cap forward, Cap backward) {
+            int ui = int(_graph[u].size());
+            int vi = int(_graph[v].size());
+            _graph[u].push_back(FlowEdge{v, vi, forward, forward});
+            _graph[v].push_back(FlowEdge{u, ui, backward, backward});
+        };
+        // A shared reverse arc can reach twice the merged capacity.
+        if (cap > std::numeric_limits<Cap>::max() / Cap(2)) {
+            add_pair(cap, Cap(0));
+            add_pair(Cap(0), cap);
+        } else {
+            add_pair(cap, cap);
+        }
     }
 
     void reset_flow() {
@@ -109,7 +125,7 @@ struct GomoryHu {
 
     void push(int v, FlowEdge& edge, int s, int t) {
         if (edge.cap == Cap(0) || _height[v] != _height[edge.to] + 1) return;
-        Cap sent = std::min(_excess[v], edge.cap);
+        Cap sent = Cap(std::min(_excess[v], Excess(edge.cap)));
         if (sent == Cap(0)) return;
         bool was_zero = _excess[edge.to] == Cap(0);
         edge.cap -= sent;
@@ -191,7 +207,8 @@ struct GomoryHu {
             discharge(v, s, t);
             if (_work >= _work_limit) global_relabel(s, t);
         }
-        return _excess[t];
+        assert(_excess[t] <= std::numeric_limits<Cap>::max());
+        return Cap(_excess[t]);
     }
 
     std::vector<bool> source_side(int s) {
@@ -282,6 +299,8 @@ struct GomoryHu {
         for (const auto& edge : flow_edges) {
             if (unique_edges > 0 && flow_edges[unique_edges - 1].u == edge.u &&
                 flow_edges[unique_edges - 1].v == edge.v) {
+                assert(flow_edges[unique_edges - 1].cap <=
+                       std::numeric_limits<Cap>::max() - edge.cap);
                 flow_edges[unique_edges - 1].cap += edge.cap;
             } else {
                 flow_edges[unique_edges++] = edge;

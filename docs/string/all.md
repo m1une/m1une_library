@@ -9,6 +9,11 @@ documentation_of: ../../string/all.hpp
 Use individual headers when compile time matters, or this bundle during a
 contest when convenience matters more.
 
+String literals work directly in calls such as `kmp_search("aba", "a")`,
+`trie.insert("abc")` and `automaton.match("abc", callback)`. These operations
+skip one trailing null in a `char` array and keep embedded nulls. Pass a
+`std::string_view` with an explicit length to include a final null as data.
+
 ## Choosing a String Algorithm
 
 Let $N$ be the text length and $M$ the length of one pattern. Bounds for
@@ -26,8 +31,8 @@ letters.
 | Match a wildcard byte in either the text or the pattern | [`wildcard_pattern_matching`](https://m1une.github.io/m1une_library/string/wildcard_pattern_matching.hpp) | $O((N+M)\log(N+M))$ |
 
 For Aho-Corasick, insert all patterns before `build()`. With $K$ trie nodes
-and alphabet size $\sigma$, building transitions takes $O(K\sigma)$ time
-and space. Reporting $Z$ matches assumes constant work per match. If you
+and alphabet size $\sigma$, `build()` takes $O(K\sigma+P)$ time and space
+for $P$ patterns. Reporting $Z$ matches assumes constant work per match. If you
 only need counts for $P$ patterns, `count_occurrences` takes $O(N+K+P)$
 even when matches overlap heavily.
 

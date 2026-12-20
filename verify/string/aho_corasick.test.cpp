@@ -96,6 +96,20 @@ void check(
 }
 
 void test_fixed() {
+    m1une::string::AhoCorasick<> original;
+    original.insert("");
+    original.insert("ab");
+    original.insert("ab");
+    original.build();
+    auto copy = original;
+    original.clear();
+    original.build();
+    assert(original.count_occurrences("ab").empty());
+    assert(copy.count_occurrences("abab") == std::vector<long long>({5, 2, 2}));
+    const auto ids = copy.node(copy.pattern_node(1)).pattern_ids;
+    assert(ids.size() == 2 && ids[0] == 1 && ids[1] == 2);
+    assert(copy.node(copy.root()).children.size() == 1);
+
     check({}, "abacaba");
     check({""}, "");
     check({"", "", "a", "a", "aa", "ba"}, "aaaaba");

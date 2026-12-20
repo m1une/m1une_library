@@ -3,13 +3,15 @@
 
 #include <vector>
 
+#include "detail/symbols.hpp"
+
 namespace m1une {
 namespace string {
 
 // Returns the KMP prefix function.
 template <class Sequence>
 std::vector<int> prefix_function(const Sequence& sequence) {
-    int n = int(sequence.size());
+    int n = int(detail::symbols(sequence).size());
     std::vector<int> prefix(n);
     for (int i = 1; i < n; i++) {
         int j = prefix[i - 1];
@@ -25,7 +27,9 @@ std::vector<int> prefix_function(const Sequence& sequence) {
 // Returns every starting position where pattern occurs in text.
 // An empty pattern occurs at every position from 0 through text.size().
 template <class Text, class Pattern>
-std::vector<int> kmp_search(const Text& text, const Pattern& pattern) {
+std::vector<int> kmp_search(const Text& input, const Pattern& needle) {
+    const auto& text = detail::symbols(input);
+    const auto& pattern = detail::symbols(needle);
     int n = int(text.size());
     int m = int(pattern.size());
     if (m == 0) {

@@ -57,8 +57,10 @@ $O(N^2 M)$ bound per run. Its global relabel and gap heuristics are intended to
 make it substantially faster in practice than a plain Dinic-based Gomory-Hu
 implementation.
 
-All capacities and intermediate sums must fit in `Cap`. Signed integer types
-such as `long long` are recommended.
+Each merged parallel-edge capacity and each minimum-cut value must fit in
+`Cap`. When doubling a merged capacity would exceed that range, the flow
+graph stores separate directed edges for the two directions. For integer
+capacities up to 64 bits, vertex excess uses a wider signed type.
 
 ## Example
 

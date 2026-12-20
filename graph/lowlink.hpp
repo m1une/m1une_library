@@ -26,38 +26,52 @@ LowLinkResult<T> lowlink(const Graph<T>& g) {
     result.low.assign(n, -1);
     int now = 0;
 
-    auto dfs = [&](auto self, int v, int parent_edge) -> void {
-        result.ord[v] = result.low[v] = now++;
-        int child_count = 0;
-        bool is_articulation = false;
-
-        for (const auto& e : g[v]) {
-            if (!e.alive) continue;
-            if (e.id == parent_edge) continue;
-            int to = e.to;
-            if (result.ord[to] == -1) {
-                child_count++;
-                self(self, to, e.id);
-                result.low[v] = std::min(result.low[v], result.low[to]);
-                if (parent_edge != -1 && result.ord[v] <= result.low[to]) is_articulation = true;
-                if (result.ord[v] < result.low[to]) {
-                    result.bridges.push_back(e);
-                    result.bridge_ids.push_back(e.id);
+    struct Frame {
+        int vertex, parent_edge, next, children;
+    };
+    std::vector<Frame> stack;
+    std::vector<char> articulation(n), bridge(g.edge_count());
+    for (int root = 0; root < n; ++root) {
+        if (result.ord[root] != -1) continue;
+        result.ord[root] = result.low[root] = now++;
+        stack.push_back({root, -1, 0, 0});
+        while (!stack.empty()) {
+            auto& frame = stack.back();
+            const int v = frame.vertex;
+            if (frame.next < int(g[v].size())) {
+                const auto& e = g[v][frame.next++];
+                if (!e.alive || e.id == frame.parent_edge) continue;
+                const int to = e.to;
+                if (result.ord[to] == -1) {
+                    ++frame.children;
+                    result.ord[to] = result.low[to] = now++;
+                    stack.push_back({to, e.id, 0, 0});
+                } else {
+                    result.low[v] = std::min(result.low[v], result.ord[to]);
                 }
-            } else {
-                result.low[v] = std::min(result.low[v], result.ord[to]);
+                continue;
+            }
+
+            if (v == root) articulation[v] = frame.children >= 2;
+            stack.pop_back();
+            if (stack.empty()) continue;
+            const auto& parent = stack.back();
+            const int p = parent.vertex;
+            result.low[p] = std::min(result.low[p], result.low[v]);
+            if (p != root && result.ord[p] <= result.low[v]) articulation[p] = true;
+            if (result.ord[p] < result.low[v]) {
+                const auto& edge = g[p][parent.next - 1];
+                result.bridges.push_back(edge);
+                bridge[edge.id] = true;
             }
         }
-
-        if (parent_edge == -1 && child_count >= 2) is_articulation = true;
-        if (is_articulation) result.articulation.push_back(v);
-    };
-
-    for (int v = 0; v < n; v++) {
-        if (result.ord[v] == -1) dfs(dfs, v, -1);
     }
-    std::sort(result.articulation.begin(), result.articulation.end());
-    std::sort(result.bridge_ids.begin(), result.bridge_ids.end());
+    for (int v = 0; v < n; ++v) {
+        if (articulation[v]) result.articulation.push_back(v);
+    }
+    for (int id = 0; id < g.edge_count(); ++id) {
+        if (bridge[id]) result.bridge_ids.push_back(id);
+    }
     return result;
 }
 

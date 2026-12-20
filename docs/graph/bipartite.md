@@ -72,7 +72,8 @@ vertices and edge ids.
 ## Bipartite Matching
 
 `BipartiteMatching` stores a bipartite graph whose sides are already separated.
-It uses Hopcroft-Karp to compute a maximum matching.
+It uses Hopcroft-Karp to compute a maximum matching. An explicit stack
+tracks the alternating path, even when it spans the entire graph.
 
 After maximum matching is known, Konig's theorem gives a minimum vertex cover:
 in bipartite graphs, the size of a maximum matching equals the size of a

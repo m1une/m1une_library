@@ -5,6 +5,8 @@
 #include <cassert>
 #include <vector>
 
+#include "detail/symbols.hpp"
+
 namespace m1une {
 namespace string {
 
@@ -48,7 +50,7 @@ struct ManacherResult {
 
 template <class Sequence>
 ManacherResult manacher(const Sequence& sequence) {
-    int n = int(sequence.size());
+    int n = int(detail::symbols(sequence).size());
     ManacherResult result;
     result.odd.assign(n, 0);
     result.even.assign(n, 0);

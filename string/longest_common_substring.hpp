@@ -9,6 +9,8 @@
 
 #include "suffix_array.hpp"
 
+#include "detail/symbols.hpp"
+
 namespace m1une {
 namespace string {
 
@@ -38,10 +40,11 @@ struct LongestCommonSubstring {
 
 namespace detail {
 
-template <class Sequence>
-std::vector<int> compressed_join_with_separator(const Sequence& first, const Sequence& second) {
+template <class First, class Second>
+std::vector<int> compressed_join_with_separator(const First& first, const Second& second) {
     using Value = std::remove_cv_t<std::remove_reference_t<decltype(first[0])>>;
 
+    static_assert(std::is_same_v<Value, std::remove_cvref_t<decltype(second[0])>>);
     std::vector<Value> values;
     values.reserve(first.size() + second.size());
     for (const auto& value : first) values.push_back(value);
@@ -63,8 +66,10 @@ std::vector<int> compressed_join_with_separator(const Sequence& first, const Seq
 
 }  // namespace detail
 
-template <class Sequence>
-LongestCommonSubstring longest_common_substring(const Sequence& first, const Sequence& second) {
+template <class First, class Second>
+LongestCommonSubstring longest_common_substring(const First& a, const Second& b) {
+    const auto& first = detail::symbols(a);
+    const auto& second = detail::symbols(b);
     int n = int(first.size());
     int m = int(second.size());
     std::vector<int> joined = detail::compressed_join_with_separator(first, second);

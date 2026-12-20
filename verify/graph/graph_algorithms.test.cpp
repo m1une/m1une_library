@@ -228,6 +228,26 @@ void test_scc() {
     assert(dag.edge_count() == 1);
 }
 
+void test_deep_paths() {
+    constexpr int n = 200000;
+    {
+        Graph<int> chain(n);
+        for (int v = 1; v < n; ++v) chain.add_edge(v - 1, v);
+        chain.add_edge(0, 1);
+        auto result = m1une::graph::lowlink(chain);
+        assert(result.bridge_ids.size() == n - 2);
+        assert(result.bridge_ids.front() == 1 && result.bridge_ids.back() == n - 2);
+        assert(result.articulation.size() == n - 2);
+    }
+    m1une::graph::BipartiteMatching matching(n, n);
+    for (int i = 0; i + 1 < n; ++i) {
+        matching.add_edge(i, i);
+        matching.add_edge(i, i + 1);
+    }
+    matching.add_edge(n - 1, 0);
+    assert(matching.max_matching() == n);
+}
+
 void test_lowlink() {
     Graph<int> g(5);
     g.add_edge(0, 1);
@@ -669,6 +689,7 @@ int main() {
     test_topological_sort();
     test_scc();
     test_lowlink();
+    test_deep_paths();
     test_bipartite_and_components();
     test_general_matching();
     test_maximum_clique_and_independent_set();

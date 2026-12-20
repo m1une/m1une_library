@@ -7,6 +7,8 @@
 #include <utility>
 #include <vector>
 
+#include "detail/symbols.hpp"
+
 namespace m1une {
 namespace string {
 
@@ -70,8 +72,8 @@ struct LongestCommonSubsequence {
 
 template <class FirstSequence, class SecondSequence>
 int longest_common_subsequence_length(const FirstSequence& first, const SecondSequence& second) {
-    int n = int(first.size());
-    int m = int(second.size());
+    int n = int(detail::symbols(first).size());
+    int m = int(detail::symbols(second).size());
     if (m <= n) {
         std::vector<int> dp(m + 1, 0);
         for (int i = 0; i < n; i++) {
@@ -110,8 +112,8 @@ LongestCommonSubsequence longest_common_subsequence(
     const FirstSequence& first,
     const SecondSequence& second
 ) {
-    int n = int(first.size());
-    int m = int(second.size());
+    int n = int(detail::symbols(first).size());
+    int m = int(detail::symbols(second).size());
     std::vector<std::vector<int>> dp(n + 1, std::vector<int>(m + 1, 0));
     for (int i = 0; i < n; i++) {
         for (int j = 0; j < m; j++) {

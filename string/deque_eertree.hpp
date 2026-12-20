@@ -8,6 +8,8 @@
 #include <limits>
 #include <vector>
 
+#include "detail/symbols.hpp"
+
 namespace m1une {
 namespace string {
 
@@ -325,7 +327,7 @@ struct DequeEertree {
 
     template <class Sequence>
     void build(const Sequence& sequence) {
-        for (const auto& symbol : sequence) push_back(symbol);
+        for (const auto& symbol : detail::symbols(sequence)) push_back(symbol);
     }
 };
 

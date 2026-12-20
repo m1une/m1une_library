@@ -95,6 +95,42 @@ void test_features() {
     assert(reusable_trie.node_count() == allocated);
 }
 
+void test_node_reuse() {
+    m1une::string::MapTrie<char> trie;
+    const int prefix = trie.insert("a");
+    trie.insert("abc", 2);
+    assert(trie.erase("abc"));
+    assert(trie.count(std::string("abc")) == 1);
+    assert(trie.erase_all("abc") == 1);
+    assert(trie.find("ab") == trie.null_node);
+    assert(trie.find("a") == prefix);
+    auto copy = trie;
+    for (const char c : std::string("bcdef")) {
+        const char key[] = {'a', c, c};
+        trie.insert(key);
+        assert(trie.prefix_count("a") == 2);
+        assert(trie.node_count() == 4);
+        assert(trie.erase(key));
+    }
+    copy.insert("axy");
+    assert(copy.node_count() == 4 && !trie.contains("axy"));
+    trie.clear();
+    assert(trie.insert("") == trie.root());
+    assert(trie.erase(""));
+    trie.insert("xyz");
+    assert(trie.node_count() == 4);
+    trie.insert("a\0b");
+    assert(trie.contains(std::string("a\0b", 3)));
+    assert(!trie.contains("a"));
+
+    m1une::string::MapTrie<char, std::less<char>, false> stable;
+    const int id = stable.insert("abc");
+    assert(stable.erase("abc"));
+    assert(stable.node(id).subtree_count == 0);
+    stable.insert("xyz");
+    assert(stable.insert("abc") == id);
+}
+
 void test_randomized() {
     std::uint64_t state = 73;
     auto random = [&state]() {
@@ -179,6 +215,7 @@ int main() {
     m1une::utilities::FastOutput fast_output;
 
     test_features();
+    test_node_reuse();
     test_randomized();
 
     int q;

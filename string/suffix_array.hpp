@@ -8,6 +8,8 @@
 #include <type_traits>
 #include <vector>
 
+#include "detail/symbols.hpp"
+
 namespace m1une {
 namespace string {
 namespace detail {
@@ -93,16 +95,25 @@ std::vector<int> suffix_array(const Sequence& sequence) {
     return detail::suffix_array_impl(sequence);
 }
 
-inline std::vector<int> suffix_array(const std::string& text) {
+inline std::vector<int> suffix_array(std::string_view text) {
     std::vector<unsigned char> values;
     values.reserve(text.size());
     for (unsigned char character : text) values.push_back(character);
     return detail::suffix_array_impl(values);
 }
 
+inline std::vector<int> suffix_array(const std::string& text) {
+    return suffix_array(std::string_view(text));
+}
+
+template <std::size_t N>
+std::vector<int> suffix_array(const char (&text)[N]) {
+    return suffix_array(detail::symbols(text));
+}
+
 template <class Sequence>
 std::vector<int> lcp_array(const Sequence& sequence, const std::vector<int>& suffixes) {
-    int n = int(sequence.size());
+    int n = int(detail::symbols(sequence).size());
     assert(int(suffixes.size()) == n);
     if (n == 0) return {};
 

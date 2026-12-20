@@ -1,13 +1,15 @@
 #ifndef M1UNE_STRING_MINIMUM_ROTATION_HPP
 #define M1UNE_STRING_MINIMUM_ROTATION_HPP 1
 
+#include "detail/symbols.hpp"
+
 namespace m1une {
 namespace string {
 
 // Returns the smallest starting index of a lexicographically minimum cyclic shift.
 template <class Sequence>
 int minimum_cyclic_shift(const Sequence& sequence) {
-    const int size = int(sequence.size());
+    const int size = int(detail::symbols(sequence).size());
     if (size == 0) return 0;
 
     auto less = [&](int left, int right) {

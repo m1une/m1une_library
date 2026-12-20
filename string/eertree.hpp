@@ -8,6 +8,8 @@
 #include <utility>
 #include <vector>
 
+#include "detail/symbols.hpp"
+
 namespace m1une {
 namespace string {
 
@@ -189,7 +191,7 @@ struct Eertree {
 
     template <class Sequence>
     void build(const Sequence& sequence) {
-        for (const auto& symbol : sequence) add(symbol);
+        for (const auto& symbol : detail::symbols(sequence)) add(symbol);
     }
 
     std::vector<long long> occurrence_counts() const {

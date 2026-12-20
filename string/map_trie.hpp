@@ -8,11 +8,13 @@
 #include <map>
 #include <vector>
 
+#include "detail/symbols.hpp"
+
 namespace m1une {
 namespace string {
 
 // A multiset trie whose outgoing edges are stored in ordered maps.
-template <class Symbol, class Compare = std::less<Symbol>>
+template <class Symbol, class Compare = std::less<Symbol>, bool ReuseNodes = true>
 struct MapTrie {
     using node_id = int;
     static constexpr node_id null_node = -1;
@@ -26,8 +28,17 @@ struct MapTrie {
    private:
     std::vector<Node> _nodes;
     int _distinct_size;
+    node_id _free_head = null_node;
 
     node_id new_node() {
+        if constexpr (ReuseNodes) {
+            if (_free_head != null_node) {
+                const node_id id = _free_head;
+                _free_head = _nodes[id].terminal_count;
+                _nodes[id].terminal_count = 0;
+                return id;
+            }
+        }
         assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));
         _nodes.emplace_back();
         return int(_nodes.size()) - 1;
@@ -36,13 +47,41 @@ struct MapTrie {
     template <class Sequence>
     node_id find_node(const Sequence& sequence) const {
         node_id node = 0;
-        for (const auto& symbol : sequence) {
+        for (const auto& symbol : detail::symbols(sequence)) {
             auto iterator = _nodes[node].child.find(symbol);
             if (iterator == _nodes[node].child.end()) return null_node;
             node = iterator->second;
             if (_nodes[node].subtree_count == 0) return null_node;
         }
         return node;
+    }
+
+    template <class Sequence>
+    int erase_impl(const Sequence& sequence, bool all) {
+        const node_id end = find_node(sequence);
+        if (end == null_node || _nodes[end].terminal_count == 0) return 0;
+        const int removed = all ? _nodes[end].terminal_count : 1;
+        _nodes[end].terminal_count -= removed;
+        if (_nodes[end].terminal_count == 0) --_distinct_size;
+
+        // Empty nodes form a suffix of this path. Detach them in one pass,
+        // using the unused terminal counts as links until the next insertion.
+        node_id node = root();
+        _nodes[node].subtree_count -= removed;
+        for (const auto& symbol : detail::symbols(sequence)) {
+            auto it = _nodes[node].child.find(symbol);
+            const node_id child = it->second;
+            _nodes[child].subtree_count -= removed;
+            if constexpr (ReuseNodes) {
+                if (_nodes[child].subtree_count == 0) {
+                    _nodes[node].child.erase(it);
+                    _nodes[child].terminal_count = _free_head;
+                    _free_head = child;
+                }
+            }
+            node = child;
+        }
+        return removed;
     }
 
    public:
@@ -66,6 +105,7 @@ struct MapTrie {
 
     const Node& node(node_id id) const {
         assert(0 <= id && std::size_t(id) < _nodes.size());
+        if constexpr (ReuseNodes) assert(id == root() || _nodes[id].subtree_count > 0);
         return _nodes[id];
     }
 
@@ -86,6 +126,7 @@ struct MapTrie {
         _nodes.clear();
         _nodes.emplace_back();
         _distinct_size = 0;
+        _free_head = null_node;
     }
 
     template <class Sequence>
@@ -93,7 +134,7 @@ struct MapTrie {
         assert(0 < multiplicity);
         node_id node = 0;
         _nodes[node].subtree_count += multiplicity;
-        for (const auto& symbol : sequence) {
+        for (const auto& symbol : detail::symbols(sequence)) {
             auto iterator = _nodes[node].child.find(symbol);
             node_id child;
             if (iterator == _nodes[node].child.end()) {
@@ -135,20 +176,7 @@ struct MapTrie {
 
     template <class Sequence>
     bool erase_one(const Sequence& sequence) {
-        node_id terminal = find_node(sequence);
-        if (terminal == null_node || _nodes[terminal].terminal_count == 0) {
-            return false;
-        }
-
-        node_id node = 0;
-        _nodes[node].subtree_count--;
-        for (const auto& symbol : sequence) {
-            node = _nodes[node].child.find(symbol)->second;
-            _nodes[node].subtree_count--;
-        }
-        _nodes[node].terminal_count--;
-        if (_nodes[node].terminal_count == 0) _distinct_size--;
-        return true;
+        return erase_impl(sequence, false) != 0;
     }
 
     template <class Sequence>
@@ -158,18 +186,7 @@ struct MapTrie {
 
     template <class Sequence>
     int erase_all(const Sequence& sequence) {
-        int multiplicity = count(sequence);
-        if (multiplicity == 0) return 0;
-
-        node_id node = 0;
-        _nodes[node].subtree_count -= multiplicity;
-        for (const auto& symbol : sequence) {
-            node = _nodes[node].child.find(symbol)->second;
-            _nodes[node].subtree_count -= multiplicity;
-        }
-        _nodes[node].terminal_count = 0;
-        _distinct_size--;
-        return multiplicity;
+        return erase_impl(sequence, true);
     }
 
     // Calls callback(length, multiplicity) for every stored prefix.
@@ -182,7 +199,7 @@ struct MapTrie {
         }
 
         int length = 0;
-        for (const auto& symbol : sequence) {
+        for (const auto& symbol : detail::symbols(sequence)) {
             auto iterator = _nodes[node].child.find(symbol);
             if (iterator == _nodes[node].child.end()) return;
             node = iterator->second;

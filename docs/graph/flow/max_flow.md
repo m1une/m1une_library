@@ -40,6 +40,9 @@ Create `MaxFlow<Cap> mf(n)`, add directed edges with capacities, and call
 
 Capacities must be non-negative. `add_undirected_edge` requires a signed `Cap`;
 its residual capacity may reach `2 * cap`, which must also fit `Cap`.
+The additional flow returned by a call must fit `Cap`. For integer capacities
+up to 64 bits, push-relabel accumulates vertex excess in a wider signed type
+so that the total capacity leaving the source may exceed this bound.
 
 When the edge count is known, call `reserve_edges(m)` before adding edges. In
 addition to reserving edge metadata, it reserves adjacency capacity with some
@@ -103,7 +106,7 @@ This bound counts each `Cap` arithmetic or comparison operation as $O(1)$ and
 does not depend on the numerical size of the capacities.
 
 `max_flow_dinic` and the `flow_limit` overload use pure Dinic. Each phase first
-uses BFS to construct a level graph in $O(N + M)$ time, then uses DFS with
+uses BFS to construct a level graph in $O(N + M)$ time, then uses iterative DFS with
 current-edge pointers to find a blocking flow. A blocking-flow computation
 takes $O(NM)$ time in the general case. After a blocking flow is found, the
 shortest residual distance from `s` to `t` strictly increases, so there are

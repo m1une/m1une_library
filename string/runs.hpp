@@ -6,6 +6,8 @@
 #include <utility>
 #include <vector>
 
+#include "detail/symbols.hpp"
+
 namespace m1une {
 namespace string {
 
@@ -139,7 +141,7 @@ class RunEnumerator {
 // sorted lexicographically by (period, left, right).
 template <class Sequence>
 std::vector<Run> enumerate_runs(const Sequence& sequence) {
-    return internal::RunEnumerator<Sequence>(sequence).enumerate();
+    return internal::RunEnumerator(detail::symbols(sequence)).enumerate();
 }
 
 }  // namespace string

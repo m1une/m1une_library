@@ -19,8 +19,8 @@ Insert every pattern, then call `build()`:
 
 ```cpp
 m1une::string::AhoCorasick<> automaton;
-int first_id = automaton.insert(std::string("he"));
-int second_id = automaton.insert(std::string("she"));
+int first_id = automaton.insert("he");
+int second_id = automaton.insert("she");
 automaton.build();
 ```
 
@@ -39,7 +39,7 @@ occurrences.
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `insert(pattern)` | Inserts a pattern and returns its ID. | $O(\lvert pattern \rvert)$ |
-| `build()` | Builds failure links and all transitions. | $O(K\sigma)$ |
+| `build()` | Builds links, transitions and pattern lists. | $O(K\sigma+P)$ |
 | `built()` | Returns whether `build()` has been called. | $O(1)$ |
 | `pattern_count()` | Returns the number of inserted patterns. | $O(1)$ |
 | `pattern_length(id)` | Returns a pattern's length. | $O(1)$ |
@@ -65,7 +65,16 @@ An empty pattern occurs at every text boundary, including positions zero and
 
 ## Node Data
 
-Each `Node` exposes:
+After `build()`, `children`, `failure_children` and `pattern_ids` are
+read-only `std::span<const int>` views into one packed array. All three
+are empty before `build()`. Use `pattern_node(id)` during insertion to
+locate a pattern's endpoint. Copies of a built automaton share this array.
+Keep the automaton alive and leave it uncleared while using its views.
+
+Total storage is $O(K\sigma + P)$. If you know an upper bound on the
+node count, `reserve` can avoid reallocations during insertion.
+
+Each `Node` exposes the following fields.
 
 * `next`: completed automaton transitions after `build()`
 * `failure`: the failure-link node

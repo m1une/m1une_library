@@ -5,6 +5,8 @@
 #include <cassert>
 #include <vector>
 
+#include "detail/symbols.hpp"
+
 namespace m1une {
 namespace string {
 
@@ -81,7 +83,9 @@ int solve_bounded(const RowSequence& rows, const ColumnSequence& columns,
 // Returns the minimum number of insertions, deletions, and substitutions
 // needed to transform first into second.
 template <class Sequence1, class Sequence2>
-int levenshtein_distance(const Sequence1& first, const Sequence2& second) {
+int levenshtein_distance(const Sequence1& a, const Sequence2& b) {
+    const auto& first = detail::symbols(a);
+    const auto& second = detail::symbols(b);
     if (first.size() < second.size()) {
         return levenshtein_distance_detail::solve(second, first);
     }
@@ -91,9 +95,11 @@ int levenshtein_distance(const Sequence1& first, const Sequence2& second) {
 // Returns the exact distance when it is at most max_distance, and
 // max_distance + 1 otherwise.
 template <class Sequence1, class Sequence2>
-int levenshtein_distance(const Sequence1& first, const Sequence2& second,
+int levenshtein_distance(const Sequence1& a, const Sequence2& b,
                          int max_distance) {
     assert(0 <= max_distance);
+    const auto& first = detail::symbols(a);
+    const auto& second = detail::symbols(b);
     if (first.size() < second.size()) {
         return levenshtein_distance_detail::solve_bounded(second, first, max_distance);
     }

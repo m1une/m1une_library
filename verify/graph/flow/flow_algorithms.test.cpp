@@ -9,7 +9,40 @@
 #include "../../../graph/flow/flow.hpp"
 #include "../../../utilities/fast_io.hpp"
 
+template <class Cap>
+void test_large_capacities() {
+    const Cap half = std::numeric_limits<Cap>::max() / 2 + 1;
+    m1une::flow::MaxFlow<Cap> mf(3);
+    mf.add_edge(0, 1, half);
+    mf.add_edge(0, 1, half);
+    mf.add_edge(1, 2, 1);
+    assert(mf.max_flow(0, 2) == 1);
+    assert(mf.get_edge(0).flow + mf.get_edge(1).flow == 1);
+
+    m1une::flow::GomoryHu<Cap> tree(5);
+    tree.add_edge(0, 1, 1);
+    tree.add_edge(1, 2, half - 1);
+    tree.add_edge(2, 1, 1);
+    tree.add_edge(1, 3, half);
+    tree.add_edge(1, 4, half);
+    tree.build();
+    assert(tree.min_cut(0, 2) == 1);
+    assert(tree.min_cut(2, 4) == half);
+}
+
 void test_max_flow() {
+    test_large_capacities<int>();
+    test_large_capacities<unsigned>();
+    test_large_capacities<long long>();
+    test_large_capacities<unsigned long long>();
+    {
+        constexpr int n = 200000;
+        m1une::flow::MaxFlow<int> chain(n);
+        for (int i = 1; i < n; ++i) chain.add_edge(i - 1, i, 3);
+        assert(chain.max_flow(0, n - 1, 1) == 1);
+        assert(chain.max_flow_dinic(0, n - 1) == 2);
+    }
+
     m1une::flow::MaxFlow<long long> mf(4);
     int e0 = mf.add_edge(0, 1, 2);
     int e1 = mf.add_edge(0, 2, 1);
