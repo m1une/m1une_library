@@ -5,12 +5,14 @@
 #include <chrono>
 #include <concepts>
 #include <cstdint>
+#include <deque>
 #include <initializer_list>
 #include <type_traits>
 #include <utility>
 #include <vector>
 
 #include "../../acted_monoid/concept.hpp"
+#include "../detail/dynamic_array_common.hpp"
 #include "../detail/rollback_journal.hpp"
 
 namespace m1une {
@@ -22,97 +24,51 @@ struct RollbackDynamicLazyMonoidArray {
     using F = typename ActedMonoid::operator_type;
 
    private:
-    static constexpr bool value_commutative = [] {
-        if constexpr (requires { ActedMonoid::commutative; }) {
-            return bool(ActedMonoid::commutative);
-        } else {
-            return false;
-        }
-    }();
-
-    struct EmptyReverseProduct {};
-    using ReverseProduct = std::conditional_t<value_commutative, EmptyReverseProduct, T>;
-
-    static constexpr bool count_stored_in_value = requires(const T& value) {
-        { ActedMonoid::size(value) } -> std::convertible_to<int>;
-    };
-
-    struct EmptyCount {};
-    using Count = std::conditional_t<count_stored_in_value, EmptyCount, int>;
-
-    static ReverseProduct make_reverse_product(const T& value) {
-        if constexpr (value_commutative) {
-            return {};
-        } else {
-            return value;
-        }
-    }
-
-    static Count make_count(int count) {
-        if constexpr (count_stored_in_value) {
-            return {};
-        } else {
-            return count;
-        }
-    }
+    static constexpr bool value_commutative = detail::array_commutative<ActedMonoid>;
+    using ReverseProduct = detail::ArrayReverseProduct<ActedMonoid>;
 
     struct Node {
         T val;
         T prod;
         [[no_unique_address]] ReverseProduct rprod;
         F lazy;
-        std::uint32_t priority : 30;
-        std::uint32_t rev : 1;
-        std::uint32_t has_lazy : 1;
-        [[no_unique_address]] Count count;
+        bool rev;
+        bool has_lazy;
+        int count;
         int l, r;
 
         Node()
             : val(ActedMonoid::id()),
               prod(ActedMonoid::id()),
-              rprod(make_reverse_product(prod)),
+              rprod(detail::array_reverse_product<ActedMonoid>(prod)),
               lazy(ActedMonoid::op_id()),
-              priority(0),
               rev(false),
               has_lazy(false),
-              count(make_count(0)),
+              count(0),
               l(0),
               r(0) {}
 
-        Node(T value, int node_priority)
+        explicit Node(T value)
             : val(std::move(value)),
               prod(val),
-              rprod(make_reverse_product(val)),
+              rprod(detail::array_reverse_product<ActedMonoid>(val)),
               lazy(ActedMonoid::op_id()),
-              priority(std::uint32_t(node_priority)),
               rev(false),
               has_lazy(false),
-              count(make_count(1)),
+              count(1),
               l(0),
               r(0) {}
     };
 
-    detail::RollbackJournal<Node> _journal;
+    // A large change log must not double its storage at a capacity boundary.
+    detail::RollbackJournal<Node, std::deque> _journal;
     struct StateCheckpoint { int root; int free_head; };
     std::vector<StateCheckpoint> _state_checkpoints;
     int root;
     int free_head;
     std::uint32_t rng_state;
 
-    int node_count(int t) const {
-        if constexpr (count_stored_in_value) {
-            return int(ActedMonoid::size(_journal[t].prod));
-        } else {
-            return _journal[t].count;
-        }
-    }
-
-    void set_node_count(int t, int count) {
-        _journal.touch(t);
-        if constexpr (!count_stored_in_value) {
-            _journal[t].count = count;
-        }
-    }
+    int node_count(int t) const { return _journal[t].count; }
 
     template <typename U>
     static T make_value(const U& value) {
@@ -147,38 +103,34 @@ struct RollbackDynamicLazyMonoidArray {
         }
     }
 
-    int new_node(T value) {
-        int priority = next_priority();
-        if (free_head) {
-            int res = free_head;
-            _journal.touch(res);
-            free_head = _journal[res].l;
-            _journal[res] = Node(std::move(value), priority);
-            return res;
-        }
-        _journal.emplace(std::move(value), priority);
-        return int(_journal.nodes.size()) - 1;
-    }
-
-    void release_node(int t) {
+    // A detached root uses its count as the next free link. Journal each
+    // overwritten link so even partial reuse can be rolled back.
+    void release_subtree(int t) {
+        if (!t) return;
         _journal.touch(t);
-        _journal[t].l = free_head;
+        _journal[t].count = free_head;
         free_head = t;
     }
 
-    int next_priority() {
-        rng_state ^= rng_state << 13;
-        rng_state ^= rng_state >> 17;
-        rng_state ^= rng_state << 5;
-        return int(rng_state);
+    int add_node(Node node) {
+        if (!free_head) return _journal.emplace(std::move(node));
+        int t = free_head;
+        _journal.touch(t);
+        free_head = _journal[t].count;
+        release_subtree(_journal[t].l);
+        release_subtree(_journal[t].r);
+        _journal[t] = std::move(node);
+        return t;
     }
+
+    int new_node(T value) { return add_node(Node(std::move(value))); }
 
     void update(int t) {
         if (!t) return;
         _journal.touch(t);
         int l = _journal[t].l;
         int r = _journal[t].r;
-        set_node_count(t, 1 + node_count(l) + node_count(r));
+        _journal[t].count = 1 + node_count(l) + node_count(r);
         _journal[t].prod = ActedMonoid::op(ActedMonoid::op(_journal[l].prod, _journal[t].val), _journal[r].prod);
         if constexpr (!value_commutative) {
             _journal[t].rprod = ActedMonoid::op(ActedMonoid::op(_journal[r].rprod, _journal[t].val), _journal[l].rprod);
@@ -271,7 +223,8 @@ struct RollbackDynamicLazyMonoidArray {
 
     int merge(int l, int r) {
         if (!l || !r) return l ? l : r;
-        if (_journal[l].priority > _journal[r].priority) {
+        int left = node_count(l);
+        if (detail::array_random_rank(rng_state, left + node_count(r)) < left) {
             push(l);
             _journal.touch(l);
             if (_journal[l].r) {
@@ -328,10 +281,9 @@ struct RollbackDynamicLazyMonoidArray {
         if (!a) return merge(b, c);
         if (!b) return merge(a, c);
         if (!c) return merge(a, b);
-        std::uint32_t pa = _journal[a].priority;
-        std::uint32_t pb = _journal[b].priority;
-        std::uint32_t pc = _journal[c].priority;
-        if (pb >= pa && pb >= pc) {
+        int left = node_count(a), middle = node_count(b);
+        int rank = detail::array_random_rank(rng_state, left + middle + node_count(c));
+        if (left <= rank && rank < left + middle) {
             push(b);
             _journal.touch(b);
             _journal[b].l = merge(a, _journal[b].l);
@@ -339,7 +291,7 @@ struct RollbackDynamicLazyMonoidArray {
             update(b);
             return b;
         }
-        if (pa >= pc) {
+        if (rank < left) {
             push(a);
             _journal.touch(a);
             _journal[a].r = merge_three(_journal[a].r, b, c);
@@ -355,7 +307,7 @@ struct RollbackDynamicLazyMonoidArray {
 
     int insert_node(int t, int pos, int node) {
         if (!t) return node;
-        if (_journal[node].priority > _journal[t].priority) {
+        if (detail::array_random_rank(rng_state, node_count(t) + 1) == 0) {
             _journal.touch(node);
             split(t, pos, _journal[node].l, _journal[node].r);
             update(node);
@@ -384,7 +336,9 @@ struct RollbackDynamicLazyMonoidArray {
         }
         if (pos == left_count) {
             int res = merge(_journal[t].l, _journal[t].r);
-            release_node(t);
+            _journal.touch(t);
+            _journal[t].l = _journal[t].r = 0;
+            release_subtree(t);
             return res;
         }
         _journal[t].r = erase_node(_journal[t].r, pos - left_count - 1);
@@ -445,151 +399,62 @@ struct RollbackDynamicLazyMonoidArray {
         update(t);
     }
 
-    T prod_range(int t, int ql, int qr) {
-        if (ql == 0 && qr == node_count(t)) return _journal[t].prod;
-        push(t);
-        int left_count = node_count(_journal[t].l);
-        if (qr <= left_count) {
-            return prod_range(_journal[t].l, ql, qr);
-        }
-        if (left_count < ql) {
-            return prod_range(_journal[t].r, ql - left_count - 1, qr - left_count - 1);
-        }
-        T res = _journal[t].val;
-        if (ql < left_count) {
-            res = ActedMonoid::op(prod_range(_journal[t].l, ql, left_count), res);
-        }
-        if (left_count + 1 < qr) {
-            res = ActedMonoid::op(res, prod_range(_journal[t].r, 0, qr - left_count - 1));
-        }
-        return res;
-    }
-
-    int find_node(int t, int pos) {
-        while (t) {
-            push(t);
-            int left_count = node_count(_journal[t].l);
-            if (pos < left_count) {
-                t = _journal[t].l;
-            } else if (pos == left_count) {
-                return t;
-            } else {
-                pos -= left_count + 1;
-                t = _journal[t].r;
+    // Queries must not push tags into children and log changes. The node's
+    // own reversal has already swapped its children, but is pending below.
+    template <bool aggregate, class Emit>
+    void visit_range(int t, int l, int r, const F& inherited, bool reversed, Emit& emit) const {
+        const Node& node = _journal[t];
+        if constexpr (aggregate) {
+            if (l == 0 && r == node.count) {
+                if constexpr (!value_commutative) {
+                    if (reversed) {
+                        emit(mapping_at(inherited, node.rprod, 0));
+                        return;
+                    }
+                }
+                emit(mapping_at(inherited, node.prod, 0));
+                return;
             }
         }
-        return 0;
-    }
-
-    void dump_dfs(int t, std::vector<T>& res) {
-        if (!t) return;
-        push(t);
-        dump_dfs(_journal[t].l, res);
-        res.push_back(_journal[t].val);
-        dump_dfs(_journal[t].r, res);
-        update(t);
-    }
-
-    void dump_range_dfs(int t, int ql, int qr, int offset, std::vector<T>& res) {
-        if (!t || qr <= offset || offset + node_count(t) <= ql) return;
-        push(t);
-        int left_count = node_count(_journal[t].l);
-        int node_pos = offset + left_count;
-        dump_range_dfs(_journal[t].l, ql, qr, offset, res);
-        if (ql <= node_pos && node_pos < qr) {
-            res.push_back(_journal[t].val);
+        int left = reversed ? node.r : node.l;
+        int right = reversed ? node.l : node.r;
+        int mid = node_count(left);
+        bool child_reversed = reversed ^ node.rev;
+        F action = inherited;
+        if (node.has_lazy) {
+            F local = reversed ? reverse_operator(node.lazy, node.count) : node.lazy;
+            action = ActedMonoid::op_comp(inherited, local);
         }
-        dump_range_dfs(_journal[t].r, ql, qr, node_pos + 1, res);
-        update(t);
+        if (l < mid) {
+            visit_range<aggregate>(left, l, r < mid ? r : mid, action, child_reversed, emit);
+        }
+        if (l <= mid && mid < r) emit(mapping_at(inherited, node.val, mid));
+        if (mid + 1 < r) {
+            visit_range<aggregate>(right, l > mid ? l - mid - 1 : 0, r - mid - 1,
+                                   shift_operator(action, mid + 1), child_reversed, emit);
+        }
     }
 
     int clone_subtree_from(const RollbackDynamicLazyMonoidArray& other, int t) {
         if (!t) return 0;
-        Node source = other._journal[t];
-        int res = int(_journal.nodes.size());
-        _journal.emplace(std::move(source));
+        int res = add_node(other._journal[t]);
         _journal[res].l = clone_subtree_from(other, other._journal[t].l);
         _journal[res].r = clone_subtree_from(other, other._journal[t].r);
         return res;
     }
 
-    void update_dfs(int t) {
-        if (!t) return;
-        update_dfs(_journal[t].l);
-        update_dfs(_journal[t].r);
-        update(t);
-    }
-
-    int build_cartesian(int first, int last) {
+    // Build directly from returned ids, including reused noncontiguous slots.
+    template <class Get>
+    int build(int first, int last, const Get& get) {
         if (first == last) return 0;
-        std::vector<int> stack;
-        stack.reserve(last - first);
-        for (int i = first; i < last; i++) {
-            int left_child = 0;
-            while (!stack.empty() && _journal[stack.back()].priority < _journal[i].priority) {
-                left_child = stack.back();
-                stack.pop_back();
-            }
-            _journal[i].l = left_child;
-            if (!stack.empty()) {
-                _journal[stack.back()].r = i;
-            }
-            stack.push_back(i);
-        }
-        int res = stack.front();
-        update_dfs(res);
-        return res;
-    }
-
-    int build_from_vector(const std::vector<T>& v) {
-        int saved_free_head = std::exchange(free_head, 0);
-        int first = int(_journal.nodes.size());
-        _journal.nodes.reserve(_journal.nodes.size() + v.size());
-        for (const T& x : v) {
-            new_node(x);
-        }
-        int result = build_cartesian(first, int(_journal.nodes.size()));
-        free_head = saved_free_head;
-        return result;
-    }
-
-    int build_from_vector(std::vector<T>&& v) {
-        int saved_free_head = std::exchange(free_head, 0);
-        int first = int(_journal.nodes.size());
-        _journal.nodes.reserve(_journal.nodes.size() + v.size());
-        for (T& x : v) {
-            new_node(std::move(x));
-        }
-        int result = build_cartesian(first, int(_journal.nodes.size()));
-        free_head = saved_free_head;
-        return result;
-    }
-
-    template <typename U>
-    int build_from_values(const std::vector<U>& v) {
-        int saved_free_head = std::exchange(free_head, 0);
-        int first = int(_journal.nodes.size());
-        _journal.nodes.reserve(_journal.nodes.size() + v.size());
-        for (const U& x : v) {
-            new_node(make_value(x));
-        }
-        int result = build_cartesian(first, int(_journal.nodes.size()));
-        free_head = saved_free_head;
-        return result;
-    }
-
-    void release_subtree(int t) {
-        if (!t) return;
-        std::vector<int> stack(1, t);
-        while (!stack.empty()) {
-            int node = stack.back();
-            stack.pop_back();
-            int left = _journal[node].l;
-            int right = _journal[node].r;
-            if (left) stack.push_back(left);
-            if (right) stack.push_back(right);
-            release_node(node);
-        }
+        int mid = first + (last - first) / 2;
+        int l = build(first, mid, get);
+        int t = new_node(get(mid));
+        int r = build(mid + 1, last, get);
+        _journal[t].l = l;
+        _journal[t].r = r;
+        update(t);
+        return t;
     }
 
     void reset_to_empty() {
@@ -656,33 +521,29 @@ struct RollbackDynamicLazyMonoidArray {
     RollbackDynamicLazyMonoidArray(int n, const T& value) : RollbackDynamicLazyMonoidArray() {
         assert(0 <= n);
         _journal.nodes.reserve(n + 1);
-        int first = int(_journal.nodes.size());
-        for (int i = 0; i < n; i++) {
-            new_node(value);
-        }
-        root = build_cartesian(first, int(_journal.nodes.size()));
+        root = build(0, n, [&](int) { return value; });
     }
 
     explicit RollbackDynamicLazyMonoidArray(const std::vector<T>& v) : RollbackDynamicLazyMonoidArray() {
         _journal.nodes.reserve(v.size() + 1);
-        root = build_from_vector(v);
+        root = build(0, int(v.size()), [&](int i) { return v[i]; });
     }
 
     explicit RollbackDynamicLazyMonoidArray(std::vector<T>&& v) : RollbackDynamicLazyMonoidArray() {
         _journal.nodes.reserve(v.size() + 1);
-        root = build_from_vector(std::move(v));
+        root = build(0, int(v.size()), [&](int i) { return std::move(v[i]); });
     }
 
     template <typename U>
         requires(!std::same_as<U, T>) && (requires(U x) { ActedMonoid::make(x); } || std::convertible_to<U, T>)
     explicit RollbackDynamicLazyMonoidArray(const std::vector<U>& v) : RollbackDynamicLazyMonoidArray() {
         _journal.nodes.reserve(v.size() + 1);
-        root = build_from_values(v);
+        root = build(0, int(v.size()), [&](int i) { return make_value(v[i]); });
     }
 
     RollbackDynamicLazyMonoidArray(std::initializer_list<T> init) : RollbackDynamicLazyMonoidArray() {
         _journal.nodes.reserve(init.size() + 1);
-        for (const T& x : init) push_back(x);
+        root = build(0, int(init.size()), [&](int i) { return init.begin()[i]; });
     }
 
     int size() const {
@@ -712,8 +573,7 @@ struct RollbackDynamicLazyMonoidArray {
 
     void insert(int pos, const std::vector<T>& v) {
         assert(0 <= pos && pos <= size());
-        _journal.nodes.reserve(_journal.nodes.size() + v.size());
-        int mid = build_from_vector(v);
+        int mid = build(0, int(v.size()), [&](int i) { return v[i]; });
         int l, r;
         split(root, pos, l, r);
         root = merge(merge(l, mid), r);
@@ -721,8 +581,7 @@ struct RollbackDynamicLazyMonoidArray {
 
     void insert(int pos, std::vector<T>&& v) {
         assert(0 <= pos && pos <= size());
-        _journal.nodes.reserve(_journal.nodes.size() + v.size());
-        int mid = build_from_vector(std::move(v));
+        int mid = build(0, int(v.size()), [&](int i) { return std::move(v[i]); });
         int l, r;
         split(root, pos, l, r);
         root = merge(merge(l, mid), r);
@@ -735,7 +594,6 @@ struct RollbackDynamicLazyMonoidArray {
     void insert(int pos, const RollbackDynamicLazyMonoidArray& other) {
         assert(0 <= pos && pos <= size());
         if (other.empty()) return;
-        _journal.nodes.reserve(_journal.nodes.size() + other.size());
         int mid = clone_subtree_from(other, other.root);
         int l, r;
         split(root, pos, l, r);
@@ -786,22 +644,21 @@ struct RollbackDynamicLazyMonoidArray {
         erase(0);
     }
 
-    T get(int pos) {
+    T get(int pos) const {
         assert(0 <= pos && pos < size());
-        int t = find_node(root, pos);
-        return _journal[t].val;
+        return prod(pos, pos + 1);
     }
 
-    T operator[](int pos) {
+    T operator[](int pos) const {
         return get(pos);
     }
 
-    T front() {
+    T front() const {
         assert(!empty());
         return get(0);
     }
 
-    T back() {
+    T back() const {
         assert(!empty());
         return get(size() - 1);
     }
@@ -845,28 +702,26 @@ struct RollbackDynamicLazyMonoidArray {
         apply_range(root, l, r, f);
     }
 
-    T prod(int l, int r) {
+    T prod(int l, int r) const {
         assert(0 <= l && l <= r && r <= size());
-        if (l == r) return ActedMonoid::id();
-        return prod_range(root, l, r);
+        T result = ActedMonoid::id();
+        auto collect = [&](const T& value) { result = ActedMonoid::op(result, value); };
+        if (l != r) visit_range<true>(root, l, r, ActedMonoid::op_id(), false, collect);
+        return result;
     }
 
     T all_prod() const {
         return _journal[root].prod;
     }
 
-    std::vector<T> to_vector() {
-        std::vector<T> res;
-        res.reserve(size());
-        dump_dfs(root, res);
-        return res;
-    }
+    std::vector<T> to_vector() const { return to_vector(0, size()); }
 
-    std::vector<T> to_vector(int l, int r) {
+    std::vector<T> to_vector(int l, int r) const {
         assert(0 <= l && l <= r && r <= size());
         std::vector<T> res;
         res.reserve(r - l);
-        dump_range_dfs(root, l, r, 0, res);
+        auto collect = [&](T value) { res.push_back(std::move(value)); };
+        if (l != r) visit_range<false>(root, l, r, ActedMonoid::op_id(), false, collect);
         return res;
     }
 

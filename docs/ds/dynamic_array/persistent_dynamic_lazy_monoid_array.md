@@ -5,17 +5,32 @@ documentation_of: ../../../ds/dynamic_array/persistent_dynamic_lazy_monoid_array
 
 ## Overview
 
-`PersistentDynamicLazyMonoidArray` is a path-copying implicit treap for dynamic sequences with lazy range actions and range product queries. Updates return a new sequence and keep previous versions unchanged.
+`PersistentDynamicLazyMonoidArray` is a path-copying randomized binary search tree indexed by position for dynamic sequences with lazy range actions and range product queries. Updates return a new sequence and keep previous versions unchanged.
 
-Nodes live in a shared stable-slot pool and store integer child indices. Intrusive reference counts reclaim nodes after their final dependent version or parent is released, and later updates reuse their slots.
+Nodes live in a shared stable-slot pool and store integer child indices. Reference counts reclaim nodes after their final dependent version or parent is released, and later updates reuse their slots.
 
 It supports insertion, deletion, reversal, rotation, point assignment, range application, range products, splitting, and concatenation.
 
 `set_inplace` and `apply_inplace` mutate a working version with copy-on-write.
 They clone shared path nodes before writes, including propagation of pending
 reversal and action tags, while unique nodes are reused. Other live versions
-remain unchanged. Structural treap operations keep their persistent-returning
+remain unchanged. Structural updates keep their persistent-returning
 interface.
+
+For a single working version, use `set_inplace` and `apply_inplace` to reuse unique nodes.
+Keeping every version alive retains all nodes reachable from those versions.
+Released slots are reused within the same pool. The pool keeps its blocks
+until the last handle to that pool is gone.
+
+Joining two sequences chooses the root with probability proportional to
+each side's length. This keeps self-concatenation efficient even when both
+operands share the same nodes. For example, `auto b = a.append(a);` leaves
+`a` unchanged and allocates an expected $O(\log N)$ new nodes. The resulting
+length must fit in `int`.
+
+When `ActedMonoid::commutative` is `true`, each node omits the reversed
+product. For position-dependent actions, `op_shift` and `op_reverse`
+must describe the action after shifting the origin and reversing a range.
 
 ## Template Parameters
 
@@ -49,10 +64,12 @@ Order-aware acted monoids should store relative order information such as `size`
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
+#include <cassert>
 #include "acted_monoid/range_add_range_sum.hpp"
 #include "ds/dynamic_array/persistent_dynamic_lazy_monoid_array.hpp"
-#include <iostream>
+#include <vector>
 
 using AM = m1une::acted_monoid::RangeAddRangeSum<long long>;
 using Array = m1une::ds::PersistentDynamicLazyMonoidArray<AM>;
@@ -64,7 +81,7 @@ int main() {
 
     // a is still {1, 2, 3, 4, 5}
     // c is {1, 5, 14, 13, 12}
-    long long sum = c.prod(0, 5).sum;
-    std::cout << sum << "\n";
+    assert(a.all_prod().sum == 15);
+    assert(c.prod(0, 5).sum == 45 && c.get(1).sum == 5);
 }
 ```

@@ -5,9 +5,16 @@ documentation_of: ../../../ds/dynamic_array/dynamic_monoid_array.hpp
 
 ## Overview
 
-`DynamicMonoidArray` is an implicit treap for dynamic sequences with range product queries. It supports indexed insertion, deletion, reversal, rotation, splitting, concatenation, and monoid products over half-open ranges.
+`DynamicMonoidArray` uses a randomized binary search tree indexed by position for dynamic sequences with range product queries. It supports indexed insertion, deletion, reversal, rotation, splitting, concatenation, and monoid products over half-open ranges.
 
-Each node stores both forward and reversed products, so `reverse(l, r)` works correctly even when the monoid operation is not commutative.
+For a non-commutative monoid, nodes store both forward and reversed products.
+Set `Monoid::commutative = true` only when the order never affects the result.
+This saves one `T` per node and skips the reverse product calculation.
+
+Joining two sequences chooses a root with probability proportional to
+each side's length. A batch is built in linear time, including when the
+array reuses slots from earlier erasures. `a.append(a)` appends a copy of
+the original sequence.
 
 ## Complexity Notation
 
@@ -16,6 +23,14 @@ In this document:
 * $N$ is the current number of elements in the sequence.
 * $M$ is the number of elements inserted or appended from another container.
 * $K$ is the number of elements returned or moved into a newly returned sequence.
+* $V$ is the number of allocated node slots, including erased nodes.
+
+Tree operation bounds are expected and include amortized vector growth.
+Erasing a range detaches the entire subtree. Later insertions reuse those
+slots one at a time. The pool retains storage at its peak capacity, and
+detached values may remain alive until overwritten or cleared.
+A bulk constructor reserves about 12.5% extra slots to accommodate
+insertions without immediately reallocating the entire pool.
 
 ## Template Parameters
 
@@ -42,7 +57,7 @@ In this document:
   Constructs the sequence from another type using `Monoid::make(x)` if available, otherwise `static_cast<T>(x)`. ($O(N)$)
 
 * `DynamicMonoidArray(std::initializer_list<T> init)`
-  Constructs the sequence from an initializer list of monoid values. ($O(N \log N)$)
+  Constructs the sequence from an initializer list of monoid values. ($O(N)$)
 
 ## Methods
 
@@ -50,7 +65,7 @@ In this document:
 | --- | --- | --- |
 | `int size() const` | Returns the number of elements. | $O(1)$ |
 | `bool empty() const` | Returns whether the sequence is empty. | $O(1)$ |
-| `void clear()` | Removes all elements. | $O(1)$ |
+| `void clear()` | Destroys all stored values and keeps pool capacity. | $O(V)$ |
 | `void insert(int pos, T value)` | Inserts `value` before index `pos`. | $O(\log N)$ |
 | `void insert(int pos, const std::vector<T>& v)` | Inserts every value in `v` before index `pos`. | $O(M + \log N)$ |
 | `void insert(int pos, const DynamicMonoidArray& other)` | Inserts a copy of `other` before index `pos`. | $O(M + \log N)$ |
@@ -65,7 +80,7 @@ In this document:
 | `void reverse(int l, int r)` | Reverses the half-open range `[l, r)`. | $O(\log N)$ |
 | `void reverse()` | Reverses the entire sequence. | $O(1)$ |
 | `void rotate(int l, int m, int r)` | Moves `[m, r)` before `[l, m)`, like `std::rotate`. | $O(\log N)$ |
-| `T prod(int l, int r)` | Returns the monoid product over `[l, r)`. | $O(\log N)$ |
+| `T prod(int l, int r) const` | Returns the monoid product over `[l, r)`. | $O(\log N)$ |
 | `T all_prod() const` | Returns the monoid product over the whole sequence. | $O(1)$ |
 | `std::vector<T> to_vector() const` | Dumps the sequence to `std::vector`. | $O(N)$ |
 | `std::vector<T> to_vector(int l, int r) const` | Dumps `[l, r)` to `std::vector`, where $K = r - l$. | $O(K + \log N)$ |
@@ -79,10 +94,11 @@ Order-aware monoids should store relative order information such as `size` and `
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
+#include <cassert>
 #include "ds/dynamic_array/dynamic_monoid_array.hpp"
 #include "monoid/add.hpp"
-#include <iostream>
 
 using Monoid = m1une::monoid::Add<long long>;
 using Array = m1une::ds::DynamicMonoidArray<Monoid>;
@@ -90,13 +106,13 @@ using Array = m1une::ds::DynamicMonoidArray<Monoid>;
 int main() {
     Array a = {1, 2, 3, 4, 5};
 
-    std::cout << a.prod(1, 4) << "\n"; // 2 + 3 + 4 = 9
+    assert(a.prod(1, 4) == 9);
 
     a.reverse(1, 5);                   // {1, 5, 4, 3, 2}
     a.set(2, 10);                      // {1, 5, 10, 3, 2}
     a.insert(3, 7);                    // {1, 5, 10, 7, 3, 2}
 
-    std::cout << a.prod(0, 4) << "\n"; // 1 + 5 + 10 + 7 = 23
+    assert(a.prod(0, 4) == 23);
 
     return 0;
 }

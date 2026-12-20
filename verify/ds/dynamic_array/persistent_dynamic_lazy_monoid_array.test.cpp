@@ -1,4 +1,4 @@
-#define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
+#define PROBLEM "https://judge.yosupo.jp/problem/dynamic_sequence_range_affine_range_sum"
 
 #include "../../../ds/dynamic_array/persistent_dynamic_lazy_monoid_array.hpp"
 
@@ -12,6 +12,8 @@
 #include <vector>
 
 #include "../../../acted_monoid/range_add_range_sum.hpp"
+#include "../../../acted_monoid/range_affine_range_sum.hpp"
+#include "../../../math/modint.hpp"
 
 using AM = m1une::acted_monoid::RangeAddRangeSum<long long>;
 using Node = AM::value_type;
@@ -181,7 +183,42 @@ int main() {
         if (next_expected.size() <= 100) versions.push_back({next, next_expected});
     }
 
-    long long x, y;
-    fast_input >> x >> y;
-    fast_output << x + y << '\n';
+    {
+        Array repeated(std::vector<long long>{1, 2});
+        for (int i = 0; i < 12; ++i) repeated = repeated.append(repeated);
+        auto original = repeated;
+        repeated.apply_inplace(0, 4096, 3);
+        assert(repeated[0].sum == 4 && repeated[4096].sum == 1);
+        assert(original[0].sum == 1 && original[4096].sum == 1);
+    }
+
+    using Affine = m1une::acted_monoid::RangeAffineRangeSum<m1une::math::modint998244353>;
+    int n, q;
+    fast_input >> n >> q;
+    std::vector<int> initial(n);
+    for (int& value : initial) fast_input >> value;
+    m1une::ds::PersistentDynamicLazyMonoidArray<Affine> sequence(initial);
+    while (q--) {
+        int type, l;
+        fast_input >> type >> l;
+        if (type == 0) {
+            int x;
+            fast_input >> x;
+            sequence = sequence.insert(l, Affine::make(x));
+        } else if (type == 1) {
+            sequence = sequence.erase(l);
+        } else {
+            int r;
+            fast_input >> r;
+            if (type == 2) {
+                sequence = sequence.reverse(l, r);
+            } else if (type == 3) {
+                int mul, add;
+                fast_input >> mul >> add;
+                sequence.apply_inplace(l, r, {mul, add});
+            } else {
+                fast_output << sequence.prod(l, r).sum << '\n';
+            }
+        }
+    }
 }

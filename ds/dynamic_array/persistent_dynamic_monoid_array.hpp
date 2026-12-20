@@ -7,11 +7,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <limits>
 #include <memory>
 #include <utility>
 #include <vector>
 
 #include "../../monoid/concept.hpp"
+#include "../detail/dynamic_array_common.hpp"
 #include "../detail/persistent_binary_node_pool.hpp"
 
 namespace m1une {
@@ -22,31 +24,25 @@ struct PersistentDynamicMonoidArray {
     using T = typename Monoid::value_type;
 
    private:
+    static constexpr bool value_commutative = detail::array_commutative<Monoid>;
+    using ReverseProduct = detail::ArrayReverseProduct<Monoid>;
+
     struct Node {
-        T val, prod, rprod;
-        int priority;
+        T val, prod;
+        [[no_unique_address]] ReverseProduct rprod;
         int count;
         int l, r;
         bool rev;
 
-        Node(T value, T product, T reverse_product, int node_priority, int node_count, int left, int right,
+        Node(T value, T product, ReverseProduct reverse_product, int node_count, int left, int right,
              bool reversed)
             : val(std::move(value)),
               prod(std::move(product)),
               rprod(std::move(reverse_product)),
-              priority(node_priority),
               count(node_count),
               l(left),
               r(right),
               rev(reversed) {}
-    };
-
-    struct BuildNode {
-        T val;
-        int priority;
-        int l, r;
-
-        BuildNode(T value, int node_priority) : val(std::move(value)), priority(node_priority), l(-1), r(-1) {}
     };
 
     int root;
@@ -67,18 +63,6 @@ struct PersistentDynamicMonoidArray {
         return t == -1 ? Monoid::id() : (*pool)[t].rprod;
     }
 
-    static std::uint32_t next_state(std::uint32_t state) {
-        state ^= state << 13;
-        state ^= state >> 17;
-        state ^= state << 5;
-        return state == 0 ? 1 : state;
-    }
-
-    static int next_priority(std::uint32_t& state) {
-        state = next_state(state);
-        return int(state);
-    }
-
     template <typename U>
     static T make_value(const U& value) {
         if constexpr (requires(U x) { Monoid::make(x); }) {
@@ -88,71 +72,94 @@ struct PersistentDynamicMonoidArray {
         }
     }
 
-    int make_node(T val, int priority, bool rev, int l, int r) const {
+    int make_node(T val, bool rev, int l, int r) const {
         T prod = Monoid::op(Monoid::op(node_prod(l), val), node_prod(r));
-        T rprod = Monoid::op(Monoid::op(node_rprod(r), val), node_rprod(l));
-        if (rev) std::swap(prod, rprod);
+        ReverseProduct rprod = [&]() -> ReverseProduct {
+            if constexpr (value_commutative) return {};
+            else return Monoid::op(Monoid::op(node_rprod(r), val), node_rprod(l));
+        }();
+        if constexpr (!value_commutative) {
+            if (rev) std::swap(prod, rprod);
+        }
         int count = 1 + subtree_size(l) + subtree_size(r);
-        return pool->emplace(std::move(val), std::move(prod), std::move(rprod), priority, count, l, r, rev);
+        return pool->emplace(std::move(val), std::move(prod), std::move(rprod), count, l, r, rev);
     }
 
     int reversed_node(int t) const {
         if (t == -1) return -1;
-        Node node = (*pool)[t];
-        return make_node(std::move(node.val), node.priority, !node.rev, node.l, node.r);
+        int result = pool->clone(t);
+        Node& node = (*pool)[result];
+        node.rev = !node.rev;
+        if constexpr (!value_commutative) std::swap(node.prod, node.rprod);
+        return result;
     }
 
-    int push(int t) const {
-        if (t == -1 || !(*pool)[t].rev) return t;
+    Node pushed(int t) const {
         Node node = (*pool)[t];
-        int l = reversed_node(node.r);
-        int r = reversed_node(node.l);
-        return make_node(std::move(node.val), node.priority, false, l, r);
-    }
-
-    int merge(int l, int r) const {
-        if (l == -1 || r == -1) return l == -1 ? r : l;
-        if ((*pool)[l].priority > (*pool)[r].priority) {
-            Node node = (*pool)[push(l)];
-            int right = merge(node.r, r);
-            return make_node(std::move(node.val), node.priority, false, node.l, right);
+        if (node.rev) {
+            std::swap(node.l, node.r);
+            node.l = reversed_node(node.l);
+            node.r = reversed_node(node.r);
         }
-        Node node = (*pool)[push(r)];
-        int left = merge(l, node.l);
-        return make_node(std::move(node.val), node.priority, false, left, node.r);
+        return node;
+    }
+
+    int merge(int l, int r, std::uint32_t& state) const {
+        if (l == -1 || r == -1) return l == -1 ? r : l;
+        int left_size = subtree_size(l);
+        assert(left_size <= std::numeric_limits<int>::max() - subtree_size(r));
+        if (detail::array_random_rank(state, left_size + subtree_size(r)) < left_size) {
+            Node node = pushed(l);
+            int right = merge(node.r, r, state);
+            return make_node(std::move(node.val), false, node.l, right);
+        }
+        Node node = pushed(r);
+        int left = merge(l, node.l, state);
+        return make_node(std::move(node.val), false, left, node.r);
+    }
+
+    PersistentDynamicMonoidArray join(int a, int b, int c = -1, int d = -1) const {
+        std::uint32_t state = rng_state;
+        int left = merge(a, b, state);
+        int right = merge(c, d, state);
+        int result = merge(left, right, state);
+        return make_version(result, state);
     }
 
     std::pair<int, int> split_node(int t, int pos) const {
-        if (t == -1) return {-1, -1};
-        Node node = (*pool)[push(t)];
+        if (pos == 0) return {-1, t};
+        if (pos == subtree_size(t)) return {t, -1};
+        Node node = pushed(t);
         int left_count = subtree_size(node.l);
         if (pos <= left_count) {
             auto [a, b] = split_node(node.l, pos);
-            return {a, make_node(std::move(node.val), node.priority, false, b, node.r)};
+            return {a, make_node(std::move(node.val), false, b, node.r)};
         }
         auto [a, b] = split_node(node.r, pos - left_count - 1);
-        return {make_node(std::move(node.val), node.priority, false, node.l, a), b};
+        return {make_node(std::move(node.val), false, node.l, a), b};
     }
 
     int set_node(int t, int pos, T val) const {
-        Node node = (*pool)[push(t)];
+        Node node = pushed(t);
         int left_count = subtree_size(node.l);
         if (pos < left_count) {
             int l = set_node(node.l, pos, std::move(val));
-            return make_node(std::move(node.val), node.priority, false, l, node.r);
+            return make_node(std::move(node.val), false, l, node.r);
         }
         if (pos == left_count) {
-            return make_node(std::move(val), node.priority, false, node.l, node.r);
+            return make_node(std::move(val), false, node.l, node.r);
         }
         int r = set_node(node.r, pos - left_count - 1, std::move(val));
-        return make_node(std::move(node.val), node.priority, false, node.l, r);
+        return make_node(std::move(node.val), false, node.l, r);
     }
 
     void pull(int t) const {
         Node& node = (*pool)[t];
         node.prod = Monoid::op(Monoid::op(node_prod(node.l), node.val), node_prod(node.r));
-        node.rprod = Monoid::op(Monoid::op(node_rprod(node.r), node.val), node_rprod(node.l));
-        if (node.rev) std::swap(node.prod, node.rprod);
+        if constexpr (!value_commutative) {
+            node.rprod = Monoid::op(Monoid::op(node_rprod(node.r), node.val), node_rprod(node.l));
+            if (node.rev) std::swap(node.prod, node.rprod);
+        }
     }
 
     int set_node_inplace(int t, int pos, T val, bool inherited_reversed = false) const {
@@ -207,7 +214,12 @@ struct PersistentDynamicMonoidArray {
     T prod_dfs(int t, int ql, int qr, int offset, bool reversed = false) const {
         if (t == -1 || qr <= offset || offset + (*pool)[t].count <= ql) return Monoid::id();
         const Node& node = (*pool)[t];
-        if (ql <= offset && offset + node.count <= qr) return reversed ? node.rprod : node.prod;
+        if (ql <= offset && offset + node.count <= qr) {
+            if constexpr (!value_commutative) {
+                if (reversed) return node.rprod;
+            }
+            return node.prod;
+        }
         bool cur_reversed = reversed ^ node.rev;
         int l = cur_reversed ? node.r : node.l;
         int r = cur_reversed ? node.l : node.r;
@@ -242,50 +254,13 @@ struct PersistentDynamicMonoidArray {
         dump_range_dfs(r, ql, qr, node_pos + 1, res, cur_reversed);
     }
 
-    int build_from_nodes(std::vector<BuildNode>& nodes, int t) const {
-        if (t == -1) return -1;
-        int l = build_from_nodes(nodes, nodes[t].l);
-        int r = build_from_nodes(nodes, nodes[t].r);
-        return make_node(std::move(nodes[t].val), nodes[t].priority, false, l, r);
-    }
-
-    int build_cartesian(std::vector<BuildNode>& nodes) const {
-        if (nodes.empty()) return -1;
-        std::vector<int> stack;
-        stack.reserve(nodes.size());
-        for (int i = 0; i < int(nodes.size()); i++) {
-            int left_child = -1;
-            while (!stack.empty() && nodes[stack.back()].priority < nodes[i].priority) {
-                left_child = stack.back();
-                stack.pop_back();
-            }
-            nodes[i].l = left_child;
-            if (!stack.empty()) nodes[stack.back()].r = i;
-            stack.push_back(i);
-        }
-        return build_from_nodes(nodes, stack.front());
-    }
-
-    int build_from_vector(const std::vector<T>& v, std::uint32_t& state) const {
-        std::vector<BuildNode> nodes;
-        nodes.reserve(v.size());
-        for (const T& x : v) nodes.emplace_back(x, next_priority(state));
-        return build_cartesian(nodes);
-    }
-
-    int build_from_vector(std::vector<T>&& v, std::uint32_t& state) const {
-        std::vector<BuildNode> nodes;
-        nodes.reserve(v.size());
-        for (T& x : v) nodes.emplace_back(std::move(x), next_priority(state));
-        return build_cartesian(nodes);
-    }
-
-    template <typename U>
-    int build_from_values(const std::vector<U>& v, std::uint32_t& state) const {
-        std::vector<BuildNode> nodes;
-        nodes.reserve(v.size());
-        for (const U& x : v) nodes.emplace_back(make_value(x), next_priority(state));
-        return build_cartesian(nodes);
+    template <class Get>
+    int build(int first, int last, const Get& get) const {
+        if (first == last) return -1;
+        int mid = first + (last - first) / 2;
+        int l = build(first, mid, get);
+        int r = build(mid + 1, last, get);
+        return make_node(get(mid), false, l, r);
     }
 
     int import_node(const PersistentDynamicMonoidArray& other, int t) const {
@@ -294,7 +269,7 @@ struct PersistentDynamicMonoidArray {
         const Node& node = (*other.pool)[t];
         int l = import_node(other, node.l);
         int r = import_node(other, node.r);
-        return make_node(node.val, node.priority, node.rev, l, r);
+        return make_node(node.val, node.rev, l, r);
     }
 
     explicit PersistentDynamicMonoidArray(int node, std::uint32_t state,
@@ -322,22 +297,21 @@ struct PersistentDynamicMonoidArray {
     PersistentDynamicMonoidArray(int n, const T& value) : PersistentDynamicMonoidArray() {
         assert(0 <= n);
         pool->reserve(n);
-        std::vector<T> v(n, value);
-        root = build_from_vector(std::move(v), rng_state);
+        root = build(0, n, [&](int) { return value; });
         pool->retain(root);
         pool->discard_unreferenced();
     }
 
     explicit PersistentDynamicMonoidArray(const std::vector<T>& v) : PersistentDynamicMonoidArray() {
         pool->reserve(v.size());
-        root = build_from_vector(v, rng_state);
+        root = build(0, int(v.size()), [&](int i) { return v[i]; });
         pool->retain(root);
         pool->discard_unreferenced();
     }
 
     explicit PersistentDynamicMonoidArray(std::vector<T>&& v) : PersistentDynamicMonoidArray() {
         pool->reserve(v.size());
-        root = build_from_vector(std::move(v), rng_state);
+        root = build(0, int(v.size()), [&](int i) { return std::move(v[i]); });
         pool->retain(root);
         pool->discard_unreferenced();
     }
@@ -346,7 +320,7 @@ struct PersistentDynamicMonoidArray {
         requires(!std::same_as<U, T>) && (requires(U x) { Monoid::make(x); } || std::convertible_to<U, T>)
     explicit PersistentDynamicMonoidArray(const std::vector<U>& v) : PersistentDynamicMonoidArray() {
         pool->reserve(v.size());
-        root = build_from_values(v, rng_state);
+        root = build(0, int(v.size()), [&](int i) { return make_value(v[i]); });
         pool->retain(root);
         pool->discard_unreferenced();
     }
@@ -410,28 +384,25 @@ struct PersistentDynamicMonoidArray {
 
     PersistentDynamicMonoidArray insert(int pos, T value) const {
         assert(0 <= pos && pos <= size());
-        std::uint32_t next = next_state(rng_state);
-        int node = make_node(std::move(value), int(next), false, -1, -1);
+        int node = make_node(std::move(value), false, -1, -1);
         auto [l, r] = split_node(root, pos);
-        return make_version(merge(merge(l, node), r), next);
+        return join(l, node, r);
     }
 
     PersistentDynamicMonoidArray insert(int pos, const std::vector<T>& v) const {
         assert(0 <= pos && pos <= size());
         if (v.empty()) return *this;
-        std::uint32_t next = rng_state;
-        int mid = build_from_vector(v, next);
+        int mid = build(0, int(v.size()), [&](int i) { return v[i]; });
         auto [l, r] = split_node(root, pos);
-        return make_version(merge(merge(l, mid), r), next);
+        return join(l, mid, r);
     }
 
     PersistentDynamicMonoidArray insert(int pos, std::vector<T>&& v) const {
         assert(0 <= pos && pos <= size());
         if (v.empty()) return *this;
-        std::uint32_t next = rng_state;
-        int mid = build_from_vector(std::move(v), next);
+        int mid = build(0, int(v.size()), [&](int i) { return std::move(v[i]); });
         auto [l, r] = split_node(root, pos);
-        return make_version(merge(merge(l, mid), r), next);
+        return join(l, mid, r);
     }
 
     PersistentDynamicMonoidArray insert(int pos, std::initializer_list<T> init) const {
@@ -443,7 +414,7 @@ struct PersistentDynamicMonoidArray {
         if (other.empty()) return *this;
         int mid = import_node(other, other.root);
         auto [l, r] = split_node(root, pos);
-        return make_version(merge(merge(l, mid), r), rng_state);
+        return join(l, mid, r);
     }
 
     PersistentDynamicMonoidArray push_back(T value) const {
@@ -471,7 +442,7 @@ struct PersistentDynamicMonoidArray {
         auto [a, b] = split_node(root, pos);
         auto [mid, c] = split_node(b, 1);
         (void)mid;
-        return make_version(merge(a, c), rng_state);
+        return join(a, c);
     }
 
     PersistentDynamicMonoidArray erase(int l, int r) const {
@@ -480,7 +451,7 @@ struct PersistentDynamicMonoidArray {
         auto [a, b] = split_node(root, l);
         auto [mid, c] = split_node(b, r - l);
         (void)mid;
-        return make_version(merge(a, c), rng_state);
+        return join(a, c);
     }
 
     PersistentDynamicMonoidArray pop_back() const {
@@ -529,7 +500,7 @@ struct PersistentDynamicMonoidArray {
         if (l == r) return *this;
         auto [a, b] = split_node(root, l);
         auto [mid, c] = split_node(b, r - l);
-        return make_version(merge(merge(a, reversed_node(mid)), c), rng_state);
+        return join(a, reversed_node(mid), c);
     }
 
     PersistentDynamicMonoidArray reverse() const {
@@ -542,7 +513,7 @@ struct PersistentDynamicMonoidArray {
         auto [a, b] = split_node(root, l);
         auto [c, d] = split_node(b, m - l);
         auto [e, f] = split_node(d, r - m);
-        return make_version(merge(merge(a, e), merge(c, f)), rng_state);
+        return join(a, e, c, f);
     }
 
     T prod(int l, int r) const {

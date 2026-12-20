@@ -3,10 +3,10 @@
 
 #include <cassert>
 #include <initializer_list>
-#include <optional>
 #include <utility>
 #include <vector>
 
+#include "../detail/rollback_array_history.hpp"
 #include "dynamic_array.hpp"
 
 namespace m1une {
@@ -15,23 +15,13 @@ namespace ds {
 template <class T>
 struct RollbackDynamicArray {
    private:
-    enum class Kind { insert, erase, set, reverse, rotate, clear };
-    struct Entry {
-        Kind kind;
-        int first;
-        int second;
-        int third;
-        std::optional<T> value;
-        std::vector<T> values;
-    };
-
     DynamicArray<T> _data;
-    std::vector<Entry> _history;
+    detail::RollbackArrayHistory<T> _history;
     std::vector<std::size_t> _checkpoints;
 
     void record_insert(int pos, int count) {
         if (!_checkpoints.empty()) {
-            _history.push_back(Entry{Kind::insert, pos, count, 0, std::nullopt, {}});
+            _history.insert(pos, count);
         }
     }
 
@@ -48,10 +38,8 @@ struct RollbackDynamicArray {
     std::size_t node_count() const { return std::size_t(size()); }
 
     void clear() {
-        Entry entry{Kind::clear, 0, 0, 0, std::nullopt, {}};
-        if (!_checkpoints.empty()) entry.values = _data.to_vector();
+        if (!_checkpoints.empty()) _history.erase_range(0, _data.to_vector());
         _data.clear();
-        if (!_checkpoints.empty()) _history.push_back(std::move(entry));
     }
 
     void insert(int pos, T value) {
@@ -75,11 +63,13 @@ struct RollbackDynamicArray {
     }
 
     void insert(int pos, const RollbackDynamicArray& other) {
-        insert(pos, other.to_vector());
+        insert(pos, other._data);
     }
 
     void insert(int pos, const DynamicArray<T>& other) {
-        insert(pos, other.to_vector());
+        int count = other.size();  // Capture the length before self-insertion.
+        _data.insert(pos, other);
+        record_insert(pos, count);
     }
 
     void push_back(T value) { insert(size(), std::move(value)); }
@@ -89,14 +79,19 @@ struct RollbackDynamicArray {
     void append(const RollbackDynamicArray& other) { insert(size(), other); }
     void append(const DynamicArray<T>& other) { insert(size(), other); }
 
-    void erase(int pos) { erase(pos, pos + 1); }
+    void erase(int pos) {
+        if (!_checkpoints.empty()) {
+            _history.erase(pos, _data.get(pos));
+        }
+        _data.erase(pos);
+    }
 
     void erase(int left, int right) {
         assert(0 <= left && left <= right && right <= size());
-        Entry entry{Kind::erase, left, 0, 0, std::nullopt, {}};
-        if (!_checkpoints.empty()) entry.values = _data.to_vector(left, right);
+        if (left == right) return;
+        if (right - left == 1) return erase(left);
+        if (!_checkpoints.empty()) _history.erase_range(left, _data.to_vector(left, right));
         _data.erase(left, right);
-        if (!_checkpoints.empty()) _history.push_back(std::move(entry));
     }
 
     void pop_back() {
@@ -116,10 +111,8 @@ struct RollbackDynamicArray {
     T get(int pos) const { return _data.get(pos); }
 
     void set(int pos, T value) {
-        Entry entry{Kind::set, pos, 0, 0, std::nullopt, {}};
-        if (!_checkpoints.empty()) entry.value.emplace(_data.get(pos));
+        if (!_checkpoints.empty()) _history.set(pos, _data.get(pos));
         _data.set(pos, std::move(value));
-        if (!_checkpoints.empty()) _history.push_back(std::move(entry));
     }
 
     void set_inplace(int pos, T value) { set(pos, std::move(value)); }
@@ -127,7 +120,7 @@ struct RollbackDynamicArray {
     void reverse(int left, int right) {
         _data.reverse(left, right);
         if (!_checkpoints.empty()) {
-            _history.push_back(Entry{Kind::reverse, left, right, 0, std::nullopt, {}});
+            _history.reverse(left, right);
         }
     }
 
@@ -136,7 +129,7 @@ struct RollbackDynamicArray {
     void rotate(int left, int middle, int right) {
         _data.rotate(left, middle, right);
         if (!_checkpoints.empty()) {
-            _history.push_back(Entry{Kind::rotate, left, middle, right, std::nullopt, {}});
+            _history.rotate(left, middle, right);
         }
     }
 
@@ -145,13 +138,11 @@ struct RollbackDynamicArray {
 
     std::pair<DynamicArray<T>, DynamicArray<T>> split(int pos) const {
         assert(0 <= pos && pos <= size());
-        DynamicArray<T> left = _data;
-        DynamicArray<T> right = left.split_off(pos);
-        return {std::move(left), std::move(right)};
+        return {DynamicArray<T>(_data.to_vector(0, pos)), split_off(pos)};
     }
 
     DynamicArray<T> split_off(int pos) const {
-        return split(pos).second;
+        return DynamicArray<T>(_data.to_vector(pos, size()));
     }
 
     int snapshot() { _checkpoints.push_back(_history.size()); return int(_checkpoints.size()); }
@@ -162,31 +153,9 @@ struct RollbackDynamicArray {
         _checkpoints.reserve(count);
     }
 
-   private:
-    void restore_one() {
-        Entry entry = std::move(_history.back());
-        _history.pop_back();
-        if (entry.kind == Kind::insert) {
-            _data.erase(entry.first, entry.first + entry.second);
-        } else if (entry.kind == Kind::erase) {
-            _data.insert(entry.first, std::move(entry.values));
-        } else if (entry.kind == Kind::set) {
-            _data.set(entry.first, std::move(*entry.value));
-        } else if (entry.kind == Kind::reverse) {
-            _data.reverse(entry.first, entry.second);
-        } else if (entry.kind == Kind::rotate) {
-            int new_middle = entry.first + entry.third - entry.second;
-            _data.rotate(entry.first, new_middle, entry.third);
-        } else {
-            _data.insert(0, std::move(entry.values));
-        }
-    }
-
-   public:
-
     void rollback(int state) {
         assert(1 <= state && state <= snapshot_count());
-        while (_history.size() > _checkpoints[state - 1]) restore_one();
+        _history.restore(_data, _checkpoints[state - 1]);
         _checkpoints.resize(state);
     }
 

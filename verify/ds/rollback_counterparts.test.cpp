@@ -24,6 +24,7 @@
 #include <vector>
 
 #include "../../acted_monoid/range_add_range_sum.hpp"
+#include "../../acted_monoid/range_ap_add_range_sum.hpp"
 #include "../../beats_acted_monoid/range_chmin_chmax_add_range_sum.hpp"
 #include "../../monoid/add.hpp"
 
@@ -103,7 +104,77 @@ void test_ordered_containers() {
     assert(multiset.to_vector() == std::vector<int>({2, 2, 3}));
 }
 
+template <class Array, class Plain>
+void test_array_reuse_and_rollback() {
+    Array a({1, 2, 3, 4, 5});
+    const Array& view = a;
+    int outer = a.snapshot();
+    a.erase(1, 4);
+    a.insert(1, std::vector<long long>{6, 7});
+    a.reverse();
+    assert(view.to_vector(1, 3) == std::vector<long long>({7, 6}));
+    int inner = a.snapshot();
+    a.append(a);
+    assert(view.to_vector() == std::vector<long long>({5, 7, 6, 1, 5, 7, 6, 1}));
+    a.pop_front();
+    a.erase(1, 2);
+    a.clear();
+    a.append(Plain({8, 9}));
+    assert(view.to_vector() == std::vector<long long>({8, 9}));
+    a.rollback(inner);
+    assert(view.to_vector() == std::vector<long long>({5, 7, 6, 1}));
+    if constexpr (requires { a.all_prod(); }) {
+        assert(a.all_prod() == 19);
+    } else {
+        auto [left, right] = view.split(2);
+        assert(left.to_vector() == std::vector<long long>({5, 7}));
+        assert(right.to_vector() == std::vector<long long>({6, 1}));
+        assert(view.split_off(3).to_vector() == std::vector<long long>({1}));
+        assert(view.size() == 4);
+    }
+    a.insert(1, a);
+    assert(view.to_vector() == std::vector<long long>({5, 5, 7, 6, 1, 7, 6, 1}));
+    a.rollback(inner);
+    a.rollback(outer);
+    assert(view.to_vector() == std::vector<long long>({1, 2, 3, 4, 5}));
+}
+
 void test_dynamic_arrays() {
+    {
+        using AP = m1une::acted_monoid::RangeApAddRangeSum<long long>;
+        m1une::ds::RollbackDynamicLazyMonoidArray<AP> a(15, AP::make(0));
+        const auto& view = a;
+        std::vector<long long> expected(15);
+        std::mt19937 random(42);
+        for (int step = 0; step < 200; ++step) {
+            int state = a.snapshot();
+            auto before = expected;
+            int l = int(random() % 16), r = int(random() % 16);
+            if (l > r) std::swap(l, r);
+            a.apply(l, r, {2, -1});
+            for (int i = l; i < r; ++i) expected[i] += 2 * (i - l) - 1;
+            a.reverse();
+            std::reverse(expected.begin(), expected.end());
+            auto range = view.to_vector(l, r);
+            long long sum = 0;
+            for (int i = l; i < r; ++i) {
+                sum += expected[i];
+                assert(range[i - l].sum == expected[i]);
+                assert(view.get(i).sum == expected[i]);
+            }
+            assert(view.prod(l, r).sum == sum);
+            if (step % 3 == 0) {
+                a.rollback(state);
+                expected = before;
+            }
+            for (int i = 0; i < 15; ++i) assert(view[i].sum == expected[i]);
+        }
+    }
+    test_array_reuse_and_rollback<m1une::ds::RollbackDynamicArray<long long>,
+                                  m1une::ds::DynamicArray<long long>>();
+    test_array_reuse_and_rollback<m1une::ds::RollbackDynamicMonoidArray<Add>,
+                                  m1une::ds::DynamicMonoidArray<Add>>();
+
     m1une::ds::RollbackDynamicArray<int> array(std::vector<int>{1, 2, 3});
     int outer = array.snapshot();
     array.insert(1, 5);
@@ -127,6 +198,19 @@ void test_dynamic_arrays() {
         std::vector<long long>{1, 2, 3, 4}
     );
     outer = lazy_array.snapshot();
+    lazy_array.erase(0, 3);
+    int partial = lazy_array.snapshot();
+    lazy_array.append(std::vector<RangeAddSum::value_type>{RangeAddSum::make(8), RangeAddSum::make(9)});
+    assert_lazy_array(lazy_array, {4, 8, 9});
+    assert(lazy_array.node_count() == 4);
+    lazy_array.rollback(partial);
+    assert_lazy_array(lazy_array, {4});
+    lazy_array.append(lazy_array);
+    lazy_array.clear();
+    lazy_array.append(std::vector<RangeAddSum::value_type>(4, RangeAddSum::make(10)));
+    assert(lazy_array.node_count() == 4);
+    lazy_array.rollback(outer);
+    assert_lazy_array(lazy_array, {1, 2, 3, 4});
     lazy_array.apply(0, 3, 4);
     lazy_array.reverse(1, 4);
     lazy_array.insert(2, RangeAddSum::make(10));

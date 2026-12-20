@@ -7,10 +7,12 @@
 #include <cstdint>
 #include <deque>
 #include <initializer_list>
+#include <limits>
 #include <memory>
 #include <utility>
 #include <vector>
 
+#include "../detail/dynamic_array_common.hpp"
 #include "../detail/persistent_binary_node_pool.hpp"
 
 namespace m1une {
@@ -21,26 +23,16 @@ struct PersistentDynamicArray {
    private:
     struct Node {
         T val;
-        int priority;
         int count;
         int l, r;
         bool rev;
 
-        Node(T value, int node_priority, int node_count, int left, int right, bool reversed)
+        Node(T value, int node_count, int left, int right, bool reversed)
             : val(std::move(value)),
-              priority(node_priority),
               count(node_count),
               l(left),
               r(right),
               rev(reversed) {}
-    };
-
-    struct BuildNode {
-        T val;
-        int priority;
-        int l, r;
-
-        BuildNode(T value, int node_priority) : val(std::move(value)), priority(node_priority), l(-1), r(-1) {}
     };
 
     int root;
@@ -53,73 +45,74 @@ struct PersistentDynamicArray {
         return t == -1 ? 0 : (*pool)[t].count;
     }
 
-    static std::uint32_t next_state(std::uint32_t state) {
-        state ^= state << 13;
-        state ^= state >> 17;
-        state ^= state << 5;
-        return state == 0 ? 1 : state;
-    }
-
-    static int next_priority(std::uint32_t& state) {
-        state = next_state(state);
-        return int(state);
-    }
-
-    int make_node(T val, int priority, bool rev, int l, int r) const {
+    int make_node(T val, bool rev, int l, int r) const {
         int count = 1 + subtree_size(l) + subtree_size(r);
-        return pool->emplace(std::move(val), priority, count, l, r, rev);
+        return pool->emplace(std::move(val), count, l, r, rev);
     }
 
     int reversed_node(int t) const {
         if (t == -1) return -1;
         const Node& node = (*pool)[t];
-        return make_node(node.val, node.priority, !node.rev, node.l, node.r);
+        return make_node(node.val, !node.rev, node.l, node.r);
     }
 
-    int push(int t) const {
-        if (t == -1 || !(*pool)[t].rev) return t;
+    Node pushed(int t) const {
         Node node = (*pool)[t];
-        int l = reversed_node(node.r);
-        int r = reversed_node(node.l);
-        return make_node(std::move(node.val), node.priority, false, l, r);
+        if (node.rev) {
+            std::swap(node.l, node.r);
+            node.l = reversed_node(node.l);
+            node.r = reversed_node(node.r);
+        }
+        return node;
     }
 
-    int merge(int l, int r) const {
+    int merge(int l, int r, std::uint32_t& state) const {
         if (l == -1 || r == -1) return l == -1 ? r : l;
-        if ((*pool)[l].priority > (*pool)[r].priority) {
-            Node node = (*pool)[push(l)];
-            int right = merge(node.r, r);
-            return make_node(std::move(node.val), node.priority, false, node.l, right);
+        int left_size = subtree_size(l);
+        assert(left_size <= std::numeric_limits<int>::max() - subtree_size(r));
+        if (detail::array_random_rank(state, left_size + subtree_size(r)) < left_size) {
+            Node node = pushed(l);
+            int right = merge(node.r, r, state);
+            return make_node(std::move(node.val), false, node.l, right);
         }
-        Node node = (*pool)[push(r)];
-        int left = merge(l, node.l);
-        return make_node(std::move(node.val), node.priority, false, left, node.r);
+        Node node = pushed(r);
+        int left = merge(l, node.l, state);
+        return make_node(std::move(node.val), false, left, node.r);
+    }
+
+    PersistentDynamicArray join(int a, int b, int c = -1, int d = -1) const {
+        std::uint32_t state = rng_state;
+        int left = merge(a, b, state);
+        int right = merge(c, d, state);
+        int result = merge(left, right, state);
+        return make_version(result, state);
     }
 
     std::pair<int, int> split_node(int t, int pos) const {
-        if (t == -1) return {-1, -1};
-        Node node = (*pool)[push(t)];
+        if (pos == 0) return {-1, t};
+        if (pos == subtree_size(t)) return {t, -1};
+        Node node = pushed(t);
         int left_count = subtree_size(node.l);
         if (pos <= left_count) {
             auto [a, b] = split_node(node.l, pos);
-            return {a, make_node(std::move(node.val), node.priority, false, b, node.r)};
+            return {a, make_node(std::move(node.val), false, b, node.r)};
         }
         auto [a, b] = split_node(node.r, pos - left_count - 1);
-        return {make_node(std::move(node.val), node.priority, false, node.l, a), b};
+        return {make_node(std::move(node.val), false, node.l, a), b};
     }
 
     int set_node(int t, int pos, T val) const {
-        Node node = (*pool)[push(t)];
+        Node node = pushed(t);
         int left_count = subtree_size(node.l);
         if (pos < left_count) {
             int l = set_node(node.l, pos, std::move(val));
-            return make_node(std::move(node.val), node.priority, false, l, node.r);
+            return make_node(std::move(node.val), false, l, node.r);
         }
         if (pos == left_count) {
-            return make_node(std::move(val), node.priority, false, node.l, node.r);
+            return make_node(std::move(val), false, node.l, node.r);
         }
         int r = set_node(node.r, pos - left_count - 1, std::move(val));
-        return make_node(std::move(node.val), node.priority, false, node.l, r);
+        return make_node(std::move(node.val), false, node.l, r);
     }
 
     int set_node_inplace(int t, int pos, T val, bool inherited_reversed = false) const {
@@ -194,42 +187,13 @@ struct PersistentDynamicArray {
         dump_range_dfs(r, ql, qr, node_pos + 1, res, cur_reversed);
     }
 
-    int build_from_nodes(std::vector<BuildNode>& nodes, int t) const {
-        if (t == -1) return -1;
-        int l = build_from_nodes(nodes, nodes[t].l);
-        int r = build_from_nodes(nodes, nodes[t].r);
-        return make_node(std::move(nodes[t].val), nodes[t].priority, false, l, r);
-    }
-
-    int build_cartesian(std::vector<BuildNode>& nodes) const {
-        if (nodes.empty()) return -1;
-        std::vector<int> stack;
-        stack.reserve(nodes.size());
-        for (int i = 0; i < int(nodes.size()); i++) {
-            int left_child = -1;
-            while (!stack.empty() && nodes[stack.back()].priority < nodes[i].priority) {
-                left_child = stack.back();
-                stack.pop_back();
-            }
-            nodes[i].l = left_child;
-            if (!stack.empty()) nodes[stack.back()].r = i;
-            stack.push_back(i);
-        }
-        return build_from_nodes(nodes, stack.front());
-    }
-
-    int build_from_vector(const std::vector<T>& v, std::uint32_t& state) const {
-        std::vector<BuildNode> nodes;
-        nodes.reserve(v.size());
-        for (const T& x : v) nodes.emplace_back(x, next_priority(state));
-        return build_cartesian(nodes);
-    }
-
-    int build_from_vector(std::vector<T>&& v, std::uint32_t& state) const {
-        std::vector<BuildNode> nodes;
-        nodes.reserve(v.size());
-        for (T& x : v) nodes.emplace_back(std::move(x), next_priority(state));
-        return build_cartesian(nodes);
+    template <class Get>
+    int build(int first, int last, const Get& get) const {
+        if (first == last) return -1;
+        int mid = first + (last - first) / 2;
+        int l = build(first, mid, get);
+        int r = build(mid + 1, last, get);
+        return make_node(get(mid), false, l, r);
     }
 
     int import_node(const PersistentDynamicArray& other, int t) const {
@@ -238,7 +202,7 @@ struct PersistentDynamicArray {
         const Node& node = (*other.pool)[t];
         int l = import_node(other, node.l);
         int r = import_node(other, node.r);
-        return make_node(node.val, node.priority, node.rev, l, r);
+        return make_node(node.val, node.rev, l, r);
     }
 
     explicit PersistentDynamicArray(int node, std::uint32_t state, std::shared_ptr<Pool> node_pool)
@@ -264,20 +228,19 @@ struct PersistentDynamicArray {
 
     PersistentDynamicArray(int n, const T& value) : PersistentDynamicArray() {
         assert(0 <= n);
-        std::vector<T> v(n, value);
-        root = build_from_vector(std::move(v), rng_state);
+        root = build(0, n, [&](int) { return value; });
         pool->retain(root);
         pool->discard_unreferenced();
     }
 
     explicit PersistentDynamicArray(const std::vector<T>& v) : PersistentDynamicArray() {
-        root = build_from_vector(v, rng_state);
+        root = build(0, int(v.size()), [&](int i) { return v[i]; });
         pool->retain(root);
         pool->discard_unreferenced();
     }
 
     explicit PersistentDynamicArray(std::vector<T>&& v) : PersistentDynamicArray() {
-        root = build_from_vector(std::move(v), rng_state);
+        root = build(0, int(v.size()), [&](int i) { return std::move(v[i]); });
         pool->retain(root);
         pool->discard_unreferenced();
     }
@@ -340,28 +303,25 @@ struct PersistentDynamicArray {
 
     PersistentDynamicArray insert(int pos, T val) const {
         assert(0 <= pos && pos <= size());
-        std::uint32_t next = next_state(rng_state);
-        int node = make_node(std::move(val), int(next), false, -1, -1);
+        int node = make_node(std::move(val), false, -1, -1);
         auto [l, r] = split_node(root, pos);
-        return make_version(merge(merge(l, node), r), next);
+        return join(l, node, r);
     }
 
     PersistentDynamicArray insert(int pos, const std::vector<T>& v) const {
         assert(0 <= pos && pos <= size());
         if (v.empty()) return *this;
-        std::uint32_t next = rng_state;
-        int mid = build_from_vector(v, next);
+        int mid = build(0, int(v.size()), [&](int i) { return v[i]; });
         auto [l, r] = split_node(root, pos);
-        return make_version(merge(merge(l, mid), r), next);
+        return join(l, mid, r);
     }
 
     PersistentDynamicArray insert(int pos, std::vector<T>&& v) const {
         assert(0 <= pos && pos <= size());
         if (v.empty()) return *this;
-        std::uint32_t next = rng_state;
-        int mid = build_from_vector(std::move(v), next);
+        int mid = build(0, int(v.size()), [&](int i) { return std::move(v[i]); });
         auto [l, r] = split_node(root, pos);
-        return make_version(merge(merge(l, mid), r), next);
+        return join(l, mid, r);
     }
 
     PersistentDynamicArray insert(int pos, std::initializer_list<T> init) const {
@@ -373,7 +333,7 @@ struct PersistentDynamicArray {
         if (other.empty()) return *this;
         int mid = import_node(other, other.root);
         auto [l, r] = split_node(root, pos);
-        return make_version(merge(merge(l, mid), r), rng_state);
+        return join(l, mid, r);
     }
 
     PersistentDynamicArray push_back(T val) const {
@@ -401,7 +361,7 @@ struct PersistentDynamicArray {
         auto [a, b] = split_node(root, pos);
         auto [mid, c] = split_node(b, 1);
         (void)mid;
-        return make_version(merge(a, c), rng_state);
+        return join(a, c);
     }
 
     PersistentDynamicArray erase(int l, int r) const {
@@ -410,7 +370,7 @@ struct PersistentDynamicArray {
         auto [a, b] = split_node(root, l);
         auto [mid, c] = split_node(b, r - l);
         (void)mid;
-        return make_version(merge(a, c), rng_state);
+        return join(a, c);
     }
 
     PersistentDynamicArray pop_back() const {
@@ -463,7 +423,7 @@ struct PersistentDynamicArray {
         if (l == r) return *this;
         auto [a, b] = split_node(root, l);
         auto [mid, c] = split_node(b, r - l);
-        return make_version(merge(merge(a, reversed_node(mid)), c), rng_state);
+        return join(a, reversed_node(mid), c);
     }
 
     PersistentDynamicArray reverse() const {
@@ -476,7 +436,7 @@ struct PersistentDynamicArray {
         auto [a, b] = split_node(root, l);
         auto [c, d] = split_node(b, m - l);
         auto [e, f] = split_node(d, r - m);
-        return make_version(merge(merge(a, e), merge(c, f)), rng_state);
+        return join(a, e, c, f);
     }
 
     std::pair<PersistentDynamicArray, PersistentDynamicArray> split(int pos) const {

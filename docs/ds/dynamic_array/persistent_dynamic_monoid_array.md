@@ -5,16 +5,29 @@ documentation_of: ../../../ds/dynamic_array/persistent_dynamic_monoid_array.hpp
 
 ## Overview
 
-`PersistentDynamicMonoidArray` is a path-copying implicit treap for dynamic sequences with range product queries. Updates return a new sequence and leave older versions available.
+`PersistentDynamicMonoidArray` is a path-copying randomized binary search tree indexed by position for dynamic sequences with range product queries. Updates return a new sequence and leave older versions available.
 
-Nodes live in a shared stable-slot pool and store integer child indices. Intrusive reference counts reclaim nodes after their final dependent version or parent is released, and later updates reuse their slots.
+Nodes live in a shared stable-slot pool and store integer child indices. Reference counts reclaim nodes after their final dependent version or parent is released, and later updates reuse their slots.
 
-Each node stores both forward and reversed products, so range reversal works for non-commutative monoids.
+For a non-commutative monoid, nodes store both forward and reversed products.
+Set `Monoid::commutative = true` only when the order never affects the result.
+This saves one `T` per node and skips the reverse product calculation.
 
 `set_inplace` is a copy-on-write point assignment for a mutable working
 version. It preserves other versions, clones shared search-path nodes, and
 updates unique nodes directly. Other update methods retain their
 persistent-returning semantics.
+
+For a single working version, use `set_inplace` to reuse unique nodes.
+Keeping every version alive retains all nodes reachable from those versions.
+Released slots are reused within the same pool. The pool keeps its blocks
+until the last handle to that pool is gone.
+
+Joining two sequences chooses the root with probability proportional to
+each side's length. This keeps self-concatenation efficient even when both
+operands share the same nodes. For example, `auto b = a.append(a);` leaves
+`a` unchanged and allocates an expected $O(\log N)$ new nodes. The resulting
+length must fit in `int`.
 
 ## Template Parameters
 
@@ -45,10 +58,11 @@ Order-aware monoids should store relative order information such as `size` and `
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
+#include <cassert>
 #include "ds/dynamic_array/persistent_dynamic_monoid_array.hpp"
 #include "monoid/add.hpp"
-#include <iostream>
 
 using Monoid = m1une::monoid::Add<long long>;
 using Array = m1une::ds::PersistentDynamicMonoidArray<Monoid>;
@@ -60,7 +74,7 @@ int main() {
 
     // a is still {1, 2, 3, 4, 5}
     // c is {1, 5, 10, 3, 2}
-    long long sum = c.prod(0, 4);
-    std::cout << sum << "\n";
+    assert(a.prod(0, 4) == 10);
+    assert(c.prod(0, 4) == 19);
 }
 ```

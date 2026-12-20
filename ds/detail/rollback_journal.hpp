@@ -13,7 +13,7 @@ namespace m1une {
 namespace ds {
 namespace detail {
 
-template <class Node>
+template <class Node, template <class...> class ChangeStorage = std::vector>
 struct RollbackJournal {
     struct Change {
         int index;
@@ -27,7 +27,7 @@ struct RollbackJournal {
     };
 
     std::vector<Node> nodes;
-    std::vector<Change> changes;
+    ChangeStorage<Change> changes;
     std::vector<Checkpoint> checkpoints;
     std::vector<std::uint64_t> saved_epoch;
     std::uint64_t next_epoch = 1;
@@ -77,7 +77,9 @@ struct RollbackJournal {
         checkpoints.reserve(count);
     }
 
-    void reserve_changes(std::size_t count) { changes.reserve(count); }
+    void reserve_changes(std::size_t count) {
+        if constexpr (requires { changes.reserve(count); }) changes.reserve(count);
+    }
 
     void rollback(int state) {
         assert(1 <= state && state <= snapshot_count());

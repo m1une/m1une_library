@@ -8,6 +8,8 @@
 #include <utility>
 #include <vector>
 
+#include "../detail/dynamic_array_common.hpp"
+
 namespace m1une {
 namespace ds {
 
@@ -16,36 +18,24 @@ struct DynamicArray {
    private:
     struct Node {
         T val;
-        int priority;
-        int count;
+        // Sizes and recycled slot indices fit in the nonnegative range of int.
+        unsigned count : 31;
+        unsigned rev : 1;
         int l, r;
-        bool rev;
 
-        Node() : val(T()), priority(0), count(0), l(0), r(0), rev(false) {}
-        Node(T value, int node_priority)
-            : val(std::move(value)), priority(node_priority), count(1), l(0), r(0), rev(false) {}
+        Node() : val(T()), count(0), rev(false), l(0), r(0) {}
+        explicit Node(T value)
+            : val(std::move(value)), count(1), rev(false), l(0), r(0) {}
     };
 
-    std::vector<Node> pool;
+    detail::DynamicArrayPool<Node> pool;
     int root;
     std::uint32_t rng_state;
 
-    int new_node(T val) {
-        pool.push_back(Node(std::move(val), next_priority()));
-        return pool.size() - 1;
-    }
+    int node_count(int t) const { return pool[t].count; }
 
-    int next_priority() {
-        rng_state ^= rng_state << 13;
-        rng_state ^= rng_state >> 17;
-        rng_state ^= rng_state << 5;
-        return int(rng_state);
-    }
-
-    void update(int t) {
-        if (t) {
-            pool[t].count = 1 + pool[pool[t].l].count + pool[pool[t].r].count;
-        }
+    int new_node(T value) {
+        return pool.add(Node(std::move(value)));
     }
 
     void apply_reverse(int t) {
@@ -72,47 +62,37 @@ struct DynamicArray {
             r = t;
             return;
         }
-        if (pos == pool[t].count) {
+        if (pos == node_count(t)) {
             l = t;
             r = 0;
             return;
         }
         push(t);
         int left_count = pool[pool[t].l].count;
-        if (pos == left_count) {
-            l = pool[t].l;
-            pool[t].l = 0;
-            update(t);
-            r = t;
-            return;
-        }
-        if (pos == left_count + 1) {
-            r = pool[t].r;
-            pool[t].r = 0;
-            update(t);
-            l = t;
-            return;
-        }
         if (pos <= left_count) {
+            // The root stays on the right, which loses exactly pos elements.
+            pool[t].count -= pos;
             split(pool[t].l, pos, l, pool[t].l);
             r = t;
         } else {
+            pool[t].count = pos;
             split(pool[t].r, pos - left_count - 1, pool[t].r, r);
             l = t;
         }
-        update(t);
     }
 
     int merge(int l, int r) {
         if (!l || !r) return l ? l : r;
-        if (pool[l].priority > pool[r].priority) {
+        int left = node_count(l);
+        int total = left + node_count(r);
+        if (detail::array_random_rank(rng_state, total) < left) {
             push(l);
             if (pool[l].r) {
                 pool[l].r = merge(pool[l].r, r);
             } else {
                 pool[l].r = r;
             }
-            update(l);
+            pool[l].count = total;
             return l;
         } else {
             push(r);
@@ -121,16 +101,16 @@ struct DynamicArray {
             } else {
                 pool[r].l = l;
             }
-            update(r);
+            pool[r].count = total;
             return r;
         }
     }
 
     int insert_node(int t, int pos, int node) {
         if (!t) return node;
-        if (pool[node].priority > pool[t].priority) {
+        if (detail::array_random_rank(rng_state, node_count(t) + 1) == 0) {
+            pool[node].count = node_count(t) + 1;
             split(t, pos, pool[node].l, pool[node].r);
-            update(node);
             return node;
         }
         push(t);
@@ -140,7 +120,7 @@ struct DynamicArray {
         } else {
             pool[t].r = insert_node(pool[t].r, pos - left_count - 1, node);
         }
-        update(t);
+        ++pool[t].count;
         return t;
     }
 
@@ -149,14 +129,17 @@ struct DynamicArray {
         int left_count = pool[pool[t].l].count;
         if (pos < left_count) {
             pool[t].l = erase_node(pool[t].l, pos);
-            update(t);
+            --pool[t].count;
             return t;
         }
         if (pos == left_count) {
-            return merge(pool[t].l, pool[t].r);
+            int result = merge(pool[t].l, pool[t].r);
+            pool[t].l = pool[t].r = 0;
+            pool.recycle(t);
+            return result;
         }
         pool[t].r = erase_node(pool[t].r, pos - left_count - 1);
-        update(t);
+        --pool[t].count;
         return t;
     }
 
@@ -207,7 +190,7 @@ struct DynamicArray {
     }
 
     void dump_range_dfs(int t, int ql, int qr, int offset, std::vector<T>& res, bool reversed = false) const {
-        if (!t || qr <= offset || offset + pool[t].count <= ql) return;
+        if (!t || qr <= offset || offset + node_count(t) <= ql) return;
         bool cur_reversed = reversed ^ pool[t].rev;
         int left = cur_reversed ? pool[t].r : pool[t].l;
         int right = cur_reversed ? pool[t].l : pool[t].r;
@@ -222,68 +205,33 @@ struct DynamicArray {
 
     int clone_subtree_from(const DynamicArray& other, int t) {
         if (!t) return 0;
-        int res = static_cast<int>(pool.size());
-        pool.push_back(other.pool[t]);
+        int res = pool.add(other.pool[t]);
         pool[res].l = clone_subtree_from(other, other.pool[t].l);
         pool[res].r = clone_subtree_from(other, other.pool[t].r);
         return res;
     }
 
-    void update_dfs(int t) {
-        if (!t) return;
-        update_dfs(pool[t].l);
-        update_dfs(pool[t].r);
-        update(t);
-    }
-
-    int build_cartesian(int first, int last) {
+    // Build directly from returned ids, including reused noncontiguous slots.
+    template <class Get>
+    int build(int first, int last, const Get& get) {
         if (first == last) return 0;
-        std::vector<int> stack;
-        stack.reserve(last - first);
-        for (int i = first; i < last; i++) {
-            int left_child = 0;
-            while (!stack.empty() && pool[stack.back()].priority < pool[i].priority) {
-                left_child = stack.back();
-                stack.pop_back();
-            }
-            pool[i].l = left_child;
-            if (!stack.empty()) {
-                pool[stack.back()].r = i;
-            }
-            stack.push_back(i);
-        }
-        int res = stack.front();
-        update_dfs(res);
-        return res;
-    }
-
-    int build_from_vector(const std::vector<T>& v) {
-        int first = int(pool.size());
-        pool.reserve(pool.size() + v.size());
-        for (const T& x : v) {
-            new_node(x);
-        }
-        return build_cartesian(first, int(pool.size()));
-    }
-
-    int build_from_vector(std::vector<T>&& v) {
-        int first = int(pool.size());
-        pool.reserve(pool.size() + v.size());
-        for (T& x : v) {
-            new_node(std::move(x));
-        }
-        return build_cartesian(first, int(pool.size()));
+        int mid = first + (last - first) / 2;
+        int l = build(first, mid, get);
+        int t = new_node(get(mid));
+        int r = build(mid + 1, last, get);
+        pool[t].l = l;
+        pool[t].r = r;
+        pool[t].count = last - first;
+        return t;
     }
 
     void reset_to_empty() {
         pool.clear();
-        pool.push_back(Node());
         root = 0;
     }
 
    public:
     DynamicArray() : root(0), rng_state(std::uint32_t(std::chrono::steady_clock::now().time_since_epoch().count())) {
-        pool.push_back(Node());
         if (rng_state == 0) rng_state = 1;
     }
 
@@ -318,26 +266,22 @@ struct DynamicArray {
     DynamicArray(int n, const T& value) : DynamicArray() {
         assert(0 <= n);
         pool.reserve(n + 1);
-        int first = int(pool.size());
-        for (int i = 0; i < n; i++) {
-            new_node(value);
-        }
-        root = build_cartesian(first, int(pool.size()));
+        root = build(0, n, [&](int) { return value; });
     }
 
     explicit DynamicArray(const std::vector<T>& v) : DynamicArray() {
         pool.reserve(v.size() + 1);
-        root = build_from_vector(v);
+        root = build(0, int(v.size()), [&](int i) { return v[i]; });
     }
 
     explicit DynamicArray(std::vector<T>&& v) : DynamicArray() {
         pool.reserve(v.size() + 1);
-        root = build_from_vector(std::move(v));
+        root = build(0, int(v.size()), [&](int i) { return std::move(v[i]); });
     }
 
     DynamicArray(std::initializer_list<T> init) : DynamicArray() {
         pool.reserve(init.size() + 1);
-        for (const T& x : init) push_back(x);
+        root = build(0, int(init.size()), [&](int i) { return init.begin()[i]; });
     }
 
     int size() const {
@@ -359,8 +303,7 @@ struct DynamicArray {
 
     void insert(int pos, const std::vector<T>& v) {
         assert(0 <= pos && pos <= size());
-        pool.reserve(pool.size() + v.size());
-        int mid = build_from_vector(v);
+        int mid = build(0, int(v.size()), [&](int i) { return v[i]; });
         int l, r;
         split(root, pos, l, r);
         root = merge(merge(l, mid), r);
@@ -368,8 +311,7 @@ struct DynamicArray {
 
     void insert(int pos, std::vector<T>&& v) {
         assert(0 <= pos && pos <= size());
-        pool.reserve(pool.size() + v.size());
-        int mid = build_from_vector(std::move(v));
+        int mid = build(0, int(v.size()), [&](int i) { return std::move(v[i]); });
         int l, r;
         split(root, pos, l, r);
         root = merge(merge(l, mid), r);
@@ -382,7 +324,6 @@ struct DynamicArray {
     void insert(int pos, const DynamicArray& other) {
         assert(0 <= pos && pos <= size());
         if (other.empty()) return;
-        pool.reserve(pool.size() + other.size());
         int mid = clone_subtree_from(other, other.root);
         int l, r;
         split(root, pos, l, r);
@@ -420,6 +361,7 @@ struct DynamicArray {
         int a, b, c;
         split(root, l, a, b);
         split(b, r - l, b, c);
+        pool.recycle(b);
         root = merge(a, c);
     }
 
@@ -527,6 +469,7 @@ struct DynamicArray {
         DynamicArray res;
         res.pool.reserve(pool[r].count + 1);
         res.root = res.clone_subtree_from(*this, r);
+        pool.recycle(r);
         return res;
     }
 };

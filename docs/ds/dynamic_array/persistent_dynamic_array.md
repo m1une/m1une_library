@@ -5,16 +5,27 @@ documentation_of: ../../../ds/dynamic_array/persistent_dynamic_array.hpp
 
 ## Overview
 
-`PersistentDynamicArray` is a path-copying implicit treap. It acts like a persistent version of `DynamicArray`: update operations return a new array and leave the old version available.
+`PersistentDynamicArray` is a path-copying randomized binary search tree indexed by position. It acts like a persistent version of `DynamicArray`: update operations return a new array and leave the old version available.
 
-Nodes are stored in a shared stable-slot pool and refer to children by integer index. Intrusive reference counts reclaim a node once no version or parent node depends on it, and reclaimed slots are reused by later updates. References returned by `at`, `front`, and `back` remain valid only while a live version depends on their node.
+Nodes are stored in a shared stable-slot pool and refer to children by integer index. Reference counts reclaim a node once no version or parent node depends on it, and reclaimed slots are reused by later updates. References returned by `at`, `front`, and `back` remain valid only while a live version depends on their node.
 
 The structure supports index-based insertion, deletion, point assignment, reversal, rotation, splitting, and concatenation. Untouched subtrees are shared between versions.
 
 `set` returns a new persistent version. `set_inplace` mutates this handle with
 copy-on-write: it clones shared nodes on the search path and reuses unique ones,
-while every other live version remains unchanged. Structural treap operations
+while every other live version remains unchanged. Structural updates
 continue to use the persistent-returning interface.
+
+For a single working version, use `set_inplace` to reuse unique nodes.
+Keeping every version alive retains all nodes reachable from those versions.
+Released slots are reused within the same pool. The pool keeps its blocks
+until the last handle to that pool is gone.
+
+Joining two sequences chooses the root with probability proportional to
+each side's length. This keeps self-concatenation efficient even when both
+operands share the same nodes. For example, `auto b = a.append(a);` leaves
+`a` unchanged and allocates an expected $O(\log N)$ new nodes. The resulting
+length must fit in `int`.
 
 ## Complexity Notation
 
@@ -81,10 +92,12 @@ assignment release roots automatically.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
+#include <cassert>
 #include "ds/dynamic_array/persistent_dynamic_array.hpp"
 
-#include <iostream>
+#include <vector>
 
 using namespace m1une::ds;
 
@@ -94,9 +107,9 @@ int main() {
     auto c = b.reverse(1, 5);      // {1, 4, 3, 10, 2, 5}
     auto d = c.erase(2).set(0, 7); // {7, 4, 10, 2, 5}
 
-    for (int x : a.to_vector()) std::cout << x << " ";
-    std::cout << "\n";
-    for (int x : d.to_vector()) std::cout << x << " ";
-    std::cout << "\n";
+    assert(a.to_vector() == std::vector<int>({1, 2, 3, 4, 5}));
+    assert(d.to_vector() == std::vector<int>({7, 4, 10, 2, 5}));
+    auto doubled = d.append(d);
+    assert(doubled.size() == 10 && d.size() == 5);
 }
 ```

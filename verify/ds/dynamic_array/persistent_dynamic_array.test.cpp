@@ -1,4 +1,4 @@
-#define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
+#define PROBLEM "https://onlinejudge.u-aizu.ac.jp/problems/ITP2_1_C"
 
 #include "../../../ds/dynamic_array/persistent_dynamic_array.hpp"
 
@@ -14,6 +14,14 @@ int main() {
     m1une::utilities::FastOutput fast_output;
 
     using Array = m1une::ds::PersistentDynamicArray<int>;
+
+    // All concatenations share a pool, including the two operands themselves.
+    Array repeated{7};
+    for (int step = 0; step < 16; ++step) repeated = repeated.append(repeated);
+    assert(repeated.size() == 65536 && repeated.front() == 7 && repeated.back() == 7);
+    assert(repeated.node_count() < 4096);
+    auto branch = repeated.set(0, 8);
+    assert(branch[0] == 8 && branch[32768] == 7 && repeated[0] == 7);
 
     Array a = {1, 2, 3, 4, 5};
     Array b = a.insert(2, 10);
@@ -135,7 +143,23 @@ int main() {
         }
     }
 
-    long long x, y;
-    fast_input >> x >> y;
-    fast_output << x + y << '\n';
+    Array list;
+    int q, cursor = 0;
+    fast_input >> q;
+    while (q--) {
+        int op;
+        fast_input >> op;
+        if (op == 0) {
+            int value;
+            fast_input >> value;
+            list = list.insert(cursor, value);
+        } else if (op == 1) {
+            int delta;
+            fast_input >> delta;
+            cursor += delta;
+        } else {
+            list = list.erase(cursor);
+        }
+    }
+    for (int value : list.to_vector()) fast_output << value << '\n';
 }

@@ -5,9 +5,17 @@ documentation_of: ../../../ds/dynamic_array/dynamic_array.hpp
 
 ## Overview
 
-`DynamicArray` is an optimized implementation of an implicit treap, backed by a `std::vector` memory pool. It acts as a highly dynamic array, supporting index-based insertion, deletion, reversal, rotation, splitting, and concatenation.
+`DynamicArray` stores a sequence in a randomized binary search tree
+indexed by position. It supports insertion, deletion, reversal, rotation,
+splitting, and concatenation.
 
-Because it relies on an array-based memory pool instead of standard pointers, copying the data structure copies one contiguous pool and avoids per-node heap allocation.
+Joining two sequences chooses a root with probability proportional to
+each side's length. A batch is built in linear time, including when the
+array reuses slots from earlier erasures. `a.append(a)` appends a copy of
+the original sequence.
+
+The subtree size and reversal flag share one 32-bit field. Splits and
+joins update sizes directly from the split position and input lengths.
 
 ## Complexity Notation
 
@@ -17,6 +25,13 @@ In this document:
 * $M$ is the number of elements inserted or appended from another container.
 * $K$ is the number of elements returned or moved into a newly returned array.
 * $V$ is the current size of the internal memory pool, including erased nodes that have not been reused.
+
+Tree operation bounds are expected and include amortized vector growth.
+Erasing a range detaches the entire subtree. Later insertions reuse those
+slots one at a time. The pool retains storage at its peak capacity, and
+detached values may remain alive until overwritten or cleared.
+A bulk constructor reserves about 12.5% extra slots to accommodate
+insertions without immediately reallocating the entire pool.
 
 ## Template Parameters
 
@@ -46,7 +61,7 @@ In this document:
   Constructs the dynamic array by moving elements from an rvalue reference of a `std::vector`. ($O(N)$)
 
 * `DynamicArray(std::initializer_list<T> init)`
-  Constructs the dynamic array initialized with an initializer list. ($O(N \log N)$)
+  Constructs the dynamic array initialized with an initializer list. ($O(N)$)
 
 * `operator=`
   Supports both copy and move assignment.
@@ -57,7 +72,7 @@ In this document:
 | --- | --- | --- |
 | `int size() const` | Returns the current number of elements. | $O(1)$ |
 | `bool empty() const` | Returns whether the array is empty. | $O(1)$ |
-| `void clear()` | Removes all elements. | $O(1)$ |
+| `void clear()` | Destroys all stored values and keeps pool capacity. | $O(V)$ |
 | `void push_back(T val)` | Appends `val` to the end. | $O(\log N)$ |
 | `void push_front(T val)` | Inserts `val` at the beginning. | $O(\log N)$ |
 | `void append(const std::vector<T>& v)` | Appends every element in `v`. | $O(M + \log N)$ |
@@ -82,9 +97,10 @@ In this document:
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
+#include <cassert>
 #include "ds/dynamic_array/dynamic_array.hpp"
-#include <iostream>
 #include <vector>
 
 using namespace m1une::ds;
@@ -101,11 +117,7 @@ int main() {
     DynamicArray<int> tail = arr.split_off(3);
     arr.append(tail);           // {0, 1, 2, 10, 4, 3}
 
-    for (int x : arr.to_vector()) {
-        std::cout << x << " ";
-    }
-    std::cout << "\n";
-
-    return 0;
+    std::vector<int> expected = {0, 1, 2, 10, 4, 3};
+    assert(arr.to_vector() == expected);
 }
 ```

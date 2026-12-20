@@ -7,7 +7,35 @@ using namespace std;
 
 #include "../../../ds/dynamic_array/dynamic_array.hpp"
 
+// Count the values copied when appending small batches and recycling slots.
+// This catches quadratic reallocations without a wall-clock threshold.
+struct Tracked {
+    static inline int copies = 0;
+    Tracked() = default;
+    Tracked(const Tracked&) { ++copies; }
+    Tracked& operator=(const Tracked&) = default;
+};
+
+void test_reuse() {
+    using Array = m1une::ds::DynamicArray<Tracked>;
+    constexpr int n = 2048;
+    Array a;
+    std::vector<Tracked> one(1);
+    for (int i = 0; i < n; ++i) a.append(one);
+    assert(Tracked::copies < 32 * n);
+    for (int i = 0; i < n; ++i) {
+        a.pop_back();
+        a.push_back(Tracked());
+    }
+    a.erase(0, n);
+    a.append(std::vector<Tracked>(n));
+    Tracked::copies = 0;
+    Array copy = a;
+    assert(copy.size() == n && Tracked::copies == n + 1);
+}
+
 int main() {
+    test_reuse();
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

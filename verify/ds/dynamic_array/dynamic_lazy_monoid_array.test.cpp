@@ -13,9 +13,33 @@ using mint = m1une::math::modint998244353;
 using AM = m1une::acted_monoid::RangeAffineRangeSum<mint>;
 using Array = m1une::ds::DynamicLazyMonoidArray<AM>;
 
+void test_redistribution() {
+    // Exercise both directions with the destination at the end of storage.
+    for (int n : {32, 64}) {
+        for (int k : {1, 15}) {
+            for (int pos : {0, n}) {
+                Array a(n, AM::make(1));
+                a.insert(pos, std::vector<AM::value_type>(k, AM::make(2)));
+                assert(a.size() == n + k);
+                assert(a.all_prod().sum == mint(n + 2 * k));
+                for (int i = 0; i < a.size(); ++i) {
+                    assert(a[i].sum == mint(pos <= i && i < pos + k ? 2 : 1));
+                }
+            }
+        }
+    }
+}
+
 int main() {
+    test_redistribution();
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
+
+    // Empty aggregates still occupy positions in a dynamic sequence.
+    Array empty_values(3);
+    assert(empty_values.size() == 3);
+    empty_values.set(1, AM::make(7));
+    assert(empty_values.size() == 3 && empty_values.prod(1, 2).sum == mint(7));
 
     int N, Q;
     fast_input >> N >> Q;

@@ -11,6 +11,8 @@
 
 #include "../../monoid/concept.hpp"
 
+#include "../detail/dynamic_array_common.hpp"
+
 namespace m1une {
 namespace ds {
 
@@ -19,11 +21,13 @@ struct DynamicMonoidArray {
     using T = typename Monoid::value_type;
 
    private:
+    static constexpr bool value_commutative = detail::array_commutative<Monoid>;
+    using ReverseProduct = detail::ArrayReverseProduct<Monoid>;
+
     struct Node {
         T val;
         T prod;
-        T rprod;
-        int priority;
+        [[no_unique_address]] ReverseProduct rprod;
         int count;
         int l, r;
         bool rev;
@@ -31,18 +35,18 @@ struct DynamicMonoidArray {
         Node()
             : val(Monoid::id()),
               prod(Monoid::id()),
-              rprod(Monoid::id()),
-              priority(0),
+              rprod(detail::array_reverse_product<Monoid>(prod)),
               count(0),
               l(0),
               r(0),
               rev(false) {}
 
-        Node(T value, int node_priority)
-            : val(std::move(value)), prod(val), rprod(val), priority(node_priority), count(1), l(0), r(0), rev(false) {}
+        explicit Node(T value)
+            : val(std::move(value)), prod(val), rprod(detail::array_reverse_product<Monoid>(val)),
+              count(1), l(0), r(0), rev(false) {}
     };
 
-    std::vector<Node> pool;
+    detail::DynamicArrayPool<Node> pool;
     int root;
     std::uint32_t rng_state;
 
@@ -55,16 +59,10 @@ struct DynamicMonoidArray {
         }
     }
 
-    int new_node(T value) {
-        pool.push_back(Node(std::move(value), next_priority()));
-        return int(pool.size()) - 1;
-    }
+    int node_count(int t) const { return pool[t].count; }
 
-    int next_priority() {
-        rng_state ^= rng_state << 13;
-        rng_state ^= rng_state >> 17;
-        rng_state ^= rng_state << 5;
-        return int(rng_state);
+    int new_node(T value) {
+        return pool.add(Node(std::move(value)));
     }
 
     void update(int t) {
@@ -73,13 +71,15 @@ struct DynamicMonoidArray {
         int r = pool[t].r;
         pool[t].count = 1 + pool[l].count + pool[r].count;
         pool[t].prod = Monoid::op(Monoid::op(pool[l].prod, pool[t].val), pool[r].prod);
-        pool[t].rprod = Monoid::op(Monoid::op(pool[r].rprod, pool[t].val), pool[l].rprod);
+        if constexpr (!value_commutative) {
+            pool[t].rprod = Monoid::op(Monoid::op(pool[r].rprod, pool[t].val), pool[l].rprod);
+        }
     }
 
     void apply_reverse(int t) {
         if (!t) return;
         pool[t].rev = !pool[t].rev;
-        std::swap(pool[t].prod, pool[t].rprod);
+        if constexpr (!value_commutative) std::swap(pool[t].prod, pool[t].rprod);
     }
 
     void push(int t) {
@@ -133,7 +133,8 @@ struct DynamicMonoidArray {
 
     int merge(int l, int r) {
         if (!l || !r) return l ? l : r;
-        if (pool[l].priority > pool[r].priority) {
+        int left = node_count(l);
+        if (detail::array_random_rank(rng_state, left + node_count(r)) < left) {
             push(l);
             if (pool[l].r) {
                 pool[l].r = merge(pool[l].r, r);
@@ -156,7 +157,7 @@ struct DynamicMonoidArray {
 
     int insert_node(int t, int pos, int node) {
         if (!t) return node;
-        if (pool[node].priority > pool[t].priority) {
+        if (detail::array_random_rank(rng_state, node_count(t) + 1) == 0) {
             split(t, pos, pool[node].l, pool[node].r);
             update(node);
             return node;
@@ -181,7 +182,10 @@ struct DynamicMonoidArray {
             return t;
         }
         if (pos == left_count) {
-            return merge(pool[t].l, pool[t].r);
+            int result = merge(pool[t].l, pool[t].r);
+            pool[t].l = pool[t].r = 0;
+            pool.recycle(t);
+            return result;
         }
         pool[t].r = erase_node(pool[t].r, pos - left_count - 1);
         update(t);
@@ -237,6 +241,26 @@ struct DynamicMonoidArray {
         return 0;
     }
 
+    T prod_dfs(int t, int l, int r, bool reversed = false) const {
+        const Node& node = pool[t];
+        if (l == 0 && r == node.count) {
+            if constexpr (!value_commutative) {
+                if (reversed) return node.rprod;
+            }
+            return node.prod;
+        }
+        reversed ^= node.rev;
+        int left = reversed ? node.r : node.l;
+        int right = reversed ? node.l : node.r;
+        int mid = pool[left].count;
+        if (r <= mid) return prod_dfs(left, l, r, reversed);
+        if (l > mid) return prod_dfs(right, l - mid - 1, r - mid - 1, reversed);
+        T res = node.val;
+        if (l < mid) res = Monoid::op(prod_dfs(left, l, mid, reversed), res);
+        if (r > mid + 1) res = Monoid::op(res, prod_dfs(right, 0, r - mid - 1, reversed));
+        return res;
+    }
+
     void dump_dfs(int t, std::vector<T>& res, bool reversed = false) const {
         if (!t) return;
         bool cur_reversed = reversed ^ pool[t].rev;
@@ -263,79 +287,34 @@ struct DynamicMonoidArray {
 
     int clone_subtree_from(const DynamicMonoidArray& other, int t) {
         if (!t) return 0;
-        int res = int(pool.size());
-        pool.push_back(other.pool[t]);
+        int res = pool.add(other.pool[t]);
         pool[res].l = clone_subtree_from(other, other.pool[t].l);
         pool[res].r = clone_subtree_from(other, other.pool[t].r);
         return res;
     }
 
-    void update_dfs(int t) {
-        if (!t) return;
-        update_dfs(pool[t].l);
-        update_dfs(pool[t].r);
-        update(t);
-    }
-
-    int build_cartesian(int first, int last) {
+    // Build directly from returned ids, including reused noncontiguous slots.
+    template <class Get>
+    int build(int first, int last, const Get& get) {
         if (first == last) return 0;
-        std::vector<int> stack;
-        stack.reserve(last - first);
-        for (int i = first; i < last; i++) {
-            int left_child = 0;
-            while (!stack.empty() && pool[stack.back()].priority < pool[i].priority) {
-                left_child = stack.back();
-                stack.pop_back();
-            }
-            pool[i].l = left_child;
-            if (!stack.empty()) {
-                pool[stack.back()].r = i;
-            }
-            stack.push_back(i);
-        }
-        int res = stack.front();
-        update_dfs(res);
-        return res;
-    }
-
-    int build_from_vector(const std::vector<T>& v) {
-        int first = int(pool.size());
-        pool.reserve(pool.size() + v.size());
-        for (const T& x : v) {
-            new_node(x);
-        }
-        return build_cartesian(first, int(pool.size()));
-    }
-
-    int build_from_vector(std::vector<T>&& v) {
-        int first = int(pool.size());
-        pool.reserve(pool.size() + v.size());
-        for (T& x : v) {
-            new_node(std::move(x));
-        }
-        return build_cartesian(first, int(pool.size()));
-    }
-
-    template <typename U>
-    int build_from_values(const std::vector<U>& v) {
-        int first = int(pool.size());
-        pool.reserve(pool.size() + v.size());
-        for (const U& x : v) {
-            new_node(make_value(x));
-        }
-        return build_cartesian(first, int(pool.size()));
+        int mid = first + (last - first) / 2;
+        int l = build(first, mid, get);
+        int t = new_node(get(mid));
+        int r = build(mid + 1, last, get);
+        pool[t].l = l;
+        pool[t].r = r;
+        update(t);
+        return t;
     }
 
     void reset_to_empty() {
         pool.clear();
-        pool.push_back(Node());
         root = 0;
     }
 
    public:
     DynamicMonoidArray()
         : root(0), rng_state(std::uint32_t(std::chrono::steady_clock::now().time_since_epoch().count())) {
-        pool.push_back(Node());
         if (rng_state == 0) rng_state = 1;
     }
 
@@ -371,33 +350,29 @@ struct DynamicMonoidArray {
     DynamicMonoidArray(int n, const T& value) : DynamicMonoidArray() {
         assert(0 <= n);
         pool.reserve(n + 1);
-        int first = int(pool.size());
-        for (int i = 0; i < n; i++) {
-            new_node(value);
-        }
-        root = build_cartesian(first, int(pool.size()));
+        root = build(0, n, [&](int) { return value; });
     }
 
     explicit DynamicMonoidArray(const std::vector<T>& v) : DynamicMonoidArray() {
         pool.reserve(v.size() + 1);
-        root = build_from_vector(v);
+        root = build(0, int(v.size()), [&](int i) { return v[i]; });
     }
 
     explicit DynamicMonoidArray(std::vector<T>&& v) : DynamicMonoidArray() {
         pool.reserve(v.size() + 1);
-        root = build_from_vector(std::move(v));
+        root = build(0, int(v.size()), [&](int i) { return std::move(v[i]); });
     }
 
     template <typename U>
         requires(!std::same_as<U, T>) && (requires(U x) { Monoid::make(x); } || std::convertible_to<U, T>)
     explicit DynamicMonoidArray(const std::vector<U>& v) : DynamicMonoidArray() {
         pool.reserve(v.size() + 1);
-        root = build_from_values(v);
+        root = build(0, int(v.size()), [&](int i) { return make_value(v[i]); });
     }
 
     DynamicMonoidArray(std::initializer_list<T> init) : DynamicMonoidArray() {
         pool.reserve(init.size() + 1);
-        for (const T& x : init) push_back(x);
+        root = build(0, int(init.size()), [&](int i) { return init.begin()[i]; });
     }
 
     int size() const {
@@ -419,8 +394,7 @@ struct DynamicMonoidArray {
 
     void insert(int pos, const std::vector<T>& v) {
         assert(0 <= pos && pos <= size());
-        pool.reserve(pool.size() + v.size());
-        int mid = build_from_vector(v);
+        int mid = build(0, int(v.size()), [&](int i) { return v[i]; });
         int l, r;
         split(root, pos, l, r);
         root = merge(merge(l, mid), r);
@@ -428,8 +402,7 @@ struct DynamicMonoidArray {
 
     void insert(int pos, std::vector<T>&& v) {
         assert(0 <= pos && pos <= size());
-        pool.reserve(pool.size() + v.size());
-        int mid = build_from_vector(std::move(v));
+        int mid = build(0, int(v.size()), [&](int i) { return std::move(v[i]); });
         int l, r;
         split(root, pos, l, r);
         root = merge(merge(l, mid), r);
@@ -442,7 +415,6 @@ struct DynamicMonoidArray {
     void insert(int pos, const DynamicMonoidArray& other) {
         assert(0 <= pos && pos <= size());
         if (other.empty()) return;
-        pool.reserve(pool.size() + other.size());
         int mid = clone_subtree_from(other, other.root);
         int l, r;
         split(root, pos, l, r);
@@ -480,6 +452,7 @@ struct DynamicMonoidArray {
         int a, b, c;
         split(root, l, a, b);
         split(b, r - l, b, c);
+        pool.recycle(b);
         root = merge(a, c);
     }
 
@@ -541,15 +514,10 @@ struct DynamicMonoidArray {
         root = merge(merge(a, c), merge(b, d));
     }
 
-    T prod(int l, int r) {
+    T prod(int l, int r) const {
         assert(0 <= l && l <= r && r <= size());
         if (l == r) return Monoid::id();
-        int a, b, c;
-        split(root, l, a, b);
-        split(b, r - l, b, c);
-        T res = pool[b].prod;
-        root = merge(merge(a, b), c);
-        return res;
+        return prod_dfs(root, l, r);
     }
 
     T all_prod() const {
@@ -580,6 +548,7 @@ struct DynamicMonoidArray {
         DynamicMonoidArray res;
         res.pool.reserve(pool[r].count + 1);
         res.root = res.clone_subtree_from(*this, r);
+        pool.recycle(r);
         return res;
     }
 };

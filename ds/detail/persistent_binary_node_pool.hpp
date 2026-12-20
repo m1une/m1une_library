@@ -3,8 +3,8 @@
 
 #include <cassert>
 #include <cstddef>
-#include <deque>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -19,86 +19,94 @@ namespace detail {
 template <class Node, int null_node = -1>
 struct PersistentBinaryNodePool {
    private:
-    std::deque<std::optional<Node>> _nodes;
-    std::vector<int> _references;
-    std::vector<int> _next_free;
+    // Growing the directory never moves a node. Keep reference counts in
+    // the same block, and reuse them as free-list links for empty slots.
+    static constexpr int block_size = 64;
+    struct Block {
+        std::optional<Node> values[block_size];
+        int refs[block_size];
+    };
+    std::vector<std::unique_ptr<Block>> _blocks;
+    int _end = null_node == 0 ? 1 : 0;
     std::vector<int> _unowned;
     int _first_free = -1;
     std::size_t _live_nodes = 0;
 
+    std::optional<Node>& slot(int i) const {
+        return _blocks[i / block_size]->values[i % block_size];
+    }
+
+    int& refs(int i) const {
+        return _blocks[i / block_size]->refs[i % block_size];
+    }
+
     void release_zero(int node) {
-        assert(node != null_node && _nodes[node].has_value());
-        int left = (*_nodes[node]).l;
-        int right = (*_nodes[node]).r;
-        _nodes[node].reset();
-        _next_free[node] = _first_free;
+        auto& value = slot(node);
+        assert(node != null_node && value.has_value());
+        int left = value->l;
+        int right = value->r;
+        value.reset();
+        refs(node) = _first_free;
         _first_free = node;
         --_live_nodes;
-        if (left != null_node && --_references[left] == 0) release_zero(left);
-        if (right != null_node && --_references[right] == 0) release_zero(right);
+        if (left != null_node && --refs(left) == 0) release_zero(left);
+        if (right != null_node && --refs(right) == 0) release_zero(right);
     }
 
    public:
-    PersistentBinaryNodePool() {
-        if constexpr (null_node == 0) {
-            _nodes.emplace_back();
-            _references.push_back(0);
-            _next_free.push_back(-1);
-        }
-    }
-
     Node& operator[](int node) {
-        assert(node != null_node && _nodes[node].has_value());
-        return *_nodes[node];
+        assert(node != null_node && slot(node).has_value());
+        return *slot(node);
     }
 
     const Node& operator[](int node) const {
-        assert(node != null_node && _nodes[node].has_value());
-        return *_nodes[node];
+        assert(node != null_node && slot(node).has_value());
+        return *slot(node);
     }
 
     template <class... Args>
     int emplace(Args&&... args) {
-        int result;
+        int result = next_index();
         if (_first_free == -1) {
-            assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));
-            result = int(_nodes.size());
-            _nodes.emplace_back(std::in_place, std::forward<Args>(args)...);
-            _references.push_back(0);
-            _next_free.push_back(-1);
+            assert(_end < std::numeric_limits<int>::max());
+            if (std::size_t(result / block_size) == _blocks.size()) {
+                _blocks.push_back(std::make_unique<Block>());
+            }
+            ++_end;
         } else {
-            result = _first_free;
-            _first_free = _next_free[result];
-            _nodes[result].emplace(std::forward<Args>(args)...);
-            _references[result] = 0;
+            _first_free = refs(result);
         }
-        retain((*_nodes[result]).l);
-        retain((*_nodes[result]).r);
+        Node& value = slot(result).emplace(std::forward<Args>(args)...);
+        refs(result) = 0;
+        // In a postorder build the right child is the newest temporary.
+        // Retain in reverse order to keep the pending stack proportional to depth.
+        retain(value.r);
+        retain(value.l);
         _unowned.push_back(result);
         ++_live_nodes;
         return result;
     }
 
     void retain(int node) {
-        if (node != null_node) {
-            assert(_nodes[node].has_value());
-            ++_references[node];
-        }
+        if (node == null_node) return;
+        assert(slot(node).has_value());
+        if (!_unowned.empty() && _unowned.back() == node) _unowned.pop_back();
+        ++refs(node);
     }
 
     void release(int node) {
         if (node == null_node) return;
-        assert(_nodes[node].has_value() && _references[node] > 0);
-        if (--_references[node] == 0) release_zero(node);
+        assert(slot(node).has_value() && refs(node) > 0);
+        if (--refs(node) == 0) release_zero(node);
     }
 
     bool unique(int node) const {
-        return node == null_node || _references[node] == 1;
+        return node == null_node || refs(node) == 1;
     }
 
     int clone(int node) {
-        assert(node != null_node && _nodes[node].has_value());
-        return emplace(*_nodes[node]);
+        assert(node != null_node && slot(node).has_value());
+        return emplace(*slot(node));
     }
 
     // Returns node itself when it has one owner, otherwise an unowned clone.
@@ -120,13 +128,15 @@ struct PersistentBinaryNodePool {
         while (!_unowned.empty()) {
             int node = _unowned.back();
             _unowned.pop_back();
-            if (_nodes[node].has_value() && _references[node] == 0) release_zero(node);
+            if (slot(node).has_value() && refs(node) == 0) release_zero(node);
         }
     }
 
-    void reserve(std::size_t) {}
+    void reserve(std::size_t count) {
+        _blocks.reserve((count + block_size - 1) / block_size);
+    }
 
-    int next_index() const { return _first_free == -1 ? int(_nodes.size()) : _first_free; }
+    int next_index() const { return _first_free == -1 ? _end : _first_free; }
 
     std::size_t size() const { return _live_nodes; }
 };

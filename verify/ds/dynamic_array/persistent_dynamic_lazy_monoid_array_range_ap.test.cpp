@@ -42,6 +42,14 @@ int main() {
     m1une::utilities::FastOutput fast_output;
 
     {
+        Array a(15, AM::make(0));
+        a.apply_inplace(0, 7, {1, 0});
+        Array b = a.reverse();
+        assert_all_ranges(b, {0, 0, 0, 0, 0, 0, 0, 0, 6, 5, 4, 3, 2, 1, 0});
+        assert(b[8].sum == 6 && b[14].sum == 0);
+        assert_all_ranges(a, {0, 1, 2, 3, 4, 5, 6, 0, 0, 0, 0, 0, 0, 0, 0});
+    }
+    {
         Array a(std::vector<long long>{0, 0, 0, 0});
         Array b = a.apply(1, 4, {2, 3});
         Array c = b.insert(2, AM::make(100));
@@ -59,6 +67,14 @@ int main() {
         Array c = b.insert(2, AM::make(100));
         assert_all_ranges(b, {0, 1, 2, 3, 4});
         assert_all_ranges(c, {0, 1, 100, 2, 3, 4});
+    }
+    {
+        Array a(15, AM::make(0));
+        a.apply_inplace(0, 7, {1, 0});
+        Array b = a.reverse();
+        assert_all_ranges(b, {0, 0, 0, 0, 0, 0, 0, 0, 6, 5, 4, 3, 2, 1, 0});
+        assert(b[8].sum == 6 && b[14].sum == 0);
+        assert_all_ranges(a, {0, 1, 2, 3, 4, 5, 6, 0, 0, 0, 0, 0, 0, 0, 0});
     }
     {
         Array a(std::vector<long long>{0, 0, 0, 0});

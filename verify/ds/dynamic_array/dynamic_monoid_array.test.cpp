@@ -8,7 +8,27 @@ using namespace std;
 #include "../../../ds/dynamic_array/dynamic_monoid_array.hpp"
 #include "../../../monoid/add.hpp"
 
+struct Concat {
+    using value_type = std::string;
+    static value_type id() { return {}; }
+    static value_type op(const value_type& a, const value_type& b) { return a + b; }
+};
+
 int main() {
+    {
+        m1une::ds::DynamicMonoidArray<Concat> words({"a", "b", "c", "d", "e"});
+        words.reverse(1, 5);
+        words.reverse();
+        const auto& view = words;
+        const std::string expected = "bcdea";
+        for (int l = 0; l <= 5; ++l) {
+            for (int r = l; r <= 5; ++r) {
+                assert(view.prod(l, r) == expected.substr(l, r - l));
+            }
+        }
+        assert(view.all_prod() == expected);
+    }
+
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 
