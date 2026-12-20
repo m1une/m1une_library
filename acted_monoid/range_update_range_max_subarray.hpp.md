@@ -119,6 +119,7 @@ Bounds count operations on the stored scalar type as $O(1)$; account for its cos
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "acted_monoid/range_update_range_max_subarray.hpp"
 #include "ds/segtree/lazy_segtree.hpp"

@@ -120,6 +120,7 @@ With `LazySegtree`, construction uses $O(NB)$ time and space, and range updates 
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "acted_monoid/range_or_range_sum.hpp"
 #include "ds/segtree/lazy_segtree.hpp"

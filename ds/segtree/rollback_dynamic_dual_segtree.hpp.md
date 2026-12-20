@@ -80,14 +80,35 @@ data:
     \ clear() {\n        nodes.clear();\n        changes.clear();\n        checkpoints.clear();\n\
     \        saved_epoch.clear();\n        next_epoch = 1;\n    }\n};\n\n}  // namespace\
     \ detail\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 1 \"ds/segtree/dynamic_segtree_common.hpp\"\
-    \n\n\n\n#line 11 \"ds/segtree/dynamic_segtree_common.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace ds {\nnamespace detail {\n\ntemplate <std::integral Index>\nusing\
-    \ dynamic_size_type = std::make_unsigned_t<Index>;\n\ntemplate <std::integral\
-    \ Index>\nconstexpr dynamic_size_type<Index> dynamic_distance(Index left, Index\
-    \ right) {\n    return static_cast<dynamic_size_type<Index>>(right) - static_cast<dynamic_size_type<Index>>(left);\n\
-    }\n\ntemplate <class Monoid, class Size>\ntypename Monoid::value_type monoid_repeat(typename\
-    \ Monoid::value_type value, Size count) {\n    typename Monoid::value_type result\
-    \ = Monoid::id();\n    while (count != 0) {\n        if (count & 1) result = Monoid::op(result,\
+    \n\n\n\n#line 5 \"ds/segtree/dynamic_segtree_common.hpp\"\n#include <bit>\n#line\
+    \ 14 \"ds/segtree/dynamic_segtree_common.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ ds {\nnamespace detail {\n\n// Keep integer node ids while growing without copying\
+    \ the whole tree.\n// The first block grows on demand so even tiny trees stay\
+    \ inexpensive.\ntemplate <class Node>\nclass DynamicNodeStorage {\n    static\
+    \ constexpr std::size_t block_size =\n        std::max<std::size_t>(1, std::bit_floor(128\
+    \ * 1024 / sizeof(Node)));\n    std::vector<std::vector<Node>> blocks;\n    std::size_t\
+    \ count = 0;\n\n   public:\n    std::size_t size() const { return count; }\n\n\
+    \    Node& operator[](std::size_t id) {\n        return blocks[id / block_size][id\
+    \ % block_size];\n    }\n\n    const Node& operator[](std::size_t id) const {\n\
+    \        return blocks[id / block_size][id % block_size];\n    }\n\n    template\
+    \ <class... Args>\n    void emplace_back(Args&&... args) {\n        std::size_t\
+    \ i = count / block_size;\n        if (i == blocks.size()) {\n            blocks.emplace_back();\n\
+    \            if (i) blocks.back().reserve(block_size);\n        }\n        blocks[i].emplace_back(std::forward<Args>(args)...);\n\
+    \        ++count;\n    }\n\n    void reserve(std::size_t n) {\n        if (n <=\
+    \ count) return;\n        std::size_t total = 1 + (n - 1) / block_size;\n    \
+    \    if (blocks.size() < total) blocks.resize(total);\n        for (std::size_t\
+    \ i = count / block_size; i < total; ++i) {\n            blocks[i].reserve(i ==\
+    \ 0 && n < block_size ? n : block_size);\n        }\n    }\n\n    // Keep the\
+    \ sentinel at index zero and reuse allocated blocks.\n    void clear_nodes() {\n\
+    \        for (std::size_t i = (count - 1) / block_size; i > 0; --i) blocks[i].clear();\n\
+    \        blocks[0].erase(blocks[0].begin() + 1, blocks[0].end());\n        count\
+    \ = 1;\n    }\n};\n\ntemplate <std::integral Index>\nusing dynamic_size_type =\
+    \ std::make_unsigned_t<Index>;\n\ntemplate <std::integral Index>\nconstexpr dynamic_size_type<Index>\
+    \ dynamic_distance(Index left, Index right) {\n    return static_cast<dynamic_size_type<Index>>(right)\
+    \ - static_cast<dynamic_size_type<Index>>(left);\n}\n\ntemplate <class Monoid,\
+    \ class Size>\ntypename Monoid::value_type monoid_repeat(typename Monoid::value_type\
+    \ value, Size count) {\n    typename Monoid::value_type result = Monoid::id();\n\
+    \    while (count != 0) {\n        if (count & 1) result = Monoid::op(result,\
     \ value);\n        count >>= 1;\n        if (count != 0) value = Monoid::op(value,\
     \ value);\n    }\n    return result;\n}\n\ntemplate <class ActedMonoid>\ntypename\
     \ ActedMonoid::value_type dynamic_mapping(\n    const typename ActedMonoid::operator_type&\
@@ -317,7 +338,7 @@ data:
   isVerificationFile: false
   path: ds/segtree/rollback_dynamic_dual_segtree.hpp
   requiredBy: []
-  timestamp: '2026-08-12 17:21:09+09:00'
+  timestamp: '2026-12-20 18:06:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/rollback_counterparts.test.cpp

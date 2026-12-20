@@ -1058,6 +1058,7 @@ Both functions are in `m1une::fps`. Let $n$ be `degree` and $m$ be
 The second call allows a free starting position at stair 0 or 1.
 Multiplying by $g=1+x$ adds the counts for climbing four and three stairs.
 
+<!-- verify-run -->
 ```cpp
 #include "math/fps/power_projection.hpp"
 #include "math/modint.hpp"

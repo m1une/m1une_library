@@ -1792,14 +1792,35 @@ data:
     \ }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 1 \"ds/segtree/rollback_dynamic_dual_segtree.hpp\"\
     \n\n\n\n#line 7 \"ds/segtree/rollback_dynamic_dual_segtree.hpp\"\n#include <numeric>\n\
     #line 10 \"ds/segtree/rollback_dynamic_dual_segtree.hpp\"\n\n#line 1 \"ds/segtree/dynamic_segtree_common.hpp\"\
-    \n\n\n\n#line 11 \"ds/segtree/dynamic_segtree_common.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace ds {\nnamespace detail {\n\ntemplate <std::integral Index>\nusing\
-    \ dynamic_size_type = std::make_unsigned_t<Index>;\n\ntemplate <std::integral\
-    \ Index>\nconstexpr dynamic_size_type<Index> dynamic_distance(Index left, Index\
-    \ right) {\n    return static_cast<dynamic_size_type<Index>>(right) - static_cast<dynamic_size_type<Index>>(left);\n\
-    }\n\ntemplate <class Monoid, class Size>\ntypename Monoid::value_type monoid_repeat(typename\
-    \ Monoid::value_type value, Size count) {\n    typename Monoid::value_type result\
-    \ = Monoid::id();\n    while (count != 0) {\n        if (count & 1) result = Monoid::op(result,\
+    \n\n\n\n#line 5 \"ds/segtree/dynamic_segtree_common.hpp\"\n#include <bit>\n#line\
+    \ 14 \"ds/segtree/dynamic_segtree_common.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ ds {\nnamespace detail {\n\n// Keep integer node ids while growing without copying\
+    \ the whole tree.\n// The first block grows on demand so even tiny trees stay\
+    \ inexpensive.\ntemplate <class Node>\nclass DynamicNodeStorage {\n    static\
+    \ constexpr std::size_t block_size =\n        std::max<std::size_t>(1, std::bit_floor(128\
+    \ * 1024 / sizeof(Node)));\n    std::vector<std::vector<Node>> blocks;\n    std::size_t\
+    \ count = 0;\n\n   public:\n    std::size_t size() const { return count; }\n\n\
+    \    Node& operator[](std::size_t id) {\n        return blocks[id / block_size][id\
+    \ % block_size];\n    }\n\n    const Node& operator[](std::size_t id) const {\n\
+    \        return blocks[id / block_size][id % block_size];\n    }\n\n    template\
+    \ <class... Args>\n    void emplace_back(Args&&... args) {\n        std::size_t\
+    \ i = count / block_size;\n        if (i == blocks.size()) {\n            blocks.emplace_back();\n\
+    \            if (i) blocks.back().reserve(block_size);\n        }\n        blocks[i].emplace_back(std::forward<Args>(args)...);\n\
+    \        ++count;\n    }\n\n    void reserve(std::size_t n) {\n        if (n <=\
+    \ count) return;\n        std::size_t total = 1 + (n - 1) / block_size;\n    \
+    \    if (blocks.size() < total) blocks.resize(total);\n        for (std::size_t\
+    \ i = count / block_size; i < total; ++i) {\n            blocks[i].reserve(i ==\
+    \ 0 && n < block_size ? n : block_size);\n        }\n    }\n\n    // Keep the\
+    \ sentinel at index zero and reuse allocated blocks.\n    void clear_nodes() {\n\
+    \        for (std::size_t i = (count - 1) / block_size; i > 0; --i) blocks[i].clear();\n\
+    \        blocks[0].erase(blocks[0].begin() + 1, blocks[0].end());\n        count\
+    \ = 1;\n    }\n};\n\ntemplate <std::integral Index>\nusing dynamic_size_type =\
+    \ std::make_unsigned_t<Index>;\n\ntemplate <std::integral Index>\nconstexpr dynamic_size_type<Index>\
+    \ dynamic_distance(Index left, Index right) {\n    return static_cast<dynamic_size_type<Index>>(right)\
+    \ - static_cast<dynamic_size_type<Index>>(left);\n}\n\ntemplate <class Monoid,\
+    \ class Size>\ntypename Monoid::value_type monoid_repeat(typename Monoid::value_type\
+    \ value, Size count) {\n    typename Monoid::value_type result = Monoid::id();\n\
+    \    while (count != 0) {\n        if (count & 1) result = Monoid::op(result,\
     \ value);\n        count >>= 1;\n        if (count != 0) value = Monoid::op(value,\
     \ value);\n    }\n    return result;\n}\n\ntemplate <class ActedMonoid>\ntypename\
     \ ActedMonoid::value_type dynamic_mapping(\n    const typename ActedMonoid::operator_type&\
@@ -2222,11 +2243,11 @@ data:
     \ rollback(int state) { _journal.rollback(state); }\n    void clear_history()\
     \ { _journal.clear_history(); }\n    void release() { _journal.clear(); _journal.emplace();\
     \ }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 1 \"ds/segtree/rollback_lazy_segtree.hpp\"\
-    \n\n\n\n#include <bit>\n#line 9 \"ds/segtree/rollback_lazy_segtree.hpp\"\n\n#line\
-    \ 1 \"math/bit_ceil.hpp\"\n\n\n\n#line 6 \"math/bit_ceil.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T n) {\n\
-    \    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T> && !std::is_same_v<T,\
-    \ bool>) {\n        using U = std::make_unsigned_t<T>;\n        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n\
+    \n\n\n\n#line 9 \"ds/segtree/rollback_lazy_segtree.hpp\"\n\n#line 1 \"math/bit_ceil.hpp\"\
+    \n\n\n\n#line 6 \"math/bit_ceil.hpp\"\n\nnamespace m1une {\nnamespace math {\n\
+    \ntemplate <typename T>\nconstexpr T bit_ceil(T n) {\n    if (n <= 1) return 1;\n\
+    \    if constexpr (std::is_integral_v<T> && !std::is_same_v<T, bool>) {\n    \
+    \    using U = std::make_unsigned_t<T>;\n        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n\
     \    }\n    // Preserve support for integer-like types with custom shift operators.\n\
     \    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace\
     \ math\n}  // namespace m1une\n\n\n#line 13 \"ds/segtree/rollback_lazy_segtree.hpp\"\
@@ -3186,7 +3207,7 @@ data:
   isVerificationFile: true
   path: verify/ds/rollback_counterparts.test.cpp
   requiredBy: []
-  timestamp: '2026-12-19 02:03:40+09:00'
+  timestamp: '2026-12-20 18:06:21+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/rollback_counterparts.test.cpp

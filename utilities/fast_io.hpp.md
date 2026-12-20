@@ -3,6 +3,9 @@ data:
   _extendedDependsOn: []
   _extendedRequiredBy:
   - icon: ':warning:'
+    path: benchmarks/library.cpp
+    title: benchmarks/library.cpp
+  - icon: ':warning:'
     path: examples/stress/brute.cpp
     title: examples/stress/brute.cpp
   - icon: ':warning:'
@@ -27,6 +30,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/acted_monoid/range_add_range_gcd.test.cpp
     title: verify/acted_monoid/range_add_range_gcd.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/acted_monoid/range_add_range_max_count.test.cpp
+    title: verify/acted_monoid/range_add_range_max_count.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/algo/dp/knapsack.test.cpp
     title: verify/algo/dp/knapsack.test.cpp
@@ -1797,6 +1803,7 @@ data:
   isVerificationFile: false
   path: utilities/fast_io.hpp
   requiredBy:
+  - benchmarks/library.cpp
   - template.hpp
   - main.cpp
   - examples/stress/main.cpp
@@ -2086,6 +2093,7 @@ data:
   - verify/geometry/circle_polygon_intersection_area.test.cpp
   - verify/geometry/farthest_pair.test.cpp
   - verify/geometry/segment_intersection_point.test.cpp
+  - verify/acted_monoid/range_add_range_max_count.test.cpp
   - verify/acted_monoid/range_add_range_gcd.test.cpp
   - verify/algo/dp/knapsack.test.cpp
   - verify/algo/enumeration/submask.test.cpp

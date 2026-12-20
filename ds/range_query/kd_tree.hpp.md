@@ -390,6 +390,7 @@ the smaller original index. `k_nearest` returns neighbors in ascending
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "ds/range_query/kd_tree.hpp"
 

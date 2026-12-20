@@ -461,6 +461,7 @@ and rectangles outside all stored coordinates return `Sum{}`.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "ds/range_query/static_rectangle_sum.hpp"
 

@@ -268,7 +268,8 @@ g++ -std=c++20 -O2 -Wall -Wextra -I. verify/ds/segtree/segtree.test.cpp -o verif
 For randomized comparisons between a contest solution and a brute-force
 implementation, follow the [stress-testing guide](https://m1une.github.io/m1une_library/utilities/random_testing.hpp).
 
-CI checks standalone C++ examples in changed Markdown files under `docs/`.
+CI checks standalone C++ examples on changed pages under `docs/` and on
+pages whose `documentation_of` header changed.
 Each C++ block containing a `main` function is compiled independently.
 The default is `-fsyntax-only`. For a self-contained example with assertions,
 place `<!-- verify-run -->` on the line immediately before the opening fence
@@ -279,6 +280,38 @@ a compiler (default `g++`).
 python3 .verify-helper/docs/check_examples.py docs/ds/segtree/segtree.md
 python3 .verify-helper/docs/check_examples.py --all
 ```
+
+CI also compares convolution with a quadratic reference in default and
+forced scalar builds when the implementation changes. On GCC runners with
+AVX2 and BMI, the test calls both SIMD kernels directly. A warning indicates
+that the runner could only exercise scalar code.
+
+### Local benchmarks
+
+Build once and run each workload in its own process. The output includes
+elapsed milliseconds, process peak RSS in MiB on Linux and macOS, live tree
+nodes, and a checksum. Compare repeated runs with the same compiler and input.
+
+```sh
+g++ -std=gnu++20 -O2 benchmarks/library.cpp -o /tmp/library-bench
+/tmp/library-bench dynamic
+/tmp/library-bench persistent
+/tmp/library-bench convolution
+/tmp/library-bench modint
+```
+
+The two tree modes use the same 100,000 operations on a billion elements
+with seed 42. Both start with zeroes and grow without `reserve`. The persistent
+mode uses `apply_inplace` and retains only the current version. The two checksums
+should agree. To measure a Library Checker `range_affine_range_sum_large_array`
+case, append `--stdin` and redirect the input file. Timings then include reading
+the operations. Peak RSS includes I/O buffers and other process memory.
+
+`convolution` multiplies two polynomials with $2^{19}$ coefficients each modulo
+$998244353$. `modint` runs ten million rounds of modular additions and subtractions.
+These workloads run locally and add no benchmark time to CI.
+
+### Documentation builds
 
 When adding a public header to a bundle, link it in the bundle's
 **Included Headers** table. Use the repository-relative header path as the

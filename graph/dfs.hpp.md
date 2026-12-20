@@ -323,6 +323,7 @@ Here, $R$ is the number of reached vertices and $F$ is the cost of one callback.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "graph/dfs.hpp"
 #include "graph/graph.hpp"

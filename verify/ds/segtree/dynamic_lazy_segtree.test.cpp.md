@@ -39,8 +39,8 @@ data:
     \ PROBLEM \"https://judge.yosupo.jp/problem/range_affine_range_sum\"\n\n#line\
     \ 1 \"ds/segtree/dynamic_lazy_segtree.hpp\"\n\n\n\n#include <cassert>\n#include\
     \ <concepts>\n#include <cstddef>\n#include <limits>\n#include <numeric>\n#include\
-    \ <type_traits>\n#include <utility>\n#include <vector>\n\n#line 1 \"acted_monoid/concept.hpp\"\
-    \n\n\n\n#line 5 \"acted_monoid/concept.hpp\"\n\nnamespace m1une {\nnamespace acted_monoid\
+    \ <type_traits>\n#include <utility>\n\n#line 1 \"acted_monoid/concept.hpp\"\n\n\
+    \n\n#line 5 \"acted_monoid/concept.hpp\"\n\nnamespace m1une {\nnamespace acted_monoid\
     \ {\n\n// Concept defining the requirements for an Acted Monoid.\ntemplate <typename\
     \ AM>\nconcept IsActedMonoid = requires(typename AM::value_type a, typename AM::value_type\
     \ b, typename AM::operator_type f,\n                                 typename\
@@ -56,14 +56,35 @@ data:
     \ AM>\nconcept IsCommutativeActedGroup = IsActedMonoid<AM> && requires(typename\
     \ AM::value_type a) {\n    { AM::inv(a) } -> std::same_as<typename AM::value_type>;\n\
     };\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1 \"ds/segtree/dynamic_segtree_common.hpp\"\
-    \n\n\n\n#line 11 \"ds/segtree/dynamic_segtree_common.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace ds {\nnamespace detail {\n\ntemplate <std::integral Index>\nusing\
-    \ dynamic_size_type = std::make_unsigned_t<Index>;\n\ntemplate <std::integral\
-    \ Index>\nconstexpr dynamic_size_type<Index> dynamic_distance(Index left, Index\
-    \ right) {\n    return static_cast<dynamic_size_type<Index>>(right) - static_cast<dynamic_size_type<Index>>(left);\n\
-    }\n\ntemplate <class Monoid, class Size>\ntypename Monoid::value_type monoid_repeat(typename\
-    \ Monoid::value_type value, Size count) {\n    typename Monoid::value_type result\
-    \ = Monoid::id();\n    while (count != 0) {\n        if (count & 1) result = Monoid::op(result,\
+    \n\n\n\n#include <algorithm>\n#include <bit>\n#line 13 \"ds/segtree/dynamic_segtree_common.hpp\"\
+    \n#include <vector>\n\nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\
+    \n// Keep integer node ids while growing without copying the whole tree.\n// The\
+    \ first block grows on demand so even tiny trees stay inexpensive.\ntemplate <class\
+    \ Node>\nclass DynamicNodeStorage {\n    static constexpr std::size_t block_size\
+    \ =\n        std::max<std::size_t>(1, std::bit_floor(128 * 1024 / sizeof(Node)));\n\
+    \    std::vector<std::vector<Node>> blocks;\n    std::size_t count = 0;\n\n  \
+    \ public:\n    std::size_t size() const { return count; }\n\n    Node& operator[](std::size_t\
+    \ id) {\n        return blocks[id / block_size][id % block_size];\n    }\n\n \
+    \   const Node& operator[](std::size_t id) const {\n        return blocks[id /\
+    \ block_size][id % block_size];\n    }\n\n    template <class... Args>\n    void\
+    \ emplace_back(Args&&... args) {\n        std::size_t i = count / block_size;\n\
+    \        if (i == blocks.size()) {\n            blocks.emplace_back();\n     \
+    \       if (i) blocks.back().reserve(block_size);\n        }\n        blocks[i].emplace_back(std::forward<Args>(args)...);\n\
+    \        ++count;\n    }\n\n    void reserve(std::size_t n) {\n        if (n <=\
+    \ count) return;\n        std::size_t total = 1 + (n - 1) / block_size;\n    \
+    \    if (blocks.size() < total) blocks.resize(total);\n        for (std::size_t\
+    \ i = count / block_size; i < total; ++i) {\n            blocks[i].reserve(i ==\
+    \ 0 && n < block_size ? n : block_size);\n        }\n    }\n\n    // Keep the\
+    \ sentinel at index zero and reuse allocated blocks.\n    void clear_nodes() {\n\
+    \        for (std::size_t i = (count - 1) / block_size; i > 0; --i) blocks[i].clear();\n\
+    \        blocks[0].erase(blocks[0].begin() + 1, blocks[0].end());\n        count\
+    \ = 1;\n    }\n};\n\ntemplate <std::integral Index>\nusing dynamic_size_type =\
+    \ std::make_unsigned_t<Index>;\n\ntemplate <std::integral Index>\nconstexpr dynamic_size_type<Index>\
+    \ dynamic_distance(Index left, Index right) {\n    return static_cast<dynamic_size_type<Index>>(right)\
+    \ - static_cast<dynamic_size_type<Index>>(left);\n}\n\ntemplate <class Monoid,\
+    \ class Size>\ntypename Monoid::value_type monoid_repeat(typename Monoid::value_type\
+    \ value, Size count) {\n    typename Monoid::value_type result = Monoid::id();\n\
+    \    while (count != 0) {\n        if (count & 1) result = Monoid::op(result,\
     \ value);\n        count >>= 1;\n        if (count != 0) value = Monoid::op(value,\
     \ value);\n    }\n    return result;\n}\n\ntemplate <class ActedMonoid>\ntypename\
     \ ActedMonoid::value_type dynamic_mapping(\n    const typename ActedMonoid::operator_type&\
@@ -107,18 +128,20 @@ data:
     \ right);\n        if (length == level.small_length) return level.small_value;\n\
     \        assert(length == level.small_length + 1);\n        return level.large_value;\n\
     \    }\n};\n\n}  // namespace detail\n}  // namespace ds\n}  // namespace m1une\n\
-    \n\n#line 15 \"ds/segtree/dynamic_lazy_segtree.hpp\"\n\nnamespace m1une {\nnamespace\
+    \n\n#line 14 \"ds/segtree/dynamic_lazy_segtree.hpp\"\n\nnamespace m1une {\nnamespace\
     \ ds {\n\n// A sparse lazy segment tree over an integral half-open interval.\n\
     template <m1une::acted_monoid::IsActedMonoid ActedMonoid, std::integral Index\
     \ = long long>\nrequires(!std::same_as<std::remove_cv_t<Index>, bool>)\nstruct\
     \ DynamicLazySegtree {\n    using T = typename ActedMonoid::value_type;\n    using\
     \ F = typename ActedMonoid::operator_type;\n    using index_type = Index;\n  \
     \  using size_type = detail::dynamic_size_type<Index>;\n\n   private:\n    struct\
-    \ Node {\n        T val;\n        F lazy;\n        int left;\n        int right;\n\
-    \        bool has_lazy;\n\n        explicit Node(T value)\n            : val(std::move(value)),\n\
-    \              lazy(ActedMonoid::op_id()),\n              left(0),\n         \
-    \     right(0),\n              has_lazy(false) {}\n    };\n\n    detail::UniformMonoidDomain<ActedMonoid,\
-    \ Index> _domain;\n    int _root;\n    std::vector<Node> _nodes;\n\n    int new_node(Index\
+    \ Node {\n        T val;\n        F lazy;\n        // A node id is a nonnegative\
+    \ int, leaving one bit for the flag.\n        unsigned left : std::numeric_limits<int>::digits;\n\
+    \        unsigned has_lazy : 1;\n        int right;\n\n        explicit Node(T\
+    \ value)\n            : val(std::move(value)),\n              lazy(ActedMonoid::op_id()),\n\
+    \              left(0),\n              has_lazy(false),\n              right(0)\
+    \ {}\n    };\n\n    detail::UniformMonoidDomain<ActedMonoid, Index> _domain;\n\
+    \    int _root;\n    detail::DynamicNodeStorage<Node> _nodes;\n\n    int new_node(Index\
     \ left, Index right, int depth) {\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
     \        _nodes.emplace_back(_domain.default_product(depth, left, right));\n \
     \       return int(_nodes.size()) - 1;\n    }\n\n    const T& value(int t, Index\
@@ -237,9 +260,9 @@ data:
     \n    void reserve(std::size_t node_capacity) {\n        assert(node_capacity\
     \ < std::numeric_limits<std::size_t>::max());\n        _nodes.reserve(node_capacity\
     \ + 1);\n    }\n\n    std::size_t node_count() const {\n        return _nodes.size()\
-    \ - 1;\n    }\n\n    void clear() {\n        _root = 0;\n        _nodes.erase(_nodes.begin()\
-    \ + 1, _nodes.end());\n    }\n\n    void set(Index p, T x) {\n        assert(left_bound()\
-    \ <= p && p < right_bound());\n        _root = set_node(_root, left_bound(), right_bound(),\
+    \ - 1;\n    }\n\n    void clear() {\n        _root = 0;\n        _nodes.clear_nodes();\n\
+    \    }\n\n    void set(Index p, T x) {\n        assert(left_bound() <= p && p\
+    \ < right_bound());\n        _root = set_node(_root, left_bound(), right_bound(),\
     \ 0, p, std::move(x));\n    }\n\n    T get(Index p) const {\n        assert(left_bound()\
     \ <= p && p < right_bound());\n        return prod(p, p + 1);\n    }\n\n    T\
     \ operator[](Index p) const {\n        return get(p);\n    }\n\n    T prod(Index\
@@ -269,9 +292,9 @@ data:
     \        left_bound(),\n            right_bound(),\n            0,\n         \
     \   right,\n            product,\n            ActedMonoid::op_id(),\n        \
     \    predicate\n        );\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\
-    \n\n#line 4 \"verify/ds/segtree/dynamic_lazy_segtree.test.cpp\"\n\n#include <algorithm>\n\
-    #line 7 \"verify/ds/segtree/dynamic_lazy_segtree.test.cpp\"\n#include <cstdint>\n\
-    #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
+    \n\n#line 4 \"verify/ds/segtree/dynamic_lazy_segtree.test.cpp\"\n\n#line 7 \"\
+    verify/ds/segtree/dynamic_lazy_segtree.test.cpp\"\n#include <cstdint>\n#line 1\
+    \ \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
     \ <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
     \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
     #include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
@@ -734,7 +757,16 @@ data:
     \ is, DynamicModInt& rhs) {\n        long long value;\n        is >> value;\n\
     \        rhs = DynamicModInt(value);\n        return is;\n    }\n};\n\n}  // namespace\
     \ math\n}  // namespace m1une\n\n\n#line 15 \"verify/ds/segtree/dynamic_lazy_segtree.test.cpp\"\
-    \n\nnamespace {\n\nvoid test_range_add() {\n    using AM = m1une::acted_monoid::RangeAddRangeSum<long\
+    \n\nnamespace {\n\nvoid test_pool_growth() {\n    using AM = m1une::acted_monoid::RangeAddRangeSum<long\
+    \ long>;\n    constexpr int n = 10007;\n    m1une::ds::DynamicLazySegtree<AM>\
+    \ seg(0, n, AM::make(0));\n    seg.reserve(3);\n    for (int i = 0; i < n; i +=\
+    \ 2) seg.set(i, AM::make(1));\n    auto copy = seg;\n    copy.reserve(3 * n);\n\
+    \    copy.reserve(1);\n    for (int i = 1; i < n; i += 2) copy.set(i, AM::make(1));\n\
+    \    assert(copy.all_prod().sum == n);\n    assert(seg.all_prod().sum == (n +\
+    \ 1) / 2);\n    for (int pass = 0; pass < 2; ++pass) {\n        copy.clear();\n\
+    \        assert(copy.node_count() == 0 && copy.all_prod().sum == 0);\n       \
+    \ for (int i = 0; i < n; ++i) copy.apply(i, i + 1, pass + 1);\n        assert(copy.all_prod().sum\
+    \ == n * (pass + 1));\n    }\n}\n\nvoid test_range_add() {\n    using AM = m1une::acted_monoid::RangeAddRangeSum<long\
     \ long>;\n    using Seg = m1une::ds::DynamicLazySegtree<AM>;\n\n    Seg seg(-1'000'000'000'000'000'000LL,\
     \ 1'000'000'000'000'000'000LL, AM::make(0));\n    assert(seg.size() == 2'000'000'000'000'000'000ULL);\n\
     \    assert(seg.node_count() == 0);\n    assert(seg.all_prod().size == 2'000'000'000'000'000'000LL);\n\
@@ -805,16 +837,17 @@ data:
     \      seg.apply(0, n, {1, 1});\n        assert(seg.prod(0, n).sum == n);\n  \
     \      seg.apply(1, n, {2, 1});\n        assert(seg.all_prod().sum == 3 * n -\
     \ 2);\n    }\n}\n\nint main() {\n    test_large_affine_domain();\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_range_add();\n\
-    \    test_arithmetic_progression();\n    test_randomized();\n    test_affine_order();\n\
-    \n    using mint = m1une::math::modint998244353;\n    using AM = m1une::acted_monoid::RangeAffineRangeSum<mint>;\n\
-    \n    int n, q;\n    fast_input >> n >> q;\n    m1une::ds::DynamicLazySegtree<AM,\
-    \ int> seg(0, n, AM::make(0));\n    seg.reserve(std::size_t(4) * std::size_t(n\
-    \ + q));\n\n    for (int i = 0; i < n; i++) {\n        long long x;\n        fast_input\
-    \ >> x;\n        seg.set(i, AM::make(mint(x)));\n    }\n\n    for (int query =\
-    \ 0; query < q; query++) {\n        int type;\n        fast_input >> type;\n \
-    \       if (type == 0) {\n            int l, r;\n            long long b, c;\n\
-    \            fast_input >> l >> r >> b >> c;\n            AM::operator_type f;\n\
+    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_pool_growth();\n\
+    \    test_range_add();\n    test_arithmetic_progression();\n    test_randomized();\n\
+    \    test_affine_order();\n\n    using mint = m1une::math::modint998244353;\n\
+    \    using AM = m1une::acted_monoid::RangeAffineRangeSum<mint>;\n\n    int n,\
+    \ q;\n    fast_input >> n >> q;\n    m1une::ds::DynamicLazySegtree<AM, int> seg(0,\
+    \ n, AM::make(0));\n    seg.reserve(std::size_t(4) * std::size_t(n + q));\n\n\
+    \    for (int i = 0; i < n; i++) {\n        long long x;\n        fast_input >>\
+    \ x;\n        seg.set(i, AM::make(mint(x)));\n    }\n\n    for (int query = 0;\
+    \ query < q; query++) {\n        int type;\n        fast_input >> type;\n    \
+    \    if (type == 0) {\n            int l, r;\n            long long b, c;\n  \
+    \          fast_input >> l >> r >> b >> c;\n            AM::operator_type f;\n\
     \            f.first = mint(b);\n            f.second = mint(c);\n           \
     \ seg.apply(l, r, f);\n        } else {\n            int l, r;\n            fast_input\
     \ >> l >> r;\n            fast_output << seg.prod(l, r).sum << '\\n';\n      \
@@ -824,9 +857,18 @@ data:
     #include <cassert>\n#include <cstdint>\n#include \"../../../utilities/fast_io.hpp\"\
     \n#include <vector>\n\n#include \"../../../acted_monoid/range_add_range_sum.hpp\"\
     \n#include \"../../../acted_monoid/range_affine_range_sum.hpp\"\n#include \"../../../acted_monoid/range_ap_add_range_sum.hpp\"\
-    \n#include \"../../../math/modint.hpp\"\n\nnamespace {\n\nvoid test_range_add()\
-    \ {\n    using AM = m1une::acted_monoid::RangeAddRangeSum<long long>;\n    using\
-    \ Seg = m1une::ds::DynamicLazySegtree<AM>;\n\n    Seg seg(-1'000'000'000'000'000'000LL,\
+    \n#include \"../../../math/modint.hpp\"\n\nnamespace {\n\nvoid test_pool_growth()\
+    \ {\n    using AM = m1une::acted_monoid::RangeAddRangeSum<long long>;\n    constexpr\
+    \ int n = 10007;\n    m1une::ds::DynamicLazySegtree<AM> seg(0, n, AM::make(0));\n\
+    \    seg.reserve(3);\n    for (int i = 0; i < n; i += 2) seg.set(i, AM::make(1));\n\
+    \    auto copy = seg;\n    copy.reserve(3 * n);\n    copy.reserve(1);\n    for\
+    \ (int i = 1; i < n; i += 2) copy.set(i, AM::make(1));\n    assert(copy.all_prod().sum\
+    \ == n);\n    assert(seg.all_prod().sum == (n + 1) / 2);\n    for (int pass =\
+    \ 0; pass < 2; ++pass) {\n        copy.clear();\n        assert(copy.node_count()\
+    \ == 0 && copy.all_prod().sum == 0);\n        for (int i = 0; i < n; ++i) copy.apply(i,\
+    \ i + 1, pass + 1);\n        assert(copy.all_prod().sum == n * (pass + 1));\n\
+    \    }\n}\n\nvoid test_range_add() {\n    using AM = m1une::acted_monoid::RangeAddRangeSum<long\
+    \ long>;\n    using Seg = m1une::ds::DynamicLazySegtree<AM>;\n\n    Seg seg(-1'000'000'000'000'000'000LL,\
     \ 1'000'000'000'000'000'000LL, AM::make(0));\n    assert(seg.size() == 2'000'000'000'000'000'000ULL);\n\
     \    assert(seg.node_count() == 0);\n    assert(seg.all_prod().size == 2'000'000'000'000'000'000LL);\n\
     \n    seg.reserve(1024);\n    seg.apply(-3, 5, 2);\n    assert(seg.prod(-10, 10).sum\
@@ -896,16 +938,17 @@ data:
     \      seg.apply(0, n, {1, 1});\n        assert(seg.prod(0, n).sum == n);\n  \
     \      seg.apply(1, n, {2, 1});\n        assert(seg.all_prod().sum == 3 * n -\
     \ 2);\n    }\n}\n\nint main() {\n    test_large_affine_domain();\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_range_add();\n\
-    \    test_arithmetic_progression();\n    test_randomized();\n    test_affine_order();\n\
-    \n    using mint = m1une::math::modint998244353;\n    using AM = m1une::acted_monoid::RangeAffineRangeSum<mint>;\n\
-    \n    int n, q;\n    fast_input >> n >> q;\n    m1une::ds::DynamicLazySegtree<AM,\
-    \ int> seg(0, n, AM::make(0));\n    seg.reserve(std::size_t(4) * std::size_t(n\
-    \ + q));\n\n    for (int i = 0; i < n; i++) {\n        long long x;\n        fast_input\
-    \ >> x;\n        seg.set(i, AM::make(mint(x)));\n    }\n\n    for (int query =\
-    \ 0; query < q; query++) {\n        int type;\n        fast_input >> type;\n \
-    \       if (type == 0) {\n            int l, r;\n            long long b, c;\n\
-    \            fast_input >> l >> r >> b >> c;\n            AM::operator_type f;\n\
+    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_pool_growth();\n\
+    \    test_range_add();\n    test_arithmetic_progression();\n    test_randomized();\n\
+    \    test_affine_order();\n\n    using mint = m1une::math::modint998244353;\n\
+    \    using AM = m1une::acted_monoid::RangeAffineRangeSum<mint>;\n\n    int n,\
+    \ q;\n    fast_input >> n >> q;\n    m1une::ds::DynamicLazySegtree<AM, int> seg(0,\
+    \ n, AM::make(0));\n    seg.reserve(std::size_t(4) * std::size_t(n + q));\n\n\
+    \    for (int i = 0; i < n; i++) {\n        long long x;\n        fast_input >>\
+    \ x;\n        seg.set(i, AM::make(mint(x)));\n    }\n\n    for (int query = 0;\
+    \ query < q; query++) {\n        int type;\n        fast_input >> type;\n    \
+    \    if (type == 0) {\n            int l, r;\n            long long b, c;\n  \
+    \          fast_input >> l >> r >> b >> c;\n            AM::operator_type f;\n\
     \            f.first = mint(b);\n            f.second = mint(c);\n           \
     \ seg.apply(l, r, f);\n        } else {\n            int l, r;\n            fast_input\
     \ >> l >> r;\n            fast_output << seg.prod(l, r).sum << '\\n';\n      \
@@ -922,7 +965,7 @@ data:
   isVerificationFile: true
   path: verify/ds/segtree/dynamic_lazy_segtree.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-20 18:06:21+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/segtree/dynamic_lazy_segtree.test.cpp

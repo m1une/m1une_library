@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn: []
   _extendedRequiredBy:
+  - icon: ':warning:'
+    path: benchmarks/library.cpp
+    title: benchmarks/library.cpp
   - icon: ':heavy_check_mark:'
     path: geometry/all.hpp
     title: Geometry Bundle
@@ -754,6 +757,7 @@ data:
   isVerificationFile: false
   path: math/fps/internal/ntt998_faster.hpp
   requiredBy:
+  - benchmarks/library.cpp
   - utilities/bigint.hpp
   - math/fps/power_projection.hpp
   - math/fps/composition.hpp

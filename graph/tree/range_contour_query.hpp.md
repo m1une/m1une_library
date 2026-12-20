@@ -703,6 +703,7 @@ queries do not.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "graph/graph.hpp"
 #include "graph/tree/range_contour_query.hpp"

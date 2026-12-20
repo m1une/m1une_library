@@ -5,6 +5,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: beats_acted_monoid/concept.hpp
     title: Beats Acted Monoid Concept
+  - icon: ':warning:'
+    path: benchmarks/library.cpp
+    title: benchmarks/library.cpp
   - icon: ':heavy_check_mark:'
     path: ds/dynamic_array/dynamic_lazy_monoid_array.hpp
     title: Dynamic Lazy Monoid Array
@@ -54,6 +57,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/acted_monoid/range_add_range_gcd.test.cpp
     title: verify/acted_monoid/range_add_range_gcd.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/acted_monoid/range_add_range_max_count.test.cpp
+    title: verify/acted_monoid/range_add_range_max_count.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
     title: verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
@@ -141,6 +147,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/monoid/commutative_flags.test.cpp
     title: verify/monoid/commutative_flags.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/monoid/commutative_flags.test.cpp
+    title: verify/monoid/commutative_flags.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -198,6 +207,7 @@ data:
   - ds/dynamic_array/persistent_dynamic_lazy_monoid_array.hpp
   - ds/dynamic_array/dynamic_lazy_monoid_array.hpp
   - ds/dynamic_array/rollback_dynamic_lazy_monoid_array.hpp
+  - benchmarks/library.cpp
   - beats_acted_monoid/concept.hpp
   timestamp: '2026-06-17 21:06:48+09:00'
   verificationStatus: LIBRARY_ALL_AC
@@ -227,10 +237,12 @@ data:
   - verify/ds/persistent_cow.test.cpp
   - verify/monoid/commutative_flags.test.cpp
   - verify/monoid/commutative_flags.test.cpp
+  - verify/monoid/commutative_flags.test.cpp
   - verify/beats_acted_monoid/range_chmin_chmax_add_range_sum.test.cpp
   - verify/beats_acted_monoid/range_bitwise_and_or_range_sum.test.cpp
   - verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
   - verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
+  - verify/acted_monoid/range_add_range_max_count.test.cpp
   - verify/acted_monoid/range_add_range_gcd.test.cpp
   - verify/acted_monoid/range_add_range_gcd.test.cpp
 documentation_of: acted_monoid/concept.hpp
@@ -261,6 +273,7 @@ the third argument of `seg.apply(l, r, tag)`. Read the result from
 | Add `v` | Minimum | [`RangeAddRangeMin<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_min.hpp) | `q` |
 | Add `v` | Maximum | [`RangeAddRangeMax<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_max.hpp) | `q` |
 | Add `v` | Minimum and count | [`RangeAddRangeMinCount<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_min_count.hpp) | `q.first`, `q.second` |
+| Add `v` | Maximum and count | [`RangeAddRangeMaxCount<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_max_count.hpp) | `q.first`, `q.second` |
 | Add `v` | Leftmost minimum | [`RangeAddRangeArgMin<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_arg_min.hpp) | `q.value`, `l + q.ord` |
 | Add `v` | Leftmost maximum | [`RangeAddRangeArgMax<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_arg_max.hpp) | `q.max_val`, `l + q.ord` |
 | Add `v` | GCD | [`RangeAddRangeGcd<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_gcd.hpp) | `AM::gcd(q)` |
@@ -332,6 +345,7 @@ multiplications and assignments. Initialize from actual values so that
 each leaf has size one. `LazySegtree<AM>(n)` initializes leaves with
 `AM::id()`, which has size zero for this type.
 
+<!-- verify-run -->
 ```cpp
 #include "acted_monoid/range_affine_range_sum.hpp"
 #include "ds/segtree/lazy_segtree.hpp"
@@ -426,6 +440,7 @@ commutative group laws, and `mapping` should still distribute over `op`.
 This custom action stores a sum and a segment length, and adds a constant to
 all elements in a range:
 
+<!-- verify-run -->
 ```cpp
 #include "acted_monoid/concept.hpp"
 #include "ds/segtree/lazy_segtree.hpp"

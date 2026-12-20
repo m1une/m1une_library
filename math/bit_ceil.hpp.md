@@ -40,6 +40,9 @@ data:
     path: verify/acted_monoid/range_add_range_gcd.test.cpp
     title: verify/acted_monoid/range_add_range_gcd.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/acted_monoid/range_add_range_max_count.test.cpp
+    title: verify/acted_monoid/range_add_range_max_count.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
     title: verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
   - icon: ':heavy_check_mark:'
@@ -154,6 +157,7 @@ data:
   - verify/beats_acted_monoid/range_chmin_chmax_add_range_sum.test.cpp
   - verify/beats_acted_monoid/range_bitwise_and_or_range_sum.test.cpp
   - verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
+  - verify/acted_monoid/range_add_range_max_count.test.cpp
   - verify/acted_monoid/range_add_range_gcd.test.cpp
 documentation_of: math/bit_ceil.hpp
 layout: document

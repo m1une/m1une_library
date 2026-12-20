@@ -7,11 +7,17 @@ data:
   - icon: ':heavy_check_mark:'
     path: ds/segtree/dynamic_segtree_common.hpp
     title: ds/segtree/dynamic_segtree_common.hpp
-  _extendedRequiredBy: []
+  _extendedRequiredBy:
+  - icon: ':warning:'
+    path: benchmarks/library.cpp
+    title: benchmarks/library.cpp
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/dynamic_lazy_segtree.test.cpp
     title: verify/ds/segtree/dynamic_lazy_segtree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/monoid/commutative_flags.test.cpp
+    title: verify/monoid/commutative_flags.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -19,7 +25,7 @@ data:
     links: []
   bundledCode: "#line 1 \"ds/segtree/dynamic_lazy_segtree.hpp\"\n\n\n\n#include <cassert>\n\
     #include <concepts>\n#include <cstddef>\n#include <limits>\n#include <numeric>\n\
-    #include <type_traits>\n#include <utility>\n#include <vector>\n\n#line 1 \"acted_monoid/concept.hpp\"\
+    #include <type_traits>\n#include <utility>\n\n#line 1 \"acted_monoid/concept.hpp\"\
     \n\n\n\n#line 5 \"acted_monoid/concept.hpp\"\n\nnamespace m1une {\nnamespace acted_monoid\
     \ {\n\n// Concept defining the requirements for an Acted Monoid.\ntemplate <typename\
     \ AM>\nconcept IsActedMonoid = requires(typename AM::value_type a, typename AM::value_type\
@@ -36,14 +42,35 @@ data:
     \ AM>\nconcept IsCommutativeActedGroup = IsActedMonoid<AM> && requires(typename\
     \ AM::value_type a) {\n    { AM::inv(a) } -> std::same_as<typename AM::value_type>;\n\
     };\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1 \"ds/segtree/dynamic_segtree_common.hpp\"\
-    \n\n\n\n#line 11 \"ds/segtree/dynamic_segtree_common.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace ds {\nnamespace detail {\n\ntemplate <std::integral Index>\nusing\
-    \ dynamic_size_type = std::make_unsigned_t<Index>;\n\ntemplate <std::integral\
-    \ Index>\nconstexpr dynamic_size_type<Index> dynamic_distance(Index left, Index\
-    \ right) {\n    return static_cast<dynamic_size_type<Index>>(right) - static_cast<dynamic_size_type<Index>>(left);\n\
-    }\n\ntemplate <class Monoid, class Size>\ntypename Monoid::value_type monoid_repeat(typename\
-    \ Monoid::value_type value, Size count) {\n    typename Monoid::value_type result\
-    \ = Monoid::id();\n    while (count != 0) {\n        if (count & 1) result = Monoid::op(result,\
+    \n\n\n\n#include <algorithm>\n#include <bit>\n#line 13 \"ds/segtree/dynamic_segtree_common.hpp\"\
+    \n#include <vector>\n\nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\
+    \n// Keep integer node ids while growing without copying the whole tree.\n// The\
+    \ first block grows on demand so even tiny trees stay inexpensive.\ntemplate <class\
+    \ Node>\nclass DynamicNodeStorage {\n    static constexpr std::size_t block_size\
+    \ =\n        std::max<std::size_t>(1, std::bit_floor(128 * 1024 / sizeof(Node)));\n\
+    \    std::vector<std::vector<Node>> blocks;\n    std::size_t count = 0;\n\n  \
+    \ public:\n    std::size_t size() const { return count; }\n\n    Node& operator[](std::size_t\
+    \ id) {\n        return blocks[id / block_size][id % block_size];\n    }\n\n \
+    \   const Node& operator[](std::size_t id) const {\n        return blocks[id /\
+    \ block_size][id % block_size];\n    }\n\n    template <class... Args>\n    void\
+    \ emplace_back(Args&&... args) {\n        std::size_t i = count / block_size;\n\
+    \        if (i == blocks.size()) {\n            blocks.emplace_back();\n     \
+    \       if (i) blocks.back().reserve(block_size);\n        }\n        blocks[i].emplace_back(std::forward<Args>(args)...);\n\
+    \        ++count;\n    }\n\n    void reserve(std::size_t n) {\n        if (n <=\
+    \ count) return;\n        std::size_t total = 1 + (n - 1) / block_size;\n    \
+    \    if (blocks.size() < total) blocks.resize(total);\n        for (std::size_t\
+    \ i = count / block_size; i < total; ++i) {\n            blocks[i].reserve(i ==\
+    \ 0 && n < block_size ? n : block_size);\n        }\n    }\n\n    // Keep the\
+    \ sentinel at index zero and reuse allocated blocks.\n    void clear_nodes() {\n\
+    \        for (std::size_t i = (count - 1) / block_size; i > 0; --i) blocks[i].clear();\n\
+    \        blocks[0].erase(blocks[0].begin() + 1, blocks[0].end());\n        count\
+    \ = 1;\n    }\n};\n\ntemplate <std::integral Index>\nusing dynamic_size_type =\
+    \ std::make_unsigned_t<Index>;\n\ntemplate <std::integral Index>\nconstexpr dynamic_size_type<Index>\
+    \ dynamic_distance(Index left, Index right) {\n    return static_cast<dynamic_size_type<Index>>(right)\
+    \ - static_cast<dynamic_size_type<Index>>(left);\n}\n\ntemplate <class Monoid,\
+    \ class Size>\ntypename Monoid::value_type monoid_repeat(typename Monoid::value_type\
+    \ value, Size count) {\n    typename Monoid::value_type result = Monoid::id();\n\
+    \    while (count != 0) {\n        if (count & 1) result = Monoid::op(result,\
     \ value);\n        count >>= 1;\n        if (count != 0) value = Monoid::op(value,\
     \ value);\n    }\n    return result;\n}\n\ntemplate <class ActedMonoid>\ntypename\
     \ ActedMonoid::value_type dynamic_mapping(\n    const typename ActedMonoid::operator_type&\
@@ -87,18 +114,20 @@ data:
     \ right);\n        if (length == level.small_length) return level.small_value;\n\
     \        assert(length == level.small_length + 1);\n        return level.large_value;\n\
     \    }\n};\n\n}  // namespace detail\n}  // namespace ds\n}  // namespace m1une\n\
-    \n\n#line 15 \"ds/segtree/dynamic_lazy_segtree.hpp\"\n\nnamespace m1une {\nnamespace\
+    \n\n#line 14 \"ds/segtree/dynamic_lazy_segtree.hpp\"\n\nnamespace m1une {\nnamespace\
     \ ds {\n\n// A sparse lazy segment tree over an integral half-open interval.\n\
     template <m1une::acted_monoid::IsActedMonoid ActedMonoid, std::integral Index\
     \ = long long>\nrequires(!std::same_as<std::remove_cv_t<Index>, bool>)\nstruct\
     \ DynamicLazySegtree {\n    using T = typename ActedMonoid::value_type;\n    using\
     \ F = typename ActedMonoid::operator_type;\n    using index_type = Index;\n  \
     \  using size_type = detail::dynamic_size_type<Index>;\n\n   private:\n    struct\
-    \ Node {\n        T val;\n        F lazy;\n        int left;\n        int right;\n\
-    \        bool has_lazy;\n\n        explicit Node(T value)\n            : val(std::move(value)),\n\
-    \              lazy(ActedMonoid::op_id()),\n              left(0),\n         \
-    \     right(0),\n              has_lazy(false) {}\n    };\n\n    detail::UniformMonoidDomain<ActedMonoid,\
-    \ Index> _domain;\n    int _root;\n    std::vector<Node> _nodes;\n\n    int new_node(Index\
+    \ Node {\n        T val;\n        F lazy;\n        // A node id is a nonnegative\
+    \ int, leaving one bit for the flag.\n        unsigned left : std::numeric_limits<int>::digits;\n\
+    \        unsigned has_lazy : 1;\n        int right;\n\n        explicit Node(T\
+    \ value)\n            : val(std::move(value)),\n              lazy(ActedMonoid::op_id()),\n\
+    \              left(0),\n              has_lazy(false),\n              right(0)\
+    \ {}\n    };\n\n    detail::UniformMonoidDomain<ActedMonoid, Index> _domain;\n\
+    \    int _root;\n    detail::DynamicNodeStorage<Node> _nodes;\n\n    int new_node(Index\
     \ left, Index right, int depth) {\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
     \        _nodes.emplace_back(_domain.default_product(depth, left, right));\n \
     \       return int(_nodes.size()) - 1;\n    }\n\n    const T& value(int t, Index\
@@ -217,9 +246,9 @@ data:
     \n    void reserve(std::size_t node_capacity) {\n        assert(node_capacity\
     \ < std::numeric_limits<std::size_t>::max());\n        _nodes.reserve(node_capacity\
     \ + 1);\n    }\n\n    std::size_t node_count() const {\n        return _nodes.size()\
-    \ - 1;\n    }\n\n    void clear() {\n        _root = 0;\n        _nodes.erase(_nodes.begin()\
-    \ + 1, _nodes.end());\n    }\n\n    void set(Index p, T x) {\n        assert(left_bound()\
-    \ <= p && p < right_bound());\n        _root = set_node(_root, left_bound(), right_bound(),\
+    \ - 1;\n    }\n\n    void clear() {\n        _root = 0;\n        _nodes.clear_nodes();\n\
+    \    }\n\n    void set(Index p, T x) {\n        assert(left_bound() <= p && p\
+    \ < right_bound());\n        _root = set_node(_root, left_bound(), right_bound(),\
     \ 0, p, std::move(x));\n    }\n\n    T get(Index p) const {\n        assert(left_bound()\
     \ <= p && p < right_bound());\n        return prod(p, p + 1);\n    }\n\n    T\
     \ operator[](Index p) const {\n        return get(p);\n    }\n\n    T prod(Index\
@@ -252,19 +281,21 @@ data:
     \n\n"
   code: "#ifndef M1UNE_DYNAMIC_LAZY_SEGTREE_HPP\n#define M1UNE_DYNAMIC_LAZY_SEGTREE_HPP\
     \ 1\n\n#include <cassert>\n#include <concepts>\n#include <cstddef>\n#include <limits>\n\
-    #include <numeric>\n#include <type_traits>\n#include <utility>\n#include <vector>\n\
-    \n#include \"../../acted_monoid/concept.hpp\"\n#include \"dynamic_segtree_common.hpp\"\
-    \n\nnamespace m1une {\nnamespace ds {\n\n// A sparse lazy segment tree over an\
-    \ integral half-open interval.\ntemplate <m1une::acted_monoid::IsActedMonoid ActedMonoid,\
+    #include <numeric>\n#include <type_traits>\n#include <utility>\n\n#include \"\
+    ../../acted_monoid/concept.hpp\"\n#include \"dynamic_segtree_common.hpp\"\n\n\
+    namespace m1une {\nnamespace ds {\n\n// A sparse lazy segment tree over an integral\
+    \ half-open interval.\ntemplate <m1une::acted_monoid::IsActedMonoid ActedMonoid,\
     \ std::integral Index = long long>\nrequires(!std::same_as<std::remove_cv_t<Index>,\
     \ bool>)\nstruct DynamicLazySegtree {\n    using T = typename ActedMonoid::value_type;\n\
     \    using F = typename ActedMonoid::operator_type;\n    using index_type = Index;\n\
     \    using size_type = detail::dynamic_size_type<Index>;\n\n   private:\n    struct\
-    \ Node {\n        T val;\n        F lazy;\n        int left;\n        int right;\n\
-    \        bool has_lazy;\n\n        explicit Node(T value)\n            : val(std::move(value)),\n\
-    \              lazy(ActedMonoid::op_id()),\n              left(0),\n         \
-    \     right(0),\n              has_lazy(false) {}\n    };\n\n    detail::UniformMonoidDomain<ActedMonoid,\
-    \ Index> _domain;\n    int _root;\n    std::vector<Node> _nodes;\n\n    int new_node(Index\
+    \ Node {\n        T val;\n        F lazy;\n        // A node id is a nonnegative\
+    \ int, leaving one bit for the flag.\n        unsigned left : std::numeric_limits<int>::digits;\n\
+    \        unsigned has_lazy : 1;\n        int right;\n\n        explicit Node(T\
+    \ value)\n            : val(std::move(value)),\n              lazy(ActedMonoid::op_id()),\n\
+    \              left(0),\n              has_lazy(false),\n              right(0)\
+    \ {}\n    };\n\n    detail::UniformMonoidDomain<ActedMonoid, Index> _domain;\n\
+    \    int _root;\n    detail::DynamicNodeStorage<Node> _nodes;\n\n    int new_node(Index\
     \ left, Index right, int depth) {\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
     \        _nodes.emplace_back(_domain.default_product(depth, left, right));\n \
     \       return int(_nodes.size()) - 1;\n    }\n\n    const T& value(int t, Index\
@@ -383,9 +414,9 @@ data:
     \n    void reserve(std::size_t node_capacity) {\n        assert(node_capacity\
     \ < std::numeric_limits<std::size_t>::max());\n        _nodes.reserve(node_capacity\
     \ + 1);\n    }\n\n    std::size_t node_count() const {\n        return _nodes.size()\
-    \ - 1;\n    }\n\n    void clear() {\n        _root = 0;\n        _nodes.erase(_nodes.begin()\
-    \ + 1, _nodes.end());\n    }\n\n    void set(Index p, T x) {\n        assert(left_bound()\
-    \ <= p && p < right_bound());\n        _root = set_node(_root, left_bound(), right_bound(),\
+    \ - 1;\n    }\n\n    void clear() {\n        _root = 0;\n        _nodes.clear_nodes();\n\
+    \    }\n\n    void set(Index p, T x) {\n        assert(left_bound() <= p && p\
+    \ < right_bound());\n        _root = set_node(_root, left_bound(), right_bound(),\
     \ 0, p, std::move(x));\n    }\n\n    T get(Index p) const {\n        assert(left_bound()\
     \ <= p && p < right_bound());\n        return prod(p, p + 1);\n    }\n\n    T\
     \ operator[](Index p) const {\n        return get(p);\n    }\n\n    T prod(Index\
@@ -421,11 +452,13 @@ data:
   - ds/segtree/dynamic_segtree_common.hpp
   isVerificationFile: false
   path: ds/segtree/dynamic_lazy_segtree.hpp
-  requiredBy: []
-  timestamp: '2026-06-21 04:34:53+09:00'
+  requiredBy:
+  - benchmarks/library.cpp
+  timestamp: '2026-12-20 18:06:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/segtree/dynamic_lazy_segtree.test.cpp
+  - verify/monoid/commutative_flags.test.cpp
 documentation_of: ds/segtree/dynamic_lazy_segtree.hpp
 layout: document
 title: Dynamic Lazy Segment Tree
@@ -438,9 +471,15 @@ integer coordinate domain. It supports point assignment, range updates, range
 products, and boundary searches without allocating a dense array for the whole
 domain.
 
-Nodes use one contiguous pool and are created only for segments touched by an
+Nodes use a block pool and are created only for segments touched by an
 update or assignment. Read-only operations do not push lazy tags or allocate
 nodes.
+
+The pool grows one block at a time. Each block holds a power of two
+nodes, chosen to target at most 128 KiB of node data. The first block starts
+small. Once it fills, adding a block leaves existing nodes in place.
+`reserve(n)` is optional and reserves space for $n$ nodes in advance.
+`clear()` keeps the blocks for reuse.
 
 ## Untouched Coordinates
 
@@ -493,7 +532,7 @@ where $U$ is the number of coordinates.
 | `Index left_bound()` | Returns the domain's left endpoint. | $O(1)$ |
 | `Index right_bound()` | Returns the domain's right endpoint. | $O(1)$ |
 | `const T& initial_value()` | Returns the uniform initial leaf value. | $O(1)$ |
-| `void reserve(size_t n)` | Reserves space for `n` allocated nodes. | $O(K)$ |
+| `void reserve(size_t n)` | Reserves space for `n` allocated nodes. | $O(n)$ |
 | `size_t node_count()` | Returns the number of allocated nodes. | $O(1)$ |
 | `void clear()` | Restores the uniform initial state while retaining capacity. | $O(K)$ |
 | `void set(Index p, T x)` | Assigns `x` to coordinate `p`. | $O(\log U)$ |
@@ -513,11 +552,12 @@ predicate, and the predicate must be monotone along searched products.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "acted_monoid/range_add_range_sum.hpp"
 #include "ds/segtree/dynamic_lazy_segtree.hpp"
 
-#include <iostream>
+#include <cassert>
 
 int main() {
     using AM = m1une::acted_monoid::RangeAddRangeSum<long long>;
@@ -529,6 +569,6 @@ int main() {
     seg.apply(-20, 30, 5);
     seg.set(0, AM::make(100));
 
-    std::cout << seg.prod(-10, 10).sum << "\n";  // 195
+    assert(seg.prod(-10, 10).sum == 195);
 }
 ```

@@ -11,8 +11,14 @@ data:
     path: ds/segtree/persistent_node_pool.hpp
     title: ds/segtree/persistent_node_pool.hpp
   - icon: ':heavy_check_mark:'
+    path: math/modint.hpp
+    title: ModInt
+  - icon: ':heavy_check_mark:'
     path: monoid/add.hpp
     title: Add Monoid
+  - icon: ':heavy_check_mark:'
+    path: monoid/affine.hpp
+    title: Affine Monoid
   - icon: ':heavy_check_mark:'
     path: monoid/concept.hpp
     title: Monoid Concept
@@ -29,22 +35,23 @@ data:
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     '*NOT_SPECIAL_COMMENTS*': ''
-    PROBLEM: https://judge.yosupo.jp/problem/aplusb
+    PROBLEM: https://judge.yosupo.jp/problem/range_affine_point_get
     links:
-    - https://judge.yosupo.jp/problem/aplusb
+    - https://judge.yosupo.jp/problem/range_affine_point_get
   bundledCode: "#line 1 \"verify/ds/segtree/persistent_dynamic_dual_segtree.test.cpp\"\
-    \n#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#line 1 \"ds/segtree/persistent_dynamic_dual_segtree.hpp\"\
-    \n\n\n\n#include <cassert>\n#include <concepts>\n#include <cstddef>\n#include\
-    \ <limits>\n#include <memory>\n#include <numeric>\n#include <type_traits>\n#include\
-    \ <utility>\n#include <vector>\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#line\
-    \ 5 \"monoid/concept.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n// Concept\
-    \ to check if a type satisfies the requirements of a Monoid.\n// A Monoid must\
-    \ have a `value_type`, an identity element `id()`, and an associative binary operation\
-    \ `op()`.\ntemplate <typename M>\nconcept IsMonoid = requires(typename M::value_type\
-    \ a, typename M::value_type b) {\n    // 1. Must define `value_type`\n    typename\
-    \ M::value_type;\n\n    // 2. Must have a static method `id()` returning `value_type`\n\
-    \    { M::id() } -> std::same_as<typename M::value_type>;\n\n    // 3. Must have\
-    \ a static method `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
+    \n#define PROBLEM \"https://judge.yosupo.jp/problem/range_affine_point_get\"\n\
+    \n#line 1 \"ds/segtree/persistent_dynamic_dual_segtree.hpp\"\n\n\n\n#include <cassert>\n\
+    #include <concepts>\n#include <cstddef>\n#include <limits>\n#include <memory>\n\
+    #include <numeric>\n#include <type_traits>\n#include <utility>\n#include <vector>\n\
+    \n#line 1 \"monoid/concept.hpp\"\n\n\n\n#line 5 \"monoid/concept.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace monoid {\n\n// Concept to check if a type satisfies the requirements\
+    \ of a Monoid.\n// A Monoid must have a `value_type`, an identity element `id()`,\
+    \ and an associative binary operation `op()`.\ntemplate <typename M>\nconcept\
+    \ IsMonoid = requires(typename M::value_type a, typename M::value_type b) {\n\
+    \    // 1. Must define `value_type`\n    typename M::value_type;\n\n    // 2.\
+    \ Must have a static method `id()` returning `value_type`\n    { M::id() } ->\
+    \ std::same_as<typename M::value_type>;\n\n    // 3. Must have a static method\
+    \ `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
     \ M::value_type>;\n};\n\n// Concept for groups. A type satisfying this concept\
     \ must also obey the group\n// laws; concepts can check the interface but not\
     \ the algebraic properties.\ntemplate <typename M>\nconcept IsGroup = IsMonoid<M>\
@@ -53,11 +60,31 @@ data:
     \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
     \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
     \ namespace m1une\n\n\n#line 1 \"ds/segtree/dynamic_segtree_common.hpp\"\n\n\n\
-    \n#line 11 \"ds/segtree/dynamic_segtree_common.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ ds {\nnamespace detail {\n\ntemplate <std::integral Index>\nusing dynamic_size_type\
-    \ = std::make_unsigned_t<Index>;\n\ntemplate <std::integral Index>\nconstexpr\
-    \ dynamic_size_type<Index> dynamic_distance(Index left, Index right) {\n    return\
-    \ static_cast<dynamic_size_type<Index>>(right) - static_cast<dynamic_size_type<Index>>(left);\n\
+    \n#include <algorithm>\n#include <bit>\n#line 14 \"ds/segtree/dynamic_segtree_common.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\n// Keep integer node\
+    \ ids while growing without copying the whole tree.\n// The first block grows\
+    \ on demand so even tiny trees stay inexpensive.\ntemplate <class Node>\nclass\
+    \ DynamicNodeStorage {\n    static constexpr std::size_t block_size =\n      \
+    \  std::max<std::size_t>(1, std::bit_floor(128 * 1024 / sizeof(Node)));\n    std::vector<std::vector<Node>>\
+    \ blocks;\n    std::size_t count = 0;\n\n   public:\n    std::size_t size() const\
+    \ { return count; }\n\n    Node& operator[](std::size_t id) {\n        return\
+    \ blocks[id / block_size][id % block_size];\n    }\n\n    const Node& operator[](std::size_t\
+    \ id) const {\n        return blocks[id / block_size][id % block_size];\n    }\n\
+    \n    template <class... Args>\n    void emplace_back(Args&&... args) {\n    \
+    \    std::size_t i = count / block_size;\n        if (i == blocks.size()) {\n\
+    \            blocks.emplace_back();\n            if (i) blocks.back().reserve(block_size);\n\
+    \        }\n        blocks[i].emplace_back(std::forward<Args>(args)...);\n   \
+    \     ++count;\n    }\n\n    void reserve(std::size_t n) {\n        if (n <= count)\
+    \ return;\n        std::size_t total = 1 + (n - 1) / block_size;\n        if (blocks.size()\
+    \ < total) blocks.resize(total);\n        for (std::size_t i = count / block_size;\
+    \ i < total; ++i) {\n            blocks[i].reserve(i == 0 && n < block_size ?\
+    \ n : block_size);\n        }\n    }\n\n    // Keep the sentinel at index zero\
+    \ and reuse allocated blocks.\n    void clear_nodes() {\n        for (std::size_t\
+    \ i = (count - 1) / block_size; i > 0; --i) blocks[i].clear();\n        blocks[0].erase(blocks[0].begin()\
+    \ + 1, blocks[0].end());\n        count = 1;\n    }\n};\n\ntemplate <std::integral\
+    \ Index>\nusing dynamic_size_type = std::make_unsigned_t<Index>;\n\ntemplate <std::integral\
+    \ Index>\nconstexpr dynamic_size_type<Index> dynamic_distance(Index left, Index\
+    \ right) {\n    return static_cast<dynamic_size_type<Index>>(right) - static_cast<dynamic_size_type<Index>>(left);\n\
     }\n\ntemplate <class Monoid, class Size>\ntypename Monoid::value_type monoid_repeat(typename\
     \ Monoid::value_type value, Size count) {\n    typename Monoid::value_type result\
     \ = Monoid::id();\n    while (count != 0) {\n        if (count & 1) result = Monoid::op(result,\
@@ -106,22 +133,22 @@ data:
     \    }\n};\n\n}  // namespace detail\n}  // namespace ds\n}  // namespace m1une\n\
     \n\n#line 1 \"ds/segtree/persistent_node_pool.hpp\"\n\n\n\n#line 9 \"ds/segtree/persistent_node_pool.hpp\"\
     \n\nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\n// Node must have\
-    \ integer `left`, `right`, and `references` members.\ntemplate <class Node>\n\
-    struct PersistentNodePool {\n    std::vector<Node> nodes;\n    int first_free\
-    \ = 0;\n    std::size_t live_nodes = 0;\n\n   private:\n    void release_zero(int\
-    \ node) {\n        int left = nodes[node].left;\n        int right = nodes[node].right;\n\
-    \        nodes[node] = Node();\n        nodes[node].left = first_free;\n     \
-    \   first_free = node;\n        --live_nodes;\n        if (left && --nodes[left].references\
-    \ == 0) release_zero(left);\n        if (right && --nodes[right].references ==\
-    \ 0) release_zero(right);\n    }\n\n   public:\n    PersistentNodePool() { nodes.emplace_back();\
-    \ }\n\n    void reserve(std::size_t capacity) { nodes.reserve(capacity + 1); }\n\
-    \n    Node& operator[](int node) { return nodes[node]; }\n\n    const Node& operator[](int\
-    \ node) const { return nodes[node]; }\n\n    void retain(int node) {\n       \
-    \ if (node) ++nodes[node].references;\n    }\n\n    void release(int node) {\n\
-    \        if (!node) return;\n        assert(nodes[node].references > 0);\n   \
-    \     if (--nodes[node].references == 0) release_zero(node);\n    }\n\n    template\
-    \ <class... Args>\n    int emplace(Args&&... args) {\n        int result;\n  \
-    \      if (!first_free) {\n            assert(nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
+    \ integer `left`, `right`, and `references` members.\ntemplate <class Node, class\
+    \ Storage = std::vector<Node>>\nstruct PersistentNodePool {\n    Storage nodes;\n\
+    \    int first_free = 0;\n    std::size_t live_nodes = 0;\n\n   private:\n   \
+    \ void release_zero(int node) {\n        int left = nodes[node].left;\n      \
+    \  int right = nodes[node].right;\n        nodes[node] = Node();\n        nodes[node].left\
+    \ = first_free;\n        first_free = node;\n        --live_nodes;\n        if\
+    \ (left && --nodes[left].references == 0) release_zero(left);\n        if (right\
+    \ && --nodes[right].references == 0) release_zero(right);\n    }\n\n   public:\n\
+    \    PersistentNodePool() { nodes.emplace_back(); }\n\n    void reserve(std::size_t\
+    \ capacity) { nodes.reserve(capacity + 1); }\n\n    Node& operator[](int node)\
+    \ { return nodes[node]; }\n\n    const Node& operator[](int node) const { return\
+    \ nodes[node]; }\n\n    void retain(int node) {\n        if (node) ++nodes[node].references;\n\
+    \    }\n\n    void release(int node) {\n        if (!node) return;\n        assert(nodes[node].references\
+    \ > 0);\n        if (--nodes[node].references == 0) release_zero(node);\n    }\n\
+    \n    template <class... Args>\n    int emplace(Args&&... args) {\n        int\
+    \ result;\n        if (!first_free) {\n            assert(nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
     \            nodes.emplace_back(std::forward<Args>(args)...);\n            result\
     \ = int(nodes.size()) - 1;\n        } else {\n            result = first_free;\n\
     \            first_free = nodes[result].left;\n            nodes[result] = Node(std::forward<Args>(args)...);\n\
@@ -151,8 +178,8 @@ data:
     \    T initial_value;\n\n        Config(Index left_bound, Index right_bound, T\
     \ value)\n            : left(left_bound), right(right_bound), initial_value(std::move(value))\
     \ {\n            assert(left <= right);\n        }\n    };\n\n    std::shared_ptr<const\
-    \ Config> _config;\n    using Pool = detail::PersistentNodePool<Node>;\n    std::shared_ptr<Pool>\
-    \ _pool;\n    int _root;\n\n    PersistentDynamicDualSegtree(std::shared_ptr<const\
+    \ Config> _config;\n    using Pool = detail::PersistentNodePool<Node, detail::DynamicNodeStorage<Node>>;\n\
+    \    std::shared_ptr<Pool> _pool;\n    int _root;\n\n    PersistentDynamicDualSegtree(std::shared_ptr<const\
     \ Config> config, std::shared_ptr<Pool> pool, int root)\n        : _config(std::move(config)),\
     \ _pool(std::move(pool)), _root(root) {\n        _pool->retain(_root);\n    }\n\
     \n    int new_node() const { return _pool->emplace(); }\n\n    int clone_or_new(int\
@@ -260,10 +287,10 @@ data:
     \        if (left == right) return;\n        int root = apply_node(_root, left_bound(),\
     \ right_bound(), left, right, x, true);\n        _pool->replace(_root, root);\n\
     \    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 4 \"verify/ds/segtree/persistent_dynamic_dual_segtree.test.cpp\"\
-    \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#include <algorithm>\n#include <array>\n\
-    #include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n#include\
-    \ <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n#include\
-    \ <iterator>\n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
+    \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
+    \n#include <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
+    \n#include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
+    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
     \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
     namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
     \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
@@ -543,27 +570,161 @@ data:
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
     \ m1une\n\n\n#line 9 \"verify/ds/segtree/persistent_dynamic_dual_segtree.test.cpp\"\
     \n#include <optional>\n#line 11 \"verify/ds/segtree/persistent_dynamic_dual_segtree.test.cpp\"\
-    \n\n#line 1 \"monoid/add.hpp\"\n\n\n\nnamespace m1une {\nnamespace monoid {\n\n\
-    // Monoid for addition (Range Sum).\ntemplate <typename T>\nstruct Add {\n   \
-    \ using value_type = T;\n    static constexpr bool commutative = true;\n\n   \
-    \ // Returns the identity element for addition, which is 0.\n    static constexpr\
-    \ T id() {\n        return T(0);\n    }\n\n    // Returns the sum of a and b.\n\
-    \    static constexpr T op(const T& a, const T& b) {\n        return a + b;\n\
-    \    }\n\n    static constexpr T inv(const T& x) {\n        return -x;\n    }\n\
-    };\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/update.hpp\"\
-    \n\n\n\n#line 5 \"monoid/update.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\
-    \n// Monoid for range updates/assignments.\n// Uses std::optional to represent\
-    \ the presence of an assignment.\ntemplate <typename T>\nstruct Update {\n   \
-    \ using value_type = std::optional<T>;\n    static constexpr bool commutative\
-    \ = false;\n\n    // The identity element represents \"no operation\".\n    static\
-    \ constexpr value_type id() {\n        return std::nullopt;\n    }\n\n    // Composes\
-    \ two updates. The newer operation 'a' overwrites the older 'b'.\n    // If 'a'\
-    \ does not exist, it falls back to 'b'.\n    static constexpr value_type op(const\
-    \ value_type& a, const value_type& b) {\n        return a.has_value() ? a : b;\n\
-    \    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 14 \"verify/ds/segtree/persistent_dynamic_dual_segtree.test.cpp\"\
-    \n\nnamespace {\n\nvoid test_versions() {\n    using Add = m1une::monoid::Add<long\
-    \ long>;\n    using Seg = m1une::ds::PersistentDynamicDualSegtree<Add, int>;\n\
-    \n    Seg base(-50, 60, 5);\n    base.reserve(20000);\n    Seg first = base.apply(-10,\
+    \n\n#line 1 \"math/modint.hpp\"\n\n\n\n#line 7 \"math/modint.hpp\"\n#include <iostream>\n\
+    #line 10 \"math/modint.hpp\"\n\nnamespace m1une {\nnamespace math {\nnamespace\
+    \ modint_detail {\n\n// Some standard libraries exclude the 128-bit extension\
+    \ in strict C++ mode.\ntemplate <class T>\nconcept IntegerInput = std::is_integral_v<T>\
+    \ || std::is_same_v<T, __int128_t>\n                    || std::is_same_v<T, __uint128_t>;\n\
+    \ntemplate <IntegerInput T>\nconstexpr uint32_t normalize(T value, uint32_t mod)\
+    \ noexcept {\n    if constexpr (std::is_signed_v<T> || std::is_same_v<T, __int128_t>)\
+    \ {\n        using Wide = std::conditional_t<(sizeof(T) > sizeof(int64_t)), T,\
+    \ int64_t>;\n        Wide x = static_cast<Wide>(value) % static_cast<Wide>(mod);\n\
+    \        if (x < 0) x += mod;\n        return static_cast<uint32_t>(x);\n    }\
+    \ else {\n        return static_cast<uint32_t>(value % mod);\n    }\n}\n\n}  //\
+    \ namespace modint_detail\n\ntemplate <uint32_t Modulus>\nstruct ModInt {\n  \
+    \  static_assert(0 < Modulus, \"Modulus must be positive\");\n\n   private:\n\
+    \    uint32_t _v;\n\n    // For moduli greater than one, zero marks a missing\
+    \ inverse.\n    static constexpr uint32_t inverse_or_zero(uint32_t value) noexcept\
+    \ {\n        int64_t a = Modulus, b = value, u = 0, v = 1;\n        while (b)\
+    \ {\n            const int64_t t = a / b;\n            a -= t * b;\n         \
+    \   std::swap(a, b);\n            u -= t * v;\n            std::swap(u, v);\n\
+    \        }\n        if (a != 1) return 0;\n        if (u < 0) u += Modulus;\n\
+    \        return static_cast<uint32_t>(u);\n    }\n\n    static constexpr auto\
+    \ small_inverses = [] {\n        std::array<uint32_t, 16> table{};\n        for\
+    \ (uint32_t i = 1; i <= table.size() && i < Modulus; ++i) {\n            table[i\
+    \ - 1] = inverse_or_zero(i);\n        }\n        return table;\n    }();\n\n \
+    \  public:\n    static constexpr uint32_t mod() {\n        return Modulus;\n \
+    \   }\n\n    static constexpr ModInt raw(uint32_t v) noexcept {\n        ModInt\
+    \ x;\n        x._v = v;\n        return x;\n    }\n\n    constexpr ModInt() noexcept\
+    \ : _v(0) {}\n\n    template <modint_detail::IntegerInput Integer>\n    constexpr\
+    \ ModInt(Integer v) noexcept : _v(modint_detail::normalize(v, Modulus)) {}\n\n\
+    \    constexpr uint32_t val() const noexcept {\n        return _v;\n    }\n\n\
+    \    constexpr ModInt& operator++() noexcept {\n        _v++;\n        if (_v\
+    \ == Modulus) _v = 0;\n        return *this;\n    }\n\n    constexpr ModInt& operator--()\
+    \ noexcept {\n        if (_v == 0) _v = Modulus;\n        _v--;\n        return\
+    \ *this;\n    }\n\n    constexpr ModInt operator++(int) noexcept {\n        ModInt\
+    \ res = *this;\n        ++*this;\n        return res;\n    }\n\n    constexpr\
+    \ ModInt operator--(int) noexcept {\n        ModInt res = *this;\n        --*this;\n\
+    \        return res;\n    }\n\n    constexpr ModInt& operator+=(const ModInt&\
+    \ rhs) noexcept {\n        if constexpr (Modulus <= (uint32_t(1) << 31)) {\n \
+    \           _v += rhs._v;\n            if (_v >= Modulus) _v -= Modulus;\n   \
+    \     } else {\n            const uint64_t sum = uint64_t(_v) + rhs._v;\n    \
+    \        _v = static_cast<uint32_t>(sum >= Modulus ? sum - Modulus : sum);\n \
+    \       }\n        return *this;\n    }\n\n    constexpr ModInt& operator-=(const\
+    \ ModInt& rhs) noexcept {\n        const bool borrow = _v < rhs._v;\n        _v\
+    \ -= rhs._v;\n        if (borrow) _v += Modulus;\n        return *this;\n    }\n\
+    \n    constexpr ModInt& operator*=(const ModInt& rhs) noexcept {\n        uint64_t\
+    \ z = _v;\n        z *= rhs._v;\n        _v = static_cast<uint32_t>(z % Modulus);\n\
+    \        return *this;\n    }\n\n    constexpr ModInt& operator/=(const ModInt&\
+    \ rhs) noexcept {\n        return *this *= rhs.inv();\n    }\n\n    constexpr\
+    \ ModInt operator-() const noexcept {\n        return raw(_v == 0 ? 0 : Modulus\
+    \ - _v);\n    }\n\n    constexpr ModInt operator+(const ModInt& rhs) const noexcept\
+    \ {\n        return ModInt(*this) += rhs;\n    }\n    constexpr ModInt operator-(const\
+    \ ModInt& rhs) const noexcept {\n        return ModInt(*this) -= rhs;\n    }\n\
+    \    constexpr ModInt operator*(const ModInt& rhs) const noexcept {\n        return\
+    \ ModInt(*this) *= rhs;\n    }\n    constexpr ModInt operator/(const ModInt& rhs)\
+    \ const noexcept {\n        return ModInt(*this) /= rhs;\n    }\n\n    constexpr\
+    \ bool operator==(const ModInt& rhs) const noexcept {\n        return _v == rhs._v;\n\
+    \    }\n    constexpr bool operator!=(const ModInt& rhs) const noexcept {\n  \
+    \      return _v != rhs._v;\n    }\n\n    constexpr ModInt pow(long long n) const\
+    \ noexcept {\n        ModInt res = raw(1 % Modulus);\n        ModInt x = n < 0\
+    \ ? inv() : *this;\n        uint64_t exponent = n < 0 ? uint64_t(-(n + 1)) + 1\
+    \ : uint64_t(n);\n        while (exponent > 0) {\n            if (exponent & 1)\
+    \ res *= x;\n            x *= x;\n            exponent >>= 1;\n        }\n   \
+    \     return res;\n    }\n\n    constexpr ModInt inv() const noexcept {\n    \
+    \    const uint32_t index = _v - 1;\n        const uint32_t result = index < small_inverses.size()\n\
+    \            ? small_inverses[index]\n            : inverse_or_zero(_v);\n   \
+    \     assert(result != 0 || Modulus == 1);\n        return raw(result);\n    }\n\
+    \n    friend std::ostream& operator<<(std::ostream& os, const ModInt& rhs) {\n\
+    \        return os << rhs._v;\n    }\n\n    friend std::istream& operator>>(std::istream&\
+    \ is, ModInt& rhs) {\n        long long v;\n        is >> v;\n        rhs = ModInt(v);\n\
+    \        return is;\n    }\n};\n\nusing modint998244353 = ModInt<998244353>;\n\
+    using modint1000000007 = ModInt<1000000007>;\n\ntemplate <int Id = 0>\nstruct\
+    \ DynamicModInt {\n   private:\n    uint32_t _v;\n    inline static uint32_t _mod\
+    \ = 1;\n\n   public:\n    static uint32_t mod() noexcept {\n        return _mod;\n\
+    \    }\n\n    static void set_mod(uint32_t modulus) noexcept {\n        assert(modulus\
+    \ > 0);\n        assert(modulus <= uint32_t(1) << 31);\n        _mod = modulus;\n\
+    \    }\n\n    static DynamicModInt raw(uint32_t v) noexcept {\n        assert(v\
+    \ < _mod);\n        DynamicModInt x;\n        x._v = v;\n        return x;\n \
+    \   }\n\n    DynamicModInt() noexcept : _v(0) {}\n\n    template <modint_detail::IntegerInput\
+    \ Integer>\n    DynamicModInt(Integer v) noexcept : _v(modint_detail::normalize(v,\
+    \ _mod)) {}\n\n    uint32_t val() const noexcept {\n        return _v;\n    }\n\
+    \n    DynamicModInt& operator++() noexcept {\n        _v++;\n        if (_v ==\
+    \ _mod) _v = 0;\n        return *this;\n    }\n\n    DynamicModInt& operator--()\
+    \ noexcept {\n        if (_v == 0) _v = _mod;\n        _v--;\n        return *this;\n\
+    \    }\n\n    DynamicModInt operator++(int) noexcept {\n        DynamicModInt\
+    \ result = *this;\n        ++*this;\n        return result;\n    }\n\n    DynamicModInt\
+    \ operator--(int) noexcept {\n        DynamicModInt result = *this;\n        --*this;\n\
+    \        return result;\n    }\n\n    DynamicModInt& operator+=(const DynamicModInt&\
+    \ rhs) noexcept {\n        _v += rhs._v;\n        if (_v >= _mod) _v -= _mod;\n\
+    \        return *this;\n    }\n\n    DynamicModInt& operator-=(const DynamicModInt&\
+    \ rhs) noexcept {\n        _v -= rhs._v;\n        if (_v >= _mod) _v += _mod;\n\
+    \        return *this;\n    }\n\n    DynamicModInt& operator*=(const DynamicModInt&\
+    \ rhs) noexcept {\n        _v = static_cast<uint32_t>(uint64_t(_v) * rhs._v %\
+    \ _mod);\n        return *this;\n    }\n\n    DynamicModInt& operator/=(const\
+    \ DynamicModInt& rhs) noexcept {\n        return *this *= rhs.inv();\n    }\n\n\
+    \    DynamicModInt operator-() const noexcept {\n        return raw(_v == 0 ?\
+    \ 0 : _mod - _v);\n    }\n\n    DynamicModInt operator+(const DynamicModInt& rhs)\
+    \ const noexcept {\n        return DynamicModInt(*this) += rhs;\n    }\n\n   \
+    \ DynamicModInt operator-(const DynamicModInt& rhs) const noexcept {\n       \
+    \ return DynamicModInt(*this) -= rhs;\n    }\n\n    DynamicModInt operator*(const\
+    \ DynamicModInt& rhs) const noexcept {\n        return DynamicModInt(*this) *=\
+    \ rhs;\n    }\n\n    DynamicModInt operator/(const DynamicModInt& rhs) const noexcept\
+    \ {\n        return DynamicModInt(*this) /= rhs;\n    }\n\n    bool operator==(const\
+    \ DynamicModInt& rhs) const noexcept {\n        return _v == rhs._v;\n    }\n\n\
+    \    bool operator!=(const DynamicModInt& rhs) const noexcept {\n        return\
+    \ _v != rhs._v;\n    }\n\n    DynamicModInt pow(long long exponent) const noexcept\
+    \ {\n        DynamicModInt result = raw(1 % _mod);\n        DynamicModInt base\
+    \ = exponent < 0 ? inv() : *this;\n        uint64_t magnitude =\n            exponent\
+    \ < 0 ? uint64_t(-(exponent + 1)) + 1 : uint64_t(exponent);\n        while (magnitude\
+    \ > 0) {\n            if (magnitude & 1) result *= base;\n            base *=\
+    \ base;\n            magnitude >>= 1;\n        }\n        return result;\n   \
+    \ }\n\n    DynamicModInt inv() const noexcept {\n        int64_t a = _v, b = _mod,\
+    \ u = 1, v = 0;\n        while (b) {\n            int64_t quotient = a / b;\n\
+    \            a -= quotient * b;\n            std::swap(a, b);\n            u -=\
+    \ quotient * v;\n            std::swap(u, v);\n        }\n        assert(a ==\
+    \ 1);\n        u %= _mod;\n        if (u < 0) u += _mod;\n        return raw(static_cast<uint32_t>(u));\n\
+    \    }\n\n    friend std::ostream& operator<<(std::ostream& os, const DynamicModInt&\
+    \ rhs) {\n        return os << rhs._v;\n    }\n\n    friend std::istream& operator>>(std::istream&\
+    \ is, DynamicModInt& rhs) {\n        long long value;\n        is >> value;\n\
+    \        rhs = DynamicModInt(value);\n        return is;\n    }\n};\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 1 \"monoid/affine.hpp\"\n\n\n\n#line\
+    \ 5 \"monoid/affine.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid\
+    \ for affine transformations f(x) = ax + b.\n// Represented as a pair {a, b}.\n\
+    template <typename T>\nstruct Affine {\n    using value_type = std::pair<T, T>;\n\
+    \    static constexpr bool commutative = false;\n\n    // The identity transformation\
+    \ is f(x) = 1*x + 0.\n    static constexpr value_type id() {\n        return {T(1),\
+    \ T(0)};\n    }\n\n    // Composes two affine transformations.\n    // f(g(x))\
+    \ where f = a, g = b.\n    // a.first * (b.first * x + b.second) + a.second\n\
+    \    // = (a.first * b.first) * x + (a.first * b.second + a.second)\n    static\
+    \ constexpr value_type op(const value_type& a, const value_type& b) {\n      \
+    \  return {a.first * b.first, a.first * b.second + a.second};\n    }\n\n    //\
+    \ Helpers to create common affine transformations\n    static constexpr value_type\
+    \ make_add(const T& b) {\n        return {T(1), b};\n    }\n    static constexpr\
+    \ value_type make_mul(const T& a) {\n        return {a, T(0)};\n    }\n    static\
+    \ constexpr value_type make_assign(const T& b) {\n        return {T(0), b};\n\
+    \    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/add.hpp\"\
+    \n\n\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid for addition (Range\
+    \ Sum).\ntemplate <typename T>\nstruct Add {\n    using value_type = T;\n    static\
+    \ constexpr bool commutative = true;\n\n    // Returns the identity element for\
+    \ addition, which is 0.\n    static constexpr T id() {\n        return T(0);\n\
+    \    }\n\n    // Returns the sum of a and b.\n    static constexpr T op(const\
+    \ T& a, const T& b) {\n        return a + b;\n    }\n\n    static constexpr T\
+    \ inv(const T& x) {\n        return -x;\n    }\n};\n\n}  // namespace monoid\n\
+    }  // namespace m1une\n\n\n#line 1 \"monoid/update.hpp\"\n\n\n\n#line 5 \"monoid/update.hpp\"\
+    \n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid for range updates/assignments.\n\
+    // Uses std::optional to represent the presence of an assignment.\ntemplate <typename\
+    \ T>\nstruct Update {\n    using value_type = std::optional<T>;\n    static constexpr\
+    \ bool commutative = false;\n\n    // The identity element represents \"no operation\"\
+    .\n    static constexpr value_type id() {\n        return std::nullopt;\n    }\n\
+    \n    // Composes two updates. The newer operation 'a' overwrites the older 'b'.\n\
+    \    // If 'a' does not exist, it falls back to 'b'.\n    static constexpr value_type\
+    \ op(const value_type& a, const value_type& b) {\n        return a.has_value()\
+    \ ? a : b;\n    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line\
+    \ 16 \"verify/ds/segtree/persistent_dynamic_dual_segtree.test.cpp\"\n\nnamespace\
+    \ {\n\nvoid test_versions() {\n    using Add = m1une::monoid::Add<long long>;\n\
+    \    using Seg = m1une::ds::PersistentDynamicDualSegtree<Add, int>;\n\n    Seg\
+    \ base(-50, 60, 5);\n    base.reserve(20000);\n    Seg first = base.apply(-10,\
     \ 20, 3);\n    Seg second = first.set(0, 100);\n    Seg branch = base.apply(5,\
     \ 15, 7);\n\n    assert(base.get(0) == 5);\n    assert(first.get(0) == 8);\n \
     \   assert(second.get(0) == 100);\n    assert(branch.get(0) == 5);\n    assert(first.get(-20)\
@@ -600,23 +761,35 @@ data:
     \  assert(versions[check].get(p) == expected[check][std::size_t(p - left)]);\n\
     \    }\n}\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
     \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_versions();\n\
-    \    test_update_order();\n    test_randomized();\n\n    long long a, b;\n   \
-    \ fast_input >> a >> b;\n    fast_output << a + b << '\\n';\n}\n"
-  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include \"\
-    ../../../ds/segtree/persistent_dynamic_dual_segtree.hpp\"\n\n#include \"../../../utilities/fast_io.hpp\"\
-    \n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n#include <optional>\n\
-    #include <vector>\n\n#include \"../../../monoid/add.hpp\"\n#include \"../../../monoid/update.hpp\"\
-    \n\nnamespace {\n\nvoid test_versions() {\n    using Add = m1une::monoid::Add<long\
-    \ long>;\n    using Seg = m1une::ds::PersistentDynamicDualSegtree<Add, int>;\n\
-    \n    Seg base(-50, 60, 5);\n    base.reserve(20000);\n    Seg first = base.apply(-10,\
-    \ 20, 3);\n    Seg second = first.set(0, 100);\n    Seg branch = base.apply(5,\
-    \ 15, 7);\n\n    assert(base.get(0) == 5);\n    assert(first.get(0) == 8);\n \
-    \   assert(second.get(0) == 100);\n    assert(branch.get(0) == 5);\n    assert(first.get(-20)\
-    \ == 5);\n    assert(branch.get(10) == 12);\n    assert(base.node_count() == branch.node_count());\n\
-    \n    std::size_t live = base.node_count();\n    second.release();\n    assert(base.node_count()\
-    \ < live);\n    assert(second.get(0) == 5);\n    assert(first.get(0) == 8);\n\
-    \    first.release();\n    branch.release();\n    assert(base.node_count() ==\
-    \ 0);\n}\n\nvoid test_update_order() {\n    using Update = m1une::monoid::Update<int>;\n\
+    \    test_update_order();\n    test_randomized();\n\n    using mint = m1une::math::modint998244353;\n\
+    \    using Affine = m1une::monoid::Affine<mint>;\n\n    int n, q;\n    fast_input\
+    \ >> n >> q;\n    m1une::ds::PersistentDynamicDualSegtree<Affine, int> seg(0,\
+    \ n, Affine::id());\n\n    for (int i = 0; i < n; i++) {\n        long long x;\n\
+    \        fast_input >> x;\n        Affine::value_type value;\n        value.first\
+    \ = mint(0);\n        value.second = mint(x);\n        seg.set_inplace(i, value);\n\
+    \    }\n\n    for (int query = 0; query < q; query++) {\n        int type;\n \
+    \       fast_input >> type;\n        if (type == 0) {\n            int l, r;\n\
+    \            long long b, c;\n            fast_input >> l >> r >> b >> c;\n  \
+    \          Affine::value_type f;\n            f.first = mint(b);\n           \
+    \ f.second = mint(c);\n            seg.apply_inplace(l, r, f);\n        } else\
+    \ {\n            int p;\n            fast_input >> p;\n            fast_output\
+    \ << seg.get(p).second << '\\n';\n        }\n    }\n}\n"
+  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/range_affine_point_get\"\
+    \n\n#include \"../../../ds/segtree/persistent_dynamic_dual_segtree.hpp\"\n\n#include\
+    \ \"../../../utilities/fast_io.hpp\"\n#include <algorithm>\n#include <cassert>\n\
+    #include <cstdint>\n#include <optional>\n#include <vector>\n\n#include \"../../../math/modint.hpp\"\
+    \n#include \"../../../monoid/affine.hpp\"\n#include \"../../../monoid/add.hpp\"\
+    \n#include \"../../../monoid/update.hpp\"\n\nnamespace {\n\nvoid test_versions()\
+    \ {\n    using Add = m1une::monoid::Add<long long>;\n    using Seg = m1une::ds::PersistentDynamicDualSegtree<Add,\
+    \ int>;\n\n    Seg base(-50, 60, 5);\n    base.reserve(20000);\n    Seg first\
+    \ = base.apply(-10, 20, 3);\n    Seg second = first.set(0, 100);\n    Seg branch\
+    \ = base.apply(5, 15, 7);\n\n    assert(base.get(0) == 5);\n    assert(first.get(0)\
+    \ == 8);\n    assert(second.get(0) == 100);\n    assert(branch.get(0) == 5);\n\
+    \    assert(first.get(-20) == 5);\n    assert(branch.get(10) == 12);\n    assert(base.node_count()\
+    \ == branch.node_count());\n\n    std::size_t live = base.node_count();\n    second.release();\n\
+    \    assert(base.node_count() < live);\n    assert(second.get(0) == 5);\n    assert(first.get(0)\
+    \ == 8);\n    first.release();\n    branch.release();\n    assert(base.node_count()\
+    \ == 0);\n}\n\nvoid test_update_order() {\n    using Update = m1une::monoid::Update<int>;\n\
     \    using Seg = m1une::ds::PersistentDynamicDualSegtree<Update, int>;\n\n   \
     \ Seg base(-10, 11, std::optional<int>(1));\n    Seg first = base.apply(-5, 6,\
     \ std::optional<int>(2));\n    Seg second = first.apply(-2, 3, std::optional<int>(4));\n\
@@ -645,20 +818,33 @@ data:
     \  assert(versions[check].get(p) == expected[check][std::size_t(p - left)]);\n\
     \    }\n}\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
     \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_versions();\n\
-    \    test_update_order();\n    test_randomized();\n\n    long long a, b;\n   \
-    \ fast_input >> a >> b;\n    fast_output << a + b << '\\n';\n}\n"
+    \    test_update_order();\n    test_randomized();\n\n    using mint = m1une::math::modint998244353;\n\
+    \    using Affine = m1une::monoid::Affine<mint>;\n\n    int n, q;\n    fast_input\
+    \ >> n >> q;\n    m1une::ds::PersistentDynamicDualSegtree<Affine, int> seg(0,\
+    \ n, Affine::id());\n\n    for (int i = 0; i < n; i++) {\n        long long x;\n\
+    \        fast_input >> x;\n        Affine::value_type value;\n        value.first\
+    \ = mint(0);\n        value.second = mint(x);\n        seg.set_inplace(i, value);\n\
+    \    }\n\n    for (int query = 0; query < q; query++) {\n        int type;\n \
+    \       fast_input >> type;\n        if (type == 0) {\n            int l, r;\n\
+    \            long long b, c;\n            fast_input >> l >> r >> b >> c;\n  \
+    \          Affine::value_type f;\n            f.first = mint(b);\n           \
+    \ f.second = mint(c);\n            seg.apply_inplace(l, r, f);\n        } else\
+    \ {\n            int p;\n            fast_input >> p;\n            fast_output\
+    \ << seg.get(p).second << '\\n';\n        }\n    }\n}\n"
   dependsOn:
   - ds/segtree/persistent_dynamic_dual_segtree.hpp
   - monoid/concept.hpp
   - ds/segtree/dynamic_segtree_common.hpp
   - ds/segtree/persistent_node_pool.hpp
   - utilities/fast_io.hpp
+  - math/modint.hpp
+  - monoid/affine.hpp
   - monoid/add.hpp
   - monoid/update.hpp
   isVerificationFile: true
   path: verify/ds/segtree/persistent_dynamic_dual_segtree.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 18:06:21+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/segtree/persistent_dynamic_dual_segtree.test.cpp

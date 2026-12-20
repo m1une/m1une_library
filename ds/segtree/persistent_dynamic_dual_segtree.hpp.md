@@ -43,11 +43,31 @@ data:
     \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
     \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
     \ namespace m1une\n\n\n#line 1 \"ds/segtree/dynamic_segtree_common.hpp\"\n\n\n\
-    \n#line 11 \"ds/segtree/dynamic_segtree_common.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ ds {\nnamespace detail {\n\ntemplate <std::integral Index>\nusing dynamic_size_type\
-    \ = std::make_unsigned_t<Index>;\n\ntemplate <std::integral Index>\nconstexpr\
-    \ dynamic_size_type<Index> dynamic_distance(Index left, Index right) {\n    return\
-    \ static_cast<dynamic_size_type<Index>>(right) - static_cast<dynamic_size_type<Index>>(left);\n\
+    \n#include <algorithm>\n#include <bit>\n#line 14 \"ds/segtree/dynamic_segtree_common.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\n// Keep integer node\
+    \ ids while growing without copying the whole tree.\n// The first block grows\
+    \ on demand so even tiny trees stay inexpensive.\ntemplate <class Node>\nclass\
+    \ DynamicNodeStorage {\n    static constexpr std::size_t block_size =\n      \
+    \  std::max<std::size_t>(1, std::bit_floor(128 * 1024 / sizeof(Node)));\n    std::vector<std::vector<Node>>\
+    \ blocks;\n    std::size_t count = 0;\n\n   public:\n    std::size_t size() const\
+    \ { return count; }\n\n    Node& operator[](std::size_t id) {\n        return\
+    \ blocks[id / block_size][id % block_size];\n    }\n\n    const Node& operator[](std::size_t\
+    \ id) const {\n        return blocks[id / block_size][id % block_size];\n    }\n\
+    \n    template <class... Args>\n    void emplace_back(Args&&... args) {\n    \
+    \    std::size_t i = count / block_size;\n        if (i == blocks.size()) {\n\
+    \            blocks.emplace_back();\n            if (i) blocks.back().reserve(block_size);\n\
+    \        }\n        blocks[i].emplace_back(std::forward<Args>(args)...);\n   \
+    \     ++count;\n    }\n\n    void reserve(std::size_t n) {\n        if (n <= count)\
+    \ return;\n        std::size_t total = 1 + (n - 1) / block_size;\n        if (blocks.size()\
+    \ < total) blocks.resize(total);\n        for (std::size_t i = count / block_size;\
+    \ i < total; ++i) {\n            blocks[i].reserve(i == 0 && n < block_size ?\
+    \ n : block_size);\n        }\n    }\n\n    // Keep the sentinel at index zero\
+    \ and reuse allocated blocks.\n    void clear_nodes() {\n        for (std::size_t\
+    \ i = (count - 1) / block_size; i > 0; --i) blocks[i].clear();\n        blocks[0].erase(blocks[0].begin()\
+    \ + 1, blocks[0].end());\n        count = 1;\n    }\n};\n\ntemplate <std::integral\
+    \ Index>\nusing dynamic_size_type = std::make_unsigned_t<Index>;\n\ntemplate <std::integral\
+    \ Index>\nconstexpr dynamic_size_type<Index> dynamic_distance(Index left, Index\
+    \ right) {\n    return static_cast<dynamic_size_type<Index>>(right) - static_cast<dynamic_size_type<Index>>(left);\n\
     }\n\ntemplate <class Monoid, class Size>\ntypename Monoid::value_type monoid_repeat(typename\
     \ Monoid::value_type value, Size count) {\n    typename Monoid::value_type result\
     \ = Monoid::id();\n    while (count != 0) {\n        if (count & 1) result = Monoid::op(result,\
@@ -96,22 +116,22 @@ data:
     \    }\n};\n\n}  // namespace detail\n}  // namespace ds\n}  // namespace m1une\n\
     \n\n#line 1 \"ds/segtree/persistent_node_pool.hpp\"\n\n\n\n#line 9 \"ds/segtree/persistent_node_pool.hpp\"\
     \n\nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\n// Node must have\
-    \ integer `left`, `right`, and `references` members.\ntemplate <class Node>\n\
-    struct PersistentNodePool {\n    std::vector<Node> nodes;\n    int first_free\
-    \ = 0;\n    std::size_t live_nodes = 0;\n\n   private:\n    void release_zero(int\
-    \ node) {\n        int left = nodes[node].left;\n        int right = nodes[node].right;\n\
-    \        nodes[node] = Node();\n        nodes[node].left = first_free;\n     \
-    \   first_free = node;\n        --live_nodes;\n        if (left && --nodes[left].references\
-    \ == 0) release_zero(left);\n        if (right && --nodes[right].references ==\
-    \ 0) release_zero(right);\n    }\n\n   public:\n    PersistentNodePool() { nodes.emplace_back();\
-    \ }\n\n    void reserve(std::size_t capacity) { nodes.reserve(capacity + 1); }\n\
-    \n    Node& operator[](int node) { return nodes[node]; }\n\n    const Node& operator[](int\
-    \ node) const { return nodes[node]; }\n\n    void retain(int node) {\n       \
-    \ if (node) ++nodes[node].references;\n    }\n\n    void release(int node) {\n\
-    \        if (!node) return;\n        assert(nodes[node].references > 0);\n   \
-    \     if (--nodes[node].references == 0) release_zero(node);\n    }\n\n    template\
-    \ <class... Args>\n    int emplace(Args&&... args) {\n        int result;\n  \
-    \      if (!first_free) {\n            assert(nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
+    \ integer `left`, `right`, and `references` members.\ntemplate <class Node, class\
+    \ Storage = std::vector<Node>>\nstruct PersistentNodePool {\n    Storage nodes;\n\
+    \    int first_free = 0;\n    std::size_t live_nodes = 0;\n\n   private:\n   \
+    \ void release_zero(int node) {\n        int left = nodes[node].left;\n      \
+    \  int right = nodes[node].right;\n        nodes[node] = Node();\n        nodes[node].left\
+    \ = first_free;\n        first_free = node;\n        --live_nodes;\n        if\
+    \ (left && --nodes[left].references == 0) release_zero(left);\n        if (right\
+    \ && --nodes[right].references == 0) release_zero(right);\n    }\n\n   public:\n\
+    \    PersistentNodePool() { nodes.emplace_back(); }\n\n    void reserve(std::size_t\
+    \ capacity) { nodes.reserve(capacity + 1); }\n\n    Node& operator[](int node)\
+    \ { return nodes[node]; }\n\n    const Node& operator[](int node) const { return\
+    \ nodes[node]; }\n\n    void retain(int node) {\n        if (node) ++nodes[node].references;\n\
+    \    }\n\n    void release(int node) {\n        if (!node) return;\n        assert(nodes[node].references\
+    \ > 0);\n        if (--nodes[node].references == 0) release_zero(node);\n    }\n\
+    \n    template <class... Args>\n    int emplace(Args&&... args) {\n        int\
+    \ result;\n        if (!first_free) {\n            assert(nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
     \            nodes.emplace_back(std::forward<Args>(args)...);\n            result\
     \ = int(nodes.size()) - 1;\n        } else {\n            result = first_free;\n\
     \            first_free = nodes[result].left;\n            nodes[result] = Node(std::forward<Args>(args)...);\n\
@@ -141,8 +161,8 @@ data:
     \    T initial_value;\n\n        Config(Index left_bound, Index right_bound, T\
     \ value)\n            : left(left_bound), right(right_bound), initial_value(std::move(value))\
     \ {\n            assert(left <= right);\n        }\n    };\n\n    std::shared_ptr<const\
-    \ Config> _config;\n    using Pool = detail::PersistentNodePool<Node>;\n    std::shared_ptr<Pool>\
-    \ _pool;\n    int _root;\n\n    PersistentDynamicDualSegtree(std::shared_ptr<const\
+    \ Config> _config;\n    using Pool = detail::PersistentNodePool<Node, detail::DynamicNodeStorage<Node>>;\n\
+    \    std::shared_ptr<Pool> _pool;\n    int _root;\n\n    PersistentDynamicDualSegtree(std::shared_ptr<const\
     \ Config> config, std::shared_ptr<Pool> pool, int root)\n        : _config(std::move(config)),\
     \ _pool(std::move(pool)), _root(root) {\n        _pool->retain(_root);\n    }\n\
     \n    int new_node() const { return _pool->emplace(); }\n\n    int clone_or_new(int\
@@ -267,9 +287,9 @@ data:
     \ left_bound, Index right_bound, T value)\n            : left(left_bound), right(right_bound),\
     \ initial_value(std::move(value)) {\n            assert(left <= right);\n    \
     \    }\n    };\n\n    std::shared_ptr<const Config> _config;\n    using Pool =\
-    \ detail::PersistentNodePool<Node>;\n    std::shared_ptr<Pool> _pool;\n    int\
-    \ _root;\n\n    PersistentDynamicDualSegtree(std::shared_ptr<const Config> config,\
-    \ std::shared_ptr<Pool> pool, int root)\n        : _config(std::move(config)),\
+    \ detail::PersistentNodePool<Node, detail::DynamicNodeStorage<Node>>;\n    std::shared_ptr<Pool>\
+    \ _pool;\n    int _root;\n\n    PersistentDynamicDualSegtree(std::shared_ptr<const\
+    \ Config> config, std::shared_ptr<Pool> pool, int root)\n        : _config(std::move(config)),\
     \ _pool(std::move(pool)), _root(root) {\n        _pool->retain(_root);\n    }\n\
     \n    int new_node() const { return _pool->emplace(); }\n\n    int clone_or_new(int\
     \ t, bool copy_on_write = false) const {\n        if (!t) return new_node();\n\
@@ -383,7 +403,7 @@ data:
   isVerificationFile: false
   path: ds/segtree/persistent_dynamic_dual_segtree.hpp
   requiredBy: []
-  timestamp: '2026-08-12 03:11:00+09:00'
+  timestamp: '2026-12-20 18:06:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/segtree/persistent_dynamic_dual_segtree.test.cpp
@@ -403,13 +423,19 @@ returns a new version while preserving every earlier version.
 `Monoid::op(x, v)`. This order is preserved for non-commutative monoids.
 Untouched coordinates have one uniform `initial_value`.
 
-Versions derived from the same root share a contiguous node pool. Queries do
+Versions derived from the same root share a block pool. Queries do
 not push tags, mutate versions, or allocate nodes. Unreferenced nodes are
 recycled after version destruction, assignment, or `release()`.
 
 The `_inplace` updates mutate only the current handle with copy-on-write,
 cloning shared nodes before a write and reusing unique nodes. Ordinary `set` and
 `apply` continue to return new persistent versions.
+
+The pool grows one block at a time. Each block holds a power of two
+nodes, chosen to target at most 128 KiB of node data. The first block starts
+small. Once it fills, adding a block leaves existing nodes in place.
+`reserve(n)` is optional and reserves space for $n$ nodes in advance.
+The pool retains its peak capacity until its last owner is destroyed.
 
 ## Template Parameters
 
@@ -440,7 +466,7 @@ version family.
 | `Index left_bound()` | Returns the left endpoint. | $O(1)$ |
 | `Index right_bound()` | Returns the right endpoint. | $O(1)$ |
 | `const T& initial_value()` | Returns the uniform initial point value. | $O(1)$ |
-| `void reserve(size_t n)` | Reserves shared-pool space for `n` nodes. | $O(K)$ |
+| `void reserve(size_t n)` | Reserves shared-pool space for `n` nodes. | $O(n)$ |
 | `size_t node_count()` | Returns live nodes across shared versions. | $O(1)$ |
 | `void release()` | Releases this root and resets the handle to the uniform initial version. | $O(F)$ |
 | `PersistentDynamicDualSegtree set(Index p, T x)` | Returns a version assigning `x` at `p`. | $O(\log U)$ |
@@ -458,11 +484,12 @@ slots are reused by later updates.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "ds/segtree/persistent_dynamic_dual_segtree.hpp"
 #include "monoid/add.hpp"
 
-#include <iostream>
+#include <cassert>
 
 int main() {
     using Add = m1une::monoid::Add<long long>;
@@ -472,8 +499,8 @@ int main() {
     Seg first = base.apply(-100, 200, 7);
     Seg second = first.apply(50, 60, 3);
 
-    std::cout << base.get(55) << "\n";    // 0
-    std::cout << first.get(55) << "\n";   // 7
-    std::cout << second.get(55) << "\n";  // 10
+    assert(base.get(55) == 0);
+    assert(first.get(55) == 7);
+    assert(second.get(55) == 10);
 }
 ```

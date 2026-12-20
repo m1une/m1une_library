@@ -123,6 +123,7 @@ constructor initializes empty identities, rather than zero-valued leaves.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include <cassert>
 #include <vector>

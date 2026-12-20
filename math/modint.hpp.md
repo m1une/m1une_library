@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn: []
   _extendedRequiredBy:
+  - icon: ':warning:'
+    path: benchmarks/library.cpp
+    title: benchmarks/library.cpp
   - icon: ':heavy_check_mark:'
     path: geometry/all.hpp
     title: Geometry Bundle
@@ -150,6 +153,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/lazy_segtree.test.cpp
     title: verify/ds/segtree/lazy_segtree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/segtree/persistent_dynamic_dual_segtree.test.cpp
+    title: verify/ds/segtree/persistent_dynamic_dual_segtree.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
     title: verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
@@ -836,6 +842,7 @@ data:
   isVerificationFile: false
   path: math/modint.hpp
   requiredBy:
+  - benchmarks/library.cpp
   - utilities/bigint.hpp
   - math/fps/power_projection.hpp
   - math/fps/composition.hpp
@@ -879,6 +886,7 @@ data:
   - verify/ds/dsu/range_parallel_dsu.test.cpp
   - verify/ds/segtree/persistent_segtree_beats.test.cpp
   - verify/ds/segtree/range_update_range_product.test.cpp
+  - verify/ds/segtree/persistent_dynamic_dual_segtree.test.cpp
   - verify/ds/segtree/rollback_lazy_segtree.test.cpp
   - verify/ds/segtree/dynamic_dual_segtree.test.cpp
   - verify/ds/segtree/dynamic_lazy_segtree.test.cpp

@@ -8,6 +8,9 @@ data:
     path: math/modint.hpp
     title: ModInt
   _extendedRequiredBy:
+  - icon: ':warning:'
+    path: benchmarks/library.cpp
+    title: benchmarks/library.cpp
   - icon: ':heavy_check_mark:'
     path: geometry/all.hpp
     title: Geometry Bundle
@@ -1300,6 +1303,7 @@ data:
   isVerificationFile: false
   path: math/fps/convolution.hpp
   requiredBy:
+  - benchmarks/library.cpp
   - utilities/bigint.hpp
   - math/fps/power_projection.hpp
   - math/fps/composition.hpp
@@ -1427,6 +1431,10 @@ The implementation automatically chooses between:
   $2^{23}$ coefficients;
 * three NTT convolutions plus CRT reconstruction for moduli such as
   `1000000007`.
+
+For modulus $998244353$, GCC builds on x86 can dispatch to AVX2 kernels
+at runtime. Define `M1UNE_FPS_DISABLE_X86_SIMD` before including this header
+to force the scalar implementation.
 
 ## Interface
 

@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn: []
   _extendedRequiredBy:
+  - icon: ':warning:'
+    path: benchmarks/library.cpp
+    title: benchmarks/library.cpp
   - icon: ':heavy_check_mark:'
     path: ds/segtree/dynamic_dual_segtree.hpp
     title: Dynamic Dual Segment Tree
@@ -54,21 +57,45 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/persistent_dynamic_segtree.test.cpp
     title: verify/ds/segtree/persistent_dynamic_segtree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/monoid/commutative_flags.test.cpp
+    title: verify/monoid/commutative_flags.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     links: []
   bundledCode: "#line 1 \"ds/segtree/dynamic_segtree_common.hpp\"\n\n\n\n#include\
-    \ <cassert>\n#include <concepts>\n#include <limits>\n#include <numeric>\n#include\
-    \ <type_traits>\n#include <utility>\n#include <vector>\n\nnamespace m1une {\n\
-    namespace ds {\nnamespace detail {\n\ntemplate <std::integral Index>\nusing dynamic_size_type\
-    \ = std::make_unsigned_t<Index>;\n\ntemplate <std::integral Index>\nconstexpr\
-    \ dynamic_size_type<Index> dynamic_distance(Index left, Index right) {\n    return\
-    \ static_cast<dynamic_size_type<Index>>(right) - static_cast<dynamic_size_type<Index>>(left);\n\
-    }\n\ntemplate <class Monoid, class Size>\ntypename Monoid::value_type monoid_repeat(typename\
-    \ Monoid::value_type value, Size count) {\n    typename Monoid::value_type result\
-    \ = Monoid::id();\n    while (count != 0) {\n        if (count & 1) result = Monoid::op(result,\
+    \ <algorithm>\n#include <bit>\n#include <cassert>\n#include <cstddef>\n#include\
+    \ <concepts>\n#include <limits>\n#include <numeric>\n#include <type_traits>\n\
+    #include <utility>\n#include <vector>\n\nnamespace m1une {\nnamespace ds {\nnamespace\
+    \ detail {\n\n// Keep integer node ids while growing without copying the whole\
+    \ tree.\n// The first block grows on demand so even tiny trees stay inexpensive.\n\
+    template <class Node>\nclass DynamicNodeStorage {\n    static constexpr std::size_t\
+    \ block_size =\n        std::max<std::size_t>(1, std::bit_floor(128 * 1024 / sizeof(Node)));\n\
+    \    std::vector<std::vector<Node>> blocks;\n    std::size_t count = 0;\n\n  \
+    \ public:\n    std::size_t size() const { return count; }\n\n    Node& operator[](std::size_t\
+    \ id) {\n        return blocks[id / block_size][id % block_size];\n    }\n\n \
+    \   const Node& operator[](std::size_t id) const {\n        return blocks[id /\
+    \ block_size][id % block_size];\n    }\n\n    template <class... Args>\n    void\
+    \ emplace_back(Args&&... args) {\n        std::size_t i = count / block_size;\n\
+    \        if (i == blocks.size()) {\n            blocks.emplace_back();\n     \
+    \       if (i) blocks.back().reserve(block_size);\n        }\n        blocks[i].emplace_back(std::forward<Args>(args)...);\n\
+    \        ++count;\n    }\n\n    void reserve(std::size_t n) {\n        if (n <=\
+    \ count) return;\n        std::size_t total = 1 + (n - 1) / block_size;\n    \
+    \    if (blocks.size() < total) blocks.resize(total);\n        for (std::size_t\
+    \ i = count / block_size; i < total; ++i) {\n            blocks[i].reserve(i ==\
+    \ 0 && n < block_size ? n : block_size);\n        }\n    }\n\n    // Keep the\
+    \ sentinel at index zero and reuse allocated blocks.\n    void clear_nodes() {\n\
+    \        for (std::size_t i = (count - 1) / block_size; i > 0; --i) blocks[i].clear();\n\
+    \        blocks[0].erase(blocks[0].begin() + 1, blocks[0].end());\n        count\
+    \ = 1;\n    }\n};\n\ntemplate <std::integral Index>\nusing dynamic_size_type =\
+    \ std::make_unsigned_t<Index>;\n\ntemplate <std::integral Index>\nconstexpr dynamic_size_type<Index>\
+    \ dynamic_distance(Index left, Index right) {\n    return static_cast<dynamic_size_type<Index>>(right)\
+    \ - static_cast<dynamic_size_type<Index>>(left);\n}\n\ntemplate <class Monoid,\
+    \ class Size>\ntypename Monoid::value_type monoid_repeat(typename Monoid::value_type\
+    \ value, Size count) {\n    typename Monoid::value_type result = Monoid::id();\n\
+    \    while (count != 0) {\n        if (count & 1) result = Monoid::op(result,\
     \ value);\n        count >>= 1;\n        if (count != 0) value = Monoid::op(value,\
     \ value);\n    }\n    return result;\n}\n\ntemplate <class ActedMonoid>\ntypename\
     \ ActedMonoid::value_type dynamic_mapping(\n    const typename ActedMonoid::operator_type&\
@@ -114,15 +141,36 @@ data:
     \    }\n};\n\n}  // namespace detail\n}  // namespace ds\n}  // namespace m1une\n\
     \n\n"
   code: "#ifndef M1UNE_DYNAMIC_SEGTREE_COMMON_HPP\n#define M1UNE_DYNAMIC_SEGTREE_COMMON_HPP\
-    \ 1\n\n#include <cassert>\n#include <concepts>\n#include <limits>\n#include <numeric>\n\
-    #include <type_traits>\n#include <utility>\n#include <vector>\n\nnamespace m1une\
-    \ {\nnamespace ds {\nnamespace detail {\n\ntemplate <std::integral Index>\nusing\
-    \ dynamic_size_type = std::make_unsigned_t<Index>;\n\ntemplate <std::integral\
-    \ Index>\nconstexpr dynamic_size_type<Index> dynamic_distance(Index left, Index\
-    \ right) {\n    return static_cast<dynamic_size_type<Index>>(right) - static_cast<dynamic_size_type<Index>>(left);\n\
-    }\n\ntemplate <class Monoid, class Size>\ntypename Monoid::value_type monoid_repeat(typename\
-    \ Monoid::value_type value, Size count) {\n    typename Monoid::value_type result\
-    \ = Monoid::id();\n    while (count != 0) {\n        if (count & 1) result = Monoid::op(result,\
+    \ 1\n\n#include <algorithm>\n#include <bit>\n#include <cassert>\n#include <cstddef>\n\
+    #include <concepts>\n#include <limits>\n#include <numeric>\n#include <type_traits>\n\
+    #include <utility>\n#include <vector>\n\nnamespace m1une {\nnamespace ds {\nnamespace\
+    \ detail {\n\n// Keep integer node ids while growing without copying the whole\
+    \ tree.\n// The first block grows on demand so even tiny trees stay inexpensive.\n\
+    template <class Node>\nclass DynamicNodeStorage {\n    static constexpr std::size_t\
+    \ block_size =\n        std::max<std::size_t>(1, std::bit_floor(128 * 1024 / sizeof(Node)));\n\
+    \    std::vector<std::vector<Node>> blocks;\n    std::size_t count = 0;\n\n  \
+    \ public:\n    std::size_t size() const { return count; }\n\n    Node& operator[](std::size_t\
+    \ id) {\n        return blocks[id / block_size][id % block_size];\n    }\n\n \
+    \   const Node& operator[](std::size_t id) const {\n        return blocks[id /\
+    \ block_size][id % block_size];\n    }\n\n    template <class... Args>\n    void\
+    \ emplace_back(Args&&... args) {\n        std::size_t i = count / block_size;\n\
+    \        if (i == blocks.size()) {\n            blocks.emplace_back();\n     \
+    \       if (i) blocks.back().reserve(block_size);\n        }\n        blocks[i].emplace_back(std::forward<Args>(args)...);\n\
+    \        ++count;\n    }\n\n    void reserve(std::size_t n) {\n        if (n <=\
+    \ count) return;\n        std::size_t total = 1 + (n - 1) / block_size;\n    \
+    \    if (blocks.size() < total) blocks.resize(total);\n        for (std::size_t\
+    \ i = count / block_size; i < total; ++i) {\n            blocks[i].reserve(i ==\
+    \ 0 && n < block_size ? n : block_size);\n        }\n    }\n\n    // Keep the\
+    \ sentinel at index zero and reuse allocated blocks.\n    void clear_nodes() {\n\
+    \        for (std::size_t i = (count - 1) / block_size; i > 0; --i) blocks[i].clear();\n\
+    \        blocks[0].erase(blocks[0].begin() + 1, blocks[0].end());\n        count\
+    \ = 1;\n    }\n};\n\ntemplate <std::integral Index>\nusing dynamic_size_type =\
+    \ std::make_unsigned_t<Index>;\n\ntemplate <std::integral Index>\nconstexpr dynamic_size_type<Index>\
+    \ dynamic_distance(Index left, Index right) {\n    return static_cast<dynamic_size_type<Index>>(right)\
+    \ - static_cast<dynamic_size_type<Index>>(left);\n}\n\ntemplate <class Monoid,\
+    \ class Size>\ntypename Monoid::value_type monoid_repeat(typename Monoid::value_type\
+    \ value, Size count) {\n    typename Monoid::value_type result = Monoid::id();\n\
+    \    while (count != 0) {\n        if (count & 1) result = Monoid::op(result,\
     \ value);\n        count >>= 1;\n        if (count != 0) value = Monoid::op(value,\
     \ value);\n    }\n    return result;\n}\n\ntemplate <class ActedMonoid>\ntypename\
     \ ActedMonoid::value_type dynamic_mapping(\n    const typename ActedMonoid::operator_type&\
@@ -180,7 +228,8 @@ data:
   - ds/segtree/persistent_dynamic_dual_segtree.hpp
   - ds/segtree/dynamic_segtree.hpp
   - ds/segtree/rollback_dynamic_lazy_segtree.hpp
-  timestamp: '2026-06-21 02:09:58+09:00'
+  - benchmarks/library.cpp
+  timestamp: '2026-12-20 18:06:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/rollback_counterparts.test.cpp
@@ -191,6 +240,7 @@ data:
   - verify/ds/segtree/persistent_dynamic_segtree.test.cpp
   - verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
   - verify/ds/persistent_cow.test.cpp
+  - verify/monoid/commutative_flags.test.cpp
 documentation_of: ds/segtree/dynamic_segtree_common.hpp
 layout: document
 redirect_from:

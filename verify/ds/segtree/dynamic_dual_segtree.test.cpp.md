@@ -36,15 +36,36 @@ data:
     \ PROBLEM \"https://judge.yosupo.jp/problem/range_affine_point_get\"\n\n#line\
     \ 1 \"ds/segtree/dynamic_dual_segtree.hpp\"\n\n\n\n#include <cassert>\n#include\
     \ <concepts>\n#include <cstddef>\n#include <limits>\n#include <numeric>\n#include\
-    \ <type_traits>\n#include <utility>\n#include <vector>\n\n#line 1 \"ds/segtree/dynamic_segtree_common.hpp\"\
-    \n\n\n\n#line 11 \"ds/segtree/dynamic_segtree_common.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace ds {\nnamespace detail {\n\ntemplate <std::integral Index>\nusing\
-    \ dynamic_size_type = std::make_unsigned_t<Index>;\n\ntemplate <std::integral\
-    \ Index>\nconstexpr dynamic_size_type<Index> dynamic_distance(Index left, Index\
-    \ right) {\n    return static_cast<dynamic_size_type<Index>>(right) - static_cast<dynamic_size_type<Index>>(left);\n\
-    }\n\ntemplate <class Monoid, class Size>\ntypename Monoid::value_type monoid_repeat(typename\
-    \ Monoid::value_type value, Size count) {\n    typename Monoid::value_type result\
-    \ = Monoid::id();\n    while (count != 0) {\n        if (count & 1) result = Monoid::op(result,\
+    \ <type_traits>\n#include <utility>\n\n#line 1 \"ds/segtree/dynamic_segtree_common.hpp\"\
+    \n\n\n\n#include <algorithm>\n#include <bit>\n#line 13 \"ds/segtree/dynamic_segtree_common.hpp\"\
+    \n#include <vector>\n\nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\
+    \n// Keep integer node ids while growing without copying the whole tree.\n// The\
+    \ first block grows on demand so even tiny trees stay inexpensive.\ntemplate <class\
+    \ Node>\nclass DynamicNodeStorage {\n    static constexpr std::size_t block_size\
+    \ =\n        std::max<std::size_t>(1, std::bit_floor(128 * 1024 / sizeof(Node)));\n\
+    \    std::vector<std::vector<Node>> blocks;\n    std::size_t count = 0;\n\n  \
+    \ public:\n    std::size_t size() const { return count; }\n\n    Node& operator[](std::size_t\
+    \ id) {\n        return blocks[id / block_size][id % block_size];\n    }\n\n \
+    \   const Node& operator[](std::size_t id) const {\n        return blocks[id /\
+    \ block_size][id % block_size];\n    }\n\n    template <class... Args>\n    void\
+    \ emplace_back(Args&&... args) {\n        std::size_t i = count / block_size;\n\
+    \        if (i == blocks.size()) {\n            blocks.emplace_back();\n     \
+    \       if (i) blocks.back().reserve(block_size);\n        }\n        blocks[i].emplace_back(std::forward<Args>(args)...);\n\
+    \        ++count;\n    }\n\n    void reserve(std::size_t n) {\n        if (n <=\
+    \ count) return;\n        std::size_t total = 1 + (n - 1) / block_size;\n    \
+    \    if (blocks.size() < total) blocks.resize(total);\n        for (std::size_t\
+    \ i = count / block_size; i < total; ++i) {\n            blocks[i].reserve(i ==\
+    \ 0 && n < block_size ? n : block_size);\n        }\n    }\n\n    // Keep the\
+    \ sentinel at index zero and reuse allocated blocks.\n    void clear_nodes() {\n\
+    \        for (std::size_t i = (count - 1) / block_size; i > 0; --i) blocks[i].clear();\n\
+    \        blocks[0].erase(blocks[0].begin() + 1, blocks[0].end());\n        count\
+    \ = 1;\n    }\n};\n\ntemplate <std::integral Index>\nusing dynamic_size_type =\
+    \ std::make_unsigned_t<Index>;\n\ntemplate <std::integral Index>\nconstexpr dynamic_size_type<Index>\
+    \ dynamic_distance(Index left, Index right) {\n    return static_cast<dynamic_size_type<Index>>(right)\
+    \ - static_cast<dynamic_size_type<Index>>(left);\n}\n\ntemplate <class Monoid,\
+    \ class Size>\ntypename Monoid::value_type monoid_repeat(typename Monoid::value_type\
+    \ value, Size count) {\n    typename Monoid::value_type result = Monoid::id();\n\
+    \    while (count != 0) {\n        if (count & 1) result = Monoid::op(result,\
     \ value);\n        count >>= 1;\n        if (count != 0) value = Monoid::op(value,\
     \ value);\n    }\n    return result;\n}\n\ntemplate <class ActedMonoid>\ntypename\
     \ ActedMonoid::value_type dynamic_mapping(\n    const typename ActedMonoid::operator_type&\
@@ -104,19 +125,20 @@ data:
     \ M::value_type>;\n};\n\n// Concept for commutative groups. Commutativity is a\
     \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
     \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
-    \ namespace m1une\n\n\n#line 15 \"ds/segtree/dynamic_dual_segtree.hpp\"\n\nnamespace\
+    \ namespace m1une\n\n\n#line 14 \"ds/segtree/dynamic_dual_segtree.hpp\"\n\nnamespace\
     \ m1une {\nnamespace ds {\n\n// A sparse dual segment tree over an integral half-open\
     \ interval.\ntemplate <m1une::monoid::IsMonoid Monoid, std::integral Index = long\
     \ long>\nrequires(!std::same_as<std::remove_cv_t<Index>, bool>)\nstruct DynamicDualSegtree\
     \ {\n    using T = typename Monoid::value_type;\n    using index_type = Index;\n\
     \    using size_type = detail::dynamic_size_type<Index>;\n\n   private:\n    struct\
-    \ Node {\n        T val;\n        int left;\n        int right;\n        bool\
-    \ has_lazy;\n\n        Node() : val(Monoid::id()), left(0), right(0), has_lazy(false)\
-    \ {}\n    };\n\n    Index _left;\n    Index _right;\n    T _initial_value;\n \
-    \   int _root;\n    std::vector<Node> _nodes;\n\n    int new_node() {\n      \
-    \  assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n   \
-    \     _nodes.emplace_back();\n        return int(_nodes.size()) - 1;\n    }\n\n\
-    \    void all_apply(int& t, Index left, Index right, const T& x) {\n        if\
+    \ Node {\n        T val;\n        // A node id is a nonnegative int, leaving one\
+    \ bit for the flag.\n        unsigned left : std::numeric_limits<int>::digits;\n\
+    \        unsigned has_lazy : 1;\n        int right;\n\n        Node() : val(Monoid::id()),\
+    \ left(0), has_lazy(false), right(0) {}\n    };\n\n    Index _left;\n    Index\
+    \ _right;\n    T _initial_value;\n    int _root;\n    detail::DynamicNodeStorage<Node>\
+    \ _nodes;\n\n    int new_node() {\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
+    \        _nodes.emplace_back();\n        return int(_nodes.size()) - 1;\n    }\n\
+    \n    void all_apply(int& t, Index left, Index right, const T& x) {\n        if\
     \ (!t) t = new_node();\n        Node& node = _nodes[t];\n        if (std::midpoint(left,\
     \ right) == left) {\n            T value = node.has_lazy ? node.val : _initial_value;\n\
     \            node.val = Monoid::op(x, value);\n            node.has_lazy = true;\n\
@@ -156,18 +178,18 @@ data:
     \ <= n);\n    }\n\n    DynamicDualSegtree(Index left, Index right)\n        :\
     \ DynamicDualSegtree(left, right, Monoid::id()) {}\n\n    DynamicDualSegtree(Index\
     \ left, Index right, T initial_value)\n        : _left(left),\n          _right(right),\n\
-    \          _initial_value(std::move(initial_value)),\n          _root(0),\n  \
-    \        _nodes(1) {\n        assert(left <= right);\n    }\n\n    size_type size()\
-    \ const {\n        return detail::dynamic_distance(_left, _right);\n    }\n\n\
-    \    bool empty() const {\n        return _left == _right;\n    }\n\n    Index\
-    \ left_bound() const {\n        return _left;\n    }\n\n    Index right_bound()\
+    \          _initial_value(std::move(initial_value)),\n          _root(0) {\n \
+    \       _nodes.emplace_back();\n        assert(left <= right);\n    }\n\n    size_type\
+    \ size() const {\n        return detail::dynamic_distance(_left, _right);\n  \
+    \  }\n\n    bool empty() const {\n        return _left == _right;\n    }\n\n \
+    \   Index left_bound() const {\n        return _left;\n    }\n\n    Index right_bound()\
     \ const {\n        return _right;\n    }\n\n    const T& initial_value() const\
     \ {\n        return _initial_value;\n    }\n\n    void reserve(std::size_t node_capacity)\
     \ {\n        assert(node_capacity < std::numeric_limits<std::size_t>::max());\n\
     \        _nodes.reserve(node_capacity + 1);\n    }\n\n    std::size_t node_count()\
     \ const {\n        return _nodes.size() - 1;\n    }\n\n    void clear() {\n  \
-    \      _root = 0;\n        _nodes.resize(1);\n    }\n\n    void set(Index p, T\
-    \ x) {\n        assert(_left <= p && p < _right);\n        _root = set_node(_root,\
+    \      _root = 0;\n        _nodes.clear_nodes();\n    }\n\n    void set(Index\
+    \ p, T x) {\n        assert(_left <= p && p < _right);\n        _root = set_node(_root,\
     \ _left, _right, p, std::move(x));\n    }\n\n    T get(Index p) const {\n    \
     \    assert(_left <= p && p < _right);\n        int t = _root;\n        Index\
     \ left = _left;\n        Index right = _right;\n        T inherited = Monoid::id();\n\
@@ -184,10 +206,10 @@ data:
     \ left, Index right, const T& x) {\n        assert(_left <= left && left <= right\
     \ && right <= _right);\n        if (left == right) return;\n        _root = apply_node(_root,\
     \ _left, _right, left, right, x);\n    }\n};\n\n}  // namespace ds\n}  // namespace\
-    \ m1une\n\n\n#line 4 \"verify/ds/segtree/dynamic_dual_segtree.test.cpp\"\n\n#include\
-    \ <algorithm>\n#line 7 \"verify/ds/segtree/dynamic_dual_segtree.test.cpp\"\n#include\
-    \ <cstdint>\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
-    \n#include <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
+    \ m1une\n\n\n#line 4 \"verify/ds/segtree/dynamic_dual_segtree.test.cpp\"\n\n#line\
+    \ 7 \"verify/ds/segtree/dynamic_dual_segtree.test.cpp\"\n#include <cstdint>\n\
+    #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
+    \ <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
     \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
     #include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
     #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
@@ -694,7 +716,7 @@ data:
   isVerificationFile: true
   path: verify/ds/segtree/dynamic_dual_segtree.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-20 18:06:21+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/segtree/dynamic_dual_segtree.test.cpp

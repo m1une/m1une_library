@@ -26,22 +26,23 @@ data:
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     '*NOT_SPECIAL_COMMENTS*': ''
-    PROBLEM: https://judge.yosupo.jp/problem/aplusb
+    PROBLEM: https://judge.yosupo.jp/problem/point_add_range_sum
     links:
-    - https://judge.yosupo.jp/problem/aplusb
+    - https://judge.yosupo.jp/problem/point_add_range_sum
   bundledCode: "#line 1 \"verify/ds/segtree/persistent_dynamic_segtree.test.cpp\"\n\
-    #define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#line 1 \"ds/segtree/persistent_dynamic_segtree.hpp\"\
-    \n\n\n\n#include <cassert>\n#include <concepts>\n#include <cstddef>\n#include\
-    \ <limits>\n#include <memory>\n#include <numeric>\n#include <type_traits>\n#include\
-    \ <utility>\n#include <vector>\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#line\
-    \ 5 \"monoid/concept.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n// Concept\
-    \ to check if a type satisfies the requirements of a Monoid.\n// A Monoid must\
-    \ have a `value_type`, an identity element `id()`, and an associative binary operation\
-    \ `op()`.\ntemplate <typename M>\nconcept IsMonoid = requires(typename M::value_type\
-    \ a, typename M::value_type b) {\n    // 1. Must define `value_type`\n    typename\
-    \ M::value_type;\n\n    // 2. Must have a static method `id()` returning `value_type`\n\
-    \    { M::id() } -> std::same_as<typename M::value_type>;\n\n    // 3. Must have\
-    \ a static method `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
+    #define PROBLEM \"https://judge.yosupo.jp/problem/point_add_range_sum\"\n\n#line\
+    \ 1 \"ds/segtree/persistent_dynamic_segtree.hpp\"\n\n\n\n#include <cassert>\n\
+    #include <concepts>\n#include <cstddef>\n#include <limits>\n#include <memory>\n\
+    #include <numeric>\n#include <type_traits>\n#include <utility>\n#include <vector>\n\
+    \n#line 1 \"monoid/concept.hpp\"\n\n\n\n#line 5 \"monoid/concept.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace monoid {\n\n// Concept to check if a type satisfies the requirements\
+    \ of a Monoid.\n// A Monoid must have a `value_type`, an identity element `id()`,\
+    \ and an associative binary operation `op()`.\ntemplate <typename M>\nconcept\
+    \ IsMonoid = requires(typename M::value_type a, typename M::value_type b) {\n\
+    \    // 1. Must define `value_type`\n    typename M::value_type;\n\n    // 2.\
+    \ Must have a static method `id()` returning `value_type`\n    { M::id() } ->\
+    \ std::same_as<typename M::value_type>;\n\n    // 3. Must have a static method\
+    \ `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
     \ M::value_type>;\n};\n\n// Concept for groups. A type satisfying this concept\
     \ must also obey the group\n// laws; concepts can check the interface but not\
     \ the algebraic properties.\ntemplate <typename M>\nconcept IsGroup = IsMonoid<M>\
@@ -50,11 +51,31 @@ data:
     \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
     \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
     \ namespace m1une\n\n\n#line 1 \"ds/segtree/dynamic_segtree_common.hpp\"\n\n\n\
-    \n#line 11 \"ds/segtree/dynamic_segtree_common.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ ds {\nnamespace detail {\n\ntemplate <std::integral Index>\nusing dynamic_size_type\
-    \ = std::make_unsigned_t<Index>;\n\ntemplate <std::integral Index>\nconstexpr\
-    \ dynamic_size_type<Index> dynamic_distance(Index left, Index right) {\n    return\
-    \ static_cast<dynamic_size_type<Index>>(right) - static_cast<dynamic_size_type<Index>>(left);\n\
+    \n#include <algorithm>\n#include <bit>\n#line 14 \"ds/segtree/dynamic_segtree_common.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\n// Keep integer node\
+    \ ids while growing without copying the whole tree.\n// The first block grows\
+    \ on demand so even tiny trees stay inexpensive.\ntemplate <class Node>\nclass\
+    \ DynamicNodeStorage {\n    static constexpr std::size_t block_size =\n      \
+    \  std::max<std::size_t>(1, std::bit_floor(128 * 1024 / sizeof(Node)));\n    std::vector<std::vector<Node>>\
+    \ blocks;\n    std::size_t count = 0;\n\n   public:\n    std::size_t size() const\
+    \ { return count; }\n\n    Node& operator[](std::size_t id) {\n        return\
+    \ blocks[id / block_size][id % block_size];\n    }\n\n    const Node& operator[](std::size_t\
+    \ id) const {\n        return blocks[id / block_size][id % block_size];\n    }\n\
+    \n    template <class... Args>\n    void emplace_back(Args&&... args) {\n    \
+    \    std::size_t i = count / block_size;\n        if (i == blocks.size()) {\n\
+    \            blocks.emplace_back();\n            if (i) blocks.back().reserve(block_size);\n\
+    \        }\n        blocks[i].emplace_back(std::forward<Args>(args)...);\n   \
+    \     ++count;\n    }\n\n    void reserve(std::size_t n) {\n        if (n <= count)\
+    \ return;\n        std::size_t total = 1 + (n - 1) / block_size;\n        if (blocks.size()\
+    \ < total) blocks.resize(total);\n        for (std::size_t i = count / block_size;\
+    \ i < total; ++i) {\n            blocks[i].reserve(i == 0 && n < block_size ?\
+    \ n : block_size);\n        }\n    }\n\n    // Keep the sentinel at index zero\
+    \ and reuse allocated blocks.\n    void clear_nodes() {\n        for (std::size_t\
+    \ i = (count - 1) / block_size; i > 0; --i) blocks[i].clear();\n        blocks[0].erase(blocks[0].begin()\
+    \ + 1, blocks[0].end());\n        count = 1;\n    }\n};\n\ntemplate <std::integral\
+    \ Index>\nusing dynamic_size_type = std::make_unsigned_t<Index>;\n\ntemplate <std::integral\
+    \ Index>\nconstexpr dynamic_size_type<Index> dynamic_distance(Index left, Index\
+    \ right) {\n    return static_cast<dynamic_size_type<Index>>(right) - static_cast<dynamic_size_type<Index>>(left);\n\
     }\n\ntemplate <class Monoid, class Size>\ntypename Monoid::value_type monoid_repeat(typename\
     \ Monoid::value_type value, Size count) {\n    typename Monoid::value_type result\
     \ = Monoid::id();\n    while (count != 0) {\n        if (count & 1) result = Monoid::op(result,\
@@ -103,22 +124,22 @@ data:
     \    }\n};\n\n}  // namespace detail\n}  // namespace ds\n}  // namespace m1une\n\
     \n\n#line 1 \"ds/segtree/persistent_node_pool.hpp\"\n\n\n\n#line 9 \"ds/segtree/persistent_node_pool.hpp\"\
     \n\nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\n// Node must have\
-    \ integer `left`, `right`, and `references` members.\ntemplate <class Node>\n\
-    struct PersistentNodePool {\n    std::vector<Node> nodes;\n    int first_free\
-    \ = 0;\n    std::size_t live_nodes = 0;\n\n   private:\n    void release_zero(int\
-    \ node) {\n        int left = nodes[node].left;\n        int right = nodes[node].right;\n\
-    \        nodes[node] = Node();\n        nodes[node].left = first_free;\n     \
-    \   first_free = node;\n        --live_nodes;\n        if (left && --nodes[left].references\
-    \ == 0) release_zero(left);\n        if (right && --nodes[right].references ==\
-    \ 0) release_zero(right);\n    }\n\n   public:\n    PersistentNodePool() { nodes.emplace_back();\
-    \ }\n\n    void reserve(std::size_t capacity) { nodes.reserve(capacity + 1); }\n\
-    \n    Node& operator[](int node) { return nodes[node]; }\n\n    const Node& operator[](int\
-    \ node) const { return nodes[node]; }\n\n    void retain(int node) {\n       \
-    \ if (node) ++nodes[node].references;\n    }\n\n    void release(int node) {\n\
-    \        if (!node) return;\n        assert(nodes[node].references > 0);\n   \
-    \     if (--nodes[node].references == 0) release_zero(node);\n    }\n\n    template\
-    \ <class... Args>\n    int emplace(Args&&... args) {\n        int result;\n  \
-    \      if (!first_free) {\n            assert(nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
+    \ integer `left`, `right`, and `references` members.\ntemplate <class Node, class\
+    \ Storage = std::vector<Node>>\nstruct PersistentNodePool {\n    Storage nodes;\n\
+    \    int first_free = 0;\n    std::size_t live_nodes = 0;\n\n   private:\n   \
+    \ void release_zero(int node) {\n        int left = nodes[node].left;\n      \
+    \  int right = nodes[node].right;\n        nodes[node] = Node();\n        nodes[node].left\
+    \ = first_free;\n        first_free = node;\n        --live_nodes;\n        if\
+    \ (left && --nodes[left].references == 0) release_zero(left);\n        if (right\
+    \ && --nodes[right].references == 0) release_zero(right);\n    }\n\n   public:\n\
+    \    PersistentNodePool() { nodes.emplace_back(); }\n\n    void reserve(std::size_t\
+    \ capacity) { nodes.reserve(capacity + 1); }\n\n    Node& operator[](int node)\
+    \ { return nodes[node]; }\n\n    const Node& operator[](int node) const { return\
+    \ nodes[node]; }\n\n    void retain(int node) {\n        if (node) ++nodes[node].references;\n\
+    \    }\n\n    void release(int node) {\n        if (!node) return;\n        assert(nodes[node].references\
+    \ > 0);\n        if (--nodes[node].references == 0) release_zero(node);\n    }\n\
+    \n    template <class... Args>\n    int emplace(Args&&... args) {\n        int\
+    \ result;\n        if (!first_free) {\n            assert(nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
     \            nodes.emplace_back(std::forward<Args>(args)...);\n            result\
     \ = int(nodes.size()) - 1;\n        } else {\n            result = first_free;\n\
     \            first_free = nodes[result].left;\n            nodes[result] = Node(std::forward<Args>(args)...);\n\
@@ -147,8 +168,8 @@ data:
     \ {}\n    };\n\n    struct Config {\n        detail::UniformMonoidDomain<Monoid,\
     \ Index> domain;\n\n        Config(Index left, Index right, T initial_value) :\
     \ domain(left, right, std::move(initial_value)) {}\n    };\n\n    std::shared_ptr<const\
-    \ Config> _config;\n    using Pool = detail::PersistentNodePool<Node>;\n    std::shared_ptr<Pool>\
-    \ _pool;\n    int _root;\n\n    PersistentDynamicSegtree(std::shared_ptr<const\
+    \ Config> _config;\n    using Pool = detail::PersistentNodePool<Node, detail::DynamicNodeStorage<Node>>;\n\
+    \    std::shared_ptr<Pool> _pool;\n    int _root;\n\n    PersistentDynamicSegtree(std::shared_ptr<const\
     \ Config> config, std::shared_ptr<Pool> pool, int root)\n        : _config(std::move(config)),\
     \ _pool(std::move(pool)), _root(root) {\n        _pool->retain(_root);\n    }\n\
     \n    int new_node(T value) const { return _pool->emplace(std::move(value)); }\n\
@@ -266,10 +287,10 @@ data:
     \ Monoid::id();\n        return min_left_node(_root, left_bound(), right_bound(),\
     \ 0, right, product, predicate);\n    }\n};\n\n}  // namespace ds\n}  // namespace\
     \ m1une\n\n\n#line 4 \"verify/ds/segtree/persistent_dynamic_segtree.test.cpp\"\
-    \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#include <algorithm>\n#include <array>\n\
-    #include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n#include\
-    \ <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n#include\
-    \ <iterator>\n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
+    \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
+    \n#include <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
+    \n#include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
+    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
     \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
     namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
     \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
@@ -618,19 +639,28 @@ data:
     \ long value) { return value <= limit; }) == min_left);\n    }\n}\n\n}  // namespace\n\
     \nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n    test_versions();\n    test_uniform_and_non_commutative();\n\
-    \    test_extreme_coordinates();\n    test_randomized();\n\n    long long a, b;\n\
-    \    fast_input >> a >> b;\n    fast_output << a + b << '\\n';\n}\n"
-  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include \"\
-    ../../../ds/segtree/persistent_dynamic_segtree.hpp\"\n\n#include \"../../../utilities/fast_io.hpp\"\
-    \n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n#include <limits>\n\
-    #include <string>\n#include <vector>\n\n#include \"../../../monoid/add.hpp\"\n\
-    \nnamespace {\n\nstruct Concat {\n    using value_type = std::string;\n\n    static\
-    \ value_type id() { return \"\"; }\n\n    static value_type op(const value_type&\
-    \ a, const value_type& b) { return a + b; }\n};\n\nvoid test_versions() {\n  \
-    \  using Sum = m1une::monoid::Add<long long>;\n    using Seg = m1une::ds::PersistentDynamicSegtree<Sum>;\n\
-    \n    Seg base(-1'000'000'000'000'000'000LL, 1'000'000'000'000'000'000LL, 0);\n\
-    \    base.reserve(4096);\n    Seg first = base.set(-3, 2);\n    Seg second = first.set(2,\
-    \ 4);\n    Seg branch = base.set(7, 10);\n\n    assert(base.size() == 2'000'000'000'000'000'000ULL);\n\
+    \    test_extreme_coordinates();\n    test_randomized();\n\n    int n, q;\n  \
+    \  fast_input >> n >> q;\n\n    using Sum = m1une::monoid::Add<long long>;\n \
+    \   m1une::ds::PersistentDynamicSegtree<Sum, int> seg(n);\n\n    for (int i =\
+    \ 0; i < n; i++) {\n        long long x;\n        fast_input >> x;\n        seg.set_inplace(i,\
+    \ x);\n    }\n\n    for (int query = 0; query < q; query++) {\n        int type;\n\
+    \        fast_input >> type;\n        if (type == 0) {\n            int p;\n \
+    \           long long x;\n            fast_input >> p >> x;\n            seg.set_inplace(p,\
+    \ seg.get(p) + x);\n        } else {\n            int l, r;\n            fast_input\
+    \ >> l >> r;\n            fast_output << seg.prod(l, r) << '\\n';\n        }\n\
+    \    }\n}\n"
+  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/point_add_range_sum\"\n\
+    \n#include \"../../../ds/segtree/persistent_dynamic_segtree.hpp\"\n\n#include\
+    \ \"../../../utilities/fast_io.hpp\"\n#include <algorithm>\n#include <cassert>\n\
+    #include <cstdint>\n#include <limits>\n#include <string>\n#include <vector>\n\n\
+    #include \"../../../monoid/add.hpp\"\n\nnamespace {\n\nstruct Concat {\n    using\
+    \ value_type = std::string;\n\n    static value_type id() { return \"\"; }\n\n\
+    \    static value_type op(const value_type& a, const value_type& b) { return a\
+    \ + b; }\n};\n\nvoid test_versions() {\n    using Sum = m1une::monoid::Add<long\
+    \ long>;\n    using Seg = m1une::ds::PersistentDynamicSegtree<Sum>;\n\n    Seg\
+    \ base(-1'000'000'000'000'000'000LL, 1'000'000'000'000'000'000LL, 0);\n    base.reserve(4096);\n\
+    \    Seg first = base.set(-3, 2);\n    Seg second = first.set(2, 4);\n    Seg\
+    \ branch = base.set(7, 10);\n\n    assert(base.size() == 2'000'000'000'000'000'000ULL);\n\
     \    assert(base.node_count() == branch.node_count());\n    assert(base.all_prod()\
     \ == 0);\n    assert(first.all_prod() == 2);\n    assert(second.all_prod() ==\
     \ 6);\n    assert(branch.all_prod() == 10);\n    assert(base.get(-3) == 0);\n\
@@ -686,8 +716,16 @@ data:
     \ long value) { return value <= limit; }) == min_left);\n    }\n}\n\n}  // namespace\n\
     \nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n    test_versions();\n    test_uniform_and_non_commutative();\n\
-    \    test_extreme_coordinates();\n    test_randomized();\n\n    long long a, b;\n\
-    \    fast_input >> a >> b;\n    fast_output << a + b << '\\n';\n}\n"
+    \    test_extreme_coordinates();\n    test_randomized();\n\n    int n, q;\n  \
+    \  fast_input >> n >> q;\n\n    using Sum = m1une::monoid::Add<long long>;\n \
+    \   m1une::ds::PersistentDynamicSegtree<Sum, int> seg(n);\n\n    for (int i =\
+    \ 0; i < n; i++) {\n        long long x;\n        fast_input >> x;\n        seg.set_inplace(i,\
+    \ x);\n    }\n\n    for (int query = 0; query < q; query++) {\n        int type;\n\
+    \        fast_input >> type;\n        if (type == 0) {\n            int p;\n \
+    \           long long x;\n            fast_input >> p >> x;\n            seg.set_inplace(p,\
+    \ seg.get(p) + x);\n        } else {\n            int l, r;\n            fast_input\
+    \ >> l >> r;\n            fast_output << seg.prod(l, r) << '\\n';\n        }\n\
+    \    }\n}\n"
   dependsOn:
   - ds/segtree/persistent_dynamic_segtree.hpp
   - monoid/concept.hpp
@@ -698,7 +736,7 @@ data:
   isVerificationFile: true
   path: verify/ds/segtree/persistent_dynamic_segtree.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 18:06:21+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/segtree/persistent_dynamic_segtree.test.cpp

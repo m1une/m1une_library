@@ -19,6 +19,9 @@ data:
       path: acted_monoid/range_add_range_max.hpp
       title: Range Add Range Max
     - icon: ':heavy_check_mark:'
+      path: acted_monoid/range_add_range_max_count.hpp
+      title: Range Add Range Max Count
+    - icon: ':heavy_check_mark:'
       path: acted_monoid/range_add_range_min.hpp
       title: Range Add Range Min
     - icon: ':heavy_check_mark:'
@@ -197,6 +200,11 @@ data:
     - icon: ':heavy_check_mark:'
       path: beats_acted_monoid/wrapper.hpp
       title: Beats Acted Monoid Wrapper
+  - name: benchmarks
+    pages:
+    - icon: ':warning:'
+      path: benchmarks/library.cpp
+      title: benchmarks/library.cpp
   - name: .
     pages:
     - icon: ':warning:'
@@ -1515,6 +1523,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/acted_monoid/range_add_range_gcd.test.cpp
       title: verify/acted_monoid/range_add_range_gcd.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/acted_monoid/range_add_range_max_count.test.cpp
+      title: verify/acted_monoid/range_add_range_max_count.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
       title: verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp

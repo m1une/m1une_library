@@ -353,6 +353,7 @@ the two-dimensional prefix sums used by inclusion-exclusion.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "ds/range_query/offline_rectangle_add_rectangle_sum.hpp"
 

@@ -825,6 +825,7 @@ and `set(position, key)`. Both use the key as its own weight.
 
 ## Quick start
 
+<!-- verify-run -->
 ```cpp
 #include "ds/range_query/offline_point_update_range_order_statistics_sum.hpp"
 #include <cassert>

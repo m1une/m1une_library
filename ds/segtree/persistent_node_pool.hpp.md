@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn: []
   _extendedRequiredBy:
+  - icon: ':warning:'
+    path: benchmarks/library.cpp
+    title: benchmarks/library.cpp
   - icon: ':heavy_check_mark:'
     path: ds/segtree/persistent_dual_segtree.hpp
     title: Persistent Dual Segment Tree
@@ -56,21 +59,22 @@ data:
   bundledCode: "#line 1 \"ds/segtree/persistent_node_pool.hpp\"\n\n\n\n#include <cassert>\n\
     #include <cstddef>\n#include <limits>\n#include <utility>\n#include <vector>\n\
     \nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\n// Node must have integer\
-    \ `left`, `right`, and `references` members.\ntemplate <class Node>\nstruct PersistentNodePool\
-    \ {\n    std::vector<Node> nodes;\n    int first_free = 0;\n    std::size_t live_nodes\
-    \ = 0;\n\n   private:\n    void release_zero(int node) {\n        int left = nodes[node].left;\n\
-    \        int right = nodes[node].right;\n        nodes[node] = Node();\n     \
-    \   nodes[node].left = first_free;\n        first_free = node;\n        --live_nodes;\n\
-    \        if (left && --nodes[left].references == 0) release_zero(left);\n    \
-    \    if (right && --nodes[right].references == 0) release_zero(right);\n    }\n\
-    \n   public:\n    PersistentNodePool() { nodes.emplace_back(); }\n\n    void reserve(std::size_t\
-    \ capacity) { nodes.reserve(capacity + 1); }\n\n    Node& operator[](int node)\
-    \ { return nodes[node]; }\n\n    const Node& operator[](int node) const { return\
-    \ nodes[node]; }\n\n    void retain(int node) {\n        if (node) ++nodes[node].references;\n\
-    \    }\n\n    void release(int node) {\n        if (!node) return;\n        assert(nodes[node].references\
-    \ > 0);\n        if (--nodes[node].references == 0) release_zero(node);\n    }\n\
-    \n    template <class... Args>\n    int emplace(Args&&... args) {\n        int\
-    \ result;\n        if (!first_free) {\n            assert(nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
+    \ `left`, `right`, and `references` members.\ntemplate <class Node, class Storage\
+    \ = std::vector<Node>>\nstruct PersistentNodePool {\n    Storage nodes;\n    int\
+    \ first_free = 0;\n    std::size_t live_nodes = 0;\n\n   private:\n    void release_zero(int\
+    \ node) {\n        int left = nodes[node].left;\n        int right = nodes[node].right;\n\
+    \        nodes[node] = Node();\n        nodes[node].left = first_free;\n     \
+    \   first_free = node;\n        --live_nodes;\n        if (left && --nodes[left].references\
+    \ == 0) release_zero(left);\n        if (right && --nodes[right].references ==\
+    \ 0) release_zero(right);\n    }\n\n   public:\n    PersistentNodePool() { nodes.emplace_back();\
+    \ }\n\n    void reserve(std::size_t capacity) { nodes.reserve(capacity + 1); }\n\
+    \n    Node& operator[](int node) { return nodes[node]; }\n\n    const Node& operator[](int\
+    \ node) const { return nodes[node]; }\n\n    void retain(int node) {\n       \
+    \ if (node) ++nodes[node].references;\n    }\n\n    void release(int node) {\n\
+    \        if (!node) return;\n        assert(nodes[node].references > 0);\n   \
+    \     if (--nodes[node].references == 0) release_zero(node);\n    }\n\n    template\
+    \ <class... Args>\n    int emplace(Args&&... args) {\n        int result;\n  \
+    \      if (!first_free) {\n            assert(nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
     \            nodes.emplace_back(std::forward<Args>(args)...);\n            result\
     \ = int(nodes.size()) - 1;\n        } else {\n            result = first_free;\n\
     \            first_free = nodes[result].left;\n            nodes[result] = Node(std::forward<Args>(args)...);\n\
@@ -91,14 +95,14 @@ data:
     \ 1\n\n#include <cassert>\n#include <cstddef>\n#include <limits>\n#include <utility>\n\
     #include <vector>\n\nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\n\
     // Node must have integer `left`, `right`, and `references` members.\ntemplate\
-    \ <class Node>\nstruct PersistentNodePool {\n    std::vector<Node> nodes;\n  \
-    \  int first_free = 0;\n    std::size_t live_nodes = 0;\n\n   private:\n    void\
-    \ release_zero(int node) {\n        int left = nodes[node].left;\n        int\
-    \ right = nodes[node].right;\n        nodes[node] = Node();\n        nodes[node].left\
-    \ = first_free;\n        first_free = node;\n        --live_nodes;\n        if\
-    \ (left && --nodes[left].references == 0) release_zero(left);\n        if (right\
-    \ && --nodes[right].references == 0) release_zero(right);\n    }\n\n   public:\n\
-    \    PersistentNodePool() { nodes.emplace_back(); }\n\n    void reserve(std::size_t\
+    \ <class Node, class Storage = std::vector<Node>>\nstruct PersistentNodePool {\n\
+    \    Storage nodes;\n    int first_free = 0;\n    std::size_t live_nodes = 0;\n\
+    \n   private:\n    void release_zero(int node) {\n        int left = nodes[node].left;\n\
+    \        int right = nodes[node].right;\n        nodes[node] = Node();\n     \
+    \   nodes[node].left = first_free;\n        first_free = node;\n        --live_nodes;\n\
+    \        if (left && --nodes[left].references == 0) release_zero(left);\n    \
+    \    if (right && --nodes[right].references == 0) release_zero(right);\n    }\n\
+    \n   public:\n    PersistentNodePool() { nodes.emplace_back(); }\n\n    void reserve(std::size_t\
     \ capacity) { nodes.reserve(capacity + 1); }\n\n    Node& operator[](int node)\
     \ { return nodes[node]; }\n\n    const Node& operator[](int node) const { return\
     \ nodes[node]; }\n\n    void retain(int node) {\n        if (node) ++nodes[node].references;\n\
@@ -134,7 +138,8 @@ data:
   - ds/segtree/persistent_lazy_segtree.hpp
   - ds/segtree/persistent_segtree_beats.hpp
   - ds/segtree/persistent_segtree.hpp
-  timestamp: '2026-08-12 03:11:00+09:00'
+  - benchmarks/library.cpp
+  timestamp: '2026-12-20 18:06:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/segtree/persistent_segtree_beats.test.cpp

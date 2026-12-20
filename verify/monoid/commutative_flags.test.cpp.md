@@ -8,6 +8,9 @@ data:
     path: acted_monoid/concept.hpp
     title: Acted Monoid Concept
   - icon: ':heavy_check_mark:'
+    path: acted_monoid/concept.hpp
+    title: Acted Monoid Concept
+  - icon: ':heavy_check_mark:'
     path: acted_monoid/range_add_range_arg_max.hpp
     title: Range Add Range ArgMax
   - icon: ':heavy_check_mark:'
@@ -17,8 +20,14 @@ data:
     path: acted_monoid/range_add_range_max.hpp
     title: Range Add Range Max
   - icon: ':heavy_check_mark:'
+    path: acted_monoid/range_add_range_max_count.hpp
+    title: Range Add Range Max Count
+  - icon: ':heavy_check_mark:'
     path: acted_monoid/range_add_range_min.hpp
     title: Range Add Range Min
+  - icon: ':heavy_check_mark:'
+    path: acted_monoid/range_add_range_min_count.hpp
+    title: Range Add Range Min Count
   - icon: ':heavy_check_mark:'
     path: acted_monoid/range_add_range_min_count.hpp
     title: Range Add Range Min Count
@@ -91,6 +100,12 @@ data:
   - icon: ':heavy_check_mark:'
     path: beats_acted_monoid/wrapper.hpp
     title: Beats Acted Monoid Wrapper
+  - icon: ':heavy_check_mark:'
+    path: ds/segtree/dynamic_lazy_segtree.hpp
+    title: Dynamic Lazy Segment Tree
+  - icon: ':heavy_check_mark:'
+    path: ds/segtree/dynamic_segtree_common.hpp
+    title: ds/segtree/dynamic_segtree_common.hpp
   - icon: ':heavy_check_mark:'
     path: monoid/add.hpp
     title: Add Monoid
@@ -240,49 +255,331 @@ data:
     links:
     - https://judge.yosupo.jp/problem/aplusb
   bundledCode: "#line 1 \"verify/monoid/commutative_flags.test.cpp\"\n#define PROBLEM\
-    \ \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <iostream>\n\n#line 1\
-    \ \"acted_monoid/concept.hpp\"\n\n\n\n#include <concepts>\n\nnamespace m1une {\n\
-    namespace acted_monoid {\n\n// Concept defining the requirements for an Acted\
-    \ Monoid.\ntemplate <typename AM>\nconcept IsActedMonoid = requires(typename AM::value_type\
-    \ a, typename AM::value_type b, typename AM::operator_type f,\n              \
-    \                   typename AM::operator_type g) {\n    // 1. Value Monoid\n\
-    \    typename AM::value_type;\n    { AM::id() } -> std::same_as<typename AM::value_type>;\n\
-    \    { AM::op(a, b) } -> std::same_as<typename AM::value_type>;\n\n    // 2. Operator\
-    \ Monoid\n    typename AM::operator_type;\n    { AM::op_id() } -> std::same_as<typename\
-    \ AM::operator_type>;\n    { AM::op_comp(f, g) } -> std::same_as<typename AM::operator_type>;\
-    \  // Composition order: f(g(x))\n\n    // 3. Mapping: Operator x Value -> Value\n\
-    \    { AM::mapping(f, a) } -> std::same_as<typename AM::value_type>;\n};\n\n//\
-    \ Concept for acted monoids whose value monoid is a commutative group.\n// The\
-    \ value operation must obey commutativity and inverse laws.\ntemplate <typename\
-    \ AM>\nconcept IsCommutativeActedGroup = IsActedMonoid<AM> && requires(typename\
-    \ AM::value_type a) {\n    { AM::inv(a) } -> std::same_as<typename AM::value_type>;\n\
-    };\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1 \"acted_monoid/range_add_range_arg_max.hpp\"\
-    \n\n\n\n#include <limits>\n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate\
-    \ <typename T>\nstruct RangeAddRangeArgMaxNode {\n    T max_val;\n    long long\
-    \ size;\n    long long ord;\n};\n\n// Acted Monoid for Range Addition and Range\
-    \ Maximum Value & Index queries.\ntemplate <typename T>\nstruct RangeAddRangeArgMax\
-    \ {\n    using value_type = RangeAddRangeArgMaxNode<T>;\n    using operator_type\
-    \ = T;\n    static constexpr bool commutative = false;\n    static constexpr bool\
-    \ operator_commutative = true;\n\n    static constexpr value_type id() {\n   \
-    \     return {std::numeric_limits<T>::lowest(), 0, -1};\n    }\n\n    static constexpr\
-    \ value_type op(const value_type& a, const value_type& b) {\n        if (a.size\
-    \ == 0) return b;\n        if (b.size == 0) return a;\n        long long size\
-    \ = a.size + b.size;\n        if (a.max_val >= b.max_val) return {a.max_val, size,\
-    \ a.ord};\n        return {b.max_val, size, b.ord + a.size};\n    }\n\n    static\
-    \ constexpr operator_type op_id() {\n        return T(0);\n    }\n\n    static\
-    \ constexpr operator_type op_comp(const operator_type& f, const operator_type&\
-    \ g) {\n        return f + g;\n    }\n\n    static constexpr value_type mapping(const\
-    \ operator_type& f, const value_type& x) {\n        if (x.size == 0) return x;\n\
-    \        return {x.max_val + f, x.size, x.ord};\n    }\n\n    static constexpr\
-    \ value_type make(const T& val) {\n        return {val, 1, 0};\n    }\n};\n\n\
-    }  // namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1 \"acted_monoid/range_add_range_arg_min.hpp\"\
-    \n\n\n\n#include <functional>\n#line 6 \"acted_monoid/range_add_range_arg_min.hpp\"\
-    \n\n#line 1 \"monoid/arg_min.hpp\"\n\n\n\n#line 6 \"monoid/arg_min.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace monoid {\n\ntemplate <typename T>\nstruct ArgMinNode {\n\
-    \    T value;\n    long long size;\n    long long ord;\n};\n\n// Monoid for finding\
-    \ the optimal value (minimum by default) and its relative order.\n// Ties are\
-    \ broken by choosing the earlier element.\ntemplate <typename T, T Id = std::numeric_limits<T>::max(),\
-    \ typename Compare = std::less<T>>\nstruct ArgMin {\n    using value_type = ArgMinNode<T>;\n\
+    \ \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <cassert>\n#include <iostream>\n\
+    #include <random>\n#include <tuple>\n\n#line 1 \"ds/segtree/dynamic_lazy_segtree.hpp\"\
+    \n\n\n\n#line 5 \"ds/segtree/dynamic_lazy_segtree.hpp\"\n#include <concepts>\n\
+    #include <cstddef>\n#include <limits>\n#include <numeric>\n#include <type_traits>\n\
+    #include <utility>\n\n#line 1 \"acted_monoid/concept.hpp\"\n\n\n\n#line 5 \"acted_monoid/concept.hpp\"\
+    \n\nnamespace m1une {\nnamespace acted_monoid {\n\n// Concept defining the requirements\
+    \ for an Acted Monoid.\ntemplate <typename AM>\nconcept IsActedMonoid = requires(typename\
+    \ AM::value_type a, typename AM::value_type b, typename AM::operator_type f,\n\
+    \                                 typename AM::operator_type g) {\n    // 1. Value\
+    \ Monoid\n    typename AM::value_type;\n    { AM::id() } -> std::same_as<typename\
+    \ AM::value_type>;\n    { AM::op(a, b) } -> std::same_as<typename AM::value_type>;\n\
+    \n    // 2. Operator Monoid\n    typename AM::operator_type;\n    { AM::op_id()\
+    \ } -> std::same_as<typename AM::operator_type>;\n    { AM::op_comp(f, g) } ->\
+    \ std::same_as<typename AM::operator_type>;  // Composition order: f(g(x))\n\n\
+    \    // 3. Mapping: Operator x Value -> Value\n    { AM::mapping(f, a) } -> std::same_as<typename\
+    \ AM::value_type>;\n};\n\n// Concept for acted monoids whose value monoid is a\
+    \ commutative group.\n// The value operation must obey commutativity and inverse\
+    \ laws.\ntemplate <typename AM>\nconcept IsCommutativeActedGroup = IsActedMonoid<AM>\
+    \ && requires(typename AM::value_type a) {\n    { AM::inv(a) } -> std::same_as<typename\
+    \ AM::value_type>;\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\
+    \n\n#line 1 \"ds/segtree/dynamic_segtree_common.hpp\"\n\n\n\n#include <algorithm>\n\
+    #include <bit>\n#line 13 \"ds/segtree/dynamic_segtree_common.hpp\"\n#include <vector>\n\
+    \nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\n// Keep integer node\
+    \ ids while growing without copying the whole tree.\n// The first block grows\
+    \ on demand so even tiny trees stay inexpensive.\ntemplate <class Node>\nclass\
+    \ DynamicNodeStorage {\n    static constexpr std::size_t block_size =\n      \
+    \  std::max<std::size_t>(1, std::bit_floor(128 * 1024 / sizeof(Node)));\n    std::vector<std::vector<Node>>\
+    \ blocks;\n    std::size_t count = 0;\n\n   public:\n    std::size_t size() const\
+    \ { return count; }\n\n    Node& operator[](std::size_t id) {\n        return\
+    \ blocks[id / block_size][id % block_size];\n    }\n\n    const Node& operator[](std::size_t\
+    \ id) const {\n        return blocks[id / block_size][id % block_size];\n    }\n\
+    \n    template <class... Args>\n    void emplace_back(Args&&... args) {\n    \
+    \    std::size_t i = count / block_size;\n        if (i == blocks.size()) {\n\
+    \            blocks.emplace_back();\n            if (i) blocks.back().reserve(block_size);\n\
+    \        }\n        blocks[i].emplace_back(std::forward<Args>(args)...);\n   \
+    \     ++count;\n    }\n\n    void reserve(std::size_t n) {\n        if (n <= count)\
+    \ return;\n        std::size_t total = 1 + (n - 1) / block_size;\n        if (blocks.size()\
+    \ < total) blocks.resize(total);\n        for (std::size_t i = count / block_size;\
+    \ i < total; ++i) {\n            blocks[i].reserve(i == 0 && n < block_size ?\
+    \ n : block_size);\n        }\n    }\n\n    // Keep the sentinel at index zero\
+    \ and reuse allocated blocks.\n    void clear_nodes() {\n        for (std::size_t\
+    \ i = (count - 1) / block_size; i > 0; --i) blocks[i].clear();\n        blocks[0].erase(blocks[0].begin()\
+    \ + 1, blocks[0].end());\n        count = 1;\n    }\n};\n\ntemplate <std::integral\
+    \ Index>\nusing dynamic_size_type = std::make_unsigned_t<Index>;\n\ntemplate <std::integral\
+    \ Index>\nconstexpr dynamic_size_type<Index> dynamic_distance(Index left, Index\
+    \ right) {\n    return static_cast<dynamic_size_type<Index>>(right) - static_cast<dynamic_size_type<Index>>(left);\n\
+    }\n\ntemplate <class Monoid, class Size>\ntypename Monoid::value_type monoid_repeat(typename\
+    \ Monoid::value_type value, Size count) {\n    typename Monoid::value_type result\
+    \ = Monoid::id();\n    while (count != 0) {\n        if (count & 1) result = Monoid::op(result,\
+    \ value);\n        count >>= 1;\n        if (count != 0) value = Monoid::op(value,\
+    \ value);\n    }\n    return result;\n}\n\ntemplate <class ActedMonoid>\ntypename\
+    \ ActedMonoid::value_type dynamic_mapping(\n    const typename ActedMonoid::operator_type&\
+    \ f,\n    const typename ActedMonoid::value_type& value\n) {\n    using F = typename\
+    \ ActedMonoid::operator_type;\n    using T = typename ActedMonoid::value_type;\n\
+    \    if constexpr (requires(F g, T x, long long ord) { ActedMonoid::mapping(g,\
+    \ x, ord); }) {\n        return ActedMonoid::mapping(f, value, 0);\n    } else\
+    \ {\n        return ActedMonoid::mapping(f, value);\n    }\n}\n\ntemplate <class\
+    \ ActedMonoid, class Size>\ntypename ActedMonoid::operator_type dynamic_shift(\n\
+    \    const typename ActedMonoid::operator_type& f,\n    Size offset\n) {\n   \
+    \ using F = typename ActedMonoid::operator_type;\n    if constexpr (requires(F\
+    \ g, long long ord) { ActedMonoid::op_shift(g, ord); }) {\n        assert(offset\
+    \ <= static_cast<Size>(std::numeric_limits<long long>::max()));\n        return\
+    \ ActedMonoid::op_shift(f, static_cast<long long>(offset));\n    } else {\n  \
+    \      return f;\n    }\n}\n\ntemplate <class Monoid, std::integral Index>\nclass\
+    \ UniformMonoidDomain {\n   public:\n    using T = typename Monoid::value_type;\n\
+    \    using size_type = dynamic_size_type<Index>;\n\n   private:\n    struct Level\
+    \ {\n        size_type small_length;\n        T small_value;\n        T large_value;\n\
+    \    };\n\n    Index _left;\n    Index _right;\n    T _initial_value;\n    std::vector<Level>\
+    \ _levels;\n\n   public:\n    UniformMonoidDomain(Index left, Index right, T initial_value)\n\
+    \        : _left(left), _right(right), _initial_value(std::move(initial_value))\
+    \ {\n        assert(left <= right);\n        size_type n = size();\n        constexpr\
+    \ int digits = std::numeric_limits<size_type>::digits;\n        _levels.reserve(digits\
+    \ + 1);\n        for (int depth = 0; depth <= digits; depth++) {\n           \
+    \ size_type small = depth == digits ? 0 : n >> depth;\n            size_type large\
+    \ = small;\n            if (depth != 0) {\n                bool has_remainder;\n\
+    \                if (depth == digits) {\n                    has_remainder = n\
+    \ != 0;\n                } else {\n                    size_type mask = (size_type(1)\
+    \ << depth) - 1;\n                    has_remainder = (n & mask) != 0;\n     \
+    \           }\n                if (has_remainder) large++;\n            }\n  \
+    \          _levels.push_back(Level{\n                small,\n                monoid_repeat<Monoid>(_initial_value,\
+    \ small),\n                monoid_repeat<Monoid>(_initial_value, large),\n   \
+    \         });\n        }\n    }\n\n    Index left_bound() const {\n        return\
+    \ _left;\n    }\n\n    Index right_bound() const {\n        return _right;\n \
+    \   }\n\n    size_type size() const {\n        return dynamic_distance(_left,\
+    \ _right);\n    }\n\n    bool empty() const {\n        return _left == _right;\n\
+    \    }\n\n    const T& initial_value() const {\n        return _initial_value;\n\
+    \    }\n\n    const T& default_product(int depth, Index left, Index right) const\
+    \ {\n        assert(0 <= depth && depth < int(_levels.size()));\n        const\
+    \ Level& level = _levels[depth];\n        size_type length = dynamic_distance(left,\
+    \ right);\n        if (length == level.small_length) return level.small_value;\n\
+    \        assert(length == level.small_length + 1);\n        return level.large_value;\n\
+    \    }\n};\n\n}  // namespace detail\n}  // namespace ds\n}  // namespace m1une\n\
+    \n\n#line 14 \"ds/segtree/dynamic_lazy_segtree.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ ds {\n\n// A sparse lazy segment tree over an integral half-open interval.\n\
+    template <m1une::acted_monoid::IsActedMonoid ActedMonoid, std::integral Index\
+    \ = long long>\nrequires(!std::same_as<std::remove_cv_t<Index>, bool>)\nstruct\
+    \ DynamicLazySegtree {\n    using T = typename ActedMonoid::value_type;\n    using\
+    \ F = typename ActedMonoid::operator_type;\n    using index_type = Index;\n  \
+    \  using size_type = detail::dynamic_size_type<Index>;\n\n   private:\n    struct\
+    \ Node {\n        T val;\n        F lazy;\n        // A node id is a nonnegative\
+    \ int, leaving one bit for the flag.\n        unsigned left : std::numeric_limits<int>::digits;\n\
+    \        unsigned has_lazy : 1;\n        int right;\n\n        explicit Node(T\
+    \ value)\n            : val(std::move(value)),\n              lazy(ActedMonoid::op_id()),\n\
+    \              left(0),\n              has_lazy(false),\n              right(0)\
+    \ {}\n    };\n\n    detail::UniformMonoidDomain<ActedMonoid, Index> _domain;\n\
+    \    int _root;\n    detail::DynamicNodeStorage<Node> _nodes;\n\n    int new_node(Index\
+    \ left, Index right, int depth) {\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
+    \        _nodes.emplace_back(_domain.default_product(depth, left, right));\n \
+    \       return int(_nodes.size()) - 1;\n    }\n\n    const T& value(int t, Index\
+    \ left, Index right, int depth) const {\n        if (t) return _nodes[t].val;\n\
+    \        return _domain.default_product(depth, left, right);\n    }\n\n    void\
+    \ all_apply(int& t, Index left, Index right, int depth, const F& f) {\n      \
+    \  if (!t) t = new_node(left, right, depth);\n        Node& node = _nodes[t];\n\
+    \        node.val = detail::dynamic_mapping<ActedMonoid>(f, node.val);\n     \
+    \   if (std::midpoint(left, right) != left) {\n            node.lazy = ActedMonoid::op_comp(f,\
+    \ node.lazy);\n            node.has_lazy = true;\n        }\n    }\n\n    void\
+    \ push(int t, Index left, Index right, int depth) {\n        if (!_nodes[t].has_lazy)\
+    \ return;\n        Index middle = std::midpoint(left, right);\n        if (middle\
+    \ == left) return;\n\n        F lazy = _nodes[t].lazy;\n        int left_child\
+    \ = _nodes[t].left;\n        int right_child = _nodes[t].right;\n        all_apply(left_child,\
+    \ left, middle, depth + 1, lazy);\n        all_apply(\n            right_child,\n\
+    \            middle,\n            right,\n            depth + 1,\n           \
+    \ detail::dynamic_shift<ActedMonoid>(lazy, detail::dynamic_distance(left, middle))\n\
+    \        );\n\n        Node& node = _nodes[t];\n        node.left = left_child;\n\
+    \        node.right = right_child;\n        node.lazy = ActedMonoid::op_id();\n\
+    \        node.has_lazy = false;\n    }\n\n    void update(int t, Index left, Index\
+    \ right, int depth) {\n        Index middle = std::midpoint(left, right);\n  \
+    \      _nodes[t].val = ActedMonoid::op(\n            value(_nodes[t].left, left,\
+    \ middle, depth + 1),\n            value(_nodes[t].right, middle, right, depth\
+    \ + 1)\n        );\n    }\n\n    int set_node(int t, Index left, Index right,\
+    \ int depth, Index p, T x) {\n        if (!t) t = new_node(left, right, depth);\n\
+    \        Index middle = std::midpoint(left, right);\n        if (middle == left)\
+    \ {\n            Node& node = _nodes[t];\n            node.val = std::move(x);\n\
+    \            node.lazy = ActedMonoid::op_id();\n            node.has_lazy = false;\n\
+    \            return t;\n        }\n\n        push(t, left, right, depth);\n  \
+    \      if (p < middle) {\n            int child = set_node(_nodes[t].left, left,\
+    \ middle, depth + 1, p, std::move(x));\n            _nodes[t].left = child;\n\
+    \        } else {\n            int child = set_node(_nodes[t].right, middle, right,\
+    \ depth + 1, p, std::move(x));\n            _nodes[t].right = child;\n       \
+    \ }\n        update(t, left, right, depth);\n        return t;\n    }\n\n    int\
+    \ apply_node(\n        int t,\n        Index left,\n        Index right,\n   \
+    \     int depth,\n        Index query_left,\n        Index query_right,\n    \
+    \    const F& f\n    ) {\n        if (query_right <= left || right <= query_left)\
+    \ return t;\n        if (query_left <= left && right <= query_right) {\n     \
+    \       all_apply(\n                t,\n                left,\n              \
+    \  right,\n                depth,\n                detail::dynamic_shift<ActedMonoid>(f,\
+    \ detail::dynamic_distance(query_left, left))\n            );\n            return\
+    \ t;\n        }\n\n        if (!t) t = new_node(left, right, depth);\n       \
+    \ push(t, left, right, depth);\n        Index middle = std::midpoint(left, right);\n\
+    \        int left_child = apply_node(_nodes[t].left, left, middle, depth + 1,\
+    \ query_left, query_right, f);\n        int right_child = apply_node(_nodes[t].right,\
+    \ middle, right, depth + 1, query_left, query_right, f);\n        _nodes[t].left\
+    \ = left_child;\n        _nodes[t].right = right_child;\n        update(t, left,\
+    \ right, depth);\n        return t;\n    }\n\n    F compose_for_child(const F&\
+    \ inherited, int t, size_type offset) const {\n        F shifted = detail::dynamic_shift<ActedMonoid>(inherited,\
+    \ offset);\n        if (!t || !_nodes[t].has_lazy) return shifted;\n        return\
+    \ ActedMonoid::op_comp(\n            shifted,\n            detail::dynamic_shift<ActedMonoid>(_nodes[t].lazy,\
+    \ offset)\n        );\n    }\n\n    T prod_node(\n        int t,\n        Index\
+    \ left,\n        Index right,\n        int depth,\n        Index query_left,\n\
+    \        Index query_right,\n        const F& inherited\n    ) const {\n     \
+    \   if (query_right <= left || right <= query_left) return ActedMonoid::id();\n\
+    \        if (query_left <= left && right <= query_right) {\n            return\
+    \ detail::dynamic_mapping<ActedMonoid>(\n                inherited,\n        \
+    \        value(t, left, right, depth)\n            );\n        }\n        Index\
+    \ middle = std::midpoint(left, right);\n        return ActedMonoid::op(\n    \
+    \        prod_node(\n                t ? _nodes[t].left : 0,\n               \
+    \ left,\n                middle,\n                depth + 1,\n               \
+    \ query_left,\n                query_right,\n                compose_for_child(inherited,\
+    \ t, 0)\n            ),\n            prod_node(\n                t ? _nodes[t].right\
+    \ : 0,\n                middle,\n                right,\n                depth\
+    \ + 1,\n                query_left,\n                query_right,\n          \
+    \      compose_for_child(inherited, t, detail::dynamic_distance(left, middle))\n\
+    \            )\n        );\n    }\n\n    template <class G>\n    Index max_right_node(\n\
+    \        int t,\n        Index left,\n        Index right,\n        int depth,\n\
+    \        Index query_left,\n        T& product,\n        const F& inherited,\n\
+    \        G& predicate\n    ) const {\n        if (right <= query_left) return\
+    \ right;\n        if (query_left <= left) {\n            T next = ActedMonoid::op(\n\
+    \                product,\n                detail::dynamic_mapping<ActedMonoid>(\n\
+    \                    inherited,\n                    value(t, left, right, depth)\n\
+    \                )\n            );\n            if (predicate(next)) {\n     \
+    \           product = std::move(next);\n                return right;\n      \
+    \      }\n            Index middle = std::midpoint(left, right);\n           \
+    \ if (middle == left) return left;\n        }\n        Index middle = std::midpoint(left,\
+    \ right);\n        Index result = max_right_node(\n            t ? _nodes[t].left\
+    \ : 0,\n            left,\n            middle,\n            depth + 1,\n     \
+    \       query_left,\n            product,\n            compose_for_child(inherited,\
+    \ t, 0),\n            predicate\n        );\n        if (result < middle) return\
+    \ result;\n        return max_right_node(\n            t ? _nodes[t].right : 0,\n\
+    \            middle,\n            right,\n            depth + 1,\n           \
+    \ query_left,\n            product,\n            compose_for_child(inherited,\
+    \ t, detail::dynamic_distance(left, middle)),\n            predicate\n       \
+    \ );\n    }\n\n    template <class G>\n    Index min_left_node(\n        int t,\n\
+    \        Index left,\n        Index right,\n        int depth,\n        Index\
+    \ query_right,\n        T& product,\n        const F& inherited,\n        G& predicate\n\
+    \    ) const {\n        if (query_right <= left) return left;\n        if (right\
+    \ <= query_right) {\n            T next = ActedMonoid::op(\n                detail::dynamic_mapping<ActedMonoid>(\n\
+    \                    inherited,\n                    value(t, left, right, depth)\n\
+    \                ),\n                product\n            );\n            if (predicate(next))\
+    \ {\n                product = std::move(next);\n                return left;\n\
+    \            }\n            Index middle = std::midpoint(left, right);\n     \
+    \       if (middle == left) return right;\n        }\n        Index middle = std::midpoint(left,\
+    \ right);\n        Index result = min_left_node(\n            t ? _nodes[t].right\
+    \ : 0,\n            middle,\n            right,\n            depth + 1,\n    \
+    \        query_right,\n            product,\n            compose_for_child(inherited,\
+    \ t, detail::dynamic_distance(left, middle)),\n            predicate\n       \
+    \ );\n        if (middle < result) return result;\n        return min_left_node(\n\
+    \            t ? _nodes[t].left : 0,\n            left,\n            middle,\n\
+    \            depth + 1,\n            query_right,\n            product,\n    \
+    \        compose_for_child(inherited, t, 0),\n            predicate\n        );\n\
+    \    }\n\n   public:\n    DynamicLazySegtree()\n        : DynamicLazySegtree(Index(0),\
+    \ Index(0), ActedMonoid::id()) {}\n\n    explicit DynamicLazySegtree(Index n)\n\
+    \        : DynamicLazySegtree(Index(0), n, ActedMonoid::id()) {\n        if constexpr\
+    \ (std::signed_integral<Index>) assert(Index(0) <= n);\n    }\n\n    DynamicLazySegtree(Index\
+    \ left, Index right)\n        : DynamicLazySegtree(left, right, ActedMonoid::id())\
+    \ {}\n\n    DynamicLazySegtree(Index left, Index right, T initial_value)\n   \
+    \     : _domain(left, right, std::move(initial_value)), _root(0) {\n        _nodes.emplace_back(ActedMonoid::id());\n\
+    \    }\n\n    size_type size() const {\n        return _domain.size();\n    }\n\
+    \n    bool empty() const {\n        return _domain.empty();\n    }\n\n    Index\
+    \ left_bound() const {\n        return _domain.left_bound();\n    }\n\n    Index\
+    \ right_bound() const {\n        return _domain.right_bound();\n    }\n\n    const\
+    \ T& initial_value() const {\n        return _domain.initial_value();\n    }\n\
+    \n    void reserve(std::size_t node_capacity) {\n        assert(node_capacity\
+    \ < std::numeric_limits<std::size_t>::max());\n        _nodes.reserve(node_capacity\
+    \ + 1);\n    }\n\n    std::size_t node_count() const {\n        return _nodes.size()\
+    \ - 1;\n    }\n\n    void clear() {\n        _root = 0;\n        _nodes.clear_nodes();\n\
+    \    }\n\n    void set(Index p, T x) {\n        assert(left_bound() <= p && p\
+    \ < right_bound());\n        _root = set_node(_root, left_bound(), right_bound(),\
+    \ 0, p, std::move(x));\n    }\n\n    T get(Index p) const {\n        assert(left_bound()\
+    \ <= p && p < right_bound());\n        return prod(p, p + 1);\n    }\n\n    T\
+    \ operator[](Index p) const {\n        return get(p);\n    }\n\n    T prod(Index\
+    \ left, Index right) const {\n        assert(left_bound() <= left && left <= right\
+    \ && right <= right_bound());\n        if (left == right) return ActedMonoid::id();\n\
+    \        return prod_node(\n            _root,\n            left_bound(),\n  \
+    \          right_bound(),\n            0,\n            left,\n            right,\n\
+    \            ActedMonoid::op_id()\n        );\n    }\n\n    T all_prod() const\
+    \ {\n        return value(_root, left_bound(), right_bound(), 0);\n    }\n\n \
+    \   void apply(Index p, const F& f) {\n        assert(left_bound() <= p && p <\
+    \ right_bound());\n        apply(p, p + 1, f);\n    }\n\n    void apply(Index\
+    \ left, Index right, const F& f) {\n        assert(left_bound() <= left && left\
+    \ <= right && right <= right_bound());\n        if (left == right) return;\n \
+    \       _root = apply_node(\n            _root,\n            left_bound(),\n \
+    \           right_bound(),\n            0,\n            left,\n            right,\n\
+    \            f\n        );\n    }\n\n    template <class G>\n    Index max_right(Index\
+    \ left, G predicate) const {\n        assert(left_bound() <= left && left <= right_bound());\n\
+    \        assert(predicate(ActedMonoid::id()));\n        if (left == right_bound())\
+    \ return right_bound();\n        T product = ActedMonoid::id();\n        return\
+    \ max_right_node(\n            _root,\n            left_bound(),\n           \
+    \ right_bound(),\n            0,\n            left,\n            product,\n  \
+    \          ActedMonoid::op_id(),\n            predicate\n        );\n    }\n\n\
+    \    template <class G>\n    Index min_left(Index right, G predicate) const {\n\
+    \        assert(left_bound() <= right && right <= right_bound());\n        assert(predicate(ActedMonoid::id()));\n\
+    \        if (right == left_bound()) return left_bound();\n        T product =\
+    \ ActedMonoid::id();\n        return min_left_node(\n            _root,\n    \
+    \        left_bound(),\n            right_bound(),\n            0,\n         \
+    \   right,\n            product,\n            ActedMonoid::op_id(),\n        \
+    \    predicate\n        );\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\
+    \n\n#line 1 \"acted_monoid/range_add_range_max_count.hpp\"\n\n\n\n#include <functional>\n\
+    #line 6 \"acted_monoid/range_add_range_max_count.hpp\"\n\n#line 1 \"acted_monoid/range_add_range_min_count.hpp\"\
+    \n\n\n\n#line 6 \"acted_monoid/range_add_range_min_count.hpp\"\n\n#line 1 \"monoid/min_count.hpp\"\
+    \n\n\n\n#line 7 \"monoid/min_count.hpp\"\n\nnamespace m1une {\nnamespace monoid\
+    \ {\n\n// Monoid for finding the optimal value and its frequency in a range.\n\
+    // Uses a comparison functor (Compare) to determine the optimal value (default\
+    \ is less, i.e., minimum).\ntemplate <typename T, T Id = std::numeric_limits<T>::max(),\
+    \ typename Compare = std::less<T>, typename Count = long long>\nstruct MinCount\
+    \ {\n    using value_type = std::pair<T, Count>;\n    static constexpr bool commutative\
+    \ = true;\n\n    // The identity element has the specified Id value and a count\
+    \ of 0.\n    static constexpr value_type id() {\n        return {Id, 0};\n   \
+    \ }\n\n    // Combines two elements, updating the optimal value and summing the\
+    \ counts if they are equal.\n    static constexpr value_type op(const value_type&\
+    \ a, const value_type& b) {\n        if (Compare()(a.first, b.first)) return a;\n\
+    \        if (Compare()(b.first, a.first)) return b;\n        return {a.first,\
+    \ a.second + b.second};\n    }\n\n    // Helper to securely create a leaf node\
+    \ from a single value.\n    static constexpr value_type make(const T& val, Count\
+    \ count = 1) {\n        return {val, count};\n    }\n};\n\n}  // namespace monoid\n\
+    }  // namespace m1une\n\n\n#line 8 \"acted_monoid/range_add_range_min_count.hpp\"\
+    \n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate <typename T, T Id\
+    \ = std::numeric_limits<T>::max(), typename Compare = std::less<T>, typename Count\
+    \ = long long>\nstruct RangeAddRangeMinCount {\n    using BaseMonoid = m1une::monoid::MinCount<T,\
+    \ Id, Compare, Count>;\n    using value_type = typename BaseMonoid::value_type;\
+    \  // std::pair<T, Count>\n    using operator_type = T;\n    static constexpr\
+    \ bool commutative = true;\n    static constexpr bool operator_commutative = true;\n\
+    \n    // Value Monoid (Min Count)\n    static constexpr value_type id() {\n  \
+    \      return BaseMonoid::id();\n    }\n    static constexpr value_type op(const\
+    \ value_type& a, const value_type& b) {\n        return BaseMonoid::op(a, b);\n\
+    \    }\n\n    // Operator Monoid (Add)\n    static constexpr operator_type op_id()\
+    \ {\n        return T(0);\n    }\n    static constexpr operator_type op_comp(const\
+    \ operator_type& f, const operator_type& g) {\n        return f + g;\n    }\n\n\
+    \    // Mapping\n    static constexpr value_type mapping(const operator_type&\
+    \ f, const value_type& x) {\n        if (x.second == 0) return x;  // Do not apply\
+    \ to the identity element\n        return {x.first + f, x.second};\n    }\n\n\
+    \    // Helper for initializing a leaf node\n    static constexpr value_type make(const\
+    \ T& val, Count count = 1) {\n        return BaseMonoid::make(val, count);\n \
+    \   }\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\n\n#line 8\
+    \ \"acted_monoid/range_add_range_max_count.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ acted_monoid {\n\ntemplate <typename T, T Id = std::numeric_limits<T>::lowest(),\
+    \ typename Count = long long>\nusing RangeAddRangeMaxCount = RangeAddRangeMinCount<T,\
+    \ Id, std::greater<T>, Count>;\n\n}  // namespace acted_monoid\n}  // namespace\
+    \ m1une\n\n\n#line 10 \"verify/monoid/commutative_flags.test.cpp\"\n\n#line 1\
+    \ \"acted_monoid/range_add_range_arg_max.hpp\"\n\n\n\n#line 5 \"acted_monoid/range_add_range_arg_max.hpp\"\
+    \n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate <typename T>\nstruct\
+    \ RangeAddRangeArgMaxNode {\n    T max_val;\n    long long size;\n    long long\
+    \ ord;\n};\n\n// Acted Monoid for Range Addition and Range Maximum Value & Index\
+    \ queries.\ntemplate <typename T>\nstruct RangeAddRangeArgMax {\n    using value_type\
+    \ = RangeAddRangeArgMaxNode<T>;\n    using operator_type = T;\n    static constexpr\
+    \ bool commutative = false;\n    static constexpr bool operator_commutative =\
+    \ true;\n\n    static constexpr value_type id() {\n        return {std::numeric_limits<T>::lowest(),\
+    \ 0, -1};\n    }\n\n    static constexpr value_type op(const value_type& a, const\
+    \ value_type& b) {\n        if (a.size == 0) return b;\n        if (b.size ==\
+    \ 0) return a;\n        long long size = a.size + b.size;\n        if (a.max_val\
+    \ >= b.max_val) return {a.max_val, size, a.ord};\n        return {b.max_val, size,\
+    \ b.ord + a.size};\n    }\n\n    static constexpr operator_type op_id() {\n  \
+    \      return T(0);\n    }\n\n    static constexpr operator_type op_comp(const\
+    \ operator_type& f, const operator_type& g) {\n        return f + g;\n    }\n\n\
+    \    static constexpr value_type mapping(const operator_type& f, const value_type&\
+    \ x) {\n        if (x.size == 0) return x;\n        return {x.max_val + f, x.size,\
+    \ x.ord};\n    }\n\n    static constexpr value_type make(const T& val) {\n   \
+    \     return {val, 1, 0};\n    }\n};\n\n}  // namespace acted_monoid\n}  // namespace\
+    \ m1une\n\n\n#line 1 \"acted_monoid/range_add_range_arg_min.hpp\"\n\n\n\n#line\
+    \ 6 \"acted_monoid/range_add_range_arg_min.hpp\"\n\n#line 1 \"monoid/arg_min.hpp\"\
+    \n\n\n\n#line 6 \"monoid/arg_min.hpp\"\n\nnamespace m1une {\nnamespace monoid\
+    \ {\n\ntemplate <typename T>\nstruct ArgMinNode {\n    T value;\n    long long\
+    \ size;\n    long long ord;\n};\n\n// Monoid for finding the optimal value (minimum\
+    \ by default) and its relative order.\n// Ties are broken by choosing the earlier\
+    \ element.\ntemplate <typename T, T Id = std::numeric_limits<T>::max(), typename\
+    \ Compare = std::less<T>>\nstruct ArgMin {\n    using value_type = ArgMinNode<T>;\n\
     \    static constexpr bool commutative = false;\n\n    static constexpr value_type\
     \ id() {\n        return {Id, 0, -1};\n    }\n\n    static constexpr value_type\
     \ op(const value_type& a, const value_type& b) {\n        if (a.size == 0) return\
@@ -308,69 +605,34 @@ data:
     \ {x.value + f, x.size, x.ord};\n    }\n\n    // Helper for initializing a leaf\
     \ node\n    static constexpr value_type make(const T& val) {\n        return BaseMonoid::make(val);\n\
     \    }\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1\
-    \ \"acted_monoid/range_add_range_max.hpp\"\n\n\n\n#include <algorithm>\n#line\
-    \ 6 \"acted_monoid/range_add_range_max.hpp\"\n\nnamespace m1une {\nnamespace acted_monoid\
-    \ {\n\ntemplate <typename T, T Id = std::numeric_limits<T>::lowest()>\nstruct\
-    \ RangeAddRangeMax {\n    using value_type = T;\n    using operator_type = T;\n\
-    \    static constexpr bool commutative = true;\n    static constexpr bool operator_commutative\
-    \ = true;\n\n    // Value Monoid (Max)\n    static constexpr value_type id() {\n\
-    \        return Id;\n    }\n    static constexpr value_type op(const value_type&\
-    \ a, const value_type& b) {\n        return std::max(a, b);\n    }\n\n    // Operator\
-    \ Monoid (Add)\n    static constexpr operator_type op_id() {\n        return 0;\n\
-    \    }\n    static constexpr operator_type op_comp(const operator_type& f, const\
-    \ operator_type& g) {\n        return f + g;\n    }\n\n    // Mapping\n    static\
-    \ constexpr value_type mapping(const operator_type& f, const value_type& x) {\n\
-    \        if (x == id()) return x;  // Do not apply the operator to the identity\
-    \ element\n        return x + f;\n    }\n};\n\n}  // namespace acted_monoid\n\
-    }  // namespace m1une\n\n\n#line 1 \"acted_monoid/range_add_range_min.hpp\"\n\n\
-    \n\n#line 6 \"acted_monoid/range_add_range_min.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ acted_monoid {\n\ntemplate <typename T, T Id = std::numeric_limits<T>::max()>\n\
-    struct RangeAddRangeMin {\n    using value_type = T;\n    using operator_type\
-    \ = T;\n    static constexpr bool commutative = true;\n    static constexpr bool\
-    \ operator_commutative = true;\n\n    // Value Monoid (Min)\n    static constexpr\
-    \ value_type id() {\n        return Id;\n    }\n    static constexpr value_type\
-    \ op(const value_type& a, const value_type& b) {\n        return std::min(a, b);\n\
-    \    }\n\n    // Operator Monoid (Add)\n    static constexpr operator_type op_id()\
-    \ {\n        return 0;\n    }\n    static constexpr operator_type op_comp(const\
-    \ operator_type& f, const operator_type& g) {\n        return f + g;\n    }\n\n\
-    \    // Mapping\n    static constexpr value_type mapping(const operator_type&\
-    \ f, const value_type& x) {\n        if (x == id()) return x;  // Do not apply\
-    \ the operator to the identity element\n        return x + f;\n    }\n};\n\n}\
-    \  // namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1 \"acted_monoid/range_add_range_min_count.hpp\"\
-    \n\n\n\n#line 6 \"acted_monoid/range_add_range_min_count.hpp\"\n\n#line 1 \"monoid/min_count.hpp\"\
-    \n\n\n\n#line 6 \"monoid/min_count.hpp\"\n#include <utility>\n\nnamespace m1une\
-    \ {\nnamespace monoid {\n\n// Monoid for finding the optimal value and its frequency\
-    \ in a range.\n// Uses a comparison functor (Compare) to determine the optimal\
-    \ value (default is less, i.e., minimum).\ntemplate <typename T, T Id = std::numeric_limits<T>::max(),\
-    \ typename Compare = std::less<T>>\nstruct MinCount {\n    using value_type =\
-    \ std::pair<T, int>;\n    static constexpr bool commutative = true;\n\n    //\
-    \ The identity element has the specified Id value and a count of 0.\n    static\
-    \ constexpr value_type id() {\n        return {Id, 0};\n    }\n\n    // Combines\
-    \ two elements, updating the optimal value and summing the counts if they are\
-    \ equal.\n    static constexpr value_type op(const value_type& a, const value_type&\
-    \ b) {\n        if (Compare()(a.first, b.first)) return a;\n        if (Compare()(b.first,\
-    \ a.first)) return b;\n        return {a.first, a.second + b.second};\n    }\n\
-    \n    // Helper to securely create a leaf node from a single value.\n    static\
-    \ constexpr value_type make(const T& val, int count = 1) {\n        return {val,\
-    \ count};\n    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line\
-    \ 8 \"acted_monoid/range_add_range_min_count.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ acted_monoid {\n\ntemplate <typename T, T Id = std::numeric_limits<T>::max(),\
-    \ typename Compare = std::less<T>>\nstruct RangeAddRangeMinCount {\n    using\
-    \ BaseMonoid = m1une::monoid::MinCount<T, Id, Compare>;\n    using value_type\
-    \ = typename BaseMonoid::value_type;  // std::pair<T, int>\n    using operator_type\
-    \ = T;\n    static constexpr bool commutative = true;\n    static constexpr bool\
-    \ operator_commutative = true;\n\n    // Value Monoid (Min Count)\n    static\
-    \ constexpr value_type id() {\n        return BaseMonoid::id();\n    }\n    static\
-    \ constexpr value_type op(const value_type& a, const value_type& b) {\n      \
-    \  return BaseMonoid::op(a, b);\n    }\n\n    // Operator Monoid (Add)\n    static\
-    \ constexpr operator_type op_id() {\n        return T(0);\n    }\n    static constexpr\
-    \ operator_type op_comp(const operator_type& f, const operator_type& g) {\n  \
-    \      return f + g;\n    }\n\n    // Mapping\n    static constexpr value_type\
-    \ mapping(const operator_type& f, const value_type& x) {\n        if (x.second\
-    \ == 0) return x;  // Do not apply to the identity element\n        return {x.first\
-    \ + f, x.second};\n    }\n\n    // Helper for initializing a leaf node\n    static\
-    \ constexpr value_type make(const T& val, int count = 1) {\n        return BaseMonoid::make(val,\
-    \ count);\n    }\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\n\
+    \ \"acted_monoid/range_add_range_max.hpp\"\n\n\n\n#line 6 \"acted_monoid/range_add_range_max.hpp\"\
+    \n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate <typename T, T Id\
+    \ = std::numeric_limits<T>::lowest()>\nstruct RangeAddRangeMax {\n    using value_type\
+    \ = T;\n    using operator_type = T;\n    static constexpr bool commutative =\
+    \ true;\n    static constexpr bool operator_commutative = true;\n\n    // Value\
+    \ Monoid (Max)\n    static constexpr value_type id() {\n        return Id;\n \
+    \   }\n    static constexpr value_type op(const value_type& a, const value_type&\
+    \ b) {\n        return std::max(a, b);\n    }\n\n    // Operator Monoid (Add)\n\
+    \    static constexpr operator_type op_id() {\n        return 0;\n    }\n    static\
+    \ constexpr operator_type op_comp(const operator_type& f, const operator_type&\
+    \ g) {\n        return f + g;\n    }\n\n    // Mapping\n    static constexpr value_type\
+    \ mapping(const operator_type& f, const value_type& x) {\n        if (x == id())\
+    \ return x;  // Do not apply the operator to the identity element\n        return\
+    \ x + f;\n    }\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\n\
+    \n#line 1 \"acted_monoid/range_add_range_min.hpp\"\n\n\n\n#line 6 \"acted_monoid/range_add_range_min.hpp\"\
+    \n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate <typename T, T Id\
+    \ = std::numeric_limits<T>::max()>\nstruct RangeAddRangeMin {\n    using value_type\
+    \ = T;\n    using operator_type = T;\n    static constexpr bool commutative =\
+    \ true;\n    static constexpr bool operator_commutative = true;\n\n    // Value\
+    \ Monoid (Min)\n    static constexpr value_type id() {\n        return Id;\n \
+    \   }\n    static constexpr value_type op(const value_type& a, const value_type&\
+    \ b) {\n        return std::min(a, b);\n    }\n\n    // Operator Monoid (Add)\n\
+    \    static constexpr operator_type op_id() {\n        return 0;\n    }\n    static\
+    \ constexpr operator_type op_comp(const operator_type& f, const operator_type&\
+    \ g) {\n        return f + g;\n    }\n\n    // Mapping\n    static constexpr value_type\
+    \ mapping(const operator_type& f, const value_type& x) {\n        if (x == id())\
+    \ return x;  // Do not apply the operator to the identity element\n        return\
+    \ x + f;\n    }\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\n\
     \n#line 1 \"acted_monoid/range_add_range_sum.hpp\"\n\n\n\nnamespace m1une {\n\
     namespace acted_monoid {\n\ntemplate <typename T>\nstruct RangeAddRangeSumNode\
     \ {\n    T sum;\n    long long size;\n};\n\ntemplate <typename T>\nstruct RangeAddRangeSum\
@@ -541,12 +803,12 @@ data:
     \ f.value().second + f.value().first * T(size - 1)};\n    }\n\n    static constexpr\
     \ value_type make(const T& val) {\n        return {val, 1, T(0)};\n    }\n};\n\
     \n}  // namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1 \"acted_monoid/range_bitwise_and_or_xor_range_sum.hpp\"\
-    \n\n\n\n#include <array>\n#line 6 \"acted_monoid/range_bitwise_and_or_xor_range_sum.hpp\"\
-    \n#include <type_traits>\n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate\
-    \ <typename T, int BITS, typename Count = long long>\nstruct RangeBitwiseAndOrXorRangeSumNode\
-    \ {\n    T sum;\n    std::array<Count, BITS> bit_count;\n    Count size;\n};\n\
-    \n// Acted monoid for range bitwise AND, OR, and XOR updates and range sum queries.\n\
-    template <typename T, int BITS = 30, typename Count = long long>\nstruct RangeBitwiseAndOrXorRangeSum\
+    \n\n\n\n#include <array>\n#line 7 \"acted_monoid/range_bitwise_and_or_xor_range_sum.hpp\"\
+    \n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate <typename T, int BITS,\
+    \ typename Count = long long>\nstruct RangeBitwiseAndOrXorRangeSumNode {\n   \
+    \ T sum;\n    std::array<Count, BITS> bit_count;\n    Count size;\n};\n\n// Acted\
+    \ monoid for range bitwise AND, OR, and XOR updates and range sum queries.\ntemplate\
+    \ <typename T, int BITS = 30, typename Count = long long>\nstruct RangeBitwiseAndOrXorRangeSum\
     \ {\n    static_assert(std::is_integral_v<T> && !std::is_same_v<std::remove_cv_t<T>,\
     \ bool>);\n    static_assert(0 < BITS && BITS <= std::numeric_limits<T>::digits);\n\
     \n    static_assert(std::is_integral_v<Count> && !std::is_same_v<std::remove_cv_t<Count>,\
@@ -680,42 +942,46 @@ data:
     \  // namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1 \"acted_monoid/range_update_range_longest_true.hpp\"\
     \n\n\n\n#line 5 \"acted_monoid/range_update_range_longest_true.hpp\"\n\n#line\
     \ 1 \"monoid/longest_true.hpp\"\n\n\n\n#line 5 \"monoid/longest_true.hpp\"\n\n\
-    namespace m1une {\nnamespace monoid {\n\nstruct LongestTrueNode {\n    int len;\n\
-    \    int max_len;\n    int l_len;\n    int r_len;\n};\n\n// Monoid for finding\
-    \ the maximum length of a contiguous subarray\n// where all elements satisfy a\
-    \ certain condition (i.e., are \"true\").\nstruct LongestTrue {\n    using value_type\
-    \ = LongestTrueNode;\n    static constexpr bool commutative = false;\n\n    //\
-    \ The identity element represents an empty array.\n    static constexpr value_type\
-    \ id() {\n        return {0, 0, 0, 0};\n    }\n\n    // Merges two segments.\n\
-    \    static constexpr value_type op(const value_type& a, const value_type& b)\
-    \ {\n        if (a.len == 0) return b;\n        if (b.len == 0) return a;\n\n\
-    \        value_type res;\n        res.len = a.len + b.len;\n        res.max_len\
-    \ = std::max({a.max_len, b.max_len, a.r_len + b.l_len});\n\n        res.l_len\
-    \ = a.l_len;\n        if (a.len == a.l_len) res.l_len += b.l_len;\n\n        res.r_len\
-    \ = b.r_len;\n        if (b.len == b.r_len) res.r_len += a.r_len;\n\n        return\
-    \ res;\n    }\n\n    // Helper to securely create a leaf node from a boolean condition.\n\
+    namespace m1une {\nnamespace monoid {\n\ntemplate <typename Length>\nstruct BasicLongestTrueNode\
+    \ {\n    Length len;\n    Length max_len;\n    Length l_len;\n    Length r_len;\n\
+    };\n\n// Monoid for finding the maximum length of a contiguous subarray\n// where\
+    \ all elements satisfy a certain condition (i.e., are \"true\").\ntemplate <typename\
+    \ Length>\nstruct BasicLongestTrue {\n    using value_type = BasicLongestTrueNode<Length>;\n\
+    \    static constexpr bool commutative = false;\n\n    // The identity element\
+    \ represents an empty array.\n    static constexpr value_type id() {\n       \
+    \ return {0, 0, 0, 0};\n    }\n\n    // Merges two segments.\n    static constexpr\
+    \ value_type op(const value_type& a, const value_type& b) {\n        if (a.len\
+    \ == 0) return b;\n        if (b.len == 0) return a;\n\n        value_type res;\n\
+    \        res.len = a.len + b.len;\n        res.max_len = std::max({a.max_len,\
+    \ b.max_len, a.r_len + b.l_len});\n\n        res.l_len = a.l_len;\n        if\
+    \ (a.len == a.l_len) res.l_len += b.l_len;\n\n        res.r_len = b.r_len;\n \
+    \       if (b.len == b.r_len) res.r_len += a.r_len;\n\n        return res;\n \
+    \   }\n\n    // Helper to securely create a leaf node from a boolean condition.\n\
     \    static constexpr value_type make(bool val) {\n        return {1, val ? 1\
-    \ : 0, val ? 1 : 0, val ? 1 : 0};\n    }\n};\n\n}  // namespace monoid\n}  //\
-    \ namespace m1une\n\n\n#line 7 \"acted_monoid/range_update_range_longest_true.hpp\"\
-    \n\nnamespace m1une {\nnamespace acted_monoid {\n\nstruct RangeUpdateRangeLongestTrue\
-    \ {\n    using BaseMonoid = m1une::monoid::LongestTrue;\n    using value_type\
-    \ = typename BaseMonoid::value_type;\n    using operator_type = std::optional<bool>;\n\
-    \    static constexpr bool commutative = false;\n    static constexpr bool operator_commutative\
-    \ = false;\n\n    // Value Monoid\n    static constexpr value_type id() {\n  \
-    \      return BaseMonoid::id();\n    }\n    static constexpr value_type op(const\
-    \ value_type& a, const value_type& b) {\n        return BaseMonoid::op(a, b);\n\
-    \    }\n\n    // Operator Monoid (Update/Overwrite)\n    static constexpr operator_type\
-    \ op_id() {\n        return std::nullopt;\n    }\n    static constexpr operator_type\
-    \ op_comp(const operator_type& f, const operator_type& g) {\n        return f.has_value()\
-    \ ? f : g;\n    }\n\n    // Mapping\n    static constexpr value_type mapping(const\
-    \ operator_type& f, const value_type& x) {\n        if (!f.has_value()) return\
-    \ x;\n        bool v = f.value();\n\n        // If updating to 'true', the entire\
-    \ length satisfies the condition.\n        // If updating to 'false', zero elements\
-    \ satisfy the condition.\n        return {x.len, v ? x.len : 0, v ? x.len : 0,\
-    \ v ? x.len : 0};\n    }\n\n    // Helper for initializing a leaf node\n    static\
-    \ constexpr value_type make(bool val) {\n        return BaseMonoid::make(val);\n\
-    \    }\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1\
-    \ \"acted_monoid/range_update_range_max.hpp\"\n\n\n\n#line 7 \"acted_monoid/range_update_range_max.hpp\"\
+    \ : 0, val ? 1 : 0, val ? 1 : 0};\n    }\n};\n\nusing LongestTrue = BasicLongestTrue<long\
+    \ long>;\nusing LongestTrueNode = LongestTrue::value_type;\n\n}  // namespace\
+    \ monoid\n}  // namespace m1une\n\n\n#line 7 \"acted_monoid/range_update_range_longest_true.hpp\"\
+    \n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate <typename Length>\n\
+    struct BasicRangeUpdateRangeLongestTrue {\n    using BaseMonoid = m1une::monoid::BasicLongestTrue<Length>;\n\
+    \    using value_type = typename BaseMonoid::value_type;\n    using operator_type\
+    \ = std::optional<bool>;\n    static constexpr bool commutative = false;\n   \
+    \ static constexpr bool operator_commutative = false;\n\n    // Value Monoid\n\
+    \    static constexpr value_type id() {\n        return BaseMonoid::id();\n  \
+    \  }\n    static constexpr value_type op(const value_type& a, const value_type&\
+    \ b) {\n        return BaseMonoid::op(a, b);\n    }\n\n    // Operator Monoid\
+    \ (Update/Overwrite)\n    static constexpr operator_type op_id() {\n        return\
+    \ std::nullopt;\n    }\n    static constexpr operator_type op_comp(const operator_type&\
+    \ f, const operator_type& g) {\n        return f.has_value() ? f : g;\n    }\n\
+    \n    // Mapping\n    static constexpr value_type mapping(const operator_type&\
+    \ f, const value_type& x) {\n        if (!f.has_value()) return x;\n        bool\
+    \ v = f.value();\n\n        // If updating to 'true', the entire length satisfies\
+    \ the condition.\n        // If updating to 'false', zero elements satisfy the\
+    \ condition.\n        return {x.len, v ? x.len : 0, v ? x.len : 0, v ? x.len :\
+    \ 0};\n    }\n\n    // Helper for initializing a leaf node\n    static constexpr\
+    \ value_type make(bool val) {\n        return BaseMonoid::make(val);\n    }\n\
+    };\n\nusing RangeUpdateRangeLongestTrue = BasicRangeUpdateRangeLongestTrue<long\
+    \ long>;\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1 \"\
+    acted_monoid/range_update_range_max.hpp\"\n\n\n\n#line 7 \"acted_monoid/range_update_range_max.hpp\"\
     \n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate <typename T, T Id\
     \ = std::numeric_limits<T>::lowest()>\nstruct RangeUpdateRangeMax {\n    using\
     \ value_type = T;\n    using operator_type = std::optional<T>;\n    static constexpr\
@@ -971,67 +1237,67 @@ data:
     \ type alias of ArgMin using std::greater.\ntemplate <typename T, T Id = std::numeric_limits<T>::lowest()>\n\
     using ArgMax = ArgMin<T, Id, std::greater<T>>;\n\n}  // namespace monoid\n}  //\
     \ namespace m1une\n\n\n#line 1 \"monoid/bottom_k.hpp\"\n\n\n\n#line 5 \"monoid/bottom_k.hpp\"\
-    \n\n#line 1 \"monoid/top_k.hpp\"\n\n\n\n#line 6 \"monoid/top_k.hpp\"\n#include\
-    \ <vector>\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid for finding the\
-    \ top/bottom K elements in a range.\n// The elements must be stored in the order\
-    \ defined by the Compare functor.\n// Default Compare is std::greater<T> (i.e.,\
-    \ descending order for Top K).\ntemplate <typename T, int K, typename Compare\
-    \ = std::greater<T>>\nstruct TopK {\n    using value_type = std::vector<T>;\n\
-    \    static constexpr bool commutative = true;\n\n    // The identity element\
-    \ is an empty vector.\n    static constexpr value_type id() {\n        return\
-    \ std::vector<T>();\n    }\n\n    // Merges two sorted vectors and keeps only\
-    \ the first K elements.\n    static constexpr value_type op(const value_type&\
-    \ a, const value_type& b) {\n        value_type res;\n        res.reserve(std::min(K,\
-    \ (int)(a.size() + b.size())));\n\n        int i = 0, j = 0;\n        while (res.size()\
-    \ < (std::size_t)K && (i < (int)a.size() || j < (int)b.size())) {\n          \
-    \  if (i == (int)a.size()) {\n                res.push_back(b[j++]);\n       \
-    \     } else if (j == (int)b.size()) {\n                res.push_back(a[i++]);\n\
-    \            } else if (Compare()(a[i], b[j])) {\n                res.push_back(a[i++]);\n\
-    \            } else {\n                res.push_back(b[j++]);\n            }\n\
-    \        }\n        return res;\n    }\n\n    // Helper to securely create a leaf\
-    \ node from a single value.\n    static constexpr value_type make(const T& val)\
-    \ {\n        return {val};\n    }\n};\n\n}  // namespace monoid\n}  // namespace\
-    \ m1une\n\n\n#line 7 \"monoid/bottom_k.hpp\"\n\nnamespace m1une {\nnamespace monoid\
-    \ {\n\n// Monoid for finding the bottom K (smallest) elements in a range.\n//\
-    \ Defined as a type alias of TopK using std::less.\ntemplate <typename T, int\
-    \ K>\nusing BottomK = TopK<T, K, std::less<T>>;\n\n}  // namespace monoid\n} \
-    \ // namespace m1une\n\n\n#line 1 \"monoid/bracket.hpp\"\n\n\n\n#line 5 \"monoid/bracket.hpp\"\
-    \n\nnamespace m1une {\nnamespace monoid {\n\nstruct BracketNode {\n    int matched;\n\
-    \    int unmatched_right;  // Count of unmatched ')'\n    int unmatched_left;\
-    \   // Count of unmatched '('\n};\n\n// Monoid for matching parentheses (Bracket\
-    \ Sequences).\nstruct Bracket {\n    using value_type = BracketNode;\n    static\
-    \ constexpr bool commutative = false;\n\n    // The identity element is an empty\
-    \ sequence.\n    static constexpr value_type id() {\n        return {0, 0, 0};\n\
-    \    }\n\n    // Merges two bracket sequences.\n    // The unmatched '(' from\
-    \ the left perfectly matches the unmatched ')' from the right.\n    static constexpr\
-    \ value_type op(const value_type& a, const value_type& b) {\n        int match\
-    \ = std::min(a.unmatched_left, b.unmatched_right);\n        return {a.matched\
-    \ + b.matched + match, a.unmatched_right + b.unmatched_right - match,\n      \
-    \          a.unmatched_left + b.unmatched_left - match};\n    }\n\n    // Helper\
-    \ to securely create a leaf node from a single character.\n    static constexpr\
-    \ value_type make(char c) {\n        if (c == '(') return {0, 0, 1};\n       \
-    \ if (c == ')') return {0, 1, 0};\n        return {0, 0, 0};\n    }\n};\n\n} \
-    \ // namespace monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/gcd.hpp\"\n\
-    \n\n\n#include <numeric>\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid\
-    \ for Greatest Common Divisor (Range GCD).\ntemplate <typename T>\nstruct Gcd\
-    \ {\n    using value_type = T;\n    static constexpr bool commutative = true;\n\
+    \n\n#line 1 \"monoid/top_k.hpp\"\n\n\n\n#line 7 \"monoid/top_k.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace monoid {\n\n// Monoid for finding the top/bottom K elements\
+    \ in a range.\n// The elements must be stored in the order defined by the Compare\
+    \ functor.\n// Default Compare is std::greater<T> (i.e., descending order for\
+    \ Top K).\ntemplate <typename T, int K, typename Compare = std::greater<T>>\n\
+    struct TopK {\n    using value_type = std::vector<T>;\n    static constexpr bool\
+    \ commutative = true;\n\n    // The identity element is an empty vector.\n   \
+    \ static constexpr value_type id() {\n        return std::vector<T>();\n    }\n\
+    \n    // Merges two sorted vectors and keeps only the first K elements.\n    static\
+    \ constexpr value_type op(const value_type& a, const value_type& b) {\n      \
+    \  value_type res;\n        res.reserve(std::min(K, (int)(a.size() + b.size())));\n\
+    \n        int i = 0, j = 0;\n        while (res.size() < (std::size_t)K && (i\
+    \ < (int)a.size() || j < (int)b.size())) {\n            if (i == (int)a.size())\
+    \ {\n                res.push_back(b[j++]);\n            } else if (j == (int)b.size())\
+    \ {\n                res.push_back(a[i++]);\n            } else if (Compare()(a[i],\
+    \ b[j])) {\n                res.push_back(a[i++]);\n            } else {\n   \
+    \             res.push_back(b[j++]);\n            }\n        }\n        return\
+    \ res;\n    }\n\n    // Helper to securely create a leaf node from a single value.\n\
+    \    static constexpr value_type make(const T& val) {\n        return {val};\n\
+    \    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 7 \"monoid/bottom_k.hpp\"\
+    \n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid for finding the bottom\
+    \ K (smallest) elements in a range.\n// Defined as a type alias of TopK using\
+    \ std::less.\ntemplate <typename T, int K>\nusing BottomK = TopK<T, K, std::less<T>>;\n\
+    \n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/bracket.hpp\"\
+    \n\n\n\n#line 5 \"monoid/bracket.hpp\"\n\nnamespace m1une {\nnamespace monoid\
+    \ {\n\nstruct BracketNode {\n    int matched;\n    int unmatched_right;  // Count\
+    \ of unmatched ')'\n    int unmatched_left;   // Count of unmatched '('\n};\n\n\
+    // Monoid for matching parentheses (Bracket Sequences).\nstruct Bracket {\n  \
+    \  using value_type = BracketNode;\n    static constexpr bool commutative = false;\n\
+    \n    // The identity element is an empty sequence.\n    static constexpr value_type\
+    \ id() {\n        return {0, 0, 0};\n    }\n\n    // Merges two bracket sequences.\n\
+    \    // The unmatched '(' from the left perfectly matches the unmatched ')' from\
+    \ the right.\n    static constexpr value_type op(const value_type& a, const value_type&\
+    \ b) {\n        int match = std::min(a.unmatched_left, b.unmatched_right);\n \
+    \       return {a.matched + b.matched + match, a.unmatched_right + b.unmatched_right\
+    \ - match,\n                a.unmatched_left + b.unmatched_left - match};\n  \
+    \  }\n\n    // Helper to securely create a leaf node from a single character.\n\
+    \    static constexpr value_type make(char c) {\n        if (c == '(') return\
+    \ {0, 0, 1};\n        if (c == ')') return {0, 1, 0};\n        return {0, 0, 0};\n\
+    \    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/gcd.hpp\"\
+    \n\n\n\n#line 5 \"monoid/gcd.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n\
+    // Monoid for Greatest Common Divisor (Range GCD).\ntemplate <typename T>\nstruct\
+    \ Gcd {\n    using value_type = T;\n    static constexpr bool commutative = true;\n\
     \n    // The identity element for GCD is 0.\n    static constexpr T id() {\n \
     \       return T(0);\n    }\n\n    // Returns the greatest common divisor of a\
     \ and b.\n    static constexpr T op(const T& a, const T& b) {\n        return\
     \ std::gcd(a, b);\n    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\
     \n\n#line 1 \"monoid/longest_same.hpp\"\n\n\n\n#line 5 \"monoid/longest_same.hpp\"\
-    \n\nnamespace m1une {\nnamespace monoid {\n\ntemplate <typename T>\nstruct LongestSameNode\
-    \ {\n    int len;\n    int max_len;\n    T l_val;\n    int l_len;\n    T r_val;\n\
-    \    int r_len;\n};\n\n// Monoid for finding the maximum length of a contiguous\
-    \ subarray\n// where all elements have the same value.\ntemplate <typename T>\n\
-    struct LongestSame {\n    using value_type = LongestSameNode<T>;\n    static constexpr\
-    \ bool commutative = false;\n\n    // The identity element represents an empty\
-    \ array.\n    static constexpr value_type id() {\n        return {0, 0, T(), 0,\
-    \ T(), 0};\n    }\n\n    // Merges two segments.\n    static constexpr value_type\
-    \ op(const value_type& a, const value_type& b) {\n        if (a.len == 0) return\
-    \ b;\n        if (b.len == 0) return a;\n\n        value_type res;\n        res.len\
-    \ = a.len + b.len;\n        res.max_len = std::max(a.max_len, b.max_len);\n\n\
-    \        if (a.r_val == b.l_val) {\n            res.max_len = std::max(res.max_len,\
+    \n\nnamespace m1une {\nnamespace monoid {\n\ntemplate <typename T, typename Length\
+    \ = long long>\nstruct LongestSameNode {\n    Length len;\n    Length max_len;\n\
+    \    T l_val;\n    Length l_len;\n    T r_val;\n    Length r_len;\n};\n\n// Monoid\
+    \ for finding the maximum length of a contiguous subarray\n// where all elements\
+    \ have the same value.\ntemplate <typename T, typename Length = long long>\nstruct\
+    \ LongestSame {\n    using value_type = LongestSameNode<T, Length>;\n    static\
+    \ constexpr bool commutative = false;\n\n    // The identity element represents\
+    \ an empty array.\n    static constexpr value_type id() {\n        return {0,\
+    \ 0, T(), 0, T(), 0};\n    }\n\n    // Merges two segments.\n    static constexpr\
+    \ value_type op(const value_type& a, const value_type& b) {\n        if (a.len\
+    \ == 0) return b;\n        if (b.len == 0) return a;\n\n        value_type res;\n\
+    \        res.len = a.len + b.len;\n        res.max_len = std::max(a.max_len, b.max_len);\n\
+    \n        if (a.r_val == b.l_val) {\n            res.max_len = std::max(res.max_len,\
     \ a.r_len + b.l_len);\n        }\n\n        res.l_val = a.l_val;\n        res.l_len\
     \ = a.l_len;\n        if (a.len == a.l_len && a.l_val == b.l_val) {\n        \
     \    res.l_len += b.l_len;\n        }\n\n        res.r_val = b.r_val;\n      \
@@ -1064,62 +1330,63 @@ data:
     \ \"monoid/max_count.hpp\"\n\n\n\n#line 6 \"monoid/max_count.hpp\"\n\n#line 8\
     \ \"monoid/max_count.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid\
     \ for finding the maximum value and its frequency in a range.\n// Defined as a\
-    \ type alias of MinCount using std::greater.\ntemplate <typename T, T Id = std::numeric_limits<T>::lowest()>\n\
-    using MaxCount = MinCount<T, Id, std::greater<T>>;\n\n}  // namespace monoid\n\
-    }  // namespace m1une\n\n\n#line 1 \"monoid/max_plus_matrix.hpp\"\n\n\n\n#line\
-    \ 7 \"monoid/max_plus_matrix.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n\
-    // Monoid for fixed-size square matrix multiplication over the Max-Plus semiring.\n\
-    // Useful for Dynamic DP (Maximization) and Longest Path problems.\ntemplate <typename\
-    \ T, int N, T MinInf = std::numeric_limits<T>::lowest() / 2>\nstruct MaxPlusMatrix\
-    \ {\n    using value_type = std::array<std::array<T, N>, N>;\n    static constexpr\
-    \ bool commutative = false;\n\n    // The identity matrix for max-plus algebra.\n\
-    \    // Diagonal elements are 0 (identity for addition).\n    // Off-diagonal\
-    \ elements are MinInf (identity for max).\n    static constexpr value_type id()\
-    \ {\n        value_type res{};\n        for (int i = 0; i < N; ++i) {\n      \
-    \      for (int j = 0; j < N; ++j) {\n                res[i][j] = (i == j) ? T(0)\
-    \ : MinInf;\n            }\n        }\n        return res;\n    }\n\n    // Multiplies\
-    \ two max-plus matrices: c_{i, j} = max_k (a_{i, k} + b_{k, j})\n    static constexpr\
-    \ value_type op(const value_type& a, const value_type& b) {\n        value_type\
-    \ res{};\n        for (int i = 0; i < N; ++i) {\n            for (int j = 0; j\
-    \ < N; ++j) {\n                res[i][j] = MinInf;\n            }\n        }\n\
-    \        for (int i = 0; i < N; ++i) {\n            for (int k = 0; k < N; ++k)\
-    \ {\n                if (a[i][k] == MinInf) continue;\n                for (int\
-    \ j = 0; j < N; ++j) {\n                    if (b[k][j] == MinInf) continue;\n\
-    \                    res[i][j] = std::max(res[i][j], a[i][k] + b[k][j]);\n   \
-    \             }\n            }\n        }\n        return res;\n    }\n\n    //\
-    \ Helper to securely create a matrix initialized with MinInf.\n    static constexpr\
-    \ value_type make_inf() {\n        value_type res{};\n        for (int i = 0;\
-    \ i < N; ++i) {\n            for (int j = 0; j < N; ++j) {\n                res[i][j]\
-    \ = MinInf;\n            }\n        }\n        return res;\n    }\n};\n\n}  //\
-    \ namespace monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/max_subarray.hpp\"\
-    \n\n\n\n#line 6 \"monoid/max_subarray.hpp\"\n\n#line 1 \"monoid/min_subarray.hpp\"\
-    \n\n\n\n#line 6 \"monoid/min_subarray.hpp\"\n\nnamespace m1une {\nnamespace monoid\
-    \ {\n\n// Node for managing the optimal subarray sum.\ntemplate <typename T>\n\
-    struct SubarrayNode {\n    T sum;\n    T pre;\n    T suf;\n    T opt;  // Holds\
-    \ the optimal value (e.g., min or max)\n};\n\n// Monoid for finding the minimum\
-    \ subarray sum in a range.\n// Uses a comparison functor (Compare) to determine\
-    \ the optimal value.\n// Can be reused for maximum subarray sum by changing the\
-    \ Compare functor.\ntemplate <typename T, T Id = std::numeric_limits<T>::max()\
-    \ / 2, typename Compare = std::less<T>>\nstruct MinSubarray {\n    using value_type\
-    \ = SubarrayNode<T>;\n    static constexpr bool commutative = false;\n\n    //\
-    \ The identity element contains values that do not affect the result.\n    static\
-    \ constexpr value_type id() {\n        return {T(0), Id, Id, Id};\n    }\n\n \
-    \   // Merges two subarray nodes.\n    static constexpr value_type op(const value_type&\
-    \ a, const value_type& b) {\n        if (a.opt == Id) return b;\n        if (b.opt\
-    \ == Id) return a;\n\n        // Lambda to select the optimal value according\
-    \ to the comparison functor.\n        auto get_opt = [](const T& x, const T& y)\
-    \ { return Compare()(x, y) ? x : y; };\n\n        return {a.sum + b.sum, get_opt(a.pre,\
-    \ a.sum + b.pre), get_opt(b.suf, a.suf + b.sum),\n                get_opt(get_opt(a.opt,\
-    \ b.opt), a.suf + b.pre)};\n    }\n\n    // Helper to securely create a leaf node\
-    \ from a single value.\n    // Set `allow_empty = true` if empty subarrays (sum\
-    \ = 0) are valid answers.\n    static constexpr value_type make(const T& val,\
-    \ bool allow_empty = false) {\n        if (allow_empty) {\n            T opt_val\
-    \ = Compare()(val, T(0)) ? val : T(0);\n            return {val, opt_val, opt_val,\
-    \ opt_val};\n        }\n        return {val, val, val, val};\n    }\n};\n\n} \
-    \ // namespace monoid\n}  // namespace m1une\n\n\n#line 8 \"monoid/max_subarray.hpp\"\
-    \n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid for finding the maximum\
-    \ subarray sum in a range.\n// Defined as a type alias of MinSubarray using std::greater.\n\
-    template <typename T, T Id = std::numeric_limits<T>::lowest() / 2>\nusing MaxSubarray\
+    \ type alias of MinCount using std::greater.\ntemplate <typename T, T Id = std::numeric_limits<T>::lowest(),\
+    \ typename Count = long long>\nusing MaxCount = MinCount<T, Id, std::greater<T>,\
+    \ Count>;\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/max_plus_matrix.hpp\"\
+    \n\n\n\n#line 7 \"monoid/max_plus_matrix.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ monoid {\n\n// Monoid for fixed-size square matrix multiplication over the Max-Plus\
+    \ semiring.\n// Useful for Dynamic DP (Maximization) and Longest Path problems.\n\
+    template <typename T, int N, T MinInf = std::numeric_limits<T>::lowest() / 2>\n\
+    struct MaxPlusMatrix {\n    using value_type = std::array<std::array<T, N>, N>;\n\
+    \    static constexpr bool commutative = false;\n\n    // The identity matrix\
+    \ for max-plus algebra.\n    // Diagonal elements are 0 (identity for addition).\n\
+    \    // Off-diagonal elements are MinInf (identity for max).\n    static constexpr\
+    \ value_type id() {\n        value_type res{};\n        for (int i = 0; i < N;\
+    \ ++i) {\n            for (int j = 0; j < N; ++j) {\n                res[i][j]\
+    \ = (i == j) ? T(0) : MinInf;\n            }\n        }\n        return res;\n\
+    \    }\n\n    // Multiplies two max-plus matrices: c_{i, j} = max_k (a_{i, k}\
+    \ + b_{k, j})\n    static constexpr value_type op(const value_type& a, const value_type&\
+    \ b) {\n        value_type res{};\n        for (int i = 0; i < N; ++i) {\n   \
+    \         for (int j = 0; j < N; ++j) {\n                res[i][j] = MinInf;\n\
+    \            }\n        }\n        for (int i = 0; i < N; ++i) {\n           \
+    \ for (int k = 0; k < N; ++k) {\n                if (a[i][k] == MinInf) continue;\n\
+    \                for (int j = 0; j < N; ++j) {\n                    if (b[k][j]\
+    \ == MinInf) continue;\n                    res[i][j] = std::max(res[i][j], a[i][k]\
+    \ + b[k][j]);\n                }\n            }\n        }\n        return res;\n\
+    \    }\n\n    // Helper to securely create a matrix initialized with MinInf.\n\
+    \    static constexpr value_type make_inf() {\n        value_type res{};\n   \
+    \     for (int i = 0; i < N; ++i) {\n            for (int j = 0; j < N; ++j) {\n\
+    \                res[i][j] = MinInf;\n            }\n        }\n        return\
+    \ res;\n    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line\
+    \ 1 \"monoid/max_subarray.hpp\"\n\n\n\n#line 6 \"monoid/max_subarray.hpp\"\n\n\
+    #line 1 \"monoid/min_subarray.hpp\"\n\n\n\n#line 6 \"monoid/min_subarray.hpp\"\
+    \n\nnamespace m1une {\nnamespace monoid {\n\n// Node for managing the optimal\
+    \ subarray sum.\ntemplate <typename T>\nstruct SubarrayNode {\n    T sum;\n  \
+    \  T pre;\n    T suf;\n    T opt;  // Holds the optimal value (e.g., min or max)\n\
+    };\n\n// Monoid for finding the minimum subarray sum in a range.\n// Uses a comparison\
+    \ functor (Compare) to determine the optimal value.\n// Can be reused for maximum\
+    \ subarray sum by changing the Compare functor.\ntemplate <typename T, T Id =\
+    \ std::numeric_limits<T>::max() / 2, typename Compare = std::less<T>>\nstruct\
+    \ MinSubarray {\n    using value_type = SubarrayNode<T>;\n    static constexpr\
+    \ bool commutative = false;\n\n    // The identity element contains values that\
+    \ do not affect the result.\n    static constexpr value_type id() {\n        return\
+    \ {T(0), Id, Id, Id};\n    }\n\n    // Merges two subarray nodes.\n    static\
+    \ constexpr value_type op(const value_type& a, const value_type& b) {\n      \
+    \  if (a.opt == Id) return b;\n        if (b.opt == Id) return a;\n\n        //\
+    \ Lambda to select the optimal value according to the comparison functor.\n  \
+    \      auto get_opt = [](const T& x, const T& y) { return Compare()(x, y) ? x\
+    \ : y; };\n\n        return {a.sum + b.sum, get_opt(a.pre, a.sum + b.pre), get_opt(b.suf,\
+    \ a.suf + b.sum),\n                get_opt(get_opt(a.opt, b.opt), a.suf + b.pre)};\n\
+    \    }\n\n    // Helper to securely create a leaf node from a single value.\n\
+    \    // Set `allow_empty = true` if empty subarrays (sum = 0) are valid answers.\n\
+    \    static constexpr value_type make(const T& val, bool allow_empty = false)\
+    \ {\n        if (allow_empty) {\n            T opt_val = Compare()(val, T(0))\
+    \ ? val : T(0);\n            return {val, opt_val, opt_val, opt_val};\n      \
+    \  }\n        return {val, val, val, val};\n    }\n};\n\n}  // namespace monoid\n\
+    }  // namespace m1une\n\n\n#line 8 \"monoid/max_subarray.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace monoid {\n\n// Monoid for finding the maximum subarray sum in a\
+    \ range.\n// Defined as a type alias of MinSubarray using std::greater.\ntemplate\
+    \ <typename T, T Id = std::numeric_limits<T>::lowest() / 2>\nusing MaxSubarray\
     \ = MinSubarray<T, Id, std::greater<T>>;\n\n}  // namespace monoid\n}  // namespace\
     \ m1une\n\n\n#line 1 \"monoid/min.hpp\"\n\n\n\n#line 6 \"monoid/min.hpp\"\n\n\
     namespace m1une {\nnamespace monoid {\n\n// Monoid for minimum (Range Minimum).\n\
@@ -1298,34 +1565,35 @@ data:
     monoid/top_k_count.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid\
     \ for finding the top K distinct elements and their frequencies in a range.\n\
     // The default Compare is std::greater<T> (descending order for Top K).\ntemplate\
-    \ <typename T, int K, typename Compare = std::greater<T>>\nstruct TopKCount {\n\
-    \    using value_type = std::vector<std::pair<T, int>>;\n    static constexpr\
-    \ bool commutative = true;\n\n    static constexpr value_type id() {\n       \
-    \ return value_type();\n    }\n\n    static constexpr value_type op(const value_type&\
-    \ a, const value_type& b) {\n        value_type res;\n        res.reserve(std::min(K,\
-    \ (int)(a.size() + b.size())));\n\n        int i = 0, j = 0;\n        while (res.size()\
-    \ < (std::size_t)K && (i < (int)a.size() || j < (int)b.size())) {\n          \
-    \  if (i == (int)a.size()) {\n                res.push_back(b[j++]);\n       \
-    \     } else if (j == (int)b.size()) {\n                res.push_back(a[i++]);\n\
-    \            } else if (a[i].first == b[j].first) {\n                // If the\
-    \ values are identical, merge their counts\n                res.push_back({a[i].first,\
-    \ a[i].second + b[j].second});\n                i++;\n                j++;\n \
-    \           } else if (Compare()(a[i].first, b[j].first)) {\n                res.push_back(a[i++]);\n\
-    \            } else {\n                res.push_back(b[j++]);\n            }\n\
-    \        }\n        return res;\n    }\n\n    // Helper to securely create a leaf\
-    \ node from a single value.\n    static constexpr value_type make(const T& val,\
-    \ int count = 1) {\n        return value_type{std::pair<T, int>{val, count}};\n\
-    \    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/update.hpp\"\
-    \n\n\n\n#line 5 \"monoid/update.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\
-    \n// Monoid for range updates/assignments.\n// Uses std::optional to represent\
-    \ the presence of an assignment.\ntemplate <typename T>\nstruct Update {\n   \
-    \ using value_type = std::optional<T>;\n    static constexpr bool commutative\
-    \ = false;\n\n    // The identity element represents \"no operation\".\n    static\
-    \ constexpr value_type id() {\n        return std::nullopt;\n    }\n\n    // Composes\
-    \ two updates. The newer operation 'a' overwrites the older 'b'.\n    // If 'a'\
-    \ does not exist, it falls back to 'b'.\n    static constexpr value_type op(const\
-    \ value_type& a, const value_type& b) {\n        return a.has_value() ? a : b;\n\
-    \    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/wrapper.hpp\"\
+    \ <typename T, int K, typename Compare = std::greater<T>, typename Count = long\
+    \ long>\nstruct TopKCount {\n    using value_type = std::vector<std::pair<T, Count>>;\n\
+    \    static constexpr bool commutative = true;\n\n    static constexpr value_type\
+    \ id() {\n        return value_type();\n    }\n\n    static constexpr value_type\
+    \ op(const value_type& a, const value_type& b) {\n        value_type res;\n  \
+    \      res.reserve(std::min(K, (int)(a.size() + b.size())));\n\n        int i\
+    \ = 0, j = 0;\n        while (res.size() < (std::size_t)K && (i < (int)a.size()\
+    \ || j < (int)b.size())) {\n            if (i == (int)a.size()) {\n          \
+    \      res.push_back(b[j++]);\n            } else if (j == (int)b.size()) {\n\
+    \                res.push_back(a[i++]);\n            } else if (a[i].first ==\
+    \ b[j].first) {\n                // If the values are identical, merge their counts\n\
+    \                res.push_back({a[i].first, a[i].second + b[j].second});\n   \
+    \             i++;\n                j++;\n            } else if (Compare()(a[i].first,\
+    \ b[j].first)) {\n                res.push_back(a[i++]);\n            } else {\n\
+    \                res.push_back(b[j++]);\n            }\n        }\n        return\
+    \ res;\n    }\n\n    // Helper to securely create a leaf node from a single value.\n\
+    \    static constexpr value_type make(const T& val, Count count = 1) {\n     \
+    \   return value_type{std::pair<T, Count>{val, count}};\n    }\n};\n\n}  // namespace\
+    \ monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/update.hpp\"\n\n\n\n#line\
+    \ 5 \"monoid/update.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid\
+    \ for range updates/assignments.\n// Uses std::optional to represent the presence\
+    \ of an assignment.\ntemplate <typename T>\nstruct Update {\n    using value_type\
+    \ = std::optional<T>;\n    static constexpr bool commutative = false;\n\n    //\
+    \ The identity element represents \"no operation\".\n    static constexpr value_type\
+    \ id() {\n        return std::nullopt;\n    }\n\n    // Composes two updates.\
+    \ The newer operation 'a' overwrites the older 'b'.\n    // If 'a' does not exist,\
+    \ it falls back to 'b'.\n    static constexpr value_type op(const value_type&\
+    \ a, const value_type& b) {\n        return a.has_value() ? a : b;\n    }\n};\n\
+    \n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/wrapper.hpp\"\
     \n\n\n\nnamespace m1une {\nnamespace monoid {\n\n// Wrapper struct to generate\
     \ a Monoid using Non-Type Template Parameters (NTTP).\n// Useful for quickly defining\
     \ monoids using custom functions or constexpr lambdas during contests.\ntemplate\
@@ -1343,7 +1611,7 @@ data:
     \    }\n\n    // Returns the bitwise XOR of a and b.\n    static constexpr T op(const\
     \ T& a, const T& b) {\n        return a ^ b;\n    }\n\n    static constexpr T\
     \ inv(const T& x) {\n        return x;\n    }\n};\n\n}  // namespace monoid\n\
-    }  // namespace m1une\n\n\n#line 67 \"verify/monoid/commutative_flags.test.cpp\"\
+    }  // namespace m1une\n\n\n#line 73 \"verify/monoid/commutative_flags.test.cpp\"\
     \n\nnamespace {\n\nstruct ContestMonoid {\n    using value_type = int;\n\n   \
     \ static constexpr int id() {\n        return 0;\n    }\n    static constexpr\
     \ int op(const int& a, const int& b) {\n        return a + b;\n    }\n};\n\nstruct\
@@ -1392,6 +1660,8 @@ data:
     static_assert(!m1une::monoid::Permutation<3>::commutative);\nstatic_assert(!m1une::monoid::RollingHash<>::commutative);\n\
     static_assert(!m1une::monoid::Update<int>::commutative);\nstatic_assert(!DefaultMonoidWrapper::commutative);\n\
     \nstatic_assert(m1une::acted_monoid::RangeAddRangeMax<int>::commutative);\nstatic_assert(m1une::acted_monoid::RangeAddRangeMin<int>::commutative);\n\
+    static_assert(m1une::acted_monoid::RangeAddRangeMaxCount<int>::commutative);\n\
+    static_assert(m1une::acted_monoid::RangeAddRangeMaxCount<int>::operator_commutative);\n\
     static_assert(m1une::acted_monoid::RangeAddRangeMinCount<int>::commutative);\n\
     static_assert(m1une::acted_monoid::RangeAddRangeSum<int>::commutative);\nstatic_assert(m1une::acted_monoid::RangeAffineRangeMinMax<int>::commutative);\n\
     static_assert(m1une::acted_monoid::RangeAffineRangeSum<int>::commutative);\nstatic_assert(m1une::acted_monoid::RangeAffineRangeSumOfSquares<int>::commutative);\n\
@@ -1440,10 +1710,73 @@ data:
     static_assert(!DefaultActedWrapper::operator_commutative);\nstatic_assert(!DefaultBeatsWrapper::operator_commutative);\n\
     static_assert(!CommutativeActedWrapper::operator_commutative);\nstatic_assert(!CommutativeBeatsWrapper::operator_commutative);\n\
     static_assert(!CommutativeOperatorActedWrapper::commutative);\nstatic_assert(!CommutativeOperatorBeatsWrapper::commutative);\n\
-    \n}  // namespace\n\nint main() {\n    int a, b;\n    std::cin >> a >> b;\n  \
-    \  std::cout << a + b << '\\n';\n}\n"
-  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <iostream>\n\
-    \n#include \"../../acted_monoid/concept.hpp\"\n#include \"../../acted_monoid/range_add_range_arg_max.hpp\"\
+    \n// Generate reachable aggregates, including the empty product. Project node\n\
+    // fields into comparable values so the library types need no equality operator.\n\
+    std::mt19937 rng(42);\n\nint small() { return int(rng() % 7) - 3; }\n\ntemplate\
+    \ <class M, class Leaf>\nauto segment(Leaf leaf) {\n    auto x = M::id();\n  \
+    \  for (int n = rng() % 9; n > 0; --n) x = M::op(x, leaf());\n    return x;\n\
+    }\n\ntemplate <class M, class Leaf, class Key = std::identity>\nvoid check_monoid(Leaf\
+    \ leaf, Key key = {}) {\n    auto x = segment<M>(leaf), y = segment<M>(leaf),\
+    \ z = segment<M>(leaf);\n    assert(key(M::op(M::id(), x)) == key(x));\n    assert(key(M::op(x,\
+    \ M::id())) == key(x));\n    assert(key(M::op(M::op(x, y), z)) == key(M::op(x,\
+    \ M::op(y, z))));\n    if constexpr (M::commutative) assert(key(M::op(x, y)) ==\
+    \ key(M::op(y, x)));\n}\n\ntemplate <class A, class Leaf, class Update, class\
+    \ Key = std::identity>\nvoid check_action(Leaf leaf, Update update, Key key =\
+    \ {}) {\n    check_monoid<A>(leaf, key);\n    auto x = segment<A>(leaf), y = segment<A>(leaf);\n\
+    \    using F = typename A::operator_type;\n    F f = update(), g = update(), h\
+    \ = update();\n    assert(A::op_comp(A::op_id(), f) == f);\n    assert(A::op_comp(f,\
+    \ A::op_id()) == f);\n    assert(A::op_comp(f, A::op_comp(g, h)) == A::op_comp(A::op_comp(f,\
+    \ g), h));\n    if constexpr (A::operator_commutative) assert(A::op_comp(f, g)\
+    \ == A::op_comp(g, f));\n    assert(key(A::mapping(A::op_id(), x)) == key(x));\n\
+    \    assert(key(A::mapping(f, A::id())) == key(A::id()));\n    assert(key(A::mapping(A::op_comp(f,\
+    \ g), x)) == key(A::mapping(f, A::mapping(g, x))));\n    F right = f;\n    if\
+    \ constexpr (requires { A::op_shift(f, x.size); }) right = A::op_shift(f, x.size);\n\
+    \    assert(key(A::mapping(f, A::op(x, y))) == key(A::op(A::mapping(f, x), A::mapping(right,\
+    \ y))));\n}\n\nvoid test_laws() {\n    namespace M = m1une::monoid;\n    namespace\
+    \ A = m1une::acted_monoid;\n    auto freq = [] { return std::pair<int, long long>{small(),\
+    \ 1 + rng() % 5}; };\n    auto pair = [] { return std::pair<int, int>{small(),\
+    \ small()}; };\n    auto sum = [](auto x) { return std::tuple(x.sum, x.size);\
+    \ };\n    auto ap = [](auto x) { return std::tuple(x.sum, x.size, x.ord_sum);\
+    \ };\n    auto run = [](auto x) { return std::tuple(x.len, x.max_len, x.l_len,\
+    \ x.r_len); };\n    for (int i = 0; i < 1000; ++i) {\n        check_monoid<M::Add<int>>(small);\n\
+    \        check_monoid<M::Affine<int>>(pair);\n        check_monoid<M::MinCount<int>>(freq);\n\
+    \        check_monoid<M::MaxCount<int>>(freq);\n        using Top = M::TopKCount<int,\
+    \ 3>;\n        check_monoid<Top>([] { return Top::make(small()); });\n       \
+    \ using Same = M::LongestSame<int>;\n        check_monoid<Same>([] { return Same::make(small());\
+    \ }, [run](auto x) {\n            return std::tuple(run(x), x.l_val, x.r_val);\n\
+    \        });\n        check_action<A::RangeAddRangeMinCount<int>>(freq, small);\n\
+    \        check_action<A::RangeAddRangeMaxCount<int>>(freq, small);\n        using\
+    \ Run = A::RangeUpdateRangeLongestTrue;\n        check_action<Run>([] { return\
+    \ Run::make(rng() & 1); }, [] { return bool(rng() & 1); }, run);\n        using\
+    \ Add = A::RangeAddRangeSum<long long>;\n        using Mul = A::RangeMulRangeSum<int>;\n\
+    \        using Set = A::RangeUpdateRangeSum<long long>;\n        using Affine\
+    \ = A::RangeAffineRangeSum<int>;\n        using ApAdd = A::RangeApAddRangeSum<int>;\n\
+    \        using ApSet = A::RangeApUpdateRangeSum<int>;\n        check_action<Add>([]\
+    \ { return Add::make(small()); }, small, sum);\n        check_action<Mul>([] {\
+    \ return Mul::make(small()); }, small);\n        check_action<Set>([] { return\
+    \ Set::make(small()); }, small, sum);\n        check_action<Affine>([] { return\
+    \ Affine::make(small()); }, pair, sum);\n        check_action<ApAdd>([] { return\
+    \ ApAdd::make(small()); }, pair, ap);\n        check_action<ApSet>([] { return\
+    \ ApSet::make(small()); }, pair, ap);\n    }\n}\n\nvoid test_large_counts() {\n\
+    \    namespace A = m1une::acted_monoid;\n    constexpr long long n = (1LL << 40)\
+    \ + 3;\n    using Min = A::RangeAddRangeMinCount<int>;\n    using Max = A::RangeAddRangeMaxCount<int>;\n\
+    \    m1une::ds::DynamicLazySegtree<Min> lo(0, n, Min::make(7));\n    m1une::ds::DynamicLazySegtree<Max>\
+    \ hi(0, n, Max::make(-7));\n    assert(lo.all_prod() == Min::make(7, n));\n  \
+    \  assert(hi.prod(0, 0) == Max::id());\n    lo.apply(1, n - 1, -2);\n    hi.apply(1,\
+    \ n - 1, 2);\n    assert(lo.all_prod() == Min::make(5, n - 2));\n    assert(hi.all_prod()\
+    \ == Max::make(-5, n - 2));\n    assert(Max::op(Max::make(8), Max::op(Max::make(4),\
+    \ Max::make(8))) == Max::make(8, 2));\n    using Run = A::RangeUpdateRangeLongestTrue;\n\
+    \    m1une::ds::DynamicLazySegtree<Run> runs(0, n, Run::make(true));\n    runs.apply(1,\
+    \ 2, false);\n    assert(runs.all_prod().max_len == n - 2);\n    using Top = m1une::monoid::TopKCount<int,\
+    \ 2>;\n    assert(Top::op(Top::make(1, n), Top::make(1)).front().second == n +\
+    \ 1);\n    using Same = m1une::monoid::LongestSame<int>;\n    auto x = Same::make(0);\n\
+    \    for (int i = 0; i < 40; ++i) x = Same::op(x, x);\n    assert(x.max_len ==\
+    \ (1LL << 40));\n}\n\n}  // namespace\n\nint main() {\n    test_laws();\n    test_large_counts();\n\
+    \    int a, b;\n    std::cin >> a >> b;\n    std::cout << a + b << '\\n';\n}\n"
+  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <cassert>\n\
+    #include <iostream>\n#include <random>\n#include <tuple>\n\n#include \"../../ds/segtree/dynamic_lazy_segtree.hpp\"\
+    \n#include \"../../acted_monoid/range_add_range_max_count.hpp\"\n\n#include \"\
+    ../../acted_monoid/concept.hpp\"\n#include \"../../acted_monoid/range_add_range_arg_max.hpp\"\
     \n#include \"../../acted_monoid/range_add_range_arg_min.hpp\"\n#include \"../../acted_monoid/range_add_range_max.hpp\"\
     \n#include \"../../acted_monoid/range_add_range_min.hpp\"\n#include \"../../acted_monoid/range_add_range_min_count.hpp\"\
     \n#include \"../../acted_monoid/range_add_range_sum.hpp\"\n#include \"../../acted_monoid/range_affine_range_min_max.hpp\"\
@@ -1522,6 +1855,8 @@ data:
     static_assert(!m1une::monoid::Permutation<3>::commutative);\nstatic_assert(!m1une::monoid::RollingHash<>::commutative);\n\
     static_assert(!m1une::monoid::Update<int>::commutative);\nstatic_assert(!DefaultMonoidWrapper::commutative);\n\
     \nstatic_assert(m1une::acted_monoid::RangeAddRangeMax<int>::commutative);\nstatic_assert(m1une::acted_monoid::RangeAddRangeMin<int>::commutative);\n\
+    static_assert(m1une::acted_monoid::RangeAddRangeMaxCount<int>::commutative);\n\
+    static_assert(m1une::acted_monoid::RangeAddRangeMaxCount<int>::operator_commutative);\n\
     static_assert(m1une::acted_monoid::RangeAddRangeMinCount<int>::commutative);\n\
     static_assert(m1une::acted_monoid::RangeAddRangeSum<int>::commutative);\nstatic_assert(m1une::acted_monoid::RangeAffineRangeMinMax<int>::commutative);\n\
     static_assert(m1une::acted_monoid::RangeAffineRangeSum<int>::commutative);\nstatic_assert(m1une::acted_monoid::RangeAffineRangeSumOfSquares<int>::commutative);\n\
@@ -1570,9 +1905,76 @@ data:
     static_assert(!DefaultActedWrapper::operator_commutative);\nstatic_assert(!DefaultBeatsWrapper::operator_commutative);\n\
     static_assert(!CommutativeActedWrapper::operator_commutative);\nstatic_assert(!CommutativeBeatsWrapper::operator_commutative);\n\
     static_assert(!CommutativeOperatorActedWrapper::commutative);\nstatic_assert(!CommutativeOperatorBeatsWrapper::commutative);\n\
-    \n}  // namespace\n\nint main() {\n    int a, b;\n    std::cin >> a >> b;\n  \
-    \  std::cout << a + b << '\\n';\n}\n"
+    \n// Generate reachable aggregates, including the empty product. Project node\n\
+    // fields into comparable values so the library types need no equality operator.\n\
+    std::mt19937 rng(42);\n\nint small() { return int(rng() % 7) - 3; }\n\ntemplate\
+    \ <class M, class Leaf>\nauto segment(Leaf leaf) {\n    auto x = M::id();\n  \
+    \  for (int n = rng() % 9; n > 0; --n) x = M::op(x, leaf());\n    return x;\n\
+    }\n\ntemplate <class M, class Leaf, class Key = std::identity>\nvoid check_monoid(Leaf\
+    \ leaf, Key key = {}) {\n    auto x = segment<M>(leaf), y = segment<M>(leaf),\
+    \ z = segment<M>(leaf);\n    assert(key(M::op(M::id(), x)) == key(x));\n    assert(key(M::op(x,\
+    \ M::id())) == key(x));\n    assert(key(M::op(M::op(x, y), z)) == key(M::op(x,\
+    \ M::op(y, z))));\n    if constexpr (M::commutative) assert(key(M::op(x, y)) ==\
+    \ key(M::op(y, x)));\n}\n\ntemplate <class A, class Leaf, class Update, class\
+    \ Key = std::identity>\nvoid check_action(Leaf leaf, Update update, Key key =\
+    \ {}) {\n    check_monoid<A>(leaf, key);\n    auto x = segment<A>(leaf), y = segment<A>(leaf);\n\
+    \    using F = typename A::operator_type;\n    F f = update(), g = update(), h\
+    \ = update();\n    assert(A::op_comp(A::op_id(), f) == f);\n    assert(A::op_comp(f,\
+    \ A::op_id()) == f);\n    assert(A::op_comp(f, A::op_comp(g, h)) == A::op_comp(A::op_comp(f,\
+    \ g), h));\n    if constexpr (A::operator_commutative) assert(A::op_comp(f, g)\
+    \ == A::op_comp(g, f));\n    assert(key(A::mapping(A::op_id(), x)) == key(x));\n\
+    \    assert(key(A::mapping(f, A::id())) == key(A::id()));\n    assert(key(A::mapping(A::op_comp(f,\
+    \ g), x)) == key(A::mapping(f, A::mapping(g, x))));\n    F right = f;\n    if\
+    \ constexpr (requires { A::op_shift(f, x.size); }) right = A::op_shift(f, x.size);\n\
+    \    assert(key(A::mapping(f, A::op(x, y))) == key(A::op(A::mapping(f, x), A::mapping(right,\
+    \ y))));\n}\n\nvoid test_laws() {\n    namespace M = m1une::monoid;\n    namespace\
+    \ A = m1une::acted_monoid;\n    auto freq = [] { return std::pair<int, long long>{small(),\
+    \ 1 + rng() % 5}; };\n    auto pair = [] { return std::pair<int, int>{small(),\
+    \ small()}; };\n    auto sum = [](auto x) { return std::tuple(x.sum, x.size);\
+    \ };\n    auto ap = [](auto x) { return std::tuple(x.sum, x.size, x.ord_sum);\
+    \ };\n    auto run = [](auto x) { return std::tuple(x.len, x.max_len, x.l_len,\
+    \ x.r_len); };\n    for (int i = 0; i < 1000; ++i) {\n        check_monoid<M::Add<int>>(small);\n\
+    \        check_monoid<M::Affine<int>>(pair);\n        check_monoid<M::MinCount<int>>(freq);\n\
+    \        check_monoid<M::MaxCount<int>>(freq);\n        using Top = M::TopKCount<int,\
+    \ 3>;\n        check_monoid<Top>([] { return Top::make(small()); });\n       \
+    \ using Same = M::LongestSame<int>;\n        check_monoid<Same>([] { return Same::make(small());\
+    \ }, [run](auto x) {\n            return std::tuple(run(x), x.l_val, x.r_val);\n\
+    \        });\n        check_action<A::RangeAddRangeMinCount<int>>(freq, small);\n\
+    \        check_action<A::RangeAddRangeMaxCount<int>>(freq, small);\n        using\
+    \ Run = A::RangeUpdateRangeLongestTrue;\n        check_action<Run>([] { return\
+    \ Run::make(rng() & 1); }, [] { return bool(rng() & 1); }, run);\n        using\
+    \ Add = A::RangeAddRangeSum<long long>;\n        using Mul = A::RangeMulRangeSum<int>;\n\
+    \        using Set = A::RangeUpdateRangeSum<long long>;\n        using Affine\
+    \ = A::RangeAffineRangeSum<int>;\n        using ApAdd = A::RangeApAddRangeSum<int>;\n\
+    \        using ApSet = A::RangeApUpdateRangeSum<int>;\n        check_action<Add>([]\
+    \ { return Add::make(small()); }, small, sum);\n        check_action<Mul>([] {\
+    \ return Mul::make(small()); }, small);\n        check_action<Set>([] { return\
+    \ Set::make(small()); }, small, sum);\n        check_action<Affine>([] { return\
+    \ Affine::make(small()); }, pair, sum);\n        check_action<ApAdd>([] { return\
+    \ ApAdd::make(small()); }, pair, ap);\n        check_action<ApSet>([] { return\
+    \ ApSet::make(small()); }, pair, ap);\n    }\n}\n\nvoid test_large_counts() {\n\
+    \    namespace A = m1une::acted_monoid;\n    constexpr long long n = (1LL << 40)\
+    \ + 3;\n    using Min = A::RangeAddRangeMinCount<int>;\n    using Max = A::RangeAddRangeMaxCount<int>;\n\
+    \    m1une::ds::DynamicLazySegtree<Min> lo(0, n, Min::make(7));\n    m1une::ds::DynamicLazySegtree<Max>\
+    \ hi(0, n, Max::make(-7));\n    assert(lo.all_prod() == Min::make(7, n));\n  \
+    \  assert(hi.prod(0, 0) == Max::id());\n    lo.apply(1, n - 1, -2);\n    hi.apply(1,\
+    \ n - 1, 2);\n    assert(lo.all_prod() == Min::make(5, n - 2));\n    assert(hi.all_prod()\
+    \ == Max::make(-5, n - 2));\n    assert(Max::op(Max::make(8), Max::op(Max::make(4),\
+    \ Max::make(8))) == Max::make(8, 2));\n    using Run = A::RangeUpdateRangeLongestTrue;\n\
+    \    m1une::ds::DynamicLazySegtree<Run> runs(0, n, Run::make(true));\n    runs.apply(1,\
+    \ 2, false);\n    assert(runs.all_prod().max_len == n - 2);\n    using Top = m1une::monoid::TopKCount<int,\
+    \ 2>;\n    assert(Top::op(Top::make(1, n), Top::make(1)).front().second == n +\
+    \ 1);\n    using Same = m1une::monoid::LongestSame<int>;\n    auto x = Same::make(0);\n\
+    \    for (int i = 0; i < 40; ++i) x = Same::op(x, x);\n    assert(x.max_len ==\
+    \ (1LL << 40));\n}\n\n}  // namespace\n\nint main() {\n    test_laws();\n    test_large_counts();\n\
+    \    int a, b;\n    std::cin >> a >> b;\n    std::cout << a + b << '\\n';\n}\n"
   dependsOn:
+  - ds/segtree/dynamic_lazy_segtree.hpp
+  - acted_monoid/concept.hpp
+  - ds/segtree/dynamic_segtree_common.hpp
+  - acted_monoid/range_add_range_max_count.hpp
+  - acted_monoid/range_add_range_min_count.hpp
+  - monoid/min_count.hpp
   - acted_monoid/concept.hpp
   - acted_monoid/range_add_range_arg_max.hpp
   - acted_monoid/range_add_range_arg_min.hpp
@@ -1580,7 +1982,6 @@ data:
   - acted_monoid/range_add_range_max.hpp
   - acted_monoid/range_add_range_min.hpp
   - acted_monoid/range_add_range_min_count.hpp
-  - monoid/min_count.hpp
   - acted_monoid/range_add_range_sum.hpp
   - acted_monoid/range_affine_range_min_max.hpp
   - acted_monoid/range_affine_range_sum.hpp
@@ -1652,7 +2053,7 @@ data:
   isVerificationFile: true
   path: verify/monoid/commutative_flags.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-20 18:06:21+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/monoid/commutative_flags.test.cpp
