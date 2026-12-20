@@ -534,12 +534,17 @@ data:
     \ current.length, false);\n        rebuild_chunk(node);\n        return result;\n\
     \    }\n\n    Sum local_set_weight(int node, int position, const Sum& weight)\
     \ {\n        Node& current = _nodes[node];\n        Sum old_weight = current.weights[position];\n\
-    \        Sum delta = weight - old_weight;\n        current.weights[position] =\
-    \ weight;\n        int group = position / GroupSize;\n        current.group_total_sums[group]\
-    \ =\n            current.group_total_sums[group] + delta;\n        current.chunk_total_sum\
-    \ = current.chunk_total_sum + delta;\n        if (!local_bit(node, position))\
-    \ {\n            current.group_zero_sums[group] =\n                current.group_zero_sums[group]\
-    \ + delta;\n            current.chunk_zero_sum = current.chunk_zero_sum + delta;\n\
+    \        // A sign change can overflow the delta even when both sums fit.\n  \
+    \      // In that case removing the old weight first stays between them.\n   \
+    \     bool crosses_zero = false;\n        if constexpr (std::numeric_limits<Sum>::is_integer\
+    \ &&\n                      std::numeric_limits<Sum>::is_signed) {\n         \
+    \   crosses_zero = (weight < 0) != (old_weight < 0);\n        }\n        const\
+    \ Sum delta = crosses_zero ? Sum{} : weight - old_weight;\n        auto replace\
+    \ = [&](Sum& total) {\n            if (crosses_zero) total = (total - old_weight)\
+    \ + weight;\n            else total = total + delta;\n        };\n        current.weights[position]\
+    \ = weight;\n        int group = position / GroupSize;\n        replace(current.group_total_sums[group]);\n\
+    \        replace(current.chunk_total_sum);\n        if (!local_bit(node, position))\
+    \ {\n            replace(current.group_zero_sums[group]);\n            replace(current.chunk_zero_sum);\n\
     \        }\n        update(node);\n        return old_weight;\n    }\n\n    Sum\
     \ local_add_weight(int node, int position, const Sum& delta) {\n        return\
     \ local_set_weight(\n            node,\n            position,\n            _nodes[node].weights[position]\
@@ -884,7 +889,7 @@ data:
     \ dynamic_wavelet_matrix_sum_detail\n\n#undef M1UNE_DWM_SUM_PROFILE_ADD\n\n//\
     \ A dynamic wavelet matrix with additive weights.\n// By default, each value is\
     \ also used as its weight.\ntemplate <\n    std::integral T,\n    typename Sum\
-    \ = T,\n    int BitWidth = std::numeric_limits<std::make_unsigned_t<T>>::digits\n\
+    \ = std::conditional_t<(sizeof(T) <= 4), long long, T>,\n    int BitWidth = std::numeric_limits<std::make_unsigned_t<T>>::digits\n\
     >\nrequires(!std::same_as<std::remove_cv_t<T>, bool>)\nclass DynamicWaveletMatrixSum\
     \ {\n   public:\n    using value_type = T;\n    using sum_type = Sum;\n    using\
     \ unsigned_type = std::make_unsigned_t<T>;\n\n   private:\n    static constexpr\
@@ -917,25 +922,25 @@ data:
     \  static Sum range_total(const typename Level::PrefixStatsPair& stats) {\n  \
     \      return stats.right.total_sum - stats.left.total_sum;\n    }\n\n    static\
     \ Sum range_zero(const typename Level::PrefixStatsPair& stats) {\n        return\
-    \ stats.right.zero_sum - stats.left.zero_sum;\n    }\n\n    void build(const std::vector<T>&\
-    \ values, const std::vector<Sum>& weights) {\n        assert(values.size() ==\
-    \ weights.size());\n        _size = int(values.size());\n\n        std::vector<unsigned_type>\
-    \ current_keys(_size);\n        std::vector<unsigned_type> next_keys(_size);\n\
-    \        std::vector<Sum> current_weights(weights);\n        std::vector<Sum>\
-    \ next_weights(_size);\n        for (int i = 0; i < _size; i++) {\n          \
-    \  current_keys[i] = encode_key(values[i]);\n        }\n\n        _levels.clear();\n\
-    \        _levels.reserve(BitWidth);\n        for (int level = 0; level < BitWidth;\
-    \ level++) {\n            std::vector<std::uint8_t> bits(_size);\n           \
-    \ int zeros = 0;\n            for (int i = 0; i < _size; i++) {\n            \
-    \    bits[i] = bit(current_keys[i], level);\n                zeros += !bits[i];\n\
-    \            }\n            _zero_count[level] = zeros;\n            _levels.emplace_back(\n\
-    \                bits,\n                current_weights,\n                std::uint32_t(0x9e3779b9U\
-    \ + level * 0x85ebca6bU)\n            );\n\n            int zero_position = 0;\n\
-    \            int one_position = zeros;\n            for (int i = 0; i < _size;\
-    \ i++) {\n                int next_position = bits[i] ? one_position++ : zero_position++;\n\
-    \                next_keys[next_position] = current_keys[i];\n               \
-    \ next_weights[next_position] = current_weights[i];\n            }\n         \
-    \   current_keys.swap(next_keys);\n            current_weights.swap(next_weights);\n\
+    \ stats.right.zero_sum - stats.left.zero_sum;\n    }\n\n    template <class Weight>\n\
+    \    void build(const std::vector<T>& values, const std::vector<Weight>& weights)\
+    \ {\n        assert(values.size() == weights.size());\n        _size = int(values.size());\n\
+    \n        std::vector<unsigned_type> current_keys(_size);\n        std::vector<unsigned_type>\
+    \ next_keys(_size);\n        std::vector<Sum> current_weights(weights.begin(),\
+    \ weights.end());\n        std::vector<Sum> next_weights(_size);\n        for\
+    \ (int i = 0; i < _size; i++) {\n            current_keys[i] = encode_key(values[i]);\n\
+    \        }\n\n        _levels.clear();\n        _levels.reserve(BitWidth);\n \
+    \       for (int level = 0; level < BitWidth; level++) {\n            std::vector<std::uint8_t>\
+    \ bits(_size);\n            int zeros = 0;\n            for (int i = 0; i < _size;\
+    \ i++) {\n                bits[i] = bit(current_keys[i], level);\n           \
+    \     zeros += !bits[i];\n            }\n            _zero_count[level] = zeros;\n\
+    \            _levels.emplace_back(\n                bits,\n                current_weights,\n\
+    \                std::uint32_t(0x9e3779b9U + level * 0x85ebca6bU)\n          \
+    \  );\n\n            int zero_position = 0;\n            int one_position = zeros;\n\
+    \            for (int i = 0; i < _size; i++) {\n                int next_position\
+    \ = bits[i] ? one_position++ : zero_position++;\n                next_keys[next_position]\
+    \ = current_keys[i];\n                next_weights[next_position] = current_weights[i];\n\
+    \            }\n            current_keys.swap(next_keys);\n            current_weights.swap(next_weights);\n\
     \        }\n        _final_weights = Level(current_weights, 0xb7e15162U);\n  \
     \  }\n\n    void insert_encoded(int position, unsigned_type key, const Sum& weight)\
     \ {\n        for (int level = 0; level < BitWidth; level++) {\n            bool\
@@ -981,24 +986,25 @@ data:
     \  return sum_less_encoded(left, right, encode_unchecked(upper));\n    }\n\n \
     \  public:\n    DynamicWaveletMatrixSum() : _levels(BitWidth) {}\n\n    explicit\
     \ DynamicWaveletMatrixSum(const std::vector<T>& values)\n        requires std::convertible_to<T,\
-    \ Sum>\n    {\n        std::vector<Sum> weights;\n        weights.reserve(values.size());\n\
-    \        for (T value : values) weights.push_back(static_cast<Sum>(value));\n\
-    \        build(values, weights);\n    }\n\n    DynamicWaveletMatrixSum(\n    \
-    \    const std::vector<T>& values,\n        const std::vector<Sum>& weights\n\
-    \    ) {\n        build(values, weights);\n    }\n\n    int size() const {\n \
-    \       return _size;\n    }\n\n    bool empty() const {\n        return _size\
-    \ == 0;\n    }\n\n    void clear() {\n        *this = DynamicWaveletMatrixSum();\n\
-    \    }\n\n    T access(int position) const {\n        assert(0 <= position &&\
-    \ position < _size);\n        unsigned_type key = 0;\n        for (int level =\
-    \ 0; level < BitWidth; level++) {\n            auto accessed = _levels[level].access_with_rank(position);\n\
-    \            if (accessed.bit) {\n                key |= unsigned_type(1) << (BitWidth\
-    \ - 1 - level);\n                position = _zero_count[level] + accessed.ones_before;\n\
-    \            } else {\n                position -= accessed.ones_before;\n   \
-    \         }\n        }\n        return decode(key);\n    }\n\n    T operator[](int\
-    \ position) const {\n        return access(position);\n    }\n\n    Sum weight(int\
-    \ position) const {\n        assert(0 <= position && position < _size);\n    \
-    \    return _levels[0].access_with_rank(position).weight;\n    }\n\n    std::pair<T,\
-    \ Sum> get(int position) const {\n        assert(0 <= position && position < _size);\n\
+    \ Sum>\n    {\n        build(values, values);\n    }\n\n    template <class Weight\
+    \ = Sum>\n    requires (std::same_as<Weight, Sum> ||\n              (std::same_as<Weight,\
+    \ T> && sizeof(T) <= 4 &&\n               std::same_as<Sum, long long>))\n   \
+    \ DynamicWaveletMatrixSum(\n        const std::vector<T>& values,\n        const\
+    \ std::vector<Weight>& weights\n    ) {\n        build(values, weights);\n   \
+    \ }\n\n    int size() const {\n        return _size;\n    }\n\n    bool empty()\
+    \ const {\n        return _size == 0;\n    }\n\n    void clear() {\n        *this\
+    \ = DynamicWaveletMatrixSum();\n    }\n\n    T access(int position) const {\n\
+    \        assert(0 <= position && position < _size);\n        unsigned_type key\
+    \ = 0;\n        for (int level = 0; level < BitWidth; level++) {\n           \
+    \ auto accessed = _levels[level].access_with_rank(position);\n            if (accessed.bit)\
+    \ {\n                key |= unsigned_type(1) << (BitWidth - 1 - level);\n    \
+    \            position = _zero_count[level] + accessed.ones_before;\n         \
+    \   } else {\n                position -= accessed.ones_before;\n            }\n\
+    \        }\n        return decode(key);\n    }\n\n    T operator[](int position)\
+    \ const {\n        return access(position);\n    }\n\n    Sum weight(int position)\
+    \ const {\n        assert(0 <= position && position < _size);\n        return\
+    \ _levels[0].access_with_rank(position).weight;\n    }\n\n    std::pair<T, Sum>\
+    \ get(int position) const {\n        assert(0 <= position && position < _size);\n\
     \        unsigned_type key = 0;\n        Sum result_weight{};\n        for (int\
     \ level = 0; level < BitWidth; level++) {\n            auto accessed = _levels[level].access_with_rank(position);\n\
     \            if (level == 0) result_weight = accessed.weight;\n            if\
@@ -1134,9 +1140,11 @@ data:
     \ = _zero_count[level] + right_ones;\n            }\n        }\n        return\
     \ count +\n               _final_weights.max_suffix(\n                   left,\n\
     \                   right,\n                   result,\n                   predicate\n\
-    \               );\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\
-    \n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\n\
-    #include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include <cstdio>\n\
+    \               );\n    }\n};\n\ntemplate <class T, class Weight>\nrequires (!std::same_as<T,\
+    \ Weight>)\nDynamicWaveletMatrixSum(\n    const std::vector<T>&, const std::vector<Weight>&\n\
+    ) -> DynamicWaveletMatrixSum<T, Weight>;\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\
+    \n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include <cstdio>\n\
     #include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#include\
     \ <iterator>\n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
     \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
@@ -1417,252 +1425,48 @@ data:
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
     \ m1une\n\n\n#line 5 \"verify/ds/wavelet_matrix/dynamic_wavelet_matrix_sum.test.cpp\"\
-    \n\n#line 13 \"verify/ds/wavelet_matrix/dynamic_wavelet_matrix_sum.test.cpp\"\n\
-    \nnamespace {\n\nusing Matrix = m1une::ds::DynamicWaveletMatrixSum<int, long long>;\n\
-    \nstd::uint64_t random_state = 0x6a09e667f3bcc909ULL;\n\nstd::uint64_t random_value()\
-    \ {\n    random_state ^= random_state << 7;\n    random_state ^= random_state\
-    \ >> 9;\n    return random_state;\n}\n\nint random_int(int lower, int upper) {\n\
-    \    return lower + int(random_value() % std::uint64_t(upper - lower + 1));\n\
-    }\n\nvoid check_queries(\n    const Matrix& matrix,\n    const std::vector<int>&\
-    \ values,\n    const std::vector<long long>& weights\n) {\n    assert(values.size()\
-    \ == weights.size());\n    assert(matrix.size() == int(values.size()));\n    assert(matrix.empty()\
-    \ == values.empty());\n    for (int i = 0; i < int(values.size()); i++) {\n  \
-    \      assert(matrix.access(i) == values[i]);\n        assert(matrix[i] == values[i]);\n\
-    \        assert(matrix.weight(i) == weights[i]);\n        std::pair<int, long\
-    \ long> expected(values[i], weights[i]);\n        assert(matrix.get(i) == expected);\n\
-    \    }\n\n    int left = int(random_value() % (values.size() + 1));\n    int right\
-    \ = int(random_value() % (values.size() + 1));\n    if (right < left) std::swap(left,\
-    \ right);\n    int lower = random_int(-25, 25);\n    int upper = random_int(-25,\
-    \ 25);\n    if (upper < lower) std::swap(lower, upper);\n\n    long long total\
-    \ = 0;\n    long long below = 0;\n    long long between = 0;\n    int frequency\
-    \ = 0;\n    std::vector<std::pair<int, int>> order;\n    for (int i = left; i\
-    \ < right; i++) {\n        total += weights[i];\n        if (values[i] < upper)\
-    \ below += weights[i];\n        if (lower <= values[i] && values[i] < upper) {\n\
-    \            between += weights[i];\n            frequency++;\n        }\n   \
-    \     order.emplace_back(values[i], i);\n    }\n    std::stable_sort(\n      \
-    \  order.begin(),\n        order.end(),\n        [](const auto& first, const auto&\
-    \ second) {\n            return first.first < second.first;\n        }\n    );\n\
-    \n    assert(matrix.range_sum(left, right) == total);\n    assert(matrix.range_sum(left,\
-    \ right, upper) == below);\n    assert(matrix.range_sum(left, right, lower, upper)\
-    \ == between);\n    assert(matrix.range_freq(left, right, lower, upper) == frequency);\n\
-    \n    long long smallest_sum = 0;\n    long long largest_sum = 0;\n    for (int\
-    \ k = 0; k <= int(order.size()); k++) {\n        assert(matrix.sum_k_smallest(left,\
-    \ right, k) == smallest_sum);\n        assert(matrix.sum_k_largest(left, right,\
-    \ k) == largest_sum);\n        if (k < int(order.size())) {\n            smallest_sum\
-    \ += weights[order[k].second];\n            largest_sum += weights[order[order.size()\
-    \ - 1 - k].second];\n        }\n    }\n\n    if (!order.empty()) {\n        int\
-    \ k = int(random_value() % order.size());\n        assert(matrix.kth_smallest(left,\
-    \ right, k) == order[k].first);\n        assert(\n            matrix.kth_largest(left,\
-    \ right, k) ==\n            order[order.size() - 1 - k].first\n        );\n  \
-    \  }\n\n    int value = random_int(-20, 20);\n    assert(\n        matrix.rank(value,\
-    \ left, right) ==\n        int(std::count(values.begin() + left, values.begin()\
-    \ + right, value))\n    );\n    assert(\n        matrix.rank(value, right) ==\n\
-    \        int(std::count(values.begin(), values.begin() + right, value))\n    );\n\
-    \n    std::optional<int> previous;\n    std::optional<int> next;\n    for (int\
-    \ i = left; i < right; i++) {\n        if (values[i] < upper &&\n            (!previous.has_value()\
-    \ || previous.value() < values[i])) {\n            previous = values[i];\n   \
-    \     }\n        if (lower <= values[i] &&\n            (!next.has_value() ||\
-    \ values[i] < next.value())) {\n            next = values[i];\n        }\n   \
-    \ }\n    assert(matrix.prev_value(left, right, upper) == previous);\n    assert(matrix.next_value(left,\
-    \ right, lower) == next);\n}\n\nvoid test_randomized() {\n    std::vector<int>\
-    \ default_values;\n    default_values.push_back(std::numeric_limits<int>::min());\n\
-    \    default_values.push_back(-2);\n    default_values.push_back(0);\n    default_values.push_back(std::numeric_limits<int>::max());\n\
-    \    m1une::ds::DynamicWaveletMatrixSum<int, long long> default_matrix(\n    \
-    \    default_values\n    );\n    assert(\n        default_matrix.range_sum(0,\
-    \ 4) ==\n        static_cast<long long>(std::numeric_limits<int>::min()) - 2 +\n\
-    \            std::numeric_limits<int>::max()\n    );\n    default_matrix.set(1,\
-    \ 10);\n    assert(default_matrix.weight(1) == 10);\n    default_matrix.insert(2,\
-    \ -7);\n    assert(default_matrix.weight(2) == -7);\n\n    std::vector<unsigned\
-    \ long long> unsigned_values;\n    unsigned_values.push_back(0);\n    unsigned_values.push_back(std::numeric_limits<unsigned\
-    \ long long>::max());\n    std::vector<long long> unsigned_weights;\n    unsigned_weights.push_back(3);\n\
-    \    unsigned_weights.push_back(4);\n    m1une::ds::DynamicWaveletMatrixSum<unsigned\
-    \ long long, long long>\n        unsigned_matrix(unsigned_values, unsigned_weights);\n\
-    \    assert(unsigned_matrix.kth_largest(0, 2, 0) == unsigned_values[1]);\n   \
-    \ assert(unsigned_matrix.range_sum(0, 2) == 7);\n    unsigned_matrix.clear();\n\
-    \    assert(unsigned_matrix.empty());\n\n    for (int trial = 0; trial < 80; trial++)\
-    \ {\n        int initial_size = random_int(0, 60);\n        std::vector<int> values(initial_size);\n\
-    \        std::vector<long long> weights(initial_size);\n        for (int i = 0;\
-    \ i < initial_size; i++) {\n            values[i] = random_int(-20, 20);\n   \
-    \         weights[i] = random_int(-50, 50);\n        }\n        Matrix matrix(values,\
-    \ weights);\n\n        for (int operation = 0; operation < 220; operation++) {\n\
-    \            int type = int(random_value() % 8);\n            if (values.empty())\
-    \ type = 0;\n            if (type == 0) {\n                int position = int(random_value()\
-    \ % (values.size() + 1));\n                int value = random_int(-20, 20);\n\
-    \                long long weight = random_int(-50, 50);\n                values.insert(values.begin()\
-    \ + position, value);\n                weights.insert(weights.begin() + position,\
-    \ weight);\n                matrix.insert(position, value, weight);\n        \
-    \    } else if (type == 1) {\n                int position = int(random_value()\
-    \ % values.size());\n                std::pair<int, long long> expected(\n   \
-    \                 values[position],\n                    weights[position]\n \
-    \               );\n                values.erase(values.begin() + position);\n\
-    \                weights.erase(weights.begin() + position);\n                assert(matrix.erase(position)\
-    \ == expected);\n            } else if (type == 2) {\n                int position\
-    \ = int(random_value() % values.size());\n                int value = random_int(-20,\
-    \ 20);\n                long long weight = random_int(-50, 50);\n            \
-    \    values[position] = value;\n                weights[position] = weight;\n\
-    \                matrix.set(position, value, weight);\n            } else if (type\
-    \ == 3) {\n                int position = int(random_value() % values.size());\n\
-    \                int value = random_int(-20, 20);\n                values[position]\
-    \ = value;\n                matrix.set_value(position, value);\n            }\
-    \ else if (type == 4) {\n                int position = int(random_value() % values.size());\n\
-    \                long long weight = random_int(-50, 50);\n                weights[position]\
-    \ = weight;\n                matrix.set_weight(position, weight);\n          \
-    \  } else if (type == 5) {\n                int position = int(random_value()\
-    \ % values.size());\n                long long delta = random_int(-20, 20);\n\
-    \                weights[position] += delta;\n                matrix.add_weight(position,\
-    \ delta);\n            } else if (type == 6) {\n                int value = random_int(-20,\
-    \ 20);\n                values.push_back(value);\n                weights.push_back(value);\n\
-    \                matrix.push_back(value);\n            } else {\n            \
-    \    int position = int(random_value() % values.size());\n                int\
-    \ value = random_int(-20, 20);\n                values[position] = value;\n  \
-    \              weights[position] = value;\n                matrix.set(position,\
-    \ value);\n            }\n            check_queries(matrix, values, weights);\n\
-    \        }\n    }\n\n    std::vector<int> values(700);\n    std::vector<long long>\
-    \ weights(700);\n    for (int i = 0; i < int(values.size()); i++) {\n        values[i]\
-    \ = random_int(-100, 100);\n        weights[i] = random_int(-1000, 1000);\n  \
-    \  }\n    Matrix matrix(values, weights);\n    for (int operation = 0; operation\
-    \ < 2500; operation++) {\n        int from = int(random_value() % values.size());\n\
-    \        int to = int(random_value() % values.size());\n        int value = values[from];\n\
-    \        long long weight = weights[from];\n        values.erase(values.begin()\
-    \ + from);\n        weights.erase(weights.begin() + from);\n        std::pair<int,\
-    \ long long> expected(value, weight);\n        assert(matrix.erase(from) == expected);\n\
-    \        values.insert(values.begin() + to, value);\n        weights.insert(weights.begin()\
-    \ + to, weight);\n        matrix.insert(to, value, weight);\n        if (operation\
-    \ % 25 == 0) check_queries(matrix, values, weights);\n    }\n}\n\nvoid test_boundary_search()\
-    \ {\n    {\n        std::vector<int> equal_values(700, 7);\n        std::vector<long\
-    \ long> equal_weights(700);\n        for (int i = 0; i < int(equal_weights.size());\
-    \ i++) {\n            equal_weights[i] = i % 17 + 1;\n        }\n        Matrix\
-    \ equal_matrix(equal_values, equal_weights);\n        for (int operation = 0;\
-    \ operation < 300; operation++) {\n            int type = int(random_value() %\
-    \ 3);\n            if (type == 0) {\n                int position =\n        \
-    \            int(random_value() % (equal_values.size() + 1));\n              \
-    \  long long weight = random_int(1, 20);\n                equal_values.insert(equal_values.begin()\
-    \ + position, 7);\n                equal_weights.insert(\n                   \
-    \ equal_weights.begin() + position,\n                    weight\n            \
-    \    );\n                equal_matrix.insert(position, 7, weight);\n         \
-    \   } else if (type == 1 && equal_values.size() > 300) {\n                int\
-    \ position = int(random_value() % equal_values.size());\n                equal_values.erase(equal_values.begin()\
-    \ + position);\n                equal_weights.erase(equal_weights.begin() + position);\n\
-    \                equal_matrix.erase(position);\n            } else {\n       \
-    \         int position = int(random_value() % equal_values.size());\n        \
-    \        equal_weights[position] = random_int(1, 20);\n                equal_matrix.set_weight(position,\
-    \ equal_weights[position]);\n            }\n\n            int left = int(random_value()\
-    \ % (equal_values.size() + 1));\n            int right = int(random_value() %\
-    \ (equal_values.size() + 1));\n            if (right < left) std::swap(left, right);\n\
-    \            long long total = 0;\n            for (int i = left; i < right; i++)\
-    \ total += equal_weights[i];\n            long long limit = static_cast<long long>(\n\
-    \                random_value() % std::uint64_t(total + 21)\n            );\n\
-    \            auto predicate = [limit](long long sum) {\n                return\
-    \ sum <= limit;\n            };\n\n            long long sum = 0;\n          \
-    \  int smallest = 0;\n            while (left + smallest < right &&\n        \
-    \           sum + equal_weights[left + smallest] <= limit) {\n               \
-    \ sum += equal_weights[left + smallest];\n                smallest++;\n      \
-    \      }\n            assert(\n                equal_matrix.max_count_smallest(\n\
-    \                    left,\n                    right,\n                    predicate\n\
-    \                ) == smallest\n            );\n\n            sum = 0;\n     \
-    \       int largest = 0;\n            while (left + largest < right &&\n     \
-    \              sum + equal_weights[right - 1 - largest] <= limit) {\n        \
-    \        sum += equal_weights[right - 1 - largest];\n                largest++;\n\
-    \            }\n            assert(\n                equal_matrix.max_count_largest(left,\
-    \ right, predicate) ==\n                largest\n            );\n        }\n \
-    \   }\n\n    std::vector<int> values(700);\n    std::vector<long long> weights(700);\n\
-    \    for (int i = 0; i < int(values.size()); i++) {\n        values[i] = random_int(-30,\
-    \ 30);\n        weights[i] = random_int(1, 20);\n    }\n    Matrix matrix(values,\
-    \ weights);\n\n    for (int operation = 0; operation < 700; operation++) {\n \
-    \       int type = int(random_value() % 4);\n        if (type == 0) {\n      \
-    \      int position = int(random_value() % (values.size() + 1));\n           \
-    \ int value = random_int(-30, 30);\n            long long weight = random_int(1,\
-    \ 20);\n            values.insert(values.begin() + position, value);\n       \
-    \     weights.insert(weights.begin() + position, weight);\n            matrix.insert(position,\
-    \ value, weight);\n        } else if (type == 1 && values.size() > 300) {\n  \
-    \          int position = int(random_value() % values.size());\n            values.erase(values.begin()\
-    \ + position);\n            weights.erase(weights.begin() + position);\n     \
-    \       matrix.erase(position);\n        } else if (type == 2) {\n           \
-    \ int position = int(random_value() % values.size());\n            values[position]\
-    \ = random_int(-30, 30);\n            matrix.set_value(position, values[position]);\n\
-    \        } else {\n            int position = int(random_value() % values.size());\n\
-    \            weights[position] = random_int(1, 20);\n            matrix.set_weight(position,\
-    \ weights[position]);\n        }\n\n        int left = int(random_value() % (values.size()\
-    \ + 1));\n        int right = int(random_value() % (values.size() + 1));\n   \
-    \     if (right < left) std::swap(left, right);\n        std::vector<std::pair<int,\
-    \ int>> order;\n        long long total = 0;\n        for (int i = left; i < right;\
-    \ i++) {\n            order.emplace_back(values[i], i);\n            total +=\
-    \ weights[i];\n        }\n        std::stable_sort(\n            order.begin(),\n\
-    \            order.end(),\n            [](const auto& first, const auto& second)\
-    \ {\n                return first.first < second.first;\n            }\n     \
-    \   );\n        long long limit = static_cast<long long>(\n            random_value()\
-    \ % std::uint64_t(total + 21)\n        );\n        auto predicate = [limit](long\
-    \ long sum) { return sum <= limit; };\n\n        long long sum = 0;\n        int\
-    \ smallest = 0;\n        while (smallest < int(order.size()) &&\n            \
-    \   sum + weights[order[smallest].second] <= limit) {\n            sum += weights[order[smallest].second];\n\
-    \            smallest++;\n        }\n        assert(\n            matrix.max_count_smallest(left,\
-    \ right, predicate) == smallest\n        );\n\n        sum = 0;\n        int largest\
-    \ = 0;\n        while (largest < int(order.size()) &&\n               sum + weights[order[order.size()\
-    \ - 1 - largest].second] <=\n                   limit) {\n            sum += weights[order[order.size()\
-    \ - 1 - largest].second];\n            largest++;\n        }\n        assert(matrix.max_count_largest(left,\
-    \ right, predicate) == largest);\n    }\n}\n\nstruct Point {\n    int x = 0;\n\
-    \    int y = 0;\n    long long weight = 0;\n    int query_index = -1;\n};\n\n\
-    struct Query {\n    int type = 0;\n    int first = 0;\n    int second = 0;\n \
-    \   int third = 0;\n    int fourth = 0;\n    long long weight = 0;\n    int position\
-    \ = -1;\n};\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_randomized();\n\
-    \    test_boundary_search();\n\n    int point_count = 0;\n    int query_count\
-    \ = 0;\n    fast_input >> point_count >> query_count;\n    std::vector<Point>\
-    \ points(point_count);\n    for (Point& point : points) {\n        fast_input\
-    \ >> point.x >> point.y >> point.weight;\n    }\n\n    std::vector<Query> queries(query_count);\n\
-    \    for (int query_index = 0; query_index < query_count; query_index++) {\n \
-    \       Query& query = queries[query_index];\n        fast_input >> query.type;\n\
-    \        if (query.type == 0) {\n            fast_input >> query.first >> query.second\
-    \ >> query.weight;\n            Point point;\n            point.x = query.first;\n\
-    \            point.y = query.second;\n            point.query_index = query_index;\n\
-    \            points.push_back(point);\n        } else {\n            fast_input\
-    \ >> query.first >> query.second >> query.third >>\n                query.fourth;\n\
-    \        }\n    }\n\n    std::stable_sort(\n        points.begin(),\n        points.end(),\n\
-    \        [](const Point& first, const Point& second) {\n            return first.x\
-    \ < second.x;\n        }\n    );\n    std::vector<int> xs(points.size());\n  \
-    \  std::vector<int> ys(points.size());\n    std::vector<long long> weights(points.size());\n\
-    \    for (int i = 0; i < int(points.size()); i++) {\n        xs[i] = points[i].x;\n\
-    \        ys[i] = points[i].y;\n        weights[i] = points[i].weight;\n      \
-    \  if (points[i].query_index != -1) {\n            queries[points[i].query_index].position\
-    \ = i;\n        }\n    }\n\n    Matrix matrix(ys, weights);\n    for (const Query&\
-    \ query : queries) {\n        if (query.type == 0) {\n            matrix.set_weight(query.position,\
-    \ query.weight);\n        } else {\n            int left = int(std::lower_bound(\n\
-    \                               xs.begin(),\n                               xs.end(),\n\
-    \                               query.first\n                           ) -\n\
-    \                           xs.begin());\n            int right = int(std::lower_bound(\n\
-    \                                xs.begin(),\n                               \
-    \ xs.end(),\n                                query.third\n                   \
-    \         ) -\n                            xs.begin());\n            fast_output\
-    \ << matrix.range_sum(\n                               left,\n               \
-    \                right,\n                               query.second,\n      \
-    \                         query.fourth\n                           )\n       \
-    \                 << '\\n';\n        }\n    }\n}\n"
-  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/point_add_rectangle_sum\"\
-    \n\n#include \"../../../ds/wavelet_matrix/dynamic_wavelet_matrix_sum.hpp\"\n#include\
-    \ \"../../../utilities/fast_io.hpp\"\n\n#include <algorithm>\n#include <cassert>\n\
-    #include <cstdint>\n#include <limits>\n#include <optional>\n#include <utility>\n\
-    #include <vector>\n\nnamespace {\n\nusing Matrix = m1une::ds::DynamicWaveletMatrixSum<int,\
-    \ long long>;\n\nstd::uint64_t random_state = 0x6a09e667f3bcc909ULL;\n\nstd::uint64_t\
-    \ random_value() {\n    random_state ^= random_state << 7;\n    random_state ^=\
-    \ random_state >> 9;\n    return random_state;\n}\n\nint random_int(int lower,\
-    \ int upper) {\n    return lower + int(random_value() % std::uint64_t(upper -\
-    \ lower + 1));\n}\n\nvoid check_queries(\n    const Matrix& matrix,\n    const\
-    \ std::vector<int>& values,\n    const std::vector<long long>& weights\n) {\n\
-    \    assert(values.size() == weights.size());\n    assert(matrix.size() == int(values.size()));\n\
-    \    assert(matrix.empty() == values.empty());\n    for (int i = 0; i < int(values.size());\
-    \ i++) {\n        assert(matrix.access(i) == values[i]);\n        assert(matrix[i]\
-    \ == values[i]);\n        assert(matrix.weight(i) == weights[i]);\n        std::pair<int,\
-    \ long long> expected(values[i], weights[i]);\n        assert(matrix.get(i) ==\
-    \ expected);\n    }\n\n    int left = int(random_value() % (values.size() + 1));\n\
-    \    int right = int(random_value() % (values.size() + 1));\n    if (right < left)\
-    \ std::swap(left, right);\n    int lower = random_int(-25, 25);\n    int upper\
-    \ = random_int(-25, 25);\n    if (upper < lower) std::swap(lower, upper);\n\n\
-    \    long long total = 0;\n    long long below = 0;\n    long long between = 0;\n\
-    \    int frequency = 0;\n    std::vector<std::pair<int, int>> order;\n    for\
-    \ (int i = left; i < right; i++) {\n        total += weights[i];\n        if (values[i]\
-    \ < upper) below += weights[i];\n        if (lower <= values[i] && values[i] <\
-    \ upper) {\n            between += weights[i];\n            frequency++;\n   \
-    \     }\n        order.emplace_back(values[i], i);\n    }\n    std::stable_sort(\n\
+    \n\n#line 14 \"verify/ds/wavelet_matrix/dynamic_wavelet_matrix_sum.test.cpp\"\n\
+    \nnamespace {\n\nvoid test_sum_types() {\n    using m1une::ds::DynamicWaveletMatrixSum;\n\
+    \    const std::vector<int> billion(3, 1'000'000'000);\n    const std::vector<int>\
+    \ keys = {0, 1, 0};\n    DynamicWaveletMatrixSum<int> values(billion);\n    DynamicWaveletMatrixSum<int>\
+    \ weighted(keys, billion);\n    DynamicWaveletMatrixSum deduced(keys, billion);\n\
+    \    static_assert(std::is_same_v<decltype(deduced), DynamicWaveletMatrixSum<int>>);\n\
+    \    static_assert(std::is_same_v<decltype(values.range_sum(0, 3)), long long>);\n\
+    \    assert(values.range_sum(0, 3) == 3'000'000'000LL);\n    assert(weighted.sum_k_smallest(0,\
+    \ 3, 3) == 3'000'000'000LL);\n    assert(weighted.range_sum(0, 3, 1) == 2'000'000'000LL);\n\
+    \n    DynamicWaveletMatrixSum<int, int> narrow(keys);\n    static_assert(std::is_same_v<decltype(narrow.range_sum(0,\
+    \ 3)), int>);\n    assert(narrow.range_sum(0, 3) == 1);\n}\n\nvoid test_weight_replacement()\
+    \ {\n    using m1une::ds::DynamicWaveletMatrixSum;\n    constexpr auto low = std::numeric_limits<long\
+    \ long>::min();\n    constexpr auto high = std::numeric_limits<long long>::max();\n\
+    \    DynamicWaveletMatrixSum<int> tree(std::vector<int>{0}, std::vector<long long>{low});\n\
+    \    for (long long weight : {0LL, low, high, low, 0LL}) {\n        tree.set_weight(0,\
+    \ weight);\n        assert(tree.weight(0) == weight);\n        assert(tree.range_sum(0,\
+    \ 1) == weight);\n        assert(tree.sum_k_smallest(0, 1, 1) == weight);\n  \
+    \  }\n\n    // Removing -1 before adding -2 would temporarily exceed the sum type.\n\
+    \    std::vector<int> keys(4, 0);\n    std::vector<long long> weights = {-1, high,\
+    \ 1, 0};\n    DynamicWaveletMatrixSum<int> same_sign(keys, weights);\n    same_sign.set_weight(0,\
+    \ -2);\n    assert(same_sign.range_sum(0, 4) == high - 1);\n}\n\nusing Matrix\
+    \ = m1une::ds::DynamicWaveletMatrixSum<int, long long>;\n\nstd::uint64_t random_state\
+    \ = 0x6a09e667f3bcc909ULL;\n\nstd::uint64_t random_value() {\n    random_state\
+    \ ^= random_state << 7;\n    random_state ^= random_state >> 9;\n    return random_state;\n\
+    }\n\nint random_int(int lower, int upper) {\n    return lower + int(random_value()\
+    \ % std::uint64_t(upper - lower + 1));\n}\n\nvoid check_queries(\n    const Matrix&\
+    \ matrix,\n    const std::vector<int>& values,\n    const std::vector<long long>&\
+    \ weights\n) {\n    assert(values.size() == weights.size());\n    assert(matrix.size()\
+    \ == int(values.size()));\n    assert(matrix.empty() == values.empty());\n   \
+    \ for (int i = 0; i < int(values.size()); i++) {\n        assert(matrix.access(i)\
+    \ == values[i]);\n        assert(matrix[i] == values[i]);\n        assert(matrix.weight(i)\
+    \ == weights[i]);\n        std::pair<int, long long> expected(values[i], weights[i]);\n\
+    \        assert(matrix.get(i) == expected);\n    }\n\n    int left = int(random_value()\
+    \ % (values.size() + 1));\n    int right = int(random_value() % (values.size()\
+    \ + 1));\n    if (right < left) std::swap(left, right);\n    int lower = random_int(-25,\
+    \ 25);\n    int upper = random_int(-25, 25);\n    if (upper < lower) std::swap(lower,\
+    \ upper);\n\n    long long total = 0;\n    long long below = 0;\n    long long\
+    \ between = 0;\n    int frequency = 0;\n    std::vector<std::pair<int, int>> order;\n\
+    \    for (int i = left; i < right; i++) {\n        total += weights[i];\n    \
+    \    if (values[i] < upper) below += weights[i];\n        if (lower <= values[i]\
+    \ && values[i] < upper) {\n            between += weights[i];\n            frequency++;\n\
+    \        }\n        order.emplace_back(values[i], i);\n    }\n    std::stable_sort(\n\
     \        order.begin(),\n        order.end(),\n        [](const auto& first, const\
     \ auto& second) {\n            return first.first < second.first;\n        }\n\
     \    );\n\n    assert(matrix.range_sum(left, right) == total);\n    assert(matrix.range_sum(left,\
@@ -1827,28 +1631,273 @@ data:
     \    int y = 0;\n    long long weight = 0;\n    int query_index = -1;\n};\n\n\
     struct Query {\n    int type = 0;\n    int first = 0;\n    int second = 0;\n \
     \   int third = 0;\n    int fourth = 0;\n    long long weight = 0;\n    int position\
-    \ = -1;\n};\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_randomized();\n\
-    \    test_boundary_search();\n\n    int point_count = 0;\n    int query_count\
-    \ = 0;\n    fast_input >> point_count >> query_count;\n    std::vector<Point>\
-    \ points(point_count);\n    for (Point& point : points) {\n        fast_input\
-    \ >> point.x >> point.y >> point.weight;\n    }\n\n    std::vector<Query> queries(query_count);\n\
-    \    for (int query_index = 0; query_index < query_count; query_index++) {\n \
-    \       Query& query = queries[query_index];\n        fast_input >> query.type;\n\
-    \        if (query.type == 0) {\n            fast_input >> query.first >> query.second\
-    \ >> query.weight;\n            Point point;\n            point.x = query.first;\n\
-    \            point.y = query.second;\n            point.query_index = query_index;\n\
-    \            points.push_back(point);\n        } else {\n            fast_input\
-    \ >> query.first >> query.second >> query.third >>\n                query.fourth;\n\
-    \        }\n    }\n\n    std::stable_sort(\n        points.begin(),\n        points.end(),\n\
-    \        [](const Point& first, const Point& second) {\n            return first.x\
-    \ < second.x;\n        }\n    );\n    std::vector<int> xs(points.size());\n  \
-    \  std::vector<int> ys(points.size());\n    std::vector<long long> weights(points.size());\n\
-    \    for (int i = 0; i < int(points.size()); i++) {\n        xs[i] = points[i].x;\n\
-    \        ys[i] = points[i].y;\n        weights[i] = points[i].weight;\n      \
-    \  if (points[i].query_index != -1) {\n            queries[points[i].query_index].position\
-    \ = i;\n        }\n    }\n\n    Matrix matrix(ys, weights);\n    for (const Query&\
-    \ query : queries) {\n        if (query.type == 0) {\n            matrix.set_weight(query.position,\
+    \ = -1;\n};\n\n}  // namespace\n\nint main() {\n    test_sum_types();\n    test_weight_replacement();\n\
+    \    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ fast_output;\n\n    test_randomized();\n    test_boundary_search();\n\n    int\
+    \ point_count = 0;\n    int query_count = 0;\n    fast_input >> point_count >>\
+    \ query_count;\n    std::vector<Point> points(point_count);\n    for (Point& point\
+    \ : points) {\n        fast_input >> point.x >> point.y >> point.weight;\n   \
+    \ }\n\n    std::vector<Query> queries(query_count);\n    for (int query_index\
+    \ = 0; query_index < query_count; query_index++) {\n        Query& query = queries[query_index];\n\
+    \        fast_input >> query.type;\n        if (query.type == 0) {\n         \
+    \   fast_input >> query.first >> query.second >> query.weight;\n            Point\
+    \ point;\n            point.x = query.first;\n            point.y = query.second;\n\
+    \            point.query_index = query_index;\n            points.push_back(point);\n\
+    \        } else {\n            fast_input >> query.first >> query.second >> query.third\
+    \ >>\n                query.fourth;\n        }\n    }\n\n    std::stable_sort(\n\
+    \        points.begin(),\n        points.end(),\n        [](const Point& first,\
+    \ const Point& second) {\n            return first.x < second.x;\n        }\n\
+    \    );\n    std::vector<int> xs(points.size());\n    std::vector<int> ys(points.size());\n\
+    \    std::vector<long long> weights(points.size());\n    for (int i = 0; i < int(points.size());\
+    \ i++) {\n        xs[i] = points[i].x;\n        ys[i] = points[i].y;\n       \
+    \ weights[i] = points[i].weight;\n        if (points[i].query_index != -1) {\n\
+    \            queries[points[i].query_index].position = i;\n        }\n    }\n\n\
+    \    Matrix matrix(ys, weights);\n    for (const Query& query : queries) {\n \
+    \       if (query.type == 0) {\n            matrix.set_weight(query.position,\
+    \ query.weight);\n        } else {\n            int left = int(std::lower_bound(\n\
+    \                               xs.begin(),\n                               xs.end(),\n\
+    \                               query.first\n                           ) -\n\
+    \                           xs.begin());\n            int right = int(std::lower_bound(\n\
+    \                                xs.begin(),\n                               \
+    \ xs.end(),\n                                query.third\n                   \
+    \         ) -\n                            xs.begin());\n            fast_output\
+    \ << matrix.range_sum(\n                               left,\n               \
+    \                right,\n                               query.second,\n      \
+    \                         query.fourth\n                           )\n       \
+    \                 << '\\n';\n        }\n    }\n}\n"
+  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/point_add_rectangle_sum\"\
+    \n\n#include \"../../../ds/wavelet_matrix/dynamic_wavelet_matrix_sum.hpp\"\n#include\
+    \ \"../../../utilities/fast_io.hpp\"\n\n#include <algorithm>\n#include <cassert>\n\
+    #include <cstdint>\n#include <limits>\n#include <optional>\n#include <type_traits>\n\
+    #include <utility>\n#include <vector>\n\nnamespace {\n\nvoid test_sum_types()\
+    \ {\n    using m1une::ds::DynamicWaveletMatrixSum;\n    const std::vector<int>\
+    \ billion(3, 1'000'000'000);\n    const std::vector<int> keys = {0, 1, 0};\n \
+    \   DynamicWaveletMatrixSum<int> values(billion);\n    DynamicWaveletMatrixSum<int>\
+    \ weighted(keys, billion);\n    DynamicWaveletMatrixSum deduced(keys, billion);\n\
+    \    static_assert(std::is_same_v<decltype(deduced), DynamicWaveletMatrixSum<int>>);\n\
+    \    static_assert(std::is_same_v<decltype(values.range_sum(0, 3)), long long>);\n\
+    \    assert(values.range_sum(0, 3) == 3'000'000'000LL);\n    assert(weighted.sum_k_smallest(0,\
+    \ 3, 3) == 3'000'000'000LL);\n    assert(weighted.range_sum(0, 3, 1) == 2'000'000'000LL);\n\
+    \n    DynamicWaveletMatrixSum<int, int> narrow(keys);\n    static_assert(std::is_same_v<decltype(narrow.range_sum(0,\
+    \ 3)), int>);\n    assert(narrow.range_sum(0, 3) == 1);\n}\n\nvoid test_weight_replacement()\
+    \ {\n    using m1une::ds::DynamicWaveletMatrixSum;\n    constexpr auto low = std::numeric_limits<long\
+    \ long>::min();\n    constexpr auto high = std::numeric_limits<long long>::max();\n\
+    \    DynamicWaveletMatrixSum<int> tree(std::vector<int>{0}, std::vector<long long>{low});\n\
+    \    for (long long weight : {0LL, low, high, low, 0LL}) {\n        tree.set_weight(0,\
+    \ weight);\n        assert(tree.weight(0) == weight);\n        assert(tree.range_sum(0,\
+    \ 1) == weight);\n        assert(tree.sum_k_smallest(0, 1, 1) == weight);\n  \
+    \  }\n\n    // Removing -1 before adding -2 would temporarily exceed the sum type.\n\
+    \    std::vector<int> keys(4, 0);\n    std::vector<long long> weights = {-1, high,\
+    \ 1, 0};\n    DynamicWaveletMatrixSum<int> same_sign(keys, weights);\n    same_sign.set_weight(0,\
+    \ -2);\n    assert(same_sign.range_sum(0, 4) == high - 1);\n}\n\nusing Matrix\
+    \ = m1une::ds::DynamicWaveletMatrixSum<int, long long>;\n\nstd::uint64_t random_state\
+    \ = 0x6a09e667f3bcc909ULL;\n\nstd::uint64_t random_value() {\n    random_state\
+    \ ^= random_state << 7;\n    random_state ^= random_state >> 9;\n    return random_state;\n\
+    }\n\nint random_int(int lower, int upper) {\n    return lower + int(random_value()\
+    \ % std::uint64_t(upper - lower + 1));\n}\n\nvoid check_queries(\n    const Matrix&\
+    \ matrix,\n    const std::vector<int>& values,\n    const std::vector<long long>&\
+    \ weights\n) {\n    assert(values.size() == weights.size());\n    assert(matrix.size()\
+    \ == int(values.size()));\n    assert(matrix.empty() == values.empty());\n   \
+    \ for (int i = 0; i < int(values.size()); i++) {\n        assert(matrix.access(i)\
+    \ == values[i]);\n        assert(matrix[i] == values[i]);\n        assert(matrix.weight(i)\
+    \ == weights[i]);\n        std::pair<int, long long> expected(values[i], weights[i]);\n\
+    \        assert(matrix.get(i) == expected);\n    }\n\n    int left = int(random_value()\
+    \ % (values.size() + 1));\n    int right = int(random_value() % (values.size()\
+    \ + 1));\n    if (right < left) std::swap(left, right);\n    int lower = random_int(-25,\
+    \ 25);\n    int upper = random_int(-25, 25);\n    if (upper < lower) std::swap(lower,\
+    \ upper);\n\n    long long total = 0;\n    long long below = 0;\n    long long\
+    \ between = 0;\n    int frequency = 0;\n    std::vector<std::pair<int, int>> order;\n\
+    \    for (int i = left; i < right; i++) {\n        total += weights[i];\n    \
+    \    if (values[i] < upper) below += weights[i];\n        if (lower <= values[i]\
+    \ && values[i] < upper) {\n            between += weights[i];\n            frequency++;\n\
+    \        }\n        order.emplace_back(values[i], i);\n    }\n    std::stable_sort(\n\
+    \        order.begin(),\n        order.end(),\n        [](const auto& first, const\
+    \ auto& second) {\n            return first.first < second.first;\n        }\n\
+    \    );\n\n    assert(matrix.range_sum(left, right) == total);\n    assert(matrix.range_sum(left,\
+    \ right, upper) == below);\n    assert(matrix.range_sum(left, right, lower, upper)\
+    \ == between);\n    assert(matrix.range_freq(left, right, lower, upper) == frequency);\n\
+    \n    long long smallest_sum = 0;\n    long long largest_sum = 0;\n    for (int\
+    \ k = 0; k <= int(order.size()); k++) {\n        assert(matrix.sum_k_smallest(left,\
+    \ right, k) == smallest_sum);\n        assert(matrix.sum_k_largest(left, right,\
+    \ k) == largest_sum);\n        if (k < int(order.size())) {\n            smallest_sum\
+    \ += weights[order[k].second];\n            largest_sum += weights[order[order.size()\
+    \ - 1 - k].second];\n        }\n    }\n\n    if (!order.empty()) {\n        int\
+    \ k = int(random_value() % order.size());\n        assert(matrix.kth_smallest(left,\
+    \ right, k) == order[k].first);\n        assert(\n            matrix.kth_largest(left,\
+    \ right, k) ==\n            order[order.size() - 1 - k].first\n        );\n  \
+    \  }\n\n    int value = random_int(-20, 20);\n    assert(\n        matrix.rank(value,\
+    \ left, right) ==\n        int(std::count(values.begin() + left, values.begin()\
+    \ + right, value))\n    );\n    assert(\n        matrix.rank(value, right) ==\n\
+    \        int(std::count(values.begin(), values.begin() + right, value))\n    );\n\
+    \n    std::optional<int> previous;\n    std::optional<int> next;\n    for (int\
+    \ i = left; i < right; i++) {\n        if (values[i] < upper &&\n            (!previous.has_value()\
+    \ || previous.value() < values[i])) {\n            previous = values[i];\n   \
+    \     }\n        if (lower <= values[i] &&\n            (!next.has_value() ||\
+    \ values[i] < next.value())) {\n            next = values[i];\n        }\n   \
+    \ }\n    assert(matrix.prev_value(left, right, upper) == previous);\n    assert(matrix.next_value(left,\
+    \ right, lower) == next);\n}\n\nvoid test_randomized() {\n    std::vector<int>\
+    \ default_values;\n    default_values.push_back(std::numeric_limits<int>::min());\n\
+    \    default_values.push_back(-2);\n    default_values.push_back(0);\n    default_values.push_back(std::numeric_limits<int>::max());\n\
+    \    m1une::ds::DynamicWaveletMatrixSum<int, long long> default_matrix(\n    \
+    \    default_values\n    );\n    assert(\n        default_matrix.range_sum(0,\
+    \ 4) ==\n        static_cast<long long>(std::numeric_limits<int>::min()) - 2 +\n\
+    \            std::numeric_limits<int>::max()\n    );\n    default_matrix.set(1,\
+    \ 10);\n    assert(default_matrix.weight(1) == 10);\n    default_matrix.insert(2,\
+    \ -7);\n    assert(default_matrix.weight(2) == -7);\n\n    std::vector<unsigned\
+    \ long long> unsigned_values;\n    unsigned_values.push_back(0);\n    unsigned_values.push_back(std::numeric_limits<unsigned\
+    \ long long>::max());\n    std::vector<long long> unsigned_weights;\n    unsigned_weights.push_back(3);\n\
+    \    unsigned_weights.push_back(4);\n    m1une::ds::DynamicWaveletMatrixSum<unsigned\
+    \ long long, long long>\n        unsigned_matrix(unsigned_values, unsigned_weights);\n\
+    \    assert(unsigned_matrix.kth_largest(0, 2, 0) == unsigned_values[1]);\n   \
+    \ assert(unsigned_matrix.range_sum(0, 2) == 7);\n    unsigned_matrix.clear();\n\
+    \    assert(unsigned_matrix.empty());\n\n    for (int trial = 0; trial < 80; trial++)\
+    \ {\n        int initial_size = random_int(0, 60);\n        std::vector<int> values(initial_size);\n\
+    \        std::vector<long long> weights(initial_size);\n        for (int i = 0;\
+    \ i < initial_size; i++) {\n            values[i] = random_int(-20, 20);\n   \
+    \         weights[i] = random_int(-50, 50);\n        }\n        Matrix matrix(values,\
+    \ weights);\n\n        for (int operation = 0; operation < 220; operation++) {\n\
+    \            int type = int(random_value() % 8);\n            if (values.empty())\
+    \ type = 0;\n            if (type == 0) {\n                int position = int(random_value()\
+    \ % (values.size() + 1));\n                int value = random_int(-20, 20);\n\
+    \                long long weight = random_int(-50, 50);\n                values.insert(values.begin()\
+    \ + position, value);\n                weights.insert(weights.begin() + position,\
+    \ weight);\n                matrix.insert(position, value, weight);\n        \
+    \    } else if (type == 1) {\n                int position = int(random_value()\
+    \ % values.size());\n                std::pair<int, long long> expected(\n   \
+    \                 values[position],\n                    weights[position]\n \
+    \               );\n                values.erase(values.begin() + position);\n\
+    \                weights.erase(weights.begin() + position);\n                assert(matrix.erase(position)\
+    \ == expected);\n            } else if (type == 2) {\n                int position\
+    \ = int(random_value() % values.size());\n                int value = random_int(-20,\
+    \ 20);\n                long long weight = random_int(-50, 50);\n            \
+    \    values[position] = value;\n                weights[position] = weight;\n\
+    \                matrix.set(position, value, weight);\n            } else if (type\
+    \ == 3) {\n                int position = int(random_value() % values.size());\n\
+    \                int value = random_int(-20, 20);\n                values[position]\
+    \ = value;\n                matrix.set_value(position, value);\n            }\
+    \ else if (type == 4) {\n                int position = int(random_value() % values.size());\n\
+    \                long long weight = random_int(-50, 50);\n                weights[position]\
+    \ = weight;\n                matrix.set_weight(position, weight);\n          \
+    \  } else if (type == 5) {\n                int position = int(random_value()\
+    \ % values.size());\n                long long delta = random_int(-20, 20);\n\
+    \                weights[position] += delta;\n                matrix.add_weight(position,\
+    \ delta);\n            } else if (type == 6) {\n                int value = random_int(-20,\
+    \ 20);\n                values.push_back(value);\n                weights.push_back(value);\n\
+    \                matrix.push_back(value);\n            } else {\n            \
+    \    int position = int(random_value() % values.size());\n                int\
+    \ value = random_int(-20, 20);\n                values[position] = value;\n  \
+    \              weights[position] = value;\n                matrix.set(position,\
+    \ value);\n            }\n            check_queries(matrix, values, weights);\n\
+    \        }\n    }\n\n    std::vector<int> values(700);\n    std::vector<long long>\
+    \ weights(700);\n    for (int i = 0; i < int(values.size()); i++) {\n        values[i]\
+    \ = random_int(-100, 100);\n        weights[i] = random_int(-1000, 1000);\n  \
+    \  }\n    Matrix matrix(values, weights);\n    for (int operation = 0; operation\
+    \ < 2500; operation++) {\n        int from = int(random_value() % values.size());\n\
+    \        int to = int(random_value() % values.size());\n        int value = values[from];\n\
+    \        long long weight = weights[from];\n        values.erase(values.begin()\
+    \ + from);\n        weights.erase(weights.begin() + from);\n        std::pair<int,\
+    \ long long> expected(value, weight);\n        assert(matrix.erase(from) == expected);\n\
+    \        values.insert(values.begin() + to, value);\n        weights.insert(weights.begin()\
+    \ + to, weight);\n        matrix.insert(to, value, weight);\n        if (operation\
+    \ % 25 == 0) check_queries(matrix, values, weights);\n    }\n}\n\nvoid test_boundary_search()\
+    \ {\n    {\n        std::vector<int> equal_values(700, 7);\n        std::vector<long\
+    \ long> equal_weights(700);\n        for (int i = 0; i < int(equal_weights.size());\
+    \ i++) {\n            equal_weights[i] = i % 17 + 1;\n        }\n        Matrix\
+    \ equal_matrix(equal_values, equal_weights);\n        for (int operation = 0;\
+    \ operation < 300; operation++) {\n            int type = int(random_value() %\
+    \ 3);\n            if (type == 0) {\n                int position =\n        \
+    \            int(random_value() % (equal_values.size() + 1));\n              \
+    \  long long weight = random_int(1, 20);\n                equal_values.insert(equal_values.begin()\
+    \ + position, 7);\n                equal_weights.insert(\n                   \
+    \ equal_weights.begin() + position,\n                    weight\n            \
+    \    );\n                equal_matrix.insert(position, 7, weight);\n         \
+    \   } else if (type == 1 && equal_values.size() > 300) {\n                int\
+    \ position = int(random_value() % equal_values.size());\n                equal_values.erase(equal_values.begin()\
+    \ + position);\n                equal_weights.erase(equal_weights.begin() + position);\n\
+    \                equal_matrix.erase(position);\n            } else {\n       \
+    \         int position = int(random_value() % equal_values.size());\n        \
+    \        equal_weights[position] = random_int(1, 20);\n                equal_matrix.set_weight(position,\
+    \ equal_weights[position]);\n            }\n\n            int left = int(random_value()\
+    \ % (equal_values.size() + 1));\n            int right = int(random_value() %\
+    \ (equal_values.size() + 1));\n            if (right < left) std::swap(left, right);\n\
+    \            long long total = 0;\n            for (int i = left; i < right; i++)\
+    \ total += equal_weights[i];\n            long long limit = static_cast<long long>(\n\
+    \                random_value() % std::uint64_t(total + 21)\n            );\n\
+    \            auto predicate = [limit](long long sum) {\n                return\
+    \ sum <= limit;\n            };\n\n            long long sum = 0;\n          \
+    \  int smallest = 0;\n            while (left + smallest < right &&\n        \
+    \           sum + equal_weights[left + smallest] <= limit) {\n               \
+    \ sum += equal_weights[left + smallest];\n                smallest++;\n      \
+    \      }\n            assert(\n                equal_matrix.max_count_smallest(\n\
+    \                    left,\n                    right,\n                    predicate\n\
+    \                ) == smallest\n            );\n\n            sum = 0;\n     \
+    \       int largest = 0;\n            while (left + largest < right &&\n     \
+    \              sum + equal_weights[right - 1 - largest] <= limit) {\n        \
+    \        sum += equal_weights[right - 1 - largest];\n                largest++;\n\
+    \            }\n            assert(\n                equal_matrix.max_count_largest(left,\
+    \ right, predicate) ==\n                largest\n            );\n        }\n \
+    \   }\n\n    std::vector<int> values(700);\n    std::vector<long long> weights(700);\n\
+    \    for (int i = 0; i < int(values.size()); i++) {\n        values[i] = random_int(-30,\
+    \ 30);\n        weights[i] = random_int(1, 20);\n    }\n    Matrix matrix(values,\
+    \ weights);\n\n    for (int operation = 0; operation < 700; operation++) {\n \
+    \       int type = int(random_value() % 4);\n        if (type == 0) {\n      \
+    \      int position = int(random_value() % (values.size() + 1));\n           \
+    \ int value = random_int(-30, 30);\n            long long weight = random_int(1,\
+    \ 20);\n            values.insert(values.begin() + position, value);\n       \
+    \     weights.insert(weights.begin() + position, weight);\n            matrix.insert(position,\
+    \ value, weight);\n        } else if (type == 1 && values.size() > 300) {\n  \
+    \          int position = int(random_value() % values.size());\n            values.erase(values.begin()\
+    \ + position);\n            weights.erase(weights.begin() + position);\n     \
+    \       matrix.erase(position);\n        } else if (type == 2) {\n           \
+    \ int position = int(random_value() % values.size());\n            values[position]\
+    \ = random_int(-30, 30);\n            matrix.set_value(position, values[position]);\n\
+    \        } else {\n            int position = int(random_value() % values.size());\n\
+    \            weights[position] = random_int(1, 20);\n            matrix.set_weight(position,\
+    \ weights[position]);\n        }\n\n        int left = int(random_value() % (values.size()\
+    \ + 1));\n        int right = int(random_value() % (values.size() + 1));\n   \
+    \     if (right < left) std::swap(left, right);\n        std::vector<std::pair<int,\
+    \ int>> order;\n        long long total = 0;\n        for (int i = left; i < right;\
+    \ i++) {\n            order.emplace_back(values[i], i);\n            total +=\
+    \ weights[i];\n        }\n        std::stable_sort(\n            order.begin(),\n\
+    \            order.end(),\n            [](const auto& first, const auto& second)\
+    \ {\n                return first.first < second.first;\n            }\n     \
+    \   );\n        long long limit = static_cast<long long>(\n            random_value()\
+    \ % std::uint64_t(total + 21)\n        );\n        auto predicate = [limit](long\
+    \ long sum) { return sum <= limit; };\n\n        long long sum = 0;\n        int\
+    \ smallest = 0;\n        while (smallest < int(order.size()) &&\n            \
+    \   sum + weights[order[smallest].second] <= limit) {\n            sum += weights[order[smallest].second];\n\
+    \            smallest++;\n        }\n        assert(\n            matrix.max_count_smallest(left,\
+    \ right, predicate) == smallest\n        );\n\n        sum = 0;\n        int largest\
+    \ = 0;\n        while (largest < int(order.size()) &&\n               sum + weights[order[order.size()\
+    \ - 1 - largest].second] <=\n                   limit) {\n            sum += weights[order[order.size()\
+    \ - 1 - largest].second];\n            largest++;\n        }\n        assert(matrix.max_count_largest(left,\
+    \ right, predicate) == largest);\n    }\n}\n\nstruct Point {\n    int x = 0;\n\
+    \    int y = 0;\n    long long weight = 0;\n    int query_index = -1;\n};\n\n\
+    struct Query {\n    int type = 0;\n    int first = 0;\n    int second = 0;\n \
+    \   int third = 0;\n    int fourth = 0;\n    long long weight = 0;\n    int position\
+    \ = -1;\n};\n\n}  // namespace\n\nint main() {\n    test_sum_types();\n    test_weight_replacement();\n\
+    \    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ fast_output;\n\n    test_randomized();\n    test_boundary_search();\n\n    int\
+    \ point_count = 0;\n    int query_count = 0;\n    fast_input >> point_count >>\
+    \ query_count;\n    std::vector<Point> points(point_count);\n    for (Point& point\
+    \ : points) {\n        fast_input >> point.x >> point.y >> point.weight;\n   \
+    \ }\n\n    std::vector<Query> queries(query_count);\n    for (int query_index\
+    \ = 0; query_index < query_count; query_index++) {\n        Query& query = queries[query_index];\n\
+    \        fast_input >> query.type;\n        if (query.type == 0) {\n         \
+    \   fast_input >> query.first >> query.second >> query.weight;\n            Point\
+    \ point;\n            point.x = query.first;\n            point.y = query.second;\n\
+    \            point.query_index = query_index;\n            points.push_back(point);\n\
+    \        } else {\n            fast_input >> query.first >> query.second >> query.third\
+    \ >>\n                query.fourth;\n        }\n    }\n\n    std::stable_sort(\n\
+    \        points.begin(),\n        points.end(),\n        [](const Point& first,\
+    \ const Point& second) {\n            return first.x < second.x;\n        }\n\
+    \    );\n    std::vector<int> xs(points.size());\n    std::vector<int> ys(points.size());\n\
+    \    std::vector<long long> weights(points.size());\n    for (int i = 0; i < int(points.size());\
+    \ i++) {\n        xs[i] = points[i].x;\n        ys[i] = points[i].y;\n       \
+    \ weights[i] = points[i].weight;\n        if (points[i].query_index != -1) {\n\
+    \            queries[points[i].query_index].position = i;\n        }\n    }\n\n\
+    \    Matrix matrix(ys, weights);\n    for (const Query& query : queries) {\n \
+    \       if (query.type == 0) {\n            matrix.set_weight(query.position,\
     \ query.weight);\n        } else {\n            int left = int(std::lower_bound(\n\
     \                               xs.begin(),\n                               xs.end(),\n\
     \                               query.first\n                           ) -\n\
@@ -1867,7 +1916,7 @@ data:
   isVerificationFile: true
   path: verify/ds/wavelet_matrix/dynamic_wavelet_matrix_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 20:04:24+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/wavelet_matrix/dynamic_wavelet_matrix_sum.test.cpp

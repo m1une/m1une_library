@@ -526,12 +526,17 @@ data:
     \ current.length, false);\n        rebuild_chunk(node);\n        return result;\n\
     \    }\n\n    Sum local_set_weight(int node, int position, const Sum& weight)\
     \ {\n        Node& current = _nodes[node];\n        Sum old_weight = current.weights[position];\n\
-    \        Sum delta = weight - old_weight;\n        current.weights[position] =\
-    \ weight;\n        int group = position / GroupSize;\n        current.group_total_sums[group]\
-    \ =\n            current.group_total_sums[group] + delta;\n        current.chunk_total_sum\
-    \ = current.chunk_total_sum + delta;\n        if (!local_bit(node, position))\
-    \ {\n            current.group_zero_sums[group] =\n                current.group_zero_sums[group]\
-    \ + delta;\n            current.chunk_zero_sum = current.chunk_zero_sum + delta;\n\
+    \        // A sign change can overflow the delta even when both sums fit.\n  \
+    \      // In that case removing the old weight first stays between them.\n   \
+    \     bool crosses_zero = false;\n        if constexpr (std::numeric_limits<Sum>::is_integer\
+    \ &&\n                      std::numeric_limits<Sum>::is_signed) {\n         \
+    \   crosses_zero = (weight < 0) != (old_weight < 0);\n        }\n        const\
+    \ Sum delta = crosses_zero ? Sum{} : weight - old_weight;\n        auto replace\
+    \ = [&](Sum& total) {\n            if (crosses_zero) total = (total - old_weight)\
+    \ + weight;\n            else total = total + delta;\n        };\n        current.weights[position]\
+    \ = weight;\n        int group = position / GroupSize;\n        replace(current.group_total_sums[group]);\n\
+    \        replace(current.chunk_total_sum);\n        if (!local_bit(node, position))\
+    \ {\n            replace(current.group_zero_sums[group]);\n            replace(current.chunk_zero_sum);\n\
     \        }\n        update(node);\n        return old_weight;\n    }\n\n    Sum\
     \ local_add_weight(int node, int position, const Sum& delta) {\n        return\
     \ local_set_weight(\n            node,\n            position,\n            _nodes[node].weights[position]\
@@ -876,7 +881,7 @@ data:
     \ dynamic_wavelet_matrix_sum_detail\n\n#undef M1UNE_DWM_SUM_PROFILE_ADD\n\n//\
     \ A dynamic wavelet matrix with additive weights.\n// By default, each value is\
     \ also used as its weight.\ntemplate <\n    std::integral T,\n    typename Sum\
-    \ = T,\n    int BitWidth = std::numeric_limits<std::make_unsigned_t<T>>::digits\n\
+    \ = std::conditional_t<(sizeof(T) <= 4), long long, T>,\n    int BitWidth = std::numeric_limits<std::make_unsigned_t<T>>::digits\n\
     >\nrequires(!std::same_as<std::remove_cv_t<T>, bool>)\nclass DynamicWaveletMatrixSum\
     \ {\n   public:\n    using value_type = T;\n    using sum_type = Sum;\n    using\
     \ unsigned_type = std::make_unsigned_t<T>;\n\n   private:\n    static constexpr\
@@ -909,25 +914,25 @@ data:
     \  static Sum range_total(const typename Level::PrefixStatsPair& stats) {\n  \
     \      return stats.right.total_sum - stats.left.total_sum;\n    }\n\n    static\
     \ Sum range_zero(const typename Level::PrefixStatsPair& stats) {\n        return\
-    \ stats.right.zero_sum - stats.left.zero_sum;\n    }\n\n    void build(const std::vector<T>&\
-    \ values, const std::vector<Sum>& weights) {\n        assert(values.size() ==\
-    \ weights.size());\n        _size = int(values.size());\n\n        std::vector<unsigned_type>\
-    \ current_keys(_size);\n        std::vector<unsigned_type> next_keys(_size);\n\
-    \        std::vector<Sum> current_weights(weights);\n        std::vector<Sum>\
-    \ next_weights(_size);\n        for (int i = 0; i < _size; i++) {\n          \
-    \  current_keys[i] = encode_key(values[i]);\n        }\n\n        _levels.clear();\n\
-    \        _levels.reserve(BitWidth);\n        for (int level = 0; level < BitWidth;\
-    \ level++) {\n            std::vector<std::uint8_t> bits(_size);\n           \
-    \ int zeros = 0;\n            for (int i = 0; i < _size; i++) {\n            \
-    \    bits[i] = bit(current_keys[i], level);\n                zeros += !bits[i];\n\
-    \            }\n            _zero_count[level] = zeros;\n            _levels.emplace_back(\n\
-    \                bits,\n                current_weights,\n                std::uint32_t(0x9e3779b9U\
-    \ + level * 0x85ebca6bU)\n            );\n\n            int zero_position = 0;\n\
-    \            int one_position = zeros;\n            for (int i = 0; i < _size;\
-    \ i++) {\n                int next_position = bits[i] ? one_position++ : zero_position++;\n\
-    \                next_keys[next_position] = current_keys[i];\n               \
-    \ next_weights[next_position] = current_weights[i];\n            }\n         \
-    \   current_keys.swap(next_keys);\n            current_weights.swap(next_weights);\n\
+    \ stats.right.zero_sum - stats.left.zero_sum;\n    }\n\n    template <class Weight>\n\
+    \    void build(const std::vector<T>& values, const std::vector<Weight>& weights)\
+    \ {\n        assert(values.size() == weights.size());\n        _size = int(values.size());\n\
+    \n        std::vector<unsigned_type> current_keys(_size);\n        std::vector<unsigned_type>\
+    \ next_keys(_size);\n        std::vector<Sum> current_weights(weights.begin(),\
+    \ weights.end());\n        std::vector<Sum> next_weights(_size);\n        for\
+    \ (int i = 0; i < _size; i++) {\n            current_keys[i] = encode_key(values[i]);\n\
+    \        }\n\n        _levels.clear();\n        _levels.reserve(BitWidth);\n \
+    \       for (int level = 0; level < BitWidth; level++) {\n            std::vector<std::uint8_t>\
+    \ bits(_size);\n            int zeros = 0;\n            for (int i = 0; i < _size;\
+    \ i++) {\n                bits[i] = bit(current_keys[i], level);\n           \
+    \     zeros += !bits[i];\n            }\n            _zero_count[level] = zeros;\n\
+    \            _levels.emplace_back(\n                bits,\n                current_weights,\n\
+    \                std::uint32_t(0x9e3779b9U + level * 0x85ebca6bU)\n          \
+    \  );\n\n            int zero_position = 0;\n            int one_position = zeros;\n\
+    \            for (int i = 0; i < _size; i++) {\n                int next_position\
+    \ = bits[i] ? one_position++ : zero_position++;\n                next_keys[next_position]\
+    \ = current_keys[i];\n                next_weights[next_position] = current_weights[i];\n\
+    \            }\n            current_keys.swap(next_keys);\n            current_weights.swap(next_weights);\n\
     \        }\n        _final_weights = Level(current_weights, 0xb7e15162U);\n  \
     \  }\n\n    void insert_encoded(int position, unsigned_type key, const Sum& weight)\
     \ {\n        for (int level = 0; level < BitWidth; level++) {\n            bool\
@@ -973,24 +978,25 @@ data:
     \  return sum_less_encoded(left, right, encode_unchecked(upper));\n    }\n\n \
     \  public:\n    DynamicWaveletMatrixSum() : _levels(BitWidth) {}\n\n    explicit\
     \ DynamicWaveletMatrixSum(const std::vector<T>& values)\n        requires std::convertible_to<T,\
-    \ Sum>\n    {\n        std::vector<Sum> weights;\n        weights.reserve(values.size());\n\
-    \        for (T value : values) weights.push_back(static_cast<Sum>(value));\n\
-    \        build(values, weights);\n    }\n\n    DynamicWaveletMatrixSum(\n    \
-    \    const std::vector<T>& values,\n        const std::vector<Sum>& weights\n\
-    \    ) {\n        build(values, weights);\n    }\n\n    int size() const {\n \
-    \       return _size;\n    }\n\n    bool empty() const {\n        return _size\
-    \ == 0;\n    }\n\n    void clear() {\n        *this = DynamicWaveletMatrixSum();\n\
-    \    }\n\n    T access(int position) const {\n        assert(0 <= position &&\
-    \ position < _size);\n        unsigned_type key = 0;\n        for (int level =\
-    \ 0; level < BitWidth; level++) {\n            auto accessed = _levels[level].access_with_rank(position);\n\
-    \            if (accessed.bit) {\n                key |= unsigned_type(1) << (BitWidth\
-    \ - 1 - level);\n                position = _zero_count[level] + accessed.ones_before;\n\
-    \            } else {\n                position -= accessed.ones_before;\n   \
-    \         }\n        }\n        return decode(key);\n    }\n\n    T operator[](int\
-    \ position) const {\n        return access(position);\n    }\n\n    Sum weight(int\
-    \ position) const {\n        assert(0 <= position && position < _size);\n    \
-    \    return _levels[0].access_with_rank(position).weight;\n    }\n\n    std::pair<T,\
-    \ Sum> get(int position) const {\n        assert(0 <= position && position < _size);\n\
+    \ Sum>\n    {\n        build(values, values);\n    }\n\n    template <class Weight\
+    \ = Sum>\n    requires (std::same_as<Weight, Sum> ||\n              (std::same_as<Weight,\
+    \ T> && sizeof(T) <= 4 &&\n               std::same_as<Sum, long long>))\n   \
+    \ DynamicWaveletMatrixSum(\n        const std::vector<T>& values,\n        const\
+    \ std::vector<Weight>& weights\n    ) {\n        build(values, weights);\n   \
+    \ }\n\n    int size() const {\n        return _size;\n    }\n\n    bool empty()\
+    \ const {\n        return _size == 0;\n    }\n\n    void clear() {\n        *this\
+    \ = DynamicWaveletMatrixSum();\n    }\n\n    T access(int position) const {\n\
+    \        assert(0 <= position && position < _size);\n        unsigned_type key\
+    \ = 0;\n        for (int level = 0; level < BitWidth; level++) {\n           \
+    \ auto accessed = _levels[level].access_with_rank(position);\n            if (accessed.bit)\
+    \ {\n                key |= unsigned_type(1) << (BitWidth - 1 - level);\n    \
+    \            position = _zero_count[level] + accessed.ones_before;\n         \
+    \   } else {\n                position -= accessed.ones_before;\n            }\n\
+    \        }\n        return decode(key);\n    }\n\n    T operator[](int position)\
+    \ const {\n        return access(position);\n    }\n\n    Sum weight(int position)\
+    \ const {\n        assert(0 <= position && position < _size);\n        return\
+    \ _levels[0].access_with_rank(position).weight;\n    }\n\n    std::pair<T, Sum>\
+    \ get(int position) const {\n        assert(0 <= position && position < _size);\n\
     \        unsigned_type key = 0;\n        Sum result_weight{};\n        for (int\
     \ level = 0; level < BitWidth; level++) {\n            auto accessed = _levels[level].access_with_rank(position);\n\
     \            if (level == 0) result_weight = accessed.weight;\n            if\
@@ -1126,8 +1132,10 @@ data:
     \ = _zero_count[level] + right_ones;\n            }\n        }\n        return\
     \ count +\n               _final_weights.max_suffix(\n                   left,\n\
     \                   right,\n                   result,\n                   predicate\n\
-    \               );\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\
-    \n"
+    \               );\n    }\n};\n\ntemplate <class T, class Weight>\nrequires (!std::same_as<T,\
+    \ Weight>)\nDynamicWaveletMatrixSum(\n    const std::vector<T>&, const std::vector<Weight>&\n\
+    ) -> DynamicWaveletMatrixSum<T, Weight>;\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n\n"
   code: "#ifndef M1UNE_DS_WAVELET_MATRIX_DYNAMIC_WAVELET_MATRIX_SUM_HPP\n#define M1UNE_DS_WAVELET_MATRIX_DYNAMIC_WAVELET_MATRIX_SUM_HPP\
     \ 1\n\n#include <algorithm>\n#include <array>\n#include <bit>\n#include <cassert>\n\
     #include <concepts>\n#include <cstdint>\n#include <limits>\n#include <optional>\n\
@@ -1248,12 +1256,17 @@ data:
     \ current.length, false);\n        rebuild_chunk(node);\n        return result;\n\
     \    }\n\n    Sum local_set_weight(int node, int position, const Sum& weight)\
     \ {\n        Node& current = _nodes[node];\n        Sum old_weight = current.weights[position];\n\
-    \        Sum delta = weight - old_weight;\n        current.weights[position] =\
-    \ weight;\n        int group = position / GroupSize;\n        current.group_total_sums[group]\
-    \ =\n            current.group_total_sums[group] + delta;\n        current.chunk_total_sum\
-    \ = current.chunk_total_sum + delta;\n        if (!local_bit(node, position))\
-    \ {\n            current.group_zero_sums[group] =\n                current.group_zero_sums[group]\
-    \ + delta;\n            current.chunk_zero_sum = current.chunk_zero_sum + delta;\n\
+    \        // A sign change can overflow the delta even when both sums fit.\n  \
+    \      // In that case removing the old weight first stays between them.\n   \
+    \     bool crosses_zero = false;\n        if constexpr (std::numeric_limits<Sum>::is_integer\
+    \ &&\n                      std::numeric_limits<Sum>::is_signed) {\n         \
+    \   crosses_zero = (weight < 0) != (old_weight < 0);\n        }\n        const\
+    \ Sum delta = crosses_zero ? Sum{} : weight - old_weight;\n        auto replace\
+    \ = [&](Sum& total) {\n            if (crosses_zero) total = (total - old_weight)\
+    \ + weight;\n            else total = total + delta;\n        };\n        current.weights[position]\
+    \ = weight;\n        int group = position / GroupSize;\n        replace(current.group_total_sums[group]);\n\
+    \        replace(current.chunk_total_sum);\n        if (!local_bit(node, position))\
+    \ {\n            replace(current.group_zero_sums[group]);\n            replace(current.chunk_zero_sum);\n\
     \        }\n        update(node);\n        return old_weight;\n    }\n\n    Sum\
     \ local_add_weight(int node, int position, const Sum& delta) {\n        return\
     \ local_set_weight(\n            node,\n            position,\n            _nodes[node].weights[position]\
@@ -1598,7 +1611,7 @@ data:
     \ dynamic_wavelet_matrix_sum_detail\n\n#undef M1UNE_DWM_SUM_PROFILE_ADD\n\n//\
     \ A dynamic wavelet matrix with additive weights.\n// By default, each value is\
     \ also used as its weight.\ntemplate <\n    std::integral T,\n    typename Sum\
-    \ = T,\n    int BitWidth = std::numeric_limits<std::make_unsigned_t<T>>::digits\n\
+    \ = std::conditional_t<(sizeof(T) <= 4), long long, T>,\n    int BitWidth = std::numeric_limits<std::make_unsigned_t<T>>::digits\n\
     >\nrequires(!std::same_as<std::remove_cv_t<T>, bool>)\nclass DynamicWaveletMatrixSum\
     \ {\n   public:\n    using value_type = T;\n    using sum_type = Sum;\n    using\
     \ unsigned_type = std::make_unsigned_t<T>;\n\n   private:\n    static constexpr\
@@ -1631,25 +1644,25 @@ data:
     \  static Sum range_total(const typename Level::PrefixStatsPair& stats) {\n  \
     \      return stats.right.total_sum - stats.left.total_sum;\n    }\n\n    static\
     \ Sum range_zero(const typename Level::PrefixStatsPair& stats) {\n        return\
-    \ stats.right.zero_sum - stats.left.zero_sum;\n    }\n\n    void build(const std::vector<T>&\
-    \ values, const std::vector<Sum>& weights) {\n        assert(values.size() ==\
-    \ weights.size());\n        _size = int(values.size());\n\n        std::vector<unsigned_type>\
-    \ current_keys(_size);\n        std::vector<unsigned_type> next_keys(_size);\n\
-    \        std::vector<Sum> current_weights(weights);\n        std::vector<Sum>\
-    \ next_weights(_size);\n        for (int i = 0; i < _size; i++) {\n          \
-    \  current_keys[i] = encode_key(values[i]);\n        }\n\n        _levels.clear();\n\
-    \        _levels.reserve(BitWidth);\n        for (int level = 0; level < BitWidth;\
-    \ level++) {\n            std::vector<std::uint8_t> bits(_size);\n           \
-    \ int zeros = 0;\n            for (int i = 0; i < _size; i++) {\n            \
-    \    bits[i] = bit(current_keys[i], level);\n                zeros += !bits[i];\n\
-    \            }\n            _zero_count[level] = zeros;\n            _levels.emplace_back(\n\
-    \                bits,\n                current_weights,\n                std::uint32_t(0x9e3779b9U\
-    \ + level * 0x85ebca6bU)\n            );\n\n            int zero_position = 0;\n\
-    \            int one_position = zeros;\n            for (int i = 0; i < _size;\
-    \ i++) {\n                int next_position = bits[i] ? one_position++ : zero_position++;\n\
-    \                next_keys[next_position] = current_keys[i];\n               \
-    \ next_weights[next_position] = current_weights[i];\n            }\n         \
-    \   current_keys.swap(next_keys);\n            current_weights.swap(next_weights);\n\
+    \ stats.right.zero_sum - stats.left.zero_sum;\n    }\n\n    template <class Weight>\n\
+    \    void build(const std::vector<T>& values, const std::vector<Weight>& weights)\
+    \ {\n        assert(values.size() == weights.size());\n        _size = int(values.size());\n\
+    \n        std::vector<unsigned_type> current_keys(_size);\n        std::vector<unsigned_type>\
+    \ next_keys(_size);\n        std::vector<Sum> current_weights(weights.begin(),\
+    \ weights.end());\n        std::vector<Sum> next_weights(_size);\n        for\
+    \ (int i = 0; i < _size; i++) {\n            current_keys[i] = encode_key(values[i]);\n\
+    \        }\n\n        _levels.clear();\n        _levels.reserve(BitWidth);\n \
+    \       for (int level = 0; level < BitWidth; level++) {\n            std::vector<std::uint8_t>\
+    \ bits(_size);\n            int zeros = 0;\n            for (int i = 0; i < _size;\
+    \ i++) {\n                bits[i] = bit(current_keys[i], level);\n           \
+    \     zeros += !bits[i];\n            }\n            _zero_count[level] = zeros;\n\
+    \            _levels.emplace_back(\n                bits,\n                current_weights,\n\
+    \                std::uint32_t(0x9e3779b9U + level * 0x85ebca6bU)\n          \
+    \  );\n\n            int zero_position = 0;\n            int one_position = zeros;\n\
+    \            for (int i = 0; i < _size; i++) {\n                int next_position\
+    \ = bits[i] ? one_position++ : zero_position++;\n                next_keys[next_position]\
+    \ = current_keys[i];\n                next_weights[next_position] = current_weights[i];\n\
+    \            }\n            current_keys.swap(next_keys);\n            current_weights.swap(next_weights);\n\
     \        }\n        _final_weights = Level(current_weights, 0xb7e15162U);\n  \
     \  }\n\n    void insert_encoded(int position, unsigned_type key, const Sum& weight)\
     \ {\n        for (int level = 0; level < BitWidth; level++) {\n            bool\
@@ -1695,24 +1708,25 @@ data:
     \  return sum_less_encoded(left, right, encode_unchecked(upper));\n    }\n\n \
     \  public:\n    DynamicWaveletMatrixSum() : _levels(BitWidth) {}\n\n    explicit\
     \ DynamicWaveletMatrixSum(const std::vector<T>& values)\n        requires std::convertible_to<T,\
-    \ Sum>\n    {\n        std::vector<Sum> weights;\n        weights.reserve(values.size());\n\
-    \        for (T value : values) weights.push_back(static_cast<Sum>(value));\n\
-    \        build(values, weights);\n    }\n\n    DynamicWaveletMatrixSum(\n    \
-    \    const std::vector<T>& values,\n        const std::vector<Sum>& weights\n\
-    \    ) {\n        build(values, weights);\n    }\n\n    int size() const {\n \
-    \       return _size;\n    }\n\n    bool empty() const {\n        return _size\
-    \ == 0;\n    }\n\n    void clear() {\n        *this = DynamicWaveletMatrixSum();\n\
-    \    }\n\n    T access(int position) const {\n        assert(0 <= position &&\
-    \ position < _size);\n        unsigned_type key = 0;\n        for (int level =\
-    \ 0; level < BitWidth; level++) {\n            auto accessed = _levels[level].access_with_rank(position);\n\
-    \            if (accessed.bit) {\n                key |= unsigned_type(1) << (BitWidth\
-    \ - 1 - level);\n                position = _zero_count[level] + accessed.ones_before;\n\
-    \            } else {\n                position -= accessed.ones_before;\n   \
-    \         }\n        }\n        return decode(key);\n    }\n\n    T operator[](int\
-    \ position) const {\n        return access(position);\n    }\n\n    Sum weight(int\
-    \ position) const {\n        assert(0 <= position && position < _size);\n    \
-    \    return _levels[0].access_with_rank(position).weight;\n    }\n\n    std::pair<T,\
-    \ Sum> get(int position) const {\n        assert(0 <= position && position < _size);\n\
+    \ Sum>\n    {\n        build(values, values);\n    }\n\n    template <class Weight\
+    \ = Sum>\n    requires (std::same_as<Weight, Sum> ||\n              (std::same_as<Weight,\
+    \ T> && sizeof(T) <= 4 &&\n               std::same_as<Sum, long long>))\n   \
+    \ DynamicWaveletMatrixSum(\n        const std::vector<T>& values,\n        const\
+    \ std::vector<Weight>& weights\n    ) {\n        build(values, weights);\n   \
+    \ }\n\n    int size() const {\n        return _size;\n    }\n\n    bool empty()\
+    \ const {\n        return _size == 0;\n    }\n\n    void clear() {\n        *this\
+    \ = DynamicWaveletMatrixSum();\n    }\n\n    T access(int position) const {\n\
+    \        assert(0 <= position && position < _size);\n        unsigned_type key\
+    \ = 0;\n        for (int level = 0; level < BitWidth; level++) {\n           \
+    \ auto accessed = _levels[level].access_with_rank(position);\n            if (accessed.bit)\
+    \ {\n                key |= unsigned_type(1) << (BitWidth - 1 - level);\n    \
+    \            position = _zero_count[level] + accessed.ones_before;\n         \
+    \   } else {\n                position -= accessed.ones_before;\n            }\n\
+    \        }\n        return decode(key);\n    }\n\n    T operator[](int position)\
+    \ const {\n        return access(position);\n    }\n\n    Sum weight(int position)\
+    \ const {\n        assert(0 <= position && position < _size);\n        return\
+    \ _levels[0].access_with_rank(position).weight;\n    }\n\n    std::pair<T, Sum>\
+    \ get(int position) const {\n        assert(0 <= position && position < _size);\n\
     \        unsigned_type key = 0;\n        Sum result_weight{};\n        for (int\
     \ level = 0; level < BitWidth; level++) {\n            auto accessed = _levels[level].access_with_rank(position);\n\
     \            if (level == 0) result_weight = accessed.weight;\n            if\
@@ -1848,14 +1862,16 @@ data:
     \ = _zero_count[level] + right_ones;\n            }\n        }\n        return\
     \ count +\n               _final_weights.max_suffix(\n                   left,\n\
     \                   right,\n                   result,\n                   predicate\n\
-    \               );\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\
-    #endif  // M1UNE_DS_WAVELET_MATRIX_DYNAMIC_WAVELET_MATRIX_SUM_HPP\n"
+    \               );\n    }\n};\n\ntemplate <class T, class Weight>\nrequires (!std::same_as<T,\
+    \ Weight>)\nDynamicWaveletMatrixSum(\n    const std::vector<T>&, const std::vector<Weight>&\n\
+    ) -> DynamicWaveletMatrixSum<T, Weight>;\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n#endif  // M1UNE_DS_WAVELET_MATRIX_DYNAMIC_WAVELET_MATRIX_SUM_HPP\n"
   dependsOn:
   - ds/wavelet_matrix/dynamic_wavelet_matrix.hpp
   isVerificationFile: false
   path: ds/wavelet_matrix/dynamic_wavelet_matrix_sum.hpp
   requiredBy: []
-  timestamp: '2026-07-19 03:02:48+09:00'
+  timestamp: '2026-12-20 20:04:24+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/wavelet_matrix/dynamic_wavelet_matrix_sum.test.cpp
@@ -1870,7 +1886,8 @@ title: Dynamic Wavelet Matrix with Sums
 key and an additive weight at every position of a dynamic sequence. It supports
 indexed insertion, erasure, key and weight updates, range order statistics, and
 sums selected by an index interval and a key interval. `BitWidth` defaults to
-the full width of `T`, so existing one- and two-argument uses are unchanged.
+the full width of `T`. `Sum` defaults to `long long` for keys of at most four
+bytes and to `T` otherwise.
 
 Passing only a key uses that key as its weight, which gives ordinary sums of
 the stored values. The overloads taking a separate `Sum` can instead maintain
@@ -1907,7 +1924,12 @@ occasionally split or merge.
 | --- | --- | --- |
 | `DynamicWaveletMatrixSum()` | Constructs an empty sequence. | $O(B)$ |
 | `explicit DynamicWaveletMatrixSum(const std::vector<T>& values)` | Builds keys from `values` and uses each key as its weight. | $O(BN)$ |
-| `DynamicWaveletMatrixSum(const std::vector<T>& values, const std::vector<Sum>& weights)` | Builds separate keys and weights; the vector lengths must match. | $O(BN)$ |
+| `template <class Weight = Sum> DynamicWaveletMatrixSum(const std::vector<T>& values, const std::vector<Weight>& weights)` | Builds separate keys and weights; the vector lengths must match. | $O(BN)$ |
+
+`Weight` defaults to `Sum`. When `T` is an integral type of at most four
+bytes and `Sum` is `long long`, the constructor also accepts `std::vector<T>`
+for weights. For example, you can pass two `std::vector<int>` arrays and
+still get `long long` sums.
 
 ## Sequence Methods
 
@@ -1933,6 +1955,10 @@ occasionally split or merge.
 
 `position == size()` is allowed for insertion. All other positions must refer
 to an existing element.
+
+For signed integer weights, `set_weight` can replace a weight even when
+the difference between the new and old weights would overflow `Sum`.
+The weights and aggregate sums must still fit in `Sum`.
 
 ## Query Methods
 
@@ -1974,6 +2000,7 @@ chunk. Index, range, and `k` bounds are asserted.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "ds/wavelet_matrix/dynamic_wavelet_matrix_sum.hpp"
 

@@ -23,10 +23,10 @@ data:
     \n#if defined(__AVX2__) || defined(__BMI2__)\n#include <immintrin.h>\n#endif\n\
     \nnamespace m1une {\nnamespace ds {\n\n// A static wavelet matrix with additive\
     \ weights.\n// By default, each value is also used as its weight.\ntemplate <std::integral\
-    \ T, typename Sum = T>\nrequires(!std::same_as<std::remove_cv_t<T>, bool>)\nstruct\
-    \ WaveletMatrixSum {\n    using value_type = T;\n    using sum_type = Sum;\n \
-    \   using unsigned_type = std::make_unsigned_t<T>;\n\n   private:\n    static\
-    \ constexpr int value_bit_width =\n        std::numeric_limits<unsigned_type>::digits;\n\
+    \ T, typename Sum = std::conditional_t<(sizeof(T) <= 4), long long, T>>\nrequires(!std::same_as<std::remove_cv_t<T>,\
+    \ bool>)\nstruct WaveletMatrixSum {\n    using value_type = T;\n    using sum_type\
+    \ = Sum;\n    using unsigned_type = std::make_unsigned_t<T>;\n\n   private:\n\
+    \    static constexpr int value_bit_width =\n        std::numeric_limits<unsigned_type>::digits;\n\
     \    static constexpr unsigned_type sign_mask = [] {\n        if constexpr (std::signed_integral<T>)\
     \ {\n            return unsigned_type(1) << (value_bit_width - 1);\n        }\
     \ else {\n            return unsigned_type(0);\n        }\n    }();\n\n    struct\
@@ -73,17 +73,18 @@ data:
     \                result |= std::uint64_t(mask) << i;\n            }\n        }\n\
     #endif\n        for (; i < count; i++) {\n            result |= std::uint64_t((values[i]\
     \ >> shift) & unsigned_type(1))\n                      << i;\n        }\n    \
-    \    return result;\n    }\n\n    Sum zero_sum(int level, int l, int r) const\
-    \ {\n        return _zero_prefix[level][r] - _zero_prefix[level][l];\n    }\n\n\
-    \    Sum sum_less_encoded(int l, int r, unsigned_type upper) const {\n       \
-    \ if (_n == 0 || upper <= _min_key) return Sum{};\n        if (upper > _max_key)\
-    \ {\n            return _original_prefix[r] - _original_prefix[l];\n        }\n\
-    \n        Sum result{};\n        for (int level = 0; level < _log; level++) {\n\
-    \            int l1 = _matrix[level].rank1(l);\n            int r1 = _matrix[level].rank1(r);\n\
-    \            if (bit(upper, level)) {\n                result = result + zero_sum(level,\
-    \ l, r);\n                l = _zero_count[level] + l1;\n                r = _zero_count[level]\
-    \ + r1;\n            } else {\n                l -= l1;\n                r -=\
-    \ r1;\n            }\n        }\n        return result;\n    }\n\n    int count_less_encoded(int\
+    \    return result;\n    }\n\n    // Prefix indices count only zero bits in this\
+    \ level.\n    Sum zero_sum(int level, int l, int r) const {\n        return _zero_prefix[level][r]\
+    \ - _zero_prefix[level][l];\n    }\n\n    Sum sum_less_encoded(int l, int r, unsigned_type\
+    \ upper) const {\n        if (_n == 0 || upper <= _min_key) return Sum{};\n  \
+    \      if (upper > _max_key) {\n            return _original_prefix[r] - _original_prefix[l];\n\
+    \        }\n\n        Sum result{};\n        for (int level = 0; level < _log;\
+    \ level++) {\n            int l1 = _matrix[level].rank1(l);\n            int r1\
+    \ = _matrix[level].rank1(r);\n            if (bit(upper, level)) {\n         \
+    \       result = result + zero_sum(level, l - l1, r - r1);\n                l\
+    \ = _zero_count[level] + l1;\n                r = _zero_count[level] + r1;\n \
+    \           } else {\n                l -= l1;\n                r -= r1;\n   \
+    \         }\n        }\n        return result;\n    }\n\n    int count_less_encoded(int\
     \ l, int r, unsigned_type upper) const {\n        if (_n == 0 || upper <= _min_key)\
     \ return 0;\n        if (upper > _max_key) return r - l;\n\n        int result\
     \ = 0;\n        for (int level = 0; level < _log; level++) {\n            int\
@@ -91,39 +92,33 @@ data:
     \            if (bit(upper, level)) {\n                result += (r - l) - (r1\
     \ - l1);\n                l = _zero_count[level] + l1;\n                r = _zero_count[level]\
     \ + r1;\n            } else {\n                l -= l1;\n                r -=\
-    \ r1;\n            }\n        }\n        return result;\n    }\n\n    void build(const\
-    \ std::vector<T>& values, const std::vector<Sum>& weights) {\n        assert(values.size()\
-    \ == weights.size());\n\n        std::vector<unsigned_type> current_keys(_n);\n\
-    \        std::vector<unsigned_type> next_keys(_n);\n        std::vector<Sum> current_weights(weights);\n\
-    \        std::vector<Sum> next_weights(_n);\n        for (int i = 0; i < _n; i++)\
-    \ current_keys[i] = encode(values[i]);\n\n        _original_prefix.assign(std::size_t(_n)\
-    \ + 1, Sum{});\n        for (int i = 0; i < _n; i++) {\n            _original_prefix[i\
-    \ + 1] = _original_prefix[i] + weights[i];\n        }\n        if (_n == 0) {\n\
-    \            _final_prefix.assign(1, Sum{});\n            return;\n        }\n\
-    \n        _min_key = current_keys[0];\n        _max_key = current_keys[0];\n \
-    \       for (unsigned_type key : current_keys) {\n            if (key < _min_key)\
+    \ r1;\n            }\n        }\n        return result;\n    }\n\n    template\
+    \ <class Weight>\n    void build(const std::vector<T>& values, const std::vector<Weight>&\
+    \ weights) {\n        assert(values.size() == weights.size());\n\n        std::vector<unsigned_type>\
+    \ current_keys(_n);\n        std::vector<unsigned_type> next_keys(_n);\n     \
+    \   std::vector<Sum> current_weights(weights.begin(), weights.end());\n      \
+    \  std::vector<Sum> next_weights(_n);\n        for (int i = 0; i < _n; i++) current_keys[i]\
+    \ = encode(values[i]);\n\n        _original_prefix.assign(std::size_t(_n) + 1,\
+    \ Sum{});\n        for (int i = 0; i < _n; i++) {\n            _original_prefix[i\
+    \ + 1] = _original_prefix[i] + current_weights[i];\n        }\n        if (_n\
+    \ == 0) {\n            _final_prefix.assign(1, Sum{});\n            return;\n\
+    \        }\n\n        _min_key = current_keys[0];\n        _max_key = current_keys[0];\n\
+    \        for (unsigned_type key : current_keys) {\n            if (key < _min_key)\
     \ _min_key = key;\n            if (_max_key < key) _max_key = key;\n        }\n\
     \        _log = int(std::bit_width(unsigned_type(_min_key ^ _max_key)));\n   \
     \     if (_log != value_bit_width) {\n            _key_prefix = unsigned_type((_min_key\
     \ >> _log) << _log);\n        }\n        _zero_count.assign(_log, 0);\n\n    \
     \    _matrix.reserve(_log);\n        _zero_prefix.reserve(_log);\n        for\
     \ (int level = 0; level < _log; level++) {\n            _matrix.emplace_back(_n);\n\
-    \            _zero_prefix.emplace_back(std::size_t(_n) + 1, Sum{});\n        \
-    \    BitVector& bit_vector = _matrix.back();\n            int shift = _log - 1\
-    \ - level;\n            int zeros = 0;\n            for (int base = 0; base <\
-    \ _n; base += 64) {\n                int count = std::min(64, _n - base);\n  \
-    \              std::uint64_t word = extract_bits(\n                    current_keys.data()\
+    \            BitVector& bit_vector = _matrix.back();\n            int shift =\
+    \ _log - 1 - level;\n            int zeros = 0;\n            for (int base = 0;\
+    \ base < _n; base += 64) {\n                int count = std::min(64, _n - base);\n\
+    \                std::uint64_t word = extract_bits(\n                    current_keys.data()\
     \ + base,\n                    count,\n                    shift\n           \
     \     );\n                bit_vector.bits[std::size_t(base) >> 6] = word;\n  \
     \              zeros += count - std::popcount(word);\n            }\n        \
-    \    bit_vector.build();\n\n            std::vector<Sum>& prefix = _zero_prefix.back();\n\
-    \            for (int base = 0; base < _n; base += 64) {\n                int\
-    \ count = std::min(64, _n - base);\n                std::uint64_t ones = bit_vector.bits[std::size_t(base)\
-    \ >> 6];\n                for (int offset = 0; offset < count; offset++) {\n \
-    \                   int i = base + offset;\n                    prefix[i + 1]\
-    \ = prefix[i];\n                    if (((ones >> offset) & 1) == 0) {\n     \
-    \                   prefix[i + 1] = prefix[i + 1] + current_weights[i];\n    \
-    \                }\n                }\n            }\n\n            _zero_count[level]\
+    \    bit_vector.build();\n\n            auto& prefix = _zero_prefix.emplace_back(\n\
+    \                std::size_t(zeros) + 1, Sum{}\n            );\n            _zero_count[level]\
     \ = zeros;\n            int zero_pos = 0;\n            int one_pos = zeros;\n\
     \            for (int base = 0; base < _n; base += 64) {\n                int\
     \ count = std::min(64, _n - base);\n                std::uint64_t ones = bit_vector.bits[std::size_t(base)\
@@ -133,48 +128,51 @@ data:
     \ zeroes = (~ones) & valid;\n                while (zeroes != 0) {\n         \
     \           int offset = std::countr_zero(zeroes);\n                    next_keys[zero_pos]\
     \ = current_keys[base + offset];\n                    next_weights[zero_pos] =\
-    \ current_weights[base + offset];\n                    zero_pos++;\n         \
-    \           zeroes &= zeroes - 1;\n                }\n                while (ones\
-    \ != 0) {\n                    int offset = std::countr_zero(ones);\n        \
-    \            next_keys[one_pos] = current_keys[base + offset];\n             \
-    \       next_weights[one_pos] = current_weights[base + offset];\n            \
-    \        one_pos++;\n                    ones &= ones - 1;\n                }\n\
-    \            }\n            current_keys.swap(next_keys);\n            current_weights.swap(next_weights);\n\
-    \        }\n\n        _final_prefix.assign(std::size_t(_n) + 1, Sum{});\n    \
-    \    for (int i = 0; i < _n; i++) {\n            _final_prefix[i + 1] = _final_prefix[i]\
-    \ + current_weights[i];\n        }\n    }\n\n   public:\n    WaveletMatrixSum()\n\
-    \        : _n(0),\n          _log(0),\n          _key_prefix(0),\n          _min_key(0),\n\
-    \          _max_key(0),\n          _original_prefix(1, Sum{}),\n          _final_prefix(1,\
-    \ Sum{}) {}\n\n    explicit WaveletMatrixSum(const std::vector<T>& values)\n \
-    \       requires std::convertible_to<T, Sum>\n        : _n(int(values.size())),\n\
-    \          _log(0),\n          _key_prefix(0),\n          _min_key(0),\n     \
-    \     _max_key(0) {\n        std::vector<Sum> weights;\n        weights.reserve(values.size());\n\
-    \        for (T value : values) weights.push_back(static_cast<Sum>(value));\n\
-    \        build(values, weights);\n    }\n\n    WaveletMatrixSum(\n        const\
-    \ std::vector<T>& values,\n        const std::vector<Sum>& weights\n    ) : _n(int(values.size())),\n\
-    \        _log(0),\n        _key_prefix(0),\n        _min_key(0),\n        _max_key(0)\
-    \ {\n        build(values, weights);\n    }\n\n    int size() const {\n      \
-    \  return _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n  \
-    \  }\n\n    T access(int p) const {\n        assert(0 <= p && p < _n);\n     \
-    \   unsigned_type key = _key_prefix;\n        for (int level = 0; level < _log;\
-    \ level++) {\n            int ones_before = _matrix[level].rank1(p);\n       \
-    \     bool one = _matrix[level].get(p);\n            if (one) {\n            \
-    \    key |= unsigned_type(1) << (_log - 1 - level);\n                p = _zero_count[level]\
-    \ + ones_before;\n            } else {\n                p -= ones_before;\n  \
-    \          }\n        }\n        return decode(key);\n    }\n\n    T operator[](int\
-    \ p) const {\n        return access(p);\n    }\n\n    int rank(T value, int r)\
-    \ const {\n        assert(0 <= r && r <= _n);\n        return rank(value, 0, r);\n\
-    \    }\n\n    int rank(T value, int l, int r) const {\n        assert(0 <= l &&\
-    \ l <= r && r <= _n);\n        unsigned_type key = encode(value);\n        if\
-    \ (_n == 0 || key < _min_key || _max_key < key) return 0;\n        for (int level\
+    \ current_weights[base + offset];\n                    prefix[zero_pos + 1] =\
+    \ prefix[zero_pos] + next_weights[zero_pos];\n                    zero_pos++;\n\
+    \                    zeroes &= zeroes - 1;\n                }\n              \
+    \  while (ones != 0) {\n                    int offset = std::countr_zero(ones);\n\
+    \                    next_keys[one_pos] = current_keys[base + offset];\n     \
+    \               next_weights[one_pos] = current_weights[base + offset];\n    \
+    \                one_pos++;\n                    ones &= ones - 1;\n         \
+    \       }\n            }\n            current_keys.swap(next_keys);\n        \
+    \    current_weights.swap(next_weights);\n        }\n\n        _final_prefix.assign(std::size_t(_n)\
+    \ + 1, Sum{});\n        for (int i = 0; i < _n; i++) {\n            _final_prefix[i\
+    \ + 1] = _final_prefix[i] + current_weights[i];\n        }\n    }\n\n   public:\n\
+    \    WaveletMatrixSum()\n        : _n(0),\n          _log(0),\n          _key_prefix(0),\n\
+    \          _min_key(0),\n          _max_key(0),\n          _original_prefix(1,\
+    \ Sum{}),\n          _final_prefix(1, Sum{}) {}\n\n    explicit WaveletMatrixSum(const\
+    \ std::vector<T>& values)\n        requires std::convertible_to<T, Sum>\n    \
+    \    : _n(int(values.size())),\n          _log(0),\n          _key_prefix(0),\n\
+    \          _min_key(0),\n          _max_key(0) {\n        build(values, values);\n\
+    \    }\n\n    template <class Weight = Sum>\n    requires (std::same_as<Weight,\
+    \ Sum> ||\n              (std::same_as<Weight, T> && sizeof(T) <= 4 &&\n     \
+    \          std::same_as<Sum, long long>))\n    WaveletMatrixSum(\n        const\
+    \ std::vector<T>& values,\n        const std::vector<Weight>& weights\n    ) :\
+    \ _n(int(values.size())),\n        _log(0),\n        _key_prefix(0),\n       \
+    \ _min_key(0),\n        _max_key(0) {\n        build(values, weights);\n    }\n\
+    \n    int size() const {\n        return _n;\n    }\n\n    bool empty() const\
+    \ {\n        return _n == 0;\n    }\n\n    T access(int p) const {\n        assert(0\
+    \ <= p && p < _n);\n        unsigned_type key = _key_prefix;\n        for (int\
+    \ level = 0; level < _log; level++) {\n            int ones_before = _matrix[level].rank1(p);\n\
+    \            bool one = _matrix[level].get(p);\n            if (one) {\n     \
+    \           key |= unsigned_type(1) << (_log - 1 - level);\n                p\
+    \ = _zero_count[level] + ones_before;\n            } else {\n                p\
+    \ -= ones_before;\n            }\n        }\n        return decode(key);\n   \
+    \ }\n\n    T operator[](int p) const {\n        return access(p);\n    }\n\n \
+    \   int rank(T value, int r) const {\n        assert(0 <= r && r <= _n);\n   \
+    \     return rank(value, 0, r);\n    }\n\n    int rank(T value, int l, int r)\
+    \ const {\n        assert(0 <= l && l <= r && r <= _n);\n        unsigned_type\
+    \ key = encode(value);\n        if (_n == 0 || key < _min_key || _max_key < key)\
+    \ return 0;\n        for (int level = 0; level < _log; level++) {\n          \
+    \  int l1 = _matrix[level].rank1(l);\n            int r1 = _matrix[level].rank1(r);\n\
+    \            if (bit(key, level)) {\n                l = _zero_count[level] +\
+    \ l1;\n                r = _zero_count[level] + r1;\n            } else {\n  \
+    \              l -= l1;\n                r -= r1;\n            }\n        }\n\
+    \        return r - l;\n    }\n\n    T kth_smallest(int l, int r, int k) const\
+    \ {\n        assert(0 <= l && l <= r && r <= _n);\n        assert(0 <= k && k\
+    \ < r - l);\n        unsigned_type key = _key_prefix;\n        for (int level\
     \ = 0; level < _log; level++) {\n            int l1 = _matrix[level].rank1(l);\n\
-    \            int r1 = _matrix[level].rank1(r);\n            if (bit(key, level))\
-    \ {\n                l = _zero_count[level] + l1;\n                r = _zero_count[level]\
-    \ + r1;\n            } else {\n                l -= l1;\n                r -=\
-    \ r1;\n            }\n        }\n        return r - l;\n    }\n\n    T kth_smallest(int\
-    \ l, int r, int k) const {\n        assert(0 <= l && l <= r && r <= _n);\n   \
-    \     assert(0 <= k && k < r - l);\n        unsigned_type key = _key_prefix;\n\
-    \        for (int level = 0; level < _log; level++) {\n            int l1 = _matrix[level].rank1(l);\n\
     \            int r1 = _matrix[level].rank1(r);\n            int l0 = l - l1;\n\
     \            int r0 = r - r1;\n            int zeros = r0 - l0;\n            if\
     \ (k < zeros) {\n                l = l0;\n                r = r0;\n          \
@@ -208,9 +206,9 @@ data:
     \            int r1 = _matrix[level].rank1(r);\n            int l0 = l - l1;\n\
     \            int r0 = r - r1;\n            int zeros = r0 - l0;\n            if\
     \ (k < zeros) {\n                l = l0;\n                r = r0;\n          \
-    \  } else {\n                result = result + zero_sum(level, l, r);\n      \
-    \          k -= zeros;\n                l = _zero_count[level] + l1;\n       \
-    \         r = _zero_count[level] + r1;\n            }\n        }\n        return\
+    \  } else {\n                result = result + zero_sum(level, l0, r0);\n    \
+    \            k -= zeros;\n                l = _zero_count[level] + l1;\n     \
+    \           r = _zero_count[level] + r1;\n            }\n        }\n        return\
     \ result + (_final_prefix[l + k] - _final_prefix[l]);\n    }\n\n    Sum sum_k_largest(int\
     \ l, int r, int k) const {\n        assert(0 <= l && l <= r && r <= _n);\n   \
     \     assert(0 <= k && k <= r - l);\n        return range_sum(l, r) - sum_k_smallest(l,\
@@ -220,7 +218,7 @@ data:
     \ count = 0;\n        for (int level = 0; level < _log; level++) {\n         \
     \   int l1 = _matrix[level].rank1(l);\n            int r1 = _matrix[level].rank1(r);\n\
     \            int l0 = l - l1;\n            int r0 = r - r1;\n            int zeros\
-    \ = r0 - l0;\n            Sum zero_result = result + zero_sum(level, l, r);\n\
+    \ = r0 - l0;\n            Sum zero_result = result + zero_sum(level, l0, r0);\n\
     \            if (predicate(zero_result)) {\n                result = zero_result;\n\
     \                count += zeros;\n                l = _zero_count[level] + l1;\n\
     \                r = _zero_count[level] + r1;\n            } else {\n        \
@@ -237,7 +235,7 @@ data:
     \        for (int level = 0; level < _log; level++) {\n            int l1 = _matrix[level].rank1(l);\n\
     \            int r1 = _matrix[level].rank1(r);\n            int l0 = l - l1;\n\
     \            int r0 = r - r1;\n            int ones = r1 - l1;\n            Sum\
-    \ zero_result = zero_sum(level, l, r);\n            Sum one_result = current_sum\
+    \ zero_result = zero_sum(level, l0, r0);\n            Sum one_result = current_sum\
     \ - zero_result;\n            Sum candidate = result + one_result;\n         \
     \   if (predicate(candidate)) {\n                result = candidate;\n       \
     \         count += ones;\n                current_sum = zero_result;\n       \
@@ -249,15 +247,17 @@ data:
     \ =\n                result + (_final_prefix[r] - _final_prefix[r - middle]);\n\
     \            if (predicate(candidate)) {\n                low = middle;\n    \
     \        } else {\n                high = middle - 1;\n            }\n       \
-    \ }\n        return count + low;\n    }\n};\n\n}  // namespace ds\n}  // namespace\
-    \ m1une\n\n\n#line 11 \"ds/range_query/static_rectangle_sum.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace ds {\n\ntemplate <class X, class Y = X, class Sum = long\
-    \ long>\nclass StaticRectangleSum {\n   public:\n    using x_type = X;\n    using\
-    \ y_type = Y;\n    using sum_type = Sum;\n    using weighted_point_type = std::tuple<X,\
-    \ Y, Sum>;\n\n   private:\n    std::vector<X> _x_coordinates;\n    std::vector<Y>\
-    \ _y_coordinates;\n    WaveletMatrixSum<int, Sum> _matrix;\n\n   public:\n   \
-    \ StaticRectangleSum() = default;\n\n    explicit StaticRectangleSum(\n      \
-    \  const std::vector<weighted_point_type>& points\n    ) {\n        build(points);\n\
+    \ }\n        return count + low;\n    }\n};\n\ntemplate <class T, class Weight>\n\
+    requires (!std::same_as<T, Weight>)\nWaveletMatrixSum(\n    const std::vector<T>&,\
+    \ const std::vector<Weight>&\n) -> WaveletMatrixSum<T, Weight>;\n\n}  // namespace\
+    \ ds\n}  // namespace m1une\n\n\n#line 11 \"ds/range_query/static_rectangle_sum.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <class X, class Y = X, class\
+    \ Sum = long long>\nclass StaticRectangleSum {\n   public:\n    using x_type =\
+    \ X;\n    using y_type = Y;\n    using sum_type = Sum;\n    using weighted_point_type\
+    \ = std::tuple<X, Y, Sum>;\n\n   private:\n    std::vector<X> _x_coordinates;\n\
+    \    std::vector<Y> _y_coordinates;\n    WaveletMatrixSum<int, Sum> _matrix;\n\
+    \n   public:\n    StaticRectangleSum() = default;\n\n    explicit StaticRectangleSum(\n\
+    \        const std::vector<weighted_point_type>& points\n    ) {\n        build(points);\n\
     \    }\n\n    StaticRectangleSum(\n        const std::vector<X>& x_coordinates,\n\
     \        const std::vector<Y>& y_coordinates,\n        const std::vector<Sum>&\
     \ weights\n    ) {\n        build(x_coordinates, y_coordinates, weights);\n  \
@@ -371,7 +371,7 @@ data:
   isVerificationFile: false
   path: ds/range_query/static_rectangle_sum.hpp
   requiredBy: []
-  timestamp: '2026-07-19 01:44:04+09:00'
+  timestamp: '2026-12-20 20:04:24+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/range_query/static_rectangle_sum.test.cpp

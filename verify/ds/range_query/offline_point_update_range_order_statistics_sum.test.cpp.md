@@ -32,34 +32,33 @@ data:
     \ninline ConstructionProfile get_construction_profile() {\n    return construction_profile;\n\
     }\n#endif\n\n}  // namespace offline_point_update_range_order_statistics_sum_detail\n\
     \n// Fixed-length point updates and range order statistics with offline keys.\n\
-    template <class T, class Sum = T>\nclass OfflinePointUpdateRangeOrderStatisticsSum\
+    template <class T, class Sum = std::conditional_t<\n    std::is_integral_v<T>\
+    \ && (sizeof(T) <= 4), long long, T>>\nclass OfflinePointUpdateRangeOrderStatisticsSum\
     \ {\n   private:\n    struct Aggregate {\n        int count = 0;\n        Sum\
     \ sum{};\n    };\n\n    struct NodeInfo {\n        int position_offset = 0;\n\
-    \        int position_count = 0;\n        int fenwick_offset = 0;\n    };\n\n\
-    \    struct Handle {\n        int node = 0;\n        int local_position = 0;\n\
-    \    };\n\n    struct CandidateState {\n        int key_index = 0;\n        int\
-    \ handle_offset = 0;\n    };\n\n    int _size = 0;\n    int _key_count = 0;\n\
-    \    int _tree_base = 1;\n    int _height = 0;\n    std::vector<T> _compressed_keys;\n\
+    \        int position_count = 0;\n    };\n\n    int _size = 0;\n    int _key_count\
+    \ = 0;\n    int _tree_base = 1;\n    int _height = 0;\n    std::vector<T> _compressed_keys;\n\
     \    std::vector<NodeInfo> _nodes;\n    std::vector<int> _registered_positions;\n\
     \    std::vector<int> _fenwick_counts;\n    std::vector<Sum> _fenwick_sums;\n\
-    \    std::vector<int> _state_offsets;\n    std::vector<CandidateState> _states;\n\
-    \    std::vector<Handle> _handles;\n    std::vector<int> _current_states;\n  \
-    \  std::vector<Sum> _current_weights;\n\n    static bool equivalent(const T& left,\
-    \ const T& right) {\n        return !(left < right) && !(right < left);\n    }\n\
-    \n    static int as_int(std::size_t value) {\n        assert(value <= std::size_t(std::numeric_limits<int>::max()));\n\
+    \    std::vector<int> _state_offsets;\n    std::vector<int> _state_keys;\n   \
+    \ // Each state stores one local position per level, from root to leaf.\n    std::vector<int>\
+    \ _local_positions;\n    std::vector<int> _current_states;\n    std::vector<Sum>\
+    \ _current_weights;\n\n    static bool equivalent(const T& left, const T& right)\
+    \ {\n        return !(left < right) && !(right < left);\n    }\n\n    static int\
+    \ as_int(std::size_t value) {\n        assert(value <= std::size_t(std::numeric_limits<int>::max()));\n\
     \        return int(value);\n    }\n\n    int key_index(const T& key) const {\n\
     \        auto iterator =\n            std::lower_bound(_compressed_keys.begin(),\
     \ _compressed_keys.end(), key);\n        if (iterator == _compressed_keys.end()\
     \ ||\n            !equivalent(*iterator, key)) {\n            return -1;\n   \
     \     }\n        return int(iterator - _compressed_keys.begin());\n    }\n\n \
     \   int find_candidate_state(int position, const T& key) const {\n        assert(0\
-    \ <= position && position < _size);\n        auto first = _states.begin() + _state_offsets[position];\n\
-    \        auto last = _states.begin() + _state_offsets[position + 1];\n       \
-    \ auto iterator = std::lower_bound(\n            first,\n            last,\n \
-    \           key,\n            [&](const CandidateState& state, const T& value)\
-    \ {\n                return _compressed_keys[state.key_index] < value;\n     \
-    \       }\n        );\n        if (iterator == last ||\n            !equivalent(_compressed_keys[iterator->key_index],\
-    \ key)) {\n            return -1;\n        }\n        return int(iterator - _states.begin());\n\
+    \ <= position && position < _size);\n        auto first = _state_keys.begin()\
+    \ + _state_offsets[position];\n        auto last = _state_keys.begin() + _state_offsets[position\
+    \ + 1];\n        auto iterator = std::lower_bound(\n            first,\n     \
+    \       last,\n            key,\n            [&](int key_index, const T& value)\
+    \ {\n                return _compressed_keys[key_index] < value;\n           \
+    \ }\n        );\n        if (iterator == last ||\n            !equivalent(_compressed_keys[*iterator],\
+    \ key)) {\n            return -1;\n        }\n        return int(iterator - _state_keys.begin());\n\
     \    }\n\n    int node_position_lower_bound(int node, int original_position) const\
     \ {\n        const NodeInfo& info = _nodes[node];\n        auto first =\n    \
     \        _registered_positions.begin() + info.position_offset;\n        auto last\
@@ -68,39 +67,32 @@ data:
     \ int right) const {\n        const NodeInfo& info = _nodes[node];\n        int\
     \ result = 0;\n        for (int position = right; position > 0;\n            \
     \ position -= position & -position) {\n            result +=\n               \
-    \ _fenwick_counts[info.fenwick_offset + position - 1];\n        }\n        return\
+    \ _fenwick_counts[info.position_offset + position - 1];\n        }\n        return\
     \ result;\n    }\n\n    Sum fenwick_prefix_sum(int node, int right) const {\n\
     \        const NodeInfo& info = _nodes[node];\n        Sum result{};\n       \
     \ for (int position = right; position > 0;\n             position -= position\
-    \ & -position) {\n            result = result +\n                     _fenwick_sums[info.fenwick_offset\
-    \ + position - 1];\n        }\n        return result;\n    }\n\n    void fenwick_add(\n\
-    \        const Handle& handle,\n        int count_delta,\n        const Sum& sum_delta\n\
-    \    ) {\n        const NodeInfo& info = _nodes[handle.node];\n        for (int\
-    \ position = handle.local_position + 1;\n             position <= info.position_count;\n\
-    \             position += position & -position) {\n            int index = info.fenwick_offset\
-    \ + position - 1;\n            _fenwick_counts[index] += count_delta;\n      \
-    \      _fenwick_sums[index] = _fenwick_sums[index] + sum_delta;\n        }\n \
-    \   }\n\n    void fenwick_subtract(\n        const Handle& handle,\n        int\
-    \ count_delta,\n        const Sum& sum_delta\n    ) {\n        const NodeInfo&\
-    \ info = _nodes[handle.node];\n        for (int position = handle.local_position\
-    \ + 1;\n             position <= info.position_count;\n             position +=\
-    \ position & -position) {\n            int index = info.fenwick_offset + position\
-    \ - 1;\n            _fenwick_counts[index] -= count_delta;\n            _fenwick_sums[index]\
-    \ = _fenwick_sums[index] - sum_delta;\n        }\n    }\n\n    void activate_state(int\
-    \ state, const Sum& weight) {\n        int handle_offset = _states[state].handle_offset;\n\
-    \        for (int depth = 0; depth <= _height; depth++) {\n            fenwick_add(_handles[handle_offset\
-    \ + depth], 1, weight);\n        }\n    }\n\n    void deactivate_state(int state,\
-    \ const Sum& weight) {\n        int handle_offset = _states[state].handle_offset;\n\
-    \        for (int depth = 0; depth <= _height; depth++) {\n            fenwick_subtract(_handles[handle_offset\
-    \ + depth], 1, weight);\n        }\n    }\n\n    void add_to_state(int state,\
-    \ const Sum& delta) {\n        int handle_offset = _states[state].handle_offset;\n\
-    \        for (int depth = 0; depth <= _height; depth++) {\n            fenwick_add(_handles[handle_offset\
-    \ + depth], 0, delta);\n        }\n    }\n\n    Aggregate range_query(int node,\
-    \ int left, int right) const {\n        assert(0 <= left && left <= right && right\
-    \ <= _size);\n        int local_left = node_position_lower_bound(node, left);\n\
-    \        int local_right = node_position_lower_bound(node, right);\n        return\
-    \ Aggregate{\n            fenwick_prefix_count(node, local_right) -\n        \
-    \        fenwick_prefix_count(node, local_left),\n            fenwick_prefix_sum(node,\
+    \ & -position) {\n            result = result +\n                     _fenwick_sums[info.position_offset\
+    \ + position - 1];\n        }\n        return result;\n    }\n\n    // The leaf\
+    \ determines every ancestor, so no node IDs need to be stored.\n    template <int\
+    \ CountDelta, class Update>\n    void update_state(int state, Update update_sum)\
+    \ {\n        const int offset = state * (_height + 1);\n        const int leaf\
+    \ = _tree_base + _state_keys[state];\n        for (int depth = 0; depth <= _height;\
+    \ ++depth) {\n            const NodeInfo& info = _nodes[leaf >> (_height - depth)];\n\
+    \            for (int i = _local_positions[offset + depth] + 1;\n            \
+    \     i <= info.position_count; i += i & -i) {\n                int index = info.position_offset\
+    \ + i - 1;\n                if constexpr (CountDelta != 0) _fenwick_counts[index]\
+    \ += CountDelta;\n                _fenwick_sums[index] = update_sum(_fenwick_sums[index]);\n\
+    \            }\n        }\n    }\n\n    void activate_state(int state, const Sum&\
+    \ weight) {\n        update_state<1>(state, [&](const Sum& sum) { return sum +\
+    \ weight; });\n    }\n\n    void deactivate_state(int state, const Sum& weight)\
+    \ {\n        update_state<-1>(state, [&](const Sum& sum) { return sum - weight;\
+    \ });\n    }\n\n    void add_to_state(int state, const Sum& delta) {\n       \
+    \ update_state<0>(state, [&](const Sum& sum) { return sum + delta; });\n    }\n\
+    \n    Aggregate range_query(int node, int left, int right) const {\n        assert(0\
+    \ <= left && left <= right && right <= _size);\n        int local_left = node_position_lower_bound(node,\
+    \ left);\n        int local_right = node_position_lower_bound(node, right);\n\
+    \        return Aggregate{\n            fenwick_prefix_count(node, local_right)\
+    \ -\n                fenwick_prefix_count(node, local_left),\n            fenwick_prefix_sum(node,\
     \ local_right) -\n                fenwick_prefix_sum(node, local_left)\n     \
     \   };\n    }\n\n    Aggregate key_range_query(\n        int left,\n        int\
     \ right,\n        int first_key,\n        int last_key\n    ) const {\n      \
@@ -119,16 +111,16 @@ data:
     \ 0;\n        int step = std::bit_floor(unsigned(info.position_count));\n    \
     \    for (; step != 0; step >>= 1) {\n            int next = position + step;\n\
     \            if (next <= info.position_count &&\n                accumulated +\n\
-    \                        _fenwick_counts[info.fenwick_offset + next - 1] <\n \
-    \                   target) {\n                position = next;\n            \
-    \    accumulated +=\n                    _fenwick_counts[info.fenwick_offset +\
-    \ next - 1];\n            }\n        }\n        return position;\n    }\n\n  \
-    \  int fenwick_lower_bound_sum(int node, const Sum& target) const {\n        const\
-    \ NodeInfo& info = _nodes[node];\n        int position = 0;\n        Sum accumulated{};\n\
-    \        int step = std::bit_floor(unsigned(info.position_count));\n        for\
-    \ (; step != 0; step >>= 1) {\n            int next = position + step;\n     \
-    \       if (next <= info.position_count) {\n                Sum candidate =\n\
-    \                    accumulated +\n                    _fenwick_sums[info.fenwick_offset\
+    \                        _fenwick_counts[info.position_offset + next - 1] <\n\
+    \                    target) {\n                position = next;\n           \
+    \     accumulated +=\n                    _fenwick_counts[info.position_offset\
+    \ + next - 1];\n            }\n        }\n        return position;\n    }\n\n\
+    \    int fenwick_lower_bound_sum(int node, const Sum& target) const {\n      \
+    \  const NodeInfo& info = _nodes[node];\n        int position = 0;\n        Sum\
+    \ accumulated{};\n        int step = std::bit_floor(unsigned(info.position_count));\n\
+    \        for (; step != 0; step >>= 1) {\n            int next = position + step;\n\
+    \            if (next <= info.position_count) {\n                Sum candidate\
+    \ =\n                    accumulated +\n                    _fenwick_sums[info.position_offset\
     \ + next - 1];\n                if (candidate < target) {\n                  \
     \  position = next;\n                    accumulated = candidate;\n          \
     \      }\n            }\n        }\n        return position;\n    }\n\n    int\
@@ -138,7 +130,7 @@ data:
     \        int position = 0;\n        Sum accumulated{};\n        int step = std::bit_floor(unsigned(info.position_count));\n\
     \        for (; step != 0; step >>= 1) {\n            int next = position + step;\n\
     \            if (next <= maximum_length) {\n                Sum candidate =\n\
-    \                    accumulated +\n                    _fenwick_sums[info.fenwick_offset\
+    \                    accumulated +\n                    _fenwick_sums[info.position_offset\
     \ + next - 1];\n                if (!(target < candidate)) {\n               \
     \     position = next;\n                    accumulated = candidate;\n       \
     \         }\n            }\n        }\n        return position;\n    }\n\n   \
@@ -180,18 +172,25 @@ data:
     \        );\n        return fenwick_prefix_count(node, local_right) -\n      \
     \         fenwick_prefix_count(node, prefix_length);\n    }\n\n    void replace(int\
     \ position, int state, const Sum& weight) {\n        int old_state = _current_states[position];\n\
-    \        Sum old_weight = _current_weights[position];\n        if (state == old_state)\
-    \ {\n            add_to_state(state, weight - old_weight);\n        } else {\n\
-    \            deactivate_state(old_state, old_weight);\n            activate_state(state,\
-    \ weight);\n            _current_states[position] = state;\n        }\n      \
-    \  _current_weights[position] = weight;\n    }\n\n    void build(\n        const\
-    \ std::vector<T>& initial_keys,\n        const std::vector<Sum>& initial_weights,\n\
-    \        const std::vector<std::pair<int, T>>& update_candidates\n    ) {\n#ifdef\
-    \ M1UNE_OFFLINE_POINT_UPDATE_RANGE_ORDER_STATISTICS_SUM_PROFILE\n        using\
-    \ ProfileClock = std::chrono::steady_clock;\n        using namespace offline_point_update_range_order_statistics_sum_detail;\n\
-    \        construction_profile = ConstructionProfile();\n        auto registration_start\
-    \ = ProfileClock::now();\n#endif\n        assert(initial_keys.size() == initial_weights.size());\n\
-    \        assert(initial_keys.size() <=\n               std::size_t(std::numeric_limits<int>::max()));\n\
+    \        Sum old_weight = _current_weights[position];\n        bool crosses_zero\
+    \ = false;\n        if constexpr (std::numeric_limits<Sum>::is_integer &&\n  \
+    \                    std::numeric_limits<Sum>::is_signed) {\n            crosses_zero\
+    \ = (weight < 0) != (old_weight < 0);\n        }\n        if (state != old_state)\
+    \ {\n            deactivate_state(old_state, old_weight);\n            activate_state(state,\
+    \ weight);\n            _current_states[position] = state;\n        } else if\
+    \ (crosses_zero) {\n            // The delta may overflow, but removing the old\
+    \ weight first\n            // stays between the old and new sums.\n         \
+    \   update_state<0>(state, [&](const Sum& sum) {\n                return (sum\
+    \ - old_weight) + weight;\n            });\n        } else {\n            add_to_state(state,\
+    \ weight - old_weight);\n        }\n        _current_weights[position] = weight;\n\
+    \    }\n\n    template <class Weight>\n    void build(\n        const std::vector<T>&\
+    \ initial_keys,\n        const std::vector<Weight>& initial_weights,\n       \
+    \ const std::vector<std::pair<int, T>>& update_candidates\n    ) {\n#ifdef M1UNE_OFFLINE_POINT_UPDATE_RANGE_ORDER_STATISTICS_SUM_PROFILE\n\
+    \        using ProfileClock = std::chrono::steady_clock;\n        using namespace\
+    \ offline_point_update_range_order_statistics_sum_detail;\n        construction_profile\
+    \ = ConstructionProfile();\n        auto registration_start = ProfileClock::now();\n\
+    #endif\n        assert(initial_keys.size() == initial_weights.size());\n     \
+    \   assert(initial_keys.size() <=\n               std::size_t(std::numeric_limits<int>::max()));\n\
     \        _size = int(initial_keys.size());\n        _compressed_keys = initial_keys;\n\
     \        _compressed_keys.reserve(initial_keys.size() + update_candidates.size());\n\
     \        for (const auto& candidate : update_candidates) {\n            assert(0\
@@ -233,59 +232,58 @@ data:
     \                std::unique(positions.begin(), positions.end()),\n          \
     \      positions.end()\n            );\n            NodeInfo& info = _nodes[node];\n\
     \            info.position_offset = as_int(_registered_positions.size());\n  \
-    \          info.position_count = as_int(positions.size());\n            info.fenwick_offset\
-    \ = info.position_offset;\n            _registered_positions.insert(\n       \
-    \         _registered_positions.end(),\n                positions.begin(),\n \
-    \               positions.end()\n            );\n        }\n        std::vector<std::vector<int>>().swap(registrations);\n\
+    \          info.position_count = as_int(positions.size());\n            _registered_positions.insert(\n\
+    \                _registered_positions.end(),\n                positions.begin(),\n\
+    \                positions.end()\n            );\n        }\n        std::vector<std::vector<int>>().swap(registrations);\n\
     \        _fenwick_counts.assign(_registered_positions.size(), 0);\n        _fenwick_sums.assign(_registered_positions.size(),\
     \ Sum{});\n#ifdef M1UNE_OFFLINE_POINT_UPDATE_RANGE_ORDER_STATISTICS_SUM_PROFILE\n\
     \        auto flatten_end = ProfileClock::now();\n        construction_profile.flatten_nanoseconds\
     \ =\n            std::chrono::duration_cast<std::chrono::nanoseconds>(\n     \
     \           flatten_end - flatten_start\n            ).count();\n        auto\
     \ handle_start = ProfileClock::now();\n#endif\n\n        _state_offsets.assign(_size\
-    \ + 1, 0);\n        _states.clear();\n        _states.reserve(state_count);\n\
-    \        _handles.clear();\n        _handles.reserve(state_count * std::size_t(_height\
-    \ + 1));\n        for (int position = 0; position < _size; position++) {\n   \
-    \         _state_offsets[position] = as_int(_states.size());\n            for\
-    \ (int compressed : candidate_keys[position]) {\n                CandidateState\
-    \ state;\n                state.key_index = compressed;\n                state.handle_offset\
-    \ = as_int(_handles.size());\n                _states.push_back(state);\n    \
-    \            int leaf = _tree_base + compressed;\n                for (int shift\
-    \ = _height; shift >= 0; shift--) {\n                    int node = leaf >> shift;\n\
-    \                    int local_position =\n                        node_position_lower_bound(node,\
-    \ position);\n                    assert(local_position < _nodes[node].position_count);\n\
-    \                    assert(\n                        _registered_positions[\n\
-    \                            _nodes[node].position_offset + local_position\n \
-    \                       ] == position\n                    );\n              \
-    \      _handles.push_back(Handle{node, local_position});\n                }\n\
-    \            }\n        }\n        _state_offsets[_size] = as_int(_states.size());\n\
+    \ + 1, 0);\n        _state_keys.clear();\n        _state_keys.reserve(state_count);\n\
+    \        _local_positions.clear();\n        _local_positions.reserve(state_count\
+    \ * std::size_t(_height + 1));\n        for (int position = 0; position < _size;\
+    \ position++) {\n            _state_offsets[position] = as_int(_state_keys.size());\n\
+    \            for (int compressed : candidate_keys[position]) {\n             \
+    \   _state_keys.push_back(compressed);\n                int leaf = _tree_base\
+    \ + compressed;\n                for (int shift = _height; shift >= 0; shift--)\
+    \ {\n                    int node = leaf >> shift;\n                    int local_position\
+    \ =\n                        node_position_lower_bound(node, position);\n    \
+    \                assert(local_position < _nodes[node].position_count);\n     \
+    \               assert(\n                        _registered_positions[\n    \
+    \                        _nodes[node].position_offset + local_position\n     \
+    \                   ] == position\n                    );\n                  \
+    \  _local_positions.push_back(local_position);\n                }\n          \
+    \  }\n        }\n        _state_offsets[_size] = as_int(_state_keys.size());\n\
     \        std::vector<std::vector<int>>().swap(candidate_keys);\n#ifdef M1UNE_OFFLINE_POINT_UPDATE_RANGE_ORDER_STATISTICS_SUM_PROFILE\n\
     \        auto handle_end = ProfileClock::now();\n        construction_profile.handle_nanoseconds\
     \ =\n            std::chrono::duration_cast<std::chrono::nanoseconds>(\n     \
     \           handle_end - handle_start\n            ).count();\n        auto initialization_start\
     \ = ProfileClock::now();\n#endif\n\n        _current_states.resize(_size);\n \
-    \       _current_weights = initial_weights;\n        for (int position = 0; position\
-    \ < _size; position++) {\n            int state = find_candidate_state(position,\
-    \ initial_keys[position]);\n            assert(state != -1);\n            _current_states[position]\
-    \ = state;\n            activate_state(state, initial_weights[position]);\n  \
-    \      }\n#ifdef M1UNE_OFFLINE_POINT_UPDATE_RANGE_ORDER_STATISTICS_SUM_PROFILE\n\
-    \        auto initialization_end = ProfileClock::now();\n        construction_profile.initialization_nanoseconds\
+    \       _current_weights.assign(initial_weights.begin(), initial_weights.end());\n\
+    \        for (int position = 0; position < _size; position++) {\n            int\
+    \ state = find_candidate_state(position, initial_keys[position]);\n          \
+    \  assert(state != -1);\n            _current_states[position] = state;\n    \
+    \        activate_state(state, _current_weights[position]);\n        }\n#ifdef\
+    \ M1UNE_OFFLINE_POINT_UPDATE_RANGE_ORDER_STATISTICS_SUM_PROFILE\n        auto\
+    \ initialization_end = ProfileClock::now();\n        construction_profile.initialization_nanoseconds\
     \ =\n            std::chrono::duration_cast<std::chrono::nanoseconds>(\n     \
     \           initialization_end - initialization_start\n            ).count();\n\
     #endif\n    }\n\n   public:\n    OfflinePointUpdateRangeOrderStatisticsSum(\n\
     \        const std::vector<T>& initial_values,\n        const std::vector<std::pair<int,\
     \ T>>& update_candidates\n    ) requires std::convertible_to<T, Sum> {\n     \
-    \   std::vector<Sum> weights;\n        weights.reserve(initial_values.size());\n\
-    \        for (const T& value : initial_values) {\n            weights.push_back(static_cast<Sum>(value));\n\
-    \        }\n        build(initial_values, weights, update_candidates);\n    }\n\
-    \n    OfflinePointUpdateRangeOrderStatisticsSum(\n        const std::vector<T>&\
-    \ initial_keys,\n        const std::vector<Sum>& initial_weights,\n        const\
-    \ std::vector<std::pair<int, T>>& update_candidates\n    ) {\n        build(initial_keys,\
-    \ initial_weights, update_candidates);\n    }\n\n    int size() const {\n    \
-    \    return _size;\n    }\n\n    bool empty() const {\n        return _size ==\
-    \ 0;\n    }\n\n    T access(int position) const {\n        assert(0 <= position\
-    \ && position < _size);\n        return _compressed_keys[\n            _states[_current_states[position]].key_index\n\
-    \        ];\n    }\n\n    T operator[](int position) const {\n        return access(position);\n\
+    \   build(initial_values, initial_values, update_candidates);\n    }\n\n    template\
+    \ <class Weight = Sum>\n    requires (std::same_as<Weight, Sum> ||\n         \
+    \     (std::same_as<Weight, T> && std::integral<T> &&\n               sizeof(T)\
+    \ <= 4 && std::same_as<Sum, long long>))\n    OfflinePointUpdateRangeOrderStatisticsSum(\n\
+    \        const std::vector<T>& initial_keys,\n        const std::vector<Weight>&\
+    \ initial_weights,\n        const std::vector<std::pair<int, T>>& update_candidates\n\
+    \    ) {\n        build(initial_keys, initial_weights, update_candidates);\n \
+    \   }\n\n    int size() const {\n        return _size;\n    }\n\n    bool empty()\
+    \ const {\n        return _size == 0;\n    }\n\n    T access(int position) const\
+    \ {\n        assert(0 <= position && position < _size);\n        return _compressed_keys[_state_keys[_current_states[position]]];\n\
+    \    }\n\n    T operator[](int position) const {\n        return access(position);\n\
     \    }\n\n    Sum weight(int position) const {\n        assert(0 <= position &&\
     \ position < _size);\n        return _current_weights[position];\n    }\n\n  \
     \  std::pair<T, Sum> get(int position) const {\n        assert(0 <= position &&\
@@ -409,21 +407,23 @@ data:
     \                node *= 2;\n            }\n        }\n        return answer +\
     \ min_count_last_active_sum_at_least(\n                            node,\n   \
     \                         left,\n                            right,\n        \
-    \                    remaining\n                        );\n    }\n};\n\n}  //\
-    \ namespace ds\n}  // namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\n\
-    \n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include <array>\n#include <cerrno>\n\
-    #include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n#include <cstdio>\n#include\
-    \ <cstdlib>\n#include <cstdint>\n#include <cstring>\n#include <iterator>\n#include\
-    \ <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\n#include\
-    \ <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with\
-    \ the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
-    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
-    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
-    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
-    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
-    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
-    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \                    remaining\n                        );\n    }\n};\n\ntemplate\
+    \ <class T, class Weight>\nrequires (!std::same_as<T, Weight>)\nOfflinePointUpdateRangeOrderStatisticsSum(\n\
+    \    const std::vector<T>&, const std::vector<Weight>&,\n    const std::vector<std::pair<int,\
+    \ T>>&\n) -> OfflinePointUpdateRangeOrderStatisticsSum<T, Weight>;\n\n}  // namespace\
+    \ ds\n}  // namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line\
+    \ 5 \"utilities/fast_io.hpp\"\n#include <array>\n#include <cerrno>\n#include <charconv>\n\
+    #line 9 \"utilities/fast_io.hpp\"\n#include <cstdio>\n#include <cstdlib>\n#include\
+    \ <cstdint>\n#include <cstring>\n#include <iterator>\n#include <string>\n#include\
+    \ <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line\
+    \ 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\n\
+    struct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience helpers\
+    \ in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\n\
+    // Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
+    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
+    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
+    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
+    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -693,9 +693,31 @@ data:
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
     \ m1une\n\n\n#line 5 \"verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp\"\
-    \n\n#line 9 \"verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp\"\
-    \n#include <random>\n#line 12 \"verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp\"\
-    \n\nnamespace {\n\nusing Tree = m1une::ds::OfflinePointUpdateRangeOrderStatisticsSum<int,\
+    \n\n#line 10 \"verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp\"\
+    \n#include <random>\n#line 14 \"verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp\"\
+    \n\nnamespace {\n\nvoid test_sum_types() {\n    using m1une::ds::OfflinePointUpdateRangeOrderStatisticsSum;\n\
+    \    const std::vector<int> billion(3, 1'000'000'000);\n    const std::vector<int>\
+    \ keys = {0, 1, 0};\n    OfflinePointUpdateRangeOrderStatisticsSum<int> values(billion,\
+    \ {});\n    OfflinePointUpdateRangeOrderStatisticsSum<int> weighted(keys, billion,\
+    \ {});\n    OfflinePointUpdateRangeOrderStatisticsSum deduced(keys, billion, {});\n\
+    \    static_assert(std::is_same_v<decltype(deduced), decltype(values)>);\n   \
+    \ static_assert(std::is_same_v<decltype(values.range_sum(0, 3)), long long>);\n\
+    \    assert(values.range_sum(0, 3) == 3'000'000'000LL);\n    assert(weighted.sum_k_smallest(0,\
+    \ 3, 3) == 3'000'000'000LL);\n    assert(weighted.range_sum(0, 3, 1) == 2'000'000'000LL);\n\
+    \n    OfflinePointUpdateRangeOrderStatisticsSum<int, int> narrow(keys, {});\n\
+    \    static_assert(std::is_same_v<decltype(narrow.range_sum(0, 3)), int>);\n \
+    \   assert(narrow.range_sum(0, 3) == 1);\n}\n\nvoid test_weight_replacement()\
+    \ {\n    using Tree = m1une::ds::OfflinePointUpdateRangeOrderStatisticsSum<int>;\n\
+    \    constexpr auto low = std::numeric_limits<long long>::min();\n    constexpr\
+    \ auto high = std::numeric_limits<long long>::max();\n    Tree tree(std::vector<int>{0},\
+    \ std::vector<long long>{low}, {});\n    for (long long weight : {0LL, low, high,\
+    \ low, 0LL}) {\n        tree.set_weight(0, weight);\n        assert(tree.weight(0)\
+    \ == weight);\n        assert(tree.range_sum(0, 1) == weight);\n        assert(tree.sum_k_smallest(0,\
+    \ 1, 1) == weight);\n    }\n\n    // Removing -1 before adding -2 would temporarily\
+    \ exceed the sum type.\n    std::vector<int> keys(4, 0);\n    std::vector<long\
+    \ long> weights = {-1, high, 1, 0};\n    Tree same_sign(keys, weights, {});\n\
+    \    same_sign.set_weight(0, -2);\n    assert(same_sign.range_sum(0, 4) == high\
+    \ - 1);\n}\n\nusing Tree = m1une::ds::OfflinePointUpdateRangeOrderStatisticsSum<int,\
     \ long long>;\n\nvoid check_range(\n    const Tree& tree, const std::vector<int>&\
     \ keys,\n    const std::vector<long long>& weights, int left, int right,\n   \
     \ int lower, int upper\n) {\n    std::vector<std::pair<int, int>> order;\n   \
@@ -762,21 +784,44 @@ data:
     \ 9) - 4;\n                check_range(tree, keys, weights, left, right, lower,\
     \ upper);\n                check_range(tree, keys, weights, 0, n, lower, upper);\n\
     \            }\n        }\n    }\n}\n\nstruct Query {\n    int type, left, right,\
-    \ value;\n};\n\n}  // namespace\n\nint main() {\n    test_randomized();\n    m1une::utilities::FastInput\
-    \ input;\n    m1une::utilities::FastOutput output;\n    int n, q;\n    input >>\
-    \ n >> q;\n    std::vector<int> values(n);\n    for (int& value : values) input\
-    \ >> value;\n    std::vector<Query> queries(q);\n    std::vector<std::pair<int,\
-    \ int>> candidates;\n    for (auto& [type, left, right, value] : queries) {\n\
-    \        input >> type >> left;\n        if (type == 1) input >> right;\n    \
-    \    input >> value;\n        if (type == 0) candidates.emplace_back(left, value);\n\
-    \    }\n    Tree tree(values, candidates);\n    for (auto [type, left, right,\
-    \ value] : queries) {\n        if (type == 0) tree.set(left, value);\n       \
-    \ else output << tree.rank(value, left, right) << '\\n';\n    }\n}\n"
+    \ value;\n};\n\n}  // namespace\n\nint main() {\n    test_sum_types();\n    test_weight_replacement();\n\
+    \    test_randomized();\n    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput\
+    \ output;\n    int n, q;\n    input >> n >> q;\n    std::vector<int> values(n);\n\
+    \    for (int& value : values) input >> value;\n    std::vector<Query> queries(q);\n\
+    \    std::vector<std::pair<int, int>> candidates;\n    for (auto& [type, left,\
+    \ right, value] : queries) {\n        input >> type >> left;\n        if (type\
+    \ == 1) input >> right;\n        input >> value;\n        if (type == 0) candidates.emplace_back(left,\
+    \ value);\n    }\n    Tree tree(values, candidates);\n    for (auto [type, left,\
+    \ right, value] : queries) {\n        if (type == 0) tree.set(left, value);\n\
+    \        else output << tree.rank(value, left, right) << '\\n';\n    }\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/point_set_range_frequency\"\
     \n\n#include \"../../../ds/range_query/offline_point_update_range_order_statistics_sum.hpp\"\
     \n#include \"../../../utilities/fast_io.hpp\"\n\n#include <algorithm>\n#include\
-    \ <cassert>\n#include <optional>\n#include <random>\n#include <utility>\n#include\
-    \ <vector>\n\nnamespace {\n\nusing Tree = m1une::ds::OfflinePointUpdateRangeOrderStatisticsSum<int,\
+    \ <cassert>\n#include <limits>\n#include <optional>\n#include <random>\n#include\
+    \ <type_traits>\n#include <utility>\n#include <vector>\n\nnamespace {\n\nvoid\
+    \ test_sum_types() {\n    using m1une::ds::OfflinePointUpdateRangeOrderStatisticsSum;\n\
+    \    const std::vector<int> billion(3, 1'000'000'000);\n    const std::vector<int>\
+    \ keys = {0, 1, 0};\n    OfflinePointUpdateRangeOrderStatisticsSum<int> values(billion,\
+    \ {});\n    OfflinePointUpdateRangeOrderStatisticsSum<int> weighted(keys, billion,\
+    \ {});\n    OfflinePointUpdateRangeOrderStatisticsSum deduced(keys, billion, {});\n\
+    \    static_assert(std::is_same_v<decltype(deduced), decltype(values)>);\n   \
+    \ static_assert(std::is_same_v<decltype(values.range_sum(0, 3)), long long>);\n\
+    \    assert(values.range_sum(0, 3) == 3'000'000'000LL);\n    assert(weighted.sum_k_smallest(0,\
+    \ 3, 3) == 3'000'000'000LL);\n    assert(weighted.range_sum(0, 3, 1) == 2'000'000'000LL);\n\
+    \n    OfflinePointUpdateRangeOrderStatisticsSum<int, int> narrow(keys, {});\n\
+    \    static_assert(std::is_same_v<decltype(narrow.range_sum(0, 3)), int>);\n \
+    \   assert(narrow.range_sum(0, 3) == 1);\n}\n\nvoid test_weight_replacement()\
+    \ {\n    using Tree = m1une::ds::OfflinePointUpdateRangeOrderStatisticsSum<int>;\n\
+    \    constexpr auto low = std::numeric_limits<long long>::min();\n    constexpr\
+    \ auto high = std::numeric_limits<long long>::max();\n    Tree tree(std::vector<int>{0},\
+    \ std::vector<long long>{low}, {});\n    for (long long weight : {0LL, low, high,\
+    \ low, 0LL}) {\n        tree.set_weight(0, weight);\n        assert(tree.weight(0)\
+    \ == weight);\n        assert(tree.range_sum(0, 1) == weight);\n        assert(tree.sum_k_smallest(0,\
+    \ 1, 1) == weight);\n    }\n\n    // Removing -1 before adding -2 would temporarily\
+    \ exceed the sum type.\n    std::vector<int> keys(4, 0);\n    std::vector<long\
+    \ long> weights = {-1, high, 1, 0};\n    Tree same_sign(keys, weights, {});\n\
+    \    same_sign.set_weight(0, -2);\n    assert(same_sign.range_sum(0, 4) == high\
+    \ - 1);\n}\n\nusing Tree = m1une::ds::OfflinePointUpdateRangeOrderStatisticsSum<int,\
     \ long long>;\n\nvoid check_range(\n    const Tree& tree, const std::vector<int>&\
     \ keys,\n    const std::vector<long long>& weights, int left, int right,\n   \
     \ int lower, int upper\n) {\n    std::vector<std::pair<int, int>> order;\n   \
@@ -843,23 +888,23 @@ data:
     \ 9) - 4;\n                check_range(tree, keys, weights, left, right, lower,\
     \ upper);\n                check_range(tree, keys, weights, 0, n, lower, upper);\n\
     \            }\n        }\n    }\n}\n\nstruct Query {\n    int type, left, right,\
-    \ value;\n};\n\n}  // namespace\n\nint main() {\n    test_randomized();\n    m1une::utilities::FastInput\
-    \ input;\n    m1une::utilities::FastOutput output;\n    int n, q;\n    input >>\
-    \ n >> q;\n    std::vector<int> values(n);\n    for (int& value : values) input\
-    \ >> value;\n    std::vector<Query> queries(q);\n    std::vector<std::pair<int,\
-    \ int>> candidates;\n    for (auto& [type, left, right, value] : queries) {\n\
-    \        input >> type >> left;\n        if (type == 1) input >> right;\n    \
-    \    input >> value;\n        if (type == 0) candidates.emplace_back(left, value);\n\
-    \    }\n    Tree tree(values, candidates);\n    for (auto [type, left, right,\
-    \ value] : queries) {\n        if (type == 0) tree.set(left, value);\n       \
-    \ else output << tree.rank(value, left, right) << '\\n';\n    }\n}\n"
+    \ value;\n};\n\n}  // namespace\n\nint main() {\n    test_sum_types();\n    test_weight_replacement();\n\
+    \    test_randomized();\n    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput\
+    \ output;\n    int n, q;\n    input >> n >> q;\n    std::vector<int> values(n);\n\
+    \    for (int& value : values) input >> value;\n    std::vector<Query> queries(q);\n\
+    \    std::vector<std::pair<int, int>> candidates;\n    for (auto& [type, left,\
+    \ right, value] : queries) {\n        input >> type >> left;\n        if (type\
+    \ == 1) input >> right;\n        input >> value;\n        if (type == 0) candidates.emplace_back(left,\
+    \ value);\n    }\n    Tree tree(values, candidates);\n    for (auto [type, left,\
+    \ right, value] : queries) {\n        if (type == 0) tree.set(left, value);\n\
+    \        else output << tree.rank(value, left, right) << '\\n';\n    }\n}\n"
   dependsOn:
   - ds/range_query/offline_point_update_range_order_statistics_sum.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-12-19 02:03:40+09:00'
+  timestamp: '2026-12-20 20:04:24+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp
