@@ -14,8 +14,9 @@ The implementation builds a suffix array, the adjacent LCP array, and a sparse
 table over the LCP array. Queries are deterministic and do not use hashing.
 
 `Sequence` must provide `size()`, `operator[]`, `begin()`, and `end()`.
-Elements must be sortable for construction. The comparison helpers also require
-element `<`.
+Elements must be sortable for construction. Both comparison methods use the
+same order as `suffix_array()`. In particular, `std::string` and
+`std::string_view` compare bytes as unsigned values on every platform.
 
 ## Methods
 

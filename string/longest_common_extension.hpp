@@ -123,11 +123,9 @@ struct LongestCommonExtension {
         assert(0 <= i && i <= n);
         assert(0 <= j && j <= n);
         if (i == j) return 0;
-        int common = longest_common_extension(i, j);
-        if (i + common == n && j + common == n) return 0;
-        if (i + common == n) return -1;
-        if (j + common == n) return 1;
-        return _sequence[i + common] < _sequence[j + common] ? -1 : 1;
+        if (i == n) return -1;
+        if (j == n) return 1;
+        return _rank[i] < _rank[j] ? -1 : 1;
     }
 
     int compare(int l1, int r1, int l2, int r2) const {
@@ -140,7 +138,8 @@ struct LongestCommonExtension {
         if (common == len1 && common == len2) return 0;
         if (common == len1) return -1;
         if (common == len2) return 1;
-        return _sequence[l1 + common] < _sequence[l2 + common] ? -1 : 1;
+        // A mismatch inside both ranges has the same order as the full suffixes.
+        return _rank[l1] < _rank[l2] ? -1 : 1;
     }
 };
 

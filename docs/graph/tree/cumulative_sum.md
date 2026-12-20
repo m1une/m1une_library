@@ -71,8 +71,9 @@ For vertex values, both endpoints of a path are included. In particular,
 `sum(v, v)` is the value at `v`. For edge values, `sum(v, v)` is zero, and
 `sum(root, v)` contains the edges strictly below the root on that path.
 
-Choose `T` large enough to hold every root-path sum and the intermediate values
-formed while combining two prefixes.
+Choose `T` large enough for every root-path sum and every requested result.
+For integer sums up to 64 bits, path queries combine the two prefixes using
+wider arithmetic. For other types, intermediate values must also fit.
 
 ## Example
 

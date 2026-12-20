@@ -115,6 +115,18 @@ integer capacities, signed costs, non-negative original costs, at least 64
 edges, and a requested value that requires at least eight arcs at both
 terminals. These are performance heuristics and do not affect correctness.
 
+## Numeric requirements
+
+Use a signed `Cost` that can represent each unit cost and its negation, since
+the residual graph stores both directions. The total returned by `flow` must
+fit in `Cost`. For `slope`, every reported breakpoint cost must fit as well.
+
+For integer costs up to 64 bits, the solver widens intermediate arithmetic
+to 64 bits for 32-bit inputs and to 128 bits for 64-bit inputs. This lets a
+reduced cost exceed the original type's maximum. Reachability is tracked
+separately from distances. All intermediate calculations must fit in the
+working type.
+
 ## Notes
 
 Costs may be negative, but the residual graph must not contain a reachable

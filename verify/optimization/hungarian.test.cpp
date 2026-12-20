@@ -76,7 +76,25 @@ void check_result(const std::vector<std::vector<long long>>& cost,
     for (auto [row, col] : pairs) assert(result.row_to_col[row] == col);
 }
 
+template <class T>
+void test_large_costs(T large, T small) {
+    std::vector<std::vector<T>> cost(1);
+    cost[0] = {large, small};
+    auto minimum = m1une::opt::hungarian_min(cost);
+    assert(minimum.cost == small && minimum.row_to_col[0] == 1);
+    cost[0] = {-large, -small};
+    auto maximum = m1une::opt::hungarian_max(cost);
+    assert(maximum.cost == -small && maximum.row_to_col[0] == 1);
+    cost[0] = {std::numeric_limits<T>::lowest(), small};
+    assert(m1une::opt::hungarian_max(cost).cost == small);
+    cost.assign(2, std::vector<T>(1, large));
+    cost[1][0] = small;
+    assert(m1une::opt::hungarian_min(cost).col_to_row[0] == 1);
+}
+
 void test_hungarian_min() {
+    test_large_costs(1000000000, 600000000);
+    test_large_costs(4000000000000000000LL, 3000000000000000000LL);
     std::vector<std::vector<long long>> square = {
         {4, 1, 3},
         {2, 0, 5},

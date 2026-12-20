@@ -267,7 +267,27 @@ void test_hld() {
     assert((edge_subtree == std::vector<int>{3, 4}));
 }
 
+template <class T>
+void test_shared_prefix(T prefix, T last) {
+    Graph<T> g(3);
+    g.add_edge(0, 1, prefix);
+    g.add_edge(1, 2, last);
+    assert(m1une::tree::RootedTree<T>(g).dist_cost(1, 2) == last);
+    assert(m1une::tree::HeavyLightDecomposition<T>(g).dist_cost(1, 2) == last);
+    assert(m1une::tree::SparseTableLca<T>(g).dist_cost(1, 2) == last);
+}
+
 void test_diameter() {
+    test_shared_prefix(1500000000, 1);
+    test_shared_prefix(-1500000000, -1);
+    test_shared_prefix(9007199254740992.0, 2.0);
+    Graph<int> forest(100000);
+    forest.add_edge(3, 4, 2);
+    forest.add_edge(99998, 99999, 3);
+    auto longest = m1une::tree::tree_diameter(forest);
+    assert(longest.cost == 3 && longest.edge_count == 1);
+    assert(longest.edge_ids.front() == 1);
+
     auto g = sample_tree();
     auto diameter = m1une::tree::tree_diameter(g);
 

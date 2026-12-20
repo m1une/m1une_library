@@ -3,12 +3,14 @@
 
 #include <algorithm>
 #include <cassert>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 #include "../../monoid/add.hpp"
 #include "../../monoid/concept.hpp"
 #include "../graph.hpp"
+#include "detail/path_sum.hpp"
 
 namespace m1une {
 namespace tree {
@@ -172,17 +174,18 @@ class TreeCumulativeProduct {
     // included for vertex values.
     value_type prod(int first, int second) const {
         int ancestor = lca(first, second);
-        value_type result = Group::op(_prefix[first], _prefix[second]);
-        result = Group::op(result, Group::inv(_prefix[ancestor]));
-        if constexpr (EdgeValues) {
-            result = Group::op(result, Group::inv(_prefix[ancestor]));
-        } else if (_parent[ancestor] != -1) {
-            result = Group::op(
-                result,
-                Group::inv(_prefix[_parent[ancestor]])
-            );
+        // For vertex sums the second branch includes the ancestor itself.
+        const int above = EdgeValues ? ancestor : _parent[ancestor];
+        if constexpr (std::is_same_v<Group, m1une::monoid::Add<value_type>> &&
+                      std::is_arithmetic_v<value_type>) {
+            return internal::path_sum(_prefix[first], _prefix[second], _prefix[ancestor],
+                                      above == -1 ? Group::id() : _prefix[above]);
+        } else {
+            auto left = Group::op(_prefix[first], Group::inv(_prefix[ancestor]));
+            if (above == -1) return Group::op(left, _prefix[second]);
+            auto right = Group::op(_prefix[second], Group::inv(_prefix[above]));
+            return Group::op(left, right);
         }
-        return result;
     }
 };
 

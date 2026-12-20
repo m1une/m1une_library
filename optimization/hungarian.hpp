@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cassert>
 #include <limits>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -35,19 +36,11 @@ struct HungarianResult {
 
 namespace detail {
 
-template <class T>
-T assignment_cost(const std::vector<std::vector<T>>& cost, const std::vector<int>& row_to_col) {
-    T result = T();
-    for (int row = 0; row < int(row_to_col.size()); row++) {
-        if (row_to_col[row] != -1) result += cost[row][row_to_col[row]];
-    }
-    return result;
-}
-
-}  // namespace detail
-
-template <class T>
-HungarianResult<T> hungarian_min(const std::vector<std::vector<T>>& cost) {
+template <bool Maximize, class T>
+HungarianResult<T> hungarian_solve(const std::vector<std::vector<T>>& cost) {
+    using Wide = std::conditional_t<
+        std::numeric_limits<T>::is_integer && sizeof(T) <= 8,
+        std::conditional_t<(sizeof(T) <= 4), long long, __int128_t>, T>;
     int row_count = int(cost.size());
     int col_count = row_count == 0 ? 0 : int(cost[0].size());
     for (const auto& row : cost) assert(int(row.size()) == col_count);
@@ -61,35 +54,37 @@ HungarianResult<T> hungarian_min(const std::vector<std::vector<T>>& cost) {
     bool transposed = row_count > col_count;
     int n = transposed ? col_count : row_count;
     int m = transposed ? row_count : col_count;
-    T inf = std::numeric_limits<T>::max() / T(4);
 
-    std::vector<T> u(n + 1, T()), v(m + 1, T()), minv(m + 1);
+    std::vector<Wide> u(n + 1), v(m + 1), minv(m + 1);
     std::vector<int> p(m + 1, 0), way(m + 1, 0);
 
-    auto value = [&](int i, int j) -> T {
-        return transposed ? cost[j][i] : cost[i][j];
+    auto value = [&](int i, int j) -> Wide {
+        const Wide x = transposed ? cost[j][i] : cost[i][j];
+        if constexpr (Maximize) return -x;
+        return x;
     };
 
     for (int i = 1; i <= n; i++) {
         p[0] = i;
         int j0 = 0;
-        std::fill(minv.begin(), minv.end(), inf);
         std::vector<char> used(m + 1, false);
 
         do {
             used[j0] = true;
             int i0 = p[j0];
             int j1 = 0;
-            T delta = inf;
+            Wide delta{};
 
             for (int j = 1; j <= m; j++) {
                 if (used[j]) continue;
-                T cur = value(i0 - 1, j - 1) - u[i0] - v[j];
-                if (cur < minv[j]) {
+                Wide cur = value(i0 - 1, j - 1) - u[i0] - v[j];
+                // The first scan visits every real column. No cost is reserved
+                // as an infinity marker, even at the limits of the input type.
+                if (j0 == 0 || cur < minv[j]) {
                     minv[j] = cur;
                     way[j] = j0;
                 }
-                if (minv[j] < delta) {
+                if (j1 == 0 || minv[j] < delta) {
                     delta = minv[j];
                     j1 = j;
                 }
@@ -129,19 +124,26 @@ HungarianResult<T> hungarian_min(const std::vector<std::vector<T>>& cost) {
             result.col_to_row[col] = row;
         }
     }
-    result.cost = detail::assignment_cost(cost, result.row_to_col);
+    Wide total{};
+    for (int row = 0; row < row_count; ++row) {
+        int col = result.row_to_col[row];
+        if (col != -1) total += cost[row][col];
+    }
+    assert(std::numeric_limits<T>::lowest() <= total && total <= std::numeric_limits<T>::max());
+    result.cost = T(total);
     return result;
+}
+
+}  // namespace detail
+
+template <class T>
+HungarianResult<T> hungarian_min(const std::vector<std::vector<T>>& cost) {
+    return detail::hungarian_solve<false>(cost);
 }
 
 template <class T>
 HungarianResult<T> hungarian_max(const std::vector<std::vector<T>>& cost) {
-    std::vector<std::vector<T>> negated = cost;
-    for (auto& row : negated) {
-        for (auto& x : row) x = -x;
-    }
-    auto result = hungarian_min(negated);
-    result.cost = detail::assignment_cost(cost, result.row_to_col);
-    return result;
+    return detail::hungarian_solve<true>(cost);
 }
 
 template <class T>

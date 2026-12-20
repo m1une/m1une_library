@@ -9,9 +9,16 @@ documentation_of: ../../../ds/range_query/static_range_mode_query.hpp
 nonempty subarray `[left, right)`. A query returns the mode and its frequency.
 If several values have maximum frequency, any one of them may be returned.
 
-The array is divided into square-root-sized blocks. Modes of all complete-block
-ranges and value frequencies at every block boundary are precomputed. Only the
-two partial boundary blocks must be inspected during a query.
+The array is divided into blocks of size $\lceil\sqrt N\rceil$. The structure
+stores a mode and its frequency for every range of complete blocks. It also
+stores the sorted positions of each distinct value.
+
+A query starts with the best frequency $f$ in the complete blocks. Any
+value that improves it must occur in a partial block at either end. For
+each position in the left partial block, check whether the occurrence $f$
+steps ahead is still in the query. Do the symmetric check backwards on the
+right. Each successful check increases $f$, so there are at most as many
+increases as there are positions in the two partial blocks.
 
 ## Requirements
 
@@ -22,24 +29,23 @@ compressed during construction. The input array is not modified.
 
 | Operation | Time | Memory |
 | --- | --- | --- |
-| Construction | $O(N\sqrt N + N\log N)$ | $O(N\sqrt N)$ |
-| Query | $O(\sqrt N)$ | $O(\sqrt N)$ temporary memory |
+| Construction | $O(N\sqrt N)$ | $O(N)$ |
+| Query | $O(\sqrt N)$ | $O(1)$ extra space |
 
 ## Methods
 
 | Method | Complexity | Description |
 | --- | --- | --- |
 | `StaticRangeModeQuery()` | $O(1)$ | Constructs an empty structure. |
-| `explicit StaticRangeModeQuery(const std::vector<T>& values)` | $O(N\sqrt N + N\log N)$ | Builds the static structure. |
-| `result_type query(int left, int right)` | $O(\sqrt N)$ | Returns `{mode, frequency}` for nonempty `[left, right)`. |
-| `result_type mode(int left, int right)` | $O(\sqrt N)$ | Alias of `query`. |
+| `explicit StaticRangeModeQuery(const std::vector<T>& values)` | $O(N\sqrt N)$ | Builds the static structure. |
+| `result_type query(int left, int right) const` | $O(\sqrt N)$ | Returns `{mode, frequency}` for nonempty `[left, right)`. |
+| `result_type mode(int left, int right) const` | $O(\sqrt N)$ | Alias of `query`. |
 | `int size() const` | $O(1)$ | Returns the array size. |
 | `bool empty() const` | $O(1)$ | Returns whether the array is empty. |
 | `int block_size() const` | $O(1)$ | Returns the selected block size. |
 
-`result_type` is `std::pair<T, int>`. Queries reuse internal frequency
-workspace, so `query` and `mode` are intentionally non-`const`. They do not
-change the represented array or any future answer.
+`result_type` is `std::pair<T, int>`. Both query methods are read-only and
+allocate no workspace.
 
 ## Example
 

@@ -27,6 +27,13 @@ int sign(int value) {
 }
 
 void test_fixed() {
+    std::string bytes = "a\x80";
+    m1une::string::LongestCommonExtension<> binary(bytes);
+    assert(binary.rank()[0] < binary.rank()[1]);
+    assert(binary.compare_suffix(0, 1) == -1);
+    assert(binary.compare(0, 1, 1, 2) == -1);
+    assert(binary.compare(1, 2, 0, 1) == 1);
+
     std::string empty;
     m1une::string::LongestCommonExtension<> empty_extension(empty);
     assert(empty_extension.empty());

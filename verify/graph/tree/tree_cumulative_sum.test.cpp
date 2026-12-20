@@ -27,6 +27,15 @@ struct XorGroup {
 };
 
 void test_random() {
+    {
+        m1une::graph::Graph<int> graph(3);
+        graph.add_edge(0, 1);
+        graph.add_edge(1, 2);
+        m1une::tree::TreeCumulativeSum<int> vertices(graph, {1500000000, 2, 1});
+        m1une::tree::TreeEdgeCumulativeSum<int> edges(graph, {1500000000, 1});
+        assert(vertices.sum(1, 2) == 3);
+        assert(edges.sum(1, 2) == 1);
+    }
     std::mt19937_64 random(123456789);
     for (int test = 0; test < 100; test++) {
         int n = 1 + int(random() % 50);

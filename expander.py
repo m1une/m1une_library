@@ -88,9 +88,6 @@ class Conditional:
     emitted: bool = False    # An unresolved condition needs a matching #endif.
 
 
-CONDITIONAL_DIRECTIVE = re.compile(r'\s*#\s*(if|ifdef|ifndef|elif|elifdef|elifndef|else|endif)\b')
-
-
 # Only a newline outside these tokens can begin a new directive. Keep the
 # original spelling (including raw-string payloads) for the compiler.
 LOGICAL_LINE_TOKEN = re.compile(
@@ -100,6 +97,13 @@ LOGICAL_LINE_TOKEN = re.compile(
     r"|(?<!\w)(?:u8|[LuU])?'(?:\\[\s\S]|[^'\\\n])*'"
     r'|\\\n|\n'
 )
+
+
+# A block comment can appear anywhere whitespace is allowed around a
+# directive. Stop at the first closing delimiter, even on a multi-line input.
+PP_SPACE = r'(?:\s|/\*(?:[^*]|\*(?!/))*\*/|\\\n)*'
+CONDITIONAL_DIRECTIVE = re.compile(rf'{PP_SPACE}#{PP_SPACE}(if|ifdef|ifndef|elif|elifdef|elifndef|else|endif)\b')
+LOCAL_INCLUDE = re.compile(rf'{PP_SPACE}#{PP_SPACE}include{PP_SPACE}"([^"]+)"')
 
 
 def logical_lines(source):
@@ -232,12 +236,11 @@ def expand_file(path, display_name=None, mention_source=False, seen=None):
     current_file_dir = os.path.dirname(path)
     source = ((i, line) for i, line in enumerate(lines) if line and i not in lines_to_skip)
     for i, line, branch_seen in submission_lines(source, seen):
-        stripped_line = line.strip()
         if not first_line_emitted:
             print(f'#line {i + 1} "{marker_name}"')
             first_line_emitted = True
 
-        m = re.match(r'#\s*include\s*"([^"]+)"', stripped_line)
+        m = LOCAL_INCLUDE.match(line)
         if m:
             header = m.group(1)
             resolved = resolve_include(header, current_file_dir)

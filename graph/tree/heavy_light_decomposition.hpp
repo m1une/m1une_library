@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "../graph.hpp"
+#include "detail/path_sum.hpp"
 
 namespace m1une {
 namespace tree {
@@ -151,7 +152,7 @@ struct HeavyLightDecomposition {
 
     T dist_cost(int u, int v) const {
         int w = lca(u, v);
-        return dist[u] + dist[v] - dist[w] - dist[w];
+        return internal::path_sum(dist[u], dist[v], dist[w], dist[w]);
     }
 
     int kth_ancestor(int v, int k) const {

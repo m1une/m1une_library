@@ -11,7 +11,11 @@ on a forest and returns the longest diameter among its connected components.
 The input uses `m1une::graph::Graph<T>` and should be built with `add_edge`.
 Inactive edges are ignored.
 
-For weighted trees, edge costs should be non-negative.
+For weighted trees, edge costs should be non-negative. The algorithm uses
+two iterative traversals per component and reuses its arrays across the
+forest. With $N$ vertices and $M$ stored edges, including inactive edges,
+it takes $O(N+M)$ time and $O(N)$ extra space. For a forest with no inactive
+edges, the time is $O(N)$ even if every vertex is isolated.
 
 ## Result
 
@@ -30,7 +34,7 @@ For weighted trees, edge costs should be non-negative.
 
 | Function | Description | Complexity |
 | --- | --- | --- |
-| `tree_diameter(g)` | Finds a diameter path. | $O(N)$ |
+| `tree_diameter(g)` | Finds a diameter path. | $O(N+M)$ |
 
 ## Example
 

@@ -31,6 +31,11 @@ void test_randomized() {
     assert(empty.empty());
     assert(empty.size() == 0);
 
+    const m1une::ds::StaticRangeModeQuery<int> repeated(std::vector<int>(65, 7));
+    assert(repeated.query(1, 64) == std::make_pair(7, 63));
+    assert(repeated.mode(9, 18) == std::make_pair(7, 9));
+    assert(repeated.query(64, 65) == std::make_pair(7, 1));
+
     std::uint64_t state = 2718281828ULL;
     auto random = [&]() {
         state ^= state << 7;
@@ -42,7 +47,7 @@ void test_randomized() {
         int n = int(random() % 50) + 1;
         std::vector<int> values(n);
         for (int& value : values) value = int(random() % 13) - 6;
-        m1une::ds::StaticRangeModeQuery<int> structure(values);
+        const m1une::ds::StaticRangeModeQuery<int> structure(values);
         assert(structure.size() == n);
         assert(!structure.empty());
 

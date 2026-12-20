@@ -49,6 +49,11 @@ Do not confuse `tin[v]` and `first[v]`:
 
 ## Methods
 
+Choose `T` so every root distance and every requested path cost fits.
+`dist_cost(u, v)` subtracts the shared root path from each distance before
+adding the two branches. Integer types up to 64 bits use widened arithmetic
+for this query.
+
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `SparseTableLca(g, root)` | Builds the Euler tour and sparse table. | $O(N \log N)$ |

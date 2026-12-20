@@ -23,48 +23,6 @@ struct TreeDiameter {
     }
 };
 
-namespace internal {
-
-template <class T>
-struct FarthestResult {
-    int vertex;
-    std::vector<char> seen;
-    std::vector<T> dist;
-    std::vector<int> parent;
-    std::vector<int> parent_edge;
-};
-
-template <class T>
-FarthestResult<T> farthest_from(const m1une::graph::Graph<T>& g, int start) {
-    int n = g.size();
-    FarthestResult<T> result;
-    result.vertex = start;
-    result.seen.assign(n, false);
-    result.dist.assign(n, T(0));
-    result.parent.assign(n, -1);
-    result.parent_edge.assign(n, -1);
-
-    std::vector<int> stack = {start};
-    result.seen[start] = true;
-    while (!stack.empty()) {
-        int v = stack.back();
-        stack.pop_back();
-        if (result.dist[result.vertex] < result.dist[v]) result.vertex = v;
-        for (const auto& e : g[v]) {
-            if (!e.alive) continue;
-            if (result.seen[e.to]) continue;
-            result.seen[e.to] = true;
-            result.dist[e.to] = result.dist[v] + e.cost;
-            result.parent[e.to] = v;
-            result.parent_edge[e.to] = e.id;
-            stack.push_back(e.to);
-        }
-    }
-    return result;
-}
-
-}  // namespace internal
-
 template <class T>
 TreeDiameter<T> tree_diameter(const m1une::graph::Graph<T>& g) {
     int n = g.size();
@@ -75,17 +33,36 @@ TreeDiameter<T> tree_diameter(const m1une::graph::Graph<T>& g) {
     best.to = -1;
     if (n == 0) return best;
 
-    std::vector<char> done(n, false);
-    for (int start = 0; start < n; start++) {
-        if (done[start]) continue;
-        auto first = internal::farthest_from(g, start);
-        for (int v = 0; v < n; v++) {
-            if (first.seen[v]) done[v] = true;
+    // Each component gets two sweeps. Reuse the same storage across components.
+    std::vector<char> seen(n, 0);
+    std::vector<T> dist(n, T(0));
+    std::vector<int> parent(n), parent_edge(n), stack;
+    auto farthest = [&](int source, char sweep) {
+        int far = source;
+        stack.push_back(source);
+        seen[source] = sweep;
+        dist[source] = T(0);
+        parent[source] = -1;
+        while (!stack.empty()) {
+            int v = stack.back();
+            stack.pop_back();
+            if (dist[far] < dist[v]) far = v;
+            for (const auto& e : g[v]) {
+                if (!e.alive || seen[e.to] == sweep) continue;
+                seen[e.to] = sweep;
+                dist[e.to] = dist[v] + e.cost;
+                parent[e.to] = v;
+                parent_edge[e.to] = e.id;
+                stack.push_back(e.to);
+            }
         }
-        auto second = internal::farthest_from(g, first.vertex);
-        int a = first.vertex;
-        int b = second.vertex;
-        T cost = second.dist[b];
+        return far;
+    };
+    for (int start = 0; start < n; start++) {
+        if (seen[start]) continue;
+        int a = farthest(start, 1);
+        int b = farthest(a, 2);
+        T cost = dist[b];
         if (best.from != -1 && !(best.cost < cost)) continue;
 
         best.cost = cost;
@@ -93,9 +70,9 @@ TreeDiameter<T> tree_diameter(const m1une::graph::Graph<T>& g) {
         best.to = b;
         best.vertices.clear();
         best.edge_ids.clear();
-        for (int v = b; v != -1; v = second.parent[v]) {
+        for (int v = b; v != -1; v = parent[v]) {
             best.vertices.push_back(v);
-            if (v != a) best.edge_ids.push_back(second.parent_edge[v]);
+            if (v != a) best.edge_ids.push_back(parent_edge[v]);
         }
         std::reverse(best.vertices.begin(), best.vertices.end());
         std::reverse(best.edge_ids.begin(), best.edge_ids.end());

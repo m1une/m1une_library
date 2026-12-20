@@ -21,32 +21,27 @@ struct StaticRangeModeQuery {
     int _block_count;
     std::vector<T> _values;
     std::vector<int> _rank;
-    std::vector<std::vector<int>> _boundary_frequency;
+    // Positions are grouped by rank and sorted within each group.
+    // _slot[i] is the index of i in the flat array _position.
+    std::vector<int> _offset, _position, _slot;
     std::vector<std::vector<int>> _mode;
     std::vector<std::vector<int>> _mode_frequency;
-    std::vector<int> _extra_frequency;
-    std::vector<unsigned int> _seen_at;
-    unsigned int _query_time;
 
     int block_start(int block) const {
-        return std::min(_n, block * _block_size);
+        return block == _block_count ? _n : block * _block_size;
     }
 
-    void build_boundary_frequency() {
-        int value_count = int(_values.size());
-        _boundary_frequency.assign(
-            _block_count + 1,
-            std::vector<int>(value_count, 0)
-        );
-        for (int block = 0; block < _block_count; block++) {
-            _boundary_frequency[block + 1] = _boundary_frequency[block];
-            for (
-                int i = block_start(block);
-                i < block_start(block + 1);
-                i++
-            ) {
-                _boundary_frequency[block + 1][_rank[i]]++;
-            }
+    void build_positions() {
+        _offset.assign(_values.size() + 1, 0);
+        for (int value : _rank) ++_offset[value + 1];
+        for (int v = 0; v < int(_values.size()); ++v) _offset[v + 1] += _offset[v];
+
+        std::vector<int> next = _offset;
+        _position.resize(_n);
+        _slot.resize(_n);
+        for (int i = 0; i < _n; ++i) {
+            _slot[i] = next[_rank[i]]++;
+            _position[_slot[i]] = i;
         }
     }
 
@@ -89,15 +84,13 @@ struct StaticRangeModeQuery {
     StaticRangeModeQuery()
         : _n(0),
           _block_size(1),
-          _block_count(0),
-          _query_time(0) {}
+          _block_count(0) {}
 
     explicit StaticRangeModeQuery(const std::vector<T>& values)
         : _n(int(values.size())),
           _block_size(1),
           _block_count(0),
-          _values(values),
-          _query_time(0) {
+          _values(values) {
         if (_n == 0) return;
 
         _block_size = std::max(
@@ -105,7 +98,7 @@ struct StaticRangeModeQuery {
             int(std::sqrt(static_cast<long double>(_n)))
         );
         while (1LL * _block_size * _block_size < _n) _block_size++;
-        _block_count = (_n + _block_size - 1) / _block_size;
+        _block_count = 1 + (_n - 1) / _block_size;
 
         std::sort(_values.begin(), _values.end());
         _values.erase(
@@ -120,10 +113,8 @@ struct StaticRangeModeQuery {
             );
         }
 
-        build_boundary_frequency();
+        build_positions();
         build_block_modes();
-        _extra_frequency.assign(_values.size(), 0);
-        _seen_at.assign(_values.size(), 0);
     }
 
     int size() const {
@@ -139,11 +130,10 @@ struct StaticRangeModeQuery {
     }
 
     // Returns {a mode, its frequency} for the nonempty range [left, right).
-    // The method reuses internal scratch arrays and is therefore non-const.
-    result_type query(int left, int right) {
+    result_type query(int left, int right) const {
         assert(0 <= left && left < right && right <= _n);
 
-        int first_full = (left + _block_size - 1) / _block_size;
+        int first_full = left / _block_size + (left % _block_size != 0);
         int last_full = right / _block_size;
         int left_end = std::min(right, block_start(first_full));
         int right_start = std::max(left_end, block_start(last_full));
@@ -155,42 +145,30 @@ struct StaticRangeModeQuery {
             answer_frequency = _mode_frequency[first_full][last_full];
         }
 
-        _query_time++;
-        if (_query_time == 0) {
-            std::fill(_seen_at.begin(), _seen_at.end(), 0);
-            _query_time = 1;
+        // Any improvement must have its first occurrence in the left fringe
+        // or its last in the right fringe. Each successful step increases the
+        // global best, at most once per element outside the complete blocks.
+        for (int i = left; i < left_end; ++i) {
+            const int v = _rank[i], slot = _slot[i];
+            while (answer_frequency < _offset[v + 1] - slot &&
+                   _position[slot + answer_frequency] < right) {
+                answer = v;
+                ++answer_frequency;
+            }
         }
-        std::vector<int> touched;
-        touched.reserve(left_end - left + right - right_start);
-        auto add = [&](int index) {
-            int value = _rank[index];
-            if (_seen_at[value] != _query_time) {
-                _seen_at[value] = _query_time;
-                _extra_frequency[value] = 0;
-                touched.push_back(value);
-            }
-            _extra_frequency[value]++;
-        };
-        for (int i = left; i < left_end; i++) add(i);
-        for (int i = right_start; i < right; i++) add(i);
-
-        for (int value : touched) {
-            int frequency = _extra_frequency[value];
-            if (first_full < last_full) {
-                frequency +=
-                    _boundary_frequency[last_full][value]
-                    - _boundary_frequency[first_full][value];
-            }
-            if (frequency > answer_frequency) {
-                answer = value;
-                answer_frequency = frequency;
+        for (int i = right_start; i < right; ++i) {
+            const int v = _rank[i], slot = _slot[i];
+            while (answer_frequency <= slot - _offset[v] &&
+                   _position[slot - answer_frequency] >= left) {
+                answer = v;
+                ++answer_frequency;
             }
         }
         assert(answer != -1);
         return {_values[answer], answer_frequency};
     }
 
-    result_type mode(int left, int right) {
+    result_type mode(int left, int right) const {
         return query(left, right);
     }
 };

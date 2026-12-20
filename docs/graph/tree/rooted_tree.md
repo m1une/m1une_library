@@ -42,6 +42,11 @@ only the component reachable from the selected root is represented.
 
 ## Methods
 
+Choose `T` so every root distance and every requested path cost fits.
+`dist_cost(u, v)` subtracts the shared root path from each distance before
+adding the two branches. Integer types up to 64 bits use widened arithmetic
+for this query.
+
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `RootedTree(g, root)` | Builds rooted-tree data. | $O(N \log N)$ |

@@ -6,6 +6,7 @@
 #include <bit>
 #include <cassert>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <limits>
 #include <optional>
@@ -30,6 +31,17 @@ struct MinCostFlow {
     };
 
    private:
+    // Reduced costs can exceed Cost even when every breakpoint fits in Cost.
+    using Wide = std::conditional_t<
+        std::numeric_limits<Cost>::is_integer && sizeof(Cost) <= 8,
+        std::conditional_t<(sizeof(Cost) <= 4), long long, __int128_t>, Cost>;
+
+    static Cost checked_cost(Wide value) {
+        assert(std::numeric_limits<Cost>::lowest() <= value &&
+               value <= std::numeric_limits<Cost>::max());
+        return Cost(value);
+    }
+
     struct InternalEdge {
         int to;
         int rev;
@@ -45,7 +57,7 @@ struct MinCostFlow {
 
     template <class Key>
     struct RadixHeap {
-        using Unsigned = std::make_unsigned_t<Key>;
+        using Unsigned = std::conditional_t<(sizeof(Key) <= 8), std::uint64_t, __uint128_t>;
         static constexpr int bits = std::numeric_limits<Unsigned>::digits;
 
         std::array<std::vector<std::pair<Unsigned, int>>, bits + 1> bucket;
@@ -53,7 +65,12 @@ struct MinCostFlow {
         std::size_t count = 0;
 
         static int index(Unsigned first, Unsigned second) {
-            return int(std::bit_width(first ^ second));
+            const Unsigned diff = first ^ second;
+            if constexpr (sizeof(Unsigned) > 8) {
+                const auto high = std::uint64_t(diff >> 64);
+                if (high) return 64 + int(std::bit_width(high));
+            }
+            return int(std::bit_width(std::uint64_t(diff)));
         }
 
         void clear() {
@@ -122,7 +139,7 @@ struct MinCostFlow {
     template <
         class Key,
         bool UseRadix =
-            std::numeric_limits<Key>::is_integer && sizeof(Key) <= 8
+            std::numeric_limits<Key>::is_integer && sizeof(Key) <= 16
     >
     struct HeapSelector {
         using Type = BinaryHeap<Key>;
@@ -187,7 +204,7 @@ struct MinCostFlow {
             bool reverse;
         };
 
-        using Solver = BoundedMinCostFlow<Cap, Cost, Cost>;
+        using Solver = BoundedMinCostFlow<Cap, Wide, Wide>;
         std::vector<ResidualArc> arcs;
         arcs.reserve(2 * _pos.size());
         for (int i = 0; i < int(_pos.size()); i++) {
@@ -275,18 +292,18 @@ struct MinCostFlow {
             std::vector<int> fixed_arcs;
             internal_arcs.reserve(arcs.size());
             fixed_arcs.reserve(_g[s].size() + _g[t].size());
-            Cost fixed_cost = Cost(0);
+            Wide fixed_cost = Wide(0);
             for (int i = 0; i < int(arcs.size()); i++) {
                 ArcData data = arc_data(arcs[i]);
                 if (data.from == s) {
                     if (data.to == s) continue;
                     fixed_arcs.push_back(i);
-                    fixed_cost += Cost(data.cap) * data.cost;
+                    fixed_cost += Wide(data.cap) * data.cost;
                     if (data.to != t) balance[data.to] += data.cap;
                 } else if (data.to == t) {
                     if (data.from == t) continue;
                     fixed_arcs.push_back(i);
-                    fixed_cost += Cost(data.cap) * data.cost;
+                    fixed_cost += Wide(data.cap) * data.cost;
                     balance[data.from] -= data.cap;
                 } else if (data.to != s && data.from != t) {
                     terminal_solver.add_edge(
@@ -311,7 +328,7 @@ struct MinCostFlow {
                     );
                 }
                 _has_flow = true;
-                return {target, fixed_cost + terminal_result->cost};
+                return {target, checked_cost(fixed_cost + terminal_result->cost)};
             }
             target_infeasible = true;
         }
@@ -368,33 +385,27 @@ struct MinCostFlow {
             }
         }
         _has_flow = true;
-        return {sent, result->cost};
+        return {sent, checked_cost(result->cost)};
     }
 
-    void init_potential(int s, std::vector<Cost>& potential, Cost cost_inf) const {
-        if (!_has_negative_cost && !_has_flow) {
-            potential.assign(_n, Cost(0));
-            return;
-        }
-        potential.assign(_n, cost_inf);
-        potential[s] = Cost(0);
+    void init_potential(int s, std::vector<Wide>& potential, std::vector<char>& reached) const {
+        if (!_has_negative_cost && !_has_flow) return;
+        reached[s] = true;
         for (int iter = 0; iter < _n - 1; iter++) {
             bool updated = false;
             for (int v = 0; v < _n; v++) {
-                if (potential[v] == cost_inf) continue;
+                if (!reached[v]) continue;
                 for (const auto& e : _g[v]) {
                     if (e.cap == Cap(0)) continue;
-                    Cost nd = potential[v] + e.cost;
-                    if (nd < potential[e.to]) {
+                    Wide nd = potential[v] + e.cost;
+                    if (!reached[e.to] || nd < potential[e.to]) {
+                        reached[e.to] = true;
                         potential[e.to] = nd;
                         updated = true;
                     }
                 }
             }
             if (!updated) break;
-        }
-        for (int v = 0; v < _n; v++) {
-            if (potential[v] == cost_inf) potential[v] = Cost(0);
         }
     }
 
@@ -441,6 +452,10 @@ struct MinCostFlow {
         assert(0 <= from && from < _n);
         assert(0 <= to && to < _n);
         assert(Cap(0) <= cap);
+        // Both the forward and the reverse unit cost are stored in Cost.
+        if constexpr (std::numeric_limits<Cost>::is_integer && std::numeric_limits<Cost>::is_signed) {
+            assert(cost != std::numeric_limits<Cost>::lowest());
+        }
         _has_negative_cost = _has_negative_cost || cost < Cost(0);
         int id = int(_pos.size());
         int from_id = int(_g[from].size());
@@ -486,8 +501,7 @@ struct MinCostFlow {
                 return network_simplex_flow(s, t, flow_limit);
             }
         }
-        auto result = slope(s, t, flow_limit);
-        return result.back();
+        return successive_shortest_paths(s, t, flow_limit, nullptr);
     }
 
     std::vector<std::pair<Cap, Cost>> slope(int s, int t) {
@@ -500,25 +514,36 @@ struct MinCostFlow {
         assert(s != t);
         assert(Cap(0) <= flow_limit);
 
-        const Cost cost_inf = std::numeric_limits<Cost>::max() / Cost(4);
-        std::vector<Cost> potential, dist(_n);
+        std::vector<std::pair<Cap, Cost>> result;
+        result.emplace_back(Cap(0), Cost(0));
+        successive_shortest_paths(s, t, flow_limit, &result);
+        return result;
+    }
+
+   private:
+    // flow() only needs the final cost. Earlier breakpoints can be outside
+    // the return type when large negative and positive costs cancel.
+    std::pair<Cap, Cost> successive_shortest_paths(
+        int s, int t, Cap flow_limit, std::vector<std::pair<Cap, Cost>>* curve
+    ) {
+        std::vector<Wide> potential(_n, Wide(0)), dist(_n);
+        std::vector<char> reached(_n, false);
         std::vector<int> prev_v(_n), prev_e(_n);
         std::vector<int> settled;
         settled.reserve(_n);
-        typename HeapSelector<Cost>::Type que;
-        init_potential(s, potential, cost_inf);
+        typename HeapSelector<Wide>::Type que;
+        init_potential(s, potential, reached);
 
-        std::vector<std::pair<Cap, Cost>> result;
-        result.emplace_back(Cap(0), Cost(0));
         Cap flow = 0;
-        Cost cost = 0;
+        Wide cost = 0;
 
         while (flow < flow_limit) {
-            std::fill(dist.begin(), dist.end(), cost_inf);
-            dist[s] = Cost(0);
+            std::fill(reached.begin(), reached.end(), false);
+            reached[s] = true;
+            dist[s] = Wide(0);
             settled.clear();
             que.clear();
-            que.push(Cost(0), s);
+            que.push(Wide(0), s);
 
             while (!que.empty()) {
                 auto [d, v] = que.pop();
@@ -528,8 +553,9 @@ struct MinCostFlow {
                 for (int i = 0; i < int(_g[v].size()); i++) {
                     const auto& e = _g[v][i];
                     if (e.cap == Cap(0)) continue;
-                    Cost nd = d + e.cost + potential[v] - potential[e.to];
-                    if (nd >= dist[e.to]) continue;
+                    Wide nd = d + e.cost + potential[v] - potential[e.to];
+                    if (reached[e.to] && nd >= dist[e.to]) continue;
+                    reached[e.to] = true;
                     dist[e.to] = nd;
                     prev_v[e.to] = v;
                     prev_e[e.to] = i;
@@ -537,7 +563,7 @@ struct MinCostFlow {
                 }
             }
 
-            if (dist[t] == cost_inf) break;
+            if (!reached[t]) break;
             for (int v : settled) {
                 potential[v] += dist[v] - dist[t];
             }
@@ -546,7 +572,7 @@ struct MinCostFlow {
             for (int v = t; v != s; v = prev_v[v]) {
                 add = std::min(add, _g[prev_v[v]][prev_e[v]].cap);
             }
-            Cost path_cost = potential[t] - potential[s];
+            Wide path_cost = potential[t] - potential[s];
             for (int v = t; v != s; v = prev_v[v]) {
                 auto& e = _g[prev_v[v]][prev_e[v]];
                 e.cap -= add;
@@ -554,12 +580,12 @@ struct MinCostFlow {
             }
 
             flow += add;
-            cost += Cost(add) * path_cost;
-            result.emplace_back(flow, cost);
+            cost += Wide(add) * path_cost;
+            if (curve) curve->emplace_back(flow, checked_cost(cost));
         }
 
         _has_flow = _has_flow || flow != Cap(0);
-        return result;
+        return {flow, checked_cost(cost)};
     }
 };
 

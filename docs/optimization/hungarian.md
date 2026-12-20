@@ -15,14 +15,17 @@ every row is assigned to one column. When $H > W$, every column is assigned to
 one row and the remaining rows are left unassigned.
 
 `hungarian_max(cost)` solves the corresponding maximization problem by
-negating costs internally. `hungarian(cost)` is an alias of
+negating each cost in the working type during the scan. `hungarian(cost)` is an alias of
 `hungarian_min(cost)`.
 
 ## Interface
 
 The input is a rectangular `std::vector<std::vector<T>>`. All rows must have
-the same length. `T` should be a signed numeric type with enough range for
-subtraction and summation, such as `long long` or `long double`.
+the same length. Use a signed numeric type such as `long long` or `long double`.
+The optimal total must fit in `T`. For signed integers up to 64 bits, the
+algorithm uses wider arithmetic for potentials, reduced costs and summation.
+All input values are valid costs, including the minimum and maximum of `T`.
+For other types, intermediate arithmetic must also fit.
 
 `HungarianResult<T>` contains these members:
 
