@@ -76,7 +76,9 @@ struct HashMap {
         _deleted = 0;
     }
 
-    std::size_t find_index_with_hash(const Key& key, std::size_t h) const {
+    std::size_t find_index(const Key& key) const {
+        if (_size == 0) return npos;
+        const std::size_t h = make_hash(key);
         const unsigned char fp = fingerprint(h);
         std::size_t i = h & mask();
         while (true) {
@@ -87,16 +89,13 @@ struct HashMap {
         }
     }
 
-    std::size_t find_index(const Key& key) const {
-        return find_index_with_hash(key, make_hash(key));
-    }
-
-    void insert_existing(Node&& node, std::size_t h) {
+    T* insert_existing(Node&& node, std::size_t h) {
         std::size_t i = h & mask();
         while (occupied(ctrl[i])) i = (i + 1) & mask();
         ctrl[i] = fingerprint(h);
         data[i].construct(std::move(node));
         _size++;
+        return &node_at(i)->value;
     }
 
     void rebuild(std::size_t bucket_count) {
@@ -120,18 +119,9 @@ struct HashMap {
         }
     }
 
-    void ensure_for_insert() {
-        const std::size_t used = _size + _deleted;
-        if ((used + 1) * 10 >= ctrl.size() * 7) {
-            rebuild(ctrl.size() * 2);
-        } else if (_deleted > _size && (_size + 1) * 10 < ctrl.size() * 7) {
-            rebuild(ctrl.size());
-        }
-    }
-
     template <typename K, typename V>
     std::pair<T*, bool> insert_impl(K&& key, V&& value) {
-        ensure_for_insert();
+        if (ctrl.empty()) reset(16);
 
         const std::size_t h = make_hash(key);
         const unsigned char fp = fingerprint(h);
@@ -145,6 +135,15 @@ struct HashMap {
             } else if (c == DELETED) {
                 if (first_deleted == npos) first_deleted = i;
             } else {
+                // Only a new empty slot raises occupancy. Reuse the capacity
+                // if tombstones account for much of the occupied space.
+                if (first_deleted == npos &&
+                    (_size + _deleted + 1) * 10 >= ctrl.size() * 7) {
+                    // Either argument can be a reference into the old table.
+                    Node pending(std::forward<K>(key), std::forward<V>(value));
+                    rebuild(_size < ctrl.size() / 2 ? ctrl.size() : ctrl.size() * 2);
+                    return {insert_existing(std::move(pending), h), true};
+                }
                 const std::size_t pos = first_deleted == npos ? i : first_deleted;
                 if (first_deleted != npos) _deleted--;
                 ctrl[pos] = fp;
@@ -244,7 +243,7 @@ struct HashMap {
     }
 
     double load_factor() const {
-        return static_cast<double>(_size) / static_cast<double>(ctrl.size());
+        return ctrl.empty() ? 0.0 : static_cast<double>(_size) / ctrl.size();
     }
 
     void clear() {
@@ -287,8 +286,7 @@ struct HashMap {
     }
 
     bool erase(const Key& key) {
-        const std::size_t h = make_hash(key);
-        const std::size_t i = find_index_with_hash(key, h);
+        const std::size_t i = find_index(key);
         if (i == npos) return false;
         data[i].destroy();
         ctrl[i] = DELETED;

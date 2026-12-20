@@ -7,7 +7,37 @@
 #include <string>
 #include <unordered_map>
 
+void test_rebuild() {
+    m1une::ds::HashMap<int, int> table;
+    for (int i = 0; i < 11; ++i) table.insert(i, i + 100);
+    const auto before = table.bucket_count();
+    table.insert_or_assign(3, table.at(2));
+    assert(table.at(3) == 102 && table.bucket_count() == before);
+    // Both arguments refer to the old allocation when the table grows.
+    auto added = table.insert(table.at(0), table.at(1));
+    assert(added.second && *added.first == 101 && table.at(100) == 101);
+    assert(table.bucket_count() > before);
+
+    // Keep a single live key while cycling through many temporary keys.
+    int calls = 0;
+    struct CountingHash {
+        int* calls;
+        std::size_t operator()(int key) const {
+            ++*calls;
+            return std::hash<int>{}(key);
+        }
+    };
+    m1une::ds::HashMap<int, int, CountingHash> sparse(4096, CountingHash{&calls});
+    sparse.insert(0, 0);
+    for (int i = 1; i <= 512; ++i) {
+        sparse.insert(i, 0);
+        sparse.erase(i);
+    }
+    assert(calls < 1100 && sparse.size() == 1 && sparse.contains(0));
+}
+
 void self_test() {
+    test_rebuild();
     m1une::ds::HashMap<long long, std::string> mp;
     assert(mp.empty());
     auto inserted = mp.insert(5, std::string("five"));
@@ -34,6 +64,10 @@ void self_test() {
     for (int i = 500; i < 1000; i++) assert(large.at(i * 1000000007LL) == i);
     auto copied_large = large;
     auto moved_large = std::move(copied_large);
+    assert(copied_large.empty() && copied_large.load_factor() == 0.0);
+    assert(!copied_large.contains(0) && !copied_large.erase(0));
+    copied_large.insert(42, 7);
+    assert(copied_large.contains(42));
     for (int i = 500; i < 1000; i++) assert(moved_large.at(i * 1000000007LL) == i);
 
     m1une::ds::HashMap<int, int> tested;

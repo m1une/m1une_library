@@ -8,7 +8,35 @@
 #include <unordered_set>
 #include <vector>
 
+void test_rebuild() {
+    m1une::ds::HashSet<std::string> table;
+    for (int i = 0; i < 11; ++i) table.insert(std::to_string(i));
+    const auto before = table.bucket_count();
+    bool duplicate = table.insert(*table.find("2"));
+    assert(!duplicate && table.bucket_count() == before);
+    table.insert("11");
+    assert(table.size() == 12 && table.bucket_count() > before);
+
+    // Keep a single live key while cycling through many temporary keys.
+    int calls = 0;
+    struct CountingHash {
+        int* calls;
+        std::size_t operator()(int key) const {
+            ++*calls;
+            return std::hash<int>{}(key);
+        }
+    };
+    m1une::ds::HashSet<int, CountingHash> sparse(4096, CountingHash{&calls});
+    sparse.insert(0);
+    for (int i = 1; i <= 512; ++i) {
+        sparse.insert(i);
+        sparse.erase(i);
+    }
+    assert(calls < 1100 && sparse.size() == 1 && sparse.contains(0));
+}
+
 void self_test() {
+    test_rebuild();
     m1une::ds::HashSet<long long> st;
     assert(st.empty());
     assert(st.insert(5));
@@ -29,6 +57,10 @@ void self_test() {
     for (int i = 500; i < 1000; i++) assert(large.contains(xs[i]));
     auto copied_large = large;
     auto moved_large = std::move(copied_large);
+    assert(copied_large.empty() && copied_large.load_factor() == 0.0);
+    assert(!copied_large.contains(0) && !copied_large.erase(0));
+    copied_large.insert(42);
+    assert(copied_large.contains(42));
     for (int i = 500; i < 1000; i++) assert(moved_large.contains(xs[i]));
 
     m1une::ds::HashSet<int> tested;
