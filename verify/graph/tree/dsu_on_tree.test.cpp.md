@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: ds/range_query/fenwick_tree.hpp
+    title: Fenwick Tree (Binary Indexed Tree)
+  - icon: ':heavy_check_mark:'
     path: graph/graph.hpp
     title: Graph
   - icon: ':heavy_check_mark:'
@@ -20,25 +23,55 @@ data:
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     '*NOT_SPECIAL_COMMENTS*': ''
-    PROBLEM: https://judge.yosupo.jp/problem/aplusb
+    PROBLEM: https://judge.yosupo.jp/problem/vertex_add_subtree_sum
     links:
-    - https://judge.yosupo.jp/problem/aplusb
+    - https://judge.yosupo.jp/problem/vertex_add_subtree_sum
   bundledCode: "#line 1 \"verify/graph/tree/dsu_on_tree.test.cpp\"\n#define PROBLEM\
-    \ \"https://judge.yosupo.jp/problem/aplusb\"\n\n#line 1 \"graph/tree/dsu_on_tree.hpp\"\
-    \n\n\n\n#include <cassert>\n#include <utility>\n#include <vector>\n\n#line 1 \"\
-    graph/graph.hpp\"\n\n\n\n#include <algorithm>\n#include <array>\n#line 9 \"graph/graph.hpp\"\
-    \n\nnamespace m1une {\nnamespace graph {\n\ntemplate <class T = int>\nstruct Edge\
-    \ {\n    using cost_type = T;\n\n    int from;\n    int to;\n    T cost;\n   \
-    \ int id;\n    bool alive;\n\n    Edge() : from(-1), to(-1), cost(T()), id(-1),\
-    \ alive(true) {}\n    Edge(int from_, int to_, T cost_ = T(1), int id_ = -1, bool\
-    \ alive_ = true)\n        : from(from_), to(to_), cost(cost_), id(id_), alive(alive_)\
-    \ {}\n\n    int other(int v) const {\n        assert(v == from || v == to);\n\
-    \        return from ^ to ^ v;\n    }\n};\n\ntemplate <class T = int>\nstruct\
-    \ Graph {\n    using edge_type = Edge<T>;\n    using cost_type = T;\n\n   private:\n\
-    \    struct EdgePositions {\n        std::array<std::pair<int, int>, 2> value{};\n\
-    \        int size = 0;\n\n        void push_back(std::pair<int, int> position)\
-    \ {\n            assert(size < 2);\n            value[size++] = position;\n  \
-    \      }\n    };\n\n    int _n;\n    int _edge_count;\n    std::vector<std::vector<edge_type>>\
+    \ \"https://judge.yosupo.jp/problem/vertex_add_subtree_sum\"\n\n#include <algorithm>\n\
+    #include <bit>\n#include <cassert>\n#include <cstdint>\n#include <set>\n#include\
+    \ <vector>\n\n#line 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#line 7 \"ds/range_query/fenwick_tree.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <typename T>\nstruct FenwickTree\
+    \ {\n   private:\n    int _n;\n    int _max_power;\n    std::vector<T> _data;\n\
+    \n    T prefix_sum(int r) const {\n        T result{};\n        const T* data\
+    \ = _data.data();\n        while (r > 0) {\n            result += data[r];\n \
+    \           r -= r & -r;\n        }\n        return result;\n    }\n\n   public:\n\
+    \    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit FenwickTree(int n)\n\
+    \        : _n(n), _max_power(std::bit_floor(unsigned(n))), _data(n + 1, T{}) {}\n\
+    \n    explicit FenwickTree(const std::vector<T>& a)\n        : _n(int(a.size())),\n\
+    \          _max_power(std::bit_floor(unsigned(_n))),\n          _data(a.size()\
+    \ + 1, T{}) {\n        for (int i = 1; i <= _n; ++i) {\n            _data[i] +=\
+    \ a[i - 1];\n            const int p = i + (i & -i);\n            if (p <= _n)\
+    \ {\n                _data[p] += _data[i];\n            }\n        }\n    }\n\n\
+    \    int size() const {\n        return _n;\n    }\n\n    bool empty() const {\n\
+    \        return _n == 0;\n    }\n\n    // Adds `x` to the element at zero-based\
+    \ index `p`.\n    void add(int p, const T& x) {\n        assert(0 <= p && p <\
+    \ _n);\n        ++p;\n        T* data = _data.data();\n        while (p <= _n)\
+    \ {\n            data[p] += x;\n            p += p & -p;\n        }\n    }\n\n\
+    \    // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
+    \ {\n        assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\
+    \n    // Returns the sum of elements in the range [l, r).\n    T sum(int l, int\
+    \ r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r)\
+    \ - prefix_sum(l);\n    }\n\n    // Returns the minimum index `r` such that the\
+    \ sum of [0, r) >= w.\n    // Requires all elements in the tree to be non-negative.\n\
+    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        int\
+    \ x = 0;\n        const T* data = _data.data();\n        for (int k = _max_power;\
+    \ k > 0; k >>= 1) {\n            if (x + k <= _n && data[x + k] < w) {\n     \
+    \           w -= data[x + k];\n                x += k;\n            }\n      \
+    \  }\n        return x + 1;\n    }\n};\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n\n#line 1 \"graph/graph.hpp\"\n\n\n\n#line 5 \"graph/graph.hpp\"\n\
+    #include <array>\n#line 7 \"graph/graph.hpp\"\n#include <utility>\n#line 9 \"\
+    graph/graph.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\ntemplate <class T\
+    \ = int>\nstruct Edge {\n    using cost_type = T;\n\n    int from;\n    int to;\n\
+    \    T cost;\n    int id;\n    bool alive;\n\n    Edge() : from(-1), to(-1), cost(T()),\
+    \ id(-1), alive(true) {}\n    Edge(int from_, int to_, T cost_ = T(1), int id_\
+    \ = -1, bool alive_ = true)\n        : from(from_), to(to_), cost(cost_), id(id_),\
+    \ alive(alive_) {}\n\n    int other(int v) const {\n        assert(v == from ||\
+    \ v == to);\n        return from ^ to ^ v;\n    }\n};\n\ntemplate <class T = int>\n\
+    struct Graph {\n    using edge_type = Edge<T>;\n    using cost_type = T;\n\n \
+    \  private:\n    struct EdgePositions {\n        std::array<std::pair<int, int>,\
+    \ 2> value{};\n        int size = 0;\n\n        void push_back(std::pair<int,\
+    \ int> position) {\n            assert(size < 2);\n            value[size++] =\
+    \ position;\n        }\n    };\n\n    int _n;\n    int _edge_count;\n    std::vector<std::vector<edge_type>>\
     \ _g;\n    std::vector<EdgePositions> _edge_positions;\n\n   public:\n    Graph()\
     \ : _n(0), _edge_count(0) {}\n    explicit Graph(int n) : _n(n), _edge_count(0),\
     \ _g(n) {\n        assert(0 <= n);\n    }\n\n    int size() const {\n        return\
@@ -89,9 +122,11 @@ data:
     \         result._g[e.to].push_back(edge_type(e.to, e.from, e.cost, e.id, e.alive));\n\
     \                if (0 <= e.id && e.id < _edge_count) result._edge_positions[e.id].push_back({e.to,\
     \ idx});\n            }\n        }\n        return result;\n    }\n};\n\n}  //\
-    \ namespace graph\n}  // namespace m1une\n\n\n#line 9 \"graph/tree/dsu_on_tree.hpp\"\
-    \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct DsuOnTree\
-    \ {\n    int n;\n    int root;\n    std::vector<int> parent;\n    std::vector<int>\
+    \ namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/dsu_on_tree.hpp\"\
+    \n\n\n\n#line 5 \"graph/tree/dsu_on_tree.hpp\"\n#include <concepts>\n#line 8 \"\
+    graph/tree/dsu_on_tree.hpp\"\n\n#line 10 \"graph/tree/dsu_on_tree.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct DsuOnTree {\n\
+    \    int n;\n    int root;\n    std::vector<int> parent;\n    std::vector<int>\
     \ parent_edge;\n    std::vector<int> depth;\n    std::vector<int> subtree_size;\n\
     \    std::vector<int> heavy_child;\n    std::vector<int> tin;\n    std::vector<int>\
     \ tout;\n    std::vector<int> order;\n    std::vector<std::vector<int>> children;\n\
@@ -123,26 +158,29 @@ data:
     \        }\n    }\n\n    int size() const {\n        return n;\n    }\n\n    bool\
     \ empty() const {\n        return n == 0;\n    }\n\n    std::pair<int, int> subtree_range(int\
     \ vertex) const {\n        assert(0 <= vertex && vertex < n);\n        return\
-    \ {tin[vertex], tout[vertex]};\n    }\n\n    // Runs DSU on tree. `add(v)` inserts\
-    \ one vertex into the maintained state,\n    // `remove(v)` erases it, and `answer(v)`\
-    \ observes the state for subtree(v).\n    template <class Add, class Remove, class\
-    \ Answer>\n    void run(Add add, Remove remove, Answer answer) const {\n     \
-    \   if (n == 0) return;\n\n        enum ActionType {\n            Process,\n \
-    \           AddSubtree,\n            AddVertex,\n            AnswerVertex,\n \
-    \           RemoveSubtree,\n        };\n        struct Action {\n            ActionType\
-    \ type;\n            int vertex;\n            bool keep;\n        };\n\n     \
-    \   std::vector<Action> actions;\n        actions.reserve(3 * std::size_t(n));\n\
-    \        actions.push_back(Action{Process, root, true});\n\n        while (!actions.empty())\
-    \ {\n            Action action = actions.back();\n            actions.pop_back();\n\
-    \            int vertex = action.vertex;\n\n            if (action.type == AddSubtree)\
-    \ {\n                for (int index = tin[vertex]; index < tout[vertex]; ++index)\
-    \ {\n                    add(order[index]);\n                }\n            }\
-    \ else if (action.type == AddVertex) {\n                add(vertex);\n       \
-    \     } else if (action.type == AnswerVertex) {\n                answer(vertex);\n\
-    \            } else if (action.type == RemoveSubtree) {\n                for (int\
-    \ index = tin[vertex]; index < tout[vertex]; ++index) {\n                    remove(order[index]);\n\
-    \                }\n            } else {\n                if (!action.keep) {\n\
-    \                    actions.push_back(Action{\n                        RemoveSubtree,\n\
+    \ {tin[vertex], tout[vertex]};\n    }\n\n    // Start empty. At answer(v) the\
+    \ state is exactly subtree(v).\n    // Discard a light subtree with remove(v)\
+    \ per vertex or one clear().\n    // Prefer the original per-vertex form if both\
+    \ calls are valid.\n    template <class Add, class Reset, class Answer>\n    void\
+    \ run(Add add, Reset reset, Answer answer) const {\n        if (n == 0) return;\n\
+    \n        enum ActionType {\n            Process,\n            AddSubtree,\n \
+    \           AddVertex,\n            AnswerVertex,\n            DiscardSubtree,\n\
+    \        };\n        struct Action {\n            ActionType type;\n         \
+    \   int vertex;\n            bool keep;\n        };\n\n        std::vector<Action>\
+    \ actions;\n        actions.reserve(3 * std::size_t(n));\n        actions.push_back(Action{Process,\
+    \ root, true});\n\n        while (!actions.empty()) {\n            Action action\
+    \ = actions.back();\n            actions.pop_back();\n            int vertex =\
+    \ action.vertex;\n\n            if (action.type == AddSubtree) {\n           \
+    \     for (int index = tin[vertex]; index < tout[vertex]; ++index) {\n       \
+    \             add(order[index]);\n                }\n            } else if (action.type\
+    \ == AddVertex) {\n                add(vertex);\n            } else if (action.type\
+    \ == AnswerVertex) {\n                answer(vertex);\n            } else if (action.type\
+    \ == DiscardSubtree) {\n                if constexpr (std::invocable<Reset&, const\
+    \ int&>) {\n                    for (int index = tin[vertex]; index < tout[vertex];\
+    \ ++index) {\n                        reset(order[index]);\n                 \
+    \   }\n                } else {\n                    reset();\n              \
+    \  }\n            } else {\n                if (!action.keep) {\n            \
+    \        actions.push_back(Action{\n                        DiscardSubtree,\n\
     \                        vertex,\n                        false,\n           \
     \         });\n                }\n                actions.push_back(Action{AnswerVertex,\
     \ vertex, false});\n                actions.push_back(Action{AddVertex, vertex,\
@@ -157,21 +195,19 @@ data:
     \ children[vertex]) {\n                    if (child != heavy_child[vertex]) {\n\
     \                        actions.push_back(Action{Process, child, false});\n \
     \                   }\n                }\n            }\n        }\n    }\n};\n\
-    \n}  // namespace tree\n}  // namespace m1une\n\n\n#line 4 \"verify/graph/tree/dsu_on_tree.test.cpp\"\
-    \n\n#line 7 \"verify/graph/tree/dsu_on_tree.test.cpp\"\n#include <cstdint>\n#line\
-    \ 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\n#include\
-    \ <cerrno>\n#include <charconv>\n#include <cstddef>\n#include <cstdio>\n#include\
-    \ <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#include\
-    \ <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
-    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
-    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
-    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
-    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
-    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
-    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
-    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
-    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
-    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \n}  // namespace tree\n}  // namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\
+    \n\n\n\n#line 6 \"utilities/fast_io.hpp\"\n#include <cerrno>\n#include <charconv>\n\
+    #include <cstddef>\n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\
+    \n#include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
+    #include <type_traits>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n\
+    #line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
+    \nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
+    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
+    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
+    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
+    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
+    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
+    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -440,57 +476,8 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 9 \"verify/graph/tree/dsu_on_tree.test.cpp\"\n#include <set>\n\
-    #line 11 \"verify/graph/tree/dsu_on_tree.test.cpp\"\n\n#line 13 \"verify/graph/tree/dsu_on_tree.test.cpp\"\
-    \n\nnamespace {\n\nvoid check(\n    const m1une::graph::Graph<int>& graph,\n \
-    \   const std::vector<int>& color,\n    int root\n) {\n    int n = graph.size();\n\
-    \    m1une::tree::DsuOnTree<int> dsu(graph, root);\n    assert(dsu.size() == n);\n\
-    \    assert(dsu.root == root);\n\n    std::vector<int> frequency(12, 0);\n   \
-    \ std::vector<int> answer(n, 0);\n    std::vector<int> active(n, 0);\n    int\
-    \ distinct = 0;\n\n    dsu.run(\n        [&](int vertex) {\n            assert(active[vertex]\
-    \ == 0);\n            active[vertex] = 1;\n            if (frequency[color[vertex]]++\
-    \ == 0) distinct++;\n        },\n        [&](int vertex) {\n            assert(active[vertex]\
-    \ == 1);\n            active[vertex] = 0;\n            if (--frequency[color[vertex]]\
-    \ == 0) distinct--;\n        },\n        [&](int vertex) {\n            answer[vertex]\
-    \ = distinct;\n            for (int index = 0; index < n; ++index) {\n       \
-    \         [[maybe_unused]] bool in_subtree =\n                    dsu.tin[vertex]\
-    \ <= dsu.tin[index]\n                    && dsu.tin[index] < dsu.tout[vertex];\n\
-    \                assert(bool(active[index]) == in_subtree);\n            }\n \
-    \       }\n    );\n\n    for (int vertex = 0; vertex < n; ++vertex) {\n      \
-    \  std::set<int> expected;\n        for (\n            int index = dsu.tin[vertex];\n\
-    \            index < dsu.tout[vertex];\n            ++index\n        ) {\n   \
-    \         expected.insert(color[dsu.order[index]]);\n        }\n        assert(answer[vertex]\
-    \ == int(expected.size()));\n        assert(dsu.tout[vertex] - dsu.tin[vertex]\
-    \ == dsu.subtree_size[vertex]);\n        if (dsu.heavy_child[vertex] != -1) {\n\
-    \            for ([[maybe_unused]] int child : dsu.children[vertex]) {\n     \
-    \           assert(\n                    dsu.subtree_size[child]\n           \
-    \         <= dsu.subtree_size[dsu.heavy_child[vertex]]\n                );\n \
-    \           }\n        }\n    }\n}\n\nvoid test_empty() {\n    m1une::graph::Graph<int>\
-    \ graph(0);\n    m1une::tree::DsuOnTree<int> dsu(graph);\n    assert(dsu.empty());\n\
-    \    dsu.run(\n        [](int) { assert(false); },\n        [](int) { assert(false);\
-    \ },\n        [](int) { assert(false); }\n    );\n}\n\nvoid test_randomized()\
-    \ {\n    std::uint64_t state = 401;\n    auto random = [&state]() {\n        state\
-    \ ^= state << 7;\n        state ^= state >> 9;\n        return state;\n    };\n\
-    \n    for (int trial = 0; trial < 2500; ++trial) {\n        int n = 1 + int(random()\
-    \ % 60);\n        m1une::graph::Graph<int> graph(n);\n        for (int vertex\
-    \ = 1; vertex < n; ++vertex) {\n            graph.add_edge(vertex, int(random()\
-    \ % vertex));\n        }\n        std::vector<int> color(n);\n        for (int&\
-    \ value : color) value = int(random() % 12);\n        check(graph, color, int(random()\
-    \ % n));\n    }\n}\n\nvoid test_long_path() {\n    constexpr int n = 200000;\n\
-    \    m1une::graph::Graph<int> graph(n);\n    for (int vertex = 1; vertex < n;\
-    \ ++vertex) {\n        graph.add_edge(vertex - 1, vertex);\n    }\n\n    m1une::tree::DsuOnTree<int>\
-    \ dsu(graph);\n    int count = 0;\n    std::vector<int> answer(n);\n    dsu.run(\n\
-    \        [&](int) { count++; },\n        [&](int) { count--; },\n        [&](int\
-    \ vertex) { answer[vertex] = count; }\n    );\n    assert(answer[0] == n);\n \
-    \   assert(answer[n - 1] == 1);\n}\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_empty();\n\
-    \    test_randomized();\n    test_long_path();\n\n    long long a, b;\n    fast_input\
-    \ >> a >> b;\n    fast_output << a + b << '\\n';\n}\n"
-  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include \"\
-    ../../../graph/tree/dsu_on_tree.hpp\"\n\n#include <algorithm>\n#include <cassert>\n\
-    #include <cstdint>\n#include \"../../../utilities/fast_io.hpp\"\n#include <set>\n\
-    #include <vector>\n\n#include \"../../../graph/graph.hpp\"\n\nnamespace {\n\n\
-    void check(\n    const m1une::graph::Graph<int>& graph,\n    const std::vector<int>&\
+    \ m1une\n\n\n#line 14 \"verify/graph/tree/dsu_on_tree.test.cpp\"\n\nnamespace\
+    \ {\n\nvoid check(\n    const m1une::graph::Graph<int>& graph,\n    const std::vector<int>&\
     \ color,\n    int root\n) {\n    int n = graph.size();\n    m1une::tree::DsuOnTree<int>\
     \ dsu(graph, root);\n    assert(dsu.size() == n);\n    assert(dsu.root == root);\n\
     \n    std::vector<int> frequency(12, 0);\n    std::vector<int> answer(n, 0);\n\
@@ -504,8 +491,19 @@ data:
     \         [[maybe_unused]] bool in_subtree =\n                    dsu.tin[vertex]\
     \ <= dsu.tin[index]\n                    && dsu.tin[index] < dsu.tout[vertex];\n\
     \                assert(bool(active[index]) == in_subtree);\n            }\n \
-    \       }\n    );\n\n    for (int vertex = 0; vertex < n; ++vertex) {\n      \
-    \  std::set<int> expected;\n        for (\n            int index = dsu.tin[vertex];\n\
+    \       }\n    );\n\n    assert(std::count(active.begin(), active.end(), 1) ==\
+    \ n);\n\n    // A bit per color supports insertion and a whole-state reset without\n\
+    \    // tracking how many vertices contributed each bit.\n    unsigned mask =\
+    \ 0;\n    int clears = 0, size = 0, answers = 0;\n    dsu.run(\n        [&](int\
+    \ v) {\n            mask |= 1u << color[v];\n            ++size;\n        },\n\
+    \        [&]() {\n            assert(size > 0);\n            mask = 0;\n     \
+    \       size = 0;\n            ++clears;\n        },\n        [&](int v) {\n \
+    \           assert(size == dsu.subtree_size[v]);\n            assert(std::popcount(mask)\
+    \ == answer[v]);\n            ++answers;\n        }\n    );\n    assert(size ==\
+    \ n && answers == n && std::popcount(mask) == distinct);\n    int light_edges\
+    \ = 0;\n    for (int vertex = 0; vertex < n; ++vertex) {\n        if (vertex !=\
+    \ root && dsu.heavy_child[dsu.parent[vertex]] != vertex) ++light_edges;\n    \
+    \    std::set<int> expected;\n        for (\n            int index = dsu.tin[vertex];\n\
     \            index < dsu.tout[vertex];\n            ++index\n        ) {\n   \
     \         expected.insert(color[dsu.order[index]]);\n        }\n        assert(answer[vertex]\
     \ == int(expected.size()));\n        assert(dsu.tout[vertex] - dsu.tin[vertex]\
@@ -513,36 +511,141 @@ data:
     \            for ([[maybe_unused]] int child : dsu.children[vertex]) {\n     \
     \           assert(\n                    dsu.subtree_size[child]\n           \
     \         <= dsu.subtree_size[dsu.heavy_child[vertex]]\n                );\n \
-    \           }\n        }\n    }\n}\n\nvoid test_empty() {\n    m1une::graph::Graph<int>\
-    \ graph(0);\n    m1une::tree::DsuOnTree<int> dsu(graph);\n    assert(dsu.empty());\n\
-    \    dsu.run(\n        [](int) { assert(false); },\n        [](int) { assert(false);\
-    \ },\n        [](int) { assert(false); }\n    );\n}\n\nvoid test_randomized()\
-    \ {\n    std::uint64_t state = 401;\n    auto random = [&state]() {\n        state\
-    \ ^= state << 7;\n        state ^= state >> 9;\n        return state;\n    };\n\
-    \n    for (int trial = 0; trial < 2500; ++trial) {\n        int n = 1 + int(random()\
-    \ % 60);\n        m1une::graph::Graph<int> graph(n);\n        for (int vertex\
-    \ = 1; vertex < n; ++vertex) {\n            graph.add_edge(vertex, int(random()\
-    \ % vertex));\n        }\n        std::vector<int> color(n);\n        for (int&\
-    \ value : color) value = int(random() % 12);\n        check(graph, color, int(random()\
-    \ % n));\n    }\n}\n\nvoid test_long_path() {\n    constexpr int n = 200000;\n\
-    \    m1une::graph::Graph<int> graph(n);\n    for (int vertex = 1; vertex < n;\
-    \ ++vertex) {\n        graph.add_edge(vertex - 1, vertex);\n    }\n\n    m1une::tree::DsuOnTree<int>\
-    \ dsu(graph);\n    int count = 0;\n    std::vector<int> answer(n);\n    dsu.run(\n\
-    \        [&](int) { count++; },\n        [&](int) { count--; },\n        [&](int\
-    \ vertex) { answer[vertex] = count; }\n    );\n    assert(answer[0] == n);\n \
-    \   assert(answer[n - 1] == 1);\n}\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_empty();\n\
-    \    test_randomized();\n    test_long_path();\n\n    long long a, b;\n    fast_input\
-    \ >> a >> b;\n    fast_output << a + b << '\\n';\n}\n"
+    \           }\n        }\n    }\n    assert(clears == light_edges);\n}\n\nvoid\
+    \ test_empty() {\n    m1une::graph::Graph<int> graph(0);\n    m1une::tree::DsuOnTree<int>\
+    \ dsu(graph);\n    assert(dsu.empty());\n    dsu.run(\n        [](int) { assert(false);\
+    \ },\n        [](int) { assert(false); },\n        [](int) { assert(false); }\n\
+    \    );\n    dsu.run(\n        [](int) { assert(false); },\n        []() { assert(false);\
+    \ },\n        [](int) { assert(false); }\n    );\n}\n\nvoid test_ambiguous_reset()\
+    \ {\n    m1une::graph::Graph<int> graph(3);\n    graph.add_edge(0, 1);\n    graph.add_edge(0,\
+    \ 2);\n    m1une::tree::DsuOnTree dsu(graph);\n    int removed = -1;\n    dsu.run([](int)\
+    \ {}, [&](int v = -1) { removed = v; }, [](int) {});\n    assert(removed == 2);\n\
+    }\n\nvoid test_randomized() {\n    std::uint64_t state = 401;\n    auto random\
+    \ = [&state]() {\n        state ^= state << 7;\n        state ^= state >> 9;\n\
+    \        return state;\n    };\n\n    for (int trial = 0; trial < 2500; ++trial)\
+    \ {\n        int n = 1 + int(random() % 60);\n        m1une::graph::Graph<int>\
+    \ graph(n);\n        for (int vertex = 1; vertex < n; ++vertex) {\n          \
+    \  graph.add_edge(vertex, int(random() % vertex));\n        }\n        std::vector<int>\
+    \ color(n);\n        for (int& value : color) value = int(random() % 12);\n  \
+    \      check(graph, color, int(random() % n));\n    }\n}\n\nvoid test_long_path()\
+    \ {\n    constexpr int n = 200000;\n    m1une::graph::Graph<int> graph(n);\n \
+    \   for (int vertex = 1; vertex < n; ++vertex) {\n        graph.add_edge(vertex\
+    \ - 1, vertex);\n    }\n\n    m1une::tree::DsuOnTree<int> dsu(graph);\n    int\
+    \ count = 0;\n    std::vector<int> answer(n);\n    dsu.run(\n        [&](int)\
+    \ { count++; },\n        [&](int) { count--; },\n        [&](int vertex) { answer[vertex]\
+    \ = count; }\n    );\n    assert(answer[0] == n);\n    assert(answer[n - 1] ==\
+    \ 1);\n    count = 0;\n    dsu.run(\n        [&](int) { ++count; },\n        []()\
+    \ { assert(false); },  // A path rooted at one end has no light edges.\n     \
+    \   [&](int v) { assert(answer[v] == count); }\n    );\n    assert(count == n);\n\
+    }\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n\
+    \    m1une::utilities::FastOutput fast_output;\n\n    test_empty();\n    test_ambiguous_reset();\n\
+    \    test_randomized();\n    test_long_path();\n\n    int n, q;\n    fast_input\
+    \ >> n >> q;\n    std::vector<long long> value(n), initial_sum(n);\n    for (auto&\
+    \ x : value) fast_input >> x;\n    m1une::graph::Graph<int> graph(n);\n    for\
+    \ (int v = 1; v < n; ++v) {\n        int parent;\n        fast_input >> parent;\n\
+    \        graph.add_edge(parent, v);\n    }\n\n    // Compute the initial sums\
+    \ with DSU on tree. Keep later increments\n    // separately in Euler order so\
+    \ that queries can be answered online.\n    m1une::tree::DsuOnTree dsu(graph);\n\
+    \    long long sum = 0;\n    dsu.run(\n        [&](int v) { sum += value[v]; },\n\
+    \        [&]() { sum = 0; },\n        [&](int v) { initial_sum[v] = sum; }\n \
+    \   );\n    m1une::ds::FenwickTree<long long> increments(n);\n    while (q--)\
+    \ {\n        int type, v;\n        fast_input >> type >> v;\n        if (type\
+    \ == 0) {\n            long long x;\n            fast_input >> x;\n          \
+    \  increments.add(dsu.tin[v], x);\n        } else {\n            auto [left, right]\
+    \ = dsu.subtree_range(v);\n            fast_output << initial_sum[v] + increments.sum(left,\
+    \ right) << '\\n';\n        }\n    }\n}\n"
+  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/vertex_add_subtree_sum\"\
+    \n\n#include <algorithm>\n#include <bit>\n#include <cassert>\n#include <cstdint>\n\
+    #include <set>\n#include <vector>\n\n#include \"../../../ds/range_query/fenwick_tree.hpp\"\
+    \n#include \"../../../graph/graph.hpp\"\n#include \"../../../graph/tree/dsu_on_tree.hpp\"\
+    \n#include \"../../../utilities/fast_io.hpp\"\n\nnamespace {\n\nvoid check(\n\
+    \    const m1une::graph::Graph<int>& graph,\n    const std::vector<int>& color,\n\
+    \    int root\n) {\n    int n = graph.size();\n    m1une::tree::DsuOnTree<int>\
+    \ dsu(graph, root);\n    assert(dsu.size() == n);\n    assert(dsu.root == root);\n\
+    \n    std::vector<int> frequency(12, 0);\n    std::vector<int> answer(n, 0);\n\
+    \    std::vector<int> active(n, 0);\n    int distinct = 0;\n\n    dsu.run(\n \
+    \       [&](int vertex) {\n            assert(active[vertex] == 0);\n        \
+    \    active[vertex] = 1;\n            if (frequency[color[vertex]]++ == 0) distinct++;\n\
+    \        },\n        [&](int vertex) {\n            assert(active[vertex] == 1);\n\
+    \            active[vertex] = 0;\n            if (--frequency[color[vertex]] ==\
+    \ 0) distinct--;\n        },\n        [&](int vertex) {\n            answer[vertex]\
+    \ = distinct;\n            for (int index = 0; index < n; ++index) {\n       \
+    \         [[maybe_unused]] bool in_subtree =\n                    dsu.tin[vertex]\
+    \ <= dsu.tin[index]\n                    && dsu.tin[index] < dsu.tout[vertex];\n\
+    \                assert(bool(active[index]) == in_subtree);\n            }\n \
+    \       }\n    );\n\n    assert(std::count(active.begin(), active.end(), 1) ==\
+    \ n);\n\n    // A bit per color supports insertion and a whole-state reset without\n\
+    \    // tracking how many vertices contributed each bit.\n    unsigned mask =\
+    \ 0;\n    int clears = 0, size = 0, answers = 0;\n    dsu.run(\n        [&](int\
+    \ v) {\n            mask |= 1u << color[v];\n            ++size;\n        },\n\
+    \        [&]() {\n            assert(size > 0);\n            mask = 0;\n     \
+    \       size = 0;\n            ++clears;\n        },\n        [&](int v) {\n \
+    \           assert(size == dsu.subtree_size[v]);\n            assert(std::popcount(mask)\
+    \ == answer[v]);\n            ++answers;\n        }\n    );\n    assert(size ==\
+    \ n && answers == n && std::popcount(mask) == distinct);\n    int light_edges\
+    \ = 0;\n    for (int vertex = 0; vertex < n; ++vertex) {\n        if (vertex !=\
+    \ root && dsu.heavy_child[dsu.parent[vertex]] != vertex) ++light_edges;\n    \
+    \    std::set<int> expected;\n        for (\n            int index = dsu.tin[vertex];\n\
+    \            index < dsu.tout[vertex];\n            ++index\n        ) {\n   \
+    \         expected.insert(color[dsu.order[index]]);\n        }\n        assert(answer[vertex]\
+    \ == int(expected.size()));\n        assert(dsu.tout[vertex] - dsu.tin[vertex]\
+    \ == dsu.subtree_size[vertex]);\n        if (dsu.heavy_child[vertex] != -1) {\n\
+    \            for ([[maybe_unused]] int child : dsu.children[vertex]) {\n     \
+    \           assert(\n                    dsu.subtree_size[child]\n           \
+    \         <= dsu.subtree_size[dsu.heavy_child[vertex]]\n                );\n \
+    \           }\n        }\n    }\n    assert(clears == light_edges);\n}\n\nvoid\
+    \ test_empty() {\n    m1une::graph::Graph<int> graph(0);\n    m1une::tree::DsuOnTree<int>\
+    \ dsu(graph);\n    assert(dsu.empty());\n    dsu.run(\n        [](int) { assert(false);\
+    \ },\n        [](int) { assert(false); },\n        [](int) { assert(false); }\n\
+    \    );\n    dsu.run(\n        [](int) { assert(false); },\n        []() { assert(false);\
+    \ },\n        [](int) { assert(false); }\n    );\n}\n\nvoid test_ambiguous_reset()\
+    \ {\n    m1une::graph::Graph<int> graph(3);\n    graph.add_edge(0, 1);\n    graph.add_edge(0,\
+    \ 2);\n    m1une::tree::DsuOnTree dsu(graph);\n    int removed = -1;\n    dsu.run([](int)\
+    \ {}, [&](int v = -1) { removed = v; }, [](int) {});\n    assert(removed == 2);\n\
+    }\n\nvoid test_randomized() {\n    std::uint64_t state = 401;\n    auto random\
+    \ = [&state]() {\n        state ^= state << 7;\n        state ^= state >> 9;\n\
+    \        return state;\n    };\n\n    for (int trial = 0; trial < 2500; ++trial)\
+    \ {\n        int n = 1 + int(random() % 60);\n        m1une::graph::Graph<int>\
+    \ graph(n);\n        for (int vertex = 1; vertex < n; ++vertex) {\n          \
+    \  graph.add_edge(vertex, int(random() % vertex));\n        }\n        std::vector<int>\
+    \ color(n);\n        for (int& value : color) value = int(random() % 12);\n  \
+    \      check(graph, color, int(random() % n));\n    }\n}\n\nvoid test_long_path()\
+    \ {\n    constexpr int n = 200000;\n    m1une::graph::Graph<int> graph(n);\n \
+    \   for (int vertex = 1; vertex < n; ++vertex) {\n        graph.add_edge(vertex\
+    \ - 1, vertex);\n    }\n\n    m1une::tree::DsuOnTree<int> dsu(graph);\n    int\
+    \ count = 0;\n    std::vector<int> answer(n);\n    dsu.run(\n        [&](int)\
+    \ { count++; },\n        [&](int) { count--; },\n        [&](int vertex) { answer[vertex]\
+    \ = count; }\n    );\n    assert(answer[0] == n);\n    assert(answer[n - 1] ==\
+    \ 1);\n    count = 0;\n    dsu.run(\n        [&](int) { ++count; },\n        []()\
+    \ { assert(false); },  // A path rooted at one end has no light edges.\n     \
+    \   [&](int v) { assert(answer[v] == count); }\n    );\n    assert(count == n);\n\
+    }\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n\
+    \    m1une::utilities::FastOutput fast_output;\n\n    test_empty();\n    test_ambiguous_reset();\n\
+    \    test_randomized();\n    test_long_path();\n\n    int n, q;\n    fast_input\
+    \ >> n >> q;\n    std::vector<long long> value(n), initial_sum(n);\n    for (auto&\
+    \ x : value) fast_input >> x;\n    m1une::graph::Graph<int> graph(n);\n    for\
+    \ (int v = 1; v < n; ++v) {\n        int parent;\n        fast_input >> parent;\n\
+    \        graph.add_edge(parent, v);\n    }\n\n    // Compute the initial sums\
+    \ with DSU on tree. Keep later increments\n    // separately in Euler order so\
+    \ that queries can be answered online.\n    m1une::tree::DsuOnTree dsu(graph);\n\
+    \    long long sum = 0;\n    dsu.run(\n        [&](int v) { sum += value[v]; },\n\
+    \        [&]() { sum = 0; },\n        [&](int v) { initial_sum[v] = sum; }\n \
+    \   );\n    m1une::ds::FenwickTree<long long> increments(n);\n    while (q--)\
+    \ {\n        int type, v;\n        fast_input >> type >> v;\n        if (type\
+    \ == 0) {\n            long long x;\n            fast_input >> x;\n          \
+    \  increments.add(dsu.tin[v], x);\n        } else {\n            auto [left, right]\
+    \ = dsu.subtree_range(v);\n            fast_output << initial_sum[v] + increments.sum(left,\
+    \ right) << '\\n';\n        }\n    }\n}\n"
   dependsOn:
+  - ds/range_query/fenwick_tree.hpp
+  - graph/graph.hpp
   - graph/tree/dsu_on_tree.hpp
   - graph/graph.hpp
   - utilities/fast_io.hpp
-  - graph/graph.hpp
   isVerificationFile: true
   path: verify/graph/tree/dsu_on_tree.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-21 02:36:29+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/tree/dsu_on_tree.test.cpp

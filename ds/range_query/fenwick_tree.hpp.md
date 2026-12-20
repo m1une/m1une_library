@@ -37,6 +37,9 @@ data:
     path: verify/geometry/rational.test.cpp
     title: verify/geometry/rational.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/dsu_on_tree.test.cpp
+    title: verify/graph/tree/dsu_on_tree.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/tree/vertex_add_subtree_sum.test.cpp
     title: verify/graph/tree/vertex_add_subtree_sum.test.cpp
   _isVerificationFailed: false
@@ -122,6 +125,7 @@ data:
   - verify/geometry/centroid.test.cpp
   - verify/geometry/rational.test.cpp
   - verify/algo/offline/mo.test.cpp
+  - verify/graph/tree/dsu_on_tree.test.cpp
   - verify/graph/tree/vertex_add_subtree_sum.test.cpp
 documentation_of: ds/range_query/fenwick_tree.hpp
 layout: document

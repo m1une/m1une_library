@@ -1125,7 +1125,7 @@ data:
     \            );\n        assert((ordered & 1) == 0);\n        result[std::size_t(distance)]\
     \ = static_cast<long long>(ordered / 2);\n    }\n    return result;\n}\n\n}  //\
     \ namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/dsu_on_tree.hpp\"\
-    \n\n\n\n#line 7 \"graph/tree/dsu_on_tree.hpp\"\n\n#line 9 \"graph/tree/dsu_on_tree.hpp\"\
+    \n\n\n\n#line 8 \"graph/tree/dsu_on_tree.hpp\"\n\n#line 10 \"graph/tree/dsu_on_tree.hpp\"\
     \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct DsuOnTree\
     \ {\n    int n;\n    int root;\n    std::vector<int> parent;\n    std::vector<int>\
     \ parent_edge;\n    std::vector<int> depth;\n    std::vector<int> subtree_size;\n\
@@ -1159,26 +1159,29 @@ data:
     \        }\n    }\n\n    int size() const {\n        return n;\n    }\n\n    bool\
     \ empty() const {\n        return n == 0;\n    }\n\n    std::pair<int, int> subtree_range(int\
     \ vertex) const {\n        assert(0 <= vertex && vertex < n);\n        return\
-    \ {tin[vertex], tout[vertex]};\n    }\n\n    // Runs DSU on tree. `add(v)` inserts\
-    \ one vertex into the maintained state,\n    // `remove(v)` erases it, and `answer(v)`\
-    \ observes the state for subtree(v).\n    template <class Add, class Remove, class\
-    \ Answer>\n    void run(Add add, Remove remove, Answer answer) const {\n     \
-    \   if (n == 0) return;\n\n        enum ActionType {\n            Process,\n \
-    \           AddSubtree,\n            AddVertex,\n            AnswerVertex,\n \
-    \           RemoveSubtree,\n        };\n        struct Action {\n            ActionType\
-    \ type;\n            int vertex;\n            bool keep;\n        };\n\n     \
-    \   std::vector<Action> actions;\n        actions.reserve(3 * std::size_t(n));\n\
-    \        actions.push_back(Action{Process, root, true});\n\n        while (!actions.empty())\
-    \ {\n            Action action = actions.back();\n            actions.pop_back();\n\
-    \            int vertex = action.vertex;\n\n            if (action.type == AddSubtree)\
-    \ {\n                for (int index = tin[vertex]; index < tout[vertex]; ++index)\
-    \ {\n                    add(order[index]);\n                }\n            }\
-    \ else if (action.type == AddVertex) {\n                add(vertex);\n       \
-    \     } else if (action.type == AnswerVertex) {\n                answer(vertex);\n\
-    \            } else if (action.type == RemoveSubtree) {\n                for (int\
-    \ index = tin[vertex]; index < tout[vertex]; ++index) {\n                    remove(order[index]);\n\
-    \                }\n            } else {\n                if (!action.keep) {\n\
-    \                    actions.push_back(Action{\n                        RemoveSubtree,\n\
+    \ {tin[vertex], tout[vertex]};\n    }\n\n    // Start empty. At answer(v) the\
+    \ state is exactly subtree(v).\n    // Discard a light subtree with remove(v)\
+    \ per vertex or one clear().\n    // Prefer the original per-vertex form if both\
+    \ calls are valid.\n    template <class Add, class Reset, class Answer>\n    void\
+    \ run(Add add, Reset reset, Answer answer) const {\n        if (n == 0) return;\n\
+    \n        enum ActionType {\n            Process,\n            AddSubtree,\n \
+    \           AddVertex,\n            AnswerVertex,\n            DiscardSubtree,\n\
+    \        };\n        struct Action {\n            ActionType type;\n         \
+    \   int vertex;\n            bool keep;\n        };\n\n        std::vector<Action>\
+    \ actions;\n        actions.reserve(3 * std::size_t(n));\n        actions.push_back(Action{Process,\
+    \ root, true});\n\n        while (!actions.empty()) {\n            Action action\
+    \ = actions.back();\n            actions.pop_back();\n            int vertex =\
+    \ action.vertex;\n\n            if (action.type == AddSubtree) {\n           \
+    \     for (int index = tin[vertex]; index < tout[vertex]; ++index) {\n       \
+    \             add(order[index]);\n                }\n            } else if (action.type\
+    \ == AddVertex) {\n                add(vertex);\n            } else if (action.type\
+    \ == AnswerVertex) {\n                answer(vertex);\n            } else if (action.type\
+    \ == DiscardSubtree) {\n                if constexpr (std::invocable<Reset&, const\
+    \ int&>) {\n                    for (int index = tin[vertex]; index < tout[vertex];\
+    \ ++index) {\n                        reset(order[index]);\n                 \
+    \   }\n                } else {\n                    reset();\n              \
+    \  }\n            } else {\n                if (!action.keep) {\n            \
+    \        actions.push_back(Action{\n                        DiscardSubtree,\n\
     \                        vertex,\n                        false,\n           \
     \         });\n                }\n                actions.push_back(Action{AnswerVertex,\
     \ vertex, false});\n                actions.push_back(Action{AddVertex, vertex,\
@@ -2390,7 +2393,7 @@ data:
   path: graph/tree/all.hpp
   requiredBy:
   - graph/all.hpp
-  timestamp: '2026-12-20 20:52:56+09:00'
+  timestamp: '2026-12-21 02:36:29+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
