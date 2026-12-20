@@ -361,8 +361,8 @@ data:
   timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/two_square_sum.test.cpp
   - verify/math/math_algorithms.test.cpp
+  - verify/math/two_square_sum.test.cpp
 documentation_of: math/two_square_sum.hpp
 layout: document
 title: Sum of Two Squares

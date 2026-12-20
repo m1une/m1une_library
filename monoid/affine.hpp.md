@@ -63,8 +63,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/segtree/persistent_dynamic_dual_segtree.test.cpp
-  - verify/ds/segtree/dual_segtree.test.cpp
   - verify/ds/segtree/dynamic_dual_segtree.test.cpp
+  - verify/ds/segtree/dual_segtree.test.cpp
   - verify/monoid/commutative_flags.test.cpp
   - verify/graph/doubling.test.cpp
 documentation_of: monoid/affine.hpp

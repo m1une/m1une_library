@@ -1053,15 +1053,15 @@ data:
   isVerificationFile: false
   path: math/fps/linear_recurrence.hpp
   requiredBy:
-  - math/all.hpp
   - math/fps/all.hpp
+  - math/all.hpp
   timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/fps/fps_algorithms.test.cpp
   - verify/math/fps/consecutive_terms_of_linear_recurrent_sequence.test.cpp
-  - verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
   - verify/math/fps/find_linear_recurrence.test.cpp
+  - verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp
   - verify/math/math_algorithms.test.cpp
 documentation_of: math/fps/linear_recurrence.hpp
 layout: document

@@ -90,27 +90,27 @@ data:
   isVerificationFile: false
   path: math/integer_division.hpp
   requiredBy:
-  - main.cpp
-  - examples/stress/main.cpp
-  - examples/stress/gen.cpp
-  - examples/stress/wrong.cpp
-  - examples/stress/brute.cpp
-  - pch.hpp
+  - math/all.hpp
+  - math/integer_arithmetic.hpp
   - math/modular_kth_root.hpp
   - math/squarefree_count.hpp
   - math/two_square_sum.hpp
-  - math/all.hpp
-  - math/integer_arithmetic.hpp
   - template.hpp
+  - main.cpp
+  - examples/stress/main.cpp
+  - examples/stress/wrong.cpp
+  - examples/stress/brute.cpp
+  - examples/stress/gen.cpp
+  - pch.hpp
   timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/utilities/template_fast_io.test.cpp
   - verify/math/integer_arithmetic.test.cpp
-  - verify/math/modular_kth_root.test.cpp
-  - verify/math/two_square_sum.test.cpp
-  - verify/math/math_algorithms.test.cpp
   - verify/math/squarefree_count.test.cpp
+  - verify/math/modular_kth_root.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/two_square_sum.test.cpp
 documentation_of: math/integer_division.hpp
 layout: document
 title: Integer Division and Remainders

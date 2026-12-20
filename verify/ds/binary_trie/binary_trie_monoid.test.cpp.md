@@ -48,34 +48,45 @@ data:
     \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
     \ namespace m1une\n\n\n#line 13 \"ds/binary_trie/binary_trie_monoid.hpp\"\n\n\
     namespace m1une {\nnamespace ds {\n\ntemplate <m1une::monoid::IsMonoid Monoid,\n\
-    \          typename UInt = std::uint32_t,\n          int BitWidth = std::numeric_limits<UInt>::digits>\n\
-    struct BinaryTrieMonoid {\n    using T = typename Monoid::value_type;\n\n    static_assert(std::is_integral_v<UInt>);\n\
-    \    static_assert(std::is_unsigned_v<UInt>);\n    static_assert(!std::is_same_v<UInt,\
-    \ bool>);\n    static_assert(0 < BitWidth);\n    static_assert(BitWidth <= std::numeric_limits<UInt>::digits);\n\
-    \n    using node_id = int;\n    static constexpr node_id null_node = -1;\n\n \
-    \   struct Node {\n        node_id child[2];\n        int count;\n        T prod;\n\
-    \n        Node() : child{null_node, null_node}, count(0), prod(Monoid::id()) {}\n\
-    \    };\n\n   private:\n    struct Aggregate {\n        int count;\n        T\
-    \ prod;\n    };\n\n    std::vector<Node> nodes;\n    UInt lazy_xor;\n\n    static\
-    \ constexpr int bit(UInt value, int position) {\n        return int((value >>\
-    \ position) & UInt(1));\n    }\n\n    static constexpr UInt value_mask() {\n \
-    \       if constexpr (BitWidth == std::numeric_limits<UInt>::digits) {\n     \
-    \       return std::numeric_limits<UInt>::max();\n        } else {\n         \
-    \   return (UInt(1) << BitWidth) - UInt(1);\n        }\n    }\n\n    static constexpr\
-    \ bool valid_value(UInt value) {\n        return (value & ~value_mask()) == UInt(0);\n\
-    \    }\n\n    node_id new_node() {\n        nodes.emplace_back();\n        return\
-    \ int(nodes.size()) - 1;\n    }\n\n    int subtree_size(node_id node) const {\n\
-    \        return node == null_node ? 0 : nodes[node].count;\n    }\n\n    T subtree_prod(node_id\
-    \ node) const {\n        return node == null_node ? Monoid::id() : nodes[node].prod;\n\
-    \    }\n\n    void update(int node) {\n        nodes[node].count =\n         \
-    \   subtree_size(nodes[node].child[0]) +\n            subtree_size(nodes[node].child[1]);\n\
-    \        nodes[node].prod =\n            Monoid::op(subtree_prod(nodes[node].child[0]),\n\
-    \                       subtree_prod(nodes[node].child[1]));\n    }\n\n    node_id\
-    \ find_node(UInt key) const {\n        key ^= lazy_xor;\n        node_id node\
-    \ = 0;\n        for (int position = BitWidth - 1; position >= 0; --position) {\n\
-    \            node = nodes[node].child[bit(key, position)];\n            if (node\
-    \ == null_node || nodes[node].count == 0) {\n                return null_node;\n\
-    \            }\n        }\n        return node;\n    }\n\n    static int extend_comparison(int\
+    \          typename UInt = std::uint32_t,\n          int BitWidth = std::numeric_limits<UInt>::digits,\n\
+    \          bool ReuseNodes = true>\nstruct BinaryTrieMonoid {\n    using T = typename\
+    \ Monoid::value_type;\n\n    static_assert(std::is_integral_v<UInt>);\n    static_assert(std::is_unsigned_v<UInt>);\n\
+    \    static_assert(!std::is_same_v<UInt, bool>);\n    static_assert(0 < BitWidth);\n\
+    \    static_assert(BitWidth <= std::numeric_limits<UInt>::digits);\n\n    using\
+    \ node_id = int;\n    static constexpr node_id null_node = -1;\n\n    struct Node\
+    \ {\n        node_id child[2];\n        int count;\n        T prod;\n\n      \
+    \  Node() : child{null_node, null_node}, count(0), prod(Monoid::id()) {}\n   \
+    \ };\n\n   private:\n    struct Aggregate {\n        int count;\n        T prod;\n\
+    \    };\n\n    std::vector<Node> nodes;\n    UInt lazy_xor;\n    node_id free_head\
+    \ = null_node;\n\n    static constexpr int bit(UInt value, int position) {\n \
+    \       return int((value >> position) & UInt(1));\n    }\n\n    static constexpr\
+    \ UInt value_mask() {\n        if constexpr (BitWidth == std::numeric_limits<UInt>::digits)\
+    \ {\n            return std::numeric_limits<UInt>::max();\n        } else {\n\
+    \            return (UInt(1) << BitWidth) - UInt(1);\n        }\n    }\n\n   \
+    \ static constexpr bool valid_value(UInt value) {\n        return (value & ~value_mask())\
+    \ == UInt(0);\n    }\n\n    node_id new_node() {\n        if constexpr (ReuseNodes)\
+    \ {\n            if (free_head != null_node) {\n                node_id id = free_head;\n\
+    \                free_head = nodes[id].child[0];\n                nodes[id].child[0]\
+    \ = null_node;\n                return id;\n            }\n        }\n       \
+    \ assert(nodes.size() < std::size_t(std::numeric_limits<node_id>::max()));\n \
+    \       nodes.emplace_back();\n        return int(nodes.size()) - 1;\n    }\n\n\
+    \    // Unlink empty nodes from the leaf up. Only detached nodes use a\n    //\
+    \ child link as free-list storage, and the root is never recycled.\n    void recycle_child(node_id\
+    \ parent, int direction) {\n        node_id id = nodes[parent].child[direction];\n\
+    \        assert(id != null_node && nodes[id].count == 0);\n        nodes[parent].child[direction]\
+    \ = null_node;\n        nodes[id].child[0] = free_head;\n        free_head = id;\n\
+    \    }\n\n    int subtree_size(node_id node) const {\n        return node == null_node\
+    \ ? 0 : nodes[node].count;\n    }\n\n    T subtree_prod(node_id node) const {\n\
+    \        return node == null_node ? Monoid::id() : nodes[node].prod;\n    }\n\n\
+    \    void update(int node) {\n        nodes[node].count =\n            subtree_size(nodes[node].child[0])\
+    \ +\n            subtree_size(nodes[node].child[1]);\n        nodes[node].prod\
+    \ =\n            Monoid::op(subtree_prod(nodes[node].child[0]),\n            \
+    \           subtree_prod(nodes[node].child[1]));\n    }\n\n    node_id find_node(UInt\
+    \ key) const {\n        key ^= lazy_xor;\n        node_id node = 0;\n        for\
+    \ (int position = BitWidth - 1; position >= 0; --position) {\n            node\
+    \ = nodes[node].child[bit(key, position)];\n            if (node == null_node\
+    \ || nodes[node].count == 0) {\n                return null_node;\n          \
+    \  }\n        }\n        return node;\n    }\n\n    static int extend_comparison(int\
     \ relation,\n                                 int digit,\n                   \
     \              int bound_digit) {\n        if (relation != 0) return relation;\n\
     \        if (digit < bound_digit) return -1;\n        if (digit > bound_digit)\
@@ -125,45 +136,51 @@ data:
     \ < int(keys.size()); ++i) {\n            insert(keys[i], values[i]);\n      \
     \  }\n    }\n\n    int size() const {\n        return nodes[0].count;\n    }\n\
     \n    bool empty() const {\n        return size() == 0;\n    }\n\n    node_id\
-    \ root() const {\n        return 0;\n    }\n\n    const Node& node(node_id id)\
+    \ root() const {\n        return 0;\n    }\n\n    // With reuse enabled, a non-root\
+    \ ID expires as soon as its subtree is empty.\n    const Node& node(node_id id)\
     \ const {\n        assert(0 <= id && std::size_t(id) < nodes.size());\n      \
-    \  return nodes[id];\n    }\n\n    node_id find(UInt key) const {\n        assert(valid_value(key));\n\
-    \        return find_node(key);\n    }\n\n    std::size_t node_count() const {\n\
-    \        return nodes.size();\n    }\n\n    void reserve(std::size_t node_capacity)\
-    \ {\n        nodes.reserve(node_capacity);\n    }\n\n    UInt xor_mask() const\
-    \ {\n        return lazy_xor;\n    }\n\n    void clear() {\n        nodes.clear();\n\
-    \        nodes.emplace_back();\n        lazy_xor = 0;\n    }\n\n    node_id insert(UInt\
-    \ key, const T& value) {\n        assert(valid_value(key));\n        key ^= lazy_xor;\n\
-    \        node_id node = 0;\n        ++nodes[node].count;\n        nodes[node].prod\
-    \ = Monoid::op(nodes[node].prod, value);\n        for (int position = BitWidth\
-    \ - 1; position >= 0; --position) {\n            const int direction = bit(key,\
-    \ position);\n            if (nodes[node].child[direction] == null_node) {\n \
-    \               const node_id child = new_node();\n                nodes[node].child[direction]\
-    \ = child;\n            }\n            node = nodes[node].child[direction];\n\
-    \            ++nodes[node].count;\n            nodes[node].prod = Monoid::op(nodes[node].prod,\
-    \ value);\n        }\n        return node;\n    }\n\n    int count(UInt key) const\
-    \ {\n        assert(valid_value(key));\n        const node_id node = find_node(key);\n\
-    \        return node == null_node ? 0 : nodes[node].count;\n    }\n\n    bool\
-    \ contains(UInt key) const {\n        return count(key) > 0;\n    }\n\n    T prod(UInt\
-    \ key) const {\n        assert(valid_value(key));\n        const node_id node\
-    \ = find_node(key);\n        return node == null_node ? Monoid::id() : nodes[node].prod;\n\
-    \    }\n\n    T all_prod() const {\n        return nodes[0].prod;\n    }\n\n \
-    \   int erase_all(UInt key) {\n        assert(valid_value(key));\n        key\
-    \ ^= lazy_xor;\n\n        int path[BitWidth + 1];\n        path[0] = 0;\n    \
-    \    int node = 0;\n        for (int position = BitWidth - 1, depth = 1;\n   \
-    \          position >= 0;\n             --position, ++depth) {\n            node\
-    \ = nodes[node].child[bit(key, position)];\n            if (node == -1 || nodes[node].count\
-    \ == 0) return 0;\n            path[depth] = node;\n        }\n\n        const\
-    \ int erased = nodes[node].count;\n        nodes[node].count = 0;\n        nodes[node].prod\
-    \ = Monoid::id();\n        for (int depth = BitWidth - 1; depth >= 0; --depth)\
-    \ {\n            update(path[depth]);\n        }\n        return erased;\n   \
-    \ }\n\n    void xor_all(UInt value) {\n        assert(valid_value(value));\n \
-    \       lazy_xor ^= value;\n    }\n\n    UInt kth_xor(int k, UInt value) const\
-    \ {\n        assert(0 <= k && k < size());\n        assert(valid_value(value));\n\
-    \        const UInt effective_xor = lazy_xor ^ value;\n        UInt result = 0;\n\
-    \        int node = 0;\n        for (int position = BitWidth - 1; position >=\
-    \ 0; --position) {\n            const int preferred = bit(effective_xor, position);\n\
-    \            const int preferred_size =\n                subtree_size(nodes[node].child[preferred]);\n\
+    \  if constexpr (ReuseNodes) assert(id == root() || nodes[id].count > 0);\n  \
+    \      return nodes[id];\n    }\n\n    node_id find(UInt key) const {\n      \
+    \  assert(valid_value(key));\n        return find_node(key);\n    }\n\n    std::size_t\
+    \ node_count() const {\n        return nodes.size();\n    }\n\n    void reserve(std::size_t\
+    \ node_capacity) {\n        nodes.reserve(node_capacity);\n    }\n\n    UInt xor_mask()\
+    \ const {\n        return lazy_xor;\n    }\n\n    void clear() {\n        nodes.clear();\n\
+    \        nodes.emplace_back();\n        lazy_xor = 0;\n        free_head = null_node;\n\
+    \    }\n\n    node_id insert(UInt key, const T& input) {\n        assert(valid_value(key));\n\
+    \        // input may refer to a node that is updated or moved during insertion.\n\
+    \        const T value = input;\n        key ^= lazy_xor;\n        node_id node\
+    \ = 0;\n        ++nodes[node].count;\n        nodes[node].prod = Monoid::op(nodes[node].prod,\
+    \ value);\n        for (int position = BitWidth - 1; position >= 0; --position)\
+    \ {\n            const int direction = bit(key, position);\n            if (nodes[node].child[direction]\
+    \ == null_node) {\n                const node_id child = new_node();\n       \
+    \         nodes[node].child[direction] = child;\n            }\n            node\
+    \ = nodes[node].child[direction];\n            ++nodes[node].count;\n        \
+    \    nodes[node].prod = Monoid::op(nodes[node].prod, value);\n        }\n    \
+    \    return node;\n    }\n\n    int count(UInt key) const {\n        assert(valid_value(key));\n\
+    \        const node_id node = find_node(key);\n        return node == null_node\
+    \ ? 0 : nodes[node].count;\n    }\n\n    bool contains(UInt key) const {\n   \
+    \     return count(key) > 0;\n    }\n\n    T prod(UInt key) const {\n        assert(valid_value(key));\n\
+    \        const node_id node = find_node(key);\n        return node == null_node\
+    \ ? Monoid::id() : nodes[node].prod;\n    }\n\n    T all_prod() const {\n    \
+    \    return nodes[0].prod;\n    }\n\n    int erase_all(UInt key) {\n        assert(valid_value(key));\n\
+    \        key ^= lazy_xor;\n\n        int path[BitWidth + 1];\n        path[0]\
+    \ = 0;\n        int node = 0;\n        for (int position = BitWidth - 1, depth\
+    \ = 1;\n             position >= 0;\n             --position, ++depth) {\n   \
+    \         node = nodes[node].child[bit(key, position)];\n            if (node\
+    \ == -1 || nodes[node].count == 0) return 0;\n            path[depth] = node;\n\
+    \        }\n\n        const int erased = nodes[node].count;\n        nodes[node].count\
+    \ = 0;\n        nodes[node].prod = Monoid::id();\n        for (int depth = BitWidth\
+    \ - 1; depth >= 0; --depth) {\n            if constexpr (ReuseNodes) {\n     \
+    \           if (nodes[path[depth + 1]].count == 0) {\n                    recycle_child(path[depth],\
+    \ bit(key, BitWidth - depth - 1));\n                }\n            }\n       \
+    \     update(path[depth]);\n        }\n        return erased;\n    }\n\n    void\
+    \ xor_all(UInt value) {\n        assert(valid_value(value));\n        lazy_xor\
+    \ ^= value;\n    }\n\n    UInt kth_xor(int k, UInt value) const {\n        assert(0\
+    \ <= k && k < size());\n        assert(valid_value(value));\n        const UInt\
+    \ effective_xor = lazy_xor ^ value;\n        UInt result = 0;\n        int node\
+    \ = 0;\n        for (int position = BitWidth - 1; position >= 0; --position) {\n\
+    \            const int preferred = bit(effective_xor, position);\n           \
+    \ const int preferred_size =\n                subtree_size(nodes[node].child[preferred]);\n\
     \            if (k < preferred_size) {\n                node = nodes[node].child[preferred];\n\
     \            } else {\n                k -= preferred_size;\n                node\
     \ = nodes[node].child[preferred ^ 1];\n                result |= UInt(1) << position;\n\
@@ -535,10 +552,10 @@ data:
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
     \ m1une\n\n\n#line 13 \"verify/ds/binary_trie/binary_trie_monoid.test.cpp\"\n\n\
     void basic_test() {\n    using Product = m1une::monoid::Mul<long long>;\n    using\
-    \ ProductTrie =\n        m1une::ds::BinaryTrieMonoid<Product, std::uint32_t, 10>;\n\
-    \n    ProductTrie product;\n    product.reserve(64);\n    const auto one_node\
-    \ = product.insert(1, 2);\n    product.insert(2, 3);\n    product.insert(7, 5);\n\
-    \    const auto seven_node = product.insert(7, 11);\n\n    assert(product.root()\
+    \ ProductTrie =\n        m1une::ds::BinaryTrieMonoid<Product, std::uint32_t, 10,\
+    \ false>;\n\n    ProductTrie product;\n    product.reserve(64);\n    const auto\
+    \ one_node = product.insert(1, 2);\n    product.insert(2, 3);\n    product.insert(7,\
+    \ 5);\n    const auto seven_node = product.insert(7, 11);\n\n    assert(product.root()\
     \ == 0);\n    assert(product.find(1) == one_node);\n    assert(product.find(7)\
     \ == seven_node);\n    assert(product.find(6) == ProductTrie::null_node);\n  \
     \  assert(product.node(product.root()).count == 4);\n    assert(product.node(product.root()).prod\
@@ -566,26 +583,45 @@ data:
     \    assert(product.xor_mask() == 6);\n    assert(product.find(7 ^ 6) == seven_node);\n\
     \    assert(product.prod(7 ^ 6) == 55);\n    assert(product.prod_xor_less(5, 4)\
     \ == 6);\n    assert(product.erase_all(7 ^ 6) == 2);\n    assert(product.all_prod()\
-    \ == 6);\n    product.clear();\n    assert(product.empty());\n    assert(product.node_count()\
-    \ == 1);\n    assert(product.xor_mask() == 0);\n\n    std::vector<std::pair<std::uint32_t,\
-    \ long long>> entries;\n    entries.emplace_back(4, 2);\n    entries.emplace_back(9,\
-    \ 3);\n    ProductTrie from_range(entries.begin(), entries.end());\n    assert(from_range.all_prod()\
-    \ == 6);\n}\n\nvoid randomized_test() {\n    using Sum = m1une::monoid::Add<long\
+    \ == 6);\n    assert(product.node(seven_node).prod == Product::id());\n    assert(product.insert(7\
+    \ ^ 6, 5) == seven_node);\n    product.clear();\n    assert(product.empty());\n\
+    \    assert(product.node_count() == 1);\n    assert(product.xor_mask() == 0);\n\
+    \n    std::vector<std::pair<std::uint32_t, long long>> entries;\n    entries.emplace_back(4,\
+    \ 2);\n    entries.emplace_back(9, 3);\n    ProductTrie from_range(entries.begin(),\
+    \ entries.end());\n    assert(from_range.all_prod() == 6);\n\n    m1une::ds::BinaryTrieMonoid<Product,\
+    \ std::uint32_t, 10> reuse;\n    reuse.insert(0, 3);\n    reuse.erase_all(0);\n\
+    \    reuse.insert(1023, 5);\n    assert(reuse.node_count() == 11 && reuse.all_prod()\
+    \ == 5);\n}\n\ntemplate <bool ReuseNodes>\nvoid test_aliasing() {\n    using Sum\
+    \ = m1une::monoid::Add<long long>;\n    m1une::ds::BinaryTrieMonoid<Sum, std::uint32_t,\
+    \ 32, ReuseNodes> trie;\n    auto leaf = trie.insert(0, 7);\n    trie.insert(~0U,\
+    \ trie.node(leaf).prod);\n    assert(trie.prod(~0U) == 7 && trie.all_prod() ==\
+    \ 14);\n    trie.insert(0, trie.node(trie.root()).prod);\n    assert(trie.prod(0)\
+    \ == 21 && trie.all_prod() == 28);\n    trie.clear();\n    for (std::uint32_t\
+    \ key = 0; key < 1024; ++key) {\n        trie.insert(key, 42);\n        trie.insert(key,\
+    \ 1);\n        trie.xor_all(12345);\n        assert(trie.prod(key ^ 12345) ==\
+    \ 43);\n        assert(trie.erase_all(key ^ 12345) == 2);\n        assert(trie.all_prod()\
+    \ == 0 && trie.empty());\n        if constexpr (ReuseNodes) assert(trie.node_count()\
+    \ == 33);\n    }\n    trie.clear();\n    auto live = trie.insert(5, 17);\n   \
+    \ assert(trie.all_prod() == 17 && trie.node_count() == 33);\n    trie.insert(4,\
+    \ 3);\n    trie.erase_all(4);\n    trie.insert(~0U, 42);\n    assert(trie.find(5)\
+    \ == live && trie.node(live).prod == 17);\n    assert(trie.all_prod() == 59);\n\
+    \    if constexpr (ReuseNodes) assert(trie.node_count() == 65);\n}\n\ntemplate\
+    \ <bool ReuseNodes>\nvoid randomized_test() {\n    using Sum = m1une::monoid::Add<long\
     \ long>;\n    using SumTrie =\n        m1une::ds::BinaryTrieMonoid<Sum, std::uint32_t,\
-    \ 10>;\n\n    SumTrie trie;\n    std::vector<std::pair<std::uint32_t, long long>>\
-    \ entries;\n    std::uint64_t seed = 123456789;\n\n    for (int query = 0; query\
-    \ < 10000; ++query) {\n        seed = seed * 6364136223846793005ULL +\n      \
-    \         1442695040888963407ULL;\n        const std::uint32_t key = std::uint32_t(seed\
-    \ >> 32) & 1023U;\n        const std::uint32_t value = std::uint32_t(seed) & 1023U;\n\
-    \        const int type = int(seed % 6);\n\n        if (type <= 1) {\n       \
-    \     trie.insert(key, value);\n            entries.emplace_back(key, value);\n\
-    \        } else if (type == 2) {\n            trie.xor_all(key);\n           \
-    \ for (auto& entry : entries) entry.first ^= key;\n        } else if (type ==\
-    \ 3) {\n            int expected_erased = 0;\n            for (const auto& entry\
-    \ : entries) {\n                if (entry.first == key) ++expected_erased;\n \
-    \           }\n            assert(trie.erase_all(key) == expected_erased);\n \
-    \           entries.erase(\n                std::remove_if(\n                \
-    \    entries.begin(), entries.end(),\n                    [&](const auto& entry)\
+    \ 10, ReuseNodes>;\n\n    SumTrie trie;\n    std::vector<std::pair<std::uint32_t,\
+    \ long long>> entries;\n    std::uint64_t seed = 123456789;\n\n    for (int query\
+    \ = 0; query < 10000; ++query) {\n        seed = seed * 6364136223846793005ULL\
+    \ +\n               1442695040888963407ULL;\n        const std::uint32_t key =\
+    \ std::uint32_t(seed >> 32) & 1023U;\n        const std::uint32_t value = std::uint32_t(seed)\
+    \ & 1023U;\n        const int type = int(seed % 6);\n\n        if (type <= 1)\
+    \ {\n            trie.insert(key, value);\n            entries.emplace_back(key,\
+    \ value);\n        } else if (type == 2) {\n            trie.xor_all(key);\n \
+    \           for (auto& entry : entries) entry.first ^= key;\n        } else if\
+    \ (type == 3) {\n            int expected_erased = 0;\n            for (const\
+    \ auto& entry : entries) {\n                if (entry.first == key) ++expected_erased;\n\
+    \            }\n            assert(trie.erase_all(key) == expected_erased);\n\
+    \            entries.erase(\n                std::remove_if(\n               \
+    \     entries.begin(), entries.end(),\n                    [&](const auto& entry)\
     \ {\n                        return entry.first == key;\n                    }),\n\
     \                entries.end());\n        } else if (type == 4) {\n          \
     \  int expected_count = 0;\n            long long expected_prod = 0;\n       \
@@ -644,20 +680,21 @@ data:
     \ {\n            expected_all_prod += entry.second;\n        }\n        assert(trie.all_prod()\
     \ == expected_all_prod);\n    }\n}\n\nint main() {\n    m1une::utilities::FastInput\
     \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    basic_test();\n\
-    \    randomized_test();\n\n    using Sum = m1une::monoid::Add<int>;\n    m1une::ds::BinaryTrieMonoid<Sum,\
-    \ std::uint32_t, 30> trie;\n\n    int q;\n    fast_input >> q;\n    while (q--)\
-    \ {\n        int type;\n        std::uint32_t value;\n        fast_input >> type\
-    \ >> value;\n        if (type == 0) {\n            if (!trie.contains(value))\
-    \ trie.insert(value, 0);\n        } else if (type == 1) {\n            trie.erase_all(value);\n\
-    \        } else {\n            fast_output << trie.min_xor(value) << '\\n';\n\
-    \        }\n    }\n}\n"
+    \    test_aliasing<false>();\n    test_aliasing<true>();\n    randomized_test<false>();\n\
+    \    randomized_test<true>();\n\n    using Sum = m1une::monoid::Add<int>;\n  \
+    \  m1une::ds::BinaryTrieMonoid<Sum, std::uint32_t, 30> trie;\n\n    int q;\n \
+    \   fast_input >> q;\n    while (q--) {\n        int type;\n        std::uint32_t\
+    \ value;\n        fast_input >> type >> value;\n        if (type == 0) {\n   \
+    \         if (!trie.contains(value)) trie.insert(value, 0);\n        } else if\
+    \ (type == 1) {\n            trie.erase_all(value);\n        } else {\n      \
+    \      fast_output << trie.min_xor(value) << '\\n';\n        }\n    }\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/set_xor_min\"\n\n#include\
     \ \"../../../ds/binary_trie/binary_trie_monoid.hpp\"\n#include \"../../../monoid/add.hpp\"\
     \n#include \"../../../monoid/mul.hpp\"\n\n#include <algorithm>\n#include <cassert>\n\
     #include <cstdint>\n#include \"../../../utilities/fast_io.hpp\"\n#include <utility>\n\
     #include <vector>\n\nvoid basic_test() {\n    using Product = m1une::monoid::Mul<long\
     \ long>;\n    using ProductTrie =\n        m1une::ds::BinaryTrieMonoid<Product,\
-    \ std::uint32_t, 10>;\n\n    ProductTrie product;\n    product.reserve(64);\n\
+    \ std::uint32_t, 10, false>;\n\n    ProductTrie product;\n    product.reserve(64);\n\
     \    const auto one_node = product.insert(1, 2);\n    product.insert(2, 3);\n\
     \    product.insert(7, 5);\n    const auto seven_node = product.insert(7, 11);\n\
     \n    assert(product.root() == 0);\n    assert(product.find(1) == one_node);\n\
@@ -687,26 +724,45 @@ data:
     \    assert(product.xor_mask() == 6);\n    assert(product.find(7 ^ 6) == seven_node);\n\
     \    assert(product.prod(7 ^ 6) == 55);\n    assert(product.prod_xor_less(5, 4)\
     \ == 6);\n    assert(product.erase_all(7 ^ 6) == 2);\n    assert(product.all_prod()\
-    \ == 6);\n    product.clear();\n    assert(product.empty());\n    assert(product.node_count()\
-    \ == 1);\n    assert(product.xor_mask() == 0);\n\n    std::vector<std::pair<std::uint32_t,\
-    \ long long>> entries;\n    entries.emplace_back(4, 2);\n    entries.emplace_back(9,\
-    \ 3);\n    ProductTrie from_range(entries.begin(), entries.end());\n    assert(from_range.all_prod()\
-    \ == 6);\n}\n\nvoid randomized_test() {\n    using Sum = m1une::monoid::Add<long\
+    \ == 6);\n    assert(product.node(seven_node).prod == Product::id());\n    assert(product.insert(7\
+    \ ^ 6, 5) == seven_node);\n    product.clear();\n    assert(product.empty());\n\
+    \    assert(product.node_count() == 1);\n    assert(product.xor_mask() == 0);\n\
+    \n    std::vector<std::pair<std::uint32_t, long long>> entries;\n    entries.emplace_back(4,\
+    \ 2);\n    entries.emplace_back(9, 3);\n    ProductTrie from_range(entries.begin(),\
+    \ entries.end());\n    assert(from_range.all_prod() == 6);\n\n    m1une::ds::BinaryTrieMonoid<Product,\
+    \ std::uint32_t, 10> reuse;\n    reuse.insert(0, 3);\n    reuse.erase_all(0);\n\
+    \    reuse.insert(1023, 5);\n    assert(reuse.node_count() == 11 && reuse.all_prod()\
+    \ == 5);\n}\n\ntemplate <bool ReuseNodes>\nvoid test_aliasing() {\n    using Sum\
+    \ = m1une::monoid::Add<long long>;\n    m1une::ds::BinaryTrieMonoid<Sum, std::uint32_t,\
+    \ 32, ReuseNodes> trie;\n    auto leaf = trie.insert(0, 7);\n    trie.insert(~0U,\
+    \ trie.node(leaf).prod);\n    assert(trie.prod(~0U) == 7 && trie.all_prod() ==\
+    \ 14);\n    trie.insert(0, trie.node(trie.root()).prod);\n    assert(trie.prod(0)\
+    \ == 21 && trie.all_prod() == 28);\n    trie.clear();\n    for (std::uint32_t\
+    \ key = 0; key < 1024; ++key) {\n        trie.insert(key, 42);\n        trie.insert(key,\
+    \ 1);\n        trie.xor_all(12345);\n        assert(trie.prod(key ^ 12345) ==\
+    \ 43);\n        assert(trie.erase_all(key ^ 12345) == 2);\n        assert(trie.all_prod()\
+    \ == 0 && trie.empty());\n        if constexpr (ReuseNodes) assert(trie.node_count()\
+    \ == 33);\n    }\n    trie.clear();\n    auto live = trie.insert(5, 17);\n   \
+    \ assert(trie.all_prod() == 17 && trie.node_count() == 33);\n    trie.insert(4,\
+    \ 3);\n    trie.erase_all(4);\n    trie.insert(~0U, 42);\n    assert(trie.find(5)\
+    \ == live && trie.node(live).prod == 17);\n    assert(trie.all_prod() == 59);\n\
+    \    if constexpr (ReuseNodes) assert(trie.node_count() == 65);\n}\n\ntemplate\
+    \ <bool ReuseNodes>\nvoid randomized_test() {\n    using Sum = m1une::monoid::Add<long\
     \ long>;\n    using SumTrie =\n        m1une::ds::BinaryTrieMonoid<Sum, std::uint32_t,\
-    \ 10>;\n\n    SumTrie trie;\n    std::vector<std::pair<std::uint32_t, long long>>\
-    \ entries;\n    std::uint64_t seed = 123456789;\n\n    for (int query = 0; query\
-    \ < 10000; ++query) {\n        seed = seed * 6364136223846793005ULL +\n      \
-    \         1442695040888963407ULL;\n        const std::uint32_t key = std::uint32_t(seed\
-    \ >> 32) & 1023U;\n        const std::uint32_t value = std::uint32_t(seed) & 1023U;\n\
-    \        const int type = int(seed % 6);\n\n        if (type <= 1) {\n       \
-    \     trie.insert(key, value);\n            entries.emplace_back(key, value);\n\
-    \        } else if (type == 2) {\n            trie.xor_all(key);\n           \
-    \ for (auto& entry : entries) entry.first ^= key;\n        } else if (type ==\
-    \ 3) {\n            int expected_erased = 0;\n            for (const auto& entry\
-    \ : entries) {\n                if (entry.first == key) ++expected_erased;\n \
-    \           }\n            assert(trie.erase_all(key) == expected_erased);\n \
-    \           entries.erase(\n                std::remove_if(\n                \
-    \    entries.begin(), entries.end(),\n                    [&](const auto& entry)\
+    \ 10, ReuseNodes>;\n\n    SumTrie trie;\n    std::vector<std::pair<std::uint32_t,\
+    \ long long>> entries;\n    std::uint64_t seed = 123456789;\n\n    for (int query\
+    \ = 0; query < 10000; ++query) {\n        seed = seed * 6364136223846793005ULL\
+    \ +\n               1442695040888963407ULL;\n        const std::uint32_t key =\
+    \ std::uint32_t(seed >> 32) & 1023U;\n        const std::uint32_t value = std::uint32_t(seed)\
+    \ & 1023U;\n        const int type = int(seed % 6);\n\n        if (type <= 1)\
+    \ {\n            trie.insert(key, value);\n            entries.emplace_back(key,\
+    \ value);\n        } else if (type == 2) {\n            trie.xor_all(key);\n \
+    \           for (auto& entry : entries) entry.first ^= key;\n        } else if\
+    \ (type == 3) {\n            int expected_erased = 0;\n            for (const\
+    \ auto& entry : entries) {\n                if (entry.first == key) ++expected_erased;\n\
+    \            }\n            assert(trie.erase_all(key) == expected_erased);\n\
+    \            entries.erase(\n                std::remove_if(\n               \
+    \     entries.begin(), entries.end(),\n                    [&](const auto& entry)\
     \ {\n                        return entry.first == key;\n                    }),\n\
     \                entries.end());\n        } else if (type == 4) {\n          \
     \  int expected_count = 0;\n            long long expected_prod = 0;\n       \
@@ -765,13 +821,14 @@ data:
     \ {\n            expected_all_prod += entry.second;\n        }\n        assert(trie.all_prod()\
     \ == expected_all_prod);\n    }\n}\n\nint main() {\n    m1une::utilities::FastInput\
     \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    basic_test();\n\
-    \    randomized_test();\n\n    using Sum = m1une::monoid::Add<int>;\n    m1une::ds::BinaryTrieMonoid<Sum,\
-    \ std::uint32_t, 30> trie;\n\n    int q;\n    fast_input >> q;\n    while (q--)\
-    \ {\n        int type;\n        std::uint32_t value;\n        fast_input >> type\
-    \ >> value;\n        if (type == 0) {\n            if (!trie.contains(value))\
-    \ trie.insert(value, 0);\n        } else if (type == 1) {\n            trie.erase_all(value);\n\
-    \        } else {\n            fast_output << trie.min_xor(value) << '\\n';\n\
-    \        }\n    }\n}\n"
+    \    test_aliasing<false>();\n    test_aliasing<true>();\n    randomized_test<false>();\n\
+    \    randomized_test<true>();\n\n    using Sum = m1une::monoid::Add<int>;\n  \
+    \  m1une::ds::BinaryTrieMonoid<Sum, std::uint32_t, 30> trie;\n\n    int q;\n \
+    \   fast_input >> q;\n    while (q--) {\n        int type;\n        std::uint32_t\
+    \ value;\n        fast_input >> type >> value;\n        if (type == 0) {\n   \
+    \         if (!trie.contains(value)) trie.insert(value, 0);\n        } else if\
+    \ (type == 1) {\n            trie.erase_all(value);\n        } else {\n      \
+    \      fast_output << trie.min_xor(value) << '\\n';\n        }\n    }\n}\n"
   dependsOn:
   - ds/binary_trie/binary_trie_monoid.hpp
   - monoid/concept.hpp
@@ -781,7 +838,7 @@ data:
   isVerificationFile: true
   path: verify/ds/binary_trie/binary_trie_monoid.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 19:39:40+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/binary_trie/binary_trie_monoid.test.cpp
