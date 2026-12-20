@@ -21,12 +21,17 @@ struct DualSegtree {
    private:
     int _n, _size, _log;
     std::vector<T> _d;
+    // Only internal nodes have pending updates. Tags need no equality test.
+    std::vector<unsigned char> _pending;
 
     void all_apply(int k, const T& x) {
         _d[k] = Monoid::op(x, _d[k]);
+        if (k < _size) _pending[k] = 1;
     }
 
     void push(int k) {
+        if (!_pending[k]) return;
+        _pending[k] = 0;
         all_apply(2 * k, _d[k]);
         all_apply(2 * k + 1, _d[k]);
         _d[k] = Monoid::id();
@@ -37,19 +42,19 @@ struct DualSegtree {
     DualSegtree() : DualSegtree(0) {}
 
     // Constructs a dual segment tree of size `n`, initialized with the identity element.
-    explicit DualSegtree(int n) : DualSegtree(std::vector<T>(n, Monoid::id())) {}
+    explicit DualSegtree(int n) : _n(n) {
+        assert(n >= 0);
+        _size = m1une::math::bit_ceil((unsigned int)(_n));
+        _log = std::countr_zero(unsigned(_size));
+        _d.assign(2 * _size, Monoid::id());
+        _pending.assign(_size, 0);
+    }
 
     // Constructs a dual segment tree from an existing vector.
-    explicit DualSegtree(const std::vector<T>& v) : _n(int(v.size())) {
-        _size = m1une::math::bit_ceil((unsigned int)(_n));
-        _log = std::countr_zero(unsigned(_size));
-        _d.assign(2 * _size, Monoid::id());
+    explicit DualSegtree(const std::vector<T>& v) : DualSegtree(int(v.size())) {
         for (int i = 0; i < _n; i++) _d[_size + i] = v[i];
     }
-    explicit DualSegtree(std::vector<T>&& v) : _n(int(v.size())) {
-        _size = m1une::math::bit_ceil((unsigned int)(_n));
-        _log = std::countr_zero(unsigned(_size));
-        _d.assign(2 * _size, Monoid::id());
+    explicit DualSegtree(std::vector<T>&& v) : DualSegtree(int(v.size())) {
         for (int i = 0; i < _n; i++) _d[_size + i] = std::move(v[i]);
     }
 
@@ -64,10 +69,7 @@ struct DualSegtree {
         requires(U x, int i) { Monoid::make(x, i); } ||
         std::convertible_to<U, T>
     )
-    explicit DualSegtree(const std::vector<U>& v) : _n(int(v.size())) {
-        _size = m1une::math::bit_ceil((unsigned int)(_n));
-        _log = std::countr_zero(unsigned(_size));
-        _d.assign(2 * _size, Monoid::id());
+    explicit DualSegtree(const std::vector<U>& v) : DualSegtree(int(v.size())) {
         for (int i = 0; i < _n; i++) {
             if constexpr (requires(U x) { Monoid::make(x); }) {
                 _d[_size + i] = Monoid::make(v[i]);

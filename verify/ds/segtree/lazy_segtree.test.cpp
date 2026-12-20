@@ -7,6 +7,7 @@
 #include <bits/stdc++.h>
 
 #include "../../../acted_monoid/range_affine_range_sum.hpp"
+#include "../../../acted_monoid/range_ap_add_range_sum.hpp"
 #include "../../../math/modint.hpp"
 
 using mint = m1une::math::modint998244353;
@@ -15,6 +16,42 @@ using AM = m1une::acted_monoid::RangeAffineRangeSum<mint>;
 
 using namespace std;
 using ll = long long;
+
+namespace {
+
+struct CountedAp : m1une::acted_monoid::RangeApAddRangeSum<ll> {
+    static inline int calls = 0;
+
+    static value_type mapping(const operator_type& f, const value_type& x, ll offset = 0) {
+        ++calls;
+        return RangeApAddRangeSum::mapping(f, x, offset);
+    }
+};
+
+void test_pending_updates() {
+    m1une::ds::LazySegtree<CountedAp> seg(vector<ll>(8, 0));
+    seg.apply(0, 8, {2, 1});
+    auto x = seg.get(2);
+    assert(x.sum == 5);
+    int calls = CountedAp::calls;
+    seg.set(2, CountedAp::make(6));
+    assert(seg.get(2).sum == 6);
+    assert(CountedAp::calls == calls);
+    assert(seg.all_prod().sum == 65);
+    assert(seg.max_right(0, [](auto s) { return s.sum <= 16; }) == 3);
+    assert(seg.min_left(8, [](auto s) { return s.sum <= 28; }) == 6);
+    assert(seg.prod(3, 7).sum == 40);
+
+    auto values = seg.to_vector();
+    for (int i = 0; i < 8; ++i) {
+        assert(values[i].sum == (i == 2 ? 6 : 2 * i + 1));
+    }
+    calls = CountedAp::calls;
+    seg.to_vector();
+    assert(CountedAp::calls == calls);
+}
+
+}  // namespace
 
 void solve(
     m1une::utilities::FastInput& fast_input,
@@ -51,6 +88,7 @@ void solve(
 }
 
 int main() {
+    test_pending_updates();
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

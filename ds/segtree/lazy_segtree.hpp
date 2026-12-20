@@ -24,6 +24,8 @@ struct LazySegtree {
     int _n, _size, _log;
     std::vector<T> _d;
     std::vector<F> _lz;
+    // Only internal nodes have pending updates. Tags need no equality test.
+    std::vector<unsigned char> _pending;
 
     // Recalculates the value of the node k from its children.
     void update(int k) {
@@ -62,11 +64,14 @@ struct LazySegtree {
         _d[k] = mapping_at(f, _d[k], 0);
         if (k < _size) {
             _lz[k] = ActedMonoid::op_comp(f, _lz[k]);
+            _pending[k] = 1;
         }
     }
 
     // Propagates the lazy tag of the node k down to its children.
     void push(int k) {
+        if (!_pending[k]) return;
+        _pending[k] = 0;
         all_apply(2 * k, _lz[k]);
         all_apply(2 * k + 1, shift_operator(_lz[k], node_length(k) / 2));
         _lz[k] = ActedMonoid::op_id();
@@ -77,22 +82,21 @@ struct LazySegtree {
     LazySegtree() : LazySegtree(0) {}
 
     // Constructs a lazy segment tree of size `n`, initialized with the identity element.
-    explicit LazySegtree(int n) : LazySegtree(std::vector<T>(n, ActedMonoid::id())) {}
-
-    // Constructs a lazy segment tree from an existing vector.
-    explicit LazySegtree(const std::vector<T>& v) : _n(int(v.size())) {
+    explicit LazySegtree(int n) : _n(n) {
+        assert(n >= 0);
         _size = m1une::math::bit_ceil((unsigned int)(_n));
         _log = std::countr_zero(unsigned(_size));
         _d.assign(2 * _size, ActedMonoid::id());
         _lz.assign(_size, ActedMonoid::op_id());
+        _pending.assign(_size, 0);
+    }
+
+    // Constructs a lazy segment tree from an existing vector.
+    explicit LazySegtree(const std::vector<T>& v) : LazySegtree(int(v.size())) {
         for (int i = 0; i < _n; i++) _d[_size + i] = v[i];
         for (int i = _size - 1; i >= 1; i--) update(i);
     }
-    explicit LazySegtree(std::vector<T>&& v) : _n(int(v.size())) {
-        _size = m1une::math::bit_ceil((unsigned int)(_n));
-        _log = std::countr_zero(unsigned(_size));
-        _d.assign(2 * _size, ActedMonoid::id());
-        _lz.assign(_size, ActedMonoid::op_id());
+    explicit LazySegtree(std::vector<T>&& v) : LazySegtree(int(v.size())) {
         for (int i = 0; i < _n; i++) _d[_size + i] = std::move(v[i]);
         for (int i = _size - 1; i >= 1; i--) update(i);
     }
@@ -108,11 +112,7 @@ struct LazySegtree {
         requires(U x, int i) { ActedMonoid::make(x, i); } ||
         std::convertible_to<U, T>
     )
-    explicit LazySegtree(const std::vector<U>& v) : _n(int(v.size())) {
-        _size = m1une::math::bit_ceil((unsigned int)(_n));
-        _log = std::countr_zero(unsigned(_size));
-        _d.assign(2 * _size, ActedMonoid::id());
-        _lz.assign(_size, ActedMonoid::op_id());
+    explicit LazySegtree(const std::vector<U>& v) : LazySegtree(int(v.size())) {
         for (int i = 0; i < _n; i++) {
             if constexpr (requires(U x) { ActedMonoid::make(x); }) {
                 _d[_size + i] = ActedMonoid::make(v[i]);
