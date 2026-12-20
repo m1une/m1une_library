@@ -13,13 +13,19 @@ returns a new version while preserving every earlier version.
 `Monoid::op(x, v)`. This order is preserved for non-commutative monoids.
 Untouched coordinates have one uniform `initial_value`.
 
-Versions derived from the same root share a contiguous node pool. Queries do
+Versions derived from the same root share a block pool. Queries do
 not push tags, mutate versions, or allocate nodes. Unreferenced nodes are
 recycled after version destruction, assignment, or `release()`.
 
 The `_inplace` updates mutate only the current handle with copy-on-write,
 cloning shared nodes before a write and reusing unique nodes. Ordinary `set` and
 `apply` continue to return new persistent versions.
+
+The pool grows one block at a time. Each block holds a power of two
+nodes, chosen to target at most 128 KiB of node data. The first block starts
+small. Once it fills, adding a block leaves existing nodes in place.
+`reserve(n)` is optional and reserves space for $n$ nodes in advance.
+The pool retains its peak capacity until its last owner is destroyed.
 
 ## Template Parameters
 
@@ -50,7 +56,7 @@ version family.
 | `Index left_bound()` | Returns the left endpoint. | $O(1)$ |
 | `Index right_bound()` | Returns the right endpoint. | $O(1)$ |
 | `const T& initial_value()` | Returns the uniform initial point value. | $O(1)$ |
-| `void reserve(size_t n)` | Reserves shared-pool space for `n` nodes. | $O(K)$ |
+| `void reserve(size_t n)` | Reserves shared-pool space for `n` nodes. | $O(n)$ |
 | `size_t node_count()` | Returns live nodes across shared versions. | $O(1)$ |
 | `void release()` | Releases this root and resets the handle to the uniform initial version. | $O(F)$ |
 | `PersistentDynamicDualSegtree set(Index p, T x)` | Returns a version assigning `x` at `p`. | $O(\log U)$ |
@@ -68,11 +74,12 @@ slots are reused by later updates.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "ds/segtree/persistent_dynamic_dual_segtree.hpp"
 #include "monoid/add.hpp"
 
-#include <iostream>
+#include <cassert>
 
 int main() {
     using Add = m1une::monoid::Add<long long>;
@@ -82,8 +89,8 @@ int main() {
     Seg first = base.apply(-100, 200, 7);
     Seg second = first.apply(50, 60, 3);
 
-    std::cout << base.get(55) << "\n";    // 0
-    std::cout << first.get(55) << "\n";   // 7
-    std::cout << second.get(55) << "\n";  // 10
+    assert(base.get(55) == 0);
+    assert(first.get(55) == 7);
+    assert(second.get(55) == 10);
 }
 ```

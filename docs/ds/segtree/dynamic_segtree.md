@@ -11,13 +11,15 @@ not allocate storage for every coordinate. A node is created only when `set`
 first visits its segment, so a domain such as $[-10^{18}, 10^{18})$ is practical
 when only a small number of positions are updated.
 
-The implementation uses one contiguous node pool rather than a separate heap
-allocation per node. Call `reserve` when the approximate number of nodes is
-known to avoid vector reallocations.
-
 By default, unassigned coordinates have value `Monoid::id()`. A uniform
 arbitrary initial value can instead be supplied to the constructor. Products
 preserve coordinate order, so non-commutative monoids are supported.
+
+The pool grows one block at a time. Each block holds a power of two
+nodes, chosen to target at most 128 KiB of node data. The first block starts
+small. Once it fills, adding a block leaves existing nodes in place.
+`reserve(n)` is optional and reserves space for $n$ nodes in advance.
+`clear()` keeps the blocks for reuse.
 
 ## Template Parameters
 
@@ -54,7 +56,7 @@ Let $U$ be the number of integer coordinates in the domain.
 | `Index left_bound()` | Returns the left endpoint of the domain. | $O(1)$ |
 | `Index right_bound()` | Returns the right endpoint of the domain. | $O(1)$ |
 | `const T& initial_value()` | Returns the value assigned to untouched coordinates. | $O(1)$ |
-| `void reserve(size_t n)` | Reserves storage for `n` allocated nodes, excluding the sentinel. | $O(K)$ |
+| `void reserve(size_t n)` | Reserves storage for `n` allocated nodes, excluding the sentinel. | $O(n)$ |
 | `size_t node_count()` | Returns the number of nodes allocated by updates. | $O(1)$ |
 | `void clear()` | Restores every coordinate to the initial value and keeps pool capacity. | $O(K)$ to destroy stored node values |
 | `void set(Index p, T x)` | Assigns `x` to coordinate `p`. | $O(\log U)$ |
@@ -74,11 +76,12 @@ monotone along the searched products, as with the ordinary `Segtree`.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "ds/segtree/dynamic_segtree.hpp"
 #include "monoid/add.hpp"
 
-#include <iostream>
+#include <cassert>
 
 int main() {
     using Sum = m1une::monoid::Add<long long>;
@@ -91,8 +94,8 @@ int main() {
     seg.set(900'000'000LL, 11);
     seg.set(-500'000'000LL, seg.get(-500'000'000LL) + 3);
 
-    std::cout << seg.get(0) << "\n";                    // 1
-    std::cout << seg.prod(-600'000'000LL, 0) << "\n";  // 600000009
+    assert(seg.get(0) == 1);
+    assert(seg.prod(-600'000'000LL, 0) == 600000009);
 }
 ```
 

@@ -44,7 +44,7 @@ struct PersistentDynamicSegtree {
     };
 
     std::shared_ptr<const Config> _config;
-    using Pool = detail::PersistentNodePool<Node>;
+    using Pool = detail::PersistentNodePool<Node, detail::DynamicNodeStorage<Node>>;
     std::shared_ptr<Pool> _pool;
     int _root;
 

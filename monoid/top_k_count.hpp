@@ -11,9 +11,9 @@ namespace monoid {
 
 // Monoid for finding the top K distinct elements and their frequencies in a range.
 // The default Compare is std::greater<T> (descending order for Top K).
-template <typename T, int K, typename Compare = std::greater<T>>
+template <typename T, int K, typename Compare = std::greater<T>, typename Count = long long>
 struct TopKCount {
-    using value_type = std::vector<std::pair<T, int>>;
+    using value_type = std::vector<std::pair<T, Count>>;
     static constexpr bool commutative = true;
 
     static constexpr value_type id() {
@@ -45,8 +45,8 @@ struct TopKCount {
     }
 
     // Helper to securely create a leaf node from a single value.
-    static constexpr value_type make(const T& val, int count = 1) {
-        return value_type{std::pair<T, int>{val, count}};
+    static constexpr value_type make(const T& val, Count count = 1) {
+        return value_type{std::pair<T, Count>{val, count}};
     }
 };
 

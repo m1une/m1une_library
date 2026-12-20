@@ -6,16 +6,18 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 
 TIMESTAMPS = Path(".verify-helper/timestamps.remote.json")
 CONFIG = ".verify-helper/config.toml"
 WORKFLOW = (".github/workflows/verify.yml", ".github/verify.py")
+CONVOLUTION = ".github/check_convolution.cpp"
 STRESS = "verify/utilities/stress_test.py"
 SUBMISSION = "verify/utilities/submission_tools_test.sh"
 # Only skip the dependency scan for known documentation and tooling changes.
 # Unknown inputs still go through oj-verify, including new header extensions.
-NON_CPP = ("*.md", ".verify-helper/docs", TIMESTAMPS, STRESS, SUBMISSION,
+NON_CPP = ("*.md", ".verify-helper/docs", TIMESTAMPS, STRESS, SUBMISSION, CONVOLUTION, "benchmarks",
            "stress.py", "expander.py", "compressor.py")
 
 
@@ -50,8 +52,17 @@ def changed_pages(base):
         base = git("rev-list", "--max-count=1", "--skip=1", "HEAD")
     args = (["diff", "--no-renames", "--name-only", "--diff-filter=AMT", base, "HEAD"]
             if base else ["ls-files"])
-    names = subprocess.check_output(["git", *args, "-z", "--", "docs/*.md"], text=True)
-    return [name for name in names.split("\0") if name]
+    names = subprocess.check_output(["git", *args, "-z", "--", "docs/*.md", "*.hpp"], text=True)
+    files = set(names.split("\0"))
+    pages = {name for name in files if name.endswith(".md")}
+    if any(name.endswith(".hpp") for name in files):
+        # Resolve documentation_of just as the published search index does.
+        sys.path.insert(0, ".verify-helper/docs")
+        from search.generate_search_index import ROOT, documented_headers
+
+        pages.update(str(page.relative_to(ROOT)) for page, header, _, _ in documented_headers()
+                     if str(header) in files)
+    return sorted(pages)
 
 
 def restore(cache):
@@ -82,6 +93,29 @@ def restore(cache):
         return None
 
 
+def check_bundles():
+    from onlinejudge_verify.languages.cplusplus_bundle import Bundler
+
+    compiler = os.environ.get("CXX", "g++")
+    for name in ("pch.hpp", "main.cpp", "examples/stress/main.cpp", "examples/stress/brute.cpp"):
+        bundler = Bundler(iquotes=[Path.cwd()], compiler=compiler)
+        bundler.update(Path(name).resolve())
+        source = bundler.get()
+        if not source.strip():
+            sys.exit(f"Empty bundle for {name}")
+        subprocess.run([compiler, "-std=gnu++20", "-fsyntax-only", "-x", "c++", "-"],
+                       input=source, check=True)
+
+
+def check_convolution():
+    with tempfile.TemporaryDirectory() as work:
+        exe = Path(work) / "check"
+        for flags in ([], ["-DM1UNE_FPS_DISABLE_X86_SIMD"]):
+            subprocess.run([os.environ.get("CXX", "g++"), "-std=gnu++20", "-O2", "-Wall", "-Wextra",
+                            *flags, CONVOLUTION, "-o", exe], check=True)
+            subprocess.run([exe], check=True, timeout=20)
+
+
 def main():
     if not os.environ.get("GITHUB_ACTION"):
         sys.exit("Use oj-verify run locally. This script requires CI git timestamps.")
@@ -100,19 +134,24 @@ def main():
 
     stress = changed(base, *WORKFLOW, STRESS, "stress.py", "examples/stress", "*.hpp")
     submission = changed(
-        base, *WORKFLOW, SUBMISSION, "expander.py", "compressor.py", "pch.hpp",
+        base, *WORKFLOW, SUBMISSION, "main.cpp", "examples/stress", "expander.py", "compressor.py", "pch.hpp",
         "template.hpp", "math/integer_division.hpp", "utilities/dynamic_bitset.hpp",
         "geometry/lattice_point_count.hpp", "graph/all.hpp", "geometry/all.hpp", "algo/*all.hpp",
     )
+    convolution = changed(base, *WORKFLOW, CONVOLUTION, "math/fps/convolution.hpp",
+                          "math/fps/internal/ntt998_faster.hpp", "math/modint.hpp")
+    if convolution:
+        check_convolution()
     if stress:
         subprocess.run([sys.executable, STRESS], check=True)
     if submission:
+        check_bundles()
         subprocess.run(["bash", SUBMISSION], check=True)
 
     results = json.loads(TIMESTAMPS.read_text()) if TIMESTAMPS.exists() else {}
     if results.keys() == expected and not changed(base, ".", *(f":!{p}" for p in NON_CPP)):
         print(f"Reusing all {len(expected)} checks from {base}")
-        if not stress and not submission and not pages:
+        if not stress and not submission and not convolution and not pages:
             return
         complete = True
     else:

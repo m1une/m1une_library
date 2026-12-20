@@ -1,6 +1,12 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
 
+#include <cassert>
 #include <iostream>
+#include <random>
+#include <tuple>
+
+#include "../../ds/segtree/dynamic_lazy_segtree.hpp"
+#include "../../acted_monoid/range_add_range_max_count.hpp"
 
 #include "../../acted_monoid/concept.hpp"
 #include "../../acted_monoid/range_add_range_arg_max.hpp"
@@ -164,6 +170,8 @@ static_assert(!DefaultMonoidWrapper::commutative);
 
 static_assert(m1une::acted_monoid::RangeAddRangeMax<int>::commutative);
 static_assert(m1une::acted_monoid::RangeAddRangeMin<int>::commutative);
+static_assert(m1une::acted_monoid::RangeAddRangeMaxCount<int>::commutative);
+static_assert(m1une::acted_monoid::RangeAddRangeMaxCount<int>::operator_commutative);
 static_assert(m1une::acted_monoid::RangeAddRangeMinCount<int>::commutative);
 static_assert(m1une::acted_monoid::RangeAddRangeSum<int>::commutative);
 static_assert(m1une::acted_monoid::RangeAffineRangeMinMax<int>::commutative);
@@ -231,9 +239,115 @@ static_assert(!CommutativeBeatsWrapper::operator_commutative);
 static_assert(!CommutativeOperatorActedWrapper::commutative);
 static_assert(!CommutativeOperatorBeatsWrapper::commutative);
 
+// Generate reachable aggregates, including the empty product. Project node
+// fields into comparable values so the library types need no equality operator.
+std::mt19937 rng(42);
+
+int small() { return int(rng() % 7) - 3; }
+
+template <class M, class Leaf>
+auto segment(Leaf leaf) {
+    auto x = M::id();
+    for (int n = rng() % 9; n > 0; --n) x = M::op(x, leaf());
+    return x;
+}
+
+template <class M, class Leaf, class Key = std::identity>
+void check_monoid(Leaf leaf, Key key = {}) {
+    auto x = segment<M>(leaf), y = segment<M>(leaf), z = segment<M>(leaf);
+    assert(key(M::op(M::id(), x)) == key(x));
+    assert(key(M::op(x, M::id())) == key(x));
+    assert(key(M::op(M::op(x, y), z)) == key(M::op(x, M::op(y, z))));
+    if constexpr (M::commutative) assert(key(M::op(x, y)) == key(M::op(y, x)));
+}
+
+template <class A, class Leaf, class Update, class Key = std::identity>
+void check_action(Leaf leaf, Update update, Key key = {}) {
+    check_monoid<A>(leaf, key);
+    auto x = segment<A>(leaf), y = segment<A>(leaf);
+    using F = typename A::operator_type;
+    F f = update(), g = update(), h = update();
+    assert(A::op_comp(A::op_id(), f) == f);
+    assert(A::op_comp(f, A::op_id()) == f);
+    assert(A::op_comp(f, A::op_comp(g, h)) == A::op_comp(A::op_comp(f, g), h));
+    if constexpr (A::operator_commutative) assert(A::op_comp(f, g) == A::op_comp(g, f));
+    assert(key(A::mapping(A::op_id(), x)) == key(x));
+    assert(key(A::mapping(f, A::id())) == key(A::id()));
+    assert(key(A::mapping(A::op_comp(f, g), x)) == key(A::mapping(f, A::mapping(g, x))));
+    F right = f;
+    if constexpr (requires { A::op_shift(f, x.size); }) right = A::op_shift(f, x.size);
+    assert(key(A::mapping(f, A::op(x, y))) == key(A::op(A::mapping(f, x), A::mapping(right, y))));
+}
+
+void test_laws() {
+    namespace M = m1une::monoid;
+    namespace A = m1une::acted_monoid;
+    auto freq = [] { return std::pair<int, long long>{small(), 1 + rng() % 5}; };
+    auto pair = [] { return std::pair<int, int>{small(), small()}; };
+    auto sum = [](auto x) { return std::tuple(x.sum, x.size); };
+    auto ap = [](auto x) { return std::tuple(x.sum, x.size, x.ord_sum); };
+    auto run = [](auto x) { return std::tuple(x.len, x.max_len, x.l_len, x.r_len); };
+    for (int i = 0; i < 1000; ++i) {
+        check_monoid<M::Add<int>>(small);
+        check_monoid<M::Affine<int>>(pair);
+        check_monoid<M::MinCount<int>>(freq);
+        check_monoid<M::MaxCount<int>>(freq);
+        using Top = M::TopKCount<int, 3>;
+        check_monoid<Top>([] { return Top::make(small()); });
+        using Same = M::LongestSame<int>;
+        check_monoid<Same>([] { return Same::make(small()); }, [run](auto x) {
+            return std::tuple(run(x), x.l_val, x.r_val);
+        });
+        check_action<A::RangeAddRangeMinCount<int>>(freq, small);
+        check_action<A::RangeAddRangeMaxCount<int>>(freq, small);
+        using Run = A::RangeUpdateRangeLongestTrue;
+        check_action<Run>([] { return Run::make(rng() & 1); }, [] { return bool(rng() & 1); }, run);
+        using Add = A::RangeAddRangeSum<long long>;
+        using Mul = A::RangeMulRangeSum<int>;
+        using Set = A::RangeUpdateRangeSum<long long>;
+        using Affine = A::RangeAffineRangeSum<int>;
+        using ApAdd = A::RangeApAddRangeSum<int>;
+        using ApSet = A::RangeApUpdateRangeSum<int>;
+        check_action<Add>([] { return Add::make(small()); }, small, sum);
+        check_action<Mul>([] { return Mul::make(small()); }, small);
+        check_action<Set>([] { return Set::make(small()); }, small, sum);
+        check_action<Affine>([] { return Affine::make(small()); }, pair, sum);
+        check_action<ApAdd>([] { return ApAdd::make(small()); }, pair, ap);
+        check_action<ApSet>([] { return ApSet::make(small()); }, pair, ap);
+    }
+}
+
+void test_large_counts() {
+    namespace A = m1une::acted_monoid;
+    constexpr long long n = (1LL << 40) + 3;
+    using Min = A::RangeAddRangeMinCount<int>;
+    using Max = A::RangeAddRangeMaxCount<int>;
+    m1une::ds::DynamicLazySegtree<Min> lo(0, n, Min::make(7));
+    m1une::ds::DynamicLazySegtree<Max> hi(0, n, Max::make(-7));
+    assert(lo.all_prod() == Min::make(7, n));
+    assert(hi.prod(0, 0) == Max::id());
+    lo.apply(1, n - 1, -2);
+    hi.apply(1, n - 1, 2);
+    assert(lo.all_prod() == Min::make(5, n - 2));
+    assert(hi.all_prod() == Max::make(-5, n - 2));
+    assert(Max::op(Max::make(8), Max::op(Max::make(4), Max::make(8))) == Max::make(8, 2));
+    using Run = A::RangeUpdateRangeLongestTrue;
+    m1une::ds::DynamicLazySegtree<Run> runs(0, n, Run::make(true));
+    runs.apply(1, 2, false);
+    assert(runs.all_prod().max_len == n - 2);
+    using Top = m1une::monoid::TopKCount<int, 2>;
+    assert(Top::op(Top::make(1, n), Top::make(1)).front().second == n + 1);
+    using Same = m1une::monoid::LongestSame<int>;
+    auto x = Same::make(0);
+    for (int i = 0; i < 40; ++i) x = Same::op(x, x);
+    assert(x.max_len == (1LL << 40));
+}
+
 }  // namespace
 
 int main() {
+    test_laws();
+    test_large_counts();
     int a, b;
     std::cin >> a >> b;
     std::cout << a + b << '\n';

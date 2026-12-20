@@ -11,8 +11,8 @@ namespace monoid {
 
 // Monoid for finding the maximum value and its frequency in a range.
 // Defined as a type alias of MinCount using std::greater.
-template <typename T, T Id = std::numeric_limits<T>::lowest()>
-using MaxCount = MinCount<T, Id, std::greater<T>>;
+template <typename T, T Id = std::numeric_limits<T>::lowest(), typename Count = long long>
+using MaxCount = MinCount<T, Id, std::greater<T>, Count>;
 
 }  // namespace monoid
 }  // namespace m1une

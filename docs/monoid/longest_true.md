@@ -11,6 +11,8 @@ A monoid for finding the maximum length of a contiguous subarray where all eleme
 
 Convert your target elements into booleans and use the `make` method to initialize the leaf nodes.
 
+`LongestTrue` uses `long long` for all four lengths. Use `BasicLongestTrue<int>` to reduce node size when the full length fits in 32 signed bits.
+
 ## Interface and Complexity
 
 ```cpp
@@ -27,7 +29,9 @@ Bounds count operations on the stored scalar type as $O(1)$; account for its cos
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
+#include <cassert>
 #include "ds/segtree/segtree.hpp"
 #include "monoid/longest_true.hpp"
 #include <iostream>
@@ -49,6 +53,7 @@ int main() {
     m1une::ds::Segtree<LTM> seg(init_data);
 
     auto res = seg.prod(0, N);
+    assert(res.max_len == 3);
     std::cout << "Max Length of " << target << "s: " << res.max_len << "\n"; // Output: 3
 
     return 0;

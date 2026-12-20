@@ -10,9 +10,9 @@ namespace monoid {
 
 // Monoid for finding the optimal value and its frequency in a range.
 // Uses a comparison functor (Compare) to determine the optimal value (default is less, i.e., minimum).
-template <typename T, T Id = std::numeric_limits<T>::max(), typename Compare = std::less<T>>
+template <typename T, T Id = std::numeric_limits<T>::max(), typename Compare = std::less<T>, typename Count = long long>
 struct MinCount {
-    using value_type = std::pair<T, int>;
+    using value_type = std::pair<T, Count>;
     static constexpr bool commutative = true;
 
     // The identity element has the specified Id value and a count of 0.
@@ -28,7 +28,7 @@ struct MinCount {
     }
 
     // Helper to securely create a leaf node from a single value.
-    static constexpr value_type make(const T& val, int count = 1) {
+    static constexpr value_type make(const T& val, Count count = 1) {
         return {val, count};
     }
 };

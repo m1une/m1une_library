@@ -11,10 +11,12 @@ A monoid for finding the maximum length of a contiguous subarray where all eleme
 
 When initializing a segment tree from an array of elements, you should use the `make` helper method to correctly build the leaf nodes.
 
+`LongestSame<T, Length = long long>` uses `Length` for all four lengths. Use `LongestSame<T, int>` to reduce node size when the full length fits in 32 signed bits.
+
 ## Interface and Complexity
 
 ```cpp
-using value_type = LongestSameNode<T>;
+using value_type = LongestSameNode<T, Length>;
 ```
 
 | Method | Description | Complexity |
@@ -27,7 +29,9 @@ Bounds count operations on the stored scalar type as $O(1)$; account for its cos
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
+#include <cassert>
 #include "ds/segtree/segtree.hpp"
 #include "monoid/longest_same.hpp"
 #include <iostream>
@@ -48,6 +52,7 @@ int main() {
 
     // Get the maximum length of consecutive identical elements in range [0, 7)
     auto res = seg.prod(0, N);
+    assert(res.max_len == 3);
     std::cout << "Max Length: " << res.max_len << "\n"; // Output: 3 (because of "5, 5, 5")
 
     return 0;

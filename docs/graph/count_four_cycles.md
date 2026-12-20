@@ -37,6 +37,7 @@ fit in `long long`.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "graph/count_four_cycles.hpp"
 #include "graph/graph.hpp"

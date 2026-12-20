@@ -15,6 +15,21 @@
 
 namespace {
 
+void test_pool_growth() {
+    using AM = m1une::acted_monoid::RangeAddRangeSum<long long>;
+    constexpr int n = 10007;
+    m1une::ds::PersistentDynamicLazySegtree<AM> base(0, n, AM::make(0));
+    for (int i = 0; i < n; ++i) base.set_inplace(i, AM::make(1));
+    auto live = base.node_count();
+    for (int pass = 0; pass < 2; ++pass) {
+        auto branch = base;
+        for (int i = 0; i < n; ++i) branch.set_inplace(i, AM::make(2));
+        assert(branch.all_prod().sum == n * 2 && base.all_prod().sum == n);
+        branch.release();
+        assert(base.node_count() == live);
+    }
+}
+
 void test_versions() {
     using AM = m1une::acted_monoid::RangeAddRangeSum<long long>;
     using Seg = m1une::ds::PersistentDynamicLazySegtree<AM, int>;
@@ -138,6 +153,7 @@ int main() {
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 
+    test_pool_growth();
     test_versions();
     test_arithmetic_progression();
     test_randomized();

@@ -9,10 +9,10 @@
 namespace m1une {
 namespace acted_monoid {
 
-template <typename T, T Id = std::numeric_limits<T>::max(), typename Compare = std::less<T>>
+template <typename T, T Id = std::numeric_limits<T>::max(), typename Compare = std::less<T>, typename Count = long long>
 struct RangeAddRangeMinCount {
-    using BaseMonoid = m1une::monoid::MinCount<T, Id, Compare>;
-    using value_type = typename BaseMonoid::value_type;  // std::pair<T, int>
+    using BaseMonoid = m1une::monoid::MinCount<T, Id, Compare, Count>;
+    using value_type = typename BaseMonoid::value_type;  // std::pair<T, Count>
     using operator_type = T;
     static constexpr bool commutative = true;
     static constexpr bool operator_commutative = true;
@@ -40,7 +40,7 @@ struct RangeAddRangeMinCount {
     }
 
     // Helper for initializing a leaf node
-    static constexpr value_type make(const T& val, int count = 1) {
+    static constexpr value_type make(const T& val, Count count = 1) {
         return BaseMonoid::make(val, count);
     }
 };

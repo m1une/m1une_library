@@ -8,7 +8,6 @@
 #include <numeric>
 #include <type_traits>
 #include <utility>
-#include <vector>
 
 #include "dynamic_segtree_common.hpp"
 #include "../../monoid/concept.hpp"
@@ -27,18 +26,19 @@ struct DynamicDualSegtree {
    private:
     struct Node {
         T val;
-        int left;
+        // A node id is a nonnegative int, leaving one bit for the flag.
+        unsigned left : std::numeric_limits<int>::digits;
+        unsigned has_lazy : 1;
         int right;
-        bool has_lazy;
 
-        Node() : val(Monoid::id()), left(0), right(0), has_lazy(false) {}
+        Node() : val(Monoid::id()), left(0), has_lazy(false), right(0) {}
     };
 
     Index _left;
     Index _right;
     T _initial_value;
     int _root;
-    std::vector<Node> _nodes;
+    detail::DynamicNodeStorage<Node> _nodes;
 
     int new_node() {
         assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));
@@ -143,8 +143,8 @@ struct DynamicDualSegtree {
         : _left(left),
           _right(right),
           _initial_value(std::move(initial_value)),
-          _root(0),
-          _nodes(1) {
+          _root(0) {
+        _nodes.emplace_back();
         assert(left <= right);
     }
 
@@ -179,7 +179,7 @@ struct DynamicDualSegtree {
 
     void clear() {
         _root = 0;
-        _nodes.resize(1);
+        _nodes.clear_nodes();
     }
 
     void set(Index p, T x) {

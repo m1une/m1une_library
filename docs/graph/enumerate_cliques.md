@@ -45,6 +45,7 @@ bound is practical for sparse graphs whose clique output is manageable.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "graph/enumerate_cliques.hpp"
 #include "graph/graph.hpp"

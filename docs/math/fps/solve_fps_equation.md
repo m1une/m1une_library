@@ -117,6 +117,7 @@ $a(x)$ with $a(0)=1$, solve $G(x,y)=y^2-a(x)=0$ with $\partial_y G=2y$.
 Passing $c=1$ selects the square root starting with $1$. Passing $c=-1$
 selects its negative.
 
+<!-- verify-run -->
 ```cpp
 #include "math/fps/solve_fps_equation.hpp"
 #include "math/modint.hpp"

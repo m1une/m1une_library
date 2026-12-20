@@ -63,6 +63,7 @@ memory use and constants for this operation set.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "ds/range_query/fenwick_tree_2d.hpp"
 

@@ -137,6 +137,7 @@ corresponding operation. Their bounds are therefore:
 
 ## Reusing a Subproduct Tree
 
+<!-- verify-run -->
 ```cpp
 #include "math/fps/multipoint_evaluation.hpp"
 #include "math/modint.hpp"
@@ -167,6 +168,7 @@ int main() {
 
 Use `multipoint_evaluate` when the points are needed for only one polynomial.
 
+<!-- verify-run -->
 ```cpp
 #include "math/fps/multipoint_evaluation.hpp"
 #include "math/modint.hpp"
@@ -196,6 +198,7 @@ int main() {
 Use `polynomial_interpolate` to recover the unique polynomial of degree less
 than the number of distinct points.
 
+<!-- verify-run -->
 ```cpp
 #include "math/fps/multipoint_evaluation.hpp"
 #include "math/modint.hpp"
@@ -222,6 +225,7 @@ int main() {
 
 Both free functions accept an empty point set.
 
+<!-- verify-run -->
 ```cpp
 #include "math/fps/multipoint_evaluation.hpp"
 #include "math/modint.hpp"

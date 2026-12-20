@@ -1,4 +1,4 @@
-#define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
+#define PROBLEM "https://judge.yosupo.jp/problem/range_affine_point_get"
 
 #include "../../../ds/segtree/persistent_dynamic_dual_segtree.hpp"
 
@@ -9,6 +9,8 @@
 #include <optional>
 #include <vector>
 
+#include "../../../math/modint.hpp"
+#include "../../../monoid/affine.hpp"
 #include "../../../monoid/add.hpp"
 #include "../../../monoid/update.hpp"
 
@@ -111,7 +113,37 @@ int main() {
     test_update_order();
     test_randomized();
 
-    long long a, b;
-    fast_input >> a >> b;
-    fast_output << a + b << '\n';
+    using mint = m1une::math::modint998244353;
+    using Affine = m1une::monoid::Affine<mint>;
+
+    int n, q;
+    fast_input >> n >> q;
+    m1une::ds::PersistentDynamicDualSegtree<Affine, int> seg(0, n, Affine::id());
+
+    for (int i = 0; i < n; i++) {
+        long long x;
+        fast_input >> x;
+        Affine::value_type value;
+        value.first = mint(0);
+        value.second = mint(x);
+        seg.set_inplace(i, value);
+    }
+
+    for (int query = 0; query < q; query++) {
+        int type;
+        fast_input >> type;
+        if (type == 0) {
+            int l, r;
+            long long b, c;
+            fast_input >> l >> r >> b >> c;
+            Affine::value_type f;
+            f.first = mint(b);
+            f.second = mint(c);
+            seg.apply_inplace(l, r, f);
+        } else {
+            int p;
+            fast_input >> p;
+            fast_output << seg.get(p).second << '\n';
+        }
+    }
 }

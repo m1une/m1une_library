@@ -20,6 +20,8 @@ Because updating an entire segment to `true` simply makes the contiguous length 
 * `using operator_type = std::optional<bool>;`
   An optional boolean representing the overwrite operation. `std::nullopt` represents the identity operation.
 
+`RangeUpdateRangeLongestTrue` uses `long long` for all four lengths. Use `BasicRangeUpdateRangeLongestTrue<int>` to reduce node size when the full length fits in 32 signed bits.
+
 ## Interface and Complexity
 
 ```cpp
@@ -40,7 +42,9 @@ Bounds count operations on the stored scalar type as $O(1)$; account for its cos
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
+#include <cassert>
 #include "ds/segtree/lazy_segtree.hpp"
 #include "acted_monoid/range_update_range_longest_true.hpp"
 #include <iostream>
@@ -62,12 +66,14 @@ int main() {
     m1une::ds::LazySegtree<AM> seg(init_nodes);
 
     // Initial longest block of empty seats is 2 (indices 2 to 3)
+    assert(seg.all_prod().max_len == 2);
     std::cout << "Max empty block: " << seg.all_prod().max_len << "\n"; // Output: 2
 
     // Free up seats in range [4, 6) -> {true, false, true, true, true, true}
     seg.apply(4, 6, std::optional<bool>(true));
 
     // The new longest contiguous block of empty seats is now 4 (indices 2 to 5)
+    assert(seg.all_prod().max_len == 4);
     std::cout << "Max empty block: " << seg.all_prod().max_len << "\n"; // Output: 4
 
     return 0;

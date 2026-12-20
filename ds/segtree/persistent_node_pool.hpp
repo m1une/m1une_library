@@ -12,9 +12,9 @@ namespace ds {
 namespace detail {
 
 // Node must have integer `left`, `right`, and `references` members.
-template <class Node>
+template <class Node, class Storage = std::vector<Node>>
 struct PersistentNodePool {
-    std::vector<Node> nodes;
+    Storage nodes;
     int first_free = 0;
     std::size_t live_nodes = 0;
 

@@ -11,8 +11,14 @@ when the domain is large but range products are unnecessary.
 
 `apply(l, r, x)` changes each point value `v` in `[l, r)` to
 `Monoid::op(x, v)`. Composition order is preserved for non-commutative monoids.
-Nodes are stored in a contiguous pool and are allocated only for touched
+Nodes are stored in a block pool and are allocated only for touched
 segments. Point queries are read-only and allocate nothing.
+
+The pool grows one block at a time. Each block holds a power of two
+nodes, chosen to target at most 128 KiB of node data. The first block starts
+small. Once it fills, adding a block leaves existing nodes in place.
+`reserve(n)` is optional and reserves space for $n$ nodes in advance.
+`clear()` keeps the blocks for reuse.
 
 ## Template Parameters
 
@@ -44,7 +50,7 @@ Let $U$ be the number of coordinates and $K$ the number of allocated nodes.
 | `Index left_bound()` | Returns the left endpoint. | $O(1)$ |
 | `Index right_bound()` | Returns the right endpoint. | $O(1)$ |
 | `const T& initial_value()` | Returns the uniform initial point value. | $O(1)$ |
-| `void reserve(size_t n)` | Reserves space for `n` allocated nodes. | $O(K)$ |
+| `void reserve(size_t n)` | Reserves space for `n` allocated nodes. | $O(n)$ |
 | `size_t node_count()` | Returns the number of allocated nodes. | $O(1)$ |
 | `void clear()` | Restores the initial state while retaining pool capacity. | $O(K)$ |
 | `void set(Index p, T x)` | Assigns `x` to coordinate `p` after earlier updates. | $O(\log U)$ |
@@ -57,11 +63,12 @@ After $Q$ updates, memory usage is $O(Q \log U)$ in the worst case.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "ds/segtree/dynamic_dual_segtree.hpp"
 #include "monoid/add.hpp"
 
-#include <iostream>
+#include <cassert>
 
 int main() {
     using Add = m1une::monoid::Add<long long>;
@@ -71,7 +78,7 @@ int main() {
     seg.apply(-100, 200, 7);
     seg.apply(50, 60, 3);
 
-    std::cout << seg.get(0) << "\n";   // 7
-    std::cout << seg.get(55) << "\n";  // 10
+    assert(seg.get(0) == 7);
+    assert(seg.get(55) == 10);
 }
 ```

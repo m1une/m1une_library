@@ -6,21 +6,21 @@
 namespace m1une {
 namespace monoid {
 
-template <typename T>
+template <typename T, typename Length = long long>
 struct LongestSameNode {
-    int len;
-    int max_len;
+    Length len;
+    Length max_len;
     T l_val;
-    int l_len;
+    Length l_len;
     T r_val;
-    int r_len;
+    Length r_len;
 };
 
 // Monoid for finding the maximum length of a contiguous subarray
 // where all elements have the same value.
-template <typename T>
+template <typename T, typename Length = long long>
 struct LongestSame {
-    using value_type = LongestSameNode<T>;
+    using value_type = LongestSameNode<T, Length>;
     static constexpr bool commutative = false;
 
     // The identity element represents an empty array.

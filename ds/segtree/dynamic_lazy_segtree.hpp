@@ -8,7 +8,6 @@
 #include <numeric>
 #include <type_traits>
 #include <utility>
-#include <vector>
 
 #include "../../acted_monoid/concept.hpp"
 #include "dynamic_segtree_common.hpp"
@@ -29,21 +28,22 @@ struct DynamicLazySegtree {
     struct Node {
         T val;
         F lazy;
-        int left;
+        // A node id is a nonnegative int, leaving one bit for the flag.
+        unsigned left : std::numeric_limits<int>::digits;
+        unsigned has_lazy : 1;
         int right;
-        bool has_lazy;
 
         explicit Node(T value)
             : val(std::move(value)),
               lazy(ActedMonoid::op_id()),
               left(0),
-              right(0),
-              has_lazy(false) {}
+              has_lazy(false),
+              right(0) {}
     };
 
     detail::UniformMonoidDomain<ActedMonoid, Index> _domain;
     int _root;
-    std::vector<Node> _nodes;
+    detail::DynamicNodeStorage<Node> _nodes;
 
     int new_node(Index left, Index right, int depth) {
         assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));
@@ -351,7 +351,7 @@ struct DynamicLazySegtree {
 
     void clear() {
         _root = 0;
-        _nodes.erase(_nodes.begin() + 1, _nodes.end());
+        _nodes.clear_nodes();
     }
 
     void set(Index p, T x) {

@@ -6,6 +6,12 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
+# Model the optional local dependency without installing it on the runner.
+mkdir -p "$work/cpp-dump"
+echo '#define cpp_dump(x) static_assert(x)' > "$work/cpp-dump/cpp-dump.hpp"
+printf '#include "pch.hpp"\nint main() { dump(true); }\n' | \
+    "${CXX:-g++}" -std=gnu++20 -DLOCAL -I"$work" -I"$root" -fsyntax-only -x c++ -
+
 # A short name seen only in a preprocessor directive must not be generated.
 python3 - "$root" <<'PYTHON'
 import sys

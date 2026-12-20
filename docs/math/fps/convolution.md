@@ -20,6 +20,10 @@ The implementation automatically chooses between:
 * three NTT convolutions plus CRT reconstruction for moduli such as
   `1000000007`.
 
+For modulus $998244353$, GCC builds on x86 can dispatch to AVX2 kernels
+at runtime. Define `M1UNE_FPS_DISABLE_X86_SIMD` before including this header
+to force the scalar implementation.
+
 ## Interface
 
 ```cpp

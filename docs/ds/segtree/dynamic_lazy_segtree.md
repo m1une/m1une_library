@@ -10,9 +10,15 @@ integer coordinate domain. It supports point assignment, range updates, range
 products, and boundary searches without allocating a dense array for the whole
 domain.
 
-Nodes use one contiguous pool and are created only for segments touched by an
+Nodes use a block pool and are created only for segments touched by an
 update or assignment. Read-only operations do not push lazy tags or allocate
 nodes.
+
+The pool grows one block at a time. Each block holds a power of two
+nodes, chosen to target at most 128 KiB of node data. The first block starts
+small. Once it fills, adding a block leaves existing nodes in place.
+`reserve(n)` is optional and reserves space for $n$ nodes in advance.
+`clear()` keeps the blocks for reuse.
 
 ## Untouched Coordinates
 
@@ -65,7 +71,7 @@ where $U$ is the number of coordinates.
 | `Index left_bound()` | Returns the domain's left endpoint. | $O(1)$ |
 | `Index right_bound()` | Returns the domain's right endpoint. | $O(1)$ |
 | `const T& initial_value()` | Returns the uniform initial leaf value. | $O(1)$ |
-| `void reserve(size_t n)` | Reserves space for `n` allocated nodes. | $O(K)$ |
+| `void reserve(size_t n)` | Reserves space for `n` allocated nodes. | $O(n)$ |
 | `size_t node_count()` | Returns the number of allocated nodes. | $O(1)$ |
 | `void clear()` | Restores the uniform initial state while retaining capacity. | $O(K)$ |
 | `void set(Index p, T x)` | Assigns `x` to coordinate `p`. | $O(\log U)$ |
@@ -85,11 +91,12 @@ predicate, and the predicate must be monotone along searched products.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "acted_monoid/range_add_range_sum.hpp"
 #include "ds/segtree/dynamic_lazy_segtree.hpp"
 
-#include <iostream>
+#include <cassert>
 
 int main() {
     using AM = m1une::acted_monoid::RangeAddRangeSum<long long>;
@@ -101,6 +108,6 @@ int main() {
     seg.apply(-20, 30, 5);
     seg.set(0, AM::make(100));
 
-    std::cout << seg.prod(-10, 10).sum << "\n";  // 195
+    assert(seg.prod(-10, 10).sum == 195);
 }
 ```

@@ -9,7 +9,6 @@
 #include <numeric>
 #include <type_traits>
 #include <utility>
-#include <vector>
 
 #include "dynamic_segtree_common.hpp"
 #include "../../monoid/concept.hpp"
@@ -18,7 +17,7 @@ namespace m1une {
 namespace ds {
 
 // A sparse segment tree over an integral half-open interval.
-// Nodes are allocated from a contiguous pool only when a position is touched.
+// Nodes are allocated from a block pool only when a position is touched.
 template <m1une::monoid::IsMonoid Monoid, std::integral Index = long long>
 requires(!std::same_as<std::remove_cv_t<Index>, bool>)
 struct DynamicSegtree {
@@ -39,7 +38,7 @@ struct DynamicSegtree {
 
     detail::UniformMonoidDomain<Monoid, Index> _domain;
     int _root;
-    std::vector<Node> _nodes;
+    detail::DynamicNodeStorage<Node> _nodes;
 
     int new_node() {
         assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));
@@ -170,7 +169,7 @@ struct DynamicSegtree {
     // Constructs a tree over [left, right) with every coordinate initialized to
     // `initial_value`.
     DynamicSegtree(Index left, Index right, T initial_value)
-        : _domain(left, right, std::move(initial_value)), _root(0), _nodes(1) {}
+        : _domain(left, right, std::move(initial_value)), _root(0) { _nodes.emplace_back(); }
 
     // Returns the number of coordinates in the domain.
     size_type size() const {
@@ -211,7 +210,7 @@ struct DynamicSegtree {
     // Restores every coordinate to the initial value while preserving capacity.
     void clear() {
         _root = 0;
-        _nodes.resize(1);
+        _nodes.clear_nodes();
     }
 
     // Sets the value at coordinate `p` to `x`.

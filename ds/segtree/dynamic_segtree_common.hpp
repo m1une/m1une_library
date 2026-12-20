@@ -1,7 +1,10 @@
 #ifndef M1UNE_DYNAMIC_SEGTREE_COMMON_HPP
 #define M1UNE_DYNAMIC_SEGTREE_COMMON_HPP 1
 
+#include <algorithm>
+#include <bit>
 #include <cassert>
+#include <cstddef>
 #include <concepts>
 #include <limits>
 #include <numeric>
@@ -12,6 +15,54 @@
 namespace m1une {
 namespace ds {
 namespace detail {
+
+// Keep integer node ids while growing without copying the whole tree.
+// The first block grows on demand so even tiny trees stay inexpensive.
+template <class Node>
+class DynamicNodeStorage {
+    static constexpr std::size_t block_size =
+        std::max<std::size_t>(1, std::bit_floor(128 * 1024 / sizeof(Node)));
+    std::vector<std::vector<Node>> blocks;
+    std::size_t count = 0;
+
+   public:
+    std::size_t size() const { return count; }
+
+    Node& operator[](std::size_t id) {
+        return blocks[id / block_size][id % block_size];
+    }
+
+    const Node& operator[](std::size_t id) const {
+        return blocks[id / block_size][id % block_size];
+    }
+
+    template <class... Args>
+    void emplace_back(Args&&... args) {
+        std::size_t i = count / block_size;
+        if (i == blocks.size()) {
+            blocks.emplace_back();
+            if (i) blocks.back().reserve(block_size);
+        }
+        blocks[i].emplace_back(std::forward<Args>(args)...);
+        ++count;
+    }
+
+    void reserve(std::size_t n) {
+        if (n <= count) return;
+        std::size_t total = 1 + (n - 1) / block_size;
+        if (blocks.size() < total) blocks.resize(total);
+        for (std::size_t i = count / block_size; i < total; ++i) {
+            blocks[i].reserve(i == 0 && n < block_size ? n : block_size);
+        }
+    }
+
+    // Keep the sentinel at index zero and reuse allocated blocks.
+    void clear_nodes() {
+        for (std::size_t i = (count - 1) / block_size; i > 0; --i) blocks[i].clear();
+        blocks[0].erase(blocks[0].begin() + 1, blocks[0].end());
+        count = 1;
+    }
+};
 
 template <std::integral Index>
 using dynamic_size_type = std::make_unsigned_t<Index>;

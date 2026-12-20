@@ -6,17 +6,19 @@
 namespace m1une {
 namespace monoid {
 
-struct LongestTrueNode {
-    int len;
-    int max_len;
-    int l_len;
-    int r_len;
+template <typename Length>
+struct BasicLongestTrueNode {
+    Length len;
+    Length max_len;
+    Length l_len;
+    Length r_len;
 };
 
 // Monoid for finding the maximum length of a contiguous subarray
 // where all elements satisfy a certain condition (i.e., are "true").
-struct LongestTrue {
-    using value_type = LongestTrueNode;
+template <typename Length>
+struct BasicLongestTrue {
+    using value_type = BasicLongestTrueNode<Length>;
     static constexpr bool commutative = false;
 
     // The identity element represents an empty array.
@@ -47,6 +49,9 @@ struct LongestTrue {
         return {1, val ? 1 : 0, val ? 1 : 0, val ? 1 : 0};
     }
 };
+
+using LongestTrue = BasicLongestTrue<long long>;
+using LongestTrueNode = LongestTrue::value_type;
 
 }  // namespace monoid
 }  // namespace m1une

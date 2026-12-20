@@ -129,6 +129,7 @@ and new table storage can temporarily coexist.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "graph/doubling.hpp"
 #include "monoid/add.hpp"

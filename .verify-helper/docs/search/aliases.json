@@ -1,5 +1,7 @@
 {
   "acted_monoid/concept.hpp#choosing-an-acted-monoid": ["Acted Monoid", "作用付きモノイド"],
+  "acted_monoid/range_add_range_max_count.hpp": ["区間加算区間最大値と個数", "最大値の出現回数"],
+  "acted_monoid/range_add_range_min_count.hpp": ["区間加算区間最小値と個数", "最小値の出現回数"],
   "acted_monoid/range_add_range_sum.hpp": ["区間加算区間和"],
   "acted_monoid/range_ap_add_range_sum.hpp": ["等差数列加算", "等差数列"],
   "acted_monoid/range_ap_update_range_sum.hpp": ["等差数列代入"],

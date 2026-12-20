@@ -130,6 +130,7 @@ $O(P \log^2 N)$ additional time.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "ds/segtree/segtree_2d.hpp"
 #include "monoid/add.hpp"

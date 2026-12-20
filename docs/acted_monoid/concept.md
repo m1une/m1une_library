@@ -26,6 +26,7 @@ the third argument of `seg.apply(l, r, tag)`. Read the result from
 | Add `v` | Minimum | [`RangeAddRangeMin<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_min.hpp) | `q` |
 | Add `v` | Maximum | [`RangeAddRangeMax<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_max.hpp) | `q` |
 | Add `v` | Minimum and count | [`RangeAddRangeMinCount<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_min_count.hpp) | `q.first`, `q.second` |
+| Add `v` | Maximum and count | [`RangeAddRangeMaxCount<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_max_count.hpp) | `q.first`, `q.second` |
 | Add `v` | Leftmost minimum | [`RangeAddRangeArgMin<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_arg_min.hpp) | `q.value`, `l + q.ord` |
 | Add `v` | Leftmost maximum | [`RangeAddRangeArgMax<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_arg_max.hpp) | `q.max_val`, `l + q.ord` |
 | Add `v` | GCD | [`RangeAddRangeGcd<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_add_range_gcd.hpp) | `AM::gcd(q)` |
@@ -97,6 +98,7 @@ multiplications and assignments. Initialize from actual values so that
 each leaf has size one. `LazySegtree<AM>(n)` initializes leaves with
 `AM::id()`, which has size zero for this type.
 
+<!-- verify-run -->
 ```cpp
 #include "acted_monoid/range_affine_range_sum.hpp"
 #include "ds/segtree/lazy_segtree.hpp"
@@ -191,6 +193,7 @@ commutative group laws, and `mapping` should still distribute over `op`.
 This custom action stores a sum and a segment length, and adds a constant to
 all elements in a range:
 
+<!-- verify-run -->
 ```cpp
 #include "acted_monoid/concept.hpp"
 #include "ds/segtree/lazy_segtree.hpp"

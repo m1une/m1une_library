@@ -4,18 +4,21 @@
 #ifdef LOCAL
 #define _GLIBCXX_DEBUG
 #if defined(__GNUC__) && !defined(__clang__)
-#pragma GCC optimize("O0")
+_Pragma("GCC optimize(\"O0\")")
 #endif
 #else
 #if defined(__GNUC__) && !defined(__clang__)
-#pragma GCC optimize("O3")
-#pragma GCC optimize("unroll-loops")
+_Pragma("GCC optimize(\"O3\")")
+_Pragma("GCC optimize(\"unroll-loops\")")
 #endif
 #endif
 
 #ifdef LOCAL
 // https://zenn.dev/sassan/articles/19db660e4da0a4
-#include "cpp-dump/cpp-dump.hpp"
+// Keep this optional, relative include local to the compiler when bundling.
+#define M1UNE_LOCAL_DUMP_HEADER "cpp-dump/cpp-dump.hpp"
+#include M1UNE_LOCAL_DUMP_HEADER
+#undef M1UNE_LOCAL_DUMP_HEADER
 #define dump(...) cpp_dump(__VA_ARGS__)
 #else
 #define dump(...)

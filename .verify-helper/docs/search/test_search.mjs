@@ -8,6 +8,9 @@ const index = prepareIndex(pages);
 const paths = query => search(index, query).map(hit => hit.entry.path);
 
 for (const [query, expected] of Object.entries({
+    "RangeAddRangeMaxCount": "acted_monoid/range_add_range_max_count.hpp",
+    "区間加算区間最大値と個数": "acted_monoid/range_add_range_max_count.hpp",
+    "最小値の出現回数": "acted_monoid/range_add_range_min_count.hpp",
     "floor_divmod": "math/integer_division.hpp",
     "整数除算": "math/integer_division.hpp",
     "taylor_shift": "math/fps/formal_power_series.hpp",

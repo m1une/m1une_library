@@ -49,6 +49,7 @@ The function belongs to `m1une::fps`.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "math/fps/compositional_inverse.hpp"
 #include "math/modint.hpp"

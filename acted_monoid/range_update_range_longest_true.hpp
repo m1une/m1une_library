@@ -8,8 +8,9 @@
 namespace m1une {
 namespace acted_monoid {
 
-struct RangeUpdateRangeLongestTrue {
-    using BaseMonoid = m1une::monoid::LongestTrue;
+template <typename Length>
+struct BasicRangeUpdateRangeLongestTrue {
+    using BaseMonoid = m1une::monoid::BasicLongestTrue<Length>;
     using value_type = typename BaseMonoid::value_type;
     using operator_type = std::optional<bool>;
     static constexpr bool commutative = false;
@@ -46,6 +47,8 @@ struct RangeUpdateRangeLongestTrue {
         return BaseMonoid::make(val);
     }
 };
+
+using RangeUpdateRangeLongestTrue = BasicRangeUpdateRangeLongestTrue<long long>;
 
 }  // namespace acted_monoid
 }  // namespace m1une

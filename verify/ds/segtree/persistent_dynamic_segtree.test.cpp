@@ -1,4 +1,4 @@
-#define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
+#define PROBLEM "https://judge.yosupo.jp/problem/point_add_range_sum"
 
 #include "../../../ds/segtree/persistent_dynamic_segtree.hpp"
 
@@ -160,7 +160,30 @@ int main() {
     test_extreme_coordinates();
     test_randomized();
 
-    long long a, b;
-    fast_input >> a >> b;
-    fast_output << a + b << '\n';
+    int n, q;
+    fast_input >> n >> q;
+
+    using Sum = m1une::monoid::Add<long long>;
+    m1une::ds::PersistentDynamicSegtree<Sum, int> seg(n);
+
+    for (int i = 0; i < n; i++) {
+        long long x;
+        fast_input >> x;
+        seg.set_inplace(i, x);
+    }
+
+    for (int query = 0; query < q; query++) {
+        int type;
+        fast_input >> type;
+        if (type == 0) {
+            int p;
+            long long x;
+            fast_input >> p >> x;
+            seg.set_inplace(p, seg.get(p) + x);
+        } else {
+            int l, r;
+            fast_input >> l >> r;
+            fast_output << seg.prod(l, r) << '\n';
+        }
+    }
 }
