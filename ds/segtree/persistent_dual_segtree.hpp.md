@@ -346,8 +346,8 @@ data:
   timestamp: '2026-12-20 18:06:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/segtree/persistent_dual_segtree.test.cpp
   - verify/ds/persistent_cow.test.cpp
+  - verify/ds/segtree/persistent_dual_segtree.test.cpp
 documentation_of: ds/segtree/persistent_dual_segtree.hpp
 layout: document
 title: Persistent Dual Segment Tree

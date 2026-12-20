@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: ds/detail/dynamic_array_common.hpp
+    title: ds/detail/dynamic_array_common.hpp
+  - icon: ':heavy_check_mark:'
     path: ds/dynamic_array/dynamic_monoid_array.hpp
     title: Dynamic Monoid Array
   - icon: ':heavy_check_mark:'
@@ -326,54 +329,89 @@ data:
     \ groups. Commutativity is a semantic requirement and\n// cannot be checked by\
     \ a C++ concept.\ntemplate <typename M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\
     \n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 13 \"ds/dynamic_array/dynamic_monoid_array.hpp\"\
+    \n\n#line 1 \"ds/detail/dynamic_array_common.hpp\"\n\n\n\n#line 11 \"ds/detail/dynamic_array_common.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\ntemplate <class M>\n\
+    inline constexpr bool array_commutative = [] {\n    if constexpr (requires { M::commutative;\
+    \ }) return bool(M::commutative);\n    else return false;\n}();\n\nstruct EmptyArrayProduct\
+    \ {};\n\ntemplate <class M>\nusing ArrayReverseProduct = std::conditional_t<array_commutative<M>,\
+    \ EmptyArrayProduct, typename M::value_type>;\n\ntemplate <class M>\nArrayReverseProduct<M>\
+    \ array_reverse_product(const typename M::value_type& value) {\n    if constexpr\
+    \ (array_commutative<M>) return {};\n    else return value;\n}\n\n// Sample a\
+    \ fresh rank for each join. Reusing fixed priorities would turn\n// repeated concatenation\
+    \ of the same sequence into a chain.\ninline int array_random_rank(std::uint32_t&\
+    \ state, int size) {\n    state ^= state << 13;\n    state ^= state >> 17;\n \
+    \   state ^= state << 5;\n    return int((std::uint64_t(state) * size) >> 32);\n\
+    }\n\n// An erased range is a detached tree. Reclaim one node per allocation\n\
+    // without walking the entire range at erase time. Zero is the sentinel.\ntemplate\
+    \ <class Node>\nclass DynamicArrayPool {\n    std::vector<Node> nodes;\n    int\
+    \ free_head = 0;\n\n   public:\n    DynamicArrayPool() : nodes(1) {}\n\n    Node&\
+    \ operator[](int t) { return nodes[t]; }\n    const Node& operator[](int t) const\
+    \ { return nodes[t]; }\n\n    // Keep some growth room after a bulk build. Otherwise\
+    \ inserting even\n    // one element can move the whole tree and briefly keep\
+    \ two copies alive.\n    void reserve(std::size_t n) {\n        std::size_t extra\
+    \ = n / 8;\n        if (n <= nodes.max_size() && extra <= nodes.max_size() - n)\
+    \ n += extra;\n        nodes.reserve(n);\n    }\n\n    void clear() {\n      \
+    \  nodes.clear();\n        nodes.emplace_back();\n        free_head = 0;\n   \
+    \ }\n\n    void recycle(int root) {\n        if (!root) return;\n        // Only\
+    \ detached roots use the count field as a free-list link.\n        nodes[root].count\
+    \ = free_head;\n        free_head = root;\n    }\n\n    int add(Node node) {\n\
+    \        if (!free_head) {\n            assert(nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
+    \            nodes.push_back(std::move(node));\n            return int(nodes.size())\
+    \ - 1;\n        }\n        int t = free_head;\n        free_head = nodes[t].count;\n\
+    \        recycle(nodes[t].l);\n        recycle(nodes[t].r);\n        nodes[t]\
+    \ = std::move(node);\n        return t;\n    }\n};\n\n}  // namespace detail\n\
+    }  // namespace ds\n}  // namespace m1une\n\n\n#line 15 \"ds/dynamic_array/dynamic_monoid_array.hpp\"\
     \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <m1une::monoid::IsMonoid Monoid>\n\
     struct DynamicMonoidArray {\n    using T = typename Monoid::value_type;\n\n  \
-    \ private:\n    struct Node {\n        T val;\n        T prod;\n        T rprod;\n\
-    \        int priority;\n        int count;\n        int l, r;\n        bool rev;\n\
-    \n        Node()\n            : val(Monoid::id()),\n              prod(Monoid::id()),\n\
-    \              rprod(Monoid::id()),\n              priority(0),\n            \
-    \  count(0),\n              l(0),\n              r(0),\n              rev(false)\
-    \ {}\n\n        Node(T value, int node_priority)\n            : val(std::move(value)),\
-    \ prod(val), rprod(val), priority(node_priority), count(1), l(0), r(0), rev(false)\
-    \ {}\n    };\n\n    std::vector<Node> pool;\n    int root;\n    std::uint32_t\
-    \ rng_state;\n\n    template <typename U>\n    static T make_value(const U& value)\
-    \ {\n        if constexpr (requires(U x) { Monoid::make(x); }) {\n           \
-    \ return Monoid::make(value);\n        } else {\n            return static_cast<T>(value);\n\
-    \        }\n    }\n\n    int new_node(T value) {\n        pool.push_back(Node(std::move(value),\
-    \ next_priority()));\n        return int(pool.size()) - 1;\n    }\n\n    int next_priority()\
-    \ {\n        rng_state ^= rng_state << 13;\n        rng_state ^= rng_state >>\
-    \ 17;\n        rng_state ^= rng_state << 5;\n        return int(rng_state);\n\
-    \    }\n\n    void update(int t) {\n        if (!t) return;\n        int l = pool[t].l;\n\
-    \        int r = pool[t].r;\n        pool[t].count = 1 + pool[l].count + pool[r].count;\n\
-    \        pool[t].prod = Monoid::op(Monoid::op(pool[l].prod, pool[t].val), pool[r].prod);\n\
-    \        pool[t].rprod = Monoid::op(Monoid::op(pool[r].rprod, pool[t].val), pool[l].rprod);\n\
-    \    }\n\n    void apply_reverse(int t) {\n        if (!t) return;\n        pool[t].rev\
-    \ = !pool[t].rev;\n        std::swap(pool[t].prod, pool[t].rprod);\n    }\n\n\
-    \    void push(int t) {\n        if (!t || !pool[t].rev) return;\n        std::swap(pool[t].l,\
-    \ pool[t].r);\n        apply_reverse(pool[t].l);\n        apply_reverse(pool[t].r);\n\
-    \        pool[t].rev = false;\n    }\n\n    void split(int t, int pos, int& l,\
-    \ int& r) {\n        if (!t) {\n            l = r = 0;\n            return;\n\
-    \        }\n        if (pos == 0) {\n            l = 0;\n            r = t;\n\
-    \            return;\n        }\n        if (pos == pool[t].count) {\n       \
-    \     l = t;\n            r = 0;\n            return;\n        }\n        push(t);\n\
-    \        int left_count = pool[pool[t].l].count;\n        if (pos == left_count)\
-    \ {\n            l = pool[t].l;\n            pool[t].l = 0;\n            update(t);\n\
-    \            r = t;\n            return;\n        }\n        if (pos == left_count\
-    \ + 1) {\n            r = pool[t].r;\n            pool[t].r = 0;\n           \
-    \ update(t);\n            l = t;\n            return;\n        }\n        if (pos\
-    \ <= left_count) {\n            split(pool[t].l, pos, l, pool[t].l);\n       \
-    \     r = t;\n        } else {\n            split(pool[t].r, pos - left_count\
-    \ - 1, pool[t].r, r);\n            l = t;\n        }\n        update(t);\n   \
-    \ }\n\n    int merge(int l, int r) {\n        if (!l || !r) return l ? l : r;\n\
-    \        if (pool[l].priority > pool[r].priority) {\n            push(l);\n  \
-    \          if (pool[l].r) {\n                pool[l].r = merge(pool[l].r, r);\n\
-    \            } else {\n                pool[l].r = r;\n            }\n       \
-    \     update(l);\n            return l;\n        } else {\n            push(r);\n\
-    \            if (pool[r].l) {\n                pool[r].l = merge(l, pool[r].l);\n\
-    \            } else {\n                pool[r].l = l;\n            }\n       \
-    \     update(r);\n            return r;\n        }\n    }\n\n    int insert_node(int\
-    \ t, int pos, int node) {\n        if (!t) return node;\n        if (pool[node].priority\
-    \ > pool[t].priority) {\n            split(t, pos, pool[node].l, pool[node].r);\n\
+    \ private:\n    static constexpr bool value_commutative = detail::array_commutative<Monoid>;\n\
+    \    using ReverseProduct = detail::ArrayReverseProduct<Monoid>;\n\n    struct\
+    \ Node {\n        T val;\n        T prod;\n        [[no_unique_address]] ReverseProduct\
+    \ rprod;\n        int count;\n        int l, r;\n        bool rev;\n\n       \
+    \ Node()\n            : val(Monoid::id()),\n              prod(Monoid::id()),\n\
+    \              rprod(detail::array_reverse_product<Monoid>(prod)),\n         \
+    \     count(0),\n              l(0),\n              r(0),\n              rev(false)\
+    \ {}\n\n        explicit Node(T value)\n            : val(std::move(value)), prod(val),\
+    \ rprod(detail::array_reverse_product<Monoid>(val)),\n              count(1),\
+    \ l(0), r(0), rev(false) {}\n    };\n\n    detail::DynamicArrayPool<Node> pool;\n\
+    \    int root;\n    std::uint32_t rng_state;\n\n    template <typename U>\n  \
+    \  static T make_value(const U& value) {\n        if constexpr (requires(U x)\
+    \ { Monoid::make(x); }) {\n            return Monoid::make(value);\n        }\
+    \ else {\n            return static_cast<T>(value);\n        }\n    }\n\n    int\
+    \ node_count(int t) const { return pool[t].count; }\n\n    int new_node(T value)\
+    \ {\n        return pool.add(Node(std::move(value)));\n    }\n\n    void update(int\
+    \ t) {\n        if (!t) return;\n        int l = pool[t].l;\n        int r = pool[t].r;\n\
+    \        pool[t].count = 1 + pool[l].count + pool[r].count;\n        pool[t].prod\
+    \ = Monoid::op(Monoid::op(pool[l].prod, pool[t].val), pool[r].prod);\n       \
+    \ if constexpr (!value_commutative) {\n            pool[t].rprod = Monoid::op(Monoid::op(pool[r].rprod,\
+    \ pool[t].val), pool[l].rprod);\n        }\n    }\n\n    void apply_reverse(int\
+    \ t) {\n        if (!t) return;\n        pool[t].rev = !pool[t].rev;\n       \
+    \ if constexpr (!value_commutative) std::swap(pool[t].prod, pool[t].rprod);\n\
+    \    }\n\n    void push(int t) {\n        if (!t || !pool[t].rev) return;\n  \
+    \      std::swap(pool[t].l, pool[t].r);\n        apply_reverse(pool[t].l);\n \
+    \       apply_reverse(pool[t].r);\n        pool[t].rev = false;\n    }\n\n   \
+    \ void split(int t, int pos, int& l, int& r) {\n        if (!t) {\n          \
+    \  l = r = 0;\n            return;\n        }\n        if (pos == 0) {\n     \
+    \       l = 0;\n            r = t;\n            return;\n        }\n        if\
+    \ (pos == pool[t].count) {\n            l = t;\n            r = 0;\n         \
+    \   return;\n        }\n        push(t);\n        int left_count = pool[pool[t].l].count;\n\
+    \        if (pos == left_count) {\n            l = pool[t].l;\n            pool[t].l\
+    \ = 0;\n            update(t);\n            r = t;\n            return;\n    \
+    \    }\n        if (pos == left_count + 1) {\n            r = pool[t].r;\n   \
+    \         pool[t].r = 0;\n            update(t);\n            l = t;\n       \
+    \     return;\n        }\n        if (pos <= left_count) {\n            split(pool[t].l,\
+    \ pos, l, pool[t].l);\n            r = t;\n        } else {\n            split(pool[t].r,\
+    \ pos - left_count - 1, pool[t].r, r);\n            l = t;\n        }\n      \
+    \  update(t);\n    }\n\n    int merge(int l, int r) {\n        if (!l || !r) return\
+    \ l ? l : r;\n        int left = node_count(l);\n        if (detail::array_random_rank(rng_state,\
+    \ left + node_count(r)) < left) {\n            push(l);\n            if (pool[l].r)\
+    \ {\n                pool[l].r = merge(pool[l].r, r);\n            } else {\n\
+    \                pool[l].r = r;\n            }\n            update(l);\n     \
+    \       return l;\n        } else {\n            push(r);\n            if (pool[r].l)\
+    \ {\n                pool[r].l = merge(l, pool[r].l);\n            } else {\n\
+    \                pool[r].l = l;\n            }\n            update(r);\n     \
+    \       return r;\n        }\n    }\n\n    int insert_node(int t, int pos, int\
+    \ node) {\n        if (!t) return node;\n        if (detail::array_random_rank(rng_state,\
+    \ node_count(t) + 1) == 0) {\n            split(t, pos, pool[node].l, pool[node].r);\n\
     \            update(node);\n            return node;\n        }\n        push(t);\n\
     \        int left_count = pool[pool[t].l].count;\n        if (pos <= left_count)\
     \ {\n            pool[t].l = insert_node(pool[t].l, pos, node);\n        } else\
@@ -382,162 +420,164 @@ data:
     \ t, int pos) {\n        push(t);\n        int left_count = pool[pool[t].l].count;\n\
     \        if (pos < left_count) {\n            pool[t].l = erase_node(pool[t].l,\
     \ pos);\n            update(t);\n            return t;\n        }\n        if\
-    \ (pos == left_count) {\n            return merge(pool[t].l, pool[t].r);\n   \
-    \     }\n        pool[t].r = erase_node(pool[t].r, pos - left_count - 1);\n  \
-    \      update(t);\n        return t;\n    }\n\n    void set_node(int t, int pos,\
-    \ T value) {\n        push(t);\n        int left_count = pool[pool[t].l].count;\n\
-    \        if (pos < left_count) {\n            set_node(pool[t].l, pos, std::move(value));\n\
-    \        } else if (pos == left_count) {\n            pool[t].val = std::move(value);\n\
-    \        } else {\n            set_node(pool[t].r, pos - left_count - 1, std::move(value));\n\
-    \        }\n        update(t);\n    }\n\n    int find_node(int t, int pos) {\n\
-    \        while (t) {\n            push(t);\n            int left_count = pool[pool[t].l].count;\n\
-    \            if (pos < left_count) {\n                t = pool[t].l;\n       \
-    \     } else if (pos == left_count) {\n                return t;\n           \
-    \ } else {\n                pos -= left_count + 1;\n                t = pool[t].r;\n\
-    \            }\n        }\n        return 0;\n    }\n\n    int find_node(int t,\
-    \ int pos, bool reversed) const {\n        while (t) {\n            bool cur_reversed\
-    \ = reversed ^ pool[t].rev;\n            int l = cur_reversed ? pool[t].r : pool[t].l;\n\
+    \ (pos == left_count) {\n            int result = merge(pool[t].l, pool[t].r);\n\
+    \            pool[t].l = pool[t].r = 0;\n            pool.recycle(t);\n      \
+    \      return result;\n        }\n        pool[t].r = erase_node(pool[t].r, pos\
+    \ - left_count - 1);\n        update(t);\n        return t;\n    }\n\n    void\
+    \ set_node(int t, int pos, T value) {\n        push(t);\n        int left_count\
+    \ = pool[pool[t].l].count;\n        if (pos < left_count) {\n            set_node(pool[t].l,\
+    \ pos, std::move(value));\n        } else if (pos == left_count) {\n         \
+    \   pool[t].val = std::move(value);\n        } else {\n            set_node(pool[t].r,\
+    \ pos - left_count - 1, std::move(value));\n        }\n        update(t);\n  \
+    \  }\n\n    int find_node(int t, int pos) {\n        while (t) {\n           \
+    \ push(t);\n            int left_count = pool[pool[t].l].count;\n            if\
+    \ (pos < left_count) {\n                t = pool[t].l;\n            } else if\
+    \ (pos == left_count) {\n                return t;\n            } else {\n   \
+    \             pos -= left_count + 1;\n                t = pool[t].r;\n       \
+    \     }\n        }\n        return 0;\n    }\n\n    int find_node(int t, int pos,\
+    \ bool reversed) const {\n        while (t) {\n            bool cur_reversed =\
+    \ reversed ^ pool[t].rev;\n            int l = cur_reversed ? pool[t].r : pool[t].l;\n\
     \            int r = cur_reversed ? pool[t].l : pool[t].r;\n            int left_count\
     \ = pool[l].count;\n            if (pos < left_count) {\n                t = l;\n\
     \                reversed = cur_reversed;\n            } else if (pos == left_count)\
     \ {\n                return t;\n            } else {\n                pos -= left_count\
     \ + 1;\n                t = r;\n                reversed = cur_reversed;\n   \
-    \         }\n        }\n        return 0;\n    }\n\n    void dump_dfs(int t, std::vector<T>&\
-    \ res, bool reversed = false) const {\n        if (!t) return;\n        bool cur_reversed\
-    \ = reversed ^ pool[t].rev;\n        int l = cur_reversed ? pool[t].r : pool[t].l;\n\
-    \        int r = cur_reversed ? pool[t].l : pool[t].r;\n        dump_dfs(l, res,\
-    \ cur_reversed);\n        res.push_back(pool[t].val);\n        dump_dfs(r, res,\
-    \ cur_reversed);\n    }\n\n    void dump_range_dfs(int t, int ql, int qr, int\
-    \ offset, std::vector<T>& res, bool reversed = false) const {\n        if (!t\
-    \ || qr <= offset || offset + pool[t].count <= ql) return;\n        bool cur_reversed\
-    \ = reversed ^ pool[t].rev;\n        int l = cur_reversed ? pool[t].r : pool[t].l;\n\
-    \        int r = cur_reversed ? pool[t].l : pool[t].r;\n        int left_count\
-    \ = pool[l].count;\n        int node_pos = offset + left_count;\n        dump_range_dfs(l,\
-    \ ql, qr, offset, res, cur_reversed);\n        if (ql <= node_pos && node_pos\
-    \ < qr) {\n            res.push_back(pool[t].val);\n        }\n        dump_range_dfs(r,\
-    \ ql, qr, node_pos + 1, res, cur_reversed);\n    }\n\n    int clone_subtree_from(const\
-    \ DynamicMonoidArray& other, int t) {\n        if (!t) return 0;\n        int\
-    \ res = int(pool.size());\n        pool.push_back(other.pool[t]);\n        pool[res].l\
-    \ = clone_subtree_from(other, other.pool[t].l);\n        pool[res].r = clone_subtree_from(other,\
-    \ other.pool[t].r);\n        return res;\n    }\n\n    void update_dfs(int t)\
-    \ {\n        if (!t) return;\n        update_dfs(pool[t].l);\n        update_dfs(pool[t].r);\n\
-    \        update(t);\n    }\n\n    int build_cartesian(int first, int last) {\n\
-    \        if (first == last) return 0;\n        std::vector<int> stack;\n     \
-    \   stack.reserve(last - first);\n        for (int i = first; i < last; i++) {\n\
-    \            int left_child = 0;\n            while (!stack.empty() && pool[stack.back()].priority\
-    \ < pool[i].priority) {\n                left_child = stack.back();\n        \
-    \        stack.pop_back();\n            }\n            pool[i].l = left_child;\n\
-    \            if (!stack.empty()) {\n                pool[stack.back()].r = i;\n\
-    \            }\n            stack.push_back(i);\n        }\n        int res =\
-    \ stack.front();\n        update_dfs(res);\n        return res;\n    }\n\n   \
-    \ int build_from_vector(const std::vector<T>& v) {\n        int first = int(pool.size());\n\
-    \        pool.reserve(pool.size() + v.size());\n        for (const T& x : v) {\n\
-    \            new_node(x);\n        }\n        return build_cartesian(first, int(pool.size()));\n\
-    \    }\n\n    int build_from_vector(std::vector<T>&& v) {\n        int first =\
-    \ int(pool.size());\n        pool.reserve(pool.size() + v.size());\n        for\
-    \ (T& x : v) {\n            new_node(std::move(x));\n        }\n        return\
-    \ build_cartesian(first, int(pool.size()));\n    }\n\n    template <typename U>\n\
-    \    int build_from_values(const std::vector<U>& v) {\n        int first = int(pool.size());\n\
-    \        pool.reserve(pool.size() + v.size());\n        for (const U& x : v) {\n\
-    \            new_node(make_value(x));\n        }\n        return build_cartesian(first,\
-    \ int(pool.size()));\n    }\n\n    void reset_to_empty() {\n        pool.clear();\n\
-    \        pool.push_back(Node());\n        root = 0;\n    }\n\n   public:\n   \
-    \ DynamicMonoidArray()\n        : root(0), rng_state(std::uint32_t(std::chrono::steady_clock::now().time_since_epoch().count()))\
-    \ {\n        pool.push_back(Node());\n        if (rng_state == 0) rng_state =\
-    \ 1;\n    }\n\n    DynamicMonoidArray(const DynamicMonoidArray& other)\n     \
-    \   : pool(other.pool), root(other.root), rng_state(other.rng_state) {}\n\n  \
-    \  DynamicMonoidArray(DynamicMonoidArray&& other) noexcept\n        : pool(std::move(other.pool)),\
-    \ root(other.root), rng_state(other.rng_state) {\n        other.reset_to_empty();\n\
-    \    }\n\n    DynamicMonoidArray& operator=(const DynamicMonoidArray& other) {\n\
-    \        if (this != &other) {\n            pool = other.pool;\n            root\
-    \ = other.root;\n            rng_state = other.rng_state;\n        }\n       \
-    \ return *this;\n    }\n\n    DynamicMonoidArray& operator=(DynamicMonoidArray&&\
+    \         }\n        }\n        return 0;\n    }\n\n    T prod_dfs(int t, int\
+    \ l, int r, bool reversed = false) const {\n        const Node& node = pool[t];\n\
+    \        if (l == 0 && r == node.count) {\n            if constexpr (!value_commutative)\
+    \ {\n                if (reversed) return node.rprod;\n            }\n       \
+    \     return node.prod;\n        }\n        reversed ^= node.rev;\n        int\
+    \ left = reversed ? node.r : node.l;\n        int right = reversed ? node.l :\
+    \ node.r;\n        int mid = pool[left].count;\n        if (r <= mid) return prod_dfs(left,\
+    \ l, r, reversed);\n        if (l > mid) return prod_dfs(right, l - mid - 1, r\
+    \ - mid - 1, reversed);\n        T res = node.val;\n        if (l < mid) res =\
+    \ Monoid::op(prod_dfs(left, l, mid, reversed), res);\n        if (r > mid + 1)\
+    \ res = Monoid::op(res, prod_dfs(right, 0, r - mid - 1, reversed));\n        return\
+    \ res;\n    }\n\n    void dump_dfs(int t, std::vector<T>& res, bool reversed =\
+    \ false) const {\n        if (!t) return;\n        bool cur_reversed = reversed\
+    \ ^ pool[t].rev;\n        int l = cur_reversed ? pool[t].r : pool[t].l;\n    \
+    \    int r = cur_reversed ? pool[t].l : pool[t].r;\n        dump_dfs(l, res, cur_reversed);\n\
+    \        res.push_back(pool[t].val);\n        dump_dfs(r, res, cur_reversed);\n\
+    \    }\n\n    void dump_range_dfs(int t, int ql, int qr, int offset, std::vector<T>&\
+    \ res, bool reversed = false) const {\n        if (!t || qr <= offset || offset\
+    \ + pool[t].count <= ql) return;\n        bool cur_reversed = reversed ^ pool[t].rev;\n\
+    \        int l = cur_reversed ? pool[t].r : pool[t].l;\n        int r = cur_reversed\
+    \ ? pool[t].l : pool[t].r;\n        int left_count = pool[l].count;\n        int\
+    \ node_pos = offset + left_count;\n        dump_range_dfs(l, ql, qr, offset, res,\
+    \ cur_reversed);\n        if (ql <= node_pos && node_pos < qr) {\n           \
+    \ res.push_back(pool[t].val);\n        }\n        dump_range_dfs(r, ql, qr, node_pos\
+    \ + 1, res, cur_reversed);\n    }\n\n    int clone_subtree_from(const DynamicMonoidArray&\
+    \ other, int t) {\n        if (!t) return 0;\n        int res = pool.add(other.pool[t]);\n\
+    \        pool[res].l = clone_subtree_from(other, other.pool[t].l);\n        pool[res].r\
+    \ = clone_subtree_from(other, other.pool[t].r);\n        return res;\n    }\n\n\
+    \    // Build directly from returned ids, including reused noncontiguous slots.\n\
+    \    template <class Get>\n    int build(int first, int last, const Get& get)\
+    \ {\n        if (first == last) return 0;\n        int mid = first + (last - first)\
+    \ / 2;\n        int l = build(first, mid, get);\n        int t = new_node(get(mid));\n\
+    \        int r = build(mid + 1, last, get);\n        pool[t].l = l;\n        pool[t].r\
+    \ = r;\n        update(t);\n        return t;\n    }\n\n    void reset_to_empty()\
+    \ {\n        pool.clear();\n        root = 0;\n    }\n\n   public:\n    DynamicMonoidArray()\n\
+    \        : root(0), rng_state(std::uint32_t(std::chrono::steady_clock::now().time_since_epoch().count()))\
+    \ {\n        if (rng_state == 0) rng_state = 1;\n    }\n\n    DynamicMonoidArray(const\
+    \ DynamicMonoidArray& other)\n        : pool(other.pool), root(other.root), rng_state(other.rng_state)\
+    \ {}\n\n    DynamicMonoidArray(DynamicMonoidArray&& other) noexcept\n        :\
+    \ pool(std::move(other.pool)), root(other.root), rng_state(other.rng_state) {\n\
+    \        other.reset_to_empty();\n    }\n\n    DynamicMonoidArray& operator=(const\
+    \ DynamicMonoidArray& other) {\n        if (this != &other) {\n            pool\
+    \ = other.pool;\n            root = other.root;\n            rng_state = other.rng_state;\n\
+    \        }\n        return *this;\n    }\n\n    DynamicMonoidArray& operator=(DynamicMonoidArray&&\
     \ other) noexcept {\n        if (this != &other) {\n            pool = std::move(other.pool);\n\
     \            root = other.root;\n            rng_state = other.rng_state;\n  \
     \          other.reset_to_empty();\n        }\n        return *this;\n    }\n\n\
     \    explicit DynamicMonoidArray(int n) : DynamicMonoidArray(n, Monoid::id())\
     \ {}\n\n    DynamicMonoidArray(int n, const T& value) : DynamicMonoidArray() {\n\
-    \        assert(0 <= n);\n        pool.reserve(n + 1);\n        int first = int(pool.size());\n\
-    \        for (int i = 0; i < n; i++) {\n            new_node(value);\n       \
-    \ }\n        root = build_cartesian(first, int(pool.size()));\n    }\n\n    explicit\
-    \ DynamicMonoidArray(const std::vector<T>& v) : DynamicMonoidArray() {\n     \
-    \   pool.reserve(v.size() + 1);\n        root = build_from_vector(v);\n    }\n\
-    \n    explicit DynamicMonoidArray(std::vector<T>&& v) : DynamicMonoidArray() {\n\
-    \        pool.reserve(v.size() + 1);\n        root = build_from_vector(std::move(v));\n\
-    \    }\n\n    template <typename U>\n        requires(!std::same_as<U, T>) &&\
-    \ (requires(U x) { Monoid::make(x); } || std::convertible_to<U, T>)\n    explicit\
-    \ DynamicMonoidArray(const std::vector<U>& v) : DynamicMonoidArray() {\n     \
-    \   pool.reserve(v.size() + 1);\n        root = build_from_values(v);\n    }\n\
+    \        assert(0 <= n);\n        pool.reserve(n + 1);\n        root = build(0,\
+    \ n, [&](int) { return value; });\n    }\n\n    explicit DynamicMonoidArray(const\
+    \ std::vector<T>& v) : DynamicMonoidArray() {\n        pool.reserve(v.size() +\
+    \ 1);\n        root = build(0, int(v.size()), [&](int i) { return v[i]; });\n\
+    \    }\n\n    explicit DynamicMonoidArray(std::vector<T>&& v) : DynamicMonoidArray()\
+    \ {\n        pool.reserve(v.size() + 1);\n        root = build(0, int(v.size()),\
+    \ [&](int i) { return std::move(v[i]); });\n    }\n\n    template <typename U>\n\
+    \        requires(!std::same_as<U, T>) && (requires(U x) { Monoid::make(x); }\
+    \ || std::convertible_to<U, T>)\n    explicit DynamicMonoidArray(const std::vector<U>&\
+    \ v) : DynamicMonoidArray() {\n        pool.reserve(v.size() + 1);\n        root\
+    \ = build(0, int(v.size()), [&](int i) { return make_value(v[i]); });\n    }\n\
     \n    DynamicMonoidArray(std::initializer_list<T> init) : DynamicMonoidArray()\
-    \ {\n        pool.reserve(init.size() + 1);\n        for (const T& x : init) push_back(x);\n\
-    \    }\n\n    int size() const {\n        return pool[root].count;\n    }\n\n\
-    \    bool empty() const {\n        return size() == 0;\n    }\n\n    void clear()\
-    \ {\n        reset_to_empty();\n    }\n\n    void insert(int pos, T value) {\n\
-    \        assert(0 <= pos && pos <= size());\n        root = insert_node(root,\
-    \ pos, new_node(std::move(value)));\n    }\n\n    void insert(int pos, const std::vector<T>&\
-    \ v) {\n        assert(0 <= pos && pos <= size());\n        pool.reserve(pool.size()\
-    \ + v.size());\n        int mid = build_from_vector(v);\n        int l, r;\n \
-    \       split(root, pos, l, r);\n        root = merge(merge(l, mid), r);\n   \
-    \ }\n\n    void insert(int pos, std::vector<T>&& v) {\n        assert(0 <= pos\
-    \ && pos <= size());\n        pool.reserve(pool.size() + v.size());\n        int\
-    \ mid = build_from_vector(std::move(v));\n        int l, r;\n        split(root,\
-    \ pos, l, r);\n        root = merge(merge(l, mid), r);\n    }\n\n    void insert(int\
-    \ pos, std::initializer_list<T> init) {\n        insert(pos, std::vector<T>(init));\n\
-    \    }\n\n    void insert(int pos, const DynamicMonoidArray& other) {\n      \
-    \  assert(0 <= pos && pos <= size());\n        if (other.empty()) return;\n  \
-    \      pool.reserve(pool.size() + other.size());\n        int mid = clone_subtree_from(other,\
-    \ other.root);\n        int l, r;\n        split(root, pos, l, r);\n        root\
-    \ = merge(merge(l, mid), r);\n    }\n\n    void push_back(T value) {\n       \
-    \ insert(size(), std::move(value));\n    }\n\n    void push_front(T value) {\n\
-    \        insert(0, std::move(value));\n    }\n\n    void append(const std::vector<T>&\
-    \ v) {\n        insert(size(), v);\n    }\n\n    void append(std::vector<T>&&\
-    \ v) {\n        insert(size(), std::move(v));\n    }\n\n    void append(const\
-    \ DynamicMonoidArray& other) {\n        insert(size(), other);\n    }\n\n    void\
-    \ erase(int pos) {\n        assert(0 <= pos && pos < size());\n        root =\
-    \ erase_node(root, pos);\n    }\n\n    void erase(int l, int r) {\n        assert(0\
-    \ <= l && l <= r && r <= size());\n        if (l == r) return;\n        int a,\
-    \ b, c;\n        split(root, l, a, b);\n        split(b, r - l, b, c);\n     \
-    \   root = merge(a, c);\n    }\n\n    void pop_back() {\n        assert(!empty());\n\
-    \        erase(size() - 1);\n    }\n\n    void pop_front() {\n        assert(!empty());\n\
-    \        erase(0);\n    }\n\n    T get(int pos) const {\n        assert(0 <= pos\
-    \ && pos < size());\n        return pool[find_node(root, pos, false)].val;\n \
-    \   }\n\n    T operator[](int pos) const {\n        return get(pos);\n    }\n\n\
-    \    T front() const {\n        assert(!empty());\n        return get(0);\n  \
-    \  }\n\n    T back() const {\n        assert(!empty());\n        return get(size()\
-    \ - 1);\n    }\n\n    void set(int pos, T value) {\n        assert(0 <= pos &&\
-    \ pos < size());\n        set_node(root, pos, std::move(value));\n    }\n\n  \
-    \  void reverse(int l, int r) {\n        assert(0 <= l && l <= r && r <= size());\n\
-    \        if (l == r) return;\n        int a, b, c;\n        split(root, l, a,\
-    \ b);\n        split(b, r - l, b, c);\n        apply_reverse(b);\n        root\
-    \ = merge(merge(a, b), c);\n    }\n\n    void reverse() {\n        apply_reverse(root);\n\
-    \    }\n\n    void rotate(int l, int m, int r) {\n        assert(0 <= l && l <=\
-    \ m && m <= r && r <= size());\n        if (l == m || m == r) return;\n      \
-    \  int a, b, c, d;\n        split(root, l, a, b);\n        split(b, m - l, b,\
-    \ c);\n        split(c, r - m, c, d);\n        root = merge(merge(a, c), merge(b,\
-    \ d));\n    }\n\n    T prod(int l, int r) {\n        assert(0 <= l && l <= r &&\
-    \ r <= size());\n        if (l == r) return Monoid::id();\n        int a, b, c;\n\
-    \        split(root, l, a, b);\n        split(b, r - l, b, c);\n        T res\
-    \ = pool[b].prod;\n        root = merge(merge(a, b), c);\n        return res;\n\
-    \    }\n\n    T all_prod() const {\n        return pool[root].prod;\n    }\n\n\
-    \    std::vector<T> to_vector() const {\n        std::vector<T> res;\n       \
-    \ res.reserve(size());\n        dump_dfs(root, res);\n        return res;\n  \
-    \  }\n\n    std::vector<T> to_vector(int l, int r) const {\n        assert(0 <=\
-    \ l && l <= r && r <= size());\n        std::vector<T> res;\n        res.reserve(r\
+    \ {\n        pool.reserve(init.size() + 1);\n        root = build(0, int(init.size()),\
+    \ [&](int i) { return init.begin()[i]; });\n    }\n\n    int size() const {\n\
+    \        return pool[root].count;\n    }\n\n    bool empty() const {\n       \
+    \ return size() == 0;\n    }\n\n    void clear() {\n        reset_to_empty();\n\
+    \    }\n\n    void insert(int pos, T value) {\n        assert(0 <= pos && pos\
+    \ <= size());\n        root = insert_node(root, pos, new_node(std::move(value)));\n\
+    \    }\n\n    void insert(int pos, const std::vector<T>& v) {\n        assert(0\
+    \ <= pos && pos <= size());\n        int mid = build(0, int(v.size()), [&](int\
+    \ i) { return v[i]; });\n        int l, r;\n        split(root, pos, l, r);\n\
+    \        root = merge(merge(l, mid), r);\n    }\n\n    void insert(int pos, std::vector<T>&&\
+    \ v) {\n        assert(0 <= pos && pos <= size());\n        int mid = build(0,\
+    \ int(v.size()), [&](int i) { return std::move(v[i]); });\n        int l, r;\n\
+    \        split(root, pos, l, r);\n        root = merge(merge(l, mid), r);\n  \
+    \  }\n\n    void insert(int pos, std::initializer_list<T> init) {\n        insert(pos,\
+    \ std::vector<T>(init));\n    }\n\n    void insert(int pos, const DynamicMonoidArray&\
+    \ other) {\n        assert(0 <= pos && pos <= size());\n        if (other.empty())\
+    \ return;\n        int mid = clone_subtree_from(other, other.root);\n        int\
+    \ l, r;\n        split(root, pos, l, r);\n        root = merge(merge(l, mid),\
+    \ r);\n    }\n\n    void push_back(T value) {\n        insert(size(), std::move(value));\n\
+    \    }\n\n    void push_front(T value) {\n        insert(0, std::move(value));\n\
+    \    }\n\n    void append(const std::vector<T>& v) {\n        insert(size(), v);\n\
+    \    }\n\n    void append(std::vector<T>&& v) {\n        insert(size(), std::move(v));\n\
+    \    }\n\n    void append(const DynamicMonoidArray& other) {\n        insert(size(),\
+    \ other);\n    }\n\n    void erase(int pos) {\n        assert(0 <= pos && pos\
+    \ < size());\n        root = erase_node(root, pos);\n    }\n\n    void erase(int\
+    \ l, int r) {\n        assert(0 <= l && l <= r && r <= size());\n        if (l\
+    \ == r) return;\n        int a, b, c;\n        split(root, l, a, b);\n       \
+    \ split(b, r - l, b, c);\n        pool.recycle(b);\n        root = merge(a, c);\n\
+    \    }\n\n    void pop_back() {\n        assert(!empty());\n        erase(size()\
+    \ - 1);\n    }\n\n    void pop_front() {\n        assert(!empty());\n        erase(0);\n\
+    \    }\n\n    T get(int pos) const {\n        assert(0 <= pos && pos < size());\n\
+    \        return pool[find_node(root, pos, false)].val;\n    }\n\n    T operator[](int\
+    \ pos) const {\n        return get(pos);\n    }\n\n    T front() const {\n   \
+    \     assert(!empty());\n        return get(0);\n    }\n\n    T back() const {\n\
+    \        assert(!empty());\n        return get(size() - 1);\n    }\n\n    void\
+    \ set(int pos, T value) {\n        assert(0 <= pos && pos < size());\n       \
+    \ set_node(root, pos, std::move(value));\n    }\n\n    void reverse(int l, int\
+    \ r) {\n        assert(0 <= l && l <= r && r <= size());\n        if (l == r)\
+    \ return;\n        int a, b, c;\n        split(root, l, a, b);\n        split(b,\
+    \ r - l, b, c);\n        apply_reverse(b);\n        root = merge(merge(a, b),\
+    \ c);\n    }\n\n    void reverse() {\n        apply_reverse(root);\n    }\n\n\
+    \    void rotate(int l, int m, int r) {\n        assert(0 <= l && l <= m && m\
+    \ <= r && r <= size());\n        if (l == m || m == r) return;\n        int a,\
+    \ b, c, d;\n        split(root, l, a, b);\n        split(b, m - l, b, c);\n  \
+    \      split(c, r - m, c, d);\n        root = merge(merge(a, c), merge(b, d));\n\
+    \    }\n\n    T prod(int l, int r) const {\n        assert(0 <= l && l <= r &&\
+    \ r <= size());\n        if (l == r) return Monoid::id();\n        return prod_dfs(root,\
+    \ l, r);\n    }\n\n    T all_prod() const {\n        return pool[root].prod;\n\
+    \    }\n\n    std::vector<T> to_vector() const {\n        std::vector<T> res;\n\
+    \        res.reserve(size());\n        dump_dfs(root, res);\n        return res;\n\
+    \    }\n\n    std::vector<T> to_vector(int l, int r) const {\n        assert(0\
+    \ <= l && l <= r && r <= size());\n        std::vector<T> res;\n        res.reserve(r\
     \ - l);\n        dump_range_dfs(root, l, r, 0, res);\n        return res;\n  \
     \  }\n\n    DynamicMonoidArray split_off(int pos) {\n        assert(0 <= pos &&\
     \ pos <= size());\n        int l, r;\n        split(root, pos, l, r);\n      \
     \  root = l;\n\n        DynamicMonoidArray res;\n        res.pool.reserve(pool[r].count\
-    \ + 1);\n        res.root = res.clone_subtree_from(*this, r);\n        return\
-    \ res;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 1 \"\
-    monoid/add.hpp\"\n\n\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid for\
-    \ addition (Range Sum).\ntemplate <typename T>\nstruct Add {\n    using value_type\
-    \ = T;\n    static constexpr bool commutative = true;\n\n    // Returns the identity\
-    \ element for addition, which is 0.\n    static constexpr T id() {\n        return\
-    \ T(0);\n    }\n\n    // Returns the sum of a and b.\n    static constexpr T op(const\
-    \ T& a, const T& b) {\n        return a + b;\n    }\n\n    static constexpr T\
-    \ inv(const T& x) {\n        return -x;\n    }\n};\n\n}  // namespace monoid\n\
-    }  // namespace m1une\n\n\n#line 10 \"verify/ds/dynamic_array/dynamic_monoid_array.test.cpp\"\
-    \n\nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ + 1);\n        res.root = res.clone_subtree_from(*this, r);\n        pool.recycle(r);\n\
+    \        return res;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\
+    \n\n#line 1 \"monoid/add.hpp\"\n\n\n\nnamespace m1une {\nnamespace monoid {\n\n\
+    // Monoid for addition (Range Sum).\ntemplate <typename T>\nstruct Add {\n   \
+    \ using value_type = T;\n    static constexpr bool commutative = true;\n\n   \
+    \ // Returns the identity element for addition, which is 0.\n    static constexpr\
+    \ T id() {\n        return T(0);\n    }\n\n    // Returns the sum of a and b.\n\
+    \    static constexpr T op(const T& a, const T& b) {\n        return a + b;\n\
+    \    }\n\n    static constexpr T inv(const T& x) {\n        return -x;\n    }\n\
+    };\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 10 \"verify/ds/dynamic_array/dynamic_monoid_array.test.cpp\"\
+    \n\nstruct Concat {\n    using value_type = std::string;\n    static value_type\
+    \ id() { return {}; }\n    static value_type op(const value_type& a, const value_type&\
+    \ b) { return a + b; }\n};\n\nint main() {\n    {\n        m1une::ds::DynamicMonoidArray<Concat>\
+    \ words({\"a\", \"b\", \"c\", \"d\", \"e\"});\n        words.reverse(1, 5);\n\
+    \        words.reverse();\n        const auto& view = words;\n        const std::string\
+    \ expected = \"bcdea\";\n        for (int l = 0; l <= 5; ++l) {\n            for\
+    \ (int r = l; r <= 5; ++r) {\n                assert(view.prod(l, r) == expected.substr(l,\
+    \ r - l));\n            }\n        }\n        assert(view.all_prod() == expected);\n\
+    \    }\n\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n    int n, q;\n    fast_input >> n >> q;\n    using Monoid =\
     \ m1une::monoid::Add<int>;\n    using Array = m1une::ds::DynamicMonoidArray<Monoid>;\n\
     \    Array a(n);\n    while (q--) {\n        int com, x, y;\n        fast_input\
@@ -547,23 +587,32 @@ data:
   code: "#define PROBLEM \"https://onlinejudge.u-aizu.ac.jp/problems/DSL_2_B\"\n\n\
     #include \"../../../utilities/fast_io.hpp\"\n\n#include <bits/stdc++.h>\nusing\
     \ namespace std;\n\n#include \"../../../ds/dynamic_array/dynamic_monoid_array.hpp\"\
-    \n#include \"../../../monoid/add.hpp\"\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    int n, q;\n\
-    \    fast_input >> n >> q;\n    using Monoid = m1une::monoid::Add<int>;\n    using\
-    \ Array = m1une::ds::DynamicMonoidArray<Monoid>;\n    Array a(n);\n    while (q--)\
-    \ {\n        int com, x, y;\n        fast_input >> com >> x >> y;\n        if\
-    \ (com == 0) {\n            --x;\n            a.set(x, a.get(x) + y);\n      \
-    \  } else {\n            --x;\n            fast_output << a.prod(x, y) << '\\\
-    n';\n        }\n    }\n}\n"
+    \n#include \"../../../monoid/add.hpp\"\n\nstruct Concat {\n    using value_type\
+    \ = std::string;\n    static value_type id() { return {}; }\n    static value_type\
+    \ op(const value_type& a, const value_type& b) { return a + b; }\n};\n\nint main()\
+    \ {\n    {\n        m1une::ds::DynamicMonoidArray<Concat> words({\"a\", \"b\"\
+    , \"c\", \"d\", \"e\"});\n        words.reverse(1, 5);\n        words.reverse();\n\
+    \        const auto& view = words;\n        const std::string expected = \"bcdea\"\
+    ;\n        for (int l = 0; l <= 5; ++l) {\n            for (int r = l; r <= 5;\
+    \ ++r) {\n                assert(view.prod(l, r) == expected.substr(l, r - l));\n\
+    \            }\n        }\n        assert(view.all_prod() == expected);\n    }\n\
+    \n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ fast_output;\n\n    int n, q;\n    fast_input >> n >> q;\n    using Monoid =\
+    \ m1une::monoid::Add<int>;\n    using Array = m1une::ds::DynamicMonoidArray<Monoid>;\n\
+    \    Array a(n);\n    while (q--) {\n        int com, x, y;\n        fast_input\
+    \ >> com >> x >> y;\n        if (com == 0) {\n            --x;\n            a.set(x,\
+    \ a.get(x) + y);\n        } else {\n            --x;\n            fast_output\
+    \ << a.prod(x, y) << '\\n';\n        }\n    }\n}\n"
   dependsOn:
   - utilities/fast_io.hpp
   - ds/dynamic_array/dynamic_monoid_array.hpp
   - monoid/concept.hpp
+  - ds/detail/dynamic_array_common.hpp
   - monoid/add.hpp
   isVerificationFile: true
   path: verify/ds/dynamic_array/dynamic_monoid_array.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 19:03:22+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/dynamic_array/dynamic_monoid_array.test.cpp

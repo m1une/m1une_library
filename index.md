@@ -313,8 +313,14 @@ data:
   - name: ds/detail
     pages:
     - icon: ':heavy_check_mark:'
+      path: ds/detail/dynamic_array_common.hpp
+      title: ds/detail/dynamic_array_common.hpp
+    - icon: ':heavy_check_mark:'
       path: ds/detail/persistent_binary_node_pool.hpp
       title: ds/detail/persistent_binary_node_pool.hpp
+    - icon: ':heavy_check_mark:'
+      path: ds/detail/rollback_array_history.hpp
+      title: ds/detail/rollback_array_history.hpp
     - icon: ':heavy_check_mark:'
       path: ds/detail/rollback_journal.hpp
       title: ds/detail/rollback_journal.hpp

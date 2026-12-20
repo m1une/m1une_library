@@ -231,8 +231,8 @@ data:
   timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum.test.cpp
   - verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
+  - verify/ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum.test.cpp
 documentation_of: ds/dynamic_connectivity/offline_dynamic_component_sum.hpp
 layout: document
 title: Offline Dynamic Graph Vertex Add Component Sum

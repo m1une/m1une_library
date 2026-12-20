@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: ds/detail/dynamic_array_common.hpp
+    title: ds/detail/dynamic_array_common.hpp
+  - icon: ':heavy_check_mark:'
     path: ds/detail/persistent_binary_node_pool.hpp
     title: ds/detail/persistent_binary_node_pool.hpp
   - icon: ':heavy_check_mark:'
@@ -17,52 +20,89 @@ data:
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     '*NOT_SPECIAL_COMMENTS*': ''
-    PROBLEM: https://judge.yosupo.jp/problem/aplusb
+    PROBLEM: https://onlinejudge.u-aizu.ac.jp/problems/ITP2_1_C
     links:
-    - https://judge.yosupo.jp/problem/aplusb
+    - https://onlinejudge.u-aizu.ac.jp/problems/ITP2_1_C
   bundledCode: "#line 1 \"verify/ds/dynamic_array/persistent_dynamic_array.test.cpp\"\
-    \n#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#line 1 \"ds/dynamic_array/persistent_dynamic_array.hpp\"\
-    \n\n\n\n#include <cassert>\n#include <chrono>\n#include <cstddef>\n#include <cstdint>\n\
-    #include <deque>\n#include <initializer_list>\n#include <memory>\n#include <utility>\n\
-    #include <vector>\n\n#line 1 \"ds/detail/persistent_binary_node_pool.hpp\"\n\n\
-    \n\n#line 7 \"ds/detail/persistent_binary_node_pool.hpp\"\n#include <limits>\n\
-    #include <optional>\n#line 11 \"ds/detail/persistent_binary_node_pool.hpp\"\n\n\
-    namespace m1une {\nnamespace ds {\nnamespace detail {\n\n// Node must have integer\
-    \ `l` and `r` members. New nodes initially have no\n// owner; discard_unreferenced()\
-    \ removes temporary path-copy nodes after the\n// result roots have been retained.\n\
-    template <class Node, int null_node = -1>\nstruct PersistentBinaryNodePool {\n\
-    \   private:\n    std::deque<std::optional<Node>> _nodes;\n    std::vector<int>\
-    \ _references;\n    std::vector<int> _next_free;\n    std::vector<int> _unowned;\n\
-    \    int _first_free = -1;\n    std::size_t _live_nodes = 0;\n\n    void release_zero(int\
-    \ node) {\n        assert(node != null_node && _nodes[node].has_value());\n  \
-    \      int left = (*_nodes[node]).l;\n        int right = (*_nodes[node]).r;\n\
-    \        _nodes[node].reset();\n        _next_free[node] = _first_free;\n    \
-    \    _first_free = node;\n        --_live_nodes;\n        if (left != null_node\
-    \ && --_references[left] == 0) release_zero(left);\n        if (right != null_node\
-    \ && --_references[right] == 0) release_zero(right);\n    }\n\n   public:\n  \
-    \  PersistentBinaryNodePool() {\n        if constexpr (null_node == 0) {\n   \
-    \         _nodes.emplace_back();\n            _references.push_back(0);\n    \
-    \        _next_free.push_back(-1);\n        }\n    }\n\n    Node& operator[](int\
-    \ node) {\n        assert(node != null_node && _nodes[node].has_value());\n  \
-    \      return *_nodes[node];\n    }\n\n    const Node& operator[](int node) const\
-    \ {\n        assert(node != null_node && _nodes[node].has_value());\n        return\
-    \ *_nodes[node];\n    }\n\n    template <class... Args>\n    int emplace(Args&&...\
-    \ args) {\n        int result;\n        if (_first_free == -1) {\n           \
-    \ assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n    \
-    \        result = int(_nodes.size());\n            _nodes.emplace_back(std::in_place,\
-    \ std::forward<Args>(args)...);\n            _references.push_back(0);\n     \
-    \       _next_free.push_back(-1);\n        } else {\n            result = _first_free;\n\
-    \            _first_free = _next_free[result];\n            _nodes[result].emplace(std::forward<Args>(args)...);\n\
-    \            _references[result] = 0;\n        }\n        retain((*_nodes[result]).l);\n\
-    \        retain((*_nodes[result]).r);\n        _unowned.push_back(result);\n \
-    \       ++_live_nodes;\n        return result;\n    }\n\n    void retain(int node)\
-    \ {\n        if (node != null_node) {\n            assert(_nodes[node].has_value());\n\
-    \            ++_references[node];\n        }\n    }\n\n    void release(int node)\
-    \ {\n        if (node == null_node) return;\n        assert(_nodes[node].has_value()\
-    \ && _references[node] > 0);\n        if (--_references[node] == 0) release_zero(node);\n\
-    \    }\n\n    bool unique(int node) const {\n        return node == null_node\
-    \ || _references[node] == 1;\n    }\n\n    int clone(int node) {\n        assert(node\
-    \ != null_node && _nodes[node].has_value());\n        return emplace(*_nodes[node]);\n\
+    \n#define PROBLEM \"https://onlinejudge.u-aizu.ac.jp/problems/ITP2_1_C\"\n\n#line\
+    \ 1 \"ds/dynamic_array/persistent_dynamic_array.hpp\"\n\n\n\n#include <cassert>\n\
+    #include <chrono>\n#include <cstddef>\n#include <cstdint>\n#include <deque>\n\
+    #include <initializer_list>\n#include <limits>\n#include <memory>\n#include <utility>\n\
+    #include <vector>\n\n#line 1 \"ds/detail/dynamic_array_common.hpp\"\n\n\n\n#line\
+    \ 8 \"ds/detail/dynamic_array_common.hpp\"\n#include <type_traits>\n#line 11 \"\
+    ds/detail/dynamic_array_common.hpp\"\n\nnamespace m1une {\nnamespace ds {\nnamespace\
+    \ detail {\n\ntemplate <class M>\ninline constexpr bool array_commutative = []\
+    \ {\n    if constexpr (requires { M::commutative; }) return bool(M::commutative);\n\
+    \    else return false;\n}();\n\nstruct EmptyArrayProduct {};\n\ntemplate <class\
+    \ M>\nusing ArrayReverseProduct = std::conditional_t<array_commutative<M>, EmptyArrayProduct,\
+    \ typename M::value_type>;\n\ntemplate <class M>\nArrayReverseProduct<M> array_reverse_product(const\
+    \ typename M::value_type& value) {\n    if constexpr (array_commutative<M>) return\
+    \ {};\n    else return value;\n}\n\n// Sample a fresh rank for each join. Reusing\
+    \ fixed priorities would turn\n// repeated concatenation of the same sequence\
+    \ into a chain.\ninline int array_random_rank(std::uint32_t& state, int size)\
+    \ {\n    state ^= state << 13;\n    state ^= state >> 17;\n    state ^= state\
+    \ << 5;\n    return int((std::uint64_t(state) * size) >> 32);\n}\n\n// An erased\
+    \ range is a detached tree. Reclaim one node per allocation\n// without walking\
+    \ the entire range at erase time. Zero is the sentinel.\ntemplate <class Node>\n\
+    class DynamicArrayPool {\n    std::vector<Node> nodes;\n    int free_head = 0;\n\
+    \n   public:\n    DynamicArrayPool() : nodes(1) {}\n\n    Node& operator[](int\
+    \ t) { return nodes[t]; }\n    const Node& operator[](int t) const { return nodes[t];\
+    \ }\n\n    // Keep some growth room after a bulk build. Otherwise inserting even\n\
+    \    // one element can move the whole tree and briefly keep two copies alive.\n\
+    \    void reserve(std::size_t n) {\n        std::size_t extra = n / 8;\n     \
+    \   if (n <= nodes.max_size() && extra <= nodes.max_size() - n) n += extra;\n\
+    \        nodes.reserve(n);\n    }\n\n    void clear() {\n        nodes.clear();\n\
+    \        nodes.emplace_back();\n        free_head = 0;\n    }\n\n    void recycle(int\
+    \ root) {\n        if (!root) return;\n        // Only detached roots use the\
+    \ count field as a free-list link.\n        nodes[root].count = free_head;\n \
+    \       free_head = root;\n    }\n\n    int add(Node node) {\n        if (!free_head)\
+    \ {\n            assert(nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
+    \            nodes.push_back(std::move(node));\n            return int(nodes.size())\
+    \ - 1;\n        }\n        int t = free_head;\n        free_head = nodes[t].count;\n\
+    \        recycle(nodes[t].l);\n        recycle(nodes[t].r);\n        nodes[t]\
+    \ = std::move(node);\n        return t;\n    }\n};\n\n}  // namespace detail\n\
+    }  // namespace ds\n}  // namespace m1une\n\n\n#line 1 \"ds/detail/persistent_binary_node_pool.hpp\"\
+    \n\n\n\n#line 8 \"ds/detail/persistent_binary_node_pool.hpp\"\n#include <optional>\n\
+    #line 11 \"ds/detail/persistent_binary_node_pool.hpp\"\n\nnamespace m1une {\n\
+    namespace ds {\nnamespace detail {\n\n// Node must have integer `l` and `r` members.\
+    \ New nodes initially have no\n// owner; discard_unreferenced() removes temporary\
+    \ path-copy nodes after the\n// result roots have been retained.\ntemplate <class\
+    \ Node, int null_node = -1>\nstruct PersistentBinaryNodePool {\n   private:\n\
+    \    // Growing the directory never moves a node. Keep reference counts in\n \
+    \   // the same block, and reuse them as free-list links for empty slots.\n  \
+    \  static constexpr int block_size = 64;\n    struct Block {\n        std::optional<Node>\
+    \ values[block_size];\n        int refs[block_size];\n    };\n    std::vector<std::unique_ptr<Block>>\
+    \ _blocks;\n    int _end = null_node == 0 ? 1 : 0;\n    std::vector<int> _unowned;\n\
+    \    int _first_free = -1;\n    std::size_t _live_nodes = 0;\n\n    std::optional<Node>&\
+    \ slot(int i) const {\n        return _blocks[i / block_size]->values[i % block_size];\n\
+    \    }\n\n    int& refs(int i) const {\n        return _blocks[i / block_size]->refs[i\
+    \ % block_size];\n    }\n\n    void release_zero(int node) {\n        auto& value\
+    \ = slot(node);\n        assert(node != null_node && value.has_value());\n   \
+    \     int left = value->l;\n        int right = value->r;\n        value.reset();\n\
+    \        refs(node) = _first_free;\n        _first_free = node;\n        --_live_nodes;\n\
+    \        if (left != null_node && --refs(left) == 0) release_zero(left);\n   \
+    \     if (right != null_node && --refs(right) == 0) release_zero(right);\n   \
+    \ }\n\n   public:\n    Node& operator[](int node) {\n        assert(node != null_node\
+    \ && slot(node).has_value());\n        return *slot(node);\n    }\n\n    const\
+    \ Node& operator[](int node) const {\n        assert(node != null_node && slot(node).has_value());\n\
+    \        return *slot(node);\n    }\n\n    template <class... Args>\n    int emplace(Args&&...\
+    \ args) {\n        int result = next_index();\n        if (_first_free == -1)\
+    \ {\n            assert(_end < std::numeric_limits<int>::max());\n           \
+    \ if (std::size_t(result / block_size) == _blocks.size()) {\n                _blocks.push_back(std::make_unique<Block>());\n\
+    \            }\n            ++_end;\n        } else {\n            _first_free\
+    \ = refs(result);\n        }\n        Node& value = slot(result).emplace(std::forward<Args>(args)...);\n\
+    \        refs(result) = 0;\n        // In a postorder build the right child is\
+    \ the newest temporary.\n        // Retain in reverse order to keep the pending\
+    \ stack proportional to depth.\n        retain(value.r);\n        retain(value.l);\n\
+    \        _unowned.push_back(result);\n        ++_live_nodes;\n        return result;\n\
+    \    }\n\n    void retain(int node) {\n        if (node == null_node) return;\n\
+    \        assert(slot(node).has_value());\n        if (!_unowned.empty() && _unowned.back()\
+    \ == node) _unowned.pop_back();\n        ++refs(node);\n    }\n\n    void release(int\
+    \ node) {\n        if (node == null_node) return;\n        assert(slot(node).has_value()\
+    \ && refs(node) > 0);\n        if (--refs(node) == 0) release_zero(node);\n  \
+    \  }\n\n    bool unique(int node) const {\n        return node == null_node ||\
+    \ refs(node) == 1;\n    }\n\n    int clone(int node) {\n        assert(node !=\
+    \ null_node && slot(node).has_value());\n        return emplace(*slot(node));\n\
     \    }\n\n    // Returns node itself when it has one owner, otherwise an unowned\
     \ clone.\n    // A returned clone becomes owned when a root or parent edge retains\
     \ it.\n    int clone_if_shared(int node) {\n        if (unique(node)) return node;\n\
@@ -70,117 +110,100 @@ data:
     \        if (edge == node) return;\n        retain(node);\n        int old = edge;\n\
     \        edge = node;\n        release(old);\n    }\n\n    void discard_unreferenced()\
     \ {\n        while (!_unowned.empty()) {\n            int node = _unowned.back();\n\
-    \            _unowned.pop_back();\n            if (_nodes[node].has_value() &&\
-    \ _references[node] == 0) release_zero(node);\n        }\n    }\n\n    void reserve(std::size_t)\
-    \ {}\n\n    int next_index() const { return _first_free == -1 ? int(_nodes.size())\
-    \ : _first_free; }\n\n    std::size_t size() const { return _live_nodes; }\n};\n\
-    \n}  // namespace detail\n}  // namespace ds\n}  // namespace m1une\n\n\n#line\
-    \ 15 \"ds/dynamic_array/persistent_dynamic_array.hpp\"\n\nnamespace m1une {\n\
-    namespace ds {\n\ntemplate <typename T>\nstruct PersistentDynamicArray {\n   private:\n\
-    \    struct Node {\n        T val;\n        int priority;\n        int count;\n\
-    \        int l, r;\n        bool rev;\n\n        Node(T value, int node_priority,\
-    \ int node_count, int left, int right, bool reversed)\n            : val(std::move(value)),\n\
-    \              priority(node_priority),\n              count(node_count),\n  \
-    \            l(left),\n              r(right),\n              rev(reversed) {}\n\
-    \    };\n\n    struct BuildNode {\n        T val;\n        int priority;\n   \
-    \     int l, r;\n\n        BuildNode(T value, int node_priority) : val(std::move(value)),\
-    \ priority(node_priority), l(-1), r(-1) {}\n    };\n\n    int root;\n    std::uint32_t\
-    \ rng_state;\n    using Pool = detail::PersistentBinaryNodePool<Node>;\n\n   \
-    \ std::shared_ptr<Pool> pool;\n\n    int subtree_size(int t) const {\n       \
-    \ return t == -1 ? 0 : (*pool)[t].count;\n    }\n\n    static std::uint32_t next_state(std::uint32_t\
-    \ state) {\n        state ^= state << 13;\n        state ^= state >> 17;\n   \
-    \     state ^= state << 5;\n        return state == 0 ? 1 : state;\n    }\n\n\
-    \    static int next_priority(std::uint32_t& state) {\n        state = next_state(state);\n\
-    \        return int(state);\n    }\n\n    int make_node(T val, int priority, bool\
-    \ rev, int l, int r) const {\n        int count = 1 + subtree_size(l) + subtree_size(r);\n\
-    \        return pool->emplace(std::move(val), priority, count, l, r, rev);\n \
-    \   }\n\n    int reversed_node(int t) const {\n        if (t == -1) return -1;\n\
-    \        const Node& node = (*pool)[t];\n        return make_node(node.val, node.priority,\
-    \ !node.rev, node.l, node.r);\n    }\n\n    int push(int t) const {\n        if\
-    \ (t == -1 || !(*pool)[t].rev) return t;\n        Node node = (*pool)[t];\n  \
-    \      int l = reversed_node(node.r);\n        int r = reversed_node(node.l);\n\
-    \        return make_node(std::move(node.val), node.priority, false, l, r);\n\
-    \    }\n\n    int merge(int l, int r) const {\n        if (l == -1 || r == -1)\
-    \ return l == -1 ? r : l;\n        if ((*pool)[l].priority > (*pool)[r].priority)\
-    \ {\n            Node node = (*pool)[push(l)];\n            int right = merge(node.r,\
-    \ r);\n            return make_node(std::move(node.val), node.priority, false,\
-    \ node.l, right);\n        }\n        Node node = (*pool)[push(r)];\n        int\
-    \ left = merge(l, node.l);\n        return make_node(std::move(node.val), node.priority,\
-    \ false, left, node.r);\n    }\n\n    std::pair<int, int> split_node(int t, int\
-    \ pos) const {\n        if (t == -1) return {-1, -1};\n        Node node = (*pool)[push(t)];\n\
-    \        int left_count = subtree_size(node.l);\n        if (pos <= left_count)\
-    \ {\n            auto [a, b] = split_node(node.l, pos);\n            return {a,\
-    \ make_node(std::move(node.val), node.priority, false, b, node.r)};\n        }\n\
-    \        auto [a, b] = split_node(node.r, pos - left_count - 1);\n        return\
-    \ {make_node(std::move(node.val), node.priority, false, node.l, a), b};\n    }\n\
-    \n    int set_node(int t, int pos, T val) const {\n        Node node = (*pool)[push(t)];\n\
+    \            _unowned.pop_back();\n            if (slot(node).has_value() && refs(node)\
+    \ == 0) release_zero(node);\n        }\n    }\n\n    void reserve(std::size_t\
+    \ count) {\n        _blocks.reserve((count + block_size - 1) / block_size);\n\
+    \    }\n\n    int next_index() const { return _first_free == -1 ? _end : _first_free;\
+    \ }\n\n    std::size_t size() const { return _live_nodes; }\n};\n\n}  // namespace\
+    \ detail\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 17 \"ds/dynamic_array/persistent_dynamic_array.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <typename T>\nstruct PersistentDynamicArray\
+    \ {\n   private:\n    struct Node {\n        T val;\n        int count;\n    \
+    \    int l, r;\n        bool rev;\n\n        Node(T value, int node_count, int\
+    \ left, int right, bool reversed)\n            : val(std::move(value)),\n    \
+    \          count(node_count),\n              l(left),\n              r(right),\n\
+    \              rev(reversed) {}\n    };\n\n    int root;\n    std::uint32_t rng_state;\n\
+    \    using Pool = detail::PersistentBinaryNodePool<Node>;\n\n    std::shared_ptr<Pool>\
+    \ pool;\n\n    int subtree_size(int t) const {\n        return t == -1 ? 0 : (*pool)[t].count;\n\
+    \    }\n\n    int make_node(T val, bool rev, int l, int r) const {\n        int\
+    \ count = 1 + subtree_size(l) + subtree_size(r);\n        return pool->emplace(std::move(val),\
+    \ count, l, r, rev);\n    }\n\n    int reversed_node(int t) const {\n        if\
+    \ (t == -1) return -1;\n        const Node& node = (*pool)[t];\n        return\
+    \ make_node(node.val, !node.rev, node.l, node.r);\n    }\n\n    Node pushed(int\
+    \ t) const {\n        Node node = (*pool)[t];\n        if (node.rev) {\n     \
+    \       std::swap(node.l, node.r);\n            node.l = reversed_node(node.l);\n\
+    \            node.r = reversed_node(node.r);\n        }\n        return node;\n\
+    \    }\n\n    int merge(int l, int r, std::uint32_t& state) const {\n        if\
+    \ (l == -1 || r == -1) return l == -1 ? r : l;\n        int left_size = subtree_size(l);\n\
+    \        assert(left_size <= std::numeric_limits<int>::max() - subtree_size(r));\n\
+    \        if (detail::array_random_rank(state, left_size + subtree_size(r)) < left_size)\
+    \ {\n            Node node = pushed(l);\n            int right = merge(node.r,\
+    \ r, state);\n            return make_node(std::move(node.val), false, node.l,\
+    \ right);\n        }\n        Node node = pushed(r);\n        int left = merge(l,\
+    \ node.l, state);\n        return make_node(std::move(node.val), false, left,\
+    \ node.r);\n    }\n\n    PersistentDynamicArray join(int a, int b, int c = -1,\
+    \ int d = -1) const {\n        std::uint32_t state = rng_state;\n        int left\
+    \ = merge(a, b, state);\n        int right = merge(c, d, state);\n        int\
+    \ result = merge(left, right, state);\n        return make_version(result, state);\n\
+    \    }\n\n    std::pair<int, int> split_node(int t, int pos) const {\n       \
+    \ if (pos == 0) return {-1, t};\n        if (pos == subtree_size(t)) return {t,\
+    \ -1};\n        Node node = pushed(t);\n        int left_count = subtree_size(node.l);\n\
+    \        if (pos <= left_count) {\n            auto [a, b] = split_node(node.l,\
+    \ pos);\n            return {a, make_node(std::move(node.val), false, b, node.r)};\n\
+    \        }\n        auto [a, b] = split_node(node.r, pos - left_count - 1);\n\
+    \        return {make_node(std::move(node.val), false, node.l, a), b};\n    }\n\
+    \n    int set_node(int t, int pos, T val) const {\n        Node node = pushed(t);\n\
     \        int left_count = subtree_size(node.l);\n        if (pos < left_count)\
     \ {\n            int l = set_node(node.l, pos, std::move(val));\n            return\
-    \ make_node(std::move(node.val), node.priority, false, l, node.r);\n        }\n\
-    \        if (pos == left_count) {\n            return make_node(std::move(val),\
-    \ node.priority, false, node.l, node.r);\n        }\n        int r = set_node(node.r,\
-    \ pos - left_count - 1, std::move(val));\n        return make_node(std::move(node.val),\
-    \ node.priority, false, node.l, r);\n    }\n\n    int set_node_inplace(int t,\
-    \ int pos, T val, bool inherited_reversed = false) const {\n        t = pool->clone_if_shared(t);\n\
-    \        const bool reversed = inherited_reversed ^ (*pool)[t].rev;\n        const\
-    \ int logical_left = reversed ? (*pool)[t].r : (*pool)[t].l;\n        const int\
-    \ left_count = subtree_size(logical_left);\n        if (pos < left_count) {\n\
-    \            int child = set_node_inplace(logical_left, pos, std::move(val), reversed);\n\
-    \            if (reversed) {\n                pool->replace((*pool)[t].r, child);\n\
-    \            } else {\n                pool->replace((*pool)[t].l, child);\n \
-    \           }\n        } else if (pos == left_count) {\n            (*pool)[t].val\
-    \ = std::move(val);\n        } else {\n            const int logical_right = reversed\
-    \ ? (*pool)[t].l : (*pool)[t].r;\n            int child = set_node_inplace(logical_right,\
-    \ pos - left_count - 1, std::move(val), reversed);\n            if (reversed)\
-    \ {\n                pool->replace((*pool)[t].l, child);\n            } else {\n\
-    \                pool->replace((*pool)[t].r, child);\n            }\n        }\n\
-    \        return t;\n    }\n\n    int find_node(int t, int pos) const {\n     \
-    \   bool reversed = false;\n        while (t != -1) {\n            const Node&\
-    \ node = (*pool)[t];\n            bool cur_reversed = reversed ^ node.rev;\n \
-    \           int l = cur_reversed ? node.r : node.l;\n            int r = cur_reversed\
-    \ ? node.l : node.r;\n            int left_count = subtree_size(l);\n        \
-    \    if (pos < left_count) {\n                t = l;\n                reversed\
-    \ = cur_reversed;\n            } else if (pos == left_count) {\n             \
-    \   return t;\n            } else {\n                pos -= left_count + 1;\n\
-    \                t = r;\n                reversed = cur_reversed;\n          \
-    \  }\n        }\n        return -1;\n    }\n\n    void dump_dfs(int t, std::vector<T>&\
-    \ res, bool reversed = false) const {\n        if (t == -1) return;\n        const\
-    \ Node& node = (*pool)[t];\n        bool cur_reversed = reversed ^ node.rev;\n\
-    \        int l = cur_reversed ? node.r : node.l;\n        int r = cur_reversed\
-    \ ? node.l : node.r;\n        dump_dfs(l, res, cur_reversed);\n        res.push_back(node.val);\n\
-    \        dump_dfs(r, res, cur_reversed);\n    }\n\n    void dump_range_dfs(int\
-    \ t, int ql, int qr, int offset, std::vector<T>& res, bool reversed = false) const\
-    \ {\n        if (t == -1 || qr <= offset || offset + (*pool)[t].count <= ql) return;\n\
+    \ make_node(std::move(node.val), false, l, node.r);\n        }\n        if (pos\
+    \ == left_count) {\n            return make_node(std::move(val), false, node.l,\
+    \ node.r);\n        }\n        int r = set_node(node.r, pos - left_count - 1,\
+    \ std::move(val));\n        return make_node(std::move(node.val), false, node.l,\
+    \ r);\n    }\n\n    int set_node_inplace(int t, int pos, T val, bool inherited_reversed\
+    \ = false) const {\n        t = pool->clone_if_shared(t);\n        const bool\
+    \ reversed = inherited_reversed ^ (*pool)[t].rev;\n        const int logical_left\
+    \ = reversed ? (*pool)[t].r : (*pool)[t].l;\n        const int left_count = subtree_size(logical_left);\n\
+    \        if (pos < left_count) {\n            int child = set_node_inplace(logical_left,\
+    \ pos, std::move(val), reversed);\n            if (reversed) {\n             \
+    \   pool->replace((*pool)[t].r, child);\n            } else {\n              \
+    \  pool->replace((*pool)[t].l, child);\n            }\n        } else if (pos\
+    \ == left_count) {\n            (*pool)[t].val = std::move(val);\n        } else\
+    \ {\n            const int logical_right = reversed ? (*pool)[t].l : (*pool)[t].r;\n\
+    \            int child = set_node_inplace(logical_right, pos - left_count - 1,\
+    \ std::move(val), reversed);\n            if (reversed) {\n                pool->replace((*pool)[t].l,\
+    \ child);\n            } else {\n                pool->replace((*pool)[t].r, child);\n\
+    \            }\n        }\n        return t;\n    }\n\n    int find_node(int t,\
+    \ int pos) const {\n        bool reversed = false;\n        while (t != -1) {\n\
+    \            const Node& node = (*pool)[t];\n            bool cur_reversed = reversed\
+    \ ^ node.rev;\n            int l = cur_reversed ? node.r : node.l;\n         \
+    \   int r = cur_reversed ? node.l : node.r;\n            int left_count = subtree_size(l);\n\
+    \            if (pos < left_count) {\n                t = l;\n               \
+    \ reversed = cur_reversed;\n            } else if (pos == left_count) {\n    \
+    \            return t;\n            } else {\n                pos -= left_count\
+    \ + 1;\n                t = r;\n                reversed = cur_reversed;\n   \
+    \         }\n        }\n        return -1;\n    }\n\n    void dump_dfs(int t,\
+    \ std::vector<T>& res, bool reversed = false) const {\n        if (t == -1) return;\n\
     \        const Node& node = (*pool)[t];\n        bool cur_reversed = reversed\
     \ ^ node.rev;\n        int l = cur_reversed ? node.r : node.l;\n        int r\
-    \ = cur_reversed ? node.l : node.r;\n        int left_count = subtree_size(l);\n\
-    \        int node_pos = offset + left_count;\n        dump_range_dfs(l, ql, qr,\
-    \ offset, res, cur_reversed);\n        if (ql <= node_pos && node_pos < qr) res.push_back(node.val);\n\
-    \        dump_range_dfs(r, ql, qr, node_pos + 1, res, cur_reversed);\n    }\n\n\
-    \    int build_from_nodes(std::vector<BuildNode>& nodes, int t) const {\n    \
-    \    if (t == -1) return -1;\n        int l = build_from_nodes(nodes, nodes[t].l);\n\
-    \        int r = build_from_nodes(nodes, nodes[t].r);\n        return make_node(std::move(nodes[t].val),\
-    \ nodes[t].priority, false, l, r);\n    }\n\n    int build_cartesian(std::vector<BuildNode>&\
-    \ nodes) const {\n        if (nodes.empty()) return -1;\n        std::vector<int>\
-    \ stack;\n        stack.reserve(nodes.size());\n        for (int i = 0; i < int(nodes.size());\
-    \ i++) {\n            int left_child = -1;\n            while (!stack.empty()\
-    \ && nodes[stack.back()].priority < nodes[i].priority) {\n                left_child\
-    \ = stack.back();\n                stack.pop_back();\n            }\n        \
-    \    nodes[i].l = left_child;\n            if (!stack.empty()) nodes[stack.back()].r\
-    \ = i;\n            stack.push_back(i);\n        }\n        return build_from_nodes(nodes,\
-    \ stack.front());\n    }\n\n    int build_from_vector(const std::vector<T>& v,\
-    \ std::uint32_t& state) const {\n        std::vector<BuildNode> nodes;\n     \
-    \   nodes.reserve(v.size());\n        for (const T& x : v) nodes.emplace_back(x,\
-    \ next_priority(state));\n        return build_cartesian(nodes);\n    }\n\n  \
-    \  int build_from_vector(std::vector<T>&& v, std::uint32_t& state) const {\n \
-    \       std::vector<BuildNode> nodes;\n        nodes.reserve(v.size());\n    \
-    \    for (T& x : v) nodes.emplace_back(std::move(x), next_priority(state));\n\
-    \        return build_cartesian(nodes);\n    }\n\n    int import_node(const PersistentDynamicArray&\
-    \ other, int t) const {\n        if (t == -1) return -1;\n        if (pool ==\
-    \ other.pool) return t;\n        const Node& node = (*other.pool)[t];\n      \
-    \  int l = import_node(other, node.l);\n        int r = import_node(other, node.r);\n\
-    \        return make_node(node.val, node.priority, node.rev, l, r);\n    }\n\n\
-    \    explicit PersistentDynamicArray(int node, std::uint32_t state, std::shared_ptr<Pool>\
+    \ = cur_reversed ? node.l : node.r;\n        dump_dfs(l, res, cur_reversed);\n\
+    \        res.push_back(node.val);\n        dump_dfs(r, res, cur_reversed);\n \
+    \   }\n\n    void dump_range_dfs(int t, int ql, int qr, int offset, std::vector<T>&\
+    \ res, bool reversed = false) const {\n        if (t == -1 || qr <= offset ||\
+    \ offset + (*pool)[t].count <= ql) return;\n        const Node& node = (*pool)[t];\n\
+    \        bool cur_reversed = reversed ^ node.rev;\n        int l = cur_reversed\
+    \ ? node.r : node.l;\n        int r = cur_reversed ? node.l : node.r;\n      \
+    \  int left_count = subtree_size(l);\n        int node_pos = offset + left_count;\n\
+    \        dump_range_dfs(l, ql, qr, offset, res, cur_reversed);\n        if (ql\
+    \ <= node_pos && node_pos < qr) res.push_back(node.val);\n        dump_range_dfs(r,\
+    \ ql, qr, node_pos + 1, res, cur_reversed);\n    }\n\n    template <class Get>\n\
+    \    int build(int first, int last, const Get& get) const {\n        if (first\
+    \ == last) return -1;\n        int mid = first + (last - first) / 2;\n       \
+    \ int l = build(first, mid, get);\n        int r = build(mid + 1, last, get);\n\
+    \        return make_node(get(mid), false, l, r);\n    }\n\n    int import_node(const\
+    \ PersistentDynamicArray& other, int t) const {\n        if (t == -1) return -1;\n\
+    \        if (pool == other.pool) return t;\n        const Node& node = (*other.pool)[t];\n\
+    \        int l = import_node(other, node.l);\n        int r = import_node(other,\
+    \ node.r);\n        return make_node(node.val, node.rev, l, r);\n    }\n\n   \
+    \ explicit PersistentDynamicArray(int node, std::uint32_t state, std::shared_ptr<Pool>\
     \ node_pool)\n        : root(node), rng_state(state), pool(std::move(node_pool))\
     \ {\n        pool->retain(root);\n    }\n\n    PersistentDynamicArray make_version(int\
     \ node, std::uint32_t state) const {\n        PersistentDynamicArray result(node,\
@@ -190,17 +213,18 @@ data:
     \          pool(std::make_shared<Pool>()) {\n        if (rng_state == 0) rng_state\
     \ = 1;\n    }\n\n    explicit PersistentDynamicArray(int n) : PersistentDynamicArray(n,\
     \ T()) {}\n\n    PersistentDynamicArray(int n, const T& value) : PersistentDynamicArray()\
-    \ {\n        assert(0 <= n);\n        std::vector<T> v(n, value);\n        root\
-    \ = build_from_vector(std::move(v), rng_state);\n        pool->retain(root);\n\
-    \        pool->discard_unreferenced();\n    }\n\n    explicit PersistentDynamicArray(const\
-    \ std::vector<T>& v) : PersistentDynamicArray() {\n        root = build_from_vector(v,\
-    \ rng_state);\n        pool->retain(root);\n        pool->discard_unreferenced();\n\
-    \    }\n\n    explicit PersistentDynamicArray(std::vector<T>&& v) : PersistentDynamicArray()\
-    \ {\n        root = build_from_vector(std::move(v), rng_state);\n        pool->retain(root);\n\
-    \        pool->discard_unreferenced();\n    }\n\n    PersistentDynamicArray(std::initializer_list<T>\
-    \ init) : PersistentDynamicArray(std::vector<T>(init)) {}\n\n    PersistentDynamicArray(const\
-    \ PersistentDynamicArray& other)\n        : root(other.root), rng_state(other.rng_state),\
-    \ pool(other.pool) {\n        if (pool) pool->retain(root);\n    }\n\n    PersistentDynamicArray(PersistentDynamicArray&&\
+    \ {\n        assert(0 <= n);\n        root = build(0, n, [&](int) { return value;\
+    \ });\n        pool->retain(root);\n        pool->discard_unreferenced();\n  \
+    \  }\n\n    explicit PersistentDynamicArray(const std::vector<T>& v) : PersistentDynamicArray()\
+    \ {\n        root = build(0, int(v.size()), [&](int i) { return v[i]; });\n  \
+    \      pool->retain(root);\n        pool->discard_unreferenced();\n    }\n\n \
+    \   explicit PersistentDynamicArray(std::vector<T>&& v) : PersistentDynamicArray()\
+    \ {\n        root = build(0, int(v.size()), [&](int i) { return std::move(v[i]);\
+    \ });\n        pool->retain(root);\n        pool->discard_unreferenced();\n  \
+    \  }\n\n    PersistentDynamicArray(std::initializer_list<T> init) : PersistentDynamicArray(std::vector<T>(init))\
+    \ {}\n\n    PersistentDynamicArray(const PersistentDynamicArray& other)\n    \
+    \    : root(other.root), rng_state(other.rng_state), pool(other.pool) {\n    \
+    \    if (pool) pool->retain(root);\n    }\n\n    PersistentDynamicArray(PersistentDynamicArray&&\
     \ other) noexcept\n        : root(other.root), rng_state(other.rng_state), pool(std::move(other.pool))\
     \ {\n        other.root = -1;\n    }\n\n    PersistentDynamicArray& operator=(const\
     \ PersistentDynamicArray& other) {\n        if (this == &other) return *this;\n\
@@ -218,86 +242,84 @@ data:
     \ pool ? pool->size() : 0; }\n\n    PersistentDynamicArray clear() const {\n \
     \       return make_version(-1, rng_state);\n    }\n\n    PersistentDynamicArray\
     \ insert(int pos, T val) const {\n        assert(0 <= pos && pos <= size());\n\
-    \        std::uint32_t next = next_state(rng_state);\n        int node = make_node(std::move(val),\
-    \ int(next), false, -1, -1);\n        auto [l, r] = split_node(root, pos);\n \
-    \       return make_version(merge(merge(l, node), r), next);\n    }\n\n    PersistentDynamicArray\
-    \ insert(int pos, const std::vector<T>& v) const {\n        assert(0 <= pos &&\
-    \ pos <= size());\n        if (v.empty()) return *this;\n        std::uint32_t\
-    \ next = rng_state;\n        int mid = build_from_vector(v, next);\n        auto\
-    \ [l, r] = split_node(root, pos);\n        return make_version(merge(merge(l,\
-    \ mid), r), next);\n    }\n\n    PersistentDynamicArray insert(int pos, std::vector<T>&&\
-    \ v) const {\n        assert(0 <= pos && pos <= size());\n        if (v.empty())\
-    \ return *this;\n        std::uint32_t next = rng_state;\n        int mid = build_from_vector(std::move(v),\
-    \ next);\n        auto [l, r] = split_node(root, pos);\n        return make_version(merge(merge(l,\
-    \ mid), r), next);\n    }\n\n    PersistentDynamicArray insert(int pos, std::initializer_list<T>\
+    \        int node = make_node(std::move(val), false, -1, -1);\n        auto [l,\
+    \ r] = split_node(root, pos);\n        return join(l, node, r);\n    }\n\n   \
+    \ PersistentDynamicArray insert(int pos, const std::vector<T>& v) const {\n  \
+    \      assert(0 <= pos && pos <= size());\n        if (v.empty()) return *this;\n\
+    \        int mid = build(0, int(v.size()), [&](int i) { return v[i]; });\n   \
+    \     auto [l, r] = split_node(root, pos);\n        return join(l, mid, r);\n\
+    \    }\n\n    PersistentDynamicArray insert(int pos, std::vector<T>&& v) const\
+    \ {\n        assert(0 <= pos && pos <= size());\n        if (v.empty()) return\
+    \ *this;\n        int mid = build(0, int(v.size()), [&](int i) { return std::move(v[i]);\
+    \ });\n        auto [l, r] = split_node(root, pos);\n        return join(l, mid,\
+    \ r);\n    }\n\n    PersistentDynamicArray insert(int pos, std::initializer_list<T>\
     \ init) const {\n        return insert(pos, std::vector<T>(init));\n    }\n\n\
     \    PersistentDynamicArray insert(int pos, const PersistentDynamicArray& other)\
     \ const {\n        assert(0 <= pos && pos <= size());\n        if (other.empty())\
     \ return *this;\n        int mid = import_node(other, other.root);\n        auto\
-    \ [l, r] = split_node(root, pos);\n        return make_version(merge(merge(l,\
-    \ mid), r), rng_state);\n    }\n\n    PersistentDynamicArray push_back(T val)\
-    \ const {\n        return insert(size(), std::move(val));\n    }\n\n    PersistentDynamicArray\
-    \ push_front(T val) const {\n        return insert(0, std::move(val));\n    }\n\
-    \n    PersistentDynamicArray append(const std::vector<T>& v) const {\n       \
-    \ return insert(size(), v);\n    }\n\n    PersistentDynamicArray append(std::vector<T>&&\
-    \ v) const {\n        return insert(size(), std::move(v));\n    }\n\n    PersistentDynamicArray\
+    \ [l, r] = split_node(root, pos);\n        return join(l, mid, r);\n    }\n\n\
+    \    PersistentDynamicArray push_back(T val) const {\n        return insert(size(),\
+    \ std::move(val));\n    }\n\n    PersistentDynamicArray push_front(T val) const\
+    \ {\n        return insert(0, std::move(val));\n    }\n\n    PersistentDynamicArray\
+    \ append(const std::vector<T>& v) const {\n        return insert(size(), v);\n\
+    \    }\n\n    PersistentDynamicArray append(std::vector<T>&& v) const {\n    \
+    \    return insert(size(), std::move(v));\n    }\n\n    PersistentDynamicArray\
     \ append(const PersistentDynamicArray& other) const {\n        return insert(size(),\
     \ other);\n    }\n\n    PersistentDynamicArray erase(int pos) const {\n      \
     \  assert(0 <= pos && pos < size());\n        auto [a, b] = split_node(root, pos);\n\
     \        auto [mid, c] = split_node(b, 1);\n        (void)mid;\n        return\
-    \ make_version(merge(a, c), rng_state);\n    }\n\n    PersistentDynamicArray erase(int\
-    \ l, int r) const {\n        assert(0 <= l && l <= r && r <= size());\n      \
-    \  if (l == r) return *this;\n        auto [a, b] = split_node(root, l);\n   \
-    \     auto [mid, c] = split_node(b, r - l);\n        (void)mid;\n        return\
-    \ make_version(merge(a, c), rng_state);\n    }\n\n    PersistentDynamicArray pop_back()\
-    \ const {\n        assert(!empty());\n        return erase(size() - 1);\n    }\n\
-    \n    PersistentDynamicArray pop_front() const {\n        assert(!empty());\n\
-    \        return erase(0);\n    }\n\n    const T& at(int pos) const {\n       \
-    \ assert(0 <= pos && pos < size());\n        return (*pool)[find_node(root, pos)].val;\n\
-    \    }\n\n    const T& operator[](int pos) const {\n        return at(pos);\n\
-    \    }\n\n    const T& front() const {\n        assert(!empty());\n        return\
-    \ at(0);\n    }\n\n    const T& back() const {\n        assert(!empty());\n  \
-    \      return at(size() - 1);\n    }\n\n    T get(int pos) const {\n        return\
-    \ at(pos);\n    }\n\n    PersistentDynamicArray set(int pos, T val) const {\n\
-    \        assert(0 <= pos && pos < size());\n        return make_version(set_node(root,\
-    \ pos, std::move(val)), rng_state);\n    }\n\n    void set_inplace(int pos, T\
-    \ val) {\n        assert(0 <= pos && pos < size());\n        int next_root = set_node_inplace(root,\
-    \ pos, std::move(val));\n        pool->replace(root, next_root);\n        pool->discard_unreferenced();\n\
+    \ join(a, c);\n    }\n\n    PersistentDynamicArray erase(int l, int r) const {\n\
+    \        assert(0 <= l && l <= r && r <= size());\n        if (l == r) return\
+    \ *this;\n        auto [a, b] = split_node(root, l);\n        auto [mid, c] =\
+    \ split_node(b, r - l);\n        (void)mid;\n        return join(a, c);\n    }\n\
+    \n    PersistentDynamicArray pop_back() const {\n        assert(!empty());\n \
+    \       return erase(size() - 1);\n    }\n\n    PersistentDynamicArray pop_front()\
+    \ const {\n        assert(!empty());\n        return erase(0);\n    }\n\n    const\
+    \ T& at(int pos) const {\n        assert(0 <= pos && pos < size());\n        return\
+    \ (*pool)[find_node(root, pos)].val;\n    }\n\n    const T& operator[](int pos)\
+    \ const {\n        return at(pos);\n    }\n\n    const T& front() const {\n  \
+    \      assert(!empty());\n        return at(0);\n    }\n\n    const T& back()\
+    \ const {\n        assert(!empty());\n        return at(size() - 1);\n    }\n\n\
+    \    T get(int pos) const {\n        return at(pos);\n    }\n\n    PersistentDynamicArray\
+    \ set(int pos, T val) const {\n        assert(0 <= pos && pos < size());\n   \
+    \     return make_version(set_node(root, pos, std::move(val)), rng_state);\n \
+    \   }\n\n    void set_inplace(int pos, T val) {\n        assert(0 <= pos && pos\
+    \ < size());\n        int next_root = set_node_inplace(root, pos, std::move(val));\n\
+    \        pool->replace(root, next_root);\n        pool->discard_unreferenced();\n\
     \    }\n\n    PersistentDynamicArray reverse(int l, int r) const {\n        assert(0\
     \ <= l && l <= r && r <= size());\n        if (l == r) return *this;\n       \
     \ auto [a, b] = split_node(root, l);\n        auto [mid, c] = split_node(b, r\
-    \ - l);\n        return make_version(merge(merge(a, reversed_node(mid)), c), rng_state);\n\
-    \    }\n\n    PersistentDynamicArray reverse() const {\n        return make_version(reversed_node(root),\
-    \ rng_state);\n    }\n\n    PersistentDynamicArray rotate(int l, int m, int r)\
-    \ const {\n        assert(0 <= l && l <= m && m <= r && r <= size());\n      \
-    \  if (l == m || m == r) return *this;\n        auto [a, b] = split_node(root,\
-    \ l);\n        auto [c, d] = split_node(b, m - l);\n        auto [e, f] = split_node(d,\
-    \ r - m);\n        return make_version(merge(merge(a, e), merge(c, f)), rng_state);\n\
-    \    }\n\n    std::pair<PersistentDynamicArray, PersistentDynamicArray> split(int\
-    \ pos) const {\n        assert(0 <= pos && pos <= size());\n        auto [l, r]\
-    \ = split_node(root, pos);\n        PersistentDynamicArray left(l, rng_state,\
-    \ pool);\n        PersistentDynamicArray right(r, rng_state, pool);\n        pool->discard_unreferenced();\n\
-    \        return {std::move(left), std::move(right)};\n    }\n\n    PersistentDynamicArray\
-    \ split_off(int pos) const {\n        assert(0 <= pos && pos <= size());\n   \
-    \     return make_version(split_node(root, pos).second, rng_state);\n    }\n\n\
-    \    std::vector<T> to_vector() const {\n        std::vector<T> res;\n       \
-    \ res.reserve(size());\n        dump_dfs(root, res);\n        return res;\n  \
-    \  }\n\n    std::vector<T> to_vector(int l, int r) const {\n        assert(0 <=\
-    \ l && l <= r && r <= size());\n        std::vector<T> res;\n        res.reserve(r\
-    \ - l);\n        dump_range_dfs(root, l, r, 0, res);\n        return res;\n  \
-    \  }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 4 \"verify/ds/dynamic_array/persistent_dynamic_array.test.cpp\"\
-    \n\n#include <algorithm>\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"\
-    utilities/fast_io.hpp\"\n#include <array>\n#include <cerrno>\n#include <charconv>\n\
-    #line 9 \"utilities/fast_io.hpp\"\n#include <cstdio>\n#include <cstdlib>\n#line\
-    \ 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#include <iterator>\n#include\
-    \ <string>\n#include <sys/stat.h>\n#include <type_traits>\n#line 18 \"utilities/fast_io.hpp\"\
-    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
-    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
-    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
-    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
-    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
-    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
-    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ - l);\n        return join(a, reversed_node(mid), c);\n    }\n\n    PersistentDynamicArray\
+    \ reverse() const {\n        return make_version(reversed_node(root), rng_state);\n\
+    \    }\n\n    PersistentDynamicArray rotate(int l, int m, int r) const {\n   \
+    \     assert(0 <= l && l <= m && m <= r && r <= size());\n        if (l == m ||\
+    \ m == r) return *this;\n        auto [a, b] = split_node(root, l);\n        auto\
+    \ [c, d] = split_node(b, m - l);\n        auto [e, f] = split_node(d, r - m);\n\
+    \        return join(a, e, c, f);\n    }\n\n    std::pair<PersistentDynamicArray,\
+    \ PersistentDynamicArray> split(int pos) const {\n        assert(0 <= pos && pos\
+    \ <= size());\n        auto [l, r] = split_node(root, pos);\n        PersistentDynamicArray\
+    \ left(l, rng_state, pool);\n        PersistentDynamicArray right(r, rng_state,\
+    \ pool);\n        pool->discard_unreferenced();\n        return {std::move(left),\
+    \ std::move(right)};\n    }\n\n    PersistentDynamicArray split_off(int pos) const\
+    \ {\n        assert(0 <= pos && pos <= size());\n        return make_version(split_node(root,\
+    \ pos).second, rng_state);\n    }\n\n    std::vector<T> to_vector() const {\n\
+    \        std::vector<T> res;\n        res.reserve(size());\n        dump_dfs(root,\
+    \ res);\n        return res;\n    }\n\n    std::vector<T> to_vector(int l, int\
+    \ r) const {\n        assert(0 <= l && l <= r && r <= size());\n        std::vector<T>\
+    \ res;\n        res.reserve(r - l);\n        dump_range_dfs(root, l, r, 0, res);\n\
+    \        return res;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\
+    \n\n#line 4 \"verify/ds/dynamic_array/persistent_dynamic_array.test.cpp\"\n\n\
+    #include <algorithm>\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
+    \n#include <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
+    \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
+    #include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
+    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
+    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
+    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
+    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
+    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
     \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
     \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
@@ -572,84 +594,16 @@ data:
     \n#include <random>\n#line 11 \"verify/ds/dynamic_array/persistent_dynamic_array.test.cpp\"\
     \n\nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n    using Array = m1une::ds::PersistentDynamicArray<int>;\n\n\
-    \    Array a = {1, 2, 3, 4, 5};\n    Array b = a.insert(2, 10);\n    Array c =\
-    \ b.erase(4);\n    Array d = c.reverse(1, 4);\n    Array e = d.rotate(1, 3, 5);\n\
-    \    Array f = e.set(0, -1);\n    Array g = f.push_front(-2).push_back(6);\n \
-    \   Array h = g.erase(2, 5);\n    Array i = h.append(Array({7, 8}));\n\n    assert(a.to_vector()\
-    \ == (std::vector<int>{1, 2, 3, 4, 5}));\n    assert(b.to_vector() == (std::vector<int>{1,\
-    \ 2, 10, 3, 4, 5}));\n    assert(c.to_vector() == (std::vector<int>{1, 2, 10,\
-    \ 3, 5}));\n    assert(d.to_vector() == (std::vector<int>{1, 3, 10, 2, 5}));\n\
-    \    assert(e.to_vector() == (std::vector<int>{1, 2, 5, 3, 10}));\n    assert(f.to_vector()\
-    \ == (std::vector<int>{-1, 2, 5, 3, 10}));\n    assert(g.to_vector() == (std::vector<int>{-2,\
-    \ -1, 2, 5, 3, 10, 6}));\n    assert(h.to_vector() == (std::vector<int>{-2, -1,\
-    \ 10, 6}));\n    assert(i.to_vector() == (std::vector<int>{-2, -1, 10, 6, 7, 8}));\n\
-    \n    assert(a.to_vector(1, 4) == (std::vector<int>{2, 3, 4}));\n    assert(i.size()\
-    \ == 6);\n    assert(!i.empty());\n    assert(i.front() == -2);\n    assert(i.back()\
-    \ == 8);\n    assert(i[2] == 10);\n    assert(i.get(3) == 6);\n\n    auto [left,\
-    \ right] = i.split(3);\n    assert(left.to_vector() == (std::vector<int>{-2, -1,\
-    \ 10}));\n    assert(right.to_vector() == (std::vector<int>{6, 7, 8}));\n    assert(i.split_off(4).to_vector()\
-    \ == (std::vector<int>{7, 8}));\n    assert(left.append(right).to_vector() ==\
-    \ i.to_vector());\n    assert(i.clear().empty());\n\n    Array base = {1, 2, 3};\n\
-    \    const int& stable_reference = base[1];\n    Array pointer_growth = base;\n\
-    \    for (int x = 0; x < 1000; x++) pointer_growth = pointer_growth.push_back(x);\n\
-    \    Array j = base.append(base);\n    assert(j.to_vector() == (std::vector<int>{1,\
-    \ 2, 3, 1, 2, 3}));\n    assert(j.reverse().to_vector() == (std::vector<int>{3,\
-    \ 2, 1, 3, 2, 1}));\n    assert(base.to_vector() == (std::vector<int>{1, 2, 3}));\n\
-    \    assert(stable_reference == 2);\n    assert(pointer_growth.size() == 1003);\n\
-    \n    std::mt19937 rng(0);\n    std::vector<std::pair<Array, std::vector<int>>>\
-    \ versions;\n    versions.push_back({Array(), {}});\n    for (int step = 0; step\
-    \ < 300; step++) {\n        int id = int(rng() % versions.size());\n        const\
-    \ Array cur = versions[id].first;\n        std::vector<int> expected = versions[id].second;\n\
-    \        assert(cur.to_vector() == expected);\n\n        Array next = cur;\n \
-    \       std::vector<int> next_expected = expected;\n        int op = int(rng()\
-    \ % 8);\n        if (op == 0 || next_expected.empty()) {\n            int pos\
-    \ = int(rng() % (next_expected.size() + 1));\n            int val = int(rng()\
-    \ % 1000) - 500;\n            next = cur.insert(pos, val);\n            next_expected.insert(next_expected.begin()\
-    \ + pos, val);\n        } else if (op == 1) {\n            int pos = int(rng()\
-    \ % next_expected.size());\n            next = cur.erase(pos);\n            next_expected.erase(next_expected.begin()\
-    \ + pos);\n        } else if (op == 2) {\n            int l = int(rng() % (next_expected.size()\
-    \ + 1));\n            int r = int(rng() % (next_expected.size() + 1));\n     \
-    \       if (l > r) std::swap(l, r);\n            next = cur.erase(l, r);\n   \
-    \         next_expected.erase(next_expected.begin() + l, next_expected.begin()\
-    \ + r);\n        } else if (op == 3) {\n            int pos = int(rng() % next_expected.size());\n\
-    \            int val = int(rng() % 1000) - 500;\n            next = cur.set(pos,\
-    \ val);\n            next_expected[pos] = val;\n        } else if (op == 4) {\n\
-    \            int l = int(rng() % (next_expected.size() + 1));\n            int\
-    \ r = int(rng() % (next_expected.size() + 1));\n            if (l > r) std::swap(l,\
-    \ r);\n            next = cur.reverse(l, r);\n            std::reverse(next_expected.begin()\
-    \ + l, next_expected.begin() + r);\n        } else if (op == 5) {\n          \
-    \  int l = int(rng() % (next_expected.size() + 1));\n            int m = int(rng()\
-    \ % (next_expected.size() + 1));\n            int r = int(rng() % (next_expected.size()\
-    \ + 1));\n            if (l > m) std::swap(l, m);\n            if (m > r) std::swap(m,\
-    \ r);\n            if (l > m) std::swap(l, m);\n            next = cur.rotate(l,\
-    \ m, r);\n            std::rotate(next_expected.begin() + l, next_expected.begin()\
-    \ + m, next_expected.begin() + r);\n        } else if (op == 6 && next_expected.size()\
-    \ < 80) {\n            int other_id = int(rng() % versions.size());\n        \
-    \    next = cur.append(versions[other_id].first);\n            next_expected.insert(next_expected.end(),\
-    \ versions[other_id].second.begin(), versions[other_id].second.end());\n     \
-    \   } else {\n            next = cur.reverse();\n            std::reverse(next_expected.begin(),\
-    \ next_expected.end());\n        }\n\n        assert(cur.to_vector() == expected);\n\
-    \        assert(next.to_vector() == next_expected);\n        if (!next_expected.empty())\
-    \ {\n            int pos = int(rng() % next_expected.size());\n            assert(next[pos]\
-    \ == next_expected[pos]);\n            assert(next.get(pos) == next_expected[pos]);\n\
-    \        }\n        int split_pos = int(rng() % (next_expected.size() + 1));\n\
-    \        auto [prefix, suffix] = next.split(split_pos);\n        assert(prefix.to_vector()\
-    \ == std::vector<int>(next_expected.begin(), next_expected.begin() + split_pos));\n\
-    \        assert(suffix.to_vector() == std::vector<int>(next_expected.begin() +\
-    \ split_pos, next_expected.end()));\n        assert(prefix.append(suffix).to_vector()\
-    \ == next_expected);\n\n        if (next_expected.size() <= 100) {\n         \
-    \   versions.push_back({next, next_expected});\n        }\n    }\n\n    long long\
-    \ x, y;\n    fast_input >> x >> y;\n    fast_output << x + y << '\\n';\n}\n"
-  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include \"\
-    ../../../ds/dynamic_array/persistent_dynamic_array.hpp\"\n\n#include <algorithm>\n\
-    #include <cassert>\n#include \"../../../utilities/fast_io.hpp\"\n#include <random>\n\
-    #include <utility>\n#include <vector>\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    using Array\
-    \ = m1une::ds::PersistentDynamicArray<int>;\n\n    Array a = {1, 2, 3, 4, 5};\n\
-    \    Array b = a.insert(2, 10);\n    Array c = b.erase(4);\n    Array d = c.reverse(1,\
-    \ 4);\n    Array e = d.rotate(1, 3, 5);\n    Array f = e.set(0, -1);\n    Array\
-    \ g = f.push_front(-2).push_back(6);\n    Array h = g.erase(2, 5);\n    Array\
-    \ i = h.append(Array({7, 8}));\n\n    assert(a.to_vector() == (std::vector<int>{1,\
+    \    // All concatenations share a pool, including the two operands themselves.\n\
+    \    Array repeated{7};\n    for (int step = 0; step < 16; ++step) repeated =\
+    \ repeated.append(repeated);\n    assert(repeated.size() == 65536 && repeated.front()\
+    \ == 7 && repeated.back() == 7);\n    assert(repeated.node_count() < 4096);\n\
+    \    auto branch = repeated.set(0, 8);\n    assert(branch[0] == 8 && branch[32768]\
+    \ == 7 && repeated[0] == 7);\n\n    Array a = {1, 2, 3, 4, 5};\n    Array b =\
+    \ a.insert(2, 10);\n    Array c = b.erase(4);\n    Array d = c.reverse(1, 4);\n\
+    \    Array e = d.rotate(1, 3, 5);\n    Array f = e.set(0, -1);\n    Array g =\
+    \ f.push_front(-2).push_back(6);\n    Array h = g.erase(2, 5);\n    Array i =\
+    \ h.append(Array({7, 8}));\n\n    assert(a.to_vector() == (std::vector<int>{1,\
     \ 2, 3, 4, 5}));\n    assert(b.to_vector() == (std::vector<int>{1, 2, 10, 3, 4,\
     \ 5}));\n    assert(c.to_vector() == (std::vector<int>{1, 2, 10, 3, 5}));\n  \
     \  assert(d.to_vector() == (std::vector<int>{1, 3, 10, 2, 5}));\n    assert(e.to_vector()\
@@ -712,16 +666,109 @@ data:
     \        assert(suffix.to_vector() == std::vector<int>(next_expected.begin() +\
     \ split_pos, next_expected.end()));\n        assert(prefix.append(suffix).to_vector()\
     \ == next_expected);\n\n        if (next_expected.size() <= 100) {\n         \
-    \   versions.push_back({next, next_expected});\n        }\n    }\n\n    long long\
-    \ x, y;\n    fast_input >> x >> y;\n    fast_output << x + y << '\\n';\n}\n"
+    \   versions.push_back({next, next_expected});\n        }\n    }\n\n    Array\
+    \ list;\n    int q, cursor = 0;\n    fast_input >> q;\n    while (q--) {\n   \
+    \     int op;\n        fast_input >> op;\n        if (op == 0) {\n           \
+    \ int value;\n            fast_input >> value;\n            list = list.insert(cursor,\
+    \ value);\n        } else if (op == 1) {\n            int delta;\n           \
+    \ fast_input >> delta;\n            cursor += delta;\n        } else {\n     \
+    \       list = list.erase(cursor);\n        }\n    }\n    for (int value : list.to_vector())\
+    \ fast_output << value << '\\n';\n}\n"
+  code: "#define PROBLEM \"https://onlinejudge.u-aizu.ac.jp/problems/ITP2_1_C\"\n\n\
+    #include \"../../../ds/dynamic_array/persistent_dynamic_array.hpp\"\n\n#include\
+    \ <algorithm>\n#include <cassert>\n#include \"../../../utilities/fast_io.hpp\"\
+    \n#include <random>\n#include <utility>\n#include <vector>\n\nint main() {\n \
+    \   m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ fast_output;\n\n    using Array = m1une::ds::PersistentDynamicArray<int>;\n\n\
+    \    // All concatenations share a pool, including the two operands themselves.\n\
+    \    Array repeated{7};\n    for (int step = 0; step < 16; ++step) repeated =\
+    \ repeated.append(repeated);\n    assert(repeated.size() == 65536 && repeated.front()\
+    \ == 7 && repeated.back() == 7);\n    assert(repeated.node_count() < 4096);\n\
+    \    auto branch = repeated.set(0, 8);\n    assert(branch[0] == 8 && branch[32768]\
+    \ == 7 && repeated[0] == 7);\n\n    Array a = {1, 2, 3, 4, 5};\n    Array b =\
+    \ a.insert(2, 10);\n    Array c = b.erase(4);\n    Array d = c.reverse(1, 4);\n\
+    \    Array e = d.rotate(1, 3, 5);\n    Array f = e.set(0, -1);\n    Array g =\
+    \ f.push_front(-2).push_back(6);\n    Array h = g.erase(2, 5);\n    Array i =\
+    \ h.append(Array({7, 8}));\n\n    assert(a.to_vector() == (std::vector<int>{1,\
+    \ 2, 3, 4, 5}));\n    assert(b.to_vector() == (std::vector<int>{1, 2, 10, 3, 4,\
+    \ 5}));\n    assert(c.to_vector() == (std::vector<int>{1, 2, 10, 3, 5}));\n  \
+    \  assert(d.to_vector() == (std::vector<int>{1, 3, 10, 2, 5}));\n    assert(e.to_vector()\
+    \ == (std::vector<int>{1, 2, 5, 3, 10}));\n    assert(f.to_vector() == (std::vector<int>{-1,\
+    \ 2, 5, 3, 10}));\n    assert(g.to_vector() == (std::vector<int>{-2, -1, 2, 5,\
+    \ 3, 10, 6}));\n    assert(h.to_vector() == (std::vector<int>{-2, -1, 10, 6}));\n\
+    \    assert(i.to_vector() == (std::vector<int>{-2, -1, 10, 6, 7, 8}));\n\n   \
+    \ assert(a.to_vector(1, 4) == (std::vector<int>{2, 3, 4}));\n    assert(i.size()\
+    \ == 6);\n    assert(!i.empty());\n    assert(i.front() == -2);\n    assert(i.back()\
+    \ == 8);\n    assert(i[2] == 10);\n    assert(i.get(3) == 6);\n\n    auto [left,\
+    \ right] = i.split(3);\n    assert(left.to_vector() == (std::vector<int>{-2, -1,\
+    \ 10}));\n    assert(right.to_vector() == (std::vector<int>{6, 7, 8}));\n    assert(i.split_off(4).to_vector()\
+    \ == (std::vector<int>{7, 8}));\n    assert(left.append(right).to_vector() ==\
+    \ i.to_vector());\n    assert(i.clear().empty());\n\n    Array base = {1, 2, 3};\n\
+    \    const int& stable_reference = base[1];\n    Array pointer_growth = base;\n\
+    \    for (int x = 0; x < 1000; x++) pointer_growth = pointer_growth.push_back(x);\n\
+    \    Array j = base.append(base);\n    assert(j.to_vector() == (std::vector<int>{1,\
+    \ 2, 3, 1, 2, 3}));\n    assert(j.reverse().to_vector() == (std::vector<int>{3,\
+    \ 2, 1, 3, 2, 1}));\n    assert(base.to_vector() == (std::vector<int>{1, 2, 3}));\n\
+    \    assert(stable_reference == 2);\n    assert(pointer_growth.size() == 1003);\n\
+    \n    std::mt19937 rng(0);\n    std::vector<std::pair<Array, std::vector<int>>>\
+    \ versions;\n    versions.push_back({Array(), {}});\n    for (int step = 0; step\
+    \ < 300; step++) {\n        int id = int(rng() % versions.size());\n        const\
+    \ Array cur = versions[id].first;\n        std::vector<int> expected = versions[id].second;\n\
+    \        assert(cur.to_vector() == expected);\n\n        Array next = cur;\n \
+    \       std::vector<int> next_expected = expected;\n        int op = int(rng()\
+    \ % 8);\n        if (op == 0 || next_expected.empty()) {\n            int pos\
+    \ = int(rng() % (next_expected.size() + 1));\n            int val = int(rng()\
+    \ % 1000) - 500;\n            next = cur.insert(pos, val);\n            next_expected.insert(next_expected.begin()\
+    \ + pos, val);\n        } else if (op == 1) {\n            int pos = int(rng()\
+    \ % next_expected.size());\n            next = cur.erase(pos);\n            next_expected.erase(next_expected.begin()\
+    \ + pos);\n        } else if (op == 2) {\n            int l = int(rng() % (next_expected.size()\
+    \ + 1));\n            int r = int(rng() % (next_expected.size() + 1));\n     \
+    \       if (l > r) std::swap(l, r);\n            next = cur.erase(l, r);\n   \
+    \         next_expected.erase(next_expected.begin() + l, next_expected.begin()\
+    \ + r);\n        } else if (op == 3) {\n            int pos = int(rng() % next_expected.size());\n\
+    \            int val = int(rng() % 1000) - 500;\n            next = cur.set(pos,\
+    \ val);\n            next_expected[pos] = val;\n        } else if (op == 4) {\n\
+    \            int l = int(rng() % (next_expected.size() + 1));\n            int\
+    \ r = int(rng() % (next_expected.size() + 1));\n            if (l > r) std::swap(l,\
+    \ r);\n            next = cur.reverse(l, r);\n            std::reverse(next_expected.begin()\
+    \ + l, next_expected.begin() + r);\n        } else if (op == 5) {\n          \
+    \  int l = int(rng() % (next_expected.size() + 1));\n            int m = int(rng()\
+    \ % (next_expected.size() + 1));\n            int r = int(rng() % (next_expected.size()\
+    \ + 1));\n            if (l > m) std::swap(l, m);\n            if (m > r) std::swap(m,\
+    \ r);\n            if (l > m) std::swap(l, m);\n            next = cur.rotate(l,\
+    \ m, r);\n            std::rotate(next_expected.begin() + l, next_expected.begin()\
+    \ + m, next_expected.begin() + r);\n        } else if (op == 6 && next_expected.size()\
+    \ < 80) {\n            int other_id = int(rng() % versions.size());\n        \
+    \    next = cur.append(versions[other_id].first);\n            next_expected.insert(next_expected.end(),\
+    \ versions[other_id].second.begin(), versions[other_id].second.end());\n     \
+    \   } else {\n            next = cur.reverse();\n            std::reverse(next_expected.begin(),\
+    \ next_expected.end());\n        }\n\n        assert(cur.to_vector() == expected);\n\
+    \        assert(next.to_vector() == next_expected);\n        if (!next_expected.empty())\
+    \ {\n            int pos = int(rng() % next_expected.size());\n            assert(next[pos]\
+    \ == next_expected[pos]);\n            assert(next.get(pos) == next_expected[pos]);\n\
+    \        }\n        int split_pos = int(rng() % (next_expected.size() + 1));\n\
+    \        auto [prefix, suffix] = next.split(split_pos);\n        assert(prefix.to_vector()\
+    \ == std::vector<int>(next_expected.begin(), next_expected.begin() + split_pos));\n\
+    \        assert(suffix.to_vector() == std::vector<int>(next_expected.begin() +\
+    \ split_pos, next_expected.end()));\n        assert(prefix.append(suffix).to_vector()\
+    \ == next_expected);\n\n        if (next_expected.size() <= 100) {\n         \
+    \   versions.push_back({next, next_expected});\n        }\n    }\n\n    Array\
+    \ list;\n    int q, cursor = 0;\n    fast_input >> q;\n    while (q--) {\n   \
+    \     int op;\n        fast_input >> op;\n        if (op == 0) {\n           \
+    \ int value;\n            fast_input >> value;\n            list = list.insert(cursor,\
+    \ value);\n        } else if (op == 1) {\n            int delta;\n           \
+    \ fast_input >> delta;\n            cursor += delta;\n        } else {\n     \
+    \       list = list.erase(cursor);\n        }\n    }\n    for (int value : list.to_vector())\
+    \ fast_output << value << '\\n';\n}\n"
   dependsOn:
   - ds/dynamic_array/persistent_dynamic_array.hpp
+  - ds/detail/dynamic_array_common.hpp
   - ds/detail/persistent_binary_node_pool.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/ds/dynamic_array/persistent_dynamic_array.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 19:03:22+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/dynamic_array/persistent_dynamic_array.test.cpp

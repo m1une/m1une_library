@@ -10,6 +10,9 @@ data:
     path: verify/ds/dynamic_array/dynamic_lazy_monoid_array.test.cpp
     title: verify/ds/dynamic_array/dynamic_lazy_monoid_array.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array.test.cpp
+    title: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/dynamic_lazy_segtree.test.cpp
     title: verify/ds/segtree/dynamic_lazy_segtree.test.cpp
   - icon: ':heavy_check_mark:'
@@ -91,14 +94,15 @@ data:
   timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/segtree/persistent_segtree_beats.test.cpp
-  - verify/ds/segtree/rollback_lazy_segtree.test.cpp
+  - verify/ds/dynamic_array/dynamic_lazy_monoid_array.test.cpp
+  - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array.test.cpp
   - verify/ds/segtree/dynamic_lazy_segtree.test.cpp
+  - verify/ds/segtree/rollback_lazy_segtree.test.cpp
+  - verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
+  - verify/ds/segtree/persistent_segtree_beats.test.cpp
   - verify/ds/segtree/lazy_segtree.test.cpp
   - verify/ds/segtree/segtree_beats.test.cpp
   - verify/ds/segtree/persistent_lazy_segtree.test.cpp
-  - verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
-  - verify/ds/dynamic_array/dynamic_lazy_monoid_array.test.cpp
   - verify/monoid/commutative_flags.test.cpp
 documentation_of: acted_monoid/range_affine_range_sum.hpp
 layout: document

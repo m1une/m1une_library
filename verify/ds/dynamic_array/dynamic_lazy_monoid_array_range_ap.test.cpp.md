@@ -8,6 +8,9 @@ data:
     path: acted_monoid/range_ap_add_range_sum.hpp
     title: Range AP Add Range Sum
   - icon: ':heavy_check_mark:'
+    path: ds/detail/dynamic_array_common.hpp
+    title: ds/detail/dynamic_array_common.hpp
+  - icon: ':heavy_check_mark:'
     path: ds/dynamic_array/dynamic_lazy_monoid_array.hpp
     title: Dynamic Lazy Monoid Array
   - icon: ':heavy_check_mark:'
@@ -25,9 +28,9 @@ data:
     - https://judge.yosupo.jp/problem/aplusb
   bundledCode: "#line 1 \"verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp\"\
     \n#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#line 1 \"ds/dynamic_array/dynamic_lazy_monoid_array.hpp\"\
-    \n\n\n\n#include <cassert>\n#include <chrono>\n#include <concepts>\n#include <cstdint>\n\
-    #include <initializer_list>\n#include <type_traits>\n#include <utility>\n#include\
-    \ <vector>\n\n#line 1 \"acted_monoid/concept.hpp\"\n\n\n\n#line 5 \"acted_monoid/concept.hpp\"\
+    \n\n\n\n#include <cassert>\n#include <algorithm>\n#include <concepts>\n#include\
+    \ <cstddef>\n#include <initializer_list>\n#include <type_traits>\n#include <utility>\n\
+    #include <vector>\n\n#line 1 \"acted_monoid/concept.hpp\"\n\n\n\n#line 5 \"acted_monoid/concept.hpp\"\
     \n\nnamespace m1une {\nnamespace acted_monoid {\n\n// Concept defining the requirements\
     \ for an Acted Monoid.\ntemplate <typename AM>\nconcept IsActedMonoid = requires(typename\
     \ AM::value_type a, typename AM::value_type b, typename AM::operator_type f,\n\
@@ -43,306 +46,329 @@ data:
     \ laws.\ntemplate <typename AM>\nconcept IsCommutativeActedGroup = IsActedMonoid<AM>\
     \ && requires(typename AM::value_type a) {\n    { AM::inv(a) } -> std::same_as<typename\
     \ AM::value_type>;\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\
-    \n\n#line 14 \"ds/dynamic_array/dynamic_lazy_monoid_array.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace ds {\n\ntemplate <m1une::acted_monoid::IsActedMonoid ActedMonoid>\n\
-    struct DynamicLazyMonoidArray {\n    using T = typename ActedMonoid::value_type;\n\
+    \n\n#line 14 \"ds/dynamic_array/dynamic_lazy_monoid_array.hpp\"\n\n#line 1 \"\
+    ds/detail/dynamic_array_common.hpp\"\n\n\n\n#line 6 \"ds/detail/dynamic_array_common.hpp\"\
+    \n#include <cstdint>\n#include <limits>\n#line 11 \"ds/detail/dynamic_array_common.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\ntemplate <class M>\n\
+    inline constexpr bool array_commutative = [] {\n    if constexpr (requires { M::commutative;\
+    \ }) return bool(M::commutative);\n    else return false;\n}();\n\nstruct EmptyArrayProduct\
+    \ {};\n\ntemplate <class M>\nusing ArrayReverseProduct = std::conditional_t<array_commutative<M>,\
+    \ EmptyArrayProduct, typename M::value_type>;\n\ntemplate <class M>\nArrayReverseProduct<M>\
+    \ array_reverse_product(const typename M::value_type& value) {\n    if constexpr\
+    \ (array_commutative<M>) return {};\n    else return value;\n}\n\n// Sample a\
+    \ fresh rank for each join. Reusing fixed priorities would turn\n// repeated concatenation\
+    \ of the same sequence into a chain.\ninline int array_random_rank(std::uint32_t&\
+    \ state, int size) {\n    state ^= state << 13;\n    state ^= state >> 17;\n \
+    \   state ^= state << 5;\n    return int((std::uint64_t(state) * size) >> 32);\n\
+    }\n\n// An erased range is a detached tree. Reclaim one node per allocation\n\
+    // without walking the entire range at erase time. Zero is the sentinel.\ntemplate\
+    \ <class Node>\nclass DynamicArrayPool {\n    std::vector<Node> nodes;\n    int\
+    \ free_head = 0;\n\n   public:\n    DynamicArrayPool() : nodes(1) {}\n\n    Node&\
+    \ operator[](int t) { return nodes[t]; }\n    const Node& operator[](int t) const\
+    \ { return nodes[t]; }\n\n    // Keep some growth room after a bulk build. Otherwise\
+    \ inserting even\n    // one element can move the whole tree and briefly keep\
+    \ two copies alive.\n    void reserve(std::size_t n) {\n        std::size_t extra\
+    \ = n / 8;\n        if (n <= nodes.max_size() && extra <= nodes.max_size() - n)\
+    \ n += extra;\n        nodes.reserve(n);\n    }\n\n    void clear() {\n      \
+    \  nodes.clear();\n        nodes.emplace_back();\n        free_head = 0;\n   \
+    \ }\n\n    void recycle(int root) {\n        if (!root) return;\n        // Only\
+    \ detached roots use the count field as a free-list link.\n        nodes[root].count\
+    \ = free_head;\n        free_head = root;\n    }\n\n    int add(Node node) {\n\
+    \        if (!free_head) {\n            assert(nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
+    \            nodes.push_back(std::move(node));\n            return int(nodes.size())\
+    \ - 1;\n        }\n        int t = free_head;\n        free_head = nodes[t].count;\n\
+    \        recycle(nodes[t].l);\n        recycle(nodes[t].r);\n        nodes[t]\
+    \ = std::move(node);\n        return t;\n    }\n};\n\n}  // namespace detail\n\
+    }  // namespace ds\n}  // namespace m1une\n\n\n#line 16 \"ds/dynamic_array/dynamic_lazy_monoid_array.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <m1une::acted_monoid::IsActedMonoid\
+    \ ActedMonoid>\nstruct DynamicLazyMonoidArray {\n    using T = typename ActedMonoid::value_type;\n\
     \    using F = typename ActedMonoid::operator_type;\n\n   private:\n    static\
-    \ constexpr bool value_commutative = [] {\n        if constexpr (requires { ActedMonoid::commutative;\
-    \ }) {\n            return bool(ActedMonoid::commutative);\n        } else {\n\
-    \            return false;\n        }\n    }();\n\n    struct EmptyReverseProduct\
-    \ {};\n    using ReverseProduct = std::conditional_t<value_commutative, EmptyReverseProduct,\
-    \ T>;\n\n    static constexpr bool count_stored_in_value = requires(const T& value)\
-    \ {\n        { ActedMonoid::size(value) } -> std::convertible_to<int>;\n    };\n\
-    \n    struct EmptyCount {};\n    using Count = std::conditional_t<count_stored_in_value,\
-    \ EmptyCount, int>;\n\n    static ReverseProduct make_reverse_product(const T&\
-    \ value) {\n        if constexpr (value_commutative) {\n            return {};\n\
-    \        } else {\n            return value;\n        }\n    }\n\n    static Count\
-    \ make_count(int count) {\n        if constexpr (count_stored_in_value) {\n  \
-    \          return {};\n        } else {\n            return count;\n        }\n\
-    \    }\n\n    struct Node {\n        T val;\n        T prod;\n        [[no_unique_address]]\
-    \ ReverseProduct rprod;\n        F lazy;\n        std::uint32_t priority : 30;\n\
-    \        std::uint32_t rev : 1;\n        std::uint32_t has_lazy : 1;\n       \
-    \ [[no_unique_address]] Count count;\n        int l, r;\n\n        Node()\n  \
-    \          : val(ActedMonoid::id()),\n              prod(ActedMonoid::id()),\n\
-    \              rprod(make_reverse_product(prod)),\n              lazy(ActedMonoid::op_id()),\n\
-    \              priority(0),\n              rev(false),\n              has_lazy(false),\n\
-    \              count(make_count(0)),\n              l(0),\n              r(0)\
-    \ {}\n\n        Node(T value, int node_priority)\n            : val(std::move(value)),\n\
-    \              prod(val),\n              rprod(make_reverse_product(val)),\n \
-    \             lazy(ActedMonoid::op_id()),\n              priority(std::uint32_t(node_priority)),\n\
-    \              rev(false),\n              has_lazy(false),\n              count(make_count(1)),\n\
-    \              l(0),\n              r(0) {}\n    };\n\n    std::vector<Node> pool;\n\
-    \    int root;\n    int free_head;\n    std::uint32_t rng_state;\n\n    int node_count(int\
-    \ t) const {\n        if constexpr (count_stored_in_value) {\n            return\
-    \ int(ActedMonoid::size(pool[t].prod));\n        } else {\n            return\
-    \ pool[t].count;\n        }\n    }\n\n    void set_node_count(int t, int count)\
-    \ {\n        if constexpr (!count_stored_in_value) {\n            pool[t].count\
-    \ = count;\n        }\n    }\n\n    template <typename U>\n    static T make_value(const\
-    \ U& value) {\n        if constexpr (requires(U x) { ActedMonoid::make(x); })\
-    \ {\n            return ActedMonoid::make(value);\n        } else {\n        \
-    \    return static_cast<T>(value);\n        }\n    }\n\n    static T mapping_at(const\
-    \ F& f, const T& value, long long ord) {\n        if constexpr (requires(F g,\
-    \ T x, long long i) { ActedMonoid::mapping(g, x, i); }) {\n            return\
-    \ ActedMonoid::mapping(f, value, ord);\n        } else {\n            return ActedMonoid::mapping(f,\
-    \ value);\n        }\n    }\n\n    static F shift_operator(const F& f, long long\
-    \ ord) {\n        if constexpr (requires(F g, long long i) { ActedMonoid::op_shift(g,\
-    \ i); }) {\n            return ActedMonoid::op_shift(f, ord);\n        } else\
-    \ {\n            return f;\n        }\n    }\n\n    static F reverse_operator(const\
+    \ constexpr bool value_commutative = detail::array_commutative<ActedMonoid>;\n\
+    \    using ReverseProduct = detail::ArrayReverseProduct<ActedMonoid>;\n\n    //\
+    \ An AVL tree over short contiguous runs. Only a root leaf may be\n    // less\
+    \ than half full. Internal nodes store no individual element.\n    static constexpr\
+    \ int capacity = value_commutative && sizeof(T) <= 16 ? 32 : 16;\n    struct Node\
+    \ {\n        T prod = ActedMonoid::id();\n        [[no_unique_address]] ReverseProduct\
+    \ rprod = detail::array_reverse_product<ActedMonoid>(prod);\n        F lazy =\
+    \ ActedMonoid::op_id();\n        int l = 0, r = 0;  // At a leaf, l is the index\
+    \ of its block.\n        int count = 0;\n        unsigned char height = 0;\n \
+    \       bool rev = false, has_lazy = false;\n    };\n\n    std::vector<Node> pool\
+    \ = std::vector<Node>(1);\n    std::vector<T> values;\n    int root = 0;\n   \
+    \ int free_leaf = 0, free_branch = 0, detached = 0;\n\n    int node_count(int\
+    \ t) const { return pool[t].count; }\n    int height(int t) const { return pool[t].height;\
+    \ }\n\n    auto block(int t) { return values.begin() + std::size_t(pool[t].l)\
+    \ * capacity; }\n\n    template <typename U>\n    static T make_value(const U&\
+    \ value) {\n        if constexpr (requires(U x) { ActedMonoid::make(x); }) {\n\
+    \            return ActedMonoid::make(value);\n        } else {\n            return\
+    \ static_cast<T>(value);\n        }\n    }\n\n    static T mapping_at(const F&\
+    \ f, const T& value, long long ord) {\n        if constexpr (requires(F g, T x,\
+    \ long long i) { ActedMonoid::mapping(g, x, i); }) {\n            return ActedMonoid::mapping(f,\
+    \ value, ord);\n        } else {\n            return ActedMonoid::mapping(f, value);\n\
+    \        }\n    }\n\n    static F shift_operator(const F& f, long long ord) {\n\
+    \        if constexpr (requires(F g, long long i) { ActedMonoid::op_shift(g, i);\
+    \ }) {\n            return ActedMonoid::op_shift(f, ord);\n        } else {\n\
+    \            return f;\n        }\n    }\n\n    static F reverse_operator(const\
     \ F& f, long long size) {\n        if constexpr (requires(F g, long long n) {\
     \ ActedMonoid::op_reverse(g, n); }) {\n            return ActedMonoid::op_reverse(f,\
-    \ size);\n        } else {\n            return f;\n        }\n    }\n\n    int\
-    \ new_node(T value) {\n        int priority = next_priority();\n        if (free_head)\
-    \ {\n            int res = free_head;\n            free_head = pool[res].l;\n\
-    \            pool[res] = Node(std::move(value), priority);\n            return\
-    \ res;\n        }\n        pool.push_back(Node(std::move(value), priority));\n\
-    \        return int(pool.size()) - 1;\n    }\n\n    void release_node(int t) {\n\
-    \        pool[t].l = free_head;\n        free_head = t;\n    }\n\n    int next_priority()\
-    \ {\n        rng_state ^= rng_state << 13;\n        rng_state ^= rng_state >>\
-    \ 17;\n        rng_state ^= rng_state << 5;\n        return int(rng_state);\n\
-    \    }\n\n    void update(int t) {\n        if (!t) return;\n        int l = pool[t].l;\n\
-    \        int r = pool[t].r;\n        set_node_count(t, 1 + node_count(l) + node_count(r));\n\
-    \        pool[t].prod = ActedMonoid::op(ActedMonoid::op(pool[l].prod, pool[t].val),\
-    \ pool[r].prod);\n        if constexpr (!value_commutative) {\n            pool[t].rprod\
-    \ = ActedMonoid::op(ActedMonoid::op(pool[r].rprod, pool[t].val), pool[l].rprod);\n\
-    \        }\n    }\n\n    void all_apply(int t, const F& f) {\n        if (!t)\
-    \ return;\n        int left_count = node_count(pool[t].l);\n        pool[t].val\
-    \ = mapping_at(f, pool[t].val, left_count);\n        pool[t].prod = mapping_at(f,\
-    \ pool[t].prod, 0);\n        if constexpr (!value_commutative) {\n           \
-    \ pool[t].rprod = mapping_at(reverse_operator(f, node_count(t)), pool[t].rprod,\
-    \ 0);\n        }\n        pool[t].lazy = ActedMonoid::op_comp(f, pool[t].lazy);\n\
-    \        pool[t].has_lazy = true;\n    }\n\n    void apply_reverse(int t) {\n\
-    \        if (!t) return;\n        std::swap(pool[t].l, pool[t].r);\n        pool[t].rev\
-    \ = !pool[t].rev;\n        if constexpr (!value_commutative) {\n            std::swap(pool[t].prod,\
-    \ pool[t].rprod);\n        }\n        if (pool[t].has_lazy) {\n            pool[t].lazy\
-    \ = reverse_operator(pool[t].lazy, node_count(t));\n        }\n    }\n\n    void\
-    \ push(int t) {\n        if (!t) return;\n        if (pool[t].rev) {\n       \
-    \     apply_reverse(pool[t].l);\n            apply_reverse(pool[t].r);\n     \
-    \       pool[t].rev = false;\n        }\n        if (pool[t].has_lazy) {\n   \
-    \         all_apply(pool[t].l, pool[t].lazy);\n            all_apply(pool[t].r,\
-    \ shift_operator(pool[t].lazy, node_count(pool[t].l) + 1));\n            pool[t].lazy\
-    \ = ActedMonoid::op_id();\n            pool[t].has_lazy = false;\n        }\n\
-    \    }\n\n    void split(int t, int pos, int& l, int& r) {\n        if (!t) {\n\
-    \            l = r = 0;\n            return;\n        }\n        if (pos == 0)\
-    \ {\n            l = 0;\n            r = t;\n            return;\n        }\n\
-    \        if (pos == node_count(t)) {\n            l = t;\n            r = 0;\n\
-    \            return;\n        }\n        push(t);\n        int left_count = node_count(pool[t].l);\n\
-    \        if (pos == left_count) {\n            l = pool[t].l;\n            pool[t].l\
-    \ = 0;\n            update(t);\n            r = t;\n            return;\n    \
-    \    }\n        if (pos == left_count + 1) {\n            r = pool[t].r;\n   \
-    \         pool[t].r = 0;\n            update(t);\n            l = t;\n       \
-    \     return;\n        }\n        if (pos <= left_count) {\n            split(pool[t].l,\
-    \ pos, l, pool[t].l);\n            r = t;\n        } else {\n            split(pool[t].r,\
-    \ pos - left_count - 1, pool[t].r, r);\n            l = t;\n        }\n      \
-    \  update(t);\n    }\n\n    int merge(int l, int r) {\n        if (!l || !r) return\
-    \ l ? l : r;\n        if (pool[l].priority > pool[r].priority) {\n           \
-    \ push(l);\n            if (pool[l].r) {\n                pool[l].r = merge(pool[l].r,\
-    \ r);\n            } else {\n                pool[l].r = r;\n            }\n \
-    \           update(l);\n            return l;\n        } else {\n            push(r);\n\
-    \            if (pool[r].l) {\n                pool[r].l = merge(l, pool[r].l);\n\
-    \            } else {\n                pool[r].l = l;\n            }\n       \
-    \     update(r);\n            return r;\n        }\n    }\n\n    void split_three(int\
-    \ t, int ql, int qr, int& a, int& b, int& c) {\n        if (ql == qr) {\n    \
-    \        split(t, ql, a, c);\n            b = 0;\n            return;\n      \
-    \  }\n        if (ql == 0 && qr == node_count(t)) {\n            a = c = 0;\n\
-    \            b = t;\n            return;\n        }\n        push(t);\n      \
-    \  int left_count = node_count(pool[t].l);\n        if (qr <= left_count) {\n\
-    \            split_three(pool[t].l, ql, qr, a, b, pool[t].l);\n            c =\
-    \ t;\n            update(t);\n        } else if (left_count < ql) {\n        \
-    \    split_three(pool[t].r, ql - left_count - 1, qr - left_count - 1, pool[t].r,\
-    \ b, c);\n            a = t;\n            update(t);\n        } else {\n     \
-    \       split(pool[t].l, ql, a, pool[t].l);\n            split(pool[t].r, qr -\
-    \ left_count - 1, pool[t].r, c);\n            b = t;\n            update(t);\n\
-    \        }\n    }\n\n    int merge_three(int a, int b, int c) {\n        if (!a)\
-    \ return merge(b, c);\n        if (!b) return merge(a, c);\n        if (!c) return\
-    \ merge(a, b);\n        std::uint32_t pa = pool[a].priority;\n        std::uint32_t\
-    \ pb = pool[b].priority;\n        std::uint32_t pc = pool[c].priority;\n     \
-    \   if (pb >= pa && pb >= pc) {\n            push(b);\n            pool[b].l =\
-    \ merge(a, pool[b].l);\n            pool[b].r = merge(pool[b].r, c);\n       \
-    \     update(b);\n            return b;\n        }\n        if (pa >= pc) {\n\
-    \            push(a);\n            pool[a].r = merge_three(pool[a].r, b, c);\n\
-    \            update(a);\n            return a;\n        }\n        push(c);\n\
-    \        pool[c].l = merge_three(a, b, pool[c].l);\n        update(c);\n     \
-    \   return c;\n    }\n\n    int insert_node(int t, int pos, int node) {\n    \
-    \    if (!t) return node;\n        if (pool[node].priority > pool[t].priority)\
-    \ {\n            split(t, pos, pool[node].l, pool[node].r);\n            update(node);\n\
-    \            return node;\n        }\n        push(t);\n        int left_count\
-    \ = node_count(pool[t].l);\n        if (pos <= left_count) {\n            pool[t].l\
-    \ = insert_node(pool[t].l, pos, node);\n        } else {\n            pool[t].r\
-    \ = insert_node(pool[t].r, pos - left_count - 1, node);\n        }\n        update(t);\n\
-    \        return t;\n    }\n\n    int erase_node(int t, int pos) {\n        push(t);\n\
-    \        int left_count = node_count(pool[t].l);\n        if (pos < left_count)\
-    \ {\n            pool[t].l = erase_node(pool[t].l, pos);\n            update(t);\n\
-    \            return t;\n        }\n        if (pos == left_count) {\n        \
-    \    int res = merge(pool[t].l, pool[t].r);\n            release_node(t);\n  \
-    \          return res;\n        }\n        pool[t].r = erase_node(pool[t].r, pos\
-    \ - left_count - 1);\n        update(t);\n        return t;\n    }\n\n    void\
-    \ set_node(int t, int pos, T value) {\n        push(t);\n        int left_count\
-    \ = node_count(pool[t].l);\n        if (pos < left_count) {\n            set_node(pool[t].l,\
-    \ pos, std::move(value));\n        } else if (pos == left_count) {\n         \
-    \   pool[t].val = std::move(value);\n        } else {\n            set_node(pool[t].r,\
-    \ pos - left_count - 1, std::move(value));\n        }\n        update(t);\n  \
-    \  }\n\n    void apply_node(int t, int pos, const F& f) {\n        push(t);\n\
-    \        int left_count = node_count(pool[t].l);\n        if (pos < left_count)\
-    \ {\n            apply_node(pool[t].l, pos, f);\n        } else if (pos == left_count)\
-    \ {\n            pool[t].val = mapping_at(f, pool[t].val, 0);\n        } else\
-    \ {\n            apply_node(pool[t].r, pos - left_count - 1, f);\n        }\n\
-    \        update(t);\n    }\n\n    void apply_range(int t, int ql, int qr, const\
-    \ F& f) {\n        if (ql == 0 && qr == node_count(t)) {\n            all_apply(t,\
-    \ f);\n            return;\n        }\n        push(t);\n        int left_count\
-    \ = node_count(pool[t].l);\n        if (qr <= left_count) {\n            apply_range(pool[t].l,\
-    \ ql, qr, f);\n        } else if (left_count < ql) {\n            apply_range(pool[t].r,\
-    \ ql - left_count - 1, qr - left_count - 1, f);\n        } else {\n          \
-    \  if (ql < left_count) {\n                apply_range(pool[t].l, ql, left_count,\
-    \ f);\n            }\n            pool[t].val = mapping_at(f, pool[t].val, left_count\
-    \ - ql);\n            if (left_count + 1 < qr) {\n                apply_range(pool[t].r,\
-    \ 0, qr - left_count - 1,\n                            shift_operator(f, left_count\
-    \ + 1 - ql));\n            }\n        }\n        update(t);\n    }\n\n    T prod_range(int\
-    \ t, int ql, int qr) {\n        if (ql == 0 && qr == node_count(t)) return pool[t].prod;\n\
-    \        push(t);\n        int left_count = node_count(pool[t].l);\n        if\
-    \ (qr <= left_count) {\n            return prod_range(pool[t].l, ql, qr);\n  \
-    \      }\n        if (left_count < ql) {\n            return prod_range(pool[t].r,\
-    \ ql - left_count - 1, qr - left_count - 1);\n        }\n        T res = pool[t].val;\n\
-    \        if (ql < left_count) {\n            res = ActedMonoid::op(prod_range(pool[t].l,\
-    \ ql, left_count), res);\n        }\n        if (left_count + 1 < qr) {\n    \
-    \        res = ActedMonoid::op(res, prod_range(pool[t].r, 0, qr - left_count -\
-    \ 1));\n        }\n        return res;\n    }\n\n    int find_node(int t, int\
-    \ pos) {\n        while (t) {\n            push(t);\n            int left_count\
-    \ = node_count(pool[t].l);\n            if (pos < left_count) {\n            \
-    \    t = pool[t].l;\n            } else if (pos == left_count) {\n           \
-    \     return t;\n            } else {\n                pos -= left_count + 1;\n\
-    \                t = pool[t].r;\n            }\n        }\n        return 0;\n\
-    \    }\n\n    void dump_dfs(int t, std::vector<T>& res) {\n        if (!t) return;\n\
-    \        push(t);\n        dump_dfs(pool[t].l, res);\n        res.push_back(pool[t].val);\n\
-    \        dump_dfs(pool[t].r, res);\n        update(t);\n    }\n\n    void dump_range_dfs(int\
-    \ t, int ql, int qr, int offset, std::vector<T>& res) {\n        if (!t || qr\
-    \ <= offset || offset + node_count(t) <= ql) return;\n        push(t);\n     \
-    \   int left_count = node_count(pool[t].l);\n        int node_pos = offset + left_count;\n\
-    \        dump_range_dfs(pool[t].l, ql, qr, offset, res);\n        if (ql <= node_pos\
-    \ && node_pos < qr) {\n            res.push_back(pool[t].val);\n        }\n  \
-    \      dump_range_dfs(pool[t].r, ql, qr, node_pos + 1, res);\n        update(t);\n\
-    \    }\n\n    int clone_subtree_from(const DynamicLazyMonoidArray& other, int\
-    \ t) {\n        if (!t) return 0;\n        int res = int(pool.size());\n     \
-    \   pool.push_back(other.pool[t]);\n        pool[res].l = clone_subtree_from(other,\
-    \ other.pool[t].l);\n        pool[res].r = clone_subtree_from(other, other.pool[t].r);\n\
-    \        return res;\n    }\n\n    void update_dfs(int t) {\n        if (!t) return;\n\
-    \        update_dfs(pool[t].l);\n        update_dfs(pool[t].r);\n        update(t);\n\
-    \    }\n\n    int build_cartesian(int first, int last) {\n        if (first ==\
-    \ last) return 0;\n        std::vector<int> stack;\n        stack.reserve(last\
-    \ - first);\n        for (int i = first; i < last; i++) {\n            int left_child\
-    \ = 0;\n            while (!stack.empty() && pool[stack.back()].priority < pool[i].priority)\
-    \ {\n                left_child = stack.back();\n                stack.pop_back();\n\
-    \            }\n            pool[i].l = left_child;\n            if (!stack.empty())\
-    \ {\n                pool[stack.back()].r = i;\n            }\n            stack.push_back(i);\n\
-    \        }\n        int res = stack.front();\n        update_dfs(res);\n     \
-    \   return res;\n    }\n\n    int build_from_vector(const std::vector<T>& v) {\n\
-    \        int first = int(pool.size());\n        pool.reserve(pool.size() + v.size());\n\
-    \        for (const T& x : v) {\n            new_node(x);\n        }\n       \
-    \ return build_cartesian(first, int(pool.size()));\n    }\n\n    int build_from_vector(std::vector<T>&&\
-    \ v) {\n        int first = int(pool.size());\n        pool.reserve(pool.size()\
-    \ + v.size());\n        for (T& x : v) {\n            new_node(std::move(x));\n\
-    \        }\n        return build_cartesian(first, int(pool.size()));\n    }\n\n\
-    \    template <typename U>\n    int build_from_values(const std::vector<U>& v)\
-    \ {\n        int first = int(pool.size());\n        pool.reserve(pool.size() +\
-    \ v.size());\n        for (const U& x : v) {\n            new_node(make_value(x));\n\
-    \        }\n        return build_cartesian(first, int(pool.size()));\n    }\n\n\
-    \    void reset_to_empty() {\n        pool.clear();\n        pool.push_back(Node());\n\
-    \        root = 0;\n        free_head = 0;\n    }\n\n   public:\n    DynamicLazyMonoidArray()\n\
-    \        : root(0),\n          free_head(0),\n          rng_state(std::uint32_t(std::chrono::steady_clock::now().time_since_epoch().count()))\
-    \ {\n        pool.push_back(Node());\n        if (rng_state == 0) rng_state =\
-    \ 1;\n    }\n\n    DynamicLazyMonoidArray(const DynamicLazyMonoidArray& other)\n\
-    \        : pool(other.pool), root(other.root), free_head(other.free_head), rng_state(other.rng_state)\
-    \ {}\n\n    DynamicLazyMonoidArray(DynamicLazyMonoidArray&& other) noexcept\n\
-    \        : pool(std::move(other.pool)), root(other.root), free_head(other.free_head),\
-    \ rng_state(other.rng_state) {\n        other.reset_to_empty();\n    }\n\n   \
-    \ DynamicLazyMonoidArray& operator=(const DynamicLazyMonoidArray& other) {\n \
-    \       if (this != &other) {\n            pool = other.pool;\n            root\
-    \ = other.root;\n            free_head = other.free_head;\n            rng_state\
-    \ = other.rng_state;\n        }\n        return *this;\n    }\n\n    DynamicLazyMonoidArray&\
-    \ operator=(DynamicLazyMonoidArray&& other) noexcept {\n        if (this != &other)\
-    \ {\n            pool = std::move(other.pool);\n            root = other.root;\n\
-    \            free_head = other.free_head;\n            rng_state = other.rng_state;\n\
-    \            other.reset_to_empty();\n        }\n        return *this;\n    }\n\
-    \n    explicit DynamicLazyMonoidArray(int n) : DynamicLazyMonoidArray(n, ActedMonoid::id())\
-    \ {}\n\n    DynamicLazyMonoidArray(int n, const T& value) : DynamicLazyMonoidArray()\
-    \ {\n        assert(0 <= n);\n        pool.reserve(n + 1);\n        int first\
-    \ = int(pool.size());\n        for (int i = 0; i < n; i++) {\n            new_node(value);\n\
-    \        }\n        root = build_cartesian(first, int(pool.size()));\n    }\n\n\
-    \    explicit DynamicLazyMonoidArray(const std::vector<T>& v) : DynamicLazyMonoidArray()\
-    \ {\n        pool.reserve(v.size() + 1);\n        root = build_from_vector(v);\n\
-    \    }\n\n    explicit DynamicLazyMonoidArray(std::vector<T>&& v) : DynamicLazyMonoidArray()\
-    \ {\n        pool.reserve(v.size() + 1);\n        root = build_from_vector(std::move(v));\n\
-    \    }\n\n    template <typename U>\n        requires(!std::same_as<U, T>) &&\
-    \ (requires(U x) { ActedMonoid::make(x); } || std::convertible_to<U, T>)\n   \
-    \ explicit DynamicLazyMonoidArray(const std::vector<U>& v) : DynamicLazyMonoidArray()\
-    \ {\n        pool.reserve(v.size() + 1);\n        root = build_from_values(v);\n\
+    \ size);\n        } else {\n            return f;\n        }\n    }\n\n    void\
+    \ reserve_storage(std::size_t n) {\n        if (n == 0) return;\n        std::size_t\
+    \ leaves = (n + capacity - 1) / capacity;\n        // Leave room for splitting\
+    \ full blocks without moving the pool.\n        if (leaves > 1) leaves *= 2;\n\
+    \        pool.reserve(2 * leaves);\n        values.reserve(capacity * leaves);\n\
+    \    }\n\n    // Reuse count as a link only after the node has left the tree.\n\
+    \    void recycle(int& head, int t) {\n        pool[t].count = head;\n       \
+    \ head = t;\n    }\n\n    int take(int& head) {\n        int t = head;\n     \
+    \   head = pool[t].count;\n        return t;\n    }\n\n    void detach(int t)\
+    \ {\n        if (t) recycle(height(t) ? detached : free_leaf, t);\n    }\n\n \
+    \   // Dismantle erased subtrees on demand. Reclaiming a branch exposes\n    //\
+    \ two more roots, so a range deletion never scans the removed values.\n    void\
+    \ reclaim_branch() {\n        int t = take(detached);\n        detach(pool[t].l);\n\
+    \        detach(pool[t].r);\n        recycle(free_branch, t);\n    }\n\n    int\
+    \ new_leaf(int count) {\n        while (!free_leaf && detached) reclaim_branch();\n\
+    \        int t;\n        if (free_leaf) {\n            t = take(free_leaf);\n\
+    \            pool[t].rev = pool[t].has_lazy = false;\n        } else {\n     \
+    \       t = int(pool.size());\n            pool.emplace_back();\n            pool[t].l\
+    \ = int(values.size() / capacity);\n            values.resize(values.size() +\
+    \ capacity, ActedMonoid::id());\n        }\n        pool[t].count = count;\n \
+    \       return t;\n    }\n\n    int new_branch() {\n        if (!free_branch &&\
+    \ detached) reclaim_branch();\n        if (free_branch) return take(free_branch);\n\
+    \        pool.emplace_back();\n        return int(pool.size()) - 1;\n    }\n\n\
+    \    void apply_reverse(int t) {\n        if (!t || node_count(t) == 1) return;\n\
+    \        Node& node = pool[t];\n        if (node.height) std::swap(node.l, node.r);\n\
+    \        node.rev = !node.rev;\n        if constexpr (!value_commutative) std::swap(node.prod,\
+    \ node.rprod);\n        if (node.has_lazy) node.lazy = reverse_operator(node.lazy,\
+    \ node.count);\n    }\n\n    void all_apply(int t, const F& f) {\n        Node&\
+    \ node = pool[t];\n        node.prod = mapping_at(f, node.prod, 0);\n        if\
+    \ constexpr (!value_commutative) {\n            node.rprod = mapping_at(reverse_operator(f,\
+    \ node.count), node.rprod, 0);\n        }\n        node.lazy = node.has_lazy ?\
+    \ ActedMonoid::op_comp(f, node.lazy) : f;\n        node.has_lazy = true;\n   \
+    \ }\n\n    void push(int t) {\n        Node& node = pool[t];\n        if (node.rev)\
+    \ {\n            apply_reverse(node.l);\n            apply_reverse(node.r);\n\
+    \            node.rev = false;\n        }\n        if (node.has_lazy) {\n    \
+    \        all_apply(node.l, node.lazy);\n            all_apply(node.r, shift_operator(node.lazy,\
+    \ node_count(node.l)));\n            node.has_lazy = false;\n        }\n    }\n\
+    \n    // Materialize a block only when an operation needs individual values.\n\
+    \    void expose(int t) {\n        Node& node = pool[t];\n        auto first =\
+    \ block(t);\n        if (node.rev) {\n            std::reverse(first, first +\
+    \ node.count);\n            node.rev = false;\n        }\n        if (node.has_lazy)\
+    \ {\n            for (int i = 0; i < node.count; ++i) first[i] = mapping_at(node.lazy,\
+    \ first[i], i);\n            node.has_lazy = false;\n        }\n    }\n\n    T\
+    \ fold(int t, int l, int r) {\n        auto first = block(t);\n        T prod\
+    \ = first[l];\n        for (int i = l + 1; i < r; ++i) prod = ActedMonoid::op(prod,\
+    \ first[i]);\n        return prod;\n    }\n\n    int refresh(int t) {\n      \
+    \  Node& node = pool[t];\n        node.prod = fold(t, 0, node.count);\n      \
+    \  if constexpr (!value_commutative) {\n            auto first = block(t);\n \
+    \           node.rprod = first[node.count - 1];\n            for (int i = node.count\
+    \ - 2; i >= 0; --i) {\n                node.rprod = ActedMonoid::op(node.rprod,\
+    \ first[i]);\n            }\n        }\n        return t;\n    }\n\n    void pull(int\
+    \ t) {\n        Node& node = pool[t];\n        node.prod = ActedMonoid::op(pool[node.l].prod,\
+    \ pool[node.r].prod);\n        if constexpr (!value_commutative) {\n         \
+    \   node.rprod = ActedMonoid::op(pool[node.r].rprod, pool[node.l].rprod);\n  \
+    \      }\n    }\n\n    int link(int t, int l, int r) {\n        Node& node = pool[t];\n\
+    \        node.l = l;\n        node.r = r;\n        node.count = node_count(l)\
+    \ + node_count(r);\n        node.height = 1 + std::max(height(l), height(r));\n\
+    \        node.rev = node.has_lazy = false;\n        pull(t);\n        return t;\n\
+    \    }\n\n    // Merge two boundary blocks or redistribute them evenly if they\
+    \ do not fit.\n    int pack(int l, int r) {\n        expose(l);\n        expose(r);\n\
+    \        int m = node_count(l), n = node_count(r);\n        auto x = block(l),\
+    \ y = block(r);\n        if (m + n <= capacity) {\n            std::move(y, y\
+    \ + n, x + m);\n            pool[l].count += n;\n            pool[l].prod = ActedMonoid::op(pool[l].prod,\
+    \ pool[r].prod);\n            if constexpr (!value_commutative) {\n          \
+    \      pool[l].rprod = ActedMonoid::op(pool[r].rprod, pool[l].rprod);\n      \
+    \      }\n            recycle(free_leaf, r);\n            return l;\n        }\n\
+    \        int mid = (m + n) / 2;\n        if (mid > m) {\n            auto cut\
+    \ = y + (mid - m);\n            std::move(y, cut, x + m);\n            std::move(cut,\
+    \ y + n, y);\n        } else {\n            std::move_backward(y, y + n, y + (m\
+    \ + n - mid));\n            std::move(x + mid, x + m, y);\n        }\n       \
+    \ pool[l].count = mid;\n        pool[r].count = m + n - mid;\n        refresh(l);\n\
+    \        refresh(r);\n        return link(new_branch(), l, r);\n    }\n\n    int\
+    \ balance(int t, int l, int r) {\n        if (height(l) > height(r) + 1) {\n \
+    \           push(l);\n            int a = pool[l].l, b = pool[l].r;\n        \
+    \    if (height(a) >= height(b)) return link(l, a, link(t, b, r));\n         \
+    \   push(b);\n            return link(b, link(l, a, pool[b].l), link(t, pool[b].r,\
+    \ r));\n        }\n        if (height(r) > height(l) + 1) {\n            push(r);\n\
+    \            int a = pool[r].l, b = pool[r].r;\n            if (height(a) <= height(b))\
+    \ return link(r, link(t, l, a), b);\n            push(a);\n            return\
+    \ link(a, link(t, l, pool[a].l), link(r, pool[a].r, b));\n        }\n        return\
+    \ link(t, l, r);\n    }\n\n    int join(int l, int r) {\n        if (!l || !r)\
+    \ return l ? l : r;\n        // Descend to the adjacent leaf if one side is an\
+    \ underfull block.\n        if (height(l) > height(r) + 1 || (height(l) && node_count(r)\
+    \ < capacity / 2)) {\n            push(l);\n            int child = join(pool[l].r,\
+    \ r);\n            return balance(l, pool[l].l, child);\n        }\n        if\
+    \ (height(r) > height(l) + 1 || (height(r) && node_count(l) < capacity / 2)) {\n\
+    \            push(r);\n            int child = join(l, pool[r].l);\n         \
+    \   return balance(r, child, pool[r].r);\n        }\n        if (node_count(l)\
+    \ < capacity / 2 || node_count(r) < capacity / 2) return pack(l, r);\n       \
+    \ return link(new_branch(), l, r);\n    }\n\n    std::pair<int, int> split(int\
+    \ t, int pos) {\n        if (pos == 0) return {0, t};\n        if (pos == node_count(t))\
+    \ return {t, 0};\n        if (!height(t)) {\n            expose(t);\n        \
+    \    int r = new_leaf(node_count(t) - pos);\n            std::move(block(t) +\
+    \ pos, block(t) + node_count(t), block(r));\n            pool[t].count = pos;\n\
+    \            return {refresh(t), refresh(r)};\n        }\n        push(t);\n \
+    \       int l = pool[t].l, r = pool[t].r;\n        recycle(free_branch, t);\n\
+    \        int mid = node_count(l);\n        if (pos == mid) return {l, r};\n  \
+    \      if (pos < mid) {\n            auto [a, b] = split(l, pos);\n          \
+    \  return {a, join(b, r)};\n        }\n        auto [a, b] = split(r, pos - mid);\n\
+    \        return {join(l, a), b};\n    }\n\n    int insert_node(int t, int pos,\
+    \ T value) {\n        if (!t) {\n            t = new_leaf(1);\n            block(t)[0]\
+    \ = std::move(value);\n            return refresh(t);\n        }\n        if (!height(t))\
+    \ {\n            expose(t);\n            if (node_count(t) < capacity) {\n   \
+    \             auto first = block(t);\n                std::move_backward(first\
+    \ + pos, first + node_count(t), first + node_count(t) + 1);\n                first[pos]\
+    \ = std::move(value);\n                ++pool[t].count;\n                return\
+    \ refresh(t);\n            }\n            auto [l, r] = split(t, capacity / 2);\n\
+    \            if (pos < capacity / 2) l = insert_node(l, pos, std::move(value));\n\
+    \            else r = insert_node(r, pos - capacity / 2, std::move(value));\n\
+    \            return link(new_branch(), l, r);\n        }\n        push(t);\n \
+    \       int l = pool[t].l, r = pool[t].r;\n        if (pos < node_count(l)) l\
+    \ = insert_node(l, pos, std::move(value));\n        else r = insert_node(r, pos\
+    \ - node_count(l), std::move(value));\n        return balance(t, l, r);\n    }\n\
+    \n    int erase_node(int t, int pos) {\n        if (!height(t)) {\n          \
+    \  if (node_count(t) == 1) {\n                recycle(free_leaf, t);\n       \
+    \         return 0;\n            }\n            expose(t);\n            auto first\
+    \ = block(t);\n            std::move(first + pos + 1, first + node_count(t), first\
+    \ + pos);\n            --pool[t].count;\n            return refresh(t);\n    \
+    \    }\n        push(t);\n        int l = pool[t].l, r = pool[t].r;\n        if\
+    \ (pos < node_count(l)) l = erase_node(l, pos);\n        else r = erase_node(r,\
+    \ pos - node_count(l));\n        if (node_count(l) < capacity / 2 || node_count(r)\
+    \ < capacity / 2) {\n            recycle(free_branch, t);\n            return\
+    \ join(l, r);\n        }\n        return balance(t, l, r);\n    }\n\n    void\
+    \ set_node(int t, int pos, T value) {\n        if (!height(t)) {\n           \
+    \ expose(t);\n            block(t)[pos] = std::move(value);\n            refresh(t);\n\
+    \            return;\n        }\n        push(t);\n        int mid = node_count(pool[t].l);\n\
+    \        if (pos < mid) set_node(pool[t].l, pos, std::move(value));\n        else\
+    \ set_node(pool[t].r, pos - mid, std::move(value));\n        pull(t);\n    }\n\
+    \n    void apply_range(int t, int l, int r, const F& f) {\n        if (l == 0\
+    \ && r == node_count(t)) {\n            all_apply(t, f);\n            return;\n\
+    \        }\n        if (!height(t)) {\n            expose(t);\n            auto\
+    \ first = block(t);\n            for (int i = l; i < r; ++i) first[i] = mapping_at(f,\
+    \ first[i], i - l);\n            refresh(t);\n            return;\n        }\n\
+    \        push(t);\n        int mid = node_count(pool[t].l);\n        if (l < mid)\
+    \ apply_range(pool[t].l, l, std::min(r, mid), f);\n        if (r > mid) {\n  \
+    \          apply_range(pool[t].r, std::max(0, l - mid), r - mid, shift_operator(f,\
+    \ std::max(0, mid - l)));\n        }\n        pull(t);\n    }\n\n    T prod_range(int\
+    \ t, int l, int r) {\n        if (l == 0 && r == node_count(t)) return pool[t].prod;\n\
+    \        if (!height(t)) {\n            expose(t);\n            return fold(t,\
+    \ l, r);\n        }\n        push(t);\n        int mid = node_count(pool[t].l);\n\
+    \        if (r <= mid) return prod_range(pool[t].l, l, r);\n        if (l >= mid)\
+    \ return prod_range(pool[t].r, l - mid, r - mid);\n        return ActedMonoid::op(prod_range(pool[t].l,\
+    \ l, mid), prod_range(pool[t].r, 0, r - mid));\n    }\n\n    void dump(int t,\
+    \ int l, int r, std::vector<T>& result) {\n        if (!height(t)) {\n       \
+    \     expose(t);\n            result.insert(result.end(), block(t) + l, block(t)\
+    \ + r);\n            return;\n        }\n        push(t);\n        int mid = node_count(pool[t].l);\n\
+    \        if (l < mid) dump(pool[t].l, l, std::min(r, mid), result);\n        if\
+    \ (r > mid) dump(pool[t].r, std::max(0, l - mid), r - mid, result);\n    }\n\n\
+    \    int clone_subtree_from(const DynamicLazyMonoidArray& other, int t) {\n  \
+    \      if (!t) return 0;\n        // Save indices, not references, across allocations\
+    \ during self-insertion.\n        Node node = other.pool[t];\n        if (!node.height)\
+    \ {\n            int leaf = new_leaf(node.count);\n            auto first = other.values.begin()\
+    \ + std::size_t(node.l) * capacity;\n            std::copy_n(first, node.count,\
+    \ block(leaf));\n            node.l = pool[leaf].l;\n            pool[leaf] =\
+    \ std::move(node);\n            return leaf;\n        }\n        node.l = clone_subtree_from(other,\
+    \ node.l);\n        node.r = clone_subtree_from(other, node.r);\n        int branch\
+    \ = new_branch();\n        pool[branch] = std::move(node);\n        return branch;\n\
+    \    }\n\n    template <class Get>\n    int build(int first, int last, const Get&\
+    \ get) {\n        int n = last - first;\n        if (!n) return 0;\n        if\
+    \ (n <= capacity) {\n            int t = new_leaf(n);\n            auto out =\
+    \ block(t);\n            for (int i = 0; i < n; ++i) out[i] = get(first + i);\n\
+    \            return refresh(t);\n        }\n        // Divide by the number of\
+    \ blocks so the last leaf is not a short tail.\n        int leaves = (n - 1) /\
+    \ capacity + 1;\n        int mid = first + int(1LL * n * (leaves / 2) / leaves);\n\
+    \        int l = build(first, mid, get);\n        int r = build(mid, last, get);\n\
+    \        return link(new_branch(), l, r);\n    }\n\n    void insert_tree(int pos,\
+    \ int tree) {\n        if (!tree) return;\n        auto [l, r] = split(root, pos);\n\
+    \        root = join(join(l, tree), r);\n    }\n\n    void reset_to_empty() {\n\
+    \        pool.clear();\n        pool.emplace_back();\n        values.clear();\n\
+    \        root = free_leaf = free_branch = detached = 0;\n    }\n\n   public:\n\
+    \    DynamicLazyMonoidArray() = default;\n    DynamicLazyMonoidArray(const DynamicLazyMonoidArray&)\
+    \ = default;\n    DynamicLazyMonoidArray& operator=(const DynamicLazyMonoidArray&)\
+    \ = default;\n\n    DynamicLazyMonoidArray(DynamicLazyMonoidArray&& other) noexcept\n\
+    \        : pool(std::move(other.pool)), values(std::move(other.values)), root(other.root),\n\
+    \          free_leaf(other.free_leaf), free_branch(other.free_branch), detached(other.detached)\
+    \ {\n        other.reset_to_empty();\n    }\n\n    DynamicLazyMonoidArray& operator=(DynamicLazyMonoidArray&&\
+    \ other) noexcept {\n        if (this != &other) {\n            pool = std::move(other.pool);\n\
+    \            values = std::move(other.values);\n            root = other.root;\n\
+    \            free_leaf = other.free_leaf;\n            free_branch = other.free_branch;\n\
+    \            detached = other.detached;\n            other.reset_to_empty();\n\
+    \        }\n        return *this;\n    }\n\n    explicit DynamicLazyMonoidArray(int\
+    \ n) : DynamicLazyMonoidArray(n, ActedMonoid::id()) {}\n\n    DynamicLazyMonoidArray(int\
+    \ n, const T& value) : DynamicLazyMonoidArray() {\n        assert(0 <= n);\n \
+    \       reserve_storage(n);\n        root = build(0, n, [&](int) { return value;\
+    \ });\n    }\n\n    explicit DynamicLazyMonoidArray(const std::vector<T>& v) :\
+    \ DynamicLazyMonoidArray() {\n        reserve_storage(v.size());\n        root\
+    \ = build(0, int(v.size()), [&](int i) { return v[i]; });\n    }\n\n    explicit\
+    \ DynamicLazyMonoidArray(std::vector<T>&& v) : DynamicLazyMonoidArray() {\n  \
+    \      reserve_storage(v.size());\n        root = build(0, int(v.size()), [&](int\
+    \ i) { return std::move(v[i]); });\n    }\n\n    template <typename U>\n     \
+    \   requires(!std::same_as<U, T>) && (requires(U x) { ActedMonoid::make(x); }\
+    \ || std::convertible_to<U, T>)\n    explicit DynamicLazyMonoidArray(const std::vector<U>&\
+    \ v) : DynamicLazyMonoidArray() {\n        reserve_storage(v.size());\n      \
+    \  root = build(0, int(v.size()), [&](int i) { return make_value(v[i]); });\n\
     \    }\n\n    DynamicLazyMonoidArray(std::initializer_list<T> init) : DynamicLazyMonoidArray()\
-    \ {\n        pool.reserve(init.size() + 1);\n        for (const T& x : init) push_back(x);\n\
-    \    }\n\n    int size() const {\n        return node_count(root);\n    }\n\n\
-    \    bool empty() const {\n        return size() == 0;\n    }\n\n    void clear()\
-    \ {\n        reset_to_empty();\n    }\n\n    void insert(int pos, T value) {\n\
-    \        assert(0 <= pos && pos <= size());\n        root = insert_node(root,\
-    \ pos, new_node(std::move(value)));\n    }\n\n    void insert(int pos, const std::vector<T>&\
-    \ v) {\n        assert(0 <= pos && pos <= size());\n        pool.reserve(pool.size()\
-    \ + v.size());\n        int mid = build_from_vector(v);\n        int l, r;\n \
-    \       split(root, pos, l, r);\n        root = merge(merge(l, mid), r);\n   \
-    \ }\n\n    void insert(int pos, std::vector<T>&& v) {\n        assert(0 <= pos\
-    \ && pos <= size());\n        pool.reserve(pool.size() + v.size());\n        int\
-    \ mid = build_from_vector(std::move(v));\n        int l, r;\n        split(root,\
-    \ pos, l, r);\n        root = merge(merge(l, mid), r);\n    }\n\n    void insert(int\
-    \ pos, std::initializer_list<T> init) {\n        insert(pos, std::vector<T>(init));\n\
-    \    }\n\n    void insert(int pos, const DynamicLazyMonoidArray& other) {\n  \
-    \      assert(0 <= pos && pos <= size());\n        if (other.empty()) return;\n\
-    \        pool.reserve(pool.size() + other.size());\n        int mid = clone_subtree_from(other,\
-    \ other.root);\n        int l, r;\n        split(root, pos, l, r);\n        root\
-    \ = merge(merge(l, mid), r);\n    }\n\n    void push_back(T value) {\n       \
-    \ insert(size(), std::move(value));\n    }\n\n    void push_front(T value) {\n\
-    \        insert(0, std::move(value));\n    }\n\n    void append(const std::vector<T>&\
-    \ v) {\n        insert(size(), v);\n    }\n\n    void append(std::vector<T>&&\
+    \ {\n        reserve_storage(init.size());\n        root = build(0, int(init.size()),\
+    \ [&](int i) { return init.begin()[i]; });\n    }\n\n    int size() const {\n\
+    \        return node_count(root);\n    }\n\n    bool empty() const {\n       \
+    \ return size() == 0;\n    }\n\n    void clear() {\n        reset_to_empty();\n\
+    \    }\n\n    void insert(int pos, T value) {\n        assert(0 <= pos && pos\
+    \ <= size());\n        root = insert_node(root, pos, std::move(value));\n    }\n\
+    \n    void insert(int pos, const std::vector<T>& v) {\n        assert(0 <= pos\
+    \ && pos <= size());\n        int mid = build(0, int(v.size()), [&](int i) { return\
+    \ v[i]; });\n        insert_tree(pos, mid);\n    }\n\n    void insert(int pos,\
+    \ std::vector<T>&& v) {\n        assert(0 <= pos && pos <= size());\n        int\
+    \ mid = build(0, int(v.size()), [&](int i) { return std::move(v[i]); });\n   \
+    \     insert_tree(pos, mid);\n    }\n\n    void insert(int pos, std::initializer_list<T>\
+    \ init) {\n        insert(pos, std::vector<T>(init));\n    }\n\n    void insert(int\
+    \ pos, const DynamicLazyMonoidArray& other) {\n        assert(0 <= pos && pos\
+    \ <= size());\n        if (other.empty()) return;\n        int mid = clone_subtree_from(other,\
+    \ other.root);\n        insert_tree(pos, mid);\n    }\n\n    void push_back(T\
+    \ value) {\n        insert(size(), std::move(value));\n    }\n\n    void push_front(T\
+    \ value) {\n        insert(0, std::move(value));\n    }\n\n    void append(const\
+    \ std::vector<T>& v) {\n        insert(size(), v);\n    }\n\n    void append(std::vector<T>&&\
     \ v) {\n        insert(size(), std::move(v));\n    }\n\n    void append(const\
     \ DynamicLazyMonoidArray& other) {\n        insert(size(), other);\n    }\n\n\
     \    void erase(int pos) {\n        assert(0 <= pos && pos < size());\n      \
     \  root = erase_node(root, pos);\n    }\n\n    void erase(int l, int r) {\n  \
     \      assert(0 <= l && l <= r && r <= size());\n        if (l == r) return;\n\
-    \        int a, b, c;\n        split_three(root, l, r, a, b, c);\n        root\
-    \ = merge(a, c);\n    }\n\n    void pop_back() {\n        assert(!empty());\n\
-    \        erase(size() - 1);\n    }\n\n    void pop_front() {\n        assert(!empty());\n\
-    \        erase(0);\n    }\n\n    T get(int pos) {\n        assert(0 <= pos &&\
-    \ pos < size());\n        int t = find_node(root, pos);\n        return pool[t].val;\n\
-    \    }\n\n    T operator[](int pos) {\n        return get(pos);\n    }\n\n   \
-    \ T front() {\n        assert(!empty());\n        return get(0);\n    }\n\n  \
-    \  T back() {\n        assert(!empty());\n        return get(size() - 1);\n  \
-    \  }\n\n    void set(int pos, T value) {\n        assert(0 <= pos && pos < size());\n\
-    \        set_node(root, pos, std::move(value));\n    }\n\n    void reverse(int\
-    \ l, int r) {\n        assert(0 <= l && l <= r && r <= size());\n        if (l\
-    \ == r) return;\n        int a, b, c;\n        split_three(root, l, r, a, b, c);\n\
-    \        apply_reverse(b);\n        root = merge_three(a, b, c);\n    }\n\n  \
-    \  void reverse() {\n        apply_reverse(root);\n    }\n\n    void rotate(int\
-    \ l, int m, int r) {\n        assert(0 <= l && l <= m && m <= r && r <= size());\n\
-    \        if (l == m || m == r) return;\n        int a, b, c, d;\n        split(root,\
-    \ l, a, b);\n        split(b, m - l, b, c);\n        split(c, r - m, c, d);\n\
-    \        root = merge(merge(a, c), merge(b, d));\n    }\n\n    void apply(int\
-    \ pos, const F& f) {\n        assert(0 <= pos && pos < size());\n        apply_node(root,\
-    \ pos, f);\n    }\n\n    void apply(int l, int r, const F& f) {\n        assert(0\
-    \ <= l && l <= r && r <= size());\n        if (l == r) return;\n        apply_range(root,\
-    \ l, r, f);\n    }\n\n    T prod(int l, int r) {\n        assert(0 <= l && l <=\
-    \ r && r <= size());\n        if (l == r) return ActedMonoid::id();\n        return\
+    \        auto [a, rest] = split(root, l);\n        auto [b, c] = split(rest, r\
+    \ - l);\n        detach(b);\n        root = join(a, c);\n    }\n\n    void pop_back()\
+    \ {\n        assert(!empty());\n        erase(size() - 1);\n    }\n\n    void\
+    \ pop_front() {\n        assert(!empty());\n        erase(0);\n    }\n\n    T\
+    \ get(int pos) {\n        assert(0 <= pos && pos < size());\n        return prod_range(root,\
+    \ pos, pos + 1);\n    }\n\n    T operator[](int pos) {\n        return get(pos);\n\
+    \    }\n\n    T front() {\n        assert(!empty());\n        return get(0);\n\
+    \    }\n\n    T back() {\n        assert(!empty());\n        return get(size()\
+    \ - 1);\n    }\n\n    void set(int pos, T value) {\n        assert(0 <= pos &&\
+    \ pos < size());\n        set_node(root, pos, std::move(value));\n    }\n\n  \
+    \  void reverse(int l, int r) {\n        assert(0 <= l && l <= r && r <= size());\n\
+    \        if (l == r) return;\n        auto [a, rest] = split(root, l);\n     \
+    \   auto [b, c] = split(rest, r - l);\n        apply_reverse(b);\n        root\
+    \ = join(join(a, b), c);\n    }\n\n    void reverse() {\n        apply_reverse(root);\n\
+    \    }\n\n    void rotate(int l, int m, int r) {\n        assert(0 <= l && l <=\
+    \ m && m <= r && r <= size());\n        if (l == m || m == r) return;\n      \
+    \  auto [a, rest] = split(root, l);\n        auto [b, tail] = split(rest, m -\
+    \ l);\n        auto [c, d] = split(tail, r - m);\n        root = join(join(a,\
+    \ c), join(b, d));\n    }\n\n    void apply(int pos, const F& f) {\n        assert(0\
+    \ <= pos && pos < size());\n        apply_range(root, pos, pos + 1, f);\n    }\n\
+    \n    void apply(int l, int r, const F& f) {\n        assert(0 <= l && l <= r\
+    \ && r <= size());\n        if (l == r) return;\n        apply_range(root, l,\
+    \ r, f);\n    }\n\n    T prod(int l, int r) {\n        assert(0 <= l && l <= r\
+    \ && r <= size());\n        if (l == r) return ActedMonoid::id();\n        return\
     \ prod_range(root, l, r);\n    }\n\n    T all_prod() const {\n        return pool[root].prod;\n\
-    \    }\n\n    std::vector<T> to_vector() {\n        std::vector<T> res;\n    \
-    \    res.reserve(size());\n        dump_dfs(root, res);\n        return res;\n\
+    \    }\n\n    std::vector<T> to_vector() {\n        return to_vector(0, size());\n\
     \    }\n\n    std::vector<T> to_vector(int l, int r) {\n        assert(0 <= l\
     \ && l <= r && r <= size());\n        std::vector<T> res;\n        res.reserve(r\
-    \ - l);\n        dump_range_dfs(root, l, r, 0, res);\n        return res;\n  \
-    \  }\n\n    DynamicLazyMonoidArray split_off(int pos) {\n        assert(0 <= pos\
-    \ && pos <= size());\n        int l, r;\n        split(root, pos, l, r);\n   \
-    \     root = l;\n\n        DynamicLazyMonoidArray res;\n        res.pool.reserve(node_count(r)\
-    \ + 1);\n        res.root = res.clone_subtree_from(*this, r);\n        return\
-    \ res;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 4 \"\
-    verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp\"\n\n#include\
-    \ <algorithm>\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
-    \n#include <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n\
-    #include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include\
-    \ <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n#line\
-    \ 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \ - l);\n        if (l != r) dump(root, l, r, res);\n        return res;\n   \
+    \ }\n\n    DynamicLazyMonoidArray split_off(int pos) {\n        assert(0 <= pos\
+    \ && pos <= size());\n        auto [l, r] = split(root, pos);\n        root =\
+    \ l;\n\n        DynamicLazyMonoidArray res;\n        res.reserve_storage(node_count(r));\n\
+    \        res.root = res.clone_subtree_from(*this, r);\n        detach(r);\n  \
+    \      return res;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\
+    \n#line 4 \"verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp\"\
+    \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
+    \n#include <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
+    \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
+    #include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
+    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
     \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
     \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
     \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
@@ -620,7 +646,7 @@ data:
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
     \ m1une\n\n\n#line 8 \"verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp\"\
-    \n#include <numeric>\n#include <random>\n#line 12 \"verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp\"\
+    \n#include <numeric>\n#include <random>\n#line 13 \"verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp\"\
     \n\n#line 1 \"acted_monoid/range_ap_add_range_sum.hpp\"\n\n\n\n#line 5 \"acted_monoid/range_ap_add_range_sum.hpp\"\
     \n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate <typename T>\nstruct\
     \ RangeApAddRangeSumNode {\n    T sum;\n    long long size;\n    T ord_sum;\n\
@@ -645,7 +671,7 @@ data:
     \ f, long long size) {\n        return {-f.first, f.second + f.first * T(size\
     \ - 1)};\n    }\n\n    static constexpr value_type make(const T& val) {\n    \
     \    return {val, 1, T(0)};\n    }\n};\n\n}  // namespace acted_monoid\n}  //\
-    \ namespace m1une\n\n\n#line 14 \"verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp\"\
+    \ namespace m1une\n\n\n#line 15 \"verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp\"\
     \n\nusing AM = m1une::acted_monoid::RangeApAddRangeSum<long long>;\nusing Node\
     \ = AM::value_type;\nusing Array = m1une::ds::DynamicLazyMonoidArray<AM>;\n\n\
     std::vector<long long> sums(std::vector<Node> a) {\n    std::vector<long long>\
@@ -657,7 +683,42 @@ data:
     \ == sum_range(expected, 0, int(expected.size())));\n    for (int l = 0; l <=\
     \ int(expected.size()); l++) {\n        for (int r = l; r <= int(expected.size());\
     \ r++) {\n            assert(a.prod(l, r).sum == sum_range(expected, l, r));\n\
-    \        }\n    }\n}\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n\
+    \        }\n    }\n}\n\n// A non-commutative value operation checks the order\
+    \ of entire blocks.\nstruct ConcatShift {\n    using value_type = std::string;\n\
+    \    using operator_type = int;\n    static value_type id() { return {}; }\n \
+    \   static value_type op(const value_type& a, const value_type& b) { return a\
+    \ + b; }\n    static int op_id() { return 0; }\n    static int op_comp(int f,\
+    \ int g) { return (f + g) % 26; }\n    static value_type mapping(int f, value_type\
+    \ x) {\n        for (char& c : x) c = char('a' + (c - 'a' + f) % 26);\n      \
+    \  return x;\n    }\n};\n\nvoid test_block_boundaries() {\n    std::string expected;\n\
+    \    std::vector<std::string> items;\n    for (int i = 0; i < 129; ++i) {\n  \
+    \      expected += char('a' + i % 26);\n        items.emplace_back(1, expected.back());\n\
+    \    }\n    m1une::ds::DynamicLazyMonoidArray<ConcatShift> a(items);\n    a.apply(4,\
+    \ 120, 3);\n    expected.replace(4, 116, ConcatShift::mapping(3, expected.substr(4,\
+    \ 116)));\n    a.reverse(7, 126);\n    std::reverse(expected.begin() + 7, expected.begin()\
+    \ + 126);\n    assert(a.all_prod() == expected);\n    a.append(a);\n    expected\
+    \ += expected;\n    a.erase(13, 231);\n    expected.erase(13, 218);\n    auto\
+    \ suffix = a.split_off(17);\n    a.insert(8, suffix);\n    expected = expected.substr(0,\
+    \ 8) + expected.substr(17) + expected.substr(8, 9);\n    assert(a.all_prod() ==\
+    \ expected);\n    for (int l = 0; l <= a.size(); ++l) {\n        for (int r =\
+    \ l; r <= a.size(); ++r) {\n            assert(a.prod(l, r) == expected.substr(l,\
+    \ r - l));\n        }\n    }\n}\n\nvoid test_large_range_actions() {\n    std::mt19937\
+    \ rng(93);\n    std::vector<long long> v(257);\n    std::iota(v.begin(), v.end(),\
+    \ 0LL);\n    Array a(v);\n    for (int step = 0; step < 1200; ++step) {\n    \
+    \    int l = int(rng() % (v.size() + 1)), r = int(rng() % (v.size() + 1));\n \
+    \       if (l > r) std::swap(l, r);\n        if (step % 5 == 0) {\n          \
+    \  a.erase(l, r);\n            v.erase(v.begin() + l, v.begin() + r);\n      \
+    \      int pos = int(rng() % (v.size() + 1));\n            a.insert(pos, std::vector<Node>(r\
+    \ - l, AM::make(step)));\n            v.insert(v.begin() + pos, r - l, step);\n\
+    \        } else if (step % 5 == 1) {\n            a.reverse(l, r);\n         \
+    \   std::reverse(v.begin() + l, v.begin() + r);\n        } else if (step % 5 ==\
+    \ 2) {\n            auto suffix = a.split_off(l);\n            a.append(suffix);\n\
+    \        } else {\n            a.apply(l, r, {2, -3});\n            for (int i\
+    \ = l; i < r; ++i) v[i] += 2 * (i - l) - 3;\n        }\n        assert(a.size()\
+    \ == int(v.size()));\n        assert(a.all_prod().sum == sum_range(v, 0, a.size()));\n\
+    \        assert(a.prod(l, r).sum == sum_range(v, l, r));\n        if (step % 17\
+    \ == 0) assert(sums(a.to_vector()) == v);\n    }\n}\n\nint main() {\n    test_block_boundaries();\n\
+    \    test_large_range_actions();\n    m1une::utilities::FastInput fast_input;\n\
     \    m1une::utilities::FastOutput fast_output;\n\n    {\n        Array a(std::vector<long\
     \ long>{0, 0, 0, 0});\n        a.apply(1, 4, {2, 3});\n        a.insert(2, AM::make(100));\n\
     \        assert_all_ranges(a, {0, 3, 100, 5, 7});\n\n        a.apply(1, 5, {10,\
@@ -673,14 +734,21 @@ data:
     \ {1, 9, 3});\n        assert_all_ranges(copied, {1, 8, 3});\n\n        copied.erase(1);\n\
     \        Array moved = std::move(copied);\n        moved.insert(1, AM::make(7));\n\
     \        assert(copied.empty());\n        assert_all_ranges(moved, {1, 7, 3});\n\
-    \    }\n\n    std::mt19937 rng(3);\n    Array a;\n    std::vector<long long> expected;\n\
-    \    for (int step = 0; step < 500; step++) {\n        int op = int(rng() % 6);\n\
-    \        if (op == 0 || expected.empty()) {\n            int pos = int(rng() %\
-    \ (expected.size() + 1));\n            long long value = int(rng() % 101) - 50;\n\
-    \            a.insert(pos, AM::make(value));\n            expected.insert(expected.begin()\
-    \ + pos, value);\n        } else if (op == 1) {\n            int pos = int(rng()\
-    \ % expected.size());\n            a.erase(pos);\n            expected.erase(expected.begin()\
-    \ + pos);\n        } else if (op == 2) {\n            int l = int(rng() % (expected.size()\
+    \    }\n\n    {\n        Array a(std::vector<long long>{1, 2, 3});\n        a.erase(1);\n\
+    \        const std::vector<Node> batch = {AM::make(7), AM::make(8)};\n       \
+    \ a.insert(1, batch);\n        assert_all_ranges(a, {1, 7, 8, 3});\n        a.apply(0,\
+    \ 4, {2, 3});\n        a.reverse();\n        a.erase(1, 3);\n        a.append(std::vector<Node>{AM::make(4),\
+    \ AM::make(5)});\n        assert_all_ranges(a, {12, 4, 4, 5});\n        auto suffix\
+    \ = a.split_off(2);\n        a.append(a);\n        assert_all_ranges(a, {12, 4,\
+    \ 12, 4});\n        assert_all_ranges(suffix, {4, 5});\n    }\n\n    std::mt19937\
+    \ rng(3);\n    Array a;\n    std::vector<long long> expected;\n    for (int step\
+    \ = 0; step < 500; step++) {\n        int op = int(rng() % 8);\n        if (op\
+    \ == 0 || expected.empty()) {\n            int pos = int(rng() % (expected.size()\
+    \ + 1));\n            long long value = int(rng() % 101) - 50;\n            a.insert(pos,\
+    \ AM::make(value));\n            expected.insert(expected.begin() + pos, value);\n\
+    \        } else if (op == 1) {\n            int pos = int(rng() % expected.size());\n\
+    \            a.erase(pos);\n            expected.erase(expected.begin() + pos);\n\
+    \        } else if (op == 2) {\n            int l = int(rng() % (expected.size()\
     \ + 1));\n            int r = int(rng() % (expected.size() + 1));\n          \
     \  if (l > r) std::swap(l, r);\n            long long coef = int(rng() % 11) -\
     \ 5;\n            long long add = int(rng() % 21) - 10;\n            a.apply(l,\
@@ -689,9 +757,18 @@ data:
     \ % (expected.size() + 1));\n            int r = int(rng() % (expected.size()\
     \ + 1));\n            if (l > r) std::swap(l, r);\n            a.reverse(l, r);\n\
     \            std::reverse(expected.begin() + l, expected.begin() + r);\n     \
-    \   } else if (op == 4) {\n            int l = int(rng() % (expected.size() +\
-    \ 1));\n            int m = int(rng() % (expected.size() + 1));\n            int\
-    \ r = int(rng() % (expected.size() + 1));\n            if (l > m) std::swap(l,\
+    \   } else if (op == 5) {\n            int pos = int(rng() % (expected.size()\
+    \ + 1));\n            std::vector<long long> values(rng() % 5);\n            std::vector<Node>\
+    \ batch;\n            for (auto& value : values) {\n                value = int(rng()\
+    \ % 101) - 50;\n                batch.push_back(AM::make(value));\n          \
+    \  }\n            a.insert(pos, std::move(batch));\n            expected.insert(expected.begin()\
+    \ + pos, values.begin(), values.end());\n        } else if (op == 6) {\n     \
+    \       int l = int(rng() % (expected.size() + 1));\n            int r = int(rng()\
+    \ % (expected.size() + 1));\n            if (l > r) std::swap(l, r);\n       \
+    \     a.erase(l, r);\n            expected.erase(expected.begin() + l, expected.begin()\
+    \ + r);\n        } else if (op == 4) {\n            int l = int(rng() % (expected.size()\
+    \ + 1));\n            int m = int(rng() % (expected.size() + 1));\n          \
+    \  int r = int(rng() % (expected.size() + 1));\n            if (l > m) std::swap(l,\
     \ m);\n            if (m > r) std::swap(m, r);\n            if (l > m) std::swap(l,\
     \ m);\n            a.rotate(l, m, r);\n            std::rotate(expected.begin()\
     \ + l, expected.begin() + m, expected.begin() + r);\n        } else {\n      \
@@ -703,10 +780,10 @@ data:
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include \"\
     ../../../ds/dynamic_array/dynamic_lazy_monoid_array.hpp\"\n\n#include <algorithm>\n\
     #include <cassert>\n#include \"../../../utilities/fast_io.hpp\"\n#include <numeric>\n\
-    #include <random>\n#include <utility>\n#include <vector>\n\n#include \"../../../acted_monoid/range_ap_add_range_sum.hpp\"\
-    \n\nusing AM = m1une::acted_monoid::RangeApAddRangeSum<long long>;\nusing Node\
-    \ = AM::value_type;\nusing Array = m1une::ds::DynamicLazyMonoidArray<AM>;\n\n\
-    std::vector<long long> sums(std::vector<Node> a) {\n    std::vector<long long>\
+    #include <random>\n#include <string>\n#include <utility>\n#include <vector>\n\n\
+    #include \"../../../acted_monoid/range_ap_add_range_sum.hpp\"\n\nusing AM = m1une::acted_monoid::RangeApAddRangeSum<long\
+    \ long>;\nusing Node = AM::value_type;\nusing Array = m1une::ds::DynamicLazyMonoidArray<AM>;\n\
+    \nstd::vector<long long> sums(std::vector<Node> a) {\n    std::vector<long long>\
     \ res;\n    res.reserve(a.size());\n    for (Node x : a) res.push_back(x.sum);\n\
     \    return res;\n}\n\nlong long sum_range(const std::vector<long long>& a, int\
     \ l, int r) {\n    return std::accumulate(a.begin() + l, a.begin() + r, 0LL);\n\
@@ -715,7 +792,42 @@ data:
     \ == sum_range(expected, 0, int(expected.size())));\n    for (int l = 0; l <=\
     \ int(expected.size()); l++) {\n        for (int r = l; r <= int(expected.size());\
     \ r++) {\n            assert(a.prod(l, r).sum == sum_range(expected, l, r));\n\
-    \        }\n    }\n}\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n\
+    \        }\n    }\n}\n\n// A non-commutative value operation checks the order\
+    \ of entire blocks.\nstruct ConcatShift {\n    using value_type = std::string;\n\
+    \    using operator_type = int;\n    static value_type id() { return {}; }\n \
+    \   static value_type op(const value_type& a, const value_type& b) { return a\
+    \ + b; }\n    static int op_id() { return 0; }\n    static int op_comp(int f,\
+    \ int g) { return (f + g) % 26; }\n    static value_type mapping(int f, value_type\
+    \ x) {\n        for (char& c : x) c = char('a' + (c - 'a' + f) % 26);\n      \
+    \  return x;\n    }\n};\n\nvoid test_block_boundaries() {\n    std::string expected;\n\
+    \    std::vector<std::string> items;\n    for (int i = 0; i < 129; ++i) {\n  \
+    \      expected += char('a' + i % 26);\n        items.emplace_back(1, expected.back());\n\
+    \    }\n    m1une::ds::DynamicLazyMonoidArray<ConcatShift> a(items);\n    a.apply(4,\
+    \ 120, 3);\n    expected.replace(4, 116, ConcatShift::mapping(3, expected.substr(4,\
+    \ 116)));\n    a.reverse(7, 126);\n    std::reverse(expected.begin() + 7, expected.begin()\
+    \ + 126);\n    assert(a.all_prod() == expected);\n    a.append(a);\n    expected\
+    \ += expected;\n    a.erase(13, 231);\n    expected.erase(13, 218);\n    auto\
+    \ suffix = a.split_off(17);\n    a.insert(8, suffix);\n    expected = expected.substr(0,\
+    \ 8) + expected.substr(17) + expected.substr(8, 9);\n    assert(a.all_prod() ==\
+    \ expected);\n    for (int l = 0; l <= a.size(); ++l) {\n        for (int r =\
+    \ l; r <= a.size(); ++r) {\n            assert(a.prod(l, r) == expected.substr(l,\
+    \ r - l));\n        }\n    }\n}\n\nvoid test_large_range_actions() {\n    std::mt19937\
+    \ rng(93);\n    std::vector<long long> v(257);\n    std::iota(v.begin(), v.end(),\
+    \ 0LL);\n    Array a(v);\n    for (int step = 0; step < 1200; ++step) {\n    \
+    \    int l = int(rng() % (v.size() + 1)), r = int(rng() % (v.size() + 1));\n \
+    \       if (l > r) std::swap(l, r);\n        if (step % 5 == 0) {\n          \
+    \  a.erase(l, r);\n            v.erase(v.begin() + l, v.begin() + r);\n      \
+    \      int pos = int(rng() % (v.size() + 1));\n            a.insert(pos, std::vector<Node>(r\
+    \ - l, AM::make(step)));\n            v.insert(v.begin() + pos, r - l, step);\n\
+    \        } else if (step % 5 == 1) {\n            a.reverse(l, r);\n         \
+    \   std::reverse(v.begin() + l, v.begin() + r);\n        } else if (step % 5 ==\
+    \ 2) {\n            auto suffix = a.split_off(l);\n            a.append(suffix);\n\
+    \        } else {\n            a.apply(l, r, {2, -3});\n            for (int i\
+    \ = l; i < r; ++i) v[i] += 2 * (i - l) - 3;\n        }\n        assert(a.size()\
+    \ == int(v.size()));\n        assert(a.all_prod().sum == sum_range(v, 0, a.size()));\n\
+    \        assert(a.prod(l, r).sum == sum_range(v, l, r));\n        if (step % 17\
+    \ == 0) assert(sums(a.to_vector()) == v);\n    }\n}\n\nint main() {\n    test_block_boundaries();\n\
+    \    test_large_range_actions();\n    m1une::utilities::FastInput fast_input;\n\
     \    m1une::utilities::FastOutput fast_output;\n\n    {\n        Array a(std::vector<long\
     \ long>{0, 0, 0, 0});\n        a.apply(1, 4, {2, 3});\n        a.insert(2, AM::make(100));\n\
     \        assert_all_ranges(a, {0, 3, 100, 5, 7});\n\n        a.apply(1, 5, {10,\
@@ -731,14 +843,21 @@ data:
     \ {1, 9, 3});\n        assert_all_ranges(copied, {1, 8, 3});\n\n        copied.erase(1);\n\
     \        Array moved = std::move(copied);\n        moved.insert(1, AM::make(7));\n\
     \        assert(copied.empty());\n        assert_all_ranges(moved, {1, 7, 3});\n\
-    \    }\n\n    std::mt19937 rng(3);\n    Array a;\n    std::vector<long long> expected;\n\
-    \    for (int step = 0; step < 500; step++) {\n        int op = int(rng() % 6);\n\
-    \        if (op == 0 || expected.empty()) {\n            int pos = int(rng() %\
-    \ (expected.size() + 1));\n            long long value = int(rng() % 101) - 50;\n\
-    \            a.insert(pos, AM::make(value));\n            expected.insert(expected.begin()\
-    \ + pos, value);\n        } else if (op == 1) {\n            int pos = int(rng()\
-    \ % expected.size());\n            a.erase(pos);\n            expected.erase(expected.begin()\
-    \ + pos);\n        } else if (op == 2) {\n            int l = int(rng() % (expected.size()\
+    \    }\n\n    {\n        Array a(std::vector<long long>{1, 2, 3});\n        a.erase(1);\n\
+    \        const std::vector<Node> batch = {AM::make(7), AM::make(8)};\n       \
+    \ a.insert(1, batch);\n        assert_all_ranges(a, {1, 7, 8, 3});\n        a.apply(0,\
+    \ 4, {2, 3});\n        a.reverse();\n        a.erase(1, 3);\n        a.append(std::vector<Node>{AM::make(4),\
+    \ AM::make(5)});\n        assert_all_ranges(a, {12, 4, 4, 5});\n        auto suffix\
+    \ = a.split_off(2);\n        a.append(a);\n        assert_all_ranges(a, {12, 4,\
+    \ 12, 4});\n        assert_all_ranges(suffix, {4, 5});\n    }\n\n    std::mt19937\
+    \ rng(3);\n    Array a;\n    std::vector<long long> expected;\n    for (int step\
+    \ = 0; step < 500; step++) {\n        int op = int(rng() % 8);\n        if (op\
+    \ == 0 || expected.empty()) {\n            int pos = int(rng() % (expected.size()\
+    \ + 1));\n            long long value = int(rng() % 101) - 50;\n            a.insert(pos,\
+    \ AM::make(value));\n            expected.insert(expected.begin() + pos, value);\n\
+    \        } else if (op == 1) {\n            int pos = int(rng() % expected.size());\n\
+    \            a.erase(pos);\n            expected.erase(expected.begin() + pos);\n\
+    \        } else if (op == 2) {\n            int l = int(rng() % (expected.size()\
     \ + 1));\n            int r = int(rng() % (expected.size() + 1));\n          \
     \  if (l > r) std::swap(l, r);\n            long long coef = int(rng() % 11) -\
     \ 5;\n            long long add = int(rng() % 21) - 10;\n            a.apply(l,\
@@ -747,9 +866,18 @@ data:
     \ % (expected.size() + 1));\n            int r = int(rng() % (expected.size()\
     \ + 1));\n            if (l > r) std::swap(l, r);\n            a.reverse(l, r);\n\
     \            std::reverse(expected.begin() + l, expected.begin() + r);\n     \
-    \   } else if (op == 4) {\n            int l = int(rng() % (expected.size() +\
-    \ 1));\n            int m = int(rng() % (expected.size() + 1));\n            int\
-    \ r = int(rng() % (expected.size() + 1));\n            if (l > m) std::swap(l,\
+    \   } else if (op == 5) {\n            int pos = int(rng() % (expected.size()\
+    \ + 1));\n            std::vector<long long> values(rng() % 5);\n            std::vector<Node>\
+    \ batch;\n            for (auto& value : values) {\n                value = int(rng()\
+    \ % 101) - 50;\n                batch.push_back(AM::make(value));\n          \
+    \  }\n            a.insert(pos, std::move(batch));\n            expected.insert(expected.begin()\
+    \ + pos, values.begin(), values.end());\n        } else if (op == 6) {\n     \
+    \       int l = int(rng() % (expected.size() + 1));\n            int r = int(rng()\
+    \ % (expected.size() + 1));\n            if (l > r) std::swap(l, r);\n       \
+    \     a.erase(l, r);\n            expected.erase(expected.begin() + l, expected.begin()\
+    \ + r);\n        } else if (op == 4) {\n            int l = int(rng() % (expected.size()\
+    \ + 1));\n            int m = int(rng() % (expected.size() + 1));\n          \
+    \  int r = int(rng() % (expected.size() + 1));\n            if (l > m) std::swap(l,\
     \ m);\n            if (m > r) std::swap(m, r);\n            if (l > m) std::swap(l,\
     \ m);\n            a.rotate(l, m, r);\n            std::rotate(expected.begin()\
     \ + l, expected.begin() + m, expected.begin() + r);\n        } else {\n      \
@@ -761,12 +889,13 @@ data:
   dependsOn:
   - ds/dynamic_array/dynamic_lazy_monoid_array.hpp
   - acted_monoid/concept.hpp
+  - ds/detail/dynamic_array_common.hpp
   - utilities/fast_io.hpp
   - acted_monoid/range_ap_add_range_sum.hpp
   isVerificationFile: true
   path: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 19:03:22+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp

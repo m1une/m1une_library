@@ -51,11 +51,12 @@ data:
     }  // namespace m1une\n\n\n#line 1 \"ds/detail/rollback_journal.hpp\"\n\n\n\n\
     #include <algorithm>\n#line 6 \"ds/detail/rollback_journal.hpp\"\n#include <cstddef>\n\
     #include <cstdint>\n#include <limits>\n#line 11 \"ds/detail/rollback_journal.hpp\"\
-    \n\nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\ntemplate <class Node>\n\
-    struct RollbackJournal {\n    struct Change {\n        int index;\n        Node\
-    \ value;\n    };\n\n    struct Checkpoint {\n        std::size_t change_size;\n\
-    \        std::size_t node_size;\n        std::uint64_t epoch;\n    };\n\n    std::vector<Node>\
-    \ nodes;\n    std::vector<Change> changes;\n    std::vector<Checkpoint> checkpoints;\n\
+    \n\nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\ntemplate <class Node,\
+    \ template <class...> class ChangeStorage = std::vector>\nstruct RollbackJournal\
+    \ {\n    struct Change {\n        int index;\n        Node value;\n    };\n\n\
+    \    struct Checkpoint {\n        std::size_t change_size;\n        std::size_t\
+    \ node_size;\n        std::uint64_t epoch;\n    };\n\n    std::vector<Node> nodes;\n\
+    \    ChangeStorage<Change> changes;\n    std::vector<Checkpoint> checkpoints;\n\
     \    std::vector<std::uint64_t> saved_epoch;\n    std::uint64_t next_epoch = 1;\n\
     \n    std::uint64_t new_epoch() {\n        if (next_epoch == 0) {\n          \
     \  std::fill(saved_epoch.begin(), saved_epoch.end(), 0);\n            next_epoch\
@@ -76,12 +77,13 @@ data:
     \ nodes[index]});\n    }\n\n    int snapshot_count() const { return int(checkpoints.size());\
     \ }\n\n    void reserve_snapshots(int count) {\n        assert(0 <= count);\n\
     \        checkpoints.reserve(count);\n    }\n\n    void reserve_changes(std::size_t\
-    \ count) { changes.reserve(count); }\n\n    void rollback(int state) {\n     \
-    \   assert(1 <= state && state <= snapshot_count());\n        Checkpoint checkpoint\
-    \ = checkpoints[state - 1];\n        while (changes.size() > checkpoint.change_size)\
-    \ {\n            Change change = std::move(changes.back());\n            changes.pop_back();\n\
-    \            nodes[change.index] = std::move(change.value);\n        }\n     \
-    \   nodes.erase(nodes.begin() + checkpoint.node_size, nodes.end());\n        saved_epoch.resize(checkpoint.node_size);\n\
+    \ count) {\n        if constexpr (requires { changes.reserve(count); }) changes.reserve(count);\n\
+    \    }\n\n    void rollback(int state) {\n        assert(1 <= state && state <=\
+    \ snapshot_count());\n        Checkpoint checkpoint = checkpoints[state - 1];\n\
+    \        while (changes.size() > checkpoint.change_size) {\n            Change\
+    \ change = std::move(changes.back());\n            changes.pop_back();\n     \
+    \       nodes[change.index] = std::move(change.value);\n        }\n        nodes.erase(nodes.begin()\
+    \ + checkpoint.node_size, nodes.end());\n        saved_epoch.resize(checkpoint.node_size);\n\
     \        checkpoints.resize(state);\n        checkpoints.back().change_size =\
     \ changes.size();\n        checkpoints.back().node_size = nodes.size();\n    \
     \    checkpoints.back().epoch = new_epoch();\n    }\n\n    void clear_history()\
@@ -391,7 +393,7 @@ data:
   isVerificationFile: false
   path: ds/segtree/rollback_lazy_segtree.hpp
   requiredBy: []
-  timestamp: '2026-12-19 02:03:40+09:00'
+  timestamp: '2026-12-20 19:03:22+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/rollback_counterparts.test.cpp
