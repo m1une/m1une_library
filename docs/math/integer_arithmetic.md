@@ -5,7 +5,8 @@ documentation_of: ../../math/integer_arithmetic.hpp
 
 ## Overview
 
-This header provides exact integer roots and powers. All functions are
+This header includes [integer division](https://m1une.github.io/m1une_library/math/integer_division.hpp)
+(`floor_div`, `ceil_div` and `floor_divmod`) and provides exact integer roots and powers. All functions are
 `constexpr`. Square roots return the same integer type as the input.
 
 ```cpp

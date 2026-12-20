@@ -12,6 +12,31 @@
 
 namespace {
 
+void test_division() {
+    using m1une::math::ceil_div;
+    using m1une::math::floor_div;
+    using m1une::math::floor_divmod;
+    static_assert(floor_div(-5, 2) == -3 && ceil_div(-5, 2) == -2);
+    static_assert(floor_divmod(5, -2).second == -1);
+    static_assert(ceil_div(~0ULL, 2ULL) == (1ULL << 63));
+    static_assert(floor_divmod(__int128_t(1) << 100, __int128_t(-3)).second == -2);
+    auto check = [](long long x, long long y) {
+        if (!y || (x == std::numeric_limits<long long>::min() && y == -1)) return;
+        auto [q, r] = floor_divmod(x, y);
+        assert(__int128_t(q) * y + r == x);
+        assert(y > 0 ? (0 <= r && r < y) : (y < r && r <= 0));
+        assert(floor_div(x, y) == q);
+        assert(ceil_div(x, y) == q + (r != 0));
+    };
+    constexpr long long lo = std::numeric_limits<long long>::min();
+    constexpr long long hi = std::numeric_limits<long long>::max();
+    for (auto x : {lo, lo + 1, -1LL, 0LL, 1LL, hi}) {
+        for (auto y : {lo, -3LL, -1LL, 1LL, 3LL, hi}) check(x, y);
+    }
+    std::mt19937_64 random(41);
+    for (int i = 0; i < 10000; ++i) check(random(), random());
+}
+
 template <class T>
 void test_square_roots() {
     using U = std::make_unsigned_t<T>;
@@ -216,6 +241,7 @@ int main() {
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 
+    test_division();
     test_square_roots<signed char>();
     test_square_roots<unsigned char>();
     test_square_roots<short>();

@@ -3,6 +3,7 @@
 
 #include <cassert>
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 #include "fps/formal_power_series.hpp"
@@ -49,6 +50,54 @@ std::vector<Mint> bell_numbers(int maximum) {
     for (int i = 0; i <= maximum; i++) {
         result[i] = generating_function[i] * combinations.factorial(i);
     }
+    return result;
+}
+
+// Coefficients of the falling factorial x(x-1)...(x-n+1), in ascending order.
+template <class Mint>
+std::vector<Mint> stirling_numbers_first_kind(int n) {
+    assert(n >= 0 && static_cast<uint64_t>(n) < Mint::mod());
+    if (n == 0) return {Mint(1)};
+    if (n == 1) return {Mint(0), Mint(1)};
+
+    // P_{2m}(x) = P_m(x) P_m(x-m).
+    const int m = n / 2;
+    fps::FormalPowerSeries<Mint> row = stirling_numbers_first_kind<Mint>(m);
+    row *= row.taylor_shift(Mint(-m));
+    if (n & 1) {
+        row.emplace_back(0);
+        for (int i = n; i > 0; --i) row[i] = row[i - 1] - Mint(n - 1) * row[i];
+    }
+    return row;
+}
+
+// Count subsets by sum using log(product (1 + x^weight)).
+template <class Mint>
+std::vector<Mint> subset_sum_counts(const std::vector<int>& weights, int limit) {
+    assert(0 <= limit && limit < std::numeric_limits<int>::max());
+    assert(static_cast<uint64_t>(limit) < Mint::mod());
+    std::vector<int> frequency(limit + 1);
+    for (int weight : weights) {
+        assert(weight >= 0);
+        if (weight <= limit) ++frequency[weight];
+    }
+    fps::FormalPowerSeries<Mint> logarithm(limit + 1);
+    std::vector<Mint> inverse(limit + 1);
+    if (limit > 0) inverse[1] = 1;
+    for (int i = 2; i <= limit; ++i) {
+        inverse[i] = Mint(0) - Mint(Mint::mod() / i) * inverse[Mint::mod() % i];
+    }
+    for (int v = 1; v <= limit; ++v) {
+        if (!frequency[v]) continue;
+        const Mint count = frequency[v];
+        for (int j = 1; j <= limit / v; ++j) {
+            const Mint term = count * inverse[j];
+            if (j & 1) logarithm[v * j] += term;
+            else logarithm[v * j] -= term;
+        }
+    }
+    auto result = logarithm.exp(limit + 1);
+    if (frequency[0]) result *= Mint(2).pow(frequency[0]);
     return result;
 }
 

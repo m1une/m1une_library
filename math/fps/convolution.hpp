@@ -16,8 +16,10 @@
     !defined(M1UNE_FPS_DISABLE_X86_SIMD)
 #include <immintrin.h>
 #define M1UNE_FPS_HAS_X86_SIMD 1
+// Defer target selection until compilation. The documentation bundler uses
+// -fpreprocessed -dD, where a target pragma can inject extra macro lines.
 #pragma GCC push_options
-#pragma GCC target("avx2,bmi")
+_Pragma("GCC target(\"avx2,bmi\")")
 #endif
 
 #include "internal/ntt998_faster.hpp"
@@ -243,7 +245,7 @@ void ntt(std::vector<Mint>& a, bool inverse, bool normalize = true) {
 #ifdef M1UNE_FPS_HAS_X86_SIMD
 
 #pragma GCC push_options
-#pragma GCC target("avx2,bmi")
+_Pragma("GCC target(\"avx2,bmi\")")
 
 template <class Mint>
 __attribute__((target("avx2,bmi"), hot))

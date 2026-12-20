@@ -115,12 +115,13 @@ $\phi(t)=(1+t)^2$. The call `lagrange_inversion_coefficient(phi, 4)`
 returns $[x^4]w=14$. For the Catalan equation $y=1+xy^2$ above, set
 $w=y-1$ to get the same equation and $[x^4]y=[x^4]w$.
 
-### One coefficient or term
+### Coefficients and recurrence terms
 
 | Desired value | Call | Time |
 | --- | --- | --- |
 | $[x^k]\frac{P(x)}{Q(x)}$ with $Q(0)\ne 0$ | [`coefficient_of_rational(P, Q, k)`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp) | $O(M(d)\log k)$ |
 | $a_k$ from $a_i=\sum_{j=1}^d c_j a_{i-j}$ | [`linear_recurrence_kth(initial, recurrence, k)`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp) | $O(M(d)\log k)$ |
+| $a_k,\ldots,a_{k+m-1}$ from the same recurrence | [`linear_recurrence_terms(initial, recurrence, k, m)`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp#consecutive-terms) | $O(M(d)\log k+M(d+m))$ |
 
 Here $d$ bounds the lengths of $P,Q$ or is the recurrence
 order. The index $k$ can be a 64-bit unsigned integer. Supply
@@ -137,6 +138,7 @@ polynomial quotient. For a series quotient with $g_0\ne 0$, use
 | Desired result | Call | Requirement |
 | --- | --- | --- |
 | $f^{\prime}(x)$ or $\int_0^x f(t)\,dt$ | [`f.derivative()` or `f.integral()`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#basic-operations) | Integration divides by the new exponents. |
+| $f(c+i)$ for $0\le i<m$ from $f(0),\ldots,f(n-1)$ | [`shift_sampling_points(values, c, m)`](https://m1une.github.io/m1une_library/math/fps/shift_sampling_points.hpp) | $\deg f<n\le p$ |
 | $f(x+c)$ | [`f.taylor_shift(c)`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#polynomial-operations) | `f.size()` below $p$ |
 | $f=qg+r$ with $\deg r<\deg g$ or $r=0$ | [`f.divmod(g)`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#polynomial-operations) | $g\ne 0$ |
 | $fh\equiv 1\pmod g$ | [`polynomial_inv_mod(f, g)`](https://m1une.github.io/m1une_library/math/fps/half_gcd.hpp) | $g\ne 0$, returns `std::nullopt` if impossible |
@@ -163,6 +165,7 @@ polynomial quotient. For a series quotient with $g_0\ne 0$, use
 | [`math/fps/polynomial_factorization.hpp`](https://m1une.github.io/m1une_library/math/fps/polynomial_factorization.hpp) | Factorization into monic irreducible polynomials over a prime field. |
 | [`math/fps/polynomial_roots.hpp`](https://m1une.github.io/m1une_library/math/fps/polynomial_roots.hpp) | Distinct roots of a polynomial over a finite prime field. |
 | [`math/fps/power_projection.hpp`](https://m1une.github.io/m1une_library/math/fps/power_projection.hpp) | Extract a fixed coefficient from successive powers of a series. |
+| [`math/fps/shift_sampling_points.hpp`](https://m1une.github.io/m1une_library/math/fps/shift_sampling_points.hpp) | Evaluate a polynomial at a shifted sequence of consecutive points from sample values. |
 | [`math/fps/solve_fps_equation.hpp`](https://m1une.github.io/m1une_library/math/fps/solve_fps_equation.hpp) | Newton lifting for equations over formal power series. |
 | [`math/fps/sparse_formal_power_series.hpp`](https://m1une.github.io/m1une_library/math/fps/sparse_formal_power_series.hpp) | Sparse inverse, logarithm, exponential, power, and square root. |
 {: .header-list}

@@ -4,6 +4,7 @@
 #include <bits/stdc++.h>
 #include <cassert>
 
+#include "math/integer_division.hpp"
 #include "utilities/fast_io.hpp"
 using namespace std;
 
@@ -172,21 +173,19 @@ int lowbit(u64 x) {
 
 template <typename T>
 T floor(T a, T b) {
-    return a / b - (a % b && (a ^ b) < 0);
+    return m1une::math::floor_div(a, b);
 }
 template <typename T>
 T ceil(T x, T y) {
-    const T r = x % y;
-    return x / y + (r != 0 && (r < 0) == (y < 0));
+    return m1une::math::ceil_div(x, y);
 }
 template <typename T>
 T bmod(T x, T y) {
-    const T r = x % y;
-    return r != 0 && (r < 0) != (y < 0) ? r + y : r;
+    return m1une::math::floor_divmod(x, y).second;
 }
 template <typename T>
 pair<T, T> divmod(T x, T y) {
-    return {floor(x, y), bmod(x, y)};
+    return m1une::math::floor_divmod(x, y);
 }
 
 template <typename T, typename U>

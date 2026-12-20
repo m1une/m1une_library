@@ -9,6 +9,8 @@
 #include <optional>
 #include <type_traits>
 
+#include "integer_division.hpp"
+
 namespace m1une {
 namespace math {
 

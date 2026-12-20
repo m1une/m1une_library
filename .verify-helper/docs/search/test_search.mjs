@@ -8,6 +8,19 @@ const index = prepareIndex(pages);
 const paths = query => search(index, query).map(hit => hit.entry.path);
 
 for (const [query, expected] of Object.entries({
+    "floor_divmod": "math/integer_division.hpp",
+    "整数除算": "math/integer_division.hpp",
+    "taylor_shift": "math/fps/formal_power_series.hpp",
+    "shift_sampling_points": "math/fps/shift_sampling_points.hpp",
+    "標本点の移動": "math/fps/shift_sampling_points.hpp",
+    "linear_recurrence_terms": "math/fps/linear_recurrence.hpp",
+    "線形漸化式の連続項": "math/fps/linear_recurrence.hpp",
+    "subset_sum_counts": "math/combinatorial_sequences.hpp",
+    "部分和の個数": "math/combinatorial_sequences.hpp",
+    "stirling_numbers_first_kind": "math/combinatorial_sequences.hpp",
+    "第1種スターリング数": "math/combinatorial_sequences.hpp",
+    "OfflineDynamicComponentSum": "ds/dynamic_connectivity/offline_dynamic_component_sum.hpp",
+    "連結成分和": "ds/dynamic_connectivity/offline_dynamic_component_sum.hpp",
     "expander": "guide.html#submission-tools",
     "圧縮": "guide.html#submission-tools",
     "pch": "guide.html#contest-template",

@@ -6,7 +6,8 @@ documentation_of: ../../math/combinatorial_sequences.hpp
 ## Overview
 
 Use `m1une::math` to generate a whole prefix of a counting sequence
-or one row of Stirling numbers. A call with argument $n$ returns $n+1$
+or one row of Stirling numbers. You can also count subsets by their sum.
+A sequence or row with argument $n$ returns $n+1$
 entries indexed from $0$ through $n$.
 
 ## Choosing a Counting Sequence
@@ -14,6 +15,8 @@ entries indexed from $0$ through $n$.
 | What you want to count or compute | Read this entry | Total time |
 | --- | --- | --- |
 | Balanced parentheses with $n$ pairs | `catalan_numbers<Mint>(n)[n]` | $O(n)$ |
+| Subsets of $N$ items with sum $t$ up to a limit $T$ | `subset_sum_counts<Mint>(weights, T)[t]` | $O(N+T\log T)$ |
+| Signed coefficient of $x^k$ in $x(x-1)\cdots(x-n+1)$ | `stirling_numbers_first_kind<Mint>(n)[k]` | $O(n\log n)$ |
 | Split $n$ distinct objects into exactly $k$ nonempty unlabeled groups | `stirling_numbers_second_kind<Mint>(n)[k]` | $O(n\log n)$ |
 | Split $n$ distinct objects into any number of unlabeled groups | `bell_numbers<Mint>(n)[n]` | $O(n\log n)$ |
 | Write $n$ as an unordered sum of positive integers | `partition_function<Mint>(n)[n]` | $O(n\log n)$ |
@@ -139,6 +142,39 @@ The function is defined in [`math/bernoulli.hpp`](https://m1une.github.io/m1une_
 provides Bernoulli polynomials, power sums, and polynomial discrete
 integration. It remains available through this header for compatibility.
 
+## Counting Subsets by Sum
+
+Given $N$ nonnegative integer weights $w_i$, return the number of subsets
+with each sum $t$ from $0$ through `limit` $T$. Each index can be taken once,
+including when several weights are equal. For `{1, 1, 3}` and $T=5$ the
+answer is `{1, 2, 1, 1, 2, 1}`. Either copy of $1$ can be paired with $3$.
+
+$$
+a_t=[x^t]\prod_i (1+x^{w_i}).
+$$
+
+Each zero weight doubles every entry. Weights above $T$ can be ignored.
+For each positive weight $v$ with multiplicity $c_v$, add
+$c_v(-1)^{j+1}/j$ to the coefficient of $x^{vj}$ for $1\le j\le T/v$
+in the logarithm of the product. One FPS exponential then gives the
+coefficients for the positive weights. For reachability or the largest
+attainable sum, see the [subset sum guide](https://m1une.github.io/m1une_library/algo/sequence/subset_sum.hpp#choosing-a-subset-sum-algorithm).
+A count that vanishes modulo $p$ does not imply that the sum is unreachable.
+
+## Signed Stirling Numbers of the First Kind
+
+`stirling_numbers_first_kind<Mint>(n)` returns the coefficients of
+
+$$
+P_n(x)=\prod_{i=0}^{n-1}(x-i)=\sum_{k=0}^n s(n,k)x^k.
+$$
+
+For $n=3$, $P_3(x)=x^3-3x^2+2x$ gives `{0, 2, -3, 1}` modulo $p$.
+Multiply entry $k$ by $(-1)^{n-k}$ to count permutations with exactly
+$k$ cycles. The algorithm uses a Taylor shift and a convolution for
+$P_{2m}(x)=P_m(x)P_m(x-m)$, then multiplies by $x-2m$ for an odd row.
+Row zero is `{1}`.
+
 ## Stirling Numbers of the Second Kind
 
 The Stirling number of the second kind $S(n,k)$ counts ways to divide a set of
@@ -255,13 +291,16 @@ $O(n)$ time.
 ## Interface
 
 Each declaration below starts with `template <class Mint>`. Each call
-uses $O(n)$ memory. Here $n$ denotes the nonnegative argument `maximum` or the row index of the Stirling call.
+uses $O(n)$ memory. For subset counts, $n=T$ is the nonnegative sum limit and $N$ is the number of items.
+For other functions, $n$ is the nonnegative argument `maximum` or the row index.
 
 | Function | Entry $i$ for $0\le i\le n$ | Time |
 | --- | --- | --- |
 | `std::vector<Mint> catalan_numbers(int maximum)` | $C_i$ | $O(n)$ |
 | `std::vector<Mint> bernoulli_numbers(int maximum)` | $B_i$ | $O(n\log n)$ |
 | `std::vector<Mint> bell_numbers(int maximum)` | $\operatorname{Bell}_i$ | $O(n\log n)$ |
+| `std::vector<Mint> subset_sum_counts(const std::vector<int>& weights, int limit)` | $a_i$ | $O(N+T\log T)$ |
+| `std::vector<Mint> stirling_numbers_first_kind(int n)` | $s(n,i)$ | $O(n\log n)$ |
 | `std::vector<Mint> stirling_numbers_second_kind(int n)` | $S(n,i)$ | $O(n\log n)$ |
 | `std::vector<Mint> partition_function(int maximum)` | $p(i)$ | $O(n\log n)$ |
 | `std::vector<Mint> partition_numbers(int maximum)` | $p(i)$, alias of `partition_function` | $O(n\log n)$ |
@@ -273,14 +312,15 @@ Use a static modular integer such as `modint998244353`. Values are
 returned modulo `Mint::mod()`. For a prime modulus $p$ the index bounds are
 
 * $n+1<p$ for Catalan and Bernoulli numbers,
-* $n<p$ for Bell and Stirling numbers.
+* $n<p$ for Bell and Stirling numbers and subset counts.
 
-Bernoulli, Bell, Stirling and partition numbers require supported
+Bernoulli, Bell, Stirling and partition numbers and subset counts require supported
 [convolution lengths](https://m1une.github.io/m1une_library/math/fps/convolution.hpp#complexity).
 The derangement recurrence uses only addition and multiplication.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "math/combinatorial_sequences.hpp"
 #include "math/modint.hpp"
@@ -291,6 +331,11 @@ using Mint = m1une::math::modint998244353;
 
 int main() {
     using namespace m1une::math;
+    auto counts = subset_sum_counts<Mint>({1, 1, 3}, 5);
+    assert(counts[0] == 1 && counts[4] == 2);
+    auto signed_row = stirling_numbers_first_kind<Mint>(3);
+    assert(signed_row[2] == Mint(-3));
+
     auto row = stirling_numbers_second_kind<Mint>(5);
     auto bell = bell_numbers<Mint>(5);
     auto partitions = partition_function<Mint>(5);

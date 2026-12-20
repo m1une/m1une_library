@@ -9,6 +9,9 @@ documentation_of: ../../../ds/dynamic_connectivity/offline_dynamic_connectivity.
 connectivity queries in chronological order, then answers every query together
 with `solve()`.
 
+For vertex additions and component sums, use
+[`OfflineDynamicComponentSum`](https://m1une.github.io/m1une_library/ds/dynamic_connectivity/offline_dynamic_component_sum.hpp).
+
 Each edge lifetime is inserted into a segment tree over time. `RollbackDsu`
 traverses that tree, adding exactly the edges active at each query and restoring
 its previous state when leaving a segment. Segment-tree edge lists use one

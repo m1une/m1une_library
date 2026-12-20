@@ -11,7 +11,11 @@
 namespace m1une {
 namespace ds {
 
-struct OfflineDynamicConnectivity {
+namespace internal {
+
+// Shared edge lifetimes. Visit leaves chronologically so a state can retain
+// vertex updates while rolling back only the temporary edge merges.
+struct OfflineEdgeTimeline {
    private:
     struct Edge {
         int u;
@@ -21,61 +25,67 @@ struct OfflineDynamicConnectivity {
         bool alive;
     };
 
-    struct Query {
-        int u;
-        int v;
-        int time;
-    };
+    std::vector<Edge> _edges;
 
+   protected:
     int _n;
     int _time = 0;
-    std::vector<Edge> _edges;
-    std::vector<Query> _queries;
 
-    void dfs(
-        const std::vector<int>& offset,
-        const std::vector<std::pair<int, int>>& stored_edges,
-        const std::vector<int>& query_at,
-        std::vector<bool>& answer,
-        RollbackDsu& dsu,
-        int node,
-        int base
-    ) const {
-        int snapshot = dsu.snapshot();
-        for (int i = offset[node]; i < offset[node + 1]; i++) {
-            auto [u, v] = stored_edges[i];
-            dsu.merge(u, v);
-        }
-        if (node >= base) {
-            int query_id = query_at[node - base];
-            if (query_id != -1) {
-                const Query& query = _queries[query_id];
-                answer[query_id] = dsu.same(query.u, query.v);
+    explicit OfflineEdgeTimeline(int n) : _n(n) {
+        assert(n >= 0);
+    }
+
+    template <class State, class Visit>
+    void traverse(State& state, Visit visit) const {
+        int base = 1;
+        while (base < _time) base *= 2;
+        // Store edge IDs contiguously by segment-tree node.
+        auto distribute = [&](auto append) {
+            for (int id = 0; id < edge_count(); ++id) {
+                const auto& edge = _edges[id];
+                if (edge.u == edge.v) continue;
+                int left = base + edge.begin;
+                int right = base + (edge.alive ? _time : edge.end);
+                while (left < right) {
+                    if (left & 1) append(left++, id);
+                    if (right & 1) append(--right, id);
+                    left /= 2;
+                    right /= 2;
+                }
             }
-        } else {
-            dfs(offset, stored_edges, query_at, answer, dsu, 2 * node, base);
-            dfs(offset, stored_edges, query_at, answer, dsu, 2 * node + 1, base);
+        };
+        std::vector<int> offset(2 * base + 1);
+        distribute([&](int node, int) { ++offset[node + 1]; });
+        for (int i = 1; i <= 2 * base; ++i) offset[i] += offset[i - 1];
+        std::vector<int> ids(offset.back());
+        {
+            auto cursor = offset;
+            distribute([&](int node, int id) { ids[cursor[node]++] = id; });
         }
-        dsu.rollback(snapshot);
+        auto dfs = [&](auto&& self, int node) -> void {
+            const int snapshot = state.snapshot();
+            for (int i = offset[node]; i < offset[node + 1]; ++i) {
+                const Edge& edge = _edges[ids[i]];
+                state.merge(edge.u, edge.v);
+            }
+            if (node < base) {
+                self(self, 2 * node);
+                self(self, 2 * node + 1);
+            } else if (node - base < _time) {
+                visit(node - base);
+            }
+            state.rollback(snapshot);
+        };
+        dfs(dfs, 1);
     }
 
    public:
-    OfflineDynamicConnectivity() : OfflineDynamicConnectivity(0) {}
-
-    explicit OfflineDynamicConnectivity(int n) : _n(n) {
-        assert(0 <= n);
-    }
-
     int size() const {
         return _n;
     }
 
     int edge_count() const {
         return int(_edges.size());
-    }
-
-    int query_count() const {
-        return int(_queries.size());
     }
 
     int operation_count() const {
@@ -85,11 +95,6 @@ struct OfflineDynamicConnectivity {
     void reserve_edges(int count) {
         assert(0 <= count);
         _edges.reserve(count);
-    }
-
-    void reserve_queries(int count) {
-        assert(0 <= count);
-        _queries.reserve(count);
     }
 
     bool edge_alive(int edge_id) const {
@@ -115,6 +120,33 @@ struct OfflineDynamicConnectivity {
         _time++;
         return true;
     }
+};
+
+}  // namespace internal
+
+struct OfflineDynamicConnectivity : internal::OfflineEdgeTimeline {
+   private:
+    struct Query {
+        int u;
+        int v;
+        int time;
+    };
+
+    std::vector<Query> _queries;
+
+   public:
+    OfflineDynamicConnectivity() : OfflineDynamicConnectivity(0) {}
+
+    explicit OfflineDynamicConnectivity(int n) : OfflineEdgeTimeline(n) {}
+
+    int query_count() const {
+        return int(_queries.size());
+    }
+
+    void reserve_queries(int count) {
+        assert(0 <= count);
+        _queries.reserve(count);
+    }
 
     int add_query(int u, int v) {
         assert(0 <= u && u < _n);
@@ -128,53 +160,19 @@ struct OfflineDynamicConnectivity {
     std::vector<bool> solve() const {
         std::vector<bool> answer(_queries.size(), false);
         if (_queries.empty()) return answer;
-        if (_edges.empty()) {
-            for (int query_id = 0; query_id < int(_queries.size()); query_id++) {
-                answer[query_id] = _queries[query_id].u == _queries[query_id].v;
-            }
+        if (!edge_count()) {
+            for (int i = 0; i < query_count(); ++i) answer[i] = _queries[i].u == _queries[i].v;
             return answer;
         }
-
-        int base = 1;
-        while (base < _time) base *= 2;
-        int node_count = 2 * base;
-        std::vector<int> count(node_count, 0);
-        for (const Edge& edge : _edges) {
-            int end = edge.alive ? _time : edge.end;
-            if (edge.begin < end && edge.u != edge.v) {
-                int left = edge.begin + base;
-                int right = end + base;
-                while (left < right) {
-                    if (left & 1) count[left++]++;
-                    if (right & 1) count[--right]++;
-                    left /= 2;
-                    right /= 2;
-                }
-            }
-        }
-        std::vector<int> offset(node_count + 1, 0);
-        for (int node = 1; node < node_count; node++) offset[node + 1] = offset[node] + count[node];
-        std::vector<int> cursor = offset;
-        std::vector<std::pair<int, int>> stored_edges(offset[node_count]);
-        for (const Edge& edge : _edges) {
-            int end = edge.alive ? _time : edge.end;
-            if (edge.begin >= end || edge.u == edge.v) continue;
-            int left = edge.begin + base;
-            int right = end + base;
-            while (left < right) {
-                if (left & 1) stored_edges[cursor[left]++] = {edge.u, edge.v}, left++;
-                if (right & 1) --right, stored_edges[cursor[right]++] = {edge.u, edge.v};
-                left /= 2;
-                right /= 2;
-            }
-        }
-        std::vector<int> query_at(base, -1);
-        for (int query_id = 0; query_id < int(_queries.size()); query_id++) {
-            query_at[_queries[query_id].time] = query_id;
-        }
         RollbackDsu dsu(_n);
-        dsu.reserve_history(int(std::min<std::size_t>(_n, stored_edges.size())));
-        dfs(offset, stored_edges, query_at, answer, dsu, 1, base);
+        dsu.reserve_history(std::min(_n, edge_count()));
+        int next = 0;
+        traverse(dsu, [&](int time) {
+            if (next < query_count() && _queries[next].time == time) {
+                const auto& query = _queries[next];
+                answer[next++] = dsu.same(query.u, query.v);
+            }
+        });
         return answer;
     }
 };

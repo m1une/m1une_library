@@ -101,8 +101,8 @@ def main():
     stress = changed(base, *WORKFLOW, STRESS, "stress.py", "examples/stress", "*.hpp")
     submission = changed(
         base, *WORKFLOW, SUBMISSION, "expander.py", "compressor.py", "pch.hpp",
-        "template.hpp", "utilities/dynamic_bitset.hpp", "geometry/lattice_point_count.hpp",
-        "graph/all.hpp", "geometry/all.hpp", "algo/*all.hpp",
+        "template.hpp", "math/integer_division.hpp", "utilities/dynamic_bitset.hpp",
+        "geometry/lattice_point_count.hpp", "graph/all.hpp", "geometry/all.hpp", "algo/*all.hpp",
     )
     if stress:
         subprocess.run([sys.executable, STRESS], check=True)

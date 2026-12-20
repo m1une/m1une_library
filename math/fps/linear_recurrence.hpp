@@ -2,6 +2,7 @@
 #define M1UNE_FPS_LINEAR_RECURRENCE_HPP 1
 
 #include <cassert>
+#include <limits>
 #include <cstddef>
 #include <cstdint>
 #include <utility>
@@ -101,6 +102,65 @@ Mint linear_recurrence_kth(const std::vector<Mint>& initial,
     for (int i = 0; i < order; i++) denominator[i + 1] = Mint(0) - recurrence[i];
     Fps numerator = (Fps(initial) * denominator).pre(order);
     return coefficient_of_rational(std::move(numerator), std::move(denominator), index);
+}
+
+// Return a[index], ..., a[index+count-1] without advancing index + count
+// in the integer type. Reduce the shift operator modulo the characteristic
+// polynomial once, then apply it to every output by one correlation.
+template <class Mint>
+std::vector<Mint> linear_recurrence_terms(const std::vector<Mint>& initial,
+                                         const std::vector<Mint>& recurrence,
+                                         uint64_t index, int count) {
+    using Fps = FormalPowerSeries<Mint>;
+    assert(!initial.empty() && initial.size() == recurrence.size());
+    assert(count >= 0 && initial.size() <= std::size_t(std::numeric_limits<int>::max() - count));
+    if (!count) return {};
+    const int d = int(initial.size());
+    if (index < initial.size() && count <= d - int(index)) {
+        auto first = initial.begin() + int(index);
+        return std::vector<Mint>(first, first + count);
+    }
+    if (count == 1) return {linear_recurrence_kth(initial, recurrence, index)};
+
+    // Q(x) = 1 - c[0] x - ... - c[d-1] x^d. The first d+count-1
+    // terms suffice since the reduced shift has degree less than d.
+    Fps q(d + 1);
+    q[0] = 1;
+    for (int i = 0; i < d; ++i) q[i + 1] = Mint(0) - recurrence[i];
+    const int length = d + count - 1;
+    const Fps inverse = q.inv(length);
+    const Fps prefix = ((Fps(initial) * q).pre(d) * inverse).pre(length);
+    if (index < initial.size()) {
+        auto first = prefix.begin() + int(index);
+        return std::vector<Mint>(first, first + count);
+    }
+
+    // Start from the longest prefix of the bits of index that fits below d.
+    // Reversing each polynomial division turns it into multiplication by 1/Q.
+    const Fps characteristic = q.reversed();
+    const Fps reciprocal = inverse.pre(d);
+    int bits = 0;
+    uint64_t exponent = index;
+    while (exponent >= initial.size()) {
+        exponent >>= 1;
+        ++bits;
+    }
+    Fps shift(d);
+    shift[exponent] = 1;
+    while (bits > 0) {
+        const int bit = int((index >> --bits) & 1);
+        Fps square = shift * shift;
+        if (bit) square <<= 1;
+        const int high = int(square.size()) - d;
+        if (high > 0) {
+            Fps quotient = (square.reversed().pre(high) * reciprocal).pre(high).reversed();
+            square -= quotient * characteristic;
+        }
+        square.resize(d);
+        shift = std::move(square);
+    }
+    const Fps product = shift.reversed() * prefix;
+    return std::vector<Mint>(product.begin() + d - 1, product.begin() + length);
 }
 
 }  // namespace fps

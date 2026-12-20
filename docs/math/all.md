@@ -36,7 +36,7 @@ includes all of them. The default namespace is `m1une::math`, with
 | [`math/lucas.hpp`](https://m1une.github.io/m1une_library/math/lucas.hpp) | $\binom{n}{k}$ for large $n$ and a small prime $p$. The tables need $O(p)$ space. |
 | [`math/binomial_coefficient_mod.hpp`](https://m1une.github.io/m1une_library/math/binomial_coefficient_mod.hpp) | $\binom{n}{k}$ for a fixed composite modulus. Tables must fit for each prime power. |
 | [`math/prefix_sum_of_binom.hpp`](https://m1une.github.io/m1une_library/math/prefix_sum_of_binom.hpp) | Online or offline queries for $\sum_{k=0}^{m-1}\binom{n}{k}$. |
-| [`math/combinatorial_sequences.hpp`](https://m1une.github.io/m1une_library/math/combinatorial_sequences.hpp) | Catalan, Bell, Stirling, partition and derangement numbers. |
+| [`math/combinatorial_sequences.hpp`](https://m1une.github.io/m1une_library/math/combinatorial_sequences.hpp) | Subset counts, both kinds of Stirling numbers, Catalan, Bell, partition and derangement numbers. |
 | [`math/partition_function.hpp`](https://m1une.github.io/m1une_library/math/partition_function.hpp) | Integer partition numbers alone. |
 | [`math/bernoulli.hpp`](https://m1une.github.io/m1une_library/math/bernoulli.hpp) | Bernoulli numbers and polynomials, sums of powers and discrete integration. |
 {: .header-list}
@@ -45,6 +45,7 @@ includes all of them. The default namespace is `m1une::math`, with
 
 | Header | Use for |
 | --- | --- |
+| [`math/integer_division.hpp`](https://m1une.github.io/m1une_library/math/integer_division.hpp) | Floor and ceiling division, including negative divisors. |
 | [`math/integer_arithmetic.hpp`](https://m1une.github.io/m1une_library/math/integer_arithmetic.hpp) | Exact $\lfloor\sqrt{x}\rfloor$, $\lfloor\sqrt[k]{x}\rfloor$ and powers with overflow checks. |
 | [`math/bit_ceil.hpp`](https://m1une.github.io/m1une_library/math/bit_ceil.hpp) | Smallest power of two at least $n$. |
 | [`math/base_n.hpp`](https://m1une.github.io/m1une_library/math/base_n.hpp) | Convert integers to and from base-$b$ digits. |

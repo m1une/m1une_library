@@ -75,6 +75,9 @@ cat > "$work/main.cpp" <<'CPP'
 #include "ds/segtree/segtree.hpp"
 #endif
 
+// Exercise the reverse of the template-first include order below.
+#include "utilities/dynamic_bitset.hpp"
+#include "pch.hpp"
 #include "ds/segtree/lazy_segtree.hpp"
 #include "monoid/add.hpp"
 #include "acted_monoid/range_add_range_sum.hpp"
@@ -121,6 +124,9 @@ typename Container::size_type element_count(const Container& values) {
 
 int main() {
     const std::vector<long long> values{2, 4, 6};
+    m1une::utilities::DynamicBitset bits(65, true);
+    if (!bits.all_set() || !(bits.all)()) return 4;
+    if (!std::is_sorted(all(values))) return 5;
     // The local alias must not change the name of std::vector's member.
     using size_type = int;
     const size_type n = element_count(values);
