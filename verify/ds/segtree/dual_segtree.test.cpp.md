@@ -340,48 +340,48 @@ data:
     \ {\nnamespace ds {\n\n// A generic Dual Segment Tree for range monoid updates\
     \ and point queries.\ntemplate <m1une::monoid::IsMonoid Monoid>\nstruct DualSegtree\
     \ {\n    using T = typename Monoid::value_type;\n\n   private:\n    int _n, _size,\
-    \ _log;\n    std::vector<T> _d;\n\n    void all_apply(int k, const T& x) {\n \
-    \       _d[k] = Monoid::op(x, _d[k]);\n    }\n\n    void push(int k) {\n     \
-    \   all_apply(2 * k, _d[k]);\n        all_apply(2 * k + 1, _d[k]);\n        _d[k]\
-    \ = Monoid::id();\n    }\n\n   public:\n    // Constructs an empty dual segment\
-    \ tree.\n    DualSegtree() : DualSegtree(0) {}\n\n    // Constructs a dual segment\
-    \ tree of size `n`, initialized with the identity element.\n    explicit DualSegtree(int\
-    \ n) : DualSegtree(std::vector<T>(n, Monoid::id())) {}\n\n    // Constructs a\
-    \ dual segment tree from an existing vector.\n    explicit DualSegtree(const std::vector<T>&\
-    \ v) : _n(int(v.size())) {\n        _size = m1une::math::bit_ceil((unsigned int)(_n));\n\
+    \ _log;\n    std::vector<T> _d;\n    // Only internal nodes have pending updates.\
+    \ Tags need no equality test.\n    std::vector<unsigned char> _pending;\n\n  \
+    \  void all_apply(int k, const T& x) {\n        _d[k] = Monoid::op(x, _d[k]);\n\
+    \        if (k < _size) _pending[k] = 1;\n    }\n\n    void push(int k) {\n  \
+    \      if (!_pending[k]) return;\n        _pending[k] = 0;\n        all_apply(2\
+    \ * k, _d[k]);\n        all_apply(2 * k + 1, _d[k]);\n        _d[k] = Monoid::id();\n\
+    \    }\n\n   public:\n    // Constructs an empty dual segment tree.\n    DualSegtree()\
+    \ : DualSegtree(0) {}\n\n    // Constructs a dual segment tree of size `n`, initialized\
+    \ with the identity element.\n    explicit DualSegtree(int n) : _n(n) {\n    \
+    \    assert(n >= 0);\n        _size = m1une::math::bit_ceil((unsigned int)(_n));\n\
     \        _log = std::countr_zero(unsigned(_size));\n        _d.assign(2 * _size,\
-    \ Monoid::id());\n        for (int i = 0; i < _n; i++) _d[_size + i] = v[i];\n\
-    \    }\n    explicit DualSegtree(std::vector<T>&& v) : _n(int(v.size())) {\n \
-    \       _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
-    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
-    \ i++) _d[_size + i] = std::move(v[i]);\n    }\n\n    // Constructs a dual segment\
-    \ tree from a vector of a different type U.\n    // It automatically adapts to\
-    \ the Monoid's initialization requirements:\n    // 1. Monoid::make(val) if it\
-    \ exists.\n    // 2. Monoid::make(val, index) if the monoid requires global indices.\n\
-    \    // 3. static_cast<T>(val) as a fallback for simple monoids.\n    template\
-    \ <typename U>\n    requires (!std::same_as<U, T>) && (\n        requires(U x)\
-    \ { Monoid::make(x); } ||\n        requires(U x, int i) { Monoid::make(x, i);\
-    \ } ||\n        std::convertible_to<U, T>\n    )\n    explicit DualSegtree(const\
-    \ std::vector<U>& v) : _n(int(v.size())) {\n        _size = m1une::math::bit_ceil((unsigned\
-    \ int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n        _d.assign(2\
-    \ * _size, Monoid::id());\n        for (int i = 0; i < _n; i++) {\n          \
-    \  if constexpr (requires(U x) { Monoid::make(x); }) {\n                _d[_size\
-    \ + i] = Monoid::make(v[i]);\n            } else if constexpr (requires(U x, int\
-    \ idx) { Monoid::make(x, idx); }) {\n                _d[_size + i] = Monoid::make(v[i],\
-    \ i);\n            } else {\n                _d[_size + i] = static_cast<T>(v[i]);\n\
-    \            }\n        }\n    }\n\n    // Returns the number of elements.\n \
-    \   int size() const {\n        return _n;\n    }\n\n    // Returns whether the\
-    \ tree is empty.\n    bool empty() const {\n        return _n == 0;\n    }\n\n\
-    \    // Assigns x to the p-th element after applying pending updates on its path.\n\
-    \    void set(int p, T x) {\n        assert(0 <= p && p < _n);\n        p += _size;\n\
-    \        for (int i = _log; i >= 1; i--) push(p >> i);\n        _d[p] = std::move(x);\n\
-    \    }\n\n    // Returns the value of the p-th element after applying pending\
-    \ updates on its path.\n    T get(int p) {\n        assert(0 <= p && p < _n);\n\
-    \        p += _size;\n        for (int i = _log; i >= 1; i--) push(p >> i);\n\
-    \        return _d[p];\n    }\n\n    // Returns the value of the p-th element.\n\
-    \    T operator[](int p) {\n        return get(p);\n    }\n\n    // Applies x\
-    \ to the p-th element.\n    void apply(int p, T x) {\n        assert(0 <= p &&\
-    \ p < _n);\n        p += _size;\n        for (int i = _log; i >= 1; i--) push(p\
+    \ Monoid::id());\n        _pending.assign(_size, 0);\n    }\n\n    // Constructs\
+    \ a dual segment tree from an existing vector.\n    explicit DualSegtree(const\
+    \ std::vector<T>& v) : DualSegtree(int(v.size())) {\n        for (int i = 0; i\
+    \ < _n; i++) _d[_size + i] = v[i];\n    }\n    explicit DualSegtree(std::vector<T>&&\
+    \ v) : DualSegtree(int(v.size())) {\n        for (int i = 0; i < _n; i++) _d[_size\
+    \ + i] = std::move(v[i]);\n    }\n\n    // Constructs a dual segment tree from\
+    \ a vector of a different type U.\n    // It automatically adapts to the Monoid's\
+    \ initialization requirements:\n    // 1. Monoid::make(val) if it exists.\n  \
+    \  // 2. Monoid::make(val, index) if the monoid requires global indices.\n   \
+    \ // 3. static_cast<T>(val) as a fallback for simple monoids.\n    template <typename\
+    \ U>\n    requires (!std::same_as<U, T>) && (\n        requires(U x) { Monoid::make(x);\
+    \ } ||\n        requires(U x, int i) { Monoid::make(x, i); } ||\n        std::convertible_to<U,\
+    \ T>\n    )\n    explicit DualSegtree(const std::vector<U>& v) : DualSegtree(int(v.size()))\
+    \ {\n        for (int i = 0; i < _n; i++) {\n            if constexpr (requires(U\
+    \ x) { Monoid::make(x); }) {\n                _d[_size + i] = Monoid::make(v[i]);\n\
+    \            } else if constexpr (requires(U x, int idx) { Monoid::make(x, idx);\
+    \ }) {\n                _d[_size + i] = Monoid::make(v[i], i);\n            }\
+    \ else {\n                _d[_size + i] = static_cast<T>(v[i]);\n            }\n\
+    \        }\n    }\n\n    // Returns the number of elements.\n    int size() const\
+    \ {\n        return _n;\n    }\n\n    // Returns whether the tree is empty.\n\
+    \    bool empty() const {\n        return _n == 0;\n    }\n\n    // Assigns x\
+    \ to the p-th element after applying pending updates on its path.\n    void set(int\
+    \ p, T x) {\n        assert(0 <= p && p < _n);\n        p += _size;\n        for\
+    \ (int i = _log; i >= 1; i--) push(p >> i);\n        _d[p] = std::move(x);\n \
+    \   }\n\n    // Returns the value of the p-th element after applying pending updates\
+    \ on its path.\n    T get(int p) {\n        assert(0 <= p && p < _n);\n      \
+    \  p += _size;\n        for (int i = _log; i >= 1; i--) push(p >> i);\n      \
+    \  return _d[p];\n    }\n\n    // Returns the value of the p-th element.\n   \
+    \ T operator[](int p) {\n        return get(p);\n    }\n\n    // Applies x to\
+    \ the p-th element.\n    void apply(int p, T x) {\n        assert(0 <= p && p\
+    \ < _n);\n        p += _size;\n        for (int i = _log; i >= 1; i--) push(p\
     \ >> i);\n        all_apply(p, x);\n    }\n\n    // Applies x to all elements\
     \ in the range [l, r).\n    void apply(int l, int r, T x) {\n        assert(0\
     \ <= l && l <= r && r <= _n);\n        if (l == r) return;\n\n        l += _size;\n\
@@ -533,27 +533,20 @@ data:
     \ constexpr value_type make_assign(const T& b) {\n        return {T(0), b};\n\
     \    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 11 \"verify/ds/segtree/dual_segtree.test.cpp\"\
     \n\nusing mint = m1une::math::modint998244353;\nusing Affine = m1une::monoid::Affine<mint>;\n\
-    \nusing namespace std;\nusing ll = long long;\n\nvoid solve(\n    m1une::utilities::FastInput&\
-    \ fast_input,\n    m1une::utilities::FastOutput& fast_output\n) {\n    ll N, Q;\n\
-    \    fast_input >> N >> Q;\n    vector<Affine::value_type> a(N);\n    for (int\
-    \ i = 0; i < N; ++i) {\n        ll x;\n        fast_input >> x;\n        a[i]\
-    \ = {0, x};\n    }\n\n    m1une::ds::DualSegtree<Affine> seg(a);\n    assert(seg.size()\
-    \ == N);\n    assert(seg.empty() == (N == 0));\n    auto values = seg.to_vector();\n\
-    \    assert(int(values.size()) == N);\n    for (int i = 0; i < N; i++) {\n   \
-    \     assert(values[i].second == a[i].second);\n    }\n    for (int q = 0; q <\
-    \ Q; ++q) {\n        ll t;\n        fast_input >> t;\n        if (t == 0) {\n\
-    \            ll l, r, b, c;\n            fast_input >> l >> r >> b >> c;\n   \
-    \         seg.apply(l, r, {b, c});\n        } else {\n            ll i;\n    \
-    \        fast_input >> i;\n            fast_output << seg.get(i).second << '\\\
-    n';\n        }\n    }\n}\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n\
-    \    m1une::utilities::FastOutput fast_output;\n\n    solve(fast_input, fast_output);\n\
-    \    return 0;\n}\n"
-  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/range_affine_point_get\"\
-    \n\n#include \"../../../utilities/fast_io.hpp\"\n\n#include \"../../../ds/segtree/dual_segtree.hpp\"\
-    \n\n#include <bits/stdc++.h>\n\n#include \"../../../math/modint.hpp\"\n#include\
-    \ \"../../../monoid/affine.hpp\"\n\nusing mint = m1une::math::modint998244353;\n\
-    using Affine = m1une::monoid::Affine<mint>;\n\nusing namespace std;\nusing ll\
-    \ = long long;\n\nvoid solve(\n    m1une::utilities::FastInput& fast_input,\n\
+    \nusing namespace std;\nusing ll = long long;\n\nnamespace {\n\nstruct CountedAdd\
+    \ {\n    struct Item {\n        int value;\n    };\n    // Comparing the array\
+    \ would require an unavailable Item::operator==.\n    using value_type = array<Item,\
+    \ 1>;\n    static inline int calls = 0;\n\n    static value_type id() { return\
+    \ {}; }\n    static value_type op(const value_type& a, const value_type& b) {\n\
+    \        ++calls;\n        return {Item{a[0].value + b[0].value}};\n    }\n};\n\
+    \nvoid test_pending_updates() {\n    m1une::ds::DualSegtree<CountedAdd> seg(8);\n\
+    \    seg.apply(0, 8, {CountedAdd::Item{3}});\n    auto x = seg.get(2);\n    assert(x[0].value\
+    \ == 3);\n    int calls = CountedAdd::calls;\n    seg.set(2, {CountedAdd::Item{5}});\n\
+    \    assert(CountedAdd::calls == calls);\n\n    seg.apply(3, 8, {CountedAdd::Item{2}});\n\
+    \    calls = CountedAdd::calls;\n    seg.set(2, {CountedAdd::Item{7}});\n    assert(CountedAdd::calls\
+    \ == calls);\n    auto values = seg.to_vector();\n    for (int i = 0; i < 8; ++i)\
+    \ {\n        assert(values[i][0].value == (i < 2 ? 3 : i == 2 ? 7 : 5));\n   \
+    \ }\n}\n\n}  // namespace\n\nvoid solve(\n    m1une::utilities::FastInput& fast_input,\n\
     \    m1une::utilities::FastOutput& fast_output\n) {\n    ll N, Q;\n    fast_input\
     \ >> N >> Q;\n    vector<Affine::value_type> a(N);\n    for (int i = 0; i < N;\
     \ ++i) {\n        ll x;\n        fast_input >> x;\n        a[i] = {0, x};\n  \
@@ -565,9 +558,42 @@ data:
     \         ll l, r, b, c;\n            fast_input >> l >> r >> b >> c;\n      \
     \      seg.apply(l, r, {b, c});\n        } else {\n            ll i;\n       \
     \     fast_input >> i;\n            fast_output << seg.get(i).second << '\\n';\n\
-    \        }\n    }\n}\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n\
-    \    m1une::utilities::FastOutput fast_output;\n\n    solve(fast_input, fast_output);\n\
-    \    return 0;\n}\n"
+    \        }\n    }\n}\n\nint main() {\n    test_pending_updates();\n    m1une::utilities::FastInput\
+    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    solve(fast_input,\
+    \ fast_output);\n    return 0;\n}\n"
+  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/range_affine_point_get\"\
+    \n\n#include \"../../../utilities/fast_io.hpp\"\n\n#include \"../../../ds/segtree/dual_segtree.hpp\"\
+    \n\n#include <bits/stdc++.h>\n\n#include \"../../../math/modint.hpp\"\n#include\
+    \ \"../../../monoid/affine.hpp\"\n\nusing mint = m1une::math::modint998244353;\n\
+    using Affine = m1une::monoid::Affine<mint>;\n\nusing namespace std;\nusing ll\
+    \ = long long;\n\nnamespace {\n\nstruct CountedAdd {\n    struct Item {\n    \
+    \    int value;\n    };\n    // Comparing the array would require an unavailable\
+    \ Item::operator==.\n    using value_type = array<Item, 1>;\n    static inline\
+    \ int calls = 0;\n\n    static value_type id() { return {}; }\n    static value_type\
+    \ op(const value_type& a, const value_type& b) {\n        ++calls;\n        return\
+    \ {Item{a[0].value + b[0].value}};\n    }\n};\n\nvoid test_pending_updates() {\n\
+    \    m1une::ds::DualSegtree<CountedAdd> seg(8);\n    seg.apply(0, 8, {CountedAdd::Item{3}});\n\
+    \    auto x = seg.get(2);\n    assert(x[0].value == 3);\n    int calls = CountedAdd::calls;\n\
+    \    seg.set(2, {CountedAdd::Item{5}});\n    assert(CountedAdd::calls == calls);\n\
+    \n    seg.apply(3, 8, {CountedAdd::Item{2}});\n    calls = CountedAdd::calls;\n\
+    \    seg.set(2, {CountedAdd::Item{7}});\n    assert(CountedAdd::calls == calls);\n\
+    \    auto values = seg.to_vector();\n    for (int i = 0; i < 8; ++i) {\n     \
+    \   assert(values[i][0].value == (i < 2 ? 3 : i == 2 ? 7 : 5));\n    }\n}\n\n\
+    }  // namespace\n\nvoid solve(\n    m1une::utilities::FastInput& fast_input,\n\
+    \    m1une::utilities::FastOutput& fast_output\n) {\n    ll N, Q;\n    fast_input\
+    \ >> N >> Q;\n    vector<Affine::value_type> a(N);\n    for (int i = 0; i < N;\
+    \ ++i) {\n        ll x;\n        fast_input >> x;\n        a[i] = {0, x};\n  \
+    \  }\n\n    m1une::ds::DualSegtree<Affine> seg(a);\n    assert(seg.size() == N);\n\
+    \    assert(seg.empty() == (N == 0));\n    auto values = seg.to_vector();\n  \
+    \  assert(int(values.size()) == N);\n    for (int i = 0; i < N; i++) {\n     \
+    \   assert(values[i].second == a[i].second);\n    }\n    for (int q = 0; q < Q;\
+    \ ++q) {\n        ll t;\n        fast_input >> t;\n        if (t == 0) {\n   \
+    \         ll l, r, b, c;\n            fast_input >> l >> r >> b >> c;\n      \
+    \      seg.apply(l, r, {b, c});\n        } else {\n            ll i;\n       \
+    \     fast_input >> i;\n            fast_output << seg.get(i).second << '\\n';\n\
+    \        }\n    }\n}\n\nint main() {\n    test_pending_updates();\n    m1une::utilities::FastInput\
+    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    solve(fast_input,\
+    \ fast_output);\n    return 0;\n}\n"
   dependsOn:
   - utilities/fast_io.hpp
   - ds/segtree/dual_segtree.hpp
@@ -578,7 +604,7 @@ data:
   isVerificationFile: true
   path: verify/ds/segtree/dual_segtree.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-21 03:00:37+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/segtree/dual_segtree.test.cpp

@@ -46,48 +46,48 @@ data:
     \ {\nnamespace ds {\n\n// A generic Dual Segment Tree for range monoid updates\
     \ and point queries.\ntemplate <m1une::monoid::IsMonoid Monoid>\nstruct DualSegtree\
     \ {\n    using T = typename Monoid::value_type;\n\n   private:\n    int _n, _size,\
-    \ _log;\n    std::vector<T> _d;\n\n    void all_apply(int k, const T& x) {\n \
-    \       _d[k] = Monoid::op(x, _d[k]);\n    }\n\n    void push(int k) {\n     \
-    \   all_apply(2 * k, _d[k]);\n        all_apply(2 * k + 1, _d[k]);\n        _d[k]\
-    \ = Monoid::id();\n    }\n\n   public:\n    // Constructs an empty dual segment\
-    \ tree.\n    DualSegtree() : DualSegtree(0) {}\n\n    // Constructs a dual segment\
-    \ tree of size `n`, initialized with the identity element.\n    explicit DualSegtree(int\
-    \ n) : DualSegtree(std::vector<T>(n, Monoid::id())) {}\n\n    // Constructs a\
-    \ dual segment tree from an existing vector.\n    explicit DualSegtree(const std::vector<T>&\
-    \ v) : _n(int(v.size())) {\n        _size = m1une::math::bit_ceil((unsigned int)(_n));\n\
+    \ _log;\n    std::vector<T> _d;\n    // Only internal nodes have pending updates.\
+    \ Tags need no equality test.\n    std::vector<unsigned char> _pending;\n\n  \
+    \  void all_apply(int k, const T& x) {\n        _d[k] = Monoid::op(x, _d[k]);\n\
+    \        if (k < _size) _pending[k] = 1;\n    }\n\n    void push(int k) {\n  \
+    \      if (!_pending[k]) return;\n        _pending[k] = 0;\n        all_apply(2\
+    \ * k, _d[k]);\n        all_apply(2 * k + 1, _d[k]);\n        _d[k] = Monoid::id();\n\
+    \    }\n\n   public:\n    // Constructs an empty dual segment tree.\n    DualSegtree()\
+    \ : DualSegtree(0) {}\n\n    // Constructs a dual segment tree of size `n`, initialized\
+    \ with the identity element.\n    explicit DualSegtree(int n) : _n(n) {\n    \
+    \    assert(n >= 0);\n        _size = m1une::math::bit_ceil((unsigned int)(_n));\n\
     \        _log = std::countr_zero(unsigned(_size));\n        _d.assign(2 * _size,\
-    \ Monoid::id());\n        for (int i = 0; i < _n; i++) _d[_size + i] = v[i];\n\
-    \    }\n    explicit DualSegtree(std::vector<T>&& v) : _n(int(v.size())) {\n \
-    \       _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
-    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
-    \ i++) _d[_size + i] = std::move(v[i]);\n    }\n\n    // Constructs a dual segment\
-    \ tree from a vector of a different type U.\n    // It automatically adapts to\
-    \ the Monoid's initialization requirements:\n    // 1. Monoid::make(val) if it\
-    \ exists.\n    // 2. Monoid::make(val, index) if the monoid requires global indices.\n\
-    \    // 3. static_cast<T>(val) as a fallback for simple monoids.\n    template\
-    \ <typename U>\n    requires (!std::same_as<U, T>) && (\n        requires(U x)\
-    \ { Monoid::make(x); } ||\n        requires(U x, int i) { Monoid::make(x, i);\
-    \ } ||\n        std::convertible_to<U, T>\n    )\n    explicit DualSegtree(const\
-    \ std::vector<U>& v) : _n(int(v.size())) {\n        _size = m1une::math::bit_ceil((unsigned\
-    \ int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n        _d.assign(2\
-    \ * _size, Monoid::id());\n        for (int i = 0; i < _n; i++) {\n          \
-    \  if constexpr (requires(U x) { Monoid::make(x); }) {\n                _d[_size\
-    \ + i] = Monoid::make(v[i]);\n            } else if constexpr (requires(U x, int\
-    \ idx) { Monoid::make(x, idx); }) {\n                _d[_size + i] = Monoid::make(v[i],\
-    \ i);\n            } else {\n                _d[_size + i] = static_cast<T>(v[i]);\n\
-    \            }\n        }\n    }\n\n    // Returns the number of elements.\n \
-    \   int size() const {\n        return _n;\n    }\n\n    // Returns whether the\
-    \ tree is empty.\n    bool empty() const {\n        return _n == 0;\n    }\n\n\
-    \    // Assigns x to the p-th element after applying pending updates on its path.\n\
-    \    void set(int p, T x) {\n        assert(0 <= p && p < _n);\n        p += _size;\n\
-    \        for (int i = _log; i >= 1; i--) push(p >> i);\n        _d[p] = std::move(x);\n\
-    \    }\n\n    // Returns the value of the p-th element after applying pending\
-    \ updates on its path.\n    T get(int p) {\n        assert(0 <= p && p < _n);\n\
-    \        p += _size;\n        for (int i = _log; i >= 1; i--) push(p >> i);\n\
-    \        return _d[p];\n    }\n\n    // Returns the value of the p-th element.\n\
-    \    T operator[](int p) {\n        return get(p);\n    }\n\n    // Applies x\
-    \ to the p-th element.\n    void apply(int p, T x) {\n        assert(0 <= p &&\
-    \ p < _n);\n        p += _size;\n        for (int i = _log; i >= 1; i--) push(p\
+    \ Monoid::id());\n        _pending.assign(_size, 0);\n    }\n\n    // Constructs\
+    \ a dual segment tree from an existing vector.\n    explicit DualSegtree(const\
+    \ std::vector<T>& v) : DualSegtree(int(v.size())) {\n        for (int i = 0; i\
+    \ < _n; i++) _d[_size + i] = v[i];\n    }\n    explicit DualSegtree(std::vector<T>&&\
+    \ v) : DualSegtree(int(v.size())) {\n        for (int i = 0; i < _n; i++) _d[_size\
+    \ + i] = std::move(v[i]);\n    }\n\n    // Constructs a dual segment tree from\
+    \ a vector of a different type U.\n    // It automatically adapts to the Monoid's\
+    \ initialization requirements:\n    // 1. Monoid::make(val) if it exists.\n  \
+    \  // 2. Monoid::make(val, index) if the monoid requires global indices.\n   \
+    \ // 3. static_cast<T>(val) as a fallback for simple monoids.\n    template <typename\
+    \ U>\n    requires (!std::same_as<U, T>) && (\n        requires(U x) { Monoid::make(x);\
+    \ } ||\n        requires(U x, int i) { Monoid::make(x, i); } ||\n        std::convertible_to<U,\
+    \ T>\n    )\n    explicit DualSegtree(const std::vector<U>& v) : DualSegtree(int(v.size()))\
+    \ {\n        for (int i = 0; i < _n; i++) {\n            if constexpr (requires(U\
+    \ x) { Monoid::make(x); }) {\n                _d[_size + i] = Monoid::make(v[i]);\n\
+    \            } else if constexpr (requires(U x, int idx) { Monoid::make(x, idx);\
+    \ }) {\n                _d[_size + i] = Monoid::make(v[i], i);\n            }\
+    \ else {\n                _d[_size + i] = static_cast<T>(v[i]);\n            }\n\
+    \        }\n    }\n\n    // Returns the number of elements.\n    int size() const\
+    \ {\n        return _n;\n    }\n\n    // Returns whether the tree is empty.\n\
+    \    bool empty() const {\n        return _n == 0;\n    }\n\n    // Assigns x\
+    \ to the p-th element after applying pending updates on its path.\n    void set(int\
+    \ p, T x) {\n        assert(0 <= p && p < _n);\n        p += _size;\n        for\
+    \ (int i = _log; i >= 1; i--) push(p >> i);\n        _d[p] = std::move(x);\n \
+    \   }\n\n    // Returns the value of the p-th element after applying pending updates\
+    \ on its path.\n    T get(int p) {\n        assert(0 <= p && p < _n);\n      \
+    \  p += _size;\n        for (int i = _log; i >= 1; i--) push(p >> i);\n      \
+    \  return _d[p];\n    }\n\n    // Returns the value of the p-th element.\n   \
+    \ T operator[](int p) {\n        return get(p);\n    }\n\n    // Applies x to\
+    \ the p-th element.\n    void apply(int p, T x) {\n        assert(0 <= p && p\
+    \ < _n);\n        p += _size;\n        for (int i = _log; i >= 1; i--) push(p\
     \ >> i);\n        all_apply(p, x);\n    }\n\n    // Applies x to all elements\
     \ in the range [l, r).\n    void apply(int l, int r, T x) {\n        assert(0\
     \ <= l && l <= r && r <= _n);\n        if (l == r) return;\n\n        l += _size;\n\
@@ -110,41 +110,41 @@ data:
     \n\nnamespace m1une {\nnamespace ds {\n\n// A generic Dual Segment Tree for range\
     \ monoid updates and point queries.\ntemplate <m1une::monoid::IsMonoid Monoid>\n\
     struct DualSegtree {\n    using T = typename Monoid::value_type;\n\n   private:\n\
-    \    int _n, _size, _log;\n    std::vector<T> _d;\n\n    void all_apply(int k,\
-    \ const T& x) {\n        _d[k] = Monoid::op(x, _d[k]);\n    }\n\n    void push(int\
-    \ k) {\n        all_apply(2 * k, _d[k]);\n        all_apply(2 * k + 1, _d[k]);\n\
+    \    int _n, _size, _log;\n    std::vector<T> _d;\n    // Only internal nodes\
+    \ have pending updates. Tags need no equality test.\n    std::vector<unsigned\
+    \ char> _pending;\n\n    void all_apply(int k, const T& x) {\n        _d[k] =\
+    \ Monoid::op(x, _d[k]);\n        if (k < _size) _pending[k] = 1;\n    }\n\n  \
+    \  void push(int k) {\n        if (!_pending[k]) return;\n        _pending[k]\
+    \ = 0;\n        all_apply(2 * k, _d[k]);\n        all_apply(2 * k + 1, _d[k]);\n\
     \        _d[k] = Monoid::id();\n    }\n\n   public:\n    // Constructs an empty\
     \ dual segment tree.\n    DualSegtree() : DualSegtree(0) {}\n\n    // Constructs\
     \ a dual segment tree of size `n`, initialized with the identity element.\n  \
-    \  explicit DualSegtree(int n) : DualSegtree(std::vector<T>(n, Monoid::id()))\
-    \ {}\n\n    // Constructs a dual segment tree from an existing vector.\n    explicit\
-    \ DualSegtree(const std::vector<T>& v) : _n(int(v.size())) {\n        _size =\
-    \ m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
-    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
-    \ i++) _d[_size + i] = v[i];\n    }\n    explicit DualSegtree(std::vector<T>&&\
-    \ v) : _n(int(v.size())) {\n        _size = m1une::math::bit_ceil((unsigned int)(_n));\n\
-    \        _log = std::countr_zero(unsigned(_size));\n        _d.assign(2 * _size,\
-    \ Monoid::id());\n        for (int i = 0; i < _n; i++) _d[_size + i] = std::move(v[i]);\n\
-    \    }\n\n    // Constructs a dual segment tree from a vector of a different type\
-    \ U.\n    // It automatically adapts to the Monoid's initialization requirements:\n\
-    \    // 1. Monoid::make(val) if it exists.\n    // 2. Monoid::make(val, index)\
-    \ if the monoid requires global indices.\n    // 3. static_cast<T>(val) as a fallback\
-    \ for simple monoids.\n    template <typename U>\n    requires (!std::same_as<U,\
-    \ T>) && (\n        requires(U x) { Monoid::make(x); } ||\n        requires(U\
-    \ x, int i) { Monoid::make(x, i); } ||\n        std::convertible_to<U, T>\n  \
-    \  )\n    explicit DualSegtree(const std::vector<U>& v) : _n(int(v.size())) {\n\
-    \        _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
-    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
-    \ i++) {\n            if constexpr (requires(U x) { Monoid::make(x); }) {\n  \
-    \              _d[_size + i] = Monoid::make(v[i]);\n            } else if constexpr\
-    \ (requires(U x, int idx) { Monoid::make(x, idx); }) {\n                _d[_size\
-    \ + i] = Monoid::make(v[i], i);\n            } else {\n                _d[_size\
-    \ + i] = static_cast<T>(v[i]);\n            }\n        }\n    }\n\n    // Returns\
-    \ the number of elements.\n    int size() const {\n        return _n;\n    }\n\
-    \n    // Returns whether the tree is empty.\n    bool empty() const {\n      \
-    \  return _n == 0;\n    }\n\n    // Assigns x to the p-th element after applying\
-    \ pending updates on its path.\n    void set(int p, T x) {\n        assert(0 <=\
-    \ p && p < _n);\n        p += _size;\n        for (int i = _log; i >= 1; i--)\
+    \  explicit DualSegtree(int n) : _n(n) {\n        assert(n >= 0);\n        _size\
+    \ = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
+    \        _d.assign(2 * _size, Monoid::id());\n        _pending.assign(_size, 0);\n\
+    \    }\n\n    // Constructs a dual segment tree from an existing vector.\n   \
+    \ explicit DualSegtree(const std::vector<T>& v) : DualSegtree(int(v.size())) {\n\
+    \        for (int i = 0; i < _n; i++) _d[_size + i] = v[i];\n    }\n    explicit\
+    \ DualSegtree(std::vector<T>&& v) : DualSegtree(int(v.size())) {\n        for\
+    \ (int i = 0; i < _n; i++) _d[_size + i] = std::move(v[i]);\n    }\n\n    // Constructs\
+    \ a dual segment tree from a vector of a different type U.\n    // It automatically\
+    \ adapts to the Monoid's initialization requirements:\n    // 1. Monoid::make(val)\
+    \ if it exists.\n    // 2. Monoid::make(val, index) if the monoid requires global\
+    \ indices.\n    // 3. static_cast<T>(val) as a fallback for simple monoids.\n\
+    \    template <typename U>\n    requires (!std::same_as<U, T>) && (\n        requires(U\
+    \ x) { Monoid::make(x); } ||\n        requires(U x, int i) { Monoid::make(x, i);\
+    \ } ||\n        std::convertible_to<U, T>\n    )\n    explicit DualSegtree(const\
+    \ std::vector<U>& v) : DualSegtree(int(v.size())) {\n        for (int i = 0; i\
+    \ < _n; i++) {\n            if constexpr (requires(U x) { Monoid::make(x); })\
+    \ {\n                _d[_size + i] = Monoid::make(v[i]);\n            } else if\
+    \ constexpr (requires(U x, int idx) { Monoid::make(x, idx); }) {\n           \
+    \     _d[_size + i] = Monoid::make(v[i], i);\n            } else {\n         \
+    \       _d[_size + i] = static_cast<T>(v[i]);\n            }\n        }\n    }\n\
+    \n    // Returns the number of elements.\n    int size() const {\n        return\
+    \ _n;\n    }\n\n    // Returns whether the tree is empty.\n    bool empty() const\
+    \ {\n        return _n == 0;\n    }\n\n    // Assigns x to the p-th element after\
+    \ applying pending updates on its path.\n    void set(int p, T x) {\n        assert(0\
+    \ <= p && p < _n);\n        p += _size;\n        for (int i = _log; i >= 1; i--)\
     \ push(p >> i);\n        _d[p] = std::move(x);\n    }\n\n    // Returns the value\
     \ of the p-th element after applying pending updates on its path.\n    T get(int\
     \ p) {\n        assert(0 <= p && p < _n);\n        p += _size;\n        for (int\
@@ -175,7 +175,7 @@ data:
   isVerificationFile: false
   path: ds/segtree/dual_segtree.hpp
   requiredBy: []
-  timestamp: '2026-12-19 02:03:40+09:00'
+  timestamp: '2026-12-21 03:00:37+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/segtree/dual_segtree.test.cpp
