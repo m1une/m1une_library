@@ -1,4 +1,4 @@
-#define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
+#define PROBLEM "https://judge.yosupo.jp/problem/division_of_polynomials"
 
 #include <cassert>
 #include <cstdint>
@@ -226,7 +226,23 @@ int main() {
     test_polynomial_operations();
     test_multipoint_and_recurrence();
 
-    long long a, b;
-    fast_input >> a >> b;
-    fast_output << a + b << '\n';
+    int n, m;
+    fast_input >> n >> m;
+    Fps f(n), g(m);
+    for (auto* poly : {&f, &g}) {
+        for (mint& x : *poly) {
+            int a;
+            fast_input >> a;
+            x = a;
+        }
+    }
+    auto [q, r] = f.divmod(g);
+    fast_output << q.size() << ' ' << r.size() << '\n';
+    for (const auto* poly : {&q, &r}) {
+        for (int i = 0; i < int(poly->size()); ++i) {
+            if (i) fast_output << ' ';
+            fast_output << (*poly)[i].val();
+        }
+        fast_output << '\n';
+    }
 }

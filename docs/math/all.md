@@ -118,7 +118,7 @@ positive integer $x$. Primality tests also accept zero.
 | Workload | Use | Cost |
 | --- | --- | --- |
 | Enumerate primes through $B$ or answer many bounded queries | [`PrimeSieve(B)`](https://m1une.github.io/m1une_library/math/prime_sieve.hpp) | $O(B)$ setup and space, $O(1)$ per primality test and $O(\log x)$ to factor $x\ge 2$ |
-| Test an isolated unsigned 64-bit value | [`is_prime(x)`](https://m1une.github.io/m1une_library/math/prime_factorization.hpp) | Deterministic on this range, $O(\log(x+2))$ modular multiplications |
+| Test an isolated unsigned 64-bit value | [`is_prime(x)`](https://m1une.github.io/m1une_library/math/prime_factorization.hpp) | Deterministic on this range, $O(\log x)$ modular multiplications |
 | Factor isolated positive 64-bit values | [`prime_factorize(x)`](https://m1une.github.io/m1une_library/math/prime_factorization.hpp) | No table up to $B$. Running time varies with the input. |
 
 Check memory before building the sieve. Its smallest-factor array stores

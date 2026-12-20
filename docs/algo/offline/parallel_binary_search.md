@@ -36,7 +36,7 @@ Callbacks:
 | `apply(event)` | Applies event `event`; events are passed in increasing order inside each round. |
 | `check(query)` | Returns whether query `query` is true in the current state. |
 
-The complexity is $O((E + Q)\log(E + 1))$ callback invocations, where $E$ is
+The complexity is $O((E + Q)\log E)$ callback invocations, where $E$ is
 `event_count` and $Q$ is `query_count`.
 
 ## Example

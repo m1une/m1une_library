@@ -74,8 +74,8 @@ polynomials and $L$ for the larger of the two input polynomial lengths.
 
 | Signature | Requirements | Time |
 | --- | --- | --- |
-| `template <class Mint> Mint linear_recurrence_kth(const std::vector<Mint>& initial, const std::vector<Mint>& recurrence, uint64_t index)` | Both vectors have the same length $d>0$. | $O(M(d)\log(k+2))$ |
-| `template <class Mint> Mint coefficient_of_rational(FormalPowerSeries<Mint> numerator, FormalPowerSeries<Mint> denominator, uint64_t index)` | The denominator is nonempty with $Q(0)\ne 0$. | $O(M(L)\log(k+2))$ |
+| `template <class Mint> Mint linear_recurrence_kth(const std::vector<Mint>& initial, const std::vector<Mint>& recurrence, uint64_t index)` | Both vectors have the same length $d>0$. | $O(M(d)\log k)$ |
+| `template <class Mint> Mint coefficient_of_rational(FormalPowerSeries<Mint> numerator, FormalPowerSeries<Mint> denominator, uint64_t index)` | The denominator is nonempty with $Q(0)\ne 0$. | $O(M(L)\log k)$ |
 | `template <class Mint> std::vector<Mint> berlekamp_massey(const std::vector<Mint>& sequence)` | Any prefix of length $N$, including an empty one. | $O(N^2)$ |
 
 The calls use $O(d)$, $O(L)$ and $O(N)$ auxiliary space, respectively,

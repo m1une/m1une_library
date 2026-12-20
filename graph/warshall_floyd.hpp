@@ -21,7 +21,7 @@ std::vector<std::vector<T>> warshall_floyd(std::vector<std::vector<T>> dist,
             for (int j = 0; j < n; j++) {
                 if (dist[k][j] == inf) continue;
                 T nd = dist[i][k] + dist[k][j];
-                if (nd < dist[i][j]) dist[i][j] = nd;
+                if (dist[i][j] == inf || nd < dist[i][j]) dist[i][j] = nd;
             }
         }
     }
@@ -36,7 +36,9 @@ std::vector<std::vector<T>> warshall_floyd(const Graph<T>& g, T inf = std::numer
     for (int v = 0; v < n; v++) {
         for (const auto& e : g[v]) {
             if (!e.alive) continue;
-            if (e.cost < dist[e.from][e.to]) dist[e.from][e.to] = e.cost;
+            if (dist[e.from][e.to] == inf || e.cost < dist[e.from][e.to]) {
+                dist[e.from][e.to] = e.cost;
+            }
         }
     }
     return warshall_floyd(std::move(dist), inf);
@@ -61,7 +63,7 @@ bool warshall_floyd_add_directed_edge(std::vector<std::vector<T>>& dist, int fro
         for (int j = 0; j < n; j++) {
             if (from_to[j] == inf) continue;
             T nd = to_from[i] + cost + from_to[j];
-            if (nd < dist[i][j]) {
+            if (dist[i][j] == inf || nd < dist[i][j]) {
                 dist[i][j] = nd;
                 updated = true;
             }
@@ -90,14 +92,14 @@ bool warshall_floyd_add_undirected_edge(std::vector<std::vector<T>>& dist, int u
         for (int j = 0; j < n; j++) {
             if (to_u[i] != inf && from_v[j] != inf) {
                 T nd = to_u[i] + cost + from_v[j];
-                if (nd < dist[i][j]) {
+                if (dist[i][j] == inf || nd < dist[i][j]) {
                     dist[i][j] = nd;
                     updated = true;
                 }
             }
             if (to_v[i] != inf && from_u[j] != inf) {
                 T nd = to_v[i] + cost + from_u[j];
-                if (nd < dist[i][j]) {
+                if (dist[i][j] == inf || nd < dist[i][j]) {
                     dist[i][j] = nd;
                     updated = true;
                 }

@@ -169,7 +169,20 @@ void test_affine_order() {
 
 }  // namespace
 
+void test_large_affine_domain() {
+    using AM = m1une::acted_monoid::RangeAffineRangeSum<long long>;
+    for (long long n : {1LL << 31, 1'000'000'000'000LL}) {
+        m1une::ds::DynamicLazySegtree<AM> seg(0, n, AM::make(0));
+        assert(AM::size(seg.all_prod()) == n);
+        seg.apply(0, n, {1, 1});
+        assert(seg.prod(0, n).sum == n);
+        seg.apply(1, n, {2, 1});
+        assert(seg.all_prod().sum == 3 * n - 2);
+    }
+}
+
 int main() {
+    test_large_affine_domain();
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

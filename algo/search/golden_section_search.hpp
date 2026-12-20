@@ -2,6 +2,7 @@
 #define M1UNE_ALGO_SEARCH_GOLDEN_SECTION_SEARCH_HPP 1
 
 #include <cassert>
+#include <cmath>
 #include <concepts>
 #include <numeric>
 #include <type_traits>
@@ -19,7 +20,7 @@ Int integer_golden_section_search(Int left, Int right, F f, Compare comp) {
 
     using UInt = std::make_unsigned_t<Int>;
     using Uint128 = unsigned __int128;
-    const Uint128 n = static_cast<Uint128>(static_cast<UInt>(right) - static_cast<UInt>(left));
+    const Uint128 n = UInt(UInt(right) - UInt(left));
 
     auto add_offset = [left](Uint128 offset) -> Int {
         if constexpr (std::signed_integral<Int>) {
@@ -48,11 +49,13 @@ Int integer_golden_section_search(Int left, Int right, F f, Compare comp) {
         fib0 = fib1;
         fib1 = fib2;
         fib2 = fib0 + fib1;
+        // A padded Fibonacci interval can exceed even 128 bits.
+        if (fib2 < fib1) break;
         ++k;
     }
 
     std::vector<std::pair<Uint128, Value>> cache;
-    cache.reserve(static_cast<unsigned>(k) + 4);
+    cache.reserve(fib2 < n ? 256 : static_cast<unsigned>(k) + 4);
 
     auto find_cached = [&](Uint128 pos) -> const Value* {
         for (const auto& [cached_pos, value] : cache) {
@@ -82,6 +85,17 @@ Int integer_golden_section_search(Int left, Int right, F f, Compare comp) {
         cache.emplace_back(pos, f(add_offset(pos)));
         return cache.back().second;
     };
+
+    if (fib2 < n) {
+        // Only possible for a nearly full-width 128-bit interval.
+        Uint128 lo = 0, hi = n - 1;
+        while (lo < hi) {
+            const Uint128 mid = lo + (hi - lo) / 2;
+            if (comp(get_value(mid + 1), get_value(mid))) lo = mid + 1;
+            else hi = mid;
+        }
+        return add_offset(lo);
+    }
 
     auto scan = [&](Uint128 scan_left, Uint128 scan_right) -> Int {
         Int best = add_offset(scan_left);
@@ -157,8 +171,8 @@ double golden_section_search_argmin(double left, double right, F f, int iteratio
     if (left == right || iterations == 0) return std::midpoint(left, right);
 
     constexpr double inv_phi = 0.6180339887498948482045868343656381177203;
-    double x1 = right - (right - left) * inv_phi;
-    double x2 = left + (right - left) * inv_phi;
+    double x1 = std::lerp(right, left, inv_phi);
+    double x2 = std::lerp(left, right, inv_phi);
     auto y1 = f(x1);
     auto y2 = f(x2);
 
@@ -167,13 +181,13 @@ double golden_section_search_argmin(double left, double right, F f, int iteratio
             left = x1;
             x1 = x2;
             y1 = std::move(y2);
-            x2 = left + (right - left) * inv_phi;
+            x2 = std::lerp(left, right, inv_phi);
             y2 = f(x2);
         } else {
             right = x2;
             x2 = x1;
             y2 = std::move(y1);
-            x1 = right - (right - left) * inv_phi;
+            x1 = std::lerp(right, left, inv_phi);
             y1 = f(x1);
         }
     }
@@ -193,8 +207,8 @@ double golden_section_search_argmax(double left, double right, F f, int iteratio
     if (left == right || iterations == 0) return std::midpoint(left, right);
 
     constexpr double inv_phi = 0.6180339887498948482045868343656381177203;
-    double x1 = right - (right - left) * inv_phi;
-    double x2 = left + (right - left) * inv_phi;
+    double x1 = std::lerp(right, left, inv_phi);
+    double x2 = std::lerp(left, right, inv_phi);
     auto y1 = f(x1);
     auto y2 = f(x2);
 
@@ -203,13 +217,13 @@ double golden_section_search_argmax(double left, double right, F f, int iteratio
             left = x1;
             x1 = x2;
             y1 = std::move(y2);
-            x2 = left + (right - left) * inv_phi;
+            x2 = std::lerp(left, right, inv_phi);
             y2 = f(x2);
         } else {
             right = x2;
             x2 = x1;
             y2 = std::move(y1);
-            x1 = right - (right - left) * inv_phi;
+            x1 = std::lerp(right, left, inv_phi);
             y1 = f(x1);
         }
     }

@@ -230,6 +230,7 @@ void test_randomized() {
 }
 
 int main() {
+    assert(m1une::utilities::DynamicBitset(65, true).all_set());
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

@@ -44,7 +44,7 @@ auto solve(const std::vector<T>& previous, int targets, int sources, Cost cost,
 
 // Offline layer: g[j] = min_i(previous[i] + cost(i,j)); previous is finalized.
 // Leftmost minimizing sources must be nondecreasing with target index. This is
-// weaker than total monotonicity. O(H + W log(H+1)) time, O(H) result memory.
+// weaker than total monotonicity. O(H + W log H) time, O(H) result memory.
 // Ties select smallest source. Empty sources give argmin=-1, value=R().
 template <class T, class Cost>
 auto monotone_transition(const std::vector<T>& previous, int state_count, Cost cost) {

@@ -165,12 +165,12 @@ Let $k$ be the number of congruences and $M$ the largest input modulus
 
 | Function | Time |
 | --- | --- |
-| `extended_gcd(a, b)` | $O(\log(\max(\lvert a\rvert,\lvert b\rvert)+2))$ |
-| `pow_mod(a, e, m)` | $O(\log(e+2))$ |
-| `inv_gcd(a, m)` | $O(\log(m+1))$ |
-| `inv_mod(a, m)` | $O(\log(m+1))$ |
-| `crt(remainders, moduli)` | $O(1+k\log(M+1))$ |
-| `floor_sum(n, m, a, b)` | $O(\log(m+1))$ |
+| `extended_gcd(a, b)` | $O(\log \max(\lvert a\rvert,\lvert b\rvert))$ |
+| `pow_mod(a, e, m)` | $O(\log e)$ |
+| `inv_gcd(a, m)` | $O(\log m)$ |
+| `inv_mod(a, m)` | $O(\log m)$ |
+| `crt(remainders, moduli)` | $O(k\log M)$ |
+| `floor_sum(n, m, a, b)` | $O(\log m)$ |
 
 Each call uses $O(1)$ auxiliary space. `crt` reads both input vectors by
 const reference.

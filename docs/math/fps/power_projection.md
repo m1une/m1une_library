@@ -41,8 +41,8 @@ Both functions are in `m1une::fps`. Let $n$ be `degree` and $m$ be
 
 | Function | Result at index $k$ for $0\le k<m$ | Time |
 | --- | --- | --- |
-| `power_projection(f, n, m)` | $[x^n]f(x)^k$ | $O(M(n+1)\log(n+2)+M(m))$ |
-| `power_projection(f, g, n, m)` | $[x^n]g(x)f(x)^k$ | $O(M(n+1)\log(n+2)+M(m))$ |
+| `power_projection(f, n, m)` | $[x^n]f(x)^k$ | $O(M(n)\log n+M(m))$ |
+| `power_projection(f, g, n, m)` | $[x^n]g(x)f(x)^k$ | $O(M(n)\log n+M(m))$ |
 
 * $n,m\ge 0$. The result has exactly $m$ entries. The convention $f^0=1$
   applies even when $f=0$. The inputs stay unchanged. Missing coefficients
@@ -53,7 +53,7 @@ Both functions are in `m1une::fps`. Let $n$ be `degree` and $m$ be
 * Use a static modular integer type supported by
   [convolution](https://m1une.github.io/m1une_library/math/fps/convolution.hpp).
   $M(s)$ is the time for a length-$s$ polynomial product, typically
-  $O(s\log(s+1))$. The algorithm uses $O(n+m+1)$ space. The packed
+  $O(s\log s)$. The algorithm uses $O(n+m)$ space. The packed
   products need transform lengths up to four times the smallest power
   of two at least $n+1$. For $f(0)\ne 0$ the final division also needs
   products of length-$m$ series.

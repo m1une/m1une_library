@@ -99,7 +99,11 @@ def main():
             sys.exit("Documentation example check failed")
 
     stress = changed(base, *WORKFLOW, STRESS, "stress.py", "examples/stress", "*.hpp")
-    submission = changed(base, *WORKFLOW, SUBMISSION, "expander.py", "compressor.py")
+    submission = changed(
+        base, *WORKFLOW, SUBMISSION, "expander.py", "compressor.py", "pch.hpp",
+        "template.hpp", "utilities/dynamic_bitset.hpp", "geometry/lattice_point_count.hpp",
+        "graph/all.hpp", "geometry/all.hpp", "algo/*all.hpp",
+    )
     if stress:
         subprocess.run([sys.executable, STRESS], check=True)
     if submission:

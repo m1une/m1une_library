@@ -1,4 +1,4 @@
-"""Compile standalone C++ examples from Markdown without running them."""
+"""Compile standalone Markdown examples and run explicitly marked ones."""
 
 import argparse
 import os
@@ -7,6 +7,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*(\S*)")
@@ -33,18 +34,31 @@ def examples(text):
 
 def check(path, compiler):
     count = failures = 0
-    for line, source in examples(path.read_text(encoding="utf-8")):
+    text = path.read_text(encoding="utf-8")
+    lines = text.splitlines()
+    for line, source in examples(text):
+        run = line >= 3 and lines[line - 3].strip() == "<!-- verify-run -->"
         count += 1
         # Keep diagnostics aligned with the original Markdown, even for
         # multiple independent examples on the same page.
         name = path.as_posix().replace('\\', '\\\\').replace('"', '\\"')
-        result = subprocess.run(
-            [*compiler, "-std=gnu++20", "-I", str(ROOT), "-fsyntax-only", "-x", "c++", "-"],
-            input=f'#line {line} "{name}"\n{source}', text=True, cwd=ROOT,
-        )
-        if result.returncode:
-            print(f"{path}:{line}: example failed to compile", file=sys.stderr)
-            failures += 1
+        with tempfile.TemporaryDirectory() as directory:
+            exe = Path(directory) / "example"
+            flags = ["-o", str(exe)] if run else ["-fsyntax-only"]
+            result = subprocess.run(
+                [*compiler, "-std=gnu++20", "-I", str(ROOT), *flags, "-x", "c++", "-"],
+                input=f'#line {line} "{name}"\n{source}', text=True, cwd=ROOT,
+            )
+            if result.returncode:
+                print(f"{path}:{line}: example failed to compile", file=sys.stderr)
+                failures += 1
+            elif run:
+                try:
+                    subprocess.run([str(exe)], cwd=directory, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.DEVNULL, timeout=5, check=True)
+                except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+                    print(f"{path}:{line}: example failed: {error}", file=sys.stderr)
+                    failures += 1
     return count, failures
 
 

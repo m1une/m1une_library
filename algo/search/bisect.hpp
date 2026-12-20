@@ -41,7 +41,8 @@ long long last_true(long long ok, long long ng, F pred) {
 template <typename F>
 double real_first_true(double ng, double ok, F pred, int iterations = 80) {
     for (int i = 0; i < iterations; ++i) {
-        double mid = (ng + ok) / 2.0;
+        const double mid = std::midpoint(ng, ok);
+        if (mid == ng || mid == ok) break;
         if (pred(mid)) {
             ok = mid;
         } else {

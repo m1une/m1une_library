@@ -1,4 +1,4 @@
-#define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
+#define PROBLEM "https://judge.yosupo.jp/problem/montmort_number_mod"
 
 #include <algorithm>
 #include <cassert>
@@ -375,7 +375,14 @@ int main() {
     test_combinatorics();
     test_combinatorial_sequences();
 
-    long long a, b;
-    fast_input >> a >> b;
-    fast_output << a + b << '\n';
+    using Dynamic = m1une::math::DynamicModInt<>;
+    int n, mod;
+    fast_input >> n >> mod;
+    Dynamic::set_mod(mod);
+    auto values = m1une::math::derangement_numbers<Dynamic>(n);
+    for (int i = 1; i <= n; ++i) {
+        if (i > 1) fast_output << ' ';
+        fast_output << values[i].val();
+    }
+    fast_output << '\n';
 }

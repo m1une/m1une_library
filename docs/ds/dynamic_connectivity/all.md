@@ -18,7 +18,7 @@ Include the linked header separately for static graphs and DSU variants.
 | Arbitrary deletions, the next operation depends on an answer | [`OnlineDynamicConnectivity`](https://m1une.github.io/m1une_library/ds/dynamic_connectivity/online_dynamic_connectivity.hpp) | Amortized $O(\log N)$ insertions and queries. Tree-edge deletions may scan a component. |
 
 For $Q$ recorded operations including $L$ insertions, the offline solver
-uses $O(N+(Q+L\log(Q+2))\log(N+2))$ time. Both dynamic solvers return a
+uses $O(N+(Q+L\log Q)\log N)$ time. Both dynamic solvers return a
 distinct ID for each insertion. Pass that ID to `erase_edge` to delete
 one copy of a parallel edge.
 

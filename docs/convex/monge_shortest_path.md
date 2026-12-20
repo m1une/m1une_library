@@ -23,9 +23,9 @@ Both functions use `m1une::convex` and return the same result type.
 | Signature | Time | Memory |
 | --- | --- | --- |
 | `template<class T, class Cost> MongeShortestPathResult<T> monge_shortest_path(int vertex_count, Cost cost, T infinity, int minimum_step = 1)` | $O(N)$ for every $D$ | $O(N)$ |
-| `template<class T, class Cost> MongeShortestPathResult<T> anti_monge_shortest_path(int vertex_count, Cost cost, T infinity, int minimum_step = 1)` | $O(N\log(N+1)+ND)$ | $O(N)$ |
+| `template<class T, class Cost> MongeShortestPathResult<T> anti_monge_shortest_path(int vertex_count, Cost cost, T infinity, int minimum_step = 1)` | $O(N\log N+ND)$ | $O(N)$ |
 
-For anti-Monge, $D=1$ or $D=2$ gives $O(N\log(N+1))$. If $D\ge N$,
+For anti-Monge, $D=1$ or $D=2$ gives $O(N\log N)$. If $D\ge N$,
 both routines return after $O(N)$ initialization. Counts and minimum steps
 are asserted nonnegative and positive respectively. Arithmetic and cost
 evaluation are assumed constant time. Inputs are not modified.
@@ -94,7 +94,7 @@ change anti-Monge to Monge.
 Let `p=max(l,m-D+1)` and `q=min(r,m+D-1)`. Partition cross edges into complete
 rectangles `[l,m) -> [q,r)` and `[l,p) -> [m,q)`, and scan legal pairs in the
 small corner `[p,m) -> [m,q)` directly. Stop recursion at blocks of size `<=D`.
-Rectangle work totals $O(N\log(N+1))$. There are $O(N/D)$ larger blocks and
+Rectangle work totals $O(N\log N)$. There are $O(N/D)$ larger blocks and
 $O(D^2)$ corner pairs per block, hence $O(ND)$ boundary work. For $D=1,2$,
 the corner contains no legal pairs. Arbitrary reordering is safe **inside a
 complete rectangle**, where every source-target pair exists; it cannot be

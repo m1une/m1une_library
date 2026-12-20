@@ -1,4 +1,4 @@
-#define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
+#define PROBLEM "https://judge.yosupo.jp/problem/range_affine_range_sum_large_array"
 
 #include "../../../ds/segtree/persistent_dynamic_lazy_segtree.hpp"
 
@@ -143,7 +143,20 @@ int main() {
     test_randomized();
     test_affine_order();
 
-    long long a, b;
-    fast_input >> a >> b;
-    fast_output << a + b << '\n';
+    using Mint = m1une::math::modint998244353;
+    using AM = m1une::acted_monoid::RangeAffineRangeSum<Mint>;
+    int n, q;
+    fast_input >> n >> q;
+    m1une::ds::PersistentDynamicLazySegtree<AM, int> seg(0, n, AM::make(0));
+    while (q--) {
+        int type, l, r;
+        fast_input >> type >> l >> r;
+        if (type == 0) {
+            int b, c;
+            fast_input >> b >> c;
+            seg.apply_inplace(l, r, {Mint(b), Mint(c)});
+        } else {
+            fast_output << seg.prod(l, r).sum.val() << '\n';
+        }
+    }
 }

@@ -12,6 +12,10 @@ costs are supported and one optimal path can be restored.
 The graph must be directed and acyclic. A cyclic graph returns `std::nullopt`.
 Inactive edges are ignored.
 
+Use `reachable(v)` to test reachability. A finite distance can equal
+`neg_inf`, which is only the initial value for unreachable vertices.
+Every path sum evaluated during relaxation must fit in `T`.
+
 ## Requirements
 
 The edge cost type `T` must be ordered and support construction from `0`,
@@ -27,6 +31,7 @@ indices have no additional effect.
 
 | Member / method | Type / signature | Meaning | Complexity |
 | --- | --- | --- | --- |
+| `reached` | `std::vector<bool>` | Whether each vertex was reached from a source. | Access: $O(1)$ |
 | `dist` | `std::vector<T>` | Maximum distance to each vertex, or `neg_inf` if unreachable. | Access: $O(1)$ |
 | `parent` | `std::vector<int>` | Previous vertex on one maximum path, or `-1`. | Access: $O(1)$ |
 | `parent_edge` | `std::vector<int>` | Original edge id entering the vertex, or `-1`. | Access: $O(1)$ |

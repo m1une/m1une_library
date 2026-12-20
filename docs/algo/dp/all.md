@@ -41,7 +41,7 @@ nondecreasing-slope requirement.
 
 | Recurrence | Required structure | Use | Time |
 | --- | --- | --- | --- |
-| $g_j=\min_i(f_i+C(i,j))$ | Previous layer fixed, leftmost minimizing indices nondecreasing | [`monotone_transition`](https://m1une.github.io/m1une_library/convex/monge_transition.hpp) | $O(H+W\log(H+1))$ |
+| $g_j=\min_i(f_i+C(i,j))$ | Previous layer fixed, leftmost minimizing indices nondecreasing | [`monotone_transition`](https://m1une.github.io/m1une_library/convex/monge_transition.hpp) | $O(H+W\log H)$ |
 | Same layer transition | Previous layer fixed, Monge cost matrix | [`monge_transition`](https://m1une.github.io/m1une_library/convex/monge_transition.hpp) | $O(H+W)$ |
 | $d_j=\min_{i\le j-D}(d_i+C(i,j))$ | Forward Monge recurrence from $d_0=0$, minimum step $D\ge 1$ | [`monge_shortest_path`](https://m1une.github.io/m1une_library/convex/monge_shortest_path.hpp) | $O(N)$ |
 | $d_{l,r}=w(l,r)+\min_{l<k<r}(d_{l,k}+d_{k,r})$ | Leftmost splits satisfy Knuth monotonicity | [`knuth_optimization`](https://m1une.github.io/m1une_library/algo/dp/knuth_optimization.hpp) | $O(N^2)$ |

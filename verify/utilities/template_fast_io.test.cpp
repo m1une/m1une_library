@@ -67,7 +67,21 @@ void test_output_helpers() {
     );
 }
 
+void test_division() {
+    assert(ceil(INT_MAX, 2) == INT_MAX / 2 + 1);
+    assert(bmod(INT_MIN, 3) == 1 && divmod(INT_MIN, 3).second == 1);
+    for (int a = -25; a <= 25; ++a) {
+        for (int b = -10; b <= 10; ++b) {
+            if (b == 0) continue;
+            auto [q, r] = divmod(a, b);
+            assert(q == std::floor(double(a) / b) && r == a - b * q);
+            assert(ceil(a, b) == std::ceil(double(a) / b));
+        }
+    }
+}
+
 int main() {
+    test_division();
     test_output_helpers();
 
     long long a, b;

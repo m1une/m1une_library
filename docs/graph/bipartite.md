@@ -135,7 +135,7 @@ least one incident edge; otherwise the method returns `std::nullopt`.
 | `bipartite` | `template <class T> BipartiteResult bipartite(const Graph<T>& g)` | Returns a bipartite flag and colors. | $O(N + M)$ |
 | `is_bipartite` | `template <class T> bool is_bipartite(const Graph<T>& g)` | Returns only the bipartite flag. | $O(N + M)$ |
 | `make_bipartite_matching` | `template <class T> std::optional<BipartiteMatchingGraph> make_bipartite_matching(const Graph<T>& g)` | Builds a `BipartiteMatching` from a bipartite `Graph<T>`, or returns `std::nullopt`. | $O(N + M)$ |
-| `bipartite_edge_coloring` | `BipartiteEdgeColoringResult bipartite_edge_coloring(int left_size, int right_size, const std::vector<std::pair<int, int>>& edges)` | Returns an optimal coloring of an explicitly separated bipartite multigraph. | $O(L+R+M\sqrt{M/\Delta+1}\log(\Delta+1))$ |
+| `bipartite_edge_coloring` | `BipartiteEdgeColoringResult bipartite_edge_coloring(int left_size, int right_size, const std::vector<std::pair<int, int>>& edges)` | Returns an optimal coloring of an explicitly separated bipartite multigraph. | $O(L+R+M\sqrt{M/\Delta}\log \Delta)$ |
 
 ## Matching Methods
 

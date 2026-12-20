@@ -24,8 +24,8 @@ Let $H$ be the target count and $W$ the source count.
 
 | Exact signature (deduced return type as above) | Required property | Time |
 | --- | --- | --- |
-| `template<class T, class Cost> auto monotone_transition(const std::vector<T>& previous, int state_count, Cost cost)` | Leftmost minimizing sources of the **full matrix including previous** are nondecreasing. | $O(H+W\log(H+1))$ |
-| `template<class T, class Cost> auto monotone_transition(const std::vector<T>& previous, std::span<const int> targets, std::span<const int> sources, Cost cost)` | Same property in supplied target/source orders. | $O(H+W\log(H+1))$ |
+| `template<class T, class Cost> auto monotone_transition(const std::vector<T>& previous, int state_count, Cost cost)` | Leftmost minimizing sources of the **full matrix including previous** are nondecreasing. | $O(H+W\log H)$ |
+| `template<class T, class Cost> auto monotone_transition(const std::vector<T>& previous, std::span<const int> targets, std::span<const int> sources, Cost cost)` | Same property in supplied target/source orders. | $O(H+W\log H)$ |
 | `template<class T, class Cost> auto monge_transition(const std::vector<T>& previous, int state_count, Cost cost)` | `cost(source,target)` is Monge in natural orders. | $O(H+W)$ |
 | `template<class T, class Cost> auto monge_transition(const std::vector<T>& previous, std::span<const int> targets, std::span<const int> sources, Cost cost)` | `cost(sources[c],targets[r])` is Monge in those orders. | $O(H+W)$ |
 | `template<class T, class Cost> auto anti_monge_transition(const std::vector<T>& previous, int state_count, Cost cost)` | Anti-Monge in natural orders; reverses sources internally. | $O(H+W)$ |
@@ -42,7 +42,7 @@ Ordered lists contain distinct nonnegative IDs, with every source indexing
 permutations are both allowed. No ordering is inferred or sorted.
 
 SMAWK versions use $O(H+W)$ memory including results. The monotone versions
-use $O(H+\log(H+1))$ memory. Ordered argument validation adds $O(H+W)$ time,
+use $O(H)$ memory. Ordered argument validation adds $O(H+W)$ time,
 including the degenerate empty-target case. All times assume constant-time
 costs, addition, and comparison.
 

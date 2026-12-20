@@ -59,15 +59,15 @@ Memory usage is $O(I)$, with one balanced-tree node per stored interval.
 | `int size() const` | Returns the number of stored intervals, not the covered length. | $O(1)$ |
 | `bool empty() const` | Returns whether no point is covered. | $O(1)$ |
 | `void clear()` | Removes all intervals without invoking callbacks. | $O(I)$ |
-| `const_iterator find(Key x) const` | Returns the interval containing `x`, or `end()` when uncovered. `x` need not be a boundary. | $O(\log(I + 1))$ |
-| `bool contains(Key x) const` | Returns whether `x` is covered. | $O(\log(I + 1))$ |
-| `const T& get(Key x) const` | Returns the value at a covered point. Asserts if `x` is uncovered. | $O(\log(I + 1))$ |
-| `const T* get_if(Key x) const` | Returns a pointer to the value at `x`, or `nullptr` when uncovered. | $O(\log(I + 1))$ |
-| `void assign(Key l, Key r, T value)` | Overwrites `[l, r)`, filling gaps and coalescing equal neighbors. | Amortized $O(\log(I + 1) + K)$ |
-| `template <class Callback> void assign(Key l, Key r, T value, Callback&& on_erase)` | Reports the old covered portions, then performs the assignment. | Amortized $O(\log(I + 1) + K)$ |
-| `void erase(Key l, Key r)` | Removes coverage on `[l, r)` and preserves the parts outside it. | Amortized $O(\log(I + 1) + K)$ |
-| `template <class Callback> void erase(Key l, Key r, Callback&& on_erase)` | Reports the removed covered portions, then erases them. | Amortized $O(\log(I + 1) + K)$ |
-| `template <class Callback> void for_each(Key l, Key r, Callback&& callback) const` | Visits the covered portions of `[l, r)` without changing the map. | $O(\log(I + 1) + K)$ |
+| `const_iterator find(Key x) const` | Returns the interval containing `x`, or `end()` when uncovered. `x` need not be a boundary. | $O(\log I)$ |
+| `bool contains(Key x) const` | Returns whether `x` is covered. | $O(\log I)$ |
+| `const T& get(Key x) const` | Returns the value at a covered point. Asserts if `x` is uncovered. | $O(\log I)$ |
+| `const T* get_if(Key x) const` | Returns a pointer to the value at `x`, or `nullptr` when uncovered. | $O(\log I)$ |
+| `void assign(Key l, Key r, T value)` | Overwrites `[l, r)`, filling gaps and coalescing equal neighbors. | Amortized $O(\log I + K)$ |
+| `template <class Callback> void assign(Key l, Key r, T value, Callback&& on_erase)` | Reports the old covered portions, then performs the assignment. | Amortized $O(\log I + K)$ |
+| `void erase(Key l, Key r)` | Removes coverage on `[l, r)` and preserves the parts outside it. | Amortized $O(\log I + K)$ |
+| `template <class Callback> void erase(Key l, Key r, Callback&& on_erase)` | Reports the removed covered portions, then erases them. | Amortized $O(\log I + K)$ |
+| `template <class Callback> void for_each(Key l, Key r, Callback&& callback) const` | Visits the covered portions of `[l, r)` without changing the map. | $O(\log I + K)$ |
 | `std::vector<interval_type> to_vector() const` | Copies all interval records in coordinate order. | $O(I)$ time and returned space |
 | `const_iterator begin() const` | Returns the first stored interval. | $O(1)$ |
 | `const_iterator end() const` | Returns the past-the-end iterator. | $O(1)$ |
@@ -103,7 +103,7 @@ is read-only so values cannot be changed without restoring the run invariant.
 One update can visit every stored interval. Over a sequence of assignments and
 erasures, however, each update creates at most a constant number of new runs.
 Starting with $I_0$ runs, $Q$ updates therefore take
-$O((I_0 + Q)\log(I_0 + Q + 1))$ amortized time, excluding callback costs.
+$O((I_0 + Q)\log(I_0 + Q))$ amortized time, excluding callback costs.
 Repeated `for_each` queries still pay for every run they visit.
 
 ## Example

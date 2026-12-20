@@ -1,4 +1,4 @@
-#define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
+#define PROBLEM "https://judge.yosupo.jp/problem/dynamic_tree_vertex_add_subtree_sum"
 
 #include <cassert>
 #include "../../../utilities/fast_io.hpp"
@@ -296,7 +296,32 @@ int main() {
     test_rooted_tree_utility_apis();
     test_random_vertex_path_updates();
 
-    long long a, b;
-    fast_input >> a >> b;
-    fast_output << a + b << '\n';
+    int n, q;
+    fast_input >> n >> q;
+    std::vector<long long> values(n);
+    for (auto& x : values) fast_input >> x;
+    m1une::ds::LazyLinkCutTree<AddSum> tree(values);
+    for (int i = 1; i < n; ++i) {
+        int u, v;
+        fast_input >> u >> v;
+        tree.link(u, v);
+    }
+    while (q--) {
+        int type, v;
+        fast_input >> type >> v;
+        if (type == 0) {
+            int u, w, x;
+            fast_input >> u >> w >> x;
+            tree.cut(v, u);
+            tree.link(w, x);
+        } else if (type == 1) {
+            long long x;
+            fast_input >> x;
+            tree.apply(v, x);
+        } else {
+            int p;
+            fast_input >> p;
+            fast_output << tree.subtree_prod(p, v).sum << '\n';
+        }
+    }
 }

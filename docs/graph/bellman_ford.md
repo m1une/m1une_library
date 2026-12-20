@@ -17,6 +17,10 @@ If the graph is a DAG, [`dag_shortest_path`](https://m1une.github.io/m1une_libra
 handles negative costs in linear time. For nonnegative costs, see the
 [shortest path guide](https://m1une.github.io/m1une_library/graph/shortest_path.hpp#choosing-a-shortest-path-algorithm).
 
+Use `reachable(v)` to test reachability. A finite distance can equal
+`inf`, which is only the initial value for unreachable vertices.
+Every path sum evaluated during relaxation must fit in `T`.
+
 ## Graph Orientation
 
 Direction is respected. `bellman_ford` works on directed graphs as written, and
@@ -31,6 +35,7 @@ The result contains these members:
 
 | Member | Type / Signature | Meaning |
 | --- | --- | --- |
+| `reached` | `std::vector<bool>` | Whether each vertex was reached from a source. |
 | `dist` | `std::vector<T>` | `dist[v]` is the best finite distance found from the source set, or `inf` if unreachable. |
 | `parent` | `std::vector<int>` | `parent[v]` is the previous vertex on the stored path, or `-1`. |
 | `parent_edge` | `std::vector<int>` | `parent_edge[v]` is the edge id used to enter `v`, or `-1`. |

@@ -26,7 +26,7 @@ natural column index, with the smallest index winning ties.
 
 | Signature | Meaning | Time |
 | --- | --- | --- |
-| `explicit Larsch(int size, Value value)` | Construct with nonnegative row count. | $O(N)$ allocated capacity, $O(\log(N+1))$ control work |
+| `explicit Larsch(int size, Value value)` | Construct with nonnegative row count. | $O(N)$ allocated capacity, $O(\log N)$ control work |
 | `int size() const` | Number of rows. | $O(1)$ |
 | `int processed_rows() const` | Answers already returned. | $O(1)$ |
 | `bool finished() const` | All rows answered (also true for zero rows). | $O(1)$ |

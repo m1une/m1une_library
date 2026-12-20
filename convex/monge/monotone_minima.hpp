@@ -29,7 +29,7 @@ void solve(int row_left, int row_right, int column_left, int column_right,
 
 // Fixed rectangular matrix; leftmost optimal columns must be nondecreasing.
 // Returns column indices, or -1 when there are no columns. Not an online DP.
-// O(H + W log(H+1)) time, O(H + log(H+1)) memory.
+// O(H + W log H) time, O(H) memory.
 template <class Value, class Compare = std::less<>>
 std::vector<int> monotone_row_optima(int row_count, int column_count, Value value,
                                      Compare compare = Compare()) {

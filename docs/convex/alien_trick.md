@@ -56,7 +56,7 @@ their respective types.
 ## Complexity
 
 If one oracle call takes $O(D)$ time, the helper takes
-$O(D \log(\mathrm{upper}-\mathrm{lower}+1))$ time and $O(1)$ additional space,
+$O(D \log(\mathrm{upper}-\mathrm{lower}))$ time and $O(1)$ additional space,
 excluding the oracle.
 
 ## Example

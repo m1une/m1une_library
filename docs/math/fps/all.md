@@ -73,7 +73,8 @@ below $n$. Both versions return dense results.
 
 Both square-root functions return `std::nullopt` if no root exists.
 For fixed-width exponents and modulus, a dense input of length $n$ takes
-$O(M(n))$ time. A sparse input with $s$ terms takes $O(n(s+1))$ time.
+$O(M(n))$ time. A sparse input with $s>0$ terms takes $O(ns)$ time.
+Writing the result for an empty input takes $O(n)$ time.
 For example, $1/(1-x-x^2)$ needs only three input terms even though the
 output is dense.
 
@@ -118,8 +119,8 @@ $w=y-1$ to get the same equation and $[x^4]y=[x^4]w$.
 
 | Desired value | Call | Time |
 | --- | --- | --- |
-| $[x^k]\frac{P(x)}{Q(x)}$ with $Q(0)\ne 0$ | [`coefficient_of_rational(P, Q, k)`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp) | $O(M(d)\log(k+2))$ |
-| $a_k$ from $a_i=\sum_{j=1}^d c_j a_{i-j}$ | [`linear_recurrence_kth(initial, recurrence, k)`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp) | $O(M(d)\log(k+2))$ |
+| $[x^k]\frac{P(x)}{Q(x)}$ with $Q(0)\ne 0$ | [`coefficient_of_rational(P, Q, k)`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp) | $O(M(d)\log k)$ |
+| $a_k$ from $a_i=\sum_{j=1}^d c_j a_{i-j}$ | [`linear_recurrence_kth(initial, recurrence, k)`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp) | $O(M(d)\log k)$ |
 
 Here $d$ bounds the lengths of $P,Q$ or is the recurrence
 order. The index $k$ can be a 64-bit unsigned integer. Supply

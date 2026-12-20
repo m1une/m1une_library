@@ -119,7 +119,28 @@ void test_dynamic_modint() {
     assert(other_dynamic_mint(8).val() == 1);
 }
 
+void test_wide_inputs() {
+    using M = m1une::math::ModInt<3000000000U>;
+    static_assert((M(-1) + M(-1)).val() == 2999999998U);
+    static_assert((M(0) - M(-1)).val() == 1);
+    static_assert(-M(0) == M(0) && -M(1) == M(-1));
+    std::mt19937 rng(13);
+    for (int i = 0; i < 10000; ++i) {
+        const uint64_t a = rng() % M::mod(), b = rng() % M::mod();
+        assert((M(a) + M(b)).val() == (a + b) % M::mod());
+        assert((M(a) - M(b)).val() == (a + M::mod() - b) % M::mod());
+    }
+    using D = m1une::math::DynamicModInt<42>;
+    D::set_mod(mint::mod());
+    constexpr __int128 x = __int128(1) << 64;
+    constexpr auto y = static_cast<unsigned __int128>(x);
+    static_assert(mint(x).val() == 932051910 && mint(y) == mint(x));
+    static_assert(mint(-x) == -mint(x));
+    assert(D(x).val() == mint(x).val() && D(y) == D(x) && D(-x) == -D(x));
+}
+
 int main() {
+    test_wide_inputs();
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

@@ -25,7 +25,7 @@ self-loops are supported. Inactive edges are treated as no-op insertion
 positions and receive merge time $M + 1$.
 
 The SCC traversals are iterative; only the divide-and-conquer recursion remains,
-and its depth is $O(\log(M + 1))$. The function does not mutate the graph.
+and its depth is $O(\log M)$. The function does not mutate the graph.
 
 ## Interface
 
@@ -36,7 +36,7 @@ std::vector<int> incremental_scc(const Graph<T>& graph);
 
 | Function | Description | Complexity |
 | --- | --- | --- |
-| `incremental_scc(graph)` | Returns the first same-SCC time for every edge ID. | $O((N + M) \log(M + 1))$ time and $O(N + M)$ auxiliary memory |
+| `incremental_scc(graph)` | Returns the first same-SCC time for every edge ID. | $O((N + M) \log M)$ time and $O(N + M)$ auxiliary memory |
 
 ## Example
 

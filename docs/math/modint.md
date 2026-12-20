@@ -45,7 +45,11 @@ template <int Id = 0>
 struct DynamicModInt;
 ```
 
-`Modulus` is a compile-time `uint32_t` value. `ModInt<Modulus>` is the value
+The fixed modulus satisfies $1\le M\le 2^{32}-1$. Integer constructors
+reduce the input before narrowing it, including signed and unsigned 128-bit
+integers. For example, `modint998244353(__int128(1) << 64)` equals $932051910$.
+
+`ModInt<Modulus>` is the value
 type returned by arithmetic operators and by `pow`, `inv`, and `raw`.
 
 `Id` distinguishes independent dynamic-modulus types. Every
@@ -77,7 +81,7 @@ The integral constructor accepts types such as `int`, `long long`,
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `uint32_t val() const` | Returns the stored value in `[0, Modulus - 1]`. | $O(1)$ |
-| `ModInt pow(long long n) const` | Computes the $n$-th power by binary exponentiation. | $O(\log (\lvert n\rvert + 1))$ plus one `inv()` if $n < 0$ |
+| `ModInt pow(long long n) const` | Computes the $n$-th power by binary exponentiation. | $O(\log \lvert n\rvert)$ plus one `inv()` if $n < 0$ |
 | `ModInt inv() const` | Returns the modular inverse. The value and $M$ must be coprime. | $O(1)$ for stored values $1$ through $16$, otherwise $O(\log M)$ |
 | `DynamicModInt inv() const` | Returns the modular inverse under the current modulus. The value and $M$ must be coprime. | $O(\log M)$ |
 | `static uint32_t mod()` | Returns the modulus associated with this type. | $O(1)$ |
@@ -103,6 +107,7 @@ the previous value.
 
 | Operators | Description | Complexity |
 | --- | --- | --- |
+| `-a` | Returns the additive inverse, including zero for `a == 0`. | $O(1)$ |
 | `+`, `-`, `*`, `+=`, `-=`, `*=` | Performs addition, subtraction, or multiplication with automatic modulo adjustment. | $O(1)$ |
 | `/`, `/=` | Multiplies by the modular inverse of the right-hand side. | $O(1)$ for fixed moduli and normalized divisors $1$ through $16$, otherwise $O(\log M)$ |
 | `++`, `--` | Increments or decrements while wrapping around `0` and `Modulus - 1`. | $O(1)$ |
@@ -111,7 +116,9 @@ the previous value.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
+#include <cassert>
 #include "math/modint.hpp"
 #include <iostream>
 
@@ -120,6 +127,8 @@ using mint = m1une::math::modint998244353;
 int main() {
     mint a = 1000000000;
     mint b = 1000000000;
+    assert(a + (-a) == 0);
+    assert(mint(__int128(1) << 64) == mint(2).pow(64));
 
     // Automatic modulo arithmetic
     mint c = a * b; // Will not overflow and handles modulo automatically

@@ -10,23 +10,7 @@
 #include <utility>
 #include <vector>
 
-#ifndef M1UNE_GEOMETRY_LATTICE_POINT_COUNT_USE_BOOST
-#if defined(__has_include)
-#if __has_include(<boost/multiprecision/cpp_int.hpp>)
-#define M1UNE_GEOMETRY_LATTICE_POINT_COUNT_USE_BOOST 1
-#else
-#define M1UNE_GEOMETRY_LATTICE_POINT_COUNT_USE_BOOST 0
-#endif
-#else
-#define M1UNE_GEOMETRY_LATTICE_POINT_COUNT_USE_BOOST 0
-#endif
-#endif
-
-#if M1UNE_GEOMETRY_LATTICE_POINT_COUNT_USE_BOOST
-#include <boost/multiprecision/cpp_int.hpp>
-#else
 #include "../utilities/bigint.hpp"
-#endif
 
 namespace m1une {
 namespace geometry {
@@ -40,18 +24,6 @@ struct LinearInequality {
 
 namespace lattice_point_count_detail {
 
-#if M1UNE_GEOMETRY_LATTICE_POINT_COUNT_USE_BOOST
-using Integer = boost::multiprecision::int256_t;
-
-inline Integer signed_int128_max() {
-    return (Integer(1) << 127) - 1;
-}
-
-inline __int128_t to_int128(const Integer& value) {
-    assert(0 <= value);
-    return static_cast<__int128_t>(value);
-}
-#else
 using Integer = ::m1une::utilities::BigInt;
 
 inline Integer signed_int128_max() {
@@ -73,7 +45,6 @@ inline __int128_t to_int128(const Integer& value) {
     }
     return static_cast<__int128_t>(result);
 }
-#endif
 
 struct Fraction {
     Integer numerator = 0;

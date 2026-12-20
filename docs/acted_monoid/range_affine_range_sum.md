@@ -11,7 +11,9 @@ An Acted Monoid representing Range Affine Transformations ($f(x) = ax + b$) and 
 
 When applying an affine transformation $f(x) = ax + b$ to a range of elements, the new sum becomes $a \times \text{sum} + b \times \text{size}$. Therefore, the `value_type` must keep track of the **size** of the range it currently represents.
 
-The `value_type` is defined as `RangeAffineRangeSumNode<T>`, which holds `T sum` and `int size`.
+The `value_type` is defined as `RangeAffineRangeSumNode<T>`, which holds `T sum` and `long long size`.
+Lengths above $2^{31}-1$ are supported as long as the total length fits
+in `long long` and the sum and intermediate arithmetic fit in `T`.
 
 When initializing a Lazy Segment Tree, you must initialize the leaf nodes with `size = 1`. Always use the helper function `make(val)` for this purpose.
 
@@ -26,7 +28,7 @@ using operator_type = std::pair<T, T>;
 | --- | --- | --- |
 | `static constexpr value_type id()` | Returns the empty value-monoid identity. | $O(1)$ |
 | `static constexpr value_type op(const value_type& a, const value_type& b)` | Combines the two aggregates in left-to-right order. | $O(1)$ |
-| `static constexpr int size(const value_type& value)` | Returns the represented segment length. | $O(1)$ |
+| `static constexpr long long size(const value_type& value)` | Returns the represented segment length. | $O(1)$ |
 | `static constexpr operator_type op_id()` | Returns the identity update. | $O(1)$ |
 | `static constexpr operator_type op_comp(const operator_type& f, const operator_type& g)` | Composes updates: apply `g` first, then `f`. | $O(1)$ |
 | `static constexpr value_type mapping(const operator_type& f, const value_type& x)` | Returns the aggregate after applying `f`; does not modify `x`. | $O(1)$ |

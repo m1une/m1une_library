@@ -12,10 +12,10 @@ All APIs here use `m1une::convex`, zero-based indices, and half-open ranges.
 | Problem / assumption | Header and API | Time |
 | --- | --- | --- |
 | Fixed rectangle, totally monotone optima | [smawk.hpp](https://m1une.github.io/m1une_library/convex/monge/smawk.hpp): `smawk_row_argmin`, `smawk_row_argmax`, `smawk_row_select` | $O(H+W)$ |
-| Fixed rectangle, only leftmost argmins are nondecreasing | [monotone_minima.hpp](https://m1une.github.io/m1une_library/convex/monge/monotone_minima.hpp): `monotone_row_argmin` | $O(H+W\log(H+1))$ |
+| Fixed rectangle, only leftmost argmins are nondecreasing | [monotone_minima.hpp](https://m1une.github.io/m1une_library/convex/monge/monotone_minima.hpp): `monotone_row_argmin` | $O(H+W\log H)$ |
 | Online lower-triangular totally monotone matrix | [larsch.hpp](https://m1une.github.io/m1une_library/convex/monge/larsch.hpp): `Larsch` | $O(N)$ total |
 | Check Monge / anti-Monge inequalities | [check.hpp](https://m1une.github.io/m1une_library/convex/monge/check.hpp): `is_monge`, `is_anti_monge` | $O(HW)$ |
-| Finalized previous layer, monotone minimizing sources | [monge_transition.hpp](https://m1une.github.io/m1une_library/convex/monge_transition.hpp): `monotone_transition` | $O(H+W\log(H+1))$ |
+| Finalized previous layer, monotone minimizing sources | [monge_transition.hpp](https://m1une.github.io/m1une_library/convex/monge_transition.hpp): `monotone_transition` | $O(H+W\log H)$ |
 | Finalized previous layer, Monge / anti-Monge costs | Same header: `monge_transition`, `anti_monge_transition` | $O(H+W)$ |
 | Same-array forward recurrence, Monge costs, minimum step $D$ | [monge_shortest_path.hpp](https://m1une.github.io/m1une_library/convex/monge_shortest_path.hpp): `monge_shortest_path` | $O(N)$ for every $D$ |
 | Same-array forward recurrence, anti-Monge costs, minimum step $D$ | Same header: `anti_monge_shortest_path` | $O(N\log N+ND)$ |

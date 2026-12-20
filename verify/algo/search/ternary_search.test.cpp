@@ -39,7 +39,17 @@ void test_real_ternary_search() {
     assert(std::abs(xmax + 0.25) < 1e-9);
 }
 
+void test_wide_interval() {
+    using namespace m1une::algo;
+    const int n = 1500000000;
+    assert(ternary_search_argmin(-n, n, [](int x) { return 1LL * x * x; }) == 0);
+    assert(ternary_search_argmax(-n, n, [](int x) { return x; }) == n - 1);
+    auto f = [](double x) { return std::abs(x - 1.2e308); };
+    assert(f(real_ternary_search_argmin(1e308, 1.6e308, f)) < 1e295);
+}
+
 int main() {
+    test_wide_interval();
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

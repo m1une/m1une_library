@@ -24,7 +24,19 @@ void test_bisect() {
     assert(std::abs(root * root - 2.0) < 1e-12);
 }
 
+void test_real_endpoints() {
+    auto boundary = [](double x) {
+        assert(0 < x && x < 1);
+        return false;
+    };
+    assert(m1une::algo::real_first_true(0, 1, boundary) == 1);
+    const auto x = m1une::algo::real_first_true(1e308, 1.6e308,
+                                                 [](double t) { return t >= 1.2e308; });
+    assert(x == 1.2e308);
+}
+
 int main() {
+    test_real_endpoints();
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

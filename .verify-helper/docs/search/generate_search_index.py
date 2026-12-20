@@ -115,6 +115,12 @@ def build_index():
                     "title": title, "path": target, "aliases": aliases.pop(target),
                 })
         entries[key] = entry
+    # Standalone guide sections have no header from which to copy an include.
+    guide = (ROOT / "docs/guide.md").read_text(encoding="utf-8")
+    for title in re.findall(r"^### ([A-Za-z0-9 ]+)$", guide, re.M):
+        key = "guide.html#" + title.lower().replace(" ", "-")
+        if key in aliases:
+            entries[key] = {"title": title, "path": key, "aliases": aliases.pop(key)}
     if aliases:
         raise ValueError(f"Unknown search alias targets: {sorted(aliases)}")
     return list(entries.values())
@@ -123,5 +129,6 @@ def build_index():
 if __name__ == "__main__":
     index = build_index()
     OUTPUT.write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-    guides = sum(len(page.get("guides", [])) for page in index)
-    print(f"Indexed {len(index)} library pages and {guides} guides ({OUTPUT.stat().st_size} bytes)")
+    pages = [page for page in index if page["path"].endswith(".hpp")]
+    guides = len(index) - len(pages) + sum(len(page.get("guides", [])) for page in pages)
+    print(f"Indexed {len(pages)} library pages and {guides} guides ({OUTPUT.stat().st_size} bytes)")

@@ -48,8 +48,8 @@ Let $N$ be the number of stored disjoint intervals, and let $K$ be the number of
 | `std::pair<T, T> get(T x) const`                 | Returns the stored interval containing `x`. Requires that `x` is covered.                         | $O(\log N)$        |
 | `const std::pair<T, T>* get_if(T x) const`       | Returns a pointer to the stored interval containing `x`, or `nullptr` if no such interval exists. | $O(\log N)$        |
 | `bool intersects(T l, T r) const`                | Returns whether `[l, r)` intersects at least one stored interval.                                 | $O(\log N)$        |
-| `void insert(T l, T r)`                          | Adds `[l, r)`, merging all intersecting or adjacent intervals.                                    | $O((K + 1)\log N)$ |
-| `void erase(T l, T r)`                           | Removes `[l, r)` from the covered set. Existing intervals may be shortened or split.              | $O((K + 1)\log N)$ |
+| `void insert(T l, T r)`                          | Adds `[l, r)`, merging all intersecting or adjacent intervals.                                    | Amortized $O(\log N + K)$ |
+| `void erase(T l, T r)`                           | Removes `[l, r)` from the covered set. Existing intervals may be shortened or split.              | Amortized $O(\log N + K)$ |
 | `T mex(T x) const`                               | Returns the minimum value `y >= x` not covered by the interval set.                               | $O(\log N)$        |
 | `T min_not_covered(T x) const`                   | Alias of `mex(x)`.                                                                                | $O(\log N)$        |
 | `std::vector<std::pair<T, T>> to_vector() const` | Returns all stored intervals in increasing order.                                                 | $O(N)$             |

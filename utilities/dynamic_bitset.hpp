@@ -119,7 +119,12 @@ struct DynamicBitset {
     }
 
     // Returns whether every logical bit is set.
-    bool all() const {
+    // Parentheses keep the contest template's function-like all macro inactive.
+    bool (all)() const {
+        return all_set();
+    }
+
+    bool all_set() const {
         if (_n == 0) return true;
 
         const int m = static_cast<int>(blocks.size());

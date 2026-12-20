@@ -5,7 +5,7 @@ documentation_of: ../../monoid/gcd.hpp
 
 ## Overview
 
-A monoid representing the Greatest Common Divisor (GCD) operation. This is an idempotent monoid, meaning it can be safely used with a Sparse Table for range GCD queries using one GCD operation. The GCD operation itself takes $O(\log(V + 1))$ time for values of magnitude at most $V$.
+A monoid representing the Greatest Common Divisor (GCD) operation. This is an idempotent monoid, meaning it can be safely used with a Sparse Table for range GCD queries using one GCD operation. The GCD operation itself takes $O(\log V)$ time for values of magnitude at most $V$.
 
 ## Template Parameters
 
@@ -27,7 +27,7 @@ Let $V$ bound the absolute input values. Their absolute values must be represent
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `static constexpr T id()` | Returns zero. | $O(1)$ |
-| `static constexpr T op(const T& a, const T& b)` | Returns `std::gcd(a, b)`. | $O(\log(V + 1))$ |
+| `static constexpr T op(const T& a, const T& b)` | Returns `std::gcd(a, b)`. | $O(\log V)$ |
 
 Bounds count operations on the stored scalar type as $O(1)$; account for its cost when using a larger numeric type.
 

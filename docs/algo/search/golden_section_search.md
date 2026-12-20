@@ -14,7 +14,9 @@ The integer implementation uses Fibonacci search, which is the finite-grid
 version of golden-section search. After the two active points are initialized,
 each contraction reuses one function value and needs only one new evaluation.
 Previously queried integer points are reused in the final two-point check, so
-the same integer argument is not evaluated twice.
+the same integer argument is not evaluated twice. For a 128-bit interval
+too wide to pad to the next Fibonacci number, the implementation compares
+adjacent points by binary search with cached evaluations.
 
 The public namespace is `m1une::algo`.
 
@@ -29,8 +31,8 @@ The public namespace is `m1une::algo`.
 
 For integer overloads, `left < right` is required. For real overloads,
 `left <= right` and `iterations >= 0` are required. The function must be
-unimodal in the requested direction, and its return values must be comparable
-with `<`.
+strictly monotone on each side of the optimum, which may be a plateau.
+Function values must be comparable with `<`. Real endpoints must be finite.
 
 For real overloads, when `iterations` is zero, or when the interval has zero
 width, the function object is not evaluated. Otherwise the first contraction

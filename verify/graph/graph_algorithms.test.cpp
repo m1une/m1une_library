@@ -614,7 +614,47 @@ void test_grid() {
     assert(all4.edge_count() == 17);
 }
 
+void test_large_distances() {
+    using namespace m1une::graph;
+    Graph<int> g(4);
+    g.add_directed_edge(0, 1, 600000000);
+    g.add_directed_edge(1, 2, -599999999);
+    auto b = bellman_ford(g, 0);
+    auto dag = dag_shortest_path(g, 0);
+    assert(b.reachable(2) && b.dist[2] == 1 && !b.reachable(3));
+    assert(dag && dag->reachable(2) && dag->dist[2] == 1);
+    assert(bellman_ford(g, 0, 600000000).reachable(1));
+    assert(dag_shortest_path(g, 0, 0)->reachable(0));
+    assert(warshall_floyd(g)[0][2] == 1);
+    Graph<int> h(3);
+    h.add_directed_edge(0, 1, -600000000);
+    h.add_directed_edge(1, 2, 600000001);
+    assert(dag_longest_path(h, 0)->dist[2] == 1);
+    assert(dag_longest_path(h, 0, -600000000)->reachable(1));
+    auto dist = warshall_floyd(Graph<int>(3));
+    assert(warshall_floyd_add_directed_edge(dist, 0, 1, 600000000));
+    assert(warshall_floyd_add_undirected_edge(dist, 1, 2, 1));
+    assert(dist[0][2] == 600000001);
+}
+
+void test_sort_adjacency() {
+    m1une::graph::Graph<int> g(3);
+    const int arc = g.add_directed_edge(0, 2);
+    const int edge = g.add_edge(1, 0);
+    const int loop = g.add_edge(0, 0);
+    g.erase_edge(loop);
+    g.sort_adjacency([](const auto& a, const auto& b) { return a.to < b.to; });
+    assert(g[0][0].to == 0 && g[0].back().to == 2);
+    g.erase_edge(arc);
+    g.revive_edge(loop);
+    assert(g[0][0].alive && g[0][1].alive && !g[0].back().alive);
+    g.erase_edge(edge);
+    assert(!g[0][2].alive && !g[1][0].alive);
+}
+
 int main() {
+    test_sort_adjacency();
+    test_large_distances();
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

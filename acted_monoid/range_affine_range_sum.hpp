@@ -9,7 +9,7 @@ namespace acted_monoid {
 template <typename T>
 struct RangeAffineRangeSumNode {
     T sum;
-    int size;
+    long long size;
 };
 
 // Designed to accept Modint or similar types as T
@@ -27,7 +27,7 @@ struct RangeAffineRangeSum {
     static constexpr value_type op(const value_type& a, const value_type& b) {
         return {a.sum + b.sum, a.size + b.size};
     }
-    static constexpr int size(const value_type& value) {
+    static constexpr long long size(const value_type& value) {
         return value.size;
     }
 

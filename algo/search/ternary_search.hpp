@@ -2,7 +2,10 @@
 #define M1UNE_ALGO_SEARCH_TERNARY_SEARCH_HPP 1
 
 #include <cassert>
+#include <cmath>
 #include <concepts>
+#include <numeric>
+#include <type_traits>
 
 namespace m1une {
 namespace algo {
@@ -10,8 +13,11 @@ namespace algo {
 template <std::integral Int, class F>
 Int ternary_search_argmin(Int left, Int right, F f) {
     assert(left < right);
-    while (right - left > 3) {
-        const Int third = (right - left) / 3;
+    using UInt = std::make_unsigned_t<Int>;
+    while (true) {
+        const UInt width = UInt(UInt(right) - UInt(left));
+        if (width <= 3) break;
+        const Int third = Int(width / 3);
         const Int middle_left = left + third;
         const Int middle_right = right - third;
         if (f(middle_right) < f(middle_left)) {
@@ -36,8 +42,11 @@ Int ternary_search_argmin(Int left, Int right, F f) {
 template <std::integral Int, class F>
 Int ternary_search_argmax(Int left, Int right, F f) {
     assert(left < right);
-    while (right - left > 3) {
-        const Int third = (right - left) / 3;
+    using UInt = std::make_unsigned_t<Int>;
+    while (true) {
+        const UInt width = UInt(UInt(right) - UInt(left));
+        if (width <= 3) break;
+        const Int third = Int(width / 3);
         const Int middle_left = left + third;
         const Int middle_right = right - third;
         if (f(middle_left) < f(middle_right)) {
@@ -64,15 +73,15 @@ double real_ternary_search_argmin(double left, double right, F f, int iterations
     assert(left <= right);
     assert(0 <= iterations);
     for (int i = 0; i < iterations; ++i) {
-        const double middle_left = (left * 2.0 + right) / 3.0;
-        const double middle_right = (left + right * 2.0) / 3.0;
+        const double middle_left = std::lerp(left, right, 1.0 / 3.0);
+        const double middle_right = std::lerp(right, left, 1.0 / 3.0);
         if (f(middle_right) < f(middle_left)) {
             left = middle_left;
         } else {
             right = middle_right;
         }
     }
-    return (left + right) / 2.0;
+    return std::midpoint(left, right);
 }
 
 template <class F>
@@ -80,15 +89,15 @@ double real_ternary_search_argmax(double left, double right, F f, int iterations
     assert(left <= right);
     assert(0 <= iterations);
     for (int i = 0; i < iterations; ++i) {
-        const double middle_left = (left * 2.0 + right) / 3.0;
-        const double middle_right = (left + right * 2.0) / 3.0;
+        const double middle_left = std::lerp(left, right, 1.0 / 3.0);
+        const double middle_right = std::lerp(right, left, 1.0 / 3.0);
         if (f(middle_left) < f(middle_right)) {
             left = middle_left;
         } else {
             right = middle_right;
         }
     }
-    return (left + right) / 2.0;
+    return std::midpoint(left, right);
 }
 
 }  // namespace algo

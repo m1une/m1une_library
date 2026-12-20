@@ -27,12 +27,15 @@ Bits are packed into 64-bit blocks. Single-bit access is constant time, while bu
 | `int lowbit() const` | Returns the smallest index `i` such that bit `i` is set, or `-1` if no bit is set. | $O(N / 64)$ |
 | `int topbit() const` | Returns the largest index `i` such that bit `i` is set, or `-1` if no bit is set. | $O(N / 64)$ |
 | `bool any() const` | Returns `true` if at least one bit is set. | $O(N / 64)$ |
-| `bool all() const` | Returns `true` if all logical bits are set. For size `0`, this returns `true`. | $O(N / 64)$ |
+| `bool all_set() const`, `bool all() const` | Returns `true` if all logical bits are set. For size `0`, this returns `true`. | $O(N / 64)$ |
 | `bool none() const` | Returns `true` if no bit is set. | $O(N / 64)$ |
 | `operator&=`, `operator\|=`, `operator^=` | Performs an in-place bitwise operation with another bitset of the same size. | $O(N / 64)$ |
 | `operator&`, `operator\|`, `operator^`, `operator~` | Returns the result of a bitwise operation. | $O(N / 64)$ |
 
 ## Notes
+
+With the contest template's `all(v)` macro, use `bits.all_set()`. Both
+spellings have the same behavior when the macro is absent.
 
 - `count()` was renamed to `popcount()` to make the operation explicit and consistent with CPU terminology.
 - `lowbit()` and `topbit()` return bit indices, not bit masks.
@@ -41,7 +44,9 @@ Bits are packed into 64-bit blocks. Single-bit access is constant time, while bu
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
+#include <cassert>
 #include "utilities/dynamic_bitset.hpp"
 #include <iostream>
 
@@ -58,7 +63,9 @@ int main() {
     std::cout << bs.test(99) << "\n";   // 0
 
     m1une::utilities::DynamicBitset bs2(100, true);
+    assert(bs2.all_set());
     bs2.reset(10);
+    assert(!bs2.all_set());
 
     m1une::utilities::DynamicBitset bs3 = bs & bs2;
 

@@ -21,9 +21,11 @@ struct DagLongestPathResult {
     std::vector<int> topological_order;
     T neg_inf;
 
+    std::vector<bool> reached;
+
     bool reachable(int v) const {
         assert(0 <= v && v < int(dist.size()));
-        return dist[v] != neg_inf;
+        return reached[v];
     }
 
     std::vector<int> path(int t) const {
@@ -47,6 +49,7 @@ std::optional<DagLongestPathResult<T>> dag_longest_path(
 
     DagLongestPathResult<T> result;
     result.dist.assign(n, neg_inf);
+    result.reached.assign(n, false);
     result.parent.assign(n, -1);
     result.parent_edge.assign(n, -1);
     result.topological_order = *order;
@@ -54,15 +57,17 @@ std::optional<DagLongestPathResult<T>> dag_longest_path(
 
     for (int s : sources) {
         assert(0 <= s && s < n);
+        result.reached[s] = true;
         result.dist[s] = T(0);
     }
 
     for (int v : *order) {
-        if (result.dist[v] == neg_inf) continue;
+        if (!result.reached[v]) continue;
         for (const auto& e : g[v]) {
             if (!e.alive) continue;
             T nd = result.dist[v] + e.cost;
-            if (result.dist[e.to] >= nd) continue;
+            if (result.reached[e.to] && result.dist[e.to] >= nd) continue;
+            result.reached[e.to] = true;
             result.dist[e.to] = nd;
             result.parent[e.to] = v;
             result.parent_edge[e.to] = e.id;

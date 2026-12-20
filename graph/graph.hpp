@@ -1,6 +1,7 @@
 #ifndef M1UNE_GRAPH_GRAPH_HPP
 #define M1UNE_GRAPH_GRAPH_HPP 1
 
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <utility>
@@ -96,6 +97,18 @@ struct Graph {
         _edge_positions.back().push_back({u, u_idx});
         _edge_positions.back().push_back({v, v_idx});
         return id;
+    }
+
+    // Rebuild the edge-id index after sorting, including both arcs of a loop.
+    template <class Compare>
+    void sort_adjacency(Compare comp) {
+        for (auto& arcs : _g) std::sort(arcs.begin(), arcs.end(), comp);
+        for (auto& positions : _edge_positions) positions.size = 0;
+        for (int v = 0; v < _n; ++v) {
+            for (int i = 0; i < int(_g[v].size()); ++i) {
+                _edge_positions[_g[v][i].id].push_back({v, i});
+            }
+        }
     }
 
     void set_edge_alive(int id, bool alive) {

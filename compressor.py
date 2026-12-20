@@ -55,7 +55,11 @@ COMMON_TYPES = {
 CV_AND_POINTER = {"const", "volatile", "constexpr", "static", "mutable", "*", "&", "&&"}
 
 CONVENTIONAL_EXTERNAL_DOT_MEMBERS = {"first", "second"}
-CONVENTIONAL_EXTERNAL_QUALIFIED_MEMBERS = {"type", "value"}
+CONVENTIONAL_EXTERNAL_QUALIFIED_MEMBERS = {
+    "type", "value", "iterator", "const_iterator", "is_transparent",
+    "size_type", "difference_type", "value_type", "reference", "const_reference",
+    "pointer", "const_pointer", "reverse_iterator", "const_reverse_iterator",
+}
 
 TYPE_ALIAS_PATTERNS = (
     ("unsigned", "long", "long", "int"),
@@ -971,11 +975,17 @@ def _variable_rename_plan(
                             field_names.add(name)
             i += 1
 
+    # A using-directive also makes unqualified standard names available.
+    imports_std = any(
+        token.text == "using" and tokens[i + 1].text == "namespace"
+        and tokens[i + 2].text == "std"
+        for i, token in enumerate(tokens[:-2])
+    )
     protected = (
         _directive_identifiers(tokens)
         | (known_types - declared_types)
         | CPP_KEYWORDS
-        | {"main"}
+        | {"main", "is_transparent"}
     )
     protected.update(
         field_names
@@ -1004,14 +1014,18 @@ def _variable_rename_plan(
             or not (owned_field or owned_type)
         ):
             excluded_positions.add(i)
-        if previous in {".", "->"} and following == "(":
-            excluded_positions.add(i)
-            if owned_function:
-                # Without receiver-type information, a locally declared method
-                # cannot be distinguished from an external method at call sites.
-                protected.add(token.text)
+        # The receiver may be external, even if a local method has the
+        # same spelling. This also covers templated calls and trailing
+        # return types, where -> does not denote member access.
+        if previous in {".", "->"} and (following in {"(", "<"} or i in excluded_positions):
+            protected.add(token.text)
+        if previous == "::" and i >= 3 and tokens[i - 3].text == "using":
+            # using std::swap also imports unqualified swap calls.
+            protected.add(token.text)
         if previous == "::":
             qualifier = _qualified_owner_name(tokens, i)
+            if imports_std and qualifier == "std":
+                protected.add(token.text)
             qualifier_owned = (
                 qualifier in declared_types or qualifier in declared_namespaces
             )
@@ -1068,6 +1082,23 @@ def _variable_rename_plan(
         if any(token.text in {"override", "final"} for token in declaration):
             protected.add(tokens[i].text)
 
+    # Standard-library specializations contain unqualified names from
+    # namespace std. Keep their standard names consistent with std:: uses.
+    for i in range(len(tokens) - 2):
+        if (tokens[i].text == "namespace" and tokens[i + 1].text == "std"
+                and tokens[i + 2].text == "{"):
+            depth = 1
+            for j in range(i + 3, len(tokens)):
+                name = tokens[j].text
+                if name == "{":
+                    depth += 1
+                elif name == "}":
+                    depth -= 1
+                    if not depth:
+                        break
+                elif tokens[j].kind == "identifier" and tokens[j - 1].text != "::":
+                    protected.add(name)
+
     candidates -= protected
     counts: dict[str, int] = {}
     for i, token in enumerate(tokens):
@@ -1080,7 +1111,7 @@ def _variable_rename_plan(
 
     unavailable = {
         token.text for token in tokens if token.kind == "identifier"
-    } | CPP_KEYWORDS
+    } | CPP_KEYWORDS | _directive_macro_names(tokens)
 
     names = _short_names()
     renames: dict[str, str] = {}

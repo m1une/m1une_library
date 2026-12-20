@@ -11,6 +11,7 @@ Include the headers you use. A category's `all.hpp` includes its public headers
 for convenience. The following example replaces one element and computes the
 sum of the first two elements.
 
+<!-- verify-run -->
 ```cpp
 #include "ds/segtree/segtree.hpp"
 #include "monoid/add.hpp"
@@ -34,6 +35,21 @@ g++ -std=c++20 -O2 -I "$LIB" main.cpp -o main
 ./main
 ```
 
+### Contest Template
+
+`pch.hpp` includes `template.hpp` and enables local debugging when `LOCAL`
+is defined. The template uses the GNU C++ standard library. It defines
+`all(v)` for iterator pairs, so call `bits.all_set()` on
+[DynamicBitset](https://m1une.github.io/m1une_library/utilities/dynamic_bitset.hpp)
+when using the template.
+
+For integers of the same type, `floor(x, y)` and `ceil(x, y)` round $x/y$
+down and up, respectively. `divmod(x, y)` returns the floor quotient and
+remainder, and `bmod(x, y)` returns just the remainder. A nonzero remainder
+has the sign of $y$. For example, `divmod(5, -2)` returns $(-3,-1)$ and
+`ceil(5, -2)` returns $-2$. The divisor must be nonzero and the quotient
+must fit in the input type.
+
 ### Submission Tools
 
 Run the [expander](https://github.com/m1une/m1une_library/blob/main/expander.py)
@@ -49,13 +65,20 @@ size in UTF-8 bytes on standard error. If it cannot find a quoted header,
 it warns with the file name and line number and keeps the `#include` in
 the output. Check that the judge can resolve any remaining includes.
 
-To expand and compress in one step, use `--compress`. This runs the default
-[compressor](https://github.com/m1une/m1une_library/blob/main/compressor.py)
-and reports both sizes. Compile and test the result before submitting.
+| Flags | Output |
+| --- | --- |
+| None | Expanded C++ with file and line markers |
+| `--compress --no-rename` | Compact C++ preserving identifier names |
+| `--compress` | Compact C++ with identifier shortening and aliases |
 
 ```sh
-python3 "$LIB/expander.py" --compress main.cpp > combined.cpp
+python3 "$LIB/expander.py" --compress --no-rename main.cpp > combined.cpp
 ```
+
+The [compressor](https://github.com/m1une/m1une_library/blob/main/compressor.py)
+uses token-based heuristics. Compile and test the result before submitting.
+If shortening names changes your program, use `--compress --no-rename` or
+plain expansion. Both compression modes report the original and final sizes.
 
 The expander treats `LOCAL` as undefined for submission. If your solution
 uses a different macro for local debugging, replace the default with
@@ -148,7 +171,8 @@ matrix product costs $O(D^3)$, so a segment-tree range product costs
 $O(D^3 \log N)$. Bit-count aggregates similarly introduce a factor of `BITS`.
 Callback and predicate costs must also be included when they are not constant.
 
-For small inputs, logarithmic bounds use $1 + \log_2(\max(1, N))$ implicitly.
+Complexity bounds omit additive constants. For zero or unit inputs, treat
+logarithmic factors as constant.
 Numeric types must represent all intermediate values; choosing `long long`
 does not itself guarantee that sums or products cannot overflow.
 
@@ -243,9 +267,11 @@ For randomized comparisons between a contest solution and a brute-force
 implementation, follow the [stress-testing guide](https://m1une.github.io/m1une_library/utilities/random_testing.hpp).
 
 CI checks standalone C++ examples in changed Markdown files under `docs/`.
-Each C++ block containing a `main` function is compiled independently with
-`-fsyntax-only`. The check reports Markdown line numbers and does not run
-the examples. Use `CXX` to select a compiler (default: `g++`).
+Each C++ block containing a `main` function is compiled independently.
+The default is `-fsyntax-only`. For a self-contained example with assertions,
+place `<!-- verify-run -->` on the line immediately before the opening fence
+to run it with empty stdin and a five-second timeout. Use `CXX` to select
+a compiler (default `g++`).
 
 ```sh
 python3 .verify-helper/docs/check_examples.py docs/ds/segtree/segtree.md

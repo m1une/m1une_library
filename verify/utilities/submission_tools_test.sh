@@ -1,10 +1,20 @@
 #!/usr/bin/env bash
-# Expand and compress both examples together so CI only compiles once.
+# Keep the compressor regressions together and check template include order separately.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+
+# A short name seen only in a preprocessor directive must not be generated.
+python3 - "$root" <<'PYTHON'
+import sys
+sys.path.insert(0, sys.argv[1])
+from compressor import minify
+
+_, names = minify("#define a(x, y) x+y\nint long_identifier(int argument) {return argument;}")
+assert names and "a" not in names.values()
+PYTHON
 
 # Compare the selected branches without building more executables.
 cat > "$work/shared.hpp" <<'CPP'
@@ -69,6 +79,40 @@ cat > "$work/main.cpp" <<'CPP'
 #include "monoid/add.hpp"
 #include "acted_monoid/range_add_range_sum.hpp"
 #include <vector>
+#include <type_traits>
+#include <concepts>
+#include <set>
+#include <utility>
+#include <functional>
+
+using namespace std;
+static_assert(greater<int>()(2, 1));
+static_assert(std::greater<int>()(2, 1));
+
+struct Number {};
+namespace std {
+template <floating_point Real>
+struct common_type<Number, Real> { using type = Real; };
+}
+
+struct Holder {
+    using Container = std::set<int>;
+    using const_iterator = Container::const_iterator;
+    int value;
+    bool greater(int n) const { return value > n; }
+    void swap(Holder& other) {
+        using std::swap;
+        swap(value, other.value);
+    }
+    template <class Result>
+    Result integer() const { return Result(value); }
+};
+
+template <class Integer>
+Integer twice(Integer n) {
+    auto add = [](Integer a) -> Integer { return a + a; };
+    return add(n);
+}
 
 template <class Container>
 typename Container::size_type element_count(const Container& values) {
@@ -89,6 +133,10 @@ int main() {
     m1une::ds::LazySegtree<RangeSum> lazy(values);
     lazy.apply(0, 2, 3);
     if (lazy.prod(0, n).sum != 18) return 2;
+    Holder first{1}, second{2};
+    first.swap(second);
+    static_assert(std::is_same_v<std::common_type_t<Number, double>, double>);
+    if (twice(first.integer<int>()) != 4) return 3;
 }
 CPP
 
@@ -96,9 +144,28 @@ python3 "$root/expander.py" "$work/main.cpp" > "$work/combined.cpp" 2> "$work/ex
 python3 "$root/compressor.py" "$work/combined.cpp" -o "$work/reference.cpp"
 python3 "$root/expander.py" --compress "$work/main.cpp" > "$work/submission.cpp" 2> "$work/compress.log"
 cmp "$work/reference.cpp" "$work/submission.cpp"
+python3 "$root/compressor.py" --no-rename "$work/combined.cpp" -o "$work/kept.cpp"
+python3 "$root/expander.py" --compress --no-rename "$work/main.cpp" > "$work/plain.cpp"
+cmp "$work/kept.cpp" "$work/plain.cpp"
 printf 'Expanded %d bytes\n' "$(wc -c < "$work/combined.cpp")" > "$work/sizes"
 diff -u "$work/sizes" "$work/expand.log"
 printf 'Compressed %d bytes\n' "$(wc -c < "$work/submission.cpp")" >> "$work/sizes"
 diff -u "$work/sizes" "$work/compress.log"
 "${CXX:-g++}" -std=c++20 -DLOCAL "$work/submission.cpp" -o "$work/submission"
 "$work/submission"
+
+# A template-first submission used to break DynamicBitset::all and geometry.
+cat > "$work/template.cpp" <<'CPP'
+#include "pch.hpp"
+#include "graph/all.hpp"
+#include "geometry/all.hpp"
+#include "algo/all.hpp"
+int main() {
+    std::vector<int> a{3, 1};
+    std::sort(all(a));
+    return !m1une::utilities::DynamicBitset(65, true).all_set() || a.front() != 1;
+}
+CPP
+python3 "$root/expander.py" "$work/template.cpp" > "$work/menu.cpp"
+"${CXX:-g++}" -std=gnu++20 "$work/menu.cpp" -o "$work/menu"
+"$work/menu"

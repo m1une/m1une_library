@@ -10,6 +10,26 @@
 
 namespace m1une {
 namespace math {
+namespace modint_detail {
+
+// Some standard libraries exclude the 128-bit extension in strict C++ mode.
+template <class T>
+concept IntegerInput = std::is_integral_v<T> || std::is_same_v<T, __int128_t>
+                    || std::is_same_v<T, __uint128_t>;
+
+template <IntegerInput T>
+constexpr uint32_t normalize(T value, uint32_t mod) noexcept {
+    if constexpr (std::is_signed_v<T> || std::is_same_v<T, __int128_t>) {
+        using Wide = std::conditional_t<(sizeof(T) > sizeof(int64_t)), T, int64_t>;
+        Wide x = static_cast<Wide>(value) % static_cast<Wide>(mod);
+        if (x < 0) x += mod;
+        return static_cast<uint32_t>(x);
+    } else {
+        return static_cast<uint32_t>(value % mod);
+    }
+}
+
+}  // namespace modint_detail
 
 template <uint32_t Modulus>
 struct ModInt {
@@ -54,16 +74,8 @@ struct ModInt {
 
     constexpr ModInt() noexcept : _v(0) {}
 
-    template <class Integer, std::enable_if_t<std::is_integral_v<Integer>, int> = 0>
-    constexpr ModInt(Integer v) noexcept {
-        if constexpr (std::is_signed_v<Integer>) {
-            int64_t x = static_cast<int64_t>(v) % static_cast<int64_t>(Modulus);
-            if (x < 0) x += Modulus;
-            _v = static_cast<uint32_t>(x);
-        } else {
-            _v = static_cast<uint32_t>(static_cast<uint64_t>(v) % Modulus);
-        }
-    }
+    template <modint_detail::IntegerInput Integer>
+    constexpr ModInt(Integer v) noexcept : _v(modint_detail::normalize(v, Modulus)) {}
 
     constexpr uint32_t val() const noexcept {
         return _v;
@@ -94,14 +106,20 @@ struct ModInt {
     }
 
     constexpr ModInt& operator+=(const ModInt& rhs) noexcept {
-        _v += rhs._v;
-        if (_v >= Modulus) _v -= Modulus;
+        if constexpr (Modulus <= (uint32_t(1) << 31)) {
+            _v += rhs._v;
+            if (_v >= Modulus) _v -= Modulus;
+        } else {
+            const uint64_t sum = uint64_t(_v) + rhs._v;
+            _v = static_cast<uint32_t>(sum >= Modulus ? sum - Modulus : sum);
+        }
         return *this;
     }
 
     constexpr ModInt& operator-=(const ModInt& rhs) noexcept {
+        const bool borrow = _v < rhs._v;
         _v -= rhs._v;
-        if (_v >= Modulus) _v += Modulus;
+        if (borrow) _v += Modulus;
         return *this;
     }
 
@@ -114,6 +132,10 @@ struct ModInt {
 
     constexpr ModInt& operator/=(const ModInt& rhs) noexcept {
         return *this *= rhs.inv();
+    }
+
+    constexpr ModInt operator-() const noexcept {
+        return raw(_v == 0 ? 0 : Modulus - _v);
     }
 
     constexpr ModInt operator+(const ModInt& rhs) const noexcept {
@@ -198,16 +220,8 @@ struct DynamicModInt {
 
     DynamicModInt() noexcept : _v(0) {}
 
-    template <class Integer, std::enable_if_t<std::is_integral_v<Integer>, int> = 0>
-    DynamicModInt(Integer v) noexcept {
-        if constexpr (std::is_signed_v<Integer>) {
-            int64_t x = static_cast<int64_t>(v) % static_cast<int64_t>(_mod);
-            if (x < 0) x += _mod;
-            _v = static_cast<uint32_t>(x);
-        } else {
-            _v = static_cast<uint32_t>(static_cast<uint64_t>(v) % _mod);
-        }
-    }
+    template <modint_detail::IntegerInput Integer>
+    DynamicModInt(Integer v) noexcept : _v(modint_detail::normalize(v, _mod)) {}
 
     uint32_t val() const noexcept {
         return _v;
@@ -256,6 +270,10 @@ struct DynamicModInt {
 
     DynamicModInt& operator/=(const DynamicModInt& rhs) noexcept {
         return *this *= rhs.inv();
+    }
+
+    DynamicModInt operator-() const noexcept {
+        return raw(_v == 0 ? 0 : _mod - _v);
     }
 
     DynamicModInt operator+(const DynamicModInt& rhs) const noexcept {

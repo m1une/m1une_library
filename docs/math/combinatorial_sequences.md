@@ -255,7 +255,7 @@ $O(n)$ time.
 ## Interface
 
 Each declaration below starts with `template <class Mint>`. Each call
-uses $O(n+1)$ memory. Here $n$ denotes the nonnegative argument `maximum` or the row index of the Stirling call.
+uses $O(n)$ memory. Here $n$ denotes the nonnegative argument `maximum` or the row index of the Stirling call.
 
 | Function | Entry $i$ for $0\le i\le n$ | Time |
 | --- | --- | --- |

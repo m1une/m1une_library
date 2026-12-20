@@ -224,7 +224,18 @@ void test_random_quadratics() {
     }
 }
 
+void test_wide_interval() {
+    using namespace m1une::algo;
+    assert(golden_section_search_argmin<short>(-1, 2, [](int x) { return x * x; }) == 0);
+    using U = unsigned __int128;
+    const U high = ~U(0);
+    assert(golden_section_search_argmax<U>(0, high, [](U x) { return x; }) == high - 1);
+    const double x = golden_section_search_argmin(-1e308, 1e308, [](double t) { return std::abs(t); });
+    assert(std::abs(x) < 1e295);
+}
+
 int main() {
+    test_wide_interval();
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

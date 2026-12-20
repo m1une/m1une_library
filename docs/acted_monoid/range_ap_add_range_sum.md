@@ -7,6 +7,9 @@ documentation_of: ../../acted_monoid/range_ap_add_range_sum.hpp
 
 An Acted Monoid that supports adding an arithmetic progression to a range, alongside range sum queries.
 
+To overwrite the range or query extrema, see the
+[arithmetic progression table](https://m1une.github.io/m1une_library/acted_monoid/concept.hpp#affine-functions-and-arithmetic-progressions).
+
 The operator is represented as a function $f(i) = a \cdot i + b$, where $i$ is the zero-based order inside the updated range.
 
 ### Important Usage Note

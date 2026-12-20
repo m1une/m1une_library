@@ -76,6 +76,7 @@ Choose the cost type to match the algorithm. For example, use
 | `add_vertex` | `int add_vertex()` | Adds one vertex and returns its index. | Amortized $O(1)$ |
 | `add_directed_edge` | `int add_directed_edge(int from, int to, T cost = T(1))` | Adds one directed edge and returns its id. | Amortized $O(1)$ |
 | `add_edge` | `int add_edge(int u, int v, T cost = T(1))` | Adds one undirected edge and returns its id. | Amortized $O(1)$ |
+| `sort_adjacency` | `template <class Compare> void sort_adjacency(Compare comp)` | Sorts each adjacency list by comparing edges, then rebuilds the edge-id index. | $O(N+M\log M)$ |
 | `set_edge_alive` | `void set_edge_alive(int id, bool alive)` | Sets the alive flag of every adjacency arc with edge id `id`. | $O(1)$ |
 | `erase_edge` | `void erase_edge(int id)` | Marks edge id `id` as inactive. | $O(1)$ |
 | `revive_edge` | `void revive_edge(int id)` | Marks edge id `id` as active. | $O(1)$ |
@@ -93,6 +94,11 @@ Choose the cost type to match the algorithm. For example, use
 the two stored arcs is returned. This is useful for algorithms like Kruskal that
 must not process the same undirected edge twice.
 
+Use `g.sort_adjacency([](const auto& a, const auto& b) { return a.to < b.to; })`
+to visit neighbors in vertex order. Directly sorting or resizing the vectors
+returned by `operator[]` or `adjacency()` invalidates the stored edge positions.
+Use the graph's own methods for structural changes and for toggling edges.
+
 `erase_edge(id)` is a logical deletion. The adjacency entries remain in memory,
 but built-in algorithms skip them. `edge_count()` still includes inactive
 edges. Use `edges(true)` if you need to inspect inactive edges too.
@@ -102,15 +108,19 @@ costs and alive flags while swapping every arc direction.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
+#include <cassert>
 #include "graph/graph.hpp"
 #include <iostream>
 
 int main() {
     m1une::graph::Graph<long long> g(3);
+    int e = g.add_directed_edge(0, 2, 7);
     g.add_directed_edge(0, 1, 5);
-    int e = g.add_directed_edge(1, 2, 7);
+    g.sort_adjacency([](const auto& a, const auto& b) { return a.to < b.to; });
     g.erase_edge(e);
+    assert(g[0][0].to == 1 && g[0][0].alive && !g[0][1].alive);
 
     for (const auto& e : g[0]) {
         if (!e.alive) continue;

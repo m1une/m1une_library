@@ -16,7 +16,7 @@ matrix, including duplicates.
 
 | Target | Use | Time and assumptions |
 | --- | --- | --- |
-| $A^k$ | [`A.pow(k)`](https://m1une.github.io/m1une_library/math/matrix/matrix.hpp) | $O(N^3\log(k+2))$ for a nonnegative integer $k$. No division needed. |
+| $A^k$ | [`A.pow(k)`](https://m1une.github.io/m1une_library/math/matrix/matrix.hpp) | $O(N^3\log k)$ for a nonnegative integer $k$. No division needed. |
 | $\operatorname{rank}(A)$, $\det A$ or $A^{-1}$ | [`matrix_rank`, `determinant` or `inverse`](https://m1une.github.io/m1une_library/math/matrix/linear_algebra.hpp) | $O(N^3)$ over a field. `inverse` returns `std::nullopt` for a singular matrix. |
 | $Ax=b$ over a field | [`solve_linear_system(A, b)`](https://m1une.github.io/m1une_library/math/matrix/linear_algebra.hpp) | $O(N^3)$ for a square system. Also accepts rectangular systems. |
 | $Ax=b$ over $\mathbb F_2$ | [`BitMatrix` and `solve_linear_system`](https://m1une.github.io/m1une_library/math/matrix/bit_matrix.hpp) | $O(N^2\lceil N/64\rceil)$ word operations for a square system. Rows are packed into 64-bit words. |

@@ -21,9 +21,11 @@ struct BellmanFordResult {
     T inf;
     bool has_negative_cycle;
 
+    std::vector<bool> reached;
+
     bool reachable(int v) const {
         assert(0 <= v && v < int(dist.size()));
-        return dist[v] != inf;
+        return reached[v];
     }
 
     bool affected_by_negative_cycle(int v) const {
@@ -47,6 +49,7 @@ BellmanFordResult<T> bellman_ford(const Graph<T>& g, const std::vector<int>& sou
     int n = g.size();
     BellmanFordResult<T> result;
     result.dist.assign(n, inf);
+    result.reached.assign(n, false);
     result.parent.assign(n, -1);
     result.parent_edge.assign(n, -1);
     result.negative.assign(n, false);
@@ -55,6 +58,7 @@ BellmanFordResult<T> bellman_ford(const Graph<T>& g, const std::vector<int>& sou
 
     for (int s : sources) {
         assert(0 <= s && s < n);
+        result.reached[s] = true;
         result.dist[s] = T(0);
     }
 
@@ -62,11 +66,12 @@ BellmanFordResult<T> bellman_ford(const Graph<T>& g, const std::vector<int>& sou
     for (int iter = 0; iter < n; iter++) {
         bool updated = false;
         for (int v = 0; v < n; v++) {
-            if (result.dist[v] == inf) continue;
+            if (!result.reached[v]) continue;
             for (const auto& e : g[v]) {
                 if (!e.alive) continue;
                 T nd = result.dist[v] + e.cost;
-                if (result.dist[e.to] <= nd) continue;
+                if (result.reached[e.to] && result.dist[e.to] <= nd) continue;
+                result.reached[e.to] = true;
                 result.dist[e.to] = nd;
                 result.parent[e.to] = v;
                 result.parent_edge[e.to] = e.id;

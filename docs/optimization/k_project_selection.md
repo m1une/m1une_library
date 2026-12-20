@@ -93,6 +93,7 @@ condition that makes all such rewards graph-cut-representable.
 
 Let
 
+- $N$ be the number of projects,
 - $S$ be the sum of `value_count(i) - 1` over all projects,
 - $P$ be the sum of `value_count(i) * value_count(j)` over all added pairwise
   terms, and
@@ -105,10 +106,10 @@ Let
 | Unary `add_gain` | $O(K_i)$ | $O(K_i)$ |
 | Pairwise `add_gain` | $O(K_i K_j)$ | $O(K_i K_j)$ in the worst case |
 | Forced-value or bound method | $O(1)$ | $O(1)$ |
-| `solve` | General-case $O((S+2)^2 M)$ | $O(S + M)$ |
+| `solve` | General-case $O(N+S+S^2 M)$ | $O(N+S+M)$ |
 
-The solve bound follows the underlying `MaxFlow<T>` implementation. Threshold
-reconstruction takes an additional $O(S)$ time.
+The solve bound follows the underlying `MaxFlow<T>` implementation. Reconstructing
+the values visits all $N$ projects and at most $S$ thresholds.
 
 ## Numeric Requirements
 

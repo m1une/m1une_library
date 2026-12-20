@@ -176,16 +176,17 @@ T floor(T a, T b) {
 }
 template <typename T>
 T ceil(T x, T y) {
-    return floor(x + y - 1, y);
+    const T r = x % y;
+    return x / y + (r != 0 && (r < 0) == (y < 0));
 }
 template <typename T>
 T bmod(T x, T y) {
-    return x - y * floor(x, y);
+    const T r = x % y;
+    return r != 0 && (r < 0) != (y < 0) ? r + y : r;
 }
 template <typename T>
 pair<T, T> divmod(T x, T y) {
-    T q = floor(x, y);
-    return {q, x - q * y};
+    return {floor(x, y), bmod(x, y)};
 }
 
 template <typename T, typename U>

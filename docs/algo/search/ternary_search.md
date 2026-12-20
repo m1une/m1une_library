@@ -21,8 +21,10 @@ The public namespace is `m1une::algo`.
 | `real_ternary_search_argmin(left, right, f, iterations = 100)` | Returns an approximate real minimizer. | $O(\text{iterations})$ evaluations |
 | `real_ternary_search_argmax(left, right, f, iterations = 100)` | Returns an approximate real maximizer. | $O(\text{iterations})$ evaluations |
 
-The integer range must be nonempty. The function must be unimodal in the
-requested direction.
+The integer range must be nonempty. Its width may exceed the maximum
+signed value of the index type. The function must be strictly monotone on
+each side of its optimum. The optimum may be a plateau. Use finite real
+endpoints for the floating-point overloads.
 
 ## Example
 

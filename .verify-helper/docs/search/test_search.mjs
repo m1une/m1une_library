@@ -8,6 +8,26 @@ const index = prepareIndex(pages);
 const paths = query => search(index, query).map(hit => hit.entry.path);
 
 for (const [query, expected] of Object.entries({
+    "expander": "guide.html#submission-tools",
+    "圧縮": "guide.html#submission-tools",
+    "pch": "guide.html#contest-template",
+    "template": "guide.html#contest-template",
+    "Graph Algorithms": "graph/all.hpp",
+    "二分探索": "algo/search/bisect.hpp",
+    "二分法": "algo/search/bisect.hpp",
+    "黄金分割探索": "algo/search/golden_section_search.hpp",
+    "半分全列挙": "algo/sequence/subset_sum.hpp",
+    "部分和": "algo/sequence/subset_sum.hpp",
+    "母関数": "math/fps/all.hpp",
+    "スターリング数": "math/combinatorial_sequences.hpp",
+    "ベル数": "math/combinatorial_sequences.hpp",
+    "分割数": "math/combinatorial_sequences.hpp",
+    "カタラン数": "math/combinatorial_sequences.hpp",
+    "完全順列": "math/combinatorial_sequences.hpp",
+    "区間加算区間和": "acted_monoid/range_add_range_sum.hpp",
+    "等差数列": "acted_monoid/range_ap_add_range_sum.hpp",
+    "等差数列加算": "acted_monoid/range_ap_add_range_sum.hpp",
+    "等差数列代入": "acted_monoid/range_ap_update_range_sum.hpp",
     "segtree": "ds/segtree/segtree.hpp",
     "LazySegtree": "ds/segtree/lazy_segtree.hpp",
     "lazy_seg": "ds/segtree/lazy_segtree.hpp",
@@ -59,8 +79,8 @@ for (const [query, expected] of Object.entries({
 }
 
 const guides = search(index, "guide");
-assert.equal(guides.length, 18);
-assert(guides.every(hit => hit.guide && hit.entry.path.includes(".hpp#")));
+assert.equal(guides.length, 20);
+assert(guides.every(hit => hit.guide && /\.hpp#|^guide\.html#/.test(hit.entry.path)));
 assert.equal(new Set(paths("guide")).size, guides.length);
 assert.deepEqual(paths("ガイド"), paths("guide"));
 assert.deepEqual(paths("ガイド一覧"), paths("guide"));
@@ -75,12 +95,16 @@ for (const { entry } of guides) {
 }
 
 for (const page of pages) {
+    if (!page.path.endsWith(".hpp")) continue;
     assert.equal(paths(page.path)[0], page.path);
     assert.doesNotMatch(page.path, /(^|\/)(verify|internal|detail)\//);
     for (const alias of page.aliases || []) {
         assert(paths(alias).includes(page.path), alias);
     }
 }
+assert(paths("部分和").includes("algo/dp/knapsack.hpp"));
+assert(paths("等差数列").includes("acted_monoid/range_ap_update_range_sum.hpp"));
+assert(search(index, "expander")[0].guide);
 const boundary = search(index, "max_right");
 assert(boundary.every(hit => hit.reason.kind === "Method" && hit.reason.text === "max_right"));
 assert(paths("tree max_right").includes("ds/segtree/rollback_dynamic_lazy_segtree.hpp"));
@@ -90,4 +114,4 @@ assert(!paths("DijkstraHeap").includes("graph/dijkstra.hpp"));
 assert(!paths("segtree").includes("monoid/add.hpp"));
 assert.deepEqual(paths("  "), []);
 assert.deepEqual(paths("segtree unmatchedword"), []);
-console.log("Search checks passed for", pages.length, "pages and", guides.length, "guides.");
+console.log("Search checks passed for", pages.filter(p => p.path.endsWith(".hpp")).length, "pages and", guides.length, "guides.");

@@ -33,11 +33,11 @@ edge id, and deletion refers to that id.
 | `int add_edge(int u, int v)` | Records an insertion and returns its edge id. | Amortized $O(1)$ |
 | `bool erase_edge(int id)` | Records deletion of an active edge. Returns false if already erased. | $O(1)$ |
 | `int add_query(int u, int v)` | Records a query and returns its query id. | Amortized $O(1)$ |
-| `std::vector<bool> solve() const` | Returns answers in query-id order. | $O(N+(Q+L\log(Q+2))\log(N+2))$ |
+| `std::vector<bool> solve() const` | Returns answers in query-id order. | $O(N+(Q+L\log Q)\log N)$ |
 
 Here $N$ counts vertices, $Q$ all recorded operations, $K$ connectivity
 queries, and $L$ inserted edges. Initializing the rollback DSU takes $O(N)$
-time and space. The segment tree uses $O(Q+L\log(Q+2))$ space. DSU leader
+time and space. The segment tree uses $O(Q+L\log Q)$ space. DSU leader
 queries take logarithmic time because they use union by size without path
 compression. If there are no queries or no insertions, `solve()` skips both
 structures.

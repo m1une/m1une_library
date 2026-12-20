@@ -20,7 +20,7 @@ nonnegative. The matrix and lists are not changed.
 
 | Signature | Time | Memory including answers |
 | --- | --- | --- |
-| `template<class V, class C = std::less<>> std::vector<int> monotone_row_optima(int row_count, int column_count, V value, C compare = C())` | $O(H+W\log(H+1))$ | $O(H+\log(H+1))$ |
+| `template<class V, class C = std::less<>> std::vector<int> monotone_row_optima(int row_count, int column_count, V value, C compare = C())` | $O(H+W\log H)$ | $O(H)$ |
 | `template<class V, class C = std::less<>> std::vector<int> monotone_row_optima(std::span<const int> rows, std::span<const int> columns, V value, C compare = C())` | same | same |
 | `template<class V> std::vector<int> monotone_row_argmin(int row_count, int column_count, V value)` | same | same |
 | `template<class V> std::vector<int> monotone_row_argmin(std::span<const int> rows, std::span<const int> columns, V value)` | same | same |

@@ -12,6 +12,10 @@ Because a DAG has no directed cycles, this works even when edge costs are
 negative. Use it when the graph is known to be a DAG; it is simpler and faster
 than Bellman-Ford for this case.
 
+Use `reachable(v)` to test reachability. A finite distance can equal
+`inf`, which is only the initial value for unreachable vertices.
+Every path sum evaluated during relaxation must fit in `T`.
+
 ## Graph Orientation
 
 Directed only, and the graph must be acyclic. If the graph has a directed
@@ -38,6 +42,7 @@ The result contains these members:
 
 | Member | Type / Signature | Meaning |
 | --- | --- | --- |
+| `reached` | `std::vector<bool>` | Whether each vertex was reached from a source. |
 | `dist` | `std::vector<T>` | `dist[v]` is the shortest distance from the nearest source to `v`, or `inf` if unreachable. |
 | `parent` | `std::vector<int>` | `parent[v]` is the previous vertex on one shortest path, or `-1`. |
 | `parent_edge` | `std::vector<int>` | `parent_edge[v]` is the edge id used to enter `v`, or `-1`. |

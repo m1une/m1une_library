@@ -37,11 +37,13 @@ T generalized_floor_sum(I n, I mod, I a, I b);
 
 | Interface | Description | Complexity |
 | --- | --- | --- |
-| `GeneralizedFloorSumTable<T, P, Q>` | The table type whose entry `[p][q]` stores $F_{p,q}$. | $O((P+1)(Q+1))$ memory |
-| `generalized_floor_sum_table<T, P, Q>(n, mod, a, b)` | Returns all moments with $0\le p\le P$ and $0\le q\le Q$. | $O((P+1)(Q+1)(P+Q+1)\log C)$ time and $O((P+1)(Q+1))$ memory |
-| `generalized_floor_sum<T, P, Q>(n, mod, a, b)` | Returns only $F_{P,Q}$; internally computes the same table. | $O((P+1)(Q+1)(P+Q+1)\log C)$ time and $O((P+1)(Q+1))$ memory |
+| `GeneralizedFloorSumTable<T, P, Q>` | The table type whose entry `[p][q]` stores $F_{p,q}$. | $O(RS)$ memory |
+| `generalized_floor_sum_table<T, P, Q>(n, mod, a, b)` | Returns all moments with $0\le p\le P$ and $0\le q\le Q$. | $O(RS(R+S)\log C)$ time and $O(RS)$ memory |
+| `generalized_floor_sum<T, P, Q>(n, mod, a, b)` | Returns only $F_{P,Q}$; internally computes the same table. | $O(RS(R+S)\log C)$ time and $O(RS)$ memory |
 
-Here $C=\max(n,|a|,|b|,m)+2$. `P` and `Q` are compile-time nonnegative
+The table has $R=P+1$ rows and $S=Q+1$ columns, including the row and
+column for exponent zero.
+Here $C=\max(n,|a|,|b|,m)$. `P` and `Q` are compile-time nonnegative
 integers.
 
 ## Requirements and Behavior

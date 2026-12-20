@@ -243,9 +243,9 @@ All three use $O(N+M)$ temporary memory.
 
 | Function | Description | Complexity |
 | --- | --- | --- |
-| `convex_polygons_intersect(first, second, eps)` | Tests whether two closed `ConvexPolygon<T>` objects intersect. | $O(\log(N+M)\log(\min(N,M)+1))$ time, $O(1)$ extra memory |
-| `convex_polygons_distance(first, second, eps)` | Returns the minimum Euclidean distance between two closed `ConvexPolygon<T>` objects. | $O(\log(N+M)\log(\min(N,M)+1))$ time, $O(1)$ extra memory |
-| `convex_polygons_closest_points(first, second, eps)` | Returns one pair of points attaining the minimum distance between two closed `ConvexPolygon<T>` objects. | $O(\log(N+M)\log(\min(N,M)+1))$ time, $O(1)$ extra memory |
+| `convex_polygons_intersect(first, second, eps)` | Tests whether two closed `ConvexPolygon<T>` objects intersect. | $O(\log(N+M)\log \min(N,M))$ time, $O(1)$ extra memory |
+| `convex_polygons_distance(first, second, eps)` | Returns the minimum Euclidean distance between two closed `ConvexPolygon<T>` objects. | $O(\log(N+M)\log \min(N,M))$ time, $O(1)$ extra memory |
+| `convex_polygons_closest_points(first, second, eps)` | Returns one pair of points attaining the minimum distance between two closed `ConvexPolygon<T>` objects. | $O(\log(N+M)\log \min(N,M))$ time, $O(1)$ extra memory |
 
 These bounds apply only when both arguments are `ConvexPolygon<T>` objects.
 Constructing those objects still costs $O(N+M)$ total time and memory. The
@@ -255,7 +255,7 @@ queries, or when the query objects already exist for other operations.
 The product of logarithms is intentional: the implementation performs
 $O(\log(N+M))$ searches on a virtual Minkowski-difference boundary, and one
 random access into that merged boundary costs
-$O(\log(\min(N,M)+1))$. It does not build or cache an $N+M$-vertex pairwise
+$O(\log \min(N,M))$. It does not build or cache an $N+M$-vertex pairwise
 boundary. In particular, this complexity must not be read as
 $O(\log N+\log M)$.
 

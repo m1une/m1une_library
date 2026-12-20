@@ -16,6 +16,12 @@ well-defined.
 
 For one-source shortest paths on larger graphs, use Dijkstra or Bellman-Ford.
 
+The matrix reserves `inf` for unreachable pairs. A finite distance may be
+larger than `inf`. Choose a sentinel that cannot equal any finite edge or
+intermediate distance. All evaluated additions must fit in `T`. For example,
+use `Graph<long long>` for paths with many large integer weights and check
+`dist[u][v] != inf` for reachability.
+
 ## Graph Orientation
 
 Direction is respected. `warshall_floyd` works on directed graphs as written,

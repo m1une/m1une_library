@@ -246,8 +246,14 @@ if __name__ == '__main__':
         action='store_true',
         help='omit code guarded by M1UNE_FPS_HAS_X86_SIMD',
     )
+    parser.add_argument(
+        '--no-rename', action='store_true',
+        help='keep identifiers unchanged when using --compress',
+    )
     parser.add_argument('main_file', help='the C++ source file to expand')
     arguments = parser.parse_args()
+    if arguments.no_rename and not arguments.compress:
+        parser.error('--no-rename requires --compress')
 
     skipped_defined_macros = {arguments.local_macro}
     with io.StringIO() as buffer, redirect_stdout(buffer):
@@ -266,7 +272,7 @@ if __name__ == '__main__':
     if arguments.compress:
         from compressor import minify
 
-        compressed, _ = minify(source)
+        compressed, _ = minify(source, rename=not arguments.no_rename)
         output = compressed.encode('utf-8')
         print(f'Compressed {len(output)} bytes', file=sys.stderr)
     sys.stdout.buffer.write(output)
