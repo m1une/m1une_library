@@ -29,6 +29,8 @@ bitwise xor are suitable examples.
 * `UInt`: An unsigned integer type used for keys. Defaults to `std::uint32_t`.
 * `BitWidth`: The number of low key bits used by the trie. Defaults to all bits
   of `UInt`. Keys and xor operands must fit in these bits.
+* `ReuseNodes` defaults to `true`. Empty nodes are reused on later insertions.
+  Use `BinaryTrieMonoid<Product, std::uint32_t, 30, false>` to keep node IDs valid after erasure.
 
 An exclusive `upper` bound may be larger than the largest representable
 `BitWidth`-bit key when that value fits in `UInt`. For example, with
@@ -36,24 +38,24 @@ An exclusive `upper` bound may be larger than the largest representable
 
 ## Methods
 
-Let $B$ be `BitWidth`.
+Let $B$ be `BitWidth` and $K$ be `node_count()`. Insertion costs are amortized.
 
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `BinaryTrieMonoid()` | Constructs an empty trie. | $O(1)$ |
-| `BinaryTrieMonoid(init)` | Constructs from `(key, value)` pairs. | $O(NB)$ |
-| `BinaryTrieMonoid(first, last)` | Constructs from a range of `(key, value)` pairs. | $O(NB)$ |
-| `BinaryTrieMonoid(keys, values)` | Constructs from parallel key and value vectors. | $O(NB)$ |
+| `BinaryTrieMonoid(std::initializer_list<std::pair<UInt, T>> init)` | Constructs from `(key, value)` pairs. | $O(NB)$ |
+| `BinaryTrieMonoid(Iterator first, Iterator last)` | Constructs from a range of `(key, value)` pairs. | $O(NB)$ |
+| `BinaryTrieMonoid(const std::vector<UInt>& keys, const std::vector<T>& values)` | Constructs from parallel key and value vectors. | $O(NB)$ |
 | `int size() const` | Returns the number of inserted pairs. | $O(1)$ |
 | `bool empty() const` | Returns whether the trie is empty. | $O(1)$ |
 | `node_id root() const` | Returns the root node handle. | $O(1)$ |
 | `node_id find(UInt key) const` | Returns the leaf handle for `key`, or `null_node` if absent. | $O(B)$ |
 | `const Node& node(node_id id) const` | Returns a read-only view of a node. | $O(1)$ |
-| `size_t node_count() const` | Returns allocated nodes, including the root. | $O(1)$ |
-| `void reserve(size_t n)` | Reserves storage for approximately `n` nodes. | $O(K)$ |
+| `std::size_t node_count() const` | Counts allocated slots, including the root and any free slots. | $O(1)$ |
+| `void reserve(std::size_t node_capacity)` | Reserves space for at least `node_capacity` nodes. | $O(K)$ |
 | `UInt xor_mask() const` | Returns the current lazy xor mask. | $O(1)$ |
-| `void clear()` | Removes every pair and resets the lazy xor. | $O(1)$ |
-| `node_id insert(UInt key, const T& value)` | Inserts one pair and returns its leaf handle. Duplicate keys are allowed. | $O(B)$ |
+| `void clear()` | Removes every pair and resets the lazy xor. | $O(K)$ |
+| `node_id insert(UInt key, const T& input)` | Inserts one pair and returns its leaf handle. Duplicate keys are allowed. | $O(B)$ |
 | `int count(UInt key) const` | Returns the number of pairs with this key. | $O(B)$ |
 | `bool contains(UInt key) const` | Returns whether this key exists. | $O(B)$ |
 | `T prod(UInt key) const` | Returns the product of values with exactly this key. | $O(B)$ |
@@ -61,16 +63,23 @@ Let $B$ be `BitWidth`.
 | `int erase_all(UInt key)` | Removes all pairs with this key and returns their count. | $O(B)$ |
 | `void xor_all(UInt value)` | Applies xor with `value` to every stored key. | $O(1)$ |
 
-`node_id` is an integer handle and `null_node` is its invalid value. A `Node`
-exposes `child[2]`, `count`, and `prod`. Handles remain valid across insertions
-and erasures and can index user-owned metadata; `clear()` invalidates every old
-handle except the root. References returned by `node()` may be invalidated by
-insertion, `reserve()`, or `clear()`.
+### Node IDs and memory
 
-The child links describe the physically stored bit paths. After `xor_all`,
-logical keys differ by `xor_mask()`; `find(key)` accounts for this mask
-automatically. Here $K$ is the allocated node count. Erasing does not reclaim
-nodes.
+`node_id` is an integer handle. `find` returns `null_node` for an absent key.
+A `Node` exposes `child[2]`, `count`, and `prod`. Child links follow the physical bits.
+`xor_all` preserves IDs and `find` accounts for the current xor mask.
+
+| `ReuseNodes` | What happens on erasure |
+| --- | --- |
+| `true` (default) | IDs of nodes whose count drops to zero expire immediately and may be assigned to other paths. The root and all nonempty nodes keep their IDs. |
+| `false` | IDs remain valid even when the count reaches zero. Use this mode for persistent per-node metadata. |
+
+With reuse enabled, $K$ tracks the peak number of live nodes since the last
+`clear()`. Erasing frees slots for later insertions without shrinking the vector.
+In both modes `clear()` resets $K$ to one and invalidates all IDs except the root.
+References returned by `node()` can also expire on `insert` or `reserve`.
+It is safe to pass `trie.node(id).prod` directly to `insert` because it copies
+the input before updating any nodes.
 
 ### XOR order statistics
 
@@ -115,12 +124,13 @@ xor operand.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "ds/binary_trie/binary_trie_monoid.hpp"
 #include "monoid/mul.hpp"
 
+#include <cassert>
 #include <cstdint>
-#include <iostream>
 #include <vector>
 
 int main() {
@@ -135,9 +145,9 @@ int main() {
 
     // 1 ^ 3 = 2 and 2 ^ 3 = 1 are less than 4.
     // The answer is B[0] * B[1] = 2 * 3 = 6.
-    std::cout << trie.prod_xor_less(x, a) << "\n";
+    assert(trie.prod_xor_less(x, a) == 6);
 
     // Product for 1 <= (A[i] ^ x) < 5.
-    std::cout << trie.prod_xor_range(x, 1, 5) << "\n";
+    assert(trie.prod_xor_range(x, 1, 5) == 330);
 }
 ```

@@ -12,7 +12,7 @@
 #include <vector>
 
 void unit_test() {
-    using Trie = m1une::ds::BinaryTrie<std::uint32_t, 10>;
+    using Trie = m1une::ds::BinaryTrie<std::uint32_t, 10, false>;
 
     Trie basic;
     basic.reserve(64);
@@ -28,6 +28,9 @@ void unit_test() {
     assert(basic.kth_xor(0, 7) == (5U ^ 7U));
     assert(basic.erase_one(5));
     assert(basic.erase_all(5) == 2);
+    assert(basic.node(five_node).count == 0);
+    assert(basic.insert(5) == five_node);
+    basic.erase_all(5);
     basic.xor_all(6);
     assert(basic.xor_mask() == 6);
     assert(basic.find(9U ^ 6U) != Trie::null_node);
@@ -39,7 +42,28 @@ void unit_test() {
     assert(basic.count_less_equal(1023) == 1);
     assert(basic.count_less_xor(0, 1024) == 1);
 
-    Trie trie;
+    m1une::ds::BinaryTrie<std::uint32_t, 10> reuse;
+    for (std::uint32_t key = 0; key < 1024; ++key) {
+        auto leaf = reuse.insert(key, 2);
+        reuse.xor_all(17);
+        assert(reuse.erase_one(key ^ 17));
+        assert(reuse.find(key ^ 17) == leaf);
+        assert(reuse.erase_all(key ^ 17) == 1);
+        assert(reuse.empty() && reuse.node_count() == 11);
+    }
+    reuse.clear();
+    auto live = reuse.insert(0);
+    assert(reuse.node_count() == 11 && reuse.min() == 0);
+    reuse.insert(1);
+    reuse.erase(1);
+    reuse.insert(1023);
+    assert(reuse.find(0) == live && reuse.node(live).count == 1);
+    assert(reuse.node_count() == 21);
+}
+
+template <bool ReuseNodes>
+void randomized_test() {
+    m1une::ds::BinaryTrie<std::uint32_t, 10, ReuseNodes> trie;
     std::multiset<std::uint32_t> expected;
     std::uint64_t seed = 123456789;
 
@@ -125,6 +149,8 @@ int main() {
     m1une::utilities::FastOutput fast_output;
 
     unit_test();
+    randomized_test<false>();
+    randomized_test<true>();
 
     int query_count;
     fast_input >> query_count;

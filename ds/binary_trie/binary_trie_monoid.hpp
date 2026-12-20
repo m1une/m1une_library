@@ -16,7 +16,8 @@ namespace ds {
 
 template <m1une::monoid::IsMonoid Monoid,
           typename UInt = std::uint32_t,
-          int BitWidth = std::numeric_limits<UInt>::digits>
+          int BitWidth = std::numeric_limits<UInt>::digits,
+          bool ReuseNodes = true>
 struct BinaryTrieMonoid {
     using T = typename Monoid::value_type;
 
@@ -45,6 +46,7 @@ struct BinaryTrieMonoid {
 
     std::vector<Node> nodes;
     UInt lazy_xor;
+    node_id free_head = null_node;
 
     static constexpr int bit(UInt value, int position) {
         return int((value >> position) & UInt(1));
@@ -63,8 +65,27 @@ struct BinaryTrieMonoid {
     }
 
     node_id new_node() {
+        if constexpr (ReuseNodes) {
+            if (free_head != null_node) {
+                node_id id = free_head;
+                free_head = nodes[id].child[0];
+                nodes[id].child[0] = null_node;
+                return id;
+            }
+        }
+        assert(nodes.size() < std::size_t(std::numeric_limits<node_id>::max()));
         nodes.emplace_back();
         return int(nodes.size()) - 1;
+    }
+
+    // Unlink empty nodes from the leaf up. Only detached nodes use a
+    // child link as free-list storage, and the root is never recycled.
+    void recycle_child(node_id parent, int direction) {
+        node_id id = nodes[parent].child[direction];
+        assert(id != null_node && nodes[id].count == 0);
+        nodes[parent].child[direction] = null_node;
+        nodes[id].child[0] = free_head;
+        free_head = id;
     }
 
     int subtree_size(node_id node) const {
@@ -213,8 +234,10 @@ struct BinaryTrieMonoid {
         return 0;
     }
 
+    // With reuse enabled, a non-root ID expires as soon as its subtree is empty.
     const Node& node(node_id id) const {
         assert(0 <= id && std::size_t(id) < nodes.size());
+        if constexpr (ReuseNodes) assert(id == root() || nodes[id].count > 0);
         return nodes[id];
     }
 
@@ -239,10 +262,13 @@ struct BinaryTrieMonoid {
         nodes.clear();
         nodes.emplace_back();
         lazy_xor = 0;
+        free_head = null_node;
     }
 
-    node_id insert(UInt key, const T& value) {
+    node_id insert(UInt key, const T& input) {
         assert(valid_value(key));
+        // input may refer to a node that is updated or moved during insertion.
+        const T value = input;
         key ^= lazy_xor;
         node_id node = 0;
         ++nodes[node].count;
@@ -299,6 +325,11 @@ struct BinaryTrieMonoid {
         nodes[node].count = 0;
         nodes[node].prod = Monoid::id();
         for (int depth = BitWidth - 1; depth >= 0; --depth) {
+            if constexpr (ReuseNodes) {
+                if (nodes[path[depth + 1]].count == 0) {
+                    recycle_child(path[depth], bit(key, BitWidth - depth - 1));
+                }
+            }
             update(path[depth]);
         }
         return erased;

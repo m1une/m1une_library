@@ -11,7 +11,9 @@
 namespace m1une {
 namespace ds {
 
-template <typename UInt = std::uint32_t, int BitWidth = std::numeric_limits<UInt>::digits>
+template <typename UInt = std::uint32_t,
+          int BitWidth = std::numeric_limits<UInt>::digits,
+          bool ReuseNodes = true>
 struct BinaryTrie {
     static_assert(std::is_integral_v<UInt>);
     static_assert(std::is_unsigned_v<UInt>);
@@ -32,6 +34,7 @@ struct BinaryTrie {
    private:
     std::vector<Node> nodes;
     UInt lazy_xor;
+    node_id free_head = null_node;
 
     static constexpr int bit(UInt value, int position) {
         return int((value >> position) & UInt(1));
@@ -50,8 +53,27 @@ struct BinaryTrie {
     }
 
     node_id new_node() {
+        if constexpr (ReuseNodes) {
+            if (free_head != null_node) {
+                node_id id = free_head;
+                free_head = nodes[id].child[0];
+                nodes[id].child[0] = null_node;
+                return id;
+            }
+        }
+        assert(nodes.size() < std::size_t(std::numeric_limits<node_id>::max()));
         nodes.emplace_back();
         return int(nodes.size()) - 1;
+    }
+
+    // Unlink empty nodes from the leaf up. Only detached nodes use a
+    // child link as free-list storage, and the root is never recycled.
+    void recycle_child(node_id parent, int direction) {
+        node_id id = nodes[parent].child[direction];
+        assert(id != null_node && nodes[id].count == 0);
+        nodes[parent].child[direction] = null_node;
+        nodes[id].child[0] = free_head;
+        free_head = id;
     }
 
     int subtree_size(node_id node) const {
@@ -68,6 +90,30 @@ struct BinaryTrie {
             }
         }
         return node;
+    }
+
+    int erase_impl(UInt value, bool all) {
+        assert(valid_value(value));
+        value ^= lazy_xor;
+        node_id path[BitWidth + 1];
+        path[0] = 0;
+        for (int depth = 0; depth < BitWidth; ++depth) {
+            const int direction = bit(value, BitWidth - depth - 1);
+            node_id id = nodes[path[depth]].child[direction];
+            if (id == null_node || !nodes[id].count) return 0;
+            path[depth + 1] = id;
+        }
+        int removed = all ? nodes[path[BitWidth]].count : 1;
+        for (int depth = BitWidth; depth > 0; --depth) {
+            nodes[path[depth]].count -= removed;
+            if constexpr (ReuseNodes) {
+                if (nodes[path[depth]].count == 0) {
+                    recycle_child(path[depth - 1], bit(value, BitWidth - depth));
+                }
+            }
+        }
+        nodes[0].count -= removed;
+        return removed;
     }
 
    public:
@@ -97,8 +143,10 @@ struct BinaryTrie {
         return 0;
     }
 
+    // With reuse enabled, a non-root ID expires as soon as its subtree is empty.
     const Node& node(node_id id) const {
         assert(0 <= id && std::size_t(id) < nodes.size());
+        if constexpr (ReuseNodes) assert(id == root() || nodes[id].count > 0);
         return nodes[id];
     }
 
@@ -123,6 +171,7 @@ struct BinaryTrie {
         nodes.clear();
         nodes.emplace_back();
         lazy_xor = 0;
+        free_head = null_node;
     }
 
     node_id insert(UInt value, int multiplicity = 1) {
@@ -154,16 +203,7 @@ struct BinaryTrie {
     }
 
     bool erase_one(UInt value) {
-        assert(valid_value(value));
-        if (!contains(value)) return false;
-        value ^= lazy_xor;
-        int node = 0;
-        --nodes[node].count;
-        for (int position = BitWidth - 1; position >= 0; --position) {
-            node = nodes[node].child[bit(value, position)];
-            --nodes[node].count;
-        }
-        return true;
+        return erase_impl(value, false) != 0;
     }
 
     bool erase(UInt value) {
@@ -171,17 +211,7 @@ struct BinaryTrie {
     }
 
     int erase_all(UInt value) {
-        assert(valid_value(value));
-        const int multiplicity = count(value);
-        if (multiplicity == 0) return 0;
-        value ^= lazy_xor;
-        int node = 0;
-        nodes[node].count -= multiplicity;
-        for (int position = BitWidth - 1; position >= 0; --position) {
-            node = nodes[node].child[bit(value, position)];
-            nodes[node].count -= multiplicity;
-        }
-        return multiplicity;
+        return erase_impl(value, true);
     }
 
     void xor_all(UInt value) {

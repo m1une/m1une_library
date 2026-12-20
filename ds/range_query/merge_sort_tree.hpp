@@ -8,23 +8,17 @@
 #include <iterator>
 #include <limits>
 #include <optional>
+#include <type_traits>
 #include <utility>
 #include <vector>
-
-#include "../../math/bit_ceil.hpp"
 
 namespace m1une {
 namespace ds {
 
 // Static range counting, sums, and order statistics for arbitrary ordered values.
-template <class T, class Sum = T>
+template <class T, class Sum = std::conditional_t<std::is_integral_v<T> && (sizeof(T) <= 4), long long, T>>
 class MergeSortTree {
    private:
-    struct Node {
-        std::vector<T> values;
-        std::vector<Sum> prefix_sum;
-    };
-
     static constexpr bool supports_sum = requires(Sum left, Sum right, const T& value) {
         Sum{};
         static_cast<Sum>(value);
@@ -32,22 +26,45 @@ class MergeSortTree {
         { left - right } -> std::convertible_to<Sum>;
     };
 
+    // Each level consists of consecutive sorted runs of the same width,
+    // with a possibly shorter final run. Level zero is the original input.
+    using StoredSum = std::conditional_t<supports_sum, Sum, unsigned char>;
+    using Iterator = typename std::vector<T>::const_iterator;
+    struct Level {
+        std::vector<T> values;
+        std::vector<StoredSum> prefix;
+    };
+
+    struct Node {
+        const Level& level;
+        int offset, length;
+
+        Iterator begin() const { return level.values.begin() + offset; }
+        Iterator end() const { return begin() + length; }
+
+        // Inclusive prefixes restart at each run, with no extra zero slot.
+        Sum prefix(int count) const requires(supports_sum) {
+            if (count == 0) return Sum{};
+            if (length == 1) return static_cast<Sum>(level.values[offset]);
+            return level.prefix[offset + count - 1];
+        }
+    };
+
     int _n;
-    int _size;
-    std::vector<T> _values;
+    std::vector<Level> _levels;
     std::vector<T> _sorted_values;
-    std::vector<Node> _tree;
-    std::vector<Sum> _original_prefix_sum;
+    std::vector<StoredSum> _original_prefix_sum;
 
     template <class Callback>
     void visit(int left, int right, Callback&& callback) const {
-        left += _size;
-        right += _size;
+        int height = 0;
         while (left < right) {
-            if (left & 1) callback(_tree[left++]);
-            if (right & 1) callback(_tree[--right]);
+            int width = 1 << height;
+            if (left & 1) callback(Node{_levels[height], left++ * width, width});
+            if (right & 1) callback(Node{_levels[height], --right * width, width});
             left >>= 1;
             right >>= 1;
+            ++height;
         }
     }
 
@@ -56,69 +73,45 @@ class MergeSortTree {
     }
 
    public:
-    MergeSortTree()
-        : _n(0),
-          _size(1),
-          _tree(2) {
-        if constexpr (supports_sum) _original_prefix_sum.push_back(Sum{});
-    }
+    MergeSortTree() : MergeSortTree(std::vector<T>()) {}
 
-    explicit MergeSortTree(const std::vector<T>& values)
-        : _n(0),
-          _size(1) {
+    explicit MergeSortTree(const std::vector<T>& values) : _n(int(values.size())) {
         assert(values.size() <= std::size_t(std::numeric_limits<int>::max()));
-        _n = int(values.size());
-        _size = m1une::math::bit_ceil(std::max(1, _n));
-        _values = values;
-        _sorted_values = values;
-        std::sort(_sorted_values.begin(), _sorted_values.end());
-        _sorted_values.erase(
-            std::unique(
-                _sorted_values.begin(),
-                _sorted_values.end(),
-                [](const T& left, const T& right) {
-                    return equivalent(left, right);
-                }
-            ),
-            _sorted_values.end()
-        );
-
-        _tree.resize(2 * _size);
-        for (int index = 0; index < _n; index++) {
-            _tree[_size + index].values.push_back(values[index]);
-        }
-        for (int node = _size - 1; node >= 1; node--) {
-            const auto& left = _tree[2 * node].values;
-            const auto& right = _tree[2 * node + 1].values;
-            _tree[node].values.reserve(left.size() + right.size());
-            std::merge(
-                left.begin(),
-                left.end(),
-                right.begin(),
-                right.end(),
-                std::back_inserter(_tree[node].values)
-            );
-        }
-
         if constexpr (supports_sum) {
-            _original_prefix_sum.reserve(_n + 1);
+            _original_prefix_sum.reserve(values.size() + 1);
             _original_prefix_sum.push_back(Sum{});
             for (const T& value : values) {
-                _original_prefix_sum.push_back(
-                    _original_prefix_sum.back() + static_cast<Sum>(value)
-                );
+                _original_prefix_sum.push_back(_original_prefix_sum.back() + static_cast<Sum>(value));
             }
-            for (Node& node : _tree) {
-                if (node.values.empty()) continue;
-                node.prefix_sum.reserve(node.values.size() + 1);
-                node.prefix_sum.push_back(Sum{});
-                for (const T& value : node.values) {
-                    node.prefix_sum.push_back(
-                        node.prefix_sum.back() + static_cast<Sum>(value)
-                    );
+        }
+
+        const std::size_t n = values.size();
+        // Singletons use the input values directly for filtered sums.
+        _levels.push_back(Level{values, {}});
+        for (std::size_t half = 1; half < n; half *= 2) {
+            const auto width = 2 * half;
+            auto& row = _levels.emplace_back();
+            const auto& prev = _levels[_levels.size() - 2].values;
+            row.values.reserve(n);
+            for (std::size_t start = 0; start < n; start += width) {
+                auto mid = prev.begin() + std::min(n, start + half);
+                auto last = prev.begin() + std::min(n, start + width);
+                std::merge(prev.begin() + start, mid, mid, last, std::back_inserter(row.values));
+            }
+            if constexpr (supports_sum) {
+                row.prefix.reserve(n);
+                for (std::size_t start = 0; start < n; start += width) {
+                    Sum total{};
+                    const auto last = std::min(n, start + width);
+                    for (std::size_t i = start; i < last; ++i) {
+                        total = total + static_cast<Sum>(row.values[i]);
+                        row.prefix.push_back(total);
+                    }
                 }
             }
         }
+        const auto& sorted = _levels.back().values;
+        std::unique_copy(sorted.begin(), sorted.end(), std::back_inserter(_sorted_values), equivalent);
     }
 
     int size() const {
@@ -129,12 +122,12 @@ class MergeSortTree {
         return _n == 0;
     }
 
-    const T& get(int position) const {
+    typename std::vector<T>::const_reference get(int position) const {
         assert(0 <= position && position < _n);
-        return _values[position];
+        return _levels.front().values[position];
     }
 
-    const T& operator[](int position) const {
+    typename std::vector<T>::const_reference operator[](int position) const {
         return get(position);
     }
 
@@ -142,8 +135,7 @@ class MergeSortTree {
         assert(0 <= left && left <= right && right <= _n);
         int result = 0;
         visit(left, right, [&](const Node& node) {
-            const auto& values = node.values;
-            result += int(std::lower_bound(values.begin(), values.end(), upper) - values.begin());
+            result += int(std::lower_bound(node.begin(), node.end(), upper) - node.begin());
         });
         return result;
     }
@@ -152,8 +144,7 @@ class MergeSortTree {
         assert(0 <= left && left <= right && right <= _n);
         int result = 0;
         visit(left, right, [&](const Node& node) {
-            const auto& values = node.values;
-            result += int(std::upper_bound(values.begin(), values.end(), upper) - values.begin());
+            result += int(std::upper_bound(node.begin(), node.end(), upper) - node.begin());
         });
         return result;
     }
@@ -162,8 +153,7 @@ class MergeSortTree {
         assert(0 <= left && left <= right && right <= _n);
         int result = 0;
         visit(left, right, [&](const Node& node) {
-            const auto& values = node.values;
-            auto range = std::equal_range(values.begin(), values.end(), value);
+            auto range = std::equal_range(node.begin(), node.end(), value);
             result += int(range.second - range.first);
         });
         return result;
@@ -174,9 +164,8 @@ class MergeSortTree {
         if (!(lower < upper)) return 0;
         int result = 0;
         visit(left, right, [&](const Node& node) {
-            const auto& values = node.values;
-            auto first = std::lower_bound(values.begin(), values.end(), lower);
-            auto last = std::lower_bound(values.begin(), values.end(), upper);
+            auto first = std::lower_bound(node.begin(), node.end(), lower);
+            auto last = std::lower_bound(node.begin(), node.end(), upper);
             result += int(last - first);
         });
         return result;
@@ -191,9 +180,9 @@ class MergeSortTree {
         assert(0 <= left && left <= right && right <= _n);
         Sum result{};
         visit(left, right, [&](const Node& node) {
-            auto iterator = std::lower_bound(node.values.begin(), node.values.end(), upper);
-            int position = int(iterator - node.values.begin());
-            result = result + node.prefix_sum[position];
+            auto iterator = std::lower_bound(node.begin(), node.end(), upper);
+            int position = int(iterator - node.begin());
+            result = result + node.prefix(position);
         });
         return result;
     }
@@ -202,9 +191,9 @@ class MergeSortTree {
         assert(0 <= left && left <= right && right <= _n);
         Sum result{};
         visit(left, right, [&](const Node& node) {
-            auto iterator = std::upper_bound(node.values.begin(), node.values.end(), upper);
-            int position = int(iterator - node.values.begin());
-            result = result + node.prefix_sum[position];
+            auto iterator = std::upper_bound(node.begin(), node.end(), upper);
+            int position = int(iterator - node.begin());
+            result = result + node.prefix(position);
         });
         return result;
     }
@@ -213,10 +202,10 @@ class MergeSortTree {
         assert(0 <= left && left <= right && right <= _n);
         Sum result{};
         visit(left, right, [&](const Node& node) {
-            auto range = std::equal_range(node.values.begin(), node.values.end(), value);
-            int first = int(range.first - node.values.begin());
-            int last = int(range.second - node.values.begin());
-            result = result + node.prefix_sum[last] - node.prefix_sum[first];
+            auto range = std::equal_range(node.begin(), node.end(), value);
+            int first = int(range.first - node.begin());
+            int last = int(range.second - node.begin());
+            result = result + (node.prefix(last) - node.prefix(first));
         });
         return result;
     }
@@ -227,11 +216,11 @@ class MergeSortTree {
         if (!(lower < upper)) return Sum{};
         Sum result{};
         visit(left, right, [&](const Node& node) {
-            auto first_iterator = std::lower_bound(node.values.begin(), node.values.end(), lower);
-            auto last_iterator = std::lower_bound(node.values.begin(), node.values.end(), upper);
-            int first = int(first_iterator - node.values.begin());
-            int last = int(last_iterator - node.values.begin());
-            result = result + node.prefix_sum[last] - node.prefix_sum[first];
+            auto first_iterator = std::lower_bound(node.begin(), node.end(), lower);
+            auto last_iterator = std::lower_bound(node.begin(), node.end(), upper);
+            int first = int(first_iterator - node.begin());
+            int last = int(last_iterator - node.begin());
+            result = result + (node.prefix(last) - node.prefix(first));
         });
         return result;
     }
@@ -242,7 +231,7 @@ class MergeSortTree {
         int low = 0;
         int high = int(_sorted_values.size()) - 1;
         while (low < high) {
-            int middle = (low + high) / 2;
+            int middle = low + (high - low) / 2;
             if (count_less_equal(left, right, _sorted_values[middle]) > k) {
                 high = middle;
             } else {
@@ -262,9 +251,8 @@ class MergeSortTree {
         assert(0 <= left && left <= right && right <= _n);
         std::optional<T> result;
         visit(left, right, [&](const Node& node) {
-            const auto& values = node.values;
-            auto iterator = std::lower_bound(values.begin(), values.end(), upper);
-            if (iterator == values.begin()) return;
+            auto iterator = std::lower_bound(node.begin(), node.end(), upper);
+            if (iterator == node.begin()) return;
             --iterator;
             if (!result || *result < *iterator) result = *iterator;
         });
@@ -275,9 +263,8 @@ class MergeSortTree {
         assert(0 <= left && left <= right && right <= _n);
         std::optional<T> result;
         visit(left, right, [&](const Node& node) {
-            const auto& values = node.values;
-            auto iterator = std::lower_bound(values.begin(), values.end(), lower);
-            if (iterator == values.end()) return;
+            auto iterator = std::lower_bound(node.begin(), node.end(), lower);
+            if (iterator == node.end()) return;
             if (!result || *iterator < *result) result = *iterator;
         });
         return result;

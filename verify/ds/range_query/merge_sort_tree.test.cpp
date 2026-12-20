@@ -12,7 +12,31 @@
 
 namespace {
 
+template <class Tree>
+concept HasSums = requires(const Tree& t) {
+    t.range_sum(0, 0);
+    t.sum_less(0, 0, 1);
+    t.sum(0, 0, 1);
+};
+
+using CountTree = m1une::ds::MergeSortTree<int, void>;
+static_assert(!HasSums<CountTree>);
+static_assert(HasSums<m1une::ds::MergeSortTree<int>>);
+
 void test_fixed() {
+    const std::vector<int> billion(3, 1'000'000'000);
+    m1une::ds::MergeSortTree<int> defaults(billion);
+    assert(defaults.range_sum(0, 3) == 3'000'000'000LL);
+    assert(defaults.sum(0, 3, 1'000'000'000) == 3'000'000'000LL);
+    assert(CountTree(billion).count(0, 3, 1'000'000'000) == 3);
+    m1une::ds::MergeSortTree<unsigned> u(std::vector<unsigned>{~0U, ~0U});
+    assert(u.range_sum(0, 2) == 2LL * ~0U);
+
+    m1une::ds::MergeSortTree<bool> flags(std::vector<bool>{true, false, true});
+    assert(flags.get(0) && !flags[1]);
+    assert(flags.sum_less_equal(0, 3, true) == 2);
+    assert(flags.kth_smallest(0, 3, 0) == false);
+
     m1une::ds::MergeSortTree<int> empty;
     assert(empty.empty());
     assert(empty.size() == 0);
@@ -50,6 +74,7 @@ void test_randomized() {
         std::vector<int> values(size);
         for (int& value : values) value = int(random() % 41) - 20;
         m1une::ds::MergeSortTree<int> tree(values);
+        CountTree counts(values);
         assert(tree.size() == size);
         assert(tree.empty() == values.empty());
         for (int i = 0; i < size; i++) assert(tree[i] == values[i]);
@@ -94,6 +119,12 @@ void test_randomized() {
             }
             std::sort(sorted.begin(), sorted.end());
 
+            assert(counts.count_less(left, right, lower) == less);
+            assert(counts.count_less_equal(left, right, lower) == less_equal);
+            assert(counts.count(left, right, lower) == equal);
+            assert(counts.count(left, right, lower, upper) == between);
+            assert(counts.prev_value(left, right, lower) == previous);
+            assert(counts.next_value(left, right, lower) == next);
             assert(tree.count_less(left, right, lower) == less);
             assert(tree.count_less_equal(left, right, lower) == less_equal);
             assert(tree.count(left, right, lower) == equal);
@@ -107,6 +138,8 @@ void test_randomized() {
             assert(tree.next_value(left, right, lower) == next);
             if (!sorted.empty()) {
                 int k = int(random() % sorted.size());
+                assert(counts.kth_smallest(left, right, k) == sorted[k]);
+                assert(counts.kth_largest(left, right, k) == sorted[sorted.size() - 1 - k]);
                 assert(tree.kth_smallest(left, right, k) == sorted[k]);
                 assert(tree.kth_largest(left, right, k) == sorted[sorted.size() - 1 - k]);
             }
@@ -127,7 +160,7 @@ int main() {
     std::vector<int> values(n);
     for (int& value : values) fast_input >> value;
 
-    m1une::ds::MergeSortTree<int> tree(values);
+    CountTree tree(values);
     while (query_count--) {
         int left, right, value;
         fast_input >> left >> right >> value;

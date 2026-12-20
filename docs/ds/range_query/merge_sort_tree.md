@@ -21,19 +21,40 @@ queries.
 Values equivalent under that ordering are treated as equal. The input sequence
 is copied and never modified.
 
-`Sum` defaults to `T`. Sum methods are available when `T` is explicitly
-convertible to `Sum`, `Sum{}` is the additive identity, and addition and
-subtraction produce values convertible to `Sum`. Choose a sufficiently wide
-type, such as `MergeSortTree<int, long long>`, because arithmetic uses `Sum`
-and does not check for overflow. Ordered nonnumeric types can still use every
-nonsum method.
+### Choosing the sum type
+
+| Use case | Type | Sum methods |
+| --- | --- | --- |
+| Count, rank, or find neighbors only | `MergeSortTree<int, void>` | Disabled, no prefix sums |
+| Sum 32-bit integers | `MergeSortTree<int>` | Return `long long` |
+| Sum larger values | `MergeSortTree<long long, __int128_t>` | Return `__int128_t` on supported compilers |
+
+`Sum` defaults to `long long` for integral types of at most four bytes and
+to `T` otherwise. Sum methods require conversion from `T` to `Sum`, an additive
+identity `Sum{}`, and addition and subtraction with results convertible to `Sum`.
+Types such as `std::string` automatically omit sums.
+
+Construction computes prefix sums even if you never call a sum method.
+Choose a type wide enough for all original and sorted prefixes, intermediate
+results, and answers. Arithmetic is unchecked.
+
+### Memory
+
+For $N > 0$, let $H = \lceil \log_2 N \rceil$ and let $U$ be the number of
+distinct values. Each level stores all sorted runs in one contiguous array.
+The tree stores $N(H+1)$ values across levels and $U$ distinct values for
+order statistics. Enabling sums adds $NH$ sorted prefix sums and $N+1$
+prefix sums in input order.
 
 ## Interface
 
 All index ranges are zero-based and half-open.
+`const_reference` denotes `typename std::vector<T>::const_reference`
+(`const T&` for ordinary types and `bool` for `std::vector<bool>`).
 
 ```cpp
-template <class T, class Sum = T>
+template <class T, class Sum = std::conditional_t<
+    std::is_integral_v<T> && (sizeof(T) <= 4), long long, T>>
 class MergeSortTree;
 ```
 
@@ -43,8 +64,8 @@ class MergeSortTree;
 | `explicit MergeSortTree(const std::vector<T>& values)` | Builds the tree. | $O(N\log N)$ time and memory |
 | `int size() const` | Returns the sequence length. | $O(1)$ |
 | `bool empty() const` | Returns whether the sequence is empty. | $O(1)$ |
-| `const T& get(int position) const` | Returns the original value at `position`. | $O(1)$ |
-| `const T& operator[](int position) const` | Equivalent to `get(position)`. | $O(1)$ |
+| `const_reference get(int position) const` | Returns the original value at `position`. | $O(1)$ |
+| `const_reference operator[](int position) const` | Equivalent to `get(position)`. | $O(1)$ |
 | `int count_less(int left, int right, const T& upper) const` | Counts values less than `upper` in `[left, right)`. | $O(\log^2 N)$ |
 | `int count_less_equal(int left, int right, const T& upper) const` | Counts values at most `upper` in `[left, right)`. | $O(\log^2 N)$ |
 | `int count(int left, int right, const T& value) const` | Counts values equivalent to `value` in `[left, right)`. | $O(\log^2 N)$ |
@@ -59,7 +80,6 @@ class MergeSortTree;
 | `std::optional<T> prev_value(int left, int right, const T& upper) const` | Returns the greatest value less than `upper`, or `nullopt`. | $O(\log^2 N)$ |
 | `std::optional<T> next_value(int left, int right, const T& lower) const` | Returns the smallest value at least `lower`, or `nullopt`. | $O(\log^2 N)$ |
 
-Here, $U$ is the number of distinct values stored in the complete sequence.
 The order-statistic methods require `0 <= k < right - left`. Empty ranges are
 valid for every count, sum, and predecessor/successor query. All sum methods
 sum the stored values themselves; the bounds only filter which values are
@@ -67,19 +87,22 @@ included.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "ds/range_query/merge_sort_tree.hpp"
 
-#include <iostream>
+#include <cassert>
 #include <vector>
 
 int main() {
     std::vector<int> values = {5, 1, 4, 1, 3};
-    m1une::ds::MergeSortTree<int, long long> tree(values);
+    m1une::ds::MergeSortTree<int> tree(values);
+    assert(tree.sum_less_equal(0, 5, 3) == 5);  // 1 + 1 + 3
+    assert(tree.sum(1, 5, 2, 5) == 7);          // 4 + 3
 
-    std::cout << tree.count(0, 5, 1) << "\n";          // 2
-    std::cout << tree.sum_less_equal(0, 5, 3) << "\n"; // 5
-    std::cout << tree.sum(1, 5, 2, 5) << "\n";         // 7
-    std::cout << tree.kth_smallest(0, 5, 2) << "\n";   // 3
+    // Use this version when no sums are needed.
+    m1une::ds::MergeSortTree<int, void> counts(values);
+    assert(counts.count(0, 5, 1) == 2);
+    assert(counts.kth_smallest(0, 5, 2) == 3);
 }
 ```

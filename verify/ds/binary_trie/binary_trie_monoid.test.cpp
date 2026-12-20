@@ -14,7 +14,7 @@
 void basic_test() {
     using Product = m1une::monoid::Mul<long long>;
     using ProductTrie =
-        m1une::ds::BinaryTrieMonoid<Product, std::uint32_t, 10>;
+        m1une::ds::BinaryTrieMonoid<Product, std::uint32_t, 10, false>;
 
     ProductTrie product;
     product.reserve(64);
@@ -78,6 +78,8 @@ void basic_test() {
     assert(product.prod_xor_less(5, 4) == 6);
     assert(product.erase_all(7 ^ 6) == 2);
     assert(product.all_prod() == 6);
+    assert(product.node(seven_node).prod == Product::id());
+    assert(product.insert(7 ^ 6, 5) == seven_node);
     product.clear();
     assert(product.empty());
     assert(product.node_count() == 1);
@@ -88,12 +90,49 @@ void basic_test() {
     entries.emplace_back(9, 3);
     ProductTrie from_range(entries.begin(), entries.end());
     assert(from_range.all_prod() == 6);
+
+    m1une::ds::BinaryTrieMonoid<Product, std::uint32_t, 10> reuse;
+    reuse.insert(0, 3);
+    reuse.erase_all(0);
+    reuse.insert(1023, 5);
+    assert(reuse.node_count() == 11 && reuse.all_prod() == 5);
 }
 
+template <bool ReuseNodes>
+void test_aliasing() {
+    using Sum = m1une::monoid::Add<long long>;
+    m1une::ds::BinaryTrieMonoid<Sum, std::uint32_t, 32, ReuseNodes> trie;
+    auto leaf = trie.insert(0, 7);
+    trie.insert(~0U, trie.node(leaf).prod);
+    assert(trie.prod(~0U) == 7 && trie.all_prod() == 14);
+    trie.insert(0, trie.node(trie.root()).prod);
+    assert(trie.prod(0) == 21 && trie.all_prod() == 28);
+    trie.clear();
+    for (std::uint32_t key = 0; key < 1024; ++key) {
+        trie.insert(key, 42);
+        trie.insert(key, 1);
+        trie.xor_all(12345);
+        assert(trie.prod(key ^ 12345) == 43);
+        assert(trie.erase_all(key ^ 12345) == 2);
+        assert(trie.all_prod() == 0 && trie.empty());
+        if constexpr (ReuseNodes) assert(trie.node_count() == 33);
+    }
+    trie.clear();
+    auto live = trie.insert(5, 17);
+    assert(trie.all_prod() == 17 && trie.node_count() == 33);
+    trie.insert(4, 3);
+    trie.erase_all(4);
+    trie.insert(~0U, 42);
+    assert(trie.find(5) == live && trie.node(live).prod == 17);
+    assert(trie.all_prod() == 59);
+    if constexpr (ReuseNodes) assert(trie.node_count() == 65);
+}
+
+template <bool ReuseNodes>
 void randomized_test() {
     using Sum = m1une::monoid::Add<long long>;
     using SumTrie =
-        m1une::ds::BinaryTrieMonoid<Sum, std::uint32_t, 10>;
+        m1une::ds::BinaryTrieMonoid<Sum, std::uint32_t, 10, ReuseNodes>;
 
     SumTrie trie;
     std::vector<std::pair<std::uint32_t, long long>> entries;
@@ -233,7 +272,10 @@ int main() {
     m1une::utilities::FastOutput fast_output;
 
     basic_test();
-    randomized_test();
+    test_aliasing<false>();
+    test_aliasing<true>();
+    randomized_test<false>();
+    randomized_test<true>();
 
     using Sum = m1une::monoid::Add<int>;
     m1une::ds::BinaryTrieMonoid<Sum, std::uint32_t, 30> trie;

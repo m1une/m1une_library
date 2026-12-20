@@ -9,7 +9,7 @@ documentation_of: ../../../ds/binary_trie/binary_trie.hpp
 digits. It supports insertion, deletion, order statistics, and minimum or
 maximum xor queries in time proportional to the configured bit width.
 
-Duplicate values are stored separately. `xor_all(value)` lazily applies xor to
+Each leaf records the multiplicity of its value. `xor_all(value)` lazily applies xor to
 every value already in the trie.
 
 ## Template Parameters
@@ -17,6 +17,8 @@ every value already in the trie.
 * `UInt`: An unsigned integer type. Defaults to `std::uint32_t`.
 * `BitWidth`: The number of low bits used by the trie. Defaults to all bits of
   `UInt`. Every inserted value and xor operand must fit in these bits.
+* `ReuseNodes` defaults to `true`. Empty nodes are reused on later insertions.
+  Use `BinaryTrie<std::uint32_t, 20, false>` to keep node IDs valid after erasure.
 
 An exclusive `upper` bound may be larger than the largest representable
 `BitWidth`-bit value when that bound fits in `UInt`. For example, with
@@ -24,7 +26,7 @@ An exclusive `upper` bound may be larger than the largest representable
 
 ## Methods
 
-Let $B$ be `BitWidth`.
+Let $B$ be `BitWidth` and $K$ be `node_count()`. Insertion costs are amortized.
 
 | Method | Description | Complexity |
 | --- | --- | --- |
@@ -36,8 +38,8 @@ Let $B$ be `BitWidth`.
 | `node_id root() const` | Returns the root node handle. | $O(1)$ |
 | `node_id find(UInt value) const` | Returns the leaf handle for `value`, or `null_node` if absent. | $O(B)$ |
 | `const Node& node(node_id id) const` | Returns a read-only view of a node. | $O(1)$ |
-| `size_t node_count() const` | Returns allocated nodes, including the root. | $O(1)$ |
-| `void reserve(size_t n)` | Reserves storage for approximately `n` nodes. | $O(K)$ |
+| `std::size_t node_count() const` | Counts allocated slots, including the root and any free slots. | $O(1)$ |
+| `void reserve(std::size_t node_capacity)` | Reserves space for at least `node_capacity` nodes. | $O(K)$ |
 | `UInt xor_mask() const` | Returns the current lazy xor mask. | $O(1)$ |
 | `void clear()` | Removes every value and resets the lazy xor. | $O(1)$ |
 | `node_id insert(UInt value, int multiplicity = 1)` | Inserts copies of `value` and returns its leaf handle. | $O(B)$ |
@@ -64,25 +66,30 @@ Let $B$ be `BitWidth`.
 `count_less_xor(value, upper)` is a compatibility alias for
 `count_xor_less(value, upper)`.
 
-`node_id` is an integer handle and `null_node` is its invalid value. A `Node`
-exposes `child[2]` and `count`. Handles remain valid across insertions and
-erasures and can index user-owned metadata; `clear()` invalidates every old
-handle except the root. References returned by `node()` may be invalidated by
-insertion, `reserve()`, or `clear()`.
+### Node IDs and memory
 
-The child links describe the physically stored bit paths. After `xor_all`,
-logical values differ by `xor_mask()`; `find(value)` accounts for this mask
-automatically.
+`node_id` is an integer handle. `find` returns `null_node` for an absent key.
+A `Node` exposes `child[2]` and `count`. Child links follow the physical bits.
+`xor_all` preserves IDs and `find` accounts for the current xor mask.
 
-Here $K$ is the allocated node count. Erasing does not reclaim nodes.
+| `ReuseNodes` | What happens on erasure |
+| --- | --- |
+| `true` (default) | IDs of nodes whose count drops to zero expire immediately and may be assigned to other paths. The root and all nonempty nodes keep their IDs. |
+| `false` | IDs remain valid even when the count reaches zero. Use this mode for persistent per-node metadata. |
+
+With reuse enabled, $K$ tracks the peak number of live nodes since the last
+`clear()`. Erasing frees slots for later insertions without shrinking the vector.
+In both modes `clear()` resets $K$ to one and invalidates all IDs except the root.
+References returned by `node()` can also expire on `insert` or `reserve`.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "ds/binary_trie/binary_trie.hpp"
 
+#include <cassert>
 #include <cstdint>
-#include <iostream>
 
 int main() {
     m1une::ds::BinaryTrie<std::uint32_t, 20> trie;
@@ -90,11 +97,11 @@ int main() {
     trie.insert(7);
     trie.insert(7);
 
-    std::cout << trie.min_xor(5) << "\n";  // min(2 ^ 5, 7 ^ 5) = 2
-    std::cout << trie.kth(1) << "\n";      // 7
+    assert(trie.min_xor(5) == 2);  // min(2 ^ 5, 7 ^ 5)
+    assert(trie.kth(1) == 7);
 
     trie.xor_all(3);
-    std::cout << trie.min() << "\n";       // min(2 ^ 3, 7 ^ 3) = 1
-    std::cout << trie.count(4) << "\n";    // 2
+    assert(trie.min() == 1);
+    assert(trie.count(4) == 2);
 }
 ```
