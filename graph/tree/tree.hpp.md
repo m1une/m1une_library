@@ -11,6 +11,9 @@ data:
     path: graph/tree/cumulative_sum.hpp
     title: Tree Cumulative Sum
   - icon: ':heavy_check_mark:'
+    path: graph/tree/detail/path_sum.hpp
+    title: graph/tree/detail/path_sum.hpp
+  - icon: ':heavy_check_mark:'
     path: graph/tree/diameter.hpp
     title: Tree Diameter
   - icon: ':heavy_check_mark:'
@@ -57,23 +60,24 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"graph/tree/tree.hpp\"\n\n\n\n#line 1 \"graph/tree/cumulative_sum.hpp\"\
-    \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <utility>\n#include\
-    \ <vector>\n\n#line 1 \"monoid/add.hpp\"\n\n\n\nnamespace m1une {\nnamespace monoid\
-    \ {\n\n// Monoid for addition (Range Sum).\ntemplate <typename T>\nstruct Add\
-    \ {\n    using value_type = T;\n    static constexpr bool commutative = true;\n\
-    \n    // Returns the identity element for addition, which is 0.\n    static constexpr\
-    \ T id() {\n        return T(0);\n    }\n\n    // Returns the sum of a and b.\n\
-    \    static constexpr T op(const T& a, const T& b) {\n        return a + b;\n\
-    \    }\n\n    static constexpr T inv(const T& x) {\n        return -x;\n    }\n\
-    };\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/concept.hpp\"\
-    \n\n\n\n#include <concepts>\n\nnamespace m1une {\nnamespace monoid {\n\n// Concept\
-    \ to check if a type satisfies the requirements of a Monoid.\n// A Monoid must\
-    \ have a `value_type`, an identity element `id()`, and an associative binary operation\
-    \ `op()`.\ntemplate <typename M>\nconcept IsMonoid = requires(typename M::value_type\
-    \ a, typename M::value_type b) {\n    // 1. Must define `value_type`\n    typename\
-    \ M::value_type;\n\n    // 2. Must have a static method `id()` returning `value_type`\n\
-    \    { M::id() } -> std::same_as<typename M::value_type>;\n\n    // 3. Must have\
-    \ a static method `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
+    \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <type_traits>\n#include\
+    \ <utility>\n#include <vector>\n\n#line 1 \"monoid/add.hpp\"\n\n\n\nnamespace\
+    \ m1une {\nnamespace monoid {\n\n// Monoid for addition (Range Sum).\ntemplate\
+    \ <typename T>\nstruct Add {\n    using value_type = T;\n    static constexpr\
+    \ bool commutative = true;\n\n    // Returns the identity element for addition,\
+    \ which is 0.\n    static constexpr T id() {\n        return T(0);\n    }\n\n\
+    \    // Returns the sum of a and b.\n    static constexpr T op(const T& a, const\
+    \ T& b) {\n        return a + b;\n    }\n\n    static constexpr T inv(const T&\
+    \ x) {\n        return -x;\n    }\n};\n\n}  // namespace monoid\n}  // namespace\
+    \ m1une\n\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#include <concepts>\n\nnamespace\
+    \ m1une {\nnamespace monoid {\n\n// Concept to check if a type satisfies the requirements\
+    \ of a Monoid.\n// A Monoid must have a `value_type`, an identity element `id()`,\
+    \ and an associative binary operation `op()`.\ntemplate <typename M>\nconcept\
+    \ IsMonoid = requires(typename M::value_type a, typename M::value_type b) {\n\
+    \    // 1. Must define `value_type`\n    typename M::value_type;\n\n    // 2.\
+    \ Must have a static method `id()` returning `value_type`\n    { M::id() } ->\
+    \ std::same_as<typename M::value_type>;\n\n    // 3. Must have a static method\
+    \ `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
     \ M::value_type>;\n};\n\n// Concept for groups. A type satisfying this concept\
     \ must also obey the group\n// laws; concepts can check the interface but not\
     \ the algebraic properties.\ntemplate <typename M>\nconcept IsGroup = IsMonoid<M>\
@@ -145,7 +149,19 @@ data:
     \         result._g[e.to].push_back(edge_type(e.to, e.from, e.cost, e.id, e.alive));\n\
     \                if (0 <= e.id && e.id < _edge_count) result._edge_positions[e.id].push_back({e.to,\
     \ idx});\n            }\n        }\n        return result;\n    }\n};\n\n}  //\
-    \ namespace graph\n}  // namespace m1une\n\n\n#line 12 \"graph/tree/cumulative_sum.hpp\"\
+    \ namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/detail/path_sum.hpp\"\
+    \n\n\n\n#line 5 \"graph/tree/detail/path_sum.hpp\"\n#include <limits>\n#line 7\
+    \ \"graph/tree/detail/path_sum.hpp\"\n\nnamespace m1une::tree::internal {\n\n\
+    // Cancel each branch's shared prefix before adding the two contributions.\n//\
+    \ With signed weights even a single branch may exceed T before cancellation.\n\
+    template <class T>\nT path_sum(const T& first, const T& second, const T& above_first,\
+    \ const T& above_second) {\n    if constexpr (std::numeric_limits<T>::is_integer\
+    \ && sizeof(T) <= 8) {\n        using Wide = std::conditional_t<(sizeof(T) <=\
+    \ 4), long long, __int128_t>;\n        const Wide sum = (Wide(first) - above_first)\
+    \ + (Wide(second) - above_second);\n        assert(std::numeric_limits<T>::lowest()\
+    \ <= sum && sum <= std::numeric_limits<T>::max());\n        return T(sum);\n \
+    \   } else {\n        return (first - above_first) + (second - above_second);\n\
+    \    }\n}\n\n}  // namespace m1une::tree::internal\n\n\n#line 14 \"graph/tree/cumulative_sum.hpp\"\
     \n\nnamespace m1une {\nnamespace tree {\n\n// Static cumulative products on root\
     \ paths. Values are attached to vertices by\n// default; set EdgeValues to true\
     \ to index them by graph edge id instead.\ntemplate <m1une::monoid::IsCommutativeGroup\
@@ -210,53 +226,51 @@ data:
     \        return _prefix[vertex];\n    }\n\n    // Product on the simple path from\
     \ first to second. Both endpoints are\n    // included for vertex values.\n  \
     \  value_type prod(int first, int second) const {\n        int ancestor = lca(first,\
-    \ second);\n        value_type result = Group::op(_prefix[first], _prefix[second]);\n\
-    \        result = Group::op(result, Group::inv(_prefix[ancestor]));\n        if\
-    \ constexpr (EdgeValues) {\n            result = Group::op(result, Group::inv(_prefix[ancestor]));\n\
-    \        } else if (_parent[ancestor] != -1) {\n            result = Group::op(\n\
-    \                result,\n                Group::inv(_prefix[_parent[ancestor]])\n\
-    \            );\n        }\n        return result;\n    }\n};\n\ntemplate <m1une::monoid::IsCommutativeGroup\
-    \ Group>\nusing TreeEdgeCumulativeProduct = TreeCumulativeProduct<Group, true>;\n\
-    \ntemplate <class T, bool EdgeValues = false>\nclass TreeCumulativeSum\n    :\
-    \ public TreeCumulativeProduct<m1une::monoid::Add<T>, EdgeValues> {\n   private:\n\
-    \    using Base =\n        TreeCumulativeProduct<m1une::monoid::Add<T>, EdgeValues>;\n\
-    \n   public:\n    using Base::Base;\n\n    T sum(int vertex) const {\n       \
-    \ return Base::prod(vertex);\n    }\n\n    T sum(int first, int second) const\
-    \ {\n        return Base::prod(first, second);\n    }\n};\n\ntemplate <class T>\n\
-    using TreeEdgeCumulativeSum = TreeCumulativeSum<T, true>;\n\n}  // namespace tree\n\
-    }  // namespace m1une\n\n\n#line 1 \"graph/tree/diameter.hpp\"\n\n\n\n#line 6\
-    \ \"graph/tree/diameter.hpp\"\n\n#line 8 \"graph/tree/diameter.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct TreeDiameter {\n\
-    \    T cost;\n    int edge_count;\n    int from;\n    int to;\n    std::vector<int>\
+    \ second);\n        // For vertex sums the second branch includes the ancestor\
+    \ itself.\n        const int above = EdgeValues ? ancestor : _parent[ancestor];\n\
+    \        if constexpr (std::is_same_v<Group, m1une::monoid::Add<value_type>> &&\n\
+    \                      std::is_arithmetic_v<value_type>) {\n            return\
+    \ internal::path_sum(_prefix[first], _prefix[second], _prefix[ancestor],\n   \
+    \                                   above == -1 ? Group::id() : _prefix[above]);\n\
+    \        } else {\n            auto left = Group::op(_prefix[first], Group::inv(_prefix[ancestor]));\n\
+    \            if (above == -1) return Group::op(left, _prefix[second]);\n     \
+    \       auto right = Group::op(_prefix[second], Group::inv(_prefix[above]));\n\
+    \            return Group::op(left, right);\n        }\n    }\n};\n\ntemplate\
+    \ <m1une::monoid::IsCommutativeGroup Group>\nusing TreeEdgeCumulativeProduct =\
+    \ TreeCumulativeProduct<Group, true>;\n\ntemplate <class T, bool EdgeValues =\
+    \ false>\nclass TreeCumulativeSum\n    : public TreeCumulativeProduct<m1une::monoid::Add<T>,\
+    \ EdgeValues> {\n   private:\n    using Base =\n        TreeCumulativeProduct<m1une::monoid::Add<T>,\
+    \ EdgeValues>;\n\n   public:\n    using Base::Base;\n\n    T sum(int vertex) const\
+    \ {\n        return Base::prod(vertex);\n    }\n\n    T sum(int first, int second)\
+    \ const {\n        return Base::prod(first, second);\n    }\n};\n\ntemplate <class\
+    \ T>\nusing TreeEdgeCumulativeSum = TreeCumulativeSum<T, true>;\n\n}  // namespace\
+    \ tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/diameter.hpp\"\n\n\n\n\
+    #line 6 \"graph/tree/diameter.hpp\"\n\n#line 8 \"graph/tree/diameter.hpp\"\n\n\
+    namespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct TreeDiameter\
+    \ {\n    T cost;\n    int edge_count;\n    int from;\n    int to;\n    std::vector<int>\
     \ vertices;\n    std::vector<int> edge_ids;\n\n    bool empty() const {\n    \
-    \    return vertices.empty();\n    }\n};\n\nnamespace internal {\n\ntemplate <class\
-    \ T>\nstruct FarthestResult {\n    int vertex;\n    std::vector<char> seen;\n\
-    \    std::vector<T> dist;\n    std::vector<int> parent;\n    std::vector<int>\
-    \ parent_edge;\n};\n\ntemplate <class T>\nFarthestResult<T> farthest_from(const\
-    \ m1une::graph::Graph<T>& g, int start) {\n    int n = g.size();\n    FarthestResult<T>\
-    \ result;\n    result.vertex = start;\n    result.seen.assign(n, false);\n   \
-    \ result.dist.assign(n, T(0));\n    result.parent.assign(n, -1);\n    result.parent_edge.assign(n,\
-    \ -1);\n\n    std::vector<int> stack = {start};\n    result.seen[start] = true;\n\
-    \    while (!stack.empty()) {\n        int v = stack.back();\n        stack.pop_back();\n\
-    \        if (result.dist[result.vertex] < result.dist[v]) result.vertex = v;\n\
-    \        for (const auto& e : g[v]) {\n            if (!e.alive) continue;\n \
-    \           if (result.seen[e.to]) continue;\n            result.seen[e.to] =\
-    \ true;\n            result.dist[e.to] = result.dist[v] + e.cost;\n          \
-    \  result.parent[e.to] = v;\n            result.parent_edge[e.to] = e.id;\n  \
-    \          stack.push_back(e.to);\n        }\n    }\n    return result;\n}\n\n\
-    }  // namespace internal\n\ntemplate <class T>\nTreeDiameter<T> tree_diameter(const\
-    \ m1une::graph::Graph<T>& g) {\n    int n = g.size();\n    TreeDiameter<T> best;\n\
-    \    best.cost = T(0);\n    best.edge_count = 0;\n    best.from = -1;\n    best.to\
-    \ = -1;\n    if (n == 0) return best;\n\n    std::vector<char> done(n, false);\n\
-    \    for (int start = 0; start < n; start++) {\n        if (done[start]) continue;\n\
-    \        auto first = internal::farthest_from(g, start);\n        for (int v =\
-    \ 0; v < n; v++) {\n            if (first.seen[v]) done[v] = true;\n        }\n\
-    \        auto second = internal::farthest_from(g, first.vertex);\n        int\
-    \ a = first.vertex;\n        int b = second.vertex;\n        T cost = second.dist[b];\n\
-    \        if (best.from != -1 && !(best.cost < cost)) continue;\n\n        best.cost\
-    \ = cost;\n        best.from = a;\n        best.to = b;\n        best.vertices.clear();\n\
-    \        best.edge_ids.clear();\n        for (int v = b; v != -1; v = second.parent[v])\
-    \ {\n            best.vertices.push_back(v);\n            if (v != a) best.edge_ids.push_back(second.parent_edge[v]);\n\
+    \    return vertices.empty();\n    }\n};\n\ntemplate <class T>\nTreeDiameter<T>\
+    \ tree_diameter(const m1une::graph::Graph<T>& g) {\n    int n = g.size();\n  \
+    \  TreeDiameter<T> best;\n    best.cost = T(0);\n    best.edge_count = 0;\n  \
+    \  best.from = -1;\n    best.to = -1;\n    if (n == 0) return best;\n\n    //\
+    \ Each component gets two sweeps. Reuse the same storage across components.\n\
+    \    std::vector<char> seen(n, 0);\n    std::vector<T> dist(n, T(0));\n    std::vector<int>\
+    \ parent(n), parent_edge(n), stack;\n    auto farthest = [&](int source, char\
+    \ sweep) {\n        int far = source;\n        stack.push_back(source);\n    \
+    \    seen[source] = sweep;\n        dist[source] = T(0);\n        parent[source]\
+    \ = -1;\n        while (!stack.empty()) {\n            int v = stack.back();\n\
+    \            stack.pop_back();\n            if (dist[far] < dist[v]) far = v;\n\
+    \            for (const auto& e : g[v]) {\n                if (!e.alive || seen[e.to]\
+    \ == sweep) continue;\n                seen[e.to] = sweep;\n                dist[e.to]\
+    \ = dist[v] + e.cost;\n                parent[e.to] = v;\n                parent_edge[e.to]\
+    \ = e.id;\n                stack.push_back(e.to);\n            }\n        }\n\
+    \        return far;\n    };\n    for (int start = 0; start < n; start++) {\n\
+    \        if (seen[start]) continue;\n        int a = farthest(start, 1);\n   \
+    \     int b = farthest(a, 2);\n        T cost = dist[b];\n        if (best.from\
+    \ != -1 && !(best.cost < cost)) continue;\n\n        best.cost = cost;\n     \
+    \   best.from = a;\n        best.to = b;\n        best.vertices.clear();\n   \
+    \     best.edge_ids.clear();\n        for (int v = b; v != -1; v = parent[v])\
+    \ {\n            best.vertices.push_back(v);\n            if (v != a) best.edge_ids.push_back(parent_edge[v]);\n\
     \        }\n        std::reverse(best.vertices.begin(), best.vertices.end());\n\
     \        std::reverse(best.edge_ids.begin(), best.edge_ids.end());\n        best.edge_count\
     \ = int(best.edge_ids.size());\n    }\n\n    return best;\n}\n\n}  // namespace\
@@ -307,7 +321,7 @@ data:
     \ for_each_subtree(int v, F f) const {\n        auto [l, r] = subtree_range(v);\n\
     \        for (int i = l; i < r; ++i) f(order[i]);\n    }\n};\n\n}  // namespace\
     \ tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/rooted_tree.hpp\"\n\n\n\
-    \n#line 7 \"graph/tree/rooted_tree.hpp\"\n\n#line 9 \"graph/tree/rooted_tree.hpp\"\
+    \n#line 7 \"graph/tree/rooted_tree.hpp\"\n\n#line 10 \"graph/tree/rooted_tree.hpp\"\
     \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct RootedTree\
     \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
     \    int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
@@ -362,8 +376,8 @@ data:
     \            }\n        }\n        return parent[u];\n    }\n\n    int dist_edges(int\
     \ u, int v) const {\n        int w = lca(u, v);\n        return depth[u] + depth[v]\
     \ - 2 * depth[w];\n    }\n\n    T dist_cost(int u, int v) const {\n        int\
-    \ w = lca(u, v);\n        return dist[u] + dist[v] - dist[w] - dist[w];\n    }\n\
-    \n    int jump(int from, int to, int k) const {\n        check_vertex(from);\n\
+    \ w = lca(u, v);\n        return internal::path_sum(dist[u], dist[v], dist[w],\
+    \ dist[w]);\n    }\n\n    int jump(int from, int to, int k) const {\n        check_vertex(from);\n\
     \        check_vertex(to);\n        assert(0 <= k);\n        int w = lca(from,\
     \ to);\n        int up_len = depth[from] - depth[w];\n        int down_len = depth[to]\
     \ - depth[w];\n        if (up_len + down_len < k) return -1;\n        if (k <=\
@@ -384,8 +398,7 @@ data:
     \  }\n\n    std::vector<int> subtree_vertices(int v) const {\n        check_vertex(v);\n\
     \        return std::vector<int>(order.begin() + tin[v], order.begin() + tout[v]);\n\
     \    }\n};\n\n}  // namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/sparse_table_lca.hpp\"\
-    \n\n\n\n#line 6 \"graph/tree/sparse_table_lca.hpp\"\n#include <limits>\n#line\
-    \ 9 \"graph/tree/sparse_table_lca.hpp\"\n\n#line 1 \"ds/range_query/sparse_table.hpp\"\
+    \n\n\n\n#line 9 \"graph/tree/sparse_table_lca.hpp\"\n\n#line 1 \"ds/range_query/sparse_table.hpp\"\
     \n\n\n\n#include <bit>\n#line 9 \"ds/range_query/sparse_table.hpp\"\n\n#line 11\
     \ \"ds/range_query/sparse_table.hpp\"\n\nnamespace m1une {\nnamespace ds {\n\n\
     // A Sparse Table utilizing C++20 Concepts for type safety.\n// It requires a\
@@ -435,7 +448,7 @@ data:
     \ (l == r) return Monoid::id();\n\n        // Calculate the largest power of 2\
     \ less than or equal to the interval length\n        int k = std::bit_width((unsigned\
     \ int)(r - l)) - 1;\n        return Monoid::op(_st[k][l], _st[k][r - (1 << k)]);\n\
-    \    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 12 \"graph/tree/sparse_table_lca.hpp\"\
+    \    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 13 \"graph/tree/sparse_table_lca.hpp\"\
     \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct SparseTableLca\
     \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
     \    int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
@@ -487,8 +500,8 @@ data:
     \      return _st.prod(l, r + 1).vertex;\n    }\n\n    int dist_edges(int u, int\
     \ v) const {\n        int w = lca(u, v);\n        return depth[u] + depth[v] -\
     \ 2 * depth[w];\n    }\n\n    T dist_cost(int u, int v) const {\n        int w\
-    \ = lca(u, v);\n        return dist[u] + dist[v] - dist[w] - dist[w];\n    }\n\
-    \n    std::pair<int, int> subtree_range(int v) const {\n        check_vertex(v);\n\
+    \ = lca(u, v);\n        return internal::path_sum(dist[u], dist[v], dist[w], dist[w]);\n\
+    \    }\n\n    std::pair<int, int> subtree_range(int v) const {\n        check_vertex(v);\n\
     \        return {tin[v], tout[v]};\n    }\n};\n\n}  // namespace tree\n}  // namespace\
     \ m1une\n\n\n#line 9 \"graph/tree/tree.hpp\"\n\n\n"
   code: '#ifndef M1UNE_TREE_TREE_HPP
@@ -515,6 +528,7 @@ data:
   - monoid/add.hpp
   - monoid/concept.hpp
   - graph/graph.hpp
+  - graph/tree/detail/path_sum.hpp
   - graph/tree/diameter.hpp
   - graph/tree/euler_tour.hpp
   - graph/tree/rooted_tree.hpp
@@ -526,7 +540,7 @@ data:
   requiredBy:
   - graph/tree/all.hpp
   - graph/all.hpp
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-20 20:52:56+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp

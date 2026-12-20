@@ -11,6 +11,9 @@ data:
     path: graph/tree/cumulative_sum.hpp
     title: Tree Cumulative Sum
   - icon: ':heavy_check_mark:'
+    path: graph/tree/detail/path_sum.hpp
+    title: graph/tree/detail/path_sum.hpp
+  - icon: ':heavy_check_mark:'
     path: graph/tree/rooted_tree.hpp
     title: Rooted Tree
   - icon: ':heavy_check_mark:'
@@ -100,22 +103,23 @@ data:
     \                if (0 <= e.id && e.id < _edge_count) result._edge_positions[e.id].push_back({e.to,\
     \ idx});\n            }\n        }\n        return result;\n    }\n};\n\n}  //\
     \ namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/cumulative_sum.hpp\"\
-    \n\n\n\n#line 8 \"graph/tree/cumulative_sum.hpp\"\n\n#line 1 \"monoid/add.hpp\"\
-    \n\n\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid for addition (Range\
-    \ Sum).\ntemplate <typename T>\nstruct Add {\n    using value_type = T;\n    static\
-    \ constexpr bool commutative = true;\n\n    // Returns the identity element for\
-    \ addition, which is 0.\n    static constexpr T id() {\n        return T(0);\n\
-    \    }\n\n    // Returns the sum of a and b.\n    static constexpr T op(const\
-    \ T& a, const T& b) {\n        return a + b;\n    }\n\n    static constexpr T\
-    \ inv(const T& x) {\n        return -x;\n    }\n};\n\n}  // namespace monoid\n\
-    }  // namespace m1une\n\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#include <concepts>\n\
-    \nnamespace m1une {\nnamespace monoid {\n\n// Concept to check if a type satisfies\
-    \ the requirements of a Monoid.\n// A Monoid must have a `value_type`, an identity\
-    \ element `id()`, and an associative binary operation `op()`.\ntemplate <typename\
-    \ M>\nconcept IsMonoid = requires(typename M::value_type a, typename M::value_type\
-    \ b) {\n    // 1. Must define `value_type`\n    typename M::value_type;\n\n  \
-    \  // 2. Must have a static method `id()` returning `value_type`\n    { M::id()\
-    \ } -> std::same_as<typename M::value_type>;\n\n    // 3. Must have a static method\
+    \n\n\n\n#line 6 \"graph/tree/cumulative_sum.hpp\"\n#include <type_traits>\n#line\
+    \ 9 \"graph/tree/cumulative_sum.hpp\"\n\n#line 1 \"monoid/add.hpp\"\n\n\n\nnamespace\
+    \ m1une {\nnamespace monoid {\n\n// Monoid for addition (Range Sum).\ntemplate\
+    \ <typename T>\nstruct Add {\n    using value_type = T;\n    static constexpr\
+    \ bool commutative = true;\n\n    // Returns the identity element for addition,\
+    \ which is 0.\n    static constexpr T id() {\n        return T(0);\n    }\n\n\
+    \    // Returns the sum of a and b.\n    static constexpr T op(const T& a, const\
+    \ T& b) {\n        return a + b;\n    }\n\n    static constexpr T inv(const T&\
+    \ x) {\n        return -x;\n    }\n};\n\n}  // namespace monoid\n}  // namespace\
+    \ m1une\n\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#include <concepts>\n\nnamespace\
+    \ m1une {\nnamespace monoid {\n\n// Concept to check if a type satisfies the requirements\
+    \ of a Monoid.\n// A Monoid must have a `value_type`, an identity element `id()`,\
+    \ and an associative binary operation `op()`.\ntemplate <typename M>\nconcept\
+    \ IsMonoid = requires(typename M::value_type a, typename M::value_type b) {\n\
+    \    // 1. Must define `value_type`\n    typename M::value_type;\n\n    // 2.\
+    \ Must have a static method `id()` returning `value_type`\n    { M::id() } ->\
+    \ std::same_as<typename M::value_type>;\n\n    // 3. Must have a static method\
     \ `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
     \ M::value_type>;\n};\n\n// Concept for groups. A type satisfying this concept\
     \ must also obey the group\n// laws; concepts can check the interface but not\
@@ -124,17 +128,29 @@ data:
     \ M::value_type>;\n};\n\n// Concept for commutative groups. Commutativity is a\
     \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
     \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
-    \ namespace m1une\n\n\n#line 12 \"graph/tree/cumulative_sum.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace tree {\n\n// Static cumulative products on root paths. Values\
-    \ are attached to vertices by\n// default; set EdgeValues to true to index them\
-    \ by graph edge id instead.\ntemplate <m1une::monoid::IsCommutativeGroup Group,\
-    \ bool EdgeValues = false>\nclass TreeCumulativeProduct {\n   public:\n    using\
-    \ value_type = typename Group::value_type;\n\n   private:\n    int _n = 0;\n \
-    \   int _root = -1;\n    std::vector<int> _parent;\n    std::vector<int> _depth;\n\
-    \    std::vector<int> _head;\n    std::vector<value_type> _prefix;\n\n    void\
-    \ check_vertex(int vertex) const {\n        assert(0 <= vertex && vertex < _n);\n\
-    \    }\n\n   public:\n    TreeCumulativeProduct() = default;\n\n    template <class\
-    \ EdgeCost>\n    explicit TreeCumulativeProduct(\n        const m1une::graph::Graph<EdgeCost>&\
+    \ namespace m1une\n\n\n#line 1 \"graph/tree/detail/path_sum.hpp\"\n\n\n\n#line\
+    \ 5 \"graph/tree/detail/path_sum.hpp\"\n#include <limits>\n#line 7 \"graph/tree/detail/path_sum.hpp\"\
+    \n\nnamespace m1une::tree::internal {\n\n// Cancel each branch's shared prefix\
+    \ before adding the two contributions.\n// With signed weights even a single branch\
+    \ may exceed T before cancellation.\ntemplate <class T>\nT path_sum(const T& first,\
+    \ const T& second, const T& above_first, const T& above_second) {\n    if constexpr\
+    \ (std::numeric_limits<T>::is_integer && sizeof(T) <= 8) {\n        using Wide\
+    \ = std::conditional_t<(sizeof(T) <= 4), long long, __int128_t>;\n        const\
+    \ Wide sum = (Wide(first) - above_first) + (Wide(second) - above_second);\n  \
+    \      assert(std::numeric_limits<T>::lowest() <= sum && sum <= std::numeric_limits<T>::max());\n\
+    \        return T(sum);\n    } else {\n        return (first - above_first) +\
+    \ (second - above_second);\n    }\n}\n\n}  // namespace m1une::tree::internal\n\
+    \n\n#line 14 \"graph/tree/cumulative_sum.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ tree {\n\n// Static cumulative products on root paths. Values are attached to\
+    \ vertices by\n// default; set EdgeValues to true to index them by graph edge\
+    \ id instead.\ntemplate <m1une::monoid::IsCommutativeGroup Group, bool EdgeValues\
+    \ = false>\nclass TreeCumulativeProduct {\n   public:\n    using value_type =\
+    \ typename Group::value_type;\n\n   private:\n    int _n = 0;\n    int _root =\
+    \ -1;\n    std::vector<int> _parent;\n    std::vector<int> _depth;\n    std::vector<int>\
+    \ _head;\n    std::vector<value_type> _prefix;\n\n    void check_vertex(int vertex)\
+    \ const {\n        assert(0 <= vertex && vertex < _n);\n    }\n\n   public:\n\
+    \    TreeCumulativeProduct() = default;\n\n    template <class EdgeCost>\n   \
+    \ explicit TreeCumulativeProduct(\n        const m1une::graph::Graph<EdgeCost>&\
     \ graph,\n        const std::vector<value_type>& values,\n        int root = 0\n\
     \    ) {\n        build(graph, values, root);\n    }\n\n    template <class EdgeCost>\n\
     \    void build(\n        const m1une::graph::Graph<EdgeCost>& graph,\n      \
@@ -189,23 +205,27 @@ data:
     \        return _prefix[vertex];\n    }\n\n    // Product on the simple path from\
     \ first to second. Both endpoints are\n    // included for vertex values.\n  \
     \  value_type prod(int first, int second) const {\n        int ancestor = lca(first,\
-    \ second);\n        value_type result = Group::op(_prefix[first], _prefix[second]);\n\
-    \        result = Group::op(result, Group::inv(_prefix[ancestor]));\n        if\
-    \ constexpr (EdgeValues) {\n            result = Group::op(result, Group::inv(_prefix[ancestor]));\n\
-    \        } else if (_parent[ancestor] != -1) {\n            result = Group::op(\n\
-    \                result,\n                Group::inv(_prefix[_parent[ancestor]])\n\
-    \            );\n        }\n        return result;\n    }\n};\n\ntemplate <m1une::monoid::IsCommutativeGroup\
-    \ Group>\nusing TreeEdgeCumulativeProduct = TreeCumulativeProduct<Group, true>;\n\
-    \ntemplate <class T, bool EdgeValues = false>\nclass TreeCumulativeSum\n    :\
-    \ public TreeCumulativeProduct<m1une::monoid::Add<T>, EdgeValues> {\n   private:\n\
-    \    using Base =\n        TreeCumulativeProduct<m1une::monoid::Add<T>, EdgeValues>;\n\
-    \n   public:\n    using Base::Base;\n\n    T sum(int vertex) const {\n       \
-    \ return Base::prod(vertex);\n    }\n\n    T sum(int first, int second) const\
-    \ {\n        return Base::prod(first, second);\n    }\n};\n\ntemplate <class T>\n\
-    using TreeEdgeCumulativeSum = TreeCumulativeSum<T, true>;\n\n}  // namespace tree\n\
-    }  // namespace m1une\n\n\n#line 1 \"graph/tree/rooted_tree.hpp\"\n\n\n\n#line\
-    \ 7 \"graph/tree/rooted_tree.hpp\"\n\n#line 9 \"graph/tree/rooted_tree.hpp\"\n\
-    \nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct RootedTree\
+    \ second);\n        // For vertex sums the second branch includes the ancestor\
+    \ itself.\n        const int above = EdgeValues ? ancestor : _parent[ancestor];\n\
+    \        if constexpr (std::is_same_v<Group, m1une::monoid::Add<value_type>> &&\n\
+    \                      std::is_arithmetic_v<value_type>) {\n            return\
+    \ internal::path_sum(_prefix[first], _prefix[second], _prefix[ancestor],\n   \
+    \                                   above == -1 ? Group::id() : _prefix[above]);\n\
+    \        } else {\n            auto left = Group::op(_prefix[first], Group::inv(_prefix[ancestor]));\n\
+    \            if (above == -1) return Group::op(left, _prefix[second]);\n     \
+    \       auto right = Group::op(_prefix[second], Group::inv(_prefix[above]));\n\
+    \            return Group::op(left, right);\n        }\n    }\n};\n\ntemplate\
+    \ <m1une::monoid::IsCommutativeGroup Group>\nusing TreeEdgeCumulativeProduct =\
+    \ TreeCumulativeProduct<Group, true>;\n\ntemplate <class T, bool EdgeValues =\
+    \ false>\nclass TreeCumulativeSum\n    : public TreeCumulativeProduct<m1une::monoid::Add<T>,\
+    \ EdgeValues> {\n   private:\n    using Base =\n        TreeCumulativeProduct<m1une::monoid::Add<T>,\
+    \ EdgeValues>;\n\n   public:\n    using Base::Base;\n\n    T sum(int vertex) const\
+    \ {\n        return Base::prod(vertex);\n    }\n\n    T sum(int first, int second)\
+    \ const {\n        return Base::prod(first, second);\n    }\n};\n\ntemplate <class\
+    \ T>\nusing TreeEdgeCumulativeSum = TreeCumulativeSum<T, true>;\n\n}  // namespace\
+    \ tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/rooted_tree.hpp\"\n\n\n\
+    \n#line 7 \"graph/tree/rooted_tree.hpp\"\n\n#line 10 \"graph/tree/rooted_tree.hpp\"\
+    \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct RootedTree\
     \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
     \    int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
     \    std::vector<int> depth;\n    std::vector<T> dist;\n    std::vector<int> subtree_size;\n\
@@ -259,8 +279,8 @@ data:
     \            }\n        }\n        return parent[u];\n    }\n\n    int dist_edges(int\
     \ u, int v) const {\n        int w = lca(u, v);\n        return depth[u] + depth[v]\
     \ - 2 * depth[w];\n    }\n\n    T dist_cost(int u, int v) const {\n        int\
-    \ w = lca(u, v);\n        return dist[u] + dist[v] - dist[w] - dist[w];\n    }\n\
-    \n    int jump(int from, int to, int k) const {\n        check_vertex(from);\n\
+    \ w = lca(u, v);\n        return internal::path_sum(dist[u], dist[v], dist[w],\
+    \ dist[w]);\n    }\n\n    int jump(int from, int to, int k) const {\n        check_vertex(from);\n\
     \        check_vertex(to);\n        assert(0 <= k);\n        int w = lca(from,\
     \ to);\n        int up_len = depth[from] - depth[w];\n        int down_len = depth[to]\
     \ - depth[w];\n        if (up_len + down_len < k) return -1;\n        if (k <=\
@@ -284,15 +304,15 @@ data:
     \n\n\n\n#line 6 \"utilities/fast_io.hpp\"\n#include <cerrno>\n#include <charconv>\n\
     #include <cstddef>\n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\
     \n#include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
-    #include <type_traits>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n\
-    #line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
-    \nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
-    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
-    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
-    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
-    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
-    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
-    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
+    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
+    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
+    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
+    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
+    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -565,22 +585,27 @@ data:
     \ XorGroup {\n    using value_type = std::uint64_t;\n\n    static value_type id()\
     \ {\n        return 0;\n    }\n\n    static value_type op(value_type first, value_type\
     \ second) {\n        return first ^ second;\n    }\n\n    static value_type inv(value_type\
-    \ value) {\n        return value;\n    }\n};\n\nvoid test_random() {\n    std::mt19937_64\
-    \ random(123456789);\n    for (int test = 0; test < 100; test++) {\n        int\
-    \ n = 1 + int(random() % 50);\n        m1une::graph::Graph<int> graph(n);\n  \
-    \      std::vector<long long> edge_value;\n        edge_value.reserve(n - 1);\n\
-    \        for (int vertex = 1; vertex < n; vertex++) {\n            int parent\
-    \ = int(random() % vertex);\n            int edge = graph.add_edge(parent, vertex);\n\
-    \            assert(edge == int(edge_value.size()));\n            edge_value.push_back(static_cast<long\
-    \ long>(random() % 201) - 100);\n        }\n\n        std::vector<long long> vertex_value(n);\n\
-    \        std::vector<std::uint64_t> xor_value(n);\n        for (int vertex = 0;\
-    \ vertex < n; vertex++) {\n            vertex_value[vertex] =\n              \
-    \  static_cast<long long>(random() % 201) - 100;\n            xor_value[vertex]\
-    \ = random();\n        }\n\n        int root = int(random() % n);\n        m1une::tree::RootedTree<int>\
-    \ rooted(graph, root);\n        m1une::tree::TreeCumulativeSum<long long> vertex_sum(\n\
-    \            graph,\n            vertex_value,\n            root\n        );\n\
-    \        m1une::tree::TreeEdgeCumulativeSum<long long> edge_sum(\n           \
-    \ graph,\n            edge_value,\n            root\n        );\n        m1une::tree::TreeCumulativeProduct<XorGroup>\
+    \ value) {\n        return value;\n    }\n};\n\nvoid test_random() {\n    {\n\
+    \        m1une::graph::Graph<int> graph(3);\n        graph.add_edge(0, 1);\n \
+    \       graph.add_edge(1, 2);\n        m1une::tree::TreeCumulativeSum<int> vertices(graph,\
+    \ {1500000000, 2, 1});\n        m1une::tree::TreeEdgeCumulativeSum<int> edges(graph,\
+    \ {1500000000, 1});\n        assert(vertices.sum(1, 2) == 3);\n        assert(edges.sum(1,\
+    \ 2) == 1);\n    }\n    std::mt19937_64 random(123456789);\n    for (int test\
+    \ = 0; test < 100; test++) {\n        int n = 1 + int(random() % 50);\n      \
+    \  m1une::graph::Graph<int> graph(n);\n        std::vector<long long> edge_value;\n\
+    \        edge_value.reserve(n - 1);\n        for (int vertex = 1; vertex < n;\
+    \ vertex++) {\n            int parent = int(random() % vertex);\n            int\
+    \ edge = graph.add_edge(parent, vertex);\n            assert(edge == int(edge_value.size()));\n\
+    \            edge_value.push_back(static_cast<long long>(random() % 201) - 100);\n\
+    \        }\n\n        std::vector<long long> vertex_value(n);\n        std::vector<std::uint64_t>\
+    \ xor_value(n);\n        for (int vertex = 0; vertex < n; vertex++) {\n      \
+    \      vertex_value[vertex] =\n                static_cast<long long>(random()\
+    \ % 201) - 100;\n            xor_value[vertex] = random();\n        }\n\n    \
+    \    int root = int(random() % n);\n        m1une::tree::RootedTree<int> rooted(graph,\
+    \ root);\n        m1une::tree::TreeCumulativeSum<long long> vertex_sum(\n    \
+    \        graph,\n            vertex_value,\n            root\n        );\n   \
+    \     m1une::tree::TreeEdgeCumulativeSum<long long> edge_sum(\n            graph,\n\
+    \            edge_value,\n            root\n        );\n        m1une::tree::TreeCumulativeProduct<XorGroup>\
     \ vertex_xor(\n            graph,\n            xor_value,\n            root\n\
     \        );\n\n        assert(vertex_sum.size() == n);\n        assert(vertex_sum.root()\
     \ == root);\n        for (int vertex = 0; vertex < n; vertex++) {\n          \
@@ -636,12 +661,17 @@ data:
     \ id() {\n        return 0;\n    }\n\n    static value_type op(value_type first,\
     \ value_type second) {\n        return first ^ second;\n    }\n\n    static value_type\
     \ inv(value_type value) {\n        return value;\n    }\n};\n\nvoid test_random()\
-    \ {\n    std::mt19937_64 random(123456789);\n    for (int test = 0; test < 100;\
-    \ test++) {\n        int n = 1 + int(random() % 50);\n        m1une::graph::Graph<int>\
-    \ graph(n);\n        std::vector<long long> edge_value;\n        edge_value.reserve(n\
-    \ - 1);\n        for (int vertex = 1; vertex < n; vertex++) {\n            int\
-    \ parent = int(random() % vertex);\n            int edge = graph.add_edge(parent,\
-    \ vertex);\n            assert(edge == int(edge_value.size()));\n            edge_value.push_back(static_cast<long\
+    \ {\n    {\n        m1une::graph::Graph<int> graph(3);\n        graph.add_edge(0,\
+    \ 1);\n        graph.add_edge(1, 2);\n        m1une::tree::TreeCumulativeSum<int>\
+    \ vertices(graph, {1500000000, 2, 1});\n        m1une::tree::TreeEdgeCumulativeSum<int>\
+    \ edges(graph, {1500000000, 1});\n        assert(vertices.sum(1, 2) == 3);\n \
+    \       assert(edges.sum(1, 2) == 1);\n    }\n    std::mt19937_64 random(123456789);\n\
+    \    for (int test = 0; test < 100; test++) {\n        int n = 1 + int(random()\
+    \ % 50);\n        m1une::graph::Graph<int> graph(n);\n        std::vector<long\
+    \ long> edge_value;\n        edge_value.reserve(n - 1);\n        for (int vertex\
+    \ = 1; vertex < n; vertex++) {\n            int parent = int(random() % vertex);\n\
+    \            int edge = graph.add_edge(parent, vertex);\n            assert(edge\
+    \ == int(edge_value.size()));\n            edge_value.push_back(static_cast<long\
     \ long>(random() % 201) - 100);\n        }\n\n        std::vector<long long> vertex_value(n);\n\
     \        std::vector<std::uint64_t> xor_value(n);\n        for (int vertex = 0;\
     \ vertex < n; vertex++) {\n            vertex_value[vertex] =\n              \
@@ -704,12 +734,13 @@ data:
   - monoid/add.hpp
   - monoid/concept.hpp
   - graph/graph.hpp
+  - graph/tree/detail/path_sum.hpp
   - graph/tree/rooted_tree.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/graph/tree/tree_cumulative_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-20 20:52:56+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/tree/tree_cumulative_sum.test.cpp

@@ -8,6 +8,9 @@ data:
     path: graph/graph.hpp
     title: Graph
   - icon: ':heavy_check_mark:'
+    path: graph/tree/detail/path_sum.hpp
+    title: graph/tree/detail/path_sum.hpp
+  - icon: ':heavy_check_mark:'
     path: graph/tree/rooted_tree.hpp
     title: Rooted Tree
   - icon: ':heavy_check_mark:'
@@ -377,7 +380,18 @@ data:
     \ namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/zero_one_on_tree.hpp\"\
     \n\n\n\n#line 5 \"graph/tree/zero_one_on_tree.hpp\"\n#include <set>\n#line 7 \"\
     graph/tree/zero_one_on_tree.hpp\"\n\n#line 1 \"graph/tree/rooted_tree.hpp\"\n\n\
-    \n\n#line 7 \"graph/tree/rooted_tree.hpp\"\n\n#line 9 \"graph/tree/rooted_tree.hpp\"\
+    \n\n#line 7 \"graph/tree/rooted_tree.hpp\"\n\n#line 1 \"graph/tree/detail/path_sum.hpp\"\
+    \n\n\n\n#line 7 \"graph/tree/detail/path_sum.hpp\"\n\nnamespace m1une::tree::internal\
+    \ {\n\n// Cancel each branch's shared prefix before adding the two contributions.\n\
+    // With signed weights even a single branch may exceed T before cancellation.\n\
+    template <class T>\nT path_sum(const T& first, const T& second, const T& above_first,\
+    \ const T& above_second) {\n    if constexpr (std::numeric_limits<T>::is_integer\
+    \ && sizeof(T) <= 8) {\n        using Wide = std::conditional_t<(sizeof(T) <=\
+    \ 4), long long, __int128_t>;\n        const Wide sum = (Wide(first) - above_first)\
+    \ + (Wide(second) - above_second);\n        assert(std::numeric_limits<T>::lowest()\
+    \ <= sum && sum <= std::numeric_limits<T>::max());\n        return T(sum);\n \
+    \   } else {\n        return (first - above_first) + (second - above_second);\n\
+    \    }\n}\n\n}  // namespace m1une::tree::internal\n\n\n#line 10 \"graph/tree/rooted_tree.hpp\"\
     \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct RootedTree\
     \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
     \    int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
@@ -432,8 +446,8 @@ data:
     \            }\n        }\n        return parent[u];\n    }\n\n    int dist_edges(int\
     \ u, int v) const {\n        int w = lca(u, v);\n        return depth[u] + depth[v]\
     \ - 2 * depth[w];\n    }\n\n    T dist_cost(int u, int v) const {\n        int\
-    \ w = lca(u, v);\n        return dist[u] + dist[v] - dist[w] - dist[w];\n    }\n\
-    \n    int jump(int from, int to, int k) const {\n        check_vertex(from);\n\
+    \ w = lca(u, v);\n        return internal::path_sum(dist[u], dist[v], dist[w],\
+    \ dist[w]);\n    }\n\n    int jump(int from, int to, int k) const {\n        check_vertex(from);\n\
     \        check_vertex(to);\n        assert(0 <= k);\n        int w = lca(from,\
     \ to);\n        int up_len = depth[from] - depth[w];\n        int down_len = depth[to]\
     \ - depth[w];\n        if (up_len + down_len < k) return -1;\n        if (k <=\
@@ -560,10 +574,11 @@ data:
   - graph/tree/zero_one_on_tree.hpp
   - graph/tree/rooted_tree.hpp
   - graph/graph.hpp
+  - graph/tree/detail/path_sum.hpp
   isVerificationFile: true
   path: verify/graph/tree/zero_one_on_tree.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-20 20:52:56+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/tree/zero_one_on_tree.test.cpp

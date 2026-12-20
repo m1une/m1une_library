@@ -26,45 +26,46 @@ data:
   bundledCode: "#line 1 \"verify/graph/flow/min_cost_flow.test.cpp\"\n#define PROBLEM\
     \ \"https://onlinejudge.u-aizu.ac.jp/problems/GRL_6_B\"\n\n#line 1 \"graph/flow/min_cost_flow.hpp\"\
     \n\n\n\n#include <algorithm>\n#include <array>\n#include <bit>\n#include <cassert>\n\
-    #include <cstddef>\n#include <functional>\n#include <limits>\n#include <optional>\n\
-    #include <type_traits>\n#include <utility>\n#include <vector>\n\n#line 1 \"graph/flow/bounded_min_cost_flow.hpp\"\
-    \n\n\n\n#line 7 \"graph/flow/bounded_min_cost_flow.hpp\"\n#include <cmath>\n#line\
-    \ 11 \"graph/flow/bounded_min_cost_flow.hpp\"\n#include <queue>\n#line 14 \"graph/flow/bounded_min_cost_flow.hpp\"\
-    \n\nnamespace m1une {\nnamespace flow {\n\ntemplate <\n    class Cap,\n    class\
-    \ Cost,\n    class TotalCost = Cost,\n    std::size_t PivotLimitFactor = 8\n>\n\
-    struct BoundedMinCostFlow {\n    static_assert(std::numeric_limits<Cap>::is_integer);\n\
-    \    static_assert(std::numeric_limits<Cap>::is_signed);\n    static_assert(std::numeric_limits<Cost>::is_specialized);\n\
-    \    static_assert(std::numeric_limits<Cost>::is_signed);\n\n    struct Edge {\n\
-    \        int from;\n        int to;\n        Cap lower;\n        Cap upper;\n\
-    \        Cost cost;\n    };\n\n    struct ResultEdge {\n        int from;\n  \
-    \      int to;\n        Cap lower;\n        Cap upper;\n        Cap flow;\n  \
-    \      Cost cost;\n    };\n\n    struct Result {\n        std::vector<ResultEdge>\
-    \ edges;\n        std::vector<Cap> balance;\n        std::vector<Cost> potential;\n\
-    \        TotalCost cost;\n\n        ResultEdge get_edge(int i) const {\n     \
-    \       assert(0 <= i && i < int(edges.size()));\n            return edges[i];\n\
-    \        }\n\n        Cap flow(int i) const {\n            assert(0 <= i && i\
-    \ < int(edges.size()));\n            return edges[i].flow;\n        }\n    };\n\
-    \n   private:\n    struct NetworkEdge {\n        int to;\n        Cap cap;\n \
-    \       Cost cost;\n    };\n\n    struct NetworkSimplexSolver {\n        enum\
-    \ class Status {\n            optimal,\n            infeasible,\n            pivot_limit_reached,\n\
-    \        };\n\n        struct Parent {\n            int vertex;\n            int\
-    \ edge;\n            Cap up;\n            Cap down;\n        };\n\n        int\
-    \ n;\n        std::vector<NetworkEdge> edges;\n        std::vector<Cap> excess;\n\
-    \        std::vector<Cost> potential;\n        std::size_t pivot_count = 0;\n\n\
-    \        NetworkSimplexSolver(int vertex_count, const std::vector<Cap>& balance)\n\
-    \            : n(vertex_count), excess(balance) {}\n\n        void reserve_edges(int\
-    \ edge_count) {\n            edges.reserve(2 * (edge_count + n));\n        }\n\
-    \n        int add_edge(int from, int to, Cap lower, Cap upper, Cost cost) {\n\
-    \            int id = int(edges.size()) / 2;\n            edges.push_back(NetworkEdge{to,\
-    \ upper - lower, cost});\n            edges.push_back(NetworkEdge{from, Cap(0),\
-    \ -cost});\n            excess[from] -= lower;\n            excess[to] += lower;\n\
-    \            return id;\n        }\n\n        Status solve(std::size_t pivot_limit)\
-    \ {\n            pivot_count = 0;\n            const int original_edge_count =\
-    \ int(edges.size());\n            potential.assign(n + 1, Cost(0));\n\n      \
-    \      Cost artificial_cost = Cost(1);\n            for (int edge = 0; edge <\
-    \ original_edge_count; edge += 2) {\n                artificial_cost += edges[edge].cost\
-    \ < Cost(0)\n                    ? -edges[edge].cost : edges[edge].cost;\n   \
-    \         }\n\n            std::vector<Parent> parent(n);\n            edges.reserve(original_edge_count\
+    #include <cstddef>\n#include <cstdint>\n#include <functional>\n#include <limits>\n\
+    #include <optional>\n#include <type_traits>\n#include <utility>\n#include <vector>\n\
+    \n#line 1 \"graph/flow/bounded_min_cost_flow.hpp\"\n\n\n\n#line 7 \"graph/flow/bounded_min_cost_flow.hpp\"\
+    \n#include <cmath>\n#line 11 \"graph/flow/bounded_min_cost_flow.hpp\"\n#include\
+    \ <queue>\n#line 14 \"graph/flow/bounded_min_cost_flow.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace flow {\n\ntemplate <\n    class Cap,\n    class Cost,\n    class\
+    \ TotalCost = Cost,\n    std::size_t PivotLimitFactor = 8\n>\nstruct BoundedMinCostFlow\
+    \ {\n    static_assert(std::numeric_limits<Cap>::is_integer);\n    static_assert(std::numeric_limits<Cap>::is_signed);\n\
+    \    static_assert(std::numeric_limits<Cost>::is_specialized);\n    static_assert(std::numeric_limits<Cost>::is_signed);\n\
+    \n    struct Edge {\n        int from;\n        int to;\n        Cap lower;\n\
+    \        Cap upper;\n        Cost cost;\n    };\n\n    struct ResultEdge {\n \
+    \       int from;\n        int to;\n        Cap lower;\n        Cap upper;\n \
+    \       Cap flow;\n        Cost cost;\n    };\n\n    struct Result {\n       \
+    \ std::vector<ResultEdge> edges;\n        std::vector<Cap> balance;\n        std::vector<Cost>\
+    \ potential;\n        TotalCost cost;\n\n        ResultEdge get_edge(int i) const\
+    \ {\n            assert(0 <= i && i < int(edges.size()));\n            return\
+    \ edges[i];\n        }\n\n        Cap flow(int i) const {\n            assert(0\
+    \ <= i && i < int(edges.size()));\n            return edges[i].flow;\n       \
+    \ }\n    };\n\n   private:\n    struct NetworkEdge {\n        int to;\n      \
+    \  Cap cap;\n        Cost cost;\n    };\n\n    struct NetworkSimplexSolver {\n\
+    \        enum class Status {\n            optimal,\n            infeasible,\n\
+    \            pivot_limit_reached,\n        };\n\n        struct Parent {\n   \
+    \         int vertex;\n            int edge;\n            Cap up;\n          \
+    \  Cap down;\n        };\n\n        int n;\n        std::vector<NetworkEdge> edges;\n\
+    \        std::vector<Cap> excess;\n        std::vector<Cost> potential;\n    \
+    \    std::size_t pivot_count = 0;\n\n        NetworkSimplexSolver(int vertex_count,\
+    \ const std::vector<Cap>& balance)\n            : n(vertex_count), excess(balance)\
+    \ {}\n\n        void reserve_edges(int edge_count) {\n            edges.reserve(2\
+    \ * (edge_count + n));\n        }\n\n        int add_edge(int from, int to, Cap\
+    \ lower, Cap upper, Cost cost) {\n            int id = int(edges.size()) / 2;\n\
+    \            edges.push_back(NetworkEdge{to, upper - lower, cost});\n        \
+    \    edges.push_back(NetworkEdge{from, Cap(0), -cost});\n            excess[from]\
+    \ -= lower;\n            excess[to] += lower;\n            return id;\n      \
+    \  }\n\n        Status solve(std::size_t pivot_limit) {\n            pivot_count\
+    \ = 0;\n            const int original_edge_count = int(edges.size());\n     \
+    \       potential.assign(n + 1, Cost(0));\n\n            Cost artificial_cost\
+    \ = Cost(1);\n            for (int edge = 0; edge < original_edge_count; edge\
+    \ += 2) {\n                artificial_cost += edges[edge].cost < Cost(0)\n   \
+    \                 ? -edges[edge].cost : edges[edge].cost;\n            }\n\n \
+    \           std::vector<Parent> parent(n);\n            edges.reserve(original_edge_count\
     \ + 2 * n);\n            for (int vertex = 0; vertex < n; vertex++) {\n      \
     \          if (excess[vertex] >= Cap(0)) {\n                    edges.push_back(NetworkEdge{n,\
     \ Cap(0), artificial_cost});\n                    edges.push_back(NetworkEdge{vertex,\
@@ -388,16 +389,16 @@ data:
     \ = Cost,\n    std::size_t PivotLimitFactor = 8\n>\nusing BMinCostFlow = BoundedMinCostFlow<\n\
     \    Cap,\n    Cost,\n    TotalCost,\n    PivotLimitFactor\n>;\n\n}  // namespace\
     \ flow\n}  // namespace m1une\n\n\n#line 1 \"graph/flow/max_flow.hpp\"\n\n\n\n\
-    #line 7 \"graph/flow/max_flow.hpp\"\n#include <cstdint>\n#line 11 \"graph/flow/max_flow.hpp\"\
-    \n\nnamespace m1une {\nnamespace flow {\n\ntemplate <class Cap>\nstruct MaxFlow\
-    \ {\n    struct Edge {\n        int from;\n        int to;\n        Cap cap;\n\
-    \        Cap flow;\n    };\n\n   private:\n    // A preflow can saturate every\
-    \ source edge even when the final flow is small.\n    using Excess = std::conditional_t<\n\
-    \        std::numeric_limits<Cap>::is_integer && sizeof(Cap) <= 8,\n        std::conditional_t<(sizeof(Cap)\
-    \ <= 4), long long, __int128_t>, Cap>;\n\n    struct InternalEdge {\n        int\
-    \ to;\n        int rev;\n        Cap cap;\n    };\n\n    struct Position {\n \
-    \       int from;\n        int edge;\n    };\n\n    int _n;\n    std::vector<Position>\
-    \ _pos;\n    std::vector<std::vector<InternalEdge>> _g;\n\n    Cap highest_label_preflow_push(int\
+    #line 11 \"graph/flow/max_flow.hpp\"\n\nnamespace m1une {\nnamespace flow {\n\n\
+    template <class Cap>\nstruct MaxFlow {\n    struct Edge {\n        int from;\n\
+    \        int to;\n        Cap cap;\n        Cap flow;\n    };\n\n   private:\n\
+    \    // A preflow can saturate every source edge even when the final flow is small.\n\
+    \    using Excess = std::conditional_t<\n        std::numeric_limits<Cap>::is_integer\
+    \ && sizeof(Cap) <= 8,\n        std::conditional_t<(sizeof(Cap) <= 4), long long,\
+    \ __int128_t>, Cap>;\n\n    struct InternalEdge {\n        int to;\n        int\
+    \ rev;\n        Cap cap;\n    };\n\n    struct Position {\n        int from;\n\
+    \        int edge;\n    };\n\n    int _n;\n    std::vector<Position> _pos;\n \
+    \   std::vector<std::vector<InternalEdge>> _g;\n\n    Cap highest_label_preflow_push(int\
     \ s, int t) {\n        const int dead = 2 * _n;\n        const int unreachable\
     \ = _n + 1;\n        std::vector<Excess> excess(_n, Cap(0));\n        std::vector<int>\
     \ state(8 * std::size_t(_n) + 2);\n        int* height = state.data();\n     \
@@ -562,24 +563,33 @@ data:
     \           for (const auto& e : _g[v]) {\n                if (e.cap == Cap(0)\
     \ || visited[e.to]) continue;\n                visited[e.to] = true;\n       \
     \         queue[tail++] = e.to;\n            }\n        }\n        return visited;\n\
-    \    }\n};\n\n}  // namespace flow\n}  // namespace m1une\n\n\n#line 18 \"graph/flow/min_cost_flow.hpp\"\
+    \    }\n};\n\n}  // namespace flow\n}  // namespace m1une\n\n\n#line 19 \"graph/flow/min_cost_flow.hpp\"\
     \n\nnamespace m1une {\nnamespace flow {\n\ntemplate <class Cap, class Cost>\n\
     struct MinCostFlow {\n    struct Edge {\n        int from;\n        int to;\n\
     \        Cap cap;\n        Cap flow;\n        Cost cost;\n    };\n\n   private:\n\
-    \    struct InternalEdge {\n        int to;\n        int rev;\n        Cap cap;\n\
-    \        Cost cost;\n    };\n\n    int _n;\n    std::vector<std::pair<int, int>>\
-    \ _pos;\n    std::vector<std::vector<InternalEdge>> _g;\n    bool _has_negative_cost;\n\
+    \    // Reduced costs can exceed Cost even when every breakpoint fits in Cost.\n\
+    \    using Wide = std::conditional_t<\n        std::numeric_limits<Cost>::is_integer\
+    \ && sizeof(Cost) <= 8,\n        std::conditional_t<(sizeof(Cost) <= 4), long\
+    \ long, __int128_t>, Cost>;\n\n    static Cost checked_cost(Wide value) {\n  \
+    \      assert(std::numeric_limits<Cost>::lowest() <= value &&\n              \
+    \ value <= std::numeric_limits<Cost>::max());\n        return Cost(value);\n \
+    \   }\n\n    struct InternalEdge {\n        int to;\n        int rev;\n      \
+    \  Cap cap;\n        Cost cost;\n    };\n\n    int _n;\n    std::vector<std::pair<int,\
+    \ int>> _pos;\n    std::vector<std::vector<InternalEdge>> _g;\n    bool _has_negative_cost;\n\
     \    bool _has_flow;\n\n    template <class Key>\n    struct RadixHeap {\n   \
-    \     using Unsigned = std::make_unsigned_t<Key>;\n        static constexpr int\
-    \ bits = std::numeric_limits<Unsigned>::digits;\n\n        std::array<std::vector<std::pair<Unsigned,\
-    \ int>>, bits + 1> bucket;\n        Unsigned last = 0;\n        std::size_t count\
-    \ = 0;\n\n        static int index(Unsigned first, Unsigned second) {\n      \
-    \      return int(std::bit_width(first ^ second));\n        }\n\n        void\
-    \ clear() {\n            for (auto& values : bucket) values.clear();\n       \
-    \     last = 0;\n            count = 0;\n        }\n\n        bool empty() const\
-    \ {\n            return count == 0;\n        }\n\n        void push(Key key, int\
-    \ vertex) {\n            Unsigned value = static_cast<Unsigned>(key);\n      \
-    \      assert(last <= value);\n            bucket[index(value, last)].emplace_back(value,\
+    \     using Unsigned = std::conditional_t<(sizeof(Key) <= 8), std::uint64_t, __uint128_t>;\n\
+    \        static constexpr int bits = std::numeric_limits<Unsigned>::digits;\n\n\
+    \        std::array<std::vector<std::pair<Unsigned, int>>, bits + 1> bucket;\n\
+    \        Unsigned last = 0;\n        std::size_t count = 0;\n\n        static\
+    \ int index(Unsigned first, Unsigned second) {\n            const Unsigned diff\
+    \ = first ^ second;\n            if constexpr (sizeof(Unsigned) > 8) {\n     \
+    \           const auto high = std::uint64_t(diff >> 64);\n                if (high)\
+    \ return 64 + int(std::bit_width(high));\n            }\n            return int(std::bit_width(std::uint64_t(diff)));\n\
+    \        }\n\n        void clear() {\n            for (auto& values : bucket)\
+    \ values.clear();\n            last = 0;\n            count = 0;\n        }\n\n\
+    \        bool empty() const {\n            return count == 0;\n        }\n\n \
+    \       void push(Key key, int vertex) {\n            Unsigned value = static_cast<Unsigned>(key);\n\
+    \            assert(last <= value);\n            bucket[index(value, last)].emplace_back(value,\
     \ vertex);\n            count++;\n        }\n\n        std::pair<Key, int> pop()\
     \ {\n            if (bucket[0].empty()) {\n                int i = 1;\n      \
     \          while (bucket[i].empty()) i++;\n                last = bucket[i][0].first;\n\
@@ -599,7 +609,7 @@ data:
     \            Value result = heap.back();\n            heap.pop_back();\n     \
     \       return result;\n        }\n    };\n\n    template <\n        class Key,\n\
     \        bool UseRadix =\n            std::numeric_limits<Key>::is_integer &&\
-    \ sizeof(Key) <= 8\n    >\n    struct HeapSelector {\n        using Type = BinaryHeap<Key>;\n\
+    \ sizeof(Key) <= 16\n    >\n    struct HeapSelector {\n        using Type = BinaryHeap<Key>;\n\
     \    };\n\n    template <class Key>\n    struct HeapSelector<Key, true> {\n  \
     \      using Type = RadixHeap<Key>;\n    };\n\n    bool use_network_simplex(int\
     \ s, int t, Cap flow_limit) const {\n        if (_has_negative_cost) return false;\n\
@@ -625,7 +635,7 @@ data:
     \    std::pair<Cap, Cost> network_simplex_flow(\n        int s,\n        int t,\n\
     \        Cap flow_limit\n    ) {\n        struct ResidualArc {\n            int\
     \ edge;\n            bool reverse;\n        };\n\n        using Solver = BoundedMinCostFlow<Cap,\
-    \ Cost, Cost>;\n        std::vector<ResidualArc> arcs;\n        arcs.reserve(2\
+    \ Wide, Wide>;\n        std::vector<ResidualArc> arcs;\n        arcs.reserve(2\
     \ * _pos.size());\n        for (int i = 0; i < int(_pos.size()); i++) {\n    \
     \        auto [from, idx] = _pos[i];\n            const auto& e = _g[from][idx];\n\
     \            const auto& reverse = _g[e.to][e.rev];\n            if (e.cap !=\
@@ -663,15 +673,15 @@ data:
     \            Solver terminal_solver(_n);\n            terminal_solver.reserve_edges(int(arcs.size()));\n\
     \            std::vector<Cap> balance(_n, Cap(0));\n            std::vector<int>\
     \ internal_arcs;\n            std::vector<int> fixed_arcs;\n            internal_arcs.reserve(arcs.size());\n\
-    \            fixed_arcs.reserve(_g[s].size() + _g[t].size());\n            Cost\
-    \ fixed_cost = Cost(0);\n            for (int i = 0; i < int(arcs.size()); i++)\
+    \            fixed_arcs.reserve(_g[s].size() + _g[t].size());\n            Wide\
+    \ fixed_cost = Wide(0);\n            for (int i = 0; i < int(arcs.size()); i++)\
     \ {\n                ArcData data = arc_data(arcs[i]);\n                if (data.from\
     \ == s) {\n                    if (data.to == s) continue;\n                 \
-    \   fixed_arcs.push_back(i);\n                    fixed_cost += Cost(data.cap)\
+    \   fixed_arcs.push_back(i);\n                    fixed_cost += Wide(data.cap)\
     \ * data.cost;\n                    if (data.to != t) balance[data.to] += data.cap;\n\
     \                } else if (data.to == t) {\n                    if (data.from\
     \ == t) continue;\n                    fixed_arcs.push_back(i);\n            \
-    \        fixed_cost += Cost(data.cap) * data.cost;\n                    balance[data.from]\
+    \        fixed_cost += Wide(data.cap) * data.cost;\n                    balance[data.from]\
     \ -= data.cap;\n                } else if (data.to != s && data.from != t) {\n\
     \                    terminal_solver.add_edge(\n                        data.from,\n\
     \                        data.to,\n                        Cap(0),\n         \
@@ -684,48 +694,47 @@ data:
     \ {\n                    apply_flow(\n                        arcs[internal_arcs[i]],\n\
     \                        terminal_result->flow(i)\n                    );\n  \
     \              }\n                _has_flow = true;\n                return {target,\
-    \ fixed_cost + terminal_result->cost};\n            }\n            target_infeasible\
-    \ = true;\n        }\n\n        Solver solver(_n);\n        solver.reserve_edges(int(arcs.size()));\n\
-    \        for (const auto& arc : arcs) {\n            ArcData data = arc_data(arc);\n\
-    \            solver.add_edge(\n                data.from,\n                data.to,\n\
-    \                Cap(0),\n                data.cap,\n                data.cost\n\
-    \            );\n        }\n        Cap sent = target;\n        std::optional<typename\
-    \ Solver::Result> result;\n        if (\n            !target_infeasible &&\n \
-    \           target != std::numeric_limits<Cap>::max()\n        ) {\n         \
-    \   result = solver.min_cost_st_flow(s, t, target);\n        }\n        if (!result)\
-    \ {\n            MaxFlow<Cap> feasible(_n);\n            feasible.reserve_edges(int(arcs.size()));\n\
-    \            for (const auto& arc : arcs) {\n                auto [from, idx]\
-    \ = _pos[arc.edge];\n                const auto& e = _g[from][idx];\n        \
-    \        const auto& reverse = _g[e.to][e.rev];\n                if (arc.reverse)\
-    \ {\n                    feasible.add_edge(e.to, from, reverse.cap);\n       \
-    \         } else {\n                    feasible.add_edge(from, e.to, e.cap);\n\
-    \                }\n            }\n            sent = feasible.max_flow(s, t,\
-    \ target);\n            if (sent == Cap(0)) return {Cap(0), Cost(0)};\n      \
-    \      result = solver.min_cost_st_flow(s, t, sent);\n        }\n        assert(result.has_value());\n\
-    \        for (int i = 0; i < int(arcs.size()); i++) {\n            auto [from,\
-    \ idx] = _pos[arcs[i].edge];\n            auto& e = _g[from][idx];\n         \
-    \   auto& reverse = _g[e.to][e.rev];\n            Cap amount = result->flow(i);\n\
-    \            if (arcs[i].reverse) {\n                reverse.cap -= amount;\n\
-    \                e.cap += amount;\n            } else {\n                e.cap\
-    \ -= amount;\n                reverse.cap += amount;\n            }\n        }\n\
-    \        _has_flow = true;\n        return {sent, result->cost};\n    }\n\n  \
-    \  void init_potential(int s, std::vector<Cost>& potential, Cost cost_inf) const\
-    \ {\n        if (!_has_negative_cost && !_has_flow) {\n            potential.assign(_n,\
-    \ Cost(0));\n            return;\n        }\n        potential.assign(_n, cost_inf);\n\
-    \        potential[s] = Cost(0);\n        for (int iter = 0; iter < _n - 1; iter++)\
-    \ {\n            bool updated = false;\n            for (int v = 0; v < _n; v++)\
-    \ {\n                if (potential[v] == cost_inf) continue;\n               \
-    \ for (const auto& e : _g[v]) {\n                    if (e.cap == Cap(0)) continue;\n\
-    \                    Cost nd = potential[v] + e.cost;\n                    if\
-    \ (nd < potential[e.to]) {\n                        potential[e.to] = nd;\n  \
-    \                      updated = true;\n                    }\n              \
-    \  }\n            }\n            if (!updated) break;\n        }\n        for\
-    \ (int v = 0; v < _n; v++) {\n            if (potential[v] == cost_inf) potential[v]\
-    \ = Cost(0);\n        }\n    }\n\n   public:\n    MinCostFlow() : MinCostFlow(0)\
-    \ {}\n\n    explicit MinCostFlow(int n)\n        : _n(n), _g(n), _has_negative_cost(false),\
-    \ _has_flow(false) {\n        assert(0 <= n);\n    }\n\n    int size() const {\n\
-    \        return _n;\n    }\n\n    int edge_count() const {\n        return int(_pos.size());\n\
-    \    }\n\n    void reserve_edges(int edge_count) {\n        assert(0 <= edge_count);\n\
+    \ checked_cost(fixed_cost + terminal_result->cost)};\n            }\n        \
+    \    target_infeasible = true;\n        }\n\n        Solver solver(_n);\n    \
+    \    solver.reserve_edges(int(arcs.size()));\n        for (const auto& arc : arcs)\
+    \ {\n            ArcData data = arc_data(arc);\n            solver.add_edge(\n\
+    \                data.from,\n                data.to,\n                Cap(0),\n\
+    \                data.cap,\n                data.cost\n            );\n      \
+    \  }\n        Cap sent = target;\n        std::optional<typename Solver::Result>\
+    \ result;\n        if (\n            !target_infeasible &&\n            target\
+    \ != std::numeric_limits<Cap>::max()\n        ) {\n            result = solver.min_cost_st_flow(s,\
+    \ t, target);\n        }\n        if (!result) {\n            MaxFlow<Cap> feasible(_n);\n\
+    \            feasible.reserve_edges(int(arcs.size()));\n            for (const\
+    \ auto& arc : arcs) {\n                auto [from, idx] = _pos[arc.edge];\n  \
+    \              const auto& e = _g[from][idx];\n                const auto& reverse\
+    \ = _g[e.to][e.rev];\n                if (arc.reverse) {\n                   \
+    \ feasible.add_edge(e.to, from, reverse.cap);\n                } else {\n    \
+    \                feasible.add_edge(from, e.to, e.cap);\n                }\n  \
+    \          }\n            sent = feasible.max_flow(s, t, target);\n          \
+    \  if (sent == Cap(0)) return {Cap(0), Cost(0)};\n            result = solver.min_cost_st_flow(s,\
+    \ t, sent);\n        }\n        assert(result.has_value());\n        for (int\
+    \ i = 0; i < int(arcs.size()); i++) {\n            auto [from, idx] = _pos[arcs[i].edge];\n\
+    \            auto& e = _g[from][idx];\n            auto& reverse = _g[e.to][e.rev];\n\
+    \            Cap amount = result->flow(i);\n            if (arcs[i].reverse) {\n\
+    \                reverse.cap -= amount;\n                e.cap += amount;\n  \
+    \          } else {\n                e.cap -= amount;\n                reverse.cap\
+    \ += amount;\n            }\n        }\n        _has_flow = true;\n        return\
+    \ {sent, checked_cost(result->cost)};\n    }\n\n    void init_potential(int s,\
+    \ std::vector<Wide>& potential, std::vector<char>& reached) const {\n        if\
+    \ (!_has_negative_cost && !_has_flow) return;\n        reached[s] = true;\n  \
+    \      for (int iter = 0; iter < _n - 1; iter++) {\n            bool updated =\
+    \ false;\n            for (int v = 0; v < _n; v++) {\n                if (!reached[v])\
+    \ continue;\n                for (const auto& e : _g[v]) {\n                 \
+    \   if (e.cap == Cap(0)) continue;\n                    Wide nd = potential[v]\
+    \ + e.cost;\n                    if (!reached[e.to] || nd < potential[e.to]) {\n\
+    \                        reached[e.to] = true;\n                        potential[e.to]\
+    \ = nd;\n                        updated = true;\n                    }\n    \
+    \            }\n            }\n            if (!updated) break;\n        }\n \
+    \   }\n\n   public:\n    MinCostFlow() : MinCostFlow(0) {}\n\n    explicit MinCostFlow(int\
+    \ n)\n        : _n(n), _g(n), _has_negative_cost(false), _has_flow(false) {\n\
+    \        assert(0 <= n);\n    }\n\n    int size() const {\n        return _n;\n\
+    \    }\n\n    int edge_count() const {\n        return int(_pos.size());\n   \
+    \ }\n\n    void reserve_edges(int edge_count) {\n        assert(0 <= edge_count);\n\
     \        _pos.reserve(edge_count);\n        if (_n == 0 || edge_count == 0 ||\n\
     \            2 * std::size_t(edge_count) < std::size_t(_n)) {\n            return;\n\
     \        }\n        const std::size_t average_degree =\n            (3 * std::size_t(edge_count)\
@@ -737,70 +746,79 @@ data:
     \            _g[v].reserve(degrees[v]);\n        }\n    }\n\n    int add_edge(int\
     \ from, int to, Cap cap, Cost cost) {\n        assert(0 <= from && from < _n);\n\
     \        assert(0 <= to && to < _n);\n        assert(Cap(0) <= cap);\n       \
-    \ _has_negative_cost = _has_negative_cost || cost < Cost(0);\n        int id =\
-    \ int(_pos.size());\n        int from_id = int(_g[from].size());\n        int\
-    \ to_id = int(_g[to].size());\n        if (from == to) to_id++;\n        _pos.emplace_back(from,\
-    \ from_id);\n        _g[from].push_back(InternalEdge{to, to_id, cap, cost});\n\
-    \        _g[to].push_back(InternalEdge{from, from_id, Cap(0), -cost});\n     \
-    \   return id;\n    }\n\n    Edge get_edge(int i) const {\n        assert(0 <=\
-    \ i && i < int(_pos.size()));\n        auto [from, idx] = _pos[i];\n        const\
-    \ auto& e = _g[from][idx];\n        const auto& re = _g[e.to][e.rev];\n      \
-    \  return Edge{from, e.to, e.cap + re.cap, re.cap, e.cost};\n    }\n\n    std::vector<Edge>\
-    \ edges() const {\n        std::vector<Edge> result;\n        result.reserve(_pos.size());\n\
-    \        for (int i = 0; i < int(_pos.size()); i++) result.push_back(get_edge(i));\n\
-    \        return result;\n    }\n\n    std::pair<Cap, Cost> flow(int s, int t)\
-    \ {\n        return flow(s, t, std::numeric_limits<Cap>::max());\n    }\n\n  \
-    \  std::pair<Cap, Cost> flow(int s, int t, Cap flow_limit) {\n        assert(0\
-    \ <= s && s < _n);\n        assert(0 <= t && t < _n);\n        assert(s != t);\n\
-    \        assert(Cap(0) <= flow_limit);\n        if (flow_limit == Cap(0)) return\
-    \ {Cap(0), Cost(0)};\n        if constexpr (\n            std::numeric_limits<Cap>::is_integer\
+    \ // Both the forward and the reverse unit cost are stored in Cost.\n        if\
+    \ constexpr (std::numeric_limits<Cost>::is_integer && std::numeric_limits<Cost>::is_signed)\
+    \ {\n            assert(cost != std::numeric_limits<Cost>::lowest());\n      \
+    \  }\n        _has_negative_cost = _has_negative_cost || cost < Cost(0);\n   \
+    \     int id = int(_pos.size());\n        int from_id = int(_g[from].size());\n\
+    \        int to_id = int(_g[to].size());\n        if (from == to) to_id++;\n \
+    \       _pos.emplace_back(from, from_id);\n        _g[from].push_back(InternalEdge{to,\
+    \ to_id, cap, cost});\n        _g[to].push_back(InternalEdge{from, from_id, Cap(0),\
+    \ -cost});\n        return id;\n    }\n\n    Edge get_edge(int i) const {\n  \
+    \      assert(0 <= i && i < int(_pos.size()));\n        auto [from, idx] = _pos[i];\n\
+    \        const auto& e = _g[from][idx];\n        const auto& re = _g[e.to][e.rev];\n\
+    \        return Edge{from, e.to, e.cap + re.cap, re.cap, e.cost};\n    }\n\n \
+    \   std::vector<Edge> edges() const {\n        std::vector<Edge> result;\n   \
+    \     result.reserve(_pos.size());\n        for (int i = 0; i < int(_pos.size());\
+    \ i++) result.push_back(get_edge(i));\n        return result;\n    }\n\n    std::pair<Cap,\
+    \ Cost> flow(int s, int t) {\n        return flow(s, t, std::numeric_limits<Cap>::max());\n\
+    \    }\n\n    std::pair<Cap, Cost> flow(int s, int t, Cap flow_limit) {\n    \
+    \    assert(0 <= s && s < _n);\n        assert(0 <= t && t < _n);\n        assert(s\
+    \ != t);\n        assert(Cap(0) <= flow_limit);\n        if (flow_limit == Cap(0))\
+    \ return {Cap(0), Cost(0)};\n        if constexpr (\n            std::numeric_limits<Cap>::is_integer\
     \ &&\n            std::numeric_limits<Cap>::is_signed &&\n            std::numeric_limits<Cost>::is_signed\n\
     \        ) {\n            if (use_network_simplex(s, t, flow_limit)) {\n     \
     \           return network_simplex_flow(s, t, flow_limit);\n            }\n  \
-    \      }\n        auto result = slope(s, t, flow_limit);\n        return result.back();\n\
+    \      }\n        return successive_shortest_paths(s, t, flow_limit, nullptr);\n\
     \    }\n\n    std::vector<std::pair<Cap, Cost>> slope(int s, int t) {\n      \
     \  return slope(s, t, std::numeric_limits<Cap>::max());\n    }\n\n    std::vector<std::pair<Cap,\
     \ Cost>> slope(int s, int t, Cap flow_limit) {\n        assert(0 <= s && s < _n);\n\
     \        assert(0 <= t && t < _n);\n        assert(s != t);\n        assert(Cap(0)\
-    \ <= flow_limit);\n\n        const Cost cost_inf = std::numeric_limits<Cost>::max()\
-    \ / Cost(4);\n        std::vector<Cost> potential, dist(_n);\n        std::vector<int>\
-    \ prev_v(_n), prev_e(_n);\n        std::vector<int> settled;\n        settled.reserve(_n);\n\
-    \        typename HeapSelector<Cost>::Type que;\n        init_potential(s, potential,\
-    \ cost_inf);\n\n        std::vector<std::pair<Cap, Cost>> result;\n        result.emplace_back(Cap(0),\
-    \ Cost(0));\n        Cap flow = 0;\n        Cost cost = 0;\n\n        while (flow\
-    \ < flow_limit) {\n            std::fill(dist.begin(), dist.end(), cost_inf);\n\
-    \            dist[s] = Cost(0);\n            settled.clear();\n            que.clear();\n\
-    \            que.push(Cost(0), s);\n\n            while (!que.empty()) {\n   \
-    \             auto [d, v] = que.pop();\n                if (dist[v] != d) continue;\n\
-    \                settled.push_back(v);\n                if (v == t) break;\n \
-    \               for (int i = 0; i < int(_g[v].size()); i++) {\n              \
-    \      const auto& e = _g[v][i];\n                    if (e.cap == Cap(0)) continue;\n\
-    \                    Cost nd = d + e.cost + potential[v] - potential[e.to];\n\
-    \                    if (nd >= dist[e.to]) continue;\n                    dist[e.to]\
+    \ <= flow_limit);\n\n        std::vector<std::pair<Cap, Cost>> result;\n     \
+    \   result.emplace_back(Cap(0), Cost(0));\n        successive_shortest_paths(s,\
+    \ t, flow_limit, &result);\n        return result;\n    }\n\n   private:\n   \
+    \ // flow() only needs the final cost. Earlier breakpoints can be outside\n  \
+    \  // the return type when large negative and positive costs cancel.\n    std::pair<Cap,\
+    \ Cost> successive_shortest_paths(\n        int s, int t, Cap flow_limit, std::vector<std::pair<Cap,\
+    \ Cost>>* curve\n    ) {\n        std::vector<Wide> potential(_n, Wide(0)), dist(_n);\n\
+    \        std::vector<char> reached(_n, false);\n        std::vector<int> prev_v(_n),\
+    \ prev_e(_n);\n        std::vector<int> settled;\n        settled.reserve(_n);\n\
+    \        typename HeapSelector<Wide>::Type que;\n        init_potential(s, potential,\
+    \ reached);\n\n        Cap flow = 0;\n        Wide cost = 0;\n\n        while\
+    \ (flow < flow_limit) {\n            std::fill(reached.begin(), reached.end(),\
+    \ false);\n            reached[s] = true;\n            dist[s] = Wide(0);\n  \
+    \          settled.clear();\n            que.clear();\n            que.push(Wide(0),\
+    \ s);\n\n            while (!que.empty()) {\n                auto [d, v] = que.pop();\n\
+    \                if (dist[v] != d) continue;\n                settled.push_back(v);\n\
+    \                if (v == t) break;\n                for (int i = 0; i < int(_g[v].size());\
+    \ i++) {\n                    const auto& e = _g[v][i];\n                    if\
+    \ (e.cap == Cap(0)) continue;\n                    Wide nd = d + e.cost + potential[v]\
+    \ - potential[e.to];\n                    if (reached[e.to] && nd >= dist[e.to])\
+    \ continue;\n                    reached[e.to] = true;\n                    dist[e.to]\
     \ = nd;\n                    prev_v[e.to] = v;\n                    prev_e[e.to]\
     \ = i;\n                    que.push(nd, e.to);\n                }\n         \
-    \   }\n\n            if (dist[t] == cost_inf) break;\n            for (int v :\
-    \ settled) {\n                potential[v] += dist[v] - dist[t];\n           \
-    \ }\n\n            Cap add = flow_limit - flow;\n            for (int v = t; v\
-    \ != s; v = prev_v[v]) {\n                add = std::min(add, _g[prev_v[v]][prev_e[v]].cap);\n\
-    \            }\n            Cost path_cost = potential[t] - potential[s];\n  \
+    \   }\n\n            if (!reached[t]) break;\n            for (int v : settled)\
+    \ {\n                potential[v] += dist[v] - dist[t];\n            }\n\n   \
+    \         Cap add = flow_limit - flow;\n            for (int v = t; v != s; v\
+    \ = prev_v[v]) {\n                add = std::min(add, _g[prev_v[v]][prev_e[v]].cap);\n\
+    \            }\n            Wide path_cost = potential[t] - potential[s];\n  \
     \          for (int v = t; v != s; v = prev_v[v]) {\n                auto& e =\
     \ _g[prev_v[v]][prev_e[v]];\n                e.cap -= add;\n                _g[e.to][e.rev].cap\
-    \ += add;\n            }\n\n            flow += add;\n            cost += Cost(add)\
-    \ * path_cost;\n            result.emplace_back(flow, cost);\n        }\n\n  \
-    \      _has_flow = _has_flow || flow != Cap(0);\n        return result;\n    }\n\
-    };\n\n}  // namespace flow\n}  // namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\
-    \n\n\n\n#line 6 \"utilities/fast_io.hpp\"\n#include <cerrno>\n#include <charconv>\n\
-    #line 9 \"utilities/fast_io.hpp\"\n#include <cstdio>\n#include <cstdlib>\n#line\
-    \ 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#include <iterator>\n#include\
-    \ <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\n#include\
-    \ <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with\
-    \ the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
-    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
-    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
-    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
-    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ += add;\n            }\n\n            flow += add;\n            cost += Wide(add)\
+    \ * path_cost;\n            if (curve) curve->emplace_back(flow, checked_cost(cost));\n\
+    \        }\n\n        _has_flow = _has_flow || flow != Cap(0);\n        return\
+    \ {flow, checked_cost(cost)};\n    }\n};\n\n}  // namespace flow\n}  // namespace\
+    \ m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\
+    \n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n\
+    #include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include\
+    \ <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n#line\
+    \ 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
+    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
+    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
+    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
+    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
     \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
     \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
@@ -1071,8 +1089,21 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 5 \"verify/graph/flow/min_cost_flow.test.cpp\"\n\nint main()\
-    \ {\n    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput\
+    \ m1une\n\n\n#line 5 \"verify/graph/flow/min_cost_flow.test.cpp\"\n\n#line 8 \"\
+    verify/graph/flow/min_cost_flow.test.cpp\"\n\ntemplate <class T>\nvoid test_large_costs()\
+    \ {\n    using Flow = m1une::flow::MinCostFlow<int, T>;\n    const T large = std::numeric_limits<T>::max();\n\
+    \    Flow single(2);\n    single.add_edge(0, 1, 1, large);\n    assert(single.flow(0,\
+    \ 1) == std::make_pair(1, large));\n\n    Flow cancel(2);\n    cancel.add_edge(0,\
+    \ 1, 2, -large);\n    cancel.add_edge(0, 1, 2, large);\n    assert(cancel.flow(0,\
+    \ 1, 4) == std::make_pair(4, T(0)));\n\n    for (T cost : {T(large / 5), T(large\
+    \ - 1)}) {\n        Flow parallel(2);\n        parallel.add_edge(0, 1, 1, -cost);\n\
+    \        parallel.add_edge(0, 1, 1, cost);\n        auto split = parallel;\n \
+    \       auto curve = parallel.slope(0, 1, 2);\n        assert(curve.size() ==\
+    \ 3);\n        assert(curve[1] == std::make_pair(1, T(-cost)));\n        assert(curve.back()\
+    \ == std::make_pair(2, T(0)));\n        assert(split.flow(0, 1, 1) == std::make_pair(1,\
+    \ T(-cost)));\n        assert(split.flow(0, 1, 1) == std::make_pair(1, cost));\n\
+    \    }\n}\n\nint main() {\n    test_large_costs<int>();\n    test_large_costs<long\
+    \ long>();\n    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput\
     \ output;\n\n    int vertex_count, edge_count;\n    long long required_flow;\n\
     \    input >> vertex_count >> edge_count >> required_flow;\n    m1une::flow::MinCostFlow<long\
     \ long, long long> flow(vertex_count);\n    flow.reserve_edges(edge_count);\n\
@@ -1083,7 +1114,20 @@ data:
     \ == required_flow ? cost : -1) << '\\n';\n}\n"
   code: "#define PROBLEM \"https://onlinejudge.u-aizu.ac.jp/problems/GRL_6_B\"\n\n\
     #include \"../../../graph/flow/min_cost_flow.hpp\"\n#include \"../../../utilities/fast_io.hpp\"\
-    \n\nint main() {\n    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput\
+    \n\n#include <cassert>\n#include <limits>\n\ntemplate <class T>\nvoid test_large_costs()\
+    \ {\n    using Flow = m1une::flow::MinCostFlow<int, T>;\n    const T large = std::numeric_limits<T>::max();\n\
+    \    Flow single(2);\n    single.add_edge(0, 1, 1, large);\n    assert(single.flow(0,\
+    \ 1) == std::make_pair(1, large));\n\n    Flow cancel(2);\n    cancel.add_edge(0,\
+    \ 1, 2, -large);\n    cancel.add_edge(0, 1, 2, large);\n    assert(cancel.flow(0,\
+    \ 1, 4) == std::make_pair(4, T(0)));\n\n    for (T cost : {T(large / 5), T(large\
+    \ - 1)}) {\n        Flow parallel(2);\n        parallel.add_edge(0, 1, 1, -cost);\n\
+    \        parallel.add_edge(0, 1, 1, cost);\n        auto split = parallel;\n \
+    \       auto curve = parallel.slope(0, 1, 2);\n        assert(curve.size() ==\
+    \ 3);\n        assert(curve[1] == std::make_pair(1, T(-cost)));\n        assert(curve.back()\
+    \ == std::make_pair(2, T(0)));\n        assert(split.flow(0, 1, 1) == std::make_pair(1,\
+    \ T(-cost)));\n        assert(split.flow(0, 1, 1) == std::make_pair(1, cost));\n\
+    \    }\n}\n\nint main() {\n    test_large_costs<int>();\n    test_large_costs<long\
+    \ long>();\n    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput\
     \ output;\n\n    int vertex_count, edge_count;\n    long long required_flow;\n\
     \    input >> vertex_count >> edge_count >> required_flow;\n    m1une::flow::MinCostFlow<long\
     \ long, long long> flow(vertex_count);\n    flow.reserve_edges(edge_count);\n\
@@ -1100,7 +1144,7 @@ data:
   isVerificationFile: true
   path: verify/graph/flow/min_cost_flow.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 20:36:47+09:00'
+  timestamp: '2026-12-20 20:52:56+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/flow/min_cost_flow.test.cpp

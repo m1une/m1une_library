@@ -191,6 +191,9 @@ data:
     path: graph/tree/cumulative_sum.hpp
     title: Tree Cumulative Sum
   - icon: ':heavy_check_mark:'
+    path: graph/tree/detail/path_sum.hpp
+    title: graph/tree/detail/path_sum.hpp
+  - icon: ':heavy_check_mark:'
     path: graph/tree/diameter.hpp
     title: Tree Diameter
   - icon: ':heavy_check_mark:'
@@ -4357,24 +4360,33 @@ data:
     \            v = _up[k][v];\n        }\n        result = std::min(result, _minimum[0][u]);\n\
     \        result = std::min(result, _minimum[0][v]);\n        return result;\n\
     \    }\n};\n\n}  // namespace flow\n}  // namespace m1une\n\n\n#line 1 \"graph/flow/min_cost_flow.hpp\"\
-    \n\n\n\n#line 15 \"graph/flow/min_cost_flow.hpp\"\n\n#line 18 \"graph/flow/min_cost_flow.hpp\"\
+    \n\n\n\n#line 16 \"graph/flow/min_cost_flow.hpp\"\n\n#line 19 \"graph/flow/min_cost_flow.hpp\"\
     \n\nnamespace m1une {\nnamespace flow {\n\ntemplate <class Cap, class Cost>\n\
     struct MinCostFlow {\n    struct Edge {\n        int from;\n        int to;\n\
     \        Cap cap;\n        Cap flow;\n        Cost cost;\n    };\n\n   private:\n\
-    \    struct InternalEdge {\n        int to;\n        int rev;\n        Cap cap;\n\
-    \        Cost cost;\n    };\n\n    int _n;\n    std::vector<std::pair<int, int>>\
-    \ _pos;\n    std::vector<std::vector<InternalEdge>> _g;\n    bool _has_negative_cost;\n\
+    \    // Reduced costs can exceed Cost even when every breakpoint fits in Cost.\n\
+    \    using Wide = std::conditional_t<\n        std::numeric_limits<Cost>::is_integer\
+    \ && sizeof(Cost) <= 8,\n        std::conditional_t<(sizeof(Cost) <= 4), long\
+    \ long, __int128_t>, Cost>;\n\n    static Cost checked_cost(Wide value) {\n  \
+    \      assert(std::numeric_limits<Cost>::lowest() <= value &&\n              \
+    \ value <= std::numeric_limits<Cost>::max());\n        return Cost(value);\n \
+    \   }\n\n    struct InternalEdge {\n        int to;\n        int rev;\n      \
+    \  Cap cap;\n        Cost cost;\n    };\n\n    int _n;\n    std::vector<std::pair<int,\
+    \ int>> _pos;\n    std::vector<std::vector<InternalEdge>> _g;\n    bool _has_negative_cost;\n\
     \    bool _has_flow;\n\n    template <class Key>\n    struct RadixHeap {\n   \
-    \     using Unsigned = std::make_unsigned_t<Key>;\n        static constexpr int\
-    \ bits = std::numeric_limits<Unsigned>::digits;\n\n        std::array<std::vector<std::pair<Unsigned,\
-    \ int>>, bits + 1> bucket;\n        Unsigned last = 0;\n        std::size_t count\
-    \ = 0;\n\n        static int index(Unsigned first, Unsigned second) {\n      \
-    \      return int(std::bit_width(first ^ second));\n        }\n\n        void\
-    \ clear() {\n            for (auto& values : bucket) values.clear();\n       \
-    \     last = 0;\n            count = 0;\n        }\n\n        bool empty() const\
-    \ {\n            return count == 0;\n        }\n\n        void push(Key key, int\
-    \ vertex) {\n            Unsigned value = static_cast<Unsigned>(key);\n      \
-    \      assert(last <= value);\n            bucket[index(value, last)].emplace_back(value,\
+    \     using Unsigned = std::conditional_t<(sizeof(Key) <= 8), std::uint64_t, __uint128_t>;\n\
+    \        static constexpr int bits = std::numeric_limits<Unsigned>::digits;\n\n\
+    \        std::array<std::vector<std::pair<Unsigned, int>>, bits + 1> bucket;\n\
+    \        Unsigned last = 0;\n        std::size_t count = 0;\n\n        static\
+    \ int index(Unsigned first, Unsigned second) {\n            const Unsigned diff\
+    \ = first ^ second;\n            if constexpr (sizeof(Unsigned) > 8) {\n     \
+    \           const auto high = std::uint64_t(diff >> 64);\n                if (high)\
+    \ return 64 + int(std::bit_width(high));\n            }\n            return int(std::bit_width(std::uint64_t(diff)));\n\
+    \        }\n\n        void clear() {\n            for (auto& values : bucket)\
+    \ values.clear();\n            last = 0;\n            count = 0;\n        }\n\n\
+    \        bool empty() const {\n            return count == 0;\n        }\n\n \
+    \       void push(Key key, int vertex) {\n            Unsigned value = static_cast<Unsigned>(key);\n\
+    \            assert(last <= value);\n            bucket[index(value, last)].emplace_back(value,\
     \ vertex);\n            count++;\n        }\n\n        std::pair<Key, int> pop()\
     \ {\n            if (bucket[0].empty()) {\n                int i = 1;\n      \
     \          while (bucket[i].empty()) i++;\n                last = bucket[i][0].first;\n\
@@ -4394,7 +4406,7 @@ data:
     \            Value result = heap.back();\n            heap.pop_back();\n     \
     \       return result;\n        }\n    };\n\n    template <\n        class Key,\n\
     \        bool UseRadix =\n            std::numeric_limits<Key>::is_integer &&\
-    \ sizeof(Key) <= 8\n    >\n    struct HeapSelector {\n        using Type = BinaryHeap<Key>;\n\
+    \ sizeof(Key) <= 16\n    >\n    struct HeapSelector {\n        using Type = BinaryHeap<Key>;\n\
     \    };\n\n    template <class Key>\n    struct HeapSelector<Key, true> {\n  \
     \      using Type = RadixHeap<Key>;\n    };\n\n    bool use_network_simplex(int\
     \ s, int t, Cap flow_limit) const {\n        if (_has_negative_cost) return false;\n\
@@ -4420,7 +4432,7 @@ data:
     \    std::pair<Cap, Cost> network_simplex_flow(\n        int s,\n        int t,\n\
     \        Cap flow_limit\n    ) {\n        struct ResidualArc {\n            int\
     \ edge;\n            bool reverse;\n        };\n\n        using Solver = BoundedMinCostFlow<Cap,\
-    \ Cost, Cost>;\n        std::vector<ResidualArc> arcs;\n        arcs.reserve(2\
+    \ Wide, Wide>;\n        std::vector<ResidualArc> arcs;\n        arcs.reserve(2\
     \ * _pos.size());\n        for (int i = 0; i < int(_pos.size()); i++) {\n    \
     \        auto [from, idx] = _pos[i];\n            const auto& e = _g[from][idx];\n\
     \            const auto& reverse = _g[e.to][e.rev];\n            if (e.cap !=\
@@ -4458,15 +4470,15 @@ data:
     \            Solver terminal_solver(_n);\n            terminal_solver.reserve_edges(int(arcs.size()));\n\
     \            std::vector<Cap> balance(_n, Cap(0));\n            std::vector<int>\
     \ internal_arcs;\n            std::vector<int> fixed_arcs;\n            internal_arcs.reserve(arcs.size());\n\
-    \            fixed_arcs.reserve(_g[s].size() + _g[t].size());\n            Cost\
-    \ fixed_cost = Cost(0);\n            for (int i = 0; i < int(arcs.size()); i++)\
+    \            fixed_arcs.reserve(_g[s].size() + _g[t].size());\n            Wide\
+    \ fixed_cost = Wide(0);\n            for (int i = 0; i < int(arcs.size()); i++)\
     \ {\n                ArcData data = arc_data(arcs[i]);\n                if (data.from\
     \ == s) {\n                    if (data.to == s) continue;\n                 \
-    \   fixed_arcs.push_back(i);\n                    fixed_cost += Cost(data.cap)\
+    \   fixed_arcs.push_back(i);\n                    fixed_cost += Wide(data.cap)\
     \ * data.cost;\n                    if (data.to != t) balance[data.to] += data.cap;\n\
     \                } else if (data.to == t) {\n                    if (data.from\
     \ == t) continue;\n                    fixed_arcs.push_back(i);\n            \
-    \        fixed_cost += Cost(data.cap) * data.cost;\n                    balance[data.from]\
+    \        fixed_cost += Wide(data.cap) * data.cost;\n                    balance[data.from]\
     \ -= data.cap;\n                } else if (data.to != s && data.from != t) {\n\
     \                    terminal_solver.add_edge(\n                        data.from,\n\
     \                        data.to,\n                        Cap(0),\n         \
@@ -4479,48 +4491,47 @@ data:
     \ {\n                    apply_flow(\n                        arcs[internal_arcs[i]],\n\
     \                        terminal_result->flow(i)\n                    );\n  \
     \              }\n                _has_flow = true;\n                return {target,\
-    \ fixed_cost + terminal_result->cost};\n            }\n            target_infeasible\
-    \ = true;\n        }\n\n        Solver solver(_n);\n        solver.reserve_edges(int(arcs.size()));\n\
-    \        for (const auto& arc : arcs) {\n            ArcData data = arc_data(arc);\n\
-    \            solver.add_edge(\n                data.from,\n                data.to,\n\
-    \                Cap(0),\n                data.cap,\n                data.cost\n\
-    \            );\n        }\n        Cap sent = target;\n        std::optional<typename\
-    \ Solver::Result> result;\n        if (\n            !target_infeasible &&\n \
-    \           target != std::numeric_limits<Cap>::max()\n        ) {\n         \
-    \   result = solver.min_cost_st_flow(s, t, target);\n        }\n        if (!result)\
-    \ {\n            MaxFlow<Cap> feasible(_n);\n            feasible.reserve_edges(int(arcs.size()));\n\
-    \            for (const auto& arc : arcs) {\n                auto [from, idx]\
-    \ = _pos[arc.edge];\n                const auto& e = _g[from][idx];\n        \
-    \        const auto& reverse = _g[e.to][e.rev];\n                if (arc.reverse)\
-    \ {\n                    feasible.add_edge(e.to, from, reverse.cap);\n       \
-    \         } else {\n                    feasible.add_edge(from, e.to, e.cap);\n\
-    \                }\n            }\n            sent = feasible.max_flow(s, t,\
-    \ target);\n            if (sent == Cap(0)) return {Cap(0), Cost(0)};\n      \
-    \      result = solver.min_cost_st_flow(s, t, sent);\n        }\n        assert(result.has_value());\n\
-    \        for (int i = 0; i < int(arcs.size()); i++) {\n            auto [from,\
-    \ idx] = _pos[arcs[i].edge];\n            auto& e = _g[from][idx];\n         \
-    \   auto& reverse = _g[e.to][e.rev];\n            Cap amount = result->flow(i);\n\
-    \            if (arcs[i].reverse) {\n                reverse.cap -= amount;\n\
-    \                e.cap += amount;\n            } else {\n                e.cap\
-    \ -= amount;\n                reverse.cap += amount;\n            }\n        }\n\
-    \        _has_flow = true;\n        return {sent, result->cost};\n    }\n\n  \
-    \  void init_potential(int s, std::vector<Cost>& potential, Cost cost_inf) const\
-    \ {\n        if (!_has_negative_cost && !_has_flow) {\n            potential.assign(_n,\
-    \ Cost(0));\n            return;\n        }\n        potential.assign(_n, cost_inf);\n\
-    \        potential[s] = Cost(0);\n        for (int iter = 0; iter < _n - 1; iter++)\
-    \ {\n            bool updated = false;\n            for (int v = 0; v < _n; v++)\
-    \ {\n                if (potential[v] == cost_inf) continue;\n               \
-    \ for (const auto& e : _g[v]) {\n                    if (e.cap == Cap(0)) continue;\n\
-    \                    Cost nd = potential[v] + e.cost;\n                    if\
-    \ (nd < potential[e.to]) {\n                        potential[e.to] = nd;\n  \
-    \                      updated = true;\n                    }\n              \
-    \  }\n            }\n            if (!updated) break;\n        }\n        for\
-    \ (int v = 0; v < _n; v++) {\n            if (potential[v] == cost_inf) potential[v]\
-    \ = Cost(0);\n        }\n    }\n\n   public:\n    MinCostFlow() : MinCostFlow(0)\
-    \ {}\n\n    explicit MinCostFlow(int n)\n        : _n(n), _g(n), _has_negative_cost(false),\
-    \ _has_flow(false) {\n        assert(0 <= n);\n    }\n\n    int size() const {\n\
-    \        return _n;\n    }\n\n    int edge_count() const {\n        return int(_pos.size());\n\
-    \    }\n\n    void reserve_edges(int edge_count) {\n        assert(0 <= edge_count);\n\
+    \ checked_cost(fixed_cost + terminal_result->cost)};\n            }\n        \
+    \    target_infeasible = true;\n        }\n\n        Solver solver(_n);\n    \
+    \    solver.reserve_edges(int(arcs.size()));\n        for (const auto& arc : arcs)\
+    \ {\n            ArcData data = arc_data(arc);\n            solver.add_edge(\n\
+    \                data.from,\n                data.to,\n                Cap(0),\n\
+    \                data.cap,\n                data.cost\n            );\n      \
+    \  }\n        Cap sent = target;\n        std::optional<typename Solver::Result>\
+    \ result;\n        if (\n            !target_infeasible &&\n            target\
+    \ != std::numeric_limits<Cap>::max()\n        ) {\n            result = solver.min_cost_st_flow(s,\
+    \ t, target);\n        }\n        if (!result) {\n            MaxFlow<Cap> feasible(_n);\n\
+    \            feasible.reserve_edges(int(arcs.size()));\n            for (const\
+    \ auto& arc : arcs) {\n                auto [from, idx] = _pos[arc.edge];\n  \
+    \              const auto& e = _g[from][idx];\n                const auto& reverse\
+    \ = _g[e.to][e.rev];\n                if (arc.reverse) {\n                   \
+    \ feasible.add_edge(e.to, from, reverse.cap);\n                } else {\n    \
+    \                feasible.add_edge(from, e.to, e.cap);\n                }\n  \
+    \          }\n            sent = feasible.max_flow(s, t, target);\n          \
+    \  if (sent == Cap(0)) return {Cap(0), Cost(0)};\n            result = solver.min_cost_st_flow(s,\
+    \ t, sent);\n        }\n        assert(result.has_value());\n        for (int\
+    \ i = 0; i < int(arcs.size()); i++) {\n            auto [from, idx] = _pos[arcs[i].edge];\n\
+    \            auto& e = _g[from][idx];\n            auto& reverse = _g[e.to][e.rev];\n\
+    \            Cap amount = result->flow(i);\n            if (arcs[i].reverse) {\n\
+    \                reverse.cap -= amount;\n                e.cap += amount;\n  \
+    \          } else {\n                e.cap -= amount;\n                reverse.cap\
+    \ += amount;\n            }\n        }\n        _has_flow = true;\n        return\
+    \ {sent, checked_cost(result->cost)};\n    }\n\n    void init_potential(int s,\
+    \ std::vector<Wide>& potential, std::vector<char>& reached) const {\n        if\
+    \ (!_has_negative_cost && !_has_flow) return;\n        reached[s] = true;\n  \
+    \      for (int iter = 0; iter < _n - 1; iter++) {\n            bool updated =\
+    \ false;\n            for (int v = 0; v < _n; v++) {\n                if (!reached[v])\
+    \ continue;\n                for (const auto& e : _g[v]) {\n                 \
+    \   if (e.cap == Cap(0)) continue;\n                    Wide nd = potential[v]\
+    \ + e.cost;\n                    if (!reached[e.to] || nd < potential[e.to]) {\n\
+    \                        reached[e.to] = true;\n                        potential[e.to]\
+    \ = nd;\n                        updated = true;\n                    }\n    \
+    \            }\n            }\n            if (!updated) break;\n        }\n \
+    \   }\n\n   public:\n    MinCostFlow() : MinCostFlow(0) {}\n\n    explicit MinCostFlow(int\
+    \ n)\n        : _n(n), _g(n), _has_negative_cost(false), _has_flow(false) {\n\
+    \        assert(0 <= n);\n    }\n\n    int size() const {\n        return _n;\n\
+    \    }\n\n    int edge_count() const {\n        return int(_pos.size());\n   \
+    \ }\n\n    void reserve_edges(int edge_count) {\n        assert(0 <= edge_count);\n\
     \        _pos.reserve(edge_count);\n        if (_n == 0 || edge_count == 0 ||\n\
     \            2 * std::size_t(edge_count) < std::size_t(_n)) {\n            return;\n\
     \        }\n        const std::size_t average_degree =\n            (3 * std::size_t(edge_count)\
@@ -4532,109 +4543,118 @@ data:
     \            _g[v].reserve(degrees[v]);\n        }\n    }\n\n    int add_edge(int\
     \ from, int to, Cap cap, Cost cost) {\n        assert(0 <= from && from < _n);\n\
     \        assert(0 <= to && to < _n);\n        assert(Cap(0) <= cap);\n       \
-    \ _has_negative_cost = _has_negative_cost || cost < Cost(0);\n        int id =\
-    \ int(_pos.size());\n        int from_id = int(_g[from].size());\n        int\
-    \ to_id = int(_g[to].size());\n        if (from == to) to_id++;\n        _pos.emplace_back(from,\
-    \ from_id);\n        _g[from].push_back(InternalEdge{to, to_id, cap, cost});\n\
-    \        _g[to].push_back(InternalEdge{from, from_id, Cap(0), -cost});\n     \
-    \   return id;\n    }\n\n    Edge get_edge(int i) const {\n        assert(0 <=\
-    \ i && i < int(_pos.size()));\n        auto [from, idx] = _pos[i];\n        const\
-    \ auto& e = _g[from][idx];\n        const auto& re = _g[e.to][e.rev];\n      \
-    \  return Edge{from, e.to, e.cap + re.cap, re.cap, e.cost};\n    }\n\n    std::vector<Edge>\
-    \ edges() const {\n        std::vector<Edge> result;\n        result.reserve(_pos.size());\n\
-    \        for (int i = 0; i < int(_pos.size()); i++) result.push_back(get_edge(i));\n\
-    \        return result;\n    }\n\n    std::pair<Cap, Cost> flow(int s, int t)\
-    \ {\n        return flow(s, t, std::numeric_limits<Cap>::max());\n    }\n\n  \
-    \  std::pair<Cap, Cost> flow(int s, int t, Cap flow_limit) {\n        assert(0\
-    \ <= s && s < _n);\n        assert(0 <= t && t < _n);\n        assert(s != t);\n\
-    \        assert(Cap(0) <= flow_limit);\n        if (flow_limit == Cap(0)) return\
-    \ {Cap(0), Cost(0)};\n        if constexpr (\n            std::numeric_limits<Cap>::is_integer\
+    \ // Both the forward and the reverse unit cost are stored in Cost.\n        if\
+    \ constexpr (std::numeric_limits<Cost>::is_integer && std::numeric_limits<Cost>::is_signed)\
+    \ {\n            assert(cost != std::numeric_limits<Cost>::lowest());\n      \
+    \  }\n        _has_negative_cost = _has_negative_cost || cost < Cost(0);\n   \
+    \     int id = int(_pos.size());\n        int from_id = int(_g[from].size());\n\
+    \        int to_id = int(_g[to].size());\n        if (from == to) to_id++;\n \
+    \       _pos.emplace_back(from, from_id);\n        _g[from].push_back(InternalEdge{to,\
+    \ to_id, cap, cost});\n        _g[to].push_back(InternalEdge{from, from_id, Cap(0),\
+    \ -cost});\n        return id;\n    }\n\n    Edge get_edge(int i) const {\n  \
+    \      assert(0 <= i && i < int(_pos.size()));\n        auto [from, idx] = _pos[i];\n\
+    \        const auto& e = _g[from][idx];\n        const auto& re = _g[e.to][e.rev];\n\
+    \        return Edge{from, e.to, e.cap + re.cap, re.cap, e.cost};\n    }\n\n \
+    \   std::vector<Edge> edges() const {\n        std::vector<Edge> result;\n   \
+    \     result.reserve(_pos.size());\n        for (int i = 0; i < int(_pos.size());\
+    \ i++) result.push_back(get_edge(i));\n        return result;\n    }\n\n    std::pair<Cap,\
+    \ Cost> flow(int s, int t) {\n        return flow(s, t, std::numeric_limits<Cap>::max());\n\
+    \    }\n\n    std::pair<Cap, Cost> flow(int s, int t, Cap flow_limit) {\n    \
+    \    assert(0 <= s && s < _n);\n        assert(0 <= t && t < _n);\n        assert(s\
+    \ != t);\n        assert(Cap(0) <= flow_limit);\n        if (flow_limit == Cap(0))\
+    \ return {Cap(0), Cost(0)};\n        if constexpr (\n            std::numeric_limits<Cap>::is_integer\
     \ &&\n            std::numeric_limits<Cap>::is_signed &&\n            std::numeric_limits<Cost>::is_signed\n\
     \        ) {\n            if (use_network_simplex(s, t, flow_limit)) {\n     \
     \           return network_simplex_flow(s, t, flow_limit);\n            }\n  \
-    \      }\n        auto result = slope(s, t, flow_limit);\n        return result.back();\n\
+    \      }\n        return successive_shortest_paths(s, t, flow_limit, nullptr);\n\
     \    }\n\n    std::vector<std::pair<Cap, Cost>> slope(int s, int t) {\n      \
     \  return slope(s, t, std::numeric_limits<Cap>::max());\n    }\n\n    std::vector<std::pair<Cap,\
     \ Cost>> slope(int s, int t, Cap flow_limit) {\n        assert(0 <= s && s < _n);\n\
     \        assert(0 <= t && t < _n);\n        assert(s != t);\n        assert(Cap(0)\
-    \ <= flow_limit);\n\n        const Cost cost_inf = std::numeric_limits<Cost>::max()\
-    \ / Cost(4);\n        std::vector<Cost> potential, dist(_n);\n        std::vector<int>\
-    \ prev_v(_n), prev_e(_n);\n        std::vector<int> settled;\n        settled.reserve(_n);\n\
-    \        typename HeapSelector<Cost>::Type que;\n        init_potential(s, potential,\
-    \ cost_inf);\n\n        std::vector<std::pair<Cap, Cost>> result;\n        result.emplace_back(Cap(0),\
-    \ Cost(0));\n        Cap flow = 0;\n        Cost cost = 0;\n\n        while (flow\
-    \ < flow_limit) {\n            std::fill(dist.begin(), dist.end(), cost_inf);\n\
-    \            dist[s] = Cost(0);\n            settled.clear();\n            que.clear();\n\
-    \            que.push(Cost(0), s);\n\n            while (!que.empty()) {\n   \
-    \             auto [d, v] = que.pop();\n                if (dist[v] != d) continue;\n\
-    \                settled.push_back(v);\n                if (v == t) break;\n \
-    \               for (int i = 0; i < int(_g[v].size()); i++) {\n              \
-    \      const auto& e = _g[v][i];\n                    if (e.cap == Cap(0)) continue;\n\
-    \                    Cost nd = d + e.cost + potential[v] - potential[e.to];\n\
-    \                    if (nd >= dist[e.to]) continue;\n                    dist[e.to]\
+    \ <= flow_limit);\n\n        std::vector<std::pair<Cap, Cost>> result;\n     \
+    \   result.emplace_back(Cap(0), Cost(0));\n        successive_shortest_paths(s,\
+    \ t, flow_limit, &result);\n        return result;\n    }\n\n   private:\n   \
+    \ // flow() only needs the final cost. Earlier breakpoints can be outside\n  \
+    \  // the return type when large negative and positive costs cancel.\n    std::pair<Cap,\
+    \ Cost> successive_shortest_paths(\n        int s, int t, Cap flow_limit, std::vector<std::pair<Cap,\
+    \ Cost>>* curve\n    ) {\n        std::vector<Wide> potential(_n, Wide(0)), dist(_n);\n\
+    \        std::vector<char> reached(_n, false);\n        std::vector<int> prev_v(_n),\
+    \ prev_e(_n);\n        std::vector<int> settled;\n        settled.reserve(_n);\n\
+    \        typename HeapSelector<Wide>::Type que;\n        init_potential(s, potential,\
+    \ reached);\n\n        Cap flow = 0;\n        Wide cost = 0;\n\n        while\
+    \ (flow < flow_limit) {\n            std::fill(reached.begin(), reached.end(),\
+    \ false);\n            reached[s] = true;\n            dist[s] = Wide(0);\n  \
+    \          settled.clear();\n            que.clear();\n            que.push(Wide(0),\
+    \ s);\n\n            while (!que.empty()) {\n                auto [d, v] = que.pop();\n\
+    \                if (dist[v] != d) continue;\n                settled.push_back(v);\n\
+    \                if (v == t) break;\n                for (int i = 0; i < int(_g[v].size());\
+    \ i++) {\n                    const auto& e = _g[v][i];\n                    if\
+    \ (e.cap == Cap(0)) continue;\n                    Wide nd = d + e.cost + potential[v]\
+    \ - potential[e.to];\n                    if (reached[e.to] && nd >= dist[e.to])\
+    \ continue;\n                    reached[e.to] = true;\n                    dist[e.to]\
     \ = nd;\n                    prev_v[e.to] = v;\n                    prev_e[e.to]\
     \ = i;\n                    que.push(nd, e.to);\n                }\n         \
-    \   }\n\n            if (dist[t] == cost_inf) break;\n            for (int v :\
-    \ settled) {\n                potential[v] += dist[v] - dist[t];\n           \
-    \ }\n\n            Cap add = flow_limit - flow;\n            for (int v = t; v\
-    \ != s; v = prev_v[v]) {\n                add = std::min(add, _g[prev_v[v]][prev_e[v]].cap);\n\
-    \            }\n            Cost path_cost = potential[t] - potential[s];\n  \
+    \   }\n\n            if (!reached[t]) break;\n            for (int v : settled)\
+    \ {\n                potential[v] += dist[v] - dist[t];\n            }\n\n   \
+    \         Cap add = flow_limit - flow;\n            for (int v = t; v != s; v\
+    \ = prev_v[v]) {\n                add = std::min(add, _g[prev_v[v]][prev_e[v]].cap);\n\
+    \            }\n            Wide path_cost = potential[t] - potential[s];\n  \
     \          for (int v = t; v != s; v = prev_v[v]) {\n                auto& e =\
     \ _g[prev_v[v]][prev_e[v]];\n                e.cap -= add;\n                _g[e.to][e.rev].cap\
-    \ += add;\n            }\n\n            flow += add;\n            cost += Cost(add)\
-    \ * path_cost;\n            result.emplace_back(flow, cost);\n        }\n\n  \
-    \      _has_flow = _has_flow || flow != Cap(0);\n        return result;\n    }\n\
-    };\n\n}  // namespace flow\n}  // namespace m1une\n\n\n#line 9 \"graph/flow/flow.hpp\"\
-    \n\n\n#line 1 \"graph/grid.hpp\"\n\n\n\n#line 8 \"graph/grid.hpp\"\n\n#line 10\
-    \ \"graph/grid.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\nstruct Grid {\n\
-    \   private:\n    int _h;\n    int _w;\n\n   public:\n    static constexpr std::array<int,\
-    \ 4> di4 = {-1, 0, 1, 0};\n    static constexpr std::array<int, 4> dj4 = {0, 1,\
-    \ 0, -1};\n    static constexpr std::array<int, 8> di8 = {-1, -1, -1, 0, 0, 1,\
-    \ 1, 1};\n    static constexpr std::array<int, 8> dj8 = {-1, 0, 1, -1, 1, -1,\
-    \ 0, 1};\n\n    Grid() : _h(0), _w(0) {}\n    Grid(int h, int w) : _h(h), _w(w)\
-    \ {\n        assert(0 <= h);\n        assert(0 <= w);\n    }\n\n    int height()\
-    \ const {\n        return _h;\n    }\n\n    int width() const {\n        return\
-    \ _w;\n    }\n\n    int size() const {\n        return _h * _w;\n    }\n\n   \
-    \ bool empty() const {\n        return size() == 0;\n    }\n\n    bool inside(int\
-    \ i, int j) const {\n        return 0 <= i && i < _h && 0 <= j && j < _w;\n  \
-    \  }\n\n    int id(int i, int j) const {\n        assert(inside(i, j));\n    \
-    \    return i * _w + j;\n    }\n\n    std::pair<int, int> pos(int v) const {\n\
-    \        assert(0 <= v && v < size());\n        return {v / _w, v % _w};\n   \
-    \ }\n\n    std::vector<std::pair<int, int>> adj4(int i, int j) const {\n     \
-    \   assert(inside(i, j));\n        std::vector<std::pair<int, int>> result;\n\
-    \        result.reserve(4);\n        for (int k = 0; k < 4; k++) {\n         \
-    \   int ni = i + di4[k], nj = j + dj4[k];\n            if (inside(ni, nj)) result.emplace_back(ni,\
-    \ nj);\n        }\n        return result;\n    }\n\n    std::vector<std::pair<int,\
-    \ int>> adj8(int i, int j) const {\n        assert(inside(i, j));\n        std::vector<std::pair<int,\
-    \ int>> result;\n        result.reserve(8);\n        for (int k = 0; k < 8; k++)\
-    \ {\n            int ni = i + di8[k], nj = j + dj8[k];\n            if (inside(ni,\
+    \ += add;\n            }\n\n            flow += add;\n            cost += Wide(add)\
+    \ * path_cost;\n            if (curve) curve->emplace_back(flow, checked_cost(cost));\n\
+    \        }\n\n        _has_flow = _has_flow || flow != Cap(0);\n        return\
+    \ {flow, checked_cost(cost)};\n    }\n};\n\n}  // namespace flow\n}  // namespace\
+    \ m1une\n\n\n#line 9 \"graph/flow/flow.hpp\"\n\n\n#line 1 \"graph/grid.hpp\"\n\
+    \n\n\n#line 8 \"graph/grid.hpp\"\n\n#line 10 \"graph/grid.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace graph {\n\nstruct Grid {\n   private:\n    int _h;\n    int _w;\n\
+    \n   public:\n    static constexpr std::array<int, 4> di4 = {-1, 0, 1, 0};\n \
+    \   static constexpr std::array<int, 4> dj4 = {0, 1, 0, -1};\n    static constexpr\
+    \ std::array<int, 8> di8 = {-1, -1, -1, 0, 0, 1, 1, 1};\n    static constexpr\
+    \ std::array<int, 8> dj8 = {-1, 0, 1, -1, 1, -1, 0, 1};\n\n    Grid() : _h(0),\
+    \ _w(0) {}\n    Grid(int h, int w) : _h(h), _w(w) {\n        assert(0 <= h);\n\
+    \        assert(0 <= w);\n    }\n\n    int height() const {\n        return _h;\n\
+    \    }\n\n    int width() const {\n        return _w;\n    }\n\n    int size()\
+    \ const {\n        return _h * _w;\n    }\n\n    bool empty() const {\n      \
+    \  return size() == 0;\n    }\n\n    bool inside(int i, int j) const {\n     \
+    \   return 0 <= i && i < _h && 0 <= j && j < _w;\n    }\n\n    int id(int i, int\
+    \ j) const {\n        assert(inside(i, j));\n        return i * _w + j;\n    }\n\
+    \n    std::pair<int, int> pos(int v) const {\n        assert(0 <= v && v < size());\n\
+    \        return {v / _w, v % _w};\n    }\n\n    std::vector<std::pair<int, int>>\
+    \ adj4(int i, int j) const {\n        assert(inside(i, j));\n        std::vector<std::pair<int,\
+    \ int>> result;\n        result.reserve(4);\n        for (int k = 0; k < 4; k++)\
+    \ {\n            int ni = i + di4[k], nj = j + dj4[k];\n            if (inside(ni,\
     \ nj)) result.emplace_back(ni, nj);\n        }\n        return result;\n    }\n\
-    \n    std::vector<int> adj4_ids(int v) const {\n        auto [i, j] = pos(v);\n\
-    \        std::vector<int> result;\n        result.reserve(4);\n        for (auto\
-    \ [ni, nj] : adj4(i, j)) result.push_back(id(ni, nj));\n        return result;\n\
-    \    }\n\n    std::vector<int> adj8_ids(int v) const {\n        auto [i, j] =\
-    \ pos(v);\n        std::vector<int> result;\n        result.reserve(8);\n    \
-    \    for (auto [ni, nj] : adj8(i, j)) result.push_back(id(ni, nj));\n        return\
-    \ result;\n    }\n\n    Graph<int> graph4() const {\n        return graph4([](int,\
-    \ int) { return true; });\n    }\n\n    Graph<int> graph8() const {\n        return\
-    \ graph8([](int, int) { return true; });\n    }\n\n    template <class Passable>\n\
-    \    Graph<int> graph4(Passable passable) const {\n        Graph<int> g(size());\n\
-    \        for (int i = 0; i < _h; i++) {\n            for (int j = 0; j < _w; j++)\
-    \ {\n                if (!passable(i, j)) continue;\n                int v = id(i,\
-    \ j);\n                for (auto [ni, nj] : adj4(i, j)) {\n                  \
-    \  if (!passable(ni, nj)) continue;\n                    int to = id(ni, nj);\n\
-    \                    if (v < to) g.add_edge(v, to);\n                }\n     \
-    \       }\n        }\n        return g;\n    }\n\n    template <class Passable>\n\
-    \    Graph<int> graph8(Passable passable) const {\n        Graph<int> g(size());\n\
-    \        for (int i = 0; i < _h; i++) {\n            for (int j = 0; j < _w; j++)\
-    \ {\n                if (!passable(i, j)) continue;\n                int v = id(i,\
-    \ j);\n                for (auto [ni, nj] : adj8(i, j)) {\n                  \
-    \  if (!passable(ni, nj)) continue;\n                    int to = id(ni, nj);\n\
-    \                    if (v < to) g.add_edge(v, to);\n                }\n     \
-    \       }\n        }\n        return g;\n    }\n};\n\n}  // namespace graph\n\
-    }  // namespace m1une\n\n\n#line 1 \"graph/range_edge_graph.hpp\"\n\n\n\n#line\
-    \ 6 \"graph/range_edge_graph.hpp\"\n\n#line 8 \"graph/range_edge_graph.hpp\"\n\
-    \nnamespace m1une {\nnamespace graph {\n\nstruct RangeEdgeNode {\n    int vertex;\n\
+    \n    std::vector<std::pair<int, int>> adj8(int i, int j) const {\n        assert(inside(i,\
+    \ j));\n        std::vector<std::pair<int, int>> result;\n        result.reserve(8);\n\
+    \        for (int k = 0; k < 8; k++) {\n            int ni = i + di8[k], nj =\
+    \ j + dj8[k];\n            if (inside(ni, nj)) result.emplace_back(ni, nj);\n\
+    \        }\n        return result;\n    }\n\n    std::vector<int> adj4_ids(int\
+    \ v) const {\n        auto [i, j] = pos(v);\n        std::vector<int> result;\n\
+    \        result.reserve(4);\n        for (auto [ni, nj] : adj4(i, j)) result.push_back(id(ni,\
+    \ nj));\n        return result;\n    }\n\n    std::vector<int> adj8_ids(int v)\
+    \ const {\n        auto [i, j] = pos(v);\n        std::vector<int> result;\n \
+    \       result.reserve(8);\n        for (auto [ni, nj] : adj8(i, j)) result.push_back(id(ni,\
+    \ nj));\n        return result;\n    }\n\n    Graph<int> graph4() const {\n  \
+    \      return graph4([](int, int) { return true; });\n    }\n\n    Graph<int>\
+    \ graph8() const {\n        return graph8([](int, int) { return true; });\n  \
+    \  }\n\n    template <class Passable>\n    Graph<int> graph4(Passable passable)\
+    \ const {\n        Graph<int> g(size());\n        for (int i = 0; i < _h; i++)\
+    \ {\n            for (int j = 0; j < _w; j++) {\n                if (!passable(i,\
+    \ j)) continue;\n                int v = id(i, j);\n                for (auto\
+    \ [ni, nj] : adj4(i, j)) {\n                    if (!passable(ni, nj)) continue;\n\
+    \                    int to = id(ni, nj);\n                    if (v < to) g.add_edge(v,\
+    \ to);\n                }\n            }\n        }\n        return g;\n    }\n\
+    \n    template <class Passable>\n    Graph<int> graph8(Passable passable) const\
+    \ {\n        Graph<int> g(size());\n        for (int i = 0; i < _h; i++) {\n \
+    \           for (int j = 0; j < _w; j++) {\n                if (!passable(i, j))\
+    \ continue;\n                int v = id(i, j);\n                for (auto [ni,\
+    \ nj] : adj8(i, j)) {\n                    if (!passable(ni, nj)) continue;\n\
+    \                    int to = id(ni, nj);\n                    if (v < to) g.add_edge(v,\
+    \ to);\n                }\n            }\n        }\n        return g;\n    }\n\
+    };\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/range_edge_graph.hpp\"\
+    \n\n\n\n#line 6 \"graph/range_edge_graph.hpp\"\n\n#line 8 \"graph/range_edge_graph.hpp\"\
+    \n\nnamespace m1une {\nnamespace graph {\n\nstruct RangeEdgeNode {\n    int vertex;\n\
     \    int left;\n    int right;\n};\n\ntemplate <class T>\nclass RangeEdgeGraph\
     \ {\n    struct SegmentNode {\n        int left = 0;\n        int right = 0;\n\
     \        int from_vertex = -1;\n        int to_vertex = -1;\n    };\n\n    int\
@@ -4934,7 +4954,7 @@ data:
     \    }\n\n    bool empty() const {\n        return n == 0;\n    }\n\n    int root()\
     \ const {\n        return roots.empty() ? -1 : roots[0];\n    }\n};\n\n}  // namespace\
     \ tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/cumulative_sum.hpp\"\n\
-    \n\n\n#line 8 \"graph/tree/cumulative_sum.hpp\"\n\n#line 1 \"monoid/add.hpp\"\n\
+    \n\n\n#line 9 \"graph/tree/cumulative_sum.hpp\"\n\n#line 1 \"monoid/add.hpp\"\n\
     \n\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid for addition (Range Sum).\n\
     template <typename T>\nstruct Add {\n    using value_type = T;\n    static constexpr\
     \ bool commutative = true;\n\n    // Returns the identity element for addition,\
@@ -4942,9 +4962,20 @@ data:
     \    // Returns the sum of a and b.\n    static constexpr T op(const T& a, const\
     \ T& b) {\n        return a + b;\n    }\n\n    static constexpr T inv(const T&\
     \ x) {\n        return -x;\n    }\n};\n\n}  // namespace monoid\n}  // namespace\
-    \ m1une\n\n\n#line 12 \"graph/tree/cumulative_sum.hpp\"\n\nnamespace m1une {\n\
-    namespace tree {\n\n// Static cumulative products on root paths. Values are attached\
-    \ to vertices by\n// default; set EdgeValues to true to index them by graph edge\
+    \ m1une\n\n\n#line 1 \"graph/tree/detail/path_sum.hpp\"\n\n\n\n#line 7 \"graph/tree/detail/path_sum.hpp\"\
+    \n\nnamespace m1une::tree::internal {\n\n// Cancel each branch's shared prefix\
+    \ before adding the two contributions.\n// With signed weights even a single branch\
+    \ may exceed T before cancellation.\ntemplate <class T>\nT path_sum(const T& first,\
+    \ const T& second, const T& above_first, const T& above_second) {\n    if constexpr\
+    \ (std::numeric_limits<T>::is_integer && sizeof(T) <= 8) {\n        using Wide\
+    \ = std::conditional_t<(sizeof(T) <= 4), long long, __int128_t>;\n        const\
+    \ Wide sum = (Wide(first) - above_first) + (Wide(second) - above_second);\n  \
+    \      assert(std::numeric_limits<T>::lowest() <= sum && sum <= std::numeric_limits<T>::max());\n\
+    \        return T(sum);\n    } else {\n        return (first - above_first) +\
+    \ (second - above_second);\n    }\n}\n\n}  // namespace m1une::tree::internal\n\
+    \n\n#line 14 \"graph/tree/cumulative_sum.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ tree {\n\n// Static cumulative products on root paths. Values are attached to\
+    \ vertices by\n// default; set EdgeValues to true to index them by graph edge\
     \ id instead.\ntemplate <m1une::monoid::IsCommutativeGroup Group, bool EdgeValues\
     \ = false>\nclass TreeCumulativeProduct {\n   public:\n    using value_type =\
     \ typename Group::value_type;\n\n   private:\n    int _n = 0;\n    int _root =\
@@ -5007,53 +5038,51 @@ data:
     \        return _prefix[vertex];\n    }\n\n    // Product on the simple path from\
     \ first to second. Both endpoints are\n    // included for vertex values.\n  \
     \  value_type prod(int first, int second) const {\n        int ancestor = lca(first,\
-    \ second);\n        value_type result = Group::op(_prefix[first], _prefix[second]);\n\
-    \        result = Group::op(result, Group::inv(_prefix[ancestor]));\n        if\
-    \ constexpr (EdgeValues) {\n            result = Group::op(result, Group::inv(_prefix[ancestor]));\n\
-    \        } else if (_parent[ancestor] != -1) {\n            result = Group::op(\n\
-    \                result,\n                Group::inv(_prefix[_parent[ancestor]])\n\
-    \            );\n        }\n        return result;\n    }\n};\n\ntemplate <m1une::monoid::IsCommutativeGroup\
-    \ Group>\nusing TreeEdgeCumulativeProduct = TreeCumulativeProduct<Group, true>;\n\
-    \ntemplate <class T, bool EdgeValues = false>\nclass TreeCumulativeSum\n    :\
-    \ public TreeCumulativeProduct<m1une::monoid::Add<T>, EdgeValues> {\n   private:\n\
-    \    using Base =\n        TreeCumulativeProduct<m1une::monoid::Add<T>, EdgeValues>;\n\
-    \n   public:\n    using Base::Base;\n\n    T sum(int vertex) const {\n       \
-    \ return Base::prod(vertex);\n    }\n\n    T sum(int first, int second) const\
-    \ {\n        return Base::prod(first, second);\n    }\n};\n\ntemplate <class T>\n\
-    using TreeEdgeCumulativeSum = TreeCumulativeSum<T, true>;\n\n}  // namespace tree\n\
-    }  // namespace m1une\n\n\n#line 1 \"graph/tree/diameter.hpp\"\n\n\n\n#line 6\
-    \ \"graph/tree/diameter.hpp\"\n\n#line 8 \"graph/tree/diameter.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct TreeDiameter {\n\
-    \    T cost;\n    int edge_count;\n    int from;\n    int to;\n    std::vector<int>\
+    \ second);\n        // For vertex sums the second branch includes the ancestor\
+    \ itself.\n        const int above = EdgeValues ? ancestor : _parent[ancestor];\n\
+    \        if constexpr (std::is_same_v<Group, m1une::monoid::Add<value_type>> &&\n\
+    \                      std::is_arithmetic_v<value_type>) {\n            return\
+    \ internal::path_sum(_prefix[first], _prefix[second], _prefix[ancestor],\n   \
+    \                                   above == -1 ? Group::id() : _prefix[above]);\n\
+    \        } else {\n            auto left = Group::op(_prefix[first], Group::inv(_prefix[ancestor]));\n\
+    \            if (above == -1) return Group::op(left, _prefix[second]);\n     \
+    \       auto right = Group::op(_prefix[second], Group::inv(_prefix[above]));\n\
+    \            return Group::op(left, right);\n        }\n    }\n};\n\ntemplate\
+    \ <m1une::monoid::IsCommutativeGroup Group>\nusing TreeEdgeCumulativeProduct =\
+    \ TreeCumulativeProduct<Group, true>;\n\ntemplate <class T, bool EdgeValues =\
+    \ false>\nclass TreeCumulativeSum\n    : public TreeCumulativeProduct<m1une::monoid::Add<T>,\
+    \ EdgeValues> {\n   private:\n    using Base =\n        TreeCumulativeProduct<m1une::monoid::Add<T>,\
+    \ EdgeValues>;\n\n   public:\n    using Base::Base;\n\n    T sum(int vertex) const\
+    \ {\n        return Base::prod(vertex);\n    }\n\n    T sum(int first, int second)\
+    \ const {\n        return Base::prod(first, second);\n    }\n};\n\ntemplate <class\
+    \ T>\nusing TreeEdgeCumulativeSum = TreeCumulativeSum<T, true>;\n\n}  // namespace\
+    \ tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/diameter.hpp\"\n\n\n\n\
+    #line 6 \"graph/tree/diameter.hpp\"\n\n#line 8 \"graph/tree/diameter.hpp\"\n\n\
+    namespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct TreeDiameter\
+    \ {\n    T cost;\n    int edge_count;\n    int from;\n    int to;\n    std::vector<int>\
     \ vertices;\n    std::vector<int> edge_ids;\n\n    bool empty() const {\n    \
-    \    return vertices.empty();\n    }\n};\n\nnamespace internal {\n\ntemplate <class\
-    \ T>\nstruct FarthestResult {\n    int vertex;\n    std::vector<char> seen;\n\
-    \    std::vector<T> dist;\n    std::vector<int> parent;\n    std::vector<int>\
-    \ parent_edge;\n};\n\ntemplate <class T>\nFarthestResult<T> farthest_from(const\
-    \ m1une::graph::Graph<T>& g, int start) {\n    int n = g.size();\n    FarthestResult<T>\
-    \ result;\n    result.vertex = start;\n    result.seen.assign(n, false);\n   \
-    \ result.dist.assign(n, T(0));\n    result.parent.assign(n, -1);\n    result.parent_edge.assign(n,\
-    \ -1);\n\n    std::vector<int> stack = {start};\n    result.seen[start] = true;\n\
-    \    while (!stack.empty()) {\n        int v = stack.back();\n        stack.pop_back();\n\
-    \        if (result.dist[result.vertex] < result.dist[v]) result.vertex = v;\n\
-    \        for (const auto& e : g[v]) {\n            if (!e.alive) continue;\n \
-    \           if (result.seen[e.to]) continue;\n            result.seen[e.to] =\
-    \ true;\n            result.dist[e.to] = result.dist[v] + e.cost;\n          \
-    \  result.parent[e.to] = v;\n            result.parent_edge[e.to] = e.id;\n  \
-    \          stack.push_back(e.to);\n        }\n    }\n    return result;\n}\n\n\
-    }  // namespace internal\n\ntemplate <class T>\nTreeDiameter<T> tree_diameter(const\
-    \ m1une::graph::Graph<T>& g) {\n    int n = g.size();\n    TreeDiameter<T> best;\n\
-    \    best.cost = T(0);\n    best.edge_count = 0;\n    best.from = -1;\n    best.to\
-    \ = -1;\n    if (n == 0) return best;\n\n    std::vector<char> done(n, false);\n\
-    \    for (int start = 0; start < n; start++) {\n        if (done[start]) continue;\n\
-    \        auto first = internal::farthest_from(g, start);\n        for (int v =\
-    \ 0; v < n; v++) {\n            if (first.seen[v]) done[v] = true;\n        }\n\
-    \        auto second = internal::farthest_from(g, first.vertex);\n        int\
-    \ a = first.vertex;\n        int b = second.vertex;\n        T cost = second.dist[b];\n\
-    \        if (best.from != -1 && !(best.cost < cost)) continue;\n\n        best.cost\
-    \ = cost;\n        best.from = a;\n        best.to = b;\n        best.vertices.clear();\n\
-    \        best.edge_ids.clear();\n        for (int v = b; v != -1; v = second.parent[v])\
-    \ {\n            best.vertices.push_back(v);\n            if (v != a) best.edge_ids.push_back(second.parent_edge[v]);\n\
+    \    return vertices.empty();\n    }\n};\n\ntemplate <class T>\nTreeDiameter<T>\
+    \ tree_diameter(const m1une::graph::Graph<T>& g) {\n    int n = g.size();\n  \
+    \  TreeDiameter<T> best;\n    best.cost = T(0);\n    best.edge_count = 0;\n  \
+    \  best.from = -1;\n    best.to = -1;\n    if (n == 0) return best;\n\n    //\
+    \ Each component gets two sweeps. Reuse the same storage across components.\n\
+    \    std::vector<char> seen(n, 0);\n    std::vector<T> dist(n, T(0));\n    std::vector<int>\
+    \ parent(n), parent_edge(n), stack;\n    auto farthest = [&](int source, char\
+    \ sweep) {\n        int far = source;\n        stack.push_back(source);\n    \
+    \    seen[source] = sweep;\n        dist[source] = T(0);\n        parent[source]\
+    \ = -1;\n        while (!stack.empty()) {\n            int v = stack.back();\n\
+    \            stack.pop_back();\n            if (dist[far] < dist[v]) far = v;\n\
+    \            for (const auto& e : g[v]) {\n                if (!e.alive || seen[e.to]\
+    \ == sweep) continue;\n                seen[e.to] = sweep;\n                dist[e.to]\
+    \ = dist[v] + e.cost;\n                parent[e.to] = v;\n                parent_edge[e.to]\
+    \ = e.id;\n                stack.push_back(e.to);\n            }\n        }\n\
+    \        return far;\n    };\n    for (int start = 0; start < n; start++) {\n\
+    \        if (seen[start]) continue;\n        int a = farthest(start, 1);\n   \
+    \     int b = farthest(a, 2);\n        T cost = dist[b];\n        if (best.from\
+    \ != -1 && !(best.cost < cost)) continue;\n\n        best.cost = cost;\n     \
+    \   best.from = a;\n        best.to = b;\n        best.vertices.clear();\n   \
+    \     best.edge_ids.clear();\n        for (int v = b; v != -1; v = parent[v])\
+    \ {\n            best.vertices.push_back(v);\n            if (v != a) best.edge_ids.push_back(parent_edge[v]);\n\
     \        }\n        std::reverse(best.vertices.begin(), best.vertices.end());\n\
     \        std::reverse(best.edge_ids.begin(), best.edge_ids.end());\n        best.edge_count\
     \ = int(best.edge_ids.size());\n    }\n\n    return best;\n}\n\n}  // namespace\
@@ -5233,7 +5262,7 @@ data:
     \ for_each_subtree(int v, F f) const {\n        auto [l, r] = subtree_range(v);\n\
     \        for (int i = l; i < r; ++i) f(order[i]);\n    }\n};\n\n}  // namespace\
     \ tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/heavy_light_decomposition.hpp\"\
-    \n\n\n\n#line 8 \"graph/tree/heavy_light_decomposition.hpp\"\n\n#line 10 \"graph/tree/heavy_light_decomposition.hpp\"\
+    \n\n\n\n#line 8 \"graph/tree/heavy_light_decomposition.hpp\"\n\n#line 11 \"graph/tree/heavy_light_decomposition.hpp\"\
     \n\nnamespace m1une {\nnamespace tree {\n\nstruct HldPathSegment {\n    int l;\n\
     \    int r;\n    bool reversed;\n};\n\ntemplate <class T = int>\nstruct HeavyLightDecomposition\
     \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
@@ -5287,24 +5316,24 @@ data:
     \ depth[v] ? u : v;\n    }\n\n    int dist_edges(int u, int v) const {\n     \
     \   int w = lca(u, v);\n        return depth[u] + depth[v] - 2 * depth[w];\n \
     \   }\n\n    T dist_cost(int u, int v) const {\n        int w = lca(u, v);\n \
-    \       return dist[u] + dist[v] - dist[w] - dist[w];\n    }\n\n    int kth_ancestor(int\
-    \ v, int k) const {\n        check_vertex(v);\n        assert(0 <= k);\n     \
-    \   while (v != -1) {\n            int h = head[v];\n            int len = depth[v]\
-    \ - depth[h];\n            if (k <= len) return order[tin[v] - k];\n         \
-    \   k -= len + 1;\n            v = parent[h];\n        }\n        return -1;\n\
-    \    }\n\n    int jump(int from, int to, int k) const {\n        check_vertex(from);\n\
-    \        check_vertex(to);\n        assert(0 <= k);\n        int w = lca(from,\
-    \ to);\n        int up_len = depth[from] - depth[w];\n        int down_len = depth[to]\
-    \ - depth[w];\n        if (up_len + down_len < k) return -1;\n        if (k <=\
-    \ up_len) return kth_ancestor(from, k);\n        return kth_ancestor(to, down_len\
-    \ - (k - up_len));\n    }\n\n    std::pair<int, int> subtree_range(int v, bool\
-    \ edge = false) const {\n        check_vertex(v);\n        return {tin[v] + (edge\
-    \ ? 1 : 0), tout[v]};\n    }\n\n    std::vector<HldPathSegment> path_segments(int\
-    \ u, int v, bool edge = false) const {\n        check_vertex(u);\n        check_vertex(v);\n\
-    \        std::vector<HldPathSegment> result, down;\n        while (head[u] !=\
-    \ head[v]) {\n            if (depth[head[u]] >= depth[head[v]]) {\n          \
-    \      add_segment(result, tin[head[u]], tin[u] + 1, true);\n                u\
-    \ = parent[head[u]];\n            } else {\n                add_segment(down,\
+    \       return internal::path_sum(dist[u], dist[v], dist[w], dist[w]);\n    }\n\
+    \n    int kth_ancestor(int v, int k) const {\n        check_vertex(v);\n     \
+    \   assert(0 <= k);\n        while (v != -1) {\n            int h = head[v];\n\
+    \            int len = depth[v] - depth[h];\n            if (k <= len) return\
+    \ order[tin[v] - k];\n            k -= len + 1;\n            v = parent[h];\n\
+    \        }\n        return -1;\n    }\n\n    int jump(int from, int to, int k)\
+    \ const {\n        check_vertex(from);\n        check_vertex(to);\n        assert(0\
+    \ <= k);\n        int w = lca(from, to);\n        int up_len = depth[from] - depth[w];\n\
+    \        int down_len = depth[to] - depth[w];\n        if (up_len + down_len <\
+    \ k) return -1;\n        if (k <= up_len) return kth_ancestor(from, k);\n    \
+    \    return kth_ancestor(to, down_len - (k - up_len));\n    }\n\n    std::pair<int,\
+    \ int> subtree_range(int v, bool edge = false) const {\n        check_vertex(v);\n\
+    \        return {tin[v] + (edge ? 1 : 0), tout[v]};\n    }\n\n    std::vector<HldPathSegment>\
+    \ path_segments(int u, int v, bool edge = false) const {\n        check_vertex(u);\n\
+    \        check_vertex(v);\n        std::vector<HldPathSegment> result, down;\n\
+    \        while (head[u] != head[v]) {\n            if (depth[head[u]] >= depth[head[v]])\
+    \ {\n                add_segment(result, tin[head[u]], tin[u] + 1, true);\n  \
+    \              u = parent[head[u]];\n            } else {\n                add_segment(down,\
     \ tin[head[v]], tin[v] + 1, false);\n                v = parent[head[v]];\n  \
     \          }\n        }\n\n        if (depth[u] >= depth[v]) {\n            add_segment(result,\
     \ tin[v] + (edge ? 1 : 0), tin[u] + 1, true);\n        } else {\n            add_segment(down,\
@@ -5438,7 +5467,7 @@ data:
     \ block_size\n        );\n    }\n};\n\n}  // namespace tree\n}  // namespace m1une\n\
     \n\n#line 1 \"graph/tree/range_contour_query.hpp\"\n\n\n\n#line 7 \"graph/tree/range_contour_query.hpp\"\
     \n\n#line 1 \"graph/tree/rooted_tree.hpp\"\n\n\n\n#line 7 \"graph/tree/rooted_tree.hpp\"\
-    \n\n#line 9 \"graph/tree/rooted_tree.hpp\"\n\nnamespace m1une {\nnamespace tree\
+    \n\n#line 10 \"graph/tree/rooted_tree.hpp\"\n\nnamespace m1une {\nnamespace tree\
     \ {\n\ntemplate <class T = int>\nstruct RootedTree {\n    using cost_type = T;\n\
     \    using edge_type = m1une::graph::Edge<T>;\n\n    int root;\n    std::vector<int>\
     \ parent;\n    std::vector<int> parent_edge;\n    std::vector<int> depth;\n  \
@@ -5492,8 +5521,8 @@ data:
     \            }\n        }\n        return parent[u];\n    }\n\n    int dist_edges(int\
     \ u, int v) const {\n        int w = lca(u, v);\n        return depth[u] + depth[v]\
     \ - 2 * depth[w];\n    }\n\n    T dist_cost(int u, int v) const {\n        int\
-    \ w = lca(u, v);\n        return dist[u] + dist[v] - dist[w] - dist[w];\n    }\n\
-    \n    int jump(int from, int to, int k) const {\n        check_vertex(from);\n\
+    \ w = lca(u, v);\n        return internal::path_sum(dist[u], dist[v], dist[w],\
+    \ dist[w]);\n    }\n\n    int jump(int from, int to, int k) const {\n        check_vertex(from);\n\
     \        check_vertex(to);\n        assert(0 <= k);\n        int w = lca(from,\
     \ to);\n        int up_len = depth[from] - depth[w];\n        int down_len = depth[to]\
     \ - depth[w];\n        if (up_len + down_len < k) return -1;\n        if (k <=\
@@ -5949,7 +5978,7 @@ data:
     \n        // Calculate the largest power of 2 less than or equal to the interval\
     \ length\n        int k = std::bit_width((unsigned int)(r - l)) - 1;\n       \
     \ return Monoid::op(_st[k][l], _st[k][r - (1 << k)]);\n    }\n};\n\n}  // namespace\
-    \ ds\n}  // namespace m1une\n\n\n#line 12 \"graph/tree/sparse_table_lca.hpp\"\n\
+    \ ds\n}  // namespace m1une\n\n\n#line 13 \"graph/tree/sparse_table_lca.hpp\"\n\
     \nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct SparseTableLca\
     \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
     \    int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
@@ -6001,8 +6030,8 @@ data:
     \      return _st.prod(l, r + 1).vertex;\n    }\n\n    int dist_edges(int u, int\
     \ v) const {\n        int w = lca(u, v);\n        return depth[u] + depth[v] -\
     \ 2 * depth[w];\n    }\n\n    T dist_cost(int u, int v) const {\n        int w\
-    \ = lca(u, v);\n        return dist[u] + dist[v] - dist[w] - dist[w];\n    }\n\
-    \n    std::pair<int, int> subtree_range(int v) const {\n        check_vertex(v);\n\
+    \ = lca(u, v);\n        return internal::path_sum(dist[u], dist[v], dist[w], dist[w]);\n\
+    \    }\n\n    std::pair<int, int> subtree_range(int v) const {\n        check_vertex(v);\n\
     \        return {tin[v], tout[v]};\n    }\n};\n\n}  // namespace tree\n}  // namespace\
     \ m1une\n\n\n#line 1 \"graph/tree/static_top_tree.hpp\"\n\n\n\n#line 10 \"graph/tree/static_top_tree.hpp\"\
     \n\n#line 12 \"graph/tree/static_top_tree.hpp\"\n\nnamespace m1une {\nnamespace\
@@ -8889,6 +8918,7 @@ data:
   - graph/tree/cumulative_sum.hpp
   - monoid/add.hpp
   - monoid/concept.hpp
+  - graph/tree/detail/path_sum.hpp
   - graph/tree/diameter.hpp
   - graph/tree/distance_frequency.hpp
   - math/fps/convolution.hpp
@@ -8934,7 +8964,7 @@ data:
   isVerificationFile: true
   path: verify/graph/graph_algorithms.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 20:36:47+09:00'
+  timestamp: '2026-12-20 20:52:56+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/graph_algorithms.test.cpp

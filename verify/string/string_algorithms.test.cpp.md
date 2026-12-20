@@ -625,19 +625,18 @@ data:
     \ j);\n    }\n\n    int operator()(int i, int j) const {\n        return longest_common_extension(i,\
     \ j);\n    }\n\n    int compare_suffix(int i, int j) const {\n        int n =\
     \ size();\n        assert(0 <= i && i <= n);\n        assert(0 <= j && j <= n);\n\
-    \        if (i == j) return 0;\n        int common = longest_common_extension(i,\
-    \ j);\n        if (i + common == n && j + common == n) return 0;\n        if (i\
-    \ + common == n) return -1;\n        if (j + common == n) return 1;\n        return\
-    \ _sequence[i + common] < _sequence[j + common] ? -1 : 1;\n    }\n\n    int compare(int\
-    \ l1, int r1, int l2, int r2) const {\n        int n = size();\n        assert(0\
-    \ <= l1 && l1 <= r1 && r1 <= n);\n        assert(0 <= l2 && l2 <= r2 && r2 <=\
-    \ n);\n        int len1 = r1 - l1;\n        int len2 = r2 - l2;\n        int common\
-    \ = longest_common_extension(l1, l2, std::min(len1, len2));\n        if (common\
-    \ == len1 && common == len2) return 0;\n        if (common == len1) return -1;\n\
-    \        if (common == len2) return 1;\n        return _sequence[l1 + common]\
-    \ < _sequence[l2 + common] ? -1 : 1;\n    }\n};\n\n}  // namespace string\n} \
-    \ // namespace m1une\n\n\n#line 1 \"string/longest_common_subsequence.hpp\"\n\n\
-    \n\n#line 9 \"string/longest_common_subsequence.hpp\"\n\n#line 11 \"string/longest_common_subsequence.hpp\"\
+    \        if (i == j) return 0;\n        if (i == n) return -1;\n        if (j\
+    \ == n) return 1;\n        return _rank[i] < _rank[j] ? -1 : 1;\n    }\n\n   \
+    \ int compare(int l1, int r1, int l2, int r2) const {\n        int n = size();\n\
+    \        assert(0 <= l1 && l1 <= r1 && r1 <= n);\n        assert(0 <= l2 && l2\
+    \ <= r2 && r2 <= n);\n        int len1 = r1 - l1;\n        int len2 = r2 - l2;\n\
+    \        int common = longest_common_extension(l1, l2, std::min(len1, len2));\n\
+    \        if (common == len1 && common == len2) return 0;\n        if (common ==\
+    \ len1) return -1;\n        if (common == len2) return 1;\n        // A mismatch\
+    \ inside both ranges has the same order as the full suffixes.\n        return\
+    \ _rank[l1] < _rank[l2] ? -1 : 1;\n    }\n};\n\n}  // namespace string\n}  //\
+    \ namespace m1une\n\n\n#line 1 \"string/longest_common_subsequence.hpp\"\n\n\n\
+    \n#line 9 \"string/longest_common_subsequence.hpp\"\n\n#line 11 \"string/longest_common_subsequence.hpp\"\
     \n\nnamespace m1une {\nnamespace string {\n\nstruct LongestCommonSubsequence {\n\
     \    std::vector<std::pair<int, int>> matches;\n\n    int length() const {\n \
     \       return int(matches.size());\n    }\n\n    bool empty() const {\n     \
@@ -2723,7 +2722,7 @@ data:
   isVerificationFile: true
   path: verify/string/string_algorithms.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 20:36:47+09:00'
+  timestamp: '2026-12-20 20:52:56+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/string_algorithms.test.cpp

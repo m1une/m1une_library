@@ -4,6 +4,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: graph/graph.hpp
     title: Graph
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/detail/path_sum.hpp
+    title: graph/tree/detail/path_sum.hpp
   _extendedRequiredBy:
   - icon: ':heavy_check_mark:'
     path: graph/all.hpp
@@ -103,9 +106,104 @@ data:
     \         result._g[e.to].push_back(edge_type(e.to, e.from, e.cost, e.id, e.alive));\n\
     \                if (0 <= e.id && e.id < _edge_count) result._edge_positions[e.id].push_back({e.to,\
     \ idx});\n            }\n        }\n        return result;\n    }\n};\n\n}  //\
-    \ namespace graph\n}  // namespace m1une\n\n\n#line 10 \"graph/tree/heavy_light_decomposition.hpp\"\
-    \n\nnamespace m1une {\nnamespace tree {\n\nstruct HldPathSegment {\n    int l;\n\
-    \    int r;\n    bool reversed;\n};\n\ntemplate <class T = int>\nstruct HeavyLightDecomposition\
+    \ namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/detail/path_sum.hpp\"\
+    \n\n\n\n#line 5 \"graph/tree/detail/path_sum.hpp\"\n#include <limits>\n#include\
+    \ <type_traits>\n\nnamespace m1une::tree::internal {\n\n// Cancel each branch's\
+    \ shared prefix before adding the two contributions.\n// With signed weights even\
+    \ a single branch may exceed T before cancellation.\ntemplate <class T>\nT path_sum(const\
+    \ T& first, const T& second, const T& above_first, const T& above_second) {\n\
+    \    if constexpr (std::numeric_limits<T>::is_integer && sizeof(T) <= 8) {\n \
+    \       using Wide = std::conditional_t<(sizeof(T) <= 4), long long, __int128_t>;\n\
+    \        const Wide sum = (Wide(first) - above_first) + (Wide(second) - above_second);\n\
+    \        assert(std::numeric_limits<T>::lowest() <= sum && sum <= std::numeric_limits<T>::max());\n\
+    \        return T(sum);\n    } else {\n        return (first - above_first) +\
+    \ (second - above_second);\n    }\n}\n\n}  // namespace m1une::tree::internal\n\
+    \n\n#line 11 \"graph/tree/heavy_light_decomposition.hpp\"\n\nnamespace m1une {\n\
+    namespace tree {\n\nstruct HldPathSegment {\n    int l;\n    int r;\n    bool\
+    \ reversed;\n};\n\ntemplate <class T = int>\nstruct HeavyLightDecomposition {\n\
+    \    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n  \
+    \  int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
+    \    std::vector<int> depth;\n    std::vector<T> dist;\n    std::vector<int> subtree_size;\n\
+    \    std::vector<int> heavy;\n    std::vector<int> head;\n    std::vector<int>\
+    \ tin;\n    std::vector<int> tout;\n    std::vector<int> order;\n\n   private:\n\
+    \    int _n;\n\n    void check_vertex(int v) const {\n        assert(0 <= v &&\
+    \ v < _n);\n        assert(tin[v] != -1);\n    }\n\n    static void add_segment(std::vector<HldPathSegment>&\
+    \ result, int l, int r, bool reversed) {\n        if (l < r) result.push_back({l,\
+    \ r, reversed});\n    }\n\n   public:\n    HeavyLightDecomposition() : root(-1),\
+    \ _n(0) {}\n    explicit HeavyLightDecomposition(const m1une::graph::Graph<T>&\
+    \ g, int root_ = 0) {\n        build(g, root_);\n    }\n\n    void build(const\
+    \ m1une::graph::Graph<T>& g, int root_ = 0) {\n        _n = g.size();\n      \
+    \  root = _n == 0 ? -1 : root_;\n        parent.assign(_n, -2);\n        parent_edge.assign(_n,\
+    \ -1);\n        depth.assign(_n, 0);\n        dist.assign(_n, T(0));\n       \
+    \ subtree_size.assign(_n, 1);\n        heavy.assign(_n, -1);\n        head.assign(_n,\
+    \ -1);\n        tin.assign(_n, -1);\n        tout.assign(_n, -1);\n        order.clear();\n\
+    \        order.reserve(_n);\n        if (_n == 0) return;\n        assert(0 <=\
+    \ root && root < _n);\n\n        std::vector<int> dfs_order;\n        dfs_order.reserve(_n);\n\
+    \        std::vector<int> stack = {root};\n        parent[root] = -1;\n      \
+    \  while (!stack.empty()) {\n            int v = stack.back();\n            stack.pop_back();\n\
+    \            dfs_order.push_back(v);\n            for (const auto& e : g[v]) {\n\
+    \                if (!e.alive) continue;\n                if (parent[e.to] !=\
+    \ -2) continue;\n                parent[e.to] = v;\n                parent_edge[e.to]\
+    \ = e.id;\n                depth[e.to] = depth[v] + 1;\n                dist[e.to]\
+    \ = dist[v] + e.cost;\n                stack.push_back(e.to);\n            }\n\
+    \        }\n\n        for (int i = int(dfs_order.size()) - 1; i >= 0; i--) {\n\
+    \            int v = dfs_order[i];\n            if (parent[v] == -1) continue;\n\
+    \            int p = parent[v];\n            subtree_size[p] += subtree_size[v];\n\
+    \            if (heavy[p] == -1 || subtree_size[heavy[p]] < subtree_size[v]) heavy[p]\
+    \ = v;\n        }\n\n        order.assign(dfs_order.size(), -1);\n        int\
+    \ timer = 0;\n        std::vector<std::pair<int, int>> starts = {std::pair<int,\
+    \ int>{root, root}};\n        while (!starts.empty()) {\n            auto [start,\
+    \ h] = starts.back();\n            starts.pop_back();\n            for (int v\
+    \ = start; v != -1; v = heavy[v]) {\n                head[v] = h;\n          \
+    \      tin[v] = timer;\n                order[timer++] = v;\n                for\
+    \ (auto it = g[v].rbegin(); it != g[v].rend(); ++it) {\n                    if\
+    \ (!it->alive) continue;\n                    int to = it->to;\n             \
+    \       if (parent[to] != v || to == heavy[v]) continue;\n                   \
+    \ starts.push_back({to, to});\n                }\n            }\n        }\n \
+    \       for (int i = int(dfs_order.size()) - 1; i >= 0; i--) {\n            int\
+    \ v = dfs_order[i];\n            tout[v] = tin[v] + subtree_size[v];\n       \
+    \ }\n    }\n\n    int size() const {\n        return _n;\n    }\n\n    bool empty()\
+    \ const {\n        return _n == 0;\n    }\n\n    bool is_ancestor(int u, int v)\
+    \ const {\n        check_vertex(u);\n        check_vertex(v);\n        return\
+    \ tin[u] <= tin[v] && tout[v] <= tout[u];\n    }\n\n    int lca(int u, int v)\
+    \ const {\n        check_vertex(u);\n        check_vertex(v);\n        while (head[u]\
+    \ != head[v]) {\n            if (depth[head[u]] < depth[head[v]]) std::swap(u,\
+    \ v);\n            u = parent[head[u]];\n        }\n        return depth[u] <\
+    \ depth[v] ? u : v;\n    }\n\n    int dist_edges(int u, int v) const {\n     \
+    \   int w = lca(u, v);\n        return depth[u] + depth[v] - 2 * depth[w];\n \
+    \   }\n\n    T dist_cost(int u, int v) const {\n        int w = lca(u, v);\n \
+    \       return internal::path_sum(dist[u], dist[v], dist[w], dist[w]);\n    }\n\
+    \n    int kth_ancestor(int v, int k) const {\n        check_vertex(v);\n     \
+    \   assert(0 <= k);\n        while (v != -1) {\n            int h = head[v];\n\
+    \            int len = depth[v] - depth[h];\n            if (k <= len) return\
+    \ order[tin[v] - k];\n            k -= len + 1;\n            v = parent[h];\n\
+    \        }\n        return -1;\n    }\n\n    int jump(int from, int to, int k)\
+    \ const {\n        check_vertex(from);\n        check_vertex(to);\n        assert(0\
+    \ <= k);\n        int w = lca(from, to);\n        int up_len = depth[from] - depth[w];\n\
+    \        int down_len = depth[to] - depth[w];\n        if (up_len + down_len <\
+    \ k) return -1;\n        if (k <= up_len) return kth_ancestor(from, k);\n    \
+    \    return kth_ancestor(to, down_len - (k - up_len));\n    }\n\n    std::pair<int,\
+    \ int> subtree_range(int v, bool edge = false) const {\n        check_vertex(v);\n\
+    \        return {tin[v] + (edge ? 1 : 0), tout[v]};\n    }\n\n    std::vector<HldPathSegment>\
+    \ path_segments(int u, int v, bool edge = false) const {\n        check_vertex(u);\n\
+    \        check_vertex(v);\n        std::vector<HldPathSegment> result, down;\n\
+    \        while (head[u] != head[v]) {\n            if (depth[head[u]] >= depth[head[v]])\
+    \ {\n                add_segment(result, tin[head[u]], tin[u] + 1, true);\n  \
+    \              u = parent[head[u]];\n            } else {\n                add_segment(down,\
+    \ tin[head[v]], tin[v] + 1, false);\n                v = parent[head[v]];\n  \
+    \          }\n        }\n\n        if (depth[u] >= depth[v]) {\n            add_segment(result,\
+    \ tin[v] + (edge ? 1 : 0), tin[u] + 1, true);\n        } else {\n            add_segment(down,\
+    \ tin[u] + (edge ? 1 : 0), tin[v] + 1, false);\n        }\n        std::reverse(down.begin(),\
+    \ down.end());\n        result.insert(result.end(), down.begin(), down.end());\n\
+    \        return result;\n    }\n\n    template <class F>\n    void for_each_path(int\
+    \ u, int v, F f, bool edge = false) const {\n        for (auto seg : path_segments(u,\
+    \ v, edge)) f(seg.l, seg.r, seg.reversed);\n    }\n};\n\n}  // namespace tree\n\
+    }  // namespace m1une\n\n\n"
+  code: "#ifndef M1UNE_TREE_HEAVY_LIGHT_DECOMPOSITION_HPP\n#define M1UNE_TREE_HEAVY_LIGHT_DECOMPOSITION_HPP\
+    \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <utility>\n#include\
+    \ <vector>\n\n#include \"../graph.hpp\"\n#include \"detail/path_sum.hpp\"\n\n\
+    namespace m1une {\nnamespace tree {\n\nstruct HldPathSegment {\n    int l;\n \
+    \   int r;\n    bool reversed;\n};\n\ntemplate <class T = int>\nstruct HeavyLightDecomposition\
     \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
     \    int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
     \    std::vector<int> depth;\n    std::vector<T> dist;\n    std::vector<int> subtree_size;\n\
@@ -157,107 +255,24 @@ data:
     \ depth[v] ? u : v;\n    }\n\n    int dist_edges(int u, int v) const {\n     \
     \   int w = lca(u, v);\n        return depth[u] + depth[v] - 2 * depth[w];\n \
     \   }\n\n    T dist_cost(int u, int v) const {\n        int w = lca(u, v);\n \
-    \       return dist[u] + dist[v] - dist[w] - dist[w];\n    }\n\n    int kth_ancestor(int\
-    \ v, int k) const {\n        check_vertex(v);\n        assert(0 <= k);\n     \
-    \   while (v != -1) {\n            int h = head[v];\n            int len = depth[v]\
-    \ - depth[h];\n            if (k <= len) return order[tin[v] - k];\n         \
-    \   k -= len + 1;\n            v = parent[h];\n        }\n        return -1;\n\
-    \    }\n\n    int jump(int from, int to, int k) const {\n        check_vertex(from);\n\
-    \        check_vertex(to);\n        assert(0 <= k);\n        int w = lca(from,\
-    \ to);\n        int up_len = depth[from] - depth[w];\n        int down_len = depth[to]\
-    \ - depth[w];\n        if (up_len + down_len < k) return -1;\n        if (k <=\
-    \ up_len) return kth_ancestor(from, k);\n        return kth_ancestor(to, down_len\
-    \ - (k - up_len));\n    }\n\n    std::pair<int, int> subtree_range(int v, bool\
-    \ edge = false) const {\n        check_vertex(v);\n        return {tin[v] + (edge\
-    \ ? 1 : 0), tout[v]};\n    }\n\n    std::vector<HldPathSegment> path_segments(int\
-    \ u, int v, bool edge = false) const {\n        check_vertex(u);\n        check_vertex(v);\n\
-    \        std::vector<HldPathSegment> result, down;\n        while (head[u] !=\
-    \ head[v]) {\n            if (depth[head[u]] >= depth[head[v]]) {\n          \
-    \      add_segment(result, tin[head[u]], tin[u] + 1, true);\n                u\
-    \ = parent[head[u]];\n            } else {\n                add_segment(down,\
-    \ tin[head[v]], tin[v] + 1, false);\n                v = parent[head[v]];\n  \
-    \          }\n        }\n\n        if (depth[u] >= depth[v]) {\n            add_segment(result,\
-    \ tin[v] + (edge ? 1 : 0), tin[u] + 1, true);\n        } else {\n            add_segment(down,\
-    \ tin[u] + (edge ? 1 : 0), tin[v] + 1, false);\n        }\n        std::reverse(down.begin(),\
-    \ down.end());\n        result.insert(result.end(), down.begin(), down.end());\n\
-    \        return result;\n    }\n\n    template <class F>\n    void for_each_path(int\
-    \ u, int v, F f, bool edge = false) const {\n        for (auto seg : path_segments(u,\
-    \ v, edge)) f(seg.l, seg.r, seg.reversed);\n    }\n};\n\n}  // namespace tree\n\
-    }  // namespace m1une\n\n\n"
-  code: "#ifndef M1UNE_TREE_HEAVY_LIGHT_DECOMPOSITION_HPP\n#define M1UNE_TREE_HEAVY_LIGHT_DECOMPOSITION_HPP\
-    \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <utility>\n#include\
-    \ <vector>\n\n#include \"../graph.hpp\"\n\nnamespace m1une {\nnamespace tree {\n\
-    \nstruct HldPathSegment {\n    int l;\n    int r;\n    bool reversed;\n};\n\n\
-    template <class T = int>\nstruct HeavyLightDecomposition {\n    using cost_type\
-    \ = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n    int root;\n    std::vector<int>\
-    \ parent;\n    std::vector<int> parent_edge;\n    std::vector<int> depth;\n  \
-    \  std::vector<T> dist;\n    std::vector<int> subtree_size;\n    std::vector<int>\
-    \ heavy;\n    std::vector<int> head;\n    std::vector<int> tin;\n    std::vector<int>\
-    \ tout;\n    std::vector<int> order;\n\n   private:\n    int _n;\n\n    void check_vertex(int\
-    \ v) const {\n        assert(0 <= v && v < _n);\n        assert(tin[v] != -1);\n\
-    \    }\n\n    static void add_segment(std::vector<HldPathSegment>& result, int\
-    \ l, int r, bool reversed) {\n        if (l < r) result.push_back({l, r, reversed});\n\
-    \    }\n\n   public:\n    HeavyLightDecomposition() : root(-1), _n(0) {}\n   \
-    \ explicit HeavyLightDecomposition(const m1une::graph::Graph<T>& g, int root_\
-    \ = 0) {\n        build(g, root_);\n    }\n\n    void build(const m1une::graph::Graph<T>&\
-    \ g, int root_ = 0) {\n        _n = g.size();\n        root = _n == 0 ? -1 : root_;\n\
-    \        parent.assign(_n, -2);\n        parent_edge.assign(_n, -1);\n       \
-    \ depth.assign(_n, 0);\n        dist.assign(_n, T(0));\n        subtree_size.assign(_n,\
-    \ 1);\n        heavy.assign(_n, -1);\n        head.assign(_n, -1);\n        tin.assign(_n,\
-    \ -1);\n        tout.assign(_n, -1);\n        order.clear();\n        order.reserve(_n);\n\
-    \        if (_n == 0) return;\n        assert(0 <= root && root < _n);\n\n   \
-    \     std::vector<int> dfs_order;\n        dfs_order.reserve(_n);\n        std::vector<int>\
-    \ stack = {root};\n        parent[root] = -1;\n        while (!stack.empty())\
-    \ {\n            int v = stack.back();\n            stack.pop_back();\n      \
-    \      dfs_order.push_back(v);\n            for (const auto& e : g[v]) {\n   \
-    \             if (!e.alive) continue;\n                if (parent[e.to] != -2)\
-    \ continue;\n                parent[e.to] = v;\n                parent_edge[e.to]\
-    \ = e.id;\n                depth[e.to] = depth[v] + 1;\n                dist[e.to]\
-    \ = dist[v] + e.cost;\n                stack.push_back(e.to);\n            }\n\
-    \        }\n\n        for (int i = int(dfs_order.size()) - 1; i >= 0; i--) {\n\
-    \            int v = dfs_order[i];\n            if (parent[v] == -1) continue;\n\
-    \            int p = parent[v];\n            subtree_size[p] += subtree_size[v];\n\
-    \            if (heavy[p] == -1 || subtree_size[heavy[p]] < subtree_size[v]) heavy[p]\
-    \ = v;\n        }\n\n        order.assign(dfs_order.size(), -1);\n        int\
-    \ timer = 0;\n        std::vector<std::pair<int, int>> starts = {std::pair<int,\
-    \ int>{root, root}};\n        while (!starts.empty()) {\n            auto [start,\
-    \ h] = starts.back();\n            starts.pop_back();\n            for (int v\
-    \ = start; v != -1; v = heavy[v]) {\n                head[v] = h;\n          \
-    \      tin[v] = timer;\n                order[timer++] = v;\n                for\
-    \ (auto it = g[v].rbegin(); it != g[v].rend(); ++it) {\n                    if\
-    \ (!it->alive) continue;\n                    int to = it->to;\n             \
-    \       if (parent[to] != v || to == heavy[v]) continue;\n                   \
-    \ starts.push_back({to, to});\n                }\n            }\n        }\n \
-    \       for (int i = int(dfs_order.size()) - 1; i >= 0; i--) {\n            int\
-    \ v = dfs_order[i];\n            tout[v] = tin[v] + subtree_size[v];\n       \
-    \ }\n    }\n\n    int size() const {\n        return _n;\n    }\n\n    bool empty()\
-    \ const {\n        return _n == 0;\n    }\n\n    bool is_ancestor(int u, int v)\
-    \ const {\n        check_vertex(u);\n        check_vertex(v);\n        return\
-    \ tin[u] <= tin[v] && tout[v] <= tout[u];\n    }\n\n    int lca(int u, int v)\
-    \ const {\n        check_vertex(u);\n        check_vertex(v);\n        while (head[u]\
-    \ != head[v]) {\n            if (depth[head[u]] < depth[head[v]]) std::swap(u,\
-    \ v);\n            u = parent[head[u]];\n        }\n        return depth[u] <\
-    \ depth[v] ? u : v;\n    }\n\n    int dist_edges(int u, int v) const {\n     \
-    \   int w = lca(u, v);\n        return depth[u] + depth[v] - 2 * depth[w];\n \
-    \   }\n\n    T dist_cost(int u, int v) const {\n        int w = lca(u, v);\n \
-    \       return dist[u] + dist[v] - dist[w] - dist[w];\n    }\n\n    int kth_ancestor(int\
-    \ v, int k) const {\n        check_vertex(v);\n        assert(0 <= k);\n     \
-    \   while (v != -1) {\n            int h = head[v];\n            int len = depth[v]\
-    \ - depth[h];\n            if (k <= len) return order[tin[v] - k];\n         \
-    \   k -= len + 1;\n            v = parent[h];\n        }\n        return -1;\n\
-    \    }\n\n    int jump(int from, int to, int k) const {\n        check_vertex(from);\n\
-    \        check_vertex(to);\n        assert(0 <= k);\n        int w = lca(from,\
-    \ to);\n        int up_len = depth[from] - depth[w];\n        int down_len = depth[to]\
-    \ - depth[w];\n        if (up_len + down_len < k) return -1;\n        if (k <=\
-    \ up_len) return kth_ancestor(from, k);\n        return kth_ancestor(to, down_len\
-    \ - (k - up_len));\n    }\n\n    std::pair<int, int> subtree_range(int v, bool\
-    \ edge = false) const {\n        check_vertex(v);\n        return {tin[v] + (edge\
-    \ ? 1 : 0), tout[v]};\n    }\n\n    std::vector<HldPathSegment> path_segments(int\
-    \ u, int v, bool edge = false) const {\n        check_vertex(u);\n        check_vertex(v);\n\
-    \        std::vector<HldPathSegment> result, down;\n        while (head[u] !=\
-    \ head[v]) {\n            if (depth[head[u]] >= depth[head[v]]) {\n          \
-    \      add_segment(result, tin[head[u]], tin[u] + 1, true);\n                u\
-    \ = parent[head[u]];\n            } else {\n                add_segment(down,\
+    \       return internal::path_sum(dist[u], dist[v], dist[w], dist[w]);\n    }\n\
+    \n    int kth_ancestor(int v, int k) const {\n        check_vertex(v);\n     \
+    \   assert(0 <= k);\n        while (v != -1) {\n            int h = head[v];\n\
+    \            int len = depth[v] - depth[h];\n            if (k <= len) return\
+    \ order[tin[v] - k];\n            k -= len + 1;\n            v = parent[h];\n\
+    \        }\n        return -1;\n    }\n\n    int jump(int from, int to, int k)\
+    \ const {\n        check_vertex(from);\n        check_vertex(to);\n        assert(0\
+    \ <= k);\n        int w = lca(from, to);\n        int up_len = depth[from] - depth[w];\n\
+    \        int down_len = depth[to] - depth[w];\n        if (up_len + down_len <\
+    \ k) return -1;\n        if (k <= up_len) return kth_ancestor(from, k);\n    \
+    \    return kth_ancestor(to, down_len - (k - up_len));\n    }\n\n    std::pair<int,\
+    \ int> subtree_range(int v, bool edge = false) const {\n        check_vertex(v);\n\
+    \        return {tin[v] + (edge ? 1 : 0), tout[v]};\n    }\n\n    std::vector<HldPathSegment>\
+    \ path_segments(int u, int v, bool edge = false) const {\n        check_vertex(u);\n\
+    \        check_vertex(v);\n        std::vector<HldPathSegment> result, down;\n\
+    \        while (head[u] != head[v]) {\n            if (depth[head[u]] >= depth[head[v]])\
+    \ {\n                add_segment(result, tin[head[u]], tin[u] + 1, true);\n  \
+    \              u = parent[head[u]];\n            } else {\n                add_segment(down,\
     \ tin[head[v]], tin[v] + 1, false);\n                v = parent[head[v]];\n  \
     \          }\n        }\n\n        if (depth[u] >= depth[v]) {\n            add_segment(result,\
     \ tin[v] + (edge ? 1 : 0), tin[u] + 1, true);\n        } else {\n            add_segment(down,\
@@ -269,13 +284,14 @@ data:
     }  // namespace m1une\n\n#endif  // M1UNE_TREE_HEAVY_LIGHT_DECOMPOSITION_HPP\n"
   dependsOn:
   - graph/graph.hpp
+  - graph/tree/detail/path_sum.hpp
   isVerificationFile: false
   path: graph/tree/heavy_light_decomposition.hpp
   requiredBy:
   - graph/tree/mo_on_tree.hpp
   - graph/tree/all.hpp
   - graph/all.hpp
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-20 20:52:56+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
@@ -387,6 +403,11 @@ The subtree of vertex `1` is vertices `{1, 3, 4}`, and it is stored
 contiguously as `[tin[1], tout[1]) == [1, 4)`.
 
 ## Methods
+
+Choose `T` so every root distance and every requested path cost fits.
+`dist_cost(u, v)` subtracts the shared root path from each distance before
+adding the two branches. Integer types up to 64 bits use widened arithmetic
+for this query.
 
 | Method | Description | Complexity |
 | --- | --- | --- |

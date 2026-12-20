@@ -8,6 +8,9 @@ data:
     path: graph/graph.hpp
     title: Graph
   - icon: ':heavy_check_mark:'
+    path: graph/tree/detail/path_sum.hpp
+    title: graph/tree/detail/path_sum.hpp
+  - icon: ':heavy_check_mark:'
     path: graph/tree/heavy_light_decomposition.hpp
     title: Heavy Light Decomposition
   _extendedRequiredBy:
@@ -148,11 +151,23 @@ data:
     \                if (0 <= e.id && e.id < _edge_count) result._edge_positions[e.id].push_back({e.to,\
     \ idx});\n            }\n        }\n        return result;\n    }\n};\n\n}  //\
     \ namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/heavy_light_decomposition.hpp\"\
-    \n\n\n\n#line 8 \"graph/tree/heavy_light_decomposition.hpp\"\n\n#line 10 \"graph/tree/heavy_light_decomposition.hpp\"\
-    \n\nnamespace m1une {\nnamespace tree {\n\nstruct HldPathSegment {\n    int l;\n\
-    \    int r;\n    bool reversed;\n};\n\ntemplate <class T = int>\nstruct HeavyLightDecomposition\
-    \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
-    \    int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
+    \n\n\n\n#line 8 \"graph/tree/heavy_light_decomposition.hpp\"\n\n#line 1 \"graph/tree/detail/path_sum.hpp\"\
+    \n\n\n\n#line 5 \"graph/tree/detail/path_sum.hpp\"\n#include <limits>\n#include\
+    \ <type_traits>\n\nnamespace m1une::tree::internal {\n\n// Cancel each branch's\
+    \ shared prefix before adding the two contributions.\n// With signed weights even\
+    \ a single branch may exceed T before cancellation.\ntemplate <class T>\nT path_sum(const\
+    \ T& first, const T& second, const T& above_first, const T& above_second) {\n\
+    \    if constexpr (std::numeric_limits<T>::is_integer && sizeof(T) <= 8) {\n \
+    \       using Wide = std::conditional_t<(sizeof(T) <= 4), long long, __int128_t>;\n\
+    \        const Wide sum = (Wide(first) - above_first) + (Wide(second) - above_second);\n\
+    \        assert(std::numeric_limits<T>::lowest() <= sum && sum <= std::numeric_limits<T>::max());\n\
+    \        return T(sum);\n    } else {\n        return (first - above_first) +\
+    \ (second - above_second);\n    }\n}\n\n}  // namespace m1une::tree::internal\n\
+    \n\n#line 11 \"graph/tree/heavy_light_decomposition.hpp\"\n\nnamespace m1une {\n\
+    namespace tree {\n\nstruct HldPathSegment {\n    int l;\n    int r;\n    bool\
+    \ reversed;\n};\n\ntemplate <class T = int>\nstruct HeavyLightDecomposition {\n\
+    \    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n  \
+    \  int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
     \    std::vector<int> depth;\n    std::vector<T> dist;\n    std::vector<int> subtree_size;\n\
     \    std::vector<int> heavy;\n    std::vector<int> head;\n    std::vector<int>\
     \ tin;\n    std::vector<int> tout;\n    std::vector<int> order;\n\n   private:\n\
@@ -202,24 +217,24 @@ data:
     \ depth[v] ? u : v;\n    }\n\n    int dist_edges(int u, int v) const {\n     \
     \   int w = lca(u, v);\n        return depth[u] + depth[v] - 2 * depth[w];\n \
     \   }\n\n    T dist_cost(int u, int v) const {\n        int w = lca(u, v);\n \
-    \       return dist[u] + dist[v] - dist[w] - dist[w];\n    }\n\n    int kth_ancestor(int\
-    \ v, int k) const {\n        check_vertex(v);\n        assert(0 <= k);\n     \
-    \   while (v != -1) {\n            int h = head[v];\n            int len = depth[v]\
-    \ - depth[h];\n            if (k <= len) return order[tin[v] - k];\n         \
-    \   k -= len + 1;\n            v = parent[h];\n        }\n        return -1;\n\
-    \    }\n\n    int jump(int from, int to, int k) const {\n        check_vertex(from);\n\
-    \        check_vertex(to);\n        assert(0 <= k);\n        int w = lca(from,\
-    \ to);\n        int up_len = depth[from] - depth[w];\n        int down_len = depth[to]\
-    \ - depth[w];\n        if (up_len + down_len < k) return -1;\n        if (k <=\
-    \ up_len) return kth_ancestor(from, k);\n        return kth_ancestor(to, down_len\
-    \ - (k - up_len));\n    }\n\n    std::pair<int, int> subtree_range(int v, bool\
-    \ edge = false) const {\n        check_vertex(v);\n        return {tin[v] + (edge\
-    \ ? 1 : 0), tout[v]};\n    }\n\n    std::vector<HldPathSegment> path_segments(int\
-    \ u, int v, bool edge = false) const {\n        check_vertex(u);\n        check_vertex(v);\n\
-    \        std::vector<HldPathSegment> result, down;\n        while (head[u] !=\
-    \ head[v]) {\n            if (depth[head[u]] >= depth[head[v]]) {\n          \
-    \      add_segment(result, tin[head[u]], tin[u] + 1, true);\n                u\
-    \ = parent[head[u]];\n            } else {\n                add_segment(down,\
+    \       return internal::path_sum(dist[u], dist[v], dist[w], dist[w]);\n    }\n\
+    \n    int kth_ancestor(int v, int k) const {\n        check_vertex(v);\n     \
+    \   assert(0 <= k);\n        while (v != -1) {\n            int h = head[v];\n\
+    \            int len = depth[v] - depth[h];\n            if (k <= len) return\
+    \ order[tin[v] - k];\n            k -= len + 1;\n            v = parent[h];\n\
+    \        }\n        return -1;\n    }\n\n    int jump(int from, int to, int k)\
+    \ const {\n        check_vertex(from);\n        check_vertex(to);\n        assert(0\
+    \ <= k);\n        int w = lca(from, to);\n        int up_len = depth[from] - depth[w];\n\
+    \        int down_len = depth[to] - depth[w];\n        if (up_len + down_len <\
+    \ k) return -1;\n        if (k <= up_len) return kth_ancestor(from, k);\n    \
+    \    return kth_ancestor(to, down_len - (k - up_len));\n    }\n\n    std::pair<int,\
+    \ int> subtree_range(int v, bool edge = false) const {\n        check_vertex(v);\n\
+    \        return {tin[v] + (edge ? 1 : 0), tout[v]};\n    }\n\n    std::vector<HldPathSegment>\
+    \ path_segments(int u, int v, bool edge = false) const {\n        check_vertex(u);\n\
+    \        check_vertex(v);\n        std::vector<HldPathSegment> result, down;\n\
+    \        while (head[u] != head[v]) {\n            if (depth[head[u]] >= depth[head[v]])\
+    \ {\n                add_segment(result, tin[head[u]], tin[u] + 1, true);\n  \
+    \              u = parent[head[u]];\n            } else {\n                add_segment(down,\
     \ tin[head[v]], tin[v] + 1, false);\n                v = parent[head[v]];\n  \
     \          }\n        }\n\n        if (depth[u] >= depth[v]) {\n            add_segment(result,\
     \ tin[v] + (edge ? 1 : 0), tin[u] + 1, true);\n        } else {\n            add_segment(down,\
@@ -396,12 +411,13 @@ data:
   - algo/offline/mo.hpp
   - graph/graph.hpp
   - graph/tree/heavy_light_decomposition.hpp
+  - graph/tree/detail/path_sum.hpp
   isVerificationFile: false
   path: graph/tree/mo_on_tree.hpp
   requiredBy:
   - graph/tree/all.hpp
   - graph/all.hpp
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-20 20:52:56+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp

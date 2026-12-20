@@ -1001,6 +1001,11 @@ data:
     - icon: ':heavy_check_mark:'
       path: graph/tree/zero_one_on_tree.hpp
       title: 01 on Tree
+  - name: graph/tree/detail
+    pages:
+    - icon: ':heavy_check_mark:'
+      path: graph/tree/detail/path_sum.hpp
+      title: graph/tree/detail/path_sum.hpp
   - name: heuristic
     pages:
     - icon: ':heavy_check_mark:'

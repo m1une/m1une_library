@@ -131,18 +131,17 @@ data:
     \ j);\n    }\n\n    int operator()(int i, int j) const {\n        return longest_common_extension(i,\
     \ j);\n    }\n\n    int compare_suffix(int i, int j) const {\n        int n =\
     \ size();\n        assert(0 <= i && i <= n);\n        assert(0 <= j && j <= n);\n\
-    \        if (i == j) return 0;\n        int common = longest_common_extension(i,\
-    \ j);\n        if (i + common == n && j + common == n) return 0;\n        if (i\
-    \ + common == n) return -1;\n        if (j + common == n) return 1;\n        return\
-    \ _sequence[i + common] < _sequence[j + common] ? -1 : 1;\n    }\n\n    int compare(int\
-    \ l1, int r1, int l2, int r2) const {\n        int n = size();\n        assert(0\
-    \ <= l1 && l1 <= r1 && r1 <= n);\n        assert(0 <= l2 && l2 <= r2 && r2 <=\
-    \ n);\n        int len1 = r1 - l1;\n        int len2 = r2 - l2;\n        int common\
-    \ = longest_common_extension(l1, l2, std::min(len1, len2));\n        if (common\
-    \ == len1 && common == len2) return 0;\n        if (common == len1) return -1;\n\
-    \        if (common == len2) return 1;\n        return _sequence[l1 + common]\
-    \ < _sequence[l2 + common] ? -1 : 1;\n    }\n};\n\n}  // namespace string\n} \
-    \ // namespace m1une\n\n\n#line 4 \"verify/string/longest_common_extension.test.cpp\"\
+    \        if (i == j) return 0;\n        if (i == n) return -1;\n        if (j\
+    \ == n) return 1;\n        return _rank[i] < _rank[j] ? -1 : 1;\n    }\n\n   \
+    \ int compare(int l1, int r1, int l2, int r2) const {\n        int n = size();\n\
+    \        assert(0 <= l1 && l1 <= r1 && r1 <= n);\n        assert(0 <= l2 && l2\
+    \ <= r2 && r2 <= n);\n        int len1 = r1 - l1;\n        int len2 = r2 - l2;\n\
+    \        int common = longest_common_extension(l1, l2, std::min(len1, len2));\n\
+    \        if (common == len1 && common == len2) return 0;\n        if (common ==\
+    \ len1) return -1;\n        if (common == len2) return 1;\n        // A mismatch\
+    \ inside both ranges has the same order as the full suffixes.\n        return\
+    \ _rank[l1] < _rank[l2] ? -1 : 1;\n    }\n};\n\n}  // namespace string\n}  //\
+    \ namespace m1une\n\n\n#line 4 \"verify/string/longest_common_extension.test.cpp\"\
     \n\n#line 7 \"verify/string/longest_common_extension.test.cpp\"\n#include <cstdint>\n\
     #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
     \ <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
@@ -431,7 +430,10 @@ data:
     \ + result < n && j + result < n && text[i + result] == text[j + result]) {\n\
     \        result++;\n    }\n    return result;\n}\n\nint sign(int value) {\n  \
     \  if (value < 0) return -1;\n    if (value > 0) return 1;\n    return 0;\n}\n\
-    \nvoid test_fixed() {\n    std::string empty;\n    m1une::string::LongestCommonExtension<>\
+    \nvoid test_fixed() {\n    std::string bytes = \"a\\x80\";\n    m1une::string::LongestCommonExtension<>\
+    \ binary(bytes);\n    assert(binary.rank()[0] < binary.rank()[1]);\n    assert(binary.compare_suffix(0,\
+    \ 1) == -1);\n    assert(binary.compare(0, 1, 1, 2) == -1);\n    assert(binary.compare(1,\
+    \ 2, 0, 1) == 1);\n\n    std::string empty;\n    m1une::string::LongestCommonExtension<>\
     \ empty_extension(empty);\n    assert(empty_extension.empty());\n    assert(empty_extension.longest_common_extension(0,\
     \ 0) == 0);\n    assert(empty_extension.compare_suffix(0, 0) == 0);\n    assert(empty_extension.compare(0,\
     \ 0, 0, 0) == 0);\n    assert(empty_extension.suffix_array().empty());\n    assert(empty_extension.rank().empty());\n\
@@ -505,7 +507,10 @@ data:
     \ = 0;\n    while (i + result < n && j + result < n && text[i + result] == text[j\
     \ + result]) {\n        result++;\n    }\n    return result;\n}\n\nint sign(int\
     \ value) {\n    if (value < 0) return -1;\n    if (value > 0) return 1;\n    return\
-    \ 0;\n}\n\nvoid test_fixed() {\n    std::string empty;\n    m1une::string::LongestCommonExtension<>\
+    \ 0;\n}\n\nvoid test_fixed() {\n    std::string bytes = \"a\\x80\";\n    m1une::string::LongestCommonExtension<>\
+    \ binary(bytes);\n    assert(binary.rank()[0] < binary.rank()[1]);\n    assert(binary.compare_suffix(0,\
+    \ 1) == -1);\n    assert(binary.compare(0, 1, 1, 2) == -1);\n    assert(binary.compare(1,\
+    \ 2, 0, 1) == 1);\n\n    std::string empty;\n    m1une::string::LongestCommonExtension<>\
     \ empty_extension(empty);\n    assert(empty_extension.empty());\n    assert(empty_extension.longest_common_extension(0,\
     \ 0) == 0);\n    assert(empty_extension.compare_suffix(0, 0) == 0);\n    assert(empty_extension.compare(0,\
     \ 0, 0, 0) == 0);\n    assert(empty_extension.suffix_array().empty());\n    assert(empty_extension.rank().empty());\n\
@@ -579,7 +584,7 @@ data:
   isVerificationFile: true
   path: verify/string/longest_common_extension.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 20:36:47+09:00'
+  timestamp: '2026-12-20 20:52:56+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/longest_common_extension.test.cpp

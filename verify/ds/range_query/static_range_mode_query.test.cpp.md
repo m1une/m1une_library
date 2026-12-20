@@ -25,81 +25,73 @@ data:
     \ and O(sqrt N) queries.\ntemplate <class T>\nstruct StaticRangeModeQuery {\n\
     \    using result_type = std::pair<T, int>;\n\n   private:\n    int _n;\n    int\
     \ _block_size;\n    int _block_count;\n    std::vector<T> _values;\n    std::vector<int>\
-    \ _rank;\n    std::vector<std::vector<int>> _boundary_frequency;\n    std::vector<std::vector<int>>\
-    \ _mode;\n    std::vector<std::vector<int>> _mode_frequency;\n    std::vector<int>\
-    \ _extra_frequency;\n    std::vector<unsigned int> _seen_at;\n    unsigned int\
-    \ _query_time;\n\n    int block_start(int block) const {\n        return std::min(_n,\
-    \ block * _block_size);\n    }\n\n    void build_boundary_frequency() {\n    \
-    \    int value_count = int(_values.size());\n        _boundary_frequency.assign(\n\
-    \            _block_count + 1,\n            std::vector<int>(value_count, 0)\n\
-    \        );\n        for (int block = 0; block < _block_count; block++) {\n  \
-    \          _boundary_frequency[block + 1] = _boundary_frequency[block];\n    \
-    \        for (\n                int i = block_start(block);\n                i\
-    \ < block_start(block + 1);\n                i++\n            ) {\n          \
-    \      _boundary_frequency[block + 1][_rank[i]]++;\n            }\n        }\n\
-    \    }\n\n    void build_block_modes() {\n        int value_count = int(_values.size());\n\
-    \        _mode.assign(\n            _block_count,\n            std::vector<int>(_block_count\
-    \ + 1, -1)\n        );\n        _mode_frequency.assign(\n            _block_count,\n\
-    \            std::vector<int>(_block_count + 1, 0)\n        );\n\n        std::vector<int>\
-    \ frequency(value_count, 0);\n        for (int first = 0; first < _block_count;\
-    \ first++) {\n            std::fill(frequency.begin(), frequency.end(), 0);\n\
-    \            int best = -1;\n            int best_frequency = 0;\n           \
-    \ for (int last = first; last < _block_count; last++) {\n                for (\n\
-    \                    int i = block_start(last);\n                    i < block_start(last\
-    \ + 1);\n                    i++\n                ) {\n                    int\
-    \ value = _rank[i];\n                    frequency[value]++;\n               \
-    \     if (frequency[value] > best_frequency) {\n                        best =\
-    \ value;\n                        best_frequency = frequency[value];\n       \
-    \             }\n                }\n                _mode[first][last + 1] = best;\n\
-    \                _mode_frequency[first][last + 1] = best_frequency;\n        \
-    \    }\n        }\n    }\n\n   public:\n    StaticRangeModeQuery()\n        :\
-    \ _n(0),\n          _block_size(1),\n          _block_count(0),\n          _query_time(0)\
-    \ {}\n\n    explicit StaticRangeModeQuery(const std::vector<T>& values)\n    \
-    \    : _n(int(values.size())),\n          _block_size(1),\n          _block_count(0),\n\
-    \          _values(values),\n          _query_time(0) {\n        if (_n == 0)\
-    \ return;\n\n        _block_size = std::max(\n            1,\n            int(std::sqrt(static_cast<long\
-    \ double>(_n)))\n        );\n        while (1LL * _block_size * _block_size <\
-    \ _n) _block_size++;\n        _block_count = (_n + _block_size - 1) / _block_size;\n\
-    \n        std::sort(_values.begin(), _values.end());\n        _values.erase(\n\
-    \            std::unique(_values.begin(), _values.end()),\n            _values.end()\n\
-    \        );\n        _rank.resize(_n);\n        for (int i = 0; i < _n; i++) {\n\
-    \            _rank[i] = int(\n                std::lower_bound(_values.begin(),\
-    \ _values.end(), values[i])\n                - _values.begin()\n            );\n\
-    \        }\n\n        build_boundary_frequency();\n        build_block_modes();\n\
-    \        _extra_frequency.assign(_values.size(), 0);\n        _seen_at.assign(_values.size(),\
-    \ 0);\n    }\n\n    int size() const {\n        return _n;\n    }\n\n    bool\
-    \ empty() const {\n        return _n == 0;\n    }\n\n    int block_size() const\
-    \ {\n        return _block_size;\n    }\n\n    // Returns {a mode, its frequency}\
-    \ for the nonempty range [left, right).\n    // The method reuses internal scratch\
-    \ arrays and is therefore non-const.\n    result_type query(int left, int right)\
-    \ {\n        assert(0 <= left && left < right && right <= _n);\n\n        int\
-    \ first_full = (left + _block_size - 1) / _block_size;\n        int last_full\
-    \ = right / _block_size;\n        int left_end = std::min(right, block_start(first_full));\n\
-    \        int right_start = std::max(left_end, block_start(last_full));\n\n   \
-    \     int answer = -1;\n        int answer_frequency = 0;\n        if (first_full\
-    \ < last_full) {\n            answer = _mode[first_full][last_full];\n       \
-    \     answer_frequency = _mode_frequency[first_full][last_full];\n        }\n\n\
-    \        _query_time++;\n        if (_query_time == 0) {\n            std::fill(_seen_at.begin(),\
-    \ _seen_at.end(), 0);\n            _query_time = 1;\n        }\n        std::vector<int>\
-    \ touched;\n        touched.reserve(left_end - left + right - right_start);\n\
-    \        auto add = [&](int index) {\n            int value = _rank[index];\n\
-    \            if (_seen_at[value] != _query_time) {\n                _seen_at[value]\
-    \ = _query_time;\n                _extra_frequency[value] = 0;\n             \
-    \   touched.push_back(value);\n            }\n            _extra_frequency[value]++;\n\
-    \        };\n        for (int i = left; i < left_end; i++) add(i);\n        for\
-    \ (int i = right_start; i < right; i++) add(i);\n\n        for (int value : touched)\
-    \ {\n            int frequency = _extra_frequency[value];\n            if (first_full\
-    \ < last_full) {\n                frequency +=\n                    _boundary_frequency[last_full][value]\n\
-    \                    - _boundary_frequency[first_full][value];\n            }\n\
-    \            if (frequency > answer_frequency) {\n                answer = value;\n\
-    \                answer_frequency = frequency;\n            }\n        }\n   \
-    \     assert(answer != -1);\n        return {_values[answer], answer_frequency};\n\
-    \    }\n\n    result_type mode(int left, int right) {\n        return query(left,\
-    \ right);\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 1\
-    \ \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
-    \ <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include\
-    \ <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n#include\
-    \ <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
+    \ _rank;\n    // Positions are grouped by rank and sorted within each group.\n\
+    \    // _slot[i] is the index of i in the flat array _position.\n    std::vector<int>\
+    \ _offset, _position, _slot;\n    std::vector<std::vector<int>> _mode;\n    std::vector<std::vector<int>>\
+    \ _mode_frequency;\n\n    int block_start(int block) const {\n        return block\
+    \ == _block_count ? _n : block * _block_size;\n    }\n\n    void build_positions()\
+    \ {\n        _offset.assign(_values.size() + 1, 0);\n        for (int value :\
+    \ _rank) ++_offset[value + 1];\n        for (int v = 0; v < int(_values.size());\
+    \ ++v) _offset[v + 1] += _offset[v];\n\n        std::vector<int> next = _offset;\n\
+    \        _position.resize(_n);\n        _slot.resize(_n);\n        for (int i\
+    \ = 0; i < _n; ++i) {\n            _slot[i] = next[_rank[i]]++;\n            _position[_slot[i]]\
+    \ = i;\n        }\n    }\n\n    void build_block_modes() {\n        int value_count\
+    \ = int(_values.size());\n        _mode.assign(\n            _block_count,\n \
+    \           std::vector<int>(_block_count + 1, -1)\n        );\n        _mode_frequency.assign(\n\
+    \            _block_count,\n            std::vector<int>(_block_count + 1, 0)\n\
+    \        );\n\n        std::vector<int> frequency(value_count, 0);\n        for\
+    \ (int first = 0; first < _block_count; first++) {\n            std::fill(frequency.begin(),\
+    \ frequency.end(), 0);\n            int best = -1;\n            int best_frequency\
+    \ = 0;\n            for (int last = first; last < _block_count; last++) {\n  \
+    \              for (\n                    int i = block_start(last);\n       \
+    \             i < block_start(last + 1);\n                    i++\n          \
+    \      ) {\n                    int value = _rank[i];\n                    frequency[value]++;\n\
+    \                    if (frequency[value] > best_frequency) {\n              \
+    \          best = value;\n                        best_frequency = frequency[value];\n\
+    \                    }\n                }\n                _mode[first][last +\
+    \ 1] = best;\n                _mode_frequency[first][last + 1] = best_frequency;\n\
+    \            }\n        }\n    }\n\n   public:\n    StaticRangeModeQuery()\n \
+    \       : _n(0),\n          _block_size(1),\n          _block_count(0) {}\n\n\
+    \    explicit StaticRangeModeQuery(const std::vector<T>& values)\n        : _n(int(values.size())),\n\
+    \          _block_size(1),\n          _block_count(0),\n          _values(values)\
+    \ {\n        if (_n == 0) return;\n\n        _block_size = std::max(\n       \
+    \     1,\n            int(std::sqrt(static_cast<long double>(_n)))\n        );\n\
+    \        while (1LL * _block_size * _block_size < _n) _block_size++;\n       \
+    \ _block_count = 1 + (_n - 1) / _block_size;\n\n        std::sort(_values.begin(),\
+    \ _values.end());\n        _values.erase(\n            std::unique(_values.begin(),\
+    \ _values.end()),\n            _values.end()\n        );\n        _rank.resize(_n);\n\
+    \        for (int i = 0; i < _n; i++) {\n            _rank[i] = int(\n       \
+    \         std::lower_bound(_values.begin(), _values.end(), values[i])\n      \
+    \          - _values.begin()\n            );\n        }\n\n        build_positions();\n\
+    \        build_block_modes();\n    }\n\n    int size() const {\n        return\
+    \ _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n    }\n\n \
+    \   int block_size() const {\n        return _block_size;\n    }\n\n    // Returns\
+    \ {a mode, its frequency} for the nonempty range [left, right).\n    result_type\
+    \ query(int left, int right) const {\n        assert(0 <= left && left < right\
+    \ && right <= _n);\n\n        int first_full = left / _block_size + (left % _block_size\
+    \ != 0);\n        int last_full = right / _block_size;\n        int left_end =\
+    \ std::min(right, block_start(first_full));\n        int right_start = std::max(left_end,\
+    \ block_start(last_full));\n\n        int answer = -1;\n        int answer_frequency\
+    \ = 0;\n        if (first_full < last_full) {\n            answer = _mode[first_full][last_full];\n\
+    \            answer_frequency = _mode_frequency[first_full][last_full];\n    \
+    \    }\n\n        // Any improvement must have its first occurrence in the left\
+    \ fringe\n        // or its last in the right fringe. Each successful step increases\
+    \ the\n        // global best, at most once per element outside the complete blocks.\n\
+    \        for (int i = left; i < left_end; ++i) {\n            const int v = _rank[i],\
+    \ slot = _slot[i];\n            while (answer_frequency < _offset[v + 1] - slot\
+    \ &&\n                   _position[slot + answer_frequency] < right) {\n     \
+    \           answer = v;\n                ++answer_frequency;\n            }\n\
+    \        }\n        for (int i = right_start; i < right; ++i) {\n            const\
+    \ int v = _rank[i], slot = _slot[i];\n            while (answer_frequency <= slot\
+    \ - _offset[v] &&\n                   _position[slot - answer_frequency] >= left)\
+    \ {\n                answer = v;\n                ++answer_frequency;\n      \
+    \      }\n        }\n        assert(answer != -1);\n        return {_values[answer],\
+    \ answer_frequency};\n    }\n\n    result_type mode(int left, int right) const\
+    \ {\n        return query(left, right);\n    }\n};\n\n}  // namespace ds\n}  //\
+    \ namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
+    \n#include <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n\
+    #include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
+    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
     #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
     \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
     \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
@@ -386,22 +378,25 @@ data:
     \      int count = ++frequency[values[i]];\n        if (count > result.second)\
     \ result = {values[i], count};\n    }\n    return result;\n}\n\nvoid test_randomized()\
     \ {\n    m1une::ds::StaticRangeModeQuery<int> empty;\n    assert(empty.empty());\n\
-    \    assert(empty.size() == 0);\n\n    std::uint64_t state = 2718281828ULL;\n\
+    \    assert(empty.size() == 0);\n\n    const m1une::ds::StaticRangeModeQuery<int>\
+    \ repeated(std::vector<int>(65, 7));\n    assert(repeated.query(1, 64) == std::make_pair(7,\
+    \ 63));\n    assert(repeated.mode(9, 18) == std::make_pair(7, 9));\n    assert(repeated.query(64,\
+    \ 65) == std::make_pair(7, 1));\n\n    std::uint64_t state = 2718281828ULL;\n\
     \    auto random = [&]() {\n        state ^= state << 7;\n        state ^= state\
     \ >> 9;\n        return state;\n    };\n\n    for (int trial = 0; trial < 500;\
     \ trial++) {\n        int n = int(random() % 50) + 1;\n        std::vector<int>\
     \ values(n);\n        for (int& value : values) value = int(random() % 13) - 6;\n\
-    \        m1une::ds::StaticRangeModeQuery<int> structure(values);\n        assert(structure.size()\
-    \ == n);\n        assert(!structure.empty());\n\n        for (int left = 0; left\
-    \ < n; left++) {\n            for (int right = left + 1; right <= n; right++)\
-    \ {\n                auto [value, frequency] = structure.query(left, right);\n\
-    \                auto expected = brute(values, left, right);\n               \
-    \ assert(frequency == expected.second);\n                assert(\n           \
-    \         std::count(\n                        values.begin() + left,\n      \
-    \                  values.begin() + right,\n                        value\n  \
-    \                  ) == frequency\n                );\n            }\n       \
-    \ }\n    }\n}\n\n}  // namespace\n\nint main() {\n    test_randomized();\n\n \
-    \   m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput output;\n\
+    \        const m1une::ds::StaticRangeModeQuery<int> structure(values);\n     \
+    \   assert(structure.size() == n);\n        assert(!structure.empty());\n\n  \
+    \      for (int left = 0; left < n; left++) {\n            for (int right = left\
+    \ + 1; right <= n; right++) {\n                auto [value, frequency] = structure.query(left,\
+    \ right);\n                auto expected = brute(values, left, right);\n     \
+    \           assert(frequency == expected.second);\n                assert(\n \
+    \                   std::count(\n                        values.begin() + left,\n\
+    \                        values.begin() + right,\n                        value\n\
+    \                    ) == frequency\n                );\n            }\n     \
+    \   }\n    }\n}\n\n}  // namespace\n\nint main() {\n    test_randomized();\n\n\
+    \    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput output;\n\
     \n    int n = 0, query_count = 0;\n    input.read(n, query_count);\n    std::vector<int>\
     \ values(n);\n    for (int& value : values) input.read(value);\n\n    m1une::ds::StaticRangeModeQuery<int>\
     \ structure(values);\n    while (query_count--) {\n        int left = 0, right\
@@ -417,22 +412,25 @@ data:
     \      int count = ++frequency[values[i]];\n        if (count > result.second)\
     \ result = {values[i], count};\n    }\n    return result;\n}\n\nvoid test_randomized()\
     \ {\n    m1une::ds::StaticRangeModeQuery<int> empty;\n    assert(empty.empty());\n\
-    \    assert(empty.size() == 0);\n\n    std::uint64_t state = 2718281828ULL;\n\
+    \    assert(empty.size() == 0);\n\n    const m1une::ds::StaticRangeModeQuery<int>\
+    \ repeated(std::vector<int>(65, 7));\n    assert(repeated.query(1, 64) == std::make_pair(7,\
+    \ 63));\n    assert(repeated.mode(9, 18) == std::make_pair(7, 9));\n    assert(repeated.query(64,\
+    \ 65) == std::make_pair(7, 1));\n\n    std::uint64_t state = 2718281828ULL;\n\
     \    auto random = [&]() {\n        state ^= state << 7;\n        state ^= state\
     \ >> 9;\n        return state;\n    };\n\n    for (int trial = 0; trial < 500;\
     \ trial++) {\n        int n = int(random() % 50) + 1;\n        std::vector<int>\
     \ values(n);\n        for (int& value : values) value = int(random() % 13) - 6;\n\
-    \        m1une::ds::StaticRangeModeQuery<int> structure(values);\n        assert(structure.size()\
-    \ == n);\n        assert(!structure.empty());\n\n        for (int left = 0; left\
-    \ < n; left++) {\n            for (int right = left + 1; right <= n; right++)\
-    \ {\n                auto [value, frequency] = structure.query(left, right);\n\
-    \                auto expected = brute(values, left, right);\n               \
-    \ assert(frequency == expected.second);\n                assert(\n           \
-    \         std::count(\n                        values.begin() + left,\n      \
-    \                  values.begin() + right,\n                        value\n  \
-    \                  ) == frequency\n                );\n            }\n       \
-    \ }\n    }\n}\n\n}  // namespace\n\nint main() {\n    test_randomized();\n\n \
-    \   m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput output;\n\
+    \        const m1une::ds::StaticRangeModeQuery<int> structure(values);\n     \
+    \   assert(structure.size() == n);\n        assert(!structure.empty());\n\n  \
+    \      for (int left = 0; left < n; left++) {\n            for (int right = left\
+    \ + 1; right <= n; right++) {\n                auto [value, frequency] = structure.query(left,\
+    \ right);\n                auto expected = brute(values, left, right);\n     \
+    \           assert(frequency == expected.second);\n                assert(\n \
+    \                   std::count(\n                        values.begin() + left,\n\
+    \                        values.begin() + right,\n                        value\n\
+    \                    ) == frequency\n                );\n            }\n     \
+    \   }\n    }\n}\n\n}  // namespace\n\nint main() {\n    test_randomized();\n\n\
+    \    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput output;\n\
     \n    int n = 0, query_count = 0;\n    input.read(n, query_count);\n    std::vector<int>\
     \ values(n);\n    for (int& value : values) input.read(value);\n\n    m1une::ds::StaticRangeModeQuery<int>\
     \ structure(values);\n    while (query_count--) {\n        int left = 0, right\
@@ -444,7 +442,7 @@ data:
   isVerificationFile: true
   path: verify/ds/range_query/static_range_mode_query.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 20:52:56+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/static_range_mode_query.test.cpp

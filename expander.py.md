@@ -53,18 +53,23 @@ data:
     \    parent_seen: set\n    done: bool = False       # A branch is guaranteed to\
     \ match, or the parent is skipped.\n    skip: bool = False       # Discard the\
     \ current branch.\n    emitted: bool = False    # An unresolved condition needs\
-    \ a matching #endif.\n\n\nCONDITIONAL_DIRECTIVE = re.compile(r'\\s*#\\s*(if|ifdef|ifndef|elif|elifdef|elifndef|else|endif)\\\
-    b')\n\n\n# Only a newline outside these tokens can begin a new directive. Keep\
-    \ the\n# original spelling (including raw-string payloads) for the compiler.\n\
-    LOGICAL_LINE_TOKEN = re.compile(\n    r'//(?:\\\\\\n|[^\\n])*|/\\*[\\s\\S]*?\\\
-    */'\n    r'|(?:u8|[LuU])?R\"(?P<delimiter>[^\\s()\\\\]{0,16})\\([\\s\\S]*?\\)(?P=delimiter)\"\
-    '\n    r'|\"(?:\\\\[\\s\\S]|[^\"\\\\\\n])*\"'\n    r\"|(?<!\\w)(?:u8|[LuU])?'(?:\\\
-    \\[\\s\\S]|[^'\\\\\\n])*'\"\n    r'|\\\\\\n|\\n'\n)\n\n\ndef logical_lines(source):\n\
-    \    \"\"\"Group physical lines without losing original line numbers for #line.\"\
-    \"\"\n    lines = []\n    start = 0\n    for token in LOGICAL_LINE_TOKEN.finditer(source):\n\
-    \        if token[0] != '\\n':\n            continue\n        line = source[start:token.end()]\n\
-    \        lines.append(line)\n        lines.extend([''] * (line.count('\\n') -\
-    \ 1))\n        start = token.end()\n    if start < len(source):\n        lines.append(source[start:]\
+    \ a matching #endif.\n\n\n# Only a newline outside these tokens can begin a new\
+    \ directive. Keep the\n# original spelling (including raw-string payloads) for\
+    \ the compiler.\nLOGICAL_LINE_TOKEN = re.compile(\n    r'//(?:\\\\\\n|[^\\n])*|/\\\
+    *[\\s\\S]*?\\*/'\n    r'|(?:u8|[LuU])?R\"(?P<delimiter>[^\\s()\\\\]{0,16})\\([\\\
+    s\\S]*?\\)(?P=delimiter)\"'\n    r'|\"(?:\\\\[\\s\\S]|[^\"\\\\\\n])*\"'\n    r\"\
+    |(?<!\\w)(?:u8|[LuU])?'(?:\\\\[\\s\\S]|[^'\\\\\\n])*'\"\n    r'|\\\\\\n|\\n'\n\
+    )\n\n\n# A block comment can appear anywhere whitespace is allowed around a\n\
+    # directive. Stop at the first closing delimiter, even on a multi-line input.\n\
+    PP_SPACE = r'(?:\\s|/\\*(?:[^*]|\\*(?!/))*\\*/|\\\\\\n)*'\nCONDITIONAL_DIRECTIVE\
+    \ = re.compile(rf'{PP_SPACE}#{PP_SPACE}(if|ifdef|ifndef|elif|elifdef|elifndef|else|endif)\\\
+    b')\nLOCAL_INCLUDE = re.compile(rf'{PP_SPACE}#{PP_SPACE}include{PP_SPACE}\"([^\"\
+    ]+)\"')\n\n\ndef logical_lines(source):\n    \"\"\"Group physical lines without\
+    \ losing original line numbers for #line.\"\"\"\n    lines = []\n    start = 0\n\
+    \    for token in LOGICAL_LINE_TOKEN.finditer(source):\n        if token[0] !=\
+    \ '\\n':\n            continue\n        line = source[start:token.end()]\n   \
+    \     lines.append(line)\n        lines.extend([''] * (line.count('\\n') - 1))\n\
+    \        start = token.end()\n    if start < len(source):\n        lines.append(source[start:]\
     \ + '\\n')\n    return lines\n\n\ndef include_guard_lines(lines):\n    \"\"\"\
     Strip an include guard only if it encloses the entire file.\"\"\"\n    for i,\
     \ line in enumerate(lines):\n        if line.strip() == '#pragma once':\n    \
@@ -117,12 +122,11 @@ data:
     \n    lines_to_skip = include_guard_lines(lines)\n    first_line_emitted = False\n\
     \    current_file_dir = os.path.dirname(path)\n    source = ((i, line) for i,\
     \ line in enumerate(lines) if line and i not in lines_to_skip)\n    for i, line,\
-    \ branch_seen in submission_lines(source, seen):\n        stripped_line = line.strip()\n\
-    \        if not first_line_emitted:\n            print(f'#line {i + 1} \"{marker_name}\"\
-    ')\n            first_line_emitted = True\n\n        m = re.match(r'#\\s*include\\\
-    s*\"([^\"]+)\"', stripped_line)\n        if m:\n            header = m.group(1)\n\
-    \            resolved = resolve_include(header, current_file_dir)\n          \
-    \  if resolved:\n                expand_file(resolved, header, mention_source=True,\
+    \ branch_seen in submission_lines(source, seen):\n        if not first_line_emitted:\n\
+    \            print(f'#line {i + 1} \"{marker_name}\"')\n            first_line_emitted\
+    \ = True\n\n        m = LOCAL_INCLUDE.match(line)\n        if m:\n           \
+    \ header = m.group(1)\n            resolved = resolve_include(header, current_file_dir)\n\
+    \            if resolved:\n                expand_file(resolved, header, mention_source=True,\
     \ seen=branch_seen)\n                next_line = i + 1 + line.count(\"\\n\")\n\
     \                print(f'#line {next_line} \"{marker_name}\"')\n            else:\n\
     \                print(f'{path}:{i + 1}: warning: include not found: \"{header}\"\

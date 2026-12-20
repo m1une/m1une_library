@@ -11,6 +11,9 @@ data:
     path: graph/graph.hpp
     title: Graph
   - icon: ':heavy_check_mark:'
+    path: graph/tree/detail/path_sum.hpp
+    title: graph/tree/detail/path_sum.hpp
+  - icon: ':heavy_check_mark:'
     path: graph/tree/sparse_table_lca.hpp
     title: Sparse Table LCA
   - icon: ':heavy_check_mark:'
@@ -443,8 +446,19 @@ data:
     \n        // Calculate the largest power of 2 less than or equal to the interval\
     \ length\n        int k = std::bit_width((unsigned int)(r - l)) - 1;\n       \
     \ return Monoid::op(_st[k][l], _st[k][r - (1 << k)]);\n    }\n};\n\n}  // namespace\
-    \ ds\n}  // namespace m1une\n\n\n#line 12 \"graph/tree/sparse_table_lca.hpp\"\n\
-    \nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct SparseTableLca\
+    \ ds\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/detail/path_sum.hpp\"\n\n\
+    \n\n#line 7 \"graph/tree/detail/path_sum.hpp\"\n\nnamespace m1une::tree::internal\
+    \ {\n\n// Cancel each branch's shared prefix before adding the two contributions.\n\
+    // With signed weights even a single branch may exceed T before cancellation.\n\
+    template <class T>\nT path_sum(const T& first, const T& second, const T& above_first,\
+    \ const T& above_second) {\n    if constexpr (std::numeric_limits<T>::is_integer\
+    \ && sizeof(T) <= 8) {\n        using Wide = std::conditional_t<(sizeof(T) <=\
+    \ 4), long long, __int128_t>;\n        const Wide sum = (Wide(first) - above_first)\
+    \ + (Wide(second) - above_second);\n        assert(std::numeric_limits<T>::lowest()\
+    \ <= sum && sum <= std::numeric_limits<T>::max());\n        return T(sum);\n \
+    \   } else {\n        return (first - above_first) + (second - above_second);\n\
+    \    }\n}\n\n}  // namespace m1une::tree::internal\n\n\n#line 13 \"graph/tree/sparse_table_lca.hpp\"\
+    \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct SparseTableLca\
     \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
     \    int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
     \    std::vector<int> depth;\n    std::vector<T> dist;\n    std::vector<int> subtree_size;\n\
@@ -495,8 +509,8 @@ data:
     \      return _st.prod(l, r + 1).vertex;\n    }\n\n    int dist_edges(int u, int\
     \ v) const {\n        int w = lca(u, v);\n        return depth[u] + depth[v] -\
     \ 2 * depth[w];\n    }\n\n    T dist_cost(int u, int v) const {\n        int w\
-    \ = lca(u, v);\n        return dist[u] + dist[v] - dist[w] - dist[w];\n    }\n\
-    \n    std::pair<int, int> subtree_range(int v) const {\n        check_vertex(v);\n\
+    \ = lca(u, v);\n        return internal::path_sum(dist[u], dist[v], dist[w], dist[w]);\n\
+    \    }\n\n    std::pair<int, int> subtree_range(int v) const {\n        check_vertex(v);\n\
     \        return {tin[v], tout[v]};\n    }\n};\n\n}  // namespace tree\n}  // namespace\
     \ m1une\n\n\n#line 10 \"verify/graph/library_checker_lowest_common_ancestor.test.cpp\"\
     \n\nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
@@ -521,10 +535,11 @@ data:
   - ds/range_query/sparse_table.hpp
   - monoid/concept.hpp
   - graph/graph.hpp
+  - graph/tree/detail/path_sum.hpp
   isVerificationFile: true
   path: verify/graph/library_checker_lowest_common_ancestor.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-20 20:52:56+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/library_checker_lowest_common_ancestor.test.cpp
