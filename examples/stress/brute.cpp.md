@@ -43,7 +43,7 @@ data:
   isVerificationFile: false
   path: examples/stress/brute.cpp
   requiredBy: []
-  timestamp: '2026-11-16 02:40:03+09:00'
+  timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: examples/stress/brute.cpp

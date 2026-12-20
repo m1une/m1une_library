@@ -122,8 +122,11 @@ data:
     \ LOCAL)',\n    )\n    parser.add_argument(\n        '--compress',\n        action='store_true',\n\
     \        help='compress the expanded source using compressor.py',\n    )\n   \
     \ parser.add_argument(\n        '--no-x86-simd',\n        action='store_true',\n\
-    \        help='omit code guarded by M1UNE_FPS_HAS_X86_SIMD',\n    )\n    parser.add_argument('main_file',\
-    \ help='the C++ source file to expand')\n    arguments = parser.parse_args()\n\
+    \        help='omit code guarded by M1UNE_FPS_HAS_X86_SIMD',\n    )\n    parser.add_argument(\n\
+    \        '--no-rename', action='store_true',\n        help='keep identifiers unchanged\
+    \ when using --compress',\n    )\n    parser.add_argument('main_file', help='the\
+    \ C++ source file to expand')\n    arguments = parser.parse_args()\n    if arguments.no_rename\
+    \ and not arguments.compress:\n        parser.error('--no-rename requires --compress')\n\
     \n    skipped_defined_macros = {arguments.local_macro}\n    with io.StringIO()\
     \ as buffer, redirect_stdout(buffer):\n        # Leave compound expressions to\
     \ the preprocessor with the same assumption.\n        print(f'#undef {arguments.local_macro}')\n\
@@ -132,9 +135,9 @@ data:
     \        if arguments.no_x86_simd:\n            print('#undef M1UNE_FPS_DISABLE_X86_SIMD')\n\
     \        source = buffer.getvalue()\n\n    output = source.encode('utf-8')\n \
     \   print(f'Expanded {len(output)} bytes', file=sys.stderr)\n    if arguments.compress:\n\
-    \        from compressor import minify\n\n        compressed, _ = minify(source)\n\
-    \        output = compressed.encode('utf-8')\n        print(f'Compressed {len(output)}\
-    \ bytes', file=sys.stderr)\n    sys.stdout.buffer.write(output)\n"
+    \        from compressor import minify\n\n        compressed, _ = minify(source,\
+    \ rename=not arguments.no_rename)\n        output = compressed.encode('utf-8')\n\
+    \        print(f'Compressed {len(output)} bytes', file=sys.stderr)\n    sys.stdout.buffer.write(output)\n"
   dependsOn: []
   isVerificationFile: false
   path: expander.py

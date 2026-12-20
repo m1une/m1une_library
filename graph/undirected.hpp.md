@@ -143,43 +143,49 @@ data:
   bundledCode: "#line 1 \"graph/undirected.hpp\"\n\n\n\n#line 1 \"graph/bipartite.hpp\"\
     \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <cstddef>\n#include\
     \ <cstdint>\n#include <limits>\n#include <optional>\n#include <queue>\n#include\
-    \ <utility>\n#include <vector>\n\n#line 1 \"graph/graph.hpp\"\n\n\n\n#include\
-    \ <array>\n#line 8 \"graph/graph.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\
-    \ntemplate <class T = int>\nstruct Edge {\n    using cost_type = T;\n\n    int\
-    \ from;\n    int to;\n    T cost;\n    int id;\n    bool alive;\n\n    Edge()\
-    \ : from(-1), to(-1), cost(T()), id(-1), alive(true) {}\n    Edge(int from_, int\
-    \ to_, T cost_ = T(1), int id_ = -1, bool alive_ = true)\n        : from(from_),\
-    \ to(to_), cost(cost_), id(id_), alive(alive_) {}\n\n    int other(int v) const\
-    \ {\n        assert(v == from || v == to);\n        return from ^ to ^ v;\n  \
-    \  }\n};\n\ntemplate <class T = int>\nstruct Graph {\n    using edge_type = Edge<T>;\n\
-    \    using cost_type = T;\n\n   private:\n    struct EdgePositions {\n       \
-    \ std::array<std::pair<int, int>, 2> value{};\n        int size = 0;\n\n     \
-    \   void push_back(std::pair<int, int> position) {\n            assert(size <\
-    \ 2);\n            value[size++] = position;\n        }\n    };\n\n    int _n;\n\
-    \    int _edge_count;\n    std::vector<std::vector<edge_type>> _g;\n    std::vector<EdgePositions>\
-    \ _edge_positions;\n\n   public:\n    Graph() : _n(0), _edge_count(0) {}\n   \
-    \ explicit Graph(int n) : _n(n), _edge_count(0), _g(n) {\n        assert(0 <=\
-    \ n);\n    }\n\n    int size() const {\n        return _n;\n    }\n\n    bool\
-    \ empty() const {\n        return _n == 0;\n    }\n\n    int edge_count() const\
-    \ {\n        return _edge_count;\n    }\n\n    int add_vertex() {\n        _g.emplace_back();\n\
-    \        return _n++;\n    }\n\n    int add_directed_edge(int from, int to, T\
-    \ cost = T(1)) {\n        assert(0 <= from && from < _n);\n        assert(0 <=\
-    \ to && to < _n);\n        int id = _edge_count++;\n        int idx = int(_g[from].size());\n\
-    \        _g[from].push_back(edge_type(from, to, cost, id));\n        _edge_positions.emplace_back();\n\
-    \        _edge_positions.back().push_back({from, idx});\n        return id;\n\
-    \    }\n\n    int add_edge(int u, int v, T cost = T(1)) {\n        assert(0 <=\
-    \ u && u < _n);\n        assert(0 <= v && v < _n);\n        int id = _edge_count++;\n\
-    \        int u_idx = int(_g[u].size());\n        _g[u].push_back(edge_type(u,\
-    \ v, cost, id));\n        int v_idx = int(_g[v].size());\n        _g[v].push_back(edge_type(v,\
-    \ u, cost, id));\n        _edge_positions.emplace_back();\n        _edge_positions.back().push_back({u,\
-    \ u_idx});\n        _edge_positions.back().push_back({v, v_idx});\n        return\
-    \ id;\n    }\n\n    void set_edge_alive(int id, bool alive) {\n        assert(0\
-    \ <= id && id < _edge_count);\n        for (int i = 0; i < _edge_positions[id].size;\
-    \ ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n        \
-    \    _g[v][idx].alive = alive;\n        }\n    }\n\n    void erase_edge(int id)\
-    \ {\n        set_edge_alive(id, false);\n    }\n\n    void revive_edge(int id)\
-    \ {\n        set_edge_alive(id, true);\n    }\n\n    bool is_edge_alive(int id)\
-    \ const {\n        assert(0 <= id && id < _edge_count);\n        assert(_edge_positions[id].size\
+    \ <utility>\n#include <vector>\n\n#line 1 \"graph/graph.hpp\"\n\n\n\n#line 5 \"\
+    graph/graph.hpp\"\n#include <array>\n#line 9 \"graph/graph.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace graph {\n\ntemplate <class T = int>\nstruct Edge {\n    using\
+    \ cost_type = T;\n\n    int from;\n    int to;\n    T cost;\n    int id;\n   \
+    \ bool alive;\n\n    Edge() : from(-1), to(-1), cost(T()), id(-1), alive(true)\
+    \ {}\n    Edge(int from_, int to_, T cost_ = T(1), int id_ = -1, bool alive_ =\
+    \ true)\n        : from(from_), to(to_), cost(cost_), id(id_), alive(alive_) {}\n\
+    \n    int other(int v) const {\n        assert(v == from || v == to);\n      \
+    \  return from ^ to ^ v;\n    }\n};\n\ntemplate <class T = int>\nstruct Graph\
+    \ {\n    using edge_type = Edge<T>;\n    using cost_type = T;\n\n   private:\n\
+    \    struct EdgePositions {\n        std::array<std::pair<int, int>, 2> value{};\n\
+    \        int size = 0;\n\n        void push_back(std::pair<int, int> position)\
+    \ {\n            assert(size < 2);\n            value[size++] = position;\n  \
+    \      }\n    };\n\n    int _n;\n    int _edge_count;\n    std::vector<std::vector<edge_type>>\
+    \ _g;\n    std::vector<EdgePositions> _edge_positions;\n\n   public:\n    Graph()\
+    \ : _n(0), _edge_count(0) {}\n    explicit Graph(int n) : _n(n), _edge_count(0),\
+    \ _g(n) {\n        assert(0 <= n);\n    }\n\n    int size() const {\n        return\
+    \ _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n    }\n\n \
+    \   int edge_count() const {\n        return _edge_count;\n    }\n\n    int add_vertex()\
+    \ {\n        _g.emplace_back();\n        return _n++;\n    }\n\n    int add_directed_edge(int\
+    \ from, int to, T cost = T(1)) {\n        assert(0 <= from && from < _n);\n  \
+    \      assert(0 <= to && to < _n);\n        int id = _edge_count++;\n        int\
+    \ idx = int(_g[from].size());\n        _g[from].push_back(edge_type(from, to,\
+    \ cost, id));\n        _edge_positions.emplace_back();\n        _edge_positions.back().push_back({from,\
+    \ idx});\n        return id;\n    }\n\n    int add_edge(int u, int v, T cost =\
+    \ T(1)) {\n        assert(0 <= u && u < _n);\n        assert(0 <= v && v < _n);\n\
+    \        int id = _edge_count++;\n        int u_idx = int(_g[u].size());\n   \
+    \     _g[u].push_back(edge_type(u, v, cost, id));\n        int v_idx = int(_g[v].size());\n\
+    \        _g[v].push_back(edge_type(v, u, cost, id));\n        _edge_positions.emplace_back();\n\
+    \        _edge_positions.back().push_back({u, u_idx});\n        _edge_positions.back().push_back({v,\
+    \ v_idx});\n        return id;\n    }\n\n    // Rebuild the edge-id index after\
+    \ sorting, including both arcs of a loop.\n    template <class Compare>\n    void\
+    \ sort_adjacency(Compare comp) {\n        for (auto& arcs : _g) std::sort(arcs.begin(),\
+    \ arcs.end(), comp);\n        for (auto& positions : _edge_positions) positions.size\
+    \ = 0;\n        for (int v = 0; v < _n; ++v) {\n            for (int i = 0; i\
+    \ < int(_g[v].size()); ++i) {\n                _edge_positions[_g[v][i].id].push_back({v,\
+    \ i});\n            }\n        }\n    }\n\n    void set_edge_alive(int id, bool\
+    \ alive) {\n        assert(0 <= id && id < _edge_count);\n        for (int i =\
+    \ 0; i < _edge_positions[id].size; ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n\
+    \            _g[v][idx].alive = alive;\n        }\n    }\n\n    void erase_edge(int\
+    \ id) {\n        set_edge_alive(id, false);\n    }\n\n    void revive_edge(int\
+    \ id) {\n        set_edge_alive(id, true);\n    }\n\n    bool is_edge_alive(int\
+    \ id) const {\n        assert(0 <= id && id < _edge_count);\n        assert(_edge_positions[id].size\
     \ != 0);\n        auto [v, idx] = _edge_positions[id].value[0];\n        return\
     \ _g[v][idx].alive;\n    }\n\n    const std::vector<edge_type>& operator[](int\
     \ v) const {\n        assert(0 <= v && v < _n);\n        return _g[v];\n    }\n\
@@ -3011,26 +3017,28 @@ data:
     \n\nnamespace m1une {\nnamespace graph {\n\ntemplate <class T>\nstruct BellmanFordResult\
     \ {\n    std::vector<T> dist;\n    std::vector<int> parent;\n    std::vector<int>\
     \ parent_edge;\n    std::vector<bool> negative;\n    T inf;\n    bool has_negative_cycle;\n\
-    \n    bool reachable(int v) const {\n        assert(0 <= v && v < int(dist.size()));\n\
-    \        return dist[v] != inf;\n    }\n\n    bool affected_by_negative_cycle(int\
-    \ v) const {\n        assert(0 <= v && v < int(negative.size()));\n        return\
-    \ negative[v];\n    }\n\n    std::vector<int> path(int t) const {\n        assert(reachable(t));\n\
-    \        assert(!affected_by_negative_cycle(t));\n        std::vector<int> result;\n\
-    \        for (int v = t; v != -1; v = parent[v]) result.push_back(v);\n      \
-    \  std::reverse(result.begin(), result.end());\n        return result;\n    }\n\
-    };\n\ntemplate <class T>\nBellmanFordResult<T> bellman_ford(const Graph<T>& g,\
-    \ const std::vector<int>& sources,\n                                  T inf =\
-    \ std::numeric_limits<T>::max() / T(4)) {\n    int n = g.size();\n    BellmanFordResult<T>\
-    \ result;\n    result.dist.assign(n, inf);\n    result.parent.assign(n, -1);\n\
+    \n    std::vector<bool> reached;\n\n    bool reachable(int v) const {\n      \
+    \  assert(0 <= v && v < int(dist.size()));\n        return reached[v];\n    }\n\
+    \n    bool affected_by_negative_cycle(int v) const {\n        assert(0 <= v &&\
+    \ v < int(negative.size()));\n        return negative[v];\n    }\n\n    std::vector<int>\
+    \ path(int t) const {\n        assert(reachable(t));\n        assert(!affected_by_negative_cycle(t));\n\
+    \        std::vector<int> result;\n        for (int v = t; v != -1; v = parent[v])\
+    \ result.push_back(v);\n        std::reverse(result.begin(), result.end());\n\
+    \        return result;\n    }\n};\n\ntemplate <class T>\nBellmanFordResult<T>\
+    \ bellman_ford(const Graph<T>& g, const std::vector<int>& sources,\n         \
+    \                         T inf = std::numeric_limits<T>::max() / T(4)) {\n  \
+    \  int n = g.size();\n    BellmanFordResult<T> result;\n    result.dist.assign(n,\
+    \ inf);\n    result.reached.assign(n, false);\n    result.parent.assign(n, -1);\n\
     \    result.parent_edge.assign(n, -1);\n    result.negative.assign(n, false);\n\
     \    result.inf = inf;\n    result.has_negative_cycle = false;\n\n    for (int\
-    \ s : sources) {\n        assert(0 <= s && s < n);\n        result.dist[s] = T(0);\n\
-    \    }\n\n    std::vector<int> relaxed_vertices;\n    for (int iter = 0; iter\
-    \ < n; iter++) {\n        bool updated = false;\n        for (int v = 0; v < n;\
-    \ v++) {\n            if (result.dist[v] == inf) continue;\n            for (const\
-    \ auto& e : g[v]) {\n                if (!e.alive) continue;\n               \
-    \ T nd = result.dist[v] + e.cost;\n                if (result.dist[e.to] <= nd)\
-    \ continue;\n                result.dist[e.to] = nd;\n                result.parent[e.to]\
+    \ s : sources) {\n        assert(0 <= s && s < n);\n        result.reached[s]\
+    \ = true;\n        result.dist[s] = T(0);\n    }\n\n    std::vector<int> relaxed_vertices;\n\
+    \    for (int iter = 0; iter < n; iter++) {\n        bool updated = false;\n \
+    \       for (int v = 0; v < n; v++) {\n            if (!result.reached[v]) continue;\n\
+    \            for (const auto& e : g[v]) {\n                if (!e.alive) continue;\n\
+    \                T nd = result.dist[v] + e.cost;\n                if (result.reached[e.to]\
+    \ && result.dist[e.to] <= nd) continue;\n                result.reached[e.to]\
+    \ = true;\n                result.dist[e.to] = nd;\n                result.parent[e.to]\
     \ = v;\n                result.parent_edge[e.to] = e.id;\n                updated\
     \ = true;\n                if (iter == n - 1) relaxed_vertices.push_back(e.to);\n\
     \            }\n        }\n        if (!updated) break;\n    }\n\n    std::queue<int>\
@@ -3207,29 +3215,31 @@ data:
     \ graph\n}  // namespace m1une\n\n\n#line 12 \"graph/dag_shortest_path.hpp\"\n\
     \nnamespace m1une {\nnamespace graph {\n\ntemplate <class T>\nstruct DagShortestPathResult\
     \ {\n    std::vector<T> dist;\n    std::vector<int> parent;\n    std::vector<int>\
-    \ parent_edge;\n    std::vector<int> topological_order;\n    T inf;\n\n    bool\
-    \ reachable(int v) const {\n        assert(0 <= v && v < int(dist.size()));\n\
-    \        return dist[v] != inf;\n    }\n\n    std::vector<int> path(int t) const\
-    \ {\n        assert(reachable(t));\n        std::vector<int> result;\n       \
-    \ for (int v = t; v != -1; v = parent[v]) result.push_back(v);\n        std::reverse(result.begin(),\
-    \ result.end());\n        return result;\n    }\n};\n\ntemplate <class T>\nstd::optional<DagShortestPathResult<T>>\
-    \ dag_shortest_path(\n    const Graph<T>& g, const std::vector<int>& sources,\
-    \ T inf = std::numeric_limits<T>::max() / T(4)) {\n    int n = g.size();\n   \
-    \ auto order = topological_sort(g);\n    if (!order) return std::nullopt;\n\n\
-    \    DagShortestPathResult<T> result;\n    result.dist.assign(n, inf);\n    result.parent.assign(n,\
+    \ parent_edge;\n    std::vector<int> topological_order;\n    T inf;\n\n    std::vector<bool>\
+    \ reached;\n\n    bool reachable(int v) const {\n        assert(0 <= v && v <\
+    \ int(dist.size()));\n        return reached[v];\n    }\n\n    std::vector<int>\
+    \ path(int t) const {\n        assert(reachable(t));\n        std::vector<int>\
+    \ result;\n        for (int v = t; v != -1; v = parent[v]) result.push_back(v);\n\
+    \        std::reverse(result.begin(), result.end());\n        return result;\n\
+    \    }\n};\n\ntemplate <class T>\nstd::optional<DagShortestPathResult<T>> dag_shortest_path(\n\
+    \    const Graph<T>& g, const std::vector<int>& sources, T inf = std::numeric_limits<T>::max()\
+    \ / T(4)) {\n    int n = g.size();\n    auto order = topological_sort(g);\n  \
+    \  if (!order) return std::nullopt;\n\n    DagShortestPathResult<T> result;\n\
+    \    result.dist.assign(n, inf);\n    result.reached.assign(n, false);\n    result.parent.assign(n,\
     \ -1);\n    result.parent_edge.assign(n, -1);\n    result.topological_order =\
     \ *order;\n    result.inf = inf;\n\n    for (int s : sources) {\n        assert(0\
-    \ <= s && s < n);\n        if (result.dist[s] == T(0)) continue;\n        result.dist[s]\
-    \ = T(0);\n    }\n\n    for (int v : *order) {\n        if (result.dist[v] ==\
-    \ inf) continue;\n        for (const auto& e : g[v]) {\n            if (!e.alive)\
-    \ continue;\n            T nd = result.dist[v] + e.cost;\n            if (result.dist[e.to]\
-    \ <= nd) continue;\n            result.dist[e.to] = nd;\n            result.parent[e.to]\
-    \ = v;\n            result.parent_edge[e.to] = e.id;\n        }\n    }\n\n   \
-    \ return result;\n}\n\ntemplate <class T>\nstd::optional<DagShortestPathResult<T>>\
-    \ dag_shortest_path(\n    const Graph<T>& g, int s, T inf = std::numeric_limits<T>::max()\
-    \ / T(4)) {\n    return dag_shortest_path(g, std::vector<int>{s}, inf);\n}\n\n\
-    }  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/k_shortest_walk.hpp\"\
-    \n\n\n\n#line 10 \"graph/k_shortest_walk.hpp\"\n\n#line 12 \"graph/k_shortest_walk.hpp\"\
+    \ <= s && s < n);\n        result.reached[s] = true;\n        result.dist[s] =\
+    \ T(0);\n    }\n\n    for (int v : *order) {\n        if (!result.reached[v])\
+    \ continue;\n        for (const auto& e : g[v]) {\n            if (!e.alive) continue;\n\
+    \            T nd = result.dist[v] + e.cost;\n            if (result.reached[e.to]\
+    \ && result.dist[e.to] <= nd) continue;\n            result.reached[e.to] = true;\n\
+    \            result.dist[e.to] = nd;\n            result.parent[e.to] = v;\n \
+    \           result.parent_edge[e.to] = e.id;\n        }\n    }\n\n    return result;\n\
+    }\n\ntemplate <class T>\nstd::optional<DagShortestPathResult<T>> dag_shortest_path(\n\
+    \    const Graph<T>& g, int s, T inf = std::numeric_limits<T>::max() / T(4)) {\n\
+    \    return dag_shortest_path(g, std::vector<int>{s}, inf);\n}\n\n}  // namespace\
+    \ graph\n}  // namespace m1une\n\n\n#line 1 \"graph/k_shortest_walk.hpp\"\n\n\n\
+    \n#line 10 \"graph/k_shortest_walk.hpp\"\n\n#line 12 \"graph/k_shortest_walk.hpp\"\
     \n\nnamespace m1une {\nnamespace graph {\n\nnamespace internal {\n\ntemplate <class\
     \ T>\nclass KShortestWalkHeap {\n    struct Node {\n        T key;\n        int\
     \ to;\n        int left;\n        int right;\n        int rank;\n    };\n\n  \
@@ -3303,25 +3313,27 @@ data:
     \ = int(dist.size());\n    for (int k = 0; k < n; k++) {\n        for (int i =\
     \ 0; i < n; i++) {\n            if (dist[i][k] == inf) continue;\n           \
     \ for (int j = 0; j < n; j++) {\n                if (dist[k][j] == inf) continue;\n\
-    \                T nd = dist[i][k] + dist[k][j];\n                if (nd < dist[i][j])\
-    \ dist[i][j] = nd;\n            }\n        }\n    }\n    return dist;\n}\n\ntemplate\
-    \ <class T>\nstd::vector<std::vector<T>> warshall_floyd(const Graph<T>& g, T inf\
-    \ = std::numeric_limits<T>::max() / T(4)) {\n    int n = g.size();\n    std::vector<std::vector<T>>\
-    \ dist(n, std::vector<T>(n, inf));\n    for (int i = 0; i < n; i++) dist[i][i]\
-    \ = T(0);\n    for (int v = 0; v < n; v++) {\n        for (const auto& e : g[v])\
-    \ {\n            if (!e.alive) continue;\n            if (e.cost < dist[e.from][e.to])\
-    \ dist[e.from][e.to] = e.cost;\n        }\n    }\n    return warshall_floyd(std::move(dist),\
-    \ inf);\n}\n\ntemplate <class T>\nbool warshall_floyd_add_directed_edge(std::vector<std::vector<T>>&\
-    \ dist, int from, int to, T cost,\n                                      T inf\
-    \ = std::numeric_limits<T>::max() / T(4)) {\n    int n = int(dist.size());\n \
-    \   assert(0 <= from && from < n);\n    assert(0 <= to && to < n);\n\n    std::vector<T>\
-    \ to_from(n), from_to(n);\n    for (int i = 0; i < n; i++) {\n        to_from[i]\
-    \ = dist[i][from];\n        from_to[i] = dist[to][i];\n    }\n\n    bool updated\
-    \ = false;\n    for (int i = 0; i < n; i++) {\n        if (to_from[i] == inf)\
-    \ continue;\n        for (int j = 0; j < n; j++) {\n            if (from_to[j]\
-    \ == inf) continue;\n            T nd = to_from[i] + cost + from_to[j];\n    \
-    \        if (nd < dist[i][j]) {\n                dist[i][j] = nd;\n          \
-    \      updated = true;\n            }\n        }\n    }\n    return updated;\n\
+    \                T nd = dist[i][k] + dist[k][j];\n                if (dist[i][j]\
+    \ == inf || nd < dist[i][j]) dist[i][j] = nd;\n            }\n        }\n    }\n\
+    \    return dist;\n}\n\ntemplate <class T>\nstd::vector<std::vector<T>> warshall_floyd(const\
+    \ Graph<T>& g, T inf = std::numeric_limits<T>::max() / T(4)) {\n    int n = g.size();\n\
+    \    std::vector<std::vector<T>> dist(n, std::vector<T>(n, inf));\n    for (int\
+    \ i = 0; i < n; i++) dist[i][i] = T(0);\n    for (int v = 0; v < n; v++) {\n \
+    \       for (const auto& e : g[v]) {\n            if (!e.alive) continue;\n  \
+    \          if (dist[e.from][e.to] == inf || e.cost < dist[e.from][e.to]) {\n \
+    \               dist[e.from][e.to] = e.cost;\n            }\n        }\n    }\n\
+    \    return warshall_floyd(std::move(dist), inf);\n}\n\ntemplate <class T>\nbool\
+    \ warshall_floyd_add_directed_edge(std::vector<std::vector<T>>& dist, int from,\
+    \ int to, T cost,\n                                      T inf = std::numeric_limits<T>::max()\
+    \ / T(4)) {\n    int n = int(dist.size());\n    assert(0 <= from && from < n);\n\
+    \    assert(0 <= to && to < n);\n\n    std::vector<T> to_from(n), from_to(n);\n\
+    \    for (int i = 0; i < n; i++) {\n        to_from[i] = dist[i][from];\n    \
+    \    from_to[i] = dist[to][i];\n    }\n\n    bool updated = false;\n    for (int\
+    \ i = 0; i < n; i++) {\n        if (to_from[i] == inf) continue;\n        for\
+    \ (int j = 0; j < n; j++) {\n            if (from_to[j] == inf) continue;\n  \
+    \          T nd = to_from[i] + cost + from_to[j];\n            if (dist[i][j]\
+    \ == inf || nd < dist[i][j]) {\n                dist[i][j] = nd;\n           \
+    \     updated = true;\n            }\n        }\n    }\n    return updated;\n\
     }\n\ntemplate <class T>\nbool warshall_floyd_add_undirected_edge(std::vector<std::vector<T>>&\
     \ dist, int u, int v, T cost,\n                                        T inf =\
     \ std::numeric_limits<T>::max() / T(4)) {\n    int n = int(dist.size());\n   \
@@ -3331,17 +3343,18 @@ data:
     \ = dist[i][v];\n        from_v[i] = dist[v][i];\n    }\n\n    bool updated =\
     \ false;\n    for (int i = 0; i < n; i++) {\n        for (int j = 0; j < n; j++)\
     \ {\n            if (to_u[i] != inf && from_v[j] != inf) {\n                T\
-    \ nd = to_u[i] + cost + from_v[j];\n                if (nd < dist[i][j]) {\n \
-    \                   dist[i][j] = nd;\n                    updated = true;\n  \
-    \              }\n            }\n            if (to_v[i] != inf && from_u[j] !=\
-    \ inf) {\n                T nd = to_v[i] + cost + from_u[j];\n               \
-    \ if (nd < dist[i][j]) {\n                    dist[i][j] = nd;\n             \
-    \       updated = true;\n                }\n            }\n        }\n    }\n\
-    \    return updated;\n}\n\ntemplate <class T>\nbool has_negative_cycle(const std::vector<std::vector<T>>&\
-    \ dist) {\n    int n = int(dist.size());\n    for (int i = 0; i < n; i++) {\n\
-    \        if (dist[i][i] < T(0)) return true;\n    }\n    return false;\n}\n\n\
-    }  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/zero_one_bfs.hpp\"\
-    \n\n\n\n#line 6 \"graph/zero_one_bfs.hpp\"\n#include <deque>\n#line 9 \"graph/zero_one_bfs.hpp\"\
+    \ nd = to_u[i] + cost + from_v[j];\n                if (dist[i][j] == inf || nd\
+    \ < dist[i][j]) {\n                    dist[i][j] = nd;\n                    updated\
+    \ = true;\n                }\n            }\n            if (to_v[i] != inf &&\
+    \ from_u[j] != inf) {\n                T nd = to_v[i] + cost + from_u[j];\n  \
+    \              if (dist[i][j] == inf || nd < dist[i][j]) {\n                 \
+    \   dist[i][j] = nd;\n                    updated = true;\n                }\n\
+    \            }\n        }\n    }\n    return updated;\n}\n\ntemplate <class T>\n\
+    bool has_negative_cycle(const std::vector<std::vector<T>>& dist) {\n    int n\
+    \ = int(dist.size());\n    for (int i = 0; i < n; i++) {\n        if (dist[i][i]\
+    \ < T(0)) return true;\n    }\n    return false;\n}\n\n}  // namespace graph\n\
+    }  // namespace m1une\n\n\n#line 1 \"graph/zero_one_bfs.hpp\"\n\n\n\n#line 6 \"\
+    graph/zero_one_bfs.hpp\"\n#include <deque>\n#line 9 \"graph/zero_one_bfs.hpp\"\
     \n\n#line 11 \"graph/zero_one_bfs.hpp\"\n\nnamespace m1une {\nnamespace graph\
     \ {\n\nstruct ZeroOneBfsResult {\n    std::vector<int> dist;\n    std::vector<int>\
     \ parent;\n    std::vector<int> parent_edge;\n    int inf;\n\n    bool reachable(int\
@@ -3674,7 +3687,7 @@ data:
   path: graph/undirected.hpp
   requiredBy:
   - graph/all.hpp
-  timestamp: '2026-08-13 01:41:40+09:00'
+  timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp

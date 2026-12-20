@@ -237,8 +237,8 @@ data:
   timestamp: '2026-07-13 05:49:34+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/binomial_coefficient_mod.test.cpp
   - verify/math/math_algorithms.test.cpp
+  - verify/math/binomial_coefficient_mod.test.cpp
 documentation_of: math/binomial_coefficient_mod.hpp
 layout: document
 title: Binomial Coefficient Modulo an Arbitrary Modulus
@@ -293,8 +293,8 @@ $q_i = p_i^{e_i}$. The complexities are:
 | --- | --- | --- |
 | `BinomialCoefficientMod(modulus)` | Factors the modulus and prepares the unit-factorial tables. | $O(\sqrt m + \sum_i q_i)$ time and $O(\sum_i q_i)$ memory |
 | `modulus()` | Returns the fixed modulus. | $O(1)$ |
-| `binom(n, k)` | Returns $\binom{n}{k} \bmod m$; invalid `k` returns zero. | $O(\sum_i \log_{p_i}(n+1))$ |
-| `operator()(n, k)` | Alias for `binom(n, k)`. | $O(\sum_i \log_{p_i}(n+1))$ |
+| `binom(n, k)` | Returns $\binom{n}{k} \bmod m$; invalid `k` returns zero. | $O(\sum_i \log_{p_i} n)$ |
+| `operator()(n, k)` | Alias for `binom(n, k)`. | $O(\sum_i \log_{p_i} n)$ |
 
 ## Behavioral Notes
 

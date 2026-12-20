@@ -313,17 +313,23 @@ data:
     \ ng);\n        if (pred(mid)) {\n            ok = mid;\n        } else {\n  \
     \          ng = mid;\n        }\n    }\n    return ok;\n}\n\ntemplate <typename\
     \ F>\ndouble real_first_true(double ng, double ok, F pred, int iterations = 80)\
-    \ {\n    for (int i = 0; i < iterations; ++i) {\n        double mid = (ng + ok)\
-    \ / 2.0;\n        if (pred(mid)) {\n            ok = mid;\n        } else {\n\
-    \            ng = mid;\n        }\n    }\n    return ok;\n}\n\n}  // namespace\
-    \ algo\n}  // namespace m1une\n\n\n#line 8 \"verify/algo/search/bisect.test.cpp\"\
-    \n\nvoid test_bisect() {\n    long long n = 100;\n    long long first = m1une::algo::first_true(0,\
-    \ n + 1, [&](long long x) {\n        return x * x >= n;\n    });\n    assert(first\
-    \ == 10);\n\n    long long last = m1une::algo::last_true(n + 1, 0, [&](long long\
-    \ x) {\n        return x * x >= n;\n    });\n    assert(last == 10);\n\n    double\
-    \ root = m1une::algo::real_first_true(0.0, 2.0, [](double x) {\n        return\
-    \ x * x >= 2.0;\n    });\n    assert(std::abs(root * root - 2.0) < 1e-12);\n}\n\
-    \nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ {\n    for (int i = 0; i < iterations; ++i) {\n        const double mid = std::midpoint(ng,\
+    \ ok);\n        if (mid == ng || mid == ok) break;\n        if (pred(mid)) {\n\
+    \            ok = mid;\n        } else {\n            ng = mid;\n        }\n \
+    \   }\n    return ok;\n}\n\n}  // namespace algo\n}  // namespace m1une\n\n\n\
+    #line 8 \"verify/algo/search/bisect.test.cpp\"\n\nvoid test_bisect() {\n    long\
+    \ long n = 100;\n    long long first = m1une::algo::first_true(0, n + 1, [&](long\
+    \ long x) {\n        return x * x >= n;\n    });\n    assert(first == 10);\n\n\
+    \    long long last = m1une::algo::last_true(n + 1, 0, [&](long long x) {\n  \
+    \      return x * x >= n;\n    });\n    assert(last == 10);\n\n    double root\
+    \ = m1une::algo::real_first_true(0.0, 2.0, [](double x) {\n        return x *\
+    \ x >= 2.0;\n    });\n    assert(std::abs(root * root - 2.0) < 1e-12);\n}\n\n\
+    void test_real_endpoints() {\n    auto boundary = [](double x) {\n        assert(0\
+    \ < x && x < 1);\n        return false;\n    };\n    assert(m1une::algo::real_first_true(0,\
+    \ 1, boundary) == 1);\n    const auto x = m1une::algo::real_first_true(1e308,\
+    \ 1.6e308,\n                                                 [](double t) { return\
+    \ t >= 1.2e308; });\n    assert(x == 1.2e308);\n}\n\nint main() {\n    test_real_endpoints();\n\
+    \    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n    test_bisect();\n\n    long long a, b;\n    fast_input >>\
     \ a >> b;\n    fast_output << a + b << '\\n';\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <cassert>\n\
@@ -334,7 +340,12 @@ data:
     \ x) {\n        return x * x >= n;\n    });\n    assert(last == 10);\n\n    double\
     \ root = m1une::algo::real_first_true(0.0, 2.0, [](double x) {\n        return\
     \ x * x >= 2.0;\n    });\n    assert(std::abs(root * root - 2.0) < 1e-12);\n}\n\
-    \nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \nvoid test_real_endpoints() {\n    auto boundary = [](double x) {\n        assert(0\
+    \ < x && x < 1);\n        return false;\n    };\n    assert(m1une::algo::real_first_true(0,\
+    \ 1, boundary) == 1);\n    const auto x = m1une::algo::real_first_true(1e308,\
+    \ 1.6e308,\n                                                 [](double t) { return\
+    \ t >= 1.2e308; });\n    assert(x == 1.2e308);\n}\n\nint main() {\n    test_real_endpoints();\n\
+    \    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n    test_bisect();\n\n    long long a, b;\n    fast_input >>\
     \ a >> b;\n    fast_output << a + b << '\\n';\n}\n"
   dependsOn:
@@ -343,7 +354,7 @@ data:
   isVerificationFile: true
   path: verify/algo/search/bisect.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/algo/search/bisect.test.cpp

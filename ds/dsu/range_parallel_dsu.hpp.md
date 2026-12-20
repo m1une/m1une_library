@@ -288,7 +288,7 @@ auxiliary power-of-two block equivalences activated by one range merge.
 | Method | Complexity |
 | --- | --- |
 | Construction | $O(N\log N)$ time and memory |
-| `merge(first, second, length, callback)` | $O((A+1)\alpha(N))$ time |
+| `merge(first, second, length, callback)` | Amortized $O(\alpha(N))$ per call and per activated equivalence |
 | `merge_ranges(...)` | Same as the corresponding `merge` |
 | Single-pair `merge(first, second)` | Amortized $O(\alpha(N))$ |
 | `leader`, `same`, `group_size` | Amortized $O(\alpha(N))$ |

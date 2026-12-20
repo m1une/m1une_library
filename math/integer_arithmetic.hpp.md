@@ -240,19 +240,19 @@ data:
   isVerificationFile: false
   path: math/integer_arithmetic.hpp
   requiredBy:
-  - math/all.hpp
   - math/modular_kth_root.hpp
   - math/squarefree_count.hpp
   - math/two_square_sum.hpp
+  - math/all.hpp
   timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/integer_arithmetic.test.cpp
-  - verify/math/squarefree_count.test.cpp
   - verify/math/modular_kth_root.test.cpp
+  - verify/math/two_square_sum.test.cpp
+  - verify/math/two_square_sum.test.cpp
   - verify/math/math_algorithms.test.cpp
-  - verify/math/two_square_sum.test.cpp
-  - verify/math/two_square_sum.test.cpp
+  - verify/math/squarefree_count.test.cpp
 documentation_of: math/integer_arithmetic.hpp
 layout: document
 title: Integer Roots and Powers
@@ -311,7 +311,7 @@ signed or unsigned.
 
 | Exact signature | Result | Runtime |
 | --- | --- | --- |
-| `template <std::integral T, std::integral Degree> constexpr T floor_kth_root(T value, Degree degree)` | $\lfloor n^{1/k}\rfloor$ | $O((1+c)\log(k+1))$ |
+| `template <std::integral T, std::integral Degree> constexpr T floor_kth_root(T value, Degree degree)` | $\lfloor n^{1/k}\rfloor$ | $O(c\log k)$ |
 
 Degree $1$ returns $n$ and degree $2$ calls `isqrt`. For $n > 0$, the
 answer is $1$ whenever $k$ reaches the bit width of $n$.
@@ -326,8 +326,9 @@ larger than $n$. For example, `floor_kth_root(999999999999999999LL, 3)`
 returns $999999$ even if the floating-point estimate rounds up to $10^6$.
 
 The runtime bound assumes fixed-width arithmetic up to 128 bits. Here $c$
-counts integer corrections to the estimate, typically zero or one.
-Constant evaluation uses integer arithmetic and takes $O(\log(n+1))$ time.
+counts the initial candidate and any integer corrections. Typically $c$ is
+one or two.
+Constant evaluation uses integer arithmetic and takes $O(\log n)$ time.
 Both paths use $O(1)$ extra space.
 
 ## Integer Power

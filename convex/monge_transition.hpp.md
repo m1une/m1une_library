@@ -41,21 +41,20 @@ data:
     \ best, column_right, value, compare, answer);\n}\n\n}  // namespace monotone_minima_detail\n\
     \n// Fixed rectangular matrix; leftmost optimal columns must be nondecreasing.\n\
     // Returns column indices, or -1 when there are no columns. Not an online DP.\n\
-    // O(H + W log(H+1)) time, O(H + log(H+1)) memory.\ntemplate <class Value, class\
-    \ Compare = std::less<>>\nstd::vector<int> monotone_row_optima(int row_count,\
-    \ int column_count, Value value,\n                                     Compare\
-    \ compare = Compare()) {\n    assert(row_count >= 0);\n    assert(column_count\
-    \ >= 0);\n    std::vector<int> answer(row_count, -1);\n    if (row_count == 0\
-    \ || column_count == 0) return answer;\n    monotone_minima_detail::solve(0, row_count,\
-    \ 0, column_count, value, compare, answer);\n    return answer;\n}\n\ntemplate\
-    \ <class Value>\nstd::vector<int> monotone_row_argmin(int row_count, int column_count,\
-    \ Value value) {\n    return monotone_row_optima(row_count, column_count, value,\
-    \ std::less<>());\n}\n\ntemplate <class Value>\nstd::vector<int> monotone_row_argmax(int\
-    \ row_count, int column_count, Value value) {\n    return monotone_row_optima(row_count,\
-    \ column_count, value, std::greater<>());\n}\n\n// Ordered matrix value(rows[r],\
-    \ columns[c]); return original column IDs in\n// row list order. Leftmost means\
-    \ first in columns. IDs are distinct/nonnegative.\ntemplate <class Value, class\
-    \ Compare = std::less<>>\nstd::vector<int> monotone_row_optima(std::span<const\
+    // O(H + W log H) time, O(H) memory.\ntemplate <class Value, class Compare = std::less<>>\n\
+    std::vector<int> monotone_row_optima(int row_count, int column_count, Value value,\n\
+    \                                     Compare compare = Compare()) {\n    assert(row_count\
+    \ >= 0);\n    assert(column_count >= 0);\n    std::vector<int> answer(row_count,\
+    \ -1);\n    if (row_count == 0 || column_count == 0) return answer;\n    monotone_minima_detail::solve(0,\
+    \ row_count, 0, column_count, value, compare, answer);\n    return answer;\n}\n\
+    \ntemplate <class Value>\nstd::vector<int> monotone_row_argmin(int row_count,\
+    \ int column_count, Value value) {\n    return monotone_row_optima(row_count,\
+    \ column_count, value, std::less<>());\n}\n\ntemplate <class Value>\nstd::vector<int>\
+    \ monotone_row_argmax(int row_count, int column_count, Value value) {\n    return\
+    \ monotone_row_optima(row_count, column_count, value, std::greater<>());\n}\n\n\
+    // Ordered matrix value(rows[r], columns[c]); return original column IDs in\n\
+    // row list order. Leftmost means first in columns. IDs are distinct/nonnegative.\n\
+    template <class Value, class Compare = std::less<>>\nstd::vector<int> monotone_row_optima(std::span<const\
     \ int> rows,\n                                     std::span<const int> columns,\
     \ Value value,\n                                     Compare compare = Compare())\
     \ {\n    auto answer = monotone_row_optima(int(rows.size()), int(columns.size()),\n\
@@ -170,7 +169,7 @@ data:
     \        column = source(column);\n    }\n    return result;\n}\n\n}  // namespace\
     \ monge_transition_detail\n\n// Offline layer: g[j] = min_i(previous[i] + cost(i,j));\
     \ previous is finalized.\n// Leftmost minimizing sources must be nondecreasing\
-    \ with target index. This is\n// weaker than total monotonicity. O(H + W log(H+1))\
+    \ with target index. This is\n// weaker than total monotonicity. O(H + W log H)\
     \ time, O(H) result memory.\n// Ties select smallest source. Empty sources give\
     \ argmin=-1, value=R().\ntemplate <class T, class Cost>\nauto monotone_transition(const\
     \ std::vector<T>& previous, int state_count, Cost cost) {\n    auto identity =\
@@ -228,7 +227,7 @@ data:
     \        column = source(column);\n    }\n    return result;\n}\n\n}  // namespace\
     \ monge_transition_detail\n\n// Offline layer: g[j] = min_i(previous[i] + cost(i,j));\
     \ previous is finalized.\n// Leftmost minimizing sources must be nondecreasing\
-    \ with target index. This is\n// weaker than total monotonicity. O(H + W log(H+1))\
+    \ with target index. This is\n// weaker than total monotonicity. O(H + W log H)\
     \ time, O(H) result memory.\n// Ties select smallest source. Empty sources give\
     \ argmin=-1, value=R().\ntemplate <class T, class Cost>\nauto monotone_transition(const\
     \ std::vector<T>& previous, int state_count, Cost cost) {\n    auto identity =\
@@ -276,12 +275,12 @@ data:
   path: convex/monge_transition.hpp
   requiredBy:
   - convex/all.hpp
-  timestamp: '2026-10-30 15:56:19+09:00'
+  timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/convex/monge/ordered_matrix.test.cpp
   - verify/convex/monge/monge_dp_optimization.test.cpp
   - verify/convex/monge/monge_algorithms.test.cpp
-  - verify/convex/monge/ordered_matrix.test.cpp
 documentation_of: convex/monge_transition.hpp
 layout: document
 title: Finalized-Layer Matrix Transitions
@@ -308,8 +307,8 @@ Let $H$ be the target count and $W$ the source count.
 
 | Exact signature (deduced return type as above) | Required property | Time |
 | --- | --- | --- |
-| `template<class T, class Cost> auto monotone_transition(const std::vector<T>& previous, int state_count, Cost cost)` | Leftmost minimizing sources of the **full matrix including previous** are nondecreasing. | $O(H+W\log(H+1))$ |
-| `template<class T, class Cost> auto monotone_transition(const std::vector<T>& previous, std::span<const int> targets, std::span<const int> sources, Cost cost)` | Same property in supplied target/source orders. | $O(H+W\log(H+1))$ |
+| `template<class T, class Cost> auto monotone_transition(const std::vector<T>& previous, int state_count, Cost cost)` | Leftmost minimizing sources of the **full matrix including previous** are nondecreasing. | $O(H+W\log H)$ |
+| `template<class T, class Cost> auto monotone_transition(const std::vector<T>& previous, std::span<const int> targets, std::span<const int> sources, Cost cost)` | Same property in supplied target/source orders. | $O(H+W\log H)$ |
 | `template<class T, class Cost> auto monge_transition(const std::vector<T>& previous, int state_count, Cost cost)` | `cost(source,target)` is Monge in natural orders. | $O(H+W)$ |
 | `template<class T, class Cost> auto monge_transition(const std::vector<T>& previous, std::span<const int> targets, std::span<const int> sources, Cost cost)` | `cost(sources[c],targets[r])` is Monge in those orders. | $O(H+W)$ |
 | `template<class T, class Cost> auto anti_monge_transition(const std::vector<T>& previous, int state_count, Cost cost)` | Anti-Monge in natural orders; reverses sources internally. | $O(H+W)$ |
@@ -326,7 +325,7 @@ Ordered lists contain distinct nonnegative IDs, with every source indexing
 permutations are both allowed. No ordering is inferred or sorted.
 
 SMAWK versions use $O(H+W)$ memory including results. The monotone versions
-use $O(H+\log(H+1))$ memory. Ordered argument validation adds $O(H+W)$ time,
+use $O(H)$ memory. Ordered argument validation adds $O(H+W)$ time,
 including the degenerate empty-target case. All times assume constant-time
 costs, addition, and comparison.
 

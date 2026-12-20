@@ -365,10 +365,11 @@ data:
     \ __builtin_ctz(x));\n}\nint lowbit(ll x) {\n    return (x == 0 ? -1 : __builtin_ctzll(x));\n\
     }\nint lowbit(u64 x) {\n    return (x == 0 ? -1 : __builtin_ctzll(x));\n}\n\n\
     template <typename T>\nT floor(T a, T b) {\n    return a / b - (a % b && (a ^\
-    \ b) < 0);\n}\ntemplate <typename T>\nT ceil(T x, T y) {\n    return floor(x +\
-    \ y - 1, y);\n}\ntemplate <typename T>\nT bmod(T x, T y) {\n    return x - y *\
-    \ floor(x, y);\n}\ntemplate <typename T>\npair<T, T> divmod(T x, T y) {\n    T\
-    \ q = floor(x, y);\n    return {q, x - q * y};\n}\n\ntemplate <typename T, typename\
+    \ b) < 0);\n}\ntemplate <typename T>\nT ceil(T x, T y) {\n    const T r = x %\
+    \ y;\n    return x / y + (r != 0 && (r < 0) == (y < 0));\n}\ntemplate <typename\
+    \ T>\nT bmod(T x, T y) {\n    const T r = x % y;\n    return r != 0 && (r < 0)\
+    \ != (y < 0) ? r + y : r;\n}\ntemplate <typename T>\npair<T, T> divmod(T x, T\
+    \ y) {\n    return {floor(x, y), bmod(x, y)};\n}\n\ntemplate <typename T, typename\
     \ U>\nT POW(U x_, int n) {\n    T x = x_;\n    T ret = 1;\n    while (n > 0) {\n\
     \        if (n & 1) ret *= x;\n        x *= x;\n        n >>= 1;\n    }\n    return\
     \ ret;\n}\n\ntemplate <typename T, typename U>\nT SUM(const vector<U>& A) {\n\
@@ -421,9 +422,15 @@ data:
     \ result(buffer, buffer + length);\n    assert(\n        result\n        == \"\
     \\n1 two\\n3 4 5\\n6 7\\n\"\n           \"1.25000000000000000000 -0.50000000000000000000\\\
     n3\\n4\\n5\\n\"\n           \"  1 -20\\n300   4\\n1 -20\\n300 4\\n\"\n       \
-    \    \"YES\\nNO\\nYes\\nNo\\nYES\\nNO\\nYes\\nNo\\n\"\n    );\n}\n\nint main()\
-    \ {\n    test_output_helpers();\n\n    long long a, b;\n    std::scanf(\"%lld%lld\"\
-    , &a, &b);\n    print(a + b);\n}\n"
+    \    \"YES\\nNO\\nYes\\nNo\\nYES\\nNO\\nYes\\nNo\\n\"\n    );\n}\n\nvoid test_division()\
+    \ {\n    assert(ceil(INT_MAX, 2) == INT_MAX / 2 + 1);\n    assert(bmod(INT_MIN,\
+    \ 3) == 1 && divmod(INT_MIN, 3).second == 1);\n    for (int a = -25; a <= 25;\
+    \ ++a) {\n        for (int b = -10; b <= 10; ++b) {\n            if (b == 0) continue;\n\
+    \            auto [q, r] = divmod(a, b);\n            assert(q == std::floor(double(a)\
+    \ / b) && r == a - b * q);\n            assert(ceil(a, b) == std::ceil(double(a)\
+    \ / b));\n        }\n    }\n}\n\nint main() {\n    test_division();\n    test_output_helpers();\n\
+    \n    long long a, b;\n    std::scanf(\"%lld%lld\", &a, &b);\n    print(a + b);\n\
+    }\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include \"\
     ../../template.hpp\"\n\n#include <cassert>\n#include <cstdio>\n#include <string>\n\
     #include <unistd.h>\n#include <vector>\n\nstd::FILE* helper_output = std::tmpfile();\n\
@@ -445,16 +452,22 @@ data:
     \ result(buffer, buffer + length);\n    assert(\n        result\n        == \"\
     \\n1 two\\n3 4 5\\n6 7\\n\"\n           \"1.25000000000000000000 -0.50000000000000000000\\\
     n3\\n4\\n5\\n\"\n           \"  1 -20\\n300   4\\n1 -20\\n300 4\\n\"\n       \
-    \    \"YES\\nNO\\nYes\\nNo\\nYES\\nNO\\nYes\\nNo\\n\"\n    );\n}\n\nint main()\
-    \ {\n    test_output_helpers();\n\n    long long a, b;\n    std::scanf(\"%lld%lld\"\
-    , &a, &b);\n    print(a + b);\n}\n"
+    \    \"YES\\nNO\\nYes\\nNo\\nYES\\nNO\\nYes\\nNo\\n\"\n    );\n}\n\nvoid test_division()\
+    \ {\n    assert(ceil(INT_MAX, 2) == INT_MAX / 2 + 1);\n    assert(bmod(INT_MIN,\
+    \ 3) == 1 && divmod(INT_MIN, 3).second == 1);\n    for (int a = -25; a <= 25;\
+    \ ++a) {\n        for (int b = -10; b <= 10; ++b) {\n            if (b == 0) continue;\n\
+    \            auto [q, r] = divmod(a, b);\n            assert(q == std::floor(double(a)\
+    \ / b) && r == a - b * q);\n            assert(ceil(a, b) == std::ceil(double(a)\
+    \ / b));\n        }\n    }\n}\n\nint main() {\n    test_division();\n    test_output_helpers();\n\
+    \n    long long a, b;\n    std::scanf(\"%lld%lld\", &a, &b);\n    print(a + b);\n\
+    }\n"
   dependsOn:
   - template.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/utilities/template_fast_io.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/utilities/template_fast_io.test.cpp

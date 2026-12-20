@@ -20,23 +20,24 @@ data:
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     '*NOT_SPECIAL_COMMENTS*': ''
-    PROBLEM: https://judge.yosupo.jp/problem/aplusb
+    PROBLEM: https://judge.yosupo.jp/problem/dynamic_tree_vertex_add_subtree_sum
     links:
-    - https://judge.yosupo.jp/problem/aplusb
+    - https://judge.yosupo.jp/problem/dynamic_tree_vertex_add_subtree_sum
   bundledCode: "#line 1 \"verify/ds/dynamic_tree/lazy_link_cut_tree.test.cpp\"\n#define\
-    \ PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <cassert>\n#line\
-    \ 1 \"utilities/fast_io.hpp\"\n\n\n\n#include <algorithm>\n#include <array>\n\
-    #include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include <cstdio>\n\
-    #include <cstdlib>\n#include <cstdint>\n#include <cstring>\n#include <iterator>\n\
-    #include <string>\n#include <sys/stat.h>\n#include <type_traits>\n#include <utility>\n\
-    #include <unistd.h>\n#include <vector>\n\nnamespace m1une {\nnamespace utilities\
-    \ {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
-    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
-    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
-    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
-    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
-    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
-    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \ PROBLEM \"https://judge.yosupo.jp/problem/dynamic_tree_vertex_add_subtree_sum\"\
+    \n\n#include <cassert>\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#include <algorithm>\n\
+    #include <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n\
+    #include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
+    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
+    #include <utility>\n#include <unistd.h>\n#include <vector>\n\nnamespace m1une\
+    \ {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n//\
+    \ Shared with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
+    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
+    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
+    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
+    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
+    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -722,11 +723,20 @@ data:
     \    }\n}\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n    test_vertex_path_and_subtree_updates();\n    test_edge_path_and_subtree_updates();\n\
     \    test_rooted_tree_utility_apis();\n    test_random_vertex_path_updates();\n\
-    \n    long long a, b;\n    fast_input >> a >> b;\n    fast_output << a + b <<\
-    \ '\\n';\n}\n"
-  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <cassert>\n\
-    #include \"../../../utilities/fast_io.hpp\"\n#include <random>\n#include <utility>\n\
-    #include <vector>\n\n#include \"../../../acted_monoid/range_add_range_sum.hpp\"\
+    \n    int n, q;\n    fast_input >> n >> q;\n    std::vector<long long> values(n);\n\
+    \    for (auto& x : values) fast_input >> x;\n    m1une::ds::LazyLinkCutTree<AddSum>\
+    \ tree(values);\n    for (int i = 1; i < n; ++i) {\n        int u, v;\n      \
+    \  fast_input >> u >> v;\n        tree.link(u, v);\n    }\n    while (q--) {\n\
+    \        int type, v;\n        fast_input >> type >> v;\n        if (type == 0)\
+    \ {\n            int u, w, x;\n            fast_input >> u >> w >> x;\n      \
+    \      tree.cut(v, u);\n            tree.link(w, x);\n        } else if (type\
+    \ == 1) {\n            long long x;\n            fast_input >> x;\n          \
+    \  tree.apply(v, x);\n        } else {\n            int p;\n            fast_input\
+    \ >> p;\n            fast_output << tree.subtree_prod(p, v).sum << '\\n';\n  \
+    \      }\n    }\n}\n"
+  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/dynamic_tree_vertex_add_subtree_sum\"\
+    \n\n#include <cassert>\n#include \"../../../utilities/fast_io.hpp\"\n#include\
+    \ <random>\n#include <utility>\n#include <vector>\n\n#include \"../../../acted_monoid/range_add_range_sum.hpp\"\
     \n#include \"../../../ds/dynamic_tree/lazy_link_cut_tree.hpp\"\n\nusing AddSum\
     \ = m1une::acted_monoid::RangeAddRangeSum<long long>;\nusing Node = AddSum::value_type;\n\
     \nvoid test_vertex_path_and_subtree_updates() {\n    m1une::ds::LazyLinkCutTree<AddSum>\
@@ -839,8 +849,17 @@ data:
     \    }\n}\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n    test_vertex_path_and_subtree_updates();\n    test_edge_path_and_subtree_updates();\n\
     \    test_rooted_tree_utility_apis();\n    test_random_vertex_path_updates();\n\
-    \n    long long a, b;\n    fast_input >> a >> b;\n    fast_output << a + b <<\
-    \ '\\n';\n}\n"
+    \n    int n, q;\n    fast_input >> n >> q;\n    std::vector<long long> values(n);\n\
+    \    for (auto& x : values) fast_input >> x;\n    m1une::ds::LazyLinkCutTree<AddSum>\
+    \ tree(values);\n    for (int i = 1; i < n; ++i) {\n        int u, v;\n      \
+    \  fast_input >> u >> v;\n        tree.link(u, v);\n    }\n    while (q--) {\n\
+    \        int type, v;\n        fast_input >> type >> v;\n        if (type == 0)\
+    \ {\n            int u, w, x;\n            fast_input >> u >> w >> x;\n      \
+    \      tree.cut(v, u);\n            tree.link(w, x);\n        } else if (type\
+    \ == 1) {\n            long long x;\n            fast_input >> x;\n          \
+    \  tree.apply(v, x);\n        } else {\n            int p;\n            fast_input\
+    \ >> p;\n            fast_output << tree.subtree_prod(p, v).sum << '\\n';\n  \
+    \      }\n    }\n}\n"
   dependsOn:
   - utilities/fast_io.hpp
   - acted_monoid/range_add_range_sum.hpp
@@ -849,7 +868,7 @@ data:
   isVerificationFile: true
   path: verify/ds/dynamic_tree/lazy_link_cut_tree.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/dynamic_tree/lazy_link_cut_tree.test.cpp

@@ -281,8 +281,8 @@ data:
   timestamp: '2026-08-24 03:45:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/gcd_of_gaussian_integers.test.cpp
   - verify/math/math_algorithms.test.cpp
+  - verify/math/gcd_of_gaussian_integers.test.cpp
 documentation_of: math/gaussian_integer.hpp
 layout: document
 title: Gaussian Integer
@@ -386,8 +386,8 @@ All members and free functions are in `m1une::math`.
 | --- | --- | --- | --- |
 | `gaussian_divides` | `bool gaussian_divides(const GaussianInteger<T>& divisor, const GaussianInteger<T>& value)` | Tests `divisor` dividing `value`; zero divides only zero. | $O(1)$ |
 | `gaussian_associates` | `bool gaussian_associates(const GaussianInteger<T>& first, const GaussianInteger<T>& second)` | Tests equality up to multiplication by a unit. | $O(1)$ |
-| `gaussian_gcd` | `GaussianInteger<T> gaussian_gcd(GaussianInteger<T> first, GaussianInteger<T> second)` | Returns the canonical greatest common divisor. | $O(\log(\min(N(first), N(second)) + 1))$ |
-| `extended_gaussian_gcd` | `std::tuple<GaussianInteger<T>, GaussianInteger<T>, GaussianInteger<T>> extended_gaussian_gcd(GaussianInteger<T> first, GaussianInteger<T> second)` | Returns `(g, x, y)` with `first * x + second * y == g`, where `g` is canonical. | $O(\log(\min(N(first), N(second)) + 1))$ |
+| `gaussian_gcd` | `GaussianInteger<T> gaussian_gcd(GaussianInteger<T> first, GaussianInteger<T> second)` | Returns the canonical greatest common divisor. | $O(\log \min(N(first), N(second)))$ |
+| `extended_gaussian_gcd` | `std::tuple<GaussianInteger<T>, GaussianInteger<T>, GaussianInteger<T>> extended_gaussian_gcd(GaussianInteger<T> first, GaussianInteger<T> second)` | Returns `(g, x, y)` with `first * x + second * y == g`, where `g` is canonical. | $O(\log \min(N(first), N(second)))$ |
 
 The zero pair has GCD zero. For `gaussian_divides`, the convention that zero
 divides zero follows directly from the existence of a Gaussian integer `z`

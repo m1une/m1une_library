@@ -34,8 +34,8 @@ data:
     links: []
   bundledCode: "#line 1 \"graph/tree/tree_hash.hpp\"\n\n\n\n#include <algorithm>\n\
     #include <array>\n#include <cassert>\n#include <cstdint>\n#include <vector>\n\n\
-    #line 1 \"graph/graph.hpp\"\n\n\n\n#line 6 \"graph/graph.hpp\"\n#include <utility>\n\
-    #line 8 \"graph/graph.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\ntemplate\
+    #line 1 \"graph/graph.hpp\"\n\n\n\n#line 7 \"graph/graph.hpp\"\n#include <utility>\n\
+    #line 9 \"graph/graph.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\ntemplate\
     \ <class T = int>\nstruct Edge {\n    using cost_type = T;\n\n    int from;\n\
     \    int to;\n    T cost;\n    int id;\n    bool alive;\n\n    Edge() : from(-1),\
     \ to(-1), cost(T()), id(-1), alive(true) {}\n    Edge(int from_, int to_, T cost_\
@@ -63,7 +63,13 @@ data:
     \     _g[u].push_back(edge_type(u, v, cost, id));\n        int v_idx = int(_g[v].size());\n\
     \        _g[v].push_back(edge_type(v, u, cost, id));\n        _edge_positions.emplace_back();\n\
     \        _edge_positions.back().push_back({u, u_idx});\n        _edge_positions.back().push_back({v,\
-    \ v_idx});\n        return id;\n    }\n\n    void set_edge_alive(int id, bool\
+    \ v_idx});\n        return id;\n    }\n\n    // Rebuild the edge-id index after\
+    \ sorting, including both arcs of a loop.\n    template <class Compare>\n    void\
+    \ sort_adjacency(Compare comp) {\n        for (auto& arcs : _g) std::sort(arcs.begin(),\
+    \ arcs.end(), comp);\n        for (auto& positions : _edge_positions) positions.size\
+    \ = 0;\n        for (int v = 0; v < _n; ++v) {\n            for (int i = 0; i\
+    \ < int(_g[v].size()); ++i) {\n                _edge_positions[_g[v][i].id].push_back({v,\
+    \ i});\n            }\n        }\n    }\n\n    void set_edge_alive(int id, bool\
     \ alive) {\n        assert(0 <= id && id < _edge_count);\n        for (int i =\
     \ 0; i < _edge_positions[id].size; ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n\
     \            _g[v][idx].alive = alive;\n        }\n    }\n\n    void erase_edge(int\
@@ -229,15 +235,15 @@ data:
   isVerificationFile: false
   path: graph/tree/tree_hash.hpp
   requiredBy:
-  - graph/tree/all.hpp
   - graph/all.hpp
-  timestamp: '2026-08-13 01:41:40+09:00'
+  - graph/tree/all.hpp
+  timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/cow_game.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/tree_hash.hpp
 layout: document

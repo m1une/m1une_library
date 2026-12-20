@@ -117,21 +117,20 @@ data:
     \ best, column_right, value, compare, answer);\n}\n\n}  // namespace monotone_minima_detail\n\
     \n// Fixed rectangular matrix; leftmost optimal columns must be nondecreasing.\n\
     // Returns column indices, or -1 when there are no columns. Not an online DP.\n\
-    // O(H + W log(H+1)) time, O(H + log(H+1)) memory.\ntemplate <class Value, class\
-    \ Compare = std::less<>>\nstd::vector<int> monotone_row_optima(int row_count,\
-    \ int column_count, Value value,\n                                     Compare\
-    \ compare = Compare()) {\n    assert(row_count >= 0);\n    assert(column_count\
-    \ >= 0);\n    std::vector<int> answer(row_count, -1);\n    if (row_count == 0\
-    \ || column_count == 0) return answer;\n    monotone_minima_detail::solve(0, row_count,\
-    \ 0, column_count, value, compare, answer);\n    return answer;\n}\n\ntemplate\
-    \ <class Value>\nstd::vector<int> monotone_row_argmin(int row_count, int column_count,\
-    \ Value value) {\n    return monotone_row_optima(row_count, column_count, value,\
-    \ std::less<>());\n}\n\ntemplate <class Value>\nstd::vector<int> monotone_row_argmax(int\
-    \ row_count, int column_count, Value value) {\n    return monotone_row_optima(row_count,\
-    \ column_count, value, std::greater<>());\n}\n\n// Ordered matrix value(rows[r],\
-    \ columns[c]); return original column IDs in\n// row list order. Leftmost means\
-    \ first in columns. IDs are distinct/nonnegative.\ntemplate <class Value, class\
-    \ Compare = std::less<>>\nstd::vector<int> monotone_row_optima(std::span<const\
+    // O(H + W log H) time, O(H) memory.\ntemplate <class Value, class Compare = std::less<>>\n\
+    std::vector<int> monotone_row_optima(int row_count, int column_count, Value value,\n\
+    \                                     Compare compare = Compare()) {\n    assert(row_count\
+    \ >= 0);\n    assert(column_count >= 0);\n    std::vector<int> answer(row_count,\
+    \ -1);\n    if (row_count == 0 || column_count == 0) return answer;\n    monotone_minima_detail::solve(0,\
+    \ row_count, 0, column_count, value, compare, answer);\n    return answer;\n}\n\
+    \ntemplate <class Value>\nstd::vector<int> monotone_row_argmin(int row_count,\
+    \ int column_count, Value value) {\n    return monotone_row_optima(row_count,\
+    \ column_count, value, std::less<>());\n}\n\ntemplate <class Value>\nstd::vector<int>\
+    \ monotone_row_argmax(int row_count, int column_count, Value value) {\n    return\
+    \ monotone_row_optima(row_count, column_count, value, std::greater<>());\n}\n\n\
+    // Ordered matrix value(rows[r], columns[c]); return original column IDs in\n\
+    // row list order. Leftmost means first in columns. IDs are distinct/nonnegative.\n\
+    template <class Value, class Compare = std::less<>>\nstd::vector<int> monotone_row_optima(std::span<const\
     \ int> rows,\n                                     std::span<const int> columns,\
     \ Value value,\n                                     Compare compare = Compare())\
     \ {\n    auto answer = monotone_row_optima(int(rows.size()), int(columns.size()),\n\
@@ -259,12 +258,12 @@ data:
   path: convex/monge/all.hpp
   requiredBy:
   - convex/all.hpp
-  timestamp: '2026-10-30 15:56:19+09:00'
+  timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/convex/monge/ordered_matrix.test.cpp
   - verify/convex/monge/monge_dp_optimization.test.cpp
   - verify/convex/monge/monge_algorithms.test.cpp
-  - verify/convex/monge/ordered_matrix.test.cpp
 documentation_of: convex/monge/all.hpp
 layout: document
 title: Monge Matrix Primitives and Algorithm Guide
@@ -279,10 +278,10 @@ All APIs here use `m1une::convex`, zero-based indices, and half-open ranges.
 | Problem / assumption | Header and API | Time |
 | --- | --- | --- |
 | Fixed rectangle, totally monotone optima | [smawk.hpp](https://m1une.github.io/m1une_library/convex/monge/smawk.hpp): `smawk_row_argmin`, `smawk_row_argmax`, `smawk_row_select` | $O(H+W)$ |
-| Fixed rectangle, only leftmost argmins are nondecreasing | [monotone_minima.hpp](https://m1une.github.io/m1une_library/convex/monge/monotone_minima.hpp): `monotone_row_argmin` | $O(H+W\log(H+1))$ |
+| Fixed rectangle, only leftmost argmins are nondecreasing | [monotone_minima.hpp](https://m1une.github.io/m1une_library/convex/monge/monotone_minima.hpp): `monotone_row_argmin` | $O(H+W\log H)$ |
 | Online lower-triangular totally monotone matrix | [larsch.hpp](https://m1une.github.io/m1une_library/convex/monge/larsch.hpp): `Larsch` | $O(N)$ total |
 | Check Monge / anti-Monge inequalities | [check.hpp](https://m1une.github.io/m1une_library/convex/monge/check.hpp): `is_monge`, `is_anti_monge` | $O(HW)$ |
-| Finalized previous layer, monotone minimizing sources | [monge_transition.hpp](https://m1une.github.io/m1une_library/convex/monge_transition.hpp): `monotone_transition` | $O(H+W\log(H+1))$ |
+| Finalized previous layer, monotone minimizing sources | [monge_transition.hpp](https://m1une.github.io/m1une_library/convex/monge_transition.hpp): `monotone_transition` | $O(H+W\log H)$ |
 | Finalized previous layer, Monge / anti-Monge costs | Same header: `monge_transition`, `anti_monge_transition` | $O(H+W)$ |
 | Same-array forward recurrence, Monge costs, minimum step $D$ | [monge_shortest_path.hpp](https://m1une.github.io/m1une_library/convex/monge_shortest_path.hpp): `monge_shortest_path` | $O(N)$ for every $D$ |
 | Same-array forward recurrence, anti-Monge costs, minimum step $D$ | Same header: `anti_monge_shortest_path` | $O(N\log N+ND)$ |

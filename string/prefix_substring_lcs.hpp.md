@@ -150,8 +150,8 @@ data:
   timestamp: '2026-07-16 21:38:59+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/string/string_algorithms.test.cpp
   - verify/string/prefix_substring_lcs.test.cpp
+  - verify/string/string_algorithms.test.cpp
 documentation_of: string/prefix_substring_lcs.hpp
 layout: document
 title: Prefix-Substring LCS
@@ -183,10 +183,10 @@ substring query.
 | `void reserve(int query_capacity)` | Reserves storage for queries. | $O(Q)$ worst case |
 | `void clear()` | Removes all queries while preserving the two sequences. | $O(Q)$ |
 | `int add_query(int a, int b, int c)` | Records `LCS(first[0..a), second[b..c))` and returns its insertion-order ID. | Amortized $O(1)$ |
-| `std::vector<int> calculate() const` | Returns all recorded answers in insertion order. | $O(NM + (AM + Q) \log(M + 1))$ |
+| `std::vector<int> calculate() const` | Returns all recorded answers in insertion order. | $O(NM + (AM + Q) \log M)$ |
 
 `calculate()` uses $O(N + M + Q)$ auxiliary memory. Its worst-case time is
-$O((NM + Q) \log(M + 1))$. It does not mutate the object, so it may be called more
+$O((NM + Q) \log M)$. It does not mutate the object, so it may be called more
 than once. An empty prefix or empty substring has answer zero.
 
 Indices are zero-based and substring ranges are half-open. A query must satisfy

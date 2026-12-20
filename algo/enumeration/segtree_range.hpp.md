@@ -93,7 +93,7 @@ nonnegative and must satisfy `left <= right`.
 
 | Function | Description | Complexity |
 | --- | --- | --- |
-| `split_segtree_range(left, right)` | Returns the maximal segment-tree ranges covering `[left, right)`. | $O(K)$ time and memory, where $K = O(\log(right - left + 1))$ is the number of returned ranges. |
+| `split_segtree_range(left, right)` | Returns the maximal segment-tree ranges covering `[left, right)`. | $O(K)$ time and memory, where $K = O(\log(\mathrm{right}-\mathrm{left}))$ is the number of returned ranges. |
 
 Every returned `[a, b)` has positive power-of-two length and `a` is divisible
 by `b - a`. No returned range can be replaced by its parent while remaining

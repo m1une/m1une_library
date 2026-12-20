@@ -308,7 +308,7 @@ data:
     \ m1une\n\n\n#line 4 \"verify/graph/chromatic_number.test.cpp\"\n\n#line 1 \"\
     graph/chromatic_number.hpp\"\n\n\n\n#line 5 \"graph/chromatic_number.hpp\"\n#include\
     \ <bit>\n#include <cassert>\n#line 9 \"graph/chromatic_number.hpp\"\n\n#line 1\
-    \ \"graph/graph.hpp\"\n\n\n\n#line 8 \"graph/graph.hpp\"\n\nnamespace m1une {\n\
+    \ \"graph/graph.hpp\"\n\n\n\n#line 9 \"graph/graph.hpp\"\n\nnamespace m1une {\n\
     namespace graph {\n\ntemplate <class T = int>\nstruct Edge {\n    using cost_type\
     \ = T;\n\n    int from;\n    int to;\n    T cost;\n    int id;\n    bool alive;\n\
     \n    Edge() : from(-1), to(-1), cost(T()), id(-1), alive(true) {}\n    Edge(int\
@@ -337,13 +337,19 @@ data:
     \ v, cost, id));\n        int v_idx = int(_g[v].size());\n        _g[v].push_back(edge_type(v,\
     \ u, cost, id));\n        _edge_positions.emplace_back();\n        _edge_positions.back().push_back({u,\
     \ u_idx});\n        _edge_positions.back().push_back({v, v_idx});\n        return\
-    \ id;\n    }\n\n    void set_edge_alive(int id, bool alive) {\n        assert(0\
-    \ <= id && id < _edge_count);\n        for (int i = 0; i < _edge_positions[id].size;\
-    \ ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n        \
-    \    _g[v][idx].alive = alive;\n        }\n    }\n\n    void erase_edge(int id)\
-    \ {\n        set_edge_alive(id, false);\n    }\n\n    void revive_edge(int id)\
-    \ {\n        set_edge_alive(id, true);\n    }\n\n    bool is_edge_alive(int id)\
-    \ const {\n        assert(0 <= id && id < _edge_count);\n        assert(_edge_positions[id].size\
+    \ id;\n    }\n\n    // Rebuild the edge-id index after sorting, including both\
+    \ arcs of a loop.\n    template <class Compare>\n    void sort_adjacency(Compare\
+    \ comp) {\n        for (auto& arcs : _g) std::sort(arcs.begin(), arcs.end(), comp);\n\
+    \        for (auto& positions : _edge_positions) positions.size = 0;\n       \
+    \ for (int v = 0; v < _n; ++v) {\n            for (int i = 0; i < int(_g[v].size());\
+    \ ++i) {\n                _edge_positions[_g[v][i].id].push_back({v, i});\n  \
+    \          }\n        }\n    }\n\n    void set_edge_alive(int id, bool alive)\
+    \ {\n        assert(0 <= id && id < _edge_count);\n        for (int i = 0; i <\
+    \ _edge_positions[id].size; ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n\
+    \            _g[v][idx].alive = alive;\n        }\n    }\n\n    void erase_edge(int\
+    \ id) {\n        set_edge_alive(id, false);\n    }\n\n    void revive_edge(int\
+    \ id) {\n        set_edge_alive(id, true);\n    }\n\n    bool is_edge_alive(int\
+    \ id) const {\n        assert(0 <= id && id < _edge_count);\n        assert(_edge_positions[id].size\
     \ != 0);\n        auto [v, idx] = _edge_positions[id].value[0];\n        return\
     \ _g[v][idx].alive;\n    }\n\n    const std::vector<edge_type>& operator[](int\
     \ v) const {\n        assert(0 <= v && v < _n);\n        return _g[v];\n    }\n\
@@ -418,7 +424,7 @@ data:
   isVerificationFile: true
   path: verify/graph/chromatic_number.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/chromatic_number.test.cpp

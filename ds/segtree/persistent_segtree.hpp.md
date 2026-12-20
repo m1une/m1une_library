@@ -340,8 +340,8 @@ data:
   timestamp: '2026-08-12 03:11:00+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/segtree/persistent_segtree.test.cpp
   - verify/ds/persistent_cow.test.cpp
+  - verify/ds/segtree/persistent_segtree.test.cpp
 documentation_of: ds/segtree/persistent_segtree.hpp
 layout: document
 title: Persistent Segment Tree
@@ -387,12 +387,12 @@ when the whole available range satisfies the predicate.
 | `template <typename U> explicit PersistentSegtree(const std::vector<U>& v)` | Builds using `Monoid::make(value)`, then `make(value, index)`, then conversion to `T`, in that priority order. | $O(N)$ |
 | `PersistentSegtree(const PersistentSegtree& other)` | Shares the old version's nodes. | $O(1)$ |
 | `PersistentSegtree(PersistentSegtree&& other) noexcept` | Transfers the version handle and empties `other`. | $O(1)$ |
-| `PersistentSegtree& operator=(const PersistentSegtree& other)` | Releases this handle and shares `other`'s version. | $O(F + 1)$ |
-| `PersistentSegtree& operator=(PersistentSegtree&& other) noexcept` | Releases this handle, transfers the version, and empties `other`. | $O(F + 1)$ |
-| `~PersistentSegtree()` | Releases this handle's nodes. | $O(F + 1)$ |
+| `PersistentSegtree& operator=(const PersistentSegtree& other)` | Releases this handle and shares `other`'s version. | $O(F)$ |
+| `PersistentSegtree& operator=(PersistentSegtree&& other) noexcept` | Releases this handle, transfers the version, and empties `other`. | $O(F)$ |
+| `~PersistentSegtree()` | Releases this handle's nodes. | $O(F)$ |
 | `int size() const` | Returns the number of elements. | $O(1)$ |
 | `bool empty() const` | Returns whether the tree is empty. | $O(1)$ |
-| `void release()` | Releases this version and makes this handle empty. | $O(F + 1)$ |
+| `void release()` | Releases this version and makes this handle empty. | $O(F)$ |
 | `std::size_t node_count() const` | Returns the number of live nodes in the shared version family. | $O(1)$ |
 | `PersistentSegtree set(int p, T x) const` | Returns a new version where index `p` is assigned `x`. | $O(\log N)$ |
 | `void set_inplace(int p, T x)` | Assigns `x` in this version using copy-on-write. | $O(\log N)$ |
@@ -406,7 +406,8 @@ when the whole available range satisfies the predicate.
 | `template <class F> int min_left(int r, F f) const` | Returns the smallest `l` such that `f(prod(l, r))` is `true`. | $O(\log N)$ |
 
 Here $F$ is the number of nodes that become unreachable when releasing the old
-handle. It is unrelated to the predicate template parameter `F`. Copying a version is
+handle. Releasing a handle takes $O(1)$ time if no nodes are freed.
+$F$ is unrelated to the predicate template parameter `F`. Copying a version is
 $O(1)$. Released node slots are reused by later updates in the same family.
 
 ## Example

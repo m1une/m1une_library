@@ -411,28 +411,28 @@ data:
     \ m1une\n\n\n#line 1 \"acted_monoid/range_affine_range_sum.hpp\"\n\n\n\n#line\
     \ 5 \"acted_monoid/range_affine_range_sum.hpp\"\n\nnamespace m1une {\nnamespace\
     \ acted_monoid {\n\ntemplate <typename T>\nstruct RangeAffineRangeSumNode {\n\
-    \    T sum;\n    int size;\n};\n\n// Designed to accept Modint or similar types\
-    \ as T\ntemplate <typename T>\nstruct RangeAffineRangeSum {\n    using value_type\
+    \    T sum;\n    long long size;\n};\n\n// Designed to accept Modint or similar\
+    \ types as T\ntemplate <typename T>\nstruct RangeAffineRangeSum {\n    using value_type\
     \ = RangeAffineRangeSumNode<T>;\n    using operator_type = std::pair<T, T>;  //\
     \ {a, b} for ax + b\n    static constexpr bool commutative = true;\n    static\
     \ constexpr bool operator_commutative = false;\n\n    // Value Monoid\n    static\
     \ constexpr value_type id() {\n        return {T(0), 0};\n    }\n    static constexpr\
     \ value_type op(const value_type& a, const value_type& b) {\n        return {a.sum\
-    \ + b.sum, a.size + b.size};\n    }\n    static constexpr int size(const value_type&\
-    \ value) {\n        return value.size;\n    }\n\n    // Operator Monoid (Affine\
-    \ Composition)\n    // f(x) = a1*x + b1, g(x) = a2*x + b2\n    // f(g(x)) = a1*(a2*x\
-    \ + b2) + b1 = (a1*a2)*x + (a1*b2 + b1)\n    static constexpr operator_type op_id()\
-    \ {\n        return {T(1), T(0)};\n    }\n    static constexpr operator_type op_comp(const\
-    \ operator_type& f, const operator_type& g) {\n        return {f.first * g.first,\
-    \ f.first * g.second + f.second};\n    }\n\n    // Mapping\n    // \\sum (a*x_i\
-    \ + b) = a * \\sum x_i + b * size\n    static constexpr value_type mapping(const\
-    \ operator_type& f, const value_type& x) {\n        return {f.first * x.sum +\
-    \ f.second * T(x.size), x.size};\n    }\n\n    // Helper for initializing a leaf\
-    \ node\n    static constexpr value_type make(const T& val) {\n        return {val,\
-    \ 1};\n    }\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\n\n\
-    #line 1 \"acted_monoid/range_affine_range_sum_of_squares.hpp\"\n\n\n\n#line 5\
-    \ \"acted_monoid/range_affine_range_sum_of_squares.hpp\"\n\nnamespace m1une {\n\
-    namespace acted_monoid {\n\ntemplate <typename T>\nstruct RangeAffineRangeSumOfSquaresNode\
+    \ + b.sum, a.size + b.size};\n    }\n    static constexpr long long size(const\
+    \ value_type& value) {\n        return value.size;\n    }\n\n    // Operator Monoid\
+    \ (Affine Composition)\n    // f(x) = a1*x + b1, g(x) = a2*x + b2\n    // f(g(x))\
+    \ = a1*(a2*x + b2) + b1 = (a1*a2)*x + (a1*b2 + b1)\n    static constexpr operator_type\
+    \ op_id() {\n        return {T(1), T(0)};\n    }\n    static constexpr operator_type\
+    \ op_comp(const operator_type& f, const operator_type& g) {\n        return {f.first\
+    \ * g.first, f.first * g.second + f.second};\n    }\n\n    // Mapping\n    //\
+    \ \\sum (a*x_i + b) = a * \\sum x_i + b * size\n    static constexpr value_type\
+    \ mapping(const operator_type& f, const value_type& x) {\n        return {f.first\
+    \ * x.sum + f.second * T(x.size), x.size};\n    }\n\n    // Helper for initializing\
+    \ a leaf node\n    static constexpr value_type make(const T& val) {\n        return\
+    \ {val, 1};\n    }\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\
+    \n\n#line 1 \"acted_monoid/range_affine_range_sum_of_squares.hpp\"\n\n\n\n#line\
+    \ 5 \"acted_monoid/range_affine_range_sum_of_squares.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace acted_monoid {\n\ntemplate <typename T>\nstruct RangeAffineRangeSumOfSquaresNode\
     \ {\n    T sum_sq;\n    T sum;\n    long long size;\n};\n\n// Designed to work\
     \ with standard scalars or Modint types\ntemplate <typename T>\nstruct RangeAffineRangeSumOfSquares\
     \ {\n    using value_type = RangeAffineRangeSumOfSquaresNode<T>;\n    using operator_type\
@@ -1652,7 +1652,7 @@ data:
   isVerificationFile: true
   path: verify/monoid/commutative_flags.test.cpp
   requiredBy: []
-  timestamp: '2026-10-24 12:29:25+09:00'
+  timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/monoid/commutative_flags.test.cpp

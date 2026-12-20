@@ -84,8 +84,8 @@ data:
   isVerificationFile: false
   path: algo/sequence/subset_sum.hpp
   requiredBy:
-  - algo/all.hpp
   - algo/sequence/all.hpp
+  - algo/all.hpp
   timestamp: '2026-07-07 21:49:48+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
@@ -104,6 +104,17 @@ order, and a two-pointer scan finds the best compatible pair.
 The sorted half-sum lists are also exposed for other meet-in-the-middle
 algorithms. Every subset sum of the original array can be written as
 `left_sums[i] + right_sums[j]`.
+
+### Choosing a subset sum algorithm
+
+Let $N$ be the number of items and $L$ the sum limit. Each item can be used once.
+
+| Goal | When to use it | Function |
+| --- | --- | --- |
+| Check every sum from $0$ to $L$ | Nonnegative weights and a manageable $L$ | [`subset_sum_reachable`](https://m1une.github.io/m1une_library/algo/dp/knapsack.hpp) |
+| Maximize the sum up to $L$ | Nonnegative weights and a manageable $L$ | [`subset_sum_max_value`](https://m1une.github.io/m1une_library/algo/dp/knapsack.hpp) |
+| Maximize the sum up to $L$ | Small $N$, especially with large or negative weights | `maximum_subset_sum` on this page |
+{: .choice-list}
 
 ## Template Parameters
 

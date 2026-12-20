@@ -213,16 +213,16 @@ data:
   isVerificationFile: false
   path: math/number_theory.hpp
   requiredBy:
-  - math/all.hpp
   - math/binomial_coefficient_mod.hpp
+  - math/all.hpp
   timestamp: '2026-07-01 22:14:13+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/binomial_coefficient_mod.test.cpp
   - verify/math/floor_sum.test.cpp
-  - verify/math/generalized_floor_sum.test.cpp
   - verify/math/extended_gcd.test.cpp
   - verify/math/math_algorithms.test.cpp
+  - verify/math/generalized_floor_sum.test.cpp
+  - verify/math/binomial_coefficient_mod.test.cpp
 documentation_of: math/number_theory.hpp
 layout: document
 title: Number Theory
@@ -390,12 +390,12 @@ Let $k$ be the number of congruences and $M$ the largest input modulus
 
 | Function | Time |
 | --- | --- |
-| `extended_gcd(a, b)` | $O(\log(\max(\lvert a\rvert,\lvert b\rvert)+2))$ |
-| `pow_mod(a, e, m)` | $O(\log(e+2))$ |
-| `inv_gcd(a, m)` | $O(\log(m+1))$ |
-| `inv_mod(a, m)` | $O(\log(m+1))$ |
-| `crt(remainders, moduli)` | $O(1+k\log(M+1))$ |
-| `floor_sum(n, m, a, b)` | $O(\log(m+1))$ |
+| `extended_gcd(a, b)` | $O(\log \max(\lvert a\rvert,\lvert b\rvert))$ |
+| `pow_mod(a, e, m)` | $O(\log e)$ |
+| `inv_gcd(a, m)` | $O(\log m)$ |
+| `inv_mod(a, m)` | $O(\log m)$ |
+| `crt(remainders, moduli)` | $O(k\log M)$ |
+| `floor_sum(n, m, a, b)` | $O(\log m)$ |
 
 Each call uses $O(1)$ auxiliary space. `crt` reads both input vectors by
 const reference.

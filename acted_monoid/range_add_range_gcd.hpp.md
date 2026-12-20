@@ -107,17 +107,17 @@ GCD operations. Complexities count fixed-width arithmetic operations.
 | Signature | Behavior | Time |
 | --- | --- | --- |
 | `value_type id()` | Empty-range identity. | $O(1)$ |
-| `value_type op(const value_type& a, const value_type& b)` | Merges two nodes; an empty node is ignored. | $O(\log(V+2))$ |
+| `value_type op(const value_type& a, const value_type& b)` | Merges two nodes; an empty node is ignored. | $O(\log V)$ |
 | `operator_type op_id()` | Returns zero, the identity addition. | $O(1)$ |
 | `operator_type op_comp(const operator_type& f, const operator_type& g)` | Returns `f + g`, applying `g` then `f`. | $O(1)$ |
 | `value_type mapping(const operator_type& f, const value_type& x)` | Adds `f` to the represented elements; preserves an empty node. | $O(1)$ |
 | `value_type make(const T& val)` | Makes a singleton node. | $O(1)$ |
-| `T gcd(const value_type& x)` | Returns the nonnegative range GCD; returns zero for an empty range or all-zero range. | $O(\log(V+2))$ |
+| `T gcd(const value_type& x)` | Returns the nonnegative range GCD; returns zero for an empty range or all-zero range. | $O(\log V)$ |
 
 The tag has no state or explicit constructors. Every node uses $O(1)$ space.
 With `LazySegtree`, building from $n$ scalar values costs
-$O(n\log(V+2))$ time and $O(n)$ space. Range additions, point assignments,
-and range GCD queries cost $O(\log(n+2)\log(V+2))$ time in the worst case.
+$O(n\log V)$ time and $O(n)$ space. Range additions, point assignments,
+and range GCD queries cost $O(\log n\log V)$ time in the worst case.
 Build from a vector of scalar values (or `make` nodes): the size-only tree
 constructor initializes empty identities, rather than zero-valued leaves.
 

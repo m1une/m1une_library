@@ -841,111 +841,120 @@ data:
     \ \"math/fps/convolution.hpp\"\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n#pragma GCC pop_options\n\
     #endif\n\n#line 1 \"math/modint.hpp\"\n\n\n\n#line 7 \"math/modint.hpp\"\n#include\
     \ <iostream>\n#line 10 \"math/modint.hpp\"\n\nnamespace m1une {\nnamespace math\
-    \ {\n\ntemplate <uint32_t Modulus>\nstruct ModInt {\n    static_assert(0 < Modulus,\
-    \ \"Modulus must be positive\");\n\n   private:\n    uint32_t _v;\n\n    // For\
-    \ moduli greater than one, zero marks a missing inverse.\n    static constexpr\
-    \ uint32_t inverse_or_zero(uint32_t value) noexcept {\n        int64_t a = Modulus,\
-    \ b = value, u = 0, v = 1;\n        while (b) {\n            const int64_t t =\
-    \ a / b;\n            a -= t * b;\n            std::swap(a, b);\n            u\
-    \ -= t * v;\n            std::swap(u, v);\n        }\n        if (a != 1) return\
-    \ 0;\n        if (u < 0) u += Modulus;\n        return static_cast<uint32_t>(u);\n\
-    \    }\n\n    static constexpr auto small_inverses = [] {\n        std::array<uint32_t,\
-    \ 16> table{};\n        for (uint32_t i = 1; i <= table.size() && i < Modulus;\
-    \ ++i) {\n            table[i - 1] = inverse_or_zero(i);\n        }\n        return\
-    \ table;\n    }();\n\n   public:\n    static constexpr uint32_t mod() {\n    \
-    \    return Modulus;\n    }\n\n    static constexpr ModInt raw(uint32_t v) noexcept\
-    \ {\n        ModInt x;\n        x._v = v;\n        return x;\n    }\n\n    constexpr\
-    \ ModInt() noexcept : _v(0) {}\n\n    template <class Integer, std::enable_if_t<std::is_integral_v<Integer>,\
-    \ int> = 0>\n    constexpr ModInt(Integer v) noexcept {\n        if constexpr\
-    \ (std::is_signed_v<Integer>) {\n            int64_t x = static_cast<int64_t>(v)\
-    \ % static_cast<int64_t>(Modulus);\n            if (x < 0) x += Modulus;\n   \
-    \         _v = static_cast<uint32_t>(x);\n        } else {\n            _v = static_cast<uint32_t>(static_cast<uint64_t>(v)\
-    \ % Modulus);\n        }\n    }\n\n    constexpr uint32_t val() const noexcept\
-    \ {\n        return _v;\n    }\n\n    constexpr ModInt& operator++() noexcept\
-    \ {\n        _v++;\n        if (_v == Modulus) _v = 0;\n        return *this;\n\
-    \    }\n\n    constexpr ModInt& operator--() noexcept {\n        if (_v == 0)\
-    \ _v = Modulus;\n        _v--;\n        return *this;\n    }\n\n    constexpr\
-    \ ModInt operator++(int) noexcept {\n        ModInt res = *this;\n        ++*this;\n\
-    \        return res;\n    }\n\n    constexpr ModInt operator--(int) noexcept {\n\
-    \        ModInt res = *this;\n        --*this;\n        return res;\n    }\n\n\
-    \    constexpr ModInt& operator+=(const ModInt& rhs) noexcept {\n        _v +=\
-    \ rhs._v;\n        if (_v >= Modulus) _v -= Modulus;\n        return *this;\n\
-    \    }\n\n    constexpr ModInt& operator-=(const ModInt& rhs) noexcept {\n   \
-    \     _v -= rhs._v;\n        if (_v >= Modulus) _v += Modulus;\n        return\
-    \ *this;\n    }\n\n    constexpr ModInt& operator*=(const ModInt& rhs) noexcept\
-    \ {\n        uint64_t z = _v;\n        z *= rhs._v;\n        _v = static_cast<uint32_t>(z\
-    \ % Modulus);\n        return *this;\n    }\n\n    constexpr ModInt& operator/=(const\
-    \ ModInt& rhs) noexcept {\n        return *this *= rhs.inv();\n    }\n\n    constexpr\
-    \ ModInt operator+(const ModInt& rhs) const noexcept {\n        return ModInt(*this)\
-    \ += rhs;\n    }\n    constexpr ModInt operator-(const ModInt& rhs) const noexcept\
-    \ {\n        return ModInt(*this) -= rhs;\n    }\n    constexpr ModInt operator*(const\
-    \ ModInt& rhs) const noexcept {\n        return ModInt(*this) *= rhs;\n    }\n\
-    \    constexpr ModInt operator/(const ModInt& rhs) const noexcept {\n        return\
-    \ ModInt(*this) /= rhs;\n    }\n\n    constexpr bool operator==(const ModInt&\
-    \ rhs) const noexcept {\n        return _v == rhs._v;\n    }\n    constexpr bool\
-    \ operator!=(const ModInt& rhs) const noexcept {\n        return _v != rhs._v;\n\
-    \    }\n\n    constexpr ModInt pow(long long n) const noexcept {\n        ModInt\
-    \ res = raw(1 % Modulus);\n        ModInt x = n < 0 ? inv() : *this;\n       \
-    \ uint64_t exponent = n < 0 ? uint64_t(-(n + 1)) + 1 : uint64_t(n);\n        while\
-    \ (exponent > 0) {\n            if (exponent & 1) res *= x;\n            x *=\
-    \ x;\n            exponent >>= 1;\n        }\n        return res;\n    }\n\n \
-    \   constexpr ModInt inv() const noexcept {\n        const uint32_t index = _v\
-    \ - 1;\n        const uint32_t result = index < small_inverses.size()\n      \
-    \      ? small_inverses[index]\n            : inverse_or_zero(_v);\n        assert(result\
-    \ != 0 || Modulus == 1);\n        return raw(result);\n    }\n\n    friend std::ostream&\
-    \ operator<<(std::ostream& os, const ModInt& rhs) {\n        return os << rhs._v;\n\
-    \    }\n\n    friend std::istream& operator>>(std::istream& is, ModInt& rhs) {\n\
-    \        long long v;\n        is >> v;\n        rhs = ModInt(v);\n        return\
-    \ is;\n    }\n};\n\nusing modint998244353 = ModInt<998244353>;\nusing modint1000000007\
-    \ = ModInt<1000000007>;\n\ntemplate <int Id = 0>\nstruct DynamicModInt {\n   private:\n\
-    \    uint32_t _v;\n    inline static uint32_t _mod = 1;\n\n   public:\n    static\
-    \ uint32_t mod() noexcept {\n        return _mod;\n    }\n\n    static void set_mod(uint32_t\
-    \ modulus) noexcept {\n        assert(modulus > 0);\n        assert(modulus <=\
-    \ uint32_t(1) << 31);\n        _mod = modulus;\n    }\n\n    static DynamicModInt\
-    \ raw(uint32_t v) noexcept {\n        assert(v < _mod);\n        DynamicModInt\
-    \ x;\n        x._v = v;\n        return x;\n    }\n\n    DynamicModInt() noexcept\
-    \ : _v(0) {}\n\n    template <class Integer, std::enable_if_t<std::is_integral_v<Integer>,\
-    \ int> = 0>\n    DynamicModInt(Integer v) noexcept {\n        if constexpr (std::is_signed_v<Integer>)\
-    \ {\n            int64_t x = static_cast<int64_t>(v) % static_cast<int64_t>(_mod);\n\
-    \            if (x < 0) x += _mod;\n            _v = static_cast<uint32_t>(x);\n\
-    \        } else {\n            _v = static_cast<uint32_t>(static_cast<uint64_t>(v)\
-    \ % _mod);\n        }\n    }\n\n    uint32_t val() const noexcept {\n        return\
-    \ _v;\n    }\n\n    DynamicModInt& operator++() noexcept {\n        _v++;\n  \
-    \      if (_v == _mod) _v = 0;\n        return *this;\n    }\n\n    DynamicModInt&\
-    \ operator--() noexcept {\n        if (_v == 0) _v = _mod;\n        _v--;\n  \
-    \      return *this;\n    }\n\n    DynamicModInt operator++(int) noexcept {\n\
-    \        DynamicModInt result = *this;\n        ++*this;\n        return result;\n\
-    \    }\n\n    DynamicModInt operator--(int) noexcept {\n        DynamicModInt\
-    \ result = *this;\n        --*this;\n        return result;\n    }\n\n    DynamicModInt&\
-    \ operator+=(const DynamicModInt& rhs) noexcept {\n        _v += rhs._v;\n   \
-    \     if (_v >= _mod) _v -= _mod;\n        return *this;\n    }\n\n    DynamicModInt&\
-    \ operator-=(const DynamicModInt& rhs) noexcept {\n        _v -= rhs._v;\n   \
-    \     if (_v >= _mod) _v += _mod;\n        return *this;\n    }\n\n    DynamicModInt&\
-    \ operator*=(const DynamicModInt& rhs) noexcept {\n        _v = static_cast<uint32_t>(uint64_t(_v)\
-    \ * rhs._v % _mod);\n        return *this;\n    }\n\n    DynamicModInt& operator/=(const\
+    \ {\nnamespace modint_detail {\n\n// Some standard libraries exclude the 128-bit\
+    \ extension in strict C++ mode.\ntemplate <class T>\nconcept IntegerInput = std::is_integral_v<T>\
+    \ || std::is_same_v<T, __int128_t>\n                    || std::is_same_v<T, __uint128_t>;\n\
+    \ntemplate <IntegerInput T>\nconstexpr uint32_t normalize(T value, uint32_t mod)\
+    \ noexcept {\n    if constexpr (std::is_signed_v<T> || std::is_same_v<T, __int128_t>)\
+    \ {\n        using Wide = std::conditional_t<(sizeof(T) > sizeof(int64_t)), T,\
+    \ int64_t>;\n        Wide x = static_cast<Wide>(value) % static_cast<Wide>(mod);\n\
+    \        if (x < 0) x += mod;\n        return static_cast<uint32_t>(x);\n    }\
+    \ else {\n        return static_cast<uint32_t>(value % mod);\n    }\n}\n\n}  //\
+    \ namespace modint_detail\n\ntemplate <uint32_t Modulus>\nstruct ModInt {\n  \
+    \  static_assert(0 < Modulus, \"Modulus must be positive\");\n\n   private:\n\
+    \    uint32_t _v;\n\n    // For moduli greater than one, zero marks a missing\
+    \ inverse.\n    static constexpr uint32_t inverse_or_zero(uint32_t value) noexcept\
+    \ {\n        int64_t a = Modulus, b = value, u = 0, v = 1;\n        while (b)\
+    \ {\n            const int64_t t = a / b;\n            a -= t * b;\n         \
+    \   std::swap(a, b);\n            u -= t * v;\n            std::swap(u, v);\n\
+    \        }\n        if (a != 1) return 0;\n        if (u < 0) u += Modulus;\n\
+    \        return static_cast<uint32_t>(u);\n    }\n\n    static constexpr auto\
+    \ small_inverses = [] {\n        std::array<uint32_t, 16> table{};\n        for\
+    \ (uint32_t i = 1; i <= table.size() && i < Modulus; ++i) {\n            table[i\
+    \ - 1] = inverse_or_zero(i);\n        }\n        return table;\n    }();\n\n \
+    \  public:\n    static constexpr uint32_t mod() {\n        return Modulus;\n \
+    \   }\n\n    static constexpr ModInt raw(uint32_t v) noexcept {\n        ModInt\
+    \ x;\n        x._v = v;\n        return x;\n    }\n\n    constexpr ModInt() noexcept\
+    \ : _v(0) {}\n\n    template <modint_detail::IntegerInput Integer>\n    constexpr\
+    \ ModInt(Integer v) noexcept : _v(modint_detail::normalize(v, Modulus)) {}\n\n\
+    \    constexpr uint32_t val() const noexcept {\n        return _v;\n    }\n\n\
+    \    constexpr ModInt& operator++() noexcept {\n        _v++;\n        if (_v\
+    \ == Modulus) _v = 0;\n        return *this;\n    }\n\n    constexpr ModInt& operator--()\
+    \ noexcept {\n        if (_v == 0) _v = Modulus;\n        _v--;\n        return\
+    \ *this;\n    }\n\n    constexpr ModInt operator++(int) noexcept {\n        ModInt\
+    \ res = *this;\n        ++*this;\n        return res;\n    }\n\n    constexpr\
+    \ ModInt operator--(int) noexcept {\n        ModInt res = *this;\n        --*this;\n\
+    \        return res;\n    }\n\n    constexpr ModInt& operator+=(const ModInt&\
+    \ rhs) noexcept {\n        if constexpr (Modulus <= (uint32_t(1) << 31)) {\n \
+    \           _v += rhs._v;\n            if (_v >= Modulus) _v -= Modulus;\n   \
+    \     } else {\n            const uint64_t sum = uint64_t(_v) + rhs._v;\n    \
+    \        _v = static_cast<uint32_t>(sum >= Modulus ? sum - Modulus : sum);\n \
+    \       }\n        return *this;\n    }\n\n    constexpr ModInt& operator-=(const\
+    \ ModInt& rhs) noexcept {\n        const bool borrow = _v < rhs._v;\n        _v\
+    \ -= rhs._v;\n        if (borrow) _v += Modulus;\n        return *this;\n    }\n\
+    \n    constexpr ModInt& operator*=(const ModInt& rhs) noexcept {\n        uint64_t\
+    \ z = _v;\n        z *= rhs._v;\n        _v = static_cast<uint32_t>(z % Modulus);\n\
+    \        return *this;\n    }\n\n    constexpr ModInt& operator/=(const ModInt&\
+    \ rhs) noexcept {\n        return *this *= rhs.inv();\n    }\n\n    constexpr\
+    \ ModInt operator-() const noexcept {\n        return raw(_v == 0 ? 0 : Modulus\
+    \ - _v);\n    }\n\n    constexpr ModInt operator+(const ModInt& rhs) const noexcept\
+    \ {\n        return ModInt(*this) += rhs;\n    }\n    constexpr ModInt operator-(const\
+    \ ModInt& rhs) const noexcept {\n        return ModInt(*this) -= rhs;\n    }\n\
+    \    constexpr ModInt operator*(const ModInt& rhs) const noexcept {\n        return\
+    \ ModInt(*this) *= rhs;\n    }\n    constexpr ModInt operator/(const ModInt& rhs)\
+    \ const noexcept {\n        return ModInt(*this) /= rhs;\n    }\n\n    constexpr\
+    \ bool operator==(const ModInt& rhs) const noexcept {\n        return _v == rhs._v;\n\
+    \    }\n    constexpr bool operator!=(const ModInt& rhs) const noexcept {\n  \
+    \      return _v != rhs._v;\n    }\n\n    constexpr ModInt pow(long long n) const\
+    \ noexcept {\n        ModInt res = raw(1 % Modulus);\n        ModInt x = n < 0\
+    \ ? inv() : *this;\n        uint64_t exponent = n < 0 ? uint64_t(-(n + 1)) + 1\
+    \ : uint64_t(n);\n        while (exponent > 0) {\n            if (exponent & 1)\
+    \ res *= x;\n            x *= x;\n            exponent >>= 1;\n        }\n   \
+    \     return res;\n    }\n\n    constexpr ModInt inv() const noexcept {\n    \
+    \    const uint32_t index = _v - 1;\n        const uint32_t result = index < small_inverses.size()\n\
+    \            ? small_inverses[index]\n            : inverse_or_zero(_v);\n   \
+    \     assert(result != 0 || Modulus == 1);\n        return raw(result);\n    }\n\
+    \n    friend std::ostream& operator<<(std::ostream& os, const ModInt& rhs) {\n\
+    \        return os << rhs._v;\n    }\n\n    friend std::istream& operator>>(std::istream&\
+    \ is, ModInt& rhs) {\n        long long v;\n        is >> v;\n        rhs = ModInt(v);\n\
+    \        return is;\n    }\n};\n\nusing modint998244353 = ModInt<998244353>;\n\
+    using modint1000000007 = ModInt<1000000007>;\n\ntemplate <int Id = 0>\nstruct\
+    \ DynamicModInt {\n   private:\n    uint32_t _v;\n    inline static uint32_t _mod\
+    \ = 1;\n\n   public:\n    static uint32_t mod() noexcept {\n        return _mod;\n\
+    \    }\n\n    static void set_mod(uint32_t modulus) noexcept {\n        assert(modulus\
+    \ > 0);\n        assert(modulus <= uint32_t(1) << 31);\n        _mod = modulus;\n\
+    \    }\n\n    static DynamicModInt raw(uint32_t v) noexcept {\n        assert(v\
+    \ < _mod);\n        DynamicModInt x;\n        x._v = v;\n        return x;\n \
+    \   }\n\n    DynamicModInt() noexcept : _v(0) {}\n\n    template <modint_detail::IntegerInput\
+    \ Integer>\n    DynamicModInt(Integer v) noexcept : _v(modint_detail::normalize(v,\
+    \ _mod)) {}\n\n    uint32_t val() const noexcept {\n        return _v;\n    }\n\
+    \n    DynamicModInt& operator++() noexcept {\n        _v++;\n        if (_v ==\
+    \ _mod) _v = 0;\n        return *this;\n    }\n\n    DynamicModInt& operator--()\
+    \ noexcept {\n        if (_v == 0) _v = _mod;\n        _v--;\n        return *this;\n\
+    \    }\n\n    DynamicModInt operator++(int) noexcept {\n        DynamicModInt\
+    \ result = *this;\n        ++*this;\n        return result;\n    }\n\n    DynamicModInt\
+    \ operator--(int) noexcept {\n        DynamicModInt result = *this;\n        --*this;\n\
+    \        return result;\n    }\n\n    DynamicModInt& operator+=(const DynamicModInt&\
+    \ rhs) noexcept {\n        _v += rhs._v;\n        if (_v >= _mod) _v -= _mod;\n\
+    \        return *this;\n    }\n\n    DynamicModInt& operator-=(const DynamicModInt&\
+    \ rhs) noexcept {\n        _v -= rhs._v;\n        if (_v >= _mod) _v += _mod;\n\
+    \        return *this;\n    }\n\n    DynamicModInt& operator*=(const DynamicModInt&\
+    \ rhs) noexcept {\n        _v = static_cast<uint32_t>(uint64_t(_v) * rhs._v %\
+    \ _mod);\n        return *this;\n    }\n\n    DynamicModInt& operator/=(const\
     \ DynamicModInt& rhs) noexcept {\n        return *this *= rhs.inv();\n    }\n\n\
-    \    DynamicModInt operator+(const DynamicModInt& rhs) const noexcept {\n    \
-    \    return DynamicModInt(*this) += rhs;\n    }\n\n    DynamicModInt operator-(const\
-    \ DynamicModInt& rhs) const noexcept {\n        return DynamicModInt(*this) -=\
-    \ rhs;\n    }\n\n    DynamicModInt operator*(const DynamicModInt& rhs) const noexcept\
-    \ {\n        return DynamicModInt(*this) *= rhs;\n    }\n\n    DynamicModInt operator/(const\
-    \ DynamicModInt& rhs) const noexcept {\n        return DynamicModInt(*this) /=\
-    \ rhs;\n    }\n\n    bool operator==(const DynamicModInt& rhs) const noexcept\
-    \ {\n        return _v == rhs._v;\n    }\n\n    bool operator!=(const DynamicModInt&\
-    \ rhs) const noexcept {\n        return _v != rhs._v;\n    }\n\n    DynamicModInt\
-    \ pow(long long exponent) const noexcept {\n        DynamicModInt result = raw(1\
-    \ % _mod);\n        DynamicModInt base = exponent < 0 ? inv() : *this;\n     \
-    \   uint64_t magnitude =\n            exponent < 0 ? uint64_t(-(exponent + 1))\
-    \ + 1 : uint64_t(exponent);\n        while (magnitude > 0) {\n            if (magnitude\
-    \ & 1) result *= base;\n            base *= base;\n            magnitude >>= 1;\n\
-    \        }\n        return result;\n    }\n\n    DynamicModInt inv() const noexcept\
-    \ {\n        int64_t a = _v, b = _mod, u = 1, v = 0;\n        while (b) {\n  \
-    \          int64_t quotient = a / b;\n            a -= quotient * b;\n       \
-    \     std::swap(a, b);\n            u -= quotient * v;\n            std::swap(u,\
-    \ v);\n        }\n        assert(a == 1);\n        u %= _mod;\n        if (u <\
-    \ 0) u += _mod;\n        return raw(static_cast<uint32_t>(u));\n    }\n\n    friend\
-    \ std::ostream& operator<<(std::ostream& os, const DynamicModInt& rhs) {\n   \
-    \     return os << rhs._v;\n    }\n\n    friend std::istream& operator>>(std::istream&\
+    \    DynamicModInt operator-() const noexcept {\n        return raw(_v == 0 ?\
+    \ 0 : _mod - _v);\n    }\n\n    DynamicModInt operator+(const DynamicModInt& rhs)\
+    \ const noexcept {\n        return DynamicModInt(*this) += rhs;\n    }\n\n   \
+    \ DynamicModInt operator-(const DynamicModInt& rhs) const noexcept {\n       \
+    \ return DynamicModInt(*this) -= rhs;\n    }\n\n    DynamicModInt operator*(const\
+    \ DynamicModInt& rhs) const noexcept {\n        return DynamicModInt(*this) *=\
+    \ rhs;\n    }\n\n    DynamicModInt operator/(const DynamicModInt& rhs) const noexcept\
+    \ {\n        return DynamicModInt(*this) /= rhs;\n    }\n\n    bool operator==(const\
+    \ DynamicModInt& rhs) const noexcept {\n        return _v == rhs._v;\n    }\n\n\
+    \    bool operator!=(const DynamicModInt& rhs) const noexcept {\n        return\
+    \ _v != rhs._v;\n    }\n\n    DynamicModInt pow(long long exponent) const noexcept\
+    \ {\n        DynamicModInt result = raw(1 % _mod);\n        DynamicModInt base\
+    \ = exponent < 0 ? inv() : *this;\n        uint64_t magnitude =\n            exponent\
+    \ < 0 ? uint64_t(-(exponent + 1)) + 1 : uint64_t(exponent);\n        while (magnitude\
+    \ > 0) {\n            if (magnitude & 1) result *= base;\n            base *=\
+    \ base;\n            magnitude >>= 1;\n        }\n        return result;\n   \
+    \ }\n\n    DynamicModInt inv() const noexcept {\n        int64_t a = _v, b = _mod,\
+    \ u = 1, v = 0;\n        while (b) {\n            int64_t quotient = a / b;\n\
+    \            a -= quotient * b;\n            std::swap(a, b);\n            u -=\
+    \ quotient * v;\n            std::swap(u, v);\n        }\n        assert(a ==\
+    \ 1);\n        u %= _mod;\n        if (u < 0) u += _mod;\n        return raw(static_cast<uint32_t>(u));\n\
+    \    }\n\n    friend std::ostream& operator<<(std::ostream& os, const DynamicModInt&\
+    \ rhs) {\n        return os << rhs._v;\n    }\n\n    friend std::istream& operator>>(std::istream&\
     \ is, DynamicModInt& rhs) {\n        long long value;\n        is >> value;\n\
     \        rhs = DynamicModInt(value);\n        return is;\n    }\n};\n\n}  // namespace\
     \ math\n}  // namespace m1une\n\n\n#line 29 \"math/fps/convolution.hpp\"\n\nnamespace\
@@ -1580,7 +1589,7 @@ data:
     \ / 2] * half;\n    }\n    return result;\n}\n\n}  // namespace graph\n}  // namespace\
     \ m1une\n\n\n#line 1 \"graph/directed.hpp\"\n\n\n\n#line 1 \"graph/cycle_detection.hpp\"\
     \n\n\n\n#line 7 \"graph/cycle_detection.hpp\"\n\n#line 1 \"graph/graph.hpp\"\n\
-    \n\n\n#line 8 \"graph/graph.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\n\
+    \n\n\n#line 9 \"graph/graph.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\n\
     template <class T = int>\nstruct Edge {\n    using cost_type = T;\n\n    int from;\n\
     \    int to;\n    T cost;\n    int id;\n    bool alive;\n\n    Edge() : from(-1),\
     \ to(-1), cost(T()), id(-1), alive(true) {}\n    Edge(int from_, int to_, T cost_\
@@ -1608,7 +1617,13 @@ data:
     \     _g[u].push_back(edge_type(u, v, cost, id));\n        int v_idx = int(_g[v].size());\n\
     \        _g[v].push_back(edge_type(v, u, cost, id));\n        _edge_positions.emplace_back();\n\
     \        _edge_positions.back().push_back({u, u_idx});\n        _edge_positions.back().push_back({v,\
-    \ v_idx});\n        return id;\n    }\n\n    void set_edge_alive(int id, bool\
+    \ v_idx});\n        return id;\n    }\n\n    // Rebuild the edge-id index after\
+    \ sorting, including both arcs of a loop.\n    template <class Compare>\n    void\
+    \ sort_adjacency(Compare comp) {\n        for (auto& arcs : _g) std::sort(arcs.begin(),\
+    \ arcs.end(), comp);\n        for (auto& positions : _edge_positions) positions.size\
+    \ = 0;\n        for (int v = 0; v < _n; ++v) {\n            for (int i = 0; i\
+    \ < int(_g[v].size()); ++i) {\n                _edge_positions[_g[v][i].id].push_back({v,\
+    \ i});\n            }\n        }\n    }\n\n    void set_edge_alive(int id, bool\
     \ alive) {\n        assert(0 <= id && id < _edge_count);\n        for (int i =\
     \ 0; i < _edge_positions[id].size; ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n\
     \            _g[v][idx].alive = alive;\n        }\n    }\n\n    void erase_edge(int\
@@ -1710,25 +1725,26 @@ data:
     namespace m1une {\nnamespace graph {\n\ntemplate <class T>\nstruct DagLongestPathResult\
     \ {\n    std::vector<T> dist;\n    std::vector<int> parent;\n    std::vector<int>\
     \ parent_edge;\n    std::vector<int> topological_order;\n    T neg_inf;\n\n  \
-    \  bool reachable(int v) const {\n        assert(0 <= v && v < int(dist.size()));\n\
-    \        return dist[v] != neg_inf;\n    }\n\n    std::vector<int> path(int t)\
-    \ const {\n        assert(reachable(t));\n        std::vector<int> result;\n \
-    \       for (int v = t; v != -1; v = parent[v]) result.push_back(v);\n       \
-    \ std::reverse(result.begin(), result.end());\n        return result;\n    }\n\
-    };\n\ntemplate <class T>\nstd::optional<DagLongestPathResult<T>> dag_longest_path(\n\
+    \  std::vector<bool> reached;\n\n    bool reachable(int v) const {\n        assert(0\
+    \ <= v && v < int(dist.size()));\n        return reached[v];\n    }\n\n    std::vector<int>\
+    \ path(int t) const {\n        assert(reachable(t));\n        std::vector<int>\
+    \ result;\n        for (int v = t; v != -1; v = parent[v]) result.push_back(v);\n\
+    \        std::reverse(result.begin(), result.end());\n        return result;\n\
+    \    }\n};\n\ntemplate <class T>\nstd::optional<DagLongestPathResult<T>> dag_longest_path(\n\
     \    const Graph<T>& g,\n    const std::vector<int>& sources,\n    T neg_inf =\
     \ std::numeric_limits<T>::lowest() / T(4)\n) {\n    const int n = g.size();\n\
     \    auto order = topological_sort(g);\n    if (!order) return std::nullopt;\n\
     \n    DagLongestPathResult<T> result;\n    result.dist.assign(n, neg_inf);\n \
-    \   result.parent.assign(n, -1);\n    result.parent_edge.assign(n, -1);\n    result.topological_order\
-    \ = *order;\n    result.neg_inf = neg_inf;\n\n    for (int s : sources) {\n  \
-    \      assert(0 <= s && s < n);\n        result.dist[s] = T(0);\n    }\n\n   \
-    \ for (int v : *order) {\n        if (result.dist[v] == neg_inf) continue;\n \
-    \       for (const auto& e : g[v]) {\n            if (!e.alive) continue;\n  \
-    \          T nd = result.dist[v] + e.cost;\n            if (result.dist[e.to]\
-    \ >= nd) continue;\n            result.dist[e.to] = nd;\n            result.parent[e.to]\
-    \ = v;\n            result.parent_edge[e.to] = e.id;\n        }\n    }\n\n   \
-    \ return result;\n}\n\ntemplate <class T>\nstd::optional<DagLongestPathResult<T>>\
+    \   result.reached.assign(n, false);\n    result.parent.assign(n, -1);\n    result.parent_edge.assign(n,\
+    \ -1);\n    result.topological_order = *order;\n    result.neg_inf = neg_inf;\n\
+    \n    for (int s : sources) {\n        assert(0 <= s && s < n);\n        result.reached[s]\
+    \ = true;\n        result.dist[s] = T(0);\n    }\n\n    for (int v : *order) {\n\
+    \        if (!result.reached[v]) continue;\n        for (const auto& e : g[v])\
+    \ {\n            if (!e.alive) continue;\n            T nd = result.dist[v] +\
+    \ e.cost;\n            if (result.reached[e.to] && result.dist[e.to] >= nd) continue;\n\
+    \            result.reached[e.to] = true;\n            result.dist[e.to] = nd;\n\
+    \            result.parent[e.to] = v;\n            result.parent_edge[e.to] =\
+    \ e.id;\n        }\n    }\n\n    return result;\n}\n\ntemplate <class T>\nstd::optional<DagLongestPathResult<T>>\
     \ dag_longest_path(\n    const Graph<T>& g,\n    int s,\n    T neg_inf = std::numeric_limits<T>::lowest()\
     \ / T(4)\n) {\n    return dag_longest_path(g, std::vector<int>{s}, neg_inf);\n\
     }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/dag_path_count.hpp\"\
@@ -2121,8 +2137,10 @@ data:
     \        }\n        return -1;\n    }\n\n    // Returns whether at least one bit\
     \ is set.\n    bool any() const {\n        for (uint64_t block : blocks) {\n \
     \           if (block != 0) return true;\n        }\n        return false;\n \
-    \   }\n\n    // Returns whether every logical bit is set.\n    bool all() const\
-    \ {\n        if (_n == 0) return true;\n\n        const int m = static_cast<int>(blocks.size());\n\
+    \   }\n\n    // Returns whether every logical bit is set.\n    // Parentheses\
+    \ keep the contest template's function-like all macro inactive.\n    bool (all)()\
+    \ const {\n        return all_set();\n    }\n\n    bool all_set() const {\n  \
+    \      if (_n == 0) return true;\n\n        const int m = static_cast<int>(blocks.size());\n\
     \        for (int i = 0; i + 1 < m; ++i) {\n            if (blocks[i] != FULL_BLOCK)\
     \ return false;\n        }\n        return blocks.back() == tail_mask();\n   \
     \ }\n\n    // Returns whether no bit is set.\n    bool none() const {\n      \
@@ -2178,25 +2196,26 @@ data:
     \n\n#line 12 \"graph/dag_shortest_path.hpp\"\n\nnamespace m1une {\nnamespace graph\
     \ {\n\ntemplate <class T>\nstruct DagShortestPathResult {\n    std::vector<T>\
     \ dist;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n   \
-    \ std::vector<int> topological_order;\n    T inf;\n\n    bool reachable(int v)\
-    \ const {\n        assert(0 <= v && v < int(dist.size()));\n        return dist[v]\
-    \ != inf;\n    }\n\n    std::vector<int> path(int t) const {\n        assert(reachable(t));\n\
-    \        std::vector<int> result;\n        for (int v = t; v != -1; v = parent[v])\
-    \ result.push_back(v);\n        std::reverse(result.begin(), result.end());\n\
-    \        return result;\n    }\n};\n\ntemplate <class T>\nstd::optional<DagShortestPathResult<T>>\
+    \ std::vector<int> topological_order;\n    T inf;\n\n    std::vector<bool> reached;\n\
+    \n    bool reachable(int v) const {\n        assert(0 <= v && v < int(dist.size()));\n\
+    \        return reached[v];\n    }\n\n    std::vector<int> path(int t) const {\n\
+    \        assert(reachable(t));\n        std::vector<int> result;\n        for\
+    \ (int v = t; v != -1; v = parent[v]) result.push_back(v);\n        std::reverse(result.begin(),\
+    \ result.end());\n        return result;\n    }\n};\n\ntemplate <class T>\nstd::optional<DagShortestPathResult<T>>\
     \ dag_shortest_path(\n    const Graph<T>& g, const std::vector<int>& sources,\
     \ T inf = std::numeric_limits<T>::max() / T(4)) {\n    int n = g.size();\n   \
     \ auto order = topological_sort(g);\n    if (!order) return std::nullopt;\n\n\
-    \    DagShortestPathResult<T> result;\n    result.dist.assign(n, inf);\n    result.parent.assign(n,\
-    \ -1);\n    result.parent_edge.assign(n, -1);\n    result.topological_order =\
-    \ *order;\n    result.inf = inf;\n\n    for (int s : sources) {\n        assert(0\
-    \ <= s && s < n);\n        if (result.dist[s] == T(0)) continue;\n        result.dist[s]\
-    \ = T(0);\n    }\n\n    for (int v : *order) {\n        if (result.dist[v] ==\
-    \ inf) continue;\n        for (const auto& e : g[v]) {\n            if (!e.alive)\
-    \ continue;\n            T nd = result.dist[v] + e.cost;\n            if (result.dist[e.to]\
-    \ <= nd) continue;\n            result.dist[e.to] = nd;\n            result.parent[e.to]\
-    \ = v;\n            result.parent_edge[e.to] = e.id;\n        }\n    }\n\n   \
-    \ return result;\n}\n\ntemplate <class T>\nstd::optional<DagShortestPathResult<T>>\
+    \    DagShortestPathResult<T> result;\n    result.dist.assign(n, inf);\n    result.reached.assign(n,\
+    \ false);\n    result.parent.assign(n, -1);\n    result.parent_edge.assign(n,\
+    \ -1);\n    result.topological_order = *order;\n    result.inf = inf;\n\n    for\
+    \ (int s : sources) {\n        assert(0 <= s && s < n);\n        result.reached[s]\
+    \ = true;\n        result.dist[s] = T(0);\n    }\n\n    for (int v : *order) {\n\
+    \        if (!result.reached[v]) continue;\n        for (const auto& e : g[v])\
+    \ {\n            if (!e.alive) continue;\n            T nd = result.dist[v] +\
+    \ e.cost;\n            if (result.reached[e.to] && result.dist[e.to] <= nd) continue;\n\
+    \            result.reached[e.to] = true;\n            result.dist[e.to] = nd;\n\
+    \            result.parent[e.to] = v;\n            result.parent_edge[e.to] =\
+    \ e.id;\n        }\n    }\n\n    return result;\n}\n\ntemplate <class T>\nstd::optional<DagShortestPathResult<T>>\
     \ dag_shortest_path(\n    const Graph<T>& g, int s, T inf = std::numeric_limits<T>::max()\
     \ / T(4)) {\n    return dag_shortest_path(g, std::vector<int>{s}, inf);\n}\n\n\
     }  // namespace graph\n}  // namespace m1une\n\n\n#line 10 \"graph/dag.hpp\"\n\
@@ -2982,26 +3001,28 @@ data:
     \n\nnamespace m1une {\nnamespace graph {\n\ntemplate <class T>\nstruct BellmanFordResult\
     \ {\n    std::vector<T> dist;\n    std::vector<int> parent;\n    std::vector<int>\
     \ parent_edge;\n    std::vector<bool> negative;\n    T inf;\n    bool has_negative_cycle;\n\
-    \n    bool reachable(int v) const {\n        assert(0 <= v && v < int(dist.size()));\n\
-    \        return dist[v] != inf;\n    }\n\n    bool affected_by_negative_cycle(int\
-    \ v) const {\n        assert(0 <= v && v < int(negative.size()));\n        return\
-    \ negative[v];\n    }\n\n    std::vector<int> path(int t) const {\n        assert(reachable(t));\n\
-    \        assert(!affected_by_negative_cycle(t));\n        std::vector<int> result;\n\
-    \        for (int v = t; v != -1; v = parent[v]) result.push_back(v);\n      \
-    \  std::reverse(result.begin(), result.end());\n        return result;\n    }\n\
-    };\n\ntemplate <class T>\nBellmanFordResult<T> bellman_ford(const Graph<T>& g,\
-    \ const std::vector<int>& sources,\n                                  T inf =\
-    \ std::numeric_limits<T>::max() / T(4)) {\n    int n = g.size();\n    BellmanFordResult<T>\
-    \ result;\n    result.dist.assign(n, inf);\n    result.parent.assign(n, -1);\n\
+    \n    std::vector<bool> reached;\n\n    bool reachable(int v) const {\n      \
+    \  assert(0 <= v && v < int(dist.size()));\n        return reached[v];\n    }\n\
+    \n    bool affected_by_negative_cycle(int v) const {\n        assert(0 <= v &&\
+    \ v < int(negative.size()));\n        return negative[v];\n    }\n\n    std::vector<int>\
+    \ path(int t) const {\n        assert(reachable(t));\n        assert(!affected_by_negative_cycle(t));\n\
+    \        std::vector<int> result;\n        for (int v = t; v != -1; v = parent[v])\
+    \ result.push_back(v);\n        std::reverse(result.begin(), result.end());\n\
+    \        return result;\n    }\n};\n\ntemplate <class T>\nBellmanFordResult<T>\
+    \ bellman_ford(const Graph<T>& g, const std::vector<int>& sources,\n         \
+    \                         T inf = std::numeric_limits<T>::max() / T(4)) {\n  \
+    \  int n = g.size();\n    BellmanFordResult<T> result;\n    result.dist.assign(n,\
+    \ inf);\n    result.reached.assign(n, false);\n    result.parent.assign(n, -1);\n\
     \    result.parent_edge.assign(n, -1);\n    result.negative.assign(n, false);\n\
     \    result.inf = inf;\n    result.has_negative_cycle = false;\n\n    for (int\
-    \ s : sources) {\n        assert(0 <= s && s < n);\n        result.dist[s] = T(0);\n\
-    \    }\n\n    std::vector<int> relaxed_vertices;\n    for (int iter = 0; iter\
-    \ < n; iter++) {\n        bool updated = false;\n        for (int v = 0; v < n;\
-    \ v++) {\n            if (result.dist[v] == inf) continue;\n            for (const\
-    \ auto& e : g[v]) {\n                if (!e.alive) continue;\n               \
-    \ T nd = result.dist[v] + e.cost;\n                if (result.dist[e.to] <= nd)\
-    \ continue;\n                result.dist[e.to] = nd;\n                result.parent[e.to]\
+    \ s : sources) {\n        assert(0 <= s && s < n);\n        result.reached[s]\
+    \ = true;\n        result.dist[s] = T(0);\n    }\n\n    std::vector<int> relaxed_vertices;\n\
+    \    for (int iter = 0; iter < n; iter++) {\n        bool updated = false;\n \
+    \       for (int v = 0; v < n; v++) {\n            if (!result.reached[v]) continue;\n\
+    \            for (const auto& e : g[v]) {\n                if (!e.alive) continue;\n\
+    \                T nd = result.dist[v] + e.cost;\n                if (result.reached[e.to]\
+    \ && result.dist[e.to] <= nd) continue;\n                result.reached[e.to]\
+    \ = true;\n                result.dist[e.to] = nd;\n                result.parent[e.to]\
     \ = v;\n                result.parent_edge[e.to] = e.id;\n                updated\
     \ = true;\n                if (iter == n - 1) relaxed_vertices.push_back(e.to);\n\
     \            }\n        }\n        if (!updated) break;\n    }\n\n    std::queue<int>\
@@ -3291,25 +3312,27 @@ data:
     \ = int(dist.size());\n    for (int k = 0; k < n; k++) {\n        for (int i =\
     \ 0; i < n; i++) {\n            if (dist[i][k] == inf) continue;\n           \
     \ for (int j = 0; j < n; j++) {\n                if (dist[k][j] == inf) continue;\n\
-    \                T nd = dist[i][k] + dist[k][j];\n                if (nd < dist[i][j])\
-    \ dist[i][j] = nd;\n            }\n        }\n    }\n    return dist;\n}\n\ntemplate\
-    \ <class T>\nstd::vector<std::vector<T>> warshall_floyd(const Graph<T>& g, T inf\
-    \ = std::numeric_limits<T>::max() / T(4)) {\n    int n = g.size();\n    std::vector<std::vector<T>>\
-    \ dist(n, std::vector<T>(n, inf));\n    for (int i = 0; i < n; i++) dist[i][i]\
-    \ = T(0);\n    for (int v = 0; v < n; v++) {\n        for (const auto& e : g[v])\
-    \ {\n            if (!e.alive) continue;\n            if (e.cost < dist[e.from][e.to])\
-    \ dist[e.from][e.to] = e.cost;\n        }\n    }\n    return warshall_floyd(std::move(dist),\
-    \ inf);\n}\n\ntemplate <class T>\nbool warshall_floyd_add_directed_edge(std::vector<std::vector<T>>&\
-    \ dist, int from, int to, T cost,\n                                      T inf\
-    \ = std::numeric_limits<T>::max() / T(4)) {\n    int n = int(dist.size());\n \
-    \   assert(0 <= from && from < n);\n    assert(0 <= to && to < n);\n\n    std::vector<T>\
-    \ to_from(n), from_to(n);\n    for (int i = 0; i < n; i++) {\n        to_from[i]\
-    \ = dist[i][from];\n        from_to[i] = dist[to][i];\n    }\n\n    bool updated\
-    \ = false;\n    for (int i = 0; i < n; i++) {\n        if (to_from[i] == inf)\
-    \ continue;\n        for (int j = 0; j < n; j++) {\n            if (from_to[j]\
-    \ == inf) continue;\n            T nd = to_from[i] + cost + from_to[j];\n    \
-    \        if (nd < dist[i][j]) {\n                dist[i][j] = nd;\n          \
-    \      updated = true;\n            }\n        }\n    }\n    return updated;\n\
+    \                T nd = dist[i][k] + dist[k][j];\n                if (dist[i][j]\
+    \ == inf || nd < dist[i][j]) dist[i][j] = nd;\n            }\n        }\n    }\n\
+    \    return dist;\n}\n\ntemplate <class T>\nstd::vector<std::vector<T>> warshall_floyd(const\
+    \ Graph<T>& g, T inf = std::numeric_limits<T>::max() / T(4)) {\n    int n = g.size();\n\
+    \    std::vector<std::vector<T>> dist(n, std::vector<T>(n, inf));\n    for (int\
+    \ i = 0; i < n; i++) dist[i][i] = T(0);\n    for (int v = 0; v < n; v++) {\n \
+    \       for (const auto& e : g[v]) {\n            if (!e.alive) continue;\n  \
+    \          if (dist[e.from][e.to] == inf || e.cost < dist[e.from][e.to]) {\n \
+    \               dist[e.from][e.to] = e.cost;\n            }\n        }\n    }\n\
+    \    return warshall_floyd(std::move(dist), inf);\n}\n\ntemplate <class T>\nbool\
+    \ warshall_floyd_add_directed_edge(std::vector<std::vector<T>>& dist, int from,\
+    \ int to, T cost,\n                                      T inf = std::numeric_limits<T>::max()\
+    \ / T(4)) {\n    int n = int(dist.size());\n    assert(0 <= from && from < n);\n\
+    \    assert(0 <= to && to < n);\n\n    std::vector<T> to_from(n), from_to(n);\n\
+    \    for (int i = 0; i < n; i++) {\n        to_from[i] = dist[i][from];\n    \
+    \    from_to[i] = dist[to][i];\n    }\n\n    bool updated = false;\n    for (int\
+    \ i = 0; i < n; i++) {\n        if (to_from[i] == inf) continue;\n        for\
+    \ (int j = 0; j < n; j++) {\n            if (from_to[j] == inf) continue;\n  \
+    \          T nd = to_from[i] + cost + from_to[j];\n            if (dist[i][j]\
+    \ == inf || nd < dist[i][j]) {\n                dist[i][j] = nd;\n           \
+    \     updated = true;\n            }\n        }\n    }\n    return updated;\n\
     }\n\ntemplate <class T>\nbool warshall_floyd_add_undirected_edge(std::vector<std::vector<T>>&\
     \ dist, int u, int v, T cost,\n                                        T inf =\
     \ std::numeric_limits<T>::max() / T(4)) {\n    int n = int(dist.size());\n   \
@@ -3319,17 +3342,18 @@ data:
     \ = dist[i][v];\n        from_v[i] = dist[v][i];\n    }\n\n    bool updated =\
     \ false;\n    for (int i = 0; i < n; i++) {\n        for (int j = 0; j < n; j++)\
     \ {\n            if (to_u[i] != inf && from_v[j] != inf) {\n                T\
-    \ nd = to_u[i] + cost + from_v[j];\n                if (nd < dist[i][j]) {\n \
-    \                   dist[i][j] = nd;\n                    updated = true;\n  \
-    \              }\n            }\n            if (to_v[i] != inf && from_u[j] !=\
-    \ inf) {\n                T nd = to_v[i] + cost + from_u[j];\n               \
-    \ if (nd < dist[i][j]) {\n                    dist[i][j] = nd;\n             \
-    \       updated = true;\n                }\n            }\n        }\n    }\n\
-    \    return updated;\n}\n\ntemplate <class T>\nbool has_negative_cycle(const std::vector<std::vector<T>>&\
-    \ dist) {\n    int n = int(dist.size());\n    for (int i = 0; i < n; i++) {\n\
-    \        if (dist[i][i] < T(0)) return true;\n    }\n    return false;\n}\n\n\
-    }  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/zero_one_bfs.hpp\"\
-    \n\n\n\n#line 6 \"graph/zero_one_bfs.hpp\"\n#include <deque>\n#line 9 \"graph/zero_one_bfs.hpp\"\
+    \ nd = to_u[i] + cost + from_v[j];\n                if (dist[i][j] == inf || nd\
+    \ < dist[i][j]) {\n                    dist[i][j] = nd;\n                    updated\
+    \ = true;\n                }\n            }\n            if (to_v[i] != inf &&\
+    \ from_u[j] != inf) {\n                T nd = to_v[i] + cost + from_u[j];\n  \
+    \              if (dist[i][j] == inf || nd < dist[i][j]) {\n                 \
+    \   dist[i][j] = nd;\n                    updated = true;\n                }\n\
+    \            }\n        }\n    }\n    return updated;\n}\n\ntemplate <class T>\n\
+    bool has_negative_cycle(const std::vector<std::vector<T>>& dist) {\n    int n\
+    \ = int(dist.size());\n    for (int i = 0; i < n; i++) {\n        if (dist[i][i]\
+    \ < T(0)) return true;\n    }\n    return false;\n}\n\n}  // namespace graph\n\
+    }  // namespace m1une\n\n\n#line 1 \"graph/zero_one_bfs.hpp\"\n\n\n\n#line 6 \"\
+    graph/zero_one_bfs.hpp\"\n#include <deque>\n#line 9 \"graph/zero_one_bfs.hpp\"\
     \n\n#line 11 \"graph/zero_one_bfs.hpp\"\n\nnamespace m1une {\nnamespace graph\
     \ {\n\nstruct ZeroOneBfsResult {\n    std::vector<int> dist;\n    std::vector<int>\
     \ parent;\n    std::vector<int> parent_edge;\n    int inf;\n\n    bool reachable(int\
@@ -8456,7 +8480,26 @@ data:
     \ 3)] == 5);\n    assert(res.dist[grid.id(1, 1)] == -1);\n\n    auto g8 = grid.graph8(passable);\n\
     \    auto res8 = m1une::graph::bfs(g8, grid.id(0, 0));\n    assert(res8.dist[grid.id(2,\
     \ 3)] == 4);\n\n    auto all4 = grid.graph4();\n    assert(all4.edge_count() ==\
-    \ 17);\n}\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ 17);\n}\n\nvoid test_large_distances() {\n    using namespace m1une::graph;\n\
+    \    Graph<int> g(4);\n    g.add_directed_edge(0, 1, 600000000);\n    g.add_directed_edge(1,\
+    \ 2, -599999999);\n    auto b = bellman_ford(g, 0);\n    auto dag = dag_shortest_path(g,\
+    \ 0);\n    assert(b.reachable(2) && b.dist[2] == 1 && !b.reachable(3));\n    assert(dag\
+    \ && dag->reachable(2) && dag->dist[2] == 1);\n    assert(bellman_ford(g, 0, 600000000).reachable(1));\n\
+    \    assert(dag_shortest_path(g, 0, 0)->reachable(0));\n    assert(warshall_floyd(g)[0][2]\
+    \ == 1);\n    Graph<int> h(3);\n    h.add_directed_edge(0, 1, -600000000);\n \
+    \   h.add_directed_edge(1, 2, 600000001);\n    assert(dag_longest_path(h, 0)->dist[2]\
+    \ == 1);\n    assert(dag_longest_path(h, 0, -600000000)->reachable(1));\n    auto\
+    \ dist = warshall_floyd(Graph<int>(3));\n    assert(warshall_floyd_add_directed_edge(dist,\
+    \ 0, 1, 600000000));\n    assert(warshall_floyd_add_undirected_edge(dist, 1, 2,\
+    \ 1));\n    assert(dist[0][2] == 600000001);\n}\n\nvoid test_sort_adjacency()\
+    \ {\n    m1une::graph::Graph<int> g(3);\n    const int arc = g.add_directed_edge(0,\
+    \ 2);\n    const int edge = g.add_edge(1, 0);\n    const int loop = g.add_edge(0,\
+    \ 0);\n    g.erase_edge(loop);\n    g.sort_adjacency([](const auto& a, const auto&\
+    \ b) { return a.to < b.to; });\n    assert(g[0][0].to == 0 && g[0].back().to ==\
+    \ 2);\n    g.erase_edge(arc);\n    g.revive_edge(loop);\n    assert(g[0][0].alive\
+    \ && g[0][1].alive && !g[0].back().alive);\n    g.erase_edge(edge);\n    assert(!g[0][2].alive\
+    \ && !g[1][0].alive);\n}\n\nint main() {\n    test_sort_adjacency();\n    test_large_distances();\n\
+    \    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n    test_graph_container();\n    test_edge_alive();\n    test_bfs();\n\
     \    test_dijkstra();\n    test_zero_one_bfs();\n    test_bellman_ford();\n  \
     \  test_dag_shortest_path();\n    test_warshall_floyd();\n    test_topological_sort();\n\
@@ -8700,7 +8743,26 @@ data:
     \ 3)] == 5);\n    assert(res.dist[grid.id(1, 1)] == -1);\n\n    auto g8 = grid.graph8(passable);\n\
     \    auto res8 = m1une::graph::bfs(g8, grid.id(0, 0));\n    assert(res8.dist[grid.id(2,\
     \ 3)] == 4);\n\n    auto all4 = grid.graph4();\n    assert(all4.edge_count() ==\
-    \ 17);\n}\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ 17);\n}\n\nvoid test_large_distances() {\n    using namespace m1une::graph;\n\
+    \    Graph<int> g(4);\n    g.add_directed_edge(0, 1, 600000000);\n    g.add_directed_edge(1,\
+    \ 2, -599999999);\n    auto b = bellman_ford(g, 0);\n    auto dag = dag_shortest_path(g,\
+    \ 0);\n    assert(b.reachable(2) && b.dist[2] == 1 && !b.reachable(3));\n    assert(dag\
+    \ && dag->reachable(2) && dag->dist[2] == 1);\n    assert(bellman_ford(g, 0, 600000000).reachable(1));\n\
+    \    assert(dag_shortest_path(g, 0, 0)->reachable(0));\n    assert(warshall_floyd(g)[0][2]\
+    \ == 1);\n    Graph<int> h(3);\n    h.add_directed_edge(0, 1, -600000000);\n \
+    \   h.add_directed_edge(1, 2, 600000001);\n    assert(dag_longest_path(h, 0)->dist[2]\
+    \ == 1);\n    assert(dag_longest_path(h, 0, -600000000)->reachable(1));\n    auto\
+    \ dist = warshall_floyd(Graph<int>(3));\n    assert(warshall_floyd_add_directed_edge(dist,\
+    \ 0, 1, 600000000));\n    assert(warshall_floyd_add_undirected_edge(dist, 1, 2,\
+    \ 1));\n    assert(dist[0][2] == 600000001);\n}\n\nvoid test_sort_adjacency()\
+    \ {\n    m1une::graph::Graph<int> g(3);\n    const int arc = g.add_directed_edge(0,\
+    \ 2);\n    const int edge = g.add_edge(1, 0);\n    const int loop = g.add_edge(0,\
+    \ 0);\n    g.erase_edge(loop);\n    g.sort_adjacency([](const auto& a, const auto&\
+    \ b) { return a.to < b.to; });\n    assert(g[0][0].to == 0 && g[0].back().to ==\
+    \ 2);\n    g.erase_edge(arc);\n    g.revive_edge(loop);\n    assert(g[0][0].alive\
+    \ && g[0][1].alive && !g[0].back().alive);\n    g.erase_edge(edge);\n    assert(!g[0][2].alive\
+    \ && !g[1][0].alive);\n}\n\nint main() {\n    test_sort_adjacency();\n    test_large_distances();\n\
+    \    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n    test_graph_container();\n    test_edge_alive();\n    test_bfs();\n\
     \    test_dijkstra();\n    test_zero_one_bfs();\n    test_bellman_ford();\n  \
     \  test_dag_shortest_path();\n    test_warshall_floyd();\n    test_topological_sort();\n\
@@ -8814,7 +8876,7 @@ data:
   isVerificationFile: true
   path: verify/graph/graph_algorithms.test.cpp
   requiredBy: []
-  timestamp: '2026-12-19 02:38:31+09:00'
+  timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/graph_algorithms.test.cpp

@@ -292,7 +292,7 @@ occurrences.
 | `nodes()` | Returns a read-only view of the complete node array. | $O(1)$ |
 | `bfs_order()` | Returns node IDs in failure-link BFS order. | $O(1)$ |
 | `transition(state, symbol)` | Takes one automaton transition. | $O(1)$ |
-| `for_each_output(state, callback)` | Reports patterns ending at a state. | $O(1 + output)$ |
+| `for_each_output(state, callback)` | Reports patterns ending at a state. | $O(Z)$ |
 | `match(text, callback)` | Reports every occurrence in the text. | $O(N+Z)$ |
 | `count_occurrences(text)` | Returns an occurrence count for each pattern ID. | $O(N+K+P)$ |
 | `reserve(node_capacity)` | Reserves trie-node storage before building. | $O(K)$ |

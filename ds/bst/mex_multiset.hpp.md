@@ -213,17 +213,15 @@ const queries do not mutate it.
 
 ## Interface
 
-Let $L = 1 + \lceil\log_{64}(U + 1)\rceil$.
-
 | Method | Exact signature | Description | Complexity |
 | --- | --- | --- | --- |
 | Constructor | `MexMultiset()` | Constructs an empty universe ($U = 0$). | $O(1)$ |
-| Constructor | `explicit MexMultiset(int universe_size)` | Constructs an empty multiset over `[0, U)`. | $O(U + 1)$ |
-| Constructor | `template <class T> explicit MexMultiset(const std::vector<T>& values)` | Constructs from `values`, with $U$ = `values.size()`. | $O(U + 1)$ |
+| Constructor | `explicit MexMultiset(int universe_size)` | Constructs an empty multiset over `[0, U)`. | $O(U)$ |
+| Constructor | `template <class T> explicit MexMultiset(const std::vector<T>& values)` | Constructs from `values`, with $U$ = `values.size()`. | $O(U)$ |
 | `universe_size` | `int universe_size() const` | Returns $U$. | $O(1)$ |
 | `count` | `int count(long long value) const` | Returns the tracked multiplicity, or `0` outside `[0, U)`. | $O(1)$ |
-| `insert` | `void insert(long long value)` | Adds one occurrence, or ignores an untracked value. | $O(L)$ worst case; $O(1)$ for duplicates or untracked values |
-| `erase` | `bool erase(long long value)` | Removes one occurrence and returns whether removal succeeded. | $O(L)$ worst case; $O(1)$ unless the last occurrence is removed |
+| `insert` | `void insert(long long value)` | Adds one occurrence, or ignores an untracked value. | $O(\log_{64} U)$ worst case; $O(1)$ for duplicates or untracked values |
+| `erase` | `bool erase(long long value)` | Removes one occurrence and returns whether removal succeeded. | $O(\log_{64} U)$ worst case; $O(1)$ unless the last occurrence is removed |
 | `mex` | `int mex() const` | Returns the smallest missing value, capped at $U$. | $O(1)$ |
 
 ## Example

@@ -181,8 +181,8 @@ data:
   timestamp: '2026-08-11 13:50:43+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/string/string_algorithms.test.cpp
   - verify/string/map_trie.test.cpp
+  - verify/string/string_algorithms.test.cpp
 documentation_of: string/map_trie.hpp
 layout: document
 title: Map Trie
@@ -222,20 +222,20 @@ otherwise, multiply the logarithmic terms by the comparison cost.
 | `int distinct_size() const` | Returns the number of distinct stored sequences. | $O(1)$ |
 | `bool empty() const` | Returns whether no sequences are stored. | $O(1)$ |
 | `node_id root() const` | Returns the root node handle. | $O(1)$ |
-| `node_id find(const Sequence& sequence) const` | Returns the node reached by an active path, or `null_node` if absent. | $O(\sum_i \log(d_i + 1))$ |
+| `node_id find(const Sequence& sequence) const` | Returns the node reached by an active path, or `null_node` if absent. | $O(\sum_i \log d_i)$ |
 | `const Node& node(node_id id) const` | Returns a read-only node view. | $O(1)$ |
 | `size_t node_count() const` | Returns allocated nodes, including the root. | $O(1)$ |
 | `void reserve(size_t n)` | Reserves vector storage for approximately `n` nodes. | $O(K)$ |
 | `void clear()` | Removes all sequences and returns to one root node. | $O(K)$ |
-| `node_id insert(const Sequence& sequence, int multiplicity = 1)` | Inserts copies and returns the endpoint node handle. | $O(\sum_i \log(d_i + 1))$ |
-| `int count(const Sequence& sequence) const` | Returns the sequence multiplicity. | $O(\sum_i \log(d_i + 1))$ |
-| `bool contains(const Sequence& sequence) const` | Returns whether the sequence is stored. | $O(\sum_i \log(d_i + 1))$ |
-| `int prefix_count(const Sequence& prefix) const` | Counts stored sequences beginning with `prefix`, including duplicates. | $O(\sum_i \log(d_i + 1))$ |
-| `bool starts_with(const Sequence& prefix) const` | Returns whether a stored sequence begins with `prefix`. | $O(\sum_i \log(d_i + 1))$ |
-| `bool erase_one(const Sequence& sequence)`, `bool erase(const Sequence& sequence)` | Erases one copy and reports success. | $O(\sum_i \log(d_i + 1))$ |
-| `int erase_all(const Sequence& sequence)` | Erases all copies and returns the number erased. | $O(\sum_i \log(d_i + 1))$ |
-| `void for_each_prefix(const Sequence& sequence, Callback callback) const` | Calls `callback(length, multiplicity)` for every stored prefix. | $O(\sum_i \log(d_i + 1))$ plus callback time |
-| `int longest_prefix(const Sequence& sequence) const` | Returns the longest stored prefix length, or `-1` if none exists. | $O(\sum_i \log(d_i + 1))$ |
+| `node_id insert(const Sequence& sequence, int multiplicity = 1)` | Inserts copies and returns the endpoint node handle. | $O(\sum_i \log d_i)$ |
+| `int count(const Sequence& sequence) const` | Returns the sequence multiplicity. | $O(\sum_i \log d_i)$ |
+| `bool contains(const Sequence& sequence) const` | Returns whether the sequence is stored. | $O(\sum_i \log d_i)$ |
+| `int prefix_count(const Sequence& prefix) const` | Counts stored sequences beginning with `prefix`, including duplicates. | $O(\sum_i \log d_i)$ |
+| `bool starts_with(const Sequence& prefix) const` | Returns whether a stored sequence begins with `prefix`. | $O(\sum_i \log d_i)$ |
+| `bool erase_one(const Sequence& sequence)`, `bool erase(const Sequence& sequence)` | Erases one copy and reports success. | $O(\sum_i \log d_i)$ |
+| `int erase_all(const Sequence& sequence)` | Erases all copies and returns the number erased. | $O(\sum_i \log d_i)$ |
+| `void for_each_prefix(const Sequence& sequence, Callback callback) const` | Calls `callback(length, multiplicity)` for every stored prefix. | $O(\sum_i \log d_i)$ plus callback time |
+| `int longest_prefix(const Sequence& sequence) const` | Returns the longest stored prefix length, or `-1` if none exists. | $O(\sum_i \log d_i)$ |
 
 Each `Node` exposes `child`, `subtree_count`, and `terminal_count`. The `child`
 member has type `std::map<Symbol, node_id, Compare>`. Node handles remain valid

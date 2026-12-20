@@ -32,43 +32,49 @@ data:
   bundledCode: "#line 1 \"verify/graph/incremental_scc.test.cpp\"\n#define PROBLEM\
     \ \"https://judge.yosupo.jp/problem/incremental_scc\"\n\n#line 1 \"graph/incremental_scc.hpp\"\
     \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <cstddef>\n#include\
-    \ <utility>\n#include <vector>\n\n#line 1 \"graph/graph.hpp\"\n\n\n\n#include\
-    \ <array>\n#line 8 \"graph/graph.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\
-    \ntemplate <class T = int>\nstruct Edge {\n    using cost_type = T;\n\n    int\
-    \ from;\n    int to;\n    T cost;\n    int id;\n    bool alive;\n\n    Edge()\
-    \ : from(-1), to(-1), cost(T()), id(-1), alive(true) {}\n    Edge(int from_, int\
-    \ to_, T cost_ = T(1), int id_ = -1, bool alive_ = true)\n        : from(from_),\
-    \ to(to_), cost(cost_), id(id_), alive(alive_) {}\n\n    int other(int v) const\
-    \ {\n        assert(v == from || v == to);\n        return from ^ to ^ v;\n  \
-    \  }\n};\n\ntemplate <class T = int>\nstruct Graph {\n    using edge_type = Edge<T>;\n\
-    \    using cost_type = T;\n\n   private:\n    struct EdgePositions {\n       \
-    \ std::array<std::pair<int, int>, 2> value{};\n        int size = 0;\n\n     \
-    \   void push_back(std::pair<int, int> position) {\n            assert(size <\
-    \ 2);\n            value[size++] = position;\n        }\n    };\n\n    int _n;\n\
-    \    int _edge_count;\n    std::vector<std::vector<edge_type>> _g;\n    std::vector<EdgePositions>\
-    \ _edge_positions;\n\n   public:\n    Graph() : _n(0), _edge_count(0) {}\n   \
-    \ explicit Graph(int n) : _n(n), _edge_count(0), _g(n) {\n        assert(0 <=\
-    \ n);\n    }\n\n    int size() const {\n        return _n;\n    }\n\n    bool\
-    \ empty() const {\n        return _n == 0;\n    }\n\n    int edge_count() const\
-    \ {\n        return _edge_count;\n    }\n\n    int add_vertex() {\n        _g.emplace_back();\n\
-    \        return _n++;\n    }\n\n    int add_directed_edge(int from, int to, T\
-    \ cost = T(1)) {\n        assert(0 <= from && from < _n);\n        assert(0 <=\
-    \ to && to < _n);\n        int id = _edge_count++;\n        int idx = int(_g[from].size());\n\
-    \        _g[from].push_back(edge_type(from, to, cost, id));\n        _edge_positions.emplace_back();\n\
-    \        _edge_positions.back().push_back({from, idx});\n        return id;\n\
-    \    }\n\n    int add_edge(int u, int v, T cost = T(1)) {\n        assert(0 <=\
-    \ u && u < _n);\n        assert(0 <= v && v < _n);\n        int id = _edge_count++;\n\
-    \        int u_idx = int(_g[u].size());\n        _g[u].push_back(edge_type(u,\
-    \ v, cost, id));\n        int v_idx = int(_g[v].size());\n        _g[v].push_back(edge_type(v,\
-    \ u, cost, id));\n        _edge_positions.emplace_back();\n        _edge_positions.back().push_back({u,\
-    \ u_idx});\n        _edge_positions.back().push_back({v, v_idx});\n        return\
-    \ id;\n    }\n\n    void set_edge_alive(int id, bool alive) {\n        assert(0\
-    \ <= id && id < _edge_count);\n        for (int i = 0; i < _edge_positions[id].size;\
-    \ ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n        \
-    \    _g[v][idx].alive = alive;\n        }\n    }\n\n    void erase_edge(int id)\
-    \ {\n        set_edge_alive(id, false);\n    }\n\n    void revive_edge(int id)\
-    \ {\n        set_edge_alive(id, true);\n    }\n\n    bool is_edge_alive(int id)\
-    \ const {\n        assert(0 <= id && id < _edge_count);\n        assert(_edge_positions[id].size\
+    \ <utility>\n#include <vector>\n\n#line 1 \"graph/graph.hpp\"\n\n\n\n#line 5 \"\
+    graph/graph.hpp\"\n#include <array>\n#line 9 \"graph/graph.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace graph {\n\ntemplate <class T = int>\nstruct Edge {\n    using\
+    \ cost_type = T;\n\n    int from;\n    int to;\n    T cost;\n    int id;\n   \
+    \ bool alive;\n\n    Edge() : from(-1), to(-1), cost(T()), id(-1), alive(true)\
+    \ {}\n    Edge(int from_, int to_, T cost_ = T(1), int id_ = -1, bool alive_ =\
+    \ true)\n        : from(from_), to(to_), cost(cost_), id(id_), alive(alive_) {}\n\
+    \n    int other(int v) const {\n        assert(v == from || v == to);\n      \
+    \  return from ^ to ^ v;\n    }\n};\n\ntemplate <class T = int>\nstruct Graph\
+    \ {\n    using edge_type = Edge<T>;\n    using cost_type = T;\n\n   private:\n\
+    \    struct EdgePositions {\n        std::array<std::pair<int, int>, 2> value{};\n\
+    \        int size = 0;\n\n        void push_back(std::pair<int, int> position)\
+    \ {\n            assert(size < 2);\n            value[size++] = position;\n  \
+    \      }\n    };\n\n    int _n;\n    int _edge_count;\n    std::vector<std::vector<edge_type>>\
+    \ _g;\n    std::vector<EdgePositions> _edge_positions;\n\n   public:\n    Graph()\
+    \ : _n(0), _edge_count(0) {}\n    explicit Graph(int n) : _n(n), _edge_count(0),\
+    \ _g(n) {\n        assert(0 <= n);\n    }\n\n    int size() const {\n        return\
+    \ _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n    }\n\n \
+    \   int edge_count() const {\n        return _edge_count;\n    }\n\n    int add_vertex()\
+    \ {\n        _g.emplace_back();\n        return _n++;\n    }\n\n    int add_directed_edge(int\
+    \ from, int to, T cost = T(1)) {\n        assert(0 <= from && from < _n);\n  \
+    \      assert(0 <= to && to < _n);\n        int id = _edge_count++;\n        int\
+    \ idx = int(_g[from].size());\n        _g[from].push_back(edge_type(from, to,\
+    \ cost, id));\n        _edge_positions.emplace_back();\n        _edge_positions.back().push_back({from,\
+    \ idx});\n        return id;\n    }\n\n    int add_edge(int u, int v, T cost =\
+    \ T(1)) {\n        assert(0 <= u && u < _n);\n        assert(0 <= v && v < _n);\n\
+    \        int id = _edge_count++;\n        int u_idx = int(_g[u].size());\n   \
+    \     _g[u].push_back(edge_type(u, v, cost, id));\n        int v_idx = int(_g[v].size());\n\
+    \        _g[v].push_back(edge_type(v, u, cost, id));\n        _edge_positions.emplace_back();\n\
+    \        _edge_positions.back().push_back({u, u_idx});\n        _edge_positions.back().push_back({v,\
+    \ v_idx});\n        return id;\n    }\n\n    // Rebuild the edge-id index after\
+    \ sorting, including both arcs of a loop.\n    template <class Compare>\n    void\
+    \ sort_adjacency(Compare comp) {\n        for (auto& arcs : _g) std::sort(arcs.begin(),\
+    \ arcs.end(), comp);\n        for (auto& positions : _edge_positions) positions.size\
+    \ = 0;\n        for (int v = 0; v < _n; ++v) {\n            for (int i = 0; i\
+    \ < int(_g[v].size()); ++i) {\n                _edge_positions[_g[v][i].id].push_back({v,\
+    \ i});\n            }\n        }\n    }\n\n    void set_edge_alive(int id, bool\
+    \ alive) {\n        assert(0 <= id && id < _edge_count);\n        for (int i =\
+    \ 0; i < _edge_positions[id].size; ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n\
+    \            _g[v][idx].alive = alive;\n        }\n    }\n\n    void erase_edge(int\
+    \ id) {\n        set_edge_alive(id, false);\n    }\n\n    void revive_edge(int\
+    \ id) {\n        set_edge_alive(id, true);\n    }\n\n    bool is_edge_alive(int\
+    \ id) const {\n        assert(0 <= id && id < _edge_count);\n        assert(_edge_positions[id].size\
     \ != 0);\n        auto [v, idx] = _edge_positions[id].value[0];\n        return\
     \ _g[v][idx].alive;\n    }\n\n    const std::vector<edge_type>& operator[](int\
     \ v) const {\n        assert(0 <= v && v < _n);\n        return _g[v];\n    }\n\
@@ -253,111 +259,120 @@ data:
     \ std::move(groups)};\n}\n\n}  // namespace graph\n}  // namespace m1une\n\n\n\
     #line 1 \"math/modint.hpp\"\n\n\n\n#line 7 \"math/modint.hpp\"\n#include <iostream>\n\
     #include <type_traits>\n#line 10 \"math/modint.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ math {\n\ntemplate <uint32_t Modulus>\nstruct ModInt {\n    static_assert(0\
-    \ < Modulus, \"Modulus must be positive\");\n\n   private:\n    uint32_t _v;\n\
-    \n    // For moduli greater than one, zero marks a missing inverse.\n    static\
-    \ constexpr uint32_t inverse_or_zero(uint32_t value) noexcept {\n        int64_t\
-    \ a = Modulus, b = value, u = 0, v = 1;\n        while (b) {\n            const\
-    \ int64_t t = a / b;\n            a -= t * b;\n            std::swap(a, b);\n\
-    \            u -= t * v;\n            std::swap(u, v);\n        }\n        if\
-    \ (a != 1) return 0;\n        if (u < 0) u += Modulus;\n        return static_cast<uint32_t>(u);\n\
-    \    }\n\n    static constexpr auto small_inverses = [] {\n        std::array<uint32_t,\
-    \ 16> table{};\n        for (uint32_t i = 1; i <= table.size() && i < Modulus;\
-    \ ++i) {\n            table[i - 1] = inverse_or_zero(i);\n        }\n        return\
-    \ table;\n    }();\n\n   public:\n    static constexpr uint32_t mod() {\n    \
-    \    return Modulus;\n    }\n\n    static constexpr ModInt raw(uint32_t v) noexcept\
-    \ {\n        ModInt x;\n        x._v = v;\n        return x;\n    }\n\n    constexpr\
-    \ ModInt() noexcept : _v(0) {}\n\n    template <class Integer, std::enable_if_t<std::is_integral_v<Integer>,\
-    \ int> = 0>\n    constexpr ModInt(Integer v) noexcept {\n        if constexpr\
-    \ (std::is_signed_v<Integer>) {\n            int64_t x = static_cast<int64_t>(v)\
-    \ % static_cast<int64_t>(Modulus);\n            if (x < 0) x += Modulus;\n   \
-    \         _v = static_cast<uint32_t>(x);\n        } else {\n            _v = static_cast<uint32_t>(static_cast<uint64_t>(v)\
-    \ % Modulus);\n        }\n    }\n\n    constexpr uint32_t val() const noexcept\
-    \ {\n        return _v;\n    }\n\n    constexpr ModInt& operator++() noexcept\
-    \ {\n        _v++;\n        if (_v == Modulus) _v = 0;\n        return *this;\n\
-    \    }\n\n    constexpr ModInt& operator--() noexcept {\n        if (_v == 0)\
-    \ _v = Modulus;\n        _v--;\n        return *this;\n    }\n\n    constexpr\
-    \ ModInt operator++(int) noexcept {\n        ModInt res = *this;\n        ++*this;\n\
-    \        return res;\n    }\n\n    constexpr ModInt operator--(int) noexcept {\n\
-    \        ModInt res = *this;\n        --*this;\n        return res;\n    }\n\n\
-    \    constexpr ModInt& operator+=(const ModInt& rhs) noexcept {\n        _v +=\
-    \ rhs._v;\n        if (_v >= Modulus) _v -= Modulus;\n        return *this;\n\
-    \    }\n\n    constexpr ModInt& operator-=(const ModInt& rhs) noexcept {\n   \
-    \     _v -= rhs._v;\n        if (_v >= Modulus) _v += Modulus;\n        return\
-    \ *this;\n    }\n\n    constexpr ModInt& operator*=(const ModInt& rhs) noexcept\
-    \ {\n        uint64_t z = _v;\n        z *= rhs._v;\n        _v = static_cast<uint32_t>(z\
-    \ % Modulus);\n        return *this;\n    }\n\n    constexpr ModInt& operator/=(const\
-    \ ModInt& rhs) noexcept {\n        return *this *= rhs.inv();\n    }\n\n    constexpr\
-    \ ModInt operator+(const ModInt& rhs) const noexcept {\n        return ModInt(*this)\
-    \ += rhs;\n    }\n    constexpr ModInt operator-(const ModInt& rhs) const noexcept\
-    \ {\n        return ModInt(*this) -= rhs;\n    }\n    constexpr ModInt operator*(const\
-    \ ModInt& rhs) const noexcept {\n        return ModInt(*this) *= rhs;\n    }\n\
-    \    constexpr ModInt operator/(const ModInt& rhs) const noexcept {\n        return\
-    \ ModInt(*this) /= rhs;\n    }\n\n    constexpr bool operator==(const ModInt&\
-    \ rhs) const noexcept {\n        return _v == rhs._v;\n    }\n    constexpr bool\
-    \ operator!=(const ModInt& rhs) const noexcept {\n        return _v != rhs._v;\n\
-    \    }\n\n    constexpr ModInt pow(long long n) const noexcept {\n        ModInt\
-    \ res = raw(1 % Modulus);\n        ModInt x = n < 0 ? inv() : *this;\n       \
-    \ uint64_t exponent = n < 0 ? uint64_t(-(n + 1)) + 1 : uint64_t(n);\n        while\
-    \ (exponent > 0) {\n            if (exponent & 1) res *= x;\n            x *=\
-    \ x;\n            exponent >>= 1;\n        }\n        return res;\n    }\n\n \
-    \   constexpr ModInt inv() const noexcept {\n        const uint32_t index = _v\
-    \ - 1;\n        const uint32_t result = index < small_inverses.size()\n      \
-    \      ? small_inverses[index]\n            : inverse_or_zero(_v);\n        assert(result\
-    \ != 0 || Modulus == 1);\n        return raw(result);\n    }\n\n    friend std::ostream&\
-    \ operator<<(std::ostream& os, const ModInt& rhs) {\n        return os << rhs._v;\n\
-    \    }\n\n    friend std::istream& operator>>(std::istream& is, ModInt& rhs) {\n\
-    \        long long v;\n        is >> v;\n        rhs = ModInt(v);\n        return\
-    \ is;\n    }\n};\n\nusing modint998244353 = ModInt<998244353>;\nusing modint1000000007\
-    \ = ModInt<1000000007>;\n\ntemplate <int Id = 0>\nstruct DynamicModInt {\n   private:\n\
-    \    uint32_t _v;\n    inline static uint32_t _mod = 1;\n\n   public:\n    static\
-    \ uint32_t mod() noexcept {\n        return _mod;\n    }\n\n    static void set_mod(uint32_t\
-    \ modulus) noexcept {\n        assert(modulus > 0);\n        assert(modulus <=\
-    \ uint32_t(1) << 31);\n        _mod = modulus;\n    }\n\n    static DynamicModInt\
-    \ raw(uint32_t v) noexcept {\n        assert(v < _mod);\n        DynamicModInt\
-    \ x;\n        x._v = v;\n        return x;\n    }\n\n    DynamicModInt() noexcept\
-    \ : _v(0) {}\n\n    template <class Integer, std::enable_if_t<std::is_integral_v<Integer>,\
-    \ int> = 0>\n    DynamicModInt(Integer v) noexcept {\n        if constexpr (std::is_signed_v<Integer>)\
-    \ {\n            int64_t x = static_cast<int64_t>(v) % static_cast<int64_t>(_mod);\n\
-    \            if (x < 0) x += _mod;\n            _v = static_cast<uint32_t>(x);\n\
-    \        } else {\n            _v = static_cast<uint32_t>(static_cast<uint64_t>(v)\
-    \ % _mod);\n        }\n    }\n\n    uint32_t val() const noexcept {\n        return\
-    \ _v;\n    }\n\n    DynamicModInt& operator++() noexcept {\n        _v++;\n  \
-    \      if (_v == _mod) _v = 0;\n        return *this;\n    }\n\n    DynamicModInt&\
-    \ operator--() noexcept {\n        if (_v == 0) _v = _mod;\n        _v--;\n  \
-    \      return *this;\n    }\n\n    DynamicModInt operator++(int) noexcept {\n\
-    \        DynamicModInt result = *this;\n        ++*this;\n        return result;\n\
-    \    }\n\n    DynamicModInt operator--(int) noexcept {\n        DynamicModInt\
-    \ result = *this;\n        --*this;\n        return result;\n    }\n\n    DynamicModInt&\
-    \ operator+=(const DynamicModInt& rhs) noexcept {\n        _v += rhs._v;\n   \
-    \     if (_v >= _mod) _v -= _mod;\n        return *this;\n    }\n\n    DynamicModInt&\
-    \ operator-=(const DynamicModInt& rhs) noexcept {\n        _v -= rhs._v;\n   \
-    \     if (_v >= _mod) _v += _mod;\n        return *this;\n    }\n\n    DynamicModInt&\
-    \ operator*=(const DynamicModInt& rhs) noexcept {\n        _v = static_cast<uint32_t>(uint64_t(_v)\
-    \ * rhs._v % _mod);\n        return *this;\n    }\n\n    DynamicModInt& operator/=(const\
+    \ math {\nnamespace modint_detail {\n\n// Some standard libraries exclude the\
+    \ 128-bit extension in strict C++ mode.\ntemplate <class T>\nconcept IntegerInput\
+    \ = std::is_integral_v<T> || std::is_same_v<T, __int128_t>\n                 \
+    \   || std::is_same_v<T, __uint128_t>;\n\ntemplate <IntegerInput T>\nconstexpr\
+    \ uint32_t normalize(T value, uint32_t mod) noexcept {\n    if constexpr (std::is_signed_v<T>\
+    \ || std::is_same_v<T, __int128_t>) {\n        using Wide = std::conditional_t<(sizeof(T)\
+    \ > sizeof(int64_t)), T, int64_t>;\n        Wide x = static_cast<Wide>(value)\
+    \ % static_cast<Wide>(mod);\n        if (x < 0) x += mod;\n        return static_cast<uint32_t>(x);\n\
+    \    } else {\n        return static_cast<uint32_t>(value % mod);\n    }\n}\n\n\
+    }  // namespace modint_detail\n\ntemplate <uint32_t Modulus>\nstruct ModInt {\n\
+    \    static_assert(0 < Modulus, \"Modulus must be positive\");\n\n   private:\n\
+    \    uint32_t _v;\n\n    // For moduli greater than one, zero marks a missing\
+    \ inverse.\n    static constexpr uint32_t inverse_or_zero(uint32_t value) noexcept\
+    \ {\n        int64_t a = Modulus, b = value, u = 0, v = 1;\n        while (b)\
+    \ {\n            const int64_t t = a / b;\n            a -= t * b;\n         \
+    \   std::swap(a, b);\n            u -= t * v;\n            std::swap(u, v);\n\
+    \        }\n        if (a != 1) return 0;\n        if (u < 0) u += Modulus;\n\
+    \        return static_cast<uint32_t>(u);\n    }\n\n    static constexpr auto\
+    \ small_inverses = [] {\n        std::array<uint32_t, 16> table{};\n        for\
+    \ (uint32_t i = 1; i <= table.size() && i < Modulus; ++i) {\n            table[i\
+    \ - 1] = inverse_or_zero(i);\n        }\n        return table;\n    }();\n\n \
+    \  public:\n    static constexpr uint32_t mod() {\n        return Modulus;\n \
+    \   }\n\n    static constexpr ModInt raw(uint32_t v) noexcept {\n        ModInt\
+    \ x;\n        x._v = v;\n        return x;\n    }\n\n    constexpr ModInt() noexcept\
+    \ : _v(0) {}\n\n    template <modint_detail::IntegerInput Integer>\n    constexpr\
+    \ ModInt(Integer v) noexcept : _v(modint_detail::normalize(v, Modulus)) {}\n\n\
+    \    constexpr uint32_t val() const noexcept {\n        return _v;\n    }\n\n\
+    \    constexpr ModInt& operator++() noexcept {\n        _v++;\n        if (_v\
+    \ == Modulus) _v = 0;\n        return *this;\n    }\n\n    constexpr ModInt& operator--()\
+    \ noexcept {\n        if (_v == 0) _v = Modulus;\n        _v--;\n        return\
+    \ *this;\n    }\n\n    constexpr ModInt operator++(int) noexcept {\n        ModInt\
+    \ res = *this;\n        ++*this;\n        return res;\n    }\n\n    constexpr\
+    \ ModInt operator--(int) noexcept {\n        ModInt res = *this;\n        --*this;\n\
+    \        return res;\n    }\n\n    constexpr ModInt& operator+=(const ModInt&\
+    \ rhs) noexcept {\n        if constexpr (Modulus <= (uint32_t(1) << 31)) {\n \
+    \           _v += rhs._v;\n            if (_v >= Modulus) _v -= Modulus;\n   \
+    \     } else {\n            const uint64_t sum = uint64_t(_v) + rhs._v;\n    \
+    \        _v = static_cast<uint32_t>(sum >= Modulus ? sum - Modulus : sum);\n \
+    \       }\n        return *this;\n    }\n\n    constexpr ModInt& operator-=(const\
+    \ ModInt& rhs) noexcept {\n        const bool borrow = _v < rhs._v;\n        _v\
+    \ -= rhs._v;\n        if (borrow) _v += Modulus;\n        return *this;\n    }\n\
+    \n    constexpr ModInt& operator*=(const ModInt& rhs) noexcept {\n        uint64_t\
+    \ z = _v;\n        z *= rhs._v;\n        _v = static_cast<uint32_t>(z % Modulus);\n\
+    \        return *this;\n    }\n\n    constexpr ModInt& operator/=(const ModInt&\
+    \ rhs) noexcept {\n        return *this *= rhs.inv();\n    }\n\n    constexpr\
+    \ ModInt operator-() const noexcept {\n        return raw(_v == 0 ? 0 : Modulus\
+    \ - _v);\n    }\n\n    constexpr ModInt operator+(const ModInt& rhs) const noexcept\
+    \ {\n        return ModInt(*this) += rhs;\n    }\n    constexpr ModInt operator-(const\
+    \ ModInt& rhs) const noexcept {\n        return ModInt(*this) -= rhs;\n    }\n\
+    \    constexpr ModInt operator*(const ModInt& rhs) const noexcept {\n        return\
+    \ ModInt(*this) *= rhs;\n    }\n    constexpr ModInt operator/(const ModInt& rhs)\
+    \ const noexcept {\n        return ModInt(*this) /= rhs;\n    }\n\n    constexpr\
+    \ bool operator==(const ModInt& rhs) const noexcept {\n        return _v == rhs._v;\n\
+    \    }\n    constexpr bool operator!=(const ModInt& rhs) const noexcept {\n  \
+    \      return _v != rhs._v;\n    }\n\n    constexpr ModInt pow(long long n) const\
+    \ noexcept {\n        ModInt res = raw(1 % Modulus);\n        ModInt x = n < 0\
+    \ ? inv() : *this;\n        uint64_t exponent = n < 0 ? uint64_t(-(n + 1)) + 1\
+    \ : uint64_t(n);\n        while (exponent > 0) {\n            if (exponent & 1)\
+    \ res *= x;\n            x *= x;\n            exponent >>= 1;\n        }\n   \
+    \     return res;\n    }\n\n    constexpr ModInt inv() const noexcept {\n    \
+    \    const uint32_t index = _v - 1;\n        const uint32_t result = index < small_inverses.size()\n\
+    \            ? small_inverses[index]\n            : inverse_or_zero(_v);\n   \
+    \     assert(result != 0 || Modulus == 1);\n        return raw(result);\n    }\n\
+    \n    friend std::ostream& operator<<(std::ostream& os, const ModInt& rhs) {\n\
+    \        return os << rhs._v;\n    }\n\n    friend std::istream& operator>>(std::istream&\
+    \ is, ModInt& rhs) {\n        long long v;\n        is >> v;\n        rhs = ModInt(v);\n\
+    \        return is;\n    }\n};\n\nusing modint998244353 = ModInt<998244353>;\n\
+    using modint1000000007 = ModInt<1000000007>;\n\ntemplate <int Id = 0>\nstruct\
+    \ DynamicModInt {\n   private:\n    uint32_t _v;\n    inline static uint32_t _mod\
+    \ = 1;\n\n   public:\n    static uint32_t mod() noexcept {\n        return _mod;\n\
+    \    }\n\n    static void set_mod(uint32_t modulus) noexcept {\n        assert(modulus\
+    \ > 0);\n        assert(modulus <= uint32_t(1) << 31);\n        _mod = modulus;\n\
+    \    }\n\n    static DynamicModInt raw(uint32_t v) noexcept {\n        assert(v\
+    \ < _mod);\n        DynamicModInt x;\n        x._v = v;\n        return x;\n \
+    \   }\n\n    DynamicModInt() noexcept : _v(0) {}\n\n    template <modint_detail::IntegerInput\
+    \ Integer>\n    DynamicModInt(Integer v) noexcept : _v(modint_detail::normalize(v,\
+    \ _mod)) {}\n\n    uint32_t val() const noexcept {\n        return _v;\n    }\n\
+    \n    DynamicModInt& operator++() noexcept {\n        _v++;\n        if (_v ==\
+    \ _mod) _v = 0;\n        return *this;\n    }\n\n    DynamicModInt& operator--()\
+    \ noexcept {\n        if (_v == 0) _v = _mod;\n        _v--;\n        return *this;\n\
+    \    }\n\n    DynamicModInt operator++(int) noexcept {\n        DynamicModInt\
+    \ result = *this;\n        ++*this;\n        return result;\n    }\n\n    DynamicModInt\
+    \ operator--(int) noexcept {\n        DynamicModInt result = *this;\n        --*this;\n\
+    \        return result;\n    }\n\n    DynamicModInt& operator+=(const DynamicModInt&\
+    \ rhs) noexcept {\n        _v += rhs._v;\n        if (_v >= _mod) _v -= _mod;\n\
+    \        return *this;\n    }\n\n    DynamicModInt& operator-=(const DynamicModInt&\
+    \ rhs) noexcept {\n        _v -= rhs._v;\n        if (_v >= _mod) _v += _mod;\n\
+    \        return *this;\n    }\n\n    DynamicModInt& operator*=(const DynamicModInt&\
+    \ rhs) noexcept {\n        _v = static_cast<uint32_t>(uint64_t(_v) * rhs._v %\
+    \ _mod);\n        return *this;\n    }\n\n    DynamicModInt& operator/=(const\
     \ DynamicModInt& rhs) noexcept {\n        return *this *= rhs.inv();\n    }\n\n\
-    \    DynamicModInt operator+(const DynamicModInt& rhs) const noexcept {\n    \
-    \    return DynamicModInt(*this) += rhs;\n    }\n\n    DynamicModInt operator-(const\
-    \ DynamicModInt& rhs) const noexcept {\n        return DynamicModInt(*this) -=\
-    \ rhs;\n    }\n\n    DynamicModInt operator*(const DynamicModInt& rhs) const noexcept\
-    \ {\n        return DynamicModInt(*this) *= rhs;\n    }\n\n    DynamicModInt operator/(const\
-    \ DynamicModInt& rhs) const noexcept {\n        return DynamicModInt(*this) /=\
-    \ rhs;\n    }\n\n    bool operator==(const DynamicModInt& rhs) const noexcept\
-    \ {\n        return _v == rhs._v;\n    }\n\n    bool operator!=(const DynamicModInt&\
-    \ rhs) const noexcept {\n        return _v != rhs._v;\n    }\n\n    DynamicModInt\
-    \ pow(long long exponent) const noexcept {\n        DynamicModInt result = raw(1\
-    \ % _mod);\n        DynamicModInt base = exponent < 0 ? inv() : *this;\n     \
-    \   uint64_t magnitude =\n            exponent < 0 ? uint64_t(-(exponent + 1))\
-    \ + 1 : uint64_t(exponent);\n        while (magnitude > 0) {\n            if (magnitude\
-    \ & 1) result *= base;\n            base *= base;\n            magnitude >>= 1;\n\
-    \        }\n        return result;\n    }\n\n    DynamicModInt inv() const noexcept\
-    \ {\n        int64_t a = _v, b = _mod, u = 1, v = 0;\n        while (b) {\n  \
-    \          int64_t quotient = a / b;\n            a -= quotient * b;\n       \
-    \     std::swap(a, b);\n            u -= quotient * v;\n            std::swap(u,\
-    \ v);\n        }\n        assert(a == 1);\n        u %= _mod;\n        if (u <\
-    \ 0) u += _mod;\n        return raw(static_cast<uint32_t>(u));\n    }\n\n    friend\
-    \ std::ostream& operator<<(std::ostream& os, const DynamicModInt& rhs) {\n   \
-    \     return os << rhs._v;\n    }\n\n    friend std::istream& operator>>(std::istream&\
+    \    DynamicModInt operator-() const noexcept {\n        return raw(_v == 0 ?\
+    \ 0 : _mod - _v);\n    }\n\n    DynamicModInt operator+(const DynamicModInt& rhs)\
+    \ const noexcept {\n        return DynamicModInt(*this) += rhs;\n    }\n\n   \
+    \ DynamicModInt operator-(const DynamicModInt& rhs) const noexcept {\n       \
+    \ return DynamicModInt(*this) -= rhs;\n    }\n\n    DynamicModInt operator*(const\
+    \ DynamicModInt& rhs) const noexcept {\n        return DynamicModInt(*this) *=\
+    \ rhs;\n    }\n\n    DynamicModInt operator/(const DynamicModInt& rhs) const noexcept\
+    \ {\n        return DynamicModInt(*this) /= rhs;\n    }\n\n    bool operator==(const\
+    \ DynamicModInt& rhs) const noexcept {\n        return _v == rhs._v;\n    }\n\n\
+    \    bool operator!=(const DynamicModInt& rhs) const noexcept {\n        return\
+    \ _v != rhs._v;\n    }\n\n    DynamicModInt pow(long long exponent) const noexcept\
+    \ {\n        DynamicModInt result = raw(1 % _mod);\n        DynamicModInt base\
+    \ = exponent < 0 ? inv() : *this;\n        uint64_t magnitude =\n            exponent\
+    \ < 0 ? uint64_t(-(exponent + 1)) + 1 : uint64_t(exponent);\n        while (magnitude\
+    \ > 0) {\n            if (magnitude & 1) result *= base;\n            base *=\
+    \ base;\n            magnitude >>= 1;\n        }\n        return result;\n   \
+    \ }\n\n    DynamicModInt inv() const noexcept {\n        int64_t a = _v, b = _mod,\
+    \ u = 1, v = 0;\n        while (b) {\n            int64_t quotient = a / b;\n\
+    \            a -= quotient * b;\n            std::swap(a, b);\n            u -=\
+    \ quotient * v;\n            std::swap(u, v);\n        }\n        assert(a ==\
+    \ 1);\n        u %= _mod;\n        if (u < 0) u += _mod;\n        return raw(static_cast<uint32_t>(u));\n\
+    \    }\n\n    friend std::ostream& operator<<(std::ostream& os, const DynamicModInt&\
+    \ rhs) {\n        return os << rhs._v;\n    }\n\n    friend std::istream& operator>>(std::istream&\
     \ is, DynamicModInt& rhs) {\n        long long value;\n        is >> value;\n\
     \        rhs = DynamicModInt(value);\n        return is;\n    }\n};\n\n}  // namespace\
     \ math\n}  // namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line\
@@ -780,7 +795,7 @@ data:
   isVerificationFile: true
   path: verify/graph/incremental_scc.test.cpp
   requiredBy: []
-  timestamp: '2026-12-19 02:38:31+09:00'
+  timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/incremental_scc.test.cpp

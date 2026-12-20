@@ -86,12 +86,12 @@ data:
   timestamp: '2026-07-21 20:17:47+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/segtree/persistent_segtree_beats.test.cpp
-  - verify/ds/segtree/rollback_lazy_segtree.test.cpp
-  - verify/ds/segtree/dynamic_lazy_segtree.test.cpp
-  - verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
   - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_ap.test.cpp
   - verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp
+  - verify/ds/segtree/dynamic_lazy_segtree.test.cpp
+  - verify/ds/segtree/rollback_lazy_segtree.test.cpp
+  - verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
+  - verify/ds/segtree/persistent_segtree_beats.test.cpp
   - verify/monoid/commutative_flags.test.cpp
 documentation_of: acted_monoid/range_ap_add_range_sum.hpp
 layout: document
@@ -101,6 +101,9 @@ title: Range AP Add Range Sum
 ## Overview
 
 An Acted Monoid that supports adding an arithmetic progression to a range, alongside range sum queries.
+
+To overwrite the range or query extrema, see the
+[arithmetic progression table](https://m1une.github.io/m1une_library/acted_monoid/concept.hpp#affine-functions-and-arithmetic-progressions).
 
 The operator is represented as a function $f(i) = a \cdot i + b$, where $i$ is the zero-based order inside the updated range.
 

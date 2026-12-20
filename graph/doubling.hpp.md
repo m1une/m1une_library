@@ -163,10 +163,10 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/cow_game.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
   - verify/graph/doubling_jump_on_tree.test.cpp
+  - verify/graph/cow_game.test.cpp
   - verify/graph/doubling.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/doubling.hpp
 layout: document
 title: Doubling with Monoid Aggregates
@@ -276,21 +276,21 @@ constant time. The tables store $NB$ integers and $NB$ aggregate values.
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `Doubling()` | Creates an empty object with maximum step count zero. | $O(1)$ |
-| `Doubling(const std::vector<int>& successor, const std::vector<value_type>& values, std::uint64_t max_steps)` | Validates the input and constructs the tables. | $O(1 + N + NB)$ time, $O(NB)$ table space |
-| `void build(const std::vector<int>& successor, const std::vector<value_type>& values, std::uint64_t max_steps)` | Replaces all transitions, values, and the query bound; releases the old tables. | $O(1 + S_{old} + N + NB)$ time |
+| `Doubling(const std::vector<int>& successor, const std::vector<value_type>& values, std::uint64_t max_steps)` | Validates the input and constructs the tables. | $O(N + NB)$ time, $O(NB)$ table space |
+| `void build(const std::vector<int>& successor, const std::vector<value_type>& values, std::uint64_t max_steps)` | Replaces all transitions, values, and the query bound; releases the old tables. | $O(S_{old} + N + NB)$ time |
 | `int size() const` | Returns the number of ordinary states, excluding `-1`. | $O(1)$ |
 | `bool empty() const` | Returns whether there are no ordinary states. | $O(1)$ |
 | `int levels() const` | Returns $B$, the table height. | $O(1)$ |
 | `std::uint64_t max_steps() const` | Returns the inclusive query bound. | $O(1)$ |
-| `int jump(int vertex, std::uint64_t steps) const` | Returns the destination only; performs no monoid operations. | $O(1 + P)$ |
-| `Result walk(int vertex, std::uint64_t steps) const` | Returns both destination and ordered product. | $O(1 + P)$ |
-| `value_type prod(int vertex, std::uint64_t steps) const` | Returns only the ordered product. | $O(1 + P)$ |
+| `int jump(int vertex, std::uint64_t steps) const` | Returns the destination only; performs no monoid operations. | $O(P)$ |
+| `Result walk(int vertex, std::uint64_t steps) const` | Returns both destination and ordered product. | $O(P)$ |
+| `value_type prod(int vertex, std::uint64_t steps) const` | Returns only the ordered product. | $O(P)$ |
 
-Queries stop early after reaching `-1`. They are `const`, allocate no table
-entries, and never change the object. The monoid itself may allocate memory
+Zero-step queries take $O(1)$ time. Queries stop early after reaching `-1`.
+They are `const`, allocate no table entries, and never change the object. The monoid itself may allocate memory
 for its values. Transitions and values are static between calls to `build`.
 
-Copying an object copies its tables in $O(1 + NB)$ time and space. Moving it
+Copying an object copies its tables in $O(NB)$ time and space. Moving it
 transfers vector storage in $O(1)$; do not query a moved-from object until it
 has been rebuilt or assigned. Assignment and destruction also account for
 releasing the destination's previous aggregate values. During a rebuild, old

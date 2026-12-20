@@ -794,21 +794,21 @@ data:
     \    solve(row + 1, row_right, best, column_right, value, compare, answer);\n\
     }\n\n}  // namespace monotone_minima_detail\n\n// Fixed rectangular matrix; leftmost\
     \ optimal columns must be nondecreasing.\n// Returns column indices, or -1 when\
-    \ there are no columns. Not an online DP.\n// O(H + W log(H+1)) time, O(H + log(H+1))\
-    \ memory.\ntemplate <class Value, class Compare = std::less<>>\nstd::vector<int>\
-    \ monotone_row_optima(int row_count, int column_count, Value value,\n        \
-    \                             Compare compare = Compare()) {\n    assert(row_count\
-    \ >= 0);\n    assert(column_count >= 0);\n    std::vector<int> answer(row_count,\
-    \ -1);\n    if (row_count == 0 || column_count == 0) return answer;\n    monotone_minima_detail::solve(0,\
-    \ row_count, 0, column_count, value, compare, answer);\n    return answer;\n}\n\
-    \ntemplate <class Value>\nstd::vector<int> monotone_row_argmin(int row_count,\
-    \ int column_count, Value value) {\n    return monotone_row_optima(row_count,\
-    \ column_count, value, std::less<>());\n}\n\ntemplate <class Value>\nstd::vector<int>\
-    \ monotone_row_argmax(int row_count, int column_count, Value value) {\n    return\
-    \ monotone_row_optima(row_count, column_count, value, std::greater<>());\n}\n\n\
-    // Ordered matrix value(rows[r], columns[c]); return original column IDs in\n\
-    // row list order. Leftmost means first in columns. IDs are distinct/nonnegative.\n\
-    template <class Value, class Compare = std::less<>>\nstd::vector<int> monotone_row_optima(std::span<const\
+    \ there are no columns. Not an online DP.\n// O(H + W log H) time, O(H) memory.\n\
+    template <class Value, class Compare = std::less<>>\nstd::vector<int> monotone_row_optima(int\
+    \ row_count, int column_count, Value value,\n                                \
+    \     Compare compare = Compare()) {\n    assert(row_count >= 0);\n    assert(column_count\
+    \ >= 0);\n    std::vector<int> answer(row_count, -1);\n    if (row_count == 0\
+    \ || column_count == 0) return answer;\n    monotone_minima_detail::solve(0, row_count,\
+    \ 0, column_count, value, compare, answer);\n    return answer;\n}\n\ntemplate\
+    \ <class Value>\nstd::vector<int> monotone_row_argmin(int row_count, int column_count,\
+    \ Value value) {\n    return monotone_row_optima(row_count, column_count, value,\
+    \ std::less<>());\n}\n\ntemplate <class Value>\nstd::vector<int> monotone_row_argmax(int\
+    \ row_count, int column_count, Value value) {\n    return monotone_row_optima(row_count,\
+    \ column_count, value, std::greater<>());\n}\n\n// Ordered matrix value(rows[r],\
+    \ columns[c]); return original column IDs in\n// row list order. Leftmost means\
+    \ first in columns. IDs are distinct/nonnegative.\ntemplate <class Value, class\
+    \ Compare = std::less<>>\nstd::vector<int> monotone_row_optima(std::span<const\
     \ int> rows,\n                                     std::span<const int> columns,\
     \ Value value,\n                                     Compare compare = Compare())\
     \ {\n    auto answer = monotone_row_optima(int(rows.size()), int(columns.size()),\n\
@@ -919,7 +919,7 @@ data:
     \        column = source(column);\n    }\n    return result;\n}\n\n}  // namespace\
     \ monge_transition_detail\n\n// Offline layer: g[j] = min_i(previous[i] + cost(i,j));\
     \ previous is finalized.\n// Leftmost minimizing sources must be nondecreasing\
-    \ with target index. This is\n// weaker than total monotonicity. O(H + W log(H+1))\
+    \ with target index. This is\n// weaker than total monotonicity. O(H + W log H)\
     \ time, O(H) result memory.\n// Ties select smallest source. Empty sources give\
     \ argmin=-1, value=R().\ntemplate <class T, class Cost>\nauto monotone_transition(const\
     \ std::vector<T>& previous, int state_count, Cost cost) {\n    auto identity =\
@@ -1162,7 +1162,7 @@ data:
   isVerificationFile: true
   path: verify/convex/monge/monge_dp_optimization.test.cpp
   requiredBy: []
-  timestamp: '2026-10-30 16:04:50+09:00'
+  timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/convex/monge/monge_dp_optimization.test.cpp

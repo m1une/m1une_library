@@ -139,8 +139,8 @@ data:
   timestamp: '2026-07-29 16:26:14+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/matroid/linear_matroid_intersection.test.cpp
   - verify/matroid/matroids.test.cpp
+  - verify/matroid/linear_matroid_intersection.test.cpp
 documentation_of: matroid/linear_matroid_intersection.hpp
 layout: document
 title: Linear Matroid Intersection
@@ -202,9 +202,9 @@ int linear_matroid_intersection_size_with_weights(
 
 | Function | Description | Complexity |
 | --- | --- | --- |
-| `linear_matroid_intersection_size(first, second)` | Returns the maximum common independent-set size using an internally seeded random evaluation. | $O(N(1+D_1D_2)+D_1D_2\min(D_1,D_2))$ |
-| `linear_matroid_intersection_size(first, second, random)` | Uses the supplied random-number generator. | $O(N(1+D_1D_2)+D_1D_2\min(D_1,D_2))$ |
-| `linear_matroid_intersection_size_with_weights(first, second, weights)` | Uses the explicit values `weights[e]` for $x_e$. This is deterministic, but adversarial values need not preserve the symbolic rank. | $O(N(1+D_1D_2)+D_1D_2\min(D_1,D_2))$ |
+| `linear_matroid_intersection_size(first, second)` | Returns the maximum common independent-set size using an internally seeded random evaluation. | $O(N+D_1D_2(N+\min(D_1,D_2)))$ |
+| `linear_matroid_intersection_size(first, second, random)` | Uses the supplied random-number generator. | $O(N+D_1D_2(N+\min(D_1,D_2)))$ |
+| `linear_matroid_intersection_size_with_weights(first, second, weights)` | Uses the explicit values `weights[e]` for $x_e$. This is deterministic, but adversarial values need not preserve the symbolic rank. | $O(N+D_1D_2(N+\min(D_1,D_2)))$ |
 
 Here $N$ is the ground-set size and $D_1,D_2$ are the two vector dimensions.
 The randomized overloads use $O(N+D_1D_2)$ auxiliary memory, and the explicit

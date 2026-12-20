@@ -568,11 +568,11 @@ sequence order.
 | `void set(int position, int key, T value)` | Replaces one key-value pair. | Amortized $O(\log K\log N)$ |
 | `T prod(int left, int right)` | Returns the ordered monoid product over `[left, right)`. | Amortized $O(\log K\log N)$ |
 | `T all_prod() const` | Returns the product of the complete sequence. | $O(1)$ |
-| `void sort_ascending(int left, int right)` | Sorts `[left, right)` by increasing key. | Amortized $O((B+1)(\log K+\log N))$ |
-| `void sort_descending(int left, int right)` | Sorts `[left, right)` by decreasing key. | Amortized $O((B+1)(\log K+\log N))$ |
+| `void sort_ascending(int left, int right)` | Sorts `[left, right)` by increasing key. | Amortized $O(\log K+\log N)$ per call and per removed boundary |
+| `void sort_descending(int left, int right)` | Sorts `[left, right)` by decreasing key. | Amortized $O(\log K+\log N)$ per call and per removed boundary |
 
-Here, $N$ is the sequence length, $K$ is `key_count`, and $B$ is the number of
-stored run boundaries removed by a sort. Across operations, a boundary must be
+Here, $N$ is the sequence length, $K$ is `key_count`, and each sort pays for
+the run boundaries it removes. Across operations, a boundary must be
 created before it can be removed, so the boundary-dependent work amortizes.
 The implementation periodically rebuilds its internal node pool without
 changing the logical sequence.

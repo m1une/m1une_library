@@ -50,22 +50,25 @@ data:
     \ \"unordered_multiset\",\n    \"unordered_set\", \"variant\", \"vector\",\n}\n\
     \nCV_AND_POINTER = {\"const\", \"volatile\", \"constexpr\", \"static\", \"mutable\"\
     , \"*\", \"&\", \"&&\"}\n\nCONVENTIONAL_EXTERNAL_DOT_MEMBERS = {\"first\", \"\
-    second\"}\nCONVENTIONAL_EXTERNAL_QUALIFIED_MEMBERS = {\"type\", \"value\"}\n\n\
-    TYPE_ALIAS_PATTERNS = (\n    (\"unsigned\", \"long\", \"long\", \"int\"),\n  \
-    \  (\"signed\", \"long\", \"long\", \"int\"),\n    (\"unsigned\", \"long\", \"\
-    long\"),\n    (\"signed\", \"long\", \"long\"),\n    (\"long\", \"long\", \"int\"\
-    ),\n    (\"long\", \"long\"),\n    (\"unsigned\", \"long\", \"int\"),\n    (\"\
-    signed\", \"long\", \"int\"),\n    (\"unsigned\", \"short\", \"int\"),\n    (\"\
-    signed\", \"short\", \"int\"),\n    (\"short\", \"int\"),\n    (\"long\", \"int\"\
-    ),\n    (\"unsigned\", \"char\"),\n    (\"signed\", \"char\"),\n    (\"unsigned\"\
-    , \"long\"),\n    (\"signed\", \"long\"),\n    (\"unsigned\", \"short\"),\n  \
-    \  (\"signed\", \"short\"),\n    (\"unsigned\", \"int\"),\n    (\"signed\", \"\
-    int\"),\n    (\"long\", \"double\"),\n    (\"void\",),\n    (\"bool\",),\n   \
-    \ (\"char\",),\n    (\"char8_t\",),\n    (\"char16_t\",),\n    (\"char32_t\",),\n\
-    \    (\"wchar_t\",),\n    (\"short\",),\n    (\"int\",),\n    (\"long\",),\n \
-    \   (\"signed\",),\n    (\"unsigned\",),\n    (\"float\",),\n    (\"double\",),\n\
-    \    (\"__int128\",),\n    (\"__int128_t\",),\n    (\"__uint128_t\",),\n)\n\n\
-    TYPE_SPECIFIER_WORDS = {\n    word for pattern in TYPE_ALIAS_PATTERNS for word\
+    second\"}\nCONVENTIONAL_EXTERNAL_QUALIFIED_MEMBERS = {\n    \"type\", \"value\"\
+    , \"iterator\", \"const_iterator\", \"is_transparent\",\n    \"size_type\", \"\
+    difference_type\", \"value_type\", \"reference\", \"const_reference\",\n    \"\
+    pointer\", \"const_pointer\", \"reverse_iterator\", \"const_reverse_iterator\"\
+    ,\n}\n\nTYPE_ALIAS_PATTERNS = (\n    (\"unsigned\", \"long\", \"long\", \"int\"\
+    ),\n    (\"signed\", \"long\", \"long\", \"int\"),\n    (\"unsigned\", \"long\"\
+    , \"long\"),\n    (\"signed\", \"long\", \"long\"),\n    (\"long\", \"long\",\
+    \ \"int\"),\n    (\"long\", \"long\"),\n    (\"unsigned\", \"long\", \"int\"),\n\
+    \    (\"signed\", \"long\", \"int\"),\n    (\"unsigned\", \"short\", \"int\"),\n\
+    \    (\"signed\", \"short\", \"int\"),\n    (\"short\", \"int\"),\n    (\"long\"\
+    , \"int\"),\n    (\"unsigned\", \"char\"),\n    (\"signed\", \"char\"),\n    (\"\
+    unsigned\", \"long\"),\n    (\"signed\", \"long\"),\n    (\"unsigned\", \"short\"\
+    ),\n    (\"signed\", \"short\"),\n    (\"unsigned\", \"int\"),\n    (\"signed\"\
+    , \"int\"),\n    (\"long\", \"double\"),\n    (\"void\",),\n    (\"bool\",),\n\
+    \    (\"char\",),\n    (\"char8_t\",),\n    (\"char16_t\",),\n    (\"char32_t\"\
+    ,),\n    (\"wchar_t\",),\n    (\"short\",),\n    (\"int\",),\n    (\"long\",),\n\
+    \    (\"signed\",),\n    (\"unsigned\",),\n    (\"float\",),\n    (\"double\"\
+    ,),\n    (\"__int128\",),\n    (\"__int128_t\",),\n    (\"__uint128_t\",),\n)\n\
+    \nTYPE_SPECIFIER_WORDS = {\n    word for pattern in TYPE_ALIAS_PATTERNS for word\
     \ in pattern\n}\n\nSTD_PACK_ALIAS_TEMPLATES = {\n    \"allocator\": \"memory\"\
     ,\n    \"basic_string\": \"string\",\n    \"basic_string_view\": \"string_view\"\
     ,\n    \"complex\": \"complex\",\n    \"deque\": \"deque\",\n    \"forward_list\"\
@@ -463,26 +466,34 @@ data:
     \     if name not in known_types and name not in CPP_KEYWORDS:\n             \
     \           candidates.add(name)\n                        if class_context[declaration]:\n\
     \                            field_names.add(name)\n            i += 1\n\n   \
-    \ protected = (\n        _directive_identifiers(tokens)\n        | (known_types\
-    \ - declared_types)\n        | CPP_KEYWORDS\n        | {\"main\"}\n    )\n   \
-    \ protected.update(\n        field_names\n        & (\n            CONVENTIONAL_EXTERNAL_DOT_MEMBERS\n\
-    \            | CONVENTIONAL_EXTERNAL_QUALIFIED_MEMBERS\n        )\n    )\n   \
-    \ protected.update(\n        (declared_types | enum_members)\n        & CONVENTIONAL_EXTERNAL_QUALIFIED_MEMBERS\n\
-    \    )\n    excluded_positions: set[int] = set()\n    for i, token in enumerate(tokens):\n\
-    \        if token.kind != \"identifier\":\n            continue\n        previous\
-    \ = tokens[i - 1].text if i else \"\"\n        following = tokens[i + 1].text\
-    \ if i + 1 < len(tokens) else \"\"\n        owned_type = token.text in declared_types\n\
-    \        owned_namespace = token.text in declared_namespaces\n        owned_field\
-    \ = token.text in field_names\n        owned_member = owned_field or token.text\
-    \ in enum_members\n        owned_function = token.text in function_names\n   \
-    \     if previous in {\".\", \"->\"} and (\n            token.text in CONVENTIONAL_EXTERNAL_DOT_MEMBERS\n\
-    \            or not (owned_field or owned_type)\n        ):\n            excluded_positions.add(i)\n\
-    \        if previous in {\".\", \"->\"} and following == \"(\":\n            excluded_positions.add(i)\n\
-    \            if owned_function:\n                # Without receiver-type information,\
-    \ a locally declared method\n                # cannot be distinguished from an\
-    \ external method at call sites.\n                protected.add(token.text)\n\
-    \        if previous == \"::\":\n            qualifier = _qualified_owner_name(tokens,\
-    \ i)\n            qualifier_owned = (\n                qualifier in declared_types\
+    \ # A using-directive also makes unqualified standard names available.\n    imports_std\
+    \ = any(\n        token.text == \"using\" and tokens[i + 1].text == \"namespace\"\
+    \n        and tokens[i + 2].text == \"std\"\n        for i, token in enumerate(tokens[:-2])\n\
+    \    )\n    protected = (\n        _directive_identifiers(tokens)\n        | (known_types\
+    \ - declared_types)\n        | CPP_KEYWORDS\n        | {\"main\", \"is_transparent\"\
+    }\n    )\n    protected.update(\n        field_names\n        & (\n          \
+    \  CONVENTIONAL_EXTERNAL_DOT_MEMBERS\n            | CONVENTIONAL_EXTERNAL_QUALIFIED_MEMBERS\n\
+    \        )\n    )\n    protected.update(\n        (declared_types | enum_members)\n\
+    \        & CONVENTIONAL_EXTERNAL_QUALIFIED_MEMBERS\n    )\n    excluded_positions:\
+    \ set[int] = set()\n    for i, token in enumerate(tokens):\n        if token.kind\
+    \ != \"identifier\":\n            continue\n        previous = tokens[i - 1].text\
+    \ if i else \"\"\n        following = tokens[i + 1].text if i + 1 < len(tokens)\
+    \ else \"\"\n        owned_type = token.text in declared_types\n        owned_namespace\
+    \ = token.text in declared_namespaces\n        owned_field = token.text in field_names\n\
+    \        owned_member = owned_field or token.text in enum_members\n        owned_function\
+    \ = token.text in function_names\n        if previous in {\".\", \"->\"} and (\n\
+    \            token.text in CONVENTIONAL_EXTERNAL_DOT_MEMBERS\n            or not\
+    \ (owned_field or owned_type)\n        ):\n            excluded_positions.add(i)\n\
+    \        # The receiver may be external, even if a local method has the\n    \
+    \    # same spelling. This also covers templated calls and trailing\n        #\
+    \ return types, where -> does not denote member access.\n        if previous in\
+    \ {\".\", \"->\"} and (following in {\"(\", \"<\"} or i in excluded_positions):\n\
+    \            protected.add(token.text)\n        if previous == \"::\" and i >=\
+    \ 3 and tokens[i - 3].text == \"using\":\n            # using std::swap also imports\
+    \ unqualified swap calls.\n            protected.add(token.text)\n        if previous\
+    \ == \"::\":\n            qualifier = _qualified_owner_name(tokens, i)\n     \
+    \       if imports_std and qualifier == \"std\":\n                protected.add(token.text)\n\
+    \            qualifier_owned = (\n                qualifier in declared_types\
     \ or qualifier in declared_namespaces\n            )\n            # An unresolved\
     \ qualifier may be a template parameter. If we keep\n            # M::value_type\
     \ unchanged, we must also keep its declaration in\n            # any local type\
@@ -515,26 +526,36 @@ data:
     \        end = i + 1\n        while end < len(tokens) and tokens[end].text not\
     \ in {\";\", \"{\"}:\n            end += 1\n        declaration = tokens[start\
     \ + 1:end]\n        if any(token.text in {\"override\", \"final\"} for token in\
-    \ declaration):\n            protected.add(tokens[i].text)\n\n    candidates -=\
-    \ protected\n    counts: dict[str, int] = {}\n    for i, token in enumerate(tokens):\n\
-    \        if (\n            i not in excluded_positions\n            and token.kind\
-    \ == \"identifier\"\n            and token.text in candidates\n        ):\n  \
-    \          counts[token.text] = counts.get(token.text, 0) + 1\n\n    unavailable\
-    \ = {\n        token.text for token in tokens if token.kind == \"identifier\"\n\
-    \    } | CPP_KEYWORDS\n\n    names = _short_names()\n    renames: dict[str, str]\
-    \ = {}\n    for old in sorted(candidates, key=lambda name: (-counts.get(name,\
-    \ 0), -len(name), name)):\n        new = next(names)\n        while new in unavailable\
-    \ or new in renames.values():\n            new = next(names)\n        if len(new)\
-    \ < len(old):\n            renames[old] = new\n    return renames, frozenset(excluded_positions)\n\
-    \n\ndef variable_renames(tokens: list[Token]) -> dict[str, str]:\n    \"\"\"Return\
-    \ the spelling map for file-owned C++ names.\"\"\"\n    return _variable_rename_plan(tokens)[0]\n\
-    \n\ndef _pattern_positions(tokens: list[Token], pattern: tuple[str, ...]) -> list[int]:\n\
-    \    \"\"\"Find maximal builtin type spellings equal to ``pattern``.\"\"\"\n \
-    \   result: list[int] = []\n    width = len(pattern)\n    for i in range(len(tokens)\
-    \ - width + 1):\n        if tuple(token.text for token in tokens[i:i + width])\
-    \ != pattern:\n            continue\n        previous = tokens[i - 1].text if\
-    \ i else \"\"\n        following = tokens[i + width].text if i + width < len(tokens)\
-    \ else \"\"\n        if previous in TYPE_SPECIFIER_WORDS or following in TYPE_SPECIFIER_WORDS:\n\
+    \ declaration):\n            protected.add(tokens[i].text)\n\n    # Standard-library\
+    \ specializations contain unqualified names from\n    # namespace std. Keep their\
+    \ standard names consistent with std:: uses.\n    for i in range(len(tokens) -\
+    \ 2):\n        if (tokens[i].text == \"namespace\" and tokens[i + 1].text == \"\
+    std\"\n                and tokens[i + 2].text == \"{\"):\n            depth =\
+    \ 1\n            for j in range(i + 3, len(tokens)):\n                name = tokens[j].text\n\
+    \                if name == \"{\":\n                    depth += 1\n         \
+    \       elif name == \"}\":\n                    depth -= 1\n                \
+    \    if not depth:\n                        break\n                elif tokens[j].kind\
+    \ == \"identifier\" and tokens[j - 1].text != \"::\":\n                    protected.add(name)\n\
+    \n    candidates -= protected\n    counts: dict[str, int] = {}\n    for i, token\
+    \ in enumerate(tokens):\n        if (\n            i not in excluded_positions\n\
+    \            and token.kind == \"identifier\"\n            and token.text in candidates\n\
+    \        ):\n            counts[token.text] = counts.get(token.text, 0) + 1\n\n\
+    \    unavailable = {\n        token.text for token in tokens if token.kind ==\
+    \ \"identifier\"\n    } | CPP_KEYWORDS | _directive_macro_names(tokens)\n\n  \
+    \  names = _short_names()\n    renames: dict[str, str] = {}\n    for old in sorted(candidates,\
+    \ key=lambda name: (-counts.get(name, 0), -len(name), name)):\n        new = next(names)\n\
+    \        while new in unavailable or new in renames.values():\n            new\
+    \ = next(names)\n        if len(new) < len(old):\n            renames[old] = new\n\
+    \    return renames, frozenset(excluded_positions)\n\n\ndef variable_renames(tokens:\
+    \ list[Token]) -> dict[str, str]:\n    \"\"\"Return the spelling map for file-owned\
+    \ C++ names.\"\"\"\n    return _variable_rename_plan(tokens)[0]\n\n\ndef _pattern_positions(tokens:\
+    \ list[Token], pattern: tuple[str, ...]) -> list[int]:\n    \"\"\"Find maximal\
+    \ builtin type spellings equal to ``pattern``.\"\"\"\n    result: list[int] =\
+    \ []\n    width = len(pattern)\n    for i in range(len(tokens) - width + 1):\n\
+    \        if tuple(token.text for token in tokens[i:i + width]) != pattern:\n \
+    \           continue\n        previous = tokens[i - 1].text if i else \"\"\n \
+    \       following = tokens[i + width].text if i + width < len(tokens) else \"\"\
+    \n        if previous in TYPE_SPECIFIER_WORDS or following in TYPE_SPECIFIER_WORDS:\n\
     \            continue\n        result.append(i)\n    return result\n\n\ndef _qualified_template_positions(tokens:\
     \ list[Token], name: str) -> list[int]:\n    pattern = (\"std\", \"::\", name,\
     \ \"<\")\n    return [\n        i for i in range(len(tokens) - len(pattern) +\

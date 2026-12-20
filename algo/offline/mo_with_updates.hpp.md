@@ -313,7 +313,7 @@ contracts above.
 | `int add_update()` | Registers one update and returns its zero-based ID. | $O(1)$ |
 | `int add_query(int left, int right)` | Registers a query at the current time and returns its ID. | Amortized $O(1)$ |
 | `int add_query(int left, int right, int time)` | Registers a query at an already registered time and returns its ID. | Amortized $O(1)$ |
-| `std::vector<int> order(int block_size = 0) const` | Returns query IDs in processing order. | $O(Q\log(Q + 1))$ time, $O(Q)$ space |
+| `std::vector<int> order(int block_size = 0) const` | Returns query IDs in processing order. | $O(Q\log Q)$ time, $O(Q)$ space |
 | `void run(Add add, Remove remove, Apply apply, Undo undo, Answer answer, int block_size = 0) const` | Processes queries with symmetric endpoint callbacks. | Automatic blocks: $O(M^{5/3}F)$ total; custom blocks: see Complexity |
 | `void run(AddLeft add_left, AddRight add_right, RemoveLeft remove_left, RemoveRight remove_right, Apply apply, Undo undo, Answer answer, int block_size = 0) const` | Processes queries with directional endpoint callbacks. | Automatic blocks: $O(M^{5/3}F)$ total; custom blocks: see Complexity |
 
@@ -388,7 +388,7 @@ chosen block size $B$:
 
 $$
 O\left(
-Q\log(Q+1) + F\left[
+Q\log Q + F\left[
 QB + N\left(1+\frac{N}{B}\right)
 + U\left(1+\frac{N}{B}\right)^2
 \right]

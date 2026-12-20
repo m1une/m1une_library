@@ -363,10 +363,11 @@ data:
     \ __builtin_ctz(x));\n}\nint lowbit(ll x) {\n    return (x == 0 ? -1 : __builtin_ctzll(x));\n\
     }\nint lowbit(u64 x) {\n    return (x == 0 ? -1 : __builtin_ctzll(x));\n}\n\n\
     template <typename T>\nT floor(T a, T b) {\n    return a / b - (a % b && (a ^\
-    \ b) < 0);\n}\ntemplate <typename T>\nT ceil(T x, T y) {\n    return floor(x +\
-    \ y - 1, y);\n}\ntemplate <typename T>\nT bmod(T x, T y) {\n    return x - y *\
-    \ floor(x, y);\n}\ntemplate <typename T>\npair<T, T> divmod(T x, T y) {\n    T\
-    \ q = floor(x, y);\n    return {q, x - q * y};\n}\n\ntemplate <typename T, typename\
+    \ b) < 0);\n}\ntemplate <typename T>\nT ceil(T x, T y) {\n    const T r = x %\
+    \ y;\n    return x / y + (r != 0 && (r < 0) == (y < 0));\n}\ntemplate <typename\
+    \ T>\nT bmod(T x, T y) {\n    const T r = x % y;\n    return r != 0 && (r < 0)\
+    \ != (y < 0) ? r + y : r;\n}\ntemplate <typename T>\npair<T, T> divmod(T x, T\
+    \ y) {\n    return {floor(x, y), bmod(x, y)};\n}\n\ntemplate <typename T, typename\
     \ U>\nT POW(U x_, int n) {\n    T x = x_;\n    T ret = 1;\n    while (n > 0) {\n\
     \        if (n & 1) ret *= x;\n        x *= x;\n        n >>= 1;\n    }\n    return\
     \ ret;\n}\n\ntemplate <typename T, typename U>\nT SUM(const vector<U>& A) {\n\
@@ -571,7 +572,7 @@ data:
   isVerificationFile: false
   path: examples/stress/gen.cpp
   requiredBy: []
-  timestamp: '2026-11-16 02:40:03+09:00'
+  timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: examples/stress/gen.cpp

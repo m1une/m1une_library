@@ -86,6 +86,9 @@ title: Range AP Update Range Sum
 
 An Acted Monoid that supports overwriting a range with an arithmetic progression, alongside range sum queries.
 
+To add a progression or query extrema, see the
+[arithmetic progression table](https://m1une.github.io/m1une_library/acted_monoid/concept.hpp#affine-functions-and-arithmetic-progressions).
+
 The operator replaces existing elements with $f(i) = a \cdot i + b$, where $i$ is the zero-based order inside the updated range.
 
 ### Important Usage Note

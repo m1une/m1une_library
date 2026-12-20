@@ -306,7 +306,7 @@ data:
     \ m1une\n\n\n#line 6 \"verify/graph/two_edge_connected_components.test.cpp\"\n\
     #include <random>\n#line 9 \"verify/graph/two_edge_connected_components.test.cpp\"\
     \n\n#line 1 \"graph/two_edge_connected_components.hpp\"\n\n\n\n#line 6 \"graph/two_edge_connected_components.hpp\"\
-    \n\n#line 1 \"graph/graph.hpp\"\n\n\n\n#line 8 \"graph/graph.hpp\"\n\nnamespace\
+    \n\n#line 1 \"graph/graph.hpp\"\n\n\n\n#line 9 \"graph/graph.hpp\"\n\nnamespace\
     \ m1une {\nnamespace graph {\n\ntemplate <class T = int>\nstruct Edge {\n    using\
     \ cost_type = T;\n\n    int from;\n    int to;\n    T cost;\n    int id;\n   \
     \ bool alive;\n\n    Edge() : from(-1), to(-1), cost(T()), id(-1), alive(true)\
@@ -335,7 +335,13 @@ data:
     \     _g[u].push_back(edge_type(u, v, cost, id));\n        int v_idx = int(_g[v].size());\n\
     \        _g[v].push_back(edge_type(v, u, cost, id));\n        _edge_positions.emplace_back();\n\
     \        _edge_positions.back().push_back({u, u_idx});\n        _edge_positions.back().push_back({v,\
-    \ v_idx});\n        return id;\n    }\n\n    void set_edge_alive(int id, bool\
+    \ v_idx});\n        return id;\n    }\n\n    // Rebuild the edge-id index after\
+    \ sorting, including both arcs of a loop.\n    template <class Compare>\n    void\
+    \ sort_adjacency(Compare comp) {\n        for (auto& arcs : _g) std::sort(arcs.begin(),\
+    \ arcs.end(), comp);\n        for (auto& positions : _edge_positions) positions.size\
+    \ = 0;\n        for (int v = 0; v < _n; ++v) {\n            for (int i = 0; i\
+    \ < int(_g[v].size()); ++i) {\n                _edge_positions[_g[v][i].id].push_back({v,\
+    \ i});\n            }\n        }\n    }\n\n    void set_edge_alive(int id, bool\
     \ alive) {\n        assert(0 <= id && id < _edge_count);\n        for (int i =\
     \ 0; i < _edge_positions[id].size; ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n\
     \            _g[v][idx].alive = alive;\n        }\n    }\n\n    void erase_edge(int\
@@ -582,7 +588,7 @@ data:
   isVerificationFile: true
   path: verify/graph/two_edge_connected_components.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/two_edge_connected_components.test.cpp

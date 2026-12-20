@@ -211,6 +211,9 @@ DP patterns. The public namespace is `m1une::algo`.
 Weights and capacities are nonnegative. Ranges are indexed by exact sum,
 capacity, or value depending on the function.
 
+For a small number of items and a large sum limit, see
+[Choosing a subset sum algorithm](https://m1une.github.io/m1une_library/algo/sequence/subset_sum.hpp#choosing-a-subset-sum-algorithm).
+
 ## Functions
 
 | Function | Description | Complexity |

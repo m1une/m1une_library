@@ -129,21 +129,21 @@ data:
   isVerificationFile: false
   path: convex/monge/larsch.hpp
   requiredBy:
+  - convex/monge/all.hpp
   - convex/monge_shortest_path.hpp
   - convex/all.hpp
   - convex/all.hpp
-  - convex/monge/all.hpp
   timestamp: '2026-10-30 15:56:19+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/convex/monge/ordered_matrix.test.cpp
+  - verify/convex/monge/ordered_matrix.test.cpp
+  - verify/convex/monge/anti_monge_shortest_path.test.cpp
   - verify/convex/monge/monge_shortest_path.test.cpp
   - verify/convex/monge/monge_dp_optimization.test.cpp
   - verify/convex/monge/monge_dp_optimization.test.cpp
-  - verify/convex/monge/anti_monge_shortest_path.test.cpp
   - verify/convex/monge/monge_algorithms.test.cpp
   - verify/convex/monge/monge_algorithms.test.cpp
-  - verify/convex/monge/ordered_matrix.test.cpp
-  - verify/convex/monge/ordered_matrix.test.cpp
 documentation_of: convex/monge/larsch.hpp
 layout: document
 title: LARSCH Online Matrix Minima
@@ -172,7 +172,7 @@ natural column index, with the smallest index winning ties.
 
 | Signature | Meaning | Time |
 | --- | --- | --- |
-| `explicit Larsch(int size, Value value)` | Construct with nonnegative row count. | $O(N)$ allocated capacity, $O(\log(N+1))$ control work |
+| `explicit Larsch(int size, Value value)` | Construct with nonnegative row count. | $O(N)$ allocated capacity, $O(\log N)$ control work |
 | `int size() const` | Number of rows. | $O(1)$ |
 | `int processed_rows() const` | Answers already returned. | $O(1)$ |
 | `bool finished() const` | All rows answered (also true for zero rows). | $O(1)$ |

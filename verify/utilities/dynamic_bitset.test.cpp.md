@@ -342,8 +342,10 @@ data:
     \        }\n        return -1;\n    }\n\n    // Returns whether at least one bit\
     \ is set.\n    bool any() const {\n        for (uint64_t block : blocks) {\n \
     \           if (block != 0) return true;\n        }\n        return false;\n \
-    \   }\n\n    // Returns whether every logical bit is set.\n    bool all() const\
-    \ {\n        if (_n == 0) return true;\n\n        const int m = static_cast<int>(blocks.size());\n\
+    \   }\n\n    // Returns whether every logical bit is set.\n    // Parentheses\
+    \ keep the contest template's function-like all macro inactive.\n    bool (all)()\
+    \ const {\n        return all_set();\n    }\n\n    bool all_set() const {\n  \
+    \      if (_n == 0) return true;\n\n        const int m = static_cast<int>(blocks.size());\n\
     \        for (int i = 0; i + 1 < m; ++i) {\n            if (blocks[i] != FULL_BLOCK)\
     \ return false;\n        }\n        return blocks.back() == tail_mask();\n   \
     \ }\n\n    // Returns whether no bit is set.\n    bool none() const {\n      \
@@ -451,11 +453,11 @@ data:
     \ other_model));\n                    verify_state(bits ^ other, bitwise_xor_model(model,\
     \ other_model));\n                    verify_state(~bits, bitwise_not_model(model));\n\
     \                }\n            }\n            verify_state(bits, model);\n  \
-    \      }\n    }\n}\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n\
-    \    m1une::utilities::FastOutput fast_output;\n\n    test_constructors();\n \
-    \   test_point_and_global_operations();\n    test_bitwise_operations();\n    test_randomized();\n\
-    \n    long long a, b;\n    fast_input >> a >> b;\n    fast_output << a + b <<\
-    \ '\\n';\n}\n"
+    \      }\n    }\n}\n\nint main() {\n    assert(m1une::utilities::DynamicBitset(65,\
+    \ true).all_set());\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ fast_output;\n\n    test_constructors();\n    test_point_and_global_operations();\n\
+    \    test_bitwise_operations();\n    test_randomized();\n\n    long long a, b;\n\
+    \    fast_input >> a >> b;\n    fast_output << a + b << '\\n';\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <algorithm>\n\
     #include <cassert>\n#include \"../../utilities/fast_io.hpp\"\n#include <random>\n\
     #include <vector>\n\n#include \"../../utilities/dynamic_bitset.hpp\"\n\nusing\
@@ -545,18 +547,18 @@ data:
     \ other_model));\n                    verify_state(bits ^ other, bitwise_xor_model(model,\
     \ other_model));\n                    verify_state(~bits, bitwise_not_model(model));\n\
     \                }\n            }\n            verify_state(bits, model);\n  \
-    \      }\n    }\n}\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n\
-    \    m1une::utilities::FastOutput fast_output;\n\n    test_constructors();\n \
-    \   test_point_and_global_operations();\n    test_bitwise_operations();\n    test_randomized();\n\
-    \n    long long a, b;\n    fast_input >> a >> b;\n    fast_output << a + b <<\
-    \ '\\n';\n}\n"
+    \      }\n    }\n}\n\nint main() {\n    assert(m1une::utilities::DynamicBitset(65,\
+    \ true).all_set());\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ fast_output;\n\n    test_constructors();\n    test_point_and_global_operations();\n\
+    \    test_bitwise_operations();\n    test_randomized();\n\n    long long a, b;\n\
+    \    fast_input >> a >> b;\n    fast_output << a + b << '\\n';\n}\n"
   dependsOn:
   - utilities/fast_io.hpp
   - utilities/dynamic_bitset.hpp
   isVerificationFile: true
   path: verify/utilities/dynamic_bitset.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/utilities/dynamic_bitset.test.cpp

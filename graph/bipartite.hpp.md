@@ -47,19 +47,19 @@ data:
   bundledCode: "#line 1 \"graph/bipartite.hpp\"\n\n\n\n#include <algorithm>\n#include\
     \ <cassert>\n#include <cstddef>\n#include <cstdint>\n#include <limits>\n#include\
     \ <optional>\n#include <queue>\n#include <utility>\n#include <vector>\n\n#line\
-    \ 1 \"graph/graph.hpp\"\n\n\n\n#include <array>\n#line 8 \"graph/graph.hpp\"\n\
-    \nnamespace m1une {\nnamespace graph {\n\ntemplate <class T = int>\nstruct Edge\
-    \ {\n    using cost_type = T;\n\n    int from;\n    int to;\n    T cost;\n   \
-    \ int id;\n    bool alive;\n\n    Edge() : from(-1), to(-1), cost(T()), id(-1),\
-    \ alive(true) {}\n    Edge(int from_, int to_, T cost_ = T(1), int id_ = -1, bool\
-    \ alive_ = true)\n        : from(from_), to(to_), cost(cost_), id(id_), alive(alive_)\
-    \ {}\n\n    int other(int v) const {\n        assert(v == from || v == to);\n\
-    \        return from ^ to ^ v;\n    }\n};\n\ntemplate <class T = int>\nstruct\
-    \ Graph {\n    using edge_type = Edge<T>;\n    using cost_type = T;\n\n   private:\n\
-    \    struct EdgePositions {\n        std::array<std::pair<int, int>, 2> value{};\n\
-    \        int size = 0;\n\n        void push_back(std::pair<int, int> position)\
-    \ {\n            assert(size < 2);\n            value[size++] = position;\n  \
-    \      }\n    };\n\n    int _n;\n    int _edge_count;\n    std::vector<std::vector<edge_type>>\
+    \ 1 \"graph/graph.hpp\"\n\n\n\n#line 5 \"graph/graph.hpp\"\n#include <array>\n\
+    #line 9 \"graph/graph.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\ntemplate\
+    \ <class T = int>\nstruct Edge {\n    using cost_type = T;\n\n    int from;\n\
+    \    int to;\n    T cost;\n    int id;\n    bool alive;\n\n    Edge() : from(-1),\
+    \ to(-1), cost(T()), id(-1), alive(true) {}\n    Edge(int from_, int to_, T cost_\
+    \ = T(1), int id_ = -1, bool alive_ = true)\n        : from(from_), to(to_), cost(cost_),\
+    \ id(id_), alive(alive_) {}\n\n    int other(int v) const {\n        assert(v\
+    \ == from || v == to);\n        return from ^ to ^ v;\n    }\n};\n\ntemplate <class\
+    \ T = int>\nstruct Graph {\n    using edge_type = Edge<T>;\n    using cost_type\
+    \ = T;\n\n   private:\n    struct EdgePositions {\n        std::array<std::pair<int,\
+    \ int>, 2> value{};\n        int size = 0;\n\n        void push_back(std::pair<int,\
+    \ int> position) {\n            assert(size < 2);\n            value[size++] =\
+    \ position;\n        }\n    };\n\n    int _n;\n    int _edge_count;\n    std::vector<std::vector<edge_type>>\
     \ _g;\n    std::vector<EdgePositions> _edge_positions;\n\n   public:\n    Graph()\
     \ : _n(0), _edge_count(0) {}\n    explicit Graph(int n) : _n(n), _edge_count(0),\
     \ _g(n) {\n        assert(0 <= n);\n    }\n\n    int size() const {\n        return\
@@ -76,7 +76,13 @@ data:
     \     _g[u].push_back(edge_type(u, v, cost, id));\n        int v_idx = int(_g[v].size());\n\
     \        _g[v].push_back(edge_type(v, u, cost, id));\n        _edge_positions.emplace_back();\n\
     \        _edge_positions.back().push_back({u, u_idx});\n        _edge_positions.back().push_back({v,\
-    \ v_idx});\n        return id;\n    }\n\n    void set_edge_alive(int id, bool\
+    \ v_idx});\n        return id;\n    }\n\n    // Rebuild the edge-id index after\
+    \ sorting, including both arcs of a loop.\n    template <class Compare>\n    void\
+    \ sort_adjacency(Compare comp) {\n        for (auto& arcs : _g) std::sort(arcs.begin(),\
+    \ arcs.end(), comp);\n        for (auto& positions : _edge_positions) positions.size\
+    \ = 0;\n        for (int v = 0; v < _n; ++v) {\n            for (int i = 0; i\
+    \ < int(_g[v].size()); ++i) {\n                _edge_positions[_g[v][i].id].push_back({v,\
+    \ i});\n            }\n        }\n    }\n\n    void set_edge_alive(int id, bool\
     \ alive) {\n        assert(0 <= id && id < _edge_count);\n        for (int i =\
     \ 0; i < _edge_positions[id].size; ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n\
     \            _g[v][idx].alive = alive;\n        }\n    }\n\n    void erase_edge(int\
@@ -730,20 +736,20 @@ data:
   isVerificationFile: false
   path: graph/bipartite.hpp
   requiredBy:
-  - graph/dag.hpp
-  - graph/undirected.hpp
-  - graph/dag_path_cover.hpp
-  - graph/all.hpp
   - graph/directed.hpp
-  timestamp: '2026-08-13 01:41:40+09:00'
+  - graph/undirected.hpp
+  - graph/all.hpp
+  - graph/dag_path_cover.hpp
+  - graph/dag.hpp
+  timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/graph/bipartite_edge_coloring.test.cpp
+  - verify/graph/bipartite_matching.test.cpp
+  - verify/graph/dag_algorithms.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/bipartite_matching.test.cpp
-  - verify/graph/dag_algorithms.test.cpp
-  - verify/graph/bipartite_edge_coloring.test.cpp
 documentation_of: graph/bipartite.hpp
 layout: document
 title: Bipartite Graph
@@ -881,7 +887,7 @@ least one incident edge; otherwise the method returns `std::nullopt`.
 | `bipartite` | `template <class T> BipartiteResult bipartite(const Graph<T>& g)` | Returns a bipartite flag and colors. | $O(N + M)$ |
 | `is_bipartite` | `template <class T> bool is_bipartite(const Graph<T>& g)` | Returns only the bipartite flag. | $O(N + M)$ |
 | `make_bipartite_matching` | `template <class T> std::optional<BipartiteMatchingGraph> make_bipartite_matching(const Graph<T>& g)` | Builds a `BipartiteMatching` from a bipartite `Graph<T>`, or returns `std::nullopt`. | $O(N + M)$ |
-| `bipartite_edge_coloring` | `BipartiteEdgeColoringResult bipartite_edge_coloring(int left_size, int right_size, const std::vector<std::pair<int, int>>& edges)` | Returns an optimal coloring of an explicitly separated bipartite multigraph. | $O(L+R+M\sqrt{M/\Delta+1}\log(\Delta+1))$ |
+| `bipartite_edge_coloring` | `BipartiteEdgeColoringResult bipartite_edge_coloring(int left_size, int right_size, const std::vector<std::pair<int, int>>& edges)` | Returns an optimal coloring of an explicitly separated bipartite multigraph. | $O(L+R+M\sqrt{M/\Delta}\log \Delta)$ |
 
 ## Matching Methods
 

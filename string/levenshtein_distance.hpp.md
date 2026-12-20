@@ -128,8 +128,8 @@ data:
   timestamp: '2026-07-01 21:56:39+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/string/string_algorithms.test.cpp
   - verify/string/levenshtein_distance.test.cpp
+  - verify/string/string_algorithms.test.cpp
 documentation_of: string/levenshtein_distance.hpp
 layout: document
 title: Levenshtein Distance
@@ -163,7 +163,7 @@ int levenshtein_distance(
 | Function | Description | Complexity |
 | --- | --- | --- |
 | `levenshtein_distance(first, second)` | Returns the unit-cost edit distance. | $O(NM)$ time and $O(\min(N,M))$ memory. |
-| `levenshtein_distance(first, second, max_distance)` | Returns the distance if it is at most $K$; otherwise returns $K+1$. | $O((K+1)(N+M))$ time and $O(\min(N,M,K)+1)$ memory. |
+| `levenshtein_distance(first, second, max_distance)` | Returns the distance if it is at most $K$; otherwise returns $K+1$. | $O(K(N+M))$ time for $K>0$ and $O(\min(N,M,K))$ memory. |
 
 Empty sequences are supported. In particular, the distance from an empty
 sequence to a sequence of length $N$ is $N$.
@@ -171,7 +171,8 @@ sequence to a sequence of length $N$ is $N$.
 Use the bounded overload when only distances up to `max_distance` matter, or
 when the distance is known to be at most that value. It evaluates only the
 width-$2K+1$ diagonal band that can contain an edit sequence of at most $K$
-operations. `max_distance` must be nonnegative.
+operations. `max_distance` must be nonnegative. For $K=0$, the algorithm
+checks equality in $O(N+M)$ time and $O(1)$ space.
 
 ## Example
 

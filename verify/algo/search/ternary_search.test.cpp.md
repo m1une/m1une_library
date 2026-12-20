@@ -300,39 +300,44 @@ data:
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
     \ m1une\n\n\n#line 6 \"verify/algo/search/ternary_search.test.cpp\"\n\n#line 1\
-    \ \"algo/search/ternary_search.hpp\"\n\n\n\n#line 5 \"algo/search/ternary_search.hpp\"\
-    \n#include <concepts>\n\nnamespace m1une {\nnamespace algo {\n\ntemplate <std::integral\
-    \ Int, class F>\nInt ternary_search_argmin(Int left, Int right, F f) {\n    assert(left\
-    \ < right);\n    while (right - left > 3) {\n        const Int third = (right\
-    \ - left) / 3;\n        const Int middle_left = left + third;\n        const Int\
-    \ middle_right = right - third;\n        if (f(middle_right) < f(middle_left))\
-    \ {\n            left = middle_left + 1;\n        } else {\n            right\
-    \ = middle_right;\n        }\n    }\n\n    Int best = left;\n    auto best_value\
-    \ = f(best);\n    for (Int x = left + 1; x < right; ++x) {\n        auto value\
-    \ = f(x);\n        if (value < best_value) {\n            best = x;\n        \
-    \    best_value = value;\n        }\n    }\n    return best;\n}\n\ntemplate <std::integral\
-    \ Int, class F>\nInt ternary_search_argmax(Int left, Int right, F f) {\n    assert(left\
-    \ < right);\n    while (right - left > 3) {\n        const Int third = (right\
-    \ - left) / 3;\n        const Int middle_left = left + third;\n        const Int\
-    \ middle_right = right - third;\n        if (f(middle_left) < f(middle_right))\
-    \ {\n            left = middle_left + 1;\n        } else {\n            right\
-    \ = middle_right;\n        }\n    }\n\n    Int best = left;\n    auto best_value\
-    \ = f(best);\n    for (Int x = left + 1; x < right; ++x) {\n        auto value\
-    \ = f(x);\n        if (best_value < value) {\n            best = x;\n        \
-    \    best_value = value;\n        }\n    }\n    return best;\n}\n\ntemplate <class\
-    \ F>\ndouble real_ternary_search_argmin(double left, double right, F f, int iterations\
+    \ \"algo/search/ternary_search.hpp\"\n\n\n\n#line 6 \"algo/search/ternary_search.hpp\"\
+    \n#include <concepts>\n#include <numeric>\n#line 9 \"algo/search/ternary_search.hpp\"\
+    \n\nnamespace m1une {\nnamespace algo {\n\ntemplate <std::integral Int, class\
+    \ F>\nInt ternary_search_argmin(Int left, Int right, F f) {\n    assert(left <\
+    \ right);\n    using UInt = std::make_unsigned_t<Int>;\n    while (true) {\n \
+    \       const UInt width = UInt(UInt(right) - UInt(left));\n        if (width\
+    \ <= 3) break;\n        const Int third = Int(width / 3);\n        const Int middle_left\
+    \ = left + third;\n        const Int middle_right = right - third;\n        if\
+    \ (f(middle_right) < f(middle_left)) {\n            left = middle_left + 1;\n\
+    \        } else {\n            right = middle_right;\n        }\n    }\n\n   \
+    \ Int best = left;\n    auto best_value = f(best);\n    for (Int x = left + 1;\
+    \ x < right; ++x) {\n        auto value = f(x);\n        if (value < best_value)\
+    \ {\n            best = x;\n            best_value = value;\n        }\n    }\n\
+    \    return best;\n}\n\ntemplate <std::integral Int, class F>\nInt ternary_search_argmax(Int\
+    \ left, Int right, F f) {\n    assert(left < right);\n    using UInt = std::make_unsigned_t<Int>;\n\
+    \    while (true) {\n        const UInt width = UInt(UInt(right) - UInt(left));\n\
+    \        if (width <= 3) break;\n        const Int third = Int(width / 3);\n \
+    \       const Int middle_left = left + third;\n        const Int middle_right\
+    \ = right - third;\n        if (f(middle_left) < f(middle_right)) {\n        \
+    \    left = middle_left + 1;\n        } else {\n            right = middle_right;\n\
+    \        }\n    }\n\n    Int best = left;\n    auto best_value = f(best);\n  \
+    \  for (Int x = left + 1; x < right; ++x) {\n        auto value = f(x);\n    \
+    \    if (best_value < value) {\n            best = x;\n            best_value\
+    \ = value;\n        }\n    }\n    return best;\n}\n\ntemplate <class F>\ndouble\
+    \ real_ternary_search_argmin(double left, double right, F f, int iterations =\
+    \ 100) {\n    assert(left <= right);\n    assert(0 <= iterations);\n    for (int\
+    \ i = 0; i < iterations; ++i) {\n        const double middle_left = std::lerp(left,\
+    \ right, 1.0 / 3.0);\n        const double middle_right = std::lerp(right, left,\
+    \ 1.0 / 3.0);\n        if (f(middle_right) < f(middle_left)) {\n            left\
+    \ = middle_left;\n        } else {\n            right = middle_right;\n      \
+    \  }\n    }\n    return std::midpoint(left, right);\n}\n\ntemplate <class F>\n\
+    double real_ternary_search_argmax(double left, double right, F f, int iterations\
     \ = 100) {\n    assert(left <= right);\n    assert(0 <= iterations);\n    for\
-    \ (int i = 0; i < iterations; ++i) {\n        const double middle_left = (left\
-    \ * 2.0 + right) / 3.0;\n        const double middle_right = (left + right * 2.0)\
-    \ / 3.0;\n        if (f(middle_right) < f(middle_left)) {\n            left =\
-    \ middle_left;\n        } else {\n            right = middle_right;\n        }\n\
-    \    }\n    return (left + right) / 2.0;\n}\n\ntemplate <class F>\ndouble real_ternary_search_argmax(double\
-    \ left, double right, F f, int iterations = 100) {\n    assert(left <= right);\n\
-    \    assert(0 <= iterations);\n    for (int i = 0; i < iterations; ++i) {\n  \
-    \      const double middle_left = (left * 2.0 + right) / 3.0;\n        const double\
-    \ middle_right = (left + right * 2.0) / 3.0;\n        if (f(middle_left) < f(middle_right))\
-    \ {\n            left = middle_left;\n        } else {\n            right = middle_right;\n\
-    \        }\n    }\n    return (left + right) / 2.0;\n}\n\n}  // namespace algo\n\
+    \ (int i = 0; i < iterations; ++i) {\n        const double middle_left = std::lerp(left,\
+    \ right, 1.0 / 3.0);\n        const double middle_right = std::lerp(right, left,\
+    \ 1.0 / 3.0);\n        if (f(middle_left) < f(middle_right)) {\n            left\
+    \ = middle_left;\n        } else {\n            right = middle_right;\n      \
+    \  }\n    }\n    return std::midpoint(left, right);\n}\n\n}  // namespace algo\n\
     }  // namespace m1une\n\n\n#line 8 \"verify/algo/search/ternary_search.test.cpp\"\
     \n\nvoid test_integer_ternary_search() {\n    auto convex = [](long long x) {\n\
     \        return (x - 7) * (x - 7) + 3;\n    };\n    assert(m1une::algo::ternary_search_argmin<long\
@@ -346,8 +351,13 @@ data:
     \ 10.0, convex);\n    assert(std::abs(xmin - 1.5) < 1e-9);\n\n    auto concave\
     \ = [](double x) {\n        return -(x + 0.25) * (x + 0.25);\n    };\n    double\
     \ xmax = m1une::algo::real_ternary_search_argmax(-10.0, 10.0, concave);\n    assert(std::abs(xmax\
-    \ + 0.25) < 1e-9);\n}\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n\
-    \    m1une::utilities::FastOutput fast_output;\n\n    test_integer_ternary_search();\n\
+    \ + 0.25) < 1e-9);\n}\n\nvoid test_wide_interval() {\n    using namespace m1une::algo;\n\
+    \    const int n = 1500000000;\n    assert(ternary_search_argmin(-n, n, [](int\
+    \ x) { return 1LL * x * x; }) == 0);\n    assert(ternary_search_argmax(-n, n,\
+    \ [](int x) { return x; }) == n - 1);\n    auto f = [](double x) { return std::abs(x\
+    \ - 1.2e308); };\n    assert(f(real_ternary_search_argmin(1e308, 1.6e308, f))\
+    \ < 1e295);\n}\n\nint main() {\n    test_wide_interval();\n    m1une::utilities::FastInput\
+    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_integer_ternary_search();\n\
     \    test_real_ternary_search();\n\n    long long a, b;\n    fast_input >> a >>\
     \ b;\n    fast_output << a + b << '\\n';\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <cassert>\n\
@@ -364,8 +374,13 @@ data:
     \ 10.0, convex);\n    assert(std::abs(xmin - 1.5) < 1e-9);\n\n    auto concave\
     \ = [](double x) {\n        return -(x + 0.25) * (x + 0.25);\n    };\n    double\
     \ xmax = m1une::algo::real_ternary_search_argmax(-10.0, 10.0, concave);\n    assert(std::abs(xmax\
-    \ + 0.25) < 1e-9);\n}\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n\
-    \    m1une::utilities::FastOutput fast_output;\n\n    test_integer_ternary_search();\n\
+    \ + 0.25) < 1e-9);\n}\n\nvoid test_wide_interval() {\n    using namespace m1une::algo;\n\
+    \    const int n = 1500000000;\n    assert(ternary_search_argmin(-n, n, [](int\
+    \ x) { return 1LL * x * x; }) == 0);\n    assert(ternary_search_argmax(-n, n,\
+    \ [](int x) { return x; }) == n - 1);\n    auto f = [](double x) { return std::abs(x\
+    \ - 1.2e308); };\n    assert(f(real_ternary_search_argmin(1e308, 1.6e308, f))\
+    \ < 1e295);\n}\n\nint main() {\n    test_wide_interval();\n    m1une::utilities::FastInput\
+    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_integer_ternary_search();\n\
     \    test_real_ternary_search();\n\n    long long a, b;\n    fast_input >> a >>\
     \ b;\n    fast_output << a + b << '\\n';\n}\n"
   dependsOn:
@@ -374,7 +389,7 @@ data:
   isVerificationFile: true
   path: verify/algo/search/ternary_search.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/algo/search/ternary_search.test.cpp

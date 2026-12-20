@@ -403,26 +403,26 @@ data:
   - optimization/all.hpp
   - optimization/project_selection.hpp
   - optimization/k_project_selection.hpp
-  - graph/all.hpp
-  - graph/flow/min_cost_flow.hpp
   - graph/flow/flow.hpp
+  - graph/flow/min_cost_flow.hpp
   - graph/flow/bounded_flow.hpp
+  - graph/all.hpp
   timestamp: '2026-12-13 00:57:12+07:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/optimization/integer_lp.test.cpp
-  - verify/optimization/simplex.test.cpp
-  - verify/optimization/k_project_selection.test.cpp
   - verify/optimization/project_selection.test.cpp
+  - verify/optimization/k_project_selection.test.cpp
+  - verify/optimization/simplex.test.cpp
+  - verify/graph/flow/max_flow_push_relabel.test.cpp
+  - verify/graph/flow/max_flow_minimum_cut.test.cpp
+  - verify/graph/flow/min_cost_flow.test.cpp
+  - verify/graph/flow/flow_algorithms.test.cpp
+  - verify/graph/flow/max_flow.test.cpp
+  - verify/graph/flow/max_flow_dinic.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/flow/max_flow_minimum_cut.test.cpp
-  - verify/graph/flow/max_flow_dinic.test.cpp
-  - verify/graph/flow/max_flow.test.cpp
-  - verify/graph/flow/min_cost_flow.test.cpp
-  - verify/graph/flow/flow_algorithms.test.cpp
-  - verify/graph/flow/max_flow_push_relabel.test.cpp
 documentation_of: graph/flow/max_flow.hpp
 layout: document
 title: Max Flow
@@ -596,9 +596,9 @@ For a detailed derivation of these bounds, see
 The `flow_limit` overload may stop before a complete maximum flow is found, so
 it can be faster in practice, but its general worst-case bound remains
 $O(N^2 M)$. With integer capacities, let $F_{call}$ be the amount returned by
-the call. Its flow-dependent work is $O(F_{call}M)$, and the exact bound
-including initialization and a final unsuccessful search is
-$O(N+(F_{call}+1)M)$. Here, $F_{call}$ is at most `flow_limit`. Every call
+the call. Initialization and a final unsuccessful search cost $O(N+M)$.
+The flow-dependent work costs $O(F_{call}M)$, where $F_{call}$ is at most
+`flow_limit`. Every call
 returns only the **additional** flow sent during that call. Since the residual
 graph is preserved, calling `max_flow` again continues from the current flow
 rather than recomputing it from scratch.
