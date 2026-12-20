@@ -374,6 +374,9 @@ data:
       path: ds/dynamic_connectivity/all.hpp
       title: Dynamic Connectivity
     - icon: ':heavy_check_mark:'
+      path: ds/dynamic_connectivity/offline_dynamic_component_sum.hpp
+      title: Offline Dynamic Graph Vertex Add Component Sum
+    - icon: ':heavy_check_mark:'
       path: ds/dynamic_connectivity/offline_dynamic_connectivity.hpp
       title: Offline Dynamic Connectivity
     - icon: ':heavy_check_mark:'
@@ -1046,6 +1049,9 @@ data:
       path: math/integer_arithmetic.hpp
       title: Integer Roots and Powers
     - icon: ':heavy_check_mark:'
+      path: math/integer_division.hpp
+      title: Integer Division and Remainders
+    - icon: ':heavy_check_mark:'
       path: math/lucas.hpp
       title: Lucas's Theorem
     - icon: ':heavy_check_mark:'
@@ -1167,6 +1173,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: math/fps/power_projection.hpp
       title: Power Projection
+    - icon: ':heavy_check_mark:'
+      path: math/fps/shift_sampling_points.hpp
+      title: Shift of Sampling Points of a Polynomial
     - icon: ':heavy_check_mark:'
       path: math/fps/solve_fps_equation.hpp
       title: Solve Formal Power Series Equation
@@ -1732,6 +1741,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
       title: verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum.test.cpp
+      title: verify/ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum.test.cpp
   - name: verify/ds/dynamic_tree
     pages:
     - icon: ':heavy_check_mark:'
@@ -2457,11 +2469,17 @@ data:
       path: verify/math/set_power_series_log.test.cpp
       title: verify/math/set_power_series_log.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/math/sharp_p_subset_sum.test.cpp
+      title: verify/math/sharp_p_subset_sum.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/math/squarefree_count.test.cpp
       title: verify/math/squarefree_count.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/math/stern_brocot_tree.test.cpp
       title: verify/math/stern_brocot_tree.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/math/stirling_number_of_the_first_kind.test.cpp
+      title: verify/math/stirling_number_of_the_first_kind.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/math/stirling_number_of_the_second_kind.test.cpp
       title: verify/math/stirling_number_of_the_second_kind.test.cpp
@@ -2503,6 +2521,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/math/fps/compositional_inverse.test.cpp
       title: verify/math/fps/compositional_inverse.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/math/fps/consecutive_terms_of_linear_recurrent_sequence.test.cpp
+      title: verify/math/fps/consecutive_terms_of_linear_recurrent_sequence.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/math/fps/convolution_ll.test.cpp
       title: verify/math/fps/convolution_ll.test.cpp
@@ -2578,6 +2599,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/math/fps/power_projection.test.cpp
       title: verify/math/fps/power_projection.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
+      title: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/math/fps/sqrt_of_formal_power_series.test.cpp
       title: verify/math/fps/sqrt_of_formal_power_series.test.cpp

@@ -25,6 +25,9 @@ data:
     title: Formal Power Series All
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
+    path: verify/math/fps/consecutive_terms_of_linear_recurrent_sequence.test.cpp
+    title: verify/math/fps/consecutive_terms_of_linear_recurrent_sequence.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/fps/find_linear_recurrence.test.cpp
     title: verify/math/fps/find_linear_recurrence.test.cpp
   - icon: ':heavy_check_mark:'
@@ -42,13 +45,13 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"math/fps/linear_recurrence.hpp\"\n\n\n\n#include <cassert>\n\
-    #include <cstddef>\n#include <cstdint>\n#include <utility>\n#include <vector>\n\
-    \n#line 1 \"math/fps/formal_power_series.hpp\"\n\n\n\n#include <algorithm>\n#line\
-    \ 7 \"math/fps/formal_power_series.hpp\"\n#include <optional>\n#line 10 \"math/fps/formal_power_series.hpp\"\
-    \n\n#line 1 \"math/modular_square_root.hpp\"\n\n\n\n#include <bit>\n#line 8 \"\
-    math/modular_square_root.hpp\"\n\nnamespace m1une {\nnamespace math {\n\nnamespace\
-    \ internal {\n\ninline uint64_t modular_square_root_multiply(uint64_t lhs, uint64_t\
-    \ rhs, uint64_t mod) {\n    return static_cast<uint64_t>(static_cast<unsigned\
+    #include <limits>\n#include <cstddef>\n#include <cstdint>\n#include <utility>\n\
+    #include <vector>\n\n#line 1 \"math/fps/formal_power_series.hpp\"\n\n\n\n#include\
+    \ <algorithm>\n#line 7 \"math/fps/formal_power_series.hpp\"\n#include <optional>\n\
+    #line 10 \"math/fps/formal_power_series.hpp\"\n\n#line 1 \"math/modular_square_root.hpp\"\
+    \n\n\n\n#include <bit>\n#line 8 \"math/modular_square_root.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace math {\n\nnamespace internal {\n\ninline uint64_t modular_square_root_multiply(uint64_t\
+    \ lhs, uint64_t rhs, uint64_t mod) {\n    return static_cast<uint64_t>(static_cast<unsigned\
     \ __int128>(lhs) * rhs % mod);\n}\n\ninline uint64_t modular_square_root_power(uint64_t\
     \ base, uint64_t exponent, uint64_t mod) {\n    uint64_t result = 1 % mod;\n \
     \   while (exponent > 0) {\n        if (exponent & 1) result = modular_square_root_multiply(result,\
@@ -86,8 +89,10 @@ data:
     \n#include <cstring>\n#include <new>\n#include <type_traits>\n#line 13 \"math/fps/convolution.hpp\"\
     \n\n#if defined(__GNUC__) && !defined(__clang__) && \\\n    (defined(__x86_64__)\
     \ || defined(__i386__)) && \\\n    !defined(M1UNE_FPS_DISABLE_X86_SIMD)\n#include\
-    \ <immintrin.h>\n#define M1UNE_FPS_HAS_X86_SIMD 1\n#pragma GCC push_options\n\
-    #pragma GCC target(\"avx2,bmi\")\n#endif\n\n#line 1 \"math/fps/internal/ntt998_faster.hpp\"\
+    \ <immintrin.h>\n#define M1UNE_FPS_HAS_X86_SIMD 1\n// Defer target selection until\
+    \ compilation. The documentation bundler uses\n// -fpreprocessed -dD, where a\
+    \ target pragma can inject extra macro lines.\n#pragma GCC push_options\n_Pragma(\"\
+    GCC target(\\\"avx2,bmi\\\")\")\n#endif\n\n#line 1 \"math/fps/internal/ntt998_faster.hpp\"\
     \n\n\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\n#line 9 \"math/fps/internal/ntt998_faster.hpp\"\
     \n\n#include <immintrin.h>\n\nnamespace m1une {\nnamespace fps {\nnamespace internal\
     \ {\nnamespace fast998_v2 {\n\n// Fixed-modulus AVX2 transform with an in-register\
@@ -319,7 +324,7 @@ data:
     \    for(idt i=0;i<lm;++i){\n        const auto product=convolve8(f+i,g+i,_mm256_set1_epi32(RR),Fx,Niv,Mod,Mod2);\n\
     \        store256(result+i,add32(load256(result+i),product,Mod2));\n        RR=mul(RR,info->RT1[__builtin_ctzll(~i)],niv,mod);\n\
     \    }\n}\n\n}  // namespace fast998_v2\n}  // namespace internal\n}  // namespace\
-    \ fps\n}  // namespace m1une\n\n#endif  // M1UNE_FPS_HAS_X86_SIMD\n\n\n#line 24\
+    \ fps\n}  // namespace m1une\n\n#endif  // M1UNE_FPS_HAS_X86_SIMD\n\n\n#line 26\
     \ \"math/fps/convolution.hpp\"\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n#pragma GCC pop_options\n\
     #endif\n\n#line 1 \"math/modint.hpp\"\n\n\n\n#line 7 \"math/modint.hpp\"\n#include\
     \ <iostream>\n#line 10 \"math/modint.hpp\"\n\nnamespace m1une {\nnamespace math\
@@ -439,7 +444,7 @@ data:
     \ rhs) {\n        return os << rhs._v;\n    }\n\n    friend std::istream& operator>>(std::istream&\
     \ is, DynamicModInt& rhs) {\n        long long value;\n        is >> value;\n\
     \        rhs = DynamicModInt(value);\n        return is;\n    }\n};\n\n}  // namespace\
-    \ math\n}  // namespace m1une\n\n\n#line 29 \"math/fps/convolution.hpp\"\n\nnamespace\
+    \ math\n}  // namespace m1une\n\n\n#line 31 \"math/fps/convolution.hpp\"\n\nnamespace\
     \ m1une {\nnamespace fps {\n\nnamespace internal {\n\ntemplate <class Mint, class\
     \ = void>\nstruct has_static_modulus : std::false_type {};\n\ntemplate <class\
     \ Mint>\nstruct has_static_modulus<\n    Mint, std::void_t<decltype(std::integral_constant<uint32_t,\
@@ -547,15 +552,16 @@ data:
     \            }\n            phase -= 2;\n        }\n        if (normalize) {\n\
     \            const Mint inverse_n = Mint(n).inv();\n            for (Mint& value\
     \ : a) value *= inverse_n;\n        }\n    }\n}\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\
-    \n#pragma GCC push_options\n#pragma GCC target(\"avx2,bmi\")\n\ntemplate <class\
-    \ Mint>\n__attribute__((target(\"avx2,bmi\"), hot))\nstd::vector<Mint> convolution_998244353_simd(const\
-    \ std::vector<Mint>& a,\n                                             const std::vector<Mint>&\
-    \ b) {\n    const int result_size = int(a.size() + b.size() - 1);\n    int n =\
-    \ 1;\n    while (n < result_size) n <<= 1;\n    const bool squaring = &a == &b;\n\
-    \    auto* transformed_a = static_cast<uint32_t*>(\n        ::operator new[](sizeof(uint32_t)\
-    \ * n, std::align_val_t(32)));\n    auto* transformed_b = squaring\n         \
-    \                     ? transformed_a\n                              : static_cast<uint32_t*>(::operator\
-    \ new[](\n                                    sizeof(uint32_t) * n, std::align_val_t(32)));\n\
+    \n#pragma GCC push_options\n_Pragma(\"GCC target(\\\"avx2,bmi\\\")\")\n\ntemplate\
+    \ <class Mint>\n__attribute__((target(\"avx2,bmi\"), hot))\nstd::vector<Mint>\
+    \ convolution_998244353_simd(const std::vector<Mint>& a,\n                   \
+    \                          const std::vector<Mint>& b) {\n    const int result_size\
+    \ = int(a.size() + b.size() - 1);\n    int n = 1;\n    while (n < result_size)\
+    \ n <<= 1;\n    const bool squaring = &a == &b;\n    auto* transformed_a = static_cast<uint32_t*>(\n\
+    \        ::operator new[](sizeof(uint32_t) * n, std::align_val_t(32)));\n    auto*\
+    \ transformed_b = squaring\n                              ? transformed_a\n  \
+    \                            : static_cast<uint32_t*>(::operator new[](\n    \
+    \                                sizeof(uint32_t) * n, std::align_val_t(32)));\n\
     \    if constexpr (std::is_same_v<Mint, math::ModInt<998244353>>) {\n        static_assert(sizeof(Mint)\
     \ == sizeof(uint32_t) && std::is_trivially_copyable_v<Mint>);\n        std::memcpy(transformed_a,\
     \ a.data(), sizeof(uint32_t) * a.size());\n        if (!squaring)\n          \
@@ -878,7 +884,7 @@ data:
     \      power *= shift;\n        }\n        Fps product = left * right;\n     \
     \   Fps result(n);\n        for (int i = 0; i < n; i++) result[i] = product[n\
     \ - 1 - i] * inverse_factorial[i];\n        return result;\n    }\n};\n\n}  //\
-    \ namespace fps\n}  // namespace m1une\n\n\n#line 11 \"math/fps/linear_recurrence.hpp\"\
+    \ namespace fps\n}  // namespace m1une\n\n\n#line 12 \"math/fps/linear_recurrence.hpp\"\
     \n\nnamespace m1une {\nnamespace fps {\n\n// Returns a shortest linear recurrence\
     \ satisfied by the observed sequence.\n// The returned coefficients use\n// a[n]\
     \ = recurrence[0] * a[n - 1] + ... + recurrence[d - 1] * a[n - d].\ntemplate <class\
@@ -924,21 +930,53 @@ data:
     \    denominator[0] = 1;\n    for (int i = 0; i < order; i++) denominator[i +\
     \ 1] = Mint(0) - recurrence[i];\n    Fps numerator = (Fps(initial) * denominator).pre(order);\n\
     \    return coefficient_of_rational(std::move(numerator), std::move(denominator),\
-    \ index);\n}\n\n}  // namespace fps\n}  // namespace m1une\n\n\n"
+    \ index);\n}\n\n// Return a[index], ..., a[index+count-1] without advancing index\
+    \ + count\n// in the integer type. Reduce the shift operator modulo the characteristic\n\
+    // polynomial once, then apply it to every output by one correlation.\ntemplate\
+    \ <class Mint>\nstd::vector<Mint> linear_recurrence_terms(const std::vector<Mint>&\
+    \ initial,\n                                         const std::vector<Mint>&\
+    \ recurrence,\n                                         uint64_t index, int count)\
+    \ {\n    using Fps = FormalPowerSeries<Mint>;\n    assert(!initial.empty() &&\
+    \ initial.size() == recurrence.size());\n    assert(count >= 0 && initial.size()\
+    \ <= std::size_t(std::numeric_limits<int>::max() - count));\n    if (!count) return\
+    \ {};\n    const int d = int(initial.size());\n    if (index < initial.size()\
+    \ && count <= d - int(index)) {\n        auto first = initial.begin() + int(index);\n\
+    \        return std::vector<Mint>(first, first + count);\n    }\n    if (count\
+    \ == 1) return {linear_recurrence_kth(initial, recurrence, index)};\n\n    //\
+    \ Q(x) = 1 - c[0] x - ... - c[d-1] x^d. The first d+count-1\n    // terms suffice\
+    \ since the reduced shift has degree less than d.\n    Fps q(d + 1);\n    q[0]\
+    \ = 1;\n    for (int i = 0; i < d; ++i) q[i + 1] = Mint(0) - recurrence[i];\n\
+    \    const int length = d + count - 1;\n    const Fps inverse = q.inv(length);\n\
+    \    const Fps prefix = ((Fps(initial) * q).pre(d) * inverse).pre(length);\n \
+    \   if (index < initial.size()) {\n        auto first = prefix.begin() + int(index);\n\
+    \        return std::vector<Mint>(first, first + count);\n    }\n\n    // Start\
+    \ from the longest prefix of the bits of index that fits below d.\n    // Reversing\
+    \ each polynomial division turns it into multiplication by 1/Q.\n    const Fps\
+    \ characteristic = q.reversed();\n    const Fps reciprocal = inverse.pre(d);\n\
+    \    int bits = 0;\n    uint64_t exponent = index;\n    while (exponent >= initial.size())\
+    \ {\n        exponent >>= 1;\n        ++bits;\n    }\n    Fps shift(d);\n    shift[exponent]\
+    \ = 1;\n    while (bits > 0) {\n        const int bit = int((index >> --bits)\
+    \ & 1);\n        Fps square = shift * shift;\n        if (bit) square <<= 1;\n\
+    \        const int high = int(square.size()) - d;\n        if (high > 0) {\n \
+    \           Fps quotient = (square.reversed().pre(high) * reciprocal).pre(high).reversed();\n\
+    \            square -= quotient * characteristic;\n        }\n        square.resize(d);\n\
+    \        shift = std::move(square);\n    }\n    const Fps product = shift.reversed()\
+    \ * prefix;\n    return std::vector<Mint>(product.begin() + d - 1, product.begin()\
+    \ + length);\n}\n\n}  // namespace fps\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_FPS_LINEAR_RECURRENCE_HPP\n#define M1UNE_FPS_LINEAR_RECURRENCE_HPP\
-    \ 1\n\n#include <cassert>\n#include <cstddef>\n#include <cstdint>\n#include <utility>\n\
-    #include <vector>\n\n#include \"formal_power_series.hpp\"\n\nnamespace m1une {\n\
-    namespace fps {\n\n// Returns a shortest linear recurrence satisfied by the observed\
-    \ sequence.\n// The returned coefficients use\n// a[n] = recurrence[0] * a[n -\
-    \ 1] + ... + recurrence[d - 1] * a[n - d].\ntemplate <class Mint>\nstd::vector<Mint>\
-    \ berlekamp_massey(const std::vector<Mint>& sequence) {\n    std::vector<Mint>\
-    \ connection(1, Mint(1));\n    std::vector<Mint> previous(1, Mint(1));\n    int\
-    \ order = 0;\n    int shift = 1;\n    Mint previous_discrepancy = Mint(1);\n\n\
-    \    for (int index = 0; index < int(sequence.size()); index++) {\n        Mint\
-    \ discrepancy = sequence[index];\n        for (int i = 1; i <= order; i++) {\n\
-    \            discrepancy += connection[i] * sequence[index - i];\n        }\n\
-    \        if (discrepancy == Mint(0)) {\n            shift++;\n            continue;\n\
-    \        }\n\n        const Mint scale = discrepancy / previous_discrepancy;\n\
+    \ 1\n\n#include <cassert>\n#include <limits>\n#include <cstddef>\n#include <cstdint>\n\
+    #include <utility>\n#include <vector>\n\n#include \"formal_power_series.hpp\"\n\
+    \nnamespace m1une {\nnamespace fps {\n\n// Returns a shortest linear recurrence\
+    \ satisfied by the observed sequence.\n// The returned coefficients use\n// a[n]\
+    \ = recurrence[0] * a[n - 1] + ... + recurrence[d - 1] * a[n - d].\ntemplate <class\
+    \ Mint>\nstd::vector<Mint> berlekamp_massey(const std::vector<Mint>& sequence)\
+    \ {\n    std::vector<Mint> connection(1, Mint(1));\n    std::vector<Mint> previous(1,\
+    \ Mint(1));\n    int order = 0;\n    int shift = 1;\n    Mint previous_discrepancy\
+    \ = Mint(1);\n\n    for (int index = 0; index < int(sequence.size()); index++)\
+    \ {\n        Mint discrepancy = sequence[index];\n        for (int i = 1; i <=\
+    \ order; i++) {\n            discrepancy += connection[i] * sequence[index - i];\n\
+    \        }\n        if (discrepancy == Mint(0)) {\n            shift++;\n    \
+    \        continue;\n        }\n\n        const Mint scale = discrepancy / previous_discrepancy;\n\
     \        std::vector<Mint> old_connection = connection;\n        if (connection.size()\
     \ < previous.size() + std::size_t(shift)) {\n            connection.resize(previous.size()\
     \ + std::size_t(shift));\n        }\n        for (int i = 0; i < int(previous.size());\
@@ -973,7 +1011,39 @@ data:
     \    denominator[0] = 1;\n    for (int i = 0; i < order; i++) denominator[i +\
     \ 1] = Mint(0) - recurrence[i];\n    Fps numerator = (Fps(initial) * denominator).pre(order);\n\
     \    return coefficient_of_rational(std::move(numerator), std::move(denominator),\
-    \ index);\n}\n\n}  // namespace fps\n}  // namespace m1une\n\n#endif  // M1UNE_FPS_LINEAR_RECURRENCE_HPP\n"
+    \ index);\n}\n\n// Return a[index], ..., a[index+count-1] without advancing index\
+    \ + count\n// in the integer type. Reduce the shift operator modulo the characteristic\n\
+    // polynomial once, then apply it to every output by one correlation.\ntemplate\
+    \ <class Mint>\nstd::vector<Mint> linear_recurrence_terms(const std::vector<Mint>&\
+    \ initial,\n                                         const std::vector<Mint>&\
+    \ recurrence,\n                                         uint64_t index, int count)\
+    \ {\n    using Fps = FormalPowerSeries<Mint>;\n    assert(!initial.empty() &&\
+    \ initial.size() == recurrence.size());\n    assert(count >= 0 && initial.size()\
+    \ <= std::size_t(std::numeric_limits<int>::max() - count));\n    if (!count) return\
+    \ {};\n    const int d = int(initial.size());\n    if (index < initial.size()\
+    \ && count <= d - int(index)) {\n        auto first = initial.begin() + int(index);\n\
+    \        return std::vector<Mint>(first, first + count);\n    }\n    if (count\
+    \ == 1) return {linear_recurrence_kth(initial, recurrence, index)};\n\n    //\
+    \ Q(x) = 1 - c[0] x - ... - c[d-1] x^d. The first d+count-1\n    // terms suffice\
+    \ since the reduced shift has degree less than d.\n    Fps q(d + 1);\n    q[0]\
+    \ = 1;\n    for (int i = 0; i < d; ++i) q[i + 1] = Mint(0) - recurrence[i];\n\
+    \    const int length = d + count - 1;\n    const Fps inverse = q.inv(length);\n\
+    \    const Fps prefix = ((Fps(initial) * q).pre(d) * inverse).pre(length);\n \
+    \   if (index < initial.size()) {\n        auto first = prefix.begin() + int(index);\n\
+    \        return std::vector<Mint>(first, first + count);\n    }\n\n    // Start\
+    \ from the longest prefix of the bits of index that fits below d.\n    // Reversing\
+    \ each polynomial division turns it into multiplication by 1/Q.\n    const Fps\
+    \ characteristic = q.reversed();\n    const Fps reciprocal = inverse.pre(d);\n\
+    \    int bits = 0;\n    uint64_t exponent = index;\n    while (exponent >= initial.size())\
+    \ {\n        exponent >>= 1;\n        ++bits;\n    }\n    Fps shift(d);\n    shift[exponent]\
+    \ = 1;\n    while (bits > 0) {\n        const int bit = int((index >> --bits)\
+    \ & 1);\n        Fps square = shift * shift;\n        if (bit) square <<= 1;\n\
+    \        const int high = int(square.size()) - d;\n        if (high > 0) {\n \
+    \           Fps quotient = (square.reversed().pre(high) * reciprocal).pre(high).reversed();\n\
+    \            square -= quotient * characteristic;\n        }\n        square.resize(d);\n\
+    \        shift = std::move(square);\n    }\n    const Fps product = shift.reversed()\
+    \ * prefix;\n    return std::vector<Mint>(product.begin() + d - 1, product.begin()\
+    \ + length);\n}\n\n}  // namespace fps\n}  // namespace m1une\n\n#endif  // M1UNE_FPS_LINEAR_RECURRENCE_HPP\n"
   dependsOn:
   - math/fps/formal_power_series.hpp
   - math/modular_square_root.hpp
@@ -983,14 +1053,15 @@ data:
   isVerificationFile: false
   path: math/fps/linear_recurrence.hpp
   requiredBy:
-  - math/all.hpp
   - math/fps/all.hpp
-  timestamp: '2026-12-20 13:42:25+09:00'
+  - math/all.hpp
+  timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/math/fps/consecutive_terms_of_linear_recurrent_sequence.test.cpp
   - verify/math/fps/fps_algorithms.test.cpp
-  - verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp
   - verify/math/fps/find_linear_recurrence.test.cpp
+  - verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp
   - verify/math/math_algorithms.test.cpp
 documentation_of: math/fps/linear_recurrence.hpp
 layout: document
@@ -999,7 +1070,7 @@ title: Linear Recurrences and Bostan-Mori
 
 ## Overview
 
-Use `m1une::fps` to jump to a distant term $a_k$ or to infer a recurrence
+Use `m1une::fps` to jump to a distant term $a_k$, read a block of terms or infer a recurrence
 from a finite prefix. All indices start at zero.
 
 ## Choosing a Recurrence Algorithm
@@ -1007,6 +1078,7 @@ from a finite prefix. All indices start at zero.
 | What you have | What you want | Call |
 | --- | --- | --- |
 | $a_0,\ldots,a_{d-1}$ and $a_i=\sum_{j=1}^d c_j a_{i-j}$ | $a_k$ | `linear_recurrence_kth(initial, c, k)` |
+| The same initial terms and recurrence | $a_k,\ldots,a_{k+m-1}$ | `linear_recurrence_terms(initial, c, k, m)` |
 | $A(x)=P(x)/Q(x)$ with $Q(0)\ne 0$ | $[x^k]A(x)$ | `coefficient_of_rational(P, Q, k)` |
 | Observations $a_0,\ldots,a_{N-1}$ | Shortest recurrence fitting the prefix | `berlekamp_massey(observed)` |
 {: .choice-list}
@@ -1021,6 +1093,25 @@ Suppose $a_0=2$, $a_1=5$ and $a_i=2a_{i-1}+3a_{i-2}$.
 The first coefficient multiplies the **most recent** term. Pass
 `initial = {2, 5}` and `c = {2, 3}`. The sequence starts
 $2,5,16,47,142,425,\ldots$, so index $5$ gives $425$.
+
+### Consecutive terms
+
+To read the three terms starting at index $3$, call
+`linear_recurrence_terms(initial, c, 3, 3)`. It returns `{47, 142, 425}`.
+Starting at $0$ works too, including when the block crosses the end of
+the supplied initial terms. A count of zero returns an empty vector.
+
+For a distant block, reduce the shift $x^k$ modulo the characteristic
+polynomial $x^d-c_1x^{d-1}-\cdots-c_d$ by binary exponentiation. If the
+remainder has coefficients $r_j$, then
+
+$$
+a_{k+i}=\sum_{j=0}^{d-1} r_j a_{i+j}.
+$$
+
+A single convolution with the reversed remainder applies the same shift
+to the whole block. The implementation never needs to store $k+m$ in a
+64-bit integer.
 
 ### From a generating function to the arguments
 
@@ -1061,7 +1152,7 @@ since the numerator of their difference has degree below $2D$.
 ## Methods
 
 Use a static modular integer over a prime field such as `modint998244353`.
-For the two coefficient queries, `Mint` must also support
+For coefficient and term queries, `Mint` must also support
 [convolution](https://m1une.github.io/m1une_library/math/fps/convolution.hpp). The index $k$ is an unsigned
 64-bit integer. Write $M(s)$ for the cost of multiplying two length-$s$
 polynomials and $L$ for the larger of the two input polynomial lengths.
@@ -1069,14 +1160,18 @@ polynomials and $L$ for the larger of the two input polynomial lengths.
 | Signature | Requirements | Time |
 | --- | --- | --- |
 | `template <class Mint> Mint linear_recurrence_kth(const std::vector<Mint>& initial, const std::vector<Mint>& recurrence, uint64_t index)` | Both vectors have the same length $d>0$. | $O(M(d)\log k)$ |
+| `template <class Mint> std::vector<Mint> linear_recurrence_terms(const std::vector<Mint>& initial, const std::vector<Mint>& recurrence, uint64_t index, int count)` | Equal lengths $d>0$. The block length `count` is $m\ge 0$. | $O(M(d)\log k+M(d+m))$ |
 | `template <class Mint> Mint coefficient_of_rational(FormalPowerSeries<Mint> numerator, FormalPowerSeries<Mint> denominator, uint64_t index)` | The denominator is nonempty with $Q(0)\ne 0$. | $O(M(L)\log k)$ |
 | `template <class Mint> std::vector<Mint> berlekamp_massey(const std::vector<Mint>& sequence)` | Any prefix of length $N$, including an empty one. | $O(N^2)$ |
 
-The calls use $O(d)$, $O(L)$ and $O(N)$ auxiliary space, respectively,
-with linear-space convolution. A known initial term ($k<d$) takes $O(1)$.
+The calls use $O(d)$, $O(d+m)$, $O(L)$ and $O(N)$ space, respectively,
+with linear-space convolution. They leave their inputs unchanged. A known
+initial term ($k<d$) takes $O(1)$. A block entirely within the initial
+terms takes $O(m)$ to copy.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "math/fps/linear_recurrence.hpp"
 #include "math/modint.hpp"
@@ -1091,6 +1186,10 @@ int main() {
     std::vector<mint> initial = {2, 5};
     std::vector<mint> c = {2, 3};
     assert(linear_recurrence_kth(initial, c, 5) == 425);
+
+    auto block = linear_recurrence_terms(initial, c, 3, 3);
+    const std::vector<mint> expected{47, 142, 425};
+    assert(block == expected);
 
     Fps P = {2, 1};
     Fps Q = {1, -2, -3};

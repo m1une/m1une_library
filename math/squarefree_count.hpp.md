@@ -4,6 +4,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: math/integer_arithmetic.hpp
     title: Integer Roots and Powers
+  - icon: ':heavy_check_mark:'
+    path: math/integer_division.hpp
+    title: Integer Division and Remainders
   _extendedRequiredBy:
   - icon: ':heavy_check_mark:'
     path: math/all.hpp
@@ -24,23 +27,35 @@ data:
     #include <cassert>\n#include <cstdint>\n#include <limits>\n#include <vector>\n\
     \n#line 1 \"math/integer_arithmetic.hpp\"\n\n\n\n#include <bit>\n#line 6 \"math/integer_arithmetic.hpp\"\
     \n#include <cmath>\n#include <concepts>\n#line 9 \"math/integer_arithmetic.hpp\"\
-    \n#include <optional>\n#include <type_traits>\n\nnamespace m1une {\nnamespace\
-    \ math {\n\nnamespace integer_arithmetic_detail {\n\ntemplate <std::integral T>\n\
-    requires(!std::same_as<std::remove_cv_t<T>, bool>)\nconstexpr std::optional<T>\
-    \ checked_multiply(T first, T second) {\n    constexpr T minimum = std::numeric_limits<T>::min();\n\
-    \    constexpr T maximum = std::numeric_limits<T>::max();\n\n    if constexpr\
-    \ (std::unsigned_integral<T>) {\n        if (second != 0 && maximum / second <\
-    \ first) return std::nullopt;\n    } else {\n        if (0 < first) {\n      \
-    \      if (0 < second) {\n                if (maximum / second < first) return\
-    \ std::nullopt;\n            } else if (second < minimum / first) {\n        \
-    \        return std::nullopt;\n            }\n        } else if (first < 0) {\n\
-    \            if (0 < second) {\n                if (first < minimum / second)\
-    \ return std::nullopt;\n            } else if (second < maximum / first) {\n \
-    \               return std::nullopt;\n            }\n        }\n    }\n    return\
-    \ T(first * second);\n}\n\n// U is an unsigned working type with 64 or 128 bits.\n\
-    template <std::unsigned_integral U>\nU runtime_isqrt(U n) {\n    using Word =\
-    \ unsigned long long;\n    constexpr int bits = std::numeric_limits<U>::digits;\n\
-    \    constexpr U max_root = (U(1) << (bits / 2)) - 1;\n    U r = static_cast<U>(std::sqrt(static_cast<double>(n)));\n\
+    \n#include <optional>\n#include <type_traits>\n\n#line 1 \"math/integer_division.hpp\"\
+    \n\n\n\n#line 7 \"math/integer_division.hpp\"\n#include <utility>\n\nnamespace\
+    \ m1une {\nnamespace math {\n\n// The remainder has the sign of the divisor, or\
+    \ is zero.\ntemplate <class T>\nconstexpr std::pair<T, T> floor_divmod(T x, T\
+    \ y) {\n    static_assert(std::numeric_limits<T>::is_integer && !std::is_same_v<T,\
+    \ bool>);\n    assert(y != 0);\n    assert(!(std::numeric_limits<T>::is_signed\
+    \ && x == std::numeric_limits<T>::min() && y == T(-1)));\n    T q = x / y, r =\
+    \ x % y;\n    if (r != 0 && (r < 0) != (y < 0)) {\n        --q;\n        r +=\
+    \ y;\n    }\n    return {q, r};\n}\n\ntemplate <class T>\nconstexpr T floor_div(T\
+    \ x, T y) {\n    return floor_divmod(x, y).first;\n}\n\ntemplate <class T>\nconstexpr\
+    \ T ceil_div(T x, T y) {\n    auto [q, r] = floor_divmod(x, y);\n    return q\
+    \ + (r != 0);\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line 13\
+    \ \"math/integer_arithmetic.hpp\"\n\nnamespace m1une {\nnamespace math {\n\nnamespace\
+    \ integer_arithmetic_detail {\n\ntemplate <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>,\
+    \ bool>)\nconstexpr std::optional<T> checked_multiply(T first, T second) {\n \
+    \   constexpr T minimum = std::numeric_limits<T>::min();\n    constexpr T maximum\
+    \ = std::numeric_limits<T>::max();\n\n    if constexpr (std::unsigned_integral<T>)\
+    \ {\n        if (second != 0 && maximum / second < first) return std::nullopt;\n\
+    \    } else {\n        if (0 < first) {\n            if (0 < second) {\n     \
+    \           if (maximum / second < first) return std::nullopt;\n            }\
+    \ else if (second < minimum / first) {\n                return std::nullopt;\n\
+    \            }\n        } else if (first < 0) {\n            if (0 < second) {\n\
+    \                if (first < minimum / second) return std::nullopt;\n        \
+    \    } else if (second < maximum / first) {\n                return std::nullopt;\n\
+    \            }\n        }\n    }\n    return T(first * second);\n}\n\n// U is\
+    \ an unsigned working type with 64 or 128 bits.\ntemplate <std::unsigned_integral\
+    \ U>\nU runtime_isqrt(U n) {\n    using Word = unsigned long long;\n    constexpr\
+    \ int bits = std::numeric_limits<U>::digits;\n    constexpr U max_root = (U(1)\
+    \ << (bits / 2)) - 1;\n    U r = static_cast<U>(std::sqrt(static_cast<double>(n)));\n\
     \n    if constexpr (bits == 128) {\n        // A double estimate can miss by thousands\
     \ near 2^128.\n        // Approximate the Newton correction |n - r^2| / (2r) by\n\
     \        // shifting both operands down 32 bits before a 64-bit division.\n  \
@@ -223,15 +238,16 @@ data:
     \ m1une\n\n#endif  // M1UNE_MATH_SQUAREFREE_COUNT_HPP\n"
   dependsOn:
   - math/integer_arithmetic.hpp
+  - math/integer_division.hpp
   isVerificationFile: false
   path: math/squarefree_count.hpp
   requiredBy:
   - math/all.hpp
-  timestamp: '2026-12-19 02:03:40+09:00'
+  timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/math_algorithms.test.cpp
   - verify/math/squarefree_count.test.cpp
+  - verify/math/math_algorithms.test.cpp
 documentation_of: math/squarefree_count.hpp
 layout: document
 title: Squarefree Count

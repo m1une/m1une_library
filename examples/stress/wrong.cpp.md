@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: math/integer_division.hpp
+    title: Integer Division and Remainders
+  - icon: ':heavy_check_mark:'
     path: template.hpp
     title: template.hpp
   - icon: ':heavy_check_mark:'
@@ -16,9 +19,20 @@ data:
     links: []
   bundledCode: "#line 1 \"examples/stress/wrong.cpp\"\n// Deliberately wrong: equal\
     \ values are not inversions.\n#line 1 \"template.hpp\"\n\n\n\n#include <bits/stdc++.h>\n\
-    #line 6 \"template.hpp\"\n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 7 \"\
-    utilities/fast_io.hpp\"\n#include <charconv>\n#line 15 \"utilities/fast_io.hpp\"\
-    \n#include <sys/stat.h>\n#include <type_traits>\n#line 18 \"utilities/fast_io.hpp\"\
+    #line 6 \"template.hpp\"\n\n#line 1 \"math/integer_division.hpp\"\n\n\n\n#line\
+    \ 6 \"math/integer_division.hpp\"\n#include <type_traits>\n#line 8 \"math/integer_division.hpp\"\
+    \n\nnamespace m1une {\nnamespace math {\n\n// The remainder has the sign of the\
+    \ divisor, or is zero.\ntemplate <class T>\nconstexpr std::pair<T, T> floor_divmod(T\
+    \ x, T y) {\n    static_assert(std::numeric_limits<T>::is_integer && !std::is_same_v<T,\
+    \ bool>);\n    assert(y != 0);\n    assert(!(std::numeric_limits<T>::is_signed\
+    \ && x == std::numeric_limits<T>::min() && y == T(-1)));\n    T q = x / y, r =\
+    \ x % y;\n    if (r != 0 && (r < 0) != (y < 0)) {\n        --q;\n        r +=\
+    \ y;\n    }\n    return {q, r};\n}\n\ntemplate <class T>\nconstexpr T floor_div(T\
+    \ x, T y) {\n    return floor_divmod(x, y).first;\n}\n\ntemplate <class T>\nconstexpr\
+    \ T ceil_div(T x, T y) {\n    auto [q, r] = floor_divmod(x, y);\n    return q\
+    \ + (r != 0);\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line 1 \"\
+    utilities/fast_io.hpp\"\n\n\n\n#line 7 \"utilities/fast_io.hpp\"\n#include <charconv>\n\
+    #line 15 \"utilities/fast_io.hpp\"\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
     \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
     namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
     \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
@@ -296,7 +310,7 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 8 \"template.hpp\"\nusing namespace std;\n\nnamespace m1une\
+    \ m1une\n\n\n#line 9 \"template.hpp\"\nusing namespace std;\n\nnamespace m1une\
     \ {\nnamespace template_io {\n\ninline utilities::FastInput& input() {\n    static\
     \ utilities::FastInput instance;\n    return instance;\n}\n\ninline utilities::FastOutput&\
     \ output() {\n    if (auto* instance = utilities::internal::standard_output_instance)\
@@ -361,14 +375,13 @@ data:
     \ ? -1 : __builtin_ctz(x));\n}\nint lowbit(u32 x) {\n    return (x == 0 ? -1 :\
     \ __builtin_ctz(x));\n}\nint lowbit(ll x) {\n    return (x == 0 ? -1 : __builtin_ctzll(x));\n\
     }\nint lowbit(u64 x) {\n    return (x == 0 ? -1 : __builtin_ctzll(x));\n}\n\n\
-    template <typename T>\nT floor(T a, T b) {\n    return a / b - (a % b && (a ^\
-    \ b) < 0);\n}\ntemplate <typename T>\nT ceil(T x, T y) {\n    const T r = x %\
-    \ y;\n    return x / y + (r != 0 && (r < 0) == (y < 0));\n}\ntemplate <typename\
-    \ T>\nT bmod(T x, T y) {\n    const T r = x % y;\n    return r != 0 && (r < 0)\
-    \ != (y < 0) ? r + y : r;\n}\ntemplate <typename T>\npair<T, T> divmod(T x, T\
-    \ y) {\n    return {floor(x, y), bmod(x, y)};\n}\n\ntemplate <typename T, typename\
-    \ U>\nT POW(U x_, int n) {\n    T x = x_;\n    T ret = 1;\n    while (n > 0) {\n\
-    \        if (n & 1) ret *= x;\n        x *= x;\n        n >>= 1;\n    }\n    return\
+    template <typename T>\nT floor(T a, T b) {\n    return m1une::math::floor_div(a,\
+    \ b);\n}\ntemplate <typename T>\nT ceil(T x, T y) {\n    return m1une::math::ceil_div(x,\
+    \ y);\n}\ntemplate <typename T>\nT bmod(T x, T y) {\n    return m1une::math::floor_divmod(x,\
+    \ y).second;\n}\ntemplate <typename T>\npair<T, T> divmod(T x, T y) {\n    return\
+    \ m1une::math::floor_divmod(x, y);\n}\n\ntemplate <typename T, typename U>\nT\
+    \ POW(U x_, int n) {\n    T x = x_;\n    T ret = 1;\n    while (n > 0) {\n   \
+    \     if (n & 1) ret *= x;\n        x *= x;\n        n >>= 1;\n    }\n    return\
     \ ret;\n}\n\ntemplate <typename T, typename U>\nT SUM(const vector<U>& A) {\n\
     \    T sm = 0;\n    for (auto&& a : A) sm += a;\n    return sm;\n}\n\n#define\
     \ LB(c, x) distance((c).begin(), lower_bound(all(c), (x)))\n#define UB(c, x) distance((c).begin(),\
@@ -408,11 +421,12 @@ data:
     }\n"
   dependsOn:
   - template.hpp
+  - math/integer_division.hpp
   - utilities/fast_io.hpp
   isVerificationFile: false
   path: examples/stress/wrong.cpp
   requiredBy: []
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: examples/stress/wrong.cpp

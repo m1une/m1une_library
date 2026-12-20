@@ -37,6 +37,12 @@ data:
     path: verify/math/math_algorithms.test.cpp
     title: verify/math/math_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/sharp_p_subset_sum.test.cpp
+    title: verify/math/sharp_p_subset_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/stirling_number_of_the_first_kind.test.cpp
+    title: verify/math/stirling_number_of_the_first_kind.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/stirling_number_of_the_second_kind.test.cpp
     title: verify/math/stirling_number_of_the_second_kind.test.cpp
   _isVerificationFailed: false
@@ -45,7 +51,7 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"math/combinatorial_sequences.hpp\"\n\n\n\n#include <cassert>\n\
-    #include <cstdint>\n#include <vector>\n\n#line 1 \"math/fps/formal_power_series.hpp\"\
+    #include <cstdint>\n#include <limits>\n#include <vector>\n\n#line 1 \"math/fps/formal_power_series.hpp\"\
     \n\n\n\n#include <algorithm>\n#line 7 \"math/fps/formal_power_series.hpp\"\n#include\
     \ <optional>\n#include <utility>\n#line 10 \"math/fps/formal_power_series.hpp\"\
     \n\n#line 1 \"math/modular_square_root.hpp\"\n\n\n\n#include <bit>\n#line 8 \"\
@@ -89,8 +95,10 @@ data:
     \n#include <cstring>\n#include <new>\n#include <type_traits>\n#line 13 \"math/fps/convolution.hpp\"\
     \n\n#if defined(__GNUC__) && !defined(__clang__) && \\\n    (defined(__x86_64__)\
     \ || defined(__i386__)) && \\\n    !defined(M1UNE_FPS_DISABLE_X86_SIMD)\n#include\
-    \ <immintrin.h>\n#define M1UNE_FPS_HAS_X86_SIMD 1\n#pragma GCC push_options\n\
-    #pragma GCC target(\"avx2,bmi\")\n#endif\n\n#line 1 \"math/fps/internal/ntt998_faster.hpp\"\
+    \ <immintrin.h>\n#define M1UNE_FPS_HAS_X86_SIMD 1\n// Defer target selection until\
+    \ compilation. The documentation bundler uses\n// -fpreprocessed -dD, where a\
+    \ target pragma can inject extra macro lines.\n#pragma GCC push_options\n_Pragma(\"\
+    GCC target(\\\"avx2,bmi\\\")\")\n#endif\n\n#line 1 \"math/fps/internal/ntt998_faster.hpp\"\
     \n\n\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\n#line 9 \"math/fps/internal/ntt998_faster.hpp\"\
     \n\n#include <immintrin.h>\n\nnamespace m1une {\nnamespace fps {\nnamespace internal\
     \ {\nnamespace fast998_v2 {\n\n// Fixed-modulus AVX2 transform with an in-register\
@@ -322,7 +330,7 @@ data:
     \    for(idt i=0;i<lm;++i){\n        const auto product=convolve8(f+i,g+i,_mm256_set1_epi32(RR),Fx,Niv,Mod,Mod2);\n\
     \        store256(result+i,add32(load256(result+i),product,Mod2));\n        RR=mul(RR,info->RT1[__builtin_ctzll(~i)],niv,mod);\n\
     \    }\n}\n\n}  // namespace fast998_v2\n}  // namespace internal\n}  // namespace\
-    \ fps\n}  // namespace m1une\n\n#endif  // M1UNE_FPS_HAS_X86_SIMD\n\n\n#line 24\
+    \ fps\n}  // namespace m1une\n\n#endif  // M1UNE_FPS_HAS_X86_SIMD\n\n\n#line 26\
     \ \"math/fps/convolution.hpp\"\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n#pragma GCC pop_options\n\
     #endif\n\n#line 1 \"math/modint.hpp\"\n\n\n\n#line 7 \"math/modint.hpp\"\n#include\
     \ <iostream>\n#line 10 \"math/modint.hpp\"\n\nnamespace m1une {\nnamespace math\
@@ -442,7 +450,7 @@ data:
     \ rhs) {\n        return os << rhs._v;\n    }\n\n    friend std::istream& operator>>(std::istream&\
     \ is, DynamicModInt& rhs) {\n        long long value;\n        is >> value;\n\
     \        rhs = DynamicModInt(value);\n        return is;\n    }\n};\n\n}  // namespace\
-    \ math\n}  // namespace m1une\n\n\n#line 29 \"math/fps/convolution.hpp\"\n\nnamespace\
+    \ math\n}  // namespace m1une\n\n\n#line 31 \"math/fps/convolution.hpp\"\n\nnamespace\
     \ m1une {\nnamespace fps {\n\nnamespace internal {\n\ntemplate <class Mint, class\
     \ = void>\nstruct has_static_modulus : std::false_type {};\n\ntemplate <class\
     \ Mint>\nstruct has_static_modulus<\n    Mint, std::void_t<decltype(std::integral_constant<uint32_t,\
@@ -550,15 +558,16 @@ data:
     \            }\n            phase -= 2;\n        }\n        if (normalize) {\n\
     \            const Mint inverse_n = Mint(n).inv();\n            for (Mint& value\
     \ : a) value *= inverse_n;\n        }\n    }\n}\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\
-    \n#pragma GCC push_options\n#pragma GCC target(\"avx2,bmi\")\n\ntemplate <class\
-    \ Mint>\n__attribute__((target(\"avx2,bmi\"), hot))\nstd::vector<Mint> convolution_998244353_simd(const\
-    \ std::vector<Mint>& a,\n                                             const std::vector<Mint>&\
-    \ b) {\n    const int result_size = int(a.size() + b.size() - 1);\n    int n =\
-    \ 1;\n    while (n < result_size) n <<= 1;\n    const bool squaring = &a == &b;\n\
-    \    auto* transformed_a = static_cast<uint32_t*>(\n        ::operator new[](sizeof(uint32_t)\
-    \ * n, std::align_val_t(32)));\n    auto* transformed_b = squaring\n         \
-    \                     ? transformed_a\n                              : static_cast<uint32_t*>(::operator\
-    \ new[](\n                                    sizeof(uint32_t) * n, std::align_val_t(32)));\n\
+    \n#pragma GCC push_options\n_Pragma(\"GCC target(\\\"avx2,bmi\\\")\")\n\ntemplate\
+    \ <class Mint>\n__attribute__((target(\"avx2,bmi\"), hot))\nstd::vector<Mint>\
+    \ convolution_998244353_simd(const std::vector<Mint>& a,\n                   \
+    \                          const std::vector<Mint>& b) {\n    const int result_size\
+    \ = int(a.size() + b.size() - 1);\n    int n = 1;\n    while (n < result_size)\
+    \ n <<= 1;\n    const bool squaring = &a == &b;\n    auto* transformed_a = static_cast<uint32_t*>(\n\
+    \        ::operator new[](sizeof(uint32_t) * n, std::align_val_t(32)));\n    auto*\
+    \ transformed_b = squaring\n                              ? transformed_a\n  \
+    \                            : static_cast<uint32_t*>(::operator new[](\n    \
+    \                                sizeof(uint32_t) * n, std::align_val_t(32)));\n\
     \    if constexpr (std::is_same_v<Mint, math::ModInt<998244353>>) {\n        static_assert(sizeof(Mint)\
     \ == sizeof(uint32_t) && std::is_trivially_copyable_v<Mint>);\n        std::memcpy(transformed_a,\
     \ a.data(), sizeof(uint32_t) * a.size());\n        if (!squaring)\n          \
@@ -1011,7 +1020,7 @@ data:
     \ maximum) denominator[int(second)] += sign;\n    }\n    return denominator.inv(maximum\
     \ + 1);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> partition_numbers(int maximum)\
     \ {\n    return partition_function<Mint>(maximum);\n}\n\n}  // namespace math\n\
-    }  // namespace m1une\n\n\n#line 12 \"math/combinatorial_sequences.hpp\"\n\nnamespace\
+    }  // namespace m1une\n\n\n#line 13 \"math/combinatorial_sequences.hpp\"\n\nnamespace\
     \ m1une {\nnamespace math {\n\ntemplate <class Mint>\nstd::vector<Mint> catalan_numbers(int\
     \ maximum) {\n    assert(maximum >= 0);\n    assert(static_cast<uint64_t>(maximum)\
     \ + 1 < Mint::mod());\n\n    std::vector<Mint> inverse(maximum + 2);\n    inverse[1]\
@@ -1027,7 +1036,29 @@ data:
     \      exponent[i] = combinations.inverse_factorial(i);\n    }\n\n    Fps generating_function\
     \ = exponent.exp(maximum + 1);\n    std::vector<Mint> result(maximum + 1);\n \
     \   for (int i = 0; i <= maximum; i++) {\n        result[i] = generating_function[i]\
-    \ * combinations.factorial(i);\n    }\n    return result;\n}\n\ntemplate <class\
+    \ * combinations.factorial(i);\n    }\n    return result;\n}\n\n// Coefficients\
+    \ of the falling factorial x(x-1)...(x-n+1), in ascending order.\ntemplate <class\
+    \ Mint>\nstd::vector<Mint> stirling_numbers_first_kind(int n) {\n    assert(n\
+    \ >= 0 && static_cast<uint64_t>(n) < Mint::mod());\n    if (n == 0) return {Mint(1)};\n\
+    \    if (n == 1) return {Mint(0), Mint(1)};\n\n    // P_{2m}(x) = P_m(x) P_m(x-m).\n\
+    \    const int m = n / 2;\n    fps::FormalPowerSeries<Mint> row = stirling_numbers_first_kind<Mint>(m);\n\
+    \    row *= row.taylor_shift(Mint(-m));\n    if (n & 1) {\n        row.emplace_back(0);\n\
+    \        for (int i = n; i > 0; --i) row[i] = row[i - 1] - Mint(n - 1) * row[i];\n\
+    \    }\n    return row;\n}\n\n// Count subsets by sum using log(product (1 + x^weight)).\n\
+    template <class Mint>\nstd::vector<Mint> subset_sum_counts(const std::vector<int>&\
+    \ weights, int limit) {\n    assert(0 <= limit && limit < std::numeric_limits<int>::max());\n\
+    \    assert(static_cast<uint64_t>(limit) < Mint::mod());\n    std::vector<int>\
+    \ frequency(limit + 1);\n    for (int weight : weights) {\n        assert(weight\
+    \ >= 0);\n        if (weight <= limit) ++frequency[weight];\n    }\n    fps::FormalPowerSeries<Mint>\
+    \ logarithm(limit + 1);\n    std::vector<Mint> inverse(limit + 1);\n    if (limit\
+    \ > 0) inverse[1] = 1;\n    for (int i = 2; i <= limit; ++i) {\n        inverse[i]\
+    \ = Mint(0) - Mint(Mint::mod() / i) * inverse[Mint::mod() % i];\n    }\n    for\
+    \ (int v = 1; v <= limit; ++v) {\n        if (!frequency[v]) continue;\n     \
+    \   const Mint count = frequency[v];\n        for (int j = 1; j <= limit / v;\
+    \ ++j) {\n            const Mint term = count * inverse[j];\n            if (j\
+    \ & 1) logarithm[v * j] += term;\n            else logarithm[v * j] -= term;\n\
+    \        }\n    }\n    auto result = logarithm.exp(limit + 1);\n    if (frequency[0])\
+    \ result *= Mint(2).pow(frequency[0]);\n    return result;\n}\n\ntemplate <class\
     \ Mint>\nstd::vector<Mint> stirling_numbers_second_kind(int n) {\n    assert(n\
     \ >= 0);\n    assert(static_cast<uint64_t>(n) < Mint::mod());\n\n    Combinatorics<Mint>\
     \ combinations(n);\n    std::vector<Mint> powers(n + 1);\n    std::vector<Mint>\
@@ -1042,38 +1073,60 @@ data:
     \ + result[n - 2]);\n    }\n    return result;\n}\n\n}  // namespace math\n} \
     \ // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_MATH_COMBINATORIAL_SEQUENCES_HPP\n#define M1UNE_MATH_COMBINATORIAL_SEQUENCES_HPP\
-    \ 1\n\n#include <cassert>\n#include <cstdint>\n#include <vector>\n\n#include \"\
-    fps/formal_power_series.hpp\"\n#include \"bernoulli.hpp\"\n#include \"combinatorics.hpp\"\
-    \n#include \"partition_function.hpp\"\n\nnamespace m1une {\nnamespace math {\n\
-    \ntemplate <class Mint>\nstd::vector<Mint> catalan_numbers(int maximum) {\n  \
-    \  assert(maximum >= 0);\n    assert(static_cast<uint64_t>(maximum) + 1 < Mint::mod());\n\
-    \n    std::vector<Mint> inverse(maximum + 2);\n    inverse[1] = 1;\n    for (int\
-    \ i = 2; i <= maximum + 1; i++) {\n        inverse[i] = Mint(0) - Mint(Mint::mod()\
-    \ / uint32_t(i)) * inverse[Mint::mod() % uint32_t(i)];\n    }\n\n    std::vector<Mint>\
-    \ result(maximum + 1);\n    result[0] = 1;\n    for (int n = 0; n < maximum; n++)\
-    \ {\n        result[n + 1] = result[n] * Mint(2) * Mint(2LL * n + 1) * inverse[n\
-    \ + 2];\n    }\n    return result;\n}\n\ntemplate <class Mint>\nstd::vector<Mint>\
-    \ bell_numbers(int maximum) {\n    assert(maximum >= 0);\n    assert(static_cast<uint64_t>(maximum)\
-    \ < Mint::mod());\n\n    using Fps = fps::FormalPowerSeries<Mint>;\n    Combinatorics<Mint>\
-    \ combinations(maximum);\n    Fps exponent(maximum + 1);\n    for (int i = 1;\
-    \ i <= maximum; i++) {\n        exponent[i] = combinations.inverse_factorial(i);\n\
-    \    }\n\n    Fps generating_function = exponent.exp(maximum + 1);\n    std::vector<Mint>\
-    \ result(maximum + 1);\n    for (int i = 0; i <= maximum; i++) {\n        result[i]\
-    \ = generating_function[i] * combinations.factorial(i);\n    }\n    return result;\n\
-    }\n\ntemplate <class Mint>\nstd::vector<Mint> stirling_numbers_second_kind(int\
-    \ n) {\n    assert(n >= 0);\n    assert(static_cast<uint64_t>(n) < Mint::mod());\n\
-    \n    Combinatorics<Mint> combinations(n);\n    std::vector<Mint> powers(n + 1);\n\
-    \    std::vector<Mint> signs(n + 1);\n    for (int i = 0; i <= n; i++) {\n   \
-    \     powers[i] = Mint(i).pow(n) * combinations.inverse_factorial(i);\n      \
-    \  signs[i] = combinations.inverse_factorial(i);\n        if (i & 1) signs[i]\
-    \ = Mint(0) - signs[i];\n    }\n\n    std::vector<Mint> result = fps::convolution(powers,\
-    \ signs);\n    result.resize(n + 1);\n    return result;\n}\n\ntemplate <class\
-    \ Mint>\nstd::vector<Mint> derangement_numbers(int maximum) {\n    assert(maximum\
-    \ >= 0);\n\n    std::vector<Mint> result(maximum + 1);\n    result[0] = 1;\n \
-    \   if (maximum >= 1) result[1] = 0;\n    for (int n = 2; n <= maximum; n++) {\n\
-    \        result[n] = Mint(n - 1) * (result[n - 1] + result[n - 2]);\n    }\n \
-    \   return result;\n}\n\n}  // namespace math\n}  // namespace m1une\n\n#endif\
-    \  // M1UNE_MATH_COMBINATORIAL_SEQUENCES_HPP\n"
+    \ 1\n\n#include <cassert>\n#include <cstdint>\n#include <limits>\n#include <vector>\n\
+    \n#include \"fps/formal_power_series.hpp\"\n#include \"bernoulli.hpp\"\n#include\
+    \ \"combinatorics.hpp\"\n#include \"partition_function.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace math {\n\ntemplate <class Mint>\nstd::vector<Mint> catalan_numbers(int\
+    \ maximum) {\n    assert(maximum >= 0);\n    assert(static_cast<uint64_t>(maximum)\
+    \ + 1 < Mint::mod());\n\n    std::vector<Mint> inverse(maximum + 2);\n    inverse[1]\
+    \ = 1;\n    for (int i = 2; i <= maximum + 1; i++) {\n        inverse[i] = Mint(0)\
+    \ - Mint(Mint::mod() / uint32_t(i)) * inverse[Mint::mod() % uint32_t(i)];\n  \
+    \  }\n\n    std::vector<Mint> result(maximum + 1);\n    result[0] = 1;\n    for\
+    \ (int n = 0; n < maximum; n++) {\n        result[n + 1] = result[n] * Mint(2)\
+    \ * Mint(2LL * n + 1) * inverse[n + 2];\n    }\n    return result;\n}\n\ntemplate\
+    \ <class Mint>\nstd::vector<Mint> bell_numbers(int maximum) {\n    assert(maximum\
+    \ >= 0);\n    assert(static_cast<uint64_t>(maximum) < Mint::mod());\n\n    using\
+    \ Fps = fps::FormalPowerSeries<Mint>;\n    Combinatorics<Mint> combinations(maximum);\n\
+    \    Fps exponent(maximum + 1);\n    for (int i = 1; i <= maximum; i++) {\n  \
+    \      exponent[i] = combinations.inverse_factorial(i);\n    }\n\n    Fps generating_function\
+    \ = exponent.exp(maximum + 1);\n    std::vector<Mint> result(maximum + 1);\n \
+    \   for (int i = 0; i <= maximum; i++) {\n        result[i] = generating_function[i]\
+    \ * combinations.factorial(i);\n    }\n    return result;\n}\n\n// Coefficients\
+    \ of the falling factorial x(x-1)...(x-n+1), in ascending order.\ntemplate <class\
+    \ Mint>\nstd::vector<Mint> stirling_numbers_first_kind(int n) {\n    assert(n\
+    \ >= 0 && static_cast<uint64_t>(n) < Mint::mod());\n    if (n == 0) return {Mint(1)};\n\
+    \    if (n == 1) return {Mint(0), Mint(1)};\n\n    // P_{2m}(x) = P_m(x) P_m(x-m).\n\
+    \    const int m = n / 2;\n    fps::FormalPowerSeries<Mint> row = stirling_numbers_first_kind<Mint>(m);\n\
+    \    row *= row.taylor_shift(Mint(-m));\n    if (n & 1) {\n        row.emplace_back(0);\n\
+    \        for (int i = n; i > 0; --i) row[i] = row[i - 1] - Mint(n - 1) * row[i];\n\
+    \    }\n    return row;\n}\n\n// Count subsets by sum using log(product (1 + x^weight)).\n\
+    template <class Mint>\nstd::vector<Mint> subset_sum_counts(const std::vector<int>&\
+    \ weights, int limit) {\n    assert(0 <= limit && limit < std::numeric_limits<int>::max());\n\
+    \    assert(static_cast<uint64_t>(limit) < Mint::mod());\n    std::vector<int>\
+    \ frequency(limit + 1);\n    for (int weight : weights) {\n        assert(weight\
+    \ >= 0);\n        if (weight <= limit) ++frequency[weight];\n    }\n    fps::FormalPowerSeries<Mint>\
+    \ logarithm(limit + 1);\n    std::vector<Mint> inverse(limit + 1);\n    if (limit\
+    \ > 0) inverse[1] = 1;\n    for (int i = 2; i <= limit; ++i) {\n        inverse[i]\
+    \ = Mint(0) - Mint(Mint::mod() / i) * inverse[Mint::mod() % i];\n    }\n    for\
+    \ (int v = 1; v <= limit; ++v) {\n        if (!frequency[v]) continue;\n     \
+    \   const Mint count = frequency[v];\n        for (int j = 1; j <= limit / v;\
+    \ ++j) {\n            const Mint term = count * inverse[j];\n            if (j\
+    \ & 1) logarithm[v * j] += term;\n            else logarithm[v * j] -= term;\n\
+    \        }\n    }\n    auto result = logarithm.exp(limit + 1);\n    if (frequency[0])\
+    \ result *= Mint(2).pow(frequency[0]);\n    return result;\n}\n\ntemplate <class\
+    \ Mint>\nstd::vector<Mint> stirling_numbers_second_kind(int n) {\n    assert(n\
+    \ >= 0);\n    assert(static_cast<uint64_t>(n) < Mint::mod());\n\n    Combinatorics<Mint>\
+    \ combinations(n);\n    std::vector<Mint> powers(n + 1);\n    std::vector<Mint>\
+    \ signs(n + 1);\n    for (int i = 0; i <= n; i++) {\n        powers[i] = Mint(i).pow(n)\
+    \ * combinations.inverse_factorial(i);\n        signs[i] = combinations.inverse_factorial(i);\n\
+    \        if (i & 1) signs[i] = Mint(0) - signs[i];\n    }\n\n    std::vector<Mint>\
+    \ result = fps::convolution(powers, signs);\n    result.resize(n + 1);\n    return\
+    \ result;\n}\n\ntemplate <class Mint>\nstd::vector<Mint> derangement_numbers(int\
+    \ maximum) {\n    assert(maximum >= 0);\n\n    std::vector<Mint> result(maximum\
+    \ + 1);\n    result[0] = 1;\n    if (maximum >= 1) result[1] = 0;\n    for (int\
+    \ n = 2; n <= maximum; n++) {\n        result[n] = Mint(n - 1) * (result[n - 1]\
+    \ + result[n - 2]);\n    }\n    return result;\n}\n\n}  // namespace math\n} \
+    \ // namespace m1une\n\n#endif  // M1UNE_MATH_COMBINATORIAL_SEQUENCES_HPP\n"
   dependsOn:
   - math/fps/formal_power_series.hpp
   - math/modular_square_root.hpp
@@ -1087,12 +1140,14 @@ data:
   path: math/combinatorial_sequences.hpp
   requiredBy:
   - math/all.hpp
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/math/stirling_number_of_the_second_kind.test.cpp
+  - verify/math/sharp_p_subset_sum.test.cpp
+  - verify/math/stirling_number_of_the_first_kind.test.cpp
   - verify/math/bell_number.test.cpp
   - verify/math/math_algorithms.test.cpp
-  - verify/math/stirling_number_of_the_second_kind.test.cpp
 documentation_of: math/combinatorial_sequences.hpp
 layout: document
 title: Combinatorial Sequences
@@ -1101,7 +1156,8 @@ title: Combinatorial Sequences
 ## Overview
 
 Use `m1une::math` to generate a whole prefix of a counting sequence
-or one row of Stirling numbers. A call with argument $n$ returns $n+1$
+or one row of Stirling numbers. You can also count subsets by their sum.
+A sequence or row with argument $n$ returns $n+1$
 entries indexed from $0$ through $n$.
 
 ## Choosing a Counting Sequence
@@ -1109,6 +1165,8 @@ entries indexed from $0$ through $n$.
 | What you want to count or compute | Read this entry | Total time |
 | --- | --- | --- |
 | Balanced parentheses with $n$ pairs | `catalan_numbers<Mint>(n)[n]` | $O(n)$ |
+| Subsets of $N$ items with sum $t$ up to a limit $T$ | `subset_sum_counts<Mint>(weights, T)[t]` | $O(N+T\log T)$ |
+| Signed coefficient of $x^k$ in $x(x-1)\cdots(x-n+1)$ | `stirling_numbers_first_kind<Mint>(n)[k]` | $O(n\log n)$ |
 | Split $n$ distinct objects into exactly $k$ nonempty unlabeled groups | `stirling_numbers_second_kind<Mint>(n)[k]` | $O(n\log n)$ |
 | Split $n$ distinct objects into any number of unlabeled groups | `bell_numbers<Mint>(n)[n]` | $O(n\log n)$ |
 | Write $n$ as an unordered sum of positive integers | `partition_function<Mint>(n)[n]` | $O(n\log n)$ |
@@ -1234,6 +1292,39 @@ The function is defined in [`math/bernoulli.hpp`](https://m1une.github.io/m1une_
 provides Bernoulli polynomials, power sums, and polynomial discrete
 integration. It remains available through this header for compatibility.
 
+## Counting Subsets by Sum
+
+Given $N$ nonnegative integer weights $w_i$, return the number of subsets
+with each sum $t$ from $0$ through `limit` $T$. Each index can be taken once,
+including when several weights are equal. For `{1, 1, 3}` and $T=5$ the
+answer is `{1, 2, 1, 1, 2, 1}`. Either copy of $1$ can be paired with $3$.
+
+$$
+a_t=[x^t]\prod_i (1+x^{w_i}).
+$$
+
+Each zero weight doubles every entry. Weights above $T$ can be ignored.
+For each positive weight $v$ with multiplicity $c_v$, add
+$c_v(-1)^{j+1}/j$ to the coefficient of $x^{vj}$ for $1\le j\le T/v$
+in the logarithm of the product. One FPS exponential then gives the
+coefficients for the positive weights. For reachability or the largest
+attainable sum, see the [subset sum guide](https://m1une.github.io/m1une_library/algo/sequence/subset_sum.hpp#choosing-a-subset-sum-algorithm).
+A count that vanishes modulo $p$ does not imply that the sum is unreachable.
+
+## Signed Stirling Numbers of the First Kind
+
+`stirling_numbers_first_kind<Mint>(n)` returns the coefficients of
+
+$$
+P_n(x)=\prod_{i=0}^{n-1}(x-i)=\sum_{k=0}^n s(n,k)x^k.
+$$
+
+For $n=3$, $P_3(x)=x^3-3x^2+2x$ gives `{0, 2, -3, 1}` modulo $p$.
+Multiply entry $k$ by $(-1)^{n-k}$ to count permutations with exactly
+$k$ cycles. The algorithm uses a Taylor shift and a convolution for
+$P_{2m}(x)=P_m(x)P_m(x-m)$, then multiplies by $x-2m$ for an odd row.
+Row zero is `{1}`.
+
 ## Stirling Numbers of the Second Kind
 
 The Stirling number of the second kind $S(n,k)$ counts ways to divide a set of
@@ -1350,13 +1441,16 @@ $O(n)$ time.
 ## Interface
 
 Each declaration below starts with `template <class Mint>`. Each call
-uses $O(n)$ memory. Here $n$ denotes the nonnegative argument `maximum` or the row index of the Stirling call.
+uses $O(n)$ memory. For subset counts, $n=T$ is the nonnegative sum limit and $N$ is the number of items.
+For other functions, $n$ is the nonnegative argument `maximum` or the row index.
 
 | Function | Entry $i$ for $0\le i\le n$ | Time |
 | --- | --- | --- |
 | `std::vector<Mint> catalan_numbers(int maximum)` | $C_i$ | $O(n)$ |
 | `std::vector<Mint> bernoulli_numbers(int maximum)` | $B_i$ | $O(n\log n)$ |
 | `std::vector<Mint> bell_numbers(int maximum)` | $\operatorname{Bell}_i$ | $O(n\log n)$ |
+| `std::vector<Mint> subset_sum_counts(const std::vector<int>& weights, int limit)` | $a_i$ | $O(N+T\log T)$ |
+| `std::vector<Mint> stirling_numbers_first_kind(int n)` | $s(n,i)$ | $O(n\log n)$ |
 | `std::vector<Mint> stirling_numbers_second_kind(int n)` | $S(n,i)$ | $O(n\log n)$ |
 | `std::vector<Mint> partition_function(int maximum)` | $p(i)$ | $O(n\log n)$ |
 | `std::vector<Mint> partition_numbers(int maximum)` | $p(i)$, alias of `partition_function` | $O(n\log n)$ |
@@ -1368,14 +1462,15 @@ Use a static modular integer such as `modint998244353`. Values are
 returned modulo `Mint::mod()`. For a prime modulus $p$ the index bounds are
 
 * $n+1<p$ for Catalan and Bernoulli numbers,
-* $n<p$ for Bell and Stirling numbers.
+* $n<p$ for Bell and Stirling numbers and subset counts.
 
-Bernoulli, Bell, Stirling and partition numbers require supported
+Bernoulli, Bell, Stirling and partition numbers and subset counts require supported
 [convolution lengths](https://m1une.github.io/m1une_library/math/fps/convolution.hpp#complexity).
 The derangement recurrence uses only addition and multiplication.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "math/combinatorial_sequences.hpp"
 #include "math/modint.hpp"
@@ -1386,6 +1481,11 @@ using Mint = m1une::math::modint998244353;
 
 int main() {
     using namespace m1une::math;
+    auto counts = subset_sum_counts<Mint>({1, 1, 3}, 5);
+    assert(counts[0] == 1 && counts[4] == 2);
+    auto signed_row = stirling_numbers_first_kind<Mint>(3);
+    assert(signed_row[2] == Mint(-3));
+
     auto row = stirling_numbers_second_kind<Mint>(5);
     auto bell = bell_numbers<Mint>(5);
     auto partitions = partition_function<Mint>(5);

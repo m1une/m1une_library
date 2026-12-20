@@ -319,7 +319,7 @@ data:
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
     \ m1une\n\n\n#line 1 \"math/fps/linear_recurrence.hpp\"\n\n\n\n#include <cassert>\n\
-    #line 9 \"math/fps/linear_recurrence.hpp\"\n\n#line 1 \"math/fps/formal_power_series.hpp\"\
+    #include <limits>\n#line 10 \"math/fps/linear_recurrence.hpp\"\n\n#line 1 \"math/fps/formal_power_series.hpp\"\
     \n\n\n\n#line 7 \"math/fps/formal_power_series.hpp\"\n#include <optional>\n#line\
     \ 10 \"math/fps/formal_power_series.hpp\"\n\n#line 1 \"math/modular_square_root.hpp\"\
     \n\n\n\n#include <bit>\n#line 8 \"math/modular_square_root.hpp\"\n\nnamespace\
@@ -361,8 +361,10 @@ data:
     \n\n\n\n#line 9 \"math/fps/convolution.hpp\"\n#include <new>\n#line 13 \"math/fps/convolution.hpp\"\
     \n\n#if defined(__GNUC__) && !defined(__clang__) && \\\n    (defined(__x86_64__)\
     \ || defined(__i386__)) && \\\n    !defined(M1UNE_FPS_DISABLE_X86_SIMD)\n#include\
-    \ <immintrin.h>\n#define M1UNE_FPS_HAS_X86_SIMD 1\n#pragma GCC push_options\n\
-    #pragma GCC target(\"avx2,bmi\")\n#endif\n\n#line 1 \"math/fps/internal/ntt998_faster.hpp\"\
+    \ <immintrin.h>\n#define M1UNE_FPS_HAS_X86_SIMD 1\n// Defer target selection until\
+    \ compilation. The documentation bundler uses\n// -fpreprocessed -dD, where a\
+    \ target pragma can inject extra macro lines.\n#pragma GCC push_options\n_Pragma(\"\
+    GCC target(\\\"avx2,bmi\\\")\")\n#endif\n\n#line 1 \"math/fps/internal/ntt998_faster.hpp\"\
     \n\n\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\n#line 9 \"math/fps/internal/ntt998_faster.hpp\"\
     \n\n#include <immintrin.h>\n\nnamespace m1une {\nnamespace fps {\nnamespace internal\
     \ {\nnamespace fast998_v2 {\n\n// Fixed-modulus AVX2 transform with an in-register\
@@ -594,7 +596,7 @@ data:
     \    for(idt i=0;i<lm;++i){\n        const auto product=convolve8(f+i,g+i,_mm256_set1_epi32(RR),Fx,Niv,Mod,Mod2);\n\
     \        store256(result+i,add32(load256(result+i),product,Mod2));\n        RR=mul(RR,info->RT1[__builtin_ctzll(~i)],niv,mod);\n\
     \    }\n}\n\n}  // namespace fast998_v2\n}  // namespace internal\n}  // namespace\
-    \ fps\n}  // namespace m1une\n\n#endif  // M1UNE_FPS_HAS_X86_SIMD\n\n\n#line 24\
+    \ fps\n}  // namespace m1une\n\n#endif  // M1UNE_FPS_HAS_X86_SIMD\n\n\n#line 26\
     \ \"math/fps/convolution.hpp\"\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n#pragma GCC pop_options\n\
     #endif\n\n#line 1 \"math/modint.hpp\"\n\n\n\n#line 7 \"math/modint.hpp\"\n#include\
     \ <iostream>\n#line 10 \"math/modint.hpp\"\n\nnamespace m1une {\nnamespace math\
@@ -714,7 +716,7 @@ data:
     \ rhs) {\n        return os << rhs._v;\n    }\n\n    friend std::istream& operator>>(std::istream&\
     \ is, DynamicModInt& rhs) {\n        long long value;\n        is >> value;\n\
     \        rhs = DynamicModInt(value);\n        return is;\n    }\n};\n\n}  // namespace\
-    \ math\n}  // namespace m1une\n\n\n#line 29 \"math/fps/convolution.hpp\"\n\nnamespace\
+    \ math\n}  // namespace m1une\n\n\n#line 31 \"math/fps/convolution.hpp\"\n\nnamespace\
     \ m1une {\nnamespace fps {\n\nnamespace internal {\n\ntemplate <class Mint, class\
     \ = void>\nstruct has_static_modulus : std::false_type {};\n\ntemplate <class\
     \ Mint>\nstruct has_static_modulus<\n    Mint, std::void_t<decltype(std::integral_constant<uint32_t,\
@@ -822,15 +824,16 @@ data:
     \            }\n            phase -= 2;\n        }\n        if (normalize) {\n\
     \            const Mint inverse_n = Mint(n).inv();\n            for (Mint& value\
     \ : a) value *= inverse_n;\n        }\n    }\n}\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\
-    \n#pragma GCC push_options\n#pragma GCC target(\"avx2,bmi\")\n\ntemplate <class\
-    \ Mint>\n__attribute__((target(\"avx2,bmi\"), hot))\nstd::vector<Mint> convolution_998244353_simd(const\
-    \ std::vector<Mint>& a,\n                                             const std::vector<Mint>&\
-    \ b) {\n    const int result_size = int(a.size() + b.size() - 1);\n    int n =\
-    \ 1;\n    while (n < result_size) n <<= 1;\n    const bool squaring = &a == &b;\n\
-    \    auto* transformed_a = static_cast<uint32_t*>(\n        ::operator new[](sizeof(uint32_t)\
-    \ * n, std::align_val_t(32)));\n    auto* transformed_b = squaring\n         \
-    \                     ? transformed_a\n                              : static_cast<uint32_t*>(::operator\
-    \ new[](\n                                    sizeof(uint32_t) * n, std::align_val_t(32)));\n\
+    \n#pragma GCC push_options\n_Pragma(\"GCC target(\\\"avx2,bmi\\\")\")\n\ntemplate\
+    \ <class Mint>\n__attribute__((target(\"avx2,bmi\"), hot))\nstd::vector<Mint>\
+    \ convolution_998244353_simd(const std::vector<Mint>& a,\n                   \
+    \                          const std::vector<Mint>& b) {\n    const int result_size\
+    \ = int(a.size() + b.size() - 1);\n    int n = 1;\n    while (n < result_size)\
+    \ n <<= 1;\n    const bool squaring = &a == &b;\n    auto* transformed_a = static_cast<uint32_t*>(\n\
+    \        ::operator new[](sizeof(uint32_t) * n, std::align_val_t(32)));\n    auto*\
+    \ transformed_b = squaring\n                              ? transformed_a\n  \
+    \                            : static_cast<uint32_t*>(::operator new[](\n    \
+    \                                sizeof(uint32_t) * n, std::align_val_t(32)));\n\
     \    if constexpr (std::is_same_v<Mint, math::ModInt<998244353>>) {\n        static_assert(sizeof(Mint)\
     \ == sizeof(uint32_t) && std::is_trivially_copyable_v<Mint>);\n        std::memcpy(transformed_a,\
     \ a.data(), sizeof(uint32_t) * a.size());\n        if (!squaring)\n          \
@@ -1153,7 +1156,7 @@ data:
     \      power *= shift;\n        }\n        Fps product = left * right;\n     \
     \   Fps result(n);\n        for (int i = 0; i < n; i++) result[i] = product[n\
     \ - 1 - i] * inverse_factorial[i];\n        return result;\n    }\n};\n\n}  //\
-    \ namespace fps\n}  // namespace m1une\n\n\n#line 11 \"math/fps/linear_recurrence.hpp\"\
+    \ namespace fps\n}  // namespace m1une\n\n\n#line 12 \"math/fps/linear_recurrence.hpp\"\
     \n\nnamespace m1une {\nnamespace fps {\n\n// Returns a shortest linear recurrence\
     \ satisfied by the observed sequence.\n// The returned coefficients use\n// a[n]\
     \ = recurrence[0] * a[n - 1] + ... + recurrence[d - 1] * a[n - d].\ntemplate <class\
@@ -1199,8 +1202,41 @@ data:
     \    denominator[0] = 1;\n    for (int i = 0; i < order; i++) denominator[i +\
     \ 1] = Mint(0) - recurrence[i];\n    Fps numerator = (Fps(initial) * denominator).pre(order);\n\
     \    return coefficient_of_rational(std::move(numerator), std::move(denominator),\
-    \ index);\n}\n\n}  // namespace fps\n}  // namespace m1une\n\n\n#line 9 \"verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp\"\
-    \n\nusing mint = m1une::math::modint998244353;\n\nint main() {\n    m1une::utilities::FastInput\
+    \ index);\n}\n\n// Return a[index], ..., a[index+count-1] without advancing index\
+    \ + count\n// in the integer type. Reduce the shift operator modulo the characteristic\n\
+    // polynomial once, then apply it to every output by one correlation.\ntemplate\
+    \ <class Mint>\nstd::vector<Mint> linear_recurrence_terms(const std::vector<Mint>&\
+    \ initial,\n                                         const std::vector<Mint>&\
+    \ recurrence,\n                                         uint64_t index, int count)\
+    \ {\n    using Fps = FormalPowerSeries<Mint>;\n    assert(!initial.empty() &&\
+    \ initial.size() == recurrence.size());\n    assert(count >= 0 && initial.size()\
+    \ <= std::size_t(std::numeric_limits<int>::max() - count));\n    if (!count) return\
+    \ {};\n    const int d = int(initial.size());\n    if (index < initial.size()\
+    \ && count <= d - int(index)) {\n        auto first = initial.begin() + int(index);\n\
+    \        return std::vector<Mint>(first, first + count);\n    }\n    if (count\
+    \ == 1) return {linear_recurrence_kth(initial, recurrence, index)};\n\n    //\
+    \ Q(x) = 1 - c[0] x - ... - c[d-1] x^d. The first d+count-1\n    // terms suffice\
+    \ since the reduced shift has degree less than d.\n    Fps q(d + 1);\n    q[0]\
+    \ = 1;\n    for (int i = 0; i < d; ++i) q[i + 1] = Mint(0) - recurrence[i];\n\
+    \    const int length = d + count - 1;\n    const Fps inverse = q.inv(length);\n\
+    \    const Fps prefix = ((Fps(initial) * q).pre(d) * inverse).pre(length);\n \
+    \   if (index < initial.size()) {\n        auto first = prefix.begin() + int(index);\n\
+    \        return std::vector<Mint>(first, first + count);\n    }\n\n    // Start\
+    \ from the longest prefix of the bits of index that fits below d.\n    // Reversing\
+    \ each polynomial division turns it into multiplication by 1/Q.\n    const Fps\
+    \ characteristic = q.reversed();\n    const Fps reciprocal = inverse.pre(d);\n\
+    \    int bits = 0;\n    uint64_t exponent = index;\n    while (exponent >= initial.size())\
+    \ {\n        exponent >>= 1;\n        ++bits;\n    }\n    Fps shift(d);\n    shift[exponent]\
+    \ = 1;\n    while (bits > 0) {\n        const int bit = int((index >> --bits)\
+    \ & 1);\n        Fps square = shift * shift;\n        if (bit) square <<= 1;\n\
+    \        const int high = int(square.size()) - d;\n        if (high > 0) {\n \
+    \           Fps quotient = (square.reversed().pre(high) * reciprocal).pre(high).reversed();\n\
+    \            square -= quotient * characteristic;\n        }\n        square.resize(d);\n\
+    \        shift = std::move(square);\n    }\n    const Fps product = shift.reversed()\
+    \ * prefix;\n    return std::vector<Mint>(product.begin() + d - 1, product.begin()\
+    \ + length);\n}\n\n}  // namespace fps\n}  // namespace m1une\n\n\n#line 9 \"\
+    verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp\"\n\nusing mint\
+    \ = m1une::math::modint998244353;\n\nint main() {\n    m1une::utilities::FastInput\
     \ input;\n    m1une::utilities::FastOutput output;\n\n    int order = 0;\n   \
     \ uint64_t index = 0;\n    input.read(order, index);\n    std::vector<mint> initial(order),\
     \ recurrence(order);\n    input.read(initial);\n    input.read(recurrence);\n\
@@ -1227,7 +1263,7 @@ data:
   isVerificationFile: true
   path: verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp

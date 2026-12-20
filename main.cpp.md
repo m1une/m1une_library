@@ -1,6 +1,9 @@
 ---
 data:
   _extendedDependsOn:
+  - icon: ':heavy_check_mark:'
+    path: math/integer_division.hpp
+    title: Integer Division and Remainders
   - icon: ':warning:'
     path: pch.hpp
     title: pch.hpp
@@ -40,11 +43,12 @@ data:
   dependsOn:
   - pch.hpp
   - template.hpp
+  - math/integer_division.hpp
   - utilities/fast_io.hpp
   isVerificationFile: false
   path: main.cpp
   requiredBy: []
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: main.cpp

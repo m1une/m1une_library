@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: math/integer_division.hpp
+    title: Integer Division and Remainders
+  - icon: ':heavy_check_mark:'
     path: utilities/fast_io.hpp
     title: Fast IO
   _extendedRequiredBy:
@@ -33,17 +36,29 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"template.hpp\"\n\n\n\n#include <bits/stdc++.h>\n#line 6\
-    \ \"template.hpp\"\n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 7 \"utilities/fast_io.hpp\"\
-    \n#include <charconv>\n#line 15 \"utilities/fast_io.hpp\"\n#include <sys/stat.h>\n\
-    #include <type_traits>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n\
-    #line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
-    \nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
-    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
-    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
-    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
-    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
-    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
-    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \ \"template.hpp\"\n\n#line 1 \"math/integer_division.hpp\"\n\n\n\n#line 6 \"\
+    math/integer_division.hpp\"\n#include <type_traits>\n#line 8 \"math/integer_division.hpp\"\
+    \n\nnamespace m1une {\nnamespace math {\n\n// The remainder has the sign of the\
+    \ divisor, or is zero.\ntemplate <class T>\nconstexpr std::pair<T, T> floor_divmod(T\
+    \ x, T y) {\n    static_assert(std::numeric_limits<T>::is_integer && !std::is_same_v<T,\
+    \ bool>);\n    assert(y != 0);\n    assert(!(std::numeric_limits<T>::is_signed\
+    \ && x == std::numeric_limits<T>::min() && y == T(-1)));\n    T q = x / y, r =\
+    \ x % y;\n    if (r != 0 && (r < 0) != (y < 0)) {\n        --q;\n        r +=\
+    \ y;\n    }\n    return {q, r};\n}\n\ntemplate <class T>\nconstexpr T floor_div(T\
+    \ x, T y) {\n    return floor_divmod(x, y).first;\n}\n\ntemplate <class T>\nconstexpr\
+    \ T ceil_div(T x, T y) {\n    auto [q, r] = floor_divmod(x, y);\n    return q\
+    \ + (r != 0);\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line 1 \"\
+    utilities/fast_io.hpp\"\n\n\n\n#line 7 \"utilities/fast_io.hpp\"\n#include <charconv>\n\
+    #line 15 \"utilities/fast_io.hpp\"\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
+    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
+    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
+    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
+    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
+    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
+    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
+    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
+    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -312,7 +327,7 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 8 \"template.hpp\"\nusing namespace std;\n\nnamespace m1une\
+    \ m1une\n\n\n#line 9 \"template.hpp\"\nusing namespace std;\n\nnamespace m1une\
     \ {\nnamespace template_io {\n\ninline utilities::FastInput& input() {\n    static\
     \ utilities::FastInput instance;\n    return instance;\n}\n\ninline utilities::FastOutput&\
     \ output() {\n    if (auto* instance = utilities::internal::standard_output_instance)\
@@ -377,14 +392,13 @@ data:
     \ ? -1 : __builtin_ctz(x));\n}\nint lowbit(u32 x) {\n    return (x == 0 ? -1 :\
     \ __builtin_ctz(x));\n}\nint lowbit(ll x) {\n    return (x == 0 ? -1 : __builtin_ctzll(x));\n\
     }\nint lowbit(u64 x) {\n    return (x == 0 ? -1 : __builtin_ctzll(x));\n}\n\n\
-    template <typename T>\nT floor(T a, T b) {\n    return a / b - (a % b && (a ^\
-    \ b) < 0);\n}\ntemplate <typename T>\nT ceil(T x, T y) {\n    const T r = x %\
-    \ y;\n    return x / y + (r != 0 && (r < 0) == (y < 0));\n}\ntemplate <typename\
-    \ T>\nT bmod(T x, T y) {\n    const T r = x % y;\n    return r != 0 && (r < 0)\
-    \ != (y < 0) ? r + y : r;\n}\ntemplate <typename T>\npair<T, T> divmod(T x, T\
-    \ y) {\n    return {floor(x, y), bmod(x, y)};\n}\n\ntemplate <typename T, typename\
-    \ U>\nT POW(U x_, int n) {\n    T x = x_;\n    T ret = 1;\n    while (n > 0) {\n\
-    \        if (n & 1) ret *= x;\n        x *= x;\n        n >>= 1;\n    }\n    return\
+    template <typename T>\nT floor(T a, T b) {\n    return m1une::math::floor_div(a,\
+    \ b);\n}\ntemplate <typename T>\nT ceil(T x, T y) {\n    return m1une::math::ceil_div(x,\
+    \ y);\n}\ntemplate <typename T>\nT bmod(T x, T y) {\n    return m1une::math::floor_divmod(x,\
+    \ y).second;\n}\ntemplate <typename T>\npair<T, T> divmod(T x, T y) {\n    return\
+    \ m1une::math::floor_divmod(x, y);\n}\n\ntemplate <typename T, typename U>\nT\
+    \ POW(U x_, int n) {\n    T x = x_;\n    T ret = 1;\n    while (n > 0) {\n   \
+    \     if (n & 1) ret *= x;\n        x *= x;\n        n >>= 1;\n    }\n    return\
     \ ret;\n}\n\ntemplate <typename T, typename U>\nT SUM(const vector<U>& A) {\n\
     \    T sm = 0;\n    for (auto&& a : A) sm += a;\n    return sm;\n}\n\n#define\
     \ LB(c, x) distance((c).begin(), lower_bound(all(c), (x)))\n#define UB(c, x) distance((c).begin(),\
@@ -417,58 +431,59 @@ data:
     \  m1une::template_io::output().println(\"Alice\");\n}\nvoid Bob() {\n    m1une::template_io::output().println(\"\
     Bob\");\n}\n\n"
   code: "#ifndef M1UNE_TEMPLATE_HPP\n#define M1UNE_TEMPLATE_HPP 1\n\n#include <bits/stdc++.h>\n\
-    #include <cassert>\n\n#include \"utilities/fast_io.hpp\"\nusing namespace std;\n\
-    \nnamespace m1une {\nnamespace template_io {\n\ninline utilities::FastInput& input()\
-    \ {\n    static utilities::FastInput instance;\n    return instance;\n}\n\ninline\
-    \ utilities::FastOutput& output() {\n    if (auto* instance = utilities::internal::standard_output_instance)\
-    \ {\n        return *instance;\n    }\n    static utilities::FastOutput instance;\n\
-    \    return instance;\n}\n\n}  // namespace template_io\n}  // namespace m1une\n\
-    \nusing ll = long long;\nusing u32 = unsigned int;\nusing u64 = unsigned long\
-    \ long;\nusing i128 = __int128;\nusing u128 = unsigned __int128;\n#ifdef __SIZEOF_FLOAT128__\n\
-    using f128 = __float128;\n#endif\n\ntemplate <class T>\nconstexpr T infty = 0;\n\
-    template <>\nconstexpr int infty<int> = 1'000'000'000;\ntemplate <>\nconstexpr\
-    \ ll infty<ll> = ll(infty<int>) * infty<int> * 2;\ntemplate <>\nconstexpr u32\
-    \ infty<u32> = infty<int>;\ntemplate <>\nconstexpr u64 infty<u64> = infty<ll>;\n\
-    template <>\nconstexpr i128 infty<i128> = i128(infty<ll>) * infty<ll>;\ntemplate\
-    \ <>\nconstexpr double infty<double> = infty<ll>;\ntemplate <>\nconstexpr long\
-    \ double infty<long double> = infty<ll>;\n\nusing pi = pair<int, int>;\nusing\
-    \ pl = pair<ll, ll>;\nusing vi = vector<int>;\nusing vl = vector<ll>;\ntemplate\
-    \ <class T>\nusing vc = vector<T>;\ntemplate <class T>\nusing vvc = vector<vc<T>>;\n\
-    using vvi = vvc<int>;\nusing vvl = vvc<ll>;\ntemplate <class T>\nusing vvvc =\
-    \ vector<vvc<T>>;\ntemplate <class T>\nusing vvvvc = vector<vvvc<T>>;\ntemplate\
-    \ <class T>\nusing vvvvvc = vector<vvvvc<T>>;\ntemplate <class T>\nusing pqg =\
-    \ std::priority_queue<T, vector<T>, greater<T>>;\ntemplate <class T, class U>\n\
-    using umap = unordered_map<T, U>;\n\n// template <typename K>\n// using tree =\
-    \ __gnu_pbds::tree<K, __gnu_pbds::null_type, std::less<>,\n//                \
-    \               __gnu_pbds::rb_tree_tag,\n//                               __gnu_pbds::tree_order_statistics_node_update>;\n\
-    \n#define vv(type, name, h, ...) vector<vector<type>> name(h, vector<type>(__VA_ARGS__))\n\
-    #define vvv(type, name, h, w, ...) \\\n    vector<vector<vector<type>>> name(h,\
-    \ vector<vector<type>>(w, vector<type>(__VA_ARGS__)))\n#define vvvv(type, name,\
-    \ a, b, c, ...)         \\\n    vector<vector<vector<vector<type>>>> name( \\\n\
-    \        a, vector<vector<vector<type>>>(b, vector<vector<type>>(c, vector<type>(__VA_ARGS__))))\n\
-    \n#define overload4(a, b, c, d, e, ...) e\n#define overload3(a, b, c, d, ...)\
-    \ d\n\n// FOR(a) :=  for (ll _ = 0; _ < (ll)a; ++_)\n// FOR(i, a) := for (ll i\
-    \ = 0; i < (ll)a; ++i)\n// FOR(i, a, b) := for (ll i = a; i < (ll)b; ++i)\n//\
-    \ FOR(i, a, b, c) := for (ll i = a; i < (ll)b; i += (c))\n// FOR_R(a) := for (ll\
-    \ i = (a) - 1; i >= 0; --i)\n// FOR_R(i, a) := for (ll i = (a) - 1; i >= 0; --i)\n\
-    // FOR_R(i, a, b) := for (ll i = (b) - 1; i >= (ll)a; --i)\n#define FOR1(a) for\
-    \ (ll _ = 0; _ < (ll)a; ++_)\n#define FOR2(i, a) for (ll i = 0; i < (ll)a; ++i)\n\
-    #define FOR3(i, a, b) for (ll i = a; i < (ll)b; ++i)\n#define FOR4(i, a, b, c)\
-    \ for (ll i = a; i < (ll)b; i += (c))\n#define FOR1_R(a) for (ll i = (a) - 1;\
-    \ i >= 0; --i)\n#define FOR2_R(i, a) for (ll i = (a) - 1; i >= 0; --i)\n#define\
-    \ FOR3_R(i, a, b) for (ll i = (b) - 1; i >= (ll)a; --i)\n#define FOR(...) overload4(__VA_ARGS__,\
-    \ FOR4, FOR3, FOR2, FOR1)(__VA_ARGS__)\n#define FOR_R(...) overload3(__VA_ARGS__,\
-    \ FOR3_R, FOR2_R, FOR1_R)(__VA_ARGS__)\n\n#define FORI1(a) for (int _ = 0; _ <\
-    \ (int)a; ++_)\n#define FORI2(i, a) for (int i = 0; i < (int)a; ++i)\n#define\
-    \ FORI3(i, a, b) for (int i = a; i < (int)b; ++i)\n#define FORI4(i, a, b, c) for\
-    \ (int i = a; i < (int)b; i += (c))\n#define FORI1_R(a) for (int i = (a) - 1;\
-    \ i >= 0; --i)\n#define FORI2_R(i, a) for (int i = (a) - 1; i >= 0; --i)\n#define\
-    \ FORI3_R(i, a, b) for (int i = (b) - 1; i >= (int)a; --i)\n#define FORI(...)\
-    \ overload4(__VA_ARGS__, FORI4, FORI3, FORI2, FORI1)(__VA_ARGS__)\n#define FORI_R(...)\
-    \ overload3(__VA_ARGS__, FORI3_R, FORI2_R, FORI1_R)(__VA_ARGS__)\n\n#define FOR_subset(t,\
-    \ s) for (int t = (s); t >= 0; t = (t == 0 ? -1 : (t - 1) & (s)))\n#define all(x)\
-    \ x.begin(), x.end()\n#define rall(x) x.rbegin(), x.rend()\n\nint popcnt(int x)\
-    \ {\n    return __builtin_popcount(x);\n}\nint popcnt(u32 x) {\n    return __builtin_popcount(x);\n\
+    #include <cassert>\n\n#include \"math/integer_division.hpp\"\n#include \"utilities/fast_io.hpp\"\
+    \nusing namespace std;\n\nnamespace m1une {\nnamespace template_io {\n\ninline\
+    \ utilities::FastInput& input() {\n    static utilities::FastInput instance;\n\
+    \    return instance;\n}\n\ninline utilities::FastOutput& output() {\n    if (auto*\
+    \ instance = utilities::internal::standard_output_instance) {\n        return\
+    \ *instance;\n    }\n    static utilities::FastOutput instance;\n    return instance;\n\
+    }\n\n}  // namespace template_io\n}  // namespace m1une\n\nusing ll = long long;\n\
+    using u32 = unsigned int;\nusing u64 = unsigned long long;\nusing i128 = __int128;\n\
+    using u128 = unsigned __int128;\n#ifdef __SIZEOF_FLOAT128__\nusing f128 = __float128;\n\
+    #endif\n\ntemplate <class T>\nconstexpr T infty = 0;\ntemplate <>\nconstexpr int\
+    \ infty<int> = 1'000'000'000;\ntemplate <>\nconstexpr ll infty<ll> = ll(infty<int>)\
+    \ * infty<int> * 2;\ntemplate <>\nconstexpr u32 infty<u32> = infty<int>;\ntemplate\
+    \ <>\nconstexpr u64 infty<u64> = infty<ll>;\ntemplate <>\nconstexpr i128 infty<i128>\
+    \ = i128(infty<ll>) * infty<ll>;\ntemplate <>\nconstexpr double infty<double>\
+    \ = infty<ll>;\ntemplate <>\nconstexpr long double infty<long double> = infty<ll>;\n\
+    \nusing pi = pair<int, int>;\nusing pl = pair<ll, ll>;\nusing vi = vector<int>;\n\
+    using vl = vector<ll>;\ntemplate <class T>\nusing vc = vector<T>;\ntemplate <class\
+    \ T>\nusing vvc = vector<vc<T>>;\nusing vvi = vvc<int>;\nusing vvl = vvc<ll>;\n\
+    template <class T>\nusing vvvc = vector<vvc<T>>;\ntemplate <class T>\nusing vvvvc\
+    \ = vector<vvvc<T>>;\ntemplate <class T>\nusing vvvvvc = vector<vvvvc<T>>;\ntemplate\
+    \ <class T>\nusing pqg = std::priority_queue<T, vector<T>, greater<T>>;\ntemplate\
+    \ <class T, class U>\nusing umap = unordered_map<T, U>;\n\n// template <typename\
+    \ K>\n// using tree = __gnu_pbds::tree<K, __gnu_pbds::null_type, std::less<>,\n\
+    //                               __gnu_pbds::rb_tree_tag,\n//                \
+    \               __gnu_pbds::tree_order_statistics_node_update>;\n\n#define vv(type,\
+    \ name, h, ...) vector<vector<type>> name(h, vector<type>(__VA_ARGS__))\n#define\
+    \ vvv(type, name, h, w, ...) \\\n    vector<vector<vector<type>>> name(h, vector<vector<type>>(w,\
+    \ vector<type>(__VA_ARGS__)))\n#define vvvv(type, name, a, b, c, ...)        \
+    \ \\\n    vector<vector<vector<vector<type>>>> name( \\\n        a, vector<vector<vector<type>>>(b,\
+    \ vector<vector<type>>(c, vector<type>(__VA_ARGS__))))\n\n#define overload4(a,\
+    \ b, c, d, e, ...) e\n#define overload3(a, b, c, d, ...) d\n\n// FOR(a) :=  for\
+    \ (ll _ = 0; _ < (ll)a; ++_)\n// FOR(i, a) := for (ll i = 0; i < (ll)a; ++i)\n\
+    // FOR(i, a, b) := for (ll i = a; i < (ll)b; ++i)\n// FOR(i, a, b, c) := for (ll\
+    \ i = a; i < (ll)b; i += (c))\n// FOR_R(a) := for (ll i = (a) - 1; i >= 0; --i)\n\
+    // FOR_R(i, a) := for (ll i = (a) - 1; i >= 0; --i)\n// FOR_R(i, a, b) := for\
+    \ (ll i = (b) - 1; i >= (ll)a; --i)\n#define FOR1(a) for (ll _ = 0; _ < (ll)a;\
+    \ ++_)\n#define FOR2(i, a) for (ll i = 0; i < (ll)a; ++i)\n#define FOR3(i, a,\
+    \ b) for (ll i = a; i < (ll)b; ++i)\n#define FOR4(i, a, b, c) for (ll i = a; i\
+    \ < (ll)b; i += (c))\n#define FOR1_R(a) for (ll i = (a) - 1; i >= 0; --i)\n#define\
+    \ FOR2_R(i, a) for (ll i = (a) - 1; i >= 0; --i)\n#define FOR3_R(i, a, b) for\
+    \ (ll i = (b) - 1; i >= (ll)a; --i)\n#define FOR(...) overload4(__VA_ARGS__, FOR4,\
+    \ FOR3, FOR2, FOR1)(__VA_ARGS__)\n#define FOR_R(...) overload3(__VA_ARGS__, FOR3_R,\
+    \ FOR2_R, FOR1_R)(__VA_ARGS__)\n\n#define FORI1(a) for (int _ = 0; _ < (int)a;\
+    \ ++_)\n#define FORI2(i, a) for (int i = 0; i < (int)a; ++i)\n#define FORI3(i,\
+    \ a, b) for (int i = a; i < (int)b; ++i)\n#define FORI4(i, a, b, c) for (int i\
+    \ = a; i < (int)b; i += (c))\n#define FORI1_R(a) for (int i = (a) - 1; i >= 0;\
+    \ --i)\n#define FORI2_R(i, a) for (int i = (a) - 1; i >= 0; --i)\n#define FORI3_R(i,\
+    \ a, b) for (int i = (b) - 1; i >= (int)a; --i)\n#define FORI(...) overload4(__VA_ARGS__,\
+    \ FORI4, FORI3, FORI2, FORI1)(__VA_ARGS__)\n#define FORI_R(...) overload3(__VA_ARGS__,\
+    \ FORI3_R, FORI2_R, FORI1_R)(__VA_ARGS__)\n\n#define FOR_subset(t, s) for (int\
+    \ t = (s); t >= 0; t = (t == 0 ? -1 : (t - 1) & (s)))\n#define all(x) x.begin(),\
+    \ x.end()\n#define rall(x) x.rbegin(), x.rend()\n\nint popcnt(int x) {\n    return\
+    \ __builtin_popcount(x);\n}\nint popcnt(u32 x) {\n    return __builtin_popcount(x);\n\
     }\nint popcnt(ll x) {\n    return __builtin_popcountll(x);\n}\nint popcnt(u64\
     \ x) {\n    return __builtin_popcountll(x);\n}\nint popcnt_mod_2(int x) {\n  \
     \  return __builtin_parity(x);\n}\nint popcnt_mod_2(u32 x) {\n    return __builtin_parity(x);\n\
@@ -482,14 +497,13 @@ data:
     \ ? -1 : __builtin_ctz(x));\n}\nint lowbit(u32 x) {\n    return (x == 0 ? -1 :\
     \ __builtin_ctz(x));\n}\nint lowbit(ll x) {\n    return (x == 0 ? -1 : __builtin_ctzll(x));\n\
     }\nint lowbit(u64 x) {\n    return (x == 0 ? -1 : __builtin_ctzll(x));\n}\n\n\
-    template <typename T>\nT floor(T a, T b) {\n    return a / b - (a % b && (a ^\
-    \ b) < 0);\n}\ntemplate <typename T>\nT ceil(T x, T y) {\n    const T r = x %\
-    \ y;\n    return x / y + (r != 0 && (r < 0) == (y < 0));\n}\ntemplate <typename\
-    \ T>\nT bmod(T x, T y) {\n    const T r = x % y;\n    return r != 0 && (r < 0)\
-    \ != (y < 0) ? r + y : r;\n}\ntemplate <typename T>\npair<T, T> divmod(T x, T\
-    \ y) {\n    return {floor(x, y), bmod(x, y)};\n}\n\ntemplate <typename T, typename\
-    \ U>\nT POW(U x_, int n) {\n    T x = x_;\n    T ret = 1;\n    while (n > 0) {\n\
-    \        if (n & 1) ret *= x;\n        x *= x;\n        n >>= 1;\n    }\n    return\
+    template <typename T>\nT floor(T a, T b) {\n    return m1une::math::floor_div(a,\
+    \ b);\n}\ntemplate <typename T>\nT ceil(T x, T y) {\n    return m1une::math::ceil_div(x,\
+    \ y);\n}\ntemplate <typename T>\nT bmod(T x, T y) {\n    return m1une::math::floor_divmod(x,\
+    \ y).second;\n}\ntemplate <typename T>\npair<T, T> divmod(T x, T y) {\n    return\
+    \ m1une::math::floor_divmod(x, y);\n}\n\ntemplate <typename T, typename U>\nT\
+    \ POW(U x_, int n) {\n    T x = x_;\n    T ret = 1;\n    while (n > 0) {\n   \
+    \     if (n & 1) ret *= x;\n        x *= x;\n        n >>= 1;\n    }\n    return\
     \ ret;\n}\n\ntemplate <typename T, typename U>\nT SUM(const vector<U>& A) {\n\
     \    T sm = 0;\n    for (auto&& a : A) sm += a;\n    return sm;\n}\n\n#define\
     \ LB(c, x) distance((c).begin(), lower_bound(all(c), (x)))\n#define UB(c, x) distance((c).begin(),\
@@ -522,17 +536,18 @@ data:
     \  m1une::template_io::output().println(\"Alice\");\n}\nvoid Bob() {\n    m1une::template_io::output().println(\"\
     Bob\");\n}\n#endif  // M1UNE_TEMPLATE_HPP\n"
   dependsOn:
+  - math/integer_division.hpp
   - utilities/fast_io.hpp
   isVerificationFile: false
   path: template.hpp
   requiredBy:
   - main.cpp
   - examples/stress/main.cpp
-  - examples/stress/gen.cpp
   - examples/stress/wrong.cpp
   - examples/stress/brute.cpp
+  - examples/stress/gen.cpp
   - pch.hpp
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/utilities/template_fast_io.test.cpp

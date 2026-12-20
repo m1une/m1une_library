@@ -43,6 +43,8 @@ is defined. The template uses the GNU C++ standard library. It defines
 [DynamicBitset](https://m1une.github.io/m1une_library/utilities/dynamic_bitset.hpp)
 when using the template.
 
+The [integer division header](https://m1une.github.io/m1une_library/math/integer_division.hpp)
+exposes `floor_div`, `ceil_div` and `floor_divmod` without the contest template.
 For integers of the same type, `floor(x, y)` and `ceil(x, y)` round $x/y$
 down and up, respectively. `divmod(x, y)` returns the floor quotient and
 remainder, and `bmod(x, y)` returns just the remainder. A nonzero remainder

@@ -328,17 +328,18 @@ data:
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
     \ m1une\n\n\n#line 5 \"verify/math/stirling_number_of_the_second_kind.test.cpp\"\
     \n\n#line 1 \"math/combinatorial_sequences.hpp\"\n\n\n\n#include <cassert>\n#line\
-    \ 7 \"math/combinatorial_sequences.hpp\"\n\n#line 1 \"math/fps/formal_power_series.hpp\"\
-    \n\n\n\n#line 7 \"math/fps/formal_power_series.hpp\"\n#include <optional>\n#line\
-    \ 10 \"math/fps/formal_power_series.hpp\"\n\n#line 1 \"math/modular_square_root.hpp\"\
-    \n\n\n\n#include <bit>\n#line 8 \"math/modular_square_root.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace math {\n\nnamespace internal {\n\ninline uint64_t modular_square_root_multiply(uint64_t\
-    \ lhs, uint64_t rhs, uint64_t mod) {\n    return static_cast<uint64_t>(static_cast<unsigned\
-    \ __int128>(lhs) * rhs % mod);\n}\n\ninline uint64_t modular_square_root_power(uint64_t\
-    \ base, uint64_t exponent, uint64_t mod) {\n    uint64_t result = 1 % mod;\n \
-    \   while (exponent > 0) {\n        if (exponent & 1) result = modular_square_root_multiply(result,\
-    \ base, mod);\n        base = modular_square_root_multiply(base, base, mod);\n\
-    \        exponent >>= 1;\n    }\n    return result;\n}\n\n}  // namespace internal\n\
+    \ 6 \"math/combinatorial_sequences.hpp\"\n#include <limits>\n#line 8 \"math/combinatorial_sequences.hpp\"\
+    \n\n#line 1 \"math/fps/formal_power_series.hpp\"\n\n\n\n#line 7 \"math/fps/formal_power_series.hpp\"\
+    \n#include <optional>\n#line 10 \"math/fps/formal_power_series.hpp\"\n\n#line\
+    \ 1 \"math/modular_square_root.hpp\"\n\n\n\n#include <bit>\n#line 8 \"math/modular_square_root.hpp\"\
+    \n\nnamespace m1une {\nnamespace math {\n\nnamespace internal {\n\ninline uint64_t\
+    \ modular_square_root_multiply(uint64_t lhs, uint64_t rhs, uint64_t mod) {\n \
+    \   return static_cast<uint64_t>(static_cast<unsigned __int128>(lhs) * rhs % mod);\n\
+    }\n\ninline uint64_t modular_square_root_power(uint64_t base, uint64_t exponent,\
+    \ uint64_t mod) {\n    uint64_t result = 1 % mod;\n    while (exponent > 0) {\n\
+    \        if (exponent & 1) result = modular_square_root_multiply(result, base,\
+    \ mod);\n        base = modular_square_root_multiply(base, base, mod);\n     \
+    \   exponent >>= 1;\n    }\n    return result;\n}\n\n}  // namespace internal\n\
     \n// Returns x such that x * x = value (mod prime), or nullopt when no such x\
     \ exists.\n// The modulus must be prime.\ninline std::optional<uint64_t> modular_square_root(uint64_t\
     \ value, uint64_t prime) {\n    assert(prime >= 2);\n    value %= prime;\n   \
@@ -370,8 +371,10 @@ data:
     \n\n\n\n#line 9 \"math/fps/convolution.hpp\"\n#include <new>\n#line 13 \"math/fps/convolution.hpp\"\
     \n\n#if defined(__GNUC__) && !defined(__clang__) && \\\n    (defined(__x86_64__)\
     \ || defined(__i386__)) && \\\n    !defined(M1UNE_FPS_DISABLE_X86_SIMD)\n#include\
-    \ <immintrin.h>\n#define M1UNE_FPS_HAS_X86_SIMD 1\n#pragma GCC push_options\n\
-    #pragma GCC target(\"avx2,bmi\")\n#endif\n\n#line 1 \"math/fps/internal/ntt998_faster.hpp\"\
+    \ <immintrin.h>\n#define M1UNE_FPS_HAS_X86_SIMD 1\n// Defer target selection until\
+    \ compilation. The documentation bundler uses\n// -fpreprocessed -dD, where a\
+    \ target pragma can inject extra macro lines.\n#pragma GCC push_options\n_Pragma(\"\
+    GCC target(\\\"avx2,bmi\\\")\")\n#endif\n\n#line 1 \"math/fps/internal/ntt998_faster.hpp\"\
     \n\n\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\n#line 9 \"math/fps/internal/ntt998_faster.hpp\"\
     \n\n#include <immintrin.h>\n\nnamespace m1une {\nnamespace fps {\nnamespace internal\
     \ {\nnamespace fast998_v2 {\n\n// Fixed-modulus AVX2 transform with an in-register\
@@ -603,7 +606,7 @@ data:
     \    for(idt i=0;i<lm;++i){\n        const auto product=convolve8(f+i,g+i,_mm256_set1_epi32(RR),Fx,Niv,Mod,Mod2);\n\
     \        store256(result+i,add32(load256(result+i),product,Mod2));\n        RR=mul(RR,info->RT1[__builtin_ctzll(~i)],niv,mod);\n\
     \    }\n}\n\n}  // namespace fast998_v2\n}  // namespace internal\n}  // namespace\
-    \ fps\n}  // namespace m1une\n\n#endif  // M1UNE_FPS_HAS_X86_SIMD\n\n\n#line 24\
+    \ fps\n}  // namespace m1une\n\n#endif  // M1UNE_FPS_HAS_X86_SIMD\n\n\n#line 26\
     \ \"math/fps/convolution.hpp\"\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n#pragma GCC pop_options\n\
     #endif\n\n#line 1 \"math/modint.hpp\"\n\n\n\n#line 7 \"math/modint.hpp\"\n#include\
     \ <iostream>\n#line 10 \"math/modint.hpp\"\n\nnamespace m1une {\nnamespace math\
@@ -723,7 +726,7 @@ data:
     \ rhs) {\n        return os << rhs._v;\n    }\n\n    friend std::istream& operator>>(std::istream&\
     \ is, DynamicModInt& rhs) {\n        long long value;\n        is >> value;\n\
     \        rhs = DynamicModInt(value);\n        return is;\n    }\n};\n\n}  // namespace\
-    \ math\n}  // namespace m1une\n\n\n#line 29 \"math/fps/convolution.hpp\"\n\nnamespace\
+    \ math\n}  // namespace m1une\n\n\n#line 31 \"math/fps/convolution.hpp\"\n\nnamespace\
     \ m1une {\nnamespace fps {\n\nnamespace internal {\n\ntemplate <class Mint, class\
     \ = void>\nstruct has_static_modulus : std::false_type {};\n\ntemplate <class\
     \ Mint>\nstruct has_static_modulus<\n    Mint, std::void_t<decltype(std::integral_constant<uint32_t,\
@@ -831,15 +834,16 @@ data:
     \            }\n            phase -= 2;\n        }\n        if (normalize) {\n\
     \            const Mint inverse_n = Mint(n).inv();\n            for (Mint& value\
     \ : a) value *= inverse_n;\n        }\n    }\n}\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\
-    \n#pragma GCC push_options\n#pragma GCC target(\"avx2,bmi\")\n\ntemplate <class\
-    \ Mint>\n__attribute__((target(\"avx2,bmi\"), hot))\nstd::vector<Mint> convolution_998244353_simd(const\
-    \ std::vector<Mint>& a,\n                                             const std::vector<Mint>&\
-    \ b) {\n    const int result_size = int(a.size() + b.size() - 1);\n    int n =\
-    \ 1;\n    while (n < result_size) n <<= 1;\n    const bool squaring = &a == &b;\n\
-    \    auto* transformed_a = static_cast<uint32_t*>(\n        ::operator new[](sizeof(uint32_t)\
-    \ * n, std::align_val_t(32)));\n    auto* transformed_b = squaring\n         \
-    \                     ? transformed_a\n                              : static_cast<uint32_t*>(::operator\
-    \ new[](\n                                    sizeof(uint32_t) * n, std::align_val_t(32)));\n\
+    \n#pragma GCC push_options\n_Pragma(\"GCC target(\\\"avx2,bmi\\\")\")\n\ntemplate\
+    \ <class Mint>\n__attribute__((target(\"avx2,bmi\"), hot))\nstd::vector<Mint>\
+    \ convolution_998244353_simd(const std::vector<Mint>& a,\n                   \
+    \                          const std::vector<Mint>& b) {\n    const int result_size\
+    \ = int(a.size() + b.size() - 1);\n    int n = 1;\n    while (n < result_size)\
+    \ n <<= 1;\n    const bool squaring = &a == &b;\n    auto* transformed_a = static_cast<uint32_t*>(\n\
+    \        ::operator new[](sizeof(uint32_t) * n, std::align_val_t(32)));\n    auto*\
+    \ transformed_b = squaring\n                              ? transformed_a\n  \
+    \                            : static_cast<uint32_t*>(::operator new[](\n    \
+    \                                sizeof(uint32_t) * n, std::align_val_t(32)));\n\
     \    if constexpr (std::is_same_v<Mint, math::ModInt<998244353>>) {\n        static_assert(sizeof(Mint)\
     \ == sizeof(uint32_t) && std::is_trivially_copyable_v<Mint>);\n        std::memcpy(transformed_a,\
     \ a.data(), sizeof(uint32_t) * a.size());\n        if (!squaring)\n          \
@@ -1292,7 +1296,7 @@ data:
     \ maximum) denominator[int(second)] += sign;\n    }\n    return denominator.inv(maximum\
     \ + 1);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> partition_numbers(int maximum)\
     \ {\n    return partition_function<Mint>(maximum);\n}\n\n}  // namespace math\n\
-    }  // namespace m1une\n\n\n#line 12 \"math/combinatorial_sequences.hpp\"\n\nnamespace\
+    }  // namespace m1une\n\n\n#line 13 \"math/combinatorial_sequences.hpp\"\n\nnamespace\
     \ m1une {\nnamespace math {\n\ntemplate <class Mint>\nstd::vector<Mint> catalan_numbers(int\
     \ maximum) {\n    assert(maximum >= 0);\n    assert(static_cast<uint64_t>(maximum)\
     \ + 1 < Mint::mod());\n\n    std::vector<Mint> inverse(maximum + 2);\n    inverse[1]\
@@ -1308,7 +1312,29 @@ data:
     \      exponent[i] = combinations.inverse_factorial(i);\n    }\n\n    Fps generating_function\
     \ = exponent.exp(maximum + 1);\n    std::vector<Mint> result(maximum + 1);\n \
     \   for (int i = 0; i <= maximum; i++) {\n        result[i] = generating_function[i]\
-    \ * combinations.factorial(i);\n    }\n    return result;\n}\n\ntemplate <class\
+    \ * combinations.factorial(i);\n    }\n    return result;\n}\n\n// Coefficients\
+    \ of the falling factorial x(x-1)...(x-n+1), in ascending order.\ntemplate <class\
+    \ Mint>\nstd::vector<Mint> stirling_numbers_first_kind(int n) {\n    assert(n\
+    \ >= 0 && static_cast<uint64_t>(n) < Mint::mod());\n    if (n == 0) return {Mint(1)};\n\
+    \    if (n == 1) return {Mint(0), Mint(1)};\n\n    // P_{2m}(x) = P_m(x) P_m(x-m).\n\
+    \    const int m = n / 2;\n    fps::FormalPowerSeries<Mint> row = stirling_numbers_first_kind<Mint>(m);\n\
+    \    row *= row.taylor_shift(Mint(-m));\n    if (n & 1) {\n        row.emplace_back(0);\n\
+    \        for (int i = n; i > 0; --i) row[i] = row[i - 1] - Mint(n - 1) * row[i];\n\
+    \    }\n    return row;\n}\n\n// Count subsets by sum using log(product (1 + x^weight)).\n\
+    template <class Mint>\nstd::vector<Mint> subset_sum_counts(const std::vector<int>&\
+    \ weights, int limit) {\n    assert(0 <= limit && limit < std::numeric_limits<int>::max());\n\
+    \    assert(static_cast<uint64_t>(limit) < Mint::mod());\n    std::vector<int>\
+    \ frequency(limit + 1);\n    for (int weight : weights) {\n        assert(weight\
+    \ >= 0);\n        if (weight <= limit) ++frequency[weight];\n    }\n    fps::FormalPowerSeries<Mint>\
+    \ logarithm(limit + 1);\n    std::vector<Mint> inverse(limit + 1);\n    if (limit\
+    \ > 0) inverse[1] = 1;\n    for (int i = 2; i <= limit; ++i) {\n        inverse[i]\
+    \ = Mint(0) - Mint(Mint::mod() / i) * inverse[Mint::mod() % i];\n    }\n    for\
+    \ (int v = 1; v <= limit; ++v) {\n        if (!frequency[v]) continue;\n     \
+    \   const Mint count = frequency[v];\n        for (int j = 1; j <= limit / v;\
+    \ ++j) {\n            const Mint term = count * inverse[j];\n            if (j\
+    \ & 1) logarithm[v * j] += term;\n            else logarithm[v * j] -= term;\n\
+    \        }\n    }\n    auto result = logarithm.exp(limit + 1);\n    if (frequency[0])\
+    \ result *= Mint(2).pow(frequency[0]);\n    return result;\n}\n\ntemplate <class\
     \ Mint>\nstd::vector<Mint> stirling_numbers_second_kind(int n) {\n    assert(n\
     \ >= 0);\n    assert(static_cast<uint64_t>(n) < Mint::mod());\n\n    Combinatorics<Mint>\
     \ combinations(n);\n    std::vector<Mint> powers(n + 1);\n    std::vector<Mint>\
@@ -1350,7 +1376,7 @@ data:
   isVerificationFile: true
   path: verify/math/stirling_number_of_the_second_kind.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/stirling_number_of_the_second_kind.test.cpp

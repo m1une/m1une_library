@@ -5,6 +5,9 @@ data:
     path: math/integer_arithmetic.hpp
     title: Integer Roots and Powers
   - icon: ':heavy_check_mark:'
+    path: math/integer_division.hpp
+    title: Integer Division and Remainders
+  - icon: ':heavy_check_mark:'
     path: math/prime_factorization.hpp
     title: 64-bit Prime Factorization
   _extendedRequiredBy:
@@ -27,8 +30,19 @@ data:
     #include <cassert>\n#include <cstdint>\n#include <utility>\n#include <vector>\n\
     \n#line 1 \"math/integer_arithmetic.hpp\"\n\n\n\n#include <bit>\n#line 6 \"math/integer_arithmetic.hpp\"\
     \n#include <cmath>\n#include <concepts>\n#include <limits>\n#include <optional>\n\
-    #include <type_traits>\n\nnamespace m1une {\nnamespace math {\n\nnamespace integer_arithmetic_detail\
-    \ {\n\ntemplate <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>,\
+    #include <type_traits>\n\n#line 1 \"math/integer_division.hpp\"\n\n\n\n#line 8\
+    \ \"math/integer_division.hpp\"\n\nnamespace m1une {\nnamespace math {\n\n// The\
+    \ remainder has the sign of the divisor, or is zero.\ntemplate <class T>\nconstexpr\
+    \ std::pair<T, T> floor_divmod(T x, T y) {\n    static_assert(std::numeric_limits<T>::is_integer\
+    \ && !std::is_same_v<T, bool>);\n    assert(y != 0);\n    assert(!(std::numeric_limits<T>::is_signed\
+    \ && x == std::numeric_limits<T>::min() && y == T(-1)));\n    T q = x / y, r =\
+    \ x % y;\n    if (r != 0 && (r < 0) != (y < 0)) {\n        --q;\n        r +=\
+    \ y;\n    }\n    return {q, r};\n}\n\ntemplate <class T>\nconstexpr T floor_div(T\
+    \ x, T y) {\n    return floor_divmod(x, y).first;\n}\n\ntemplate <class T>\nconstexpr\
+    \ T ceil_div(T x, T y) {\n    auto [q, r] = floor_divmod(x, y);\n    return q\
+    \ + (r != 0);\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line 13\
+    \ \"math/integer_arithmetic.hpp\"\n\nnamespace m1une {\nnamespace math {\n\nnamespace\
+    \ integer_arithmetic_detail {\n\ntemplate <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>,\
     \ bool>)\nconstexpr std::optional<T> checked_multiply(T first, T second) {\n \
     \   constexpr T minimum = std::numeric_limits<T>::min();\n    constexpr T maximum\
     \ = std::numeric_limits<T>::max();\n\n    if constexpr (std::unsigned_integral<T>)\
@@ -338,16 +352,17 @@ data:
     #endif  // M1UNE_MATH_TWO_SQUARE_SUM_HPP\n"
   dependsOn:
   - math/integer_arithmetic.hpp
+  - math/integer_division.hpp
   - math/prime_factorization.hpp
   isVerificationFile: false
   path: math/two_square_sum.hpp
   requiredBy:
   - math/all.hpp
-  timestamp: '2026-12-19 02:03:40+09:00'
+  timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/two_square_sum.test.cpp
   - verify/math/math_algorithms.test.cpp
+  - verify/math/two_square_sum.test.cpp
 documentation_of: math/two_square_sum.hpp
 layout: document
 title: Sum of Two Squares

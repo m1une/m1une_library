@@ -87,6 +87,9 @@ data:
     path: math/fps/power_projection.hpp
     title: Power Projection
   - icon: ':heavy_check_mark:'
+    path: math/fps/shift_sampling_points.hpp
+    title: Shift of Sampling Points of a Polynomial
+  - icon: ':heavy_check_mark:'
     path: math/fps/solve_fps_equation.hpp
     title: Solve Formal Power Series Equation
   - icon: ':heavy_check_mark:'
@@ -181,6 +184,9 @@ data:
     path: verify/math/fps/compositional_inverse.test.cpp
     title: verify/math/fps/compositional_inverse.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/fps/consecutive_terms_of_linear_recurrent_sequence.test.cpp
+    title: verify/math/fps/consecutive_terms_of_linear_recurrent_sequence.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/fps/convolution_ll.test.cpp
     title: verify/math/fps/convolution_ll.test.cpp
   - icon: ':heavy_check_mark:'
@@ -253,6 +259,9 @@ data:
     path: verify/math/fps/power_projection.test.cpp
     title: verify/math/fps/power_projection.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
+    title: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/fps/sqrt_of_formal_power_series.test.cpp
     title: verify/math/fps/sqrt_of_formal_power_series.test.cpp
   - icon: ':heavy_check_mark:'
@@ -279,6 +288,12 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/math/rational.test.cpp
     title: verify/math/rational.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/sharp_p_subset_sum.test.cpp
+    title: verify/math/sharp_p_subset_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/stirling_number_of_the_first_kind.test.cpp
+    title: verify/math/stirling_number_of_the_first_kind.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/stirling_number_of_the_second_kind.test.cpp
     title: verify/math/stirling_number_of_the_second_kind.test.cpp
@@ -313,8 +328,10 @@ data:
     #include <new>\n#include <type_traits>\n#include <utility>\n#include <vector>\n\
     \n#if defined(__GNUC__) && !defined(__clang__) && \\\n    (defined(__x86_64__)\
     \ || defined(__i386__)) && \\\n    !defined(M1UNE_FPS_DISABLE_X86_SIMD)\n#include\
-    \ <immintrin.h>\n#define M1UNE_FPS_HAS_X86_SIMD 1\n#pragma GCC push_options\n\
-    #pragma GCC target(\"avx2,bmi\")\n#endif\n\n#line 1 \"math/fps/internal/ntt998_faster.hpp\"\
+    \ <immintrin.h>\n#define M1UNE_FPS_HAS_X86_SIMD 1\n// Defer target selection until\
+    \ compilation. The documentation bundler uses\n// -fpreprocessed -dD, where a\
+    \ target pragma can inject extra macro lines.\n#pragma GCC push_options\n_Pragma(\"\
+    GCC target(\\\"avx2,bmi\\\")\")\n#endif\n\n#line 1 \"math/fps/internal/ntt998_faster.hpp\"\
     \n\n\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\n#line 9 \"math/fps/internal/ntt998_faster.hpp\"\
     \n\n#include <immintrin.h>\n\nnamespace m1une {\nnamespace fps {\nnamespace internal\
     \ {\nnamespace fast998_v2 {\n\n// Fixed-modulus AVX2 transform with an in-register\
@@ -546,7 +563,7 @@ data:
     \    for(idt i=0;i<lm;++i){\n        const auto product=convolve8(f+i,g+i,_mm256_set1_epi32(RR),Fx,Niv,Mod,Mod2);\n\
     \        store256(result+i,add32(load256(result+i),product,Mod2));\n        RR=mul(RR,info->RT1[__builtin_ctzll(~i)],niv,mod);\n\
     \    }\n}\n\n}  // namespace fast998_v2\n}  // namespace internal\n}  // namespace\
-    \ fps\n}  // namespace m1une\n\n#endif  // M1UNE_FPS_HAS_X86_SIMD\n\n\n#line 24\
+    \ fps\n}  // namespace m1une\n\n#endif  // M1UNE_FPS_HAS_X86_SIMD\n\n\n#line 26\
     \ \"math/fps/convolution.hpp\"\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n#pragma GCC pop_options\n\
     #endif\n\n#line 1 \"math/modint.hpp\"\n\n\n\n#line 7 \"math/modint.hpp\"\n#include\
     \ <iostream>\n#line 10 \"math/modint.hpp\"\n\nnamespace m1une {\nnamespace math\
@@ -666,7 +683,7 @@ data:
     \ rhs) {\n        return os << rhs._v;\n    }\n\n    friend std::istream& operator>>(std::istream&\
     \ is, DynamicModInt& rhs) {\n        long long value;\n        is >> value;\n\
     \        rhs = DynamicModInt(value);\n        return is;\n    }\n};\n\n}  // namespace\
-    \ math\n}  // namespace m1une\n\n\n#line 29 \"math/fps/convolution.hpp\"\n\nnamespace\
+    \ math\n}  // namespace m1une\n\n\n#line 31 \"math/fps/convolution.hpp\"\n\nnamespace\
     \ m1une {\nnamespace fps {\n\nnamespace internal {\n\ntemplate <class Mint, class\
     \ = void>\nstruct has_static_modulus : std::false_type {};\n\ntemplate <class\
     \ Mint>\nstruct has_static_modulus<\n    Mint, std::void_t<decltype(std::integral_constant<uint32_t,\
@@ -774,15 +791,16 @@ data:
     \            }\n            phase -= 2;\n        }\n        if (normalize) {\n\
     \            const Mint inverse_n = Mint(n).inv();\n            for (Mint& value\
     \ : a) value *= inverse_n;\n        }\n    }\n}\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\
-    \n#pragma GCC push_options\n#pragma GCC target(\"avx2,bmi\")\n\ntemplate <class\
-    \ Mint>\n__attribute__((target(\"avx2,bmi\"), hot))\nstd::vector<Mint> convolution_998244353_simd(const\
-    \ std::vector<Mint>& a,\n                                             const std::vector<Mint>&\
-    \ b) {\n    const int result_size = int(a.size() + b.size() - 1);\n    int n =\
-    \ 1;\n    while (n < result_size) n <<= 1;\n    const bool squaring = &a == &b;\n\
-    \    auto* transformed_a = static_cast<uint32_t*>(\n        ::operator new[](sizeof(uint32_t)\
-    \ * n, std::align_val_t(32)));\n    auto* transformed_b = squaring\n         \
-    \                     ? transformed_a\n                              : static_cast<uint32_t*>(::operator\
-    \ new[](\n                                    sizeof(uint32_t) * n, std::align_val_t(32)));\n\
+    \n#pragma GCC push_options\n_Pragma(\"GCC target(\\\"avx2,bmi\\\")\")\n\ntemplate\
+    \ <class Mint>\n__attribute__((target(\"avx2,bmi\"), hot))\nstd::vector<Mint>\
+    \ convolution_998244353_simd(const std::vector<Mint>& a,\n                   \
+    \                          const std::vector<Mint>& b) {\n    const int result_size\
+    \ = int(a.size() + b.size() - 1);\n    int n = 1;\n    while (n < result_size)\
+    \ n <<= 1;\n    const bool squaring = &a == &b;\n    auto* transformed_a = static_cast<uint32_t*>(\n\
+    \        ::operator new[](sizeof(uint32_t) * n, std::align_val_t(32)));\n    auto*\
+    \ transformed_b = squaring\n                              ? transformed_a\n  \
+    \                            : static_cast<uint32_t*>(::operator new[](\n    \
+    \                                sizeof(uint32_t) * n, std::align_val_t(32)));\n\
     \    if constexpr (std::is_same_v<Mint, math::ModInt<998244353>>) {\n        static_assert(sizeof(Mint)\
     \ == sizeof(uint32_t) && std::is_trivially_copyable_v<Mint>);\n        std::memcpy(transformed_a,\
     \ a.data(), sizeof(uint32_t) * a.size());\n        if (!squaring)\n          \
@@ -971,8 +989,10 @@ data:
     #include <cstring>\n#include <new>\n#include <type_traits>\n#include <utility>\n\
     #include <vector>\n\n#if defined(__GNUC__) && !defined(__clang__) && \\\n    (defined(__x86_64__)\
     \ || defined(__i386__)) && \\\n    !defined(M1UNE_FPS_DISABLE_X86_SIMD)\n#include\
-    \ <immintrin.h>\n#define M1UNE_FPS_HAS_X86_SIMD 1\n#pragma GCC push_options\n\
-    #pragma GCC target(\"avx2,bmi\")\n#endif\n\n#include \"internal/ntt998_faster.hpp\"\
+    \ <immintrin.h>\n#define M1UNE_FPS_HAS_X86_SIMD 1\n// Defer target selection until\
+    \ compilation. The documentation bundler uses\n// -fpreprocessed -dD, where a\
+    \ target pragma can inject extra macro lines.\n#pragma GCC push_options\n_Pragma(\"\
+    GCC target(\\\"avx2,bmi\\\")\")\n#endif\n\n#include \"internal/ntt998_faster.hpp\"\
     \n#ifdef M1UNE_FPS_HAS_X86_SIMD\n#pragma GCC pop_options\n#endif\n\n#include \"\
     ../modint.hpp\"\n\nnamespace m1une {\nnamespace fps {\n\nnamespace internal {\n\
     \ntemplate <class Mint, class = void>\nstruct has_static_modulus : std::false_type\
@@ -1081,15 +1101,16 @@ data:
     \            }\n            phase -= 2;\n        }\n        if (normalize) {\n\
     \            const Mint inverse_n = Mint(n).inv();\n            for (Mint& value\
     \ : a) value *= inverse_n;\n        }\n    }\n}\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\
-    \n#pragma GCC push_options\n#pragma GCC target(\"avx2,bmi\")\n\ntemplate <class\
-    \ Mint>\n__attribute__((target(\"avx2,bmi\"), hot))\nstd::vector<Mint> convolution_998244353_simd(const\
-    \ std::vector<Mint>& a,\n                                             const std::vector<Mint>&\
-    \ b) {\n    const int result_size = int(a.size() + b.size() - 1);\n    int n =\
-    \ 1;\n    while (n < result_size) n <<= 1;\n    const bool squaring = &a == &b;\n\
-    \    auto* transformed_a = static_cast<uint32_t*>(\n        ::operator new[](sizeof(uint32_t)\
-    \ * n, std::align_val_t(32)));\n    auto* transformed_b = squaring\n         \
-    \                     ? transformed_a\n                              : static_cast<uint32_t*>(::operator\
-    \ new[](\n                                    sizeof(uint32_t) * n, std::align_val_t(32)));\n\
+    \n#pragma GCC push_options\n_Pragma(\"GCC target(\\\"avx2,bmi\\\")\")\n\ntemplate\
+    \ <class Mint>\n__attribute__((target(\"avx2,bmi\"), hot))\nstd::vector<Mint>\
+    \ convolution_998244353_simd(const std::vector<Mint>& a,\n                   \
+    \                          const std::vector<Mint>& b) {\n    const int result_size\
+    \ = int(a.size() + b.size() - 1);\n    int n = 1;\n    while (n < result_size)\
+    \ n <<= 1;\n    const bool squaring = &a == &b;\n    auto* transformed_a = static_cast<uint32_t*>(\n\
+    \        ::operator new[](sizeof(uint32_t) * n, std::align_val_t(32)));\n    auto*\
+    \ transformed_b = squaring\n                              ? transformed_a\n  \
+    \                            : static_cast<uint32_t*>(::operator new[](\n    \
+    \                                sizeof(uint32_t) * n, std::align_val_t(32)));\n\
     \    if constexpr (std::is_same_v<Mint, math::ModInt<998244353>>) {\n        static_assert(sizeof(Mint)\
     \ == sizeof(uint32_t) && std::is_trivially_copyable_v<Mint>);\n        std::memcpy(transformed_a,\
     \ a.data(), sizeof(uint32_t) * a.size());\n        if (!squaring)\n          \
@@ -1279,105 +1300,110 @@ data:
   isVerificationFile: false
   path: math/fps/convolution.hpp
   requiredBy:
-  - geometry/all.hpp
-  - geometry/lattice_point_count.hpp
   - utilities/bigint.hpp
-  - math/partition_function.hpp
-  - math/combinatorial_sequences.hpp
-  - math/all.hpp
-  - math/all.hpp
-  - math/multivariate_convolution.hpp
-  - math/newton_method.hpp
-  - math/fps/linear_recurrence.hpp
-  - math/fps/multipoint_evaluation.hpp
-  - math/fps/lagrange_inversion.hpp
   - math/fps/power_projection.hpp
+  - math/fps/composition.hpp
+  - math/fps/polynomial_roots.hpp
   - math/fps/formal_power_series.hpp
-  - math/fps/solve_fps_equation.hpp
+  - math/fps/geometric_sequence_evaluation.hpp
   - math/fps/half_gcd.hpp
   - math/fps/all.hpp
-  - math/fps/polynomial_factorization.hpp
-  - math/fps/geometric_sequence_evaluation.hpp
-  - math/fps/polynomial_roots.hpp
-  - math/fps/sparse_formal_power_series.hpp
-  - math/fps/convolution_ll.hpp
-  - math/fps/composition.hpp
+  - math/fps/lagrange_inversion.hpp
   - math/fps/compositional_inverse.hpp
+  - math/fps/shift_sampling_points.hpp
+  - math/fps/convolution_ll.hpp
+  - math/fps/multipoint_evaluation.hpp
+  - math/fps/polynomial_factorization.hpp
+  - math/fps/sparse_formal_power_series.hpp
+  - math/fps/solve_fps_equation.hpp
+  - math/fps/linear_recurrence.hpp
+  - math/all.hpp
+  - math/all.hpp
+  - math/partition_function.hpp
   - math/bernoulli.hpp
+  - math/combinatorial_sequences.hpp
+  - math/multivariate_convolution.hpp
+  - math/newton_method.hpp
+  - geometry/all.hpp
+  - geometry/lattice_point_count.hpp
   - graph/counting.hpp
   - graph/counting.hpp
-  - graph/all.hpp
-  - graph/all.hpp
-  - graph/all.hpp
   - graph/tree/all.hpp
   - graph/tree/distance_frequency.hpp
+  - graph/all.hpp
+  - graph/all.hpp
+  - graph/all.hpp
   - string/all.hpp
   - string/wildcard_pattern_matching.hpp
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/geometry/centroid.test.cpp
-  - verify/geometry/geometry_algorithms.test.cpp
-  - verify/geometry/lattice_point_count.test.cpp
-  - verify/geometry/rational.test.cpp
-  - verify/geometry/point_data.test.cpp
-  - verify/utilities/bigint_addition.test.cpp
   - verify/utilities/bigint_division.test.cpp
+  - verify/utilities/bigint_addition.test.cpp
+  - verify/utilities/bigint_multiplication.test.cpp
   - verify/utilities/bigint_gcd.test.cpp
   - verify/utilities/basic_utilities.test.cpp
-  - verify/utilities/bigint_multiplication.test.cpp
-  - verify/math/bell_number.test.cpp
-  - verify/math/bernoulli_utilities.test.cpp
-  - verify/math/multivariate_convolution_cyclic.test.cpp
   - verify/math/multivariate_convolution_truncated.test.cpp
-  - verify/math/partition_function.test.cpp
-  - verify/math/bernoulli_number.test.cpp
-  - verify/math/newton_method.test.cpp
-  - verify/math/rational.test.cpp
-  - verify/math/fps/fps_algorithms.test.cpp
-  - verify/math/fps/pow_of_formal_power_series.test.cpp
-  - verify/math/fps/lagrange_inversion.test.cpp
-  - verify/math/fps/multipoint_evaluation_geometric.test.cpp
-  - verify/math/fps/log_of_formal_power_series.test.cpp
-  - verify/math/fps/pow_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/log_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/inv_of_formal_power_series.test.cpp
-  - verify/math/fps/sqrt_of_formal_power_series.test.cpp
-  - verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp
-  - verify/math/fps/inv_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/convolution_mod.test.cpp
-  - verify/math/fps/power_projection.test.cpp
-  - verify/math/fps/convolution_mod_large.test.cpp
-  - verify/math/fps/composition.test.cpp
-  - verify/math/fps/polynomial_factorization.test.cpp
-  - verify/math/fps/polynomial_interpolation_geometric.test.cpp
-  - verify/math/fps/polynomial_taylor_shift.test.cpp
-  - verify/math/fps/polynomial_interpolation.test.cpp
-  - verify/math/fps/polynomial_roots.test.cpp
-  - verify/math/fps/compositional_inverse.test.cpp
-  - verify/math/fps/exp_of_formal_power_series.test.cpp
-  - verify/math/fps/multipoint_evaluation.test.cpp
-  - verify/math/fps/convolution_ll.test.cpp
-  - verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/half_gcd.test.cpp
-  - verify/math/fps/find_linear_recurrence.test.cpp
-  - verify/math/fps/sqrt_of_formal_power_series_sparse.test.cpp
-  - verify/math/math_algorithms.test.cpp
-  - verify/math/math_algorithms.test.cpp
   - verify/math/stirling_number_of_the_second_kind.test.cpp
+  - verify/math/fps/compositional_inverse.test.cpp
+  - verify/math/fps/log_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/consecutive_terms_of_linear_recurrent_sequence.test.cpp
+  - verify/math/fps/composition.test.cpp
+  - verify/math/fps/convolution_mod_large.test.cpp
+  - verify/math/fps/polynomial_interpolation_geometric.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
+  - verify/math/fps/find_linear_recurrence.test.cpp
+  - verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/inv_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/polynomial_interpolation.test.cpp
+  - verify/math/fps/convolution_ll.test.cpp
+  - verify/math/fps/inv_of_formal_power_series.test.cpp
+  - verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp
+  - verify/math/fps/convolution_mod.test.cpp
+  - verify/math/fps/multipoint_evaluation_geometric.test.cpp
+  - verify/math/fps/half_gcd.test.cpp
+  - verify/math/fps/polynomial_factorization.test.cpp
+  - verify/math/fps/log_of_formal_power_series.test.cpp
+  - verify/math/fps/sqrt_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/sqrt_of_formal_power_series.test.cpp
+  - verify/math/fps/lagrange_inversion.test.cpp
+  - verify/math/fps/power_projection.test.cpp
+  - verify/math/fps/pow_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/polynomial_roots.test.cpp
+  - verify/math/fps/multipoint_evaluation.test.cpp
+  - verify/math/fps/polynomial_taylor_shift.test.cpp
+  - verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
+  - verify/math/fps/pow_of_formal_power_series.test.cpp
+  - verify/math/fps/exp_of_formal_power_series.test.cpp
+  - verify/math/sharp_p_subset_sum.test.cpp
+  - verify/math/stirling_number_of_the_first_kind.test.cpp
+  - verify/math/bernoulli_utilities.test.cpp
+  - verify/math/newton_method.test.cpp
+  - verify/math/bell_number.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/bernoulli_number.test.cpp
+  - verify/math/partition_function.test.cpp
+  - verify/math/multivariate_convolution_cyclic.test.cpp
+  - verify/math/rational.test.cpp
+  - verify/geometry/point_data.test.cpp
+  - verify/geometry/geometry_algorithms.test.cpp
+  - verify/geometry/lattice_point_count.test.cpp
+  - verify/geometry/centroid.test.cpp
+  - verify/geometry/rational.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/graph_counting.test.cpp
-  - verify/graph/graph_counting.test.cpp
-  - verify/graph/tree/distance_frequency.test.cpp
+  - verify/graph/cow_game.test.cpp
+  - verify/graph/cow_game.test.cpp
+  - verify/graph/cow_game.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/cow_game.test.cpp
-  - verify/graph/cow_game.test.cpp
-  - verify/graph/cow_game.test.cpp
+  - verify/graph/tree/distance_frequency.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/graph_counting.test.cpp
+  - verify/graph/graph_counting.test.cpp
   - verify/string/wildcard_pattern_matching.test.cpp
   - verify/string/string_algorithms.test.cpp
 documentation_of: math/fps/convolution.hpp

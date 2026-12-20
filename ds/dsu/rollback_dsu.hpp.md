@@ -6,6 +6,9 @@ data:
     path: ds/dynamic_connectivity/all.hpp
     title: Dynamic Connectivity
   - icon: ':heavy_check_mark:'
+    path: ds/dynamic_connectivity/offline_dynamic_component_sum.hpp
+    title: Offline Dynamic Graph Vertex Add Component Sum
+  - icon: ':heavy_check_mark:'
     path: ds/dynamic_connectivity/offline_dynamic_connectivity.hpp
     title: Offline Dynamic Connectivity
   _extendedVerifiedWith:
@@ -15,6 +18,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
     title: verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum.test.cpp
+    title: verify/ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -118,11 +124,13 @@ data:
   requiredBy:
   - ds/dynamic_connectivity/offline_dynamic_connectivity.hpp
   - ds/dynamic_connectivity/all.hpp
+  - ds/dynamic_connectivity/offline_dynamic_component_sum.hpp
   timestamp: '2026-07-11 19:52:35+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/dsu/rollback_dsu.test.cpp
+  - verify/ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum.test.cpp
   - verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
+  - verify/ds/dsu/rollback_dsu.test.cpp
 documentation_of: ds/dsu/rollback_dsu.hpp
 layout: document
 title: Rollback DSU

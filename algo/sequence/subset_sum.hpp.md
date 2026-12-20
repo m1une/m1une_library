@@ -84,8 +84,8 @@ data:
   isVerificationFile: false
   path: algo/sequence/subset_sum.hpp
   requiredBy:
-  - algo/sequence/all.hpp
   - algo/all.hpp
+  - algo/sequence/all.hpp
   timestamp: '2026-07-07 21:49:48+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
@@ -111,6 +111,7 @@ Let $N$ be the number of items and $L$ the sum limit. Each item can be used once
 
 | Goal | When to use it | Function |
 | --- | --- | --- |
+| Count subsets for every sum modulo a prime $p$ | Nonnegative weights and $L<p$ | [`subset_sum_counts`](https://m1une.github.io/m1une_library/math/combinatorial_sequences.hpp#counting-subsets-by-sum) |
 | Check every sum from $0$ to $L$ | Nonnegative weights and a manageable $L$ | [`subset_sum_reachable`](https://m1une.github.io/m1une_library/algo/dp/knapsack.hpp) |
 | Maximize the sum up to $L$ | Nonnegative weights and a manageable $L$ | [`subset_sum_max_value`](https://m1une.github.io/m1une_library/algo/dp/knapsack.hpp) |
 | Maximize the sum up to $L$ | Small $N$, especially with large or negative weights | `maximum_subset_sum` on this page |

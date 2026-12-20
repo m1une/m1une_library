@@ -5,6 +5,9 @@ data:
     path: math/integer_arithmetic.hpp
     title: Integer Roots and Powers
   - icon: ':heavy_check_mark:'
+    path: math/integer_division.hpp
+    title: Integer Division and Remainders
+  - icon: ':heavy_check_mark:'
     path: math/squarefree_count.hpp
     title: Squarefree Count
   - icon: ':heavy_check_mark:'
@@ -26,8 +29,19 @@ data:
     \ <limits>\n#include <vector>\n\n#line 1 \"math/integer_arithmetic.hpp\"\n\n\n\
     \n#include <bit>\n#line 6 \"math/integer_arithmetic.hpp\"\n#include <cmath>\n\
     #include <concepts>\n#line 9 \"math/integer_arithmetic.hpp\"\n#include <optional>\n\
-    #include <type_traits>\n\nnamespace m1une {\nnamespace math {\n\nnamespace integer_arithmetic_detail\
-    \ {\n\ntemplate <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>,\
+    #include <type_traits>\n\n#line 1 \"math/integer_division.hpp\"\n\n\n\n#line 7\
+    \ \"math/integer_division.hpp\"\n#include <utility>\n\nnamespace m1une {\nnamespace\
+    \ math {\n\n// The remainder has the sign of the divisor, or is zero.\ntemplate\
+    \ <class T>\nconstexpr std::pair<T, T> floor_divmod(T x, T y) {\n    static_assert(std::numeric_limits<T>::is_integer\
+    \ && !std::is_same_v<T, bool>);\n    assert(y != 0);\n    assert(!(std::numeric_limits<T>::is_signed\
+    \ && x == std::numeric_limits<T>::min() && y == T(-1)));\n    T q = x / y, r =\
+    \ x % y;\n    if (r != 0 && (r < 0) != (y < 0)) {\n        --q;\n        r +=\
+    \ y;\n    }\n    return {q, r};\n}\n\ntemplate <class T>\nconstexpr T floor_div(T\
+    \ x, T y) {\n    return floor_divmod(x, y).first;\n}\n\ntemplate <class T>\nconstexpr\
+    \ T ceil_div(T x, T y) {\n    auto [q, r] = floor_divmod(x, y);\n    return q\
+    \ + (r != 0);\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line 13\
+    \ \"math/integer_arithmetic.hpp\"\n\nnamespace m1une {\nnamespace math {\n\nnamespace\
+    \ integer_arithmetic_detail {\n\ntemplate <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>,\
     \ bool>)\nconstexpr std::optional<T> checked_multiply(T first, T second) {\n \
     \   constexpr T minimum = std::numeric_limits<T>::min();\n    constexpr T maximum\
     \ = std::numeric_limits<T>::max();\n\n    if constexpr (std::unsigned_integral<T>)\
@@ -176,15 +190,15 @@ data:
     \n#include <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n\
     #include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include\
     \ <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n#line\
-    \ 17 \"utilities/fast_io.hpp\"\n#include <utility>\n#include <unistd.h>\n#line\
-    \ 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\n\
-    struct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience helpers\
-    \ in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\n\
-    // Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
-    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
-    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
-    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
-    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \ 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
+    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
+    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
+    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
+    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
+    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -484,11 +498,12 @@ data:
   dependsOn:
   - math/squarefree_count.hpp
   - math/integer_arithmetic.hpp
+  - math/integer_division.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/math/squarefree_count.test.cpp
   requiredBy: []
-  timestamp: '2026-12-19 02:03:40+09:00'
+  timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/squarefree_count.test.cpp

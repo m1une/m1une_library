@@ -12,11 +12,20 @@ data:
     path: math/all.hpp
     title: Math All
   - icon: ':heavy_check_mark:'
+    path: math/all.hpp
+    title: Math All
+  - icon: ':heavy_check_mark:'
     path: math/bernoulli.hpp
     title: Bernoulli Numbers and Power Sums
   - icon: ':heavy_check_mark:'
     path: math/combinatorial_sequences.hpp
     title: Combinatorial Sequences
+  - icon: ':heavy_check_mark:'
+    path: math/fps/all.hpp
+    title: Formal Power Series All
+  - icon: ':heavy_check_mark:'
+    path: math/fps/shift_sampling_points.hpp
+    title: Shift of Sampling Points of a Polynomial
   - icon: ':heavy_check_mark:'
     path: math/prefix_sum_of_binom.hpp
     title: Prefix Sum of Binomial Coefficients
@@ -43,6 +52,15 @@ data:
     path: verify/math/bernoulli_utilities.test.cpp
     title: verify/math/bernoulli_utilities.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/fps/fps_algorithms.test.cpp
+    title: verify/math/fps/fps_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
+    title: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/math_algorithms.test.cpp
+    title: verify/math/math_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/math_algorithms.test.cpp
     title: verify/math/math_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
@@ -54,6 +72,12 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/math/prefix_sum_of_binom_randomized.test.cpp
     title: verify/math/prefix_sum_of_binom_randomized.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/sharp_p_subset_sum.test.cpp
+    title: verify/math/sharp_p_subset_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/stirling_number_of_the_first_kind.test.cpp
+    title: verify/math/stirling_number_of_the_first_kind.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/stirling_number_of_the_second_kind.test.cpp
     title: verify/math/stirling_number_of_the_second_kind.test.cpp
@@ -131,27 +155,35 @@ data:
   isVerificationFile: false
   path: math/combinatorics.hpp
   requiredBy:
-  - math/combinatorial_sequences.hpp
+  - math/prefix_sum_of_binom.hpp
+  - math/fps/all.hpp
+  - math/fps/shift_sampling_points.hpp
+  - math/all.hpp
   - math/all.hpp
   - math/bernoulli.hpp
-  - math/prefix_sum_of_binom.hpp
+  - math/combinatorial_sequences.hpp
   - graph/counting.hpp
   - graph/all.hpp
   timestamp: '2026-06-20 09:18:49+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/bell_number.test.cpp
-  - verify/math/bernoulli_utilities.test.cpp
-  - verify/math/bernoulli_number.test.cpp
   - verify/math/prefix_sum_of_binom.test.cpp
-  - verify/math/math_algorithms.test.cpp
   - verify/math/stirling_number_of_the_second_kind.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
+  - verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
+  - verify/math/sharp_p_subset_sum.test.cpp
+  - verify/math/stirling_number_of_the_first_kind.test.cpp
   - verify/math/prefix_sum_of_binom_randomized.test.cpp
   - verify/math/prefix_sum_of_binom_randomized.test.cpp
+  - verify/math/bernoulli_utilities.test.cpp
+  - verify/math/bell_number.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/bernoulli_number.test.cpp
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/graph_counting.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/graph_counting.test.cpp
 documentation_of: math/combinatorics.hpp
 layout: document
 title: Combinatorics
