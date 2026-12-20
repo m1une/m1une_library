@@ -55,15 +55,14 @@ data:
     \   }\n\n    void reset(std::size_t bucket_count) {\n        destroy_all();\n\
     \        bucket_count = detail::bit_ceil(std::max<std::size_t>(16, bucket_count));\n\
     \        ctrl.assign(bucket_count, EMPTY);\n        data.clear();\n        data.resize(bucket_count);\n\
-    \        _size = 0;\n        _deleted = 0;\n    }\n\n    std::size_t find_index_with_hash(const\
-    \ T& key, std::size_t h) const {\n        const unsigned char fp = fingerprint(h);\n\
-    \        std::size_t i = h & mask();\n        while (true) {\n            const\
-    \ unsigned char c = ctrl[i];\n            if (c == EMPTY) return npos;\n     \
-    \       if (c == fp && key_equal(*value_at(i), key)) return i;\n            i\
-    \ = (i + 1) & mask();\n        }\n    }\n\n    std::size_t find_index(const T&\
-    \ key) const {\n        return find_index_with_hash(key, make_hash(key));\n  \
-    \  }\n\n    template <typename U>\n    void insert_existing(U&& key, std::size_t\
-    \ h) {\n        std::size_t i = h & mask();\n        while (occupied(ctrl[i]))\
+    \        _size = 0;\n        _deleted = 0;\n    }\n\n    std::size_t find_index(const\
+    \ T& key) const {\n        if (_size == 0) return npos;\n        const std::size_t\
+    \ h = make_hash(key);\n        const unsigned char fp = fingerprint(h);\n    \
+    \    std::size_t i = h & mask();\n        while (true) {\n            const unsigned\
+    \ char c = ctrl[i];\n            if (c == EMPTY) return npos;\n            if\
+    \ (c == fp && key_equal(*value_at(i), key)) return i;\n            i = (i + 1)\
+    \ & mask();\n        }\n    }\n\n    template <typename U>\n    void insert_existing(U&&\
+    \ key, std::size_t h) {\n        std::size_t i = h & mask();\n        while (occupied(ctrl[i]))\
     \ i = (i + 1) & mask();\n        ctrl[i] = fingerprint(h);\n        data[i].construct(std::forward<U>(key));\n\
     \        _size++;\n    }\n\n    void rebuild(std::size_t bucket_count) {\n   \
     \     std::vector<unsigned char> old_ctrl = std::move(ctrl);\n        std::vector<detail::Slot<T>>\
@@ -74,18 +73,20 @@ data:
     \ i < old_ctrl.size(); i++) {\n            if (occupied(old_ctrl[i])) {\n    \
     \            T* value = old_data[i].ptr();\n                insert_existing(std::move(*value),\
     \ make_hash(*value));\n                old_data[i].destroy();\n            }\n\
-    \        }\n    }\n\n    void ensure_for_insert() {\n        const std::size_t\
-    \ used = _size + _deleted;\n        if ((used + 1) * 10 >= ctrl.size() * 7) {\n\
-    \            rebuild(ctrl.size() * 2);\n        } else if (_deleted > _size &&\
-    \ (_size + 1) * 10 < ctrl.size() * 7) {\n            rebuild(ctrl.size());\n \
-    \       }\n    }\n\n    template <typename U>\n    bool insert_impl(U&& key) {\n\
-    \        ensure_for_insert();\n\n        const std::size_t h = make_hash(key);\n\
+    \        }\n    }\n\n    template <typename U>\n    bool insert_impl(U&& key)\
+    \ {\n        if (ctrl.empty()) reset(16);\n\n        const std::size_t h = make_hash(key);\n\
     \        const unsigned char fp = fingerprint(h);\n        std::size_t first_deleted\
     \ = npos;\n        std::size_t i = h & mask();\n        while (true) {\n     \
     \       const unsigned char c = ctrl[i];\n            if (occupied(c)) {\n   \
     \             if (c == fp && key_equal(*value_at(i), key)) return false;\n   \
     \         } else if (c == DELETED) {\n                if (first_deleted == npos)\
-    \ first_deleted = i;\n            } else {\n                const std::size_t\
+    \ first_deleted = i;\n            } else {\n                // Only a new empty\
+    \ slot raises occupancy. Reuse the capacity\n                // if tombstones\
+    \ account for much of the occupied space.\n                if (first_deleted ==\
+    \ npos &&\n                    (_size + _deleted + 1) * 10 >= ctrl.size() * 7)\
+    \ {\n                    rebuild(_size < ctrl.size() / 2 ? ctrl.size() : ctrl.size()\
+    \ * 2);\n                    insert_existing(std::forward<U>(key), h);\n     \
+    \               return true;\n                }\n                const std::size_t\
     \ pos = first_deleted == npos ? i : first_deleted;\n                if (first_deleted\
     \ != npos) _deleted--;\n                ctrl[pos] = fp;\n                data[pos].construct(std::forward<U>(key));\n\
     \                _size++;\n                return true;\n            }\n     \
@@ -122,24 +123,24 @@ data:
     \ {\n        destroy_all();\n    }\n\n    int size() const {\n        return static_cast<int>(_size);\n\
     \    }\n\n    bool empty() const {\n        return _size == 0;\n    }\n\n    std::size_t\
     \ bucket_count() const {\n        return ctrl.size();\n    }\n\n    double load_factor()\
-    \ const {\n        return static_cast<double>(_size) / static_cast<double>(ctrl.size());\n\
+    \ const {\n        return ctrl.empty() ? 0.0 : static_cast<double>(_size) / ctrl.size();\n\
     \    }\n\n    void clear() {\n        reset(ctrl.size());\n    }\n\n    void reserve(std::size_t\
     \ count) {\n        const std::size_t target = detail::bucket_count_for(count);\n\
     \        if (target > ctrl.size() || _deleted > 0) rebuild(std::max(target, ctrl.size()));\n\
     \    }\n\n    bool insert(const T& key) {\n        return insert_impl(key);\n\
     \    }\n\n    bool insert(T&& key) {\n        return insert_impl(std::move(key));\n\
-    \    }\n\n    bool erase(const T& key) {\n        const std::size_t h = make_hash(key);\n\
-    \        const std::size_t i = find_index_with_hash(key, h);\n        if (i ==\
-    \ npos) return false;\n        data[i].destroy();\n        ctrl[i] = DELETED;\n\
-    \        _size--;\n        _deleted++;\n        return true;\n    }\n\n    const\
-    \ T* find(const T& key) const {\n        const std::size_t i = find_index(key);\n\
-    \        return i == npos ? nullptr : value_at(i);\n    }\n\n    bool contains(const\
-    \ T& key) const {\n        return find_index(key) != npos;\n    }\n\n    int count(const\
-    \ T& key) const {\n        return contains(key) ? 1 : 0;\n    }\n\n    std::vector<T>\
-    \ to_vector() const {\n        std::vector<T> result;\n        result.reserve(_size);\n\
-    \        for (std::size_t i = 0; i < ctrl.size(); i++) {\n            if (occupied(ctrl[i]))\
-    \ result.push_back(*value_at(i));\n        }\n        return result;\n    }\n\
-    };\n\n}  // namespace ds\n}  // namespace m1une\n\n\n"
+    \    }\n\n    bool erase(const T& key) {\n        const std::size_t i = find_index(key);\n\
+    \        if (i == npos) return false;\n        data[i].destroy();\n        ctrl[i]\
+    \ = DELETED;\n        _size--;\n        _deleted++;\n        return true;\n  \
+    \  }\n\n    const T* find(const T& key) const {\n        const std::size_t i =\
+    \ find_index(key);\n        return i == npos ? nullptr : value_at(i);\n    }\n\
+    \n    bool contains(const T& key) const {\n        return find_index(key) != npos;\n\
+    \    }\n\n    int count(const T& key) const {\n        return contains(key) ?\
+    \ 1 : 0;\n    }\n\n    std::vector<T> to_vector() const {\n        std::vector<T>\
+    \ result;\n        result.reserve(_size);\n        for (std::size_t i = 0; i <\
+    \ ctrl.size(); i++) {\n            if (occupied(ctrl[i])) result.push_back(*value_at(i));\n\
+    \        }\n        return result;\n    }\n};\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n\n"
   code: "#ifndef M1UNE_HASH_SET_HPP\n#define M1UNE_HASH_SET_HPP 1\n\n#include \"hash_common.hpp\"\
     \n\n#include <algorithm>\n#include <cstddef>\n#include <functional>\n#include\
     \ <initializer_list>\n#include <utility>\n#include <vector>\n\nnamespace m1une\
@@ -161,15 +162,14 @@ data:
     \   }\n\n    void reset(std::size_t bucket_count) {\n        destroy_all();\n\
     \        bucket_count = detail::bit_ceil(std::max<std::size_t>(16, bucket_count));\n\
     \        ctrl.assign(bucket_count, EMPTY);\n        data.clear();\n        data.resize(bucket_count);\n\
-    \        _size = 0;\n        _deleted = 0;\n    }\n\n    std::size_t find_index_with_hash(const\
-    \ T& key, std::size_t h) const {\n        const unsigned char fp = fingerprint(h);\n\
-    \        std::size_t i = h & mask();\n        while (true) {\n            const\
-    \ unsigned char c = ctrl[i];\n            if (c == EMPTY) return npos;\n     \
-    \       if (c == fp && key_equal(*value_at(i), key)) return i;\n            i\
-    \ = (i + 1) & mask();\n        }\n    }\n\n    std::size_t find_index(const T&\
-    \ key) const {\n        return find_index_with_hash(key, make_hash(key));\n  \
-    \  }\n\n    template <typename U>\n    void insert_existing(U&& key, std::size_t\
-    \ h) {\n        std::size_t i = h & mask();\n        while (occupied(ctrl[i]))\
+    \        _size = 0;\n        _deleted = 0;\n    }\n\n    std::size_t find_index(const\
+    \ T& key) const {\n        if (_size == 0) return npos;\n        const std::size_t\
+    \ h = make_hash(key);\n        const unsigned char fp = fingerprint(h);\n    \
+    \    std::size_t i = h & mask();\n        while (true) {\n            const unsigned\
+    \ char c = ctrl[i];\n            if (c == EMPTY) return npos;\n            if\
+    \ (c == fp && key_equal(*value_at(i), key)) return i;\n            i = (i + 1)\
+    \ & mask();\n        }\n    }\n\n    template <typename U>\n    void insert_existing(U&&\
+    \ key, std::size_t h) {\n        std::size_t i = h & mask();\n        while (occupied(ctrl[i]))\
     \ i = (i + 1) & mask();\n        ctrl[i] = fingerprint(h);\n        data[i].construct(std::forward<U>(key));\n\
     \        _size++;\n    }\n\n    void rebuild(std::size_t bucket_count) {\n   \
     \     std::vector<unsigned char> old_ctrl = std::move(ctrl);\n        std::vector<detail::Slot<T>>\
@@ -180,18 +180,20 @@ data:
     \ i < old_ctrl.size(); i++) {\n            if (occupied(old_ctrl[i])) {\n    \
     \            T* value = old_data[i].ptr();\n                insert_existing(std::move(*value),\
     \ make_hash(*value));\n                old_data[i].destroy();\n            }\n\
-    \        }\n    }\n\n    void ensure_for_insert() {\n        const std::size_t\
-    \ used = _size + _deleted;\n        if ((used + 1) * 10 >= ctrl.size() * 7) {\n\
-    \            rebuild(ctrl.size() * 2);\n        } else if (_deleted > _size &&\
-    \ (_size + 1) * 10 < ctrl.size() * 7) {\n            rebuild(ctrl.size());\n \
-    \       }\n    }\n\n    template <typename U>\n    bool insert_impl(U&& key) {\n\
-    \        ensure_for_insert();\n\n        const std::size_t h = make_hash(key);\n\
+    \        }\n    }\n\n    template <typename U>\n    bool insert_impl(U&& key)\
+    \ {\n        if (ctrl.empty()) reset(16);\n\n        const std::size_t h = make_hash(key);\n\
     \        const unsigned char fp = fingerprint(h);\n        std::size_t first_deleted\
     \ = npos;\n        std::size_t i = h & mask();\n        while (true) {\n     \
     \       const unsigned char c = ctrl[i];\n            if (occupied(c)) {\n   \
     \             if (c == fp && key_equal(*value_at(i), key)) return false;\n   \
     \         } else if (c == DELETED) {\n                if (first_deleted == npos)\
-    \ first_deleted = i;\n            } else {\n                const std::size_t\
+    \ first_deleted = i;\n            } else {\n                // Only a new empty\
+    \ slot raises occupancy. Reuse the capacity\n                // if tombstones\
+    \ account for much of the occupied space.\n                if (first_deleted ==\
+    \ npos &&\n                    (_size + _deleted + 1) * 10 >= ctrl.size() * 7)\
+    \ {\n                    rebuild(_size < ctrl.size() / 2 ? ctrl.size() : ctrl.size()\
+    \ * 2);\n                    insert_existing(std::forward<U>(key), h);\n     \
+    \               return true;\n                }\n                const std::size_t\
     \ pos = first_deleted == npos ? i : first_deleted;\n                if (first_deleted\
     \ != npos) _deleted--;\n                ctrl[pos] = fp;\n                data[pos].construct(std::forward<U>(key));\n\
     \                _size++;\n                return true;\n            }\n     \
@@ -228,30 +230,30 @@ data:
     \ {\n        destroy_all();\n    }\n\n    int size() const {\n        return static_cast<int>(_size);\n\
     \    }\n\n    bool empty() const {\n        return _size == 0;\n    }\n\n    std::size_t\
     \ bucket_count() const {\n        return ctrl.size();\n    }\n\n    double load_factor()\
-    \ const {\n        return static_cast<double>(_size) / static_cast<double>(ctrl.size());\n\
+    \ const {\n        return ctrl.empty() ? 0.0 : static_cast<double>(_size) / ctrl.size();\n\
     \    }\n\n    void clear() {\n        reset(ctrl.size());\n    }\n\n    void reserve(std::size_t\
     \ count) {\n        const std::size_t target = detail::bucket_count_for(count);\n\
     \        if (target > ctrl.size() || _deleted > 0) rebuild(std::max(target, ctrl.size()));\n\
     \    }\n\n    bool insert(const T& key) {\n        return insert_impl(key);\n\
     \    }\n\n    bool insert(T&& key) {\n        return insert_impl(std::move(key));\n\
-    \    }\n\n    bool erase(const T& key) {\n        const std::size_t h = make_hash(key);\n\
-    \        const std::size_t i = find_index_with_hash(key, h);\n        if (i ==\
-    \ npos) return false;\n        data[i].destroy();\n        ctrl[i] = DELETED;\n\
-    \        _size--;\n        _deleted++;\n        return true;\n    }\n\n    const\
-    \ T* find(const T& key) const {\n        const std::size_t i = find_index(key);\n\
-    \        return i == npos ? nullptr : value_at(i);\n    }\n\n    bool contains(const\
-    \ T& key) const {\n        return find_index(key) != npos;\n    }\n\n    int count(const\
-    \ T& key) const {\n        return contains(key) ? 1 : 0;\n    }\n\n    std::vector<T>\
-    \ to_vector() const {\n        std::vector<T> result;\n        result.reserve(_size);\n\
-    \        for (std::size_t i = 0; i < ctrl.size(); i++) {\n            if (occupied(ctrl[i]))\
-    \ result.push_back(*value_at(i));\n        }\n        return result;\n    }\n\
-    };\n\n}  // namespace ds\n}  // namespace m1une\n\n#endif  // M1UNE_HASH_SET_HPP\n"
+    \    }\n\n    bool erase(const T& key) {\n        const std::size_t i = find_index(key);\n\
+    \        if (i == npos) return false;\n        data[i].destroy();\n        ctrl[i]\
+    \ = DELETED;\n        _size--;\n        _deleted++;\n        return true;\n  \
+    \  }\n\n    const T* find(const T& key) const {\n        const std::size_t i =\
+    \ find_index(key);\n        return i == npos ? nullptr : value_at(i);\n    }\n\
+    \n    bool contains(const T& key) const {\n        return find_index(key) != npos;\n\
+    \    }\n\n    int count(const T& key) const {\n        return contains(key) ?\
+    \ 1 : 0;\n    }\n\n    std::vector<T> to_vector() const {\n        std::vector<T>\
+    \ result;\n        result.reserve(_size);\n        for (std::size_t i = 0; i <\
+    \ ctrl.size(); i++) {\n            if (occupied(ctrl[i])) result.push_back(*value_at(i));\n\
+    \        }\n        return result;\n    }\n};\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n#endif  // M1UNE_HASH_SET_HPP\n"
   dependsOn:
   - ds/hash_table/hash_common.hpp
   isVerificationFile: false
   path: ds/hash_table/hash_set.hpp
   requiredBy: []
-  timestamp: '2026-12-19 02:03:40+09:00'
+  timestamp: '2026-12-20 20:22:36+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/hash_table/hash_set.test.cpp
@@ -264,9 +266,17 @@ title: Hash Set
 
 `HashSet` is a flat open-addressing hash set. It is intended as a faster and more hack-resistant replacement for `std::unordered_set` in competitive programming.
 
-Hashes are passed through a salted splitmix64 mixer, which helps avoid adversarial collisions for common integral keys. The table uses linear probing and rebuilds before the load factor reaches about 70%.
+Hashes are passed through a salted splitmix64 mixer, which helps avoid adversarial collisions for common integral keys. The table uses linear probing.
+An insertion reuses a deleted slot when possible. When a new slot would
+bring occupancy (including deleted slots) to 70%, the table rebuilds.
+It keeps the current capacity if fewer than half the buckets hold live keys.
 
-Pointers returned by `find` remain valid until the set is modified.
+A duplicate insertion returns `false` without rebuilding the table, even
+when its argument is a reference returned by `find`.
+
+Rebuilding invalidates all pointers and references into the table.
+Erasing a key invalidates pointers and references to that entry.
+After a move, the source is empty and its load factor is zero.
 
 ## Template Parameters
 
@@ -280,7 +290,7 @@ Pointers returned by `find` remain valid until the set is modified.
   Constructs an empty set. ($O(1)$)
 
 * `HashSet(std::size_t reserve_count)`
-  Constructs an empty set with enough buckets for about `reserve_count` keys. ($O(1)$)
+  Constructs an empty set with enough buckets for about `reserve_count` keys in $O(B)$ time, where $B$ is the resulting bucket count.
 
 * `HashSet(std::initializer_list<T> init)`
   Constructs a set from an initializer list. Duplicate keys are ignored. Expected $O(N)$
@@ -290,14 +300,16 @@ Pointers returned by `find` remain valid until the set is modified.
 
 ## Methods
 
+Let $B$ be the bucket count. Insertion costs are amortized.
+
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `int size() const` | Returns the number of keys. | $O(1)$ |
 | `bool empty() const` | Returns whether the set is empty. | $O(1)$ |
 | `std::size_t bucket_count() const` | Returns the number of buckets. | $O(1)$ |
-| `double load_factor() const` | Returns `size() / bucket_count()`. | $O(1)$ |
+| `double load_factor() const` | Returns the fraction of buckets holding live keys, or zero for an empty table. | $O(1)$ |
 | `void clear()` | Removes all keys. | $O(B)$ |
-| `void reserve(std::size_t count)` | Reserves enough buckets for about `count` keys. | Expected $O(N)$ |
+| `void reserve(std::size_t count)` | Reserves room for `count` keys. | Expected $O(\max(B,\mathrm{count}))$ |
 | `bool insert(const T& key)`, `bool insert(T&& key)` | Inserts `key`; returns whether a new key was inserted. | Expected $O(1)$ |
 | `bool erase(const T& key)` | Removes `key`; returns whether a key was removed. | Expected $O(1)$ |
 | `const T* find(const T& key) const` | Returns a pointer to `key`, or `nullptr` if it does not exist. | Expected $O(1)$ |
@@ -307,10 +319,11 @@ Pointers returned by `find` remain valid until the set is modified.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "ds/hash_table/hash_set.hpp"
 
-#include <iostream>
+#include <cassert>
 
 int main() {
     m1une::ds::HashSet<long long> st = {3, 1, 3, 5};
@@ -318,7 +331,9 @@ int main() {
     st.insert(2);
     st.erase(3);
 
-    std::cout << st.contains(5) << "\n";  // 1
-    std::cout << st.count(3) << "\n";     // 0
+    assert(st.contains(5));
+    assert(st.count(3) == 0);
+    bool added = st.insert(*st.find(5));
+    assert(!added);
 }
 ```

@@ -63,15 +63,14 @@ data:
     \   }\n\n    void reset(std::size_t bucket_count) {\n        destroy_all();\n\
     \        bucket_count = detail::bit_ceil(std::max<std::size_t>(16, bucket_count));\n\
     \        ctrl.assign(bucket_count, EMPTY);\n        data.clear();\n        data.resize(bucket_count);\n\
-    \        _size = 0;\n        _deleted = 0;\n    }\n\n    std::size_t find_index_with_hash(const\
-    \ T& key, std::size_t h) const {\n        const unsigned char fp = fingerprint(h);\n\
-    \        std::size_t i = h & mask();\n        while (true) {\n            const\
-    \ unsigned char c = ctrl[i];\n            if (c == EMPTY) return npos;\n     \
-    \       if (c == fp && key_equal(*value_at(i), key)) return i;\n            i\
-    \ = (i + 1) & mask();\n        }\n    }\n\n    std::size_t find_index(const T&\
-    \ key) const {\n        return find_index_with_hash(key, make_hash(key));\n  \
-    \  }\n\n    template <typename U>\n    void insert_existing(U&& key, std::size_t\
-    \ h) {\n        std::size_t i = h & mask();\n        while (occupied(ctrl[i]))\
+    \        _size = 0;\n        _deleted = 0;\n    }\n\n    std::size_t find_index(const\
+    \ T& key) const {\n        if (_size == 0) return npos;\n        const std::size_t\
+    \ h = make_hash(key);\n        const unsigned char fp = fingerprint(h);\n    \
+    \    std::size_t i = h & mask();\n        while (true) {\n            const unsigned\
+    \ char c = ctrl[i];\n            if (c == EMPTY) return npos;\n            if\
+    \ (c == fp && key_equal(*value_at(i), key)) return i;\n            i = (i + 1)\
+    \ & mask();\n        }\n    }\n\n    template <typename U>\n    void insert_existing(U&&\
+    \ key, std::size_t h) {\n        std::size_t i = h & mask();\n        while (occupied(ctrl[i]))\
     \ i = (i + 1) & mask();\n        ctrl[i] = fingerprint(h);\n        data[i].construct(std::forward<U>(key));\n\
     \        _size++;\n    }\n\n    void rebuild(std::size_t bucket_count) {\n   \
     \     std::vector<unsigned char> old_ctrl = std::move(ctrl);\n        std::vector<detail::Slot<T>>\
@@ -82,18 +81,20 @@ data:
     \ i < old_ctrl.size(); i++) {\n            if (occupied(old_ctrl[i])) {\n    \
     \            T* value = old_data[i].ptr();\n                insert_existing(std::move(*value),\
     \ make_hash(*value));\n                old_data[i].destroy();\n            }\n\
-    \        }\n    }\n\n    void ensure_for_insert() {\n        const std::size_t\
-    \ used = _size + _deleted;\n        if ((used + 1) * 10 >= ctrl.size() * 7) {\n\
-    \            rebuild(ctrl.size() * 2);\n        } else if (_deleted > _size &&\
-    \ (_size + 1) * 10 < ctrl.size() * 7) {\n            rebuild(ctrl.size());\n \
-    \       }\n    }\n\n    template <typename U>\n    bool insert_impl(U&& key) {\n\
-    \        ensure_for_insert();\n\n        const std::size_t h = make_hash(key);\n\
+    \        }\n    }\n\n    template <typename U>\n    bool insert_impl(U&& key)\
+    \ {\n        if (ctrl.empty()) reset(16);\n\n        const std::size_t h = make_hash(key);\n\
     \        const unsigned char fp = fingerprint(h);\n        std::size_t first_deleted\
     \ = npos;\n        std::size_t i = h & mask();\n        while (true) {\n     \
     \       const unsigned char c = ctrl[i];\n            if (occupied(c)) {\n   \
     \             if (c == fp && key_equal(*value_at(i), key)) return false;\n   \
     \         } else if (c == DELETED) {\n                if (first_deleted == npos)\
-    \ first_deleted = i;\n            } else {\n                const std::size_t\
+    \ first_deleted = i;\n            } else {\n                // Only a new empty\
+    \ slot raises occupancy. Reuse the capacity\n                // if tombstones\
+    \ account for much of the occupied space.\n                if (first_deleted ==\
+    \ npos &&\n                    (_size + _deleted + 1) * 10 >= ctrl.size() * 7)\
+    \ {\n                    rebuild(_size < ctrl.size() / 2 ? ctrl.size() : ctrl.size()\
+    \ * 2);\n                    insert_existing(std::forward<U>(key), h);\n     \
+    \               return true;\n                }\n                const std::size_t\
     \ pos = first_deleted == npos ? i : first_deleted;\n                if (first_deleted\
     \ != npos) _deleted--;\n                ctrl[pos] = fp;\n                data[pos].construct(std::forward<U>(key));\n\
     \                _size++;\n                return true;\n            }\n     \
@@ -130,26 +131,26 @@ data:
     \ {\n        destroy_all();\n    }\n\n    int size() const {\n        return static_cast<int>(_size);\n\
     \    }\n\n    bool empty() const {\n        return _size == 0;\n    }\n\n    std::size_t\
     \ bucket_count() const {\n        return ctrl.size();\n    }\n\n    double load_factor()\
-    \ const {\n        return static_cast<double>(_size) / static_cast<double>(ctrl.size());\n\
+    \ const {\n        return ctrl.empty() ? 0.0 : static_cast<double>(_size) / ctrl.size();\n\
     \    }\n\n    void clear() {\n        reset(ctrl.size());\n    }\n\n    void reserve(std::size_t\
     \ count) {\n        const std::size_t target = detail::bucket_count_for(count);\n\
     \        if (target > ctrl.size() || _deleted > 0) rebuild(std::max(target, ctrl.size()));\n\
     \    }\n\n    bool insert(const T& key) {\n        return insert_impl(key);\n\
     \    }\n\n    bool insert(T&& key) {\n        return insert_impl(std::move(key));\n\
-    \    }\n\n    bool erase(const T& key) {\n        const std::size_t h = make_hash(key);\n\
-    \        const std::size_t i = find_index_with_hash(key, h);\n        if (i ==\
-    \ npos) return false;\n        data[i].destroy();\n        ctrl[i] = DELETED;\n\
-    \        _size--;\n        _deleted++;\n        return true;\n    }\n\n    const\
-    \ T* find(const T& key) const {\n        const std::size_t i = find_index(key);\n\
-    \        return i == npos ? nullptr : value_at(i);\n    }\n\n    bool contains(const\
-    \ T& key) const {\n        return find_index(key) != npos;\n    }\n\n    int count(const\
-    \ T& key) const {\n        return contains(key) ? 1 : 0;\n    }\n\n    std::vector<T>\
-    \ to_vector() const {\n        std::vector<T> result;\n        result.reserve(_size);\n\
-    \        for (std::size_t i = 0; i < ctrl.size(); i++) {\n            if (occupied(ctrl[i]))\
-    \ result.push_back(*value_at(i));\n        }\n        return result;\n    }\n\
-    };\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 4 \"verify/ds/hash_table/hash_set.test.cpp\"\
-    \n\n#include <cassert>\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
-    \n#include <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
+    \    }\n\n    bool erase(const T& key) {\n        const std::size_t i = find_index(key);\n\
+    \        if (i == npos) return false;\n        data[i].destroy();\n        ctrl[i]\
+    \ = DELETED;\n        _size--;\n        _deleted++;\n        return true;\n  \
+    \  }\n\n    const T* find(const T& key) const {\n        const std::size_t i =\
+    \ find_index(key);\n        return i == npos ? nullptr : value_at(i);\n    }\n\
+    \n    bool contains(const T& key) const {\n        return find_index(key) != npos;\n\
+    \    }\n\n    int count(const T& key) const {\n        return contains(key) ?\
+    \ 1 : 0;\n    }\n\n    std::vector<T> to_vector() const {\n        std::vector<T>\
+    \ result;\n        result.reserve(_size);\n        for (std::size_t i = 0; i <\
+    \ ctrl.size(); i++) {\n            if (occupied(ctrl[i])) result.push_back(*value_at(i));\n\
+    \        }\n        return result;\n    }\n};\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n\n#line 4 \"verify/ds/hash_table/hash_set.test.cpp\"\n\n#include <cassert>\n\
+    #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
+    \ <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
     \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
     #include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
     #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
@@ -430,7 +431,19 @@ data:
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
     \ m1une\n\n\n#line 8 \"verify/ds/hash_table/hash_set.test.cpp\"\n#include <unordered_set>\n\
-    #line 10 \"verify/ds/hash_table/hash_set.test.cpp\"\n\nvoid self_test() {\n  \
+    #line 10 \"verify/ds/hash_table/hash_set.test.cpp\"\n\nvoid test_rebuild() {\n\
+    \    m1une::ds::HashSet<std::string> table;\n    for (int i = 0; i < 11; ++i)\
+    \ table.insert(std::to_string(i));\n    const auto before = table.bucket_count();\n\
+    \    bool duplicate = table.insert(*table.find(\"2\"));\n    assert(!duplicate\
+    \ && table.bucket_count() == before);\n    table.insert(\"11\");\n    assert(table.size()\
+    \ == 12 && table.bucket_count() > before);\n\n    // Keep a single live key while\
+    \ cycling through many temporary keys.\n    int calls = 0;\n    struct CountingHash\
+    \ {\n        int* calls;\n        std::size_t operator()(int key) const {\n  \
+    \          ++*calls;\n            return std::hash<int>{}(key);\n        }\n \
+    \   };\n    m1une::ds::HashSet<int, CountingHash> sparse(4096, CountingHash{&calls});\n\
+    \    sparse.insert(0);\n    for (int i = 1; i <= 512; ++i) {\n        sparse.insert(i);\n\
+    \        sparse.erase(i);\n    }\n    assert(calls < 1100 && sparse.size() ==\
+    \ 1 && sparse.contains(0));\n}\n\nvoid self_test() {\n    test_rebuild();\n  \
     \  m1une::ds::HashSet<long long> st;\n    assert(st.empty());\n    assert(st.insert(5));\n\
     \    assert(!st.insert(5));\n    assert(st.insert(1));\n    assert(st.contains(5));\n\
     \    assert(st.count(1) == 1);\n    assert(st.erase(5));\n    assert(!st.contains(5));\n\
@@ -440,16 +453,19 @@ data:
     \    for (int i = 0; i < 500; i++) assert(large.erase(xs[i]));\n    for (int i\
     \ = 0; i < 500; i++) assert(!large.contains(xs[i]));\n    for (int i = 500; i\
     \ < 1000; i++) assert(large.contains(xs[i]));\n    auto copied_large = large;\n\
-    \    auto moved_large = std::move(copied_large);\n    for (int i = 500; i < 1000;\
-    \ i++) assert(moved_large.contains(xs[i]));\n\n    m1une::ds::HashSet<int> tested;\n\
-    \    std::unordered_set<int> expected;\n    unsigned long long seed = 123456789;\n\
-    \    for (int q = 0; q < 10000; q++) {\n        seed = seed * 6364136223846793005ULL\
-    \ + 1442695040888963407ULL;\n        int x = static_cast<int>((seed >> 32) % 400)\
-    \ - 200;\n        int type = static_cast<int>(seed % 4);\n        if (type ==\
-    \ 0) {\n            assert(tested.insert(x) == (expected.insert(x).second));\n\
-    \        } else if (type == 1) {\n            assert(tested.erase(x) == (expected.erase(x)\
-    \ == 1));\n        } else {\n            assert(tested.contains(x) == (expected.find(x)\
-    \ != expected.end()));\n            assert(tested.count(x) == static_cast<int>(expected.count(x)));\n\
+    \    auto moved_large = std::move(copied_large);\n    assert(copied_large.empty()\
+    \ && copied_large.load_factor() == 0.0);\n    assert(!copied_large.contains(0)\
+    \ && !copied_large.erase(0));\n    copied_large.insert(42);\n    assert(copied_large.contains(42));\n\
+    \    for (int i = 500; i < 1000; i++) assert(moved_large.contains(xs[i]));\n\n\
+    \    m1une::ds::HashSet<int> tested;\n    std::unordered_set<int> expected;\n\
+    \    unsigned long long seed = 123456789;\n    for (int q = 0; q < 10000; q++)\
+    \ {\n        seed = seed * 6364136223846793005ULL + 1442695040888963407ULL;\n\
+    \        int x = static_cast<int>((seed >> 32) % 400) - 200;\n        int type\
+    \ = static_cast<int>(seed % 4);\n        if (type == 0) {\n            assert(tested.insert(x)\
+    \ == (expected.insert(x).second));\n        } else if (type == 1) {\n        \
+    \    assert(tested.erase(x) == (expected.erase(x) == 1));\n        } else {\n\
+    \            assert(tested.contains(x) == (expected.find(x) != expected.end()));\n\
+    \            assert(tested.count(x) == static_cast<int>(expected.count(x)));\n\
     \        }\n        assert(tested.size() == static_cast<int>(expected.size()));\n\
     \    }\n}\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n    self_test();\n    int n;\n    fast_input >> n;\n    m1une::ds::HashSet<std::string>\
@@ -461,25 +477,40 @@ data:
   code: "#define PROBLEM \"https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=ALDS1_4_C\"\
     \n\n#include \"../../../ds/hash_table/hash_set.hpp\"\n\n#include <cassert>\n#include\
     \ \"../../../utilities/fast_io.hpp\"\n#include <string>\n#include <unordered_set>\n\
-    #include <vector>\n\nvoid self_test() {\n    m1une::ds::HashSet<long long> st;\n\
-    \    assert(st.empty());\n    assert(st.insert(5));\n    assert(!st.insert(5));\n\
-    \    assert(st.insert(1));\n    assert(st.contains(5));\n    assert(st.count(1)\
-    \ == 1);\n    assert(st.erase(5));\n    assert(!st.contains(5));\n    assert(!st.erase(5));\n\
-    \n    std::vector<long long> xs;\n    for (int i = 0; i < 1000; i++) xs.push_back(i\
-    \ * 1000000007LL);\n    m1une::ds::HashSet<long long> large(xs.begin(), xs.end());\n\
-    \    for (long long x : xs) assert(large.contains(x));\n    for (int i = 0; i\
-    \ < 500; i++) assert(large.erase(xs[i]));\n    for (int i = 0; i < 500; i++) assert(!large.contains(xs[i]));\n\
-    \    for (int i = 500; i < 1000; i++) assert(large.contains(xs[i]));\n    auto\
-    \ copied_large = large;\n    auto moved_large = std::move(copied_large);\n   \
-    \ for (int i = 500; i < 1000; i++) assert(moved_large.contains(xs[i]));\n\n  \
-    \  m1une::ds::HashSet<int> tested;\n    std::unordered_set<int> expected;\n  \
-    \  unsigned long long seed = 123456789;\n    for (int q = 0; q < 10000; q++) {\n\
-    \        seed = seed * 6364136223846793005ULL + 1442695040888963407ULL;\n    \
-    \    int x = static_cast<int>((seed >> 32) % 400) - 200;\n        int type = static_cast<int>(seed\
-    \ % 4);\n        if (type == 0) {\n            assert(tested.insert(x) == (expected.insert(x).second));\n\
-    \        } else if (type == 1) {\n            assert(tested.erase(x) == (expected.erase(x)\
-    \ == 1));\n        } else {\n            assert(tested.contains(x) == (expected.find(x)\
-    \ != expected.end()));\n            assert(tested.count(x) == static_cast<int>(expected.count(x)));\n\
+    #include <vector>\n\nvoid test_rebuild() {\n    m1une::ds::HashSet<std::string>\
+    \ table;\n    for (int i = 0; i < 11; ++i) table.insert(std::to_string(i));\n\
+    \    const auto before = table.bucket_count();\n    bool duplicate = table.insert(*table.find(\"\
+    2\"));\n    assert(!duplicate && table.bucket_count() == before);\n    table.insert(\"\
+    11\");\n    assert(table.size() == 12 && table.bucket_count() > before);\n\n \
+    \   // Keep a single live key while cycling through many temporary keys.\n   \
+    \ int calls = 0;\n    struct CountingHash {\n        int* calls;\n        std::size_t\
+    \ operator()(int key) const {\n            ++*calls;\n            return std::hash<int>{}(key);\n\
+    \        }\n    };\n    m1une::ds::HashSet<int, CountingHash> sparse(4096, CountingHash{&calls});\n\
+    \    sparse.insert(0);\n    for (int i = 1; i <= 512; ++i) {\n        sparse.insert(i);\n\
+    \        sparse.erase(i);\n    }\n    assert(calls < 1100 && sparse.size() ==\
+    \ 1 && sparse.contains(0));\n}\n\nvoid self_test() {\n    test_rebuild();\n  \
+    \  m1une::ds::HashSet<long long> st;\n    assert(st.empty());\n    assert(st.insert(5));\n\
+    \    assert(!st.insert(5));\n    assert(st.insert(1));\n    assert(st.contains(5));\n\
+    \    assert(st.count(1) == 1);\n    assert(st.erase(5));\n    assert(!st.contains(5));\n\
+    \    assert(!st.erase(5));\n\n    std::vector<long long> xs;\n    for (int i =\
+    \ 0; i < 1000; i++) xs.push_back(i * 1000000007LL);\n    m1une::ds::HashSet<long\
+    \ long> large(xs.begin(), xs.end());\n    for (long long x : xs) assert(large.contains(x));\n\
+    \    for (int i = 0; i < 500; i++) assert(large.erase(xs[i]));\n    for (int i\
+    \ = 0; i < 500; i++) assert(!large.contains(xs[i]));\n    for (int i = 500; i\
+    \ < 1000; i++) assert(large.contains(xs[i]));\n    auto copied_large = large;\n\
+    \    auto moved_large = std::move(copied_large);\n    assert(copied_large.empty()\
+    \ && copied_large.load_factor() == 0.0);\n    assert(!copied_large.contains(0)\
+    \ && !copied_large.erase(0));\n    copied_large.insert(42);\n    assert(copied_large.contains(42));\n\
+    \    for (int i = 500; i < 1000; i++) assert(moved_large.contains(xs[i]));\n\n\
+    \    m1une::ds::HashSet<int> tested;\n    std::unordered_set<int> expected;\n\
+    \    unsigned long long seed = 123456789;\n    for (int q = 0; q < 10000; q++)\
+    \ {\n        seed = seed * 6364136223846793005ULL + 1442695040888963407ULL;\n\
+    \        int x = static_cast<int>((seed >> 32) % 400) - 200;\n        int type\
+    \ = static_cast<int>(seed % 4);\n        if (type == 0) {\n            assert(tested.insert(x)\
+    \ == (expected.insert(x).second));\n        } else if (type == 1) {\n        \
+    \    assert(tested.erase(x) == (expected.erase(x) == 1));\n        } else {\n\
+    \            assert(tested.contains(x) == (expected.find(x) != expected.end()));\n\
+    \            assert(tested.count(x) == static_cast<int>(expected.count(x)));\n\
     \        }\n        assert(tested.size() == static_cast<int>(expected.size()));\n\
     \    }\n}\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n    self_test();\n    int n;\n    fast_input >> n;\n    m1une::ds::HashSet<std::string>\
@@ -495,7 +526,7 @@ data:
   isVerificationFile: true
   path: verify/ds/hash_table/hash_set.test.cpp
   requiredBy: []
-  timestamp: '2026-12-19 02:03:40+09:00'
+  timestamp: '2026-12-20 20:22:36+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/hash_table/hash_set.test.cpp

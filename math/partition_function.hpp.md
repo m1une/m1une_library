@@ -921,17 +921,17 @@ data:
   isVerificationFile: false
   path: math/partition_function.hpp
   requiredBy:
-  - math/all.hpp
   - math/combinatorial_sequences.hpp
+  - math/all.hpp
   timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/stirling_number_of_the_second_kind.test.cpp
-  - verify/math/sharp_p_subset_sum.test.cpp
-  - verify/math/stirling_number_of_the_first_kind.test.cpp
   - verify/math/bell_number.test.cpp
-  - verify/math/math_algorithms.test.cpp
   - verify/math/partition_function.test.cpp
+  - verify/math/stirling_number_of_the_first_kind.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/sharp_p_subset_sum.test.cpp
+  - verify/math/stirling_number_of_the_second_kind.test.cpp
 documentation_of: math/partition_function.hpp
 layout: document
 title: Partition Function

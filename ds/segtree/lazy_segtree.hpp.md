@@ -327,12 +327,12 @@ data:
   timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/segtree/range_update_range_product.test.cpp
-  - verify/ds/segtree/lazy_segtree.test.cpp
   - verify/ds/segtree/range_add_range_min.test.cpp
+  - verify/ds/segtree/lazy_segtree.test.cpp
+  - verify/ds/segtree/range_update_range_product.test.cpp
+  - verify/acted_monoid/range_add_range_gcd.test.cpp
   - verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
   - verify/acted_monoid/range_add_range_max_count.test.cpp
-  - verify/acted_monoid/range_add_range_gcd.test.cpp
 documentation_of: ds/segtree/lazy_segtree.hpp
 layout: document
 title: Lazy Segment Tree

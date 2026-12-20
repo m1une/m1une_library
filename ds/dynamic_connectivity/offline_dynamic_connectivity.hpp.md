@@ -202,13 +202,13 @@ data:
   isVerificationFile: false
   path: ds/dynamic_connectivity/offline_dynamic_connectivity.hpp
   requiredBy:
-  - ds/dynamic_connectivity/all.hpp
   - ds/dynamic_connectivity/offline_dynamic_component_sum.hpp
+  - ds/dynamic_connectivity/all.hpp
   timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum.test.cpp
   - verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
+  - verify/ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum.test.cpp
 documentation_of: ds/dynamic_connectivity/offline_dynamic_connectivity.hpp
 layout: document
 title: Offline Dynamic Connectivity

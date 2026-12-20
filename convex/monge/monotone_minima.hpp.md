@@ -143,19 +143,19 @@ data:
   isVerificationFile: false
   path: convex/monge/monotone_minima.hpp
   requiredBy:
-  - convex/all.hpp
-  - convex/all.hpp
-  - convex/monge_transition.hpp
   - convex/monge/all.hpp
+  - convex/monge_transition.hpp
+  - convex/all.hpp
+  - convex/all.hpp
   timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/convex/monge/ordered_matrix.test.cpp
+  - verify/convex/monge/ordered_matrix.test.cpp
   - verify/convex/monge/monge_dp_optimization.test.cpp
   - verify/convex/monge/monge_dp_optimization.test.cpp
   - verify/convex/monge/monge_algorithms.test.cpp
   - verify/convex/monge/monge_algorithms.test.cpp
-  - verify/convex/monge/ordered_matrix.test.cpp
-  - verify/convex/monge/ordered_matrix.test.cpp
 documentation_of: convex/monge/monotone_minima.hpp
 layout: document
 title: Monotone Matrix Minima

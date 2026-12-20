@@ -103,8 +103,8 @@ data:
   timestamp: '2026-12-20 18:06:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/monoid/commutative_flags.test.cpp
   - verify/acted_monoid/range_add_range_max_count.test.cpp
+  - verify/monoid/commutative_flags.test.cpp
 documentation_of: acted_monoid/range_add_range_max_count.hpp
 layout: document
 title: Range Add Range Max Count

@@ -177,10 +177,10 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/chromatic_number_randomized.test.cpp
+  - verify/graph/chromatic_number.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/chromatic_number.test.cpp
-  - verify/graph/chromatic_number_randomized.test.cpp
 documentation_of: graph/chromatic_number.hpp
 layout: document
 title: Chromatic Number
