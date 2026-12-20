@@ -2,6 +2,7 @@
 #define M1UNE_TREE_DSU_ON_TREE_HPP 1
 
 #include <cassert>
+#include <concepts>
 #include <utility>
 #include <vector>
 
@@ -100,10 +101,11 @@ struct DsuOnTree {
         return {tin[vertex], tout[vertex]};
     }
 
-    // Runs DSU on tree. `add(v)` inserts one vertex into the maintained state,
-    // `remove(v)` erases it, and `answer(v)` observes the state for subtree(v).
-    template <class Add, class Remove, class Answer>
-    void run(Add add, Remove remove, Answer answer) const {
+    // Start empty. At answer(v) the state is exactly subtree(v).
+    // Discard a light subtree with remove(v) per vertex or one clear().
+    // Prefer the original per-vertex form if both calls are valid.
+    template <class Add, class Reset, class Answer>
+    void run(Add add, Reset reset, Answer answer) const {
         if (n == 0) return;
 
         enum ActionType {
@@ -111,7 +113,7 @@ struct DsuOnTree {
             AddSubtree,
             AddVertex,
             AnswerVertex,
-            RemoveSubtree,
+            DiscardSubtree,
         };
         struct Action {
             ActionType type;
@@ -136,14 +138,18 @@ struct DsuOnTree {
                 add(vertex);
             } else if (action.type == AnswerVertex) {
                 answer(vertex);
-            } else if (action.type == RemoveSubtree) {
-                for (int index = tin[vertex]; index < tout[vertex]; ++index) {
-                    remove(order[index]);
+            } else if (action.type == DiscardSubtree) {
+                if constexpr (std::invocable<Reset&, const int&>) {
+                    for (int index = tin[vertex]; index < tout[vertex]; ++index) {
+                        reset(order[index]);
+                    }
+                } else {
+                    reset();
                 }
             } else {
                 if (!action.keep) {
                     actions.push_back(Action{
-                        RemoveSubtree,
+                        DiscardSubtree,
                         vertex,
                         false,
                     });

@@ -1,15 +1,16 @@
-#define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
-
-#include "../../../graph/tree/dsu_on_tree.hpp"
+#define PROBLEM "https://judge.yosupo.jp/problem/vertex_add_subtree_sum"
 
 #include <algorithm>
+#include <bit>
 #include <cassert>
 #include <cstdint>
-#include "../../../utilities/fast_io.hpp"
 #include <set>
 #include <vector>
 
+#include "../../../ds/range_query/fenwick_tree.hpp"
 #include "../../../graph/graph.hpp"
+#include "../../../graph/tree/dsu_on_tree.hpp"
+#include "../../../utilities/fast_io.hpp"
 
 namespace {
 
@@ -50,7 +51,33 @@ void check(
         }
     );
 
+    assert(std::count(active.begin(), active.end(), 1) == n);
+
+    // A bit per color supports insertion and a whole-state reset without
+    // tracking how many vertices contributed each bit.
+    unsigned mask = 0;
+    int clears = 0, size = 0, answers = 0;
+    dsu.run(
+        [&](int v) {
+            mask |= 1u << color[v];
+            ++size;
+        },
+        [&]() {
+            assert(size > 0);
+            mask = 0;
+            size = 0;
+            ++clears;
+        },
+        [&](int v) {
+            assert(size == dsu.subtree_size[v]);
+            assert(std::popcount(mask) == answer[v]);
+            ++answers;
+        }
+    );
+    assert(size == n && answers == n && std::popcount(mask) == distinct);
+    int light_edges = 0;
     for (int vertex = 0; vertex < n; ++vertex) {
+        if (vertex != root && dsu.heavy_child[dsu.parent[vertex]] != vertex) ++light_edges;
         std::set<int> expected;
         for (
             int index = dsu.tin[vertex];
@@ -70,6 +97,7 @@ void check(
             }
         }
     }
+    assert(clears == light_edges);
 }
 
 void test_empty() {
@@ -81,6 +109,21 @@ void test_empty() {
         [](int) { assert(false); },
         [](int) { assert(false); }
     );
+    dsu.run(
+        [](int) { assert(false); },
+        []() { assert(false); },
+        [](int) { assert(false); }
+    );
+}
+
+void test_ambiguous_reset() {
+    m1une::graph::Graph<int> graph(3);
+    graph.add_edge(0, 1);
+    graph.add_edge(0, 2);
+    m1une::tree::DsuOnTree dsu(graph);
+    int removed = -1;
+    dsu.run([](int) {}, [&](int v = -1) { removed = v; }, [](int) {});
+    assert(removed == 2);
 }
 
 void test_randomized() {
@@ -120,6 +163,13 @@ void test_long_path() {
     );
     assert(answer[0] == n);
     assert(answer[n - 1] == 1);
+    count = 0;
+    dsu.run(
+        [&](int) { ++count; },
+        []() { assert(false); },  // A path rooted at one end has no light edges.
+        [&](int v) { assert(answer[v] == count); }
+    );
+    assert(count == n);
 }
 
 }  // namespace
@@ -129,10 +179,41 @@ int main() {
     m1une::utilities::FastOutput fast_output;
 
     test_empty();
+    test_ambiguous_reset();
     test_randomized();
     test_long_path();
 
-    long long a, b;
-    fast_input >> a >> b;
-    fast_output << a + b << '\n';
+    int n, q;
+    fast_input >> n >> q;
+    std::vector<long long> value(n), initial_sum(n);
+    for (auto& x : value) fast_input >> x;
+    m1une::graph::Graph<int> graph(n);
+    for (int v = 1; v < n; ++v) {
+        int parent;
+        fast_input >> parent;
+        graph.add_edge(parent, v);
+    }
+
+    // Compute the initial sums with DSU on tree. Keep later increments
+    // separately in Euler order so that queries can be answered online.
+    m1une::tree::DsuOnTree dsu(graph);
+    long long sum = 0;
+    dsu.run(
+        [&](int v) { sum += value[v]; },
+        [&]() { sum = 0; },
+        [&](int v) { initial_sum[v] = sum; }
+    );
+    m1une::ds::FenwickTree<long long> increments(n);
+    while (q--) {
+        int type, v;
+        fast_input >> type >> v;
+        if (type == 0) {
+            long long x;
+            fast_input >> x;
+            increments.add(dsu.tin[v], x);
+        } else {
+            auto [left, right] = dsu.subtree_range(v);
+            fast_output << initial_sum[v] + increments.sum(left, right) << '\n';
+        }
+    }
 }

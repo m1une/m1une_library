@@ -9,33 +9,31 @@ documentation_of: ../../../graph/tree/dsu_on_tree.hpp
 sack. It answers one query for every rooted subtree while maintaining a
 user-defined data structure.
 
-For each vertex, light-child data is discarded after processing, while the
-largest child's data is kept and reused. If inserting and removing one vertex
-cost $O(F)$, all callbacks together take $O(N\log N\cdot F)$ time.
+Use `run(add, clear, answer)` when you can reset the entire state. For
+example, a running maximum only needs one variable. If you already know how
+to undo one insertion, use `run(add, remove, answer)` instead.
 
-The implementation uses an explicit action stack rather than recursion, so it
-is safe on a path-shaped tree with many vertices.
-
-## Complexity Notation
-
-* $N$ is the number of vertices.
-* $F$ is the cost of one user callback.
+The traversal uses an explicit stack and works on long paths.
 
 ## Construction
 
-```cpp
-DsuOnTree(const Graph<T>& graph, int root = 0);
-void build(const Graph<T>& graph, int root = 0);
-```
-
 The graph must be a connected undirected tree built with `add_edge`. Inactive
 edges are ignored. The chosen root determines every queried subtree.
+Let $N$ be the number of vertices and $M$ the number of stored edges.
 
-Construction takes $O(N)$ time and memory.
+| Method | Description | Time |
+| --- | --- | --- |
+| `DsuOnTree()` | Creates an empty structure. | $O(1)$ |
+| `explicit DsuOnTree(const Graph<T>& graph, int root_vertex = 0)` | Builds the rooted tree and its traversal order. | $O(N+M)$ |
+| `void build(const Graph<T>& graph, int root_vertex = 0)` | Replaces the rooted tree and its metadata. | $O(N+M)$ |
+| `int size() const` | Returns the number of vertices. | $O(1)$ |
+| `bool empty() const` | Returns whether the tree is empty. | $O(1)$ |
+| `std::pair<int, int> subtree_range(int vertex) const` | Returns `[tin[vertex], tout[vertex])` in `order`. | $O(1)$ |
+| `template <class Add, class Reset, class Answer> void run(Add add, Reset reset, Answer answer) const` | Visits every subtree using the callbacks below. | $O(N\log N)$ for constant-time callbacks |
 
-## Methods and Metadata
+The structure and traversal stack each use $O(N)$ space.
 
-The object exposes:
+## Metadata
 
 | Member | Description |
 | --- | --- |
@@ -46,29 +44,73 @@ The object exposes:
 | `children` | Children in the rooted tree. |
 | `tin`, `tout`, `order` | Preorder Euler intervals; subtree `v` is `order[tin[v]..tout[v])`. |
 
-`size()`, `empty()`, and `subtree_range(v)` provide the corresponding basic
-queries.
-
 ## Running the Algorithm
 
-```cpp
-dsu.run(add, remove, answer);
-```
+Start with an empty state. `add(v)` inserts one vertex. `answer(v)` runs
+exactly once for each vertex, with precisely the vertices of its subtree
+in the state. Store answers separately so they survive a reset.
 
-The callbacks receive a vertex index:
+The largest child of each parent is heavy. All other children are light.
+The traversal processes the light children first and
+discards each child's state immediately after answering that child. It then
+keeps the heavy child's state, adds back the light subtrees and inserts the
+parent. At each discard, the light subtree is the entire active state.
 
-* `add(v)` inserts vertex `v` into the maintained state.
-* `remove(v)` erases vertex `v`.
-* `answer(v)` is called when the state contains exactly the vertices in the
-  subtree of `v`.
+| Call | What happens at each discard |
+| --- | --- |
+| `dsu.run(add, clear, answer)` | Calls `clear()` once to reset the state. No per-vertex removal is needed. |
+| `dsu.run(add, remove, answer)` | Calls `remove(v)` for each active vertex in Euler order. |
 
-The structure may call `add` and `remove` for the same vertex several times.
-They must therefore be mutually inverse operations. After `run` finishes, the
-state contains the whole tree because the root's sack is retained.
+The second callback's signature selects the behavior at compile time. If
+both calls are valid, `remove(v)` takes precedence. Use `[&]() { clear(); }`
+to explicitly select the no-argument form.
+
+For a nonempty tree, the root's state is retained after `run`. Reset it
+yourself before another run. An empty tree invokes no callbacks.
+
+### Callback costs
+
+The traversal makes $O(N\log N)$ insertions and at most as many individual
+removals. It calls `clear()` once per light edge, at most $O(N)$ times.
+Clearing only the active entries keeps the total reset work within
+$O(N\log N)$ if each entry takes constant time. Resetting a full length-$N$
+array every time can take $O(N^2)$ on a star.
 
 ## Example
 
-This computes the number of distinct colors in every subtree:
+### Subtree maximum with `clear()`
+
+A maximum cannot be undone from its value alone. Resetting it takes constant
+time even when the discarded subtree is large.
+
+```cpp
+#include "graph/graph.hpp"
+#include "graph/tree/dsu_on_tree.hpp"
+
+#include <algorithm>
+#include <limits>
+#include <vector>
+
+int main() {
+    m1une::graph::Graph<int> graph(4);
+    graph.add_edge(0, 1);
+    graph.add_edge(0, 2);
+    graph.add_edge(1, 3);
+
+    std::vector<int> value = {-4, -3, 7, -1};
+    std::vector<int> answer(4);
+    int best = std::numeric_limits<int>::lowest();
+    m1une::tree::DsuOnTree dsu(graph);
+    dsu.run(
+        [&](int v) { best = std::max(best, value[v]); },
+        [&]() { best = std::numeric_limits<int>::lowest(); },
+        [&](int v) { answer[v] = best; }
+    );
+    // answer = {7, -1, 7, -1}
+}
+```
+
+### Distinct colors with `remove(v)`
 
 ```cpp
 #include "graph/graph.hpp"
