@@ -306,16 +306,25 @@ class DynamicWeightedRankSequence {
     Sum local_set_weight(int node, int position, const Sum& weight) {
         Node& current = _nodes[node];
         Sum old_weight = current.weights[position];
-        Sum delta = weight - old_weight;
+        // A sign change can overflow the delta even when both sums fit.
+        // In that case removing the old weight first stays between them.
+        bool crosses_zero = false;
+        if constexpr (std::numeric_limits<Sum>::is_integer &&
+                      std::numeric_limits<Sum>::is_signed) {
+            crosses_zero = (weight < 0) != (old_weight < 0);
+        }
+        const Sum delta = crosses_zero ? Sum{} : weight - old_weight;
+        auto replace = [&](Sum& total) {
+            if (crosses_zero) total = (total - old_weight) + weight;
+            else total = total + delta;
+        };
         current.weights[position] = weight;
         int group = position / GroupSize;
-        current.group_total_sums[group] =
-            current.group_total_sums[group] + delta;
-        current.chunk_total_sum = current.chunk_total_sum + delta;
+        replace(current.group_total_sums[group]);
+        replace(current.chunk_total_sum);
         if (!local_bit(node, position)) {
-            current.group_zero_sums[group] =
-                current.group_zero_sums[group] + delta;
-            current.chunk_zero_sum = current.chunk_zero_sum + delta;
+            replace(current.group_zero_sums[group]);
+            replace(current.chunk_zero_sum);
         }
         update(node);
         return old_weight;
@@ -1163,7 +1172,7 @@ class DynamicWeightedRankSequence {
 // By default, each value is also used as its weight.
 template <
     std::integral T,
-    typename Sum = T,
+    typename Sum = std::conditional_t<(sizeof(T) <= 4), long long, T>,
     int BitWidth = std::numeric_limits<std::make_unsigned_t<T>>::digits
 >
 requires(!std::same_as<std::remove_cv_t<T>, bool>)
@@ -1255,13 +1264,14 @@ class DynamicWaveletMatrixSum {
         return stats.right.zero_sum - stats.left.zero_sum;
     }
 
-    void build(const std::vector<T>& values, const std::vector<Sum>& weights) {
+    template <class Weight>
+    void build(const std::vector<T>& values, const std::vector<Weight>& weights) {
         assert(values.size() == weights.size());
         _size = int(values.size());
 
         std::vector<unsigned_type> current_keys(_size);
         std::vector<unsigned_type> next_keys(_size);
-        std::vector<Sum> current_weights(weights);
+        std::vector<Sum> current_weights(weights.begin(), weights.end());
         std::vector<Sum> next_weights(_size);
         for (int i = 0; i < _size; i++) {
             current_keys[i] = encode_key(values[i]);
@@ -1391,15 +1401,16 @@ class DynamicWaveletMatrixSum {
     explicit DynamicWaveletMatrixSum(const std::vector<T>& values)
         requires std::convertible_to<T, Sum>
     {
-        std::vector<Sum> weights;
-        weights.reserve(values.size());
-        for (T value : values) weights.push_back(static_cast<Sum>(value));
-        build(values, weights);
+        build(values, values);
     }
 
+    template <class Weight = Sum>
+    requires (std::same_as<Weight, Sum> ||
+              (std::same_as<Weight, T> && sizeof(T) <= 4 &&
+               std::same_as<Sum, long long>))
     DynamicWaveletMatrixSum(
         const std::vector<T>& values,
-        const std::vector<Sum>& weights
+        const std::vector<Weight>& weights
     ) {
         build(values, weights);
     }
@@ -1738,6 +1749,12 @@ class DynamicWaveletMatrixSum {
                );
     }
 };
+
+template <class T, class Weight>
+requires (!std::same_as<T, Weight>)
+DynamicWaveletMatrixSum(
+    const std::vector<T>&, const std::vector<Weight>&
+) -> DynamicWaveletMatrixSum<T, Weight>;
 
 }  // namespace ds
 }  // namespace m1une

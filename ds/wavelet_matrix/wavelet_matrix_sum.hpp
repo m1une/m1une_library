@@ -21,7 +21,7 @@ namespace ds {
 
 // A static wavelet matrix with additive weights.
 // By default, each value is also used as its weight.
-template <std::integral T, typename Sum = T>
+template <std::integral T, typename Sum = std::conditional_t<(sizeof(T) <= 4), long long, T>>
 requires(!std::same_as<std::remove_cv_t<T>, bool>)
 struct WaveletMatrixSum {
     using value_type = T;
@@ -149,6 +149,7 @@ struct WaveletMatrixSum {
         return result;
     }
 
+    // Prefix indices count only zero bits in this level.
     Sum zero_sum(int level, int l, int r) const {
         return _zero_prefix[level][r] - _zero_prefix[level][l];
     }
@@ -164,7 +165,7 @@ struct WaveletMatrixSum {
             int l1 = _matrix[level].rank1(l);
             int r1 = _matrix[level].rank1(r);
             if (bit(upper, level)) {
-                result = result + zero_sum(level, l, r);
+                result = result + zero_sum(level, l - l1, r - r1);
                 l = _zero_count[level] + l1;
                 r = _zero_count[level] + r1;
             } else {
@@ -195,18 +196,19 @@ struct WaveletMatrixSum {
         return result;
     }
 
-    void build(const std::vector<T>& values, const std::vector<Sum>& weights) {
+    template <class Weight>
+    void build(const std::vector<T>& values, const std::vector<Weight>& weights) {
         assert(values.size() == weights.size());
 
         std::vector<unsigned_type> current_keys(_n);
         std::vector<unsigned_type> next_keys(_n);
-        std::vector<Sum> current_weights(weights);
+        std::vector<Sum> current_weights(weights.begin(), weights.end());
         std::vector<Sum> next_weights(_n);
         for (int i = 0; i < _n; i++) current_keys[i] = encode(values[i]);
 
         _original_prefix.assign(std::size_t(_n) + 1, Sum{});
         for (int i = 0; i < _n; i++) {
-            _original_prefix[i + 1] = _original_prefix[i] + weights[i];
+            _original_prefix[i + 1] = _original_prefix[i] + current_weights[i];
         }
         if (_n == 0) {
             _final_prefix.assign(1, Sum{});
@@ -229,7 +231,6 @@ struct WaveletMatrixSum {
         _zero_prefix.reserve(_log);
         for (int level = 0; level < _log; level++) {
             _matrix.emplace_back(_n);
-            _zero_prefix.emplace_back(std::size_t(_n) + 1, Sum{});
             BitVector& bit_vector = _matrix.back();
             int shift = _log - 1 - level;
             int zeros = 0;
@@ -245,19 +246,9 @@ struct WaveletMatrixSum {
             }
             bit_vector.build();
 
-            std::vector<Sum>& prefix = _zero_prefix.back();
-            for (int base = 0; base < _n; base += 64) {
-                int count = std::min(64, _n - base);
-                std::uint64_t ones = bit_vector.bits[std::size_t(base) >> 6];
-                for (int offset = 0; offset < count; offset++) {
-                    int i = base + offset;
-                    prefix[i + 1] = prefix[i];
-                    if (((ones >> offset) & 1) == 0) {
-                        prefix[i + 1] = prefix[i + 1] + current_weights[i];
-                    }
-                }
-            }
-
+            auto& prefix = _zero_prefix.emplace_back(
+                std::size_t(zeros) + 1, Sum{}
+            );
             _zero_count[level] = zeros;
             int zero_pos = 0;
             int one_pos = zeros;
@@ -272,6 +263,7 @@ struct WaveletMatrixSum {
                     int offset = std::countr_zero(zeroes);
                     next_keys[zero_pos] = current_keys[base + offset];
                     next_weights[zero_pos] = current_weights[base + offset];
+                    prefix[zero_pos + 1] = prefix[zero_pos] + next_weights[zero_pos];
                     zero_pos++;
                     zeroes &= zeroes - 1;
                 }
@@ -310,15 +302,16 @@ struct WaveletMatrixSum {
           _key_prefix(0),
           _min_key(0),
           _max_key(0) {
-        std::vector<Sum> weights;
-        weights.reserve(values.size());
-        for (T value : values) weights.push_back(static_cast<Sum>(value));
-        build(values, weights);
+        build(values, values);
     }
 
+    template <class Weight = Sum>
+    requires (std::same_as<Weight, Sum> ||
+              (std::same_as<Weight, T> && sizeof(T) <= 4 &&
+               std::same_as<Sum, long long>))
     WaveletMatrixSum(
         const std::vector<T>& values,
-        const std::vector<Sum>& weights
+        const std::vector<Weight>& weights
     ) : _n(int(values.size())),
         _log(0),
         _key_prefix(0),
@@ -462,7 +455,7 @@ struct WaveletMatrixSum {
                 l = l0;
                 r = r0;
             } else {
-                result = result + zero_sum(level, l, r);
+                result = result + zero_sum(level, l0, r0);
                 k -= zeros;
                 l = _zero_count[level] + l1;
                 r = _zero_count[level] + r1;
@@ -489,7 +482,7 @@ struct WaveletMatrixSum {
             int l0 = l - l1;
             int r0 = r - r1;
             int zeros = r0 - l0;
-            Sum zero_result = result + zero_sum(level, l, r);
+            Sum zero_result = result + zero_sum(level, l0, r0);
             if (predicate(zero_result)) {
                 result = zero_result;
                 count += zeros;
@@ -529,7 +522,7 @@ struct WaveletMatrixSum {
             int l0 = l - l1;
             int r0 = r - r1;
             int ones = r1 - l1;
-            Sum zero_result = zero_sum(level, l, r);
+            Sum zero_result = zero_sum(level, l0, r0);
             Sum one_result = current_sum - zero_result;
             Sum candidate = result + one_result;
             if (predicate(candidate)) {
@@ -560,6 +553,12 @@ struct WaveletMatrixSum {
         return count + low;
     }
 };
+
+template <class T, class Weight>
+requires (!std::same_as<T, Weight>)
+WaveletMatrixSum(
+    const std::vector<T>&, const std::vector<Weight>&
+) -> WaveletMatrixSum<T, Weight>;
 
 }  // namespace ds
 }  // namespace m1une

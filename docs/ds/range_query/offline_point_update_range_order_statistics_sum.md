@@ -28,7 +28,7 @@ and `set(position, key)`. Both use the key as its own weight.
 
 int main() {
     using Tree =
-        m1une::ds::OfflinePointUpdateRangeOrderStatisticsSum<int, long long>;
+        m1une::ds::OfflinePointUpdateRangeOrderStatisticsSum<int>;
     std::vector<int> values = {4, 1, 7};
     std::vector<std::pair<int, int>> candidates;
     candidates.emplace_back(2, 5);
@@ -54,14 +54,21 @@ for integral keys.
 ## Construction
 
 ```cpp
-template <class T, class Sum = T>
+template <class T, class Sum = std::conditional_t<
+    std::is_integral_v<T> && (sizeof(T) <= 4), long long, T>>
 class OfflinePointUpdateRangeOrderStatisticsSum;
 ```
 
 | Constructor | Initial weights |
 | --- | --- |
 | `OfflinePointUpdateRangeOrderStatisticsSum(const std::vector<T>& initial_values, const std::vector<std::pair<int, T>>& update_candidates)` | Each key converted to `Sum`. |
-| `OfflinePointUpdateRangeOrderStatisticsSum(const std::vector<T>& initial_keys, const std::vector<Sum>& initial_weights, const std::vector<std::pair<int, T>>& update_candidates)` | One weight per key, in the same order. |
+| `template <class Weight = Sum> OfflinePointUpdateRangeOrderStatisticsSum(const std::vector<T>& initial_keys, const std::vector<Weight>& initial_weights, const std::vector<std::pair<int, T>>& update_candidates)` | One weight per key, in the same order. |
+
+`Sum` defaults to `long long` for integral keys of at most four bytes and
+to `T` otherwise. `Weight` defaults to `Sum`. When `T` is an integral type of at most four
+bytes and `Sum` is `long long`, the constructor also accepts `std::vector<T>`
+for weights. For example, you can pass two `std::vector<int>` arrays and
+still get `long long` sums.
 
 Pass candidates as `(position, key)` pairs in any order. Duplicates are
 allowed. Positions are zero-based and all ranges are half-open. Invalid
@@ -106,6 +113,10 @@ All updates take $O(H\log N)$ time and change the array in place.
 | `void set_value(int position, T key)` | `key` | Unchanged |
 | `void set_weight(int position, const Sum& new_weight)` | Unchanged | `new_weight` |
 | `void add_weight(int position, const Sum& delta)` | Unchanged | Old weight plus `delta` |
+
+For signed integer weights, `set_weight` can replace a weight even when
+the difference between the new and old weights would overflow `Sum`.
+The weights and aggregate sums must still fit in `Sum`.
 
 ## Range queries
 
@@ -173,7 +184,8 @@ the threshold. Both methods return `std::nullopt` if the total is too small.
 A segment tree over the compressed keys stores a Fenwick tree of counts and
 weights at each node. Each Fenwick tree covers only the positions that can
 reach that node. Registration precomputes the local index at every node on
-each candidate's path.
+each candidate's path. This takes $MH$ local indices. The compressed key
+determines the leaf, so the tree can recover ancestor IDs during an update.
 
 An update finds the candidate once, removes the old contribution and adds
 the new one using those indices. Updates and queries allocate no memory.

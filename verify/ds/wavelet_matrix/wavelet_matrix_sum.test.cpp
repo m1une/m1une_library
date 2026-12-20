@@ -8,10 +8,49 @@
 #include "../../../utilities/fast_io.hpp"
 #include <limits>
 #include <numeric>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 namespace {
+
+void test_sum_types() {
+    using m1une::ds::WaveletMatrixSum;
+    const std::vector<int> billion(3, 1'000'000'000);
+    const std::vector<int> keys = {0, 1, 0};
+    WaveletMatrixSum<int> values(billion);
+    WaveletMatrixSum<int> weighted(keys, billion);
+    WaveletMatrixSum deduced(keys, billion);
+    static_assert(std::is_same_v<decltype(deduced), WaveletMatrixSum<int>>);
+    static_assert(std::is_same_v<decltype(values.range_sum(0, 3)), long long>);
+    assert(values.range_sum(0, 3) == 3'000'000'000LL);
+    assert(weighted.sum_k_smallest(0, 3, 3) == 3'000'000'000LL);
+    assert(weighted.range_sum(0, 3, 1) == 2'000'000'000LL);
+
+    WaveletMatrixSum<int, int> narrow(keys);
+    static_assert(std::is_same_v<decltype(narrow.range_sum(0, 3)), int>);
+    assert(narrow.range_sum(0, 3) == 1);
+    WaveletMatrixSum<unsigned> large(std::vector<unsigned>{~0U, ~0U});
+    assert(large.range_sum(0, 2) == 2LL * ~0U);
+}
+
+void test_packed_prefixes() {
+    using m1une::ds::WaveletMatrixSum;
+    // Cross a word boundary with levels containing almost all ones or zeros.
+    std::vector<int> keys(130, 7);
+    keys[63] = 0;
+    keys[64] = 8;
+    keys[128] = 15;
+    std::vector<int> weights(130, 1);
+    weights[63] = 2;
+    weights[128] = 3;
+    WaveletMatrixSum<int> matrix(keys, weights);
+    assert(matrix.range_sum(62, 129, 8) == 66);
+    assert(matrix.sum_k_smallest(62, 129, 66) == 67);
+    auto ok = [](long long sum) { return sum <= 4; };
+    assert(matrix.max_count_smallest(62, 129, ok) == 3);
+    assert(matrix.max_count_largest(62, 129, ok) == 2);
+}
 
 void test_value_sums() {
     std::vector<long long> values;
@@ -176,6 +215,8 @@ void test_randomized() {
 }  // namespace
 
 int main() {
+    test_sum_types();
+    test_packed_prefixes();
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

@@ -9,7 +9,8 @@ documentation_of: ../../../ds/wavelet_matrix/dynamic_wavelet_matrix_sum.hpp
 key and an additive weight at every position of a dynamic sequence. It supports
 indexed insertion, erasure, key and weight updates, range order statistics, and
 sums selected by an index interval and a key interval. `BitWidth` defaults to
-the full width of `T`, so existing one- and two-argument uses are unchanged.
+the full width of `T`. `Sum` defaults to `long long` for keys of at most four
+bytes and to `T` otherwise.
 
 Passing only a key uses that key as its weight, which gives ordinary sums of
 the stored values. The overloads taking a separate `Sum` can instead maintain
@@ -46,7 +47,12 @@ occasionally split or merge.
 | --- | --- | --- |
 | `DynamicWaveletMatrixSum()` | Constructs an empty sequence. | $O(B)$ |
 | `explicit DynamicWaveletMatrixSum(const std::vector<T>& values)` | Builds keys from `values` and uses each key as its weight. | $O(BN)$ |
-| `DynamicWaveletMatrixSum(const std::vector<T>& values, const std::vector<Sum>& weights)` | Builds separate keys and weights; the vector lengths must match. | $O(BN)$ |
+| `template <class Weight = Sum> DynamicWaveletMatrixSum(const std::vector<T>& values, const std::vector<Weight>& weights)` | Builds separate keys and weights; the vector lengths must match. | $O(BN)$ |
+
+`Weight` defaults to `Sum`. When `T` is an integral type of at most four
+bytes and `Sum` is `long long`, the constructor also accepts `std::vector<T>`
+for weights. For example, you can pass two `std::vector<int>` arrays and
+still get `long long` sums.
 
 ## Sequence Methods
 
@@ -72,6 +78,10 @@ occasionally split or merge.
 
 `position == size()` is allowed for insertion. All other positions must refer
 to an existing element.
+
+For signed integer weights, `set_weight` can replace a weight even when
+the difference between the new and old weights would overflow `Sum`.
+The weights and aggregate sums must still fit in `Sum`.
 
 ## Query Methods
 
@@ -113,6 +123,7 @@ chunk. Index, range, and `k` bounds are asserted.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "ds/wavelet_matrix/dynamic_wavelet_matrix_sum.hpp"
 

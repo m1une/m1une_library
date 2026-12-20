@@ -8,10 +8,49 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 namespace {
+
+void test_sum_types() {
+    using m1une::ds::DynamicWaveletMatrixSum;
+    const std::vector<int> billion(3, 1'000'000'000);
+    const std::vector<int> keys = {0, 1, 0};
+    DynamicWaveletMatrixSum<int> values(billion);
+    DynamicWaveletMatrixSum<int> weighted(keys, billion);
+    DynamicWaveletMatrixSum deduced(keys, billion);
+    static_assert(std::is_same_v<decltype(deduced), DynamicWaveletMatrixSum<int>>);
+    static_assert(std::is_same_v<decltype(values.range_sum(0, 3)), long long>);
+    assert(values.range_sum(0, 3) == 3'000'000'000LL);
+    assert(weighted.sum_k_smallest(0, 3, 3) == 3'000'000'000LL);
+    assert(weighted.range_sum(0, 3, 1) == 2'000'000'000LL);
+
+    DynamicWaveletMatrixSum<int, int> narrow(keys);
+    static_assert(std::is_same_v<decltype(narrow.range_sum(0, 3)), int>);
+    assert(narrow.range_sum(0, 3) == 1);
+}
+
+void test_weight_replacement() {
+    using m1une::ds::DynamicWaveletMatrixSum;
+    constexpr auto low = std::numeric_limits<long long>::min();
+    constexpr auto high = std::numeric_limits<long long>::max();
+    DynamicWaveletMatrixSum<int> tree(std::vector<int>{0}, std::vector<long long>{low});
+    for (long long weight : {0LL, low, high, low, 0LL}) {
+        tree.set_weight(0, weight);
+        assert(tree.weight(0) == weight);
+        assert(tree.range_sum(0, 1) == weight);
+        assert(tree.sum_k_smallest(0, 1, 1) == weight);
+    }
+
+    // Removing -1 before adding -2 would temporarily exceed the sum type.
+    std::vector<int> keys(4, 0);
+    std::vector<long long> weights = {-1, high, 1, 0};
+    DynamicWaveletMatrixSum<int> same_sign(keys, weights);
+    same_sign.set_weight(0, -2);
+    assert(same_sign.range_sum(0, 4) == high - 1);
+}
 
 using Matrix = m1une::ds::DynamicWaveletMatrixSum<int, long long>;
 
@@ -413,6 +452,8 @@ struct Query {
 }  // namespace
 
 int main() {
+    test_sum_types();
+    test_weight_replacement();
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

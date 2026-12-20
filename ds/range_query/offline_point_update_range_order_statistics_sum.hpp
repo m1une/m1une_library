@@ -40,7 +40,8 @@ inline ConstructionProfile get_construction_profile() {
 }  // namespace offline_point_update_range_order_statistics_sum_detail
 
 // Fixed-length point updates and range order statistics with offline keys.
-template <class T, class Sum = T>
+template <class T, class Sum = std::conditional_t<
+    std::is_integral_v<T> && (sizeof(T) <= 4), long long, T>>
 class OfflinePointUpdateRangeOrderStatisticsSum {
    private:
     struct Aggregate {
@@ -51,17 +52,6 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
     struct NodeInfo {
         int position_offset = 0;
         int position_count = 0;
-        int fenwick_offset = 0;
-    };
-
-    struct Handle {
-        int node = 0;
-        int local_position = 0;
-    };
-
-    struct CandidateState {
-        int key_index = 0;
-        int handle_offset = 0;
     };
 
     int _size = 0;
@@ -74,8 +64,9 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
     std::vector<int> _fenwick_counts;
     std::vector<Sum> _fenwick_sums;
     std::vector<int> _state_offsets;
-    std::vector<CandidateState> _states;
-    std::vector<Handle> _handles;
+    std::vector<int> _state_keys;
+    // Each state stores one local position per level, from root to leaf.
+    std::vector<int> _local_positions;
     std::vector<int> _current_states;
     std::vector<Sum> _current_weights;
 
@@ -100,21 +91,21 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
 
     int find_candidate_state(int position, const T& key) const {
         assert(0 <= position && position < _size);
-        auto first = _states.begin() + _state_offsets[position];
-        auto last = _states.begin() + _state_offsets[position + 1];
+        auto first = _state_keys.begin() + _state_offsets[position];
+        auto last = _state_keys.begin() + _state_offsets[position + 1];
         auto iterator = std::lower_bound(
             first,
             last,
             key,
-            [&](const CandidateState& state, const T& value) {
-                return _compressed_keys[state.key_index] < value;
+            [&](int key_index, const T& value) {
+                return _compressed_keys[key_index] < value;
             }
         );
         if (iterator == last ||
-            !equivalent(_compressed_keys[iterator->key_index], key)) {
+            !equivalent(_compressed_keys[*iterator], key)) {
             return -1;
         }
-        return int(iterator - _states.begin());
+        return int(iterator - _state_keys.begin());
     }
 
     int node_position_lower_bound(int node, int original_position) const {
@@ -131,7 +122,7 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
         for (int position = right; position > 0;
              position -= position & -position) {
             result +=
-                _fenwick_counts[info.fenwick_offset + position - 1];
+                _fenwick_counts[info.position_offset + position - 1];
         }
         return result;
     }
@@ -142,60 +133,37 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
         for (int position = right; position > 0;
              position -= position & -position) {
             result = result +
-                     _fenwick_sums[info.fenwick_offset + position - 1];
+                     _fenwick_sums[info.position_offset + position - 1];
         }
         return result;
     }
 
-    void fenwick_add(
-        const Handle& handle,
-        int count_delta,
-        const Sum& sum_delta
-    ) {
-        const NodeInfo& info = _nodes[handle.node];
-        for (int position = handle.local_position + 1;
-             position <= info.position_count;
-             position += position & -position) {
-            int index = info.fenwick_offset + position - 1;
-            _fenwick_counts[index] += count_delta;
-            _fenwick_sums[index] = _fenwick_sums[index] + sum_delta;
-        }
-    }
-
-    void fenwick_subtract(
-        const Handle& handle,
-        int count_delta,
-        const Sum& sum_delta
-    ) {
-        const NodeInfo& info = _nodes[handle.node];
-        for (int position = handle.local_position + 1;
-             position <= info.position_count;
-             position += position & -position) {
-            int index = info.fenwick_offset + position - 1;
-            _fenwick_counts[index] -= count_delta;
-            _fenwick_sums[index] = _fenwick_sums[index] - sum_delta;
+    // The leaf determines every ancestor, so no node IDs need to be stored.
+    template <int CountDelta, class Update>
+    void update_state(int state, Update update_sum) {
+        const int offset = state * (_height + 1);
+        const int leaf = _tree_base + _state_keys[state];
+        for (int depth = 0; depth <= _height; ++depth) {
+            const NodeInfo& info = _nodes[leaf >> (_height - depth)];
+            for (int i = _local_positions[offset + depth] + 1;
+                 i <= info.position_count; i += i & -i) {
+                int index = info.position_offset + i - 1;
+                if constexpr (CountDelta != 0) _fenwick_counts[index] += CountDelta;
+                _fenwick_sums[index] = update_sum(_fenwick_sums[index]);
+            }
         }
     }
 
     void activate_state(int state, const Sum& weight) {
-        int handle_offset = _states[state].handle_offset;
-        for (int depth = 0; depth <= _height; depth++) {
-            fenwick_add(_handles[handle_offset + depth], 1, weight);
-        }
+        update_state<1>(state, [&](const Sum& sum) { return sum + weight; });
     }
 
     void deactivate_state(int state, const Sum& weight) {
-        int handle_offset = _states[state].handle_offset;
-        for (int depth = 0; depth <= _height; depth++) {
-            fenwick_subtract(_handles[handle_offset + depth], 1, weight);
-        }
+        update_state<-1>(state, [&](const Sum& sum) { return sum - weight; });
     }
 
     void add_to_state(int state, const Sum& delta) {
-        int handle_offset = _states[state].handle_offset;
-        for (int depth = 0; depth <= _height; depth++) {
-            fenwick_add(_handles[handle_offset + depth], 0, delta);
-        }
+        update_state<0>(state, [&](const Sum& sum) { return sum + delta; });
     }
 
     Aggregate range_query(int node, int left, int right) const {
@@ -247,11 +215,11 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
             int next = position + step;
             if (next <= info.position_count &&
                 accumulated +
-                        _fenwick_counts[info.fenwick_offset + next - 1] <
+                        _fenwick_counts[info.position_offset + next - 1] <
                     target) {
                 position = next;
                 accumulated +=
-                    _fenwick_counts[info.fenwick_offset + next - 1];
+                    _fenwick_counts[info.position_offset + next - 1];
             }
         }
         return position;
@@ -267,7 +235,7 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
             if (next <= info.position_count) {
                 Sum candidate =
                     accumulated +
-                    _fenwick_sums[info.fenwick_offset + next - 1];
+                    _fenwick_sums[info.position_offset + next - 1];
                 if (candidate < target) {
                     position = next;
                     accumulated = candidate;
@@ -293,7 +261,7 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
             if (next <= maximum_length) {
                 Sum candidate =
                     accumulated +
-                    _fenwick_sums[info.fenwick_offset + next - 1];
+                    _fenwick_sums[info.position_offset + next - 1];
                 if (!(target < candidate)) {
                     position = next;
                     accumulated = candidate;
@@ -383,19 +351,31 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
     void replace(int position, int state, const Sum& weight) {
         int old_state = _current_states[position];
         Sum old_weight = _current_weights[position];
-        if (state == old_state) {
-            add_to_state(state, weight - old_weight);
-        } else {
+        bool crosses_zero = false;
+        if constexpr (std::numeric_limits<Sum>::is_integer &&
+                      std::numeric_limits<Sum>::is_signed) {
+            crosses_zero = (weight < 0) != (old_weight < 0);
+        }
+        if (state != old_state) {
             deactivate_state(old_state, old_weight);
             activate_state(state, weight);
             _current_states[position] = state;
+        } else if (crosses_zero) {
+            // The delta may overflow, but removing the old weight first
+            // stays between the old and new sums.
+            update_state<0>(state, [&](const Sum& sum) {
+                return (sum - old_weight) + weight;
+            });
+        } else {
+            add_to_state(state, weight - old_weight);
         }
         _current_weights[position] = weight;
     }
 
+    template <class Weight>
     void build(
         const std::vector<T>& initial_keys,
-        const std::vector<Sum>& initial_weights,
+        const std::vector<Weight>& initial_weights,
         const std::vector<std::pair<int, T>>& update_candidates
     ) {
 #ifdef M1UNE_OFFLINE_POINT_UPDATE_RANGE_ORDER_STATISTICS_SUM_PROFILE
@@ -485,7 +465,6 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
             NodeInfo& info = _nodes[node];
             info.position_offset = as_int(_registered_positions.size());
             info.position_count = as_int(positions.size());
-            info.fenwick_offset = info.position_offset;
             _registered_positions.insert(
                 _registered_positions.end(),
                 positions.begin(),
@@ -505,17 +484,14 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
 #endif
 
         _state_offsets.assign(_size + 1, 0);
-        _states.clear();
-        _states.reserve(state_count);
-        _handles.clear();
-        _handles.reserve(state_count * std::size_t(_height + 1));
+        _state_keys.clear();
+        _state_keys.reserve(state_count);
+        _local_positions.clear();
+        _local_positions.reserve(state_count * std::size_t(_height + 1));
         for (int position = 0; position < _size; position++) {
-            _state_offsets[position] = as_int(_states.size());
+            _state_offsets[position] = as_int(_state_keys.size());
             for (int compressed : candidate_keys[position]) {
-                CandidateState state;
-                state.key_index = compressed;
-                state.handle_offset = as_int(_handles.size());
-                _states.push_back(state);
+                _state_keys.push_back(compressed);
                 int leaf = _tree_base + compressed;
                 for (int shift = _height; shift >= 0; shift--) {
                     int node = leaf >> shift;
@@ -527,11 +503,11 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
                             _nodes[node].position_offset + local_position
                         ] == position
                     );
-                    _handles.push_back(Handle{node, local_position});
+                    _local_positions.push_back(local_position);
                 }
             }
         }
-        _state_offsets[_size] = as_int(_states.size());
+        _state_offsets[_size] = as_int(_state_keys.size());
         std::vector<std::vector<int>>().swap(candidate_keys);
 #ifdef M1UNE_OFFLINE_POINT_UPDATE_RANGE_ORDER_STATISTICS_SUM_PROFILE
         auto handle_end = ProfileClock::now();
@@ -543,12 +519,12 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
 #endif
 
         _current_states.resize(_size);
-        _current_weights = initial_weights;
+        _current_weights.assign(initial_weights.begin(), initial_weights.end());
         for (int position = 0; position < _size; position++) {
             int state = find_candidate_state(position, initial_keys[position]);
             assert(state != -1);
             _current_states[position] = state;
-            activate_state(state, initial_weights[position]);
+            activate_state(state, _current_weights[position]);
         }
 #ifdef M1UNE_OFFLINE_POINT_UPDATE_RANGE_ORDER_STATISTICS_SUM_PROFILE
         auto initialization_end = ProfileClock::now();
@@ -564,17 +540,16 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
         const std::vector<T>& initial_values,
         const std::vector<std::pair<int, T>>& update_candidates
     ) requires std::convertible_to<T, Sum> {
-        std::vector<Sum> weights;
-        weights.reserve(initial_values.size());
-        for (const T& value : initial_values) {
-            weights.push_back(static_cast<Sum>(value));
-        }
-        build(initial_values, weights, update_candidates);
+        build(initial_values, initial_values, update_candidates);
     }
 
+    template <class Weight = Sum>
+    requires (std::same_as<Weight, Sum> ||
+              (std::same_as<Weight, T> && std::integral<T> &&
+               sizeof(T) <= 4 && std::same_as<Sum, long long>))
     OfflinePointUpdateRangeOrderStatisticsSum(
         const std::vector<T>& initial_keys,
-        const std::vector<Sum>& initial_weights,
+        const std::vector<Weight>& initial_weights,
         const std::vector<std::pair<int, T>>& update_candidates
     ) {
         build(initial_keys, initial_weights, update_candidates);
@@ -590,9 +565,7 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
 
     T access(int position) const {
         assert(0 <= position && position < _size);
-        return _compressed_keys[
-            _states[_current_states[position]].key_index
-        ];
+        return _compressed_keys[_state_keys[_current_states[position]]];
     }
 
     T operator[](int position) const {
@@ -882,6 +855,13 @@ class OfflinePointUpdateRangeOrderStatisticsSum {
                         );
     }
 };
+
+template <class T, class Weight>
+requires (!std::same_as<T, Weight>)
+OfflinePointUpdateRangeOrderStatisticsSum(
+    const std::vector<T>&, const std::vector<Weight>&,
+    const std::vector<std::pair<int, T>>&
+) -> OfflinePointUpdateRangeOrderStatisticsSum<T, Weight>;
 
 }  // namespace ds
 }  // namespace m1une

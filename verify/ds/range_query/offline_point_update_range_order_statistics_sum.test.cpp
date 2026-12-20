@@ -5,12 +5,52 @@
 
 #include <algorithm>
 #include <cassert>
+#include <limits>
 #include <optional>
 #include <random>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 namespace {
+
+void test_sum_types() {
+    using m1une::ds::OfflinePointUpdateRangeOrderStatisticsSum;
+    const std::vector<int> billion(3, 1'000'000'000);
+    const std::vector<int> keys = {0, 1, 0};
+    OfflinePointUpdateRangeOrderStatisticsSum<int> values(billion, {});
+    OfflinePointUpdateRangeOrderStatisticsSum<int> weighted(keys, billion, {});
+    OfflinePointUpdateRangeOrderStatisticsSum deduced(keys, billion, {});
+    static_assert(std::is_same_v<decltype(deduced), decltype(values)>);
+    static_assert(std::is_same_v<decltype(values.range_sum(0, 3)), long long>);
+    assert(values.range_sum(0, 3) == 3'000'000'000LL);
+    assert(weighted.sum_k_smallest(0, 3, 3) == 3'000'000'000LL);
+    assert(weighted.range_sum(0, 3, 1) == 2'000'000'000LL);
+
+    OfflinePointUpdateRangeOrderStatisticsSum<int, int> narrow(keys, {});
+    static_assert(std::is_same_v<decltype(narrow.range_sum(0, 3)), int>);
+    assert(narrow.range_sum(0, 3) == 1);
+}
+
+void test_weight_replacement() {
+    using Tree = m1une::ds::OfflinePointUpdateRangeOrderStatisticsSum<int>;
+    constexpr auto low = std::numeric_limits<long long>::min();
+    constexpr auto high = std::numeric_limits<long long>::max();
+    Tree tree(std::vector<int>{0}, std::vector<long long>{low}, {});
+    for (long long weight : {0LL, low, high, low, 0LL}) {
+        tree.set_weight(0, weight);
+        assert(tree.weight(0) == weight);
+        assert(tree.range_sum(0, 1) == weight);
+        assert(tree.sum_k_smallest(0, 1, 1) == weight);
+    }
+
+    // Removing -1 before adding -2 would temporarily exceed the sum type.
+    std::vector<int> keys(4, 0);
+    std::vector<long long> weights = {-1, high, 1, 0};
+    Tree same_sign(keys, weights, {});
+    same_sign.set_weight(0, -2);
+    assert(same_sign.range_sum(0, 4) == high - 1);
+}
 
 using Tree = m1une::ds::OfflinePointUpdateRangeOrderStatisticsSum<int, long long>;
 
@@ -139,6 +179,8 @@ struct Query {
 }  // namespace
 
 int main() {
+    test_sum_types();
+    test_weight_replacement();
     test_randomized();
     m1une::utilities::FastInput input;
     m1une::utilities::FastOutput output;
