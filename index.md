@@ -1457,6 +1457,11 @@ data:
     - icon: ':heavy_check_mark:'
       path: string/z_algorithm.hpp
       title: Z Algorithm
+  - name: string/detail
+    pages:
+    - icon: ':heavy_check_mark:'
+      path: string/detail/symbols.hpp
+      title: string/detail/symbols.hpp
   - name: utilities
     pages:
     - icon: ':heavy_check_mark:'

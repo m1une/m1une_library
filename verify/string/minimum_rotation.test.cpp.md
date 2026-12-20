@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: string/detail/symbols.hpp
+    title: string/detail/symbols.hpp
+  - icon: ':heavy_check_mark:'
     path: string/minimum_rotation.hpp
     title: Minimum Rotation
   - icon: ':heavy_check_mark:'
@@ -19,11 +22,19 @@ data:
     - https://judge.yosupo.jp/problem/aplusb
   bundledCode: "#line 1 \"verify/string/minimum_rotation.test.cpp\"\n#define PROBLEM\
     \ \"https://judge.yosupo.jp/problem/aplusb\"\n\n#line 1 \"string/minimum_rotation.hpp\"\
-    \n\n\n\nnamespace m1une {\nnamespace string {\n\n// Returns the smallest starting\
-    \ index of a lexicographically minimum cyclic shift.\ntemplate <class Sequence>\n\
-    int minimum_cyclic_shift(const Sequence& sequence) {\n    const int size = int(sequence.size());\n\
-    \    if (size == 0) return 0;\n\n    auto less = [&](int left, int right) {\n\
-    \        return sequence[left < size ? left : left - size] <\n               sequence[right\
+    \n\n\n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n#include\
+    \ <string_view>\n\nnamespace m1une::string::detail {\n\ntemplate <class Sequence>\n\
+    constexpr const Sequence& symbols(const Sequence& sequence) {\n    return sequence;\n\
+    }\n\n// A literal includes a trailing null in its array extent. Keep embedded\
+    \ nulls\n// and all characters in non-terminated buffers.\ntemplate <std::size_t\
+    \ N>\nconstexpr std::string_view symbols(const char (&text)[N]) {\n    return\
+    \ {text, N - (text[N - 1] == '\\0')};\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 5 \"string/minimum_rotation.hpp\"\n\nnamespace m1une {\nnamespace string\
+    \ {\n\n// Returns the smallest starting index of a lexicographically minimum cyclic\
+    \ shift.\ntemplate <class Sequence>\nint minimum_cyclic_shift(const Sequence&\
+    \ sequence) {\n    const int size = int(detail::symbols(sequence).size());\n \
+    \   if (size == 0) return 0;\n\n    auto less = [&](int left, int right) {\n \
+    \       return sequence[left < size ? left : left - size] <\n               sequence[right\
     \ < size ? right : right - size];\n    };\n\n    int answer = 0;\n    int start\
     \ = 0;\n    while (start < size) {\n        answer = start;\n        int scan\
     \ = start + 1;\n        int matched = start;\n        while (scan < 2 * size &&\
@@ -34,9 +45,9 @@ data:
     \ answer;\n}\n\n}  // namespace string\n}  // namespace m1une\n\n\n#line 4 \"\
     verify/string/minimum_rotation.test.cpp\"\n\n#include <cassert>\n#include <cstdint>\n\
     #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#include <algorithm>\n#include <array>\n\
-    #include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include <cstdio>\n\
-    #include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#include\
-    \ <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
+    #include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n#include\
+    \ <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n\
+    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
     #include <utility>\n#include <unistd.h>\n#include <vector>\n\nnamespace m1une\
     \ {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n//\
     \ Shared with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
@@ -392,11 +403,12 @@ data:
     n';\n}\n"
   dependsOn:
   - string/minimum_rotation.hpp
+  - string/detail/symbols.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/string/minimum_rotation.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/minimum_rotation.test.cpp

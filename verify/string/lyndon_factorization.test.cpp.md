@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: string/detail/symbols.hpp
+    title: string/detail/symbols.hpp
+  - icon: ':heavy_check_mark:'
     path: string/lyndon_factorization.hpp
     title: Lyndon Factorization
   - icon: ':heavy_check_mark:'
@@ -23,11 +26,19 @@ data:
   bundledCode: "#line 1 \"verify/string/lyndon_factorization.test.cpp\"\n#define PROBLEM\
     \ \"https://judge.yosupo.jp/problem/lyndon_factorization\"\n\n#line 1 \"string/lyndon_factorization.hpp\"\
     \n\n\n\n#include <utility>\n#include <vector>\n\n#line 1 \"string/minimum_rotation.hpp\"\
-    \n\n\n\nnamespace m1une {\nnamespace string {\n\n// Returns the smallest starting\
-    \ index of a lexicographically minimum cyclic shift.\ntemplate <class Sequence>\n\
-    int minimum_cyclic_shift(const Sequence& sequence) {\n    const int size = int(sequence.size());\n\
-    \    if (size == 0) return 0;\n\n    auto less = [&](int left, int right) {\n\
-    \        return sequence[left < size ? left : left - size] <\n               sequence[right\
+    \n\n\n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n#include\
+    \ <string_view>\n\nnamespace m1une::string::detail {\n\ntemplate <class Sequence>\n\
+    constexpr const Sequence& symbols(const Sequence& sequence) {\n    return sequence;\n\
+    }\n\n// A literal includes a trailing null in its array extent. Keep embedded\
+    \ nulls\n// and all characters in non-terminated buffers.\ntemplate <std::size_t\
+    \ N>\nconstexpr std::string_view symbols(const char (&text)[N]) {\n    return\
+    \ {text, N - (text[N - 1] == '\\0')};\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 5 \"string/minimum_rotation.hpp\"\n\nnamespace m1une {\nnamespace string\
+    \ {\n\n// Returns the smallest starting index of a lexicographically minimum cyclic\
+    \ shift.\ntemplate <class Sequence>\nint minimum_cyclic_shift(const Sequence&\
+    \ sequence) {\n    const int size = int(detail::symbols(sequence).size());\n \
+    \   if (size == 0) return 0;\n\n    auto less = [&](int left, int right) {\n \
+    \       return sequence[left < size ? left : left - size] <\n               sequence[right\
     \ < size ? right : right - size];\n    };\n\n    int answer = 0;\n    int start\
     \ = 0;\n    while (start < size) {\n        answer = start;\n        int scan\
     \ = start + 1;\n        int matched = start;\n        while (scan < 2 * size &&\
@@ -36,10 +47,11 @@ data:
     \          }\n            scan++;\n        }\n\n        const int period = scan\
     \ - matched;\n        while (start <= matched) start += period;\n    }\n    return\
     \ answer;\n}\n\n}  // namespace string\n}  // namespace m1une\n\n\n#line 8 \"\
-    string/lyndon_factorization.hpp\"\n\nnamespace m1une {\nnamespace string {\n\n\
-    // Returns boundaries 0 = a[0] < a[1] < ... < a[k] = sequence.size()\n// of the\
-    \ Lyndon factorization.\ntemplate <class Sequence>\nstd::vector<int> lyndon_factor_boundaries(const\
-    \ Sequence& sequence) {\n    int n = int(sequence.size());\n    std::vector<int>\
+    string/lyndon_factorization.hpp\"\n\n#line 10 \"string/lyndon_factorization.hpp\"\
+    \n\nnamespace m1une {\nnamespace string {\n\n// Returns boundaries 0 = a[0] <\
+    \ a[1] < ... < a[k] = sequence.size()\n// of the Lyndon factorization.\ntemplate\
+    \ <class Sequence>\nstd::vector<int> lyndon_factor_boundaries(const Sequence&\
+    \ sequence) {\n    int n = int(detail::symbols(sequence).size());\n    std::vector<int>\
     \ boundaries;\n    boundaries.push_back(0);\n\n    int i = 0;\n    while (i <\
     \ n) {\n        int j = i + 1;\n        int k = i;\n        while (j < n && !(sequence[j]\
     \ < sequence[k])) {\n            if (sequence[k] < sequence[j]) {\n          \
@@ -56,17 +68,18 @@ data:
     }  // namespace m1une\n\n\n#line 4 \"verify/string/lyndon_factorization.test.cpp\"\
     \n\n#include <cassert>\n#include <cstdint>\n#line 1 \"utilities/fast_io.hpp\"\n\
     \n\n\n#include <algorithm>\n#include <array>\n#include <cerrno>\n#include <charconv>\n\
-    #include <cstddef>\n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\
-    \n#include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
-    #include <type_traits>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n\
-    #line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
-    \nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
-    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
-    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
-    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
-    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
-    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
-    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    #line 9 \"utilities/fast_io.hpp\"\n#include <cstdio>\n#include <cstdlib>\n#line\
+    \ 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#include <iterator>\n#include\
+    \ <string>\n#include <sys/stat.h>\n#include <type_traits>\n#line 18 \"utilities/fast_io.hpp\"\
+    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
+    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
+    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
+    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
+    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
+    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
+    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
+    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -470,11 +483,12 @@ data:
   dependsOn:
   - string/lyndon_factorization.hpp
   - string/minimum_rotation.hpp
+  - string/detail/symbols.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/string/lyndon_factorization.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/lyndon_factorization.test.cpp

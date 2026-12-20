@@ -716,8 +716,8 @@ data:
   timestamp: '2026-12-20 18:06:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/persistent_cow.test.cpp
   - verify/ds/segtree/persistent_segtree_beats.test.cpp
+  - verify/ds/persistent_cow.test.cpp
 documentation_of: ds/segtree/persistent_segtree_beats.hpp
 layout: document
 title: Persistent Segment Tree Beats

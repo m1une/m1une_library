@@ -541,8 +541,8 @@ data:
   timestamp: '2026-12-20 18:06:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/persistent_cow.test.cpp
   - verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
+  - verify/ds/persistent_cow.test.cpp
 documentation_of: ds/segtree/persistent_dynamic_lazy_segtree.hpp
 layout: document
 title: Persistent Dynamic Lazy Segment Tree

@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: string/detail/symbols.hpp
+    title: string/detail/symbols.hpp
+  - icon: ':heavy_check_mark:'
     path: string/kmp.hpp
     title: Knuth-Morris-Pratt
   - icon: ':heavy_check_mark:'
@@ -18,37 +21,46 @@ data:
     links:
     - https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=ALDS1_14_B
   bundledCode: "#line 1 \"verify/string/kmp.test.cpp\"\n#define PROBLEM \"https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=ALDS1_14_B\"\
-    \n\n#line 1 \"string/kmp.hpp\"\n\n\n\n#include <vector>\n\nnamespace m1une {\n\
-    namespace string {\n\n// Returns the KMP prefix function.\ntemplate <class Sequence>\n\
-    std::vector<int> prefix_function(const Sequence& sequence) {\n    int n = int(sequence.size());\n\
-    \    std::vector<int> prefix(n);\n    for (int i = 1; i < n; i++) {\n        int\
-    \ j = prefix[i - 1];\n        while (j > 0 && sequence[i] != sequence[j]) {\n\
-    \            j = prefix[j - 1];\n        }\n        if (sequence[i] == sequence[j])\
-    \ j++;\n        prefix[i] = j;\n    }\n    return prefix;\n}\n\n// Returns every\
-    \ starting position where pattern occurs in text.\n// An empty pattern occurs\
-    \ at every position from 0 through text.size().\ntemplate <class Text, class Pattern>\n\
-    std::vector<int> kmp_search(const Text& text, const Pattern& pattern) {\n    int\
-    \ n = int(text.size());\n    int m = int(pattern.size());\n    if (m == 0) {\n\
-    \        std::vector<int> occurrences(n + 1);\n        for (int i = 0; i <= n;\
-    \ i++) occurrences[i] = i;\n        return occurrences;\n    }\n\n    std::vector<int>\
-    \ prefix = prefix_function(pattern);\n    std::vector<int> occurrences;\n    int\
-    \ matched = 0;\n    for (int i = 0; i < n; i++) {\n        while (matched > 0\
-    \ && text[i] != pattern[matched]) {\n            matched = prefix[matched - 1];\n\
-    \        }\n        if (text[i] == pattern[matched]) matched++;\n        if (matched\
-    \ == m) {\n            occurrences.push_back(i - m + 1);\n            matched\
-    \ = prefix[matched - 1];\n        }\n    }\n    return occurrences;\n}\n\n}  //\
-    \ namespace string\n}  // namespace m1une\n\n\n#line 4 \"verify/string/kmp.test.cpp\"\
+    \n\n#line 1 \"string/kmp.hpp\"\n\n\n\n#include <vector>\n\n#line 1 \"string/detail/symbols.hpp\"\
+    \n\n\n\n#include <cstddef>\n#include <string_view>\n\nnamespace m1une::string::detail\
+    \ {\n\ntemplate <class Sequence>\nconstexpr const Sequence& symbols(const Sequence&\
+    \ sequence) {\n    return sequence;\n}\n\n// A literal includes a trailing null\
+    \ in its array extent. Keep embedded nulls\n// and all characters in non-terminated\
+    \ buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view symbols(const\
+    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n} \
+    \ // namespace m1une::string::detail\n\n\n#line 7 \"string/kmp.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace string {\n\n// Returns the KMP prefix function.\ntemplate\
+    \ <class Sequence>\nstd::vector<int> prefix_function(const Sequence& sequence)\
+    \ {\n    int n = int(detail::symbols(sequence).size());\n    std::vector<int>\
+    \ prefix(n);\n    for (int i = 1; i < n; i++) {\n        int j = prefix[i - 1];\n\
+    \        while (j > 0 && sequence[i] != sequence[j]) {\n            j = prefix[j\
+    \ - 1];\n        }\n        if (sequence[i] == sequence[j]) j++;\n        prefix[i]\
+    \ = j;\n    }\n    return prefix;\n}\n\n// Returns every starting position where\
+    \ pattern occurs in text.\n// An empty pattern occurs at every position from 0\
+    \ through text.size().\ntemplate <class Text, class Pattern>\nstd::vector<int>\
+    \ kmp_search(const Text& input, const Pattern& needle) {\n    const auto& text\
+    \ = detail::symbols(input);\n    const auto& pattern = detail::symbols(needle);\n\
+    \    int n = int(text.size());\n    int m = int(pattern.size());\n    if (m ==\
+    \ 0) {\n        std::vector<int> occurrences(n + 1);\n        for (int i = 0;\
+    \ i <= n; i++) occurrences[i] = i;\n        return occurrences;\n    }\n\n   \
+    \ std::vector<int> prefix = prefix_function(pattern);\n    std::vector<int> occurrences;\n\
+    \    int matched = 0;\n    for (int i = 0; i < n; i++) {\n        while (matched\
+    \ > 0 && text[i] != pattern[matched]) {\n            matched = prefix[matched\
+    \ - 1];\n        }\n        if (text[i] == pattern[matched]) matched++;\n    \
+    \    if (matched == m) {\n            occurrences.push_back(i - m + 1);\n    \
+    \        matched = prefix[matched - 1];\n        }\n    }\n    return occurrences;\n\
+    }\n\n}  // namespace string\n}  // namespace m1une\n\n\n#line 4 \"verify/string/kmp.test.cpp\"\
     \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#include <algorithm>\n#include <array>\n\
-    #include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include <cstdio>\n\
-    #include <cstdlib>\n#include <cstdint>\n#include <cstring>\n#include <iterator>\n\
-    #include <string>\n#include <sys/stat.h>\n#include <type_traits>\n#include <utility>\n\
-    #include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
-    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
-    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
-    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
-    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
-    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
-    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    #include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n#include\
+    \ <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n#include\
+    \ <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
+    #include <utility>\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\n\
+    namespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace internal\
+    \ {\n\n// Shared with the convenience helpers in template.hpp.\ninline FastOutput*\
+    \ standard_output_instance = nullptr;\n\n// Detect std::begin(x), std::end(x).\n\
+    template <class T, class = void>\nstruct is_range : std::false_type {};\n\ntemplate\
+    \ <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
     \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
     \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
@@ -332,11 +344,12 @@ data:
     \ pattern)) {\n        fast_output << position << '\\n';\n    }\n}\n"
   dependsOn:
   - string/kmp.hpp
+  - string/detail/symbols.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/string/kmp.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/kmp.test.cpp

@@ -1,6 +1,9 @@
 ---
 data:
-  _extendedDependsOn: []
+  _extendedDependsOn:
+  - icon: ':heavy_check_mark:'
+    path: string/detail/symbols.hpp
+    title: string/detail/symbols.hpp
   _extendedRequiredBy:
   - icon: ':heavy_check_mark:'
     path: string/all.hpp
@@ -19,15 +22,23 @@ data:
     links: []
   bundledCode: "#line 1 \"string/longest_common_subsequence.hpp\"\n\n\n\n#include\
     \ <algorithm>\n#include <cassert>\n#include <type_traits>\n#include <utility>\n\
-    #include <vector>\n\nnamespace m1une {\nnamespace string {\n\nstruct LongestCommonSubsequence\
-    \ {\n    std::vector<std::pair<int, int>> matches;\n\n    int length() const {\n\
-    \        return int(matches.size());\n    }\n\n    bool empty() const {\n    \
-    \    return matches.empty();\n    }\n\n    std::vector<int> first_indices() const\
-    \ {\n        std::vector<int> result;\n        result.reserve(matches.size());\n\
-    \        for (auto [i, j] : matches) {\n            (void)j;\n            result.push_back(i);\n\
-    \        }\n        return result;\n    }\n\n    std::vector<int> second_indices()\
-    \ const {\n        std::vector<int> result;\n        result.reserve(matches.size());\n\
-    \        for (auto [i, j] : matches) {\n            (void)i;\n            result.push_back(j);\n\
+    #include <vector>\n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n\
+    #include <string_view>\n\nnamespace m1une::string::detail {\n\ntemplate <class\
+    \ Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence) {\n \
+    \   return sequence;\n}\n\n// A literal includes a trailing null in its array\
+    \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
+    template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
+    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 11 \"string/longest_common_subsequence.hpp\"\n\nnamespace m1une {\n\
+    namespace string {\n\nstruct LongestCommonSubsequence {\n    std::vector<std::pair<int,\
+    \ int>> matches;\n\n    int length() const {\n        return int(matches.size());\n\
+    \    }\n\n    bool empty() const {\n        return matches.empty();\n    }\n\n\
+    \    std::vector<int> first_indices() const {\n        std::vector<int> result;\n\
+    \        result.reserve(matches.size());\n        for (auto [i, j] : matches)\
+    \ {\n            (void)j;\n            result.push_back(i);\n        }\n     \
+    \   return result;\n    }\n\n    std::vector<int> second_indices() const {\n \
+    \       std::vector<int> result;\n        result.reserve(matches.size());\n  \
+    \      for (auto [i, j] : matches) {\n            (void)i;\n            result.push_back(j);\n\
     \        }\n        return result;\n    }\n\n    template <class Sequence>\n \
     \   std::vector<std::remove_cv_t<std::remove_reference_t<decltype(std::declval<const\
     \ Sequence&>()[0])>>>\n    values_from_first(const Sequence& first) const {\n\
@@ -42,46 +53,47 @@ data:
     \        for (auto [i, j] : matches) {\n            (void)i;\n            result.push_back(second[j]);\n\
     \        }\n        return result;\n    }\n};\n\ntemplate <class FirstSequence,\
     \ class SecondSequence>\nint longest_common_subsequence_length(const FirstSequence&\
-    \ first, const SecondSequence& second) {\n    int n = int(first.size());\n   \
-    \ int m = int(second.size());\n    if (m <= n) {\n        std::vector<int> dp(m\
-    \ + 1, 0);\n        for (int i = 0; i < n; i++) {\n            int diagonal =\
-    \ 0;\n            for (int j = 0; j < m; j++) {\n                int up = dp[j\
-    \ + 1];\n                if (first[i] == second[j]) {\n                    dp[j\
-    \ + 1] = diagonal + 1;\n                } else {\n                    dp[j + 1]\
-    \ = std::max(dp[j + 1], dp[j]);\n                }\n                diagonal =\
-    \ up;\n            }\n        }\n        return dp[m];\n    } else {\n       \
-    \ std::vector<int> dp(n + 1, 0);\n        for (int j = 0; j < m; j++) {\n    \
-    \        int diagonal = 0;\n            for (int i = 0; i < n; i++) {\n      \
-    \          int up = dp[i + 1];\n                if (first[i] == second[j]) {\n\
-    \                    dp[i + 1] = diagonal + 1;\n                } else {\n   \
-    \                 dp[i + 1] = std::max(dp[i + 1], dp[i]);\n                }\n\
-    \                diagonal = up;\n            }\n        }\n        return dp[n];\n\
-    \    }\n}\n\ntemplate <class FirstSequence, class SecondSequence>\nLongestCommonSubsequence\
-    \ longest_common_subsequence(\n    const FirstSequence& first,\n    const SecondSequence&\
-    \ second\n) {\n    int n = int(first.size());\n    int m = int(second.size());\n\
-    \    std::vector<std::vector<int>> dp(n + 1, std::vector<int>(m + 1, 0));\n  \
-    \  for (int i = 0; i < n; i++) {\n        for (int j = 0; j < m; j++) {\n    \
-    \        if (first[i] == second[j]) {\n                dp[i + 1][j + 1] = dp[i][j]\
-    \ + 1;\n            } else {\n                dp[i + 1][j + 1] = std::max(dp[i][j\
-    \ + 1], dp[i + 1][j]);\n            }\n        }\n    }\n\n    LongestCommonSubsequence\
-    \ result;\n    result.matches.reserve(dp[n][m]);\n    int i = n;\n    int j =\
-    \ m;\n    while (i > 0 && j > 0) {\n        if (first[i - 1] == second[j - 1])\
-    \ {\n            result.matches.emplace_back(i - 1, j - 1);\n            i--;\n\
-    \            j--;\n        } else if (dp[i - 1][j] >= dp[i][j - 1]) {\n      \
-    \      i--;\n        } else {\n            j--;\n        }\n    }\n    std::reverse(result.matches.begin(),\
-    \ result.matches.end());\n    return result;\n}\n\n}  // namespace string\n} \
-    \ // namespace m1une\n\n\n"
+    \ first, const SecondSequence& second) {\n    int n = int(detail::symbols(first).size());\n\
+    \    int m = int(detail::symbols(second).size());\n    if (m <= n) {\n       \
+    \ std::vector<int> dp(m + 1, 0);\n        for (int i = 0; i < n; i++) {\n    \
+    \        int diagonal = 0;\n            for (int j = 0; j < m; j++) {\n      \
+    \          int up = dp[j + 1];\n                if (first[i] == second[j]) {\n\
+    \                    dp[j + 1] = diagonal + 1;\n                } else {\n   \
+    \                 dp[j + 1] = std::max(dp[j + 1], dp[j]);\n                }\n\
+    \                diagonal = up;\n            }\n        }\n        return dp[m];\n\
+    \    } else {\n        std::vector<int> dp(n + 1, 0);\n        for (int j = 0;\
+    \ j < m; j++) {\n            int diagonal = 0;\n            for (int i = 0; i\
+    \ < n; i++) {\n                int up = dp[i + 1];\n                if (first[i]\
+    \ == second[j]) {\n                    dp[i + 1] = diagonal + 1;\n           \
+    \     } else {\n                    dp[i + 1] = std::max(dp[i + 1], dp[i]);\n\
+    \                }\n                diagonal = up;\n            }\n        }\n\
+    \        return dp[n];\n    }\n}\n\ntemplate <class FirstSequence, class SecondSequence>\n\
+    LongestCommonSubsequence longest_common_subsequence(\n    const FirstSequence&\
+    \ first,\n    const SecondSequence& second\n) {\n    int n = int(detail::symbols(first).size());\n\
+    \    int m = int(detail::symbols(second).size());\n    std::vector<std::vector<int>>\
+    \ dp(n + 1, std::vector<int>(m + 1, 0));\n    for (int i = 0; i < n; i++) {\n\
+    \        for (int j = 0; j < m; j++) {\n            if (first[i] == second[j])\
+    \ {\n                dp[i + 1][j + 1] = dp[i][j] + 1;\n            } else {\n\
+    \                dp[i + 1][j + 1] = std::max(dp[i][j + 1], dp[i + 1][j]);\n  \
+    \          }\n        }\n    }\n\n    LongestCommonSubsequence result;\n    result.matches.reserve(dp[n][m]);\n\
+    \    int i = n;\n    int j = m;\n    while (i > 0 && j > 0) {\n        if (first[i\
+    \ - 1] == second[j - 1]) {\n            result.matches.emplace_back(i - 1, j -\
+    \ 1);\n            i--;\n            j--;\n        } else if (dp[i - 1][j] >=\
+    \ dp[i][j - 1]) {\n            i--;\n        } else {\n            j--;\n    \
+    \    }\n    }\n    std::reverse(result.matches.begin(), result.matches.end());\n\
+    \    return result;\n}\n\n}  // namespace string\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_STRING_LONGEST_COMMON_SUBSEQUENCE_HPP\n#define M1UNE_STRING_LONGEST_COMMON_SUBSEQUENCE_HPP\
     \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <type_traits>\n#include\
-    \ <utility>\n#include <vector>\n\nnamespace m1une {\nnamespace string {\n\nstruct\
-    \ LongestCommonSubsequence {\n    std::vector<std::pair<int, int>> matches;\n\n\
-    \    int length() const {\n        return int(matches.size());\n    }\n\n    bool\
-    \ empty() const {\n        return matches.empty();\n    }\n\n    std::vector<int>\
-    \ first_indices() const {\n        std::vector<int> result;\n        result.reserve(matches.size());\n\
-    \        for (auto [i, j] : matches) {\n            (void)j;\n            result.push_back(i);\n\
-    \        }\n        return result;\n    }\n\n    std::vector<int> second_indices()\
-    \ const {\n        std::vector<int> result;\n        result.reserve(matches.size());\n\
-    \        for (auto [i, j] : matches) {\n            (void)i;\n            result.push_back(j);\n\
+    \ <utility>\n#include <vector>\n\n#include \"detail/symbols.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace string {\n\nstruct LongestCommonSubsequence {\n    std::vector<std::pair<int,\
+    \ int>> matches;\n\n    int length() const {\n        return int(matches.size());\n\
+    \    }\n\n    bool empty() const {\n        return matches.empty();\n    }\n\n\
+    \    std::vector<int> first_indices() const {\n        std::vector<int> result;\n\
+    \        result.reserve(matches.size());\n        for (auto [i, j] : matches)\
+    \ {\n            (void)j;\n            result.push_back(i);\n        }\n     \
+    \   return result;\n    }\n\n    std::vector<int> second_indices() const {\n \
+    \       std::vector<int> result;\n        result.reserve(matches.size());\n  \
+    \      for (auto [i, j] : matches) {\n            (void)i;\n            result.push_back(j);\n\
     \        }\n        return result;\n    }\n\n    template <class Sequence>\n \
     \   std::vector<std::remove_cv_t<std::remove_reference_t<decltype(std::declval<const\
     \ Sequence&>()[0])>>>\n    values_from_first(const Sequence& first) const {\n\
@@ -96,41 +108,43 @@ data:
     \        for (auto [i, j] : matches) {\n            (void)i;\n            result.push_back(second[j]);\n\
     \        }\n        return result;\n    }\n};\n\ntemplate <class FirstSequence,\
     \ class SecondSequence>\nint longest_common_subsequence_length(const FirstSequence&\
-    \ first, const SecondSequence& second) {\n    int n = int(first.size());\n   \
-    \ int m = int(second.size());\n    if (m <= n) {\n        std::vector<int> dp(m\
-    \ + 1, 0);\n        for (int i = 0; i < n; i++) {\n            int diagonal =\
-    \ 0;\n            for (int j = 0; j < m; j++) {\n                int up = dp[j\
-    \ + 1];\n                if (first[i] == second[j]) {\n                    dp[j\
-    \ + 1] = diagonal + 1;\n                } else {\n                    dp[j + 1]\
-    \ = std::max(dp[j + 1], dp[j]);\n                }\n                diagonal =\
-    \ up;\n            }\n        }\n        return dp[m];\n    } else {\n       \
-    \ std::vector<int> dp(n + 1, 0);\n        for (int j = 0; j < m; j++) {\n    \
-    \        int diagonal = 0;\n            for (int i = 0; i < n; i++) {\n      \
-    \          int up = dp[i + 1];\n                if (first[i] == second[j]) {\n\
-    \                    dp[i + 1] = diagonal + 1;\n                } else {\n   \
-    \                 dp[i + 1] = std::max(dp[i + 1], dp[i]);\n                }\n\
-    \                diagonal = up;\n            }\n        }\n        return dp[n];\n\
-    \    }\n}\n\ntemplate <class FirstSequence, class SecondSequence>\nLongestCommonSubsequence\
-    \ longest_common_subsequence(\n    const FirstSequence& first,\n    const SecondSequence&\
-    \ second\n) {\n    int n = int(first.size());\n    int m = int(second.size());\n\
-    \    std::vector<std::vector<int>> dp(n + 1, std::vector<int>(m + 1, 0));\n  \
-    \  for (int i = 0; i < n; i++) {\n        for (int j = 0; j < m; j++) {\n    \
-    \        if (first[i] == second[j]) {\n                dp[i + 1][j + 1] = dp[i][j]\
-    \ + 1;\n            } else {\n                dp[i + 1][j + 1] = std::max(dp[i][j\
-    \ + 1], dp[i + 1][j]);\n            }\n        }\n    }\n\n    LongestCommonSubsequence\
-    \ result;\n    result.matches.reserve(dp[n][m]);\n    int i = n;\n    int j =\
-    \ m;\n    while (i > 0 && j > 0) {\n        if (first[i - 1] == second[j - 1])\
-    \ {\n            result.matches.emplace_back(i - 1, j - 1);\n            i--;\n\
-    \            j--;\n        } else if (dp[i - 1][j] >= dp[i][j - 1]) {\n      \
-    \      i--;\n        } else {\n            j--;\n        }\n    }\n    std::reverse(result.matches.begin(),\
-    \ result.matches.end());\n    return result;\n}\n\n}  // namespace string\n} \
-    \ // namespace m1une\n\n#endif  // M1UNE_STRING_LONGEST_COMMON_SUBSEQUENCE_HPP\n"
-  dependsOn: []
+    \ first, const SecondSequence& second) {\n    int n = int(detail::symbols(first).size());\n\
+    \    int m = int(detail::symbols(second).size());\n    if (m <= n) {\n       \
+    \ std::vector<int> dp(m + 1, 0);\n        for (int i = 0; i < n; i++) {\n    \
+    \        int diagonal = 0;\n            for (int j = 0; j < m; j++) {\n      \
+    \          int up = dp[j + 1];\n                if (first[i] == second[j]) {\n\
+    \                    dp[j + 1] = diagonal + 1;\n                } else {\n   \
+    \                 dp[j + 1] = std::max(dp[j + 1], dp[j]);\n                }\n\
+    \                diagonal = up;\n            }\n        }\n        return dp[m];\n\
+    \    } else {\n        std::vector<int> dp(n + 1, 0);\n        for (int j = 0;\
+    \ j < m; j++) {\n            int diagonal = 0;\n            for (int i = 0; i\
+    \ < n; i++) {\n                int up = dp[i + 1];\n                if (first[i]\
+    \ == second[j]) {\n                    dp[i + 1] = diagonal + 1;\n           \
+    \     } else {\n                    dp[i + 1] = std::max(dp[i + 1], dp[i]);\n\
+    \                }\n                diagonal = up;\n            }\n        }\n\
+    \        return dp[n];\n    }\n}\n\ntemplate <class FirstSequence, class SecondSequence>\n\
+    LongestCommonSubsequence longest_common_subsequence(\n    const FirstSequence&\
+    \ first,\n    const SecondSequence& second\n) {\n    int n = int(detail::symbols(first).size());\n\
+    \    int m = int(detail::symbols(second).size());\n    std::vector<std::vector<int>>\
+    \ dp(n + 1, std::vector<int>(m + 1, 0));\n    for (int i = 0; i < n; i++) {\n\
+    \        for (int j = 0; j < m; j++) {\n            if (first[i] == second[j])\
+    \ {\n                dp[i + 1][j + 1] = dp[i][j] + 1;\n            } else {\n\
+    \                dp[i + 1][j + 1] = std::max(dp[i][j + 1], dp[i + 1][j]);\n  \
+    \          }\n        }\n    }\n\n    LongestCommonSubsequence result;\n    result.matches.reserve(dp[n][m]);\n\
+    \    int i = n;\n    int j = m;\n    while (i > 0 && j > 0) {\n        if (first[i\
+    \ - 1] == second[j - 1]) {\n            result.matches.emplace_back(i - 1, j -\
+    \ 1);\n            i--;\n            j--;\n        } else if (dp[i - 1][j] >=\
+    \ dp[i][j - 1]) {\n            i--;\n        } else {\n            j--;\n    \
+    \    }\n    }\n    std::reverse(result.matches.begin(), result.matches.end());\n\
+    \    return result;\n}\n\n}  // namespace string\n}  // namespace m1une\n\n#endif\
+    \  // M1UNE_STRING_LONGEST_COMMON_SUBSEQUENCE_HPP\n"
+  dependsOn:
+  - string/detail/symbols.hpp
   isVerificationFile: false
   path: string/longest_common_subsequence.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-07-09 02:44:58+09:00'
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp

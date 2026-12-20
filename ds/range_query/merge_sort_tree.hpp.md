@@ -286,8 +286,8 @@ data:
   timestamp: '2026-12-20 19:39:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/range_query/merge_sort_tree.test.cpp
   - verify/ds/range_query/merge_sort_tree_sum.test.cpp
+  - verify/ds/range_query/merge_sort_tree.test.cpp
 documentation_of: ds/range_query/merge_sort_tree.hpp
 layout: document
 title: Merge Sort Tree

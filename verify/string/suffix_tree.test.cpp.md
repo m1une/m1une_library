@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: string/detail/symbols.hpp
+    title: string/detail/symbols.hpp
+  - icon: ':heavy_check_mark:'
     path: string/suffix_tree.hpp
     title: Suffix Tree
   - icon: ':heavy_check_mark:'
@@ -20,14 +23,21 @@ data:
   bundledCode: "#line 1 \"verify/string/suffix_tree.test.cpp\"\n#define PROBLEM \"\
     https://judge.yosupo.jp/problem/number_of_substrings\"\n\n#line 1 \"string/suffix_tree.hpp\"\
     \n\n\n\n#include <algorithm>\n#include <array>\n#include <cassert>\n#include <cstddef>\n\
-    #include <limits>\n#include <utility>\n#include <vector>\n\nnamespace m1une {\n\
-    namespace string {\n\ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\n\
-    struct SuffixTree {\n    static_assert(0 < AlphabetSize);\n\n    using node_id\
-    \ = int;\n    static constexpr node_id root_node = 0;\n    static constexpr node_id\
-    \ null_node = -1;\n    static constexpr int terminal_symbol = AlphabetSize;\n\n\
-    \    struct Node {\n        std::array<node_id, AlphabetSize + 1> next;\n    \
-    \    node_id suffix_link;\n        node_id parent;\n        int left;\n      \
-    \  int right;\n        int suffix_start;\n        int representative_suffix;\n\
+    #include <limits>\n#include <utility>\n#include <vector>\n\n#line 1 \"string/detail/symbols.hpp\"\
+    \n\n\n\n#line 5 \"string/detail/symbols.hpp\"\n#include <string_view>\n\nnamespace\
+    \ m1une::string::detail {\n\ntemplate <class Sequence>\nconstexpr const Sequence&\
+    \ symbols(const Sequence& sequence) {\n    return sequence;\n}\n\n// A literal\
+    \ includes a trailing null in its array extent. Keep embedded nulls\n// and all\
+    \ characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view\
+    \ symbols(const char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\\
+    0')};\n}\n\n}  // namespace m1une::string::detail\n\n\n#line 13 \"string/suffix_tree.hpp\"\
+    \n\nnamespace m1une {\nnamespace string {\n\ntemplate <int AlphabetSize = 26,\
+    \ int FirstCharacter = 'a'>\nstruct SuffixTree {\n    static_assert(0 < AlphabetSize);\n\
+    \n    using node_id = int;\n    static constexpr node_id root_node = 0;\n    static\
+    \ constexpr node_id null_node = -1;\n    static constexpr int terminal_symbol\
+    \ = AlphabetSize;\n\n    struct Node {\n        std::array<node_id, AlphabetSize\
+    \ + 1> next;\n        node_id suffix_link;\n        node_id parent;\n        int\
+    \ left;\n        int right;\n        int suffix_start;\n        int representative_suffix;\n\
     \        int leaf_count;\n        int incoming_symbol;\n        node_id first_child;\n\
     \        node_id next_sibling;\n        int child_count;\n\n        Node(int left_value\
     \ = 0, int right_value = 0, node_id parent_value = null_node)\n            : suffix_link(null_node),\n\
@@ -133,32 +143,33 @@ data:
     \    void clear() {\n        _text.clear();\n        _text.push_back(terminal_symbol);\n\
     \        _text_length = 0;\n        initialize();\n    }\n\n    template <class\
     \ Sequence>\n    void build(const Sequence& sequence) {\n        _text.clear();\n\
-    \        for (const auto& symbol : sequence) _text.push_back(symbol_index(symbol));\n\
+    \        for (const auto& symbol : detail::symbols(sequence)) _text.push_back(symbol_index(symbol));\n\
     \        assert(_text.size() < std::size_t(std::numeric_limits<int>::max()));\n\
     \        _text_length = int(_text.size());\n        _text.push_back(terminal_symbol);\n\
     \        initialize();\n    }\n\n    template <class Sequence>\n    Locus find(const\
     \ Sequence& sequence) const {\n        ActivePoint point = {root_node, 0};\n \
-    \       for (const auto& value : sequence) {\n            int symbol = symbol_index(value);\n\
-    \            if (point.offset == edge_length_unchecked(point.node)) {\n      \
-    \          point = {_nodes[point.node].next[symbol], 0};\n                if (point.node\
-    \ == null_node) return {null_node, 0};\n            }\n            if (_text[_nodes[point.node].left\
-    \ + point.offset] != symbol) {\n                return {null_node, 0};\n     \
-    \       }\n            point.offset++;\n        }\n        return {point.node,\
-    \ point.offset};\n    }\n\n    template <class Sequence>\n    bool contains(const\
-    \ Sequence& sequence) const {\n        return bool(find(sequence));\n    }\n\n\
-    \    template <class Sequence>\n    int count_occurrences(const Sequence& sequence)\
-    \ const {\n        Locus locus = find(sequence);\n        return locus ? _nodes[locus.node].leaf_count\
-    \ : 0;\n    }\n\n    template <class Sequence>\n    std::pair<int, int> representative_occurrence(const\
+    \       for (const auto& value : detail::symbols(sequence)) {\n            int\
+    \ symbol = symbol_index(value);\n            if (point.offset == edge_length_unchecked(point.node))\
+    \ {\n                point = {_nodes[point.node].next[symbol], 0};\n         \
+    \       if (point.node == null_node) return {null_node, 0};\n            }\n \
+    \           if (_text[_nodes[point.node].left + point.offset] != symbol) {\n \
+    \               return {null_node, 0};\n            }\n            point.offset++;\n\
+    \        }\n        return {point.node, point.offset};\n    }\n\n    template\
+    \ <class Sequence>\n    bool contains(const Sequence& sequence) const {\n    \
+    \    return bool(find(sequence));\n    }\n\n    template <class Sequence>\n  \
+    \  int count_occurrences(const Sequence& sequence) const {\n        Locus locus\
+    \ = find(sequence);\n        return locus ? _nodes[locus.node].leaf_count : 0;\n\
+    \    }\n\n    template <class Sequence>\n    std::pair<int, int> representative_occurrence(const\
     \ Sequence& sequence) const {\n        Locus locus = {root_node, 0};\n       \
-    \ int length = 0;\n        for (const auto& value : sequence) {\n            int\
-    \ symbol = symbol_index(value);\n            if (locus.offset == edge_length_unchecked(locus.node))\
-    \ {\n                locus = {_nodes[locus.node].next[symbol], 0};\n         \
-    \       if (locus.node == null_node) return {-1, -1};\n            }\n       \
-    \     if (_text[_nodes[locus.node].left + locus.offset] != symbol) return {-1,\
-    \ -1};\n            locus.offset++;\n            length++;\n        }\n      \
-    \  int left = _nodes[locus.node].representative_suffix;\n        return {left,\
-    \ left + length};\n    }\n\n    long long distinct_substring_count() const {\n\
-    \        long long result = 0;\n        for (node_id id = 1; id < node_count();\
+    \ int length = 0;\n        for (const auto& value : detail::symbols(sequence))\
+    \ {\n            int symbol = symbol_index(value);\n            if (locus.offset\
+    \ == edge_length_unchecked(locus.node)) {\n                locus = {_nodes[locus.node].next[symbol],\
+    \ 0};\n                if (locus.node == null_node) return {-1, -1};\n       \
+    \     }\n            if (_text[_nodes[locus.node].left + locus.offset] != symbol)\
+    \ return {-1, -1};\n            locus.offset++;\n            length++;\n     \
+    \   }\n        int left = _nodes[locus.node].representative_suffix;\n        return\
+    \ {left, left + length};\n    }\n\n    long long distinct_substring_count() const\
+    \ {\n        long long result = 0;\n        for (node_id id = 1; id < node_count();\
     \ id++) {\n            result += std::max(0, std::min(_nodes[id].right, _text_length)\
     \ - _nodes[id].left);\n        }\n        return result;\n    }\n};\n\n}  // namespace\
     \ string\n}  // namespace m1une\n\n\n#line 4 \"verify/string/suffix_tree.test.cpp\"\
@@ -613,11 +624,12 @@ data:
     }\n"
   dependsOn:
   - string/suffix_tree.hpp
+  - string/detail/symbols.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/string/suffix_tree.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/suffix_tree.test.cpp

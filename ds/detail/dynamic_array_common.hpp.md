@@ -142,26 +142,26 @@ data:
   requiredBy:
   - ds/dynamic_array/persistent_dynamic_array.hpp
   - ds/dynamic_array/rollback_dynamic_array.hpp
-  - ds/dynamic_array/dynamic_array.hpp
-  - ds/dynamic_array/rollback_dynamic_monoid_array.hpp
-  - ds/dynamic_array/dynamic_lazy_monoid_array.hpp
   - ds/dynamic_array/persistent_dynamic_monoid_array.hpp
-  - ds/dynamic_array/rollback_dynamic_lazy_monoid_array.hpp
-  - ds/dynamic_array/persistent_dynamic_lazy_monoid_array.hpp
   - ds/dynamic_array/dynamic_monoid_array.hpp
+  - ds/dynamic_array/persistent_dynamic_lazy_monoid_array.hpp
+  - ds/dynamic_array/rollback_dynamic_monoid_array.hpp
+  - ds/dynamic_array/dynamic_array.hpp
+  - ds/dynamic_array/dynamic_lazy_monoid_array.hpp
+  - ds/dynamic_array/rollback_dynamic_lazy_monoid_array.hpp
   timestamp: '2026-12-20 19:03:22+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/rollback_counterparts.test.cpp
-  - verify/ds/persistent_release.test.cpp
-  - verify/ds/dynamic_array/dynamic_lazy_monoid_array.test.cpp
   - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_ap.test.cpp
+  - verify/ds/dynamic_array/dynamic_array.test.cpp
   - verify/ds/dynamic_array/persistent_dynamic_array.test.cpp
   - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array.test.cpp
+  - verify/ds/dynamic_array/dynamic_monoid_array.test.cpp
+  - verify/ds/dynamic_array/dynamic_lazy_monoid_array.test.cpp
   - verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp
   - verify/ds/dynamic_array/persistent_dynamic_monoid_array.test.cpp
-  - verify/ds/dynamic_array/dynamic_array.test.cpp
-  - verify/ds/dynamic_array/dynamic_monoid_array.test.cpp
+  - verify/ds/persistent_release.test.cpp
   - verify/ds/persistent_cow.test.cpp
 documentation_of: ds/detail/dynamic_array_common.hpp
 layout: document

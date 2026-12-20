@@ -1839,57 +1839,65 @@ data:
     \ if (dist[next_left] == -1) {\n                        dist[next_left] = dist[l]\
     \ + 1;\n                        que.push(next_left);\n                    }\n\
     \                }\n            }\n            return found;\n        };\n\n \
-    \       auto dfs = [&](auto self, int l) -> bool {\n            for (int id :\
-    \ _adj[l]) {\n                const auto& e = _edges[id];\n                if\
-    \ (!e.alive) continue;\n                int next_left = _right_match[e.right];\n\
-    \                if (next_left != -1 && (dist[next_left] != dist[l] + 1 || !self(self,\
-    \ next_left))) {\n                    continue;\n                }\n         \
-    \       _left_match[l] = e.right;\n                _right_match[e.right] = l;\n\
-    \                _left_match_edge[l] = id;\n                _right_match_edge[e.right]\
-    \ = id;\n                return true;\n            }\n            dist[l] = -1;\n\
-    \            return false;\n        };\n\n        int result = 0;\n        while\
-    \ (bfs()) {\n            for (int l = 0; l < _left_size; l++) {\n            \
-    \    if (_left_match[l] == -1 && dfs(dfs, l)) result++;\n            }\n     \
-    \   }\n\n        _calculated = true;\n        return result;\n    }\n\n    int\
-    \ matching_size() {\n        ensure_matching();\n        int result = 0;\n   \
-    \     for (int right : _left_match) {\n            if (right != -1) result++;\n\
-    \        }\n        return result;\n    }\n\n    std::vector<int> left_match()\
-    \ {\n        ensure_matching();\n        return _left_match;\n    }\n\n    std::vector<int>\
-    \ right_match() {\n        ensure_matching();\n        return _right_match;\n\
-    \    }\n\n    std::vector<Pair> matching() {\n        ensure_matching();\n   \
-    \     std::vector<Pair> result;\n        for (int l = 0; l < _left_size; l++)\
-    \ {\n            if (_left_match[l] != -1) result.push_back(Pair{l, _left_match[l],\
-    \ _left_match_edge[l]});\n        }\n        return result;\n    }\n\n    BipartiteVertexSet\
-    \ minimum_vertex_cover() {\n        ensure_matching();\n\n        std::vector<char>\
-    \ visited_left(_left_size, false), visited_right(_right_size, false);\n      \
-    \  std::queue<int> que;\n        for (int l = 0; l < _left_size; l++) {\n    \
-    \        if (_left_match[l] == -1) {\n                visited_left[l] = true;\n\
-    \                que.push(l);\n            }\n        }\n\n        while (!que.empty())\
-    \ {\n            int l = que.front();\n            que.pop();\n            for\
-    \ (int id : _adj[l]) {\n                const auto& e = _edges[id];\n        \
-    \        if (!e.alive || _left_match_edge[l] == id || visited_right[e.right])\
-    \ continue;\n                visited_right[e.right] = true;\n                int\
-    \ next_left = _right_match[e.right];\n                if (next_left != -1 && !visited_left[next_left])\
-    \ {\n                    visited_left[next_left] = true;\n                   \
-    \ que.push(next_left);\n                }\n            }\n        }\n\n      \
-    \  BipartiteVertexSet result;\n        for (int l = 0; l < _left_size; l++) {\n\
-    \            if (!visited_left[l]) result.left.push_back(l);\n        }\n    \
-    \    for (int r = 0; r < _right_size; r++) {\n            if (visited_right[r])\
-    \ result.right.push_back(r);\n        }\n        return result;\n    }\n\n   \
-    \ BipartiteVertexSet maximum_independent_set() {\n        auto cover = minimum_vertex_cover();\n\
-    \        std::vector<char> in_left_cover(_left_size, false), in_right_cover(_right_size,\
-    \ false);\n        for (int l : cover.left) in_left_cover[l] = true;\n       \
-    \ for (int r : cover.right) in_right_cover[r] = true;\n\n        BipartiteVertexSet\
-    \ result;\n        for (int l = 0; l < _left_size; l++) {\n            if (!in_left_cover[l])\
+    \       struct Frame {\n            int left, next;\n        };\n        std::vector<Frame>\
+    \ path;\n        auto augment = [&](int root) {\n            path.clear();\n \
+    \           path.push_back({root, 0});\n            while (!path.empty()) {\n\
+    \                auto& frame = path.back();\n                const int l = frame.left;\n\
+    \                if (frame.next == int(_adj[l].size())) {\n                  \
+    \  dist[l] = -1;\n                    path.pop_back();\n                    continue;\n\
+    \                }\n                const auto& e = _edges[_adj[l][frame.next++]];\n\
+    \                if (!e.alive) continue;\n                const int next_left\
+    \ = _right_match[e.right];\n                if (next_left != -1) {\n         \
+    \           if (dist[next_left] == dist[l] + 1) path.push_back({next_left, 0});\n\
+    \                    continue;\n                }\n                // Each frame's\
+    \ last inspected edge belongs to this augmenting path.\n                for (const\
+    \ auto& step : path) {\n                    const int id = _adj[step.left][step.next\
+    \ - 1];\n                    const int r = _edges[id].right;\n               \
+    \     _left_match[step.left] = r;\n                    _right_match[r] = step.left;\n\
+    \                    _left_match_edge[step.left] = _right_match_edge[r] = id;\n\
+    \                }\n                return true;\n            }\n            return\
+    \ false;\n        };\n\n        int result = 0;\n        while (bfs()) {\n   \
+    \         for (int l = 0; l < _left_size; l++) {\n                if (_left_match[l]\
+    \ == -1 && augment(l)) result++;\n            }\n        }\n\n        _calculated\
+    \ = true;\n        return result;\n    }\n\n    int matching_size() {\n      \
+    \  ensure_matching();\n        int result = 0;\n        for (int right : _left_match)\
+    \ {\n            if (right != -1) result++;\n        }\n        return result;\n\
+    \    }\n\n    std::vector<int> left_match() {\n        ensure_matching();\n  \
+    \      return _left_match;\n    }\n\n    std::vector<int> right_match() {\n  \
+    \      ensure_matching();\n        return _right_match;\n    }\n\n    std::vector<Pair>\
+    \ matching() {\n        ensure_matching();\n        std::vector<Pair> result;\n\
+    \        for (int l = 0; l < _left_size; l++) {\n            if (_left_match[l]\
+    \ != -1) result.push_back(Pair{l, _left_match[l], _left_match_edge[l]});\n   \
+    \     }\n        return result;\n    }\n\n    BipartiteVertexSet minimum_vertex_cover()\
+    \ {\n        ensure_matching();\n\n        std::vector<char> visited_left(_left_size,\
+    \ false), visited_right(_right_size, false);\n        std::queue<int> que;\n \
+    \       for (int l = 0; l < _left_size; l++) {\n            if (_left_match[l]\
+    \ == -1) {\n                visited_left[l] = true;\n                que.push(l);\n\
+    \            }\n        }\n\n        while (!que.empty()) {\n            int l\
+    \ = que.front();\n            que.pop();\n            for (int id : _adj[l]) {\n\
+    \                const auto& e = _edges[id];\n                if (!e.alive ||\
+    \ _left_match_edge[l] == id || visited_right[e.right]) continue;\n           \
+    \     visited_right[e.right] = true;\n                int next_left = _right_match[e.right];\n\
+    \                if (next_left != -1 && !visited_left[next_left]) {\n        \
+    \            visited_left[next_left] = true;\n                    que.push(next_left);\n\
+    \                }\n            }\n        }\n\n        BipartiteVertexSet result;\n\
+    \        for (int l = 0; l < _left_size; l++) {\n            if (!visited_left[l])\
     \ result.left.push_back(l);\n        }\n        for (int r = 0; r < _right_size;\
-    \ r++) {\n            if (!in_right_cover[r]) result.right.push_back(r);\n   \
-    \     }\n        return result;\n    }\n\n    std::optional<std::vector<int>>\
-    \ minimum_edge_cover() {\n        ensure_matching();\n\n        std::vector<int>\
-    \ result;\n        std::vector<char> covered_left(_left_size, false), covered_right(_right_size,\
-    \ false);\n        std::vector<char> used_edge(_edges.size(), false);\n\n    \
-    \    auto use_edge = [&](int id) {\n            if (used_edge[id]) return;\n \
-    \           used_edge[id] = true;\n            result.push_back(id);\n       \
-    \     covered_left[_edges[id].left] = true;\n            covered_right[_edges[id].right]\
+    \ r++) {\n            if (visited_right[r]) result.right.push_back(r);\n     \
+    \   }\n        return result;\n    }\n\n    BipartiteVertexSet maximum_independent_set()\
+    \ {\n        auto cover = minimum_vertex_cover();\n        std::vector<char> in_left_cover(_left_size,\
+    \ false), in_right_cover(_right_size, false);\n        for (int l : cover.left)\
+    \ in_left_cover[l] = true;\n        for (int r : cover.right) in_right_cover[r]\
+    \ = true;\n\n        BipartiteVertexSet result;\n        for (int l = 0; l < _left_size;\
+    \ l++) {\n            if (!in_left_cover[l]) result.left.push_back(l);\n     \
+    \   }\n        for (int r = 0; r < _right_size; r++) {\n            if (!in_right_cover[r])\
+    \ result.right.push_back(r);\n        }\n        return result;\n    }\n\n   \
+    \ std::optional<std::vector<int>> minimum_edge_cover() {\n        ensure_matching();\n\
+    \n        std::vector<int> result;\n        std::vector<char> covered_left(_left_size,\
+    \ false), covered_right(_right_size, false);\n        std::vector<char> used_edge(_edges.size(),\
+    \ false);\n\n        auto use_edge = [&](int id) {\n            if (used_edge[id])\
+    \ return;\n            used_edge[id] = true;\n            result.push_back(id);\n\
+    \            covered_left[_edges[id].left] = true;\n            covered_right[_edges[id].right]\
     \ = true;\n        };\n\n        for (int l = 0; l < _left_size; l++) {\n    \
     \        if (_left_match_edge[l] != -1) use_edge(_left_match_edge[l]);\n     \
     \   }\n\n        for (int l = 0; l < _left_size; l++) {\n            if (covered_left[l])\
@@ -3597,52 +3605,55 @@ data:
     \   return walk(vertex, steps).product;\n    }\n};\n\n}  // namespace graph\n\
     }  // namespace m1une\n\n\n#line 1 \"graph/flow/flow.hpp\"\n\n\n\n#line 1 \"graph/flow/bounded_flow.hpp\"\
     \n\n\n\n#line 7 \"graph/flow/bounded_flow.hpp\"\n\n#line 1 \"graph/flow/max_flow.hpp\"\
-    \n\n\n\n#line 9 \"graph/flow/max_flow.hpp\"\n\nnamespace m1une {\nnamespace flow\
+    \n\n\n\n#line 11 \"graph/flow/max_flow.hpp\"\n\nnamespace m1une {\nnamespace flow\
     \ {\n\ntemplate <class Cap>\nstruct MaxFlow {\n    struct Edge {\n        int\
     \ from;\n        int to;\n        Cap cap;\n        Cap flow;\n    };\n\n   private:\n\
-    \    struct InternalEdge {\n        int to;\n        int rev;\n        Cap cap;\n\
-    \    };\n\n    struct Position {\n        int from;\n        int edge;\n    };\n\
-    \n    int _n;\n    std::vector<Position> _pos;\n    std::vector<std::vector<InternalEdge>>\
-    \ _g;\n\n    Cap highest_label_preflow_push(int s, int t) {\n        const int\
-    \ dead = 2 * _n;\n        const int unreachable = _n + 1;\n        std::vector<Cap>\
-    \ excess(_n, Cap(0));\n        std::vector<int> state(8 * std::size_t(_n) + 2);\n\
-    \        int* height = state.data();\n        int* height_count = height + _n;\n\
-    \        int* current = height_count + dead + 1;\n        int* queue = current\
-    \ + _n;\n        int* next = queue + _n;\n        int* bucket_head = next + _n;\n\
-    \        std::vector<char> active(_n, false);\n        int highest = -1;\n   \
-    \     long long work = 0;\n        const long long arc_count =\n            2LL\
-    \ * static_cast<long long>(_pos.size());\n        const long long work_limit =\
-    \ std::max(1LL, 4 * arc_count + _n);\n\n        auto activate = [&](int v) {\n\
-    \            if (v == s || v == t || active[v] || excess[v] == Cap(0) ||\n   \
-    \             height[v] >= dead) {\n                return;\n            }\n \
-    \           active[v] = true;\n            next[v] = bucket_head[height[v]];\n\
-    \            bucket_head[height[v]] = v;\n            highest = std::max(highest,\
-    \ height[v]);\n        };\n\n        auto rebuild_buckets = [&]() {\n        \
-    \    std::fill(bucket_head, bucket_head + dead + 1, -1);\n            std::fill(active.begin(),\
-    \ active.end(), false);\n            highest = -1;\n            for (int v = 0;\
-    \ v < _n; v++) activate(v);\n        };\n\n        auto global_relabel = [&]()\
-    \ {\n            // Preserve progress on returning excess to s for vertices that\n\
-    \            // cannot reach t. Resetting their heights can repeat discharges.\n\
-    \            for (int v = 0; v < _n; v++) {\n                height[v] = std::max(height[v],\
-    \ unreachable);\n            }\n            std::fill(height_count, height_count\
-    \ + dead + 1, 0);\n            std::fill(current, current + _n, 0);\n        \
-    \    int head = 0;\n            int tail = 0;\n            height[t] = 0;\n  \
-    \          height[s] = _n;\n            queue[tail++] = t;\n            while\
-    \ (head != tail) {\n                int v = queue[head++];\n                for\
-    \ (const auto& e : _g[v]) {\n                    if (height[e.to] <= _n) continue;\n\
-    \                    const auto& reverse = _g[e.to][e.rev];\n                \
-    \    if (reverse.cap == Cap(0)) continue;\n                    height[e.to] =\
-    \ height[v] + 1;\n                    queue[tail++] = e.to;\n                }\n\
-    \            }\n            for (int v = 0; v < _n; v++) height_count[height[v]]++;\n\
-    \            rebuild_buckets();\n            work = 0;\n        };\n\n       \
-    \ auto gap = [&](int empty_height) {\n            for (int v = 0; v < _n; v++)\
-    \ {\n                if (v == s || v == t || height[v] <= empty_height ||\n  \
-    \                  height[v] >= _n) {\n                    continue;\n       \
-    \         }\n                height_count[height[v]]--;\n                height[v]\
-    \ = unreachable;\n                height_count[height[v]]++;\n               \
-    \ current[v] = 0;\n            }\n            rebuild_buckets();\n        };\n\
-    \n        auto relabel = [&](int v) -> bool {\n            int old_height = height[v];\n\
-    \            int new_height = dead;\n            work += int(_g[v].size());\n\
+    \    // A preflow can saturate every source edge even when the final flow is small.\n\
+    \    using Excess = std::conditional_t<\n        std::numeric_limits<Cap>::is_integer\
+    \ && sizeof(Cap) <= 8,\n        std::conditional_t<(sizeof(Cap) <= 4), long long,\
+    \ __int128_t>, Cap>;\n\n    struct InternalEdge {\n        int to;\n        int\
+    \ rev;\n        Cap cap;\n    };\n\n    struct Position {\n        int from;\n\
+    \        int edge;\n    };\n\n    int _n;\n    std::vector<Position> _pos;\n \
+    \   std::vector<std::vector<InternalEdge>> _g;\n\n    Cap highest_label_preflow_push(int\
+    \ s, int t) {\n        const int dead = 2 * _n;\n        const int unreachable\
+    \ = _n + 1;\n        std::vector<Excess> excess(_n, Cap(0));\n        std::vector<int>\
+    \ state(8 * std::size_t(_n) + 2);\n        int* height = state.data();\n     \
+    \   int* height_count = height + _n;\n        int* current = height_count + dead\
+    \ + 1;\n        int* queue = current + _n;\n        int* next = queue + _n;\n\
+    \        int* bucket_head = next + _n;\n        std::vector<char> active(_n, false);\n\
+    \        int highest = -1;\n        long long work = 0;\n        const long long\
+    \ arc_count =\n            2LL * static_cast<long long>(_pos.size());\n      \
+    \  const long long work_limit = std::max(1LL, 4 * arc_count + _n);\n\n       \
+    \ auto activate = [&](int v) {\n            if (v == s || v == t || active[v]\
+    \ || excess[v] == Cap(0) ||\n                height[v] >= dead) {\n          \
+    \      return;\n            }\n            active[v] = true;\n            next[v]\
+    \ = bucket_head[height[v]];\n            bucket_head[height[v]] = v;\n       \
+    \     highest = std::max(highest, height[v]);\n        };\n\n        auto rebuild_buckets\
+    \ = [&]() {\n            std::fill(bucket_head, bucket_head + dead + 1, -1);\n\
+    \            std::fill(active.begin(), active.end(), false);\n            highest\
+    \ = -1;\n            for (int v = 0; v < _n; v++) activate(v);\n        };\n\n\
+    \        auto global_relabel = [&]() {\n            // Preserve progress on returning\
+    \ excess to s for vertices that\n            // cannot reach t. Resetting their\
+    \ heights can repeat discharges.\n            for (int v = 0; v < _n; v++) {\n\
+    \                height[v] = std::max(height[v], unreachable);\n            }\n\
+    \            std::fill(height_count, height_count + dead + 1, 0);\n          \
+    \  std::fill(current, current + _n, 0);\n            int head = 0;\n         \
+    \   int tail = 0;\n            height[t] = 0;\n            height[s] = _n;\n \
+    \           queue[tail++] = t;\n            while (head != tail) {\n         \
+    \       int v = queue[head++];\n                for (const auto& e : _g[v]) {\n\
+    \                    if (height[e.to] <= _n) continue;\n                    const\
+    \ auto& reverse = _g[e.to][e.rev];\n                    if (reverse.cap == Cap(0))\
+    \ continue;\n                    height[e.to] = height[v] + 1;\n             \
+    \       queue[tail++] = e.to;\n                }\n            }\n            for\
+    \ (int v = 0; v < _n; v++) height_count[height[v]]++;\n            rebuild_buckets();\n\
+    \            work = 0;\n        };\n\n        auto gap = [&](int empty_height)\
+    \ {\n            for (int v = 0; v < _n; v++) {\n                if (v == s ||\
+    \ v == t || height[v] <= empty_height ||\n                    height[v] >= _n)\
+    \ {\n                    continue;\n                }\n                height_count[height[v]]--;\n\
+    \                height[v] = unreachable;\n                height_count[height[v]]++;\n\
+    \                current[v] = 0;\n            }\n            rebuild_buckets();\n\
+    \        };\n\n        auto relabel = [&](int v) -> bool {\n            int old_height\
+    \ = height[v];\n            int new_height = dead;\n            work += int(_g[v].size());\n\
     \            for (const auto& e : _g[v]) {\n                if (e.cap != Cap(0))\
     \ {\n                    new_height = std::min(new_height, height[e.to] + 1);\n\
     \                }\n            }\n            height_count[old_height]--;\n \
@@ -3650,7 +3661,7 @@ data:
     \            current[v] = 0;\n            if (old_height < _n && height_count[old_height]\
     \ == 0) {\n                gap(old_height);\n                return true;\n  \
     \          }\n            return false;\n        };\n\n        auto push = [&](int\
-    \ v, InternalEdge& e) {\n            Cap sent = std::min(excess[v], e.cap);\n\
+    \ v, InternalEdge& e) {\n            Cap sent = Cap(std::min(excess[v], Excess(e.cap)));\n\
     \            bool was_zero = excess[e.to] == Cap(0);\n            e.cap -= sent;\n\
     \            _g[e.to][e.rev].cap += sent;\n            excess[v] -= sent;\n  \
     \          excess[e.to] += sent;\n            if (was_zero) activate(e.to);\n\
@@ -3669,29 +3680,29 @@ data:
     \           continue;\n            }\n            int v = bucket_head[highest];\n\
     \            bucket_head[highest] = next[v];\n            if (!active[v] || height[v]\
     \ != highest) continue;\n            active[v] = false;\n            discharge(v);\n\
-    \            if (work >= work_limit) global_relabel();\n        }\n        return\
-    \ excess[t];\n    }\n\n   public:\n    MaxFlow() : MaxFlow(0) {}\n\n    explicit\
-    \ MaxFlow(int n) : _n(n), _g(n) {\n        assert(0 <= n);\n    }\n\n    int size()\
-    \ const {\n        return _n;\n    }\n\n    int edge_count() const {\n       \
-    \ return int(_pos.size());\n    }\n\n    void reserve_edges(int edge_count) {\n\
-    \        assert(0 <= edge_count);\n        _pos.reserve(edge_count);\n       \
-    \ if (_n == 0 || edge_count == 0 ||\n            2 * std::size_t(edge_count) <\
-    \ std::size_t(_n)) {\n            return;\n        }\n        const std::size_t\
-    \ average_degree =\n            (3 * std::size_t(edge_count) + std::size_t(_n)\
-    \ - 1)\n            / std::size_t(_n);\n        for (auto& edges : _g) edges.reserve(average_degree);\n\
-    \    }\n\n    void reserve_edges(int edge_count, const std::vector<int>& degrees)\
-    \ {\n        assert(0 <= edge_count);\n        assert(int(degrees.size()) == _n);\n\
-    \        _pos.reserve(edge_count);\n        for (int v = 0; v < _n; v++) {\n \
-    \           assert(0 <= degrees[v]);\n            _g[v].reserve(degrees[v]);\n\
-    \        }\n    }\n\n    int add_edge(int from, int to, Cap cap) {\n        assert(0\
-    \ <= from && from < _n);\n        assert(0 <= to && to < _n);\n        assert(Cap(0)\
-    \ <= cap);\n        int id = int(_pos.size());\n        int from_id = int(_g[from].size());\n\
-    \        int to_id = int(_g[to].size());\n        if (from == to) to_id++;\n \
-    \       _pos.push_back(Position{from, from_id});\n        _g[from].push_back(InternalEdge{to,\
-    \ to_id, cap});\n        _g[to].push_back(InternalEdge{from, from_id, Cap(0)});\n\
-    \        return id;\n    }\n\n    int add_undirected_edge(int first, int second,\
-    \ Cap cap) {\n        static_assert(std::numeric_limits<Cap>::is_signed);\n  \
-    \      assert(0 <= first && first < _n);\n        assert(0 <= second && second\
+    \            if (work >= work_limit) global_relabel();\n        }\n        assert(excess[t]\
+    \ <= std::numeric_limits<Cap>::max());\n        return Cap(excess[t]);\n    }\n\
+    \n   public:\n    MaxFlow() : MaxFlow(0) {}\n\n    explicit MaxFlow(int n) : _n(n),\
+    \ _g(n) {\n        assert(0 <= n);\n    }\n\n    int size() const {\n        return\
+    \ _n;\n    }\n\n    int edge_count() const {\n        return int(_pos.size());\n\
+    \    }\n\n    void reserve_edges(int edge_count) {\n        assert(0 <= edge_count);\n\
+    \        _pos.reserve(edge_count);\n        if (_n == 0 || edge_count == 0 ||\n\
+    \            2 * std::size_t(edge_count) < std::size_t(_n)) {\n            return;\n\
+    \        }\n        const std::size_t average_degree =\n            (3 * std::size_t(edge_count)\
+    \ + std::size_t(_n) - 1)\n            / std::size_t(_n);\n        for (auto& edges\
+    \ : _g) edges.reserve(average_degree);\n    }\n\n    void reserve_edges(int edge_count,\
+    \ const std::vector<int>& degrees) {\n        assert(0 <= edge_count);\n     \
+    \   assert(int(degrees.size()) == _n);\n        _pos.reserve(edge_count);\n  \
+    \      for (int v = 0; v < _n; v++) {\n            assert(0 <= degrees[v]);\n\
+    \            _g[v].reserve(degrees[v]);\n        }\n    }\n\n    int add_edge(int\
+    \ from, int to, Cap cap) {\n        assert(0 <= from && from < _n);\n        assert(0\
+    \ <= to && to < _n);\n        assert(Cap(0) <= cap);\n        int id = int(_pos.size());\n\
+    \        int from_id = int(_g[from].size());\n        int to_id = int(_g[to].size());\n\
+    \        if (from == to) to_id++;\n        _pos.push_back(Position{from, from_id});\n\
+    \        _g[from].push_back(InternalEdge{to, to_id, cap});\n        _g[to].push_back(InternalEdge{from,\
+    \ from_id, Cap(0)});\n        return id;\n    }\n\n    int add_undirected_edge(int\
+    \ first, int second, Cap cap) {\n        static_assert(std::numeric_limits<Cap>::is_signed);\n\
+    \        assert(0 <= first && first < _n);\n        assert(0 <= second && second\
     \ < _n);\n        assert(Cap(0) <= cap);\n        assert(cap <= std::numeric_limits<Cap>::max()\
     \ / Cap(2));\n        int id = int(_pos.size());\n        int first_id = int(_g[first].size());\n\
     \        int second_id = int(_g[second].size());\n        if (first == second)\
@@ -3737,21 +3748,30 @@ data:
     \                 level[e.to] = level[v] + 1;\n                    if (e.to ==\
     \ t) return true;\n                    queue[tail++] = e.to;\n               \
     \ }\n            }\n            return level[t] != -1;\n        };\n\n       \
-    \ auto dfs = [&](auto&& self, int v, Cap up) -> Cap {\n            if (v == s)\
-    \ return up;\n            Cap result = Cap(0);\n            const int current_level\
-    \ = level[v];\n            auto& edges = _g[v];\n            const int edge_count\
-    \ = int(edges.size());\n            for (int& i = iter[v]; i < edge_count; i++)\
-    \ {\n                auto& e = edges[i];\n                if (level[e.to] + 1\
-    \ != current_level) continue;\n                auto& reverse = _g[e.to][e.rev];\n\
-    \                if (reverse.cap == Cap(0)) continue;\n                Cap d =\
-    \ self(\n                    self,\n                    e.to,\n              \
-    \      std::min(up - result, reverse.cap)\n                );\n              \
-    \  if (d == Cap(0)) continue;\n                e.cap += d;\n                reverse.cap\
-    \ -= d;\n                result += d;\n                if (result == up) return\
-    \ result;\n            }\n            level[v] = _n;\n            return result;\n\
-    \        };\n\n        Cap flow = 0;\n        while (flow < flow_limit && bfs())\
-    \ {\n            std::fill(iter, iter + _n, 0);\n            flow += dfs(dfs,\
-    \ t, flow_limit - flow);\n        }\n        return flow;\n    }\n\n    std::vector<bool>\
+    \ // Reuse the BFS queue for the vertices on the current reverse path.\n     \
+    \   // A suspended frame keeps its edge cursor until the child returns.\n    \
+    \    struct Frame {\n            Cap limit, sent;\n        };\n        std::vector<Frame>\
+    \ path;\n        Cap flow = 0;\n        while (flow < flow_limit && bfs()) {\n\
+    \            std::fill(iter, iter + _n, 0);\n            queue[0] = t;\n     \
+    \       path.push_back({flow_limit - flow, Cap(0)});\n            while (!path.empty())\
+    \ {\n                const int v = queue[path.size() - 1];\n                auto&\
+    \ frame = path.back();\n                if (v == s) frame.sent = frame.limit;\n\
+    \                if (frame.sent < frame.limit) {\n                    int& i =\
+    \ iter[v];\n                    for (; i < int(_g[v].size()); ++i) {\n       \
+    \                 const auto& e = _g[v][i];\n                        if (level[e.to]\
+    \ + 1 != level[v]) continue;\n                        const Cap cap = _g[e.to][e.rev].cap;\n\
+    \                        if (cap == Cap(0)) continue;\n                      \
+    \  queue[path.size()] = e.to;\n                        path.push_back({std::min(Cap(frame.limit\
+    \ - frame.sent), cap), Cap(0)});\n                        break;\n           \
+    \         }\n                    if (i < int(_g[v].size())) continue;\n      \
+    \              level[v] = _n;\n                }\n                const Cap sent\
+    \ = frame.sent;\n                path.pop_back();\n                if (path.empty())\
+    \ {\n                    flow += sent;\n                    break;\n         \
+    \       }\n                const int parent = queue[path.size() - 1];\n      \
+    \          auto& e = _g[parent][iter[parent]];\n                e.cap += sent;\n\
+    \                _g[v][e.rev].cap -= sent;\n                path.back().sent +=\
+    \ sent;\n                if (path.back().sent < path.back().limit) ++iter[parent];\n\
+    \            }\n        }\n        return flow;\n    }\n\n    std::vector<bool>\
     \ min_cut(int s) const {\n        assert(0 <= s && s < _n);\n        std::vector<bool>\
     \ visited(_n, false);\n        std::vector<int> queue(_n);\n        int head =\
     \ 0;\n        int tail = 0;\n        visited[s] = true;\n        queue[tail++]\
@@ -4173,27 +4193,35 @@ data:
     \ = Cost,\n    std::size_t PivotLimitFactor = 8\n>\nusing BMinCostFlow = BoundedMinCostFlow<\n\
     \    Cap,\n    Cost,\n    TotalCost,\n    PivotLimitFactor\n>;\n\n}  // namespace\
     \ flow\n}  // namespace m1une\n\n\n#line 1 \"graph/flow/gomory_hu.hpp\"\n\n\n\n\
-    #line 9 \"graph/flow/gomory_hu.hpp\"\n\nnamespace m1une {\nnamespace flow {\n\n\
-    template <class Cap>\nstruct GomoryHu {\n    struct Edge {\n        int u;\n \
-    \       int v;\n        Cap cap;\n    };\n\n   private:\n    struct FlowEdge {\n\
-    \        int to;\n        int rev;\n        Cap cap;\n        Cap initial_cap;\n\
-    \    };\n\n    int _n;\n    bool _built = false;\n    std::vector<Edge> _edges;\n\
-    \    std::vector<Edge> _tree_edges;\n    std::vector<int> _parent;\n    std::vector<Cap>\
-    \ _cut_value;\n    std::vector<std::vector<std::pair<int, Cap>>> _tree;\n    std::vector<std::vector<int>>\
-    \ _up;\n    std::vector<std::vector<Cap>> _minimum;\n    std::vector<int> _depth;\n\
-    \n    std::vector<std::vector<FlowEdge>> _graph;\n    std::vector<Cap> _excess;\n\
-    \    std::vector<int> _height;\n    std::vector<int> _height_count;\n    std::vector<int>\
-    \ _current;\n    std::vector<bool> _active;\n    std::vector<std::vector<int>>\
-    \ _buckets;\n    std::vector<int> _queue;\n    int _highest;\n    long long _work;\n\
-    \    long long _work_limit;\n\n    void add_flow_edge(int u, int v, Cap cap) {\n\
-    \        if (u == v || cap == Cap(0)) return;\n        int ui = int(_graph[u].size());\n\
-    \        int vi = int(_graph[v].size());\n        _graph[u].push_back(FlowEdge{v,\
-    \ vi, cap, cap});\n        _graph[v].push_back(FlowEdge{u, ui, cap, cap});\n \
-    \   }\n\n    void reset_flow() {\n        for (auto& edges : _graph) {\n     \
-    \       for (auto& edge : edges) edge.cap = edge.initial_cap;\n        }\n   \
-    \ }\n\n    void activate(int v, int s, int t) {\n        int dead = 2 * _n;\n\
-    \        if (v == s || v == t || _active[v] || _excess[v] == Cap(0) || _height[v]\
-    \ >= dead) return;\n        _active[v] = true;\n        _buckets[_height[v]].push_back(v);\n\
+    #line 11 \"graph/flow/gomory_hu.hpp\"\n\nnamespace m1une {\nnamespace flow {\n\
+    \ntemplate <class Cap>\nstruct GomoryHu {\n    struct Edge {\n        int u;\n\
+    \        int v;\n        Cap cap;\n    };\n\n   private:\n    // A preflow can\
+    \ saturate every source edge even when the final flow is small.\n    using Excess\
+    \ = std::conditional_t<\n        std::numeric_limits<Cap>::is_integer && sizeof(Cap)\
+    \ <= 8,\n        std::conditional_t<(sizeof(Cap) <= 4), long long, __int128_t>,\
+    \ Cap>;\n\n    struct FlowEdge {\n        int to;\n        int rev;\n        Cap\
+    \ cap;\n        Cap initial_cap;\n    };\n\n    int _n;\n    bool _built = false;\n\
+    \    std::vector<Edge> _edges;\n    std::vector<Edge> _tree_edges;\n    std::vector<int>\
+    \ _parent;\n    std::vector<Cap> _cut_value;\n    std::vector<std::vector<std::pair<int,\
+    \ Cap>>> _tree;\n    std::vector<std::vector<int>> _up;\n    std::vector<std::vector<Cap>>\
+    \ _minimum;\n    std::vector<int> _depth;\n\n    std::vector<std::vector<FlowEdge>>\
+    \ _graph;\n    std::vector<Excess> _excess;\n    std::vector<int> _height;\n \
+    \   std::vector<int> _height_count;\n    std::vector<int> _current;\n    std::vector<bool>\
+    \ _active;\n    std::vector<std::vector<int>> _buckets;\n    std::vector<int>\
+    \ _queue;\n    int _highest;\n    long long _work;\n    long long _work_limit;\n\
+    \n    void add_flow_edge(int u, int v, Cap cap) {\n        if (u == v || cap ==\
+    \ Cap(0)) return;\n        auto add_pair = [&](Cap forward, Cap backward) {\n\
+    \            int ui = int(_graph[u].size());\n            int vi = int(_graph[v].size());\n\
+    \            _graph[u].push_back(FlowEdge{v, vi, forward, forward});\n       \
+    \     _graph[v].push_back(FlowEdge{u, ui, backward, backward});\n        };\n\
+    \        // A shared reverse arc can reach twice the merged capacity.\n      \
+    \  if (cap > std::numeric_limits<Cap>::max() / Cap(2)) {\n            add_pair(cap,\
+    \ Cap(0));\n            add_pair(Cap(0), cap);\n        } else {\n           \
+    \ add_pair(cap, cap);\n        }\n    }\n\n    void reset_flow() {\n        for\
+    \ (auto& edges : _graph) {\n            for (auto& edge : edges) edge.cap = edge.initial_cap;\n\
+    \        }\n    }\n\n    void activate(int v, int s, int t) {\n        int dead\
+    \ = 2 * _n;\n        if (v == s || v == t || _active[v] || _excess[v] == Cap(0)\
+    \ || _height[v] >= dead) return;\n        _active[v] = true;\n        _buckets[_height[v]].push_back(v);\n\
     \        _highest = std::max(_highest, _height[v]);\n    }\n\n    void rebuild_buckets(int\
     \ s, int t) {\n        for (auto& bucket : _buckets) bucket.clear();\n       \
     \ std::fill(_active.begin(), _active.end(), false);\n        _highest = -1;\n\
@@ -4212,56 +4240,57 @@ data:
     \          _height_count[_height[v]]++;\n        }\n        rebuild_buckets(s,\
     \ t);\n        _work = 0;\n    }\n\n    void push(int v, FlowEdge& edge, int s,\
     \ int t) {\n        if (edge.cap == Cap(0) || _height[v] != _height[edge.to] +\
-    \ 1) return;\n        Cap sent = std::min(_excess[v], edge.cap);\n        if (sent\
-    \ == Cap(0)) return;\n        bool was_zero = _excess[edge.to] == Cap(0);\n  \
-    \      edge.cap -= sent;\n        _graph[edge.to][edge.rev].cap += sent;\n   \
-    \     _excess[v] -= sent;\n        _excess[edge.to] += sent;\n        if (was_zero)\
-    \ activate(edge.to, s, t);\n    }\n\n    void gap(int height, int s, int t) {\n\
-    \        int unreachable = _n + 1;\n        for (int v = 0; v < _n; v++) {\n \
-    \           if (v == s || v == t || _height[v] <= height || _height[v] >= _n)\
-    \ continue;\n            _height_count[_height[v]]--;\n            _height[v]\
-    \ = unreachable;\n            _height_count[_height[v]]++;\n            _current[v]\
-    \ = 0;\n        }\n        rebuild_buckets(s, t);\n    }\n\n    bool relabel(int\
-    \ v, int s, int t) {\n        int dead = 2 * _n;\n        int old_height = _height[v];\n\
-    \        int new_height = dead;\n        _work += int(_graph[v].size());\n   \
-    \     for (const auto& edge : _graph[v]) {\n            if (edge.cap != Cap(0))\
-    \ new_height = std::min(new_height, _height[edge.to] + 1);\n        }\n      \
-    \  _height_count[old_height]--;\n        _height[v] = std::min(new_height, dead);\n\
-    \        _height_count[_height[v]]++;\n        _current[v] = 0;\n        if (old_height\
-    \ < _n && _height_count[old_height] == 0) {\n            gap(old_height, s, t);\n\
-    \            return true;\n        }\n        return false;\n    }\n\n    void\
-    \ discharge(int v, int s, int t) {\n        while (_excess[v] != Cap(0) && _height[v]\
-    \ < 2 * _n) {\n            if (_current[v] == int(_graph[v].size())) {\n     \
-    \           if (relabel(v, s, t)) return;\n                continue;\n       \
-    \     }\n            FlowEdge& edge = _graph[v][_current[v]];\n            _work++;\n\
-    \            if (edge.cap != Cap(0) && _height[v] == _height[edge.to] + 1) {\n\
-    \                push(v, edge, s, t);\n            } else {\n                _current[v]++;\n\
-    \            }\n        }\n        activate(v, s, t);\n    }\n\n    Cap max_flow(int\
-    \ s, int t) {\n        reset_flow();\n        std::fill(_excess.begin(), _excess.end(),\
-    \ Cap(0));\n        for (auto& edge : _graph[s]) {\n            Cap sent = edge.cap;\n\
-    \            if (sent == Cap(0)) continue;\n            edge.cap = Cap(0);\n \
-    \           _graph[edge.to][edge.rev].cap += sent;\n            _excess[edge.to]\
-    \ += sent;\n        }\n        global_relabel(s, t);\n\n        while (_highest\
-    \ >= 0) {\n            if (_buckets[_highest].empty()) {\n                _highest--;\n\
-    \                continue;\n            }\n            int v = _buckets[_highest].back();\n\
-    \            _buckets[_highest].pop_back();\n            if (!_active[v] || _height[v]\
-    \ != _highest) continue;\n            _active[v] = false;\n            discharge(v,\
-    \ s, t);\n            if (_work >= _work_limit) global_relabel(s, t);\n      \
-    \  }\n        return _excess[t];\n    }\n\n    std::vector<bool> source_side(int\
-    \ s) {\n        std::vector<bool> visited(_n, false);\n        int head = 0;\n\
-    \        int tail = 0;\n        visited[s] = true;\n        _queue[tail++] = s;\n\
-    \        while (head < tail) {\n            int v = _queue[head++];\n        \
-    \    for (const auto& edge : _graph[v]) {\n                if (edge.cap == Cap(0)\
-    \ || visited[edge.to]) continue;\n                visited[edge.to] = true;\n \
-    \               _queue[tail++] = edge.to;\n            }\n        }\n        return\
-    \ visited;\n    }\n\n    void build_query_table() {\n        int log = 1;\n  \
-    \      while ((1LL << log) <= std::max(1, _n)) log++;\n        const Cap infinity\
-    \ = std::numeric_limits<Cap>::max();\n        _up.assign(log, std::vector<int>(_n,\
-    \ 0));\n        _minimum.assign(log, std::vector<Cap>(_n, infinity));\n      \
-    \  _depth.assign(_n, 0);\n        if (_n == 0) return;\n\n        std::vector<int>\
-    \ order;\n        order.reserve(_n);\n        order.push_back(0);\n        for\
-    \ (int i = 0; i < int(order.size()); i++) {\n            int v = order[i];\n \
-    \           for (auto [to, cap] : _tree[v]) {\n                if (to == _up[0][v]\
+    \ 1) return;\n        Cap sent = Cap(std::min(_excess[v], Excess(edge.cap)));\n\
+    \        if (sent == Cap(0)) return;\n        bool was_zero = _excess[edge.to]\
+    \ == Cap(0);\n        edge.cap -= sent;\n        _graph[edge.to][edge.rev].cap\
+    \ += sent;\n        _excess[v] -= sent;\n        _excess[edge.to] += sent;\n \
+    \       if (was_zero) activate(edge.to, s, t);\n    }\n\n    void gap(int height,\
+    \ int s, int t) {\n        int unreachable = _n + 1;\n        for (int v = 0;\
+    \ v < _n; v++) {\n            if (v == s || v == t || _height[v] <= height ||\
+    \ _height[v] >= _n) continue;\n            _height_count[_height[v]]--;\n    \
+    \        _height[v] = unreachable;\n            _height_count[_height[v]]++;\n\
+    \            _current[v] = 0;\n        }\n        rebuild_buckets(s, t);\n   \
+    \ }\n\n    bool relabel(int v, int s, int t) {\n        int dead = 2 * _n;\n \
+    \       int old_height = _height[v];\n        int new_height = dead;\n       \
+    \ _work += int(_graph[v].size());\n        for (const auto& edge : _graph[v])\
+    \ {\n            if (edge.cap != Cap(0)) new_height = std::min(new_height, _height[edge.to]\
+    \ + 1);\n        }\n        _height_count[old_height]--;\n        _height[v] =\
+    \ std::min(new_height, dead);\n        _height_count[_height[v]]++;\n        _current[v]\
+    \ = 0;\n        if (old_height < _n && _height_count[old_height] == 0) {\n   \
+    \         gap(old_height, s, t);\n            return true;\n        }\n      \
+    \  return false;\n    }\n\n    void discharge(int v, int s, int t) {\n       \
+    \ while (_excess[v] != Cap(0) && _height[v] < 2 * _n) {\n            if (_current[v]\
+    \ == int(_graph[v].size())) {\n                if (relabel(v, s, t)) return;\n\
+    \                continue;\n            }\n            FlowEdge& edge = _graph[v][_current[v]];\n\
+    \            _work++;\n            if (edge.cap != Cap(0) && _height[v] == _height[edge.to]\
+    \ + 1) {\n                push(v, edge, s, t);\n            } else {\n       \
+    \         _current[v]++;\n            }\n        }\n        activate(v, s, t);\n\
+    \    }\n\n    Cap max_flow(int s, int t) {\n        reset_flow();\n        std::fill(_excess.begin(),\
+    \ _excess.end(), Cap(0));\n        for (auto& edge : _graph[s]) {\n          \
+    \  Cap sent = edge.cap;\n            if (sent == Cap(0)) continue;\n         \
+    \   edge.cap = Cap(0);\n            _graph[edge.to][edge.rev].cap += sent;\n \
+    \           _excess[edge.to] += sent;\n        }\n        global_relabel(s, t);\n\
+    \n        while (_highest >= 0) {\n            if (_buckets[_highest].empty())\
+    \ {\n                _highest--;\n                continue;\n            }\n \
+    \           int v = _buckets[_highest].back();\n            _buckets[_highest].pop_back();\n\
+    \            if (!_active[v] || _height[v] != _highest) continue;\n          \
+    \  _active[v] = false;\n            discharge(v, s, t);\n            if (_work\
+    \ >= _work_limit) global_relabel(s, t);\n        }\n        assert(_excess[t]\
+    \ <= std::numeric_limits<Cap>::max());\n        return Cap(_excess[t]);\n    }\n\
+    \n    std::vector<bool> source_side(int s) {\n        std::vector<bool> visited(_n,\
+    \ false);\n        int head = 0;\n        int tail = 0;\n        visited[s] =\
+    \ true;\n        _queue[tail++] = s;\n        while (head < tail) {\n        \
+    \    int v = _queue[head++];\n            for (const auto& edge : _graph[v]) {\n\
+    \                if (edge.cap == Cap(0) || visited[edge.to]) continue;\n     \
+    \           visited[edge.to] = true;\n                _queue[tail++] = edge.to;\n\
+    \            }\n        }\n        return visited;\n    }\n\n    void build_query_table()\
+    \ {\n        int log = 1;\n        while ((1LL << log) <= std::max(1, _n)) log++;\n\
+    \        const Cap infinity = std::numeric_limits<Cap>::max();\n        _up.assign(log,\
+    \ std::vector<int>(_n, 0));\n        _minimum.assign(log, std::vector<Cap>(_n,\
+    \ infinity));\n        _depth.assign(_n, 0);\n        if (_n == 0) return;\n\n\
+    \        std::vector<int> order;\n        order.reserve(_n);\n        order.push_back(0);\n\
+    \        for (int i = 0; i < int(order.size()); i++) {\n            int v = order[i];\n\
+    \            for (auto [to, cap] : _tree[v]) {\n                if (to == _up[0][v]\
     \ && v != 0) continue;\n                _up[0][to] = v;\n                _minimum[0][to]\
     \ = cap;\n                _depth[to] = _depth[v] + 1;\n                order.push_back(to);\n\
     \            }\n        }\n        for (int k = 1; k < log; k++) {\n         \
@@ -4284,14 +4313,15 @@ data:
     \     });\n        int unique_edges = 0;\n        for (const auto& edge : flow_edges)\
     \ {\n            if (unique_edges > 0 && flow_edges[unique_edges - 1].u == edge.u\
     \ &&\n                flow_edges[unique_edges - 1].v == edge.v) {\n          \
-    \      flow_edges[unique_edges - 1].cap += edge.cap;\n            } else {\n \
-    \               flow_edges[unique_edges++] = edge;\n            }\n        }\n\
-    \        flow_edges.resize(unique_edges);\n\n        _graph.assign(_n, {});\n\
-    \        std::vector<int> degree(_n, 0);\n        for (const auto& edge : flow_edges)\
-    \ {\n            degree[edge.u]++;\n            degree[edge.v]++;\n        }\n\
-    \        for (int v = 0; v < _n; v++) _graph[v].reserve(degree[v]);\n        for\
-    \ (const auto& edge : flow_edges) add_flow_edge(edge.u, edge.v, edge.cap);\n \
-    \       _excess.resize(_n);\n        _height.resize(_n);\n        _height_count.resize(2\
+    \      assert(flow_edges[unique_edges - 1].cap <=\n                       std::numeric_limits<Cap>::max()\
+    \ - edge.cap);\n                flow_edges[unique_edges - 1].cap += edge.cap;\n\
+    \            } else {\n                flow_edges[unique_edges++] = edge;\n  \
+    \          }\n        }\n        flow_edges.resize(unique_edges);\n\n        _graph.assign(_n,\
+    \ {});\n        std::vector<int> degree(_n, 0);\n        for (const auto& edge\
+    \ : flow_edges) {\n            degree[edge.u]++;\n            degree[edge.v]++;\n\
+    \        }\n        for (int v = 0; v < _n; v++) _graph[v].reserve(degree[v]);\n\
+    \        for (const auto& edge : flow_edges) add_flow_edge(edge.u, edge.v, edge.cap);\n\
+    \        _excess.resize(_n);\n        _height.resize(_n);\n        _height_count.resize(2\
     \ * _n + 1);\n        _current.resize(_n);\n        _active.resize(_n);\n    \
     \    _buckets.resize(2 * _n + 1);\n        _queue.resize(_n);\n        long long\
     \ arc_count = 0;\n        for (const auto& edges : _graph) arc_count += int(edges.size());\n\
@@ -7603,24 +7633,31 @@ data:
     \ bridges;\n    std::vector<int> bridge_ids;\n};\n\ntemplate <class T>\nLowLinkResult<T>\
     \ lowlink(const Graph<T>& g) {\n    int n = g.size();\n    LowLinkResult<T> result;\n\
     \    result.ord.assign(n, -1);\n    result.low.assign(n, -1);\n    int now = 0;\n\
-    \n    auto dfs = [&](auto self, int v, int parent_edge) -> void {\n        result.ord[v]\
-    \ = result.low[v] = now++;\n        int child_count = 0;\n        bool is_articulation\
-    \ = false;\n\n        for (const auto& e : g[v]) {\n            if (!e.alive)\
-    \ continue;\n            if (e.id == parent_edge) continue;\n            int to\
-    \ = e.to;\n            if (result.ord[to] == -1) {\n                child_count++;\n\
-    \                self(self, to, e.id);\n                result.low[v] = std::min(result.low[v],\
-    \ result.low[to]);\n                if (parent_edge != -1 && result.ord[v] <=\
-    \ result.low[to]) is_articulation = true;\n                if (result.ord[v] <\
-    \ result.low[to]) {\n                    result.bridges.push_back(e);\n      \
-    \              result.bridge_ids.push_back(e.id);\n                }\n       \
-    \     } else {\n                result.low[v] = std::min(result.low[v], result.ord[to]);\n\
-    \            }\n        }\n\n        if (parent_edge == -1 && child_count >= 2)\
-    \ is_articulation = true;\n        if (is_articulation) result.articulation.push_back(v);\n\
-    \    };\n\n    for (int v = 0; v < n; v++) {\n        if (result.ord[v] == -1)\
-    \ dfs(dfs, v, -1);\n    }\n    std::sort(result.articulation.begin(), result.articulation.end());\n\
-    \    std::sort(result.bridge_ids.begin(), result.bridge_ids.end());\n    return\
-    \ result;\n}\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/maximum_clique.hpp\"\
-    \n\n\n\n#line 7 \"graph/maximum_clique.hpp\"\n\n#line 9 \"graph/maximum_clique.hpp\"\
+    \n    struct Frame {\n        int vertex, parent_edge, next, children;\n    };\n\
+    \    std::vector<Frame> stack;\n    std::vector<char> articulation(n), bridge(g.edge_count());\n\
+    \    for (int root = 0; root < n; ++root) {\n        if (result.ord[root] != -1)\
+    \ continue;\n        result.ord[root] = result.low[root] = now++;\n        stack.push_back({root,\
+    \ -1, 0, 0});\n        while (!stack.empty()) {\n            auto& frame = stack.back();\n\
+    \            const int v = frame.vertex;\n            if (frame.next < int(g[v].size()))\
+    \ {\n                const auto& e = g[v][frame.next++];\n                if (!e.alive\
+    \ || e.id == frame.parent_edge) continue;\n                const int to = e.to;\n\
+    \                if (result.ord[to] == -1) {\n                    ++frame.children;\n\
+    \                    result.ord[to] = result.low[to] = now++;\n              \
+    \      stack.push_back({to, e.id, 0, 0});\n                } else {\n        \
+    \            result.low[v] = std::min(result.low[v], result.ord[to]);\n      \
+    \          }\n                continue;\n            }\n\n            if (v ==\
+    \ root) articulation[v] = frame.children >= 2;\n            stack.pop_back();\n\
+    \            if (stack.empty()) continue;\n            const auto& parent = stack.back();\n\
+    \            const int p = parent.vertex;\n            result.low[p] = std::min(result.low[p],\
+    \ result.low[v]);\n            if (p != root && result.ord[p] <= result.low[v])\
+    \ articulation[p] = true;\n            if (result.ord[p] < result.low[v]) {\n\
+    \                const auto& edge = g[p][parent.next - 1];\n                result.bridges.push_back(edge);\n\
+    \                bridge[edge.id] = true;\n            }\n        }\n    }\n  \
+    \  for (int v = 0; v < n; ++v) {\n        if (articulation[v]) result.articulation.push_back(v);\n\
+    \    }\n    for (int id = 0; id < g.edge_count(); ++id) {\n        if (bridge[id])\
+    \ result.bridge_ids.push_back(id);\n    }\n    return result;\n}\n\n}  // namespace\
+    \ graph\n}  // namespace m1une\n\n\n#line 1 \"graph/maximum_clique.hpp\"\n\n\n\
+    \n#line 7 \"graph/maximum_clique.hpp\"\n\n#line 9 \"graph/maximum_clique.hpp\"\
     \n\nnamespace m1une {\nnamespace graph {\n\nstruct MaximumCliqueResult {\n   \
     \ std::vector<int> vertices;\n\n    int size() const {\n        return int(vertices.size());\n\
     \    }\n\n    bool empty() const {\n        return vertices.empty();\n    }\n\
@@ -8326,23 +8363,32 @@ data:
     \ scc = m1une::graph::strongly_connected_components(g);\n    assert(scc.count\
     \ == 2);\n    assert(scc.same(0, 1));\n    assert(scc.same(2, 3));\n    assert(!scc.same(0,\
     \ 2));\n    auto dag = scc.dag(g);\n    assert(dag.size() == 2);\n    assert(dag.edge_count()\
-    \ == 1);\n}\n\nvoid test_lowlink() {\n    Graph<int> g(5);\n    g.add_edge(0,\
-    \ 1);\n    g.add_edge(1, 2);\n    g.add_edge(2, 0);\n    int b0 = g.add_edge(1,\
-    \ 3);\n    int b1 = g.add_edge(3, 4);\n\n    auto res = m1une::graph::lowlink(g);\n\
-    \    assert((res.articulation == std::vector<int>{1, 3}));\n    assert((res.bridge_ids\
-    \ == std::vector<int>{b0, b1}));\n}\n\nvoid test_bipartite_and_components() {\n\
-    \    Graph<int> square(4);\n    square.add_edge(0, 1);\n    square.add_edge(1,\
-    \ 2);\n    square.add_edge(2, 3);\n    square.add_edge(3, 0);\n    auto bp = m1une::graph::bipartite(square);\n\
-    \    assert(bp.is_bipartite);\n    assert(bp.color[0] == bp.color[2]);\n    assert((bp.left_vertices\
-    \ == std::vector<int>{0, 2}));\n    assert((bp.right_vertices == std::vector<int>{1,\
-    \ 3}));\n    assert(bp.left_id[2] == 1);\n    assert(bp.right_id[3] == 1);\n \
-    \   auto built = m1une::graph::make_bipartite_matching(square);\n    assert(built.has_value());\n\
-    \    assert(built->matching.left_size() == 2);\n    assert(built->matching.right_size()\
-    \ == 2);\n    assert(built->matching.max_matching() == 2);\n    for (const auto&\
-    \ p : built->matching.matching()) {\n        int u = built->left_vertex(p.left);\n\
-    \        int v = built->right_vertex(p.right);\n        assert(bp.color[u] ==\
-    \ 0);\n        assert(bp.color[v] == 1);\n        assert(square.is_edge_alive(built->original_edge(p.edge_id)));\n\
-    \    }\n\n    Graph<int> triangle(3);\n    triangle.add_edge(0, 1);\n    triangle.add_edge(1,\
+    \ == 1);\n}\n\nvoid test_deep_paths() {\n    constexpr int n = 200000;\n    {\n\
+    \        Graph<int> chain(n);\n        for (int v = 1; v < n; ++v) chain.add_edge(v\
+    \ - 1, v);\n        chain.add_edge(0, 1);\n        auto result = m1une::graph::lowlink(chain);\n\
+    \        assert(result.bridge_ids.size() == n - 2);\n        assert(result.bridge_ids.front()\
+    \ == 1 && result.bridge_ids.back() == n - 2);\n        assert(result.articulation.size()\
+    \ == n - 2);\n    }\n    m1une::graph::BipartiteMatching matching(n, n);\n   \
+    \ for (int i = 0; i + 1 < n; ++i) {\n        matching.add_edge(i, i);\n      \
+    \  matching.add_edge(i, i + 1);\n    }\n    matching.add_edge(n - 1, 0);\n   \
+    \ assert(matching.max_matching() == n);\n}\n\nvoid test_lowlink() {\n    Graph<int>\
+    \ g(5);\n    g.add_edge(0, 1);\n    g.add_edge(1, 2);\n    g.add_edge(2, 0);\n\
+    \    int b0 = g.add_edge(1, 3);\n    int b1 = g.add_edge(3, 4);\n\n    auto res\
+    \ = m1une::graph::lowlink(g);\n    assert((res.articulation == std::vector<int>{1,\
+    \ 3}));\n    assert((res.bridge_ids == std::vector<int>{b0, b1}));\n}\n\nvoid\
+    \ test_bipartite_and_components() {\n    Graph<int> square(4);\n    square.add_edge(0,\
+    \ 1);\n    square.add_edge(1, 2);\n    square.add_edge(2, 3);\n    square.add_edge(3,\
+    \ 0);\n    auto bp = m1une::graph::bipartite(square);\n    assert(bp.is_bipartite);\n\
+    \    assert(bp.color[0] == bp.color[2]);\n    assert((bp.left_vertices == std::vector<int>{0,\
+    \ 2}));\n    assert((bp.right_vertices == std::vector<int>{1, 3}));\n    assert(bp.left_id[2]\
+    \ == 1);\n    assert(bp.right_id[3] == 1);\n    auto built = m1une::graph::make_bipartite_matching(square);\n\
+    \    assert(built.has_value());\n    assert(built->matching.left_size() == 2);\n\
+    \    assert(built->matching.right_size() == 2);\n    assert(built->matching.max_matching()\
+    \ == 2);\n    for (const auto& p : built->matching.matching()) {\n        int\
+    \ u = built->left_vertex(p.left);\n        int v = built->right_vertex(p.right);\n\
+    \        assert(bp.color[u] == 0);\n        assert(bp.color[v] == 1);\n      \
+    \  assert(square.is_edge_alive(built->original_edge(p.edge_id)));\n    }\n\n \
+    \   Graph<int> triangle(3);\n    triangle.add_edge(0, 1);\n    triangle.add_edge(1,\
     \ 2);\n    triangle.add_edge(2, 0);\n    assert(!m1une::graph::is_bipartite(triangle));\n\
     \    assert(!m1une::graph::make_bipartite_matching(triangle).has_value());\n\n\
     \    Graph<int> cc_graph(5);\n    cc_graph.add_edge(0, 1);\n    cc_graph.add_edge(2,\
@@ -8506,7 +8552,7 @@ data:
     \ fast_output;\n\n    test_graph_container();\n    test_edge_alive();\n    test_bfs();\n\
     \    test_dijkstra();\n    test_zero_one_bfs();\n    test_bellman_ford();\n  \
     \  test_dag_shortest_path();\n    test_warshall_floyd();\n    test_topological_sort();\n\
-    \    test_scc();\n    test_lowlink();\n    test_bipartite_and_components();\n\
+    \    test_scc();\n    test_lowlink();\n    test_deep_paths();\n    test_bipartite_and_components();\n\
     \    test_general_matching();\n    test_maximum_clique_and_independent_set();\n\
     \    test_cycle_detection();\n    test_kruskal();\n    test_grid();\n    long\
     \ long a, b;\n    fast_input >> a >> b;\n    fast_output << a + b << '\\n';\n\
@@ -8589,23 +8635,32 @@ data:
     \ scc = m1une::graph::strongly_connected_components(g);\n    assert(scc.count\
     \ == 2);\n    assert(scc.same(0, 1));\n    assert(scc.same(2, 3));\n    assert(!scc.same(0,\
     \ 2));\n    auto dag = scc.dag(g);\n    assert(dag.size() == 2);\n    assert(dag.edge_count()\
-    \ == 1);\n}\n\nvoid test_lowlink() {\n    Graph<int> g(5);\n    g.add_edge(0,\
-    \ 1);\n    g.add_edge(1, 2);\n    g.add_edge(2, 0);\n    int b0 = g.add_edge(1,\
-    \ 3);\n    int b1 = g.add_edge(3, 4);\n\n    auto res = m1une::graph::lowlink(g);\n\
-    \    assert((res.articulation == std::vector<int>{1, 3}));\n    assert((res.bridge_ids\
-    \ == std::vector<int>{b0, b1}));\n}\n\nvoid test_bipartite_and_components() {\n\
-    \    Graph<int> square(4);\n    square.add_edge(0, 1);\n    square.add_edge(1,\
-    \ 2);\n    square.add_edge(2, 3);\n    square.add_edge(3, 0);\n    auto bp = m1une::graph::bipartite(square);\n\
-    \    assert(bp.is_bipartite);\n    assert(bp.color[0] == bp.color[2]);\n    assert((bp.left_vertices\
-    \ == std::vector<int>{0, 2}));\n    assert((bp.right_vertices == std::vector<int>{1,\
-    \ 3}));\n    assert(bp.left_id[2] == 1);\n    assert(bp.right_id[3] == 1);\n \
-    \   auto built = m1une::graph::make_bipartite_matching(square);\n    assert(built.has_value());\n\
-    \    assert(built->matching.left_size() == 2);\n    assert(built->matching.right_size()\
-    \ == 2);\n    assert(built->matching.max_matching() == 2);\n    for (const auto&\
-    \ p : built->matching.matching()) {\n        int u = built->left_vertex(p.left);\n\
-    \        int v = built->right_vertex(p.right);\n        assert(bp.color[u] ==\
-    \ 0);\n        assert(bp.color[v] == 1);\n        assert(square.is_edge_alive(built->original_edge(p.edge_id)));\n\
-    \    }\n\n    Graph<int> triangle(3);\n    triangle.add_edge(0, 1);\n    triangle.add_edge(1,\
+    \ == 1);\n}\n\nvoid test_deep_paths() {\n    constexpr int n = 200000;\n    {\n\
+    \        Graph<int> chain(n);\n        for (int v = 1; v < n; ++v) chain.add_edge(v\
+    \ - 1, v);\n        chain.add_edge(0, 1);\n        auto result = m1une::graph::lowlink(chain);\n\
+    \        assert(result.bridge_ids.size() == n - 2);\n        assert(result.bridge_ids.front()\
+    \ == 1 && result.bridge_ids.back() == n - 2);\n        assert(result.articulation.size()\
+    \ == n - 2);\n    }\n    m1une::graph::BipartiteMatching matching(n, n);\n   \
+    \ for (int i = 0; i + 1 < n; ++i) {\n        matching.add_edge(i, i);\n      \
+    \  matching.add_edge(i, i + 1);\n    }\n    matching.add_edge(n - 1, 0);\n   \
+    \ assert(matching.max_matching() == n);\n}\n\nvoid test_lowlink() {\n    Graph<int>\
+    \ g(5);\n    g.add_edge(0, 1);\n    g.add_edge(1, 2);\n    g.add_edge(2, 0);\n\
+    \    int b0 = g.add_edge(1, 3);\n    int b1 = g.add_edge(3, 4);\n\n    auto res\
+    \ = m1une::graph::lowlink(g);\n    assert((res.articulation == std::vector<int>{1,\
+    \ 3}));\n    assert((res.bridge_ids == std::vector<int>{b0, b1}));\n}\n\nvoid\
+    \ test_bipartite_and_components() {\n    Graph<int> square(4);\n    square.add_edge(0,\
+    \ 1);\n    square.add_edge(1, 2);\n    square.add_edge(2, 3);\n    square.add_edge(3,\
+    \ 0);\n    auto bp = m1une::graph::bipartite(square);\n    assert(bp.is_bipartite);\n\
+    \    assert(bp.color[0] == bp.color[2]);\n    assert((bp.left_vertices == std::vector<int>{0,\
+    \ 2}));\n    assert((bp.right_vertices == std::vector<int>{1, 3}));\n    assert(bp.left_id[2]\
+    \ == 1);\n    assert(bp.right_id[3] == 1);\n    auto built = m1une::graph::make_bipartite_matching(square);\n\
+    \    assert(built.has_value());\n    assert(built->matching.left_size() == 2);\n\
+    \    assert(built->matching.right_size() == 2);\n    assert(built->matching.max_matching()\
+    \ == 2);\n    for (const auto& p : built->matching.matching()) {\n        int\
+    \ u = built->left_vertex(p.left);\n        int v = built->right_vertex(p.right);\n\
+    \        assert(bp.color[u] == 0);\n        assert(bp.color[v] == 1);\n      \
+    \  assert(square.is_edge_alive(built->original_edge(p.edge_id)));\n    }\n\n \
+    \   Graph<int> triangle(3);\n    triangle.add_edge(0, 1);\n    triangle.add_edge(1,\
     \ 2);\n    triangle.add_edge(2, 0);\n    assert(!m1une::graph::is_bipartite(triangle));\n\
     \    assert(!m1une::graph::make_bipartite_matching(triangle).has_value());\n\n\
     \    Graph<int> cc_graph(5);\n    cc_graph.add_edge(0, 1);\n    cc_graph.add_edge(2,\
@@ -8769,7 +8824,7 @@ data:
     \ fast_output;\n\n    test_graph_container();\n    test_edge_alive();\n    test_bfs();\n\
     \    test_dijkstra();\n    test_zero_one_bfs();\n    test_bellman_ford();\n  \
     \  test_dag_shortest_path();\n    test_warshall_floyd();\n    test_topological_sort();\n\
-    \    test_scc();\n    test_lowlink();\n    test_bipartite_and_components();\n\
+    \    test_scc();\n    test_lowlink();\n    test_deep_paths();\n    test_bipartite_and_components();\n\
     \    test_general_matching();\n    test_maximum_clique_and_independent_set();\n\
     \    test_cycle_detection();\n    test_kruskal();\n    test_grid();\n    long\
     \ long a, b;\n    fast_input >> a >> b;\n    fast_output << a + b << '\\n';\n\
@@ -8879,7 +8934,7 @@ data:
   isVerificationFile: true
   path: verify/graph/graph_algorithms.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 17:36:51+09:00'
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/graph_algorithms.test.cpp

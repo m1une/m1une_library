@@ -442,57 +442,65 @@ data:
     \ if (dist[next_left] == -1) {\n                        dist[next_left] = dist[l]\
     \ + 1;\n                        que.push(next_left);\n                    }\n\
     \                }\n            }\n            return found;\n        };\n\n \
-    \       auto dfs = [&](auto self, int l) -> bool {\n            for (int id :\
-    \ _adj[l]) {\n                const auto& e = _edges[id];\n                if\
-    \ (!e.alive) continue;\n                int next_left = _right_match[e.right];\n\
-    \                if (next_left != -1 && (dist[next_left] != dist[l] + 1 || !self(self,\
-    \ next_left))) {\n                    continue;\n                }\n         \
-    \       _left_match[l] = e.right;\n                _right_match[e.right] = l;\n\
-    \                _left_match_edge[l] = id;\n                _right_match_edge[e.right]\
-    \ = id;\n                return true;\n            }\n            dist[l] = -1;\n\
-    \            return false;\n        };\n\n        int result = 0;\n        while\
-    \ (bfs()) {\n            for (int l = 0; l < _left_size; l++) {\n            \
-    \    if (_left_match[l] == -1 && dfs(dfs, l)) result++;\n            }\n     \
-    \   }\n\n        _calculated = true;\n        return result;\n    }\n\n    int\
-    \ matching_size() {\n        ensure_matching();\n        int result = 0;\n   \
-    \     for (int right : _left_match) {\n            if (right != -1) result++;\n\
-    \        }\n        return result;\n    }\n\n    std::vector<int> left_match()\
-    \ {\n        ensure_matching();\n        return _left_match;\n    }\n\n    std::vector<int>\
-    \ right_match() {\n        ensure_matching();\n        return _right_match;\n\
-    \    }\n\n    std::vector<Pair> matching() {\n        ensure_matching();\n   \
-    \     std::vector<Pair> result;\n        for (int l = 0; l < _left_size; l++)\
-    \ {\n            if (_left_match[l] != -1) result.push_back(Pair{l, _left_match[l],\
-    \ _left_match_edge[l]});\n        }\n        return result;\n    }\n\n    BipartiteVertexSet\
-    \ minimum_vertex_cover() {\n        ensure_matching();\n\n        std::vector<char>\
-    \ visited_left(_left_size, false), visited_right(_right_size, false);\n      \
-    \  std::queue<int> que;\n        for (int l = 0; l < _left_size; l++) {\n    \
-    \        if (_left_match[l] == -1) {\n                visited_left[l] = true;\n\
-    \                que.push(l);\n            }\n        }\n\n        while (!que.empty())\
-    \ {\n            int l = que.front();\n            que.pop();\n            for\
-    \ (int id : _adj[l]) {\n                const auto& e = _edges[id];\n        \
-    \        if (!e.alive || _left_match_edge[l] == id || visited_right[e.right])\
-    \ continue;\n                visited_right[e.right] = true;\n                int\
-    \ next_left = _right_match[e.right];\n                if (next_left != -1 && !visited_left[next_left])\
-    \ {\n                    visited_left[next_left] = true;\n                   \
-    \ que.push(next_left);\n                }\n            }\n        }\n\n      \
-    \  BipartiteVertexSet result;\n        for (int l = 0; l < _left_size; l++) {\n\
-    \            if (!visited_left[l]) result.left.push_back(l);\n        }\n    \
-    \    for (int r = 0; r < _right_size; r++) {\n            if (visited_right[r])\
-    \ result.right.push_back(r);\n        }\n        return result;\n    }\n\n   \
-    \ BipartiteVertexSet maximum_independent_set() {\n        auto cover = minimum_vertex_cover();\n\
-    \        std::vector<char> in_left_cover(_left_size, false), in_right_cover(_right_size,\
-    \ false);\n        for (int l : cover.left) in_left_cover[l] = true;\n       \
-    \ for (int r : cover.right) in_right_cover[r] = true;\n\n        BipartiteVertexSet\
-    \ result;\n        for (int l = 0; l < _left_size; l++) {\n            if (!in_left_cover[l])\
+    \       struct Frame {\n            int left, next;\n        };\n        std::vector<Frame>\
+    \ path;\n        auto augment = [&](int root) {\n            path.clear();\n \
+    \           path.push_back({root, 0});\n            while (!path.empty()) {\n\
+    \                auto& frame = path.back();\n                const int l = frame.left;\n\
+    \                if (frame.next == int(_adj[l].size())) {\n                  \
+    \  dist[l] = -1;\n                    path.pop_back();\n                    continue;\n\
+    \                }\n                const auto& e = _edges[_adj[l][frame.next++]];\n\
+    \                if (!e.alive) continue;\n                const int next_left\
+    \ = _right_match[e.right];\n                if (next_left != -1) {\n         \
+    \           if (dist[next_left] == dist[l] + 1) path.push_back({next_left, 0});\n\
+    \                    continue;\n                }\n                // Each frame's\
+    \ last inspected edge belongs to this augmenting path.\n                for (const\
+    \ auto& step : path) {\n                    const int id = _adj[step.left][step.next\
+    \ - 1];\n                    const int r = _edges[id].right;\n               \
+    \     _left_match[step.left] = r;\n                    _right_match[r] = step.left;\n\
+    \                    _left_match_edge[step.left] = _right_match_edge[r] = id;\n\
+    \                }\n                return true;\n            }\n            return\
+    \ false;\n        };\n\n        int result = 0;\n        while (bfs()) {\n   \
+    \         for (int l = 0; l < _left_size; l++) {\n                if (_left_match[l]\
+    \ == -1 && augment(l)) result++;\n            }\n        }\n\n        _calculated\
+    \ = true;\n        return result;\n    }\n\n    int matching_size() {\n      \
+    \  ensure_matching();\n        int result = 0;\n        for (int right : _left_match)\
+    \ {\n            if (right != -1) result++;\n        }\n        return result;\n\
+    \    }\n\n    std::vector<int> left_match() {\n        ensure_matching();\n  \
+    \      return _left_match;\n    }\n\n    std::vector<int> right_match() {\n  \
+    \      ensure_matching();\n        return _right_match;\n    }\n\n    std::vector<Pair>\
+    \ matching() {\n        ensure_matching();\n        std::vector<Pair> result;\n\
+    \        for (int l = 0; l < _left_size; l++) {\n            if (_left_match[l]\
+    \ != -1) result.push_back(Pair{l, _left_match[l], _left_match_edge[l]});\n   \
+    \     }\n        return result;\n    }\n\n    BipartiteVertexSet minimum_vertex_cover()\
+    \ {\n        ensure_matching();\n\n        std::vector<char> visited_left(_left_size,\
+    \ false), visited_right(_right_size, false);\n        std::queue<int> que;\n \
+    \       for (int l = 0; l < _left_size; l++) {\n            if (_left_match[l]\
+    \ == -1) {\n                visited_left[l] = true;\n                que.push(l);\n\
+    \            }\n        }\n\n        while (!que.empty()) {\n            int l\
+    \ = que.front();\n            que.pop();\n            for (int id : _adj[l]) {\n\
+    \                const auto& e = _edges[id];\n                if (!e.alive ||\
+    \ _left_match_edge[l] == id || visited_right[e.right]) continue;\n           \
+    \     visited_right[e.right] = true;\n                int next_left = _right_match[e.right];\n\
+    \                if (next_left != -1 && !visited_left[next_left]) {\n        \
+    \            visited_left[next_left] = true;\n                    que.push(next_left);\n\
+    \                }\n            }\n        }\n\n        BipartiteVertexSet result;\n\
+    \        for (int l = 0; l < _left_size; l++) {\n            if (!visited_left[l])\
     \ result.left.push_back(l);\n        }\n        for (int r = 0; r < _right_size;\
-    \ r++) {\n            if (!in_right_cover[r]) result.right.push_back(r);\n   \
-    \     }\n        return result;\n    }\n\n    std::optional<std::vector<int>>\
-    \ minimum_edge_cover() {\n        ensure_matching();\n\n        std::vector<int>\
-    \ result;\n        std::vector<char> covered_left(_left_size, false), covered_right(_right_size,\
-    \ false);\n        std::vector<char> used_edge(_edges.size(), false);\n\n    \
-    \    auto use_edge = [&](int id) {\n            if (used_edge[id]) return;\n \
-    \           used_edge[id] = true;\n            result.push_back(id);\n       \
-    \     covered_left[_edges[id].left] = true;\n            covered_right[_edges[id].right]\
+    \ r++) {\n            if (visited_right[r]) result.right.push_back(r);\n     \
+    \   }\n        return result;\n    }\n\n    BipartiteVertexSet maximum_independent_set()\
+    \ {\n        auto cover = minimum_vertex_cover();\n        std::vector<char> in_left_cover(_left_size,\
+    \ false), in_right_cover(_right_size, false);\n        for (int l : cover.left)\
+    \ in_left_cover[l] = true;\n        for (int r : cover.right) in_right_cover[r]\
+    \ = true;\n\n        BipartiteVertexSet result;\n        for (int l = 0; l < _left_size;\
+    \ l++) {\n            if (!in_left_cover[l]) result.left.push_back(l);\n     \
+    \   }\n        for (int r = 0; r < _right_size; r++) {\n            if (!in_right_cover[r])\
+    \ result.right.push_back(r);\n        }\n        return result;\n    }\n\n   \
+    \ std::optional<std::vector<int>> minimum_edge_cover() {\n        ensure_matching();\n\
+    \n        std::vector<int> result;\n        std::vector<char> covered_left(_left_size,\
+    \ false), covered_right(_right_size, false);\n        std::vector<char> used_edge(_edges.size(),\
+    \ false);\n\n        auto use_edge = [&](int id) {\n            if (used_edge[id])\
+    \ return;\n            used_edge[id] = true;\n            result.push_back(id);\n\
+    \            covered_left[_edges[id].left] = true;\n            covered_right[_edges[id].right]\
     \ = true;\n        };\n\n        for (int l = 0; l < _left_size; l++) {\n    \
     \        if (_left_match_edge[l] != -1) use_edge(_left_match_edge[l]);\n     \
     \   }\n\n        for (int l = 0; l < _left_size; l++) {\n            if (covered_left[l])\
@@ -704,7 +712,7 @@ data:
   isVerificationFile: true
   path: verify/graph/bipartite_matching.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/bipartite_matching.test.cpp

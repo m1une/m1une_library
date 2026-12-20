@@ -97,24 +97,31 @@ data:
     \ articulation;\n    std::vector<Edge<T>> bridges;\n    std::vector<int> bridge_ids;\n\
     };\n\ntemplate <class T>\nLowLinkResult<T> lowlink(const Graph<T>& g) {\n    int\
     \ n = g.size();\n    LowLinkResult<T> result;\n    result.ord.assign(n, -1);\n\
-    \    result.low.assign(n, -1);\n    int now = 0;\n\n    auto dfs = [&](auto self,\
-    \ int v, int parent_edge) -> void {\n        result.ord[v] = result.low[v] = now++;\n\
-    \        int child_count = 0;\n        bool is_articulation = false;\n\n     \
-    \   for (const auto& e : g[v]) {\n            if (!e.alive) continue;\n      \
-    \      if (e.id == parent_edge) continue;\n            int to = e.to;\n      \
-    \      if (result.ord[to] == -1) {\n                child_count++;\n         \
-    \       self(self, to, e.id);\n                result.low[v] = std::min(result.low[v],\
-    \ result.low[to]);\n                if (parent_edge != -1 && result.ord[v] <=\
-    \ result.low[to]) is_articulation = true;\n                if (result.ord[v] <\
-    \ result.low[to]) {\n                    result.bridges.push_back(e);\n      \
-    \              result.bridge_ids.push_back(e.id);\n                }\n       \
-    \     } else {\n                result.low[v] = std::min(result.low[v], result.ord[to]);\n\
-    \            }\n        }\n\n        if (parent_edge == -1 && child_count >= 2)\
-    \ is_articulation = true;\n        if (is_articulation) result.articulation.push_back(v);\n\
-    \    };\n\n    for (int v = 0; v < n; v++) {\n        if (result.ord[v] == -1)\
-    \ dfs(dfs, v, -1);\n    }\n    std::sort(result.articulation.begin(), result.articulation.end());\n\
-    \    std::sort(result.bridge_ids.begin(), result.bridge_ids.end());\n    return\
-    \ result;\n}\n\n}  // namespace graph\n}  // namespace m1une\n\n\n"
+    \    result.low.assign(n, -1);\n    int now = 0;\n\n    struct Frame {\n     \
+    \   int vertex, parent_edge, next, children;\n    };\n    std::vector<Frame> stack;\n\
+    \    std::vector<char> articulation(n), bridge(g.edge_count());\n    for (int\
+    \ root = 0; root < n; ++root) {\n        if (result.ord[root] != -1) continue;\n\
+    \        result.ord[root] = result.low[root] = now++;\n        stack.push_back({root,\
+    \ -1, 0, 0});\n        while (!stack.empty()) {\n            auto& frame = stack.back();\n\
+    \            const int v = frame.vertex;\n            if (frame.next < int(g[v].size()))\
+    \ {\n                const auto& e = g[v][frame.next++];\n                if (!e.alive\
+    \ || e.id == frame.parent_edge) continue;\n                const int to = e.to;\n\
+    \                if (result.ord[to] == -1) {\n                    ++frame.children;\n\
+    \                    result.ord[to] = result.low[to] = now++;\n              \
+    \      stack.push_back({to, e.id, 0, 0});\n                } else {\n        \
+    \            result.low[v] = std::min(result.low[v], result.ord[to]);\n      \
+    \          }\n                continue;\n            }\n\n            if (v ==\
+    \ root) articulation[v] = frame.children >= 2;\n            stack.pop_back();\n\
+    \            if (stack.empty()) continue;\n            const auto& parent = stack.back();\n\
+    \            const int p = parent.vertex;\n            result.low[p] = std::min(result.low[p],\
+    \ result.low[v]);\n            if (p != root && result.ord[p] <= result.low[v])\
+    \ articulation[p] = true;\n            if (result.ord[p] < result.low[v]) {\n\
+    \                const auto& edge = g[p][parent.next - 1];\n                result.bridges.push_back(edge);\n\
+    \                bridge[edge.id] = true;\n            }\n        }\n    }\n  \
+    \  for (int v = 0; v < n; ++v) {\n        if (articulation[v]) result.articulation.push_back(v);\n\
+    \    }\n    for (int id = 0; id < g.edge_count(); ++id) {\n        if (bridge[id])\
+    \ result.bridge_ids.push_back(id);\n    }\n    return result;\n}\n\n}  // namespace\
+    \ graph\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_GRAPH_LOWLINK_HPP\n#define M1UNE_GRAPH_LOWLINK_HPP 1\n\n#include\
     \ <algorithm>\n#include <vector>\n\n#include \"graph.hpp\"\n\nnamespace m1une\
     \ {\nnamespace graph {\n\ntemplate <class T>\nstruct LowLinkResult {\n    std::vector<int>\
@@ -122,23 +129,30 @@ data:
     \ bridges;\n    std::vector<int> bridge_ids;\n};\n\ntemplate <class T>\nLowLinkResult<T>\
     \ lowlink(const Graph<T>& g) {\n    int n = g.size();\n    LowLinkResult<T> result;\n\
     \    result.ord.assign(n, -1);\n    result.low.assign(n, -1);\n    int now = 0;\n\
-    \n    auto dfs = [&](auto self, int v, int parent_edge) -> void {\n        result.ord[v]\
-    \ = result.low[v] = now++;\n        int child_count = 0;\n        bool is_articulation\
-    \ = false;\n\n        for (const auto& e : g[v]) {\n            if (!e.alive)\
-    \ continue;\n            if (e.id == parent_edge) continue;\n            int to\
-    \ = e.to;\n            if (result.ord[to] == -1) {\n                child_count++;\n\
-    \                self(self, to, e.id);\n                result.low[v] = std::min(result.low[v],\
-    \ result.low[to]);\n                if (parent_edge != -1 && result.ord[v] <=\
-    \ result.low[to]) is_articulation = true;\n                if (result.ord[v] <\
-    \ result.low[to]) {\n                    result.bridges.push_back(e);\n      \
-    \              result.bridge_ids.push_back(e.id);\n                }\n       \
-    \     } else {\n                result.low[v] = std::min(result.low[v], result.ord[to]);\n\
-    \            }\n        }\n\n        if (parent_edge == -1 && child_count >= 2)\
-    \ is_articulation = true;\n        if (is_articulation) result.articulation.push_back(v);\n\
-    \    };\n\n    for (int v = 0; v < n; v++) {\n        if (result.ord[v] == -1)\
-    \ dfs(dfs, v, -1);\n    }\n    std::sort(result.articulation.begin(), result.articulation.end());\n\
-    \    std::sort(result.bridge_ids.begin(), result.bridge_ids.end());\n    return\
-    \ result;\n}\n\n}  // namespace graph\n}  // namespace m1une\n\n#endif  // M1UNE_GRAPH_LOWLINK_HPP\n"
+    \n    struct Frame {\n        int vertex, parent_edge, next, children;\n    };\n\
+    \    std::vector<Frame> stack;\n    std::vector<char> articulation(n), bridge(g.edge_count());\n\
+    \    for (int root = 0; root < n; ++root) {\n        if (result.ord[root] != -1)\
+    \ continue;\n        result.ord[root] = result.low[root] = now++;\n        stack.push_back({root,\
+    \ -1, 0, 0});\n        while (!stack.empty()) {\n            auto& frame = stack.back();\n\
+    \            const int v = frame.vertex;\n            if (frame.next < int(g[v].size()))\
+    \ {\n                const auto& e = g[v][frame.next++];\n                if (!e.alive\
+    \ || e.id == frame.parent_edge) continue;\n                const int to = e.to;\n\
+    \                if (result.ord[to] == -1) {\n                    ++frame.children;\n\
+    \                    result.ord[to] = result.low[to] = now++;\n              \
+    \      stack.push_back({to, e.id, 0, 0});\n                } else {\n        \
+    \            result.low[v] = std::min(result.low[v], result.ord[to]);\n      \
+    \          }\n                continue;\n            }\n\n            if (v ==\
+    \ root) articulation[v] = frame.children >= 2;\n            stack.pop_back();\n\
+    \            if (stack.empty()) continue;\n            const auto& parent = stack.back();\n\
+    \            const int p = parent.vertex;\n            result.low[p] = std::min(result.low[p],\
+    \ result.low[v]);\n            if (p != root && result.ord[p] <= result.low[v])\
+    \ articulation[p] = true;\n            if (result.ord[p] < result.low[v]) {\n\
+    \                const auto& edge = g[p][parent.next - 1];\n                result.bridges.push_back(edge);\n\
+    \                bridge[edge.id] = true;\n            }\n        }\n    }\n  \
+    \  for (int v = 0; v < n; ++v) {\n        if (articulation[v]) result.articulation.push_back(v);\n\
+    \    }\n    for (int id = 0; id < g.edge_count(); ++id) {\n        if (bridge[id])\
+    \ result.bridge_ids.push_back(id);\n    }\n    return result;\n}\n\n}  // namespace\
+    \ graph\n}  // namespace m1une\n\n#endif  // M1UNE_GRAPH_LOWLINK_HPP\n"
   dependsOn:
   - graph/graph.hpp
   isVerificationFile: false
@@ -146,7 +160,7 @@ data:
   requiredBy:
   - graph/undirected.hpp
   - graph/all.hpp
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
@@ -161,7 +175,8 @@ title: LowLink
 
 LowLink is a DFS technique for undirected graphs. It records, for each vertex,
 the earliest DFS-order vertex reachable by going down zero or more tree edges
-and then using at most one back edge.
+and then using at most one back edge. The DFS uses an explicit stack, so a
+long path requires no recursive calls.
 
 This information identifies:
 

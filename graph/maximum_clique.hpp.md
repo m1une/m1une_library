@@ -372,8 +372,8 @@ data:
   timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/library_checker_maximum_independent_set.test.cpp
   - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/library_checker_maximum_independent_set.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/maximum_clique.hpp

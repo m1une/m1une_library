@@ -1,6 +1,9 @@
 ---
 data:
-  _extendedDependsOn: []
+  _extendedDependsOn:
+  - icon: ':heavy_check_mark:'
+    path: string/detail/symbols.hpp
+    title: string/detail/symbols.hpp
   _extendedRequiredBy:
   - icon: ':heavy_check_mark:'
     path: string/all.hpp
@@ -23,24 +26,17 @@ data:
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     links: []
-  bundledCode: "#line 1 \"string/minimum_rotation.hpp\"\n\n\n\nnamespace m1une {\n\
-    namespace string {\n\n// Returns the smallest starting index of a lexicographically\
-    \ minimum cyclic shift.\ntemplate <class Sequence>\nint minimum_cyclic_shift(const\
-    \ Sequence& sequence) {\n    const int size = int(sequence.size());\n    if (size\
-    \ == 0) return 0;\n\n    auto less = [&](int left, int right) {\n        return\
-    \ sequence[left < size ? left : left - size] <\n               sequence[right\
-    \ < size ? right : right - size];\n    };\n\n    int answer = 0;\n    int start\
-    \ = 0;\n    while (start < size) {\n        answer = start;\n        int scan\
-    \ = start + 1;\n        int matched = start;\n        while (scan < 2 * size &&\
-    \ !less(scan, matched)) {\n            if (less(matched, scan)) {\n          \
-    \      matched = start;\n            } else {\n                matched++;\n  \
-    \          }\n            scan++;\n        }\n\n        const int period = scan\
-    \ - matched;\n        while (start <= matched) start += period;\n    }\n    return\
-    \ answer;\n}\n\n}  // namespace string\n}  // namespace m1une\n\n\n"
-  code: "#ifndef M1UNE_STRING_MINIMUM_ROTATION_HPP\n#define M1UNE_STRING_MINIMUM_ROTATION_HPP\
-    \ 1\n\nnamespace m1une {\nnamespace string {\n\n// Returns the smallest starting\
+  bundledCode: "#line 1 \"string/minimum_rotation.hpp\"\n\n\n\n#line 1 \"string/detail/symbols.hpp\"\
+    \n\n\n\n#include <cstddef>\n#include <string_view>\n\nnamespace m1une::string::detail\
+    \ {\n\ntemplate <class Sequence>\nconstexpr const Sequence& symbols(const Sequence&\
+    \ sequence) {\n    return sequence;\n}\n\n// A literal includes a trailing null\
+    \ in its array extent. Keep embedded nulls\n// and all characters in non-terminated\
+    \ buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view symbols(const\
+    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n} \
+    \ // namespace m1une::string::detail\n\n\n#line 5 \"string/minimum_rotation.hpp\"\
+    \n\nnamespace m1une {\nnamespace string {\n\n// Returns the smallest starting\
     \ index of a lexicographically minimum cyclic shift.\ntemplate <class Sequence>\n\
-    int minimum_cyclic_shift(const Sequence& sequence) {\n    const int size = int(sequence.size());\n\
+    int minimum_cyclic_shift(const Sequence& sequence) {\n    const int size = int(detail::symbols(sequence).size());\n\
     \    if (size == 0) return 0;\n\n    auto less = [&](int left, int right) {\n\
     \        return sequence[left < size ? left : left - size] <\n               sequence[right\
     \ < size ? right : right - size];\n    };\n\n    int answer = 0;\n    int start\
@@ -50,14 +46,30 @@ data:
     \      matched = start;\n            } else {\n                matched++;\n  \
     \          }\n            scan++;\n        }\n\n        const int period = scan\
     \ - matched;\n        while (start <= matched) start += period;\n    }\n    return\
+    \ answer;\n}\n\n}  // namespace string\n}  // namespace m1une\n\n\n"
+  code: "#ifndef M1UNE_STRING_MINIMUM_ROTATION_HPP\n#define M1UNE_STRING_MINIMUM_ROTATION_HPP\
+    \ 1\n\n#include \"detail/symbols.hpp\"\n\nnamespace m1une {\nnamespace string\
+    \ {\n\n// Returns the smallest starting index of a lexicographically minimum cyclic\
+    \ shift.\ntemplate <class Sequence>\nint minimum_cyclic_shift(const Sequence&\
+    \ sequence) {\n    const int size = int(detail::symbols(sequence).size());\n \
+    \   if (size == 0) return 0;\n\n    auto less = [&](int left, int right) {\n \
+    \       return sequence[left < size ? left : left - size] <\n               sequence[right\
+    \ < size ? right : right - size];\n    };\n\n    int answer = 0;\n    int start\
+    \ = 0;\n    while (start < size) {\n        answer = start;\n        int scan\
+    \ = start + 1;\n        int matched = start;\n        while (scan < 2 * size &&\
+    \ !less(scan, matched)) {\n            if (less(matched, scan)) {\n          \
+    \      matched = start;\n            } else {\n                matched++;\n  \
+    \          }\n            scan++;\n        }\n\n        const int period = scan\
+    \ - matched;\n        while (start <= matched) start += period;\n    }\n    return\
     \ answer;\n}\n\n}  // namespace string\n}  // namespace m1une\n\n#endif  // M1UNE_STRING_MINIMUM_ROTATION_HPP\n"
-  dependsOn: []
+  dependsOn:
+  - string/detail/symbols.hpp
   isVerificationFile: false
   path: string/minimum_rotation.hpp
   requiredBy:
-  - string/lyndon_factorization.hpp
   - string/all.hpp
-  timestamp: '2026-07-13 05:39:37+09:00'
+  - string/lyndon_factorization.hpp
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp

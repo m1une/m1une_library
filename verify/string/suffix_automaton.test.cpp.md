@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: string/detail/symbols.hpp
+    title: string/detail/symbols.hpp
+  - icon: ':heavy_check_mark:'
     path: string/suffix_automaton.hpp
     title: Suffix Automaton
   - icon: ':heavy_check_mark:'
@@ -20,14 +23,21 @@ data:
   bundledCode: "#line 1 \"verify/string/suffix_automaton.test.cpp\"\n#define PROBLEM\
     \ \"https://judge.yosupo.jp/problem/number_of_substrings\"\n\n#line 1 \"string/suffix_automaton.hpp\"\
     \n\n\n\n#include <algorithm>\n#include <array>\n#include <cassert>\n#include <cstddef>\n\
-    #include <limits>\n#include <utility>\n#include <vector>\n\nnamespace m1une {\n\
-    namespace string {\n\ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\n\
-    struct SuffixAutomaton {\n    static_assert(0 < AlphabetSize);\n\n    using state_id\
-    \ = int;\n    static constexpr state_id root_state = 0;\n    static constexpr\
-    \ state_id null_state = -1;\n\n    struct State {\n        std::array<state_id,\
-    \ AlphabetSize> next;\n        state_id suffix_link;\n        int length;\n  \
-    \      int first_end;\n        int direct_occurrences;\n        bool clone;\n\n\
-    \        State(int length_value = 0)\n            : suffix_link(null_state),\n\
+    #include <limits>\n#include <utility>\n#include <vector>\n\n#line 1 \"string/detail/symbols.hpp\"\
+    \n\n\n\n#line 5 \"string/detail/symbols.hpp\"\n#include <string_view>\n\nnamespace\
+    \ m1une::string::detail {\n\ntemplate <class Sequence>\nconstexpr const Sequence&\
+    \ symbols(const Sequence& sequence) {\n    return sequence;\n}\n\n// A literal\
+    \ includes a trailing null in its array extent. Keep embedded nulls\n// and all\
+    \ characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view\
+    \ symbols(const char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\\
+    0')};\n}\n\n}  // namespace m1une::string::detail\n\n\n#line 13 \"string/suffix_automaton.hpp\"\
+    \n\nnamespace m1une {\nnamespace string {\n\ntemplate <int AlphabetSize = 26,\
+    \ int FirstCharacter = 'a'>\nstruct SuffixAutomaton {\n    static_assert(0 < AlphabetSize);\n\
+    \n    using state_id = int;\n    static constexpr state_id root_state = 0;\n \
+    \   static constexpr state_id null_state = -1;\n\n    struct State {\n       \
+    \ std::array<state_id, AlphabetSize> next;\n        state_id suffix_link;\n  \
+    \      int length;\n        int first_end;\n        int direct_occurrences;\n\
+    \        bool clone;\n\n        State(int length_value = 0)\n            : suffix_link(null_state),\n\
     \              length(length_value),\n              first_end(0),\n          \
     \    direct_occurrences(0),\n              clone(false) {\n            next.fill(null_state);\n\
     \        }\n    };\n\n   private:\n    std::vector<State> _states;\n    state_id\
@@ -74,18 +84,18 @@ data:
     \                _states[q].suffix_link = clone;\n                _states[current].suffix_link\
     \ = clone;\n            }\n        }\n\n        _last = current;\n        return\
     \ current;\n    }\n\n    template <class Sequence>\n    void build(const Sequence&\
-    \ sequence) {\n        for (const auto& symbol : sequence) add(symbol);\n    }\n\
-    \n    template <class Sequence>\n    state_id find(const Sequence& sequence) const\
-    \ {\n        state_id current = root_state;\n        for (const auto& symbol :\
-    \ sequence) {\n            current = transition(current, symbol);\n          \
-    \  if (current == null_state) return null_state;\n        }\n        return current;\n\
-    \    }\n\n    template <class Sequence>\n    bool contains(const Sequence& sequence)\
-    \ const {\n        return find(sequence) != null_state;\n    }\n\n    std::vector<state_id>\
-    \ length_order() const {\n        std::vector<int> count(_text_length + 1, 0);\n\
-    \        for (const State& current : _states) count[current.length]++;\n     \
-    \   for (int length = 1; length <= _text_length; length++) count[length] += count[length\
-    \ - 1];\n\n        std::vector<state_id> order(state_count());\n        for (state_id\
-    \ id = state_count() - 1; id >= 0; id--) {\n            order[--count[_states[id].length]]\
+    \ sequence) {\n        for (const auto& symbol : detail::symbols(sequence)) add(symbol);\n\
+    \    }\n\n    template <class Sequence>\n    state_id find(const Sequence& sequence)\
+    \ const {\n        state_id current = root_state;\n        for (const auto& symbol\
+    \ : detail::symbols(sequence)) {\n            current = transition(current, symbol);\n\
+    \            if (current == null_state) return null_state;\n        }\n      \
+    \  return current;\n    }\n\n    template <class Sequence>\n    bool contains(const\
+    \ Sequence& sequence) const {\n        return find(sequence) != null_state;\n\
+    \    }\n\n    std::vector<state_id> length_order() const {\n        std::vector<int>\
+    \ count(_text_length + 1, 0);\n        for (const State& current : _states) count[current.length]++;\n\
+    \        for (int length = 1; length <= _text_length; length++) count[length]\
+    \ += count[length - 1];\n\n        std::vector<state_id> order(state_count());\n\
+    \        for (state_id id = state_count() - 1; id >= 0; id--) {\n            order[--count[_states[id].length]]\
     \ = id;\n        }\n        return order;\n    }\n\n    std::vector<long long>\
     \ occurrence_counts() const {\n        std::vector<long long> result(state_count(),\
     \ 0);\n        for (state_id id = 0; id < state_count(); id++) {\n           \
@@ -104,17 +114,17 @@ data:
     \ = _states[id].first_end;\n        return {end - _states[id].length, end};\n\
     \    }\n\n    template <class Sequence>\n    std::pair<int, int> representative_occurrence(const\
     \ Sequence& sequence) const {\n        state_id id = root_state;\n        int\
-    \ length = 0;\n        for (const auto& symbol : sequence) {\n            id =\
-    \ transition(id, symbol);\n            if (id == null_state) return {-1, -1};\n\
-    \            length++;\n        }\n        int end = _states[id].first_end;\n\
+    \ length = 0;\n        for (const auto& symbol : detail::symbols(sequence)) {\n\
+    \            id = transition(id, symbol);\n            if (id == null_state) return\
+    \ {-1, -1};\n            length++;\n        }\n        int end = _states[id].first_end;\n\
     \        return {end - length, end};\n    }\n\n    template <class Sequence>\n\
     \    std::pair<int, int> longest_common_substring(const Sequence& sequence) const\
     \ {\n        state_id current = root_state;\n        int current_length = 0;\n\
     \        int best_length = 0;\n        int best_end = 0;\n        int end = 0;\n\
-    \n        for (const auto& value : sequence) {\n            int symbol = symbol_index(value);\n\
-    \            while (current != root_state && _states[current].next[symbol] ==\
-    \ null_state) {\n                current = _states[current].suffix_link;\n   \
-    \             current_length = std::min(current_length, _states[current].length);\n\
+    \n        for (const auto& value : detail::symbols(sequence)) {\n            int\
+    \ symbol = symbol_index(value);\n            while (current != root_state && _states[current].next[symbol]\
+    \ == null_state) {\n                current = _states[current].suffix_link;\n\
+    \                current_length = std::min(current_length, _states[current].length);\n\
     \            }\n            state_id next = _states[current].next[symbol];\n \
     \           if (next == null_state) {\n                current = root_state;\n\
     \                current_length = 0;\n            } else {\n                current\
@@ -549,11 +559,12 @@ data:
     \ '\\n';\n}\n"
   dependsOn:
   - string/suffix_automaton.hpp
+  - string/detail/symbols.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/string/suffix_automaton.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/suffix_automaton.test.cpp

@@ -1,6 +1,9 @@
 ---
 data:
-  _extendedDependsOn: []
+  _extendedDependsOn:
+  - icon: ':heavy_check_mark:'
+    path: string/detail/symbols.hpp
+    title: string/detail/symbols.hpp
   _extendedRequiredBy:
   - icon: ':heavy_check_mark:'
     path: string/all.hpp
@@ -17,27 +20,47 @@ data:
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     links: []
-  bundledCode: "#line 1 \"string/aho_corasick.hpp\"\n\n\n\n#include <array>\n#include\
-    \ <cassert>\n#include <cstddef>\n#include <limits>\n#include <queue>\n#include\
-    \ <vector>\n\nnamespace m1une {\nnamespace string {\n\n// Aho-Corasick automaton\
-    \ for a contiguous character alphabet.\ntemplate <int AlphabetSize = 26, int FirstCharacter\
-    \ = 'a'>\nstruct AhoCorasick {\n    static_assert(0 < AlphabetSize);\n\n    using\
-    \ node_id = int;\n    static constexpr node_id null_node = -1;\n\n    struct Node\
-    \ {\n        // Completed automaton transitions. Valid after build().\n      \
-    \  std::array<node_id, AlphabetSize> next;\n        node_id failure;\n       \
-    \ node_id output_link;\n        node_id parent;\n        int parent_symbol;\n\
-    \        int depth;\n        std::vector<node_id> children;\n        std::vector<node_id>\
-    \ failure_children;\n        std::vector<int> pattern_ids;\n\n        Node(\n\
-    \            node_id parent_value = null_node,\n            int parent_symbol_value\
-    \ = -1,\n            int depth_value = 0\n        ) : failure(0),\n          \
-    \  output_link(null_node),\n            parent(parent_value),\n            parent_symbol(parent_symbol_value),\n\
-    \            depth(depth_value) {\n            next.fill(null_node);\n       \
-    \ }\n    };\n\n   private:\n    std::vector<Node> _nodes;\n    std::vector<int>\
-    \ _pattern_length;\n    std::vector<node_id> _pattern_node;\n    std::vector<node_id>\
-    \ _bfs_order;\n    bool _built;\n\n    template <class Symbol>\n    static int\
-    \ symbol_index(const Symbol& symbol) {\n        int index = int(symbol) - FirstCharacter;\n\
-    \        assert(0 <= index && index < AlphabetSize);\n        return index;\n\
-    \    }\n\n    node_id new_node(node_id parent, int parent_symbol) {\n        assert(_nodes.size()\
+  bundledCode: "#line 1 \"string/aho_corasick.hpp\"\n\n\n\n#include <algorithm>\n\
+    #include <array>\n#include <cassert>\n#include <cstddef>\n#include <iterator>\n\
+    #include <limits>\n#include <memory>\n#include <span>\n#include <vector>\n\n#line\
+    \ 1 \"string/detail/symbols.hpp\"\n\n\n\n#line 5 \"string/detail/symbols.hpp\"\
+    \n#include <string_view>\n\nnamespace m1une::string::detail {\n\ntemplate <class\
+    \ Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence) {\n \
+    \   return sequence;\n}\n\n// A literal includes a trailing null in its array\
+    \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
+    template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
+    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 15 \"string/aho_corasick.hpp\"\n\nnamespace m1une {\nnamespace string\
+    \ {\n\n// Aho-Corasick automaton for a contiguous character alphabet.\ntemplate\
+    \ <int AlphabetSize = 26, int FirstCharacter = 'a'>\nstruct AhoCorasick {\n  \
+    \  static_assert(0 < AlphabetSize);\n\n    using node_id = int;\n    static constexpr\
+    \ node_id null_node = -1;\n\n    struct Node {\n        // Completed automaton\
+    \ transitions. Valid after build().\n        std::array<node_id, AlphabetSize>\
+    \ next;\n        node_id failure;\n        node_id output_link;\n        node_id\
+    \ parent;\n        int parent_symbol;\n        int depth;\n        // Read-only\
+    \ lists packed into a single allocation by build().\n        std::span<const node_id>\
+    \ children;\n        std::span<const node_id> failure_children;\n        std::span<const\
+    \ int> pattern_ids;\n\n        Node(\n            node_id parent_value = null_node,\n\
+    \            int parent_symbol_value = -1,\n            int depth_value = 0\n\
+    \        ) : failure(0),\n            output_link(null_node),\n            parent(parent_value),\n\
+    \            parent_symbol(parent_symbol_value),\n            depth(depth_value)\
+    \ {\n            next.fill(null_node);\n        }\n    };\n\n   private:\n   \
+    \ std::vector<Node> _nodes;\n    std::vector<int> _pattern_length;\n    std::vector<node_id>\
+    \ _pattern_node;\n    std::vector<node_id> _bfs_order;\n    // Copies of a built\
+    \ automaton share only this immutable backing array.\n    std::shared_ptr<int[]>\
+    \ _links;\n    bool _built;\n\n    template <class Parent, class Item>\n    void\
+    \ pack_lists(std::span<const int> Node::*field, int count,\n                 \
+    \   Parent parent, Item item, std::vector<int>& offsets,\n                   \
+    \ int* data) {\n        std::fill(offsets.begin(), offsets.end(), 0);\n      \
+    \  for (int i = 0; i < count; ++i) ++offsets[parent(i)];\n        int offset =\
+    \ 0;\n        for (std::size_t v = 0; v < _nodes.size(); ++v) {\n            const\
+    \ int length = offsets[v];\n            _nodes[v].*field = std::span<const int>(data\
+    \ + offset, length);\n            offsets[v] = offset;\n            offset +=\
+    \ length;\n        }\n        for (int i = 0; i < count; ++i) data[offsets[parent(i)]++]\
+    \ = item(i);\n    }\n\n    template <class Symbol>\n    static int symbol_index(const\
+    \ Symbol& symbol) {\n        int index = int(symbol) - FirstCharacter;\n     \
+    \   assert(0 <= index && index < AlphabetSize);\n        return index;\n    }\n\
+    \n    node_id new_node(node_id parent, int parent_symbol) {\n        assert(_nodes.size()\
     \ < std::size_t(std::numeric_limits<int>::max()));\n        assert(_nodes[parent].depth\
     \ < std::numeric_limits<int>::max());\n        _nodes.emplace_back(parent, parent_symbol,\
     \ _nodes[parent].depth + 1);\n        return int(_nodes.size()) - 1;\n    }\n\n\
@@ -58,43 +81,57 @@ data:
     \        assert(!_built);\n        _nodes.reserve(node_capacity);\n    }\n\n \
     \   void clear() {\n        _nodes.clear();\n        _nodes.emplace_back();\n\
     \        _pattern_length.clear();\n        _pattern_node.clear();\n        _bfs_order.clear();\n\
-    \        _built = false;\n    }\n\n    // Inserts a pattern and returns its insertion-order\
-    \ ID.\n    template <class Sequence>\n    int insert(const Sequence& pattern)\
-    \ {\n        assert(!_built);\n        int pattern_id = pattern_count();\n   \
-    \     int length = 0;\n        node_id state = root();\n        for (const auto&\
-    \ symbol : pattern) {\n            assert(length < std::numeric_limits<int>::max());\n\
+    \        _links.reset();\n        _built = false;\n    }\n\n    // Inserts a pattern\
+    \ and returns its insertion-order ID.\n    template <class Sequence>\n    int\
+    \ insert(const Sequence& pattern) {\n        assert(!_built);\n        int pattern_id\
+    \ = pattern_count();\n        int length = 0;\n        node_id state = root();\n\
+    \        const auto& input = detail::symbols(pattern);\n        for (const auto&\
+    \ symbol : input) {\n            assert(length < std::numeric_limits<int>::max());\n\
     \            int index = symbol_index(symbol);\n            if (_nodes[state].next[index]\
-    \ == null_node) {\n                node_id child = new_node(state, index);\n \
-    \               _nodes[state].next[index] = child;\n                _nodes[state].children.push_back(child);\n\
-    \            }\n            state = _nodes[state].next[index];\n            length++;\n\
-    \        }\n        _nodes[state].pattern_ids.push_back(pattern_id);\n       \
-    \ _pattern_length.push_back(length);\n        _pattern_node.push_back(state);\n\
+    \ == null_node) {\n                // After the first missing transition, the\
+    \ entire suffix is new.\n                if constexpr (requires { std::size(input);\
+    \ }) {\n                    if (_nodes.size() == _nodes.capacity()) {\n      \
+    \                  const auto required = _nodes.size() + std::size(input) - length;\n\
+    \                        if (required > 2 * _nodes.capacity()) _nodes.reserve(required);\n\
+    \                    }\n                }\n                node_id child = new_node(state,\
+    \ index);\n                _nodes[state].next[index] = child;\n            }\n\
+    \            state = _nodes[state].next[index];\n            length++;\n     \
+    \   }\n        _pattern_length.push_back(length);\n        _pattern_node.push_back(state);\n\
     \        return pattern_id;\n    }\n\n    // Builds failure links and completes\
     \ every automaton transition.\n    void build() {\n        assert(!_built);\n\
-    \        std::queue<node_id> queue;\n        _bfs_order.clear();\n        _bfs_order.reserve(_nodes.size());\n\
-    \        _bfs_order.push_back(root());\n\n        for (int symbol = 0; symbol\
-    \ < AlphabetSize; ++symbol) {\n            node_id child = _nodes[root()].next[symbol];\n\
-    \            if (child == null_node) {\n                _nodes[root()].next[symbol]\
+    \        const int edges = int(_nodes.size()) - 1;\n        _links = std::make_shared_for_overwrite<int[]>(2\
+    \ * std::size_t(edges) + _pattern_node.size());\n        std::vector<int> offsets(_nodes.size());\n\
+    \        pack_lists(&Node::pattern_ids, pattern_count(),\n                   [&](int\
+    \ i) { return _pattern_node[i]; },\n                   [](int i) { return i; },\
+    \ offsets, _links.get());\n        int* children = _links.get() + pattern_count();\n\
+    \        pack_lists(&Node::children, edges,\n                   [&](int i) { return\
+    \ _nodes[i + 1].parent; },\n                   [](int i) { return i + 1; }, offsets,\
+    \ children);\n\n        // The traversal order also serves as the BFS queue.\n\
+    \        _bfs_order.clear();\n        _bfs_order.reserve(_nodes.size());\n   \
+    \     _bfs_order.push_back(root());\n\n        for (int symbol = 0; symbol < AlphabetSize;\
+    \ ++symbol) {\n            node_id child = _nodes[root()].next[symbol];\n    \
+    \        if (child == null_node) {\n                _nodes[root()].next[symbol]\
     \ = root();\n            } else {\n                _nodes[root()].next[symbol]\
     \ = child;\n                _nodes[child].failure = root();\n                _nodes[child].output_link\
     \ =\n                    _nodes[root()].pattern_ids.empty() ? null_node : root();\n\
-    \                _nodes[root()].failure_children.push_back(child);\n         \
-    \       queue.push(child);\n            }\n        }\n\n        while (!queue.empty())\
-    \ {\n            node_id state = queue.front();\n            queue.pop();\n  \
-    \          _bfs_order.push_back(state);\n\n            for (int symbol = 0; symbol\
-    \ < AlphabetSize; ++symbol) {\n                node_id child = _nodes[state].next[symbol];\n\
-    \                if (child == null_node) {\n                    _nodes[state].next[symbol]\
+    \                _bfs_order.push_back(child);\n            }\n        }\n\n  \
+    \      for (std::size_t i = 1; i < _bfs_order.size(); ++i) {\n            node_id\
+    \ state = _bfs_order[i];\n\n            for (int symbol = 0; symbol < AlphabetSize;\
+    \ ++symbol) {\n                node_id child = _nodes[state].next[symbol];\n \
+    \               if (child == null_node) {\n                    _nodes[state].next[symbol]\
     \ =\n                        _nodes[_nodes[state].failure].next[symbol];\n   \
     \                 continue;\n                }\n\n                _nodes[state].next[symbol]\
     \ = child;\n                node_id failure =\n                    _nodes[_nodes[state].failure].next[symbol];\n\
     \                _nodes[child].failure = failure;\n                _nodes[child].output_link\
     \ =\n                    _nodes[failure].pattern_ids.empty()\n               \
     \         ? _nodes[failure].output_link\n                        : failure;\n\
-    \                _nodes[failure].failure_children.push_back(child);\n        \
-    \        queue.push(child);\n            }\n        }\n        _built = true;\n\
-    \    }\n\n    template <class Symbol>\n    node_id transition(node_id state, const\
-    \ Symbol& symbol) const {\n        assert(_built);\n        assert(0 <= state\
-    \ && std::size_t(state) < _nodes.size());\n        return _nodes[state].next[symbol_index(symbol)];\n\
+    \                _bfs_order.push_back(child);\n            }\n        }\n    \
+    \    pack_lists(&Node::failure_children, edges,\n                   [&](int i)\
+    \ { return _nodes[_bfs_order[i + 1]].failure; },\n                   [&](int i)\
+    \ { return _bfs_order[i + 1]; }, offsets, children + edges);\n        _built =\
+    \ true;\n    }\n\n    template <class Symbol>\n    node_id transition(node_id\
+    \ state, const Symbol& symbol) const {\n        assert(_built);\n        assert(0\
+    \ <= state && std::size_t(state) < _nodes.size());\n        return _nodes[state].next[symbol_index(symbol)];\n\
     \    }\n\n    // Calls callback(pattern_id) for every pattern ending at `state`.\n\
     \    template <class Callback>\n    void for_each_output(node_id state, Callback\
     \ callback) const {\n        assert(_built);\n        assert(0 <= state && std::size_t(state)\
@@ -107,52 +144,64 @@ data:
     \ text, Callback callback) const {\n        assert(_built);\n        node_id state\
     \ = root();\n        for_each_output(state, [&callback](int pattern_id) {\n  \
     \          callback(0, pattern_id);\n        });\n\n        int end = 0;\n   \
-    \     for (const auto& symbol : text) {\n            state = transition(state,\
-    \ symbol);\n            end++;\n            for_each_output(state, [&callback,\
-    \ end](int pattern_id) {\n                callback(end, pattern_id);\n       \
-    \     });\n        }\n    }\n\n    // Counts occurrences of every inserted pattern\
-    \ in linear time.\n    template <class Sequence>\n    std::vector<long long> count_occurrences(const\
-    \ Sequence& text) const {\n        assert(_built);\n        std::vector<long long>\
-    \ visits(_nodes.size(), 0);\n        node_id state = root();\n        visits[root()]++;\n\
-    \        for (const auto& symbol : text) {\n            state = transition(state,\
-    \ symbol);\n            visits[state]++;\n        }\n\n        for (std::size_t\
-    \ index = _bfs_order.size(); index-- > 1;) {\n            node_id current = _bfs_order[index];\n\
-    \            visits[_nodes[current].failure] += visits[current];\n        }\n\n\
-    \        std::vector<long long> result(pattern_count(), 0);\n        for (node_id\
-    \ current : _bfs_order) {\n            for (int pattern_id : _nodes[current].pattern_ids)\
-    \ {\n                result[pattern_id] = visits[current];\n            }\n  \
-    \      }\n        return result;\n    }\n};\n\n}  // namespace string\n}  // namespace\
-    \ m1une\n\n\n"
+    \     for (const auto& symbol : detail::symbols(text)) {\n            state =\
+    \ transition(state, symbol);\n            end++;\n            for_each_output(state,\
+    \ [&callback, end](int pattern_id) {\n                callback(end, pattern_id);\n\
+    \            });\n        }\n    }\n\n    // Counts occurrences of every inserted\
+    \ pattern in linear time.\n    template <class Sequence>\n    std::vector<long\
+    \ long> count_occurrences(const Sequence& text) const {\n        assert(_built);\n\
+    \        std::vector<long long> visits(_nodes.size(), 0);\n        node_id state\
+    \ = root();\n        visits[root()]++;\n        for (const auto& symbol : detail::symbols(text))\
+    \ {\n            state = transition(state, symbol);\n            visits[state]++;\n\
+    \        }\n\n        for (std::size_t index = _bfs_order.size(); index-- > 1;)\
+    \ {\n            node_id current = _bfs_order[index];\n            visits[_nodes[current].failure]\
+    \ += visits[current];\n        }\n\n        std::vector<long long> result(pattern_count(),\
+    \ 0);\n        for (node_id current : _bfs_order) {\n            for (int pattern_id\
+    \ : _nodes[current].pattern_ids) {\n                result[pattern_id] = visits[current];\n\
+    \            }\n        }\n        return result;\n    }\n};\n\n}  // namespace\
+    \ string\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_STRING_AHO_CORASICK_HPP\n#define M1UNE_STRING_AHO_CORASICK_HPP\
-    \ 1\n\n#include <array>\n#include <cassert>\n#include <cstddef>\n#include <limits>\n\
-    #include <queue>\n#include <vector>\n\nnamespace m1une {\nnamespace string {\n\
-    \n// Aho-Corasick automaton for a contiguous character alphabet.\ntemplate <int\
-    \ AlphabetSize = 26, int FirstCharacter = 'a'>\nstruct AhoCorasick {\n    static_assert(0\
-    \ < AlphabetSize);\n\n    using node_id = int;\n    static constexpr node_id null_node\
-    \ = -1;\n\n    struct Node {\n        // Completed automaton transitions. Valid\
-    \ after build().\n        std::array<node_id, AlphabetSize> next;\n        node_id\
-    \ failure;\n        node_id output_link;\n        node_id parent;\n        int\
-    \ parent_symbol;\n        int depth;\n        std::vector<node_id> children;\n\
-    \        std::vector<node_id> failure_children;\n        std::vector<int> pattern_ids;\n\
-    \n        Node(\n            node_id parent_value = null_node,\n            int\
-    \ parent_symbol_value = -1,\n            int depth_value = 0\n        ) : failure(0),\n\
-    \            output_link(null_node),\n            parent(parent_value),\n    \
-    \        parent_symbol(parent_symbol_value),\n            depth(depth_value) {\n\
-    \            next.fill(null_node);\n        }\n    };\n\n   private:\n    std::vector<Node>\
-    \ _nodes;\n    std::vector<int> _pattern_length;\n    std::vector<node_id> _pattern_node;\n\
-    \    std::vector<node_id> _bfs_order;\n    bool _built;\n\n    template <class\
-    \ Symbol>\n    static int symbol_index(const Symbol& symbol) {\n        int index\
-    \ = int(symbol) - FirstCharacter;\n        assert(0 <= index && index < AlphabetSize);\n\
-    \        return index;\n    }\n\n    node_id new_node(node_id parent, int parent_symbol)\
-    \ {\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
-    \        assert(_nodes[parent].depth < std::numeric_limits<int>::max());\n   \
-    \     _nodes.emplace_back(parent, parent_symbol, _nodes[parent].depth + 1);\n\
-    \        return int(_nodes.size()) - 1;\n    }\n\n   public:\n    AhoCorasick()\
-    \ : _nodes(1), _built(false) {}\n\n    node_id root() const {\n        return\
-    \ 0;\n    }\n\n    bool built() const {\n        return _built;\n    }\n\n   \
-    \ int pattern_count() const {\n        return int(_pattern_length.size());\n \
-    \   }\n\n    int pattern_length(int pattern_id) const {\n        assert(0 <= pattern_id\
-    \ && pattern_id < pattern_count());\n        return _pattern_length[pattern_id];\n\
+    \ 1\n\n#include <algorithm>\n#include <array>\n#include <cassert>\n#include <cstddef>\n\
+    #include <iterator>\n#include <limits>\n#include <memory>\n#include <span>\n#include\
+    \ <vector>\n\n#include \"detail/symbols.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ string {\n\n// Aho-Corasick automaton for a contiguous character alphabet.\n\
+    template <int AlphabetSize = 26, int FirstCharacter = 'a'>\nstruct AhoCorasick\
+    \ {\n    static_assert(0 < AlphabetSize);\n\n    using node_id = int;\n    static\
+    \ constexpr node_id null_node = -1;\n\n    struct Node {\n        // Completed\
+    \ automaton transitions. Valid after build().\n        std::array<node_id, AlphabetSize>\
+    \ next;\n        node_id failure;\n        node_id output_link;\n        node_id\
+    \ parent;\n        int parent_symbol;\n        int depth;\n        // Read-only\
+    \ lists packed into a single allocation by build().\n        std::span<const node_id>\
+    \ children;\n        std::span<const node_id> failure_children;\n        std::span<const\
+    \ int> pattern_ids;\n\n        Node(\n            node_id parent_value = null_node,\n\
+    \            int parent_symbol_value = -1,\n            int depth_value = 0\n\
+    \        ) : failure(0),\n            output_link(null_node),\n            parent(parent_value),\n\
+    \            parent_symbol(parent_symbol_value),\n            depth(depth_value)\
+    \ {\n            next.fill(null_node);\n        }\n    };\n\n   private:\n   \
+    \ std::vector<Node> _nodes;\n    std::vector<int> _pattern_length;\n    std::vector<node_id>\
+    \ _pattern_node;\n    std::vector<node_id> _bfs_order;\n    // Copies of a built\
+    \ automaton share only this immutable backing array.\n    std::shared_ptr<int[]>\
+    \ _links;\n    bool _built;\n\n    template <class Parent, class Item>\n    void\
+    \ pack_lists(std::span<const int> Node::*field, int count,\n                 \
+    \   Parent parent, Item item, std::vector<int>& offsets,\n                   \
+    \ int* data) {\n        std::fill(offsets.begin(), offsets.end(), 0);\n      \
+    \  for (int i = 0; i < count; ++i) ++offsets[parent(i)];\n        int offset =\
+    \ 0;\n        for (std::size_t v = 0; v < _nodes.size(); ++v) {\n            const\
+    \ int length = offsets[v];\n            _nodes[v].*field = std::span<const int>(data\
+    \ + offset, length);\n            offsets[v] = offset;\n            offset +=\
+    \ length;\n        }\n        for (int i = 0; i < count; ++i) data[offsets[parent(i)]++]\
+    \ = item(i);\n    }\n\n    template <class Symbol>\n    static int symbol_index(const\
+    \ Symbol& symbol) {\n        int index = int(symbol) - FirstCharacter;\n     \
+    \   assert(0 <= index && index < AlphabetSize);\n        return index;\n    }\n\
+    \n    node_id new_node(node_id parent, int parent_symbol) {\n        assert(_nodes.size()\
+    \ < std::size_t(std::numeric_limits<int>::max()));\n        assert(_nodes[parent].depth\
+    \ < std::numeric_limits<int>::max());\n        _nodes.emplace_back(parent, parent_symbol,\
+    \ _nodes[parent].depth + 1);\n        return int(_nodes.size()) - 1;\n    }\n\n\
+    \   public:\n    AhoCorasick() : _nodes(1), _built(false) {}\n\n    node_id root()\
+    \ const {\n        return 0;\n    }\n\n    bool built() const {\n        return\
+    \ _built;\n    }\n\n    int pattern_count() const {\n        return int(_pattern_length.size());\n\
+    \    }\n\n    int pattern_length(int pattern_id) const {\n        assert(0 <=\
+    \ pattern_id && pattern_id < pattern_count());\n        return _pattern_length[pattern_id];\n\
     \    }\n\n    node_id pattern_node(int pattern_id) const {\n        assert(0 <=\
     \ pattern_id && pattern_id < pattern_count());\n        return _pattern_node[pattern_id];\n\
     \    }\n\n    std::size_t node_count() const {\n        return _nodes.size();\n\
@@ -165,43 +214,57 @@ data:
     \        assert(!_built);\n        _nodes.reserve(node_capacity);\n    }\n\n \
     \   void clear() {\n        _nodes.clear();\n        _nodes.emplace_back();\n\
     \        _pattern_length.clear();\n        _pattern_node.clear();\n        _bfs_order.clear();\n\
-    \        _built = false;\n    }\n\n    // Inserts a pattern and returns its insertion-order\
-    \ ID.\n    template <class Sequence>\n    int insert(const Sequence& pattern)\
-    \ {\n        assert(!_built);\n        int pattern_id = pattern_count();\n   \
-    \     int length = 0;\n        node_id state = root();\n        for (const auto&\
-    \ symbol : pattern) {\n            assert(length < std::numeric_limits<int>::max());\n\
+    \        _links.reset();\n        _built = false;\n    }\n\n    // Inserts a pattern\
+    \ and returns its insertion-order ID.\n    template <class Sequence>\n    int\
+    \ insert(const Sequence& pattern) {\n        assert(!_built);\n        int pattern_id\
+    \ = pattern_count();\n        int length = 0;\n        node_id state = root();\n\
+    \        const auto& input = detail::symbols(pattern);\n        for (const auto&\
+    \ symbol : input) {\n            assert(length < std::numeric_limits<int>::max());\n\
     \            int index = symbol_index(symbol);\n            if (_nodes[state].next[index]\
-    \ == null_node) {\n                node_id child = new_node(state, index);\n \
-    \               _nodes[state].next[index] = child;\n                _nodes[state].children.push_back(child);\n\
-    \            }\n            state = _nodes[state].next[index];\n            length++;\n\
-    \        }\n        _nodes[state].pattern_ids.push_back(pattern_id);\n       \
-    \ _pattern_length.push_back(length);\n        _pattern_node.push_back(state);\n\
+    \ == null_node) {\n                // After the first missing transition, the\
+    \ entire suffix is new.\n                if constexpr (requires { std::size(input);\
+    \ }) {\n                    if (_nodes.size() == _nodes.capacity()) {\n      \
+    \                  const auto required = _nodes.size() + std::size(input) - length;\n\
+    \                        if (required > 2 * _nodes.capacity()) _nodes.reserve(required);\n\
+    \                    }\n                }\n                node_id child = new_node(state,\
+    \ index);\n                _nodes[state].next[index] = child;\n            }\n\
+    \            state = _nodes[state].next[index];\n            length++;\n     \
+    \   }\n        _pattern_length.push_back(length);\n        _pattern_node.push_back(state);\n\
     \        return pattern_id;\n    }\n\n    // Builds failure links and completes\
     \ every automaton transition.\n    void build() {\n        assert(!_built);\n\
-    \        std::queue<node_id> queue;\n        _bfs_order.clear();\n        _bfs_order.reserve(_nodes.size());\n\
-    \        _bfs_order.push_back(root());\n\n        for (int symbol = 0; symbol\
-    \ < AlphabetSize; ++symbol) {\n            node_id child = _nodes[root()].next[symbol];\n\
-    \            if (child == null_node) {\n                _nodes[root()].next[symbol]\
+    \        const int edges = int(_nodes.size()) - 1;\n        _links = std::make_shared_for_overwrite<int[]>(2\
+    \ * std::size_t(edges) + _pattern_node.size());\n        std::vector<int> offsets(_nodes.size());\n\
+    \        pack_lists(&Node::pattern_ids, pattern_count(),\n                   [&](int\
+    \ i) { return _pattern_node[i]; },\n                   [](int i) { return i; },\
+    \ offsets, _links.get());\n        int* children = _links.get() + pattern_count();\n\
+    \        pack_lists(&Node::children, edges,\n                   [&](int i) { return\
+    \ _nodes[i + 1].parent; },\n                   [](int i) { return i + 1; }, offsets,\
+    \ children);\n\n        // The traversal order also serves as the BFS queue.\n\
+    \        _bfs_order.clear();\n        _bfs_order.reserve(_nodes.size());\n   \
+    \     _bfs_order.push_back(root());\n\n        for (int symbol = 0; symbol < AlphabetSize;\
+    \ ++symbol) {\n            node_id child = _nodes[root()].next[symbol];\n    \
+    \        if (child == null_node) {\n                _nodes[root()].next[symbol]\
     \ = root();\n            } else {\n                _nodes[root()].next[symbol]\
     \ = child;\n                _nodes[child].failure = root();\n                _nodes[child].output_link\
     \ =\n                    _nodes[root()].pattern_ids.empty() ? null_node : root();\n\
-    \                _nodes[root()].failure_children.push_back(child);\n         \
-    \       queue.push(child);\n            }\n        }\n\n        while (!queue.empty())\
-    \ {\n            node_id state = queue.front();\n            queue.pop();\n  \
-    \          _bfs_order.push_back(state);\n\n            for (int symbol = 0; symbol\
-    \ < AlphabetSize; ++symbol) {\n                node_id child = _nodes[state].next[symbol];\n\
-    \                if (child == null_node) {\n                    _nodes[state].next[symbol]\
+    \                _bfs_order.push_back(child);\n            }\n        }\n\n  \
+    \      for (std::size_t i = 1; i < _bfs_order.size(); ++i) {\n            node_id\
+    \ state = _bfs_order[i];\n\n            for (int symbol = 0; symbol < AlphabetSize;\
+    \ ++symbol) {\n                node_id child = _nodes[state].next[symbol];\n \
+    \               if (child == null_node) {\n                    _nodes[state].next[symbol]\
     \ =\n                        _nodes[_nodes[state].failure].next[symbol];\n   \
     \                 continue;\n                }\n\n                _nodes[state].next[symbol]\
     \ = child;\n                node_id failure =\n                    _nodes[_nodes[state].failure].next[symbol];\n\
     \                _nodes[child].failure = failure;\n                _nodes[child].output_link\
     \ =\n                    _nodes[failure].pattern_ids.empty()\n               \
     \         ? _nodes[failure].output_link\n                        : failure;\n\
-    \                _nodes[failure].failure_children.push_back(child);\n        \
-    \        queue.push(child);\n            }\n        }\n        _built = true;\n\
-    \    }\n\n    template <class Symbol>\n    node_id transition(node_id state, const\
-    \ Symbol& symbol) const {\n        assert(_built);\n        assert(0 <= state\
-    \ && std::size_t(state) < _nodes.size());\n        return _nodes[state].next[symbol_index(symbol)];\n\
+    \                _bfs_order.push_back(child);\n            }\n        }\n    \
+    \    pack_lists(&Node::failure_children, edges,\n                   [&](int i)\
+    \ { return _nodes[_bfs_order[i + 1]].failure; },\n                   [&](int i)\
+    \ { return _bfs_order[i + 1]; }, offsets, children + edges);\n        _built =\
+    \ true;\n    }\n\n    template <class Symbol>\n    node_id transition(node_id\
+    \ state, const Symbol& symbol) const {\n        assert(_built);\n        assert(0\
+    \ <= state && std::size_t(state) < _nodes.size());\n        return _nodes[state].next[symbol_index(symbol)];\n\
     \    }\n\n    // Calls callback(pattern_id) for every pattern ending at `state`.\n\
     \    template <class Callback>\n    void for_each_output(node_id state, Callback\
     \ callback) const {\n        assert(_built);\n        assert(0 <= state && std::size_t(state)\
@@ -214,28 +277,29 @@ data:
     \ text, Callback callback) const {\n        assert(_built);\n        node_id state\
     \ = root();\n        for_each_output(state, [&callback](int pattern_id) {\n  \
     \          callback(0, pattern_id);\n        });\n\n        int end = 0;\n   \
-    \     for (const auto& symbol : text) {\n            state = transition(state,\
-    \ symbol);\n            end++;\n            for_each_output(state, [&callback,\
-    \ end](int pattern_id) {\n                callback(end, pattern_id);\n       \
-    \     });\n        }\n    }\n\n    // Counts occurrences of every inserted pattern\
-    \ in linear time.\n    template <class Sequence>\n    std::vector<long long> count_occurrences(const\
-    \ Sequence& text) const {\n        assert(_built);\n        std::vector<long long>\
-    \ visits(_nodes.size(), 0);\n        node_id state = root();\n        visits[root()]++;\n\
-    \        for (const auto& symbol : text) {\n            state = transition(state,\
-    \ symbol);\n            visits[state]++;\n        }\n\n        for (std::size_t\
-    \ index = _bfs_order.size(); index-- > 1;) {\n            node_id current = _bfs_order[index];\n\
-    \            visits[_nodes[current].failure] += visits[current];\n        }\n\n\
-    \        std::vector<long long> result(pattern_count(), 0);\n        for (node_id\
-    \ current : _bfs_order) {\n            for (int pattern_id : _nodes[current].pattern_ids)\
-    \ {\n                result[pattern_id] = visits[current];\n            }\n  \
-    \      }\n        return result;\n    }\n};\n\n}  // namespace string\n}  // namespace\
-    \ m1une\n\n#endif  // M1UNE_STRING_AHO_CORASICK_HPP\n"
-  dependsOn: []
+    \     for (const auto& symbol : detail::symbols(text)) {\n            state =\
+    \ transition(state, symbol);\n            end++;\n            for_each_output(state,\
+    \ [&callback, end](int pattern_id) {\n                callback(end, pattern_id);\n\
+    \            });\n        }\n    }\n\n    // Counts occurrences of every inserted\
+    \ pattern in linear time.\n    template <class Sequence>\n    std::vector<long\
+    \ long> count_occurrences(const Sequence& text) const {\n        assert(_built);\n\
+    \        std::vector<long long> visits(_nodes.size(), 0);\n        node_id state\
+    \ = root();\n        visits[root()]++;\n        for (const auto& symbol : detail::symbols(text))\
+    \ {\n            state = transition(state, symbol);\n            visits[state]++;\n\
+    \        }\n\n        for (std::size_t index = _bfs_order.size(); index-- > 1;)\
+    \ {\n            node_id current = _bfs_order[index];\n            visits[_nodes[current].failure]\
+    \ += visits[current];\n        }\n\n        std::vector<long long> result(pattern_count(),\
+    \ 0);\n        for (node_id current : _bfs_order) {\n            for (int pattern_id\
+    \ : _nodes[current].pattern_ids) {\n                result[pattern_id] = visits[current];\n\
+    \            }\n        }\n        return result;\n    }\n};\n\n}  // namespace\
+    \ string\n}  // namespace m1une\n\n#endif  // M1UNE_STRING_AHO_CORASICK_HPP\n"
+  dependsOn:
+  - string/detail/symbols.hpp
   isVerificationFile: false
   path: string/aho_corasick.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-06-23 02:00:16+09:00'
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp
@@ -261,8 +325,8 @@ Insert every pattern, then call `build()`:
 
 ```cpp
 m1une::string::AhoCorasick<> automaton;
-int first_id = automaton.insert(std::string("he"));
-int second_id = automaton.insert(std::string("she"));
+int first_id = automaton.insert("he");
+int second_id = automaton.insert("she");
 automaton.build();
 ```
 
@@ -281,7 +345,7 @@ occurrences.
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `insert(pattern)` | Inserts a pattern and returns its ID. | $O(\lvert pattern \rvert)$ |
-| `build()` | Builds failure links and all transitions. | $O(K\sigma)$ |
+| `build()` | Builds links, transitions and pattern lists. | $O(K\sigma+P)$ |
 | `built()` | Returns whether `build()` has been called. | $O(1)$ |
 | `pattern_count()` | Returns the number of inserted patterns. | $O(1)$ |
 | `pattern_length(id)` | Returns a pattern's length. | $O(1)$ |
@@ -307,7 +371,16 @@ An empty pattern occurs at every text boundary, including positions zero and
 
 ## Node Data
 
-Each `Node` exposes:
+After `build()`, `children`, `failure_children` and `pattern_ids` are
+read-only `std::span<const int>` views into one packed array. All three
+are empty before `build()`. Use `pattern_node(id)` during insertion to
+locate a pattern's endpoint. Copies of a built automaton share this array.
+Keep the automaton alive and leave it uncleared while using its views.
+
+Total storage is $O(K\sigma + P)$. If you know an upper bound on the
+node count, `reserve` can avoid reallocations during insertion.
+
+Each `Node` exposes the following fields.
 
 * `next`: completed automaton transitions after `build()`
 * `failure`: the failure-link node

@@ -31,52 +31,55 @@ data:
     #line 7 \"optimization/k_project_selection.hpp\"\n#include <type_traits>\n#line\
     \ 10 \"optimization/k_project_selection.hpp\"\n\n#line 1 \"optimization/project_selection.hpp\"\
     \n\n\n\n#line 9 \"optimization/project_selection.hpp\"\n\n#line 1 \"graph/flow/max_flow.hpp\"\
-    \n\n\n\n#line 9 \"graph/flow/max_flow.hpp\"\n\nnamespace m1une {\nnamespace flow\
-    \ {\n\ntemplate <class Cap>\nstruct MaxFlow {\n    struct Edge {\n        int\
-    \ from;\n        int to;\n        Cap cap;\n        Cap flow;\n    };\n\n   private:\n\
-    \    struct InternalEdge {\n        int to;\n        int rev;\n        Cap cap;\n\
-    \    };\n\n    struct Position {\n        int from;\n        int edge;\n    };\n\
-    \n    int _n;\n    std::vector<Position> _pos;\n    std::vector<std::vector<InternalEdge>>\
-    \ _g;\n\n    Cap highest_label_preflow_push(int s, int t) {\n        const int\
-    \ dead = 2 * _n;\n        const int unreachable = _n + 1;\n        std::vector<Cap>\
-    \ excess(_n, Cap(0));\n        std::vector<int> state(8 * std::size_t(_n) + 2);\n\
-    \        int* height = state.data();\n        int* height_count = height + _n;\n\
-    \        int* current = height_count + dead + 1;\n        int* queue = current\
-    \ + _n;\n        int* next = queue + _n;\n        int* bucket_head = next + _n;\n\
-    \        std::vector<char> active(_n, false);\n        int highest = -1;\n   \
-    \     long long work = 0;\n        const long long arc_count =\n            2LL\
-    \ * static_cast<long long>(_pos.size());\n        const long long work_limit =\
-    \ std::max(1LL, 4 * arc_count + _n);\n\n        auto activate = [&](int v) {\n\
-    \            if (v == s || v == t || active[v] || excess[v] == Cap(0) ||\n   \
-    \             height[v] >= dead) {\n                return;\n            }\n \
-    \           active[v] = true;\n            next[v] = bucket_head[height[v]];\n\
-    \            bucket_head[height[v]] = v;\n            highest = std::max(highest,\
-    \ height[v]);\n        };\n\n        auto rebuild_buckets = [&]() {\n        \
-    \    std::fill(bucket_head, bucket_head + dead + 1, -1);\n            std::fill(active.begin(),\
-    \ active.end(), false);\n            highest = -1;\n            for (int v = 0;\
-    \ v < _n; v++) activate(v);\n        };\n\n        auto global_relabel = [&]()\
-    \ {\n            // Preserve progress on returning excess to s for vertices that\n\
-    \            // cannot reach t. Resetting their heights can repeat discharges.\n\
-    \            for (int v = 0; v < _n; v++) {\n                height[v] = std::max(height[v],\
-    \ unreachable);\n            }\n            std::fill(height_count, height_count\
-    \ + dead + 1, 0);\n            std::fill(current, current + _n, 0);\n        \
-    \    int head = 0;\n            int tail = 0;\n            height[t] = 0;\n  \
-    \          height[s] = _n;\n            queue[tail++] = t;\n            while\
-    \ (head != tail) {\n                int v = queue[head++];\n                for\
-    \ (const auto& e : _g[v]) {\n                    if (height[e.to] <= _n) continue;\n\
-    \                    const auto& reverse = _g[e.to][e.rev];\n                \
-    \    if (reverse.cap == Cap(0)) continue;\n                    height[e.to] =\
-    \ height[v] + 1;\n                    queue[tail++] = e.to;\n                }\n\
-    \            }\n            for (int v = 0; v < _n; v++) height_count[height[v]]++;\n\
-    \            rebuild_buckets();\n            work = 0;\n        };\n\n       \
-    \ auto gap = [&](int empty_height) {\n            for (int v = 0; v < _n; v++)\
-    \ {\n                if (v == s || v == t || height[v] <= empty_height ||\n  \
-    \                  height[v] >= _n) {\n                    continue;\n       \
-    \         }\n                height_count[height[v]]--;\n                height[v]\
-    \ = unreachable;\n                height_count[height[v]]++;\n               \
-    \ current[v] = 0;\n            }\n            rebuild_buckets();\n        };\n\
-    \n        auto relabel = [&](int v) -> bool {\n            int old_height = height[v];\n\
-    \            int new_height = dead;\n            work += int(_g[v].size());\n\
+    \n\n\n\n#line 7 \"graph/flow/max_flow.hpp\"\n#include <cstdint>\n#line 11 \"graph/flow/max_flow.hpp\"\
+    \n\nnamespace m1une {\nnamespace flow {\n\ntemplate <class Cap>\nstruct MaxFlow\
+    \ {\n    struct Edge {\n        int from;\n        int to;\n        Cap cap;\n\
+    \        Cap flow;\n    };\n\n   private:\n    // A preflow can saturate every\
+    \ source edge even when the final flow is small.\n    using Excess = std::conditional_t<\n\
+    \        std::numeric_limits<Cap>::is_integer && sizeof(Cap) <= 8,\n        std::conditional_t<(sizeof(Cap)\
+    \ <= 4), long long, __int128_t>, Cap>;\n\n    struct InternalEdge {\n        int\
+    \ to;\n        int rev;\n        Cap cap;\n    };\n\n    struct Position {\n \
+    \       int from;\n        int edge;\n    };\n\n    int _n;\n    std::vector<Position>\
+    \ _pos;\n    std::vector<std::vector<InternalEdge>> _g;\n\n    Cap highest_label_preflow_push(int\
+    \ s, int t) {\n        const int dead = 2 * _n;\n        const int unreachable\
+    \ = _n + 1;\n        std::vector<Excess> excess(_n, Cap(0));\n        std::vector<int>\
+    \ state(8 * std::size_t(_n) + 2);\n        int* height = state.data();\n     \
+    \   int* height_count = height + _n;\n        int* current = height_count + dead\
+    \ + 1;\n        int* queue = current + _n;\n        int* next = queue + _n;\n\
+    \        int* bucket_head = next + _n;\n        std::vector<char> active(_n, false);\n\
+    \        int highest = -1;\n        long long work = 0;\n        const long long\
+    \ arc_count =\n            2LL * static_cast<long long>(_pos.size());\n      \
+    \  const long long work_limit = std::max(1LL, 4 * arc_count + _n);\n\n       \
+    \ auto activate = [&](int v) {\n            if (v == s || v == t || active[v]\
+    \ || excess[v] == Cap(0) ||\n                height[v] >= dead) {\n          \
+    \      return;\n            }\n            active[v] = true;\n            next[v]\
+    \ = bucket_head[height[v]];\n            bucket_head[height[v]] = v;\n       \
+    \     highest = std::max(highest, height[v]);\n        };\n\n        auto rebuild_buckets\
+    \ = [&]() {\n            std::fill(bucket_head, bucket_head + dead + 1, -1);\n\
+    \            std::fill(active.begin(), active.end(), false);\n            highest\
+    \ = -1;\n            for (int v = 0; v < _n; v++) activate(v);\n        };\n\n\
+    \        auto global_relabel = [&]() {\n            // Preserve progress on returning\
+    \ excess to s for vertices that\n            // cannot reach t. Resetting their\
+    \ heights can repeat discharges.\n            for (int v = 0; v < _n; v++) {\n\
+    \                height[v] = std::max(height[v], unreachable);\n            }\n\
+    \            std::fill(height_count, height_count + dead + 1, 0);\n          \
+    \  std::fill(current, current + _n, 0);\n            int head = 0;\n         \
+    \   int tail = 0;\n            height[t] = 0;\n            height[s] = _n;\n \
+    \           queue[tail++] = t;\n            while (head != tail) {\n         \
+    \       int v = queue[head++];\n                for (const auto& e : _g[v]) {\n\
+    \                    if (height[e.to] <= _n) continue;\n                    const\
+    \ auto& reverse = _g[e.to][e.rev];\n                    if (reverse.cap == Cap(0))\
+    \ continue;\n                    height[e.to] = height[v] + 1;\n             \
+    \       queue[tail++] = e.to;\n                }\n            }\n            for\
+    \ (int v = 0; v < _n; v++) height_count[height[v]]++;\n            rebuild_buckets();\n\
+    \            work = 0;\n        };\n\n        auto gap = [&](int empty_height)\
+    \ {\n            for (int v = 0; v < _n; v++) {\n                if (v == s ||\
+    \ v == t || height[v] <= empty_height ||\n                    height[v] >= _n)\
+    \ {\n                    continue;\n                }\n                height_count[height[v]]--;\n\
+    \                height[v] = unreachable;\n                height_count[height[v]]++;\n\
+    \                current[v] = 0;\n            }\n            rebuild_buckets();\n\
+    \        };\n\n        auto relabel = [&](int v) -> bool {\n            int old_height\
+    \ = height[v];\n            int new_height = dead;\n            work += int(_g[v].size());\n\
     \            for (const auto& e : _g[v]) {\n                if (e.cap != Cap(0))\
     \ {\n                    new_height = std::min(new_height, height[e.to] + 1);\n\
     \                }\n            }\n            height_count[old_height]--;\n \
@@ -84,7 +87,7 @@ data:
     \            current[v] = 0;\n            if (old_height < _n && height_count[old_height]\
     \ == 0) {\n                gap(old_height);\n                return true;\n  \
     \          }\n            return false;\n        };\n\n        auto push = [&](int\
-    \ v, InternalEdge& e) {\n            Cap sent = std::min(excess[v], e.cap);\n\
+    \ v, InternalEdge& e) {\n            Cap sent = Cap(std::min(excess[v], Excess(e.cap)));\n\
     \            bool was_zero = excess[e.to] == Cap(0);\n            e.cap -= sent;\n\
     \            _g[e.to][e.rev].cap += sent;\n            excess[v] -= sent;\n  \
     \          excess[e.to] += sent;\n            if (was_zero) activate(e.to);\n\
@@ -103,29 +106,29 @@ data:
     \           continue;\n            }\n            int v = bucket_head[highest];\n\
     \            bucket_head[highest] = next[v];\n            if (!active[v] || height[v]\
     \ != highest) continue;\n            active[v] = false;\n            discharge(v);\n\
-    \            if (work >= work_limit) global_relabel();\n        }\n        return\
-    \ excess[t];\n    }\n\n   public:\n    MaxFlow() : MaxFlow(0) {}\n\n    explicit\
-    \ MaxFlow(int n) : _n(n), _g(n) {\n        assert(0 <= n);\n    }\n\n    int size()\
-    \ const {\n        return _n;\n    }\n\n    int edge_count() const {\n       \
-    \ return int(_pos.size());\n    }\n\n    void reserve_edges(int edge_count) {\n\
-    \        assert(0 <= edge_count);\n        _pos.reserve(edge_count);\n       \
-    \ if (_n == 0 || edge_count == 0 ||\n            2 * std::size_t(edge_count) <\
-    \ std::size_t(_n)) {\n            return;\n        }\n        const std::size_t\
-    \ average_degree =\n            (3 * std::size_t(edge_count) + std::size_t(_n)\
-    \ - 1)\n            / std::size_t(_n);\n        for (auto& edges : _g) edges.reserve(average_degree);\n\
-    \    }\n\n    void reserve_edges(int edge_count, const std::vector<int>& degrees)\
-    \ {\n        assert(0 <= edge_count);\n        assert(int(degrees.size()) == _n);\n\
-    \        _pos.reserve(edge_count);\n        for (int v = 0; v < _n; v++) {\n \
-    \           assert(0 <= degrees[v]);\n            _g[v].reserve(degrees[v]);\n\
-    \        }\n    }\n\n    int add_edge(int from, int to, Cap cap) {\n        assert(0\
-    \ <= from && from < _n);\n        assert(0 <= to && to < _n);\n        assert(Cap(0)\
-    \ <= cap);\n        int id = int(_pos.size());\n        int from_id = int(_g[from].size());\n\
-    \        int to_id = int(_g[to].size());\n        if (from == to) to_id++;\n \
-    \       _pos.push_back(Position{from, from_id});\n        _g[from].push_back(InternalEdge{to,\
-    \ to_id, cap});\n        _g[to].push_back(InternalEdge{from, from_id, Cap(0)});\n\
-    \        return id;\n    }\n\n    int add_undirected_edge(int first, int second,\
-    \ Cap cap) {\n        static_assert(std::numeric_limits<Cap>::is_signed);\n  \
-    \      assert(0 <= first && first < _n);\n        assert(0 <= second && second\
+    \            if (work >= work_limit) global_relabel();\n        }\n        assert(excess[t]\
+    \ <= std::numeric_limits<Cap>::max());\n        return Cap(excess[t]);\n    }\n\
+    \n   public:\n    MaxFlow() : MaxFlow(0) {}\n\n    explicit MaxFlow(int n) : _n(n),\
+    \ _g(n) {\n        assert(0 <= n);\n    }\n\n    int size() const {\n        return\
+    \ _n;\n    }\n\n    int edge_count() const {\n        return int(_pos.size());\n\
+    \    }\n\n    void reserve_edges(int edge_count) {\n        assert(0 <= edge_count);\n\
+    \        _pos.reserve(edge_count);\n        if (_n == 0 || edge_count == 0 ||\n\
+    \            2 * std::size_t(edge_count) < std::size_t(_n)) {\n            return;\n\
+    \        }\n        const std::size_t average_degree =\n            (3 * std::size_t(edge_count)\
+    \ + std::size_t(_n) - 1)\n            / std::size_t(_n);\n        for (auto& edges\
+    \ : _g) edges.reserve(average_degree);\n    }\n\n    void reserve_edges(int edge_count,\
+    \ const std::vector<int>& degrees) {\n        assert(0 <= edge_count);\n     \
+    \   assert(int(degrees.size()) == _n);\n        _pos.reserve(edge_count);\n  \
+    \      for (int v = 0; v < _n; v++) {\n            assert(0 <= degrees[v]);\n\
+    \            _g[v].reserve(degrees[v]);\n        }\n    }\n\n    int add_edge(int\
+    \ from, int to, Cap cap) {\n        assert(0 <= from && from < _n);\n        assert(0\
+    \ <= to && to < _n);\n        assert(Cap(0) <= cap);\n        int id = int(_pos.size());\n\
+    \        int from_id = int(_g[from].size());\n        int to_id = int(_g[to].size());\n\
+    \        if (from == to) to_id++;\n        _pos.push_back(Position{from, from_id});\n\
+    \        _g[from].push_back(InternalEdge{to, to_id, cap});\n        _g[to].push_back(InternalEdge{from,\
+    \ from_id, Cap(0)});\n        return id;\n    }\n\n    int add_undirected_edge(int\
+    \ first, int second, Cap cap) {\n        static_assert(std::numeric_limits<Cap>::is_signed);\n\
+    \        assert(0 <= first && first < _n);\n        assert(0 <= second && second\
     \ < _n);\n        assert(Cap(0) <= cap);\n        assert(cap <= std::numeric_limits<Cap>::max()\
     \ / Cap(2));\n        int id = int(_pos.size());\n        int first_id = int(_g[first].size());\n\
     \        int second_id = int(_g[second].size());\n        if (first == second)\
@@ -171,21 +174,30 @@ data:
     \                 level[e.to] = level[v] + 1;\n                    if (e.to ==\
     \ t) return true;\n                    queue[tail++] = e.to;\n               \
     \ }\n            }\n            return level[t] != -1;\n        };\n\n       \
-    \ auto dfs = [&](auto&& self, int v, Cap up) -> Cap {\n            if (v == s)\
-    \ return up;\n            Cap result = Cap(0);\n            const int current_level\
-    \ = level[v];\n            auto& edges = _g[v];\n            const int edge_count\
-    \ = int(edges.size());\n            for (int& i = iter[v]; i < edge_count; i++)\
-    \ {\n                auto& e = edges[i];\n                if (level[e.to] + 1\
-    \ != current_level) continue;\n                auto& reverse = _g[e.to][e.rev];\n\
-    \                if (reverse.cap == Cap(0)) continue;\n                Cap d =\
-    \ self(\n                    self,\n                    e.to,\n              \
-    \      std::min(up - result, reverse.cap)\n                );\n              \
-    \  if (d == Cap(0)) continue;\n                e.cap += d;\n                reverse.cap\
-    \ -= d;\n                result += d;\n                if (result == up) return\
-    \ result;\n            }\n            level[v] = _n;\n            return result;\n\
-    \        };\n\n        Cap flow = 0;\n        while (flow < flow_limit && bfs())\
-    \ {\n            std::fill(iter, iter + _n, 0);\n            flow += dfs(dfs,\
-    \ t, flow_limit - flow);\n        }\n        return flow;\n    }\n\n    std::vector<bool>\
+    \ // Reuse the BFS queue for the vertices on the current reverse path.\n     \
+    \   // A suspended frame keeps its edge cursor until the child returns.\n    \
+    \    struct Frame {\n            Cap limit, sent;\n        };\n        std::vector<Frame>\
+    \ path;\n        Cap flow = 0;\n        while (flow < flow_limit && bfs()) {\n\
+    \            std::fill(iter, iter + _n, 0);\n            queue[0] = t;\n     \
+    \       path.push_back({flow_limit - flow, Cap(0)});\n            while (!path.empty())\
+    \ {\n                const int v = queue[path.size() - 1];\n                auto&\
+    \ frame = path.back();\n                if (v == s) frame.sent = frame.limit;\n\
+    \                if (frame.sent < frame.limit) {\n                    int& i =\
+    \ iter[v];\n                    for (; i < int(_g[v].size()); ++i) {\n       \
+    \                 const auto& e = _g[v][i];\n                        if (level[e.to]\
+    \ + 1 != level[v]) continue;\n                        const Cap cap = _g[e.to][e.rev].cap;\n\
+    \                        if (cap == Cap(0)) continue;\n                      \
+    \  queue[path.size()] = e.to;\n                        path.push_back({std::min(Cap(frame.limit\
+    \ - frame.sent), cap), Cap(0)});\n                        break;\n           \
+    \         }\n                    if (i < int(_g[v].size())) continue;\n      \
+    \              level[v] = _n;\n                }\n                const Cap sent\
+    \ = frame.sent;\n                path.pop_back();\n                if (path.empty())\
+    \ {\n                    flow += sent;\n                    break;\n         \
+    \       }\n                const int parent = queue[path.size() - 1];\n      \
+    \          auto& e = _g[parent][iter[parent]];\n                e.cap += sent;\n\
+    \                _g[v][e.rev].cap -= sent;\n                path.back().sent +=\
+    \ sent;\n                if (path.back().sent < path.back().limit) ++iter[parent];\n\
+    \            }\n        }\n        return flow;\n    }\n\n    std::vector<bool>\
     \ min_cut(int s) const {\n        assert(0 <= s && s < _n);\n        std::vector<bool>\
     \ visited(_n, false);\n        std::vector<int> queue(_n);\n        int head =\
     \ 0;\n        int tail = 0;\n        visited[s] = true;\n        queue[tail++]\
@@ -371,15 +383,15 @@ data:
     \ result;\n    }\n};\n\n}  // namespace opt\n}  // namespace m1une\n\n\n#line\
     \ 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
     \ <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
-    \n#include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
-    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
-    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
-    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
-    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
-    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
-    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
-    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
-    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
+    #include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
+    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
+    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
+    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
+    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
+    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
     \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
     \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
@@ -818,7 +830,7 @@ data:
   isVerificationFile: true
   path: verify/optimization/k_project_selection.test.cpp
   requiredBy: []
-  timestamp: '2026-12-13 00:57:12+07:00'
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/optimization/k_project_selection.test.cpp

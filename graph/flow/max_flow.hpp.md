@@ -69,15 +69,19 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"graph/flow/max_flow.hpp\"\n\n\n\n#include <algorithm>\n\
-    #include <cassert>\n#include <cstddef>\n#include <limits>\n#include <vector>\n\
-    \nnamespace m1une {\nnamespace flow {\n\ntemplate <class Cap>\nstruct MaxFlow\
-    \ {\n    struct Edge {\n        int from;\n        int to;\n        Cap cap;\n\
-    \        Cap flow;\n    };\n\n   private:\n    struct InternalEdge {\n       \
-    \ int to;\n        int rev;\n        Cap cap;\n    };\n\n    struct Position {\n\
-    \        int from;\n        int edge;\n    };\n\n    int _n;\n    std::vector<Position>\
-    \ _pos;\n    std::vector<std::vector<InternalEdge>> _g;\n\n    Cap highest_label_preflow_push(int\
+    #include <cassert>\n#include <cstddef>\n#include <cstdint>\n#include <limits>\n\
+    #include <type_traits>\n#include <vector>\n\nnamespace m1une {\nnamespace flow\
+    \ {\n\ntemplate <class Cap>\nstruct MaxFlow {\n    struct Edge {\n        int\
+    \ from;\n        int to;\n        Cap cap;\n        Cap flow;\n    };\n\n   private:\n\
+    \    // A preflow can saturate every source edge even when the final flow is small.\n\
+    \    using Excess = std::conditional_t<\n        std::numeric_limits<Cap>::is_integer\
+    \ && sizeof(Cap) <= 8,\n        std::conditional_t<(sizeof(Cap) <= 4), long long,\
+    \ __int128_t>, Cap>;\n\n    struct InternalEdge {\n        int to;\n        int\
+    \ rev;\n        Cap cap;\n    };\n\n    struct Position {\n        int from;\n\
+    \        int edge;\n    };\n\n    int _n;\n    std::vector<Position> _pos;\n \
+    \   std::vector<std::vector<InternalEdge>> _g;\n\n    Cap highest_label_preflow_push(int\
     \ s, int t) {\n        const int dead = 2 * _n;\n        const int unreachable\
-    \ = _n + 1;\n        std::vector<Cap> excess(_n, Cap(0));\n        std::vector<int>\
+    \ = _n + 1;\n        std::vector<Excess> excess(_n, Cap(0));\n        std::vector<int>\
     \ state(8 * std::size_t(_n) + 2);\n        int* height = state.data();\n     \
     \   int* height_count = height + _n;\n        int* current = height_count + dead\
     \ + 1;\n        int* queue = current + _n;\n        int* next = queue + _n;\n\
@@ -122,7 +126,7 @@ data:
     \            current[v] = 0;\n            if (old_height < _n && height_count[old_height]\
     \ == 0) {\n                gap(old_height);\n                return true;\n  \
     \          }\n            return false;\n        };\n\n        auto push = [&](int\
-    \ v, InternalEdge& e) {\n            Cap sent = std::min(excess[v], e.cap);\n\
+    \ v, InternalEdge& e) {\n            Cap sent = Cap(std::min(excess[v], Excess(e.cap)));\n\
     \            bool was_zero = excess[e.to] == Cap(0);\n            e.cap -= sent;\n\
     \            _g[e.to][e.rev].cap += sent;\n            excess[v] -= sent;\n  \
     \          excess[e.to] += sent;\n            if (was_zero) activate(e.to);\n\
@@ -141,29 +145,29 @@ data:
     \           continue;\n            }\n            int v = bucket_head[highest];\n\
     \            bucket_head[highest] = next[v];\n            if (!active[v] || height[v]\
     \ != highest) continue;\n            active[v] = false;\n            discharge(v);\n\
-    \            if (work >= work_limit) global_relabel();\n        }\n        return\
-    \ excess[t];\n    }\n\n   public:\n    MaxFlow() : MaxFlow(0) {}\n\n    explicit\
-    \ MaxFlow(int n) : _n(n), _g(n) {\n        assert(0 <= n);\n    }\n\n    int size()\
-    \ const {\n        return _n;\n    }\n\n    int edge_count() const {\n       \
-    \ return int(_pos.size());\n    }\n\n    void reserve_edges(int edge_count) {\n\
-    \        assert(0 <= edge_count);\n        _pos.reserve(edge_count);\n       \
-    \ if (_n == 0 || edge_count == 0 ||\n            2 * std::size_t(edge_count) <\
-    \ std::size_t(_n)) {\n            return;\n        }\n        const std::size_t\
-    \ average_degree =\n            (3 * std::size_t(edge_count) + std::size_t(_n)\
-    \ - 1)\n            / std::size_t(_n);\n        for (auto& edges : _g) edges.reserve(average_degree);\n\
-    \    }\n\n    void reserve_edges(int edge_count, const std::vector<int>& degrees)\
-    \ {\n        assert(0 <= edge_count);\n        assert(int(degrees.size()) == _n);\n\
-    \        _pos.reserve(edge_count);\n        for (int v = 0; v < _n; v++) {\n \
-    \           assert(0 <= degrees[v]);\n            _g[v].reserve(degrees[v]);\n\
-    \        }\n    }\n\n    int add_edge(int from, int to, Cap cap) {\n        assert(0\
-    \ <= from && from < _n);\n        assert(0 <= to && to < _n);\n        assert(Cap(0)\
-    \ <= cap);\n        int id = int(_pos.size());\n        int from_id = int(_g[from].size());\n\
-    \        int to_id = int(_g[to].size());\n        if (from == to) to_id++;\n \
-    \       _pos.push_back(Position{from, from_id});\n        _g[from].push_back(InternalEdge{to,\
-    \ to_id, cap});\n        _g[to].push_back(InternalEdge{from, from_id, Cap(0)});\n\
-    \        return id;\n    }\n\n    int add_undirected_edge(int first, int second,\
-    \ Cap cap) {\n        static_assert(std::numeric_limits<Cap>::is_signed);\n  \
-    \      assert(0 <= first && first < _n);\n        assert(0 <= second && second\
+    \            if (work >= work_limit) global_relabel();\n        }\n        assert(excess[t]\
+    \ <= std::numeric_limits<Cap>::max());\n        return Cap(excess[t]);\n    }\n\
+    \n   public:\n    MaxFlow() : MaxFlow(0) {}\n\n    explicit MaxFlow(int n) : _n(n),\
+    \ _g(n) {\n        assert(0 <= n);\n    }\n\n    int size() const {\n        return\
+    \ _n;\n    }\n\n    int edge_count() const {\n        return int(_pos.size());\n\
+    \    }\n\n    void reserve_edges(int edge_count) {\n        assert(0 <= edge_count);\n\
+    \        _pos.reserve(edge_count);\n        if (_n == 0 || edge_count == 0 ||\n\
+    \            2 * std::size_t(edge_count) < std::size_t(_n)) {\n            return;\n\
+    \        }\n        const std::size_t average_degree =\n            (3 * std::size_t(edge_count)\
+    \ + std::size_t(_n) - 1)\n            / std::size_t(_n);\n        for (auto& edges\
+    \ : _g) edges.reserve(average_degree);\n    }\n\n    void reserve_edges(int edge_count,\
+    \ const std::vector<int>& degrees) {\n        assert(0 <= edge_count);\n     \
+    \   assert(int(degrees.size()) == _n);\n        _pos.reserve(edge_count);\n  \
+    \      for (int v = 0; v < _n; v++) {\n            assert(0 <= degrees[v]);\n\
+    \            _g[v].reserve(degrees[v]);\n        }\n    }\n\n    int add_edge(int\
+    \ from, int to, Cap cap) {\n        assert(0 <= from && from < _n);\n        assert(0\
+    \ <= to && to < _n);\n        assert(Cap(0) <= cap);\n        int id = int(_pos.size());\n\
+    \        int from_id = int(_g[from].size());\n        int to_id = int(_g[to].size());\n\
+    \        if (from == to) to_id++;\n        _pos.push_back(Position{from, from_id});\n\
+    \        _g[from].push_back(InternalEdge{to, to_id, cap});\n        _g[to].push_back(InternalEdge{from,\
+    \ from_id, Cap(0)});\n        return id;\n    }\n\n    int add_undirected_edge(int\
+    \ first, int second, Cap cap) {\n        static_assert(std::numeric_limits<Cap>::is_signed);\n\
+    \        assert(0 <= first && first < _n);\n        assert(0 <= second && second\
     \ < _n);\n        assert(Cap(0) <= cap);\n        assert(cap <= std::numeric_limits<Cap>::max()\
     \ / Cap(2));\n        int id = int(_pos.size());\n        int first_id = int(_g[first].size());\n\
     \        int second_id = int(_g[second].size());\n        if (first == second)\
@@ -209,21 +213,30 @@ data:
     \                 level[e.to] = level[v] + 1;\n                    if (e.to ==\
     \ t) return true;\n                    queue[tail++] = e.to;\n               \
     \ }\n            }\n            return level[t] != -1;\n        };\n\n       \
-    \ auto dfs = [&](auto&& self, int v, Cap up) -> Cap {\n            if (v == s)\
-    \ return up;\n            Cap result = Cap(0);\n            const int current_level\
-    \ = level[v];\n            auto& edges = _g[v];\n            const int edge_count\
-    \ = int(edges.size());\n            for (int& i = iter[v]; i < edge_count; i++)\
-    \ {\n                auto& e = edges[i];\n                if (level[e.to] + 1\
-    \ != current_level) continue;\n                auto& reverse = _g[e.to][e.rev];\n\
-    \                if (reverse.cap == Cap(0)) continue;\n                Cap d =\
-    \ self(\n                    self,\n                    e.to,\n              \
-    \      std::min(up - result, reverse.cap)\n                );\n              \
-    \  if (d == Cap(0)) continue;\n                e.cap += d;\n                reverse.cap\
-    \ -= d;\n                result += d;\n                if (result == up) return\
-    \ result;\n            }\n            level[v] = _n;\n            return result;\n\
-    \        };\n\n        Cap flow = 0;\n        while (flow < flow_limit && bfs())\
-    \ {\n            std::fill(iter, iter + _n, 0);\n            flow += dfs(dfs,\
-    \ t, flow_limit - flow);\n        }\n        return flow;\n    }\n\n    std::vector<bool>\
+    \ // Reuse the BFS queue for the vertices on the current reverse path.\n     \
+    \   // A suspended frame keeps its edge cursor until the child returns.\n    \
+    \    struct Frame {\n            Cap limit, sent;\n        };\n        std::vector<Frame>\
+    \ path;\n        Cap flow = 0;\n        while (flow < flow_limit && bfs()) {\n\
+    \            std::fill(iter, iter + _n, 0);\n            queue[0] = t;\n     \
+    \       path.push_back({flow_limit - flow, Cap(0)});\n            while (!path.empty())\
+    \ {\n                const int v = queue[path.size() - 1];\n                auto&\
+    \ frame = path.back();\n                if (v == s) frame.sent = frame.limit;\n\
+    \                if (frame.sent < frame.limit) {\n                    int& i =\
+    \ iter[v];\n                    for (; i < int(_g[v].size()); ++i) {\n       \
+    \                 const auto& e = _g[v][i];\n                        if (level[e.to]\
+    \ + 1 != level[v]) continue;\n                        const Cap cap = _g[e.to][e.rev].cap;\n\
+    \                        if (cap == Cap(0)) continue;\n                      \
+    \  queue[path.size()] = e.to;\n                        path.push_back({std::min(Cap(frame.limit\
+    \ - frame.sent), cap), Cap(0)});\n                        break;\n           \
+    \         }\n                    if (i < int(_g[v].size())) continue;\n      \
+    \              level[v] = _n;\n                }\n                const Cap sent\
+    \ = frame.sent;\n                path.pop_back();\n                if (path.empty())\
+    \ {\n                    flow += sent;\n                    break;\n         \
+    \       }\n                const int parent = queue[path.size() - 1];\n      \
+    \          auto& e = _g[parent][iter[parent]];\n                e.cap += sent;\n\
+    \                _g[v][e.rev].cap -= sent;\n                path.back().sent +=\
+    \ sent;\n                if (path.back().sent < path.back().limit) ++iter[parent];\n\
+    \            }\n        }\n        return flow;\n    }\n\n    std::vector<bool>\
     \ min_cut(int s) const {\n        assert(0 <= s && s < _n);\n        std::vector<bool>\
     \ visited(_n, false);\n        std::vector<int> queue(_n);\n        int head =\
     \ 0;\n        int tail = 0;\n        visited[s] = true;\n        queue[tail++]\
@@ -233,15 +246,19 @@ data:
     \         queue[tail++] = e.to;\n            }\n        }\n        return visited;\n\
     \    }\n};\n\n}  // namespace flow\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_FLOW_MAX_FLOW_HPP\n#define M1UNE_FLOW_MAX_FLOW_HPP 1\n\n#include\
-    \ <algorithm>\n#include <cassert>\n#include <cstddef>\n#include <limits>\n#include\
-    \ <vector>\n\nnamespace m1une {\nnamespace flow {\n\ntemplate <class Cap>\nstruct\
-    \ MaxFlow {\n    struct Edge {\n        int from;\n        int to;\n        Cap\
-    \ cap;\n        Cap flow;\n    };\n\n   private:\n    struct InternalEdge {\n\
-    \        int to;\n        int rev;\n        Cap cap;\n    };\n\n    struct Position\
-    \ {\n        int from;\n        int edge;\n    };\n\n    int _n;\n    std::vector<Position>\
-    \ _pos;\n    std::vector<std::vector<InternalEdge>> _g;\n\n    Cap highest_label_preflow_push(int\
+    \ <algorithm>\n#include <cassert>\n#include <cstddef>\n#include <cstdint>\n#include\
+    \ <limits>\n#include <type_traits>\n#include <vector>\n\nnamespace m1une {\nnamespace\
+    \ flow {\n\ntemplate <class Cap>\nstruct MaxFlow {\n    struct Edge {\n      \
+    \  int from;\n        int to;\n        Cap cap;\n        Cap flow;\n    };\n\n\
+    \   private:\n    // A preflow can saturate every source edge even when the final\
+    \ flow is small.\n    using Excess = std::conditional_t<\n        std::numeric_limits<Cap>::is_integer\
+    \ && sizeof(Cap) <= 8,\n        std::conditional_t<(sizeof(Cap) <= 4), long long,\
+    \ __int128_t>, Cap>;\n\n    struct InternalEdge {\n        int to;\n        int\
+    \ rev;\n        Cap cap;\n    };\n\n    struct Position {\n        int from;\n\
+    \        int edge;\n    };\n\n    int _n;\n    std::vector<Position> _pos;\n \
+    \   std::vector<std::vector<InternalEdge>> _g;\n\n    Cap highest_label_preflow_push(int\
     \ s, int t) {\n        const int dead = 2 * _n;\n        const int unreachable\
-    \ = _n + 1;\n        std::vector<Cap> excess(_n, Cap(0));\n        std::vector<int>\
+    \ = _n + 1;\n        std::vector<Excess> excess(_n, Cap(0));\n        std::vector<int>\
     \ state(8 * std::size_t(_n) + 2);\n        int* height = state.data();\n     \
     \   int* height_count = height + _n;\n        int* current = height_count + dead\
     \ + 1;\n        int* queue = current + _n;\n        int* next = queue + _n;\n\
@@ -286,7 +303,7 @@ data:
     \            current[v] = 0;\n            if (old_height < _n && height_count[old_height]\
     \ == 0) {\n                gap(old_height);\n                return true;\n  \
     \          }\n            return false;\n        };\n\n        auto push = [&](int\
-    \ v, InternalEdge& e) {\n            Cap sent = std::min(excess[v], e.cap);\n\
+    \ v, InternalEdge& e) {\n            Cap sent = Cap(std::min(excess[v], Excess(e.cap)));\n\
     \            bool was_zero = excess[e.to] == Cap(0);\n            e.cap -= sent;\n\
     \            _g[e.to][e.rev].cap += sent;\n            excess[v] -= sent;\n  \
     \          excess[e.to] += sent;\n            if (was_zero) activate(e.to);\n\
@@ -305,29 +322,29 @@ data:
     \           continue;\n            }\n            int v = bucket_head[highest];\n\
     \            bucket_head[highest] = next[v];\n            if (!active[v] || height[v]\
     \ != highest) continue;\n            active[v] = false;\n            discharge(v);\n\
-    \            if (work >= work_limit) global_relabel();\n        }\n        return\
-    \ excess[t];\n    }\n\n   public:\n    MaxFlow() : MaxFlow(0) {}\n\n    explicit\
-    \ MaxFlow(int n) : _n(n), _g(n) {\n        assert(0 <= n);\n    }\n\n    int size()\
-    \ const {\n        return _n;\n    }\n\n    int edge_count() const {\n       \
-    \ return int(_pos.size());\n    }\n\n    void reserve_edges(int edge_count) {\n\
-    \        assert(0 <= edge_count);\n        _pos.reserve(edge_count);\n       \
-    \ if (_n == 0 || edge_count == 0 ||\n            2 * std::size_t(edge_count) <\
-    \ std::size_t(_n)) {\n            return;\n        }\n        const std::size_t\
-    \ average_degree =\n            (3 * std::size_t(edge_count) + std::size_t(_n)\
-    \ - 1)\n            / std::size_t(_n);\n        for (auto& edges : _g) edges.reserve(average_degree);\n\
-    \    }\n\n    void reserve_edges(int edge_count, const std::vector<int>& degrees)\
-    \ {\n        assert(0 <= edge_count);\n        assert(int(degrees.size()) == _n);\n\
-    \        _pos.reserve(edge_count);\n        for (int v = 0; v < _n; v++) {\n \
-    \           assert(0 <= degrees[v]);\n            _g[v].reserve(degrees[v]);\n\
-    \        }\n    }\n\n    int add_edge(int from, int to, Cap cap) {\n        assert(0\
-    \ <= from && from < _n);\n        assert(0 <= to && to < _n);\n        assert(Cap(0)\
-    \ <= cap);\n        int id = int(_pos.size());\n        int from_id = int(_g[from].size());\n\
-    \        int to_id = int(_g[to].size());\n        if (from == to) to_id++;\n \
-    \       _pos.push_back(Position{from, from_id});\n        _g[from].push_back(InternalEdge{to,\
-    \ to_id, cap});\n        _g[to].push_back(InternalEdge{from, from_id, Cap(0)});\n\
-    \        return id;\n    }\n\n    int add_undirected_edge(int first, int second,\
-    \ Cap cap) {\n        static_assert(std::numeric_limits<Cap>::is_signed);\n  \
-    \      assert(0 <= first && first < _n);\n        assert(0 <= second && second\
+    \            if (work >= work_limit) global_relabel();\n        }\n        assert(excess[t]\
+    \ <= std::numeric_limits<Cap>::max());\n        return Cap(excess[t]);\n    }\n\
+    \n   public:\n    MaxFlow() : MaxFlow(0) {}\n\n    explicit MaxFlow(int n) : _n(n),\
+    \ _g(n) {\n        assert(0 <= n);\n    }\n\n    int size() const {\n        return\
+    \ _n;\n    }\n\n    int edge_count() const {\n        return int(_pos.size());\n\
+    \    }\n\n    void reserve_edges(int edge_count) {\n        assert(0 <= edge_count);\n\
+    \        _pos.reserve(edge_count);\n        if (_n == 0 || edge_count == 0 ||\n\
+    \            2 * std::size_t(edge_count) < std::size_t(_n)) {\n            return;\n\
+    \        }\n        const std::size_t average_degree =\n            (3 * std::size_t(edge_count)\
+    \ + std::size_t(_n) - 1)\n            / std::size_t(_n);\n        for (auto& edges\
+    \ : _g) edges.reserve(average_degree);\n    }\n\n    void reserve_edges(int edge_count,\
+    \ const std::vector<int>& degrees) {\n        assert(0 <= edge_count);\n     \
+    \   assert(int(degrees.size()) == _n);\n        _pos.reserve(edge_count);\n  \
+    \      for (int v = 0; v < _n; v++) {\n            assert(0 <= degrees[v]);\n\
+    \            _g[v].reserve(degrees[v]);\n        }\n    }\n\n    int add_edge(int\
+    \ from, int to, Cap cap) {\n        assert(0 <= from && from < _n);\n        assert(0\
+    \ <= to && to < _n);\n        assert(Cap(0) <= cap);\n        int id = int(_pos.size());\n\
+    \        int from_id = int(_g[from].size());\n        int to_id = int(_g[to].size());\n\
+    \        if (from == to) to_id++;\n        _pos.push_back(Position{from, from_id});\n\
+    \        _g[from].push_back(InternalEdge{to, to_id, cap});\n        _g[to].push_back(InternalEdge{from,\
+    \ from_id, Cap(0)});\n        return id;\n    }\n\n    int add_undirected_edge(int\
+    \ first, int second, Cap cap) {\n        static_assert(std::numeric_limits<Cap>::is_signed);\n\
+    \        assert(0 <= first && first < _n);\n        assert(0 <= second && second\
     \ < _n);\n        assert(Cap(0) <= cap);\n        assert(cap <= std::numeric_limits<Cap>::max()\
     \ / Cap(2));\n        int id = int(_pos.size());\n        int first_id = int(_g[first].size());\n\
     \        int second_id = int(_g[second].size());\n        if (first == second)\
@@ -373,21 +390,30 @@ data:
     \                 level[e.to] = level[v] + 1;\n                    if (e.to ==\
     \ t) return true;\n                    queue[tail++] = e.to;\n               \
     \ }\n            }\n            return level[t] != -1;\n        };\n\n       \
-    \ auto dfs = [&](auto&& self, int v, Cap up) -> Cap {\n            if (v == s)\
-    \ return up;\n            Cap result = Cap(0);\n            const int current_level\
-    \ = level[v];\n            auto& edges = _g[v];\n            const int edge_count\
-    \ = int(edges.size());\n            for (int& i = iter[v]; i < edge_count; i++)\
-    \ {\n                auto& e = edges[i];\n                if (level[e.to] + 1\
-    \ != current_level) continue;\n                auto& reverse = _g[e.to][e.rev];\n\
-    \                if (reverse.cap == Cap(0)) continue;\n                Cap d =\
-    \ self(\n                    self,\n                    e.to,\n              \
-    \      std::min(up - result, reverse.cap)\n                );\n              \
-    \  if (d == Cap(0)) continue;\n                e.cap += d;\n                reverse.cap\
-    \ -= d;\n                result += d;\n                if (result == up) return\
-    \ result;\n            }\n            level[v] = _n;\n            return result;\n\
-    \        };\n\n        Cap flow = 0;\n        while (flow < flow_limit && bfs())\
-    \ {\n            std::fill(iter, iter + _n, 0);\n            flow += dfs(dfs,\
-    \ t, flow_limit - flow);\n        }\n        return flow;\n    }\n\n    std::vector<bool>\
+    \ // Reuse the BFS queue for the vertices on the current reverse path.\n     \
+    \   // A suspended frame keeps its edge cursor until the child returns.\n    \
+    \    struct Frame {\n            Cap limit, sent;\n        };\n        std::vector<Frame>\
+    \ path;\n        Cap flow = 0;\n        while (flow < flow_limit && bfs()) {\n\
+    \            std::fill(iter, iter + _n, 0);\n            queue[0] = t;\n     \
+    \       path.push_back({flow_limit - flow, Cap(0)});\n            while (!path.empty())\
+    \ {\n                const int v = queue[path.size() - 1];\n                auto&\
+    \ frame = path.back();\n                if (v == s) frame.sent = frame.limit;\n\
+    \                if (frame.sent < frame.limit) {\n                    int& i =\
+    \ iter[v];\n                    for (; i < int(_g[v].size()); ++i) {\n       \
+    \                 const auto& e = _g[v][i];\n                        if (level[e.to]\
+    \ + 1 != level[v]) continue;\n                        const Cap cap = _g[e.to][e.rev].cap;\n\
+    \                        if (cap == Cap(0)) continue;\n                      \
+    \  queue[path.size()] = e.to;\n                        path.push_back({std::min(Cap(frame.limit\
+    \ - frame.sent), cap), Cap(0)});\n                        break;\n           \
+    \         }\n                    if (i < int(_g[v].size())) continue;\n      \
+    \              level[v] = _n;\n                }\n                const Cap sent\
+    \ = frame.sent;\n                path.pop_back();\n                if (path.empty())\
+    \ {\n                    flow += sent;\n                    break;\n         \
+    \       }\n                const int parent = queue[path.size() - 1];\n      \
+    \          auto& e = _g[parent][iter[parent]];\n                e.cap += sent;\n\
+    \                _g[v][e.rev].cap -= sent;\n                path.back().sent +=\
+    \ sent;\n                if (path.back().sent < path.back().limit) ++iter[parent];\n\
+    \            }\n        }\n        return flow;\n    }\n\n    std::vector<bool>\
     \ min_cut(int s) const {\n        assert(0 <= s && s < _n);\n        std::vector<bool>\
     \ visited(_n, false);\n        std::vector<int> queue(_n);\n        int head =\
     \ 0;\n        int tail = 0;\n        visited[s] = true;\n        queue[tail++]\
@@ -403,26 +429,26 @@ data:
   - optimization/all.hpp
   - optimization/project_selection.hpp
   - optimization/k_project_selection.hpp
-  - graph/flow/flow.hpp
-  - graph/flow/min_cost_flow.hpp
-  - graph/flow/bounded_flow.hpp
   - graph/all.hpp
-  timestamp: '2026-12-13 00:57:12+07:00'
+  - graph/flow/min_cost_flow.hpp
+  - graph/flow/flow.hpp
+  - graph/flow/bounded_flow.hpp
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/optimization/integer_lp.test.cpp
-  - verify/optimization/project_selection.test.cpp
-  - verify/optimization/k_project_selection.test.cpp
   - verify/optimization/simplex.test.cpp
-  - verify/graph/flow/max_flow_push_relabel.test.cpp
-  - verify/graph/flow/max_flow_minimum_cut.test.cpp
-  - verify/graph/flow/min_cost_flow.test.cpp
-  - verify/graph/flow/flow_algorithms.test.cpp
-  - verify/graph/flow/max_flow.test.cpp
-  - verify/graph/flow/max_flow_dinic.test.cpp
+  - verify/optimization/k_project_selection.test.cpp
+  - verify/optimization/project_selection.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/flow/max_flow_minimum_cut.test.cpp
+  - verify/graph/flow/max_flow_dinic.test.cpp
+  - verify/graph/flow/max_flow.test.cpp
+  - verify/graph/flow/min_cost_flow.test.cpp
+  - verify/graph/flow/flow_algorithms.test.cpp
+  - verify/graph/flow/max_flow_push_relabel.test.cpp
 documentation_of: graph/flow/max_flow.hpp
 layout: document
 title: Max Flow
@@ -465,6 +491,9 @@ Create `MaxFlow<Cap> mf(n)`, add directed edges with capacities, and call
 
 Capacities must be non-negative. `add_undirected_edge` requires a signed `Cap`;
 its residual capacity may reach `2 * cap`, which must also fit `Cap`.
+The additional flow returned by a call must fit `Cap`. For integer capacities
+up to 64 bits, push-relabel accumulates vertex excess in a wider signed type
+so that the total capacity leaving the source may exceed this bound.
 
 When the edge count is known, call `reserve_edges(m)` before adding edges. In
 addition to reserving edge metadata, it reserves adjacency capacity with some
@@ -528,7 +557,7 @@ This bound counts each `Cap` arithmetic or comparison operation as $O(1)$ and
 does not depend on the numerical size of the capacities.
 
 `max_flow_dinic` and the `flow_limit` overload use pure Dinic. Each phase first
-uses BFS to construct a level graph in $O(N + M)$ time, then uses DFS with
+uses BFS to construct a level graph in $O(N + M)$ time, then uses iterative DFS with
 current-edge pointers to find a blocking flow. A blocking-flow computation
 takes $O(NM)$ time in the general case. After a blocking flow is found, the
 shortest residual distance from `s` to `t` strictly increases, so there are

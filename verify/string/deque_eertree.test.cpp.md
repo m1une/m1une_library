@@ -5,6 +5,9 @@ data:
     path: string/deque_eertree.hpp
     title: Deque Eertree
   - icon: ':heavy_check_mark:'
+    path: string/detail/symbols.hpp
+    title: string/detail/symbols.hpp
+  - icon: ':heavy_check_mark:'
     path: utilities/fast_io.hpp
     title: Fast IO
   _extendedRequiredBy: []
@@ -20,26 +23,34 @@ data:
   bundledCode: "#line 1 \"verify/string/deque_eertree.test.cpp\"\n#define PROBLEM\
     \ \"https://judge.yosupo.jp/problem/palindromes_in_deque\"\n\n#line 1 \"string/deque_eertree.hpp\"\
     \n\n\n\n#include <array>\n#include <cassert>\n#include <cstddef>\n#include <deque>\n\
-    #include <limits>\n#include <vector>\n\nnamespace m1une {\nnamespace string {\n\
-    \ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\nstruct DequeEertree\
-    \ {\n    static_assert(0 < AlphabetSize);\n\n    using node_id = int;\n    static\
-    \ constexpr node_id odd_root = 0;\n    static constexpr node_id even_root = 1;\n\
-    \    static constexpr node_id null_node = -1;\n\n   private:\n    struct Node\
-    \ {\n        std::array<node_id, AlphabetSize> next;\n        node_id parent;\n\
-    \        node_id suffix_link;\n        node_id quick_link;\n        int length;\n\
-    \        int surface_count;\n        int suffix_link_children;\n        bool active;\n\
-    \n        Node(\n            int length_value = 0,\n            node_id parent_value\
-    \ = null_node,\n            node_id suffix_link_value = null_node,\n         \
-    \   node_id quick_link_value = null_node\n        )\n            : parent(parent_value),\n\
-    \              suffix_link(suffix_link_value),\n              quick_link(quick_link_value),\n\
-    \              length(length_value),\n              surface_count(0),\n      \
-    \        suffix_link_children(0),\n              active(true) {\n            next.fill(null_node);\n\
-    \        }\n    };\n\n    struct Position {\n        int symbol;\n        node_id\
-    \ prefix_surface;\n        node_id suffix_surface;\n    };\n\n    std::vector<Node>\
-    \ _nodes;\n    std::deque<Position> _text;\n    int _distinct_palindromes;\n\n\
-    \    template <class Symbol>\n    static int symbol_index(const Symbol& value)\
-    \ {\n        int symbol = int(value) - FirstCharacter;\n        assert(0 <= symbol\
-    \ && symbol < AlphabetSize);\n        return symbol;\n    }\n\n    node_id new_node(node_id\
+    #include <limits>\n#include <vector>\n\n#line 1 \"string/detail/symbols.hpp\"\n\
+    \n\n\n#line 5 \"string/detail/symbols.hpp\"\n#include <string_view>\n\nnamespace\
+    \ m1une::string::detail {\n\ntemplate <class Sequence>\nconstexpr const Sequence&\
+    \ symbols(const Sequence& sequence) {\n    return sequence;\n}\n\n// A literal\
+    \ includes a trailing null in its array extent. Keep embedded nulls\n// and all\
+    \ characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view\
+    \ symbols(const char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\\
+    0')};\n}\n\n}  // namespace m1une::string::detail\n\n\n#line 12 \"string/deque_eertree.hpp\"\
+    \n\nnamespace m1une {\nnamespace string {\n\ntemplate <int AlphabetSize = 26,\
+    \ int FirstCharacter = 'a'>\nstruct DequeEertree {\n    static_assert(0 < AlphabetSize);\n\
+    \n    using node_id = int;\n    static constexpr node_id odd_root = 0;\n    static\
+    \ constexpr node_id even_root = 1;\n    static constexpr node_id null_node = -1;\n\
+    \n   private:\n    struct Node {\n        std::array<node_id, AlphabetSize> next;\n\
+    \        node_id parent;\n        node_id suffix_link;\n        node_id quick_link;\n\
+    \        int length;\n        int surface_count;\n        int suffix_link_children;\n\
+    \        bool active;\n\n        Node(\n            int length_value = 0,\n  \
+    \          node_id parent_value = null_node,\n            node_id suffix_link_value\
+    \ = null_node,\n            node_id quick_link_value = null_node\n        )\n\
+    \            : parent(parent_value),\n              suffix_link(suffix_link_value),\n\
+    \              quick_link(quick_link_value),\n              length(length_value),\n\
+    \              surface_count(0),\n              suffix_link_children(0),\n   \
+    \           active(true) {\n            next.fill(null_node);\n        }\n   \
+    \ };\n\n    struct Position {\n        int symbol;\n        node_id prefix_surface;\n\
+    \        node_id suffix_surface;\n    };\n\n    std::vector<Node> _nodes;\n  \
+    \  std::deque<Position> _text;\n    int _distinct_palindromes;\n\n    template\
+    \ <class Symbol>\n    static int symbol_index(const Symbol& value) {\n       \
+    \ int symbol = int(value) - FirstCharacter;\n        assert(0 <= symbol && symbol\
+    \ < AlphabetSize);\n        return symbol;\n    }\n\n    node_id new_node(node_id\
     \ parent, node_id suffix_link, int length, int symbol) {\n        assert(_nodes.size()\
     \ < std::size_t(std::numeric_limits<int>::max()));\n        node_id id = int(_nodes.size());\n\
     \        _nodes.emplace_back(length, parent, suffix_link, odd_root);\n       \
@@ -149,27 +160,27 @@ data:
     \ == 0 &&\n            _nodes[palindrome].suffix_link_children == 0\n        )\
     \ {\n            remove_node(palindrome, symbol);\n        }\n        _text.pop_front();\n\
     \    }\n\n    template <class Sequence>\n    void build(const Sequence& sequence)\
-    \ {\n        for (const auto& symbol : sequence) push_back(symbol);\n    }\n};\n\
-    \ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\nusing DoubleEndedEertree\
-    \ = DequeEertree<AlphabetSize, FirstCharacter>;\n\ntemplate <int AlphabetSize\
-    \ = 26, int FirstCharacter = 'a'>\nusing DequePalindromicTree = DequeEertree<AlphabetSize,\
-    \ FirstCharacter>;\n\n}  // namespace string\n}  // namespace m1une\n\n\n#line\
-    \ 4 \"verify/string/deque_eertree.test.cpp\"\n\n#include <algorithm>\n#line 7\
-    \ \"verify/string/deque_eertree.test.cpp\"\n#include <cstdint>\n#line 9 \"verify/string/deque_eertree.test.cpp\"\
-    \n#include <set>\n#include <string>\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n\
-    #line 6 \"utilities/fast_io.hpp\"\n#include <cerrno>\n#include <charconv>\n#line\
-    \ 9 \"utilities/fast_io.hpp\"\n#include <cstdio>\n#include <cstdlib>\n#line 12\
-    \ \"utilities/fast_io.hpp\"\n#include <cstring>\n#include <iterator>\n#line 15\
-    \ \"utilities/fast_io.hpp\"\n#include <sys/stat.h>\n#include <type_traits>\n#include\
-    \ <utility>\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\
-    \n// Shared with the convenience helpers in template.hpp.\ninline FastOutput*\
-    \ standard_output_instance = nullptr;\n\n// Detect std::begin(x), std::end(x).\n\
-    template <class T, class = void>\nstruct is_range : std::false_type {};\n\ntemplate\
-    \ <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
-    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
-    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
-    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \ {\n        for (const auto& symbol : detail::symbols(sequence)) push_back(symbol);\n\
+    \    }\n};\n\ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\nusing\
+    \ DoubleEndedEertree = DequeEertree<AlphabetSize, FirstCharacter>;\n\ntemplate\
+    \ <int AlphabetSize = 26, int FirstCharacter = 'a'>\nusing DequePalindromicTree\
+    \ = DequeEertree<AlphabetSize, FirstCharacter>;\n\n}  // namespace string\n} \
+    \ // namespace m1une\n\n\n#line 4 \"verify/string/deque_eertree.test.cpp\"\n\n\
+    #include <algorithm>\n#line 7 \"verify/string/deque_eertree.test.cpp\"\n#include\
+    \ <cstdint>\n#line 9 \"verify/string/deque_eertree.test.cpp\"\n#include <set>\n\
+    #include <string>\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\
+    \n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n\
+    #include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include\
+    \ <cstring>\n#include <iterator>\n#line 15 \"utilities/fast_io.hpp\"\n#include\
+    \ <sys/stat.h>\n#include <type_traits>\n#include <utility>\n#include <unistd.h>\n\
+    #line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
+    \nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
+    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
+    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
+    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
+    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
+    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
+    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -553,11 +564,12 @@ data:
     \ << '\\n';\n    }\n}\n"
   dependsOn:
   - string/deque_eertree.hpp
+  - string/detail/symbols.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/string/deque_eertree.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/deque_eertree.test.cpp

@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: string/detail/symbols.hpp
+    title: string/detail/symbols.hpp
+  - icon: ':heavy_check_mark:'
     path: string/runs.hpp
     title: Runs
   - icon: ':heavy_check_mark:'
@@ -19,25 +22,32 @@ data:
     - https://judge.yosupo.jp/problem/runenumerate
   bundledCode: "#line 1 \"verify/string/runs.test.cpp\"\n#define PROBLEM \"https://judge.yosupo.jp/problem/runenumerate\"\
     \n\n#line 1 \"string/runs.hpp\"\n\n\n\n#include <algorithm>\n#include <set>\n\
-    #include <utility>\n#include <vector>\n\nnamespace m1une {\nnamespace string {\n\
-    \nstruct Run {\n    int period;\n    int left;\n    int right;\n\n    bool operator==(const\
-    \ Run&) const = default;\n};\n\nnamespace internal {\n\ntemplate <class Sequence>\n\
-    class RunEnumerator {\n   private:\n    const Sequence& _sequence;\n    int _size;\n\
-    \    std::vector<std::vector<std::pair<int, int>>> _candidates;\n\n    template\
-    \ <class Access>\n    static std::vector<int> z_algorithm(int length, Access access)\
-    \ {\n        std::vector<int> z(length + 1, 0);\n        if (length == 0) return\
-    \ z;\n        z[0] = length;\n        int left = 0;\n        int right = 0;\n\
-    \        for (int i = 1; i < length; i++) {\n            if (i < right) z[i] =\
-    \ std::min(right - i, z[i - left]);\n            while (\n                i +\
-    \ z[i] < length &&\n                access(z[i]) == access(i + z[i])\n       \
-    \     ) {\n                z[i]++;\n            }\n            if (right < i +\
-    \ z[i]) {\n                left = i;\n                right = i + z[i];\n    \
-    \        }\n        }\n        return z;\n    }\n\n    decltype(auto) element(int\
-    \ index, bool reversed) const {\n        int original_index = reversed ? _size\
-    \ - 1 - index : index;\n        return _sequence[original_index];\n    }\n\n \
-    \   void add_candidate(int period, int left, int right, bool reversed) {\n   \
-    \     if (reversed) {\n            left = _size - left;\n            right = _size\
-    \ - right;\n            std::swap(left, right);\n        }\n        _candidates[period].emplace_back(left,\
+    #include <utility>\n#include <vector>\n\n#line 1 \"string/detail/symbols.hpp\"\
+    \n\n\n\n#include <cstddef>\n#include <string_view>\n\nnamespace m1une::string::detail\
+    \ {\n\ntemplate <class Sequence>\nconstexpr const Sequence& symbols(const Sequence&\
+    \ sequence) {\n    return sequence;\n}\n\n// A literal includes a trailing null\
+    \ in its array extent. Keep embedded nulls\n// and all characters in non-terminated\
+    \ buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view symbols(const\
+    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n} \
+    \ // namespace m1une::string::detail\n\n\n#line 10 \"string/runs.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace string {\n\nstruct Run {\n    int period;\n    int left;\n\
+    \    int right;\n\n    bool operator==(const Run&) const = default;\n};\n\nnamespace\
+    \ internal {\n\ntemplate <class Sequence>\nclass RunEnumerator {\n   private:\n\
+    \    const Sequence& _sequence;\n    int _size;\n    std::vector<std::vector<std::pair<int,\
+    \ int>>> _candidates;\n\n    template <class Access>\n    static std::vector<int>\
+    \ z_algorithm(int length, Access access) {\n        std::vector<int> z(length\
+    \ + 1, 0);\n        if (length == 0) return z;\n        z[0] = length;\n     \
+    \   int left = 0;\n        int right = 0;\n        for (int i = 1; i < length;\
+    \ i++) {\n            if (i < right) z[i] = std::min(right - i, z[i - left]);\n\
+    \            while (\n                i + z[i] < length &&\n                access(z[i])\
+    \ == access(i + z[i])\n            ) {\n                z[i]++;\n            }\n\
+    \            if (right < i + z[i]) {\n                left = i;\n            \
+    \    right = i + z[i];\n            }\n        }\n        return z;\n    }\n\n\
+    \    decltype(auto) element(int index, bool reversed) const {\n        int original_index\
+    \ = reversed ? _size - 1 - index : index;\n        return _sequence[original_index];\n\
+    \    }\n\n    void add_candidate(int period, int left, int right, bool reversed)\
+    \ {\n        if (reversed) {\n            left = _size - left;\n            right\
+    \ = _size - right;\n            std::swap(left, right);\n        }\n        _candidates[period].emplace_back(left,\
     \ right);\n    }\n\n    void collect(int range_left, int range_right, int phase,\
     \ bool reversed) {\n        if (range_right - range_left <= 1) return;\n     \
     \   int middle = (range_left + range_right + phase) / 2;\n        collect(range_left,\
@@ -76,22 +86,22 @@ data:
     \ result;\n    }\n};\n\n}  // namespace internal\n\n// Returns all runs as (minimum\
     \ period, maximal half-open interval),\n// sorted lexicographically by (period,\
     \ left, right).\ntemplate <class Sequence>\nstd::vector<Run> enumerate_runs(const\
-    \ Sequence& sequence) {\n    return internal::RunEnumerator<Sequence>(sequence).enumerate();\n\
+    \ Sequence& sequence) {\n    return internal::RunEnumerator(detail::symbols(sequence)).enumerate();\n\
     }\n\n}  // namespace string\n}  // namespace m1une\n\n\n#line 4 \"verify/string/runs.test.cpp\"\
     \n\n#line 6 \"verify/string/runs.test.cpp\"\n#include <cassert>\n#include <cstdint>\n\
     #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
-    \ <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include\
-    \ <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n\
-    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
-    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
-    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
-    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
-    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
-    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
-    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
-    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
-    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
-    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \ <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
+    \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
+    #include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
+    #include <type_traits>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n\
+    #line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
+    \nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
+    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
+    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
+    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
+    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
+    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
+    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -451,11 +461,12 @@ data:
     \ << ' ' << run.left << ' ' << run.right << '\\n';\n    }\n}\n"
   dependsOn:
   - string/runs.hpp
+  - string/detail/symbols.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/string/runs.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/runs.test.cpp

@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: string/detail/symbols.hpp
+    title: string/detail/symbols.hpp
+  - icon: ':heavy_check_mark:'
     path: string/levenshtein_distance.hpp
     title: Levenshtein Distance
   - icon: ':heavy_check_mark:'
@@ -19,38 +22,45 @@ data:
     - https://onlinejudge.u-aizu.ac.jp/problems/DPL_1_E
   bundledCode: "#line 1 \"verify/string/levenshtein_distance.test.cpp\"\n#define PROBLEM\
     \ \"https://onlinejudge.u-aizu.ac.jp/problems/DPL_1_E\"\n\n#line 1 \"string/levenshtein_distance.hpp\"\
-    \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <vector>\n\nnamespace\
-    \ m1une {\nnamespace string {\n\nnamespace levenshtein_distance_detail {\n\ntemplate\
-    \ <class RowSequence, class ColumnSequence>\nint solve(const RowSequence& rows,\
-    \ const ColumnSequence& columns) {\n    int row_count = int(rows.size());\n  \
-    \  int column_count = int(columns.size());\n    std::vector<int> distance(column_count\
-    \ + 1);\n    for (int column = 0; column <= column_count; column++) distance[column]\
-    \ = column;\n\n    for (int row = 1; row <= row_count; row++) {\n        int diagonal\
-    \ = distance[0];\n        distance[0] = row;\n        for (int column = 1; column\
-    \ <= column_count; column++) {\n            int above = distance[column];\n  \
-    \          int substitution = diagonal + (rows[row - 1] == columns[column - 1]\
-    \ ? 0 : 1);\n            distance[column] =\n                std::min({above +\
-    \ 1, distance[column - 1] + 1, substitution});\n            diagonal = above;\n\
-    \        }\n    }\n    return distance[column_count];\n}\n\ntemplate <class RowSequence,\
-    \ class ColumnSequence>\nint solve_bounded(const RowSequence& rows, const ColumnSequence&\
-    \ columns,\n                  int max_distance) {\n    int row_count = int(rows.size());\n\
-    \    int column_count = int(columns.size());\n    assert(column_count <= row_count);\n\
-    \    if (row_count - column_count > max_distance) return max_distance + 1;\n \
-    \   if (max_distance >= row_count) return solve(rows, columns);\n\n    int infinity\
-    \ = max_distance + 1;\n    int previous_left = 0;\n    int previous_right = std::min(column_count,\
-    \ max_distance);\n    std::vector<int> previous(previous_right + 1);\n    for\
-    \ (int column = 0; column <= previous_right; column++) previous[column] = column;\n\
-    \    std::vector<int> current;\n\n    for (int row = 1; row <= row_count; row++)\
-    \ {\n        int current_left = std::max(0, row - max_distance);\n        int\
-    \ current_right = int(std::min<long long>(column_count,\n                    \
-    \                                static_cast<long long>(row) + max_distance));\n\
-    \        current.assign(current_right - current_left + 1, infinity);\n\n     \
-    \   for (int column = current_left; column <= current_right; column++) {\n   \
-    \         int best = infinity;\n            if (previous_left <= column && column\
-    \ <= previous_right) {\n                best = std::min(best, previous[column\
-    \ - previous_left] + 1);\n            }\n            if (current_left < column)\
-    \ {\n                best = std::min(best, current[column - current_left - 1]\
-    \ + 1);\n            }\n            if (0 < column && previous_left <= column\
+    \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <vector>\n\n#line 1\
+    \ \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n#include <string_view>\n\
+    \nnamespace m1une::string::detail {\n\ntemplate <class Sequence>\nconstexpr const\
+    \ Sequence& symbols(const Sequence& sequence) {\n    return sequence;\n}\n\n//\
+    \ A literal includes a trailing null in its array extent. Keep embedded nulls\n\
+    // and all characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr\
+    \ std::string_view symbols(const char (&text)[N]) {\n    return {text, N - (text[N\
+    \ - 1] == '\\0')};\n}\n\n}  // namespace m1une::string::detail\n\n\n#line 9 \"\
+    string/levenshtein_distance.hpp\"\n\nnamespace m1une {\nnamespace string {\n\n\
+    namespace levenshtein_distance_detail {\n\ntemplate <class RowSequence, class\
+    \ ColumnSequence>\nint solve(const RowSequence& rows, const ColumnSequence& columns)\
+    \ {\n    int row_count = int(rows.size());\n    int column_count = int(columns.size());\n\
+    \    std::vector<int> distance(column_count + 1);\n    for (int column = 0; column\
+    \ <= column_count; column++) distance[column] = column;\n\n    for (int row =\
+    \ 1; row <= row_count; row++) {\n        int diagonal = distance[0];\n       \
+    \ distance[0] = row;\n        for (int column = 1; column <= column_count; column++)\
+    \ {\n            int above = distance[column];\n            int substitution =\
+    \ diagonal + (rows[row - 1] == columns[column - 1] ? 0 : 1);\n            distance[column]\
+    \ =\n                std::min({above + 1, distance[column - 1] + 1, substitution});\n\
+    \            diagonal = above;\n        }\n    }\n    return distance[column_count];\n\
+    }\n\ntemplate <class RowSequence, class ColumnSequence>\nint solve_bounded(const\
+    \ RowSequence& rows, const ColumnSequence& columns,\n                  int max_distance)\
+    \ {\n    int row_count = int(rows.size());\n    int column_count = int(columns.size());\n\
+    \    assert(column_count <= row_count);\n    if (row_count - column_count > max_distance)\
+    \ return max_distance + 1;\n    if (max_distance >= row_count) return solve(rows,\
+    \ columns);\n\n    int infinity = max_distance + 1;\n    int previous_left = 0;\n\
+    \    int previous_right = std::min(column_count, max_distance);\n    std::vector<int>\
+    \ previous(previous_right + 1);\n    for (int column = 0; column <= previous_right;\
+    \ column++) previous[column] = column;\n    std::vector<int> current;\n\n    for\
+    \ (int row = 1; row <= row_count; row++) {\n        int current_left = std::max(0,\
+    \ row - max_distance);\n        int current_right = int(std::min<long long>(column_count,\n\
+    \                                                    static_cast<long long>(row)\
+    \ + max_distance));\n        current.assign(current_right - current_left + 1,\
+    \ infinity);\n\n        for (int column = current_left; column <= current_right;\
+    \ column++) {\n            int best = infinity;\n            if (previous_left\
+    \ <= column && column <= previous_right) {\n                best = std::min(best,\
+    \ previous[column - previous_left] + 1);\n            }\n            if (current_left\
+    \ < column) {\n                best = std::min(best, current[column - current_left\
+    \ - 1] + 1);\n            }\n            if (0 < column && previous_left <= column\
     \ - 1 && column - 1 <= previous_right) {\n                int substitution = previous[column\
     \ - 1 - previous_left] +\n                                   (rows[row - 1] ==\
     \ columns[column - 1] ? 0 : 1);\n                best = std::min(best, substitution);\n\
@@ -60,27 +70,29 @@ data:
     \ - previous_left];\n}\n\n}  // namespace levenshtein_distance_detail\n\n// Returns\
     \ the minimum number of insertions, deletions, and substitutions\n// needed to\
     \ transform first into second.\ntemplate <class Sequence1, class Sequence2>\n\
-    int levenshtein_distance(const Sequence1& first, const Sequence2& second) {\n\
+    int levenshtein_distance(const Sequence1& a, const Sequence2& b) {\n    const\
+    \ auto& first = detail::symbols(a);\n    const auto& second = detail::symbols(b);\n\
     \    if (first.size() < second.size()) {\n        return levenshtein_distance_detail::solve(second,\
     \ first);\n    }\n    return levenshtein_distance_detail::solve(first, second);\n\
     }\n\n// Returns the exact distance when it is at most max_distance, and\n// max_distance\
     \ + 1 otherwise.\ntemplate <class Sequence1, class Sequence2>\nint levenshtein_distance(const\
-    \ Sequence1& first, const Sequence2& second,\n                         int max_distance)\
-    \ {\n    assert(0 <= max_distance);\n    if (first.size() < second.size()) {\n\
-    \        return levenshtein_distance_detail::solve_bounded(second, first, max_distance);\n\
-    \    }\n    return levenshtein_distance_detail::solve_bounded(first, second, max_distance);\n\
-    }\n\n}  // namespace string\n}  // namespace m1une\n\n\n#line 4 \"verify/string/levenshtein_distance.test.cpp\"\
-    \n\n#line 7 \"verify/string/levenshtein_distance.test.cpp\"\n#include <cstdint>\n\
-    #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
-    \ <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include\
-    \ <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n\
-    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
-    #include <utility>\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\n\
-    namespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace internal\
-    \ {\n\n// Shared with the convenience helpers in template.hpp.\ninline FastOutput*\
-    \ standard_output_instance = nullptr;\n\n// Detect std::begin(x), std::end(x).\n\
-    template <class T, class = void>\nstruct is_range : std::false_type {};\n\ntemplate\
-    \ <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \ Sequence1& a, const Sequence2& b,\n                         int max_distance)\
+    \ {\n    assert(0 <= max_distance);\n    const auto& first = detail::symbols(a);\n\
+    \    const auto& second = detail::symbols(b);\n    if (first.size() < second.size())\
+    \ {\n        return levenshtein_distance_detail::solve_bounded(second, first,\
+    \ max_distance);\n    }\n    return levenshtein_distance_detail::solve_bounded(first,\
+    \ second, max_distance);\n}\n\n}  // namespace string\n}  // namespace m1une\n\
+    \n\n#line 4 \"verify/string/levenshtein_distance.test.cpp\"\n\n#line 7 \"verify/string/levenshtein_distance.test.cpp\"\
+    \n#include <cstdint>\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
+    \n#include <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
+    \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
+    #include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
+    #include <type_traits>\n#include <utility>\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
+    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
+    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
+    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
+    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
     \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
     \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
     \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
@@ -440,11 +452,12 @@ data:
     \ << '\\n';\n}\n"
   dependsOn:
   - string/levenshtein_distance.hpp
+  - string/detail/symbols.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/string/levenshtein_distance.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/levenshtein_distance.test.cpp

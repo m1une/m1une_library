@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: string/detail/symbols.hpp
+    title: string/detail/symbols.hpp
+  - icon: ':heavy_check_mark:'
     path: string/map_trie.hpp
     title: Map Trie
   - icon: ':heavy_check_mark:'
@@ -20,35 +23,63 @@ data:
   bundledCode: "#line 1 \"verify/string/map_trie.test.cpp\"\n#define PROBLEM \"https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=ALDS1_4_C\"\
     \n\n#line 1 \"string/map_trie.hpp\"\n\n\n\n#include <cassert>\n#include <cstddef>\n\
     #include <functional>\n#include <limits>\n#include <map>\n#include <vector>\n\n\
-    namespace m1une {\nnamespace string {\n\n// A multiset trie whose outgoing edges\
-    \ are stored in ordered maps.\ntemplate <class Symbol, class Compare = std::less<Symbol>>\n\
+    #line 1 \"string/detail/symbols.hpp\"\n\n\n\n#line 5 \"string/detail/symbols.hpp\"\
+    \n#include <string_view>\n\nnamespace m1une::string::detail {\n\ntemplate <class\
+    \ Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence) {\n \
+    \   return sequence;\n}\n\n// A literal includes a trailing null in its array\
+    \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
+    template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
+    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 12 \"string/map_trie.hpp\"\n\nnamespace m1une {\nnamespace string {\n\
+    \n// A multiset trie whose outgoing edges are stored in ordered maps.\ntemplate\
+    \ <class Symbol, class Compare = std::less<Symbol>, bool ReuseNodes = true>\n\
     struct MapTrie {\n    using node_id = int;\n    static constexpr node_id null_node\
     \ = -1;\n\n    struct Node {\n        std::map<Symbol, node_id, Compare> child;\n\
     \        int subtree_count = 0;\n        int terminal_count = 0;\n    };\n\n \
-    \  private:\n    std::vector<Node> _nodes;\n    int _distinct_size;\n\n    node_id\
-    \ new_node() {\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
+    \  private:\n    std::vector<Node> _nodes;\n    int _distinct_size;\n    node_id\
+    \ _free_head = null_node;\n\n    node_id new_node() {\n        if constexpr (ReuseNodes)\
+    \ {\n            if (_free_head != null_node) {\n                const node_id\
+    \ id = _free_head;\n                _free_head = _nodes[id].terminal_count;\n\
+    \                _nodes[id].terminal_count = 0;\n                return id;\n\
+    \            }\n        }\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
     \        _nodes.emplace_back();\n        return int(_nodes.size()) - 1;\n    }\n\
     \n    template <class Sequence>\n    node_id find_node(const Sequence& sequence)\
-    \ const {\n        node_id node = 0;\n        for (const auto& symbol : sequence)\
+    \ const {\n        node_id node = 0;\n        for (const auto& symbol : detail::symbols(sequence))\
     \ {\n            auto iterator = _nodes[node].child.find(symbol);\n          \
     \  if (iterator == _nodes[node].child.end()) return null_node;\n            node\
     \ = iterator->second;\n            if (_nodes[node].subtree_count == 0) return\
-    \ null_node;\n        }\n        return node;\n    }\n\n   public:\n    MapTrie()\
-    \ : _nodes(1), _distinct_size(0) {}\n\n    int size() const {\n        return\
-    \ _nodes[0].subtree_count;\n    }\n\n    int distinct_size() const {\n       \
-    \ return _distinct_size;\n    }\n\n    bool empty() const {\n        return size()\
-    \ == 0;\n    }\n\n    node_id root() const {\n        return 0;\n    }\n\n   \
-    \ const Node& node(node_id id) const {\n        assert(0 <= id && std::size_t(id)\
-    \ < _nodes.size());\n        return _nodes[id];\n    }\n\n    template <class\
-    \ Sequence>\n    node_id find(const Sequence& sequence) const {\n        return\
-    \ find_node(sequence);\n    }\n\n    std::size_t node_count() const {\n      \
-    \  return _nodes.size();\n    }\n\n    void reserve(std::size_t node_capacity)\
-    \ {\n        _nodes.reserve(node_capacity);\n    }\n\n    void clear() {\n   \
-    \     _nodes.clear();\n        _nodes.emplace_back();\n        _distinct_size\
-    \ = 0;\n    }\n\n    template <class Sequence>\n    node_id insert(const Sequence&\
-    \ sequence, int multiplicity = 1) {\n        assert(0 < multiplicity);\n     \
-    \   node_id node = 0;\n        _nodes[node].subtree_count += multiplicity;\n \
-    \       for (const auto& symbol : sequence) {\n            auto iterator = _nodes[node].child.find(symbol);\n\
+    \ null_node;\n        }\n        return node;\n    }\n\n    template <class Sequence>\n\
+    \    int erase_impl(const Sequence& sequence, bool all) {\n        const node_id\
+    \ end = find_node(sequence);\n        if (end == null_node || _nodes[end].terminal_count\
+    \ == 0) return 0;\n        const int removed = all ? _nodes[end].terminal_count\
+    \ : 1;\n        _nodes[end].terminal_count -= removed;\n        if (_nodes[end].terminal_count\
+    \ == 0) --_distinct_size;\n\n        // Empty nodes form a suffix of this path.\
+    \ Detach them in one pass,\n        // using the unused terminal counts as links\
+    \ until the next insertion.\n        node_id node = root();\n        _nodes[node].subtree_count\
+    \ -= removed;\n        for (const auto& symbol : detail::symbols(sequence)) {\n\
+    \            auto it = _nodes[node].child.find(symbol);\n            const node_id\
+    \ child = it->second;\n            _nodes[child].subtree_count -= removed;\n \
+    \           if constexpr (ReuseNodes) {\n                if (_nodes[child].subtree_count\
+    \ == 0) {\n                    _nodes[node].child.erase(it);\n               \
+    \     _nodes[child].terminal_count = _free_head;\n                    _free_head\
+    \ = child;\n                }\n            }\n            node = child;\n    \
+    \    }\n        return removed;\n    }\n\n   public:\n    MapTrie() : _nodes(1),\
+    \ _distinct_size(0) {}\n\n    int size() const {\n        return _nodes[0].subtree_count;\n\
+    \    }\n\n    int distinct_size() const {\n        return _distinct_size;\n  \
+    \  }\n\n    bool empty() const {\n        return size() == 0;\n    }\n\n    node_id\
+    \ root() const {\n        return 0;\n    }\n\n    const Node& node(node_id id)\
+    \ const {\n        assert(0 <= id && std::size_t(id) < _nodes.size());\n     \
+    \   if constexpr (ReuseNodes) assert(id == root() || _nodes[id].subtree_count\
+    \ > 0);\n        return _nodes[id];\n    }\n\n    template <class Sequence>\n\
+    \    node_id find(const Sequence& sequence) const {\n        return find_node(sequence);\n\
+    \    }\n\n    std::size_t node_count() const {\n        return _nodes.size();\n\
+    \    }\n\n    void reserve(std::size_t node_capacity) {\n        _nodes.reserve(node_capacity);\n\
+    \    }\n\n    void clear() {\n        _nodes.clear();\n        _nodes.emplace_back();\n\
+    \        _distinct_size = 0;\n        _free_head = null_node;\n    }\n\n    template\
+    \ <class Sequence>\n    node_id insert(const Sequence& sequence, int multiplicity\
+    \ = 1) {\n        assert(0 < multiplicity);\n        node_id node = 0;\n     \
+    \   _nodes[node].subtree_count += multiplicity;\n        for (const auto& symbol\
+    \ : detail::symbols(sequence)) {\n            auto iterator = _nodes[node].child.find(symbol);\n\
     \            node_id child;\n            if (iterator == _nodes[node].child.end())\
     \ {\n                child = new_node();\n                _nodes[node].child.emplace(symbol,\
     \ child);\n            } else {\n                child = iterator->second;\n \
@@ -65,28 +96,18 @@ data:
     \ == null_node ? 0 : _nodes[node].subtree_count;\n    }\n\n    template <class\
     \ Sequence>\n    bool starts_with(const Sequence& prefix) const {\n        return\
     \ prefix_count(prefix) != 0;\n    }\n\n    template <class Sequence>\n    bool\
-    \ erase_one(const Sequence& sequence) {\n        node_id terminal = find_node(sequence);\n\
-    \        if (terminal == null_node || _nodes[terminal].terminal_count == 0) {\n\
-    \            return false;\n        }\n\n        node_id node = 0;\n        _nodes[node].subtree_count--;\n\
-    \        for (const auto& symbol : sequence) {\n            node = _nodes[node].child.find(symbol)->second;\n\
-    \            _nodes[node].subtree_count--;\n        }\n        _nodes[node].terminal_count--;\n\
-    \        if (_nodes[node].terminal_count == 0) _distinct_size--;\n        return\
-    \ true;\n    }\n\n    template <class Sequence>\n    bool erase(const Sequence&\
+    \ erase_one(const Sequence& sequence) {\n        return erase_impl(sequence, false)\
+    \ != 0;\n    }\n\n    template <class Sequence>\n    bool erase(const Sequence&\
     \ sequence) {\n        return erase_one(sequence);\n    }\n\n    template <class\
-    \ Sequence>\n    int erase_all(const Sequence& sequence) {\n        int multiplicity\
-    \ = count(sequence);\n        if (multiplicity == 0) return 0;\n\n        node_id\
-    \ node = 0;\n        _nodes[node].subtree_count -= multiplicity;\n        for\
-    \ (const auto& symbol : sequence) {\n            node = _nodes[node].child.find(symbol)->second;\n\
-    \            _nodes[node].subtree_count -= multiplicity;\n        }\n        _nodes[node].terminal_count\
-    \ = 0;\n        _distinct_size--;\n        return multiplicity;\n    }\n\n   \
-    \ // Calls callback(length, multiplicity) for every stored prefix.\n    // The\
-    \ empty prefix is reported with length 0 when it is stored.\n    template <class\
-    \ Sequence, class Callback>\n    void for_each_prefix(const Sequence& sequence,\
-    \ Callback callback) const {\n        node_id node = 0;\n        if (_nodes[node].terminal_count\
-    \ != 0) {\n            callback(0, _nodes[node].terminal_count);\n        }\n\n\
-    \        int length = 0;\n        for (const auto& symbol : sequence) {\n    \
-    \        auto iterator = _nodes[node].child.find(symbol);\n            if (iterator\
-    \ == _nodes[node].child.end()) return;\n            node = iterator->second;\n\
+    \ Sequence>\n    int erase_all(const Sequence& sequence) {\n        return erase_impl(sequence,\
+    \ true);\n    }\n\n    // Calls callback(length, multiplicity) for every stored\
+    \ prefix.\n    // The empty prefix is reported with length 0 when it is stored.\n\
+    \    template <class Sequence, class Callback>\n    void for_each_prefix(const\
+    \ Sequence& sequence, Callback callback) const {\n        node_id node = 0;\n\
+    \        if (_nodes[node].terminal_count != 0) {\n            callback(0, _nodes[node].terminal_count);\n\
+    \        }\n\n        int length = 0;\n        for (const auto& symbol : detail::symbols(sequence))\
+    \ {\n            auto iterator = _nodes[node].child.find(symbol);\n          \
+    \  if (iterator == _nodes[node].child.end()) return;\n            node = iterator->second;\n\
     \            if (_nodes[node].subtree_count == 0) return;\n            length++;\n\
     \            if (_nodes[node].terminal_count != 0) {\n                callback(length,\
     \ _nodes[node].terminal_count);\n            }\n        }\n    }\n\n    // Returns\
@@ -411,22 +432,37 @@ data:
     \  reusable_trie.insert(longer);\n    std::size_t allocated = reusable_trie.node_count();\n\
     \    assert(reusable_trie.erase_all(longer) == 1);\n    assert(reusable_trie.find(longer)\
     \ == Trie::null_node);\n    reusable_trie.insert(longer);\n    assert(reusable_trie.contains(longer));\n\
-    \    assert(reusable_trie.node_count() == allocated);\n}\n\nvoid test_randomized()\
-    \ {\n    std::uint64_t state = 73;\n    auto random = [&state]() {\n        state\
-    \ ^= state << 7;\n        state ^= state >> 9;\n        return state;\n    };\n\
-    \n    m1une::string::MapTrie<int> trie;\n    std::map<Sequence, int> expected;\n\
-    \n    for (int step = 0; step < 10000; step++) {\n        int length = int(random()\
-    \ % 9);\n        Sequence sequence(length);\n        for (int& symbol : sequence)\
-    \ {\n            symbol = int(random() % 2000000001ULL) - 1000000000;\n      \
-    \  }\n        if (random() % 2 == 0 && !sequence.empty()) {\n            sequence.back()\
-    \ = int(random() % 5) - 2;\n        }\n        int type = int(random() % 6);\n\
-    \n        if (type == 0) {\n            int multiplicity = int(random() % 3) +\
-    \ 1;\n            trie.insert(sequence, multiplicity);\n            expected[sequence]\
-    \ += multiplicity;\n        } else if (type == 1) {\n            [[maybe_unused]]\
-    \ bool erased = trie.erase_one(sequence);\n            bool expected_erased =\
-    \ expected[sequence] != 0;\n            assert(erased == expected_erased);\n \
-    \           if (expected_erased) expected[sequence]--;\n        } else if (type\
-    \ == 2) {\n            [[maybe_unused]] int erased = trie.erase_all(sequence);\n\
+    \    assert(reusable_trie.node_count() == allocated);\n}\n\nvoid test_node_reuse()\
+    \ {\n    m1une::string::MapTrie<char> trie;\n    const int prefix = trie.insert(\"\
+    a\");\n    trie.insert(\"abc\", 2);\n    assert(trie.erase(\"abc\"));\n    assert(trie.count(std::string(\"\
+    abc\")) == 1);\n    assert(trie.erase_all(\"abc\") == 1);\n    assert(trie.find(\"\
+    ab\") == trie.null_node);\n    assert(trie.find(\"a\") == prefix);\n    auto copy\
+    \ = trie;\n    for (const char c : std::string(\"bcdef\")) {\n        const char\
+    \ key[] = {'a', c, c};\n        trie.insert(key);\n        assert(trie.prefix_count(\"\
+    a\") == 2);\n        assert(trie.node_count() == 4);\n        assert(trie.erase(key));\n\
+    \    }\n    copy.insert(\"axy\");\n    assert(copy.node_count() == 4 && !trie.contains(\"\
+    axy\"));\n    trie.clear();\n    assert(trie.insert(\"\") == trie.root());\n \
+    \   assert(trie.erase(\"\"));\n    trie.insert(\"xyz\");\n    assert(trie.node_count()\
+    \ == 4);\n    trie.insert(\"a\\0b\");\n    assert(trie.contains(std::string(\"\
+    a\\0b\", 3)));\n    assert(!trie.contains(\"a\"));\n\n    m1une::string::MapTrie<char,\
+    \ std::less<char>, false> stable;\n    const int id = stable.insert(\"abc\");\n\
+    \    assert(stable.erase(\"abc\"));\n    assert(stable.node(id).subtree_count\
+    \ == 0);\n    stable.insert(\"xyz\");\n    assert(stable.insert(\"abc\") == id);\n\
+    }\n\nvoid test_randomized() {\n    std::uint64_t state = 73;\n    auto random\
+    \ = [&state]() {\n        state ^= state << 7;\n        state ^= state >> 9;\n\
+    \        return state;\n    };\n\n    m1une::string::MapTrie<int> trie;\n    std::map<Sequence,\
+    \ int> expected;\n\n    for (int step = 0; step < 10000; step++) {\n        int\
+    \ length = int(random() % 9);\n        Sequence sequence(length);\n        for\
+    \ (int& symbol : sequence) {\n            symbol = int(random() % 2000000001ULL)\
+    \ - 1000000000;\n        }\n        if (random() % 2 == 0 && !sequence.empty())\
+    \ {\n            sequence.back() = int(random() % 5) - 2;\n        }\n       \
+    \ int type = int(random() % 6);\n\n        if (type == 0) {\n            int multiplicity\
+    \ = int(random() % 3) + 1;\n            trie.insert(sequence, multiplicity);\n\
+    \            expected[sequence] += multiplicity;\n        } else if (type == 1)\
+    \ {\n            [[maybe_unused]] bool erased = trie.erase_one(sequence);\n  \
+    \          bool expected_erased = expected[sequence] != 0;\n            assert(erased\
+    \ == expected_erased);\n            if (expected_erased) expected[sequence]--;\n\
+    \        } else if (type == 2) {\n            [[maybe_unused]] int erased = trie.erase_all(sequence);\n\
     \            assert(erased == expected[sequence]);\n            expected[sequence]\
     \ = 0;\n        } else {\n            assert(trie.count(sequence) == expected[sequence]);\n\
     \            [[maybe_unused]] int prefix_count = 0;\n            for (const auto&\
@@ -447,12 +483,12 @@ data:
     \ == distinct);\n    }\n\n    trie.clear();\n    assert(trie.empty());\n    assert(trie.distinct_size()\
     \ == 0);\n    assert(trie.node_count() == 1);\n}\n\n}  // namespace\n\nint main()\
     \ {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
-    \ fast_output;\n\n    test_features();\n    test_randomized();\n\n    int q;\n\
-    \    fast_input >> q;\n    m1une::string::MapTrie<char> trie;\n    while (q--)\
-    \ {\n        std::string command;\n        std::string word;\n        fast_input\
-    \ >> command >> word;\n        if (command == \"insert\") {\n            trie.insert(word);\n\
-    \        } else {\n            fast_output << (trie.contains(word) ? \"yes\" :\
-    \ \"no\") << '\\n';\n        }\n    }\n}\n"
+    \ fast_output;\n\n    test_features();\n    test_node_reuse();\n    test_randomized();\n\
+    \n    int q;\n    fast_input >> q;\n    m1une::string::MapTrie<char> trie;\n \
+    \   while (q--) {\n        std::string command;\n        std::string word;\n \
+    \       fast_input >> command >> word;\n        if (command == \"insert\") {\n\
+    \            trie.insert(word);\n        } else {\n            fast_output <<\
+    \ (trie.contains(word) ? \"yes\" : \"no\") << '\\n';\n        }\n    }\n}\n"
   code: "#define PROBLEM \"https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=ALDS1_4_C\"\
     \n\n#include \"../../string/map_trie.hpp\"\n\n#include <algorithm>\n#include <cassert>\n\
     #include <cstdint>\n#include \"../../utilities/fast_io.hpp\"\n#include <map>\n\
@@ -489,22 +525,37 @@ data:
     \  reusable_trie.insert(longer);\n    std::size_t allocated = reusable_trie.node_count();\n\
     \    assert(reusable_trie.erase_all(longer) == 1);\n    assert(reusable_trie.find(longer)\
     \ == Trie::null_node);\n    reusable_trie.insert(longer);\n    assert(reusable_trie.contains(longer));\n\
-    \    assert(reusable_trie.node_count() == allocated);\n}\n\nvoid test_randomized()\
-    \ {\n    std::uint64_t state = 73;\n    auto random = [&state]() {\n        state\
-    \ ^= state << 7;\n        state ^= state >> 9;\n        return state;\n    };\n\
-    \n    m1une::string::MapTrie<int> trie;\n    std::map<Sequence, int> expected;\n\
-    \n    for (int step = 0; step < 10000; step++) {\n        int length = int(random()\
-    \ % 9);\n        Sequence sequence(length);\n        for (int& symbol : sequence)\
-    \ {\n            symbol = int(random() % 2000000001ULL) - 1000000000;\n      \
-    \  }\n        if (random() % 2 == 0 && !sequence.empty()) {\n            sequence.back()\
-    \ = int(random() % 5) - 2;\n        }\n        int type = int(random() % 6);\n\
-    \n        if (type == 0) {\n            int multiplicity = int(random() % 3) +\
-    \ 1;\n            trie.insert(sequence, multiplicity);\n            expected[sequence]\
-    \ += multiplicity;\n        } else if (type == 1) {\n            [[maybe_unused]]\
-    \ bool erased = trie.erase_one(sequence);\n            bool expected_erased =\
-    \ expected[sequence] != 0;\n            assert(erased == expected_erased);\n \
-    \           if (expected_erased) expected[sequence]--;\n        } else if (type\
-    \ == 2) {\n            [[maybe_unused]] int erased = trie.erase_all(sequence);\n\
+    \    assert(reusable_trie.node_count() == allocated);\n}\n\nvoid test_node_reuse()\
+    \ {\n    m1une::string::MapTrie<char> trie;\n    const int prefix = trie.insert(\"\
+    a\");\n    trie.insert(\"abc\", 2);\n    assert(trie.erase(\"abc\"));\n    assert(trie.count(std::string(\"\
+    abc\")) == 1);\n    assert(trie.erase_all(\"abc\") == 1);\n    assert(trie.find(\"\
+    ab\") == trie.null_node);\n    assert(trie.find(\"a\") == prefix);\n    auto copy\
+    \ = trie;\n    for (const char c : std::string(\"bcdef\")) {\n        const char\
+    \ key[] = {'a', c, c};\n        trie.insert(key);\n        assert(trie.prefix_count(\"\
+    a\") == 2);\n        assert(trie.node_count() == 4);\n        assert(trie.erase(key));\n\
+    \    }\n    copy.insert(\"axy\");\n    assert(copy.node_count() == 4 && !trie.contains(\"\
+    axy\"));\n    trie.clear();\n    assert(trie.insert(\"\") == trie.root());\n \
+    \   assert(trie.erase(\"\"));\n    trie.insert(\"xyz\");\n    assert(trie.node_count()\
+    \ == 4);\n    trie.insert(\"a\\0b\");\n    assert(trie.contains(std::string(\"\
+    a\\0b\", 3)));\n    assert(!trie.contains(\"a\"));\n\n    m1une::string::MapTrie<char,\
+    \ std::less<char>, false> stable;\n    const int id = stable.insert(\"abc\");\n\
+    \    assert(stable.erase(\"abc\"));\n    assert(stable.node(id).subtree_count\
+    \ == 0);\n    stable.insert(\"xyz\");\n    assert(stable.insert(\"abc\") == id);\n\
+    }\n\nvoid test_randomized() {\n    std::uint64_t state = 73;\n    auto random\
+    \ = [&state]() {\n        state ^= state << 7;\n        state ^= state >> 9;\n\
+    \        return state;\n    };\n\n    m1une::string::MapTrie<int> trie;\n    std::map<Sequence,\
+    \ int> expected;\n\n    for (int step = 0; step < 10000; step++) {\n        int\
+    \ length = int(random() % 9);\n        Sequence sequence(length);\n        for\
+    \ (int& symbol : sequence) {\n            symbol = int(random() % 2000000001ULL)\
+    \ - 1000000000;\n        }\n        if (random() % 2 == 0 && !sequence.empty())\
+    \ {\n            sequence.back() = int(random() % 5) - 2;\n        }\n       \
+    \ int type = int(random() % 6);\n\n        if (type == 0) {\n            int multiplicity\
+    \ = int(random() % 3) + 1;\n            trie.insert(sequence, multiplicity);\n\
+    \            expected[sequence] += multiplicity;\n        } else if (type == 1)\
+    \ {\n            [[maybe_unused]] bool erased = trie.erase_one(sequence);\n  \
+    \          bool expected_erased = expected[sequence] != 0;\n            assert(erased\
+    \ == expected_erased);\n            if (expected_erased) expected[sequence]--;\n\
+    \        } else if (type == 2) {\n            [[maybe_unused]] int erased = trie.erase_all(sequence);\n\
     \            assert(erased == expected[sequence]);\n            expected[sequence]\
     \ = 0;\n        } else {\n            assert(trie.count(sequence) == expected[sequence]);\n\
     \            [[maybe_unused]] int prefix_count = 0;\n            for (const auto&\
@@ -525,19 +576,20 @@ data:
     \ == distinct);\n    }\n\n    trie.clear();\n    assert(trie.empty());\n    assert(trie.distinct_size()\
     \ == 0);\n    assert(trie.node_count() == 1);\n}\n\n}  // namespace\n\nint main()\
     \ {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
-    \ fast_output;\n\n    test_features();\n    test_randomized();\n\n    int q;\n\
-    \    fast_input >> q;\n    m1une::string::MapTrie<char> trie;\n    while (q--)\
-    \ {\n        std::string command;\n        std::string word;\n        fast_input\
-    \ >> command >> word;\n        if (command == \"insert\") {\n            trie.insert(word);\n\
-    \        } else {\n            fast_output << (trie.contains(word) ? \"yes\" :\
-    \ \"no\") << '\\n';\n        }\n    }\n}\n"
+    \ fast_output;\n\n    test_features();\n    test_node_reuse();\n    test_randomized();\n\
+    \n    int q;\n    fast_input >> q;\n    m1une::string::MapTrie<char> trie;\n \
+    \   while (q--) {\n        std::string command;\n        std::string word;\n \
+    \       fast_input >> command >> word;\n        if (command == \"insert\") {\n\
+    \            trie.insert(word);\n        } else {\n            fast_output <<\
+    \ (trie.contains(word) ? \"yes\" : \"no\") << '\\n';\n        }\n    }\n}\n"
   dependsOn:
   - string/map_trie.hpp
+  - string/detail/symbols.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/string/map_trie.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/map_trie.test.cpp

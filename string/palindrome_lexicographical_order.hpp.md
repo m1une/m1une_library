@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: string/detail/symbols.hpp
+    title: string/detail/symbols.hpp
+  - icon: ':heavy_check_mark:'
     path: string/eertree.hpp
     title: Eertree
   - icon: ':heavy_check_mark:'
@@ -27,38 +30,46 @@ data:
     \ <algorithm>\n#include <cassert>\n#include <string>\n#include <utility>\n#include\
     \ <vector>\n\n#line 1 \"string/eertree.hpp\"\n\n\n\n#include <array>\n#line 6\
     \ \"string/eertree.hpp\"\n#include <cstddef>\n#include <limits>\n#line 10 \"string/eertree.hpp\"\
-    \n\nnamespace m1une {\nnamespace string {\n\ntemplate <int AlphabetSize = 26,\
-    \ int FirstCharacter = 'a'>\nstruct Eertree {\n    static_assert(0 < AlphabetSize);\n\
-    \n    using node_id = int;\n    static constexpr node_id even_root = 0;\n    static\
-    \ constexpr node_id odd_root = 1;\n    static constexpr node_id null_node = -1;\n\
-    \n    struct Node {\n        std::array<node_id, AlphabetSize> next;\n       \
-    \ node_id suffix_link;\n        node_id series_link;\n        int length;\n  \
-    \      int diff;\n        int suffix_count;\n        int first_end;\n        long\
-    \ long suffix_occurrences;\n\n        Node(int length_value = 0, node_id suffix_link_value\
-    \ = even_root, node_id series_link_value = even_root)\n            : suffix_link(suffix_link_value),\n\
-    \              series_link(series_link_value),\n              length(length_value),\n\
-    \              diff(0),\n              suffix_count(0),\n              first_end(0),\n\
-    \              suffix_occurrences(0) {\n            next.fill(null_node);\n  \
-    \      }\n    };\n\n   private:\n    std::vector<Node> _nodes;\n    std::vector<int>\
-    \ _text;\n    std::vector<node_id> _longest_suffix;\n    node_id _last;\n\n  \
-    \  template <class Symbol>\n    static int symbol_index(const Symbol& symbol)\
-    \ {\n        int index = int(symbol) - FirstCharacter;\n        assert(0 <= index\
-    \ && index < AlphabetSize);\n        return index;\n    }\n\n    node_id find_extendable(node_id\
-    \ node, int position, int symbol) const {\n        while (true) {\n          \
-    \  int length = _nodes[node].length;\n            int left = position - length\
-    \ - 1;\n            if (0 <= left && _text[left] == symbol) return node;\n   \
-    \         node = _nodes[node].suffix_link;\n        }\n    }\n\n    node_id new_node(int\
-    \ length) {\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
-    \        _nodes.emplace_back(length);\n        return int(_nodes.size()) - 1;\n\
-    \    }\n\n   public:\n    Eertree() {\n        clear();\n    }\n\n    template\
-    \ <class Sequence>\n    explicit Eertree(const Sequence& sequence) {\n       \
-    \ clear();\n        build(sequence);\n    }\n\n    int size() const {\n      \
-    \  return int(_nodes.size()) - 2;\n    }\n\n    bool empty() const {\n       \
-    \ return size() == 0;\n    }\n\n    int node_count() const {\n        return int(_nodes.size());\n\
-    \    }\n\n    int text_length() const {\n        return int(_text.size());\n \
-    \   }\n\n    node_id last() const {\n        return _last;\n    }\n\n    int longest_suffix_length()\
-    \ const {\n        return _nodes[_last].length;\n    }\n\n    const Node& node(node_id\
-    \ id) const {\n        assert(0 <= id && id < node_count());\n        return _nodes[id];\n\
+    \n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#line 5 \"string/detail/symbols.hpp\"\
+    \n#include <string_view>\n\nnamespace m1une::string::detail {\n\ntemplate <class\
+    \ Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence) {\n \
+    \   return sequence;\n}\n\n// A literal includes a trailing null in its array\
+    \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
+    template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
+    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 12 \"string/eertree.hpp\"\n\nnamespace m1une {\nnamespace string {\n\
+    \ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\nstruct Eertree {\n\
+    \    static_assert(0 < AlphabetSize);\n\n    using node_id = int;\n    static\
+    \ constexpr node_id even_root = 0;\n    static constexpr node_id odd_root = 1;\n\
+    \    static constexpr node_id null_node = -1;\n\n    struct Node {\n        std::array<node_id,\
+    \ AlphabetSize> next;\n        node_id suffix_link;\n        node_id series_link;\n\
+    \        int length;\n        int diff;\n        int suffix_count;\n        int\
+    \ first_end;\n        long long suffix_occurrences;\n\n        Node(int length_value\
+    \ = 0, node_id suffix_link_value = even_root, node_id series_link_value = even_root)\n\
+    \            : suffix_link(suffix_link_value),\n              series_link(series_link_value),\n\
+    \              length(length_value),\n              diff(0),\n              suffix_count(0),\n\
+    \              first_end(0),\n              suffix_occurrences(0) {\n        \
+    \    next.fill(null_node);\n        }\n    };\n\n   private:\n    std::vector<Node>\
+    \ _nodes;\n    std::vector<int> _text;\n    std::vector<node_id> _longest_suffix;\n\
+    \    node_id _last;\n\n    template <class Symbol>\n    static int symbol_index(const\
+    \ Symbol& symbol) {\n        int index = int(symbol) - FirstCharacter;\n     \
+    \   assert(0 <= index && index < AlphabetSize);\n        return index;\n    }\n\
+    \n    node_id find_extendable(node_id node, int position, int symbol) const {\n\
+    \        while (true) {\n            int length = _nodes[node].length;\n     \
+    \       int left = position - length - 1;\n            if (0 <= left && _text[left]\
+    \ == symbol) return node;\n            node = _nodes[node].suffix_link;\n    \
+    \    }\n    }\n\n    node_id new_node(int length) {\n        assert(_nodes.size()\
+    \ < std::size_t(std::numeric_limits<int>::max()));\n        _nodes.emplace_back(length);\n\
+    \        return int(_nodes.size()) - 1;\n    }\n\n   public:\n    Eertree() {\n\
+    \        clear();\n    }\n\n    template <class Sequence>\n    explicit Eertree(const\
+    \ Sequence& sequence) {\n        clear();\n        build(sequence);\n    }\n\n\
+    \    int size() const {\n        return int(_nodes.size()) - 2;\n    }\n\n   \
+    \ bool empty() const {\n        return size() == 0;\n    }\n\n    int node_count()\
+    \ const {\n        return int(_nodes.size());\n    }\n\n    int text_length()\
+    \ const {\n        return int(_text.size());\n    }\n\n    node_id last() const\
+    \ {\n        return _last;\n    }\n\n    int longest_suffix_length() const {\n\
+    \        return _nodes[_last].length;\n    }\n\n    const Node& node(node_id id)\
+    \ const {\n        assert(0 <= id && id < node_count());\n        return _nodes[id];\n\
     \    }\n\n    const std::vector<Node>& nodes() const {\n        return _nodes;\n\
     \    }\n\n    node_id longest_suffix_node(int prefix_length) const {\n       \
     \ assert(1 <= prefix_length && prefix_length <= text_length());\n        return\
@@ -92,22 +103,23 @@ data:
     \ + 1;\n        }\n\n        _last = next;\n        _nodes[_last].suffix_occurrences++;\n\
     \        _longest_suffix.push_back(_last);\n        return _last;\n    }\n\n \
     \   template <class Sequence>\n    void build(const Sequence& sequence) {\n  \
-    \      for (const auto& symbol : sequence) add(symbol);\n    }\n\n    std::vector<long\
-    \ long> occurrence_counts() const {\n        std::vector<long long> result(_nodes.size(),\
-    \ 0);\n        for (node_id id = 0; id < node_count(); id++) {\n            result[id]\
-    \ = _nodes[id].suffix_occurrences;\n        }\n        for (node_id id = node_count()\
-    \ - 1; id >= 2; id--) {\n            result[_nodes[id].suffix_link] += result[id];\n\
-    \        }\n        return result;\n    }\n\n    std::pair<int, int> first_occurrence(node_id\
-    \ id) const {\n        assert(2 <= id && id < node_count());\n        int end\
-    \ = _nodes[id].first_end;\n        return {end - _nodes[id].length, end};\n  \
-    \  }\n};\n\ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\nusing\
-    \ PalindromicTree = Eertree<AlphabetSize, FirstCharacter>;\n\n}  // namespace\
+    \      for (const auto& symbol : detail::symbols(sequence)) add(symbol);\n   \
+    \ }\n\n    std::vector<long long> occurrence_counts() const {\n        std::vector<long\
+    \ long> result(_nodes.size(), 0);\n        for (node_id id = 0; id < node_count();\
+    \ id++) {\n            result[id] = _nodes[id].suffix_occurrences;\n        }\n\
+    \        for (node_id id = node_count() - 1; id >= 2; id--) {\n            result[_nodes[id].suffix_link]\
+    \ += result[id];\n        }\n        return result;\n    }\n\n    std::pair<int,\
+    \ int> first_occurrence(node_id id) const {\n        assert(2 <= id && id < node_count());\n\
+    \        int end = _nodes[id].first_end;\n        return {end - _nodes[id].length,\
+    \ end};\n    }\n};\n\ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\n\
+    using PalindromicTree = Eertree<AlphabetSize, FirstCharacter>;\n\n}  // namespace\
     \ string\n}  // namespace m1une\n\n\n#line 1 \"string/suffix_array.hpp\"\n\n\n\
     \n#line 6 \"string/suffix_array.hpp\"\n#include <numeric>\n#line 8 \"string/suffix_array.hpp\"\
-    \n#include <type_traits>\n#line 10 \"string/suffix_array.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace string {\nnamespace detail {\n\ntemplate <class Sequence>\nstd::vector<int>\
-    \ suffix_array_impl(const Sequence& sequence) {\n    int n = int(sequence.size());\n\
-    \    if (n == 0) return {};\n\n    using Value = std::remove_cv_t<std::remove_reference_t<decltype(sequence[0])>>;\n\
+    \n#include <type_traits>\n#line 10 \"string/suffix_array.hpp\"\n\n#line 12 \"\
+    string/suffix_array.hpp\"\n\nnamespace m1une {\nnamespace string {\nnamespace\
+    \ detail {\n\ntemplate <class Sequence>\nstd::vector<int> suffix_array_impl(const\
+    \ Sequence& sequence) {\n    int n = int(sequence.size());\n    if (n == 0) return\
+    \ {};\n\n    using Value = std::remove_cv_t<std::remove_reference_t<decltype(sequence[0])>>;\n\
     \    std::vector<Value> sorted(sequence.begin(), sequence.end());\n    std::sort(sorted.begin(),\
     \ sorted.end());\n    sorted.erase(std::unique(sorted.begin(), sorted.end()),\
     \ sorted.end());\n\n    int length = n + 1;\n    std::vector<int> order(length);\n\
@@ -140,12 +152,15 @@ data:
     \    for (int i = 0; i < n; i++) suffixes[i] = order[i + 1];\n    return suffixes;\n\
     }\n\n}  // namespace detail\n\ntemplate <class Sequence>\nstd::vector<int> suffix_array(const\
     \ Sequence& sequence) {\n    return detail::suffix_array_impl(sequence);\n}\n\n\
-    inline std::vector<int> suffix_array(const std::string& text) {\n    std::vector<unsigned\
+    inline std::vector<int> suffix_array(std::string_view text) {\n    std::vector<unsigned\
     \ char> values;\n    values.reserve(text.size());\n    for (unsigned char character\
     \ : text) values.push_back(character);\n    return detail::suffix_array_impl(values);\n\
+    }\n\ninline std::vector<int> suffix_array(const std::string& text) {\n    return\
+    \ suffix_array(std::string_view(text));\n}\n\ntemplate <std::size_t N>\nstd::vector<int>\
+    \ suffix_array(const char (&text)[N]) {\n    return suffix_array(detail::symbols(text));\n\
     }\n\ntemplate <class Sequence>\nstd::vector<int> lcp_array(const Sequence& sequence,\
-    \ const std::vector<int>& suffixes) {\n    int n = int(sequence.size());\n   \
-    \ assert(int(suffixes.size()) == n);\n    if (n == 0) return {};\n\n    std::vector<int>\
+    \ const std::vector<int>& suffixes) {\n    int n = int(detail::symbols(sequence).size());\n\
+    \    assert(int(suffixes.size()) == n);\n    if (n == 0) return {};\n\n    std::vector<int>\
     \ rank(n);\n    for (int i = 0; i < n; i++) {\n        assert(0 <= suffixes[i]\
     \ && suffixes[i] < n);\n        rank[suffixes[i]] = i;\n    }\n\n    std::vector<int>\
     \ lcp(n - 1);\n    int common = 0;\n    for (int i = 0; i < n; i++) {\n      \
@@ -317,12 +332,13 @@ data:
     }  // namespace m1une\n\n#endif  // M1UNE_STRING_PALINDROME_LEXICOGRAPHICAL_ORDER_HPP\n"
   dependsOn:
   - string/eertree.hpp
+  - string/detail/symbols.hpp
   - string/suffix_array.hpp
   isVerificationFile: false
   path: string/palindrome_lexicographical_order.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-07-25 23:09:52+09:00'
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp

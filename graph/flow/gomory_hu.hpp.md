@@ -27,24 +27,33 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"graph/flow/gomory_hu.hpp\"\n\n\n\n#include <algorithm>\n\
-    #include <cassert>\n#include <limits>\n#include <utility>\n#include <vector>\n\
-    \nnamespace m1une {\nnamespace flow {\n\ntemplate <class Cap>\nstruct GomoryHu\
-    \ {\n    struct Edge {\n        int u;\n        int v;\n        Cap cap;\n   \
-    \ };\n\n   private:\n    struct FlowEdge {\n        int to;\n        int rev;\n\
-    \        Cap cap;\n        Cap initial_cap;\n    };\n\n    int _n;\n    bool _built\
-    \ = false;\n    std::vector<Edge> _edges;\n    std::vector<Edge> _tree_edges;\n\
-    \    std::vector<int> _parent;\n    std::vector<Cap> _cut_value;\n    std::vector<std::vector<std::pair<int,\
+    #include <cassert>\n#include <cstdint>\n#include <limits>\n#include <type_traits>\n\
+    #include <utility>\n#include <vector>\n\nnamespace m1une {\nnamespace flow {\n\
+    \ntemplate <class Cap>\nstruct GomoryHu {\n    struct Edge {\n        int u;\n\
+    \        int v;\n        Cap cap;\n    };\n\n   private:\n    // A preflow can\
+    \ saturate every source edge even when the final flow is small.\n    using Excess\
+    \ = std::conditional_t<\n        std::numeric_limits<Cap>::is_integer && sizeof(Cap)\
+    \ <= 8,\n        std::conditional_t<(sizeof(Cap) <= 4), long long, __int128_t>,\
+    \ Cap>;\n\n    struct FlowEdge {\n        int to;\n        int rev;\n        Cap\
+    \ cap;\n        Cap initial_cap;\n    };\n\n    int _n;\n    bool _built = false;\n\
+    \    std::vector<Edge> _edges;\n    std::vector<Edge> _tree_edges;\n    std::vector<int>\
+    \ _parent;\n    std::vector<Cap> _cut_value;\n    std::vector<std::vector<std::pair<int,\
     \ Cap>>> _tree;\n    std::vector<std::vector<int>> _up;\n    std::vector<std::vector<Cap>>\
     \ _minimum;\n    std::vector<int> _depth;\n\n    std::vector<std::vector<FlowEdge>>\
-    \ _graph;\n    std::vector<Cap> _excess;\n    std::vector<int> _height;\n    std::vector<int>\
-    \ _height_count;\n    std::vector<int> _current;\n    std::vector<bool> _active;\n\
-    \    std::vector<std::vector<int>> _buckets;\n    std::vector<int> _queue;\n \
-    \   int _highest;\n    long long _work;\n    long long _work_limit;\n\n    void\
-    \ add_flow_edge(int u, int v, Cap cap) {\n        if (u == v || cap == Cap(0))\
-    \ return;\n        int ui = int(_graph[u].size());\n        int vi = int(_graph[v].size());\n\
-    \        _graph[u].push_back(FlowEdge{v, vi, cap, cap});\n        _graph[v].push_back(FlowEdge{u,\
-    \ ui, cap, cap});\n    }\n\n    void reset_flow() {\n        for (auto& edges\
-    \ : _graph) {\n            for (auto& edge : edges) edge.cap = edge.initial_cap;\n\
+    \ _graph;\n    std::vector<Excess> _excess;\n    std::vector<int> _height;\n \
+    \   std::vector<int> _height_count;\n    std::vector<int> _current;\n    std::vector<bool>\
+    \ _active;\n    std::vector<std::vector<int>> _buckets;\n    std::vector<int>\
+    \ _queue;\n    int _highest;\n    long long _work;\n    long long _work_limit;\n\
+    \n    void add_flow_edge(int u, int v, Cap cap) {\n        if (u == v || cap ==\
+    \ Cap(0)) return;\n        auto add_pair = [&](Cap forward, Cap backward) {\n\
+    \            int ui = int(_graph[u].size());\n            int vi = int(_graph[v].size());\n\
+    \            _graph[u].push_back(FlowEdge{v, vi, forward, forward});\n       \
+    \     _graph[v].push_back(FlowEdge{u, ui, backward, backward});\n        };\n\
+    \        // A shared reverse arc can reach twice the merged capacity.\n      \
+    \  if (cap > std::numeric_limits<Cap>::max() / Cap(2)) {\n            add_pair(cap,\
+    \ Cap(0));\n            add_pair(Cap(0), cap);\n        } else {\n           \
+    \ add_pair(cap, cap);\n        }\n    }\n\n    void reset_flow() {\n        for\
+    \ (auto& edges : _graph) {\n            for (auto& edge : edges) edge.cap = edge.initial_cap;\n\
     \        }\n    }\n\n    void activate(int v, int s, int t) {\n        int dead\
     \ = 2 * _n;\n        if (v == s || v == t || _active[v] || _excess[v] == Cap(0)\
     \ || _height[v] >= dead) return;\n        _active[v] = true;\n        _buckets[_height[v]].push_back(v);\n\
@@ -66,56 +75,57 @@ data:
     \          _height_count[_height[v]]++;\n        }\n        rebuild_buckets(s,\
     \ t);\n        _work = 0;\n    }\n\n    void push(int v, FlowEdge& edge, int s,\
     \ int t) {\n        if (edge.cap == Cap(0) || _height[v] != _height[edge.to] +\
-    \ 1) return;\n        Cap sent = std::min(_excess[v], edge.cap);\n        if (sent\
-    \ == Cap(0)) return;\n        bool was_zero = _excess[edge.to] == Cap(0);\n  \
-    \      edge.cap -= sent;\n        _graph[edge.to][edge.rev].cap += sent;\n   \
-    \     _excess[v] -= sent;\n        _excess[edge.to] += sent;\n        if (was_zero)\
-    \ activate(edge.to, s, t);\n    }\n\n    void gap(int height, int s, int t) {\n\
-    \        int unreachable = _n + 1;\n        for (int v = 0; v < _n; v++) {\n \
-    \           if (v == s || v == t || _height[v] <= height || _height[v] >= _n)\
-    \ continue;\n            _height_count[_height[v]]--;\n            _height[v]\
-    \ = unreachable;\n            _height_count[_height[v]]++;\n            _current[v]\
-    \ = 0;\n        }\n        rebuild_buckets(s, t);\n    }\n\n    bool relabel(int\
-    \ v, int s, int t) {\n        int dead = 2 * _n;\n        int old_height = _height[v];\n\
-    \        int new_height = dead;\n        _work += int(_graph[v].size());\n   \
-    \     for (const auto& edge : _graph[v]) {\n            if (edge.cap != Cap(0))\
-    \ new_height = std::min(new_height, _height[edge.to] + 1);\n        }\n      \
-    \  _height_count[old_height]--;\n        _height[v] = std::min(new_height, dead);\n\
-    \        _height_count[_height[v]]++;\n        _current[v] = 0;\n        if (old_height\
-    \ < _n && _height_count[old_height] == 0) {\n            gap(old_height, s, t);\n\
-    \            return true;\n        }\n        return false;\n    }\n\n    void\
-    \ discharge(int v, int s, int t) {\n        while (_excess[v] != Cap(0) && _height[v]\
-    \ < 2 * _n) {\n            if (_current[v] == int(_graph[v].size())) {\n     \
-    \           if (relabel(v, s, t)) return;\n                continue;\n       \
-    \     }\n            FlowEdge& edge = _graph[v][_current[v]];\n            _work++;\n\
-    \            if (edge.cap != Cap(0) && _height[v] == _height[edge.to] + 1) {\n\
-    \                push(v, edge, s, t);\n            } else {\n                _current[v]++;\n\
-    \            }\n        }\n        activate(v, s, t);\n    }\n\n    Cap max_flow(int\
-    \ s, int t) {\n        reset_flow();\n        std::fill(_excess.begin(), _excess.end(),\
-    \ Cap(0));\n        for (auto& edge : _graph[s]) {\n            Cap sent = edge.cap;\n\
-    \            if (sent == Cap(0)) continue;\n            edge.cap = Cap(0);\n \
-    \           _graph[edge.to][edge.rev].cap += sent;\n            _excess[edge.to]\
-    \ += sent;\n        }\n        global_relabel(s, t);\n\n        while (_highest\
-    \ >= 0) {\n            if (_buckets[_highest].empty()) {\n                _highest--;\n\
-    \                continue;\n            }\n            int v = _buckets[_highest].back();\n\
-    \            _buckets[_highest].pop_back();\n            if (!_active[v] || _height[v]\
-    \ != _highest) continue;\n            _active[v] = false;\n            discharge(v,\
-    \ s, t);\n            if (_work >= _work_limit) global_relabel(s, t);\n      \
-    \  }\n        return _excess[t];\n    }\n\n    std::vector<bool> source_side(int\
-    \ s) {\n        std::vector<bool> visited(_n, false);\n        int head = 0;\n\
-    \        int tail = 0;\n        visited[s] = true;\n        _queue[tail++] = s;\n\
-    \        while (head < tail) {\n            int v = _queue[head++];\n        \
-    \    for (const auto& edge : _graph[v]) {\n                if (edge.cap == Cap(0)\
-    \ || visited[edge.to]) continue;\n                visited[edge.to] = true;\n \
-    \               _queue[tail++] = edge.to;\n            }\n        }\n        return\
-    \ visited;\n    }\n\n    void build_query_table() {\n        int log = 1;\n  \
-    \      while ((1LL << log) <= std::max(1, _n)) log++;\n        const Cap infinity\
-    \ = std::numeric_limits<Cap>::max();\n        _up.assign(log, std::vector<int>(_n,\
-    \ 0));\n        _minimum.assign(log, std::vector<Cap>(_n, infinity));\n      \
-    \  _depth.assign(_n, 0);\n        if (_n == 0) return;\n\n        std::vector<int>\
-    \ order;\n        order.reserve(_n);\n        order.push_back(0);\n        for\
-    \ (int i = 0; i < int(order.size()); i++) {\n            int v = order[i];\n \
-    \           for (auto [to, cap] : _tree[v]) {\n                if (to == _up[0][v]\
+    \ 1) return;\n        Cap sent = Cap(std::min(_excess[v], Excess(edge.cap)));\n\
+    \        if (sent == Cap(0)) return;\n        bool was_zero = _excess[edge.to]\
+    \ == Cap(0);\n        edge.cap -= sent;\n        _graph[edge.to][edge.rev].cap\
+    \ += sent;\n        _excess[v] -= sent;\n        _excess[edge.to] += sent;\n \
+    \       if (was_zero) activate(edge.to, s, t);\n    }\n\n    void gap(int height,\
+    \ int s, int t) {\n        int unreachable = _n + 1;\n        for (int v = 0;\
+    \ v < _n; v++) {\n            if (v == s || v == t || _height[v] <= height ||\
+    \ _height[v] >= _n) continue;\n            _height_count[_height[v]]--;\n    \
+    \        _height[v] = unreachable;\n            _height_count[_height[v]]++;\n\
+    \            _current[v] = 0;\n        }\n        rebuild_buckets(s, t);\n   \
+    \ }\n\n    bool relabel(int v, int s, int t) {\n        int dead = 2 * _n;\n \
+    \       int old_height = _height[v];\n        int new_height = dead;\n       \
+    \ _work += int(_graph[v].size());\n        for (const auto& edge : _graph[v])\
+    \ {\n            if (edge.cap != Cap(0)) new_height = std::min(new_height, _height[edge.to]\
+    \ + 1);\n        }\n        _height_count[old_height]--;\n        _height[v] =\
+    \ std::min(new_height, dead);\n        _height_count[_height[v]]++;\n        _current[v]\
+    \ = 0;\n        if (old_height < _n && _height_count[old_height] == 0) {\n   \
+    \         gap(old_height, s, t);\n            return true;\n        }\n      \
+    \  return false;\n    }\n\n    void discharge(int v, int s, int t) {\n       \
+    \ while (_excess[v] != Cap(0) && _height[v] < 2 * _n) {\n            if (_current[v]\
+    \ == int(_graph[v].size())) {\n                if (relabel(v, s, t)) return;\n\
+    \                continue;\n            }\n            FlowEdge& edge = _graph[v][_current[v]];\n\
+    \            _work++;\n            if (edge.cap != Cap(0) && _height[v] == _height[edge.to]\
+    \ + 1) {\n                push(v, edge, s, t);\n            } else {\n       \
+    \         _current[v]++;\n            }\n        }\n        activate(v, s, t);\n\
+    \    }\n\n    Cap max_flow(int s, int t) {\n        reset_flow();\n        std::fill(_excess.begin(),\
+    \ _excess.end(), Cap(0));\n        for (auto& edge : _graph[s]) {\n          \
+    \  Cap sent = edge.cap;\n            if (sent == Cap(0)) continue;\n         \
+    \   edge.cap = Cap(0);\n            _graph[edge.to][edge.rev].cap += sent;\n \
+    \           _excess[edge.to] += sent;\n        }\n        global_relabel(s, t);\n\
+    \n        while (_highest >= 0) {\n            if (_buckets[_highest].empty())\
+    \ {\n                _highest--;\n                continue;\n            }\n \
+    \           int v = _buckets[_highest].back();\n            _buckets[_highest].pop_back();\n\
+    \            if (!_active[v] || _height[v] != _highest) continue;\n          \
+    \  _active[v] = false;\n            discharge(v, s, t);\n            if (_work\
+    \ >= _work_limit) global_relabel(s, t);\n        }\n        assert(_excess[t]\
+    \ <= std::numeric_limits<Cap>::max());\n        return Cap(_excess[t]);\n    }\n\
+    \n    std::vector<bool> source_side(int s) {\n        std::vector<bool> visited(_n,\
+    \ false);\n        int head = 0;\n        int tail = 0;\n        visited[s] =\
+    \ true;\n        _queue[tail++] = s;\n        while (head < tail) {\n        \
+    \    int v = _queue[head++];\n            for (const auto& edge : _graph[v]) {\n\
+    \                if (edge.cap == Cap(0) || visited[edge.to]) continue;\n     \
+    \           visited[edge.to] = true;\n                _queue[tail++] = edge.to;\n\
+    \            }\n        }\n        return visited;\n    }\n\n    void build_query_table()\
+    \ {\n        int log = 1;\n        while ((1LL << log) <= std::max(1, _n)) log++;\n\
+    \        const Cap infinity = std::numeric_limits<Cap>::max();\n        _up.assign(log,\
+    \ std::vector<int>(_n, 0));\n        _minimum.assign(log, std::vector<Cap>(_n,\
+    \ infinity));\n        _depth.assign(_n, 0);\n        if (_n == 0) return;\n\n\
+    \        std::vector<int> order;\n        order.reserve(_n);\n        order.push_back(0);\n\
+    \        for (int i = 0; i < int(order.size()); i++) {\n            int v = order[i];\n\
+    \            for (auto [to, cap] : _tree[v]) {\n                if (to == _up[0][v]\
     \ && v != 0) continue;\n                _up[0][to] = v;\n                _minimum[0][to]\
     \ = cap;\n                _depth[to] = _depth[v] + 1;\n                order.push_back(to);\n\
     \            }\n        }\n        for (int k = 1; k < log; k++) {\n         \
@@ -138,14 +148,15 @@ data:
     \     });\n        int unique_edges = 0;\n        for (const auto& edge : flow_edges)\
     \ {\n            if (unique_edges > 0 && flow_edges[unique_edges - 1].u == edge.u\
     \ &&\n                flow_edges[unique_edges - 1].v == edge.v) {\n          \
-    \      flow_edges[unique_edges - 1].cap += edge.cap;\n            } else {\n \
-    \               flow_edges[unique_edges++] = edge;\n            }\n        }\n\
-    \        flow_edges.resize(unique_edges);\n\n        _graph.assign(_n, {});\n\
-    \        std::vector<int> degree(_n, 0);\n        for (const auto& edge : flow_edges)\
-    \ {\n            degree[edge.u]++;\n            degree[edge.v]++;\n        }\n\
-    \        for (int v = 0; v < _n; v++) _graph[v].reserve(degree[v]);\n        for\
-    \ (const auto& edge : flow_edges) add_flow_edge(edge.u, edge.v, edge.cap);\n \
-    \       _excess.resize(_n);\n        _height.resize(_n);\n        _height_count.resize(2\
+    \      assert(flow_edges[unique_edges - 1].cap <=\n                       std::numeric_limits<Cap>::max()\
+    \ - edge.cap);\n                flow_edges[unique_edges - 1].cap += edge.cap;\n\
+    \            } else {\n                flow_edges[unique_edges++] = edge;\n  \
+    \          }\n        }\n        flow_edges.resize(unique_edges);\n\n        _graph.assign(_n,\
+    \ {});\n        std::vector<int> degree(_n, 0);\n        for (const auto& edge\
+    \ : flow_edges) {\n            degree[edge.u]++;\n            degree[edge.v]++;\n\
+    \        }\n        for (int v = 0; v < _n; v++) _graph[v].reserve(degree[v]);\n\
+    \        for (const auto& edge : flow_edges) add_flow_edge(edge.u, edge.v, edge.cap);\n\
+    \        _excess.resize(_n);\n        _height.resize(_n);\n        _height_count.resize(2\
     \ * _n + 1);\n        _current.resize(_n);\n        _active.resize(_n);\n    \
     \    _buckets.resize(2 * _n + 1);\n        _queue.resize(_n);\n        long long\
     \ arc_count = 0;\n        for (const auto& edges : _graph) arc_count += int(edges.size());\n\
@@ -182,28 +193,36 @@ data:
     \        result = std::min(result, _minimum[0][v]);\n        return result;\n\
     \    }\n};\n\n}  // namespace flow\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_FLOW_GOMORY_HU_HPP\n#define M1UNE_FLOW_GOMORY_HU_HPP 1\n\n\
-    #include <algorithm>\n#include <cassert>\n#include <limits>\n#include <utility>\n\
-    #include <vector>\n\nnamespace m1une {\nnamespace flow {\n\ntemplate <class Cap>\n\
-    struct GomoryHu {\n    struct Edge {\n        int u;\n        int v;\n       \
-    \ Cap cap;\n    };\n\n   private:\n    struct FlowEdge {\n        int to;\n  \
-    \      int rev;\n        Cap cap;\n        Cap initial_cap;\n    };\n\n    int\
-    \ _n;\n    bool _built = false;\n    std::vector<Edge> _edges;\n    std::vector<Edge>\
-    \ _tree_edges;\n    std::vector<int> _parent;\n    std::vector<Cap> _cut_value;\n\
-    \    std::vector<std::vector<std::pair<int, Cap>>> _tree;\n    std::vector<std::vector<int>>\
-    \ _up;\n    std::vector<std::vector<Cap>> _minimum;\n    std::vector<int> _depth;\n\
-    \n    std::vector<std::vector<FlowEdge>> _graph;\n    std::vector<Cap> _excess;\n\
-    \    std::vector<int> _height;\n    std::vector<int> _height_count;\n    std::vector<int>\
-    \ _current;\n    std::vector<bool> _active;\n    std::vector<std::vector<int>>\
-    \ _buckets;\n    std::vector<int> _queue;\n    int _highest;\n    long long _work;\n\
-    \    long long _work_limit;\n\n    void add_flow_edge(int u, int v, Cap cap) {\n\
-    \        if (u == v || cap == Cap(0)) return;\n        int ui = int(_graph[u].size());\n\
-    \        int vi = int(_graph[v].size());\n        _graph[u].push_back(FlowEdge{v,\
-    \ vi, cap, cap});\n        _graph[v].push_back(FlowEdge{u, ui, cap, cap});\n \
-    \   }\n\n    void reset_flow() {\n        for (auto& edges : _graph) {\n     \
-    \       for (auto& edge : edges) edge.cap = edge.initial_cap;\n        }\n   \
-    \ }\n\n    void activate(int v, int s, int t) {\n        int dead = 2 * _n;\n\
-    \        if (v == s || v == t || _active[v] || _excess[v] == Cap(0) || _height[v]\
-    \ >= dead) return;\n        _active[v] = true;\n        _buckets[_height[v]].push_back(v);\n\
+    #include <algorithm>\n#include <cassert>\n#include <cstdint>\n#include <limits>\n\
+    #include <type_traits>\n#include <utility>\n#include <vector>\n\nnamespace m1une\
+    \ {\nnamespace flow {\n\ntemplate <class Cap>\nstruct GomoryHu {\n    struct Edge\
+    \ {\n        int u;\n        int v;\n        Cap cap;\n    };\n\n   private:\n\
+    \    // A preflow can saturate every source edge even when the final flow is small.\n\
+    \    using Excess = std::conditional_t<\n        std::numeric_limits<Cap>::is_integer\
+    \ && sizeof(Cap) <= 8,\n        std::conditional_t<(sizeof(Cap) <= 4), long long,\
+    \ __int128_t>, Cap>;\n\n    struct FlowEdge {\n        int to;\n        int rev;\n\
+    \        Cap cap;\n        Cap initial_cap;\n    };\n\n    int _n;\n    bool _built\
+    \ = false;\n    std::vector<Edge> _edges;\n    std::vector<Edge> _tree_edges;\n\
+    \    std::vector<int> _parent;\n    std::vector<Cap> _cut_value;\n    std::vector<std::vector<std::pair<int,\
+    \ Cap>>> _tree;\n    std::vector<std::vector<int>> _up;\n    std::vector<std::vector<Cap>>\
+    \ _minimum;\n    std::vector<int> _depth;\n\n    std::vector<std::vector<FlowEdge>>\
+    \ _graph;\n    std::vector<Excess> _excess;\n    std::vector<int> _height;\n \
+    \   std::vector<int> _height_count;\n    std::vector<int> _current;\n    std::vector<bool>\
+    \ _active;\n    std::vector<std::vector<int>> _buckets;\n    std::vector<int>\
+    \ _queue;\n    int _highest;\n    long long _work;\n    long long _work_limit;\n\
+    \n    void add_flow_edge(int u, int v, Cap cap) {\n        if (u == v || cap ==\
+    \ Cap(0)) return;\n        auto add_pair = [&](Cap forward, Cap backward) {\n\
+    \            int ui = int(_graph[u].size());\n            int vi = int(_graph[v].size());\n\
+    \            _graph[u].push_back(FlowEdge{v, vi, forward, forward});\n       \
+    \     _graph[v].push_back(FlowEdge{u, ui, backward, backward});\n        };\n\
+    \        // A shared reverse arc can reach twice the merged capacity.\n      \
+    \  if (cap > std::numeric_limits<Cap>::max() / Cap(2)) {\n            add_pair(cap,\
+    \ Cap(0));\n            add_pair(Cap(0), cap);\n        } else {\n           \
+    \ add_pair(cap, cap);\n        }\n    }\n\n    void reset_flow() {\n        for\
+    \ (auto& edges : _graph) {\n            for (auto& edge : edges) edge.cap = edge.initial_cap;\n\
+    \        }\n    }\n\n    void activate(int v, int s, int t) {\n        int dead\
+    \ = 2 * _n;\n        if (v == s || v == t || _active[v] || _excess[v] == Cap(0)\
+    \ || _height[v] >= dead) return;\n        _active[v] = true;\n        _buckets[_height[v]].push_back(v);\n\
     \        _highest = std::max(_highest, _height[v]);\n    }\n\n    void rebuild_buckets(int\
     \ s, int t) {\n        for (auto& bucket : _buckets) bucket.clear();\n       \
     \ std::fill(_active.begin(), _active.end(), false);\n        _highest = -1;\n\
@@ -222,56 +241,57 @@ data:
     \          _height_count[_height[v]]++;\n        }\n        rebuild_buckets(s,\
     \ t);\n        _work = 0;\n    }\n\n    void push(int v, FlowEdge& edge, int s,\
     \ int t) {\n        if (edge.cap == Cap(0) || _height[v] != _height[edge.to] +\
-    \ 1) return;\n        Cap sent = std::min(_excess[v], edge.cap);\n        if (sent\
-    \ == Cap(0)) return;\n        bool was_zero = _excess[edge.to] == Cap(0);\n  \
-    \      edge.cap -= sent;\n        _graph[edge.to][edge.rev].cap += sent;\n   \
-    \     _excess[v] -= sent;\n        _excess[edge.to] += sent;\n        if (was_zero)\
-    \ activate(edge.to, s, t);\n    }\n\n    void gap(int height, int s, int t) {\n\
-    \        int unreachable = _n + 1;\n        for (int v = 0; v < _n; v++) {\n \
-    \           if (v == s || v == t || _height[v] <= height || _height[v] >= _n)\
-    \ continue;\n            _height_count[_height[v]]--;\n            _height[v]\
-    \ = unreachable;\n            _height_count[_height[v]]++;\n            _current[v]\
-    \ = 0;\n        }\n        rebuild_buckets(s, t);\n    }\n\n    bool relabel(int\
-    \ v, int s, int t) {\n        int dead = 2 * _n;\n        int old_height = _height[v];\n\
-    \        int new_height = dead;\n        _work += int(_graph[v].size());\n   \
-    \     for (const auto& edge : _graph[v]) {\n            if (edge.cap != Cap(0))\
-    \ new_height = std::min(new_height, _height[edge.to] + 1);\n        }\n      \
-    \  _height_count[old_height]--;\n        _height[v] = std::min(new_height, dead);\n\
-    \        _height_count[_height[v]]++;\n        _current[v] = 0;\n        if (old_height\
-    \ < _n && _height_count[old_height] == 0) {\n            gap(old_height, s, t);\n\
-    \            return true;\n        }\n        return false;\n    }\n\n    void\
-    \ discharge(int v, int s, int t) {\n        while (_excess[v] != Cap(0) && _height[v]\
-    \ < 2 * _n) {\n            if (_current[v] == int(_graph[v].size())) {\n     \
-    \           if (relabel(v, s, t)) return;\n                continue;\n       \
-    \     }\n            FlowEdge& edge = _graph[v][_current[v]];\n            _work++;\n\
-    \            if (edge.cap != Cap(0) && _height[v] == _height[edge.to] + 1) {\n\
-    \                push(v, edge, s, t);\n            } else {\n                _current[v]++;\n\
-    \            }\n        }\n        activate(v, s, t);\n    }\n\n    Cap max_flow(int\
-    \ s, int t) {\n        reset_flow();\n        std::fill(_excess.begin(), _excess.end(),\
-    \ Cap(0));\n        for (auto& edge : _graph[s]) {\n            Cap sent = edge.cap;\n\
-    \            if (sent == Cap(0)) continue;\n            edge.cap = Cap(0);\n \
-    \           _graph[edge.to][edge.rev].cap += sent;\n            _excess[edge.to]\
-    \ += sent;\n        }\n        global_relabel(s, t);\n\n        while (_highest\
-    \ >= 0) {\n            if (_buckets[_highest].empty()) {\n                _highest--;\n\
-    \                continue;\n            }\n            int v = _buckets[_highest].back();\n\
-    \            _buckets[_highest].pop_back();\n            if (!_active[v] || _height[v]\
-    \ != _highest) continue;\n            _active[v] = false;\n            discharge(v,\
-    \ s, t);\n            if (_work >= _work_limit) global_relabel(s, t);\n      \
-    \  }\n        return _excess[t];\n    }\n\n    std::vector<bool> source_side(int\
-    \ s) {\n        std::vector<bool> visited(_n, false);\n        int head = 0;\n\
-    \        int tail = 0;\n        visited[s] = true;\n        _queue[tail++] = s;\n\
-    \        while (head < tail) {\n            int v = _queue[head++];\n        \
-    \    for (const auto& edge : _graph[v]) {\n                if (edge.cap == Cap(0)\
-    \ || visited[edge.to]) continue;\n                visited[edge.to] = true;\n \
-    \               _queue[tail++] = edge.to;\n            }\n        }\n        return\
-    \ visited;\n    }\n\n    void build_query_table() {\n        int log = 1;\n  \
-    \      while ((1LL << log) <= std::max(1, _n)) log++;\n        const Cap infinity\
-    \ = std::numeric_limits<Cap>::max();\n        _up.assign(log, std::vector<int>(_n,\
-    \ 0));\n        _minimum.assign(log, std::vector<Cap>(_n, infinity));\n      \
-    \  _depth.assign(_n, 0);\n        if (_n == 0) return;\n\n        std::vector<int>\
-    \ order;\n        order.reserve(_n);\n        order.push_back(0);\n        for\
-    \ (int i = 0; i < int(order.size()); i++) {\n            int v = order[i];\n \
-    \           for (auto [to, cap] : _tree[v]) {\n                if (to == _up[0][v]\
+    \ 1) return;\n        Cap sent = Cap(std::min(_excess[v], Excess(edge.cap)));\n\
+    \        if (sent == Cap(0)) return;\n        bool was_zero = _excess[edge.to]\
+    \ == Cap(0);\n        edge.cap -= sent;\n        _graph[edge.to][edge.rev].cap\
+    \ += sent;\n        _excess[v] -= sent;\n        _excess[edge.to] += sent;\n \
+    \       if (was_zero) activate(edge.to, s, t);\n    }\n\n    void gap(int height,\
+    \ int s, int t) {\n        int unreachable = _n + 1;\n        for (int v = 0;\
+    \ v < _n; v++) {\n            if (v == s || v == t || _height[v] <= height ||\
+    \ _height[v] >= _n) continue;\n            _height_count[_height[v]]--;\n    \
+    \        _height[v] = unreachable;\n            _height_count[_height[v]]++;\n\
+    \            _current[v] = 0;\n        }\n        rebuild_buckets(s, t);\n   \
+    \ }\n\n    bool relabel(int v, int s, int t) {\n        int dead = 2 * _n;\n \
+    \       int old_height = _height[v];\n        int new_height = dead;\n       \
+    \ _work += int(_graph[v].size());\n        for (const auto& edge : _graph[v])\
+    \ {\n            if (edge.cap != Cap(0)) new_height = std::min(new_height, _height[edge.to]\
+    \ + 1);\n        }\n        _height_count[old_height]--;\n        _height[v] =\
+    \ std::min(new_height, dead);\n        _height_count[_height[v]]++;\n        _current[v]\
+    \ = 0;\n        if (old_height < _n && _height_count[old_height] == 0) {\n   \
+    \         gap(old_height, s, t);\n            return true;\n        }\n      \
+    \  return false;\n    }\n\n    void discharge(int v, int s, int t) {\n       \
+    \ while (_excess[v] != Cap(0) && _height[v] < 2 * _n) {\n            if (_current[v]\
+    \ == int(_graph[v].size())) {\n                if (relabel(v, s, t)) return;\n\
+    \                continue;\n            }\n            FlowEdge& edge = _graph[v][_current[v]];\n\
+    \            _work++;\n            if (edge.cap != Cap(0) && _height[v] == _height[edge.to]\
+    \ + 1) {\n                push(v, edge, s, t);\n            } else {\n       \
+    \         _current[v]++;\n            }\n        }\n        activate(v, s, t);\n\
+    \    }\n\n    Cap max_flow(int s, int t) {\n        reset_flow();\n        std::fill(_excess.begin(),\
+    \ _excess.end(), Cap(0));\n        for (auto& edge : _graph[s]) {\n          \
+    \  Cap sent = edge.cap;\n            if (sent == Cap(0)) continue;\n         \
+    \   edge.cap = Cap(0);\n            _graph[edge.to][edge.rev].cap += sent;\n \
+    \           _excess[edge.to] += sent;\n        }\n        global_relabel(s, t);\n\
+    \n        while (_highest >= 0) {\n            if (_buckets[_highest].empty())\
+    \ {\n                _highest--;\n                continue;\n            }\n \
+    \           int v = _buckets[_highest].back();\n            _buckets[_highest].pop_back();\n\
+    \            if (!_active[v] || _height[v] != _highest) continue;\n          \
+    \  _active[v] = false;\n            discharge(v, s, t);\n            if (_work\
+    \ >= _work_limit) global_relabel(s, t);\n        }\n        assert(_excess[t]\
+    \ <= std::numeric_limits<Cap>::max());\n        return Cap(_excess[t]);\n    }\n\
+    \n    std::vector<bool> source_side(int s) {\n        std::vector<bool> visited(_n,\
+    \ false);\n        int head = 0;\n        int tail = 0;\n        visited[s] =\
+    \ true;\n        _queue[tail++] = s;\n        while (head < tail) {\n        \
+    \    int v = _queue[head++];\n            for (const auto& edge : _graph[v]) {\n\
+    \                if (edge.cap == Cap(0) || visited[edge.to]) continue;\n     \
+    \           visited[edge.to] = true;\n                _queue[tail++] = edge.to;\n\
+    \            }\n        }\n        return visited;\n    }\n\n    void build_query_table()\
+    \ {\n        int log = 1;\n        while ((1LL << log) <= std::max(1, _n)) log++;\n\
+    \        const Cap infinity = std::numeric_limits<Cap>::max();\n        _up.assign(log,\
+    \ std::vector<int>(_n, 0));\n        _minimum.assign(log, std::vector<Cap>(_n,\
+    \ infinity));\n        _depth.assign(_n, 0);\n        if (_n == 0) return;\n\n\
+    \        std::vector<int> order;\n        order.reserve(_n);\n        order.push_back(0);\n\
+    \        for (int i = 0; i < int(order.size()); i++) {\n            int v = order[i];\n\
+    \            for (auto [to, cap] : _tree[v]) {\n                if (to == _up[0][v]\
     \ && v != 0) continue;\n                _up[0][to] = v;\n                _minimum[0][to]\
     \ = cap;\n                _depth[to] = _depth[v] + 1;\n                order.push_back(to);\n\
     \            }\n        }\n        for (int k = 1; k < log; k++) {\n         \
@@ -294,14 +314,15 @@ data:
     \     });\n        int unique_edges = 0;\n        for (const auto& edge : flow_edges)\
     \ {\n            if (unique_edges > 0 && flow_edges[unique_edges - 1].u == edge.u\
     \ &&\n                flow_edges[unique_edges - 1].v == edge.v) {\n          \
-    \      flow_edges[unique_edges - 1].cap += edge.cap;\n            } else {\n \
-    \               flow_edges[unique_edges++] = edge;\n            }\n        }\n\
-    \        flow_edges.resize(unique_edges);\n\n        _graph.assign(_n, {});\n\
-    \        std::vector<int> degree(_n, 0);\n        for (const auto& edge : flow_edges)\
-    \ {\n            degree[edge.u]++;\n            degree[edge.v]++;\n        }\n\
-    \        for (int v = 0; v < _n; v++) _graph[v].reserve(degree[v]);\n        for\
-    \ (const auto& edge : flow_edges) add_flow_edge(edge.u, edge.v, edge.cap);\n \
-    \       _excess.resize(_n);\n        _height.resize(_n);\n        _height_count.resize(2\
+    \      assert(flow_edges[unique_edges - 1].cap <=\n                       std::numeric_limits<Cap>::max()\
+    \ - edge.cap);\n                flow_edges[unique_edges - 1].cap += edge.cap;\n\
+    \            } else {\n                flow_edges[unique_edges++] = edge;\n  \
+    \          }\n        }\n        flow_edges.resize(unique_edges);\n\n        _graph.assign(_n,\
+    \ {});\n        std::vector<int> degree(_n, 0);\n        for (const auto& edge\
+    \ : flow_edges) {\n            degree[edge.u]++;\n            degree[edge.v]++;\n\
+    \        }\n        for (int v = 0; v < _n; v++) _graph[v].reserve(degree[v]);\n\
+    \        for (const auto& edge : flow_edges) add_flow_edge(edge.u, edge.v, edge.cap);\n\
+    \        _excess.resize(_n);\n        _height.resize(_n);\n        _height_count.resize(2\
     \ * _n + 1);\n        _current.resize(_n);\n        _active.resize(_n);\n    \
     \    _buckets.resize(2 * _n + 1);\n        _queue.resize(_n);\n        long long\
     \ arc_count = 0;\n        for (const auto& edges : _graph) arc_count += int(edges.size());\n\
@@ -341,15 +362,15 @@ data:
   isVerificationFile: false
   path: graph/flow/gomory_hu.hpp
   requiredBy:
-  - graph/flow/flow.hpp
   - graph/all.hpp
-  timestamp: '2026-07-07 14:26:59+09:00'
+  - graph/flow/flow.hpp
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/flow/flow_algorithms.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/flow/flow_algorithms.test.cpp
 documentation_of: graph/flow/gomory_hu.hpp
 layout: document
 title: Gomory-Hu Tree
@@ -409,8 +430,10 @@ $O(N^2 M)$ bound per run. Its global relabel and gap heuristics are intended to
 make it substantially faster in practice than a plain Dinic-based Gomory-Hu
 implementation.
 
-All capacities and intermediate sums must fit in `Cap`. Signed integer types
-such as `long long` are recommended.
+Each merged parallel-edge capacity and each minimum-cut value must fit in
+`Cap`. When doubling a merged capacity would exceed that range, the flow
+graph stores separate directed edges for the two directions. For integer
+capacities up to 64 bits, vertex excess uses a wider signed type.
 
 ## Example
 

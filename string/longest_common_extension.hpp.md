@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: string/detail/symbols.hpp
+    title: string/detail/symbols.hpp
+  - icon: ':heavy_check_mark:'
     path: string/suffix_array.hpp
     title: Suffix Array and LCP Array
   _extendedRequiredBy:
@@ -24,15 +27,23 @@ data:
     #include <cassert>\n#include <string>\n#include <utility>\n#include <vector>\n\
     \n#line 1 \"string/suffix_array.hpp\"\n\n\n\n#line 6 \"string/suffix_array.hpp\"\
     \n#include <numeric>\n#line 8 \"string/suffix_array.hpp\"\n#include <type_traits>\n\
-    #line 10 \"string/suffix_array.hpp\"\n\nnamespace m1une {\nnamespace string {\n\
-    namespace detail {\n\ntemplate <class Sequence>\nstd::vector<int> suffix_array_impl(const\
-    \ Sequence& sequence) {\n    int n = int(sequence.size());\n    if (n == 0) return\
-    \ {};\n\n    using Value = std::remove_cv_t<std::remove_reference_t<decltype(sequence[0])>>;\n\
-    \    std::vector<Value> sorted(sequence.begin(), sequence.end());\n    std::sort(sorted.begin(),\
-    \ sorted.end());\n    sorted.erase(std::unique(sorted.begin(), sorted.end()),\
-    \ sorted.end());\n\n    int length = n + 1;\n    std::vector<int> order(length);\n\
-    \    std::vector<int> rank(length);\n    std::vector<int> key(length);\n    key[n]\
-    \ = 0;\n    for (int i = 0; i < n; i++) {\n        key[i] = int(std::lower_bound(sorted.begin(),\
+    #line 10 \"string/suffix_array.hpp\"\n\n#line 1 \"string/detail/symbols.hpp\"\n\
+    \n\n\n#include <cstddef>\n#include <string_view>\n\nnamespace m1une::string::detail\
+    \ {\n\ntemplate <class Sequence>\nconstexpr const Sequence& symbols(const Sequence&\
+    \ sequence) {\n    return sequence;\n}\n\n// A literal includes a trailing null\
+    \ in its array extent. Keep embedded nulls\n// and all characters in non-terminated\
+    \ buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view symbols(const\
+    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n} \
+    \ // namespace m1une::string::detail\n\n\n#line 12 \"string/suffix_array.hpp\"\
+    \n\nnamespace m1une {\nnamespace string {\nnamespace detail {\n\ntemplate <class\
+    \ Sequence>\nstd::vector<int> suffix_array_impl(const Sequence& sequence) {\n\
+    \    int n = int(sequence.size());\n    if (n == 0) return {};\n\n    using Value\
+    \ = std::remove_cv_t<std::remove_reference_t<decltype(sequence[0])>>;\n    std::vector<Value>\
+    \ sorted(sequence.begin(), sequence.end());\n    std::sort(sorted.begin(), sorted.end());\n\
+    \    sorted.erase(std::unique(sorted.begin(), sorted.end()), sorted.end());\n\n\
+    \    int length = n + 1;\n    std::vector<int> order(length);\n    std::vector<int>\
+    \ rank(length);\n    std::vector<int> key(length);\n    key[n] = 0;\n    for (int\
+    \ i = 0; i < n; i++) {\n        key[i] = int(std::lower_bound(sorted.begin(),\
     \ sorted.end(), sequence[i]) - sorted.begin()) + 1;\n    }\n\n    int alphabet\
     \ = int(sorted.size()) + 1;\n    std::vector<int> count(std::max(length, alphabet),\
     \ 0);\n    for (int value : key) count[value]++;\n    for (int i = 1; i < alphabet;\
@@ -60,12 +71,15 @@ data:
     \    for (int i = 0; i < n; i++) suffixes[i] = order[i + 1];\n    return suffixes;\n\
     }\n\n}  // namespace detail\n\ntemplate <class Sequence>\nstd::vector<int> suffix_array(const\
     \ Sequence& sequence) {\n    return detail::suffix_array_impl(sequence);\n}\n\n\
-    inline std::vector<int> suffix_array(const std::string& text) {\n    std::vector<unsigned\
+    inline std::vector<int> suffix_array(std::string_view text) {\n    std::vector<unsigned\
     \ char> values;\n    values.reserve(text.size());\n    for (unsigned char character\
     \ : text) values.push_back(character);\n    return detail::suffix_array_impl(values);\n\
+    }\n\ninline std::vector<int> suffix_array(const std::string& text) {\n    return\
+    \ suffix_array(std::string_view(text));\n}\n\ntemplate <std::size_t N>\nstd::vector<int>\
+    \ suffix_array(const char (&text)[N]) {\n    return suffix_array(detail::symbols(text));\n\
     }\n\ntemplate <class Sequence>\nstd::vector<int> lcp_array(const Sequence& sequence,\
-    \ const std::vector<int>& suffixes) {\n    int n = int(sequence.size());\n   \
-    \ assert(int(suffixes.size()) == n);\n    if (n == 0) return {};\n\n    std::vector<int>\
+    \ const std::vector<int>& suffixes) {\n    int n = int(detail::symbols(sequence).size());\n\
+    \    assert(int(suffixes.size()) == n);\n    if (n == 0) return {};\n\n    std::vector<int>\
     \ rank(n);\n    for (int i = 0; i < n; i++) {\n        assert(0 <= suffixes[i]\
     \ && suffixes[i] < n);\n        rank[suffixes[i]] = i;\n    }\n\n    std::vector<int>\
     \ lcp(n - 1);\n    int common = 0;\n    for (int i = 0; i < n; i++) {\n      \
@@ -182,15 +196,16 @@ data:
     \ // namespace m1une\n\n#endif  // M1UNE_STRING_LONGEST_COMMON_EXTENSION_HPP\n"
   dependsOn:
   - string/suffix_array.hpp
+  - string/detail/symbols.hpp
   isVerificationFile: false
   path: string/longest_common_extension.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-07-09 02:40:33+09:00'
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/string/longest_common_extension.test.cpp
   - verify/string/string_algorithms.test.cpp
+  - verify/string/longest_common_extension.test.cpp
 documentation_of: string/longest_common_extension.hpp
 layout: document
 title: Longest Common Extension

@@ -1,6 +1,9 @@
 ---
 data:
-  _extendedDependsOn: []
+  _extendedDependsOn:
+  - icon: ':heavy_check_mark:'
+    path: string/detail/symbols.hpp
+    title: string/detail/symbols.hpp
   _extendedRequiredBy:
   - icon: ':heavy_check_mark:'
     path: string/all.hpp
@@ -18,37 +21,46 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"string/z_algorithm.hpp\"\n\n\n\n#include <algorithm>\n#include\
-    \ <vector>\n\nnamespace m1une {\nnamespace string {\n\n// Returns z[i] = LCP(sequence,\
-    \ sequence[i..]).\ntemplate <class Sequence>\nstd::vector<int> z_algorithm(const\
-    \ Sequence& sequence) {\n    int n = int(sequence.size());\n    if (n == 0) return\
+    \ <vector>\n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n\
+    #include <string_view>\n\nnamespace m1une::string::detail {\n\ntemplate <class\
+    \ Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence) {\n \
+    \   return sequence;\n}\n\n// A literal includes a trailing null in its array\
+    \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
+    template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
+    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 8 \"string/z_algorithm.hpp\"\n\nnamespace m1une {\nnamespace string\
+    \ {\n\n// Returns z[i] = LCP(sequence, sequence[i..]).\ntemplate <class Sequence>\n\
+    std::vector<int> z_algorithm(const Sequence& sequence) {\n    int n = int(detail::symbols(sequence).size());\n\
+    \    if (n == 0) return {};\n\n    std::vector<int> z(n);\n    z[0] = n;\n   \
+    \ int left = 0;\n    int right = 0;\n    for (int i = 1; i < n; i++) {\n     \
+    \   if (i < right) z[i] = std::min(right - i, z[i - left]);\n        while (i\
+    \ + z[i] < n && sequence[z[i]] == sequence[i + z[i]]) {\n            z[i]++;\n\
+    \        }\n        if (right < i + z[i]) {\n            left = i;\n         \
+    \   right = i + z[i];\n        }\n    }\n    return z;\n}\n\n}  // namespace string\n\
+    }  // namespace m1une\n\n\n"
+  code: "#ifndef M1UNE_STRING_Z_ALGORITHM_HPP\n#define M1UNE_STRING_Z_ALGORITHM_HPP\
+    \ 1\n\n#include <algorithm>\n#include <vector>\n\n#include \"detail/symbols.hpp\"\
+    \n\nnamespace m1une {\nnamespace string {\n\n// Returns z[i] = LCP(sequence, sequence[i..]).\n\
+    template <class Sequence>\nstd::vector<int> z_algorithm(const Sequence& sequence)\
+    \ {\n    int n = int(detail::symbols(sequence).size());\n    if (n == 0) return\
     \ {};\n\n    std::vector<int> z(n);\n    z[0] = n;\n    int left = 0;\n    int\
     \ right = 0;\n    for (int i = 1; i < n; i++) {\n        if (i < right) z[i] =\
     \ std::min(right - i, z[i - left]);\n        while (i + z[i] < n && sequence[z[i]]\
     \ == sequence[i + z[i]]) {\n            z[i]++;\n        }\n        if (right\
     \ < i + z[i]) {\n            left = i;\n            right = i + z[i];\n      \
     \  }\n    }\n    return z;\n}\n\n}  // namespace string\n}  // namespace m1une\n\
-    \n\n"
-  code: "#ifndef M1UNE_STRING_Z_ALGORITHM_HPP\n#define M1UNE_STRING_Z_ALGORITHM_HPP\
-    \ 1\n\n#include <algorithm>\n#include <vector>\n\nnamespace m1une {\nnamespace\
-    \ string {\n\n// Returns z[i] = LCP(sequence, sequence[i..]).\ntemplate <class\
-    \ Sequence>\nstd::vector<int> z_algorithm(const Sequence& sequence) {\n    int\
-    \ n = int(sequence.size());\n    if (n == 0) return {};\n\n    std::vector<int>\
-    \ z(n);\n    z[0] = n;\n    int left = 0;\n    int right = 0;\n    for (int i\
-    \ = 1; i < n; i++) {\n        if (i < right) z[i] = std::min(right - i, z[i -\
-    \ left]);\n        while (i + z[i] < n && sequence[z[i]] == sequence[i + z[i]])\
-    \ {\n            z[i]++;\n        }\n        if (right < i + z[i]) {\n       \
-    \     left = i;\n            right = i + z[i];\n        }\n    }\n    return z;\n\
-    }\n\n}  // namespace string\n}  // namespace m1une\n\n#endif  // M1UNE_STRING_Z_ALGORITHM_HPP\n"
-  dependsOn: []
+    \n#endif  // M1UNE_STRING_Z_ALGORITHM_HPP\n"
+  dependsOn:
+  - string/detail/symbols.hpp
   isVerificationFile: false
   path: string/z_algorithm.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-06-21 02:43:08+09:00'
+  timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/string/yosupo_zalgorithm.test.cpp
   - verify/string/string_algorithms.test.cpp
+  - verify/string/yosupo_zalgorithm.test.cpp
 documentation_of: string/z_algorithm.hpp
 layout: document
 title: Z Algorithm
