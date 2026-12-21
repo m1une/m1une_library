@@ -1,6 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/point_set_range_frequency"
 
-#include "../../../ds/range_query/offline_point_update_range_order_statistics_sum.hpp"
+#define M1UNE_CHECK_WM_GAP
+#include "../../../ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp"
 #include "../../../utilities/fast_io.hpp"
 
 #include <algorithm>
@@ -15,25 +16,25 @@
 namespace {
 
 void test_sum_types() {
-    using m1une::ds::OfflinePointUpdateRangeOrderStatisticsSum;
+    using m1une::ds::OfflinePointUpdateWaveletMatrixSum;
     const std::vector<int> billion(3, 1'000'000'000);
     const std::vector<int> keys = {0, 1, 0};
-    OfflinePointUpdateRangeOrderStatisticsSum<int> values(billion, {});
-    OfflinePointUpdateRangeOrderStatisticsSum<int> weighted(keys, billion, {});
-    OfflinePointUpdateRangeOrderStatisticsSum deduced(keys, billion, {});
+    OfflinePointUpdateWaveletMatrixSum<int> values(billion, {});
+    OfflinePointUpdateWaveletMatrixSum<int> weighted(keys, billion, {});
+    OfflinePointUpdateWaveletMatrixSum deduced(keys, billion, {});
     static_assert(std::is_same_v<decltype(deduced), decltype(values)>);
     static_assert(std::is_same_v<decltype(values.range_sum(0, 3)), long long>);
     assert(values.range_sum(0, 3) == 3'000'000'000LL);
     assert(weighted.sum_k_smallest(0, 3, 3) == 3'000'000'000LL);
     assert(weighted.range_sum(0, 3, 1) == 2'000'000'000LL);
 
-    OfflinePointUpdateRangeOrderStatisticsSum<int, int> narrow(keys, {});
+    OfflinePointUpdateWaveletMatrixSum<int, int> narrow(keys, {});
     static_assert(std::is_same_v<decltype(narrow.range_sum(0, 3)), int>);
     assert(narrow.range_sum(0, 3) == 1);
 }
 
 void test_weight_replacement() {
-    using Tree = m1une::ds::OfflinePointUpdateRangeOrderStatisticsSum<int>;
+    using Tree = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int>;
     constexpr auto low = std::numeric_limits<long long>::min();
     constexpr auto high = std::numeric_limits<long long>::max();
     Tree tree(std::vector<int>{0}, std::vector<long long>{low}, {});
@@ -52,7 +53,7 @@ void test_weight_replacement() {
     assert(same_sign.range_sum(0, 4) == high - 1);
 }
 
-using Tree = m1une::ds::OfflinePointUpdateRangeOrderStatisticsSum<int, long long>;
+using Tree = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int, long long>;
 
 void check_range(
     const Tree& tree, const std::vector<int>& keys,
@@ -172,6 +173,72 @@ void test_randomized() {
     }
 }
 
+struct Key {
+    int value;
+    bool operator<(Key other) const { return value < other.value; }
+};
+
+struct Weight {
+    int value = 0;
+    Weight operator+(Weight rhs) const { return {value + rhs.value}; }
+    Weight operator-(Weight rhs) const { return {value - rhs.value}; }
+    bool operator<(Weight rhs) const { return value < rhs.value; }
+};
+
+void test_custom_types() {
+    using m1une::ds::OfflinePointUpdateWaveletMatrixSum;
+    std::vector<Key> keys = {Key{2}, Key{1}, Key{1}};
+    std::vector<Weight> weights = {Weight{4}, Weight{0}, Weight{3}};
+    std::vector<std::pair<int, Key>> candidates;
+    candidates.emplace_back(0, Key{1});
+    OfflinePointUpdateWaveletMatrixSum tree(keys, weights, candidates);
+    static_assert(std::is_same_v<decltype(tree),
+                  OfflinePointUpdateWaveletMatrixSum<Key, Weight>>);
+    tree.set_value(0, Key{1});
+    assert(tree.rank(Key{1}, 3) == 3);
+    assert(tree.sum_k_smallest(0, 3, 1).value == 4);
+    assert(tree.sum_k_largest(0, 3, 1).value == 3);
+    tree.add_weight(2, Weight{1});
+    assert(tree.min_count_largest_sum_at_least(0, 3, Weight{5}) == 3);
+
+    // The two-argument constructor only needs conversion to Sum.
+    OfflinePointUpdateWaveletMatrixSum<int, double> converted({3, 4}, {});
+    assert(converted.range_sum(0, 2) == 7);
+}
+
+void test_block_boundaries() {
+    std::mt19937 rng(32);
+    for (int m : {63, 64, 65, 127, 128, 129, 1024}) {
+        std::vector<int> keys = {0, 1, 2, 3};
+        std::vector<long long> weights = {0, 2, 0, 4};
+        std::vector<std::pair<int, int>> candidates;
+        for (int x = 0; x < m - 3; ++x) candidates.emplace_back(1, x);
+        candidates.emplace_back(1, 2);
+        std::shuffle(candidates.begin(), candidates.end(), rng);
+        Tree tree(keys, weights, candidates);
+        for (int step = 0; step < 100; ++step) {
+            int x = step % 4 == 0 ? 2 : int(rng() % (m - 3));
+            keys[1] = x;
+            if (step % 2) tree.set_value(1, x);
+            else tree.set(1, x, weights[1] = rng() % 8);
+            tree.set(1, x, weights[1]);
+            assert(tree.rank(x, 1, 3) == 1 + (x == 2));
+            check_range(tree, keys, weights, 0, 4, x, x + 1);
+        }
+    }
+
+    constexpr auto low = std::numeric_limits<long long>::min();
+    constexpr auto high = std::numeric_limits<long long>::max();
+    std::vector<std::pair<int, int>> candidates;
+    candidates.emplace_back(0, 1);
+    Tree tree({0, 2, 3}, std::vector<long long>{low, 0, 0}, candidates);
+    tree.set(0, 1, high);
+    assert(tree.sum_k_smallest(0, 3, 1) == high);
+    assert(tree.min_count_largest_sum_at_least(0, 3, high) == 3);
+    tree.set(0, 0, low);
+    assert(tree.range_sum(0, 3, 1) == low);
+}
+
 struct Query {
     int type, left, right, value;
 };
@@ -182,6 +249,8 @@ int main() {
     test_sum_types();
     test_weight_replacement();
     test_randomized();
+    test_custom_types();
+    test_block_boundaries();
     m1une::utilities::FastInput input;
     m1une::utilities::FastOutput output;
     int n, q;

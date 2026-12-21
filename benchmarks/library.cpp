@@ -4,6 +4,8 @@
 #include <cstdio>
 #include <random>
 #include <string_view>
+#include <string>
+#include <utility>
 #include <vector>
 #if defined(__APPLE__) || defined(__linux__)
 #include <sys/resource.h>
@@ -12,6 +14,7 @@
 #include "../acted_monoid/range_affine_range_sum.hpp"
 #include "../ds/segtree/dynamic_lazy_segtree.hpp"
 #include "../ds/segtree/persistent_dynamic_lazy_segtree.hpp"
+#include "../ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp"
 #include "../math/fps/convolution.hpp"
 #include "../utilities/fast_io.hpp"
 
@@ -78,8 +81,115 @@ int tree(bool from_input) {
     return 0;
 }
 
+// One process per distribution and seed. Times are in milliseconds.
+// near preserves weights in the mixed workload, near_w replaces them.
+int wavelet_matrix(const std::string& mode, unsigned seed) {
+    using Tree = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int>;
+    constexpr int n = 200000, u = n, q = n;
+    struct Query {
+        int l, r, k, x;
+    };
+    if (mode != "wide" && mode != "tiny" && mode != "hot" && mode != "near" &&
+        mode != "near_w")
+        return 1;
+    std::puts(
+        "mode,seed,build,set,set_value,set_weight,kth_smallest,sum_k_smallest,"
+        "range_freq,range_sum,rank,mixed,peak_MiB,checksum");
+    std::printf("%s,%u", mode.c_str(), seed);
+    std::mt19937 g(seed);
+    int v = mode == "tiny" ? 16 : 1000000000;
+    std::vector<int> a(n), w(n);
+    std::vector<std::pair<int, int>> c(u);
+    std::vector<Query> queries(q);
+    auto key = [&]() { return int(g() % v); };
+    for (int& x : a) x = key();
+    for (int& x : w) x = g() % 1000;
+    for (auto& [i, x] : c) {
+        i = g() % (mode == "hot" ? n / 100 : n);
+        x = (mode == "near" || mode == "near_w") ? a[i] + 1 + int(g() % 4) : key();
+    }
+    for (auto& [l, r, k, x] : queries) {
+        l = g() % n;
+        r = g() % n;
+        if (l > r) std::swap(l, r);
+        ++r;
+        k = g() % (r - l);
+        x = key();
+    }
+    const bool near = mode == "near";
+
+    Clock::time_point start;
+    auto lap = [&] {
+        auto end = Clock::now();
+        std::printf(",%.3f",
+                    std::chrono::duration<double, std::milli>(end - start).count());
+        start = Clock::now();
+    };
+
+    start = Clock::now();
+    Tree t(a, w, c);
+    lap();
+    Checksum hash = 0;
+    auto take = [&](long long x) { hash = hash * 1000003 + x; };
+    auto reset = [&] {
+        for (auto [i, x] : c) {
+            take(t[i]);
+            take(t.weight(i));
+        }
+        for (auto [i, x] : c) t.set(i, a[i], w[i]);
+        start = Clock::now();
+    };
+    for (auto [i, x] : c) t.set(i, x, x % 1000);
+    lap();
+    reset();
+    for (auto [i, x] : c) t.set_value(i, x);
+    lap();
+    reset();
+    for (auto [i, x] : c) t.set_weight(i, x % 1000);
+    lap();
+    reset();
+    for (auto [l, r, k, x] : queries) take(t.kth_smallest(l, r, k));
+    lap();
+    for (auto [l, r, k, x] : queries) take(t.sum_k_smallest(l, r, k));
+    lap();
+    for (auto [l, r, k, x] : queries) take(t.range_freq(l, r, x));
+    lap();
+    for (auto [l, r, k, x] : queries) take(t.range_sum(l, r, x));
+    lap();
+    for (auto [l, r, k, x] : queries) take(t.rank(a[l], l, r));
+    lap();
+    for (int j = 0; j < u; ++j) {
+        auto [i, y] = c[j];
+        if (near)
+            t.set_value(i, y);
+        else
+            t.set(i, y, y % 1000);
+        auto [l, r, k, x] = queries[j];
+        switch (j % 4) {
+            case 0:
+                take(t.kth_smallest(l, r, k));
+                break;
+            case 1:
+                take(t.sum_k_smallest(l, r, k));
+                break;
+            case 2:
+                take(t.range_freq(l, r, x));
+                break;
+            case 3:
+                take(t.range_sum(l, r, x));
+                break;
+        }
+    }
+    lap();
+    std::printf(",%.2f,%llu\n", peak_mib(), hash);
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string_view mode = argc > 1 ? argv[1] : "";
+    if (argc == 4 && mode == "wm") {
+        return wavelet_matrix(argv[2], std::stoul(argv[3]));
+    }
     bool input = argc == 3 && std::string_view(argv[2]) == "--stdin";
     if (argc == 2 || input) {
         if (mode == "dynamic") return tree<m1une::ds::DynamicLazySegtree<AM, int>>(input);
@@ -109,6 +219,7 @@ int main(int argc, char** argv) {
         report(start, (a + b + c + d).val());
         return 0;
     }
-    std::fputs("Usage: library {dynamic|persistent} [--stdin] | {convolution|modint}\n", stderr);
+    std::fputs("Usage: library {dynamic|persistent} [--stdin] | {convolution|modint}\n"
+               "       library wm {wide|tiny|hot|near|near_w} SEED\n", stderr);
     return 1;
 }

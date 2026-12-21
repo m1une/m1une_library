@@ -12,6 +12,8 @@
 #include <immintrin.h>
 #endif
 
+#include "../detail/wavelet_matrix_bit_vector.hpp"
+
 namespace m1une {
 namespace ds {
 
@@ -28,40 +30,7 @@ class WaveletMatrix2D {
     using value_type = std::pair<X, Y>;
 
    private:
-    struct BitVector {
-        std::vector<std::uint64_t> bits;
-        std::vector<int> prefix;
-
-        BitVector() = default;
-
-        explicit BitVector(int n)
-            : bits(((std::size_t(n) + 63) >> 6) + 1, 0),
-              prefix(bits.size(), 0) {}
-
-        void build() {
-            for (std::size_t i = 0; i + 1 < bits.size(); i++) {
-                prefix[i + 1] = prefix[i] + std::popcount(bits[i]);
-            }
-        }
-
-        int rank1(int r) const {
-            std::size_t word = std::size_t(r) >> 6;
-            int offset = r & 63;
-            int result = prefix[word];
-#if defined(__BMI2__)
-            result += std::popcount(
-                _bzhi_u64(bits[word], static_cast<unsigned int>(offset))
-            );
-#else
-            if (offset != 0) {
-                result += std::popcount(
-                    bits[word] & ((std::uint64_t(1) << offset) - 1)
-                );
-            }
-#endif
-            return result;
-        }
-    };
+    using BitVector = detail::WaveletMatrixBitVector;
 
     static std::uint64_t extract_bits(
         const int* values,
