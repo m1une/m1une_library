@@ -84,7 +84,7 @@ int tree(bool from_input) {
 // One process per distribution and seed. Times are in milliseconds.
 // near preserves weights in the mixed workload, near_w replaces them.
 int wavelet_matrix(const std::string& mode, unsigned seed) {
-    using Tree = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int>;
+    using WM = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int>;
     constexpr int n = 200000, u = n, q = n;
     struct Query {
         int l, r, k, x;
@@ -127,56 +127,56 @@ int wavelet_matrix(const std::string& mode, unsigned seed) {
     };
 
     start = Clock::now();
-    Tree t(a, w, c);
+    WM wm(a, w, c);
     lap();
     Checksum hash = 0;
     auto take = [&](long long x) { hash = hash * 1000003 + x; };
     auto reset = [&] {
         for (auto [i, x] : c) {
-            take(t[i]);
-            take(t.weight(i));
+            take(wm[i]);
+            take(wm.weight(i));
         }
-        for (auto [i, x] : c) t.set(i, a[i], w[i]);
+        for (auto [i, x] : c) wm.set(i, a[i], w[i]);
         start = Clock::now();
     };
-    for (auto [i, x] : c) t.set(i, x, x % 1000);
+    for (auto [i, x] : c) wm.set(i, x, x % 1000);
     lap();
     reset();
-    for (auto [i, x] : c) t.set_value(i, x);
+    for (auto [i, x] : c) wm.set_value(i, x);
     lap();
     reset();
-    for (auto [i, x] : c) t.set_weight(i, x % 1000);
+    for (auto [i, x] : c) wm.set_weight(i, x % 1000);
     lap();
     reset();
-    for (auto [l, r, k, x] : queries) take(t.kth_smallest(l, r, k));
+    for (auto [l, r, k, x] : queries) take(wm.kth_smallest(l, r, k));
     lap();
-    for (auto [l, r, k, x] : queries) take(t.sum_k_smallest(l, r, k));
+    for (auto [l, r, k, x] : queries) take(wm.sum_k_smallest(l, r, k));
     lap();
-    for (auto [l, r, k, x] : queries) take(t.range_freq(l, r, x));
+    for (auto [l, r, k, x] : queries) take(wm.range_freq(l, r, x));
     lap();
-    for (auto [l, r, k, x] : queries) take(t.range_sum(l, r, x));
+    for (auto [l, r, k, x] : queries) take(wm.range_sum(l, r, x));
     lap();
-    for (auto [l, r, k, x] : queries) take(t.rank(a[l], l, r));
+    for (auto [l, r, k, x] : queries) take(wm.rank(a[l], l, r));
     lap();
     for (int j = 0; j < u; ++j) {
         auto [i, y] = c[j];
         if (near)
-            t.set_value(i, y);
+            wm.set_value(i, y);
         else
-            t.set(i, y, y % 1000);
+            wm.set(i, y, y % 1000);
         auto [l, r, k, x] = queries[j];
         switch (j % 4) {
             case 0:
-                take(t.kth_smallest(l, r, k));
+                take(wm.kth_smallest(l, r, k));
                 break;
             case 1:
-                take(t.sum_k_smallest(l, r, k));
+                take(wm.sum_k_smallest(l, r, k));
                 break;
             case 2:
-                take(t.range_freq(l, r, x));
+                take(wm.range_freq(l, r, x));
                 break;
             case 3:
-                take(t.range_sum(l, r, x));
+                take(wm.range_sum(l, r, x));
                 break;
         }
     }

@@ -27,21 +27,20 @@ and `set(position, key)`. Both use the key as its own weight.
 #include <vector>
 
 int main() {
-    using Tree =
-        m1une::ds::OfflinePointUpdateWaveletMatrixSum<int>;
+    using WM = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int>;
     std::vector<int> values = {4, 1, 7};
     std::vector<std::pair<int, int>> candidates;
     candidates.emplace_back(2, 5);
     candidates.emplace_back(2, 9);
-    Tree tree(values, candidates);
+    WM wm(values, candidates);
 
-    int median = tree.kth_smallest(0, 3, 1);  // 4
-    tree.set(2, median < 5 ? 5 : 9);         // [4, 1, 5]
-    assert(tree.sum_k_largest(0, 3, 2) == 9);
+    int median = wm.kth_smallest(0, 3, 1);  // 4
+    wm.set(2, median < 5 ? 5 : 9);         // [4, 1, 5]
+    assert(wm.sum_k_largest(0, 3, 2) == 9);
 
-    tree.set_weight(2, 100);  // key 5 now has weight 100
-    assert(tree.sum_k_largest(0, 3, 2) == 104);
-    assert(tree.min_count_largest_sum_at_least(0, 3, 101) == 2);
+    wm.set_weight(2, 100);  // key 5 now has weight 100
+    assert(wm.sum_k_largest(0, 3, 2) == 104);
+    assert(wm.min_count_largest_sum_at_least(0, 3, 101) == 2);
 }
 ```
 
