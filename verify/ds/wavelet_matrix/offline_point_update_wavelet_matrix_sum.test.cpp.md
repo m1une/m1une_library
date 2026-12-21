@@ -637,119 +637,118 @@ data:
     \ 3, 1) == 2'000'000'000LL);\n\n    OfflinePointUpdateWaveletMatrixSum<int, int>\
     \ narrow(keys, {});\n    static_assert(std::is_same_v<decltype(narrow.range_sum(0,\
     \ 3)), int>);\n    assert(narrow.range_sum(0, 3) == 1);\n}\n\nvoid test_weight_replacement()\
-    \ {\n    using Tree = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int>;\n  \
-    \  constexpr auto low = std::numeric_limits<long long>::min();\n    constexpr\
-    \ auto high = std::numeric_limits<long long>::max();\n    Tree tree(std::vector<int>{0},\
-    \ std::vector<long long>{low}, {});\n    for (long long weight : {0LL, low, high,\
-    \ low, 0LL}) {\n        tree.set_weight(0, weight);\n        assert(tree.weight(0)\
-    \ == weight);\n        assert(tree.range_sum(0, 1) == weight);\n        assert(tree.sum_k_smallest(0,\
+    \ {\n    using WM = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int>;\n    constexpr\
+    \ auto low = std::numeric_limits<long long>::min();\n    constexpr auto high =\
+    \ std::numeric_limits<long long>::max();\n    WM wm(std::vector<int>{0}, std::vector<long\
+    \ long>{low}, {});\n    for (long long weight : {0LL, low, high, low, 0LL}) {\n\
+    \        wm.set_weight(0, weight);\n        assert(wm.weight(0) == weight);\n\
+    \        assert(wm.range_sum(0, 1) == weight);\n        assert(wm.sum_k_smallest(0,\
     \ 1, 1) == weight);\n    }\n\n    // Removing -1 before adding -2 would temporarily\
     \ exceed the sum type.\n    std::vector<int> keys(4, 0);\n    std::vector<long\
-    \ long> weights = {-1, high, 1, 0};\n    Tree same_sign(keys, weights, {});\n\
-    \    same_sign.set_weight(0, -2);\n    assert(same_sign.range_sum(0, 4) == high\
-    \ - 1);\n}\n\nusing Tree = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int,\
-    \ long long>;\n\nvoid check_range(\n    const Tree& tree, const std::vector<int>&\
-    \ keys,\n    const std::vector<long long>& weights, int left, int right,\n   \
-    \ int lower, int upper\n) {\n    std::vector<std::pair<int, int>> order;\n   \
-    \ long long total = 0, below_sum = 0, between_sum = 0;\n    int below = 0, between\
-    \ = 0;\n    std::optional<int> prev, next;\n    for (int i = left; i < right;\
-    \ ++i) {\n        order.emplace_back(keys[i], i);\n        total += weights[i];\n\
-    \        if (keys[i] < upper) {\n            ++below;\n            below_sum +=\
-    \ weights[i];\n            if (!prev || *prev < keys[i]) prev = keys[i];\n   \
-    \     }\n        if (lower <= keys[i] && keys[i] < upper) {\n            ++between;\n\
-    \            between_sum += weights[i];\n        }\n        if (lower <= keys[i]\
-    \ && (!next || keys[i] < *next)) next = keys[i];\n    }\n    assert(tree.rank(lower,\
-    \ right) ==\n           std::count(keys.begin(), keys.begin() + right, lower));\n\
-    \    assert(tree.range_freq(left, right, upper) == below);\n    assert(tree.range_freq(left,\
-    \ right, lower, upper) == between);\n    assert(tree.range_sum(left, right) ==\
-    \ total);\n    assert(tree.range_sum(left, right, upper) == below_sum);\n    assert(tree.range_sum(left,\
-    \ right, lower, upper) == between_sum);\n    assert(tree.prev_value(left, right,\
-    \ upper) == prev);\n    assert(tree.next_value(left, right, lower) == next);\n\
-    \n    std::sort(order.begin(), order.end());\n    bool nonnegative = std::all_of(weights.begin(),\
-    \ weights.end(),\n                                   [](long long w) { return\
-    \ w >= 0; });\n    for (bool largest : {false, true}) {\n        if (largest)\
-    \ std::reverse(order.begin(), order.end());\n        auto min_count = [&](long\
-    \ long target) {\n            return largest ? tree.min_count_largest_sum_at_least(left,\
-    \ right, target)\n                           : tree.min_count_smallest_sum_at_least(left,\
-    \ right, target);\n        };\n        long long sum = 0;\n        for (int k\
-    \ = 0; k <= right - left; ++k) {\n            assert((largest ? tree.sum_k_largest(left,\
-    \ right, k)\n                            : tree.sum_k_smallest(left, right, k))\
-    \ == sum);\n            if (k == right - left) break;\n            auto [key,\
-    \ position] = order[k];\n            assert((largest ? tree.kth_largest(left,\
-    \ right, k)\n                            : tree.kth_smallest(left, right, k))\
-    \ == key);\n            if (nonnegative && weights[position] > 0) {\n        \
-    \        // Both ends of the target interval must give the first such k.\n   \
-    \             assert(min_count(sum + 1) == k + 1);\n                assert(min_count(sum\
-    \ + weights[position]) == k + 1);\n            }\n            sum += weights[position];\n\
-    \        }\n        if (nonnegative) assert(!min_count(total + 1));\n    }\n}\n\
-    \nvoid test_randomized() {\n    std::mt19937 rng(712367);\n    for (int n = 0;\
-    \ n <= 16; ++n) {\n        for (bool allow_negative : {false, true}) {\n     \
-    \       std::vector<int> keys(n);\n            std::vector<long long> weights(n);\n\
-    \            std::vector<std::pair<int, int>> candidates;\n            for (int\
-    \ i = 0; i < n; ++i) {\n                keys[i] = int(rng() % 5) - 2;\n      \
-    \          weights[i] = i % 3 == 1 ? 1LL << 34 : 0;\n                for (int\
-    \ j = 0; j < 4; ++j) {\n                    candidates.emplace_back(i, int(rng()\
-    \ % 7) - 3);\n                }\n            }\n            Tree tree(keys, weights,\
-    \ candidates);\n            assert(tree.size() == n && tree.empty() == (n == 0));\n\
-    \            check_range(tree, keys, weights, 0, n, -1, 2);\n            for (int\
-    \ step = 0; n && step < 50; ++step) {\n                auto [i, key] = candidates[rng()\
-    \ % candidates.size()];\n                long long w = int(rng() % 9) - (allow_negative\
-    \ ? 4 : 0);\n                switch (step % 5) {\n                    case 0:\n\
-    \                        if (key < 0 && !allow_negative) continue;\n         \
-    \               tree.set(i, key);\n                        keys[i] = key;\n  \
-    \                      weights[i] = key;\n                        break;\n   \
-    \                 case 1:\n                        tree.set(i, key, w);\n    \
-    \                    keys[i] = key;\n                        weights[i] = w;\n\
-    \                        break;\n                    case 2:\n               \
-    \         tree.set_value(i, key);\n                        keys[i] = key;\n  \
-    \                      break;\n                    case 3:\n                 \
-    \       tree.set_weight(i, w);\n                        weights[i] = w;\n    \
-    \                    break;\n                    case 4:\n                   \
-    \     tree.add_weight(i, w - weights[i]);\n                        weights[i]\
-    \ = w;\n                        break;\n                }\n                assert(tree[i]\
-    \ == keys[i] && tree.weight(i) == weights[i]);\n                assert(tree.get(i)\
-    \ == std::make_pair(keys[i], weights[i]));\n                int left = rng() %\
-    \ (n + 1), right = rng() % (n + 1);\n                if (left > right) std::swap(left,\
-    \ right);\n                int lower = int(rng() % 9) - 4, upper = int(rng() %\
-    \ 9) - 4;\n                check_range(tree, keys, weights, left, right, lower,\
-    \ upper);\n                check_range(tree, keys, weights, 0, n, lower, upper);\n\
-    \            }\n        }\n    }\n}\n\nstruct Key {\n    int value;\n    bool\
-    \ operator<(Key other) const { return value < other.value; }\n};\n\nstruct Weight\
-    \ {\n    int value = 0;\n    Weight operator+(Weight rhs) const { return {value\
-    \ + rhs.value}; }\n    Weight operator-(Weight rhs) const { return {value - rhs.value};\
-    \ }\n    bool operator<(Weight rhs) const { return value < rhs.value; }\n};\n\n\
-    void test_custom_types() {\n    using m1une::ds::OfflinePointUpdateWaveletMatrixSum;\n\
+    \ long> weights = {-1, high, 1, 0};\n    WM same_sign(keys, weights, {});\n  \
+    \  same_sign.set_weight(0, -2);\n    assert(same_sign.range_sum(0, 4) == high\
+    \ - 1);\n}\n\nusing WM = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int, long\
+    \ long>;\n\nvoid check_range(\n    const WM& wm, const std::vector<int>& keys,\n\
+    \    const std::vector<long long>& weights, int left, int right,\n    int lower,\
+    \ int upper\n) {\n    std::vector<std::pair<int, int>> order;\n    long long total\
+    \ = 0, below_sum = 0, between_sum = 0;\n    int below = 0, between = 0;\n    std::optional<int>\
+    \ prev, next;\n    for (int i = left; i < right; ++i) {\n        order.emplace_back(keys[i],\
+    \ i);\n        total += weights[i];\n        if (keys[i] < upper) {\n        \
+    \    ++below;\n            below_sum += weights[i];\n            if (!prev ||\
+    \ *prev < keys[i]) prev = keys[i];\n        }\n        if (lower <= keys[i] &&\
+    \ keys[i] < upper) {\n            ++between;\n            between_sum += weights[i];\n\
+    \        }\n        if (lower <= keys[i] && (!next || keys[i] < *next)) next =\
+    \ keys[i];\n    }\n    assert(wm.rank(lower, right) ==\n           std::count(keys.begin(),\
+    \ keys.begin() + right, lower));\n    assert(wm.range_freq(left, right, upper)\
+    \ == below);\n    assert(wm.range_freq(left, right, lower, upper) == between);\n\
+    \    assert(wm.range_sum(left, right) == total);\n    assert(wm.range_sum(left,\
+    \ right, upper) == below_sum);\n    assert(wm.range_sum(left, right, lower, upper)\
+    \ == between_sum);\n    assert(wm.prev_value(left, right, upper) == prev);\n \
+    \   assert(wm.next_value(left, right, lower) == next);\n\n    std::sort(order.begin(),\
+    \ order.end());\n    bool nonnegative = std::all_of(weights.begin(), weights.end(),\n\
+    \                                   [](long long w) { return w >= 0; });\n   \
+    \ for (bool largest : {false, true}) {\n        if (largest) std::reverse(order.begin(),\
+    \ order.end());\n        auto min_count = [&](long long target) {\n          \
+    \  return largest ? wm.min_count_largest_sum_at_least(left, right, target)\n \
+    \                          : wm.min_count_smallest_sum_at_least(left, right, target);\n\
+    \        };\n        long long sum = 0;\n        for (int k = 0; k <= right -\
+    \ left; ++k) {\n            assert((largest ? wm.sum_k_largest(left, right, k)\n\
+    \                            : wm.sum_k_smallest(left, right, k)) == sum);\n \
+    \           if (k == right - left) break;\n            auto [key, position] =\
+    \ order[k];\n            assert((largest ? wm.kth_largest(left, right, k)\n  \
+    \                          : wm.kth_smallest(left, right, k)) == key);\n     \
+    \       if (nonnegative && weights[position] > 0) {\n                // Both ends\
+    \ of the target interval must give the first such k.\n                assert(min_count(sum\
+    \ + 1) == k + 1);\n                assert(min_count(sum + weights[position]) ==\
+    \ k + 1);\n            }\n            sum += weights[position];\n        }\n \
+    \       if (nonnegative) assert(!min_count(total + 1));\n    }\n}\n\nvoid test_randomized()\
+    \ {\n    std::mt19937 rng(712367);\n    for (int n = 0; n <= 16; ++n) {\n    \
+    \    for (bool allow_negative : {false, true}) {\n            std::vector<int>\
+    \ keys(n);\n            std::vector<long long> weights(n);\n            std::vector<std::pair<int,\
+    \ int>> candidates;\n            for (int i = 0; i < n; ++i) {\n             \
+    \   keys[i] = int(rng() % 5) - 2;\n                weights[i] = i % 3 == 1 ? 1LL\
+    \ << 34 : 0;\n                for (int j = 0; j < 4; ++j) {\n                \
+    \    candidates.emplace_back(i, int(rng() % 7) - 3);\n                }\n    \
+    \        }\n            WM wm(keys, weights, candidates);\n            assert(wm.size()\
+    \ == n && wm.empty() == (n == 0));\n            check_range(wm, keys, weights,\
+    \ 0, n, -1, 2);\n            for (int step = 0; n && step < 50; ++step) {\n  \
+    \              auto [i, key] = candidates[rng() % candidates.size()];\n      \
+    \          long long w = int(rng() % 9) - (allow_negative ? 4 : 0);\n        \
+    \        switch (step % 5) {\n                    case 0:\n                  \
+    \      if (key < 0 && !allow_negative) continue;\n                        wm.set(i,\
+    \ key);\n                        keys[i] = key;\n                        weights[i]\
+    \ = key;\n                        break;\n                    case 1:\n      \
+    \                  wm.set(i, key, w);\n                        keys[i] = key;\n\
+    \                        weights[i] = w;\n                        break;\n   \
+    \                 case 2:\n                        wm.set_value(i, key);\n   \
+    \                     keys[i] = key;\n                        break;\n       \
+    \             case 3:\n                        wm.set_weight(i, w);\n        \
+    \                weights[i] = w;\n                        break;\n           \
+    \         case 4:\n                        wm.add_weight(i, w - weights[i]);\n\
+    \                        weights[i] = w;\n                        break;\n   \
+    \             }\n                assert(wm[i] == keys[i] && wm.weight(i) == weights[i]);\n\
+    \                assert(wm.get(i) == std::make_pair(keys[i], weights[i]));\n \
+    \               int left = rng() % (n + 1), right = rng() % (n + 1);\n       \
+    \         if (left > right) std::swap(left, right);\n                int lower\
+    \ = int(rng() % 9) - 4, upper = int(rng() % 9) - 4;\n                check_range(wm,\
+    \ keys, weights, left, right, lower, upper);\n                check_range(wm,\
+    \ keys, weights, 0, n, lower, upper);\n            }\n        }\n    }\n}\n\n\
+    struct Key {\n    int value;\n    bool operator<(Key other) const { return value\
+    \ < other.value; }\n};\n\nstruct Weight {\n    int value = 0;\n    Weight operator+(Weight\
+    \ rhs) const { return {value + rhs.value}; }\n    Weight operator-(Weight rhs)\
+    \ const { return {value - rhs.value}; }\n    bool operator<(Weight rhs) const\
+    \ { return value < rhs.value; }\n};\n\nvoid test_custom_types() {\n    using m1une::ds::OfflinePointUpdateWaveletMatrixSum;\n\
     \    std::vector<Key> keys = {Key{2}, Key{1}, Key{1}};\n    std::vector<Weight>\
     \ weights = {Weight{4}, Weight{0}, Weight{3}};\n    std::vector<std::pair<int,\
     \ Key>> candidates;\n    candidates.emplace_back(0, Key{1});\n    OfflinePointUpdateWaveletMatrixSum\
-    \ tree(keys, weights, candidates);\n    static_assert(std::is_same_v<decltype(tree),\n\
-    \                  OfflinePointUpdateWaveletMatrixSum<Key, Weight>>);\n    tree.set_value(0,\
-    \ Key{1});\n    assert(tree.rank(Key{1}, 3) == 3);\n    assert(tree.sum_k_smallest(0,\
-    \ 3, 1).value == 4);\n    assert(tree.sum_k_largest(0, 3, 1).value == 3);\n  \
-    \  tree.add_weight(2, Weight{1});\n    assert(tree.min_count_largest_sum_at_least(0,\
-    \ 3, Weight{5}) == 3);\n\n    // The two-argument constructor only needs conversion\
-    \ to Sum.\n    OfflinePointUpdateWaveletMatrixSum<int, double> converted({3, 4},\
-    \ {});\n    assert(converted.range_sum(0, 2) == 7);\n}\n\nvoid test_block_boundaries()\
+    \ wm(keys, weights, candidates);\n    static_assert(std::is_same_v<decltype(wm),\n\
+    \                  OfflinePointUpdateWaveletMatrixSum<Key, Weight>>);\n    wm.set_value(0,\
+    \ Key{1});\n    assert(wm.rank(Key{1}, 3) == 3);\n    assert(wm.sum_k_smallest(0,\
+    \ 3, 1).value == 4);\n    assert(wm.sum_k_largest(0, 3, 1).value == 3);\n    wm.add_weight(2,\
+    \ Weight{1});\n    assert(wm.min_count_largest_sum_at_least(0, 3, Weight{5}) ==\
+    \ 3);\n\n    // The two-argument constructor only needs conversion to Sum.\n \
+    \   OfflinePointUpdateWaveletMatrixSum<int, double> converted({3, 4}, {});\n \
+    \   assert(converted.range_sum(0, 2) == 7);\n}\n\nvoid test_block_boundaries()\
     \ {\n    std::mt19937 rng(32);\n    for (int m : {63, 64, 65, 127, 128, 129, 1024})\
     \ {\n        std::vector<int> keys = {0, 1, 2, 3};\n        std::vector<long long>\
     \ weights = {0, 2, 0, 4};\n        std::vector<std::pair<int, int>> candidates;\n\
     \        for (int x = 0; x < m - 3; ++x) candidates.emplace_back(1, x);\n    \
     \    candidates.emplace_back(1, 2);\n        std::shuffle(candidates.begin(),\
-    \ candidates.end(), rng);\n        Tree tree(keys, weights, candidates);\n   \
-    \     for (int step = 0; step < 100; ++step) {\n            int x = step % 4 ==\
-    \ 0 ? 2 : int(rng() % (m - 3));\n            keys[1] = x;\n            if (step\
-    \ % 2) tree.set_value(1, x);\n            else tree.set(1, x, weights[1] = rng()\
-    \ % 8);\n            tree.set(1, x, weights[1]);\n            assert(tree.rank(x,\
-    \ 1, 3) == 1 + (x == 2));\n            check_range(tree, keys, weights, 0, 4,\
-    \ x, x + 1);\n        }\n    }\n\n    constexpr auto low = std::numeric_limits<long\
+    \ candidates.end(), rng);\n        WM wm(keys, weights, candidates);\n       \
+    \ for (int step = 0; step < 100; ++step) {\n            int x = step % 4 == 0\
+    \ ? 2 : int(rng() % (m - 3));\n            keys[1] = x;\n            if (step\
+    \ % 2) wm.set_value(1, x);\n            else wm.set(1, x, weights[1] = rng() %\
+    \ 8);\n            wm.set(1, x, weights[1]);\n            assert(wm.rank(x, 1,\
+    \ 3) == 1 + (x == 2));\n            check_range(wm, keys, weights, 0, 4, x, x\
+    \ + 1);\n        }\n    }\n\n    constexpr auto low = std::numeric_limits<long\
     \ long>::min();\n    constexpr auto high = std::numeric_limits<long long>::max();\n\
     \    std::vector<std::pair<int, int>> candidates;\n    candidates.emplace_back(0,\
-    \ 1);\n    Tree tree({0, 2, 3}, std::vector<long long>{low, 0, 0}, candidates);\n\
-    \    tree.set(0, 1, high);\n    assert(tree.sum_k_smallest(0, 3, 1) == high);\n\
-    \    assert(tree.min_count_largest_sum_at_least(0, 3, high) == 3);\n    tree.set(0,\
-    \ 0, low);\n    assert(tree.range_sum(0, 3, 1) == low);\n}\n\nstruct Query {\n\
-    \    int type, left, right, value;\n};\n\n}  // namespace\n\nint main() {\n  \
-    \  test_sum_types();\n    test_weight_replacement();\n    test_randomized();\n\
+    \ 1);\n    WM wm({0, 2, 3}, std::vector<long long>{low, 0, 0}, candidates);\n\
+    \    wm.set(0, 1, high);\n    assert(wm.sum_k_smallest(0, 3, 1) == high);\n  \
+    \  assert(wm.min_count_largest_sum_at_least(0, 3, high) == 3);\n    wm.set(0,\
+    \ 0, low);\n    assert(wm.range_sum(0, 3, 1) == low);\n}\n\nstruct Query {\n \
+    \   int type, left, right, value;\n};\n\n}  // namespace\n\nint main() {\n   \
+    \ test_sum_types();\n    test_weight_replacement();\n    test_randomized();\n\
     \    test_custom_types();\n    test_block_boundaries();\n    m1une::utilities::FastInput\
     \ input;\n    m1une::utilities::FastOutput output;\n    int n, q;\n    input >>\
     \ n >> q;\n    std::vector<int> values(n);\n    for (int& value : values) input\
@@ -757,9 +756,9 @@ data:
     \ int>> candidates;\n    for (auto& [type, left, right, value] : queries) {\n\
     \        input >> type >> left;\n        if (type == 1) input >> right;\n    \
     \    input >> value;\n        if (type == 0) candidates.emplace_back(left, value);\n\
-    \    }\n    Tree tree(values, candidates);\n    for (auto [type, left, right,\
-    \ value] : queries) {\n        if (type == 0) tree.set(left, value);\n       \
-    \ else output << tree.rank(value, left, right) << '\\n';\n    }\n}\n"
+    \    }\n    WM wm(values, candidates);\n    for (auto [type, left, right, value]\
+    \ : queries) {\n        if (type == 0) wm.set(left, value);\n        else output\
+    \ << wm.rank(value, left, right) << '\\n';\n    }\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/point_set_range_frequency\"\
     \n\n#define M1UNE_CHECK_WM_GAP\n#include \"../../../ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\
     \n#include \"../../../utilities/fast_io.hpp\"\n\n#include <algorithm>\n#include\
@@ -776,119 +775,118 @@ data:
     \ 3, 1) == 2'000'000'000LL);\n\n    OfflinePointUpdateWaveletMatrixSum<int, int>\
     \ narrow(keys, {});\n    static_assert(std::is_same_v<decltype(narrow.range_sum(0,\
     \ 3)), int>);\n    assert(narrow.range_sum(0, 3) == 1);\n}\n\nvoid test_weight_replacement()\
-    \ {\n    using Tree = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int>;\n  \
-    \  constexpr auto low = std::numeric_limits<long long>::min();\n    constexpr\
-    \ auto high = std::numeric_limits<long long>::max();\n    Tree tree(std::vector<int>{0},\
-    \ std::vector<long long>{low}, {});\n    for (long long weight : {0LL, low, high,\
-    \ low, 0LL}) {\n        tree.set_weight(0, weight);\n        assert(tree.weight(0)\
-    \ == weight);\n        assert(tree.range_sum(0, 1) == weight);\n        assert(tree.sum_k_smallest(0,\
+    \ {\n    using WM = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int>;\n    constexpr\
+    \ auto low = std::numeric_limits<long long>::min();\n    constexpr auto high =\
+    \ std::numeric_limits<long long>::max();\n    WM wm(std::vector<int>{0}, std::vector<long\
+    \ long>{low}, {});\n    for (long long weight : {0LL, low, high, low, 0LL}) {\n\
+    \        wm.set_weight(0, weight);\n        assert(wm.weight(0) == weight);\n\
+    \        assert(wm.range_sum(0, 1) == weight);\n        assert(wm.sum_k_smallest(0,\
     \ 1, 1) == weight);\n    }\n\n    // Removing -1 before adding -2 would temporarily\
     \ exceed the sum type.\n    std::vector<int> keys(4, 0);\n    std::vector<long\
-    \ long> weights = {-1, high, 1, 0};\n    Tree same_sign(keys, weights, {});\n\
-    \    same_sign.set_weight(0, -2);\n    assert(same_sign.range_sum(0, 4) == high\
-    \ - 1);\n}\n\nusing Tree = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int,\
-    \ long long>;\n\nvoid check_range(\n    const Tree& tree, const std::vector<int>&\
-    \ keys,\n    const std::vector<long long>& weights, int left, int right,\n   \
-    \ int lower, int upper\n) {\n    std::vector<std::pair<int, int>> order;\n   \
-    \ long long total = 0, below_sum = 0, between_sum = 0;\n    int below = 0, between\
-    \ = 0;\n    std::optional<int> prev, next;\n    for (int i = left; i < right;\
-    \ ++i) {\n        order.emplace_back(keys[i], i);\n        total += weights[i];\n\
-    \        if (keys[i] < upper) {\n            ++below;\n            below_sum +=\
-    \ weights[i];\n            if (!prev || *prev < keys[i]) prev = keys[i];\n   \
-    \     }\n        if (lower <= keys[i] && keys[i] < upper) {\n            ++between;\n\
-    \            between_sum += weights[i];\n        }\n        if (lower <= keys[i]\
-    \ && (!next || keys[i] < *next)) next = keys[i];\n    }\n    assert(tree.rank(lower,\
-    \ right) ==\n           std::count(keys.begin(), keys.begin() + right, lower));\n\
-    \    assert(tree.range_freq(left, right, upper) == below);\n    assert(tree.range_freq(left,\
-    \ right, lower, upper) == between);\n    assert(tree.range_sum(left, right) ==\
-    \ total);\n    assert(tree.range_sum(left, right, upper) == below_sum);\n    assert(tree.range_sum(left,\
-    \ right, lower, upper) == between_sum);\n    assert(tree.prev_value(left, right,\
-    \ upper) == prev);\n    assert(tree.next_value(left, right, lower) == next);\n\
-    \n    std::sort(order.begin(), order.end());\n    bool nonnegative = std::all_of(weights.begin(),\
-    \ weights.end(),\n                                   [](long long w) { return\
-    \ w >= 0; });\n    for (bool largest : {false, true}) {\n        if (largest)\
-    \ std::reverse(order.begin(), order.end());\n        auto min_count = [&](long\
-    \ long target) {\n            return largest ? tree.min_count_largest_sum_at_least(left,\
-    \ right, target)\n                           : tree.min_count_smallest_sum_at_least(left,\
-    \ right, target);\n        };\n        long long sum = 0;\n        for (int k\
-    \ = 0; k <= right - left; ++k) {\n            assert((largest ? tree.sum_k_largest(left,\
-    \ right, k)\n                            : tree.sum_k_smallest(left, right, k))\
-    \ == sum);\n            if (k == right - left) break;\n            auto [key,\
-    \ position] = order[k];\n            assert((largest ? tree.kth_largest(left,\
-    \ right, k)\n                            : tree.kth_smallest(left, right, k))\
-    \ == key);\n            if (nonnegative && weights[position] > 0) {\n        \
-    \        // Both ends of the target interval must give the first such k.\n   \
-    \             assert(min_count(sum + 1) == k + 1);\n                assert(min_count(sum\
-    \ + weights[position]) == k + 1);\n            }\n            sum += weights[position];\n\
-    \        }\n        if (nonnegative) assert(!min_count(total + 1));\n    }\n}\n\
-    \nvoid test_randomized() {\n    std::mt19937 rng(712367);\n    for (int n = 0;\
-    \ n <= 16; ++n) {\n        for (bool allow_negative : {false, true}) {\n     \
-    \       std::vector<int> keys(n);\n            std::vector<long long> weights(n);\n\
-    \            std::vector<std::pair<int, int>> candidates;\n            for (int\
-    \ i = 0; i < n; ++i) {\n                keys[i] = int(rng() % 5) - 2;\n      \
-    \          weights[i] = i % 3 == 1 ? 1LL << 34 : 0;\n                for (int\
-    \ j = 0; j < 4; ++j) {\n                    candidates.emplace_back(i, int(rng()\
-    \ % 7) - 3);\n                }\n            }\n            Tree tree(keys, weights,\
-    \ candidates);\n            assert(tree.size() == n && tree.empty() == (n == 0));\n\
-    \            check_range(tree, keys, weights, 0, n, -1, 2);\n            for (int\
-    \ step = 0; n && step < 50; ++step) {\n                auto [i, key] = candidates[rng()\
-    \ % candidates.size()];\n                long long w = int(rng() % 9) - (allow_negative\
-    \ ? 4 : 0);\n                switch (step % 5) {\n                    case 0:\n\
-    \                        if (key < 0 && !allow_negative) continue;\n         \
-    \               tree.set(i, key);\n                        keys[i] = key;\n  \
-    \                      weights[i] = key;\n                        break;\n   \
-    \                 case 1:\n                        tree.set(i, key, w);\n    \
-    \                    keys[i] = key;\n                        weights[i] = w;\n\
-    \                        break;\n                    case 2:\n               \
-    \         tree.set_value(i, key);\n                        keys[i] = key;\n  \
-    \                      break;\n                    case 3:\n                 \
-    \       tree.set_weight(i, w);\n                        weights[i] = w;\n    \
-    \                    break;\n                    case 4:\n                   \
-    \     tree.add_weight(i, w - weights[i]);\n                        weights[i]\
-    \ = w;\n                        break;\n                }\n                assert(tree[i]\
-    \ == keys[i] && tree.weight(i) == weights[i]);\n                assert(tree.get(i)\
-    \ == std::make_pair(keys[i], weights[i]));\n                int left = rng() %\
-    \ (n + 1), right = rng() % (n + 1);\n                if (left > right) std::swap(left,\
-    \ right);\n                int lower = int(rng() % 9) - 4, upper = int(rng() %\
-    \ 9) - 4;\n                check_range(tree, keys, weights, left, right, lower,\
-    \ upper);\n                check_range(tree, keys, weights, 0, n, lower, upper);\n\
-    \            }\n        }\n    }\n}\n\nstruct Key {\n    int value;\n    bool\
-    \ operator<(Key other) const { return value < other.value; }\n};\n\nstruct Weight\
-    \ {\n    int value = 0;\n    Weight operator+(Weight rhs) const { return {value\
-    \ + rhs.value}; }\n    Weight operator-(Weight rhs) const { return {value - rhs.value};\
-    \ }\n    bool operator<(Weight rhs) const { return value < rhs.value; }\n};\n\n\
-    void test_custom_types() {\n    using m1une::ds::OfflinePointUpdateWaveletMatrixSum;\n\
+    \ long> weights = {-1, high, 1, 0};\n    WM same_sign(keys, weights, {});\n  \
+    \  same_sign.set_weight(0, -2);\n    assert(same_sign.range_sum(0, 4) == high\
+    \ - 1);\n}\n\nusing WM = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int, long\
+    \ long>;\n\nvoid check_range(\n    const WM& wm, const std::vector<int>& keys,\n\
+    \    const std::vector<long long>& weights, int left, int right,\n    int lower,\
+    \ int upper\n) {\n    std::vector<std::pair<int, int>> order;\n    long long total\
+    \ = 0, below_sum = 0, between_sum = 0;\n    int below = 0, between = 0;\n    std::optional<int>\
+    \ prev, next;\n    for (int i = left; i < right; ++i) {\n        order.emplace_back(keys[i],\
+    \ i);\n        total += weights[i];\n        if (keys[i] < upper) {\n        \
+    \    ++below;\n            below_sum += weights[i];\n            if (!prev ||\
+    \ *prev < keys[i]) prev = keys[i];\n        }\n        if (lower <= keys[i] &&\
+    \ keys[i] < upper) {\n            ++between;\n            between_sum += weights[i];\n\
+    \        }\n        if (lower <= keys[i] && (!next || keys[i] < *next)) next =\
+    \ keys[i];\n    }\n    assert(wm.rank(lower, right) ==\n           std::count(keys.begin(),\
+    \ keys.begin() + right, lower));\n    assert(wm.range_freq(left, right, upper)\
+    \ == below);\n    assert(wm.range_freq(left, right, lower, upper) == between);\n\
+    \    assert(wm.range_sum(left, right) == total);\n    assert(wm.range_sum(left,\
+    \ right, upper) == below_sum);\n    assert(wm.range_sum(left, right, lower, upper)\
+    \ == between_sum);\n    assert(wm.prev_value(left, right, upper) == prev);\n \
+    \   assert(wm.next_value(left, right, lower) == next);\n\n    std::sort(order.begin(),\
+    \ order.end());\n    bool nonnegative = std::all_of(weights.begin(), weights.end(),\n\
+    \                                   [](long long w) { return w >= 0; });\n   \
+    \ for (bool largest : {false, true}) {\n        if (largest) std::reverse(order.begin(),\
+    \ order.end());\n        auto min_count = [&](long long target) {\n          \
+    \  return largest ? wm.min_count_largest_sum_at_least(left, right, target)\n \
+    \                          : wm.min_count_smallest_sum_at_least(left, right, target);\n\
+    \        };\n        long long sum = 0;\n        for (int k = 0; k <= right -\
+    \ left; ++k) {\n            assert((largest ? wm.sum_k_largest(left, right, k)\n\
+    \                            : wm.sum_k_smallest(left, right, k)) == sum);\n \
+    \           if (k == right - left) break;\n            auto [key, position] =\
+    \ order[k];\n            assert((largest ? wm.kth_largest(left, right, k)\n  \
+    \                          : wm.kth_smallest(left, right, k)) == key);\n     \
+    \       if (nonnegative && weights[position] > 0) {\n                // Both ends\
+    \ of the target interval must give the first such k.\n                assert(min_count(sum\
+    \ + 1) == k + 1);\n                assert(min_count(sum + weights[position]) ==\
+    \ k + 1);\n            }\n            sum += weights[position];\n        }\n \
+    \       if (nonnegative) assert(!min_count(total + 1));\n    }\n}\n\nvoid test_randomized()\
+    \ {\n    std::mt19937 rng(712367);\n    for (int n = 0; n <= 16; ++n) {\n    \
+    \    for (bool allow_negative : {false, true}) {\n            std::vector<int>\
+    \ keys(n);\n            std::vector<long long> weights(n);\n            std::vector<std::pair<int,\
+    \ int>> candidates;\n            for (int i = 0; i < n; ++i) {\n             \
+    \   keys[i] = int(rng() % 5) - 2;\n                weights[i] = i % 3 == 1 ? 1LL\
+    \ << 34 : 0;\n                for (int j = 0; j < 4; ++j) {\n                \
+    \    candidates.emplace_back(i, int(rng() % 7) - 3);\n                }\n    \
+    \        }\n            WM wm(keys, weights, candidates);\n            assert(wm.size()\
+    \ == n && wm.empty() == (n == 0));\n            check_range(wm, keys, weights,\
+    \ 0, n, -1, 2);\n            for (int step = 0; n && step < 50; ++step) {\n  \
+    \              auto [i, key] = candidates[rng() % candidates.size()];\n      \
+    \          long long w = int(rng() % 9) - (allow_negative ? 4 : 0);\n        \
+    \        switch (step % 5) {\n                    case 0:\n                  \
+    \      if (key < 0 && !allow_negative) continue;\n                        wm.set(i,\
+    \ key);\n                        keys[i] = key;\n                        weights[i]\
+    \ = key;\n                        break;\n                    case 1:\n      \
+    \                  wm.set(i, key, w);\n                        keys[i] = key;\n\
+    \                        weights[i] = w;\n                        break;\n   \
+    \                 case 2:\n                        wm.set_value(i, key);\n   \
+    \                     keys[i] = key;\n                        break;\n       \
+    \             case 3:\n                        wm.set_weight(i, w);\n        \
+    \                weights[i] = w;\n                        break;\n           \
+    \         case 4:\n                        wm.add_weight(i, w - weights[i]);\n\
+    \                        weights[i] = w;\n                        break;\n   \
+    \             }\n                assert(wm[i] == keys[i] && wm.weight(i) == weights[i]);\n\
+    \                assert(wm.get(i) == std::make_pair(keys[i], weights[i]));\n \
+    \               int left = rng() % (n + 1), right = rng() % (n + 1);\n       \
+    \         if (left > right) std::swap(left, right);\n                int lower\
+    \ = int(rng() % 9) - 4, upper = int(rng() % 9) - 4;\n                check_range(wm,\
+    \ keys, weights, left, right, lower, upper);\n                check_range(wm,\
+    \ keys, weights, 0, n, lower, upper);\n            }\n        }\n    }\n}\n\n\
+    struct Key {\n    int value;\n    bool operator<(Key other) const { return value\
+    \ < other.value; }\n};\n\nstruct Weight {\n    int value = 0;\n    Weight operator+(Weight\
+    \ rhs) const { return {value + rhs.value}; }\n    Weight operator-(Weight rhs)\
+    \ const { return {value - rhs.value}; }\n    bool operator<(Weight rhs) const\
+    \ { return value < rhs.value; }\n};\n\nvoid test_custom_types() {\n    using m1une::ds::OfflinePointUpdateWaveletMatrixSum;\n\
     \    std::vector<Key> keys = {Key{2}, Key{1}, Key{1}};\n    std::vector<Weight>\
     \ weights = {Weight{4}, Weight{0}, Weight{3}};\n    std::vector<std::pair<int,\
     \ Key>> candidates;\n    candidates.emplace_back(0, Key{1});\n    OfflinePointUpdateWaveletMatrixSum\
-    \ tree(keys, weights, candidates);\n    static_assert(std::is_same_v<decltype(tree),\n\
-    \                  OfflinePointUpdateWaveletMatrixSum<Key, Weight>>);\n    tree.set_value(0,\
-    \ Key{1});\n    assert(tree.rank(Key{1}, 3) == 3);\n    assert(tree.sum_k_smallest(0,\
-    \ 3, 1).value == 4);\n    assert(tree.sum_k_largest(0, 3, 1).value == 3);\n  \
-    \  tree.add_weight(2, Weight{1});\n    assert(tree.min_count_largest_sum_at_least(0,\
-    \ 3, Weight{5}) == 3);\n\n    // The two-argument constructor only needs conversion\
-    \ to Sum.\n    OfflinePointUpdateWaveletMatrixSum<int, double> converted({3, 4},\
-    \ {});\n    assert(converted.range_sum(0, 2) == 7);\n}\n\nvoid test_block_boundaries()\
+    \ wm(keys, weights, candidates);\n    static_assert(std::is_same_v<decltype(wm),\n\
+    \                  OfflinePointUpdateWaveletMatrixSum<Key, Weight>>);\n    wm.set_value(0,\
+    \ Key{1});\n    assert(wm.rank(Key{1}, 3) == 3);\n    assert(wm.sum_k_smallest(0,\
+    \ 3, 1).value == 4);\n    assert(wm.sum_k_largest(0, 3, 1).value == 3);\n    wm.add_weight(2,\
+    \ Weight{1});\n    assert(wm.min_count_largest_sum_at_least(0, 3, Weight{5}) ==\
+    \ 3);\n\n    // The two-argument constructor only needs conversion to Sum.\n \
+    \   OfflinePointUpdateWaveletMatrixSum<int, double> converted({3, 4}, {});\n \
+    \   assert(converted.range_sum(0, 2) == 7);\n}\n\nvoid test_block_boundaries()\
     \ {\n    std::mt19937 rng(32);\n    for (int m : {63, 64, 65, 127, 128, 129, 1024})\
     \ {\n        std::vector<int> keys = {0, 1, 2, 3};\n        std::vector<long long>\
     \ weights = {0, 2, 0, 4};\n        std::vector<std::pair<int, int>> candidates;\n\
     \        for (int x = 0; x < m - 3; ++x) candidates.emplace_back(1, x);\n    \
     \    candidates.emplace_back(1, 2);\n        std::shuffle(candidates.begin(),\
-    \ candidates.end(), rng);\n        Tree tree(keys, weights, candidates);\n   \
-    \     for (int step = 0; step < 100; ++step) {\n            int x = step % 4 ==\
-    \ 0 ? 2 : int(rng() % (m - 3));\n            keys[1] = x;\n            if (step\
-    \ % 2) tree.set_value(1, x);\n            else tree.set(1, x, weights[1] = rng()\
-    \ % 8);\n            tree.set(1, x, weights[1]);\n            assert(tree.rank(x,\
-    \ 1, 3) == 1 + (x == 2));\n            check_range(tree, keys, weights, 0, 4,\
-    \ x, x + 1);\n        }\n    }\n\n    constexpr auto low = std::numeric_limits<long\
+    \ candidates.end(), rng);\n        WM wm(keys, weights, candidates);\n       \
+    \ for (int step = 0; step < 100; ++step) {\n            int x = step % 4 == 0\
+    \ ? 2 : int(rng() % (m - 3));\n            keys[1] = x;\n            if (step\
+    \ % 2) wm.set_value(1, x);\n            else wm.set(1, x, weights[1] = rng() %\
+    \ 8);\n            wm.set(1, x, weights[1]);\n            assert(wm.rank(x, 1,\
+    \ 3) == 1 + (x == 2));\n            check_range(wm, keys, weights, 0, 4, x, x\
+    \ + 1);\n        }\n    }\n\n    constexpr auto low = std::numeric_limits<long\
     \ long>::min();\n    constexpr auto high = std::numeric_limits<long long>::max();\n\
     \    std::vector<std::pair<int, int>> candidates;\n    candidates.emplace_back(0,\
-    \ 1);\n    Tree tree({0, 2, 3}, std::vector<long long>{low, 0, 0}, candidates);\n\
-    \    tree.set(0, 1, high);\n    assert(tree.sum_k_smallest(0, 3, 1) == high);\n\
-    \    assert(tree.min_count_largest_sum_at_least(0, 3, high) == 3);\n    tree.set(0,\
-    \ 0, low);\n    assert(tree.range_sum(0, 3, 1) == low);\n}\n\nstruct Query {\n\
-    \    int type, left, right, value;\n};\n\n}  // namespace\n\nint main() {\n  \
-    \  test_sum_types();\n    test_weight_replacement();\n    test_randomized();\n\
+    \ 1);\n    WM wm({0, 2, 3}, std::vector<long long>{low, 0, 0}, candidates);\n\
+    \    wm.set(0, 1, high);\n    assert(wm.sum_k_smallest(0, 3, 1) == high);\n  \
+    \  assert(wm.min_count_largest_sum_at_least(0, 3, high) == 3);\n    wm.set(0,\
+    \ 0, low);\n    assert(wm.range_sum(0, 3, 1) == low);\n}\n\nstruct Query {\n \
+    \   int type, left, right, value;\n};\n\n}  // namespace\n\nint main() {\n   \
+    \ test_sum_types();\n    test_weight_replacement();\n    test_randomized();\n\
     \    test_custom_types();\n    test_block_boundaries();\n    m1une::utilities::FastInput\
     \ input;\n    m1une::utilities::FastOutput output;\n    int n, q;\n    input >>\
     \ n >> q;\n    std::vector<int> values(n);\n    for (int& value : values) input\
@@ -896,9 +894,9 @@ data:
     \ int>> candidates;\n    for (auto& [type, left, right, value] : queries) {\n\
     \        input >> type >> left;\n        if (type == 1) input >> right;\n    \
     \    input >> value;\n        if (type == 0) candidates.emplace_back(left, value);\n\
-    \    }\n    Tree tree(values, candidates);\n    for (auto [type, left, right,\
-    \ value] : queries) {\n        if (type == 0) tree.set(left, value);\n       \
-    \ else output << tree.rank(value, left, right) << '\\n';\n    }\n}\n"
+    \    }\n    WM wm(values, candidates);\n    for (auto [type, left, right, value]\
+    \ : queries) {\n        if (type == 0) wm.set(left, value);\n        else output\
+    \ << wm.rank(value, left, right) << '\\n';\n    }\n}\n"
   dependsOn:
   - ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp
   - ds/detail/wavelet_matrix_bit_vector.hpp
@@ -906,7 +904,7 @@ data:
   isVerificationFile: true
   path: verify/ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-12-21 23:08:19+09:00'
+  timestamp: '2026-12-21 23:34:26+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.test.cpp

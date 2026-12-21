@@ -1837,7 +1837,7 @@ data:
     \    report(start, checksum, seg.node_count());\n    return 0;\n}\n\n// One process\
     \ per distribution and seed. Times are in milliseconds.\n// near preserves weights\
     \ in the mixed workload, near_w replaces them.\nint wavelet_matrix(const std::string&\
-    \ mode, unsigned seed) {\n    using Tree = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int>;\n\
+    \ mode, unsigned seed) {\n    using WM = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int>;\n\
     \    constexpr int n = 200000, u = n, q = n;\n    struct Query {\n        int\
     \ l, r, k, x;\n    };\n    if (mode != \"wide\" && mode != \"tiny\" && mode !=\
     \ \"hot\" && mode != \"near\" &&\n        mode != \"near_w\")\n        return\
@@ -1855,26 +1855,26 @@ data:
     \ bool near = mode == \"near\";\n\n    Clock::time_point start;\n    auto lap\
     \ = [&] {\n        auto end = Clock::now();\n        std::printf(\",%.3f\",\n\
     \                    std::chrono::duration<double, std::milli>(end - start).count());\n\
-    \        start = Clock::now();\n    };\n\n    start = Clock::now();\n    Tree\
-    \ t(a, w, c);\n    lap();\n    Checksum hash = 0;\n    auto take = [&](long long\
-    \ x) { hash = hash * 1000003 + x; };\n    auto reset = [&] {\n        for (auto\
-    \ [i, x] : c) {\n            take(t[i]);\n            take(t.weight(i));\n   \
-    \     }\n        for (auto [i, x] : c) t.set(i, a[i], w[i]);\n        start =\
-    \ Clock::now();\n    };\n    for (auto [i, x] : c) t.set(i, x, x % 1000);\n  \
-    \  lap();\n    reset();\n    for (auto [i, x] : c) t.set_value(i, x);\n    lap();\n\
-    \    reset();\n    for (auto [i, x] : c) t.set_weight(i, x % 1000);\n    lap();\n\
-    \    reset();\n    for (auto [l, r, k, x] : queries) take(t.kth_smallest(l, r,\
-    \ k));\n    lap();\n    for (auto [l, r, k, x] : queries) take(t.sum_k_smallest(l,\
-    \ r, k));\n    lap();\n    for (auto [l, r, k, x] : queries) take(t.range_freq(l,\
-    \ r, x));\n    lap();\n    for (auto [l, r, k, x] : queries) take(t.range_sum(l,\
-    \ r, x));\n    lap();\n    for (auto [l, r, k, x] : queries) take(t.rank(a[l],\
-    \ l, r));\n    lap();\n    for (int j = 0; j < u; ++j) {\n        auto [i, y]\
-    \ = c[j];\n        if (near)\n            t.set_value(i, y);\n        else\n \
-    \           t.set(i, y, y % 1000);\n        auto [l, r, k, x] = queries[j];\n\
-    \        switch (j % 4) {\n            case 0:\n                take(t.kth_smallest(l,\
-    \ r, k));\n                break;\n            case 1:\n                take(t.sum_k_smallest(l,\
-    \ r, k));\n                break;\n            case 2:\n                take(t.range_freq(l,\
-    \ r, x));\n                break;\n            case 3:\n                take(t.range_sum(l,\
+    \        start = Clock::now();\n    };\n\n    start = Clock::now();\n    WM wm(a,\
+    \ w, c);\n    lap();\n    Checksum hash = 0;\n    auto take = [&](long long x)\
+    \ { hash = hash * 1000003 + x; };\n    auto reset = [&] {\n        for (auto [i,\
+    \ x] : c) {\n            take(wm[i]);\n            take(wm.weight(i));\n     \
+    \   }\n        for (auto [i, x] : c) wm.set(i, a[i], w[i]);\n        start = Clock::now();\n\
+    \    };\n    for (auto [i, x] : c) wm.set(i, x, x % 1000);\n    lap();\n    reset();\n\
+    \    for (auto [i, x] : c) wm.set_value(i, x);\n    lap();\n    reset();\n   \
+    \ for (auto [i, x] : c) wm.set_weight(i, x % 1000);\n    lap();\n    reset();\n\
+    \    for (auto [l, r, k, x] : queries) take(wm.kth_smallest(l, r, k));\n    lap();\n\
+    \    for (auto [l, r, k, x] : queries) take(wm.sum_k_smallest(l, r, k));\n   \
+    \ lap();\n    for (auto [l, r, k, x] : queries) take(wm.range_freq(l, r, x));\n\
+    \    lap();\n    for (auto [l, r, k, x] : queries) take(wm.range_sum(l, r, x));\n\
+    \    lap();\n    for (auto [l, r, k, x] : queries) take(wm.rank(a[l], l, r));\n\
+    \    lap();\n    for (int j = 0; j < u; ++j) {\n        auto [i, y] = c[j];\n\
+    \        if (near)\n            wm.set_value(i, y);\n        else\n          \
+    \  wm.set(i, y, y % 1000);\n        auto [l, r, k, x] = queries[j];\n        switch\
+    \ (j % 4) {\n            case 0:\n                take(wm.kth_smallest(l, r, k));\n\
+    \                break;\n            case 1:\n                take(wm.sum_k_smallest(l,\
+    \ r, k));\n                break;\n            case 2:\n                take(wm.range_freq(l,\
+    \ r, x));\n                break;\n            case 3:\n                take(wm.range_sum(l,\
     \ r, x));\n                break;\n        }\n    }\n    lap();\n    std::printf(\"\
     ,%.2f,%llu\\n\", peak_mib(), hash);\n    return 0;\n}\n\nint main(int argc, char**\
     \ argv) {\n    std::string_view mode = argc > 1 ? argv[1] : \"\";\n    if (argc\
@@ -1929,7 +1929,7 @@ data:
     \    report(start, checksum, seg.node_count());\n    return 0;\n}\n\n// One process\
     \ per distribution and seed. Times are in milliseconds.\n// near preserves weights\
     \ in the mixed workload, near_w replaces them.\nint wavelet_matrix(const std::string&\
-    \ mode, unsigned seed) {\n    using Tree = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int>;\n\
+    \ mode, unsigned seed) {\n    using WM = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int>;\n\
     \    constexpr int n = 200000, u = n, q = n;\n    struct Query {\n        int\
     \ l, r, k, x;\n    };\n    if (mode != \"wide\" && mode != \"tiny\" && mode !=\
     \ \"hot\" && mode != \"near\" &&\n        mode != \"near_w\")\n        return\
@@ -1947,26 +1947,26 @@ data:
     \ bool near = mode == \"near\";\n\n    Clock::time_point start;\n    auto lap\
     \ = [&] {\n        auto end = Clock::now();\n        std::printf(\",%.3f\",\n\
     \                    std::chrono::duration<double, std::milli>(end - start).count());\n\
-    \        start = Clock::now();\n    };\n\n    start = Clock::now();\n    Tree\
-    \ t(a, w, c);\n    lap();\n    Checksum hash = 0;\n    auto take = [&](long long\
-    \ x) { hash = hash * 1000003 + x; };\n    auto reset = [&] {\n        for (auto\
-    \ [i, x] : c) {\n            take(t[i]);\n            take(t.weight(i));\n   \
-    \     }\n        for (auto [i, x] : c) t.set(i, a[i], w[i]);\n        start =\
-    \ Clock::now();\n    };\n    for (auto [i, x] : c) t.set(i, x, x % 1000);\n  \
-    \  lap();\n    reset();\n    for (auto [i, x] : c) t.set_value(i, x);\n    lap();\n\
-    \    reset();\n    for (auto [i, x] : c) t.set_weight(i, x % 1000);\n    lap();\n\
-    \    reset();\n    for (auto [l, r, k, x] : queries) take(t.kth_smallest(l, r,\
-    \ k));\n    lap();\n    for (auto [l, r, k, x] : queries) take(t.sum_k_smallest(l,\
-    \ r, k));\n    lap();\n    for (auto [l, r, k, x] : queries) take(t.range_freq(l,\
-    \ r, x));\n    lap();\n    for (auto [l, r, k, x] : queries) take(t.range_sum(l,\
-    \ r, x));\n    lap();\n    for (auto [l, r, k, x] : queries) take(t.rank(a[l],\
-    \ l, r));\n    lap();\n    for (int j = 0; j < u; ++j) {\n        auto [i, y]\
-    \ = c[j];\n        if (near)\n            t.set_value(i, y);\n        else\n \
-    \           t.set(i, y, y % 1000);\n        auto [l, r, k, x] = queries[j];\n\
-    \        switch (j % 4) {\n            case 0:\n                take(t.kth_smallest(l,\
-    \ r, k));\n                break;\n            case 1:\n                take(t.sum_k_smallest(l,\
-    \ r, k));\n                break;\n            case 2:\n                take(t.range_freq(l,\
-    \ r, x));\n                break;\n            case 3:\n                take(t.range_sum(l,\
+    \        start = Clock::now();\n    };\n\n    start = Clock::now();\n    WM wm(a,\
+    \ w, c);\n    lap();\n    Checksum hash = 0;\n    auto take = [&](long long x)\
+    \ { hash = hash * 1000003 + x; };\n    auto reset = [&] {\n        for (auto [i,\
+    \ x] : c) {\n            take(wm[i]);\n            take(wm.weight(i));\n     \
+    \   }\n        for (auto [i, x] : c) wm.set(i, a[i], w[i]);\n        start = Clock::now();\n\
+    \    };\n    for (auto [i, x] : c) wm.set(i, x, x % 1000);\n    lap();\n    reset();\n\
+    \    for (auto [i, x] : c) wm.set_value(i, x);\n    lap();\n    reset();\n   \
+    \ for (auto [i, x] : c) wm.set_weight(i, x % 1000);\n    lap();\n    reset();\n\
+    \    for (auto [l, r, k, x] : queries) take(wm.kth_smallest(l, r, k));\n    lap();\n\
+    \    for (auto [l, r, k, x] : queries) take(wm.sum_k_smallest(l, r, k));\n   \
+    \ lap();\n    for (auto [l, r, k, x] : queries) take(wm.range_freq(l, r, x));\n\
+    \    lap();\n    for (auto [l, r, k, x] : queries) take(wm.range_sum(l, r, x));\n\
+    \    lap();\n    for (auto [l, r, k, x] : queries) take(wm.rank(a[l], l, r));\n\
+    \    lap();\n    for (int j = 0; j < u; ++j) {\n        auto [i, y] = c[j];\n\
+    \        if (near)\n            wm.set_value(i, y);\n        else\n          \
+    \  wm.set(i, y, y % 1000);\n        auto [l, r, k, x] = queries[j];\n        switch\
+    \ (j % 4) {\n            case 0:\n                take(wm.kth_smallest(l, r, k));\n\
+    \                break;\n            case 1:\n                take(wm.sum_k_smallest(l,\
+    \ r, k));\n                break;\n            case 2:\n                take(wm.range_freq(l,\
+    \ r, x));\n                break;\n            case 3:\n                take(wm.range_sum(l,\
     \ r, x));\n                break;\n        }\n    }\n    lap();\n    std::printf(\"\
     ,%.2f,%llu\\n\", peak_mib(), hash);\n    return 0;\n}\n\nint main(int argc, char**\
     \ argv) {\n    std::string_view mode = argc > 1 ? argv[1] : \"\";\n    if (argc\
@@ -2003,7 +2003,7 @@ data:
   isVerificationFile: false
   path: benchmarks/library.cpp
   requiredBy: []
-  timestamp: '2026-12-21 23:08:19+09:00'
+  timestamp: '2026-12-21 23:34:26+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: benchmarks/library.cpp
