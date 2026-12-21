@@ -28,6 +28,23 @@ compares insertions, undo operations and arbitrary deletions.
 | Undo Beats updates to a saved snapshot | [Rollback segment tree Beats](https://m1une.github.io/m1une_library/ds/segtree/rollback_segtree_beats.hpp) |
 | Apply range `chmin`, `chmax`, and addition with a ready-made numeric type | [ChminChmaxAddSegtree](https://m1une.github.io/m1une_library/ds/segtree/chmin_chmax_add_segtree.hpp) |
 
+### Choosing a Wavelet Matrix
+
+| Sequence and updates | Queries | Structure |
+| --- | --- | --- |
+| Static integral keys | Ranks, frequencies and order statistics | [WaveletMatrix](https://m1une.github.io/m1une_library/ds/wavelet_matrix/wavelet_matrix.hpp) |
+| Static integral keys and weights | Also sum by key interval or rank | [WaveletMatrixSum](https://m1une.github.io/m1une_library/ds/wavelet_matrix/wavelet_matrix_sum.hpp) |
+| Fixed positions, ordered keys registered per position, online key and weight changes | Counts, order statistics, sums and minimum counts to reach a weight | [OfflinePointUpdateWaveletMatrixSum](https://m1une.github.io/m1une_library/ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp) |
+| Integral keys, arbitrary assignments, insertions and erasures | Ranks, frequencies and order statistics | [DynamicWaveletMatrix](https://m1une.github.io/m1une_library/ds/wavelet_matrix/dynamic_wavelet_matrix.hpp) |
+| Dynamic integral keys with independent weights | Also sum by key interval or rank | [DynamicWaveletMatrixSum](https://m1une.github.io/m1une_library/ds/wavelet_matrix/dynamic_wavelet_matrix_sum.hpp) |
+| Static sequence of ordered pairs | Filter by index and first coordinate, count or select by second coordinate | [WaveletMatrix2D](https://m1une.github.io/m1une_library/ds/wavelet_matrix/wavelet_matrix_2d.hpp) |
+
+For fixed positions, estimate memory from the number of distinct
+(position, key) pairs. Only possible keys need registration. Weights,
+query bounds and operation order can depend on earlier answers. Use a
+dynamic variant when new keys can arrive without warning or positions
+can shift.
+
 {% assign home = site.pages | where: "layout", "toppage" | first %}
 {% for category in home.data.libraryCategories %}
 {% assign prefix = category.name | slice: 0, 3 %}

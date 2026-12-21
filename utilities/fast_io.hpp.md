@@ -292,9 +292,6 @@ data:
     path: verify/ds/range_query/merge_sort_tree_sum.test.cpp
     title: verify/ds/range_query/merge_sort_tree_sum.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp
-    title: verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp
-  - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
     title: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
   - icon: ':heavy_check_mark:'
@@ -405,6 +402,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/wavelet_matrix/dynamic_wavelet_matrix_sum.test.cpp
     title: verify/ds/wavelet_matrix/dynamic_wavelet_matrix_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.test.cpp
+    title: verify/ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/wavelet_matrix/wavelet_matrix.test.cpp
     title: verify/ds/wavelet_matrix/wavelet_matrix.test.cpp
@@ -1883,7 +1883,6 @@ data:
   - verify/ds/range_query/sqrt_decomposition.test.cpp
   - verify/ds/range_query/sliding_window_aggregation.test.cpp
   - verify/ds/range_query/cumulative_sum.test.cpp
-  - verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp
   - verify/ds/range_query/sqrt_tree.test.cpp
   - verify/ds/range_query/static_range_count_distinct.test.cpp
   - verify/ds/range_query/static_rectangle_sum.test.cpp
@@ -1902,6 +1901,7 @@ data:
   - verify/ds/interval_set/interval_map.test.cpp
   - verify/ds/persistent_release.test.cpp
   - verify/ds/persistent_cow.test.cpp
+  - verify/ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.test.cpp
   - verify/ds/wavelet_matrix/wavelet_matrix_2d.test.cpp
   - verify/ds/wavelet_matrix/wavelet_matrix_sum.test.cpp
   - verify/ds/wavelet_matrix/dynamic_wavelet_matrix.test.cpp

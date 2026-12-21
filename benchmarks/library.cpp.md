@@ -8,6 +8,9 @@ data:
     path: acted_monoid/range_affine_range_sum.hpp
     title: Range Affine Range Sum
   - icon: ':heavy_check_mark:'
+    path: ds/detail/wavelet_matrix_bit_vector.hpp
+    title: ds/detail/wavelet_matrix_bit_vector.hpp
+  - icon: ':heavy_check_mark:'
     path: ds/segtree/dynamic_lazy_segtree.hpp
     title: Dynamic Lazy Segment Tree
   - icon: ':heavy_check_mark:'
@@ -19,6 +22,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: ds/segtree/persistent_node_pool.hpp
     title: ds/segtree/persistent_node_pool.hpp
+  - icon: ':heavy_check_mark:'
+    path: ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp
+    title: Offline Point Update Wavelet Matrix with Sums
   - icon: ':heavy_check_mark:'
     path: math/fps/convolution.hpp
     title: Convolution
@@ -40,34 +46,35 @@ data:
     links: []
   bundledCode: "#line 1 \"benchmarks/library.cpp\"\n// Run each workload in its own\
     \ process to keep peak RSS independent.\n#include <algorithm>\n#include <chrono>\n\
-    #include <cstdio>\n#include <random>\n#include <string_view>\n#include <vector>\n\
-    #if defined(__APPLE__) || defined(__linux__)\n#include <sys/resource.h>\n#endif\n\
-    \n#line 1 \"acted_monoid/range_affine_range_sum.hpp\"\n\n\n\n#include <utility>\n\
-    \nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate <typename T>\nstruct\
-    \ RangeAffineRangeSumNode {\n    T sum;\n    long long size;\n};\n\n// Designed\
-    \ to accept Modint or similar types as T\ntemplate <typename T>\nstruct RangeAffineRangeSum\
-    \ {\n    using value_type = RangeAffineRangeSumNode<T>;\n    using operator_type\
-    \ = std::pair<T, T>;  // {a, b} for ax + b\n    static constexpr bool commutative\
-    \ = true;\n    static constexpr bool operator_commutative = false;\n\n    // Value\
-    \ Monoid\n    static constexpr value_type id() {\n        return {T(0), 0};\n\
-    \    }\n    static constexpr value_type op(const value_type& a, const value_type&\
-    \ b) {\n        return {a.sum + b.sum, a.size + b.size};\n    }\n    static constexpr\
-    \ long long size(const value_type& value) {\n        return value.size;\n    }\n\
-    \n    // Operator Monoid (Affine Composition)\n    // f(x) = a1*x + b1, g(x) =\
-    \ a2*x + b2\n    // f(g(x)) = a1*(a2*x + b2) + b1 = (a1*a2)*x + (a1*b2 + b1)\n\
-    \    static constexpr operator_type op_id() {\n        return {T(1), T(0)};\n\
-    \    }\n    static constexpr operator_type op_comp(const operator_type& f, const\
-    \ operator_type& g) {\n        return {f.first * g.first, f.first * g.second +\
-    \ f.second};\n    }\n\n    // Mapping\n    // \\sum (a*x_i + b) = a * \\sum x_i\
-    \ + b * size\n    static constexpr value_type mapping(const operator_type& f,\
-    \ const value_type& x) {\n        return {f.first * x.sum + f.second * T(x.size),\
-    \ x.size};\n    }\n\n    // Helper for initializing a leaf node\n    static constexpr\
-    \ value_type make(const T& val) {\n        return {val, 1};\n    }\n};\n\n}  //\
-    \ namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1 \"ds/segtree/dynamic_lazy_segtree.hpp\"\
-    \n\n\n\n#include <cassert>\n#include <concepts>\n#include <cstddef>\n#include\
-    \ <limits>\n#include <numeric>\n#include <type_traits>\n#line 11 \"ds/segtree/dynamic_lazy_segtree.hpp\"\
-    \n\n#line 1 \"acted_monoid/concept.hpp\"\n\n\n\n#line 5 \"acted_monoid/concept.hpp\"\
-    \n\nnamespace m1une {\nnamespace acted_monoid {\n\n// Concept defining the requirements\
+    #include <cstdio>\n#include <random>\n#include <string_view>\n#include <string>\n\
+    #include <utility>\n#include <vector>\n#if defined(__APPLE__) || defined(__linux__)\n\
+    #include <sys/resource.h>\n#endif\n\n#line 1 \"acted_monoid/range_affine_range_sum.hpp\"\
+    \n\n\n\n#line 5 \"acted_monoid/range_affine_range_sum.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace acted_monoid {\n\ntemplate <typename T>\nstruct RangeAffineRangeSumNode\
+    \ {\n    T sum;\n    long long size;\n};\n\n// Designed to accept Modint or similar\
+    \ types as T\ntemplate <typename T>\nstruct RangeAffineRangeSum {\n    using value_type\
+    \ = RangeAffineRangeSumNode<T>;\n    using operator_type = std::pair<T, T>;  //\
+    \ {a, b} for ax + b\n    static constexpr bool commutative = true;\n    static\
+    \ constexpr bool operator_commutative = false;\n\n    // Value Monoid\n    static\
+    \ constexpr value_type id() {\n        return {T(0), 0};\n    }\n    static constexpr\
+    \ value_type op(const value_type& a, const value_type& b) {\n        return {a.sum\
+    \ + b.sum, a.size + b.size};\n    }\n    static constexpr long long size(const\
+    \ value_type& value) {\n        return value.size;\n    }\n\n    // Operator Monoid\
+    \ (Affine Composition)\n    // f(x) = a1*x + b1, g(x) = a2*x + b2\n    // f(g(x))\
+    \ = a1*(a2*x + b2) + b1 = (a1*a2)*x + (a1*b2 + b1)\n    static constexpr operator_type\
+    \ op_id() {\n        return {T(1), T(0)};\n    }\n    static constexpr operator_type\
+    \ op_comp(const operator_type& f, const operator_type& g) {\n        return {f.first\
+    \ * g.first, f.first * g.second + f.second};\n    }\n\n    // Mapping\n    //\
+    \ \\sum (a*x_i + b) = a * \\sum x_i + b * size\n    static constexpr value_type\
+    \ mapping(const operator_type& f, const value_type& x) {\n        return {f.first\
+    \ * x.sum + f.second * T(x.size), x.size};\n    }\n\n    // Helper for initializing\
+    \ a leaf node\n    static constexpr value_type make(const T& val) {\n        return\
+    \ {val, 1};\n    }\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\
+    \n\n#line 1 \"ds/segtree/dynamic_lazy_segtree.hpp\"\n\n\n\n#include <cassert>\n\
+    #include <concepts>\n#include <cstddef>\n#include <limits>\n#include <numeric>\n\
+    #include <type_traits>\n#line 11 \"ds/segtree/dynamic_lazy_segtree.hpp\"\n\n#line\
+    \ 1 \"acted_monoid/concept.hpp\"\n\n\n\n#line 5 \"acted_monoid/concept.hpp\"\n\
+    \nnamespace m1une {\nnamespace acted_monoid {\n\n// Concept defining the requirements\
     \ for an Acted Monoid.\ntemplate <typename AM>\nconcept IsActedMonoid = requires(typename\
     \ AM::value_type a, typename AM::value_type b, typename AM::operator_type f,\n\
     \                                 typename AM::operator_type g) {\n    // 1. Value\
@@ -542,17 +549,337 @@ data:
     \ return left_bound();\n        T product = ActedMonoid::id();\n        return\
     \ min_left_node(_root, left_bound(), right_bound(), 0, right, product, ActedMonoid::op_id(),\
     \ predicate);\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line\
-    \ 1 \"math/fps/convolution.hpp\"\n\n\n\n#line 5 \"math/fps/convolution.hpp\"\n\
-    #include <array>\n#line 7 \"math/fps/convolution.hpp\"\n#include <cstdint>\n#include\
-    \ <cstring>\n#include <new>\n#line 13 \"math/fps/convolution.hpp\"\n\n#if defined(__GNUC__)\
-    \ && !defined(__clang__) && \\\n    (defined(__x86_64__) || defined(__i386__))\
-    \ && \\\n    !defined(M1UNE_FPS_DISABLE_X86_SIMD)\n#include <immintrin.h>\n#define\
-    \ M1UNE_FPS_HAS_X86_SIMD 1\n// Defer target selection until compilation. The documentation\
-    \ bundler uses\n// -fpreprocessed -dD, where a target pragma can inject extra\
-    \ macro lines.\n#pragma GCC push_options\n_Pragma(\"GCC target(\\\"avx2,bmi\\\"\
-    )\")\n#endif\n\n#line 1 \"math/fps/internal/ntt998_faster.hpp\"\n\n\n\n#ifdef\
-    \ M1UNE_FPS_HAS_X86_SIMD\n\n#line 9 \"math/fps/internal/ntt998_faster.hpp\"\n\n\
-    #include <immintrin.h>\n\nnamespace m1une {\nnamespace fps {\nnamespace internal\
+    \ 1 \"ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\n\n\n\n\
+    #line 9 \"ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\n#include\
+    \ <cstdint>\n#line 11 \"ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\
+    \n#include <optional>\n#line 15 \"ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\
+    \n\n#ifdef M1UNE_OFFLINE_POINT_UPDATE_WAVELET_MATRIX_SUM_PROFILE\n#line 18 \"\
+    ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\n#endif\n\n#line\
+    \ 1 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n\n\n#line 8 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\
+    \n\n#if defined(__BMI2__)\n#include <immintrin.h>\n#endif\n\nnamespace m1une {\n\
+    namespace ds {\nnamespace detail {\n\nstruct WaveletMatrixBitVector {\n    std::vector<std::uint64_t>\
+    \ bits;\n    std::vector<int> prefix;\n\n    WaveletMatrixBitVector() = default;\n\
+    \n    explicit WaveletMatrixBitVector(int n)\n        : bits(((std::size_t(n)\
+    \ + 63) >> 6) + 1, 0),\n          prefix(bits.size(), 0) {}\n\n    void build()\
+    \ {\n        for (std::size_t i = 0; i + 1 < bits.size(); i++) {\n           \
+    \ prefix[i + 1] = prefix[i] + std::popcount(bits[i]);\n        }\n    }\n\n  \
+    \  bool get(int p) const {\n        return (bits[std::size_t(p) >> 6] >> (p &\
+    \ 63)) & 1;\n    }\n\n    int rank1(int r) const {\n        std::size_t word =\
+    \ std::size_t(r) >> 6;\n        int offset = r & 63;\n        int result = prefix[word];\n\
+    #if defined(__BMI2__)\n        result += std::popcount(\n            _bzhi_u64(bits[word],\
+    \ static_cast<unsigned int>(offset))\n        );\n#else\n        if (offset !=\
+    \ 0) {\n            result += std::popcount(\n                bits[word] & ((std::uint64_t(1)\
+    \ << offset) - 1)\n            );\n        }\n#endif\n        return result;\n\
+    \    }\n};\n\n}  // namespace detail\n}  // namespace ds\n}  // namespace m1une\n\
+    \n\n#line 21 \"ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\nnamespace offline_point_update_wavelet_matrix_sum_detail\
+    \ {\n\n#ifdef M1UNE_OFFLINE_POINT_UPDATE_WAVELET_MATRIX_SUM_PROFILE\nstruct ConstructionProfile\
+    \ {\n    std::int64_t registration_nanoseconds = 0;\n    std::int64_t flatten_nanoseconds\
+    \ = 0;\n    std::int64_t handle_nanoseconds = 0;\n    std::int64_t initialization_nanoseconds\
+    \ = 0;\n};\n\ninline ConstructionProfile construction_profile;\n\ninline ConstructionProfile\
+    \ get_construction_profile() {\n    return construction_profile;\n}\n#endif\n\n\
+    }  // namespace offline_point_update_wavelet_matrix_sum_detail\n\n// Fixed-length\
+    \ point updates and range order statistics with offline keys.\ntemplate <class\
+    \ T, class Sum = std::conditional_t<\n                       std::is_integral_v<T>\
+    \ && (sizeof(T) <= 4), long long, T>>\nclass OfflinePointUpdateWaveletMatrixSum\
+    \ {\n   private:\n    // Unsigned arithmetic avoids signed overflow in transient\
+    \ BIT sums,\n    // e.g. when replacing LLONG_MIN. Returned results must fit Sum.\n\
+    \    using Acc =\n        typename std::conditional_t<std::is_integral_v<Sum>\
+    \ && std::is_signed_v<Sum>,\n                                    std::make_unsigned<Sum>,\n\
+    \                                    std::type_identity<Sum>>::type;\n\n    static\
+    \ bool equiv(const T& x, const T& y) {\n        return !(x < y) && !(y < x);\n\
+    \    }\n\n    static bool unchanged(const Acc& x, const Acc& y) {\n        if\
+    \ constexpr (requires { bool(x == y); }) return bool(x == y);\n        return\
+    \ false;\n    }\n\n    struct Aggregate {\n        int count = 0;\n        Acc\
+    \ sum{};\n    };\n    struct Level {\n        detail::WaveletMatrixBitVector routing;\n\
+    \        std::vector<int> count;\n        std::vector<Acc> sum;\n        // Natural\
+    \ key prefix -> physical block in bit-reversed WM order.\n        struct Block\
+    \ {\n            int start = 0, length = 0;\n        };\n        std::vector<Block>\
+    \ blocks;\n        int mid = 0;\n\n        explicit Level(int m)\n           \
+    \ : routing(m), count(std::size_t(m) + 1), sum(count.size()) {}\n        int map(int\
+    \ i, bool bit) const {\n            int r = routing.rank1(i);\n            return\
+    \ bit ? mid + r : i - r;\n        }\n\n        void build() {\n            routing.build();\n\
+    \            for (auto [start, length] : blocks)\n                for (int i =\
+    \ 1; i < length; ++i) {\n                    if ((i & -i) <= length - i) {\n \
+    \                       int j = i + (i & -i);\n                        count[start\
+    \ + j] += count[start + i];\n                        sum[start + j] = sum[start\
+    \ + j] + sum[start + i];\n                    }\n                }\n        }\n\
+    \n        // Sorted Fenwick paths. Advance the smaller index until both meet or\
+    \ exit.\n        void move_in_block(int i, int j, Acc old, Acc now, int key, bool\
+    \ same_weight) {\n            auto [s, n] = blocks[key];\n            unsigned\
+    \ x = i - s + 1, y = j - s + 1;\n            while (x != y && (x <= unsigned(n)\
+    \ || y <= unsigned(n))) {\n                if (x < y) {\n                    --count[s\
+    \ + x];\n                    sum[s + x] = sum[s + x] - old;\n                \
+    \    x += x & -x;\n                } else {\n                    ++count[s + y];\n\
+    \                    sum[s + y] = sum[s + y] + now;\n                    y +=\
+    \ y & -y;\n                }\n            }\n            if (!same_weight)\n \
+    \               for (; x <= unsigned(n); x += x & -x)\n                    sum[s\
+    \ + x] = (sum[s + x] - old) + now;\n        }\n\n        void change(int i, int\
+    \ dc, Acc old, Acc now, int key) {\n            auto [start, length] = blocks[key];\n\
+    \            for (unsigned z = i - start + 1; z <= unsigned(length); z += z &\
+    \ -z) {\n                i = start + z;\n                count[i] += dc;\n   \
+    \             sum[i] = (sum[i] - old) + now;\n            }\n        }\n\n   \
+    \     template <bool C = true, bool S = true>\n        Aggregate range(int l,\
+    \ int r, int key) const {\n            if (l == r) return {};\n            int\
+    \ start = blocks[key].start;\n            l -= start;\n            r -= start;\n\
+    \            assert(0 <= l && l < r && r <= blocks[key].length);\n           \
+    \ Aggregate a;\n            for (; r; r &= r - 1) {\n                if constexpr\
+    \ (C) a.count += count[start + r];\n                if constexpr (S) a.sum = a.sum\
+    \ + sum[start + r];\n            }\n            for (; l; l &= l - 1) {\n    \
+    \            if constexpr (C) a.count -= count[start + l];\n                if\
+    \ constexpr (S) a.sum = a.sum - sum[start + l];\n            }\n            return\
+    \ a;\n        }\n\n        // Longest block-local prefix accepted by a monotone\
+    \ predicate.\n        template <class Predicate>\n        Aggregate max_prefix(int\
+    \ key, Predicate accept) const {\n            auto [start, length] = blocks[key];\n\
+    \            Aggregate a;\n            int i = 0;\n            for (int step =\
+    \ std::bit_floor(unsigned(length)); step; step >>= 1) {\n                int j\
+    \ = i + step;\n                if (j > length) continue;\n                Aggregate\
+    \ next = a;\n                next.sum = next.sum + sum[start + j];\n         \
+    \       next.count += count[start + j];\n                if (accept(next)) {\n\
+    \                    i = j;\n                    a = next;\n                }\n\
+    \            }\n            return a;\n        }\n    };\n    // With few levels,\
+    \ two rank operations per level are cheaper than\n    // binary searches in long\
+    \ leaves. The cutoff is a tuning parameter.\n    static constexpr int shallow_levels\
+    \ = 6;\n    std::vector<T> keys;\n    // States for position i occupy [offset[i],\
+    \ offset[i+1]) in key order.\n    std::vector<int> offset, code, current;\n  \
+    \  std::vector<int> leaf_position;\n    std::vector<Acc> weights;\n    std::vector<Level>\
+    \ levels;\n    // At the root every position is active: a sum-only BIT suffices.\n\
+    \    std::vector<Acc> root;\n    void root_change(int i, Acc old, Acc now) {\n\
+    \        for (unsigned j = i + 1; j < root.size(); j += j & -j)\n            root[j]\
+    \ = (root[j] - old) + now;\n    }\n\n    Acc root_sum(int l, int r) const {\n\
+    \        Acc ans{};\n        for (; r; r &= r - 1) ans = ans + root[r];\n    \
+    \    for (; l; l &= l - 1) ans = ans - root[l];\n        return ans;\n    }\n\n\
+    \    void check_range(int l, int r) const {\n        assert(0 <= l && l <= r &&\
+    \ r <= size());\n        (void)l;\n        (void)r;\n    }\n\n    void check_index(int\
+    \ i) const {\n        assert(0 <= i && i < size());\n        (void)i;\n    }\n\
+    \n    int lower(const T& x) const {\n        return std::lower_bound(keys.begin(),\
+    \ keys.end(), x) - keys.begin();\n    }\n\n    template <bool C, bool S>\n   \
+    \ Aggregate below(int l, int r, const T& x) const {\n        int v = lower(x);\n\
+    \        if (!v) return {};\n        if (v == int(keys.size())) return {r - l,\
+    \ S ? root_sum(l, r) : Acc{}};\n        l = offset[l];\n        r = offset[r];\n\
+    \        int d = int(levels.size());\n        Aggregate res;\n        for (auto&\
+    \ a : levels) {\n            int i = a.routing.rank1(l), j = a.routing.rank1(r);\n\
+    \            if ((v >> --d) & 1) {\n                auto b = a.template range<C,\
+    \ S>(l - i, r - j, (v >> d) ^ 1);\n                res.count += b.count;\n   \
+    \             res.sum = res.sum + b.sum;\n                l = a.mid + i;\n   \
+    \             r = a.mid + j;\n            } else {\n                l -= i;\n\
+    \                r -= j;\n            }\n        }\n\n        return res;\n  \
+    \  }\n\n    enum class Selection { Key, SumK, MinCount };\n    // k is one-based\
+    \ for key selection and a count for SumK.\n    template <Selection Mode, bool\
+    \ Desc>\n    auto select(int l, int r, int k, Acc target = {}) const {\n     \
+    \   l = offset[l];\n        r = offset[r];\n        int v = 0, used = 0;\n   \
+    \     Acc acc{};\n        for (auto& a : levels) {\n            int i = a.routing.rank1(l),\
+    \ j = a.routing.rank1(r);\n            int l0 = l - i, r0 = r - j, l1 = a.mid\
+    \ + i, r1 = a.mid + j;\n            auto first = a.template range<true, Mode !=\
+    \ Selection::Key>(\n                Desc ? l1 : l0, Desc ? r1 : r0, 2 * v + Desc);\n\
+    \            bool skip;\n            if constexpr (Mode == Selection::MinCount)\n\
+    \                skip = first.sum < target;\n            else\n              \
+    \  skip = first.count < k;\n            if (skip) {\n                if constexpr\
+    \ (Mode == Selection::MinCount) {\n                    used += first.count;\n\
+    \                    target = target - first.sum;\n                } else {\n\
+    \                    k -= first.count;\n                    if constexpr (Mode\
+    \ == Selection::SumK) acc = acc + first.sum;\n                }\n            }\n\
+    \            bool bit = Desc != skip;\n            v = 2 * v + bit;\n        \
+    \    l = bit ? l1 : l0;\n            r = bit ? r1 : r0;\n        }\n\n       \
+    \ if constexpr (Mode == Selection::Key)\n            return T(keys[v]);\n    \
+    \    else {\n            // Equal keys retain original position order; descending\
+    \ reverses ties.\n            auto& a = levels.back();\n            auto base\
+    \ = a.range(a.blocks[v].start, Desc ? r : l, v);\n            if constexpr (Mode\
+    \ == Selection::SumK) {\n                int limit = base.count + (Desc ? -k :\
+    \ k);\n                auto cut = a.max_prefix(\n                    v, [&](const\
+    \ Aggregate& x) { return x.count <= limit; });\n                return Acc(acc\
+    \ + (Desc ? base.sum - cut.sum : cut.sum - base.sum));\n            } else if\
+    \ constexpr (Desc) {\n                Acc limit = base.sum - target;\n       \
+    \         auto cut = a.max_prefix(\n                    v, [&](const Aggregate&\
+    \ x) { return !(limit < x.sum); });\n                return used + (base.count\
+    \ - cut.count);\n            } else {\n                // A strict comparison\
+    \ stops before the first qualifying prefix.\n                Acc limit = base.sum\
+    \ + target;\n                auto cut =\n                    a.max_prefix(v, [&](const\
+    \ Aggregate& x) { return x.sum < limit; });\n                return used + (cut.count\
+    \ - base.count) + 1;\n            }\n        }\n    }\n\n    template <class Weight>\n\
+    \    void build(const std::vector<T>& initial_keys,\n               const std::vector<Weight>&\
+    \ initial_weights,\n               const std::vector<std::pair<int, T>>& update_candidates)\
+    \ {\n#ifdef M1UNE_OFFLINE_POINT_UPDATE_WAVELET_MATRIX_SUM_PROFILE\n        using\
+    \ ProfileClock = std::chrono::steady_clock;\n        using namespace offline_point_update_wavelet_matrix_sum_detail;\n\
+    \        construction_profile = ConstructionProfile();\n        auto start = ProfileClock::now();\n\
+    \        auto elapsed = [&] {\n            auto end = ProfileClock::now();\n \
+    \           auto duration = end - start;\n            start = end;\n         \
+    \   return std::chrono::duration_cast<std::chrono::nanoseconds>(duration)\n  \
+    \              .count();\n        };\n#endif\n        assert(initial_keys.size()\
+    \ == initial_weights.size());\n        assert(initial_keys.size() <= std::size_t(std::numeric_limits<int>::max()));\n\
+    \        const auto& init = initial_keys;\n        const auto& candidates = update_candidates;\n\
+    \        int n = int(init.size());\n        offset.resize(init.size() + 1);\n\
+    \        current.resize(init.size());\n        weights.reserve(n);\n        for\
+    \ (const auto& value : initial_weights)\n            weights.push_back(static_cast<Sum>(value));\n\
+    \        root.resize(init.size() + 1);\n        std::vector<std::pair<int, T>>\
+    \ pairs;\n        pairs.reserve(init.size() + candidates.size());\n        pairs.insert(pairs.end(),\
+    \ candidates.begin(), candidates.end());\n        for (int i = 0; i < n; ++i)\
+    \ pairs.emplace_back(i, init[i]);\n        std::sort(pairs.begin(), pairs.end(),\
+    \ [](const auto& a, const auto& b) {\n            return a.first != b.first ?\
+    \ a.first < b.first : a.second < b.second;\n        });\n        pairs.erase(std::unique(pairs.begin(),\
+    \ pairs.end(),\n                                [](const auto& a, const auto&\
+    \ b) {\n                                    return a.first == b.first &&\n   \
+    \                                        equiv(a.second, b.second);\n        \
+    \                        }),\n                    pairs.end());\n        assert(pairs.size()\
+    \ <= std::size_t(std::numeric_limits<int>::max()));\n        int m = int(pairs.size());\n\
+    \        keys.reserve(m);\n        for (auto& [i, x] : pairs) {\n            assert(0\
+    \ <= i && i < n);\n            keys.push_back(x);\n        }\n\n        std::sort(keys.begin(),\
+    \ keys.end());\n        keys.erase(std::unique(keys.begin(), keys.end(), equiv),\
+    \ keys.end());\n#ifdef M1UNE_OFFLINE_POINT_UPDATE_WAVELET_MATRIX_SUM_PROFILE\n\
+    \        construction_profile.registration_nanoseconds = elapsed();\n#endif\n\
+    \        code.resize(m);\n        std::vector<int> order(m), next(m);\n      \
+    \  for (int p = 0; p < m; ++p) {\n            const auto& [i, x] = pairs[p];\n\
+    \            ++offset[i + 1];\n            code[p] = lower(x);\n            order[p]\
+    \ = p;\n            if (equiv(init[i], x)) current[i] = p;\n        }\n#ifdef\
+    \ M1UNE_OFFLINE_POINT_UPDATE_WAVELET_MATRIX_SUM_PROFILE\n        construction_profile.flatten_nanoseconds\
+    \ = elapsed();\n#endif\n        for (int i = 0; i < n; ++i) {\n            offset[i\
+    \ + 1] += offset[i];\n            root[i + 1] = root[i + 1] + weights[i];\n  \
+    \          int step = (i + 1) & -(i + 1);\n            if (step <= n - (i + 1))\n\
+    \                root[i + 1 + step] = root[i + 1 + step] + root[i + 1];\n    \
+    \    }\n\n#ifdef M1UNE_OFFLINE_POINT_UPDATE_WAVELET_MATRIX_SUM_PROFILE\n     \
+    \   construction_profile.handle_nanoseconds = elapsed();\n#endif\n        const\
+    \ int max_key = std::max(0, int(keys.size()) - 1);\n        const int h = std::max(1,\
+    \ int(std::bit_width(unsigned(max_key))));\n        levels.reserve(h);\n     \
+    \   for (int d = h - 1; d >= 0; --d) {\n            auto& a = levels.emplace_back(m);\n\
+    \            for (int i = 0; i < m; ++i) {\n                if ((code[order[i]]\
+    \ >> d) & 1)\n                    a.routing.bits[i / 64] |= std::uint64_t(1) <<\
+    \ (i % 64);\n                else\n                    ++a.mid;\n            }\n\
+    \            int dest[] = {0, a.mid};\n            for (int p : order) {\n   \
+    \             int j = dest[(code[p] >> d) & 1]++;\n                next[j] = p;\n\
+    \                int i = pairs[p].first;\n                if (current[i] == p)\
+    \ {\n                    a.count[j + 1] = 1;\n                    a.sum[j + 1]\
+    \ = weights[i];\n                }\n            }\n            // Equal prefixes\
+    \ occupy contiguous runs after stable partition.\n            a.blocks.resize(1\
+    \ + (max_key >> d));\n            for (int j = 0; j < m; ++j) {\n            \
+    \    auto& b = a.blocks[code[next[j]] >> d];\n                if (b.length ==\
+    \ 0) b.start = j;\n                assert(b.start + b.length == j);\n        \
+    \        ++b.length;\n            }\n            a.build();\n            order.swap(next);\n\
+    \        }\n\n        // Within a leaf, positions are sorted and unique. Reuse\
+    \ the\n        // construction permutation for direct rank queries.\n        if\
+    \ (h > shallow_levels) {\n            for (int& p : order) p = pairs[p].first;\n\
+    \            leaf_position.swap(order);\n        }\n#ifdef M1UNE_OFFLINE_POINT_UPDATE_WAVELET_MATRIX_SUM_PROFILE\n\
+    \        construction_profile.initialization_nanoseconds = elapsed();\n#endif\n\
+    \    }\n\n    void replace(int i, int p, const Sum& value, bool keep_weight =\
+    \ false) {\n        const Acc w = value;\n        const Acc old = weights[i];\n\
+    \        const bool same_weight = keep_weight || unchanged(old, w);\n        if\
+    \ (p == current[i]) {\n            if (same_weight) return;\n            int key\
+    \ = code[p], d = int(levels.size());\n            for (auto& level : levels) {\n\
+    \                int prefix = key >> --d;\n                p = level.map(p, prefix\
+    \ & 1);\n                level.change(p, 0, old, w, prefix);\n            }\n\
+    \            root_change(i, old, w);\n            weights[i] = w;\n          \
+    \  return;\n        }\n\n        int q = current[i], next = p;\n        int d\
+    \ = int(levels.size()), x0 = code[q], x1 = code[p];\n        // Both keys follow\
+    \ the same prefix above their highest differing bit.\n        const int h = std::bit_width(unsigned(x0\
+    \ ^ x1));\n        // Candidates of one position are consecutive and sorted by\
+    \ key.\n        // Every intervening candidate has this common prefix too. Each\n\
+    \        // stable partition therefore preserves their signed distance.\n    \
+    \    const int gap = p - q;\n        auto a = levels.begin();\n        for (;\
+    \ d > h; ++a) {\n            --d;\n            const int prefix = x0 >> d;\n \
+    \           q = a->map(q, prefix & 1);\n#ifdef M1UNE_CHECK_WM_GAP\n          \
+    \  assert(q + gap == a->map(next, prefix & 1));\n#endif\n            next = q\
+    \ + gap;\n            a->move_in_block(q, next, old, w, prefix, same_weight);\n\
+    \        }\n\n        for (; d > 0; ++a) {\n            --d;\n            q =\
+    \ a->map(q, (x0 >> d) & 1);\n            next = a->map(next, (x1 >> d) & 1);\n\
+    \            a->change(q, -1, old, {}, x0 >> d);\n            a->change(next,\
+    \ 1, {}, w, x1 >> d);\n        }\n\n        if (!same_weight) root_change(i, old,\
+    \ w);\n        current[i] = p;\n        weights[i] = w;\n    }\n\n    int find_candidate_state(int\
+    \ position, const T& key) const {\n        auto first = code.begin() + offset[position];\n\
+    \        auto last = code.begin() + offset[position + 1];\n        auto iterator\
+    \ = std::lower_bound(\n            first, last, key,\n            [&](int key_index,\
+    \ const T& value) { return keys[key_index] < value; });\n        if (iterator\
+    \ == last || !equiv(keys[*iterator], key)) {\n            return -1;\n       \
+    \ }\n\n        return int(iterator - code.begin());\n    }\n\n   public:\n   \
+    \ using value_type = T;\n    using sum_type = Sum;\n\n    OfflinePointUpdateWaveletMatrixSum(\n\
+    \        const std::vector<T>& initial_values,\n        const std::vector<std::pair<int,\
+    \ T>>& update_candidates)\n        requires std::convertible_to<T, Sum>\n    {\n\
+    \        build(initial_values, initial_values, update_candidates);\n    }\n\n\
+    \    template <class Weight = Sum>\n        requires(std::same_as<Weight, Sum>\
+    \ ||\n                 (std::same_as<Weight, T> && std::integral<T> && sizeof(T)\
+    \ <= 4 &&\n                  std::same_as<Sum, long long>))\n    OfflinePointUpdateWaveletMatrixSum(\n\
+    \        const std::vector<T>& initial_keys, const std::vector<Weight>& initial_weights,\n\
+    \        const std::vector<std::pair<int, T>>& update_candidates) {\n        build(initial_keys,\
+    \ initial_weights, update_candidates);\n    }\n\n    int size() const {\n    \
+    \    return int(current.size());\n    }\n\n    bool empty() const {\n        return\
+    \ current.empty();\n    }\n\n    T access(int position) const {\n        check_index(position);\n\
+    \        return keys[code[current[position]]];\n    }\n\n    T operator[](int\
+    \ position) const {\n        return access(position);\n    }\n\n    Sum weight(int\
+    \ position) const {\n        check_index(position);\n        return weights[position];\n\
+    \    }\n\n    std::pair<T, Sum> get(int position) const {\n        check_index(position);\n\
+    \        return std::pair<T, Sum>(access(position), weight(position));\n    }\n\
+    \n    void set(int position, T key)\n        requires std::convertible_to<T, Sum>\n\
+    \    {\n        set(position, key, static_cast<Sum>(key));\n    }\n\n    void\
+    \ set(int position, T key, const Sum& new_weight) {\n        check_index(position);\n\
+    \        int state = find_candidate_state(position, key);\n        assert(state\
+    \ != -1);\n        if (state == -1) return;\n        replace(position, state,\
+    \ new_weight);\n    }\n\n    void set_value(int position, T key) {\n        check_index(position);\n\
+    \        int state = find_candidate_state(position, key);\n        assert(state\
+    \ != -1);\n        if (state == -1) return;\n        if (state == current[position])\
+    \ return;\n        replace(position, state, weights[position], true);\n    }\n\
+    \n    void set_weight(int position, const Sum& new_weight) {\n        check_index(position);\n\
+    \        replace(position, current[position], new_weight);\n    }\n\n    void\
+    \ add_weight(int position, const Sum& delta) {\n        check_index(position);\n\
+    \        set_weight(position, Sum(weights[position] + Acc(delta)));\n    }\n\n\
+    \    int rank(T x, int l, int r) const {\n        check_range(l, r);\n       \
+    \ int v = lower(x);\n        if (v == int(keys.size()) || !equiv(keys[v], x))\
+    \ return 0;\n        const auto& a = levels.back();\n        if (leaf_position.empty())\
+    \ {\n            l = offset[l];\n            r = offset[r];\n            int d\
+    \ = int(levels.size());\n            for (const auto& level : levels) {\n    \
+    \            bool bit = (v >> --d) & 1;\n                l = level.map(l, bit);\n\
+    \                r = level.map(r, bit);\n            }\n            return a.template\
+    \ range<true, false>(l, r, v).count;\n        }\n\n        auto [start, len] =\
+    \ a.blocks[v];\n        auto first = leaf_position.begin() + start;\n        auto\
+    \ last = first + len;\n        auto left = std::lower_bound(first, last, l);\n\
+    \        auto right = std::lower_bound(left, last, r);\n        return a\n   \
+    \         .template range<true, false>(int(left - leaf_position.begin()),\n  \
+    \                                       int(right - leaf_position.begin()), v)\n\
+    \            .count;\n    }\n\n    int rank(T x, int r) const {\n        return\
+    \ rank(x, 0, r);\n    }\n\n    int range_freq(int l, int r, T x) const {\n   \
+    \     check_range(l, r);\n        return below<true, false>(l, r, x).count;\n\
+    \    }\n\n    int range_freq(int l, int r, T x, T y) const {\n        check_range(l,\
+    \ r);\n        if (!(x < y)) return 0;\n        return range_freq(l, r, y) - range_freq(l,\
+    \ r, x);\n    }\n\n    Sum range_sum(int l, int r) const {\n        check_range(l,\
+    \ r);\n        return Sum(root_sum(l, r));\n    }\n\n    Sum range_sum(int l,\
+    \ int r, T x) const {\n        check_range(l, r);\n        return Sum(below<false,\
+    \ true>(l, r, x).sum);\n    }\n\n    Sum range_sum(int l, int r, T x, T y) const\
+    \ {\n        check_range(l, r);\n        if (!(x < y)) return {};\n        return\
+    \ Sum(below<false, true>(l, r, y).sum - below<false, true>(l, r, x).sum);\n  \
+    \  }\n\n    T kth_smallest(int l, int r, int k) const {\n        check_range(l,\
+    \ r);\n        assert(0 <= k && k < r - l);\n        return select<Selection::Key,\
+    \ false>(l, r, k + 1);\n    }\n\n    T kth_largest(int l, int r, int k) const\
+    \ {\n        check_range(l, r);\n        assert(0 <= k && k < r - l);\n      \
+    \  return select<Selection::Key, true>(l, r, k + 1);\n    }\n\n    Sum sum_k_smallest(int\
+    \ l, int r, int k) const {\n        check_range(l, r);\n        assert(0 <= k\
+    \ && k <= r - l);\n        return k ? Sum(select<Selection::SumK, false>(l, r,\
+    \ k)) : Sum{};\n    }\n\n    Sum sum_k_largest(int l, int r, int k) const {\n\
+    \        check_range(l, r);\n        assert(0 <= k && k <= r - l);\n        return\
+    \ k ? Sum(select<Selection::SumK, true>(l, r, k)) : Sum{};\n    }\n\n    std::optional<T>\
+    \ prev_value(int l, int r, T x) const {\n        int k = range_freq(l, r, x);\n\
+    \        if (!k) return {};\n        return kth_smallest(l, r, k - 1);\n    }\n\
+    \n    std::optional<T> next_value(int l, int r, T x) const {\n        int k =\
+    \ range_freq(l, r, x);\n        if (k == r - l) return {};\n        return kth_smallest(l,\
+    \ r, k);\n    }\n\n    std::optional<int> min_count_smallest_sum_at_least(int\
+    \ l, int r,\n                                                       const Sum&\
+    \ t) const {\n        check_range(l, r);\n        assert(Sum{} < t);\n       \
+    \ if (range_sum(l, r) < t) return {};\n        return select<Selection::MinCount,\
+    \ false>(l, r, 0, t);\n    }\n\n    std::optional<int> min_count_largest_sum_at_least(int\
+    \ l, int r,\n                                                      const Sum&\
+    \ t) const {\n        check_range(l, r);\n        assert(Sum{} < t);\n       \
+    \ if (range_sum(l, r) < t) return {};\n        return select<Selection::MinCount,\
+    \ true>(l, r, 0, t);\n    }\n};\n\ntemplate <class T, class Weight>\n    requires(!std::same_as<T,\
+    \ Weight>)\nOfflinePointUpdateWaveletMatrixSum(const std::vector<T>&, const std::vector<Weight>&,\n\
+    \                                   const std::vector<std::pair<int, T>>&)\n \
+    \   -> OfflinePointUpdateWaveletMatrixSum<T, Weight>;\n\n}  // namespace ds\n\
+    }  // namespace m1une\n\n\n#line 1 \"math/fps/convolution.hpp\"\n\n\n\n#line 5\
+    \ \"math/fps/convolution.hpp\"\n#include <array>\n#line 8 \"math/fps/convolution.hpp\"\
+    \n#include <cstring>\n#include <new>\n#line 13 \"math/fps/convolution.hpp\"\n\n\
+    #if defined(__GNUC__) && !defined(__clang__) && \\\n    (defined(__x86_64__) ||\
+    \ defined(__i386__)) && \\\n    !defined(M1UNE_FPS_DISABLE_X86_SIMD)\n#include\
+    \ <immintrin.h>\n#define M1UNE_FPS_HAS_X86_SIMD 1\n// Defer target selection until\
+    \ compilation. The documentation bundler uses\n// -fpreprocessed -dD, where a\
+    \ target pragma can inject extra macro lines.\n#pragma GCC push_options\n_Pragma(\"\
+    GCC target(\\\"avx2,bmi\\\")\")\n#endif\n\n#line 1 \"math/fps/internal/ntt998_faster.hpp\"\
+    \n\n\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\n#line 9 \"math/fps/internal/ntt998_faster.hpp\"\
+    \n\n#include <immintrin.h>\n\nnamespace m1une {\nnamespace fps {\nnamespace internal\
     \ {\nnamespace fast998_v2 {\n\n// Fixed-modulus AVX2 transform with an in-register\
     \ degree-8 residue product.\n\nusing u32=unsigned;\nusing u64=unsigned long long;\n\
     using idt=std::size_t;\nusing I256=__m256i;\ninline void store256(void*p,I256\
@@ -1205,14 +1532,14 @@ data:
     #undef M1UNE_FPS_HAS_X86_SIMD\n#endif\n\n\n#line 1 \"utilities/fast_io.hpp\"\n\
     \n\n\n#line 6 \"utilities/fast_io.hpp\"\n#include <cerrno>\n#include <charconv>\n\
     #line 10 \"utilities/fast_io.hpp\"\n#include <cstdlib>\n#line 13 \"utilities/fast_io.hpp\"\
-    \n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
-    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
-    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
-    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
-    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
-    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
-    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
-    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \n#include <iterator>\n#line 15 \"utilities/fast_io.hpp\"\n#include <sys/stat.h>\n\
+    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
+    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
+    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
+    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
+    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
     \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
     \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
@@ -1483,7 +1810,7 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 17 \"benchmarks/library.cpp\"\n\nusing Mint = m1une::math::modint998244353;\n\
+    \ m1une\n\n\n#line 20 \"benchmarks/library.cpp\"\n\nusing Mint = m1une::math::modint998244353;\n\
     using AM = m1une::acted_monoid::RangeAffineRangeSum<Mint>;\nusing Clock = std::chrono::steady_clock;\n\
     using Checksum = unsigned long long;\n\ndouble peak_mib() {\n#if defined(__APPLE__)\
     \ || defined(__linux__)\n    rusage usage{};\n    if (getrusage(RUSAGE_SELF, &usage)\
@@ -1507,10 +1834,53 @@ data:
     \ c};\n            if constexpr (requires { seg.apply_inplace(l, r, f); }) seg.apply_inplace(l,\
     \ r, f);\n            else seg.apply(l, r, f);\n        } else {\n           \
     \ checksum = checksum * 1000003 + seg.prod(l, r).sum.val();\n        }\n    }\n\
-    \    report(start, checksum, seg.node_count());\n    return 0;\n}\n\nint main(int\
-    \ argc, char** argv) {\n    std::string_view mode = argc > 1 ? argv[1] : \"\"\
-    ;\n    bool input = argc == 3 && std::string_view(argv[2]) == \"--stdin\";\n \
-    \   if (argc == 2 || input) {\n        if (mode == \"dynamic\") return tree<m1une::ds::DynamicLazySegtree<AM,\
+    \    report(start, checksum, seg.node_count());\n    return 0;\n}\n\n// One process\
+    \ per distribution and seed. Times are in milliseconds.\n// near preserves weights\
+    \ in the mixed workload, near_w replaces them.\nint wavelet_matrix(const std::string&\
+    \ mode, unsigned seed) {\n    using Tree = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int>;\n\
+    \    constexpr int n = 200000, u = n, q = n;\n    struct Query {\n        int\
+    \ l, r, k, x;\n    };\n    if (mode != \"wide\" && mode != \"tiny\" && mode !=\
+    \ \"hot\" && mode != \"near\" &&\n        mode != \"near_w\")\n        return\
+    \ 1;\n    std::puts(\n        \"mode,seed,build,set,set_value,set_weight,kth_smallest,sum_k_smallest,\"\
+    \n        \"range_freq,range_sum,rank,mixed,peak_MiB,checksum\");\n    std::printf(\"\
+    %s,%u\", mode.c_str(), seed);\n    std::mt19937 g(seed);\n    int v = mode ==\
+    \ \"tiny\" ? 16 : 1000000000;\n    std::vector<int> a(n), w(n);\n    std::vector<std::pair<int,\
+    \ int>> c(u);\n    std::vector<Query> queries(q);\n    auto key = [&]() { return\
+    \ int(g() % v); };\n    for (int& x : a) x = key();\n    for (int& x : w) x =\
+    \ g() % 1000;\n    for (auto& [i, x] : c) {\n        i = g() % (mode == \"hot\"\
+    \ ? n / 100 : n);\n        x = (mode == \"near\" || mode == \"near_w\") ? a[i]\
+    \ + 1 + int(g() % 4) : key();\n    }\n    for (auto& [l, r, k, x] : queries) {\n\
+    \        l = g() % n;\n        r = g() % n;\n        if (l > r) std::swap(l, r);\n\
+    \        ++r;\n        k = g() % (r - l);\n        x = key();\n    }\n    const\
+    \ bool near = mode == \"near\";\n\n    Clock::time_point start;\n    auto lap\
+    \ = [&] {\n        auto end = Clock::now();\n        std::printf(\",%.3f\",\n\
+    \                    std::chrono::duration<double, std::milli>(end - start).count());\n\
+    \        start = Clock::now();\n    };\n\n    start = Clock::now();\n    Tree\
+    \ t(a, w, c);\n    lap();\n    Checksum hash = 0;\n    auto take = [&](long long\
+    \ x) { hash = hash * 1000003 + x; };\n    auto reset = [&] {\n        for (auto\
+    \ [i, x] : c) {\n            take(t[i]);\n            take(t.weight(i));\n   \
+    \     }\n        for (auto [i, x] : c) t.set(i, a[i], w[i]);\n        start =\
+    \ Clock::now();\n    };\n    for (auto [i, x] : c) t.set(i, x, x % 1000);\n  \
+    \  lap();\n    reset();\n    for (auto [i, x] : c) t.set_value(i, x);\n    lap();\n\
+    \    reset();\n    for (auto [i, x] : c) t.set_weight(i, x % 1000);\n    lap();\n\
+    \    reset();\n    for (auto [l, r, k, x] : queries) take(t.kth_smallest(l, r,\
+    \ k));\n    lap();\n    for (auto [l, r, k, x] : queries) take(t.sum_k_smallest(l,\
+    \ r, k));\n    lap();\n    for (auto [l, r, k, x] : queries) take(t.range_freq(l,\
+    \ r, x));\n    lap();\n    for (auto [l, r, k, x] : queries) take(t.range_sum(l,\
+    \ r, x));\n    lap();\n    for (auto [l, r, k, x] : queries) take(t.rank(a[l],\
+    \ l, r));\n    lap();\n    for (int j = 0; j < u; ++j) {\n        auto [i, y]\
+    \ = c[j];\n        if (near)\n            t.set_value(i, y);\n        else\n \
+    \           t.set(i, y, y % 1000);\n        auto [l, r, k, x] = queries[j];\n\
+    \        switch (j % 4) {\n            case 0:\n                take(t.kth_smallest(l,\
+    \ r, k));\n                break;\n            case 1:\n                take(t.sum_k_smallest(l,\
+    \ r, k));\n                break;\n            case 2:\n                take(t.range_freq(l,\
+    \ r, x));\n                break;\n            case 3:\n                take(t.range_sum(l,\
+    \ r, x));\n                break;\n        }\n    }\n    lap();\n    std::printf(\"\
+    ,%.2f,%llu\\n\", peak_mib(), hash);\n    return 0;\n}\n\nint main(int argc, char**\
+    \ argv) {\n    std::string_view mode = argc > 1 ? argv[1] : \"\";\n    if (argc\
+    \ == 4 && mode == \"wm\") {\n        return wavelet_matrix(argv[2], std::stoul(argv[3]));\n\
+    \    }\n    bool input = argc == 3 && std::string_view(argv[2]) == \"--stdin\"\
+    ;\n    if (argc == 2 || input) {\n        if (mode == \"dynamic\") return tree<m1une::ds::DynamicLazySegtree<AM,\
     \ int>>(input);\n        if (mode == \"persistent\") return tree<m1une::ds::PersistentDynamicLazySegtree<AM,\
     \ int>>(input);\n    }\n    if (argc == 2 && mode == \"convolution\") {\n    \
     \    std::mt19937 rng(42);\n        std::vector<Mint> a(1 << 19), b(a.size());\n\
@@ -1523,14 +1893,17 @@ data:
     \ i < 10000000; ++i) {\n            a += b;\n            b -= c;\n           \
     \ c += d;\n            d -= a;\n        }\n        report(start, (a + b + c +\
     \ d).val());\n        return 0;\n    }\n    std::fputs(\"Usage: library {dynamic|persistent}\
-    \ [--stdin] | {convolution|modint}\\n\", stderr);\n    return 1;\n}\n"
+    \ [--stdin] | {convolution|modint}\\n\"\n               \"       library wm {wide|tiny|hot|near|near_w}\
+    \ SEED\\n\", stderr);\n    return 1;\n}\n"
   code: "// Run each workload in its own process to keep peak RSS independent.\n#include\
     \ <algorithm>\n#include <chrono>\n#include <cstdio>\n#include <random>\n#include\
-    \ <string_view>\n#include <vector>\n#if defined(__APPLE__) || defined(__linux__)\n\
-    #include <sys/resource.h>\n#endif\n\n#include \"../acted_monoid/range_affine_range_sum.hpp\"\
-    \n#include \"../ds/segtree/dynamic_lazy_segtree.hpp\"\n#include \"../ds/segtree/persistent_dynamic_lazy_segtree.hpp\"\
-    \n#include \"../math/fps/convolution.hpp\"\n#include \"../utilities/fast_io.hpp\"\
-    \n\nusing Mint = m1une::math::modint998244353;\nusing AM = m1une::acted_monoid::RangeAffineRangeSum<Mint>;\n\
+    \ <string_view>\n#include <string>\n#include <utility>\n#include <vector>\n#if\
+    \ defined(__APPLE__) || defined(__linux__)\n#include <sys/resource.h>\n#endif\n\
+    \n#include \"../acted_monoid/range_affine_range_sum.hpp\"\n#include \"../ds/segtree/dynamic_lazy_segtree.hpp\"\
+    \n#include \"../ds/segtree/persistent_dynamic_lazy_segtree.hpp\"\n#include \"\
+    ../ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\n#include \"\
+    ../math/fps/convolution.hpp\"\n#include \"../utilities/fast_io.hpp\"\n\nusing\
+    \ Mint = m1une::math::modint998244353;\nusing AM = m1une::acted_monoid::RangeAffineRangeSum<Mint>;\n\
     using Clock = std::chrono::steady_clock;\nusing Checksum = unsigned long long;\n\
     \ndouble peak_mib() {\n#if defined(__APPLE__) || defined(__linux__)\n    rusage\
     \ usage{};\n    if (getrusage(RUSAGE_SELF, &usage) != 0) return -1;\n#ifdef __APPLE__\n\
@@ -1553,10 +1926,53 @@ data:
     \ c};\n            if constexpr (requires { seg.apply_inplace(l, r, f); }) seg.apply_inplace(l,\
     \ r, f);\n            else seg.apply(l, r, f);\n        } else {\n           \
     \ checksum = checksum * 1000003 + seg.prod(l, r).sum.val();\n        }\n    }\n\
-    \    report(start, checksum, seg.node_count());\n    return 0;\n}\n\nint main(int\
-    \ argc, char** argv) {\n    std::string_view mode = argc > 1 ? argv[1] : \"\"\
-    ;\n    bool input = argc == 3 && std::string_view(argv[2]) == \"--stdin\";\n \
-    \   if (argc == 2 || input) {\n        if (mode == \"dynamic\") return tree<m1une::ds::DynamicLazySegtree<AM,\
+    \    report(start, checksum, seg.node_count());\n    return 0;\n}\n\n// One process\
+    \ per distribution and seed. Times are in milliseconds.\n// near preserves weights\
+    \ in the mixed workload, near_w replaces them.\nint wavelet_matrix(const std::string&\
+    \ mode, unsigned seed) {\n    using Tree = m1une::ds::OfflinePointUpdateWaveletMatrixSum<int>;\n\
+    \    constexpr int n = 200000, u = n, q = n;\n    struct Query {\n        int\
+    \ l, r, k, x;\n    };\n    if (mode != \"wide\" && mode != \"tiny\" && mode !=\
+    \ \"hot\" && mode != \"near\" &&\n        mode != \"near_w\")\n        return\
+    \ 1;\n    std::puts(\n        \"mode,seed,build,set,set_value,set_weight,kth_smallest,sum_k_smallest,\"\
+    \n        \"range_freq,range_sum,rank,mixed,peak_MiB,checksum\");\n    std::printf(\"\
+    %s,%u\", mode.c_str(), seed);\n    std::mt19937 g(seed);\n    int v = mode ==\
+    \ \"tiny\" ? 16 : 1000000000;\n    std::vector<int> a(n), w(n);\n    std::vector<std::pair<int,\
+    \ int>> c(u);\n    std::vector<Query> queries(q);\n    auto key = [&]() { return\
+    \ int(g() % v); };\n    for (int& x : a) x = key();\n    for (int& x : w) x =\
+    \ g() % 1000;\n    for (auto& [i, x] : c) {\n        i = g() % (mode == \"hot\"\
+    \ ? n / 100 : n);\n        x = (mode == \"near\" || mode == \"near_w\") ? a[i]\
+    \ + 1 + int(g() % 4) : key();\n    }\n    for (auto& [l, r, k, x] : queries) {\n\
+    \        l = g() % n;\n        r = g() % n;\n        if (l > r) std::swap(l, r);\n\
+    \        ++r;\n        k = g() % (r - l);\n        x = key();\n    }\n    const\
+    \ bool near = mode == \"near\";\n\n    Clock::time_point start;\n    auto lap\
+    \ = [&] {\n        auto end = Clock::now();\n        std::printf(\",%.3f\",\n\
+    \                    std::chrono::duration<double, std::milli>(end - start).count());\n\
+    \        start = Clock::now();\n    };\n\n    start = Clock::now();\n    Tree\
+    \ t(a, w, c);\n    lap();\n    Checksum hash = 0;\n    auto take = [&](long long\
+    \ x) { hash = hash * 1000003 + x; };\n    auto reset = [&] {\n        for (auto\
+    \ [i, x] : c) {\n            take(t[i]);\n            take(t.weight(i));\n   \
+    \     }\n        for (auto [i, x] : c) t.set(i, a[i], w[i]);\n        start =\
+    \ Clock::now();\n    };\n    for (auto [i, x] : c) t.set(i, x, x % 1000);\n  \
+    \  lap();\n    reset();\n    for (auto [i, x] : c) t.set_value(i, x);\n    lap();\n\
+    \    reset();\n    for (auto [i, x] : c) t.set_weight(i, x % 1000);\n    lap();\n\
+    \    reset();\n    for (auto [l, r, k, x] : queries) take(t.kth_smallest(l, r,\
+    \ k));\n    lap();\n    for (auto [l, r, k, x] : queries) take(t.sum_k_smallest(l,\
+    \ r, k));\n    lap();\n    for (auto [l, r, k, x] : queries) take(t.range_freq(l,\
+    \ r, x));\n    lap();\n    for (auto [l, r, k, x] : queries) take(t.range_sum(l,\
+    \ r, x));\n    lap();\n    for (auto [l, r, k, x] : queries) take(t.rank(a[l],\
+    \ l, r));\n    lap();\n    for (int j = 0; j < u; ++j) {\n        auto [i, y]\
+    \ = c[j];\n        if (near)\n            t.set_value(i, y);\n        else\n \
+    \           t.set(i, y, y % 1000);\n        auto [l, r, k, x] = queries[j];\n\
+    \        switch (j % 4) {\n            case 0:\n                take(t.kth_smallest(l,\
+    \ r, k));\n                break;\n            case 1:\n                take(t.sum_k_smallest(l,\
+    \ r, k));\n                break;\n            case 2:\n                take(t.range_freq(l,\
+    \ r, x));\n                break;\n            case 3:\n                take(t.range_sum(l,\
+    \ r, x));\n                break;\n        }\n    }\n    lap();\n    std::printf(\"\
+    ,%.2f,%llu\\n\", peak_mib(), hash);\n    return 0;\n}\n\nint main(int argc, char**\
+    \ argv) {\n    std::string_view mode = argc > 1 ? argv[1] : \"\";\n    if (argc\
+    \ == 4 && mode == \"wm\") {\n        return wavelet_matrix(argv[2], std::stoul(argv[3]));\n\
+    \    }\n    bool input = argc == 3 && std::string_view(argv[2]) == \"--stdin\"\
+    ;\n    if (argc == 2 || input) {\n        if (mode == \"dynamic\") return tree<m1une::ds::DynamicLazySegtree<AM,\
     \ int>>(input);\n        if (mode == \"persistent\") return tree<m1une::ds::PersistentDynamicLazySegtree<AM,\
     \ int>>(input);\n    }\n    if (argc == 2 && mode == \"convolution\") {\n    \
     \    std::mt19937 rng(42);\n        std::vector<Mint> a(1 << 19), b(a.size());\n\
@@ -1569,7 +1985,8 @@ data:
     \ i < 10000000; ++i) {\n            a += b;\n            b -= c;\n           \
     \ c += d;\n            d -= a;\n        }\n        report(start, (a + b + c +\
     \ d).val());\n        return 0;\n    }\n    std::fputs(\"Usage: library {dynamic|persistent}\
-    \ [--stdin] | {convolution|modint}\\n\", stderr);\n    return 1;\n}\n"
+    \ [--stdin] | {convolution|modint}\\n\"\n               \"       library wm {wide|tiny|hot|near|near_w}\
+    \ SEED\\n\", stderr);\n    return 1;\n}\n"
   dependsOn:
   - acted_monoid/range_affine_range_sum.hpp
   - ds/segtree/dynamic_lazy_segtree.hpp
@@ -1577,6 +1994,8 @@ data:
   - ds/segtree/dynamic_segtree_common.hpp
   - ds/segtree/persistent_dynamic_lazy_segtree.hpp
   - ds/segtree/persistent_node_pool.hpp
+  - ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp
+  - ds/detail/wavelet_matrix_bit_vector.hpp
   - math/fps/convolution.hpp
   - math/fps/internal/ntt998_faster.hpp
   - math/modint.hpp
@@ -1584,7 +2003,7 @@ data:
   isVerificationFile: false
   path: benchmarks/library.cpp
   requiredBy: []
-  timestamp: '2026-12-20 18:06:21+09:00'
+  timestamp: '2026-12-21 23:08:19+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: benchmarks/library.cpp

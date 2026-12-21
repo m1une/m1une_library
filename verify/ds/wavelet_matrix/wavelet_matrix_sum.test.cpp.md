@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: ds/detail/wavelet_matrix_bit_vector.hpp
+    title: ds/detail/wavelet_matrix_bit_vector.hpp
+  - icon: ':heavy_check_mark:'
     path: ds/wavelet_matrix/wavelet_matrix_sum.hpp
     title: Wavelet Matrix with Sums
   - icon: ':heavy_check_mark:'
@@ -23,57 +26,61 @@ data:
     #include <bit>\n#include <cassert>\n#include <concepts>\n#include <cstdint>\n\
     #include <limits>\n#include <optional>\n#include <type_traits>\n#include <utility>\n\
     #include <vector>\n\n#if defined(__AVX2__) || defined(__BMI2__)\n#include <immintrin.h>\n\
-    #endif\n\nnamespace m1une {\nnamespace ds {\n\n// A static wavelet matrix with\
-    \ additive weights.\n// By default, each value is also used as its weight.\ntemplate\
-    \ <std::integral T, typename Sum = std::conditional_t<(sizeof(T) <= 4), long long,\
-    \ T>>\nrequires(!std::same_as<std::remove_cv_t<T>, bool>)\nstruct WaveletMatrixSum\
-    \ {\n    using value_type = T;\n    using sum_type = Sum;\n    using unsigned_type\
-    \ = std::make_unsigned_t<T>;\n\n   private:\n    static constexpr int value_bit_width\
-    \ =\n        std::numeric_limits<unsigned_type>::digits;\n    static constexpr\
-    \ unsigned_type sign_mask = [] {\n        if constexpr (std::signed_integral<T>)\
+    #endif\n\n#line 1 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n\n\n#line 5 \"\
+    ds/detail/wavelet_matrix_bit_vector.hpp\"\n#include <cstddef>\n#line 8 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\
+    \n\n#if defined(__BMI2__)\n#include <immintrin.h>\n#endif\n\nnamespace m1une {\n\
+    namespace ds {\nnamespace detail {\n\nstruct WaveletMatrixBitVector {\n    std::vector<std::uint64_t>\
+    \ bits;\n    std::vector<int> prefix;\n\n    WaveletMatrixBitVector() = default;\n\
+    \n    explicit WaveletMatrixBitVector(int n)\n        : bits(((std::size_t(n)\
+    \ + 63) >> 6) + 1, 0),\n          prefix(bits.size(), 0) {}\n\n    void build()\
+    \ {\n        for (std::size_t i = 0; i + 1 < bits.size(); i++) {\n           \
+    \ prefix[i + 1] = prefix[i] + std::popcount(bits[i]);\n        }\n    }\n\n  \
+    \  bool get(int p) const {\n        return (bits[std::size_t(p) >> 6] >> (p &\
+    \ 63)) & 1;\n    }\n\n    int rank1(int r) const {\n        std::size_t word =\
+    \ std::size_t(r) >> 6;\n        int offset = r & 63;\n        int result = prefix[word];\n\
+    #if defined(__BMI2__)\n        result += std::popcount(\n            _bzhi_u64(bits[word],\
+    \ static_cast<unsigned int>(offset))\n        );\n#else\n        if (offset !=\
+    \ 0) {\n            result += std::popcount(\n                bits[word] & ((std::uint64_t(1)\
+    \ << offset) - 1)\n            );\n        }\n#endif\n        return result;\n\
+    \    }\n};\n\n}  // namespace detail\n}  // namespace ds\n}  // namespace m1une\n\
+    \n\n#line 20 \"ds/wavelet_matrix/wavelet_matrix_sum.hpp\"\n\nnamespace m1une {\n\
+    namespace ds {\n\n// A static wavelet matrix with additive weights.\n// By default,\
+    \ each value is also used as its weight.\ntemplate <std::integral T, typename\
+    \ Sum = std::conditional_t<(sizeof(T) <= 4), long long, T>>\nrequires(!std::same_as<std::remove_cv_t<T>,\
+    \ bool>)\nstruct WaveletMatrixSum {\n    using value_type = T;\n    using sum_type\
+    \ = Sum;\n    using unsigned_type = std::make_unsigned_t<T>;\n\n   private:\n\
+    \    static constexpr int value_bit_width =\n        std::numeric_limits<unsigned_type>::digits;\n\
+    \    static constexpr unsigned_type sign_mask = [] {\n        if constexpr (std::signed_integral<T>)\
     \ {\n            return unsigned_type(1) << (value_bit_width - 1);\n        }\
-    \ else {\n            return unsigned_type(0);\n        }\n    }();\n\n    struct\
-    \ BitVector {\n        std::vector<std::uint64_t> bits;\n        std::vector<int>\
-    \ prefix;\n\n        BitVector() = default;\n\n        explicit BitVector(int\
-    \ n)\n            : bits(((std::size_t(n) + 63) >> 6) + 1, 0),\n             \
-    \ prefix(bits.size(), 0) {}\n\n        void build() {\n            for (std::size_t\
-    \ i = 0; i + 1 < bits.size(); i++) {\n                prefix[i + 1] = prefix[i]\
-    \ + std::popcount(bits[i]);\n            }\n        }\n\n        bool get(int\
-    \ p) const {\n            return (bits[std::size_t(p) >> 6] >> (p & 63)) & 1;\n\
-    \        }\n\n        int rank1(int r) const {\n            std::size_t word =\
-    \ std::size_t(r) >> 6;\n            int offset = r & 63;\n            int result\
-    \ = prefix[word];\n#if defined(__BMI2__)\n            result += std::popcount(\n\
-    \                _bzhi_u64(bits[word], static_cast<unsigned int>(offset))\n  \
-    \          );\n#else\n            if (offset != 0) {\n                result +=\
-    \ std::popcount(\n                    bits[word] & ((std::uint64_t(1) << offset)\
-    \ - 1)\n                );\n            }\n#endif\n            return result;\n\
-    \        }\n    };\n\n    int _n;\n    int _log;\n    unsigned_type _key_prefix;\n\
-    \    unsigned_type _min_key;\n    unsigned_type _max_key;\n    std::vector<BitVector>\
-    \ _matrix;\n    std::vector<int> _zero_count;\n    std::vector<std::vector<Sum>>\
-    \ _zero_prefix;\n    std::vector<Sum> _original_prefix;\n    std::vector<Sum>\
-    \ _final_prefix;\n\n    static unsigned_type encode(T value) {\n        unsigned_type\
-    \ bits;\n        if constexpr (std::signed_integral<T>) {\n            bits =\
-    \ std::bit_cast<unsigned_type>(value);\n        } else {\n            bits = value;\n\
-    \        }\n        return bits ^ sign_mask;\n    }\n\n    static T decode(unsigned_type\
-    \ key) {\n        unsigned_type bits = key ^ sign_mask;\n        if constexpr\
-    \ (std::signed_integral<T>) {\n            return std::bit_cast<T>(bits);\n  \
-    \      } else {\n            return bits;\n        }\n    }\n\n    bool bit(unsigned_type\
-    \ value, int level) const {\n        return (value >> (_log - 1 - level)) & unsigned_type(1);\n\
-    \    }\n\n    static std::uint64_t extract_bits(\n        const unsigned_type*\
-    \ values,\n        int count,\n        int shift\n    ) {\n        std::uint64_t\
-    \ result = 0;\n        int i = 0;\n#if defined(__AVX2__)\n        if constexpr\
-    \ (sizeof(unsigned_type) == 8) {\n            __m128i left = _mm_cvtsi32_si128(63\
-    \ - shift);\n            for (; i + 4 <= count; i += 4) {\n                __m256i\
+    \ else {\n            return unsigned_type(0);\n        }\n    }();\n\n    using\
+    \ BitVector = detail::WaveletMatrixBitVector;\n\n    int _n;\n    int _log;\n\
+    \    unsigned_type _key_prefix;\n    unsigned_type _min_key;\n    unsigned_type\
+    \ _max_key;\n    std::vector<BitVector> _matrix;\n    std::vector<int> _zero_count;\n\
+    \    std::vector<std::vector<Sum>> _zero_prefix;\n    std::vector<Sum> _original_prefix;\n\
+    \    std::vector<Sum> _final_prefix;\n\n    static unsigned_type encode(T value)\
+    \ {\n        unsigned_type bits;\n        if constexpr (std::signed_integral<T>)\
+    \ {\n            bits = std::bit_cast<unsigned_type>(value);\n        } else {\n\
+    \            bits = value;\n        }\n        return bits ^ sign_mask;\n    }\n\
+    \n    static T decode(unsigned_type key) {\n        unsigned_type bits = key ^\
+    \ sign_mask;\n        if constexpr (std::signed_integral<T>) {\n            return\
+    \ std::bit_cast<T>(bits);\n        } else {\n            return bits;\n      \
+    \  }\n    }\n\n    bool bit(unsigned_type value, int level) const {\n        return\
+    \ (value >> (_log - 1 - level)) & unsigned_type(1);\n    }\n\n    static std::uint64_t\
+    \ extract_bits(\n        const unsigned_type* values,\n        int count,\n  \
+    \      int shift\n    ) {\n        std::uint64_t result = 0;\n        int i =\
+    \ 0;\n#if defined(__AVX2__)\n        if constexpr (sizeof(unsigned_type) == 8)\
+    \ {\n            __m128i left = _mm_cvtsi32_si128(63 - shift);\n            for\
+    \ (; i + 4 <= count; i += 4) {\n                __m256i data = _mm256_loadu_si256(\n\
+    \                    reinterpret_cast<const __m256i*>(values + i)\n          \
+    \      );\n                data = _mm256_sll_epi64(data, left);\n            \
+    \    int mask = _mm256_movemask_pd(_mm256_castsi256_pd(data));\n             \
+    \   result |= std::uint64_t(mask) << i;\n            }\n        } else if constexpr\
+    \ (sizeof(unsigned_type) == 4) {\n            __m128i left = _mm_cvtsi32_si128(31\
+    \ - shift);\n            for (; i + 8 <= count; i += 8) {\n                __m256i\
     \ data = _mm256_loadu_si256(\n                    reinterpret_cast<const __m256i*>(values\
-    \ + i)\n                );\n                data = _mm256_sll_epi64(data, left);\n\
-    \                int mask = _mm256_movemask_pd(_mm256_castsi256_pd(data));\n \
-    \               result |= std::uint64_t(mask) << i;\n            }\n        }\
-    \ else if constexpr (sizeof(unsigned_type) == 4) {\n            __m128i left =\
-    \ _mm_cvtsi32_si128(31 - shift);\n            for (; i + 8 <= count; i += 8) {\n\
-    \                __m256i data = _mm256_loadu_si256(\n                    reinterpret_cast<const\
-    \ __m256i*>(values + i)\n                );\n                data = _mm256_sll_epi32(data,\
-    \ left);\n                int mask = _mm256_movemask_ps(_mm256_castsi256_ps(data));\n\
-    \                result |= std::uint64_t(mask) << i;\n            }\n        }\n\
+    \ + i)\n                );\n                data = _mm256_sll_epi32(data, left);\n\
+    \                int mask = _mm256_movemask_ps(_mm256_castsi256_ps(data));\n \
+    \               result |= std::uint64_t(mask) << i;\n            }\n        }\n\
     #endif\n        for (; i < count; i++) {\n            result |= std::uint64_t((values[i]\
     \ >> shift) & unsigned_type(1))\n                      << i;\n        }\n    \
     \    return result;\n    }\n\n    // Prefix indices count only zero bits in this\
@@ -255,10 +262,10 @@ data:
     \ const std::vector<Weight>&\n) -> WaveletMatrixSum<T, Weight>;\n\n}  // namespace\
     \ ds\n}  // namespace m1une\n\n\n#line 4 \"verify/ds/wavelet_matrix/wavelet_matrix_sum.test.cpp\"\
     \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
-    \n#include <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n\
-    #include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include\
-    \ <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n#line\
-    \ 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \n#include <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
+    \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
+    #include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
+    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
     \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
     \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
     \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
@@ -743,11 +750,12 @@ data:
     \ r, k) << '\\n';\n    }\n}\n"
   dependsOn:
   - ds/wavelet_matrix/wavelet_matrix_sum.hpp
+  - ds/detail/wavelet_matrix_bit_vector.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/ds/wavelet_matrix/wavelet_matrix_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 20:04:24+09:00'
+  timestamp: '2026-12-21 23:08:19+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/wavelet_matrix/wavelet_matrix_sum.test.cpp

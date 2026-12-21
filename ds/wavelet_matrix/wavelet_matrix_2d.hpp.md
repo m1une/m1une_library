@@ -1,6 +1,9 @@
 ---
 data:
-  _extendedDependsOn: []
+  _extendedDependsOn:
+  - icon: ':heavy_check_mark:'
+    path: ds/detail/wavelet_matrix_bit_vector.hpp
+    title: ds/detail/wavelet_matrix_bit_vector.hpp
   _extendedRequiredBy: []
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
@@ -14,32 +17,38 @@ data:
   bundledCode: "#line 1 \"ds/wavelet_matrix/wavelet_matrix_2d.hpp\"\n\n\n\n#include\
     \ <algorithm>\n#include <bit>\n#include <cassert>\n#include <cstdint>\n#include\
     \ <utility>\n#include <vector>\n\n#if defined(__AVX2__) || defined(__BMI2__)\n\
-    #include <immintrin.h>\n#endif\n\nnamespace m1une {\nnamespace ds {\n\n// A static\
-    \ wavelet matrix for a sequence of pairs.\n//\n// Besides the index range, queries\
-    \ can restrict the first component and count\n// or select by the second component.\
-    \ This corresponds to orthogonal queries in\n// the three dimensions (index, first,\
-    \ second).\ntemplate <class X, class Y = X>\nclass WaveletMatrix2D {\n   public:\n\
-    \    using first_type = X;\n    using second_type = Y;\n    using value_type =\
-    \ std::pair<X, Y>;\n\n   private:\n    struct BitVector {\n        std::vector<std::uint64_t>\
-    \ bits;\n        std::vector<int> prefix;\n\n        BitVector() = default;\n\n\
-    \        explicit BitVector(int n)\n            : bits(((std::size_t(n) + 63)\
-    \ >> 6) + 1, 0),\n              prefix(bits.size(), 0) {}\n\n        void build()\
-    \ {\n            for (std::size_t i = 0; i + 1 < bits.size(); i++) {\n       \
-    \         prefix[i + 1] = prefix[i] + std::popcount(bits[i]);\n            }\n\
-    \        }\n\n        int rank1(int r) const {\n            std::size_t word =\
-    \ std::size_t(r) >> 6;\n            int offset = r & 63;\n            int result\
-    \ = prefix[word];\n#if defined(__BMI2__)\n            result += std::popcount(\n\
-    \                _bzhi_u64(bits[word], static_cast<unsigned int>(offset))\n  \
-    \          );\n#else\n            if (offset != 0) {\n                result +=\
-    \ std::popcount(\n                    bits[word] & ((std::uint64_t(1) << offset)\
-    \ - 1)\n                );\n            }\n#endif\n            return result;\n\
-    \        }\n    };\n\n    static std::uint64_t extract_bits(\n        const int*\
-    \ values,\n        int count,\n        int shift\n    ) {\n        std::uint64_t\
-    \ result = 0;\n        int i = 0;\n#if defined(__AVX2__)\n        __m128i left\
-    \ = _mm_cvtsi32_si128(31 - shift);\n        for (; i + 8 <= count; i += 8) {\n\
-    \            __m256i data = _mm256_loadu_si256(\n                reinterpret_cast<const\
-    \ __m256i*>(values + i)\n            );\n            data = _mm256_sll_epi32(data,\
-    \ left);\n            int mask = _mm256_movemask_ps(_mm256_castsi256_ps(data));\n\
+    #include <immintrin.h>\n#endif\n\n#line 1 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\
+    \n\n\n\n#line 5 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n#include <cstddef>\n\
+    #line 8 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n#if defined(__BMI2__)\n\
+    #include <immintrin.h>\n#endif\n\nnamespace m1une {\nnamespace ds {\nnamespace\
+    \ detail {\n\nstruct WaveletMatrixBitVector {\n    std::vector<std::uint64_t>\
+    \ bits;\n    std::vector<int> prefix;\n\n    WaveletMatrixBitVector() = default;\n\
+    \n    explicit WaveletMatrixBitVector(int n)\n        : bits(((std::size_t(n)\
+    \ + 63) >> 6) + 1, 0),\n          prefix(bits.size(), 0) {}\n\n    void build()\
+    \ {\n        for (std::size_t i = 0; i + 1 < bits.size(); i++) {\n           \
+    \ prefix[i + 1] = prefix[i] + std::popcount(bits[i]);\n        }\n    }\n\n  \
+    \  bool get(int p) const {\n        return (bits[std::size_t(p) >> 6] >> (p &\
+    \ 63)) & 1;\n    }\n\n    int rank1(int r) const {\n        std::size_t word =\
+    \ std::size_t(r) >> 6;\n        int offset = r & 63;\n        int result = prefix[word];\n\
+    #if defined(__BMI2__)\n        result += std::popcount(\n            _bzhi_u64(bits[word],\
+    \ static_cast<unsigned int>(offset))\n        );\n#else\n        if (offset !=\
+    \ 0) {\n            result += std::popcount(\n                bits[word] & ((std::uint64_t(1)\
+    \ << offset) - 1)\n            );\n        }\n#endif\n        return result;\n\
+    \    }\n};\n\n}  // namespace detail\n}  // namespace ds\n}  // namespace m1une\n\
+    \n\n#line 16 \"ds/wavelet_matrix/wavelet_matrix_2d.hpp\"\n\nnamespace m1une {\n\
+    namespace ds {\n\n// A static wavelet matrix for a sequence of pairs.\n//\n//\
+    \ Besides the index range, queries can restrict the first component and count\n\
+    // or select by the second component. This corresponds to orthogonal queries in\n\
+    // the three dimensions (index, first, second).\ntemplate <class X, class Y =\
+    \ X>\nclass WaveletMatrix2D {\n   public:\n    using first_type = X;\n    using\
+    \ second_type = Y;\n    using value_type = std::pair<X, Y>;\n\n   private:\n \
+    \   using BitVector = detail::WaveletMatrixBitVector;\n\n    static std::uint64_t\
+    \ extract_bits(\n        const int* values,\n        int count,\n        int shift\n\
+    \    ) {\n        std::uint64_t result = 0;\n        int i = 0;\n#if defined(__AVX2__)\n\
+    \        __m128i left = _mm_cvtsi32_si128(31 - shift);\n        for (; i + 8 <=\
+    \ count; i += 8) {\n            __m256i data = _mm256_loadu_si256(\n         \
+    \       reinterpret_cast<const __m256i*>(values + i)\n            );\n       \
+    \     data = _mm256_sll_epi32(data, left);\n            int mask = _mm256_movemask_ps(_mm256_castsi256_ps(data));\n\
     \            result |= std::uint64_t(mask) << i;\n        }\n#endif\n        for\
     \ (; i < count; i++) {\n            result |= std::uint64_t((unsigned(values[i])\
     \ >> shift) & 1) << i;\n        }\n        return result;\n    }\n\n    class\
@@ -225,32 +234,20 @@ data:
   code: "#ifndef M1UNE_DS_WAVELET_MATRIX_WAVELET_MATRIX_2D_HPP\n#define M1UNE_DS_WAVELET_MATRIX_WAVELET_MATRIX_2D_HPP\
     \ 1\n\n#include <algorithm>\n#include <bit>\n#include <cassert>\n#include <cstdint>\n\
     #include <utility>\n#include <vector>\n\n#if defined(__AVX2__) || defined(__BMI2__)\n\
-    #include <immintrin.h>\n#endif\n\nnamespace m1une {\nnamespace ds {\n\n// A static\
-    \ wavelet matrix for a sequence of pairs.\n//\n// Besides the index range, queries\
-    \ can restrict the first component and count\n// or select by the second component.\
-    \ This corresponds to orthogonal queries in\n// the three dimensions (index, first,\
-    \ second).\ntemplate <class X, class Y = X>\nclass WaveletMatrix2D {\n   public:\n\
-    \    using first_type = X;\n    using second_type = Y;\n    using value_type =\
-    \ std::pair<X, Y>;\n\n   private:\n    struct BitVector {\n        std::vector<std::uint64_t>\
-    \ bits;\n        std::vector<int> prefix;\n\n        BitVector() = default;\n\n\
-    \        explicit BitVector(int n)\n            : bits(((std::size_t(n) + 63)\
-    \ >> 6) + 1, 0),\n              prefix(bits.size(), 0) {}\n\n        void build()\
-    \ {\n            for (std::size_t i = 0; i + 1 < bits.size(); i++) {\n       \
-    \         prefix[i + 1] = prefix[i] + std::popcount(bits[i]);\n            }\n\
-    \        }\n\n        int rank1(int r) const {\n            std::size_t word =\
-    \ std::size_t(r) >> 6;\n            int offset = r & 63;\n            int result\
-    \ = prefix[word];\n#if defined(__BMI2__)\n            result += std::popcount(\n\
-    \                _bzhi_u64(bits[word], static_cast<unsigned int>(offset))\n  \
-    \          );\n#else\n            if (offset != 0) {\n                result +=\
-    \ std::popcount(\n                    bits[word] & ((std::uint64_t(1) << offset)\
-    \ - 1)\n                );\n            }\n#endif\n            return result;\n\
-    \        }\n    };\n\n    static std::uint64_t extract_bits(\n        const int*\
-    \ values,\n        int count,\n        int shift\n    ) {\n        std::uint64_t\
-    \ result = 0;\n        int i = 0;\n#if defined(__AVX2__)\n        __m128i left\
-    \ = _mm_cvtsi32_si128(31 - shift);\n        for (; i + 8 <= count; i += 8) {\n\
-    \            __m256i data = _mm256_loadu_si256(\n                reinterpret_cast<const\
-    \ __m256i*>(values + i)\n            );\n            data = _mm256_sll_epi32(data,\
-    \ left);\n            int mask = _mm256_movemask_ps(_mm256_castsi256_ps(data));\n\
+    #include <immintrin.h>\n#endif\n\n#include \"../detail/wavelet_matrix_bit_vector.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\n// A static wavelet matrix for a sequence\
+    \ of pairs.\n//\n// Besides the index range, queries can restrict the first component\
+    \ and count\n// or select by the second component. This corresponds to orthogonal\
+    \ queries in\n// the three dimensions (index, first, second).\ntemplate <class\
+    \ X, class Y = X>\nclass WaveletMatrix2D {\n   public:\n    using first_type =\
+    \ X;\n    using second_type = Y;\n    using value_type = std::pair<X, Y>;\n\n\
+    \   private:\n    using BitVector = detail::WaveletMatrixBitVector;\n\n    static\
+    \ std::uint64_t extract_bits(\n        const int* values,\n        int count,\n\
+    \        int shift\n    ) {\n        std::uint64_t result = 0;\n        int i\
+    \ = 0;\n#if defined(__AVX2__)\n        __m128i left = _mm_cvtsi32_si128(31 - shift);\n\
+    \        for (; i + 8 <= count; i += 8) {\n            __m256i data = _mm256_loadu_si256(\n\
+    \                reinterpret_cast<const __m256i*>(values + i)\n            );\n\
+    \            data = _mm256_sll_epi32(data, left);\n            int mask = _mm256_movemask_ps(_mm256_castsi256_ps(data));\n\
     \            result |= std::uint64_t(mask) << i;\n        }\n#endif\n        for\
     \ (; i < count; i++) {\n            result |= std::uint64_t((unsigned(values[i])\
     \ >> shift) & 1) << i;\n        }\n        return result;\n    }\n\n    class\
@@ -433,11 +430,12 @@ data:
     \                r = _zero_count[level] + r1;\n            }\n        }\n    \
     \    return _second_coordinates[second_rank];\n    }\n};\n\n}  // namespace ds\n\
     }  // namespace m1une\n\n#endif  // M1UNE_DS_WAVELET_MATRIX_WAVELET_MATRIX_2D_HPP\n"
-  dependsOn: []
+  dependsOn:
+  - ds/detail/wavelet_matrix_bit_vector.hpp
   isVerificationFile: false
   path: ds/wavelet_matrix/wavelet_matrix_2d.hpp
   requiredBy: []
-  timestamp: '2026-07-16 18:47:36+09:00'
+  timestamp: '2026-12-21 23:08:19+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/wavelet_matrix/wavelet_matrix_2d.test.cpp

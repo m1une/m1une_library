@@ -324,6 +324,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: ds/detail/rollback_journal.hpp
       title: ds/detail/rollback_journal.hpp
+    - icon: ':heavy_check_mark:'
+      path: ds/detail/wavelet_matrix_bit_vector.hpp
+      title: ds/detail/wavelet_matrix_bit_vector.hpp
   - name: ds/dsu
     pages:
     - icon: ':heavy_check_mark:'
@@ -469,9 +472,6 @@ data:
       path: ds/range_query/merge_sort_tree.hpp
       title: Merge Sort Tree
     - icon: ':heavy_check_mark:'
-      path: ds/range_query/offline_point_update_range_order_statistics_sum.hpp
-      title: Range Order Statistics and Sums with Point Updates (Pre-registered Keys)
-    - icon: ':heavy_check_mark:'
       path: ds/range_query/offline_rectangle_add_rectangle_sum.hpp
       title: Offline Rectangle Add Rectangle Sum
     - icon: ':heavy_check_mark:'
@@ -609,6 +609,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: ds/wavelet_matrix/dynamic_wavelet_matrix_sum.hpp
       title: Dynamic Wavelet Matrix with Sums
+    - icon: ':heavy_check_mark:'
+      path: ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp
+      title: Offline Point Update Wavelet Matrix with Sums
     - icon: ':heavy_check_mark:'
       path: ds/wavelet_matrix/wavelet_matrix.hpp
       title: Wavelet Matrix
@@ -1858,9 +1861,6 @@ data:
       path: verify/ds/range_query/merge_sort_tree_sum.test.cpp
       title: verify/ds/range_query/merge_sort_tree_sum.test.cpp
     - icon: ':heavy_check_mark:'
-      path: verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp
-      title: verify/ds/range_query/offline_point_update_range_order_statistics_sum.test.cpp
-    - icon: ':heavy_check_mark:'
       path: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
       title: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
     - icon: ':heavy_check_mark:'
@@ -1977,6 +1977,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/ds/wavelet_matrix/dynamic_wavelet_matrix_sum.test.cpp
       title: verify/ds/wavelet_matrix/dynamic_wavelet_matrix_sum.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.test.cpp
+      title: verify/ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/ds/wavelet_matrix/wavelet_matrix.test.cpp
       title: verify/ds/wavelet_matrix/wavelet_matrix.test.cpp
