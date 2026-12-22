@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
 
+#include <type_traits>
 #include "../../utilities/random.hpp"
 
 #include <algorithm>
@@ -221,6 +222,10 @@ void test_weighted_graphs_and_dags() {
 #endif
 
 int main() {
+    m1une::utilities::Random picker(42);
+    const std::vector<bool> flags = {true};
+    assert(picker.choice(flags));
+    static_assert(std::is_same_v<decltype(picker.choice(std::vector<int>())), const int&>);
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

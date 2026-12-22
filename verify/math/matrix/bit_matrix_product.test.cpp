@@ -1,6 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/matrix_product_mod_2"
 
 #include <cassert>
+#include <climits>
 #include <cstdint>
 #include "../../../utilities/fast_io.hpp"
 #include <optional>
@@ -155,6 +156,7 @@ BitMatrix read_matrix(
 }  // namespace
 
 int main() {
+    assert(BitMatrix(0, INT_MAX).cols() == INT_MAX);
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

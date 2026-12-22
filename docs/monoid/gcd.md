@@ -5,40 +5,44 @@ documentation_of: ../../monoid/gcd.hpp
 
 ## Overview
 
-A monoid representing the Greatest Common Divisor (GCD) operation. This is an idempotent monoid, meaning it can be safely used with a Sparse Table for range GCD queries using one GCD operation. The GCD operation itself takes $O(\log V)$ time for values of magnitude at most $V$.
+`Gcd<T>` combines **nonnegative integers** with `std::gcd`. The identity is
+zero. The operation is associative, commutative and idempotent, so it also
+works in a sparse table.
 
-## Template Parameters
-
-* `T`: The underlying integer data type.
-
-## Properties
-
-* **Operation**: `std::gcd(a, b)`
-* **Identity Element**: $0$ (Since $\gcd(x, 0) = x$)
+`T` must be an integer type other than `bool`. Normalize negative inputs with
+`make` before building a structure or assigning a leaf. The absolute value
+must fit in `T`. For example, widen an `int` to `long long` before normalizing
+`INT_MIN`. Constructors taking `std::vector<T>` may store the values directly.
+A negative leaf would violate the identity law and could give inconsistent
+results for one-element ranges.
 
 ## Interface and Complexity
 
-```cpp
-using value_type = T;
-```
-
-Let $V$ bound the absolute input values. Their absolute values must be representable by `T`, as required by `std::gcd`.
+Let $V$ bound the stored values. The monoid uses `value_type = T`.
 
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `static constexpr T id()` | Returns zero. | $O(1)$ |
-| `static constexpr T op(const T& a, const T& b)` | Returns `std::gcd(a, b)`. | $O(\log V)$ |
-
-Bounds count operations on the stored scalar type as $O(1)$; account for its cost when using a larger numeric type.
+| `static constexpr T make(T value)` | Returns the magnitude. Asserts that a signed input is above the minimum of `T`. | $O(1)$ |
+| `static constexpr T op(const T& a, const T& b)` | Returns the GCD of two nonnegative values. | $O(\log(V+2))$ |
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "monoid/gcd.hpp"
+#include "ds/segtree/segtree.hpp"
 #include <cassert>
+#include <vector>
 
 int main() {
     using M = m1une::monoid::Gcd<int>;
-    assert(M::op(12, 18) == 6);
+    std::vector<int> a = {-6, 0, 9};
+    for (int& x : a) x = M::make(x);
+    m1une::ds::Segtree<M> tree(a);
+    assert(tree.prod(0, 1) == 6);
+    assert(tree.all_prod() == 3);
+    tree.set(2, M::make(-12));
+    assert(tree.all_prod() == 6);
 }
 ```

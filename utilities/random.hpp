@@ -347,7 +347,7 @@ struct Random {
     }
 
     template <typename T>
-    const T& choice(const std::vector<T>& v) {
+    typename std::vector<T>::const_reference choice(const std::vector<T>& v) {
         return v[uniform(0, static_cast<long long>(v.size()) - 1)];
     }
 };

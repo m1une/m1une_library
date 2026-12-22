@@ -9,10 +9,22 @@ case "${1:-sanitize}" in
     sanitize)
         compiler+=(-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all)
         check_case() {
+            echo "Checking $1"
             "${compiler[@]}" "verify/$1.test.cpp" -o "$work/test"
             "$work/test" <<< "$2"
         }
-        for name in sparse_table linear_rmq fenwick_tree disjoint_sparse_table static_range_mex; do
+        check_case algo/dp/knapsack '1 7 1 7'
+        check_case algo/dp/zero_one_knapsack '1 1 7 1'
+        check_case algo/dp/bounded_knapsack '1 1 7 1 1'
+        check_case utilities/dynamic_bitset '1 7 1 7'
+        check_case utilities/compressor '1 1 7 0 1 7'
+        check_case utilities/shifted_array '1 9'
+        check_case utilities/random_generators '1 2'
+        check_case ds/rollback_counterparts '1 2'
+        check_case ds/heap/double_ended_priority_queue '1 1 7 1'
+        check_case math/matrix/bit_matrix_product '1 1 1 1 1'
+        check_case ds/range_query/sqrt_decomposition '1 0 1 0'
+        for name in cumulative_sum sparse_table linear_rmq fenwick_tree disjoint_sparse_table static_range_mex; do
             check_case "ds/range_query/$name" '1 0 0'
         done
         check_case ds/segtree/persistent_frequency_segtree '1 0 0'

@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <functional>
 #include <initializer_list>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -16,6 +17,7 @@ namespace ds {
 template <class T, class Compare = std::less<T>>
 class DoubleEndedPriorityQueue {
    private:
+    static_assert(!std::is_same_v<T, bool>, "Use DoubleEndedPriorityQueue<char> for flags");
     std::vector<T> _values;
     [[no_unique_address]] Compare _compare;
 

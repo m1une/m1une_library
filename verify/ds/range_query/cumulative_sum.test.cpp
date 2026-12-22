@@ -1,6 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/static_range_sum"
 
 #include <cassert>
+#include <limits>
 #include "../../../utilities/fast_io.hpp"
 #include <random>
 #include <utility>
@@ -104,7 +105,34 @@ void test_3d() {
     }
 }
 
+template <class T>
+void test_cancellation() {
+    using namespace m1une::ds;
+    for (T x : {std::numeric_limits<T>::max(), std::numeric_limits<T>::lowest()}) {
+        std::vector<std::vector<T>> grid(2, std::vector<T>(2));
+        grid[0][0] = x;
+        CumulativeSum2D<T> table(grid);
+        assert(table.sum(2, 2) == x);
+        assert(table.sum(1, 2, 1, 2) == 0);
+
+        std::vector<std::vector<std::vector<T>>> cube(2, grid);
+        cube[1][0][0] = 0;
+        CumulativeSum3D<T> volume(cube);
+        assert(volume.sum(2, 2, 2) == x);
+        assert(volume.sum(1, 2, 1, 2, 1, 2) == 0);
+    }
+    // All prefixes and the bottom-right cell fit, even when a partial difference does not.
+    const T high = std::numeric_limits<T>::max();
+    std::vector<std::vector<T>> grid(2, std::vector<T>(2));
+    grid[0][0] = -high;
+    grid[1][0] = high;
+    grid[1][1] = high;
+    assert(CumulativeSum2D<T>(grid).sum(1, 2, 1, 2) == high);
+}
+
 int main() {
+    test_cancellation<int>();
+    test_cancellation<long long>();
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

@@ -3,10 +3,26 @@
 
 #include <cassert>
 #include <cstddef>
+#include <type_traits>
 #include <vector>
 
 namespace m1une {
 namespace ds {
+
+namespace detail {
+
+// Evaluate inclusion-exclusion modulo 2^w for signed integers. Conversion
+// back to T recovers every representable result under C++20.
+template <class T>
+constexpr decltype(auto) prefix_operand(const T& value) {
+    if constexpr (std::is_integral_v<T> && std::is_signed_v<T>) {
+        return static_cast<std::make_unsigned_t<T>>(value);
+    } else {
+        return (value);
+    }
+}
+
+}  // namespace detail
 
 // Static one-dimensional cumulative sums.
 template <typename T>
@@ -25,7 +41,7 @@ struct CumulativeSum1D {
     }
 
     int size() const {
-        return int(_prefix.size()) - 1;
+        return int(_prefix.size() - 1);
     }
 
     bool empty() const {
@@ -57,8 +73,8 @@ struct CumulativeSum2D {
     int _width;
     std::vector<T> _prefix;
 
-    std::size_t index(int y, int x) const {
-        return std::size_t(y) * std::size_t(_width + 1) + std::size_t(x);
+    std::size_t index(std::size_t y, std::size_t x) const {
+        return y * (std::size_t(_width) + 1) + x;
     }
 
    public:
@@ -68,17 +84,18 @@ struct CumulativeSum2D {
         : _height(int(values.size())),
           _width(values.empty() ? 0 : int(values.front().size())),
           _prefix(
-              std::size_t(_height + 1) * std::size_t(_width + 1), T{}
+              (std::size_t(_height) + 1) * (std::size_t(_width) + 1), T{}
           ) {
         for (const auto& row : values) {
             assert(int(row.size()) == _width);
         }
 
-        for (int y = 1; y <= _height; ++y) {
-            for (int x = 1; x <= _width; ++x) {
+        for (std::size_t y = 1; y <= std::size_t(_height); ++y) {
+            for (std::size_t x = 1; x <= std::size_t(_width); ++x) {
                 _prefix[index(y, x)] =
-                    values[y - 1][x - 1] + _prefix[index(y - 1, x)]
-                    + _prefix[index(y, x - 1)] - _prefix[index(y - 1, x - 1)];
+                    detail::prefix_operand(values[y - 1][x - 1])
+                    + _prefix[index(y - 1, x)] + _prefix[index(y, x - 1)]
+                    - _prefix[index(y - 1, x - 1)];
             }
         }
     }
@@ -106,7 +123,7 @@ struct CumulativeSum2D {
     T sum(int y1, int y2, int x1, int x2) const {
         assert(0 <= y1 && y1 <= y2 && y2 <= _height);
         assert(0 <= x1 && x1 <= x2 && x2 <= _width);
-        return _prefix[index(y2, x2)] - _prefix[index(y1, x2)]
+        return detail::prefix_operand(_prefix[index(y2, x2)]) - _prefix[index(y1, x2)]
                - _prefix[index(y2, x1)] + _prefix[index(y1, x1)];
     }
 };
@@ -120,10 +137,8 @@ struct CumulativeSum3D {
     int _width;
     std::vector<T> _prefix;
 
-    std::size_t index(int z, int y, int x) const {
-        return (std::size_t(z) * std::size_t(_height + 1) + std::size_t(y))
-                   * std::size_t(_width + 1)
-               + std::size_t(x);
+    std::size_t index(std::size_t z, std::size_t y, std::size_t x) const {
+        return (z * (std::size_t(_height) + 1) + y) * (std::size_t(_width) + 1) + x;
     }
 
    public:
@@ -141,8 +156,8 @@ struct CumulativeSum3D {
                   : int(values.front().front().size())
           ),
           _prefix(
-              std::size_t(_depth + 1) * std::size_t(_height + 1)
-                  * std::size_t(_width + 1),
+              (std::size_t(_depth) + 1) * (std::size_t(_height) + 1)
+                  * (std::size_t(_width) + 1),
               T{}
           ) {
         for (const auto& plane : values) {
@@ -152,11 +167,11 @@ struct CumulativeSum3D {
             }
         }
 
-        for (int z = 1; z <= _depth; ++z) {
-            for (int y = 1; y <= _height; ++y) {
-                for (int x = 1; x <= _width; ++x) {
+        for (std::size_t z = 1; z <= std::size_t(_depth); ++z) {
+            for (std::size_t y = 1; y <= std::size_t(_height); ++y) {
+                for (std::size_t x = 1; x <= std::size_t(_width); ++x) {
                     _prefix[index(z, y, x)] =
-                        values[z - 1][y - 1][x - 1]
+                        detail::prefix_operand(values[z - 1][y - 1][x - 1])
                         + _prefix[index(z - 1, y, x)]
                         + _prefix[index(z, y - 1, x)]
                         + _prefix[index(z, y, x - 1)]
@@ -198,7 +213,7 @@ struct CumulativeSum3D {
         assert(0 <= z1 && z1 <= z2 && z2 <= _depth);
         assert(0 <= y1 && y1 <= y2 && y2 <= _height);
         assert(0 <= x1 && x1 <= x2 && x2 <= _width);
-        return _prefix[index(z2, y2, x2)] - _prefix[index(z1, y2, x2)]
+        return detail::prefix_operand(_prefix[index(z2, y2, x2)]) - _prefix[index(z1, y2, x2)]
                - _prefix[index(z2, y1, x2)] - _prefix[index(z2, y2, x1)]
                + _prefix[index(z1, y1, x2)] + _prefix[index(z1, y2, x1)]
                + _prefix[index(z2, y1, x1)] - _prefix[index(z1, y1, x1)];

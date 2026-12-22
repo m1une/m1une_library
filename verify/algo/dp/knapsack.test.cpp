@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cassert>
+#include <climits>
+#include <random>
 #include "../../../utilities/fast_io.hpp"
 #include <limits>
 #include <vector>
@@ -150,7 +152,56 @@ void test_min_weight_for_value() {
     );
 }
 
+void test_extremes() {
+    using namespace m1une::algo;
+    assert(zero_one_knapsack_max_value<unsigned>({1}, {7}, 1)[1] == 7);
+    assert(bounded_knapsack_max_value<unsigned>({1}, {7}, {1}, 1)[1] == 7);
+    assert(bounded_knapsack_max_value<int>({INT_MAX}, {5}, {1}, 1)[1] == 0);
+    assert(bounded_knapsack_max_value<int>({1, 1}, {0, 1500000000}, {2, 1}, 2)[2] == 1500000000);
+    assert(bounded_knapsack_max_value<long long>({1}, {LLONG_MAX}, {1}, 3)[3] == LLONG_MAX);
+    assert(bounded_knapsack_max_value<unsigned long long>({1}, {ULLONG_MAX}, {1}, 3)[3] == ULLONG_MAX);
+    assert(zero_one_knapsack_min_weight_for_value<int>({600000000}, {1}, 1)[1] == 600000000);
+    const auto costs = zero_one_knapsack_min_weight_for_value<int>(
+        {5, 3, INT_MAX}, {1, 2, 4}, 6, 5
+    );
+    assert(costs[3] == 8 && costs[4] == INT_MAX && costs[5] == 5);
+    const auto large = zero_one_knapsack_min_weight_for_value<unsigned>(
+        {UINT_MAX, 1, 7}, {1, 1, 2}, 2
+    );
+    assert(large[2] == 7);
+}
+
+void test_randomized() {
+    using namespace m1une::algo;
+    std::mt19937 rng(314159);
+    for (int trial = 0; trial < 300; ++trial) {
+        const int n = rng() % 8, limit = rng() % 18;
+        std::vector<int> weights(n), counts(n), scores(n);
+        std::vector<long long> values(n);
+        for (int i = 0; i < n; ++i) {
+            weights[i] = rng() % 9;
+            counts[i] = rng() % 4;
+            scores[i] = rng() % 9;
+            values[i] = int(rng() % 20) - 6;
+        }
+        assert(zero_one_knapsack_max_value(weights, values, limit) ==
+               naive_zero_one_max_value(weights, values, limit));
+        assert(bounded_knapsack_max_value(weights, values, counts, limit) ==
+               naive_bounded_max_value(weights, values, counts, limit));
+        const std::vector<long long> costs(weights.begin(), weights.end());
+        assert(zero_one_knapsack_min_weight_for_value(costs, scores, limit) ==
+               naive_min_weight_for_value(costs, scores, limit));
+        const std::vector<unsigned> positive(scores.begin(), scores.end());
+        values.assign(scores.begin(), scores.end());
+        const auto result = bounded_knapsack_max_value(weights, positive, counts, limit);
+        const auto expected = naive_bounded_max_value(weights, values, counts, limit);
+        assert(std::equal(result.begin(), result.end(), expected.begin()));
+    }
+}
+
 int main() {
+    test_extremes();
+    test_randomized();
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

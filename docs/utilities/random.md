@@ -83,7 +83,7 @@ an integral weight type other than `bool`.
 | `std::vector<std::tuple<int, int, W>> weighted_dag(int n, int m, W lower, W upper, RandomGraphOptions options = {})` | Returns a weighted DAG with configurable parallel edges. | Expected $O(N+M\log N)$ |
 | `void shuffle(std::vector<T>& v)` | Shuffles a vector. | $O(N)$ |
 | `void shuffle(Iterator first, Iterator last)` | Shuffles an iterator range. | $O(N)$ |
-| `const T& choice(const std::vector<T>& v)` | Returns a random element from a non-empty vector. | $O(1)$ |
+| `typename std::vector<T>::const_reference choice(const std::vector<T>& v)` | Picks an element from a nonempty vector. Ordinary element types return `const T&`. For `bool`, copy the result into a `bool`. | $O(1)$ |
 
 ## Example
 

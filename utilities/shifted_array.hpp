@@ -1,7 +1,9 @@
 #ifndef M1UNE_SHIFTED_ARRAY_HPP
 #define M1UNE_SHIFTED_ARRAY_HPP 1
 
+#include <limits>
 #include <stdexcept>
+#include <type_traits>
 #include <vector>
 
 namespace m1une {
@@ -11,6 +13,8 @@ namespace utilities {
 template <typename T>
 struct ShiftedArray {
    private:
+    static_assert(!std::is_same_v<T, bool>, "Use ShiftedArray<char> for flags");
+    using Distance = unsigned long long;
     long long _offset;
     long long _step;
     long long _size;
@@ -23,22 +27,27 @@ struct ShiftedArray {
         if (L > R) {
             throw std::invalid_argument("Left bound must be less than or equal to right bound");
         }
-        return (R - L) / step + 1;
+        const Distance last = (Distance(R) - Distance(L)) / Distance(step);
+        if (last >= std::vector<T>().max_size() ||
+            last >= Distance(std::numeric_limits<long long>::max())) {
+            throw std::length_error("ShiftedArray size exceeds the supported range");
+        }
+        return static_cast<long long>(last) + 1;
     }
 
     long long to_index(long long i) const {
         if (i < _offset) {
             throw std::out_of_range("Index out of range");
         }
-        long long diff = i - _offset;
-        if (diff % _step != 0) {
+        const Distance diff = Distance(i) - Distance(_offset);
+        if (diff % Distance(_step) != 0) {
             throw std::out_of_range("Index is not aligned to the step");
         }
-        long long index = diff / _step;
-        if (index >= _size) {
+        const Distance index = diff / Distance(_step);
+        if (index >= Distance(_size)) {
             throw std::out_of_range("Index out of range");
         }
-        return index;
+        return static_cast<long long>(index);
     }
 
    public:

@@ -24,7 +24,7 @@ class BitMatrix {
 
     static int block_count(int cols) {
         assert(cols >= 0);
-        return (cols + 63) / 64;
+        return cols / 64 + (cols % 64 != 0);
     }
 
     static std::size_t storage_size(int rows, int blocks) {

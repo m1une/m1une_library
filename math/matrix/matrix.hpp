@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -13,6 +14,7 @@ namespace matrix {
 template <class T>
 class Matrix {
    private:
+    static_assert(!std::is_same_v<T, bool>, "Use BitMatrix for matrices over GF(2)");
     int _rows;
     int _cols;
     std::vector<T> _data;

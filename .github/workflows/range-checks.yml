@@ -2,6 +2,20 @@ name: Range query checks
 on:
   push:
     paths:
+      - 'algo/dp/knapsack.hpp'
+      - 'verify/algo/dp/*knapsack.test.cpp'
+      - 'utilities/**'
+      - 'verify/utilities/**'
+      - 'ds/heap/double_ended_priority_queue.hpp'
+      - 'verify/ds/heap/double_ended_priority_queue.test.cpp'
+      - 'ds/stack/rollback_stack.hpp'
+      - 'verify/ds/rollback_counterparts.test.cpp'
+      - 'math/matrix/bit_matrix.hpp'
+      - 'verify/math/matrix/bit_matrix_product.test.cpp'
+      - 'monoid/gcd.hpp'
+      - 'monoid/min.hpp'
+      - 'monoid/max.hpp'
+      - 'ds/segtree/segtree.hpp'
       - 'ds/detail/persistent_point_index.hpp'
       - 'ds/segtree/persistent_frequency_segtree.hpp'
       - 'ds/segtree/segment_tree_over_time.hpp'
@@ -37,6 +51,12 @@ jobs:
         run: bash .github/check_range_queries.sh simd
       - name: Run boundary and randomized tests with ASan and UBSan
         run: bash .github/check_range_queries.sh sanitize
+  clang-sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run boundary and randomized tests with Clang
+        run: CXX=clang++ bash .github/check_range_queries.sh sanitize
   headers:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest

@@ -13,7 +13,9 @@ Unlike an implementation made from two lazily synchronized heaps, this
 structure stores each element once and never accumulates stale entries. It uses
 $O(N)$ memory even if insertions and removals are interleaved for a long time.
 
-`MinMaxHeap<T, Compare>` is an alias for the same type.
+`MinMaxHeap<T, Compare>` is an alias for the same type. The heap requires
+ordinary element references for swapping and reading extrema. Use `char` for
+flags. `T = bool` is rejected at compile time.
 
 ## Ordering
 

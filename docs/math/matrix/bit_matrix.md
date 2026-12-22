@@ -17,7 +17,7 @@ matrix multiplication, ranks, determinants, and inverses.
 | Interface | Description | Complexity |
 | --- | --- | --- |
 | `BitMatrix()` | Constructs a `0 x 0` matrix. | $O(1)$ |
-| `BitMatrix(rows, cols, value)` | Constructs a matrix filled with `value`; the default is `false`. | $O(rows\lceil cols/64\rceil)$ |
+| `BitMatrix(int rows, int cols, bool value = false)` | Constructs a matrix filled with `value`. Either dimension may be zero. | $O(rows\lceil cols/64\rceil)$ |
 | `rows()`, `cols()`, `blocks_per_row()`, `empty()` | Returns shape or storage information. | $O(1)$ |
 | `matrix[row][col]`, `matrix(row, col)`, `get(row, col)` | Reads one entry. Non-const indexed access returns an assignable bit proxy. | $O(1)$ |
 | `set(row, col, value)`, `reset(row, col)`, `flip(row, col)` | Changes one entry. | $O(1)$ |

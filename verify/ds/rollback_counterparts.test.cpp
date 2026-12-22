@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
 
+#include <type_traits>
 #include "../../ds/bst/rollback_ordered_multiset.hpp"
 #include "../../ds/bst/rollback_ordered_set.hpp"
 #include "../../ds/deque/rollback_deque.hpp"
@@ -446,6 +447,15 @@ void test_potentialized_dsu() {
 }  // namespace
 
 int main() {
+    m1une::ds::RollbackStack<bool> flags;
+    flags.push(true);
+    int state = flags.snapshot();
+    flags.pop();
+    flags.emplace(false);
+    assert(!flags.top());
+    flags.rollback(state);
+    assert(flags.top());
+    static_assert(std::is_same_v<decltype(m1une::ds::RollbackStack<int>().top()), const int&>);
     test_sequence_containers();
     test_ordered_containers();
     test_dynamic_arrays();

@@ -25,7 +25,10 @@ The input is interpreted as row-major `values[y][x]` in 2D and
 * `T` must support addition and subtraction, with the usual additive-group
   laws. Integer, floating-point, and modular-number types are typical choices.
 
-As with any cumulative sum, choose `T` large enough to hold every prefix sum.
+Choose `T` large enough to represent every stored prefix and each requested
+sum. For signed built-in integers, 2D and 3D inclusion-exclusion uses unsigned
+arithmetic so intermediate terms may exceed the signed range. Storage remains
+one `T` per prefix. Each dimension must fit in `int`.
 
 ## Methods
 

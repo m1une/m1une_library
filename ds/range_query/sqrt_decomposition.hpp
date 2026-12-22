@@ -48,7 +48,7 @@ struct SqrtDecomposition {
             int(std::sqrt(static_cast<long double>(_n)))
         );
         while (1LL * _block_size * _block_size < _n) ++_block_size;
-        _block_count = (_n + _block_size - 1) / _block_size;
+        _block_count = 1 + (_n - 1) / _block_size;
         _block_product.assign(_block_count, Monoid::id());
         for (int block = 0; block < _block_count; ++block) {
             rebuild_block(block);
@@ -58,7 +58,7 @@ struct SqrtDecomposition {
     void rebuild_block(int block) {
         assert(0 <= block && block < _block_count);
         int left = block * _block_size;
-        int right = std::min(_n, left + _block_size);
+        int right = left + std::min(_n - left, _block_size);
         T product = Monoid::id();
         for (int index = left; index < right; ++index) {
             product = Monoid::op(product, _values[index]);
@@ -133,7 +133,7 @@ struct SqrtDecomposition {
     std::pair<int, int> block_range(int block) const {
         assert(0 <= block && block < _block_count);
         int left = block * _block_size;
-        return {left, std::min(_n, left + _block_size)};
+        return {left, left + std::min(_n - left, _block_size)};
     }
 
     const std::vector<T>& values() const {
@@ -144,12 +144,12 @@ struct SqrtDecomposition {
         return _block_product;
     }
 
-    const T& get(int index) const {
+    typename std::vector<T>::const_reference get(int index) const {
         assert(0 <= index && index < _n);
         return _values[index];
     }
 
-    const T& operator[](int index) const {
+    typename std::vector<T>::const_reference operator[](int index) const {
         return get(index);
     }
 
@@ -167,7 +167,7 @@ struct SqrtDecomposition {
         while (left < right && left % _block_size != 0) {
             result = Monoid::op(result, _values[left++]);
         }
-        while (left + _block_size <= right) {
+        while (_block_size <= right - left) {
             result = Monoid::op(
                 result,
                 _block_product[left / _block_size]

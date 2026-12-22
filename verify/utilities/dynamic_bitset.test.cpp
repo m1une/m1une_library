@@ -1,7 +1,9 @@
-#define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
+#define PROBLEM "https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=ALDS1_5_A"
 
 #include <algorithm>
 #include <cassert>
+#include <climits>
+#include <numeric>
 #include "../../utilities/fast_io.hpp"
 #include <random>
 #include <vector>
@@ -229,6 +231,53 @@ void test_randomized() {
     }
 }
 
+void test_shifts_and_resize() {
+    std::mt19937 rng(42);
+    DynamicBitset bits;
+    std::vector<int> model;
+    for (int trial = 0; trial < 500; ++trial) {
+        const int n = trial < 200 ? trial : int(rng() % 400);
+        const bool fill = rng() & 1;
+        bits.resize(n, fill);
+        model.resize(n, fill);
+        verify_state(bits, model);
+        for (int i = 0; i < n; ++i) {
+            if (rng() % 3 == 0) {
+                bits.flip(i);
+                model[i] ^= 1;
+            }
+        }
+        int next = bits.find_first();
+        for (int i = 0; i < n; ++i) {
+            if (!model[i]) continue;
+            assert(next == i);
+            next = bits.find_next(i);
+        }
+        assert(next == -1);
+        assert(bits.count(0, n) == bits.popcount());
+        for (int q = 0; q < 40; ++q) {
+            int l = rng() % (n + 1), r = rng() % (n + 1);
+            if (l > r) std::swap(l, r);
+            assert(bits.count(l, r) == std::accumulate(model.begin() + l, model.begin() + r, 0));
+            auto it = std::find(model.begin() + l, model.end(), 1);
+            assert(bits.find_next(l - 1) == (it == model.end() ? -1 : int(it - model.begin())));
+        }
+        for (int k : {0, 1, 63, 64, 65, 127, 128, n, n + 1, int(rng() % 400), INT_MAX}) {
+            std::vector<int> left(n), right(n);
+            for (int i = k; i < n; ++i) {
+                left[i] = model[i - k];
+                right[i - k] = model[i];
+            }
+            verify_state(bits << k, left);
+            verify_state(bits >> k, right);
+            auto merged = bits;
+            merged.or_shift_left(k);
+            verify_state(merged, bitwise_or_model(model, left));
+        }
+        verify_state(bits, model);
+    }
+}
+
 int main() {
     assert(m1une::utilities::DynamicBitset(65, true).all_set());
     m1une::utilities::FastInput fast_input;
@@ -239,7 +288,18 @@ int main() {
     test_bitwise_operations();
     test_randomized();
 
-    long long a, b;
-    fast_input >> a >> b;
-    fast_output << a + b << '\n';
+    test_shifts_and_resize();
+
+    int n, q;
+    fast_input >> n;
+    std::vector<int> weights(n);
+    for (int& weight : weights) fast_input >> weight;
+    fast_input >> q;
+    std::vector<int> targets(q);
+    for (int& target : targets) fast_input >> target;
+    if (targets.empty()) return 0;
+    DynamicBitset reachable(*std::max_element(targets.begin(), targets.end()) + 1);
+    reachable.set(0);
+    for (int weight : weights) reachable.or_shift_left(weight);
+    for (int target : targets) fast_output << (reachable.test(target) ? "yes" : "no") << '\n';
 }

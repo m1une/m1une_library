@@ -2,8 +2,10 @@
 
 #include "../../utilities/fast_io.hpp"
 
-#include <bits/stdc++.h>
+#include <stdexcept>
+#include <vector>
 #include <cassert>
+#include <climits>
 using namespace std;
 
 #include "../../utilities/shifted_array.hpp"
@@ -70,7 +72,24 @@ long long solve(long long l, long long r) {
     return res;
 }
 
+void test_large_indices() {
+    using m1une::utilities::ShiftedArray;
+    ShiftedArray<int> wide(LLONG_MIN, LLONG_MAX, 0, LLONG_MAX);
+    wide[LLONG_MAX - 1] = 9;
+    assert(wide.index(LLONG_MIN) == 0 && wide.index(-1) == 1);
+    assert(wide.index(LLONG_MAX - 1) == 2 && wide[LLONG_MAX - 1] == 9);
+    try {
+        (void)wide.index(LLONG_MAX);
+        assert(false);
+    } catch (const out_of_range&) {}
+    try {
+        ShiftedArray<int> impossible(LLONG_MIN, LLONG_MAX);
+        assert(false);
+    } catch (const length_error&) {}
+}
+
 int main() {
+    test_large_indices();
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

@@ -1,5 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/point_set_range_composite"
 
+#include "../../../monoid/or.hpp"
+#include <type_traits>
 #include "../../../ds/range_query/sqrt_decomposition.hpp"
 
 #include <cassert>
@@ -105,6 +107,12 @@ void test_randomized() {
 }  // namespace
 
 int main() {
+    using namespace m1une;
+    ds::SqrtDecomposition<monoid::Or<bool>> flags(std::vector<bool>{false, true});
+    assert(!flags.get(0) && flags[1] && flags.all_prod());
+    flags.set(1, false);
+    assert(!flags.prod(0, 2));
+    static_assert(std::is_same_v<decltype(ds::SqrtDecomposition<Concat>().get(0)), const std::string&>);
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

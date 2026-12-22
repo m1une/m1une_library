@@ -31,7 +31,7 @@ struct RollbackStack {
     bool empty() const { return _values.empty(); }
     std::size_t node_count() const { return _stored_values; }
 
-    const T& top() const {
+    typename std::vector<T>::const_reference top() const {
         assert(!empty());
         return _values.back();
     }

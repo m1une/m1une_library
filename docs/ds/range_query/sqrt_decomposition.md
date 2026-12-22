@@ -22,7 +22,9 @@ non-commutative operations.
 | `all_prod()` | $O(\sqrt N)$ |
 | `get(index)` | $O(1)$ |
 
-Ranges are zero-based and half-open.
+Ranges are zero-based and half-open. For `T = Monoid::value_type`, element
+access returns `std::vector<T>::const_reference`, which is `const T&` for
+ordinary element types. For `bool`, read the result into a `bool`.
 
 ## Methods
 
@@ -32,7 +34,7 @@ Ranges are zero-based and half-open.
 | `SqrtDecomposition(values)` | Builds from an array. |
 | `size()`, `empty()` | Return the array size and whether it is empty. |
 | `set(index, value)` | Assigns an element and rebuilds its block. |
-| `get(index)`, `operator[](index)` | Return an element. |
+| `typename std::vector<T>::const_reference get(int index) const`, `typename std::vector<T>::const_reference operator[](int index) const` | Return an element. |
 | `prod(left, right)` | Returns the ordered product over `[left, right)`. |
 | `all_prod()` | Returns the product over the complete array. |
 

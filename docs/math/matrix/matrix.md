@@ -17,6 +17,10 @@ Use `Matrix<m1une::math::modint998244353>` when answers are taken modulo a
 prime. Integer matrices are also supported, but ordinary integer overflow is
 not detected.
 
+Row access requires contiguous `T` objects. `Matrix<bool>` is rejected at
+compile time. Use [BitMatrix](https://m1une.github.io/m1une_library/math/matrix/bit_matrix.hpp)
+for arithmetic over $\mathrm{GF}(2)$.
+
 ## Construction and Access
 
 | Interface | Description | Complexity |
