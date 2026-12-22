@@ -3,6 +3,8 @@
 
 #include <bit>
 #include <cassert>
+#include <cstddef>
+#include <limits>
 #include <vector>
 
 namespace m1une {
@@ -11,6 +13,12 @@ namespace ds {
 template <typename T>
 struct FenwickTree {
    private:
+    // The unsuccessful lower_bound result n + 1 must fit in int.
+    static int checked_size(std::size_t n) {
+        assert(n < std::numeric_limits<int>::max());
+        return int(n);
+    }
+
     int _n;
     int _max_power;
     std::vector<T> _data;
@@ -29,16 +37,17 @@ struct FenwickTree {
     FenwickTree() : _n(0), _max_power(0) {}
 
     explicit FenwickTree(int n)
-        : _n(n), _max_power(std::bit_floor(unsigned(n))), _data(n + 1, T{}) {}
+        : _n(checked_size(n)), _max_power(std::bit_floor(unsigned(_n))),
+          _data(_n + 1, T{}) {}
 
     explicit FenwickTree(const std::vector<T>& a)
-        : _n(int(a.size())),
+        : _n(checked_size(a.size())),
           _max_power(std::bit_floor(unsigned(_n))),
           _data(a.size() + 1, T{}) {
-        for (int i = 1; i <= _n; ++i) {
+        for (unsigned i = 1; i <= unsigned(_n); ++i) {
             _data[i] += a[i - 1];
-            const int p = i + (i & -i);
-            if (p <= _n) {
+            const unsigned p = i + (i & -i);
+            if (p <= unsigned(_n)) {
                 _data[p] += _data[i];
             }
         }
@@ -55,11 +64,11 @@ struct FenwickTree {
     // Adds `x` to the element at zero-based index `p`.
     void add(int p, const T& x) {
         assert(0 <= p && p < _n);
-        ++p;
+        unsigned i = unsigned(p) + 1;
         T* data = _data.data();
-        while (p <= _n) {
-            data[p] += x;
-            p += p & -p;
+        while (i <= unsigned(_n)) {
+            data[i] += x;
+            i += i & -i;
         }
     }
 

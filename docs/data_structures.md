@@ -13,6 +13,7 @@ an offline query order such as Mo's algorithm, see
 
 Start with the [range query guide](https://m1une.github.io/m1une_library/guide.html#choosing-a-range-data-structure)
 to compare Fenwick trees, segment trees, sparse tables, and other options.
+For static minima and their first positions, [Linear RMQ](https://m1une.github.io/m1une_library/ds/range_query/linear_rmq.hpp) uses linear space.
 For historical queries, check the [version and rollback rules](https://m1une.github.io/m1une_library/guide.html#versions-and-rollback).
 
 For changing graphs, the [connectivity guide](https://m1une.github.io/m1une_library/ds/dynamic_connectivity/all.hpp#choosing-a-connectivity-algorithm)

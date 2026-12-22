@@ -190,6 +190,7 @@ containers, browse the [data structure index](https://m1une.github.io/m1une_libr
 | Range update and range aggregate | [Lazy segment tree](https://m1une.github.io/m1une_library/ds/segtree/lazy_segtree.hpp) | An acted monoid whose updates apply to each aggregate. |
 | Range update and point query | [Dual segment tree](https://m1une.github.io/m1une_library/ds/segtree/dual_segtree.hpp) | A monoid that composes the updates. |
 | Sparse range assignment and run enumeration | [Interval map](https://m1une.github.io/m1une_library/ds/interval_set/interval_map.hpp) | Equality-comparable labels; updates visit the overwritten runs. |
+| Static minimum and leftmost argmin | [Linear RMQ](https://m1une.github.io/m1une_library/ds/range_query/linear_rmq.hpp) | Linear preprocessing and space, constant-time nonempty queries. |
 | Static range minimum/maximum | [Sparse table](https://m1une.github.io/m1une_library/ds/range_query/sparse_table.hpp) | An idempotent monoid: `op(x, x) == x`. |
 | Static range aggregate | [Disjoint sparse table](https://m1une.github.io/m1une_library/ds/range_query/disjoint_sparse_table.hpp) | Any monoid. |
 | Queue with an aggregate | [Sliding window aggregation](https://m1une.github.io/m1une_library/ds/range_query/sliding_window_aggregation.hpp) | Any monoid. |
@@ -281,6 +282,18 @@ python3 .verify-helper/docs/check_examples.py docs/ds/segtree/segtree.md
 python3 .verify-helper/docs/check_examples.py --all
 ```
 
+CI compiles changed headers individually on push. The weekly check covers
+all headers. Range query checks run boundary cases and randomized comparisons
+with AddressSanitizer and UndefinedBehaviorSanitizer. Linux runners with
+AVX2 and BMI2 also compare three wavelet matrices against their scalar builds.
+
+```sh
+bash .github/check_headers.sh
+bash .github/check_headers.sh ds/range_query/linear_rmq.hpp
+bash .github/check_range_queries.sh sanitize
+bash .github/check_range_queries.sh simd
+```
+
 CI also compares convolution with a quadratic reference in default and
 forced scalar builds when the implementation changes. On GCC runners with
 AVX2 and BMI, the test calls both SIMD kernels directly. A warning indicates
@@ -310,6 +323,46 @@ the operations. Peak RSS includes I/O buffers and other process memory.
 `convolution` multiplies two polynomials with $2^{19}$ coefficients each modulo
 $998244353$. `modint` runs ten million rounds of modular additions and subtractions.
 These workloads run locally and add no benchmark time to CI.
+
+### Range query benchmarks
+
+Run `python3 benchmarks/compare.py /tmp/library-bench` after compiling as above.
+To repeat one measurement, run `/tmp/library-bench compare rmq-linear` or use
+another mode from the table. The script checks that all variants of each
+workload produce the same checksum.
+
+Each row gives the median of five separate processes on macOS ARM64 with
+GCC 16.2, `-std=gnu++20 -O2`, 100,000 elements and 100,000 operations.
+Time includes construction and operations. Input generation and final
+destruction are excluded. Peak RSS includes the process, inputs and buffers.
+Timings depend on the machine and query distribution.
+
+| Workload | Mode | Time (ms) | Peak RSS (MiB) |
+| --- | --- | ---: | ---: |
+| Minimum | `rmq-linear` | 1.43 | 14.02 |
+| Minimum | `rmq-sparse` | 3.60 | 19.09 |
+| Minimum | `rmq-seg` | 8.08 | 13.95 |
+| Point add and range sum | `sum-bit` | 1.95 | 13.33 |
+| Point add and range sum | `sum-seg` | 5.41 | 14.34 |
+| Range selection | `kth-wm` | 29.21 | 14.08 |
+| Range selection | `kth-persistent` | 285.73 | 77.80 |
+| Rectangle count | `rect-wm` | 69.78 | 16.81 |
+| Rectangle count | `rect-bit` | 17.17 | 16.03 |
+| Affine update and range sum | `affine-lazy` | 42.27 | 19.62 |
+| Affine update and range sum | `affine-dynamic` | 65.83 | 18.17 |
+| Affine update and range sum | `affine-persistent` | 73.76 | 19.44 |
+
+All workloads use `mt19937` with seed 42. Static arrays contain random
+integers in `[0, N)`. Update workloads start at zero and mix updates and
+queries in roughly equal proportions. The persistent affine tree uses
+`apply_inplace` and retains only the latest version.
+
+For selection, the persistent segment tree keeps prefix histograms and
+binary searches with two `prod` calls per step, taking $O(\log^2 N)$ per
+query. The wavelet matrix takes $O(\log N)$. Rectangle points are already
+ordered by x with coordinates `(i, a[i])`. The Fenwick sweep sorts the full
+query batch and uses dense y indices. The wavelet index handles online
+queries and includes coordinate compression.
 
 ### Documentation builds
 

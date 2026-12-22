@@ -24,45 +24,32 @@ struct SparseTable {
     int _n;
     std::vector<std::vector<T>> _st;
 
-   public:
-    // Constructs an empty sparse table.
-    SparseTable() : _n(0) {}
-
-    // Constructs a sparse table from an existing vector in O(N log N) time.
-    explicit SparseTable(const std::vector<T>& v) : _n(int(v.size())) {
+    void build(std::vector<T> leaves) {
         if (_n == 0) return;
-
-        // Compute the maximum power of 2 needed
-        int max_log = std::bit_width((unsigned int)_n);
-        _st.assign(max_log, std::vector<T>(_n));
-
-        // Initialize the base level
-        for (int i = 0; i < _n; i++) {
-            _st[0][i] = v[i];
-        }
-
-        // Build the sparse table
-        for (int k = 1; k < max_log; k++) {
-            for (int i = 0; i + (1 << k) <= _n; i++) {
-                _st[k][i] = Monoid::op(_st[k - 1][i], _st[k - 1][i + (1 << (k - 1))]);
+        const int levels = std::bit_width(unsigned(_n));
+        _st.reserve(levels);
+        _st.push_back(std::move(leaves));
+        for (int k = 1; k < levels; ++k) {
+            const int half = 1 << (k - 1);
+            const int count = _n - (1 << k) + 1;
+            const auto& prev = _st[k - 1];
+            auto& row = _st.emplace_back();
+            row.reserve(count);
+            for (int i = 0; i < count; ++i) {
+                row.push_back(Monoid::op(prev[i], prev[i + half]));
             }
         }
     }
+
+   public:
+    SparseTable() : _n(0) {}
+
+    explicit SparseTable(const std::vector<T>& v) : _n(int(v.size())) {
+        build(v);
+    }
+
     explicit SparseTable(std::vector<T>&& v) : _n(int(v.size())) {
-        if (_n == 0) return;
-
-        int max_log = std::bit_width((unsigned int)_n);
-        _st.assign(max_log, std::vector<T>(_n));
-
-        for (int i = 0; i < _n; i++) {
-            _st[0][i] = std::move(v[i]);
-        }
-
-        for (int k = 1; k < max_log; k++) {
-            for (int i = 0; i + (1 << k) <= _n; i++) {
-                _st[k][i] = Monoid::op(_st[k - 1][i], _st[k - 1][i + (1 << (k - 1))]);
-            }
-        }
+        build(std::move(v));
     }
 
     // Constructs a sparse table from a vector of a different type U.
@@ -77,26 +64,18 @@ struct SparseTable {
         std::convertible_to<U, T>
     )
     explicit SparseTable(const std::vector<U>& v) : _n(int(v.size())) {
-        if (_n == 0) return;
-
-        int max_log = std::bit_width((unsigned int)_n);
-        _st.assign(max_log, std::vector<T>(_n));
-
-        // Compile-time branching based on the available make() signature
+        std::vector<T> leaves;
+        leaves.reserve(_n);
         for (int i = 0; i < _n; i++) {
             if constexpr (requires(U x) { Monoid::make(x); }) {
-                _st[0][i] = Monoid::make(v[i]);
+                leaves.push_back(Monoid::make(v[i]));
             } else if constexpr (requires(U x, int idx) { Monoid::make(x, idx); }) {
-                _st[0][i] = Monoid::make(v[i], i);
+                leaves.push_back(Monoid::make(v[i], i));
             } else {
-                _st[0][i] = static_cast<T>(v[i]);
+                leaves.emplace_back(v[i]);
             }
         }
-        for (int k = 1; k < max_log; k++) {
-            for (int i = 0; i + (1 << k) <= _n; i++) {
-                _st[k][i] = Monoid::op(_st[k - 1][i], _st[k - 1][i + (1 << (k - 1))]);
-            }
-        }
+        build(std::move(leaves));
     }
 
     // Returns the product (result of the monoid operation) in the range [l, r) in O(1) time.

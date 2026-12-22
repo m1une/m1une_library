@@ -16,7 +16,7 @@ Indices are zero-based and range queries use half-open intervals `[l, r)`.
 
 ## Requirements and Behavior
 
-$N$ is the array length. `T{}` must be zero; prefix sums and updates use `+=`,
+The array length satisfies `0 <= N < INT_MAX` so that `N + 1` fits in `int`. `T{}` must be zero; prefix sums and updates use `+=`,
 and range sums use subtraction. Addition must form a commutative group for
 arbitrary signed updates and range sums. All intermediate sums must fit in `T`.
 

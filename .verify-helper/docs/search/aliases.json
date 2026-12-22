@@ -30,6 +30,7 @@
   "ds/range_query/disjoint_sparse_table.hpp": ["DST", "非交差スパーステーブル"],
   "ds/range_query/fenwick_tree.hpp": ["BIT", "Prefix Sum", "Point Add Range Sum", "RSQ", "Binary Indexed Tree", "フェニック木", "一点加算区間和", "二進インデックス木"],
   "ds/range_query/fenwick_tree_2d.hpp": ["2D BIT", "2D Binary Indexed Tree", "二次元BIT", "2次元BIT"],
+  "ds/range_query/linear_rmq.hpp": ["Linear RMQ", "線形RMQ", "静的区間最小値の位置"],
   "ds/range_query/sliding_window_aggregation.hpp": ["SWAG", "スライド最小値", "スライド区間積"],
   "ds/range_query/sparse_table.hpp": ["RMQ", "Static Range Minimum Query", "スパーステーブル", "静的区間最小値"],
   "ds/range_query/sqrt_decomposition.hpp": ["平方分割", "√分割"],

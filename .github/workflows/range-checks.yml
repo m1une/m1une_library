@@ -1,0 +1,30 @@
+name: Range query checks
+on:
+  push:
+    paths:
+      - 'ds/range_query/**'
+      - 'ds/wavelet_matrix/**'
+      - 'ds/detail/wavelet_matrix*'
+      - 'verify/ds/range_query/**'
+      - 'verify/ds/wavelet_matrix/**'
+      - '.github/check_range_queries.sh'
+      - '.github/workflows/range-checks.yml'
+  schedule:
+    - cron: '15 18 * * 6'
+  workflow_dispatch:
+
+jobs:
+  range-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare scalar and AVX2/BMI2 results
+        run: bash .github/check_range_queries.sh simd
+      - name: Run boundary and randomized tests with ASan and UBSan
+        run: bash .github/check_range_queries.sh sanitize
+  headers:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash .github/check_headers.sh

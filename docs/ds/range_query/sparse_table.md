@@ -25,7 +25,11 @@ array order. Queries do not mutate the table.
 
 Bounds assume constant-time monoid operations and copies. In particular, a
 GCD query performs one GCD operation, while a matrix query performs one matrix
-multiplication. Construction stores $O(N \log N)$ values.
+multiplication. Level $k$ stores only the $N - 2^k + 1$ valid intervals.
+Construction uses $O(N \log N)$ space and does not require a default
+constructor for `T`. For minimum queries on nonempty ranges,
+[Linear RMQ](https://m1une.github.io/m1une_library/ds/range_query/linear_rmq.hpp) also
+returns the leftmost minimum position and uses $O(N)$ space.
 
 ## Methods
 

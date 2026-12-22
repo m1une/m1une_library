@@ -1,6 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/point_add_range_sum"
 
 #include <cassert>
+#include <random>
 #include <vector>
 
 #include "../../../ds/range_query/fenwick_tree.hpp"
@@ -28,6 +29,20 @@ void test_fenwick_tree() {
 
 int main() {
     test_fenwick_tree();
+    std::mt19937 rng(42);
+    for (int n = 1; n <= 129; ++n) {
+        std::vector<int> a(n);
+        m1une::ds::FenwickTree<int> bit(n);
+        for (int step = 0; step < 100; ++step) {
+            int p = rng() % n, delta = rng() % 10;
+            a[p] += delta;
+            bit.add(p, delta);
+            int w = rng() % 500, r = 0, sum = 0;
+            while (r < n && sum < w) sum += a[r++];
+            assert(bit.sum(r) == sum);
+            assert(bit.lower_bound(w) == (sum < w ? n + 1 : r));
+        }
+    }
 
     m1une::utilities::FastInput input;
     m1une::utilities::FastOutput output;

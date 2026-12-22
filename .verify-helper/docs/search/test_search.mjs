@@ -51,6 +51,7 @@ for (const [query, expected] of Object.entries({
     "lazy-segment-tree": "ds/segtree/lazy_segtree.hpp",
     "segTree lazy persistent": "ds/segtree/persistent_lazy_segtree.hpp",
     "persistent range sum": "ds/segtree/persistent_segtree.hpp",
+    "線形RMQ": "ds/range_query/linear_rmq.hpp",
     "BIT": "ds/range_query/fenwick_tree.hpp",
     "unionfind": "ds/dsu/dsu.hpp",
     "HLD": "graph/tree/heavy_light_decomposition.hpp",

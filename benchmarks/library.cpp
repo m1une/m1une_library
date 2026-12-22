@@ -12,7 +12,16 @@
 #endif
 
 #include "../acted_monoid/range_affine_range_sum.hpp"
+#include "../ds/range_query/fenwick_tree.hpp"
+#include "../ds/range_query/linear_rmq.hpp"
+#include "../ds/range_query/sparse_table.hpp"
+#include "../ds/range_query/static_rectangle_count.hpp"
 #include "../ds/segtree/dynamic_lazy_segtree.hpp"
+#include "../ds/segtree/lazy_segtree.hpp"
+#include "../ds/segtree/persistent_segtree.hpp"
+#include "../ds/segtree/segtree.hpp"
+#include "../monoid/add.hpp"
+#include "../monoid/min.hpp"
 #include "../ds/segtree/persistent_dynamic_lazy_segtree.hpp"
 #include "../ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp"
 #include "../math/fps/convolution.hpp"
@@ -185,8 +194,117 @@ int wavelet_matrix(const std::string& mode, unsigned seed) {
     return 0;
 }
 
+// Use identical inputs for each implementation and time construction plus queries.
+int compare_ranges(std::string_view mode) {
+    using namespace m1une::ds;
+    using Add = m1une::monoid::Add<int>;
+    using Min = m1une::monoid::Min<int>;
+    constexpr int n = 100000;
+    std::mt19937 rng(42);
+    std::vector<int> a(n);
+    for (auto& x : a) x = rng() % n;
+    struct Query { int l, r, k; };
+    std::vector<Query> queries(n);
+    for (auto& [l, r, k] : queries) {
+        l = rng() % n;
+        r = rng() % n;
+        if (r < l) std::swap(l, r);
+        ++r;
+        k = rng() % (r - l);
+    }
+    Checksum hash = 0;
+    auto take = [&](int x) { hash = hash * 1000003 + x; };
+    auto start = Clock::now();
+    auto minimum = [&](const auto& rmq) {
+        for (auto q : queries) take(rmq.prod(q.l, q.r));
+        report(start, hash);
+    };
+    auto sums = [&](auto&& tree) {
+        for (auto [l, r, k] : queries) {
+            if (k % 2) {
+                if constexpr (requires { tree.add(l, 1); }) tree.add(l, 1);
+                else tree.set(l, tree.get(l) + 1);
+            } else {
+                if constexpr (requires { tree.sum(l, r); }) take(tree.sum(l, r));
+                else take(tree.prod(l, r));
+            }
+        }
+        report(start, hash);
+    };
+    auto affine = [&](auto&& tree) {
+        for (auto [l, r, k] : queries) {
+            if (k % 2) {
+                AM::operator_type f{k, l};
+                if constexpr (requires { tree.apply_inplace(l, r, f); }) tree.apply_inplace(l, r, f);
+                else tree.apply(l, r, f);
+            } else take(tree.prod(l, r).sum.val());
+        }
+        report(start, hash);
+    };
+    if (mode == "rmq-linear") minimum(LinearRMQ<int>(a));
+    else if (mode == "rmq-sparse") minimum(SparseTable<Min>(a));
+    else if (mode == "rmq-seg") minimum(Segtree<Min>(a));
+    else if (mode == "sum-bit") sums(FenwickTree<int>(n));
+    else if (mode == "sum-seg") sums(Segtree<Add>(n));
+    else if (mode == "affine-lazy") affine(LazySegtree<AM>(std::vector<AM::value_type>(n, AM::make(0))));
+    else if (mode == "affine-dynamic") affine(DynamicLazySegtree<AM, int>(0, n, AM::make(0)));
+    else if (mode == "affine-persistent") affine(PersistentDynamicLazySegtree<AM, int>(0, n, AM::make(0)));
+    else if (mode == "kth-wm") {
+        WaveletMatrix<int> wm(a);
+        for (auto [l, r, k] : queries) take(wm.kth_smallest(l, r, k));
+        report(start, hash);
+    } else if (mode == "kth-persistent") {
+        // Prefix histograms. The public prod API gives O(log^2 n) selection.
+        std::vector<PersistentSegtree<Add>> versions;
+        versions.reserve(n + 1);
+        versions.emplace_back(n);
+        for (int x : a) {
+            const auto& prev = versions.back();
+            versions.push_back(prev.set(x, prev.get(x) + 1));
+        }
+        for (auto [l, r, k] : queries) {
+            int low = 0, high = n;
+            while (high - low > 1) {
+                int mid = (low + high) / 2;
+                if (versions[r].prod(0, mid) - versions[l].prod(0, mid) <= k) low = mid;
+                else high = mid;
+            }
+            take(low);
+        }
+        report(start, hash);
+    } else if (mode == "rect-wm") {
+        std::vector<std::pair<int, int>> points;
+        points.reserve(n);
+        for (int i = 0; i < n; ++i) points.emplace_back(i, a[i]);
+        StaticRectangleCount<int> index(points);
+        for (auto [l, r, k] : queries) take(index.count(l, r, k, k + n / 2));
+        report(start, hash);
+    } else if (mode == "rect-bit") {
+        struct Event { int x, id, sign; };
+        std::vector<Event> events;
+        events.reserve(2 * n);
+        for (int i = 0; i < n; ++i) {
+            events.push_back({queries[i].l, i, -1});
+            events.push_back({queries[i].r, i, 1});
+        }
+        std::sort(events.begin(), events.end(), [](Event u, Event v) { return u.x < v.x; });
+        FenwickTree<int> bit(n);
+        std::vector<int> answers(n);
+        int pos = 0;
+        for (auto [x, id, sign] : events) {
+            while (pos < x) bit.add(a[pos++], 1);
+            int k = queries[id].k;
+            answers[id] += sign * bit.sum(k, std::min(n, k + n / 2));
+        }
+        for (int x : answers) take(x);
+        report(start, hash);
+    } else return 1;
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string_view mode = argc > 1 ? argv[1] : "";
+    if (argc == 3 && mode == "compare") return compare_ranges(argv[2]);
     if (argc == 4 && mode == "wm") {
         return wavelet_matrix(argv[2], std::stoul(argv[3]));
     }
@@ -220,6 +338,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     std::fputs("Usage: library {dynamic|persistent} [--stdin] | {convolution|modint}\n"
+               "       library compare MODE (see guide for workloads)\n"
                "       library wm {wide|tiny|hot|near|near_w} SEED\n", stderr);
     return 1;
 }

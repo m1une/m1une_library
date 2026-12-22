@@ -126,6 +126,13 @@ def main():
     if not expected:
         sys.exit("No verification targets found")
 
+    if not base or changed(base, *WORKFLOW, ".github/check_headers.sh"):
+        subprocess.run(["bash", ".github/check_headers.sh"], check=True)
+    else:
+        headers = git("diff", "--name-only", "--diff-filter=AMRT", base, "HEAD", "--", "*.hpp")
+        if headers:
+            subprocess.run(["bash", ".github/check_headers.sh", *headers.splitlines()], check=True)
+
     pages = changed_pages(base)
     if pages:
         check = subprocess.run([sys.executable, ".verify-helper/docs/check_examples.py", *pages])

@@ -8,10 +8,6 @@
 #include <utility>
 #include <vector>
 
-#if defined(__AVX2__) || defined(__BMI2__)
-#include <immintrin.h>
-#endif
-
 #include "../detail/wavelet_matrix_bit_vector.hpp"
 
 namespace m1une {
@@ -31,30 +27,6 @@ class WaveletMatrix2D {
 
    private:
     using BitVector = detail::WaveletMatrixBitVector;
-
-    static std::uint64_t extract_bits(
-        const int* values,
-        int count,
-        int shift
-    ) {
-        std::uint64_t result = 0;
-        int i = 0;
-#if defined(__AVX2__)
-        __m128i left = _mm_cvtsi32_si128(31 - shift);
-        for (; i + 8 <= count; i += 8) {
-            __m256i data = _mm256_loadu_si256(
-                reinterpret_cast<const __m256i*>(values + i)
-            );
-            data = _mm256_sll_epi32(data, left);
-            int mask = _mm256_movemask_ps(_mm256_castsi256_ps(data));
-            result |= std::uint64_t(mask) << i;
-        }
-#endif
-        for (; i < count; i++) {
-            result |= std::uint64_t((unsigned(values[i]) >> shift) & 1) << i;
-        }
-        return result;
-    }
 
     class RankWaveletMatrix {
        private:
@@ -115,7 +87,7 @@ class WaveletMatrix2D {
                 int zeros = 0;
                 for (int base = 0; base < _n; base += 64) {
                     int count = std::min(64, _n - base);
-                    std::uint64_t word = WaveletMatrix2D::extract_bits(
+                    std::uint64_t word = BitVector::extract_bits(
                         current.data() + base,
                         count,
                         shift
@@ -352,7 +324,7 @@ class WaveletMatrix2D {
             int zeros = 0;
             for (int base = 0; base < _n; base += 64) {
                 int count = std::min(64, _n - base);
-                std::uint64_t word = extract_bits(
+                std::uint64_t word = BitVector::extract_bits(
                     current_second.data() + base,
                     count,
                     shift
