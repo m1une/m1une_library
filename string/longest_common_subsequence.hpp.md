@@ -23,22 +23,29 @@ data:
   bundledCode: "#line 1 \"string/longest_common_subsequence.hpp\"\n\n\n\n#include\
     \ <algorithm>\n#include <cassert>\n#include <type_traits>\n#include <utility>\n\
     #include <vector>\n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n\
-    #include <string_view>\n\nnamespace m1une::string::detail {\n\ntemplate <class\
-    \ Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence) {\n \
-    \   return sequence;\n}\n\n// A literal includes a trailing null in its array\
-    \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
-    template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
-    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n}  // namespace m1une::string::detail\n\
-    \n\n#line 11 \"string/longest_common_subsequence.hpp\"\n\nnamespace m1une {\n\
-    namespace string {\n\nstruct LongestCommonSubsequence {\n    std::vector<std::pair<int,\
-    \ int>> matches;\n\n    int length() const {\n        return int(matches.size());\n\
-    \    }\n\n    bool empty() const {\n        return matches.empty();\n    }\n\n\
-    \    std::vector<int> first_indices() const {\n        std::vector<int> result;\n\
-    \        result.reserve(matches.size());\n        for (auto [i, j] : matches)\
-    \ {\n            (void)j;\n            result.push_back(i);\n        }\n     \
-    \   return result;\n    }\n\n    std::vector<int> second_indices() const {\n \
-    \       std::vector<int> result;\n        result.reserve(matches.size());\n  \
-    \      for (auto [i, j] : matches) {\n            (void)i;\n            result.push_back(j);\n\
+    #include <string>\n#include <string_view>\n#line 8 \"string/detail/symbols.hpp\"\
+    \n\nnamespace m1une::string::detail {\n\ntemplate <class Sequence>\nconstexpr\
+    \ const Sequence& symbols(const Sequence& sequence) {\n    return sequence;\n\
+    }\n\n// A literal includes a trailing null in its array extent. Keep embedded\
+    \ nulls\n// and all characters in non-terminated buffers.\ntemplate <std::size_t\
+    \ N>\nconstexpr std::string_view symbols(const char (&text)[N]) {\n    return\
+    \ {text, N - (text[N - 1] == '\\0')};\n}\n\n// Match std::string and suffix_array\
+    \ for byte strings. Generic sequences\n// retain their element ordering, including\
+    \ vectors of signed characters.\ntemplate <class Sequence>\nconstexpr bool symbol_less(const\
+    \ Sequence& text, std::size_t i, std::size_t j) {\n    if constexpr (std::is_same_v<Sequence,\
+    \ std::string> ||\n                  std::is_same_v<Sequence, std::string_view>)\
+    \ {\n        return static_cast<unsigned char>(text[i]) < static_cast<unsigned\
+    \ char>(text[j]);\n    } else {\n        return text[i] < text[j];\n    }\n}\n\
+    \n}  // namespace m1une::string::detail\n\n\n#line 11 \"string/longest_common_subsequence.hpp\"\
+    \n\nnamespace m1une {\nnamespace string {\n\nstruct LongestCommonSubsequence {\n\
+    \    std::vector<std::pair<int, int>> matches;\n\n    int length() const {\n \
+    \       return int(matches.size());\n    }\n\n    bool empty() const {\n     \
+    \   return matches.empty();\n    }\n\n    std::vector<int> first_indices() const\
+    \ {\n        std::vector<int> result;\n        result.reserve(matches.size());\n\
+    \        for (auto [i, j] : matches) {\n            (void)j;\n            result.push_back(i);\n\
+    \        }\n        return result;\n    }\n\n    std::vector<int> second_indices()\
+    \ const {\n        std::vector<int> result;\n        result.reserve(matches.size());\n\
+    \        for (auto [i, j] : matches) {\n            (void)i;\n            result.push_back(j);\n\
     \        }\n        return result;\n    }\n\n    template <class Sequence>\n \
     \   std::vector<std::remove_cv_t<std::remove_reference_t<decltype(std::declval<const\
     \ Sequence&>()[0])>>>\n    values_from_first(const Sequence& first) const {\n\
@@ -144,7 +151,7 @@ data:
   path: string/longest_common_subsequence.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-12-20 20:36:47+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp

@@ -37,9 +37,6 @@ data:
     path: verify/algo/dp/zero_one_knapsack.test.cpp
     title: verify/algo/dp/zero_one_knapsack.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/graph/cow_game.test.cpp
-    title: verify/graph/cow_game.test.cpp
-  - icon: ':heavy_check_mark:'
     path: verify/graph/dag_algorithms.test.cpp
     title: verify/graph/dag_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
@@ -106,7 +103,6 @@ data:
   - verify/algo/dp/zero_one_knapsack.test.cpp
   - verify/algo/dp/knapsack.test.cpp
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/dag_algorithms.test.cpp
 documentation_of: utilities/detail/bit_shift.hpp

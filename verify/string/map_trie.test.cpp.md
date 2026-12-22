@@ -24,22 +24,29 @@ data:
     \n\n#line 1 \"string/map_trie.hpp\"\n\n\n\n#include <cassert>\n#include <cstddef>\n\
     #include <functional>\n#include <limits>\n#include <map>\n#include <vector>\n\n\
     #line 1 \"string/detail/symbols.hpp\"\n\n\n\n#line 5 \"string/detail/symbols.hpp\"\
-    \n#include <string_view>\n\nnamespace m1une::string::detail {\n\ntemplate <class\
-    \ Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence) {\n \
-    \   return sequence;\n}\n\n// A literal includes a trailing null in its array\
-    \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
-    template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
-    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n}  // namespace m1une::string::detail\n\
-    \n\n#line 12 \"string/map_trie.hpp\"\n\nnamespace m1une {\nnamespace string {\n\
-    \n// A multiset trie whose outgoing edges are stored in ordered maps.\ntemplate\
-    \ <class Symbol, class Compare = std::less<Symbol>, bool ReuseNodes = true>\n\
-    struct MapTrie {\n    using node_id = int;\n    static constexpr node_id null_node\
-    \ = -1;\n\n    struct Node {\n        std::map<Symbol, node_id, Compare> child;\n\
-    \        int subtree_count = 0;\n        int terminal_count = 0;\n    };\n\n \
-    \  private:\n    std::vector<Node> _nodes;\n    int _distinct_size;\n    node_id\
-    \ _free_head = null_node;\n\n    node_id new_node() {\n        if constexpr (ReuseNodes)\
-    \ {\n            if (_free_head != null_node) {\n                const node_id\
-    \ id = _free_head;\n                _free_head = _nodes[id].terminal_count;\n\
+    \n#include <string>\n#include <string_view>\n#include <type_traits>\n\nnamespace\
+    \ m1une::string::detail {\n\ntemplate <class Sequence>\nconstexpr const Sequence&\
+    \ symbols(const Sequence& sequence) {\n    return sequence;\n}\n\n// A literal\
+    \ includes a trailing null in its array extent. Keep embedded nulls\n// and all\
+    \ characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view\
+    \ symbols(const char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\\
+    0')};\n}\n\n// Match std::string and suffix_array for byte strings. Generic sequences\n\
+    // retain their element ordering, including vectors of signed characters.\ntemplate\
+    \ <class Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t\
+    \ i, std::size_t j) {\n    if constexpr (std::is_same_v<Sequence, std::string>\
+    \ ||\n                  std::is_same_v<Sequence, std::string_view>) {\n      \
+    \  return static_cast<unsigned char>(text[i]) < static_cast<unsigned char>(text[j]);\n\
+    \    } else {\n        return text[i] < text[j];\n    }\n}\n\n}  // namespace\
+    \ m1une::string::detail\n\n\n#line 12 \"string/map_trie.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace string {\n\n// A multiset trie whose outgoing edges are stored\
+    \ in ordered maps.\ntemplate <class Symbol, class Compare = std::less<Symbol>,\
+    \ bool ReuseNodes = true>\nstruct MapTrie {\n    using node_id = int;\n    static\
+    \ constexpr node_id null_node = -1;\n\n    struct Node {\n        std::map<Symbol,\
+    \ node_id, Compare> child;\n        int subtree_count = 0;\n        int terminal_count\
+    \ = 0;\n    };\n\n   private:\n    std::vector<Node> _nodes;\n    int _distinct_size;\n\
+    \    node_id _free_head = null_node;\n\n    node_id new_node() {\n        if constexpr\
+    \ (ReuseNodes) {\n            if (_free_head != null_node) {\n               \
+    \ const node_id id = _free_head;\n                _free_head = _nodes[id].terminal_count;\n\
     \                _nodes[id].terminal_count = 0;\n                return id;\n\
     \            }\n        }\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
     \        _nodes.emplace_back();\n        return int(_nodes.size()) - 1;\n    }\n\
@@ -121,14 +128,15 @@ data:
     \ <cstdint>\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
     \n#include <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
     \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
-    #include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
-    #include <type_traits>\n#include <utility>\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
-    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
-    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
-    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
-    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
-    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
-    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    #include <cstring>\n#include <iterator>\n#line 15 \"utilities/fast_io.hpp\"\n\
+    #include <sys/stat.h>\n#line 17 \"utilities/fast_io.hpp\"\n#include <utility>\n\
+    #include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
+    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
+    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
+    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
+    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
+    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
+    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
     \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
     \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
@@ -589,7 +597,7 @@ data:
   isVerificationFile: true
   path: verify/string/map_trie.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 20:36:47+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/map_trie.test.cpp

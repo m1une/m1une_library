@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: ds/detail/fenwick_value.hpp
+    title: ds/detail/fenwick_value.hpp
+  - icon: ':heavy_check_mark:'
     path: ds/range_query/fenwick_tree.hpp
     title: Fenwick Tree (Binary Indexed Tree)
   - icon: ':heavy_check_mark:'
@@ -18,52 +21,61 @@ data:
     links:
     - https://judge.yosupo.jp/problem/point_add_range_sum
   bundledCode: "#line 1 \"verify/ds/range_query/fenwick_tree.test.cpp\"\n#define PROBLEM\
-    \ \"https://judge.yosupo.jp/problem/point_add_range_sum\"\n\n#include <cassert>\n\
-    #include <random>\n#include <vector>\n\n#line 1 \"ds/range_query/fenwick_tree.hpp\"\
+    \ \"https://judge.yosupo.jp/problem/point_add_range_sum\"\n\n#include <limits>\n\
+    #include <cassert>\n#include <random>\n#include <vector>\n\n#line 1 \"ds/range_query/fenwick_tree.hpp\"\
     \n\n\n\n#include <bit>\n#line 6 \"ds/range_query/fenwick_tree.hpp\"\n#include\
-    \ <cstddef>\n#include <limits>\n#line 9 \"ds/range_query/fenwick_tree.hpp\"\n\n\
-    namespace m1une {\nnamespace ds {\n\ntemplate <typename T>\nstruct FenwickTree\
-    \ {\n   private:\n    // The unsuccessful lower_bound result n + 1 must fit in\
-    \ int.\n    static int checked_size(std::size_t n) {\n        assert(n < std::numeric_limits<int>::max());\n\
-    \        return int(n);\n    }\n\n    int _n;\n    int _max_power;\n    std::vector<T>\
-    \ _data;\n\n    T prefix_sum(int r) const {\n        T result{};\n        const\
-    \ T* data = _data.data();\n        while (r > 0) {\n            result += data[r];\n\
+    \ <cstddef>\n#line 9 \"ds/range_query/fenwick_tree.hpp\"\n\n#line 1 \"ds/detail/fenwick_value.hpp\"\
+    \n\n\n\n#include <type_traits>\n\nnamespace m1une::ds::detail {\n\n// Signed Fenwick\
+    \ cells and partial sums can exceed T before cancellation.\n// Compute modulo\
+    \ 2^w and convert back to T only at the public boundary.\ntemplate <class T, bool\
+    \ = std::is_integral_v<T> && std::is_signed_v<T>>\nstruct FenwickValue {\n   \
+    \ using type = T;\n};\n\ntemplate <class T>\nstruct FenwickValue<T, true> {\n\
+    \    using type = std::make_unsigned_t<T>;\n};\n\n}  // namespace m1une::ds::detail\n\
+    \n\n#line 11 \"ds/range_query/fenwick_tree.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ ds {\n\ntemplate <typename T>\nstruct FenwickTree {\n   private:\n    using\
+    \ Cell = typename detail::FenwickValue<T>::type;\n    // The unsuccessful lower_bound\
+    \ result n + 1 must fit in int.\n    static int checked_size(std::size_t n) {\n\
+    \        assert(n < std::numeric_limits<int>::max());\n        return int(n);\n\
+    \    }\n\n    int _n;\n    int _max_power;\n    std::vector<Cell> _data;\n\n \
+    \   Cell prefix_sum(int r) const {\n        Cell result{};\n        const Cell*\
+    \ data = _data.data();\n        while (r > 0) {\n            result += data[r];\n\
     \            r -= r & -r;\n        }\n        return result;\n    }\n\n   public:\n\
     \    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit FenwickTree(int n)\n\
     \        : _n(checked_size(n)), _max_power(std::bit_floor(unsigned(_n))),\n  \
-    \        _data(_n + 1, T{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
+    \        _data(_n + 1, Cell{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
     \ a)\n        : _n(checked_size(a.size())),\n          _max_power(std::bit_floor(unsigned(_n))),\n\
-    \          _data(a.size() + 1, T{}) {\n        for (unsigned i = 1; i <= unsigned(_n);\
+    \          _data(a.size() + 1, Cell{}) {\n        for (unsigned i = 1; i <= unsigned(_n);\
     \ ++i) {\n            _data[i] += a[i - 1];\n            const unsigned p = i\
     \ + (i & -i);\n            if (p <= unsigned(_n)) {\n                _data[p]\
     \ += _data[i];\n            }\n        }\n    }\n\n    int size() const {\n  \
     \      return _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n\
     \    }\n\n    // Adds `x` to the element at zero-based index `p`.\n    void add(int\
     \ p, const T& x) {\n        assert(0 <= p && p < _n);\n        unsigned i = unsigned(p)\
-    \ + 1;\n        T* data = _data.data();\n        while (i <= unsigned(_n)) {\n\
-    \            data[i] += x;\n            i += i & -i;\n        }\n    }\n\n   \
-    \ // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
+    \ + 1;\n        Cell* data = _data.data();\n        while (i <= unsigned(_n))\
+    \ {\n            data[i] += x;\n            i += i & -i;\n        }\n    }\n\n\
+    \    // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
     \ {\n        assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\
     \n    // Returns the sum of elements in the range [l, r).\n    T sum(int l, int\
     \ r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r)\
     \ - prefix_sum(l);\n    }\n\n    // Returns the minimum index `r` such that the\
     \ sum of [0, r) >= w.\n    // Requires all elements in the tree to be non-negative.\n\
-    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        int\
-    \ x = 0;\n        const T* data = _data.data();\n        for (int k = _max_power;\
-    \ k > 0; k >>= 1) {\n            if (x + k <= _n && data[x + k] < w) {\n     \
-    \           w -= data[x + k];\n                x += k;\n            }\n      \
-    \  }\n        return x + 1;\n    }\n};\n\n}  // namespace ds\n}  // namespace\
-    \ m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#include <algorithm>\n#include\
-    \ <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
-    \n#include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
-    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
-    #include <utility>\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\n\
-    namespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace internal\
-    \ {\n\n// Shared with the convenience helpers in template.hpp.\ninline FastOutput*\
-    \ standard_output_instance = nullptr;\n\n// Detect std::begin(x), std::end(x).\n\
-    template <class T, class = void>\nstruct is_range : std::false_type {};\n\ntemplate\
-    \ <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
-    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        Cell\
+    \ target = w;\n        int x = 0;\n        const Cell* data = _data.data();\n\
+    \        for (int k = _max_power; k > 0; k >>= 1) {\n            if (x + k <=\
+    \ _n && data[x + k] < target) {\n                target -= data[x + k];\n    \
+    \            x += k;\n            }\n        }\n        return x + 1;\n    }\n\
+    };\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\
+    \n\n\n\n#include <algorithm>\n#include <array>\n#include <cerrno>\n#include <charconv>\n\
+    #line 9 \"utilities/fast_io.hpp\"\n#include <cstdio>\n#include <cstdlib>\n#include\
+    \ <cstdint>\n#include <cstring>\n#include <iterator>\n#include <string>\n#include\
+    \ <sys/stat.h>\n#line 17 \"utilities/fast_io.hpp\"\n#include <utility>\n#include\
+    \ <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with\
+    \ the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
+    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
+    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
+    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
+    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
     \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
     \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
@@ -334,23 +346,29 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 9 \"verify/ds/range_query/fenwick_tree.test.cpp\"\n\nvoid test_fenwick_tree()\
-    \ {\n    const std::vector<long long> values = {1, 2, 3};\n    m1une::ds::FenwickTree<long\
-    \ long> tree(values);\n\n    assert(tree.size() == 3);\n    assert(!tree.empty());\n\
-    \    assert(tree.sum(0) == 0);\n    assert(tree.sum(3) == 6);\n    assert(tree.sum(1,\
-    \ 3) == 5);\n    assert(tree.lower_bound(0) == 0);\n    assert(tree.lower_bound(1)\
-    \ == 1);\n    assert(tree.lower_bound(3) == 2);\n    assert(tree.lower_bound(6)\
-    \ == 3);\n    assert(tree.lower_bound(7) == 4);\n\n    m1une::ds::FenwickTree<long\
-    \ long> empty;\n    assert(empty.empty());\n    assert(empty.lower_bound(1) ==\
-    \ 1);\n}\n\nint main() {\n    test_fenwick_tree();\n    std::mt19937 rng(42);\n\
-    \    for (int n = 1; n <= 129; ++n) {\n        std::vector<int> a(n);\n      \
-    \  m1une::ds::FenwickTree<int> bit(n);\n        for (int step = 0; step < 100;\
-    \ ++step) {\n            int p = rng() % n, delta = rng() % 10;\n            a[p]\
-    \ += delta;\n            bit.add(p, delta);\n            int w = rng() % 500,\
-    \ r = 0, sum = 0;\n            while (r < n && sum < w) sum += a[r++];\n     \
-    \       assert(bit.sum(r) == sum);\n            assert(bit.lower_bound(w) == (sum\
-    \ < w ? n + 1 : r));\n        }\n    }\n\n    m1une::utilities::FastInput input;\n\
-    \    m1une::utilities::FastOutput output;\n\n    int n, q;\n    if (!input.read(n))\
+    \ m1une\n\n\n#line 10 \"verify/ds/range_query/fenwick_tree.test.cpp\"\n\nvoid\
+    \ test_fenwick_tree() {\n    const std::vector<long long> values = {1, 2, 3};\n\
+    \    m1une::ds::FenwickTree<long long> tree(values);\n\n    assert(tree.size()\
+    \ == 3);\n    assert(!tree.empty());\n    assert(tree.sum(0) == 0);\n    assert(tree.sum(3)\
+    \ == 6);\n    assert(tree.sum(1, 3) == 5);\n    assert(tree.lower_bound(0) ==\
+    \ 0);\n    assert(tree.lower_bound(1) == 1);\n    assert(tree.lower_bound(3) ==\
+    \ 2);\n    assert(tree.lower_bound(6) == 3);\n    assert(tree.lower_bound(7) ==\
+    \ 4);\n\n    m1une::ds::FenwickTree<long long> empty;\n    assert(empty.empty());\n\
+    \    assert(empty.lower_bound(1) == 1);\n}\n\ntemplate <class T>\nvoid test_cancellation()\
+    \ {\n    const T hi = std::numeric_limits<T>::max();\n    m1une::ds::FenwickTree<T>\
+    \ tree(std::vector<T>{-hi, 0, 0, 0, hi, 0, hi});\n    assert(tree.sum(7) == hi);\n\
+    \    assert(tree.sum(4, 6) == hi);\n    m1une::ds::FenwickTree<T> updated(3);\n\
+    \    updated.add(0, hi);\n    updated.add(1, hi);\n    updated.add(2, -hi);\n\
+    \    assert(updated.sum(3) == hi && updated.sum(1, 3) == 0);\n}\n\nint main()\
+    \ {\n    test_cancellation<int>();\n    test_cancellation<long long>();\n    test_fenwick_tree();\n\
+    \    std::mt19937 rng(42);\n    for (int n = 1; n <= 129; ++n) {\n        std::vector<int>\
+    \ a(n);\n        m1une::ds::FenwickTree<int> bit(n);\n        for (int step =\
+    \ 0; step < 100; ++step) {\n            int p = rng() % n, delta = rng() % 10;\n\
+    \            a[p] += delta;\n            bit.add(p, delta);\n            int w\
+    \ = rng() % 500, r = 0, sum = 0;\n            while (r < n && sum < w) sum +=\
+    \ a[r++];\n            assert(bit.sum(r) == sum);\n            assert(bit.lower_bound(w)\
+    \ == (sum < w ? n + 1 : r));\n        }\n    }\n\n    m1une::utilities::FastInput\
+    \ input;\n    m1une::utilities::FastOutput output;\n\n    int n, q;\n    if (!input.read(n))\
     \ return 0;\n    input.read(q);\n    std::vector<long long> values(n);\n    for\
     \ (long long& value : values) {\n        input.read(value);\n    }\n\n    m1une::ds::FenwickTree<long\
     \ long> tree(values);\n    for (int query = 0; query < q; ++query) {\n       \
@@ -360,24 +378,30 @@ data:
     \      input.read(l);\n            input.read(r);\n            output.println(tree.sum(l,\
     \ r));\n        }\n    }\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/point_add_range_sum\"\n\
-    \n#include <cassert>\n#include <random>\n#include <vector>\n\n#include \"../../../ds/range_query/fenwick_tree.hpp\"\
-    \n#include \"../../../utilities/fast_io.hpp\"\n\nvoid test_fenwick_tree() {\n\
-    \    const std::vector<long long> values = {1, 2, 3};\n    m1une::ds::FenwickTree<long\
-    \ long> tree(values);\n\n    assert(tree.size() == 3);\n    assert(!tree.empty());\n\
-    \    assert(tree.sum(0) == 0);\n    assert(tree.sum(3) == 6);\n    assert(tree.sum(1,\
-    \ 3) == 5);\n    assert(tree.lower_bound(0) == 0);\n    assert(tree.lower_bound(1)\
-    \ == 1);\n    assert(tree.lower_bound(3) == 2);\n    assert(tree.lower_bound(6)\
-    \ == 3);\n    assert(tree.lower_bound(7) == 4);\n\n    m1une::ds::FenwickTree<long\
-    \ long> empty;\n    assert(empty.empty());\n    assert(empty.lower_bound(1) ==\
-    \ 1);\n}\n\nint main() {\n    test_fenwick_tree();\n    std::mt19937 rng(42);\n\
-    \    for (int n = 1; n <= 129; ++n) {\n        std::vector<int> a(n);\n      \
-    \  m1une::ds::FenwickTree<int> bit(n);\n        for (int step = 0; step < 100;\
-    \ ++step) {\n            int p = rng() % n, delta = rng() % 10;\n            a[p]\
-    \ += delta;\n            bit.add(p, delta);\n            int w = rng() % 500,\
-    \ r = 0, sum = 0;\n            while (r < n && sum < w) sum += a[r++];\n     \
-    \       assert(bit.sum(r) == sum);\n            assert(bit.lower_bound(w) == (sum\
-    \ < w ? n + 1 : r));\n        }\n    }\n\n    m1une::utilities::FastInput input;\n\
-    \    m1une::utilities::FastOutput output;\n\n    int n, q;\n    if (!input.read(n))\
+    \n#include <limits>\n#include <cassert>\n#include <random>\n#include <vector>\n\
+    \n#include \"../../../ds/range_query/fenwick_tree.hpp\"\n#include \"../../../utilities/fast_io.hpp\"\
+    \n\nvoid test_fenwick_tree() {\n    const std::vector<long long> values = {1,\
+    \ 2, 3};\n    m1une::ds::FenwickTree<long long> tree(values);\n\n    assert(tree.size()\
+    \ == 3);\n    assert(!tree.empty());\n    assert(tree.sum(0) == 0);\n    assert(tree.sum(3)\
+    \ == 6);\n    assert(tree.sum(1, 3) == 5);\n    assert(tree.lower_bound(0) ==\
+    \ 0);\n    assert(tree.lower_bound(1) == 1);\n    assert(tree.lower_bound(3) ==\
+    \ 2);\n    assert(tree.lower_bound(6) == 3);\n    assert(tree.lower_bound(7) ==\
+    \ 4);\n\n    m1une::ds::FenwickTree<long long> empty;\n    assert(empty.empty());\n\
+    \    assert(empty.lower_bound(1) == 1);\n}\n\ntemplate <class T>\nvoid test_cancellation()\
+    \ {\n    const T hi = std::numeric_limits<T>::max();\n    m1une::ds::FenwickTree<T>\
+    \ tree(std::vector<T>{-hi, 0, 0, 0, hi, 0, hi});\n    assert(tree.sum(7) == hi);\n\
+    \    assert(tree.sum(4, 6) == hi);\n    m1une::ds::FenwickTree<T> updated(3);\n\
+    \    updated.add(0, hi);\n    updated.add(1, hi);\n    updated.add(2, -hi);\n\
+    \    assert(updated.sum(3) == hi && updated.sum(1, 3) == 0);\n}\n\nint main()\
+    \ {\n    test_cancellation<int>();\n    test_cancellation<long long>();\n    test_fenwick_tree();\n\
+    \    std::mt19937 rng(42);\n    for (int n = 1; n <= 129; ++n) {\n        std::vector<int>\
+    \ a(n);\n        m1une::ds::FenwickTree<int> bit(n);\n        for (int step =\
+    \ 0; step < 100; ++step) {\n            int p = rng() % n, delta = rng() % 10;\n\
+    \            a[p] += delta;\n            bit.add(p, delta);\n            int w\
+    \ = rng() % 500, r = 0, sum = 0;\n            while (r < n && sum < w) sum +=\
+    \ a[r++];\n            assert(bit.sum(r) == sum);\n            assert(bit.lower_bound(w)\
+    \ == (sum < w ? n + 1 : r));\n        }\n    }\n\n    m1une::utilities::FastInput\
+    \ input;\n    m1une::utilities::FastOutput output;\n\n    int n, q;\n    if (!input.read(n))\
     \ return 0;\n    input.read(q);\n    std::vector<long long> values(n);\n    for\
     \ (long long& value : values) {\n        input.read(value);\n    }\n\n    m1une::ds::FenwickTree<long\
     \ long> tree(values);\n    for (int query = 0; query < q; ++query) {\n       \
@@ -388,11 +412,12 @@ data:
     \ r));\n        }\n    }\n}\n"
   dependsOn:
   - ds/range_query/fenwick_tree.hpp
+  - ds/detail/fenwick_value.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/ds/range_query/fenwick_tree.test.cpp
   requiredBy: []
-  timestamp: '2026-12-22 20:41:11+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/fenwick_tree.test.cpp

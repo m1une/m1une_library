@@ -19,9 +19,6 @@ data:
     title: Undirected Graph Algorithms
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
-    path: verify/graph/cow_game.test.cpp
-    title: verify/graph/cow_game.test.cpp
-  - icon: ':heavy_check_mark:'
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
@@ -101,8 +98,40 @@ data:
     \ namespace graph\n}  // namespace m1une\n\n\n#line 11 \"graph/zero_one_bfs.hpp\"\
     \n\nnamespace m1une {\nnamespace graph {\n\nstruct ZeroOneBfsResult {\n    std::vector<int>\
     \ dist;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n   \
-    \ int inf;\n\n    bool reachable(int v) const {\n        assert(0 <= v && v <\
-    \ int(dist.size()));\n        return dist[v] != inf;\n    }\n\n    std::vector<int>\
+    \ int inf;\n    std::vector<char> reached;\n\n    bool reachable(int v) const\
+    \ {\n        assert(0 <= v && v < int(dist.size()));\n        return reached[v];\n\
+    \    }\n\n    std::vector<int> path(int t) const {\n        assert(reachable(t));\n\
+    \        std::vector<int> result;\n        for (int v = t; v != -1; v = parent[v])\
+    \ result.push_back(v);\n        std::reverse(result.begin(), result.end());\n\
+    \        return result;\n    }\n};\n\ntemplate <class T>\nZeroOneBfsResult zero_one_bfs(const\
+    \ Graph<T>& g, const std::vector<int>& sources,\n                            \
+    \  int inf = std::numeric_limits<int>::max() / 2) {\n    int n = g.size();\n \
+    \   ZeroOneBfsResult result;\n    result.dist.assign(n, inf);\n    result.parent.assign(n,\
+    \ -1);\n    result.parent_edge.assign(n, -1);\n    result.inf = inf;\n    result.reached.assign(n,\
+    \ false);\n\n    std::deque<int> deq;\n    for (int s : sources) {\n        assert(0\
+    \ <= s && s < n);\n        if (result.reached[s]) continue;\n        result.reached[s]\
+    \ = true;\n        result.dist[s] = 0;\n        deq.push_back(s);\n    }\n\n \
+    \   while (!deq.empty()) {\n        int v = deq.front();\n        deq.pop_front();\n\
+    \        for (const auto& e : g[v]) {\n            if (!e.alive) continue;\n \
+    \           int w;\n            if (e.cost == T(0)) {\n                w = 0;\n\
+    \            } else {\n                assert(e.cost == T(1));\n             \
+    \   w = 1;\n            }\n            int nd = result.dist[v] + w;\n        \
+    \    if (result.reached[e.to] && result.dist[e.to] <= nd) continue;\n        \
+    \    result.reached[e.to] = true;\n            result.dist[e.to] = nd;\n     \
+    \       result.parent[e.to] = v;\n            result.parent_edge[e.to] = e.id;\n\
+    \            if (w == 0) {\n                deq.push_front(e.to);\n          \
+    \  } else {\n                deq.push_back(e.to);\n            }\n        }\n\
+    \    }\n\n    return result;\n}\n\ntemplate <class T>\nZeroOneBfsResult zero_one_bfs(const\
+    \ Graph<T>& g, int s, int inf = std::numeric_limits<int>::max() / 2) {\n    return\
+    \ zero_one_bfs(g, std::vector<int>{s}, inf);\n}\n\n}  // namespace graph\n}  //\
+    \ namespace m1une\n\n\n"
+  code: "#ifndef M1UNE_GRAPH_ZERO_ONE_BFS_HPP\n#define M1UNE_GRAPH_ZERO_ONE_BFS_HPP\
+    \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <deque>\n#include <limits>\n\
+    #include <vector>\n\n#include \"graph.hpp\"\n\nnamespace m1une {\nnamespace graph\
+    \ {\n\nstruct ZeroOneBfsResult {\n    std::vector<int> dist;\n    std::vector<int>\
+    \ parent;\n    std::vector<int> parent_edge;\n    int inf;\n    std::vector<char>\
+    \ reached;\n\n    bool reachable(int v) const {\n        assert(0 <= v && v <\
+    \ int(dist.size()));\n        return reached[v];\n    }\n\n    std::vector<int>\
     \ path(int t) const {\n        assert(reachable(t));\n        std::vector<int>\
     \ result;\n        for (int v = t; v != -1; v = parent[v]) result.push_back(v);\n\
     \        std::reverse(result.begin(), result.end());\n        return result;\n\
@@ -110,52 +139,24 @@ data:
     \ g, const std::vector<int>& sources,\n                              int inf =\
     \ std::numeric_limits<int>::max() / 2) {\n    int n = g.size();\n    ZeroOneBfsResult\
     \ result;\n    result.dist.assign(n, inf);\n    result.parent.assign(n, -1);\n\
-    \    result.parent_edge.assign(n, -1);\n    result.inf = inf;\n\n    std::deque<int>\
-    \ deq;\n    for (int s : sources) {\n        assert(0 <= s && s < n);\n      \
-    \  if (result.dist[s] == 0) continue;\n        result.dist[s] = 0;\n        deq.push_back(s);\n\
-    \    }\n\n    while (!deq.empty()) {\n        int v = deq.front();\n        deq.pop_front();\n\
+    \    result.parent_edge.assign(n, -1);\n    result.inf = inf;\n    result.reached.assign(n,\
+    \ false);\n\n    std::deque<int> deq;\n    for (int s : sources) {\n        assert(0\
+    \ <= s && s < n);\n        if (result.reached[s]) continue;\n        result.reached[s]\
+    \ = true;\n        result.dist[s] = 0;\n        deq.push_back(s);\n    }\n\n \
+    \   while (!deq.empty()) {\n        int v = deq.front();\n        deq.pop_front();\n\
     \        for (const auto& e : g[v]) {\n            if (!e.alive) continue;\n \
     \           int w;\n            if (e.cost == T(0)) {\n                w = 0;\n\
     \            } else {\n                assert(e.cost == T(1));\n             \
     \   w = 1;\n            }\n            int nd = result.dist[v] + w;\n        \
-    \    if (result.dist[e.to] <= nd) continue;\n            result.dist[e.to] = nd;\n\
-    \            result.parent[e.to] = v;\n            result.parent_edge[e.to] =\
-    \ e.id;\n            if (w == 0) {\n                deq.push_front(e.to);\n  \
-    \          } else {\n                deq.push_back(e.to);\n            }\n   \
-    \     }\n    }\n\n    return result;\n}\n\ntemplate <class T>\nZeroOneBfsResult\
-    \ zero_one_bfs(const Graph<T>& g, int s, int inf = std::numeric_limits<int>::max()\
-    \ / 2) {\n    return zero_one_bfs(g, std::vector<int>{s}, inf);\n}\n\n}  // namespace\
-    \ graph\n}  // namespace m1une\n\n\n"
-  code: "#ifndef M1UNE_GRAPH_ZERO_ONE_BFS_HPP\n#define M1UNE_GRAPH_ZERO_ONE_BFS_HPP\
-    \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <deque>\n#include <limits>\n\
-    #include <vector>\n\n#include \"graph.hpp\"\n\nnamespace m1une {\nnamespace graph\
-    \ {\n\nstruct ZeroOneBfsResult {\n    std::vector<int> dist;\n    std::vector<int>\
-    \ parent;\n    std::vector<int> parent_edge;\n    int inf;\n\n    bool reachable(int\
-    \ v) const {\n        assert(0 <= v && v < int(dist.size()));\n        return\
-    \ dist[v] != inf;\n    }\n\n    std::vector<int> path(int t) const {\n       \
-    \ assert(reachable(t));\n        std::vector<int> result;\n        for (int v\
-    \ = t; v != -1; v = parent[v]) result.push_back(v);\n        std::reverse(result.begin(),\
-    \ result.end());\n        return result;\n    }\n};\n\ntemplate <class T>\nZeroOneBfsResult\
-    \ zero_one_bfs(const Graph<T>& g, const std::vector<int>& sources,\n         \
-    \                     int inf = std::numeric_limits<int>::max() / 2) {\n    int\
-    \ n = g.size();\n    ZeroOneBfsResult result;\n    result.dist.assign(n, inf);\n\
-    \    result.parent.assign(n, -1);\n    result.parent_edge.assign(n, -1);\n   \
-    \ result.inf = inf;\n\n    std::deque<int> deq;\n    for (int s : sources) {\n\
-    \        assert(0 <= s && s < n);\n        if (result.dist[s] == 0) continue;\n\
-    \        result.dist[s] = 0;\n        deq.push_back(s);\n    }\n\n    while (!deq.empty())\
-    \ {\n        int v = deq.front();\n        deq.pop_front();\n        for (const\
-    \ auto& e : g[v]) {\n            if (!e.alive) continue;\n            int w;\n\
-    \            if (e.cost == T(0)) {\n                w = 0;\n            } else\
-    \ {\n                assert(e.cost == T(1));\n                w = 1;\n       \
-    \     }\n            int nd = result.dist[v] + w;\n            if (result.dist[e.to]\
-    \ <= nd) continue;\n            result.dist[e.to] = nd;\n            result.parent[e.to]\
-    \ = v;\n            result.parent_edge[e.to] = e.id;\n            if (w == 0)\
-    \ {\n                deq.push_front(e.to);\n            } else {\n           \
-    \     deq.push_back(e.to);\n            }\n        }\n    }\n\n    return result;\n\
-    }\n\ntemplate <class T>\nZeroOneBfsResult zero_one_bfs(const Graph<T>& g, int\
-    \ s, int inf = std::numeric_limits<int>::max() / 2) {\n    return zero_one_bfs(g,\
-    \ std::vector<int>{s}, inf);\n}\n\n}  // namespace graph\n}  // namespace m1une\n\
-    \n#endif  // M1UNE_GRAPH_ZERO_ONE_BFS_HPP\n"
+    \    if (result.reached[e.to] && result.dist[e.to] <= nd) continue;\n        \
+    \    result.reached[e.to] = true;\n            result.dist[e.to] = nd;\n     \
+    \       result.parent[e.to] = v;\n            result.parent_edge[e.to] = e.id;\n\
+    \            if (w == 0) {\n                deq.push_front(e.to);\n          \
+    \  } else {\n                deq.push_back(e.to);\n            }\n        }\n\
+    \    }\n\n    return result;\n}\n\ntemplate <class T>\nZeroOneBfsResult zero_one_bfs(const\
+    \ Graph<T>& g, int s, int inf = std::numeric_limits<int>::max() / 2) {\n    return\
+    \ zero_one_bfs(g, std::vector<int>{s}, inf);\n}\n\n}  // namespace graph\n}  //\
+    \ namespace m1une\n\n#endif  // M1UNE_GRAPH_ZERO_ONE_BFS_HPP\n"
   dependsOn:
   - graph/graph.hpp
   isVerificationFile: false
@@ -165,11 +166,10 @@ data:
   - graph/shortest_path.hpp
   - graph/all.hpp
   - graph/directed.hpp
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/zero_one_bfs.hpp
 layout: document
@@ -197,13 +197,16 @@ Every edge cost must be exactly `0` or `1`.
 Call `zero_one_bfs(g, s)` for one source, or `zero_one_bfs(g, sources)` for
 multiple sources. Multi-source mode sets every source distance to `0`.
 
-The result contains these members:
+The optional `inf` argument controls the value stored for unreachable
+vertices. It may be negative or equal a valid distance. Use `reachable(v)`
+to distinguish these cases.
 
 | Member | Type / Signature | Meaning |
 | --- | --- | --- |
 | `dist` | `std::vector<int>` | `dist[v]` is the minimum total cost from the nearest source to `v`, or `inf` if unreachable. |
 | `parent` | `std::vector<int>` | `parent[v]` is the previous vertex on one shortest path, or `-1`. |
 | `parent_edge` | `std::vector<int>` | `parent_edge[v]` is the edge id used to enter `v`, or `-1`. |
+| `reached` | `std::vector<char>` | Records whether a vertex is reachable independently of its distance. |
 | `inf` | `int` | The unreachable-distance sentinel used by this run. |
 | `reachable` | `bool reachable(int v) const` | Returns whether `v` was reached. |
 | `path` | `std::vector<int> path(int t) const` | Restores one shortest path from a source to `t`. Requires `reachable(t)`. |

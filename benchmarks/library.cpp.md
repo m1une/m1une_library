@@ -8,6 +8,12 @@ data:
     path: acted_monoid/range_affine_range_sum.hpp
     title: Range Affine Range Sum
   - icon: ':heavy_check_mark:'
+    path: algo/offline/parallel_binary_search.hpp
+    title: Parallel Binary Search
+  - icon: ':heavy_check_mark:'
+    path: ds/detail/fenwick_value.hpp
+    title: ds/detail/fenwick_value.hpp
+  - icon: ':heavy_check_mark:'
     path: ds/detail/persistent_point_index.hpp
     title: ds/detail/persistent_point_index.hpp
   - icon: ':heavy_check_mark:'
@@ -89,6 +95,9 @@ data:
     path: monoid/min.hpp
     title: Min Monoid
   - icon: ':heavy_check_mark:'
+    path: string/prefix_substring_lcs.hpp
+    title: Prefix-Substring LCS
+  - icon: ':heavy_check_mark:'
     path: utilities/fast_io.hpp
     title: Fast IO
   _extendedRequiredBy: []
@@ -102,9 +111,97 @@ data:
     \ process to keep peak RSS independent.\n#include <algorithm>\n#include <chrono>\n\
     #include <cstdio>\n#include <random>\n#include <string_view>\n#include <string>\n\
     #include <utility>\n#include <vector>\n#if defined(__APPLE__) || defined(__linux__)\n\
-    #include <sys/resource.h>\n#endif\n\n#line 1 \"acted_monoid/range_affine_range_sum.hpp\"\
-    \n\n\n\n#line 5 \"acted_monoid/range_affine_range_sum.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace acted_monoid {\n\ntemplate <typename T>\nstruct RangeAffineRangeSumNode\
+    #include <sys/resource.h>\n#endif\n\n#line 1 \"algo/offline/parallel_binary_search.hpp\"\
+    \n\n\n\n#line 5 \"algo/offline/parallel_binary_search.hpp\"\n#include <cassert>\n\
+    #include <limits>\n#include <numeric>\n#line 9 \"algo/offline/parallel_binary_search.hpp\"\
+    \n\nnamespace m1une {\nnamespace algo {\n\ntemplate <class Apply, class Check,\
+    \ class Reset>\nstd::vector<int> parallel_binary_search(\n    int query_count,\n\
+    \    int event_count,\n    Apply apply,\n    Check check,\n    Reset reset\n)\
+    \ {\n    assert(0 <= query_count);\n    assert(0 <= event_count && event_count\
+    \ < std::numeric_limits<int>::max());\n    if (query_count == 0) return {};\n\n\
+    \    std::vector<int> low(query_count, -1);\n    std::vector<int> high(query_count,\
+    \ event_count + 1);\n    std::vector<int> head(event_count + 1, -1), next(query_count);\n\
+    \n    while (true) {\n        int last = -1;\n        // Link in reverse so checks\
+    \ at the same prefix keep query order.\n        for (int query = query_count -\
+    \ 1; query >= 0; --query) {\n            if (low[query] + 1 == high[query]) continue;\n\
+    \            const int middle = std::midpoint(low[query], high[query]);\n    \
+    \        next[query] = head[middle];\n            head[middle] = query;\n    \
+    \        last = std::max(last, middle);\n        }\n        if (last < 0) break;\n\
+    \n        reset();\n        for (int middle = 0; middle <= last; ++middle) {\n\
+    \            if (middle > 0) apply(middle - 1);\n            for (int query =\
+    \ head[middle]; query != -1; query = next[query]) {\n                if (check(query))\
+    \ high[query] = middle;\n                else low[query] = middle;\n         \
+    \   }\n            head[middle] = -1;\n        }\n    }\n\n    return high;\n\
+    }\n\n}  // namespace algo\n}  // namespace m1une\n\n\n#line 1 \"string/prefix_substring_lcs.hpp\"\
+    \n\n\n\n#line 6 \"string/prefix_substring_lcs.hpp\"\n#include <type_traits>\n\
+    #line 9 \"string/prefix_substring_lcs.hpp\"\n\nnamespace m1une {\nnamespace string\
+    \ {\n\n// Answers LCS-length queries between a prefix of the first sequence and\
+    \ a\n// substring of the second sequence. Queries are evaluated as one offline\
+    \ batch.\ntemplate <class FirstSequence, class SecondSequence>\nclass PrefixSubstringLcs\
+    \ {\n   private:\n    struct Query {\n        int first_prefix;\n        int second_left;\n\
+    \        int second_right;\n    };\n\n    FirstSequence _first;\n    SecondSequence\
+    \ _second;\n    std::vector<Query> _queries;\n\n   public:\n    PrefixSubstringLcs(FirstSequence\
+    \ first, SecondSequence second)\n        : _first(std::move(first)), _second(std::move(second))\
+    \ {}\n\n    int first_size() const {\n        return int(_first.size());\n   \
+    \ }\n\n    int second_size() const {\n        return int(_second.size());\n  \
+    \  }\n\n    int query_count() const {\n        return int(_queries.size());\n\
+    \    }\n\n    bool empty() const {\n        return _queries.empty();\n    }\n\n\
+    \    void reserve(int query_capacity) {\n        assert(0 <= query_capacity);\n\
+    \        _queries.reserve(query_capacity);\n    }\n\n    void clear() {\n    \
+    \    _queries.clear();\n    }\n\n    // Adds LCS(first[0..first_prefix), second[second_left..second_right))\
+    \ and\n    // returns its insertion-order ID.\n    int add_query(int first_prefix,\
+    \ int second_left, int second_right) {\n        assert(0 <= first_prefix && first_prefix\
+    \ <= first_size());\n        assert(0 <= second_left && second_left <= second_right);\n\
+    \        assert(second_right <= second_size());\n        const int id = query_count();\n\
+    \        _queries.push_back(Query{first_prefix, second_left, second_right});\n\
+    \        return id;\n    }\n\n    std::vector<int> calculate() const {\n     \
+    \   const int count = query_count();\n        std::vector<int> answers(count,\
+    \ 0);\n        // Translate all nonempty queries to the smallest enclosing window.\n\
+    \        int first_length = 0, offset = second_size(), end = 0;\n        for (const\
+    \ Query& query : _queries) {\n            if (query.first_prefix == 0 || query.second_left\
+    \ == query.second_right) continue;\n            first_length = std::max(first_length,\
+    \ query.first_prefix);\n            offset = std::min(offset, query.second_left);\n\
+    \            end = std::max(end, query.second_right);\n        }\n        if (first_length\
+    \ == 0) return answers;\n        const int second_length = end - offset;\n\n \
+    \       std::vector<std::vector<int>> queries_by_prefix(first_length + 1);\n \
+    \       for (int id = 0; id < count; id++) {\n            const Query& query =\
+    \ _queries[id];\n            if (query.first_prefix > 0 &&\n                query.second_left\
+    \ < query.second_right) {\n                queries_by_prefix[query.first_prefix].push_back(id);\n\
+    \            }\n        }\n\n        // seaweed[j] is the bottom endpoint of the\
+    \ seaweed entering at j for\n        // the current prefix of the first sequence.\
+    \ -1 denotes the left edge.\n        std::vector<int> seaweed(second_length);\n\
+    \        for (int j = 0; j < second_length; j++) seaweed[j] = j;\n\n        std::vector<int>\
+    \ heads(second_length + 1, -1);\n        std::vector<int> next(count, -1);\n \
+    \       std::vector<int> fenwick(second_length + 1, 0);\n\n        for (int i\
+    \ = 0; i < first_length; i++) {\n            int displaced = -1;\n           \
+    \ for (int j = 0; j < second_length; j++) {\n                if (_first[i] ==\
+    \ _second[offset + j] || seaweed[j] < displaced) {\n                    std::swap(seaweed[j],\
+    \ displaced);\n                }\n            }\n\n            const std::vector<int>&\
+    \ prefix_queries = queries_by_prefix[i + 1];\n            if (prefix_queries.empty())\
+    \ continue;\n\n            std::fill(heads.begin(), heads.end(), -1);\n      \
+    \      for (int id : prefix_queries) {\n                const int right = _queries[id].second_right\
+    \ - offset;\n                next[id] = heads[right];\n                heads[right]\
+    \ = id;\n            }\n            std::fill(fenwick.begin(), fenwick.end(),\
+    \ 0);\n\n            int inserted = 0;\n            for (int right = 1; right\
+    \ <= second_length; right++) {\n                const int endpoint = seaweed[right\
+    \ - 1];\n                if (endpoint >= 0) {\n                    inserted++;\n\
+    \                    for (int position = endpoint + 1;\n                     \
+    \    position <= second_length;\n                         position += position\
+    \ & -position) {\n                        fenwick[position]++;\n             \
+    \       }\n                }\n\n                for (int id = heads[right]; id\
+    \ != -1; id = next[id]) {\n                    const int left = _queries[id].second_left\
+    \ - offset;\n                    int below_left = 0;\n                    for\
+    \ (int position = left; position > 0;\n                         position -= position\
+    \ & -position) {\n                        below_left += fenwick[position];\n \
+    \                   }\n                    const int crossing = inserted - below_left;\n\
+    \                    answers[id] = (right - left) - crossing;\n              \
+    \  }\n            }\n        }\n        return answers;\n    }\n};\n\ntemplate\
+    \ <class FirstSequence, class SecondSequence>\nPrefixSubstringLcs(FirstSequence&&,\
+    \ SecondSequence&&)\n    -> PrefixSubstringLcs<\n        std::decay_t<FirstSequence>,\n\
+    \        std::decay_t<SecondSequence>\n    >;\n\n}  // namespace string\n}  //\
+    \ namespace m1une\n\n\n#line 1 \"acted_monoid/range_affine_range_sum.hpp\"\n\n\
+    \n\n#line 5 \"acted_monoid/range_affine_range_sum.hpp\"\n\nnamespace m1une {\n\
+    namespace acted_monoid {\n\ntemplate <typename T>\nstruct RangeAffineRangeSumNode\
     \ {\n    T sum;\n    long long size;\n};\n\n// Designed to accept Modint or similar\
     \ types as T\ntemplate <typename T>\nstruct RangeAffineRangeSum {\n    using value_type\
     \ = RangeAffineRangeSumNode<T>;\n    using operator_type = std::pair<T, T>;  //\
@@ -124,49 +221,58 @@ data:
     \ * x.sum + f.second * T(x.size), x.size};\n    }\n\n    // Helper for initializing\
     \ a leaf node\n    static constexpr value_type make(const T& val) {\n        return\
     \ {val, 1};\n    }\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\
-    \n\n#line 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#include <bit>\n#include\
-    \ <cassert>\n#include <cstddef>\n#include <limits>\n#line 9 \"ds/range_query/fenwick_tree.hpp\"\
+    \n\n#line 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#include <bit>\n#line 6\
+    \ \"ds/range_query/fenwick_tree.hpp\"\n#include <cstddef>\n#line 9 \"ds/range_query/fenwick_tree.hpp\"\
+    \n\n#line 1 \"ds/detail/fenwick_value.hpp\"\n\n\n\n#line 5 \"ds/detail/fenwick_value.hpp\"\
+    \n\nnamespace m1une::ds::detail {\n\n// Signed Fenwick cells and partial sums\
+    \ can exceed T before cancellation.\n// Compute modulo 2^w and convert back to\
+    \ T only at the public boundary.\ntemplate <class T, bool = std::is_integral_v<T>\
+    \ && std::is_signed_v<T>>\nstruct FenwickValue {\n    using type = T;\n};\n\n\
+    template <class T>\nstruct FenwickValue<T, true> {\n    using type = std::make_unsigned_t<T>;\n\
+    };\n\n}  // namespace m1une::ds::detail\n\n\n#line 11 \"ds/range_query/fenwick_tree.hpp\"\
     \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <typename T>\nstruct FenwickTree\
-    \ {\n   private:\n    // The unsuccessful lower_bound result n + 1 must fit in\
-    \ int.\n    static int checked_size(std::size_t n) {\n        assert(n < std::numeric_limits<int>::max());\n\
-    \        return int(n);\n    }\n\n    int _n;\n    int _max_power;\n    std::vector<T>\
-    \ _data;\n\n    T prefix_sum(int r) const {\n        T result{};\n        const\
-    \ T* data = _data.data();\n        while (r > 0) {\n            result += data[r];\n\
-    \            r -= r & -r;\n        }\n        return result;\n    }\n\n   public:\n\
-    \    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit FenwickTree(int n)\n\
-    \        : _n(checked_size(n)), _max_power(std::bit_floor(unsigned(_n))),\n  \
-    \        _data(_n + 1, T{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
+    \ {\n   private:\n    using Cell = typename detail::FenwickValue<T>::type;\n \
+    \   // The unsuccessful lower_bound result n + 1 must fit in int.\n    static\
+    \ int checked_size(std::size_t n) {\n        assert(n < std::numeric_limits<int>::max());\n\
+    \        return int(n);\n    }\n\n    int _n;\n    int _max_power;\n    std::vector<Cell>\
+    \ _data;\n\n    Cell prefix_sum(int r) const {\n        Cell result{};\n     \
+    \   const Cell* data = _data.data();\n        while (r > 0) {\n            result\
+    \ += data[r];\n            r -= r & -r;\n        }\n        return result;\n \
+    \   }\n\n   public:\n    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit\
+    \ FenwickTree(int n)\n        : _n(checked_size(n)), _max_power(std::bit_floor(unsigned(_n))),\n\
+    \          _data(_n + 1, Cell{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
     \ a)\n        : _n(checked_size(a.size())),\n          _max_power(std::bit_floor(unsigned(_n))),\n\
-    \          _data(a.size() + 1, T{}) {\n        for (unsigned i = 1; i <= unsigned(_n);\
+    \          _data(a.size() + 1, Cell{}) {\n        for (unsigned i = 1; i <= unsigned(_n);\
     \ ++i) {\n            _data[i] += a[i - 1];\n            const unsigned p = i\
     \ + (i & -i);\n            if (p <= unsigned(_n)) {\n                _data[p]\
     \ += _data[i];\n            }\n        }\n    }\n\n    int size() const {\n  \
     \      return _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n\
     \    }\n\n    // Adds `x` to the element at zero-based index `p`.\n    void add(int\
     \ p, const T& x) {\n        assert(0 <= p && p < _n);\n        unsigned i = unsigned(p)\
-    \ + 1;\n        T* data = _data.data();\n        while (i <= unsigned(_n)) {\n\
-    \            data[i] += x;\n            i += i & -i;\n        }\n    }\n\n   \
-    \ // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
+    \ + 1;\n        Cell* data = _data.data();\n        while (i <= unsigned(_n))\
+    \ {\n            data[i] += x;\n            i += i & -i;\n        }\n    }\n\n\
+    \    // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
     \ {\n        assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\
     \n    // Returns the sum of elements in the range [l, r).\n    T sum(int l, int\
     \ r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r)\
     \ - prefix_sum(l);\n    }\n\n    // Returns the minimum index `r` such that the\
     \ sum of [0, r) >= w.\n    // Requires all elements in the tree to be non-negative.\n\
-    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        int\
-    \ x = 0;\n        const T* data = _data.data();\n        for (int k = _max_power;\
-    \ k > 0; k >>= 1) {\n            if (x + k <= _n && data[x + k] < w) {\n     \
-    \           w -= data[x + k];\n                x += k;\n            }\n      \
-    \  }\n        return x + 1;\n    }\n};\n\n}  // namespace ds\n}  // namespace\
-    \ m1une\n\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\n\n\n\n#line 9 \"ds/range_query/linear_rmq.hpp\"\
-    \n\nnamespace m1une::ds {\n\ntemplate <class T>\nclass LinearRMQ {\n    std::vector<T>\
-    \ _values;\n    std::vector<unsigned> _mask;\n    std::vector<std::vector<int>>\
-    \ _table;\n    int _width = 1;\n\n    // Candidates are passed in interval order.\
-    \ Keep the first on ties.\n    int better(int a, int b) const {\n        return\
-    \ _values[b] < _values[a] ? b : a;\n    }\n\n    // The stack at r contains exactly\
-    \ the suffix minima of its block up to r.\n    int within(int base, int l, int\
-    \ r) const {\n        return base + std::countr_zero(_mask[r] & (~0u << (l - base)));\n\
-    \    }\n\n   public:\n    LinearRMQ() = default;\n\n    explicit LinearRMQ(std::vector<T>\
-    \ values) : _values(std::move(values)) {\n        assert(_values.size() <= std::numeric_limits<int>::max());\n\
+    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        Cell\
+    \ target = w;\n        int x = 0;\n        const Cell* data = _data.data();\n\
+    \        for (int k = _max_power; k > 0; k >>= 1) {\n            if (x + k <=\
+    \ _n && data[x + k] < target) {\n                target -= data[x + k];\n    \
+    \            x += k;\n            }\n        }\n        return x + 1;\n    }\n\
+    };\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\
+    \n\n\n\n#line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\n\
+    template <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned>\
+    \ _mask;\n    std::vector<std::vector<int>> _table;\n    int _width = 1;\n\n \
+    \   // Candidates are passed in interval order. Keep the first on ties.\n    int\
+    \ better(int a, int b) const {\n        return _values[b] < _values[a] ? b : a;\n\
+    \    }\n\n    // The stack at r contains exactly the suffix minima of its block\
+    \ up to r.\n    int within(int base, int l, int r) const {\n        return base\
+    \ + std::countr_zero(_mask[r] & (~0u << (l - base)));\n    }\n\n   public:\n \
+    \   LinearRMQ() = default;\n\n    explicit LinearRMQ(std::vector<T> values) :\
+    \ _values(std::move(values)) {\n        assert(_values.size() <= std::numeric_limits<int>::max());\n\
     \        if (empty()) return;\n        const int n = size();\n        _width =\
     \ std::bit_width(unsigned(n));\n        _mask.resize(n);\n        const int blocks\
     \ = (n - 1) / _width + 1;\n        const int levels = std::bit_width(unsigned(blocks));\n\
@@ -280,8 +386,8 @@ data:
     \ right), rank(_ys, lower), rank(_ys, upper)};\n    }\n};\n\n}  // namespace m1une::ds::detail\n\
     \n\n#line 1 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n\n\n\n#line 8 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\
     \n#include <cstdint>\n#line 10 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n#include\
-    \ <optional>\n#include <type_traits>\n#line 14 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\
-    \n\n#line 1 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n\n\n#line 8 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\
+    \ <optional>\n#line 14 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n\n#line 1 \"\
+    ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n\n\n#line 8 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\
     \n\n#if defined(__AVX2__) || defined(__BMI2__)\n#include <immintrin.h>\n#endif\n\
     \nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\nstruct WaveletMatrixBitVector\
     \ {\n    std::vector<std::uint64_t> bits;\n    std::vector<int> prefix;\n\n  \
@@ -442,8 +548,7 @@ data:
     \        auto [l, r, d, u] = _coordinates.bounds(left, right, lower, upper);\n\
     \        return _matrix.range_freq(l, r, d, u);\n    }\n};\n\n}  // namespace\
     \ ds\n}  // namespace m1une\n\n\n#line 1 \"ds/segtree/dynamic_lazy_segtree.hpp\"\
-    \n\n\n\n#line 8 \"ds/segtree/dynamic_lazy_segtree.hpp\"\n#include <numeric>\n\
-    #line 11 \"ds/segtree/dynamic_lazy_segtree.hpp\"\n\n#line 1 \"acted_monoid/concept.hpp\"\
+    \n\n\n\n#line 11 \"ds/segtree/dynamic_lazy_segtree.hpp\"\n\n#line 1 \"acted_monoid/concept.hpp\"\
     \n\n\n\n#line 5 \"acted_monoid/concept.hpp\"\n\nnamespace m1une {\nnamespace acted_monoid\
     \ {\n\n// Concept defining the requirements for an Acted Monoid.\ntemplate <typename\
     \ AM>\nconcept IsActedMonoid = requires(typename AM::value_type a, typename AM::value_type\
@@ -2576,7 +2681,7 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 30 \"benchmarks/library.cpp\"\n\nusing Mint = m1une::math::modint998244353;\n\
+    \ m1une\n\n\n#line 32 \"benchmarks/library.cpp\"\n\nusing Mint = m1une::math::modint998244353;\n\
     using AM = m1une::acted_monoid::RangeAffineRangeSum<Mint>;\nusing Clock = std::chrono::steady_clock;\n\
     using Checksum = unsigned long long;\n\ndouble peak_mib() {\n#if defined(__APPLE__)\
     \ || defined(__linux__)\n    rusage usage{};\n    if (getrusage(RUSAGE_SELF, &usage)\
@@ -2700,10 +2805,29 @@ data:
     \   while (pos < x) bit.add(a[pos++], 1);\n            int k = queries[id].k;\n\
     \            answers[id] += sign * bit.sum(k, std::min(n, k + n / 2));\n     \
     \   }\n        for (int x : answers) take(x);\n        report(start, hash);\n\
-    \    } else return 1;\n    return 0;\n}\n\nint main(int argc, char** argv) {\n\
-    \    std::string_view mode = argc > 1 ? argv[1] : \"\";\n    if (argc == 3 &&\
-    \ mode == \"compare\") return compare_ranges(argv[2]);\n    if (argc == 4 && mode\
-    \ == \"wm\") {\n        return wavelet_matrix(argv[2], std::stoul(argv[3]));\n\
+    \    } else return 1;\n    return 0;\n}\n\nint offline_queries(std::string_view\
+    \ mode) {\n    std::mt19937 rng(42);\n    Checksum checksum = 0;\n    if (mode\
+    \ == \"pbs-early\" || mode == \"pbs-wide\") {\n        std::vector<int> events(1000000),\
+    \ targets(100000);\n        for (int& x : events) x = 1 + rng() % 2;\n       \
+    \ for (int& x : targets) x = rng() % (mode == \"pbs-early\" ? 1000 : 1500000);\n\
+    \        int current = 0, applied = 0;\n        auto start = Clock::now();\n \
+    \       auto answers = m1une::algo::parallel_binary_search(\n            int(targets.size()),\
+    \ int(events.size()),\n            [&](int i) { current += events[i]; ++applied;\
+    \ },\n            [&](int i) { return current >= targets[i]; },\n            [&]\
+    \ { current = 0; }\n        );\n        for (int x : answers) checksum = checksum\
+    \ * 1000003 + x;\n        std::printf(\"applied=%d \", applied);\n        report(start,\
+    \ checksum);\n    } else if (mode == \"lcs-window\" || mode == \"lcs-full\") {\n\
+    \        std::string first(10000, 'a'), second(10000, 'a');\n        for (char&\
+    \ c : first) c = char('a' + rng() % 5);\n        for (char& c : second) c = char('a'\
+    \ + rng() % 5);\n        m1une::string::PrefixSubstringLcs solver(std::move(first),\
+    \ std::move(second));\n        if (mode == \"lcs-window\") solver.add_query(100,\
+    \ 9500, 9600);\n        else solver.add_query(10000, 0, 10000);\n        auto\
+    \ start = Clock::now();\n        auto answers = solver.calculate();\n        report(start,\
+    \ answers.front());\n    } else return 1;\n    return 0;\n}\n\nint main(int argc,\
+    \ char** argv) {\n    std::string_view mode = argc > 1 ? argv[1] : \"\";\n   \
+    \ if (argc == 3 && mode == \"offline\") return offline_queries(argv[2]);\n   \
+    \ if (argc == 3 && mode == \"compare\") return compare_ranges(argv[2]);\n    if\
+    \ (argc == 4 && mode == \"wm\") {\n        return wavelet_matrix(argv[2], std::stoul(argv[3]));\n\
     \    }\n    bool input = argc == 3 && std::string_view(argv[2]) == \"--stdin\"\
     ;\n    if (argc == 2 || input) {\n        if (mode == \"dynamic\") return tree<m1une::ds::DynamicLazySegtree<AM,\
     \ int>>(input);\n        if (mode == \"persistent\") return tree<m1une::ds::PersistentDynamicLazySegtree<AM,\
@@ -2718,13 +2842,15 @@ data:
     \ i < 10000000; ++i) {\n            a += b;\n            b -= c;\n           \
     \ c += d;\n            d -= a;\n        }\n        report(start, (a + b + c +\
     \ d).val());\n        return 0;\n    }\n    std::fputs(\"Usage: library {dynamic|persistent}\
-    \ [--stdin] | {convolution|modint}\\n\"\n               \"       library compare\
-    \ MODE (see guide for workloads)\\n\"\n               \"       library wm {wide|tiny|hot|near|near_w}\
-    \ SEED\\n\", stderr);\n    return 1;\n}\n"
+    \ [--stdin] | {convolution|modint}\\n\"\n               \"       library offline\
+    \ {pbs-early|pbs-wide|lcs-window|lcs-full}\\n\"\n               \"       library\
+    \ compare MODE (see guide for workloads)\\n\"\n               \"       library\
+    \ wm {wide|tiny|hot|near|near_w} SEED\\n\", stderr);\n    return 1;\n}\n"
   code: "// Run each workload in its own process to keep peak RSS independent.\n#include\
     \ <algorithm>\n#include <chrono>\n#include <cstdio>\n#include <random>\n#include\
     \ <string_view>\n#include <string>\n#include <utility>\n#include <vector>\n#if\
     \ defined(__APPLE__) || defined(__linux__)\n#include <sys/resource.h>\n#endif\n\
+    \n#include \"../algo/offline/parallel_binary_search.hpp\"\n#include \"../string/prefix_substring_lcs.hpp\"\
     \n#include \"../acted_monoid/range_affine_range_sum.hpp\"\n#include \"../ds/range_query/fenwick_tree.hpp\"\
     \n#include \"../ds/range_query/linear_rmq.hpp\"\n#include \"../ds/range_query/sparse_table.hpp\"\
     \n#include \"../ds/range_query/static_rectangle_count.hpp\"\n#include \"../ds/segtree/dynamic_lazy_segtree.hpp\"\
@@ -2856,10 +2982,29 @@ data:
     \   while (pos < x) bit.add(a[pos++], 1);\n            int k = queries[id].k;\n\
     \            answers[id] += sign * bit.sum(k, std::min(n, k + n / 2));\n     \
     \   }\n        for (int x : answers) take(x);\n        report(start, hash);\n\
-    \    } else return 1;\n    return 0;\n}\n\nint main(int argc, char** argv) {\n\
-    \    std::string_view mode = argc > 1 ? argv[1] : \"\";\n    if (argc == 3 &&\
-    \ mode == \"compare\") return compare_ranges(argv[2]);\n    if (argc == 4 && mode\
-    \ == \"wm\") {\n        return wavelet_matrix(argv[2], std::stoul(argv[3]));\n\
+    \    } else return 1;\n    return 0;\n}\n\nint offline_queries(std::string_view\
+    \ mode) {\n    std::mt19937 rng(42);\n    Checksum checksum = 0;\n    if (mode\
+    \ == \"pbs-early\" || mode == \"pbs-wide\") {\n        std::vector<int> events(1000000),\
+    \ targets(100000);\n        for (int& x : events) x = 1 + rng() % 2;\n       \
+    \ for (int& x : targets) x = rng() % (mode == \"pbs-early\" ? 1000 : 1500000);\n\
+    \        int current = 0, applied = 0;\n        auto start = Clock::now();\n \
+    \       auto answers = m1une::algo::parallel_binary_search(\n            int(targets.size()),\
+    \ int(events.size()),\n            [&](int i) { current += events[i]; ++applied;\
+    \ },\n            [&](int i) { return current >= targets[i]; },\n            [&]\
+    \ { current = 0; }\n        );\n        for (int x : answers) checksum = checksum\
+    \ * 1000003 + x;\n        std::printf(\"applied=%d \", applied);\n        report(start,\
+    \ checksum);\n    } else if (mode == \"lcs-window\" || mode == \"lcs-full\") {\n\
+    \        std::string first(10000, 'a'), second(10000, 'a');\n        for (char&\
+    \ c : first) c = char('a' + rng() % 5);\n        for (char& c : second) c = char('a'\
+    \ + rng() % 5);\n        m1une::string::PrefixSubstringLcs solver(std::move(first),\
+    \ std::move(second));\n        if (mode == \"lcs-window\") solver.add_query(100,\
+    \ 9500, 9600);\n        else solver.add_query(10000, 0, 10000);\n        auto\
+    \ start = Clock::now();\n        auto answers = solver.calculate();\n        report(start,\
+    \ answers.front());\n    } else return 1;\n    return 0;\n}\n\nint main(int argc,\
+    \ char** argv) {\n    std::string_view mode = argc > 1 ? argv[1] : \"\";\n   \
+    \ if (argc == 3 && mode == \"offline\") return offline_queries(argv[2]);\n   \
+    \ if (argc == 3 && mode == \"compare\") return compare_ranges(argv[2]);\n    if\
+    \ (argc == 4 && mode == \"wm\") {\n        return wavelet_matrix(argv[2], std::stoul(argv[3]));\n\
     \    }\n    bool input = argc == 3 && std::string_view(argv[2]) == \"--stdin\"\
     ;\n    if (argc == 2 || input) {\n        if (mode == \"dynamic\") return tree<m1une::ds::DynamicLazySegtree<AM,\
     \ int>>(input);\n        if (mode == \"persistent\") return tree<m1une::ds::PersistentDynamicLazySegtree<AM,\
@@ -2874,12 +3019,16 @@ data:
     \ i < 10000000; ++i) {\n            a += b;\n            b -= c;\n           \
     \ c += d;\n            d -= a;\n        }\n        report(start, (a + b + c +\
     \ d).val());\n        return 0;\n    }\n    std::fputs(\"Usage: library {dynamic|persistent}\
-    \ [--stdin] | {convolution|modint}\\n\"\n               \"       library compare\
-    \ MODE (see guide for workloads)\\n\"\n               \"       library wm {wide|tiny|hot|near|near_w}\
-    \ SEED\\n\", stderr);\n    return 1;\n}\n"
+    \ [--stdin] | {convolution|modint}\\n\"\n               \"       library offline\
+    \ {pbs-early|pbs-wide|lcs-window|lcs-full}\\n\"\n               \"       library\
+    \ compare MODE (see guide for workloads)\\n\"\n               \"       library\
+    \ wm {wide|tiny|hot|near|near_w} SEED\\n\", stderr);\n    return 1;\n}\n"
   dependsOn:
+  - algo/offline/parallel_binary_search.hpp
+  - string/prefix_substring_lcs.hpp
   - acted_monoid/range_affine_range_sum.hpp
   - ds/range_query/fenwick_tree.hpp
+  - ds/detail/fenwick_value.hpp
   - ds/range_query/linear_rmq.hpp
   - ds/range_query/sparse_table.hpp
   - monoid/concept.hpp
@@ -2911,7 +3060,7 @@ data:
   isVerificationFile: false
   path: benchmarks/library.cpp
   requiredBy: []
-  timestamp: '2026-12-22 21:01:00+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: benchmarks/library.cpp

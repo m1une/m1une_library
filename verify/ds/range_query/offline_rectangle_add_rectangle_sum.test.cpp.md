@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: ds/detail/fenwick_value.hpp
+    title: ds/detail/fenwick_value.hpp
+  - icon: ':heavy_check_mark:'
     path: ds/range_query/fenwick_tree.hpp
     title: Fenwick Tree (Binary Indexed Tree)
   - icon: ':heavy_check_mark:'
@@ -29,39 +32,47 @@ data:
     #include <algorithm>\n#include <cassert>\n#include <utility>\n#include <vector>\n\
     \n#line 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#include <bit>\n#line 6 \"\
     ds/range_query/fenwick_tree.hpp\"\n#include <cstddef>\n#include <limits>\n#line\
-    \ 9 \"ds/range_query/fenwick_tree.hpp\"\n\nnamespace m1une {\nnamespace ds {\n\
-    \ntemplate <typename T>\nstruct FenwickTree {\n   private:\n    // The unsuccessful\
-    \ lower_bound result n + 1 must fit in int.\n    static int checked_size(std::size_t\
-    \ n) {\n        assert(n < std::numeric_limits<int>::max());\n        return int(n);\n\
-    \    }\n\n    int _n;\n    int _max_power;\n    std::vector<T> _data;\n\n    T\
-    \ prefix_sum(int r) const {\n        T result{};\n        const T* data = _data.data();\n\
-    \        while (r > 0) {\n            result += data[r];\n            r -= r &\
-    \ -r;\n        }\n        return result;\n    }\n\n   public:\n    FenwickTree()\
-    \ : _n(0), _max_power(0) {}\n\n    explicit FenwickTree(int n)\n        : _n(checked_size(n)),\
-    \ _max_power(std::bit_floor(unsigned(_n))),\n          _data(_n + 1, T{}) {}\n\
-    \n    explicit FenwickTree(const std::vector<T>& a)\n        : _n(checked_size(a.size())),\n\
-    \          _max_power(std::bit_floor(unsigned(_n))),\n          _data(a.size()\
-    \ + 1, T{}) {\n        for (unsigned i = 1; i <= unsigned(_n); ++i) {\n      \
-    \      _data[i] += a[i - 1];\n            const unsigned p = i + (i & -i);\n \
-    \           if (p <= unsigned(_n)) {\n                _data[p] += _data[i];\n\
-    \            }\n        }\n    }\n\n    int size() const {\n        return _n;\n\
-    \    }\n\n    bool empty() const {\n        return _n == 0;\n    }\n\n    // Adds\
-    \ `x` to the element at zero-based index `p`.\n    void add(int p, const T& x)\
-    \ {\n        assert(0 <= p && p < _n);\n        unsigned i = unsigned(p) + 1;\n\
-    \        T* data = _data.data();\n        while (i <= unsigned(_n)) {\n      \
-    \      data[i] += x;\n            i += i & -i;\n        }\n    }\n\n    // Returns\
-    \ the sum of elements in the range [0, r).\n    T sum(int r) const {\n       \
-    \ assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\n    // Returns\
-    \ the sum of elements in the range [l, r).\n    T sum(int l, int r) const {\n\
-    \        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r) -\
-    \ prefix_sum(l);\n    }\n\n    // Returns the minimum index `r` such that the\
+    \ 9 \"ds/range_query/fenwick_tree.hpp\"\n\n#line 1 \"ds/detail/fenwick_value.hpp\"\
+    \n\n\n\n#include <type_traits>\n\nnamespace m1une::ds::detail {\n\n// Signed Fenwick\
+    \ cells and partial sums can exceed T before cancellation.\n// Compute modulo\
+    \ 2^w and convert back to T only at the public boundary.\ntemplate <class T, bool\
+    \ = std::is_integral_v<T> && std::is_signed_v<T>>\nstruct FenwickValue {\n   \
+    \ using type = T;\n};\n\ntemplate <class T>\nstruct FenwickValue<T, true> {\n\
+    \    using type = std::make_unsigned_t<T>;\n};\n\n}  // namespace m1une::ds::detail\n\
+    \n\n#line 11 \"ds/range_query/fenwick_tree.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ ds {\n\ntemplate <typename T>\nstruct FenwickTree {\n   private:\n    using\
+    \ Cell = typename detail::FenwickValue<T>::type;\n    // The unsuccessful lower_bound\
+    \ result n + 1 must fit in int.\n    static int checked_size(std::size_t n) {\n\
+    \        assert(n < std::numeric_limits<int>::max());\n        return int(n);\n\
+    \    }\n\n    int _n;\n    int _max_power;\n    std::vector<Cell> _data;\n\n \
+    \   Cell prefix_sum(int r) const {\n        Cell result{};\n        const Cell*\
+    \ data = _data.data();\n        while (r > 0) {\n            result += data[r];\n\
+    \            r -= r & -r;\n        }\n        return result;\n    }\n\n   public:\n\
+    \    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit FenwickTree(int n)\n\
+    \        : _n(checked_size(n)), _max_power(std::bit_floor(unsigned(_n))),\n  \
+    \        _data(_n + 1, Cell{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
+    \ a)\n        : _n(checked_size(a.size())),\n          _max_power(std::bit_floor(unsigned(_n))),\n\
+    \          _data(a.size() + 1, Cell{}) {\n        for (unsigned i = 1; i <= unsigned(_n);\
+    \ ++i) {\n            _data[i] += a[i - 1];\n            const unsigned p = i\
+    \ + (i & -i);\n            if (p <= unsigned(_n)) {\n                _data[p]\
+    \ += _data[i];\n            }\n        }\n    }\n\n    int size() const {\n  \
+    \      return _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n\
+    \    }\n\n    // Adds `x` to the element at zero-based index `p`.\n    void add(int\
+    \ p, const T& x) {\n        assert(0 <= p && p < _n);\n        unsigned i = unsigned(p)\
+    \ + 1;\n        Cell* data = _data.data();\n        while (i <= unsigned(_n))\
+    \ {\n            data[i] += x;\n            i += i & -i;\n        }\n    }\n\n\
+    \    // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
+    \ {\n        assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\
+    \n    // Returns the sum of elements in the range [l, r).\n    T sum(int l, int\
+    \ r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r)\
+    \ - prefix_sum(l);\n    }\n\n    // Returns the minimum index `r` such that the\
     \ sum of [0, r) >= w.\n    // Requires all elements in the tree to be non-negative.\n\
-    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        int\
-    \ x = 0;\n        const T* data = _data.data();\n        for (int k = _max_power;\
-    \ k > 0; k >>= 1) {\n            if (x + k <= _n && data[x + k] < w) {\n     \
-    \           w -= data[x + k];\n                x += k;\n            }\n      \
-    \  }\n        return x + 1;\n    }\n};\n\n}  // namespace ds\n}  // namespace\
-    \ m1une\n\n\n#line 10 \"ds/range_query/offline_rectangle_add_rectangle_sum.hpp\"\
+    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        Cell\
+    \ target = w;\n        int x = 0;\n        const Cell* data = _data.data();\n\
+    \        for (int k = _max_power; k > 0; k >>= 1) {\n            if (x + k <=\
+    \ _n && data[x + k] < target) {\n                target -= data[x + k];\n    \
+    \            x += k;\n            }\n        }\n        return x + 1;\n    }\n\
+    };\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 10 \"ds/range_query/offline_rectangle_add_rectangle_sum.hpp\"\
     \n\nnamespace m1une {\nnamespace ds {\n\n// Records rectangle additions and rectangle-sum\
     \ queries, then evaluates the\n// complete static batch with an offline sweep.\n\
     template <class T, class X = long long, class Y = X>\nclass OfflineRectangleAddRectangleSum\
@@ -163,46 +174,46 @@ data:
     \n\n#line 7 \"verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp\"\
     \n#include <cstdint>\n#line 9 \"verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp\"\
     \n\n#line 1 \"math/modint.hpp\"\n\n\n\n#include <array>\n#line 7 \"math/modint.hpp\"\
-    \n#include <iostream>\n#include <type_traits>\n#line 10 \"math/modint.hpp\"\n\n\
-    namespace m1une {\nnamespace math {\nnamespace modint_detail {\n\n// Some standard\
-    \ libraries exclude the 128-bit extension in strict C++ mode.\ntemplate <class\
-    \ T>\nconcept IntegerInput = std::is_integral_v<T> || std::is_same_v<T, __int128_t>\n\
-    \                    || std::is_same_v<T, __uint128_t>;\n\ntemplate <IntegerInput\
-    \ T>\nconstexpr uint32_t normalize(T value, uint32_t mod) noexcept {\n    if constexpr\
-    \ (std::is_signed_v<T> || std::is_same_v<T, __int128_t>) {\n        using Wide\
-    \ = std::conditional_t<(sizeof(T) > sizeof(int64_t)), T, int64_t>;\n        Wide\
-    \ x = static_cast<Wide>(value) % static_cast<Wide>(mod);\n        if (x < 0) x\
-    \ += mod;\n        return static_cast<uint32_t>(x);\n    } else {\n        return\
-    \ static_cast<uint32_t>(value % mod);\n    }\n}\n\n}  // namespace modint_detail\n\
-    \ntemplate <uint32_t Modulus>\nstruct ModInt {\n    static_assert(0 < Modulus,\
-    \ \"Modulus must be positive\");\n\n   private:\n    uint32_t _v;\n\n    // For\
-    \ moduli greater than one, zero marks a missing inverse.\n    static constexpr\
-    \ uint32_t inverse_or_zero(uint32_t value) noexcept {\n        int64_t a = Modulus,\
-    \ b = value, u = 0, v = 1;\n        while (b) {\n            const int64_t t =\
-    \ a / b;\n            a -= t * b;\n            std::swap(a, b);\n            u\
-    \ -= t * v;\n            std::swap(u, v);\n        }\n        if (a != 1) return\
-    \ 0;\n        if (u < 0) u += Modulus;\n        return static_cast<uint32_t>(u);\n\
-    \    }\n\n    static constexpr auto small_inverses = [] {\n        std::array<uint32_t,\
-    \ 16> table{};\n        for (uint32_t i = 1; i <= table.size() && i < Modulus;\
-    \ ++i) {\n            table[i - 1] = inverse_or_zero(i);\n        }\n        return\
-    \ table;\n    }();\n\n   public:\n    static constexpr uint32_t mod() {\n    \
-    \    return Modulus;\n    }\n\n    static constexpr ModInt raw(uint32_t v) noexcept\
-    \ {\n        ModInt x;\n        x._v = v;\n        return x;\n    }\n\n    constexpr\
-    \ ModInt() noexcept : _v(0) {}\n\n    template <modint_detail::IntegerInput Integer>\n\
-    \    constexpr ModInt(Integer v) noexcept : _v(modint_detail::normalize(v, Modulus))\
-    \ {}\n\n    constexpr uint32_t val() const noexcept {\n        return _v;\n  \
-    \  }\n\n    constexpr ModInt& operator++() noexcept {\n        _v++;\n       \
-    \ if (_v == Modulus) _v = 0;\n        return *this;\n    }\n\n    constexpr ModInt&\
-    \ operator--() noexcept {\n        if (_v == 0) _v = Modulus;\n        _v--;\n\
-    \        return *this;\n    }\n\n    constexpr ModInt operator++(int) noexcept\
-    \ {\n        ModInt res = *this;\n        ++*this;\n        return res;\n    }\n\
-    \n    constexpr ModInt operator--(int) noexcept {\n        ModInt res = *this;\n\
-    \        --*this;\n        return res;\n    }\n\n    constexpr ModInt& operator+=(const\
-    \ ModInt& rhs) noexcept {\n        if constexpr (Modulus <= (uint32_t(1) << 31))\
-    \ {\n            _v += rhs._v;\n            if (_v >= Modulus) _v -= Modulus;\n\
-    \        } else {\n            const uint64_t sum = uint64_t(_v) + rhs._v;\n \
-    \           _v = static_cast<uint32_t>(sum >= Modulus ? sum - Modulus : sum);\n\
-    \        }\n        return *this;\n    }\n\n    constexpr ModInt& operator-=(const\
+    \n#include <iostream>\n#line 10 \"math/modint.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ math {\nnamespace modint_detail {\n\n// Some standard libraries exclude the\
+    \ 128-bit extension in strict C++ mode.\ntemplate <class T>\nconcept IntegerInput\
+    \ = std::is_integral_v<T> || std::is_same_v<T, __int128_t>\n                 \
+    \   || std::is_same_v<T, __uint128_t>;\n\ntemplate <IntegerInput T>\nconstexpr\
+    \ uint32_t normalize(T value, uint32_t mod) noexcept {\n    if constexpr (std::is_signed_v<T>\
+    \ || std::is_same_v<T, __int128_t>) {\n        using Wide = std::conditional_t<(sizeof(T)\
+    \ > sizeof(int64_t)), T, int64_t>;\n        Wide x = static_cast<Wide>(value)\
+    \ % static_cast<Wide>(mod);\n        if (x < 0) x += mod;\n        return static_cast<uint32_t>(x);\n\
+    \    } else {\n        return static_cast<uint32_t>(value % mod);\n    }\n}\n\n\
+    }  // namespace modint_detail\n\ntemplate <uint32_t Modulus>\nstruct ModInt {\n\
+    \    static_assert(0 < Modulus, \"Modulus must be positive\");\n\n   private:\n\
+    \    uint32_t _v;\n\n    // For moduli greater than one, zero marks a missing\
+    \ inverse.\n    static constexpr uint32_t inverse_or_zero(uint32_t value) noexcept\
+    \ {\n        int64_t a = Modulus, b = value, u = 0, v = 1;\n        while (b)\
+    \ {\n            const int64_t t = a / b;\n            a -= t * b;\n         \
+    \   std::swap(a, b);\n            u -= t * v;\n            std::swap(u, v);\n\
+    \        }\n        if (a != 1) return 0;\n        if (u < 0) u += Modulus;\n\
+    \        return static_cast<uint32_t>(u);\n    }\n\n    static constexpr auto\
+    \ small_inverses = [] {\n        std::array<uint32_t, 16> table{};\n        for\
+    \ (uint32_t i = 1; i <= table.size() && i < Modulus; ++i) {\n            table[i\
+    \ - 1] = inverse_or_zero(i);\n        }\n        return table;\n    }();\n\n \
+    \  public:\n    static constexpr uint32_t mod() {\n        return Modulus;\n \
+    \   }\n\n    static constexpr ModInt raw(uint32_t v) noexcept {\n        ModInt\
+    \ x;\n        x._v = v;\n        return x;\n    }\n\n    constexpr ModInt() noexcept\
+    \ : _v(0) {}\n\n    template <modint_detail::IntegerInput Integer>\n    constexpr\
+    \ ModInt(Integer v) noexcept : _v(modint_detail::normalize(v, Modulus)) {}\n\n\
+    \    constexpr uint32_t val() const noexcept {\n        return _v;\n    }\n\n\
+    \    constexpr ModInt& operator++() noexcept {\n        _v++;\n        if (_v\
+    \ == Modulus) _v = 0;\n        return *this;\n    }\n\n    constexpr ModInt& operator--()\
+    \ noexcept {\n        if (_v == 0) _v = Modulus;\n        _v--;\n        return\
+    \ *this;\n    }\n\n    constexpr ModInt operator++(int) noexcept {\n        ModInt\
+    \ res = *this;\n        ++*this;\n        return res;\n    }\n\n    constexpr\
+    \ ModInt operator--(int) noexcept {\n        ModInt res = *this;\n        --*this;\n\
+    \        return res;\n    }\n\n    constexpr ModInt& operator+=(const ModInt&\
+    \ rhs) noexcept {\n        if constexpr (Modulus <= (uint32_t(1) << 31)) {\n \
+    \           _v += rhs._v;\n            if (_v >= Modulus) _v -= Modulus;\n   \
+    \     } else {\n            const uint64_t sum = uint64_t(_v) + rhs._v;\n    \
+    \        _v = static_cast<uint32_t>(sum >= Modulus ? sum - Modulus : sum);\n \
+    \       }\n        return *this;\n    }\n\n    constexpr ModInt& operator-=(const\
     \ ModInt& rhs) noexcept {\n        const bool borrow = _v < rhs._v;\n        _v\
     \ -= rhs._v;\n        if (borrow) _v += Modulus;\n        return *this;\n    }\n\
     \n    constexpr ModInt& operator*=(const ModInt& rhs) noexcept {\n        uint64_t\
@@ -685,12 +696,13 @@ data:
   dependsOn:
   - ds/range_query/offline_rectangle_add_rectangle_sum.hpp
   - ds/range_query/fenwick_tree.hpp
+  - ds/detail/fenwick_value.hpp
   - math/modint.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-12-22 20:41:11+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp

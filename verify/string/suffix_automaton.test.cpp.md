@@ -24,44 +24,52 @@ data:
     \ \"https://judge.yosupo.jp/problem/number_of_substrings\"\n\n#line 1 \"string/suffix_automaton.hpp\"\
     \n\n\n\n#include <algorithm>\n#include <array>\n#include <cassert>\n#include <cstddef>\n\
     #include <limits>\n#include <utility>\n#include <vector>\n\n#line 1 \"string/detail/symbols.hpp\"\
-    \n\n\n\n#line 5 \"string/detail/symbols.hpp\"\n#include <string_view>\n\nnamespace\
-    \ m1une::string::detail {\n\ntemplate <class Sequence>\nconstexpr const Sequence&\
-    \ symbols(const Sequence& sequence) {\n    return sequence;\n}\n\n// A literal\
-    \ includes a trailing null in its array extent. Keep embedded nulls\n// and all\
-    \ characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view\
-    \ symbols(const char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\\
-    0')};\n}\n\n}  // namespace m1une::string::detail\n\n\n#line 13 \"string/suffix_automaton.hpp\"\
-    \n\nnamespace m1une {\nnamespace string {\n\ntemplate <int AlphabetSize = 26,\
-    \ int FirstCharacter = 'a'>\nstruct SuffixAutomaton {\n    static_assert(0 < AlphabetSize);\n\
-    \n    using state_id = int;\n    static constexpr state_id root_state = 0;\n \
-    \   static constexpr state_id null_state = -1;\n\n    struct State {\n       \
-    \ std::array<state_id, AlphabetSize> next;\n        state_id suffix_link;\n  \
-    \      int length;\n        int first_end;\n        int direct_occurrences;\n\
-    \        bool clone;\n\n        State(int length_value = 0)\n            : suffix_link(null_state),\n\
-    \              length(length_value),\n              first_end(0),\n          \
-    \    direct_occurrences(0),\n              clone(false) {\n            next.fill(null_state);\n\
-    \        }\n    };\n\n   private:\n    std::vector<State> _states;\n    state_id\
-    \ _last;\n    int _text_length;\n\n    template <class Symbol>\n    static int\
-    \ symbol_index(const Symbol& symbol) {\n        int index = int(symbol) - FirstCharacter;\n\
-    \        assert(0 <= index && index < AlphabetSize);\n        return index;\n\
-    \    }\n\n    state_id new_state(int length) {\n        assert(_states.size()\
-    \ < std::size_t(std::numeric_limits<int>::max()));\n        _states.emplace_back(length);\n\
-    \        return int(_states.size()) - 1;\n    }\n\n   public:\n    SuffixAutomaton()\
-    \ {\n        clear();\n    }\n\n    template <class Sequence>\n    explicit SuffixAutomaton(const\
-    \ Sequence& sequence) {\n        clear();\n        build(sequence);\n    }\n\n\
-    \    int state_count() const {\n        return int(_states.size());\n    }\n\n\
-    \    int size() const {\n        return state_count();\n    }\n\n    bool empty()\
-    \ const {\n        return _text_length == 0;\n    }\n\n    int text_length() const\
-    \ {\n        return _text_length;\n    }\n\n    state_id root() const {\n    \
-    \    return root_state;\n    }\n\n    state_id last() const {\n        return\
-    \ _last;\n    }\n\n    const State& state(state_id id) const {\n        assert(0\
-    \ <= id && id < state_count());\n        return _states[id];\n    }\n\n    const\
-    \ std::vector<State>& states() const {\n        return _states;\n    }\n\n   \
-    \ int minimum_length(state_id id) const {\n        assert(0 <= id && id < state_count());\n\
-    \        return id == root_state ? 0 : _states[_states[id].suffix_link].length\
-    \ + 1;\n    }\n\n    template <class Symbol>\n    state_id transition(state_id\
-    \ id, const Symbol& symbol) const {\n        assert(0 <= id && id < state_count());\n\
-    \        return _states[id].next[symbol_index(symbol)];\n    }\n\n    void reserve(std::size_t\
+    \n\n\n\n#line 5 \"string/detail/symbols.hpp\"\n#include <string>\n#include <string_view>\n\
+    #include <type_traits>\n\nnamespace m1une::string::detail {\n\ntemplate <class\
+    \ Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence) {\n \
+    \   return sequence;\n}\n\n// A literal includes a trailing null in its array\
+    \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
+    template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
+    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n// Match std::string\
+    \ and suffix_array for byte strings. Generic sequences\n// retain their element\
+    \ ordering, including vectors of signed characters.\ntemplate <class Sequence>\n\
+    constexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t j)\
+    \ {\n    if constexpr (std::is_same_v<Sequence, std::string> ||\n            \
+    \      std::is_same_v<Sequence, std::string_view>) {\n        return static_cast<unsigned\
+    \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
+    \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 13 \"string/suffix_automaton.hpp\"\n\nnamespace m1une {\nnamespace string\
+    \ {\n\ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\nstruct SuffixAutomaton\
+    \ {\n    static_assert(0 < AlphabetSize);\n\n    using state_id = int;\n    static\
+    \ constexpr state_id root_state = 0;\n    static constexpr state_id null_state\
+    \ = -1;\n\n    struct State {\n        std::array<state_id, AlphabetSize> next;\n\
+    \        state_id suffix_link;\n        int length;\n        int first_end;\n\
+    \        int direct_occurrences;\n        bool clone;\n\n        State(int length_value\
+    \ = 0)\n            : suffix_link(null_state),\n              length(length_value),\n\
+    \              first_end(0),\n              direct_occurrences(0),\n         \
+    \     clone(false) {\n            next.fill(null_state);\n        }\n    };\n\n\
+    \   private:\n    std::vector<State> _states;\n    state_id _last;\n    int _text_length;\n\
+    \n    template <class Symbol>\n    static int symbol_index(const Symbol& symbol)\
+    \ {\n        int index = int(symbol) - FirstCharacter;\n        assert(0 <= index\
+    \ && index < AlphabetSize);\n        return index;\n    }\n\n    state_id new_state(int\
+    \ length) {\n        assert(_states.size() < std::size_t(std::numeric_limits<int>::max()));\n\
+    \        _states.emplace_back(length);\n        return int(_states.size()) - 1;\n\
+    \    }\n\n   public:\n    SuffixAutomaton() {\n        clear();\n    }\n\n   \
+    \ template <class Sequence>\n    explicit SuffixAutomaton(const Sequence& sequence)\
+    \ {\n        clear();\n        build(sequence);\n    }\n\n    int state_count()\
+    \ const {\n        return int(_states.size());\n    }\n\n    int size() const\
+    \ {\n        return state_count();\n    }\n\n    bool empty() const {\n      \
+    \  return _text_length == 0;\n    }\n\n    int text_length() const {\n       \
+    \ return _text_length;\n    }\n\n    state_id root() const {\n        return root_state;\n\
+    \    }\n\n    state_id last() const {\n        return _last;\n    }\n\n    const\
+    \ State& state(state_id id) const {\n        assert(0 <= id && id < state_count());\n\
+    \        return _states[id];\n    }\n\n    const std::vector<State>& states()\
+    \ const {\n        return _states;\n    }\n\n    int minimum_length(state_id id)\
+    \ const {\n        assert(0 <= id && id < state_count());\n        return id ==\
+    \ root_state ? 0 : _states[_states[id].suffix_link].length + 1;\n    }\n\n   \
+    \ template <class Symbol>\n    state_id transition(state_id id, const Symbol&\
+    \ symbol) const {\n        assert(0 <= id && id < state_count());\n        return\
+    \ _states[id].next[symbol_index(symbol)];\n    }\n\n    void reserve(std::size_t\
     \ text_capacity) {\n        _states.reserve(2 * text_capacity);\n    }\n\n   \
     \ void clear() {\n        _states.clear();\n        _states.emplace_back();\n\
     \        _last = root_state;\n        _text_length = 0;\n    }\n\n    template\
@@ -137,8 +145,8 @@ data:
     #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\n#include\
     \ <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n#include <cstdio>\n\
     #include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#include\
-    \ <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
-    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \ <iterator>\n#line 15 \"utilities/fast_io.hpp\"\n#include <sys/stat.h>\n#line\
+    \ 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
     \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
     \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
     \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
@@ -564,7 +572,7 @@ data:
   isVerificationFile: true
   path: verify/string/suffix_automaton.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 20:36:47+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/suffix_automaton.test.cpp

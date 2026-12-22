@@ -28,48 +28,55 @@ data:
     links: []
   bundledCode: "#line 1 \"string/palindrome_lexicographical_order.hpp\"\n\n\n\n#include\
     \ <algorithm>\n#include <cassert>\n#include <string>\n#include <utility>\n#include\
-    \ <vector>\n\n#line 1 \"string/eertree.hpp\"\n\n\n\n#include <array>\n#line 6\
-    \ \"string/eertree.hpp\"\n#include <cstddef>\n#include <limits>\n#line 10 \"string/eertree.hpp\"\
-    \n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#line 5 \"string/detail/symbols.hpp\"\
-    \n#include <string_view>\n\nnamespace m1une::string::detail {\n\ntemplate <class\
-    \ Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence) {\n \
-    \   return sequence;\n}\n\n// A literal includes a trailing null in its array\
-    \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
-    template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
-    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n}  // namespace m1une::string::detail\n\
-    \n\n#line 12 \"string/eertree.hpp\"\n\nnamespace m1une {\nnamespace string {\n\
-    \ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\nstruct Eertree {\n\
-    \    static_assert(0 < AlphabetSize);\n\n    using node_id = int;\n    static\
-    \ constexpr node_id even_root = 0;\n    static constexpr node_id odd_root = 1;\n\
-    \    static constexpr node_id null_node = -1;\n\n    struct Node {\n        std::array<node_id,\
-    \ AlphabetSize> next;\n        node_id suffix_link;\n        node_id series_link;\n\
-    \        int length;\n        int diff;\n        int suffix_count;\n        int\
-    \ first_end;\n        long long suffix_occurrences;\n\n        Node(int length_value\
-    \ = 0, node_id suffix_link_value = even_root, node_id series_link_value = even_root)\n\
-    \            : suffix_link(suffix_link_value),\n              series_link(series_link_value),\n\
-    \              length(length_value),\n              diff(0),\n              suffix_count(0),\n\
-    \              first_end(0),\n              suffix_occurrences(0) {\n        \
-    \    next.fill(null_node);\n        }\n    };\n\n   private:\n    std::vector<Node>\
-    \ _nodes;\n    std::vector<int> _text;\n    std::vector<node_id> _longest_suffix;\n\
-    \    node_id _last;\n\n    template <class Symbol>\n    static int symbol_index(const\
-    \ Symbol& symbol) {\n        int index = int(symbol) - FirstCharacter;\n     \
-    \   assert(0 <= index && index < AlphabetSize);\n        return index;\n    }\n\
-    \n    node_id find_extendable(node_id node, int position, int symbol) const {\n\
-    \        while (true) {\n            int length = _nodes[node].length;\n     \
-    \       int left = position - length - 1;\n            if (0 <= left && _text[left]\
-    \ == symbol) return node;\n            node = _nodes[node].suffix_link;\n    \
-    \    }\n    }\n\n    node_id new_node(int length) {\n        assert(_nodes.size()\
-    \ < std::size_t(std::numeric_limits<int>::max()));\n        _nodes.emplace_back(length);\n\
-    \        return int(_nodes.size()) - 1;\n    }\n\n   public:\n    Eertree() {\n\
-    \        clear();\n    }\n\n    template <class Sequence>\n    explicit Eertree(const\
-    \ Sequence& sequence) {\n        clear();\n        build(sequence);\n    }\n\n\
-    \    int size() const {\n        return int(_nodes.size()) - 2;\n    }\n\n   \
-    \ bool empty() const {\n        return size() == 0;\n    }\n\n    int node_count()\
-    \ const {\n        return int(_nodes.size());\n    }\n\n    int text_length()\
-    \ const {\n        return int(_text.size());\n    }\n\n    node_id last() const\
-    \ {\n        return _last;\n    }\n\n    int longest_suffix_length() const {\n\
-    \        return _nodes[_last].length;\n    }\n\n    const Node& node(node_id id)\
-    \ const {\n        assert(0 <= id && id < node_count());\n        return _nodes[id];\n\
+    \ <vector>\n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n\
+    #line 6 \"string/detail/symbols.hpp\"\n#include <string_view>\n#include <type_traits>\n\
+    \nnamespace m1une::string::detail {\n\ntemplate <class Sequence>\nconstexpr const\
+    \ Sequence& symbols(const Sequence& sequence) {\n    return sequence;\n}\n\n//\
+    \ A literal includes a trailing null in its array extent. Keep embedded nulls\n\
+    // and all characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr\
+    \ std::string_view symbols(const char (&text)[N]) {\n    return {text, N - (text[N\
+    \ - 1] == '\\0')};\n}\n\n// Match std::string and suffix_array for byte strings.\
+    \ Generic sequences\n// retain their element ordering, including vectors of signed\
+    \ characters.\ntemplate <class Sequence>\nconstexpr bool symbol_less(const Sequence&\
+    \ text, std::size_t i, std::size_t j) {\n    if constexpr (std::is_same_v<Sequence,\
+    \ std::string> ||\n                  std::is_same_v<Sequence, std::string_view>)\
+    \ {\n        return static_cast<unsigned char>(text[i]) < static_cast<unsigned\
+    \ char>(text[j]);\n    } else {\n        return text[i] < text[j];\n    }\n}\n\
+    \n}  // namespace m1une::string::detail\n\n\n#line 1 \"string/eertree.hpp\"\n\n\
+    \n\n#include <array>\n#line 7 \"string/eertree.hpp\"\n#include <limits>\n#line\
+    \ 10 \"string/eertree.hpp\"\n\n#line 12 \"string/eertree.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace string {\n\ntemplate <int AlphabetSize = 26, int FirstCharacter\
+    \ = 'a'>\nstruct Eertree {\n    static_assert(0 < AlphabetSize);\n\n    using\
+    \ node_id = int;\n    static constexpr node_id even_root = 0;\n    static constexpr\
+    \ node_id odd_root = 1;\n    static constexpr node_id null_node = -1;\n\n    struct\
+    \ Node {\n        std::array<node_id, AlphabetSize> next;\n        node_id suffix_link;\n\
+    \        node_id series_link;\n        int length;\n        int diff;\n      \
+    \  int suffix_count;\n        int first_end;\n        long long suffix_occurrences;\n\
+    \n        Node(int length_value = 0, node_id suffix_link_value = even_root, node_id\
+    \ series_link_value = even_root)\n            : suffix_link(suffix_link_value),\n\
+    \              series_link(series_link_value),\n              length(length_value),\n\
+    \              diff(0),\n              suffix_count(0),\n              first_end(0),\n\
+    \              suffix_occurrences(0) {\n            next.fill(null_node);\n  \
+    \      }\n    };\n\n   private:\n    std::vector<Node> _nodes;\n    std::vector<int>\
+    \ _text;\n    std::vector<node_id> _longest_suffix;\n    node_id _last;\n\n  \
+    \  template <class Symbol>\n    static int symbol_index(const Symbol& symbol)\
+    \ {\n        int index = int(symbol) - FirstCharacter;\n        assert(0 <= index\
+    \ && index < AlphabetSize);\n        return index;\n    }\n\n    node_id find_extendable(node_id\
+    \ node, int position, int symbol) const {\n        while (true) {\n          \
+    \  int length = _nodes[node].length;\n            int left = position - length\
+    \ - 1;\n            if (0 <= left && _text[left] == symbol) return node;\n   \
+    \         node = _nodes[node].suffix_link;\n        }\n    }\n\n    node_id new_node(int\
+    \ length) {\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
+    \        _nodes.emplace_back(length);\n        return int(_nodes.size()) - 1;\n\
+    \    }\n\n   public:\n    Eertree() {\n        clear();\n    }\n\n    template\
+    \ <class Sequence>\n    explicit Eertree(const Sequence& sequence) {\n       \
+    \ clear();\n        build(sequence);\n    }\n\n    int size() const {\n      \
+    \  return int(_nodes.size()) - 2;\n    }\n\n    bool empty() const {\n       \
+    \ return size() == 0;\n    }\n\n    int node_count() const {\n        return int(_nodes.size());\n\
+    \    }\n\n    int text_length() const {\n        return int(_text.size());\n \
+    \   }\n\n    node_id last() const {\n        return _last;\n    }\n\n    int longest_suffix_length()\
+    \ const {\n        return _nodes[_last].length;\n    }\n\n    const Node& node(node_id\
+    \ id) const {\n        assert(0 <= id && id < node_count());\n        return _nodes[id];\n\
     \    }\n\n    const std::vector<Node>& nodes() const {\n        return _nodes;\n\
     \    }\n\n    node_id longest_suffix_node(int prefix_length) const {\n       \
     \ assert(1 <= prefix_length && prefix_length <= text_length());\n        return\
@@ -114,31 +121,31 @@ data:
     \ end};\n    }\n};\n\ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\n\
     using PalindromicTree = Eertree<AlphabetSize, FirstCharacter>;\n\n}  // namespace\
     \ string\n}  // namespace m1une\n\n\n#line 1 \"string/suffix_array.hpp\"\n\n\n\
-    \n#line 7 \"string/suffix_array.hpp\"\n#include <numeric>\n#line 10 \"string/suffix_array.hpp\"\
-    \n#include <type_traits>\n#line 13 \"string/suffix_array.hpp\"\n\n#line 15 \"\
-    string/suffix_array.hpp\"\n\nnamespace m1une {\nnamespace string {\nnamespace\
-    \ detail {\n\n// Input ends in a unique 0. All other symbols lie in [1, alphabet).\n\
-    inline std::vector<int> induced_suffix_array(const std::vector<int>& s, int alphabet)\
-    \ {\n    assert(s.size() <= std::numeric_limits<int>::max());\n    const int n\
-    \ = int(s.size());\n    std::vector<int> sa(n);\n    if (n <= 40) {\n        std::iota(sa.begin(),\
-    \ sa.end(), 0);\n        if (n <= 10) {\n            std::sort(sa.begin(), sa.end(),\
-    \ [&](int a, int b) {\n                if (a == b) return false;\n           \
-    \     while (s[a] == s[b]) ++a, ++b;\n                return s[a] < s[b];\n  \
-    \          });\n            return sa;\n        }\n        std::vector<int> rank\
-    \ = s, next(n);\n        for (int width = 1; width < n; width *= 2) {\n      \
-    \      auto key = [&](int i) {\n                return std::pair(rank[i], i +\
-    \ width < n ? rank[i + width] : -1);\n            };\n            std::sort(sa.begin(),\
-    \ sa.end(), [&](int a, int b) { return key(a) < key(b); });\n            next[sa[0]]\
-    \ = 0;\n            for (int i = 1; i < n; ++i) {\n                next[sa[i]]\
-    \ = next[sa[i - 1]] + (key(sa[i]) != key(sa[i - 1]));\n            }\n       \
-    \     rank.swap(next);\n            if (rank[sa.back()] == n - 1) break;\n   \
-    \     }\n        return sa;\n    }\n\n    std::vector<unsigned char> small(n);\n\
-    \    small.back() = 1;\n    for (int i = n - 2; i >= 0; --i) {\n        small[i]\
-    \ = s[i] == s[i + 1] ? small[i + 1] : s[i] < s[i + 1];\n    }\n    auto is_lms\
-    \ = [&](int i) { return i > 0 && small[i] && !small[i - 1]; };\n    std::vector<int>\
-    \ lms;\n    lms.reserve(n / 2);\n    for (int i = 1; i < n; ++i) {\n        if\
-    \ (is_lms(i)) lms.push_back(i);\n    }\n    std::vector<int> end(alphabet), cursor(alphabet);\n\
-    \    for (int c : s) ++end[c];\n    std::partial_sum(end.begin(), end.end(), end.begin());\n\
+    \n#line 7 \"string/suffix_array.hpp\"\n#include <numeric>\n#line 13 \"string/suffix_array.hpp\"\
+    \n\n#line 15 \"string/suffix_array.hpp\"\n\nnamespace m1une {\nnamespace string\
+    \ {\nnamespace detail {\n\n// Input ends in a unique 0. All other symbols lie\
+    \ in [1, alphabet).\ninline std::vector<int> induced_suffix_array(const std::vector<int>&\
+    \ s, int alphabet) {\n    assert(s.size() <= std::numeric_limits<int>::max());\n\
+    \    const int n = int(s.size());\n    std::vector<int> sa(n);\n    if (n <= 40)\
+    \ {\n        std::iota(sa.begin(), sa.end(), 0);\n        if (n <= 10) {\n   \
+    \         std::sort(sa.begin(), sa.end(), [&](int a, int b) {\n              \
+    \  if (a == b) return false;\n                while (s[a] == s[b]) ++a, ++b;\n\
+    \                return s[a] < s[b];\n            });\n            return sa;\n\
+    \        }\n        std::vector<int> rank = s, next(n);\n        for (int width\
+    \ = 1; width < n; width *= 2) {\n            auto key = [&](int i) {\n       \
+    \         return std::pair(rank[i], i + width < n ? rank[i + width] : -1);\n \
+    \           };\n            std::sort(sa.begin(), sa.end(), [&](int a, int b)\
+    \ { return key(a) < key(b); });\n            next[sa[0]] = 0;\n            for\
+    \ (int i = 1; i < n; ++i) {\n                next[sa[i]] = next[sa[i - 1]] + (key(sa[i])\
+    \ != key(sa[i - 1]));\n            }\n            rank.swap(next);\n         \
+    \   if (rank[sa.back()] == n - 1) break;\n        }\n        return sa;\n    }\n\
+    \n    std::vector<unsigned char> small(n);\n    small.back() = 1;\n    for (int\
+    \ i = n - 2; i >= 0; --i) {\n        small[i] = s[i] == s[i + 1] ? small[i + 1]\
+    \ : s[i] < s[i + 1];\n    }\n    auto is_lms = [&](int i) { return i > 0 && small[i]\
+    \ && !small[i - 1]; };\n    std::vector<int> lms;\n    lms.reserve(n / 2);\n \
+    \   for (int i = 1; i < n; ++i) {\n        if (is_lms(i)) lms.push_back(i);\n\
+    \    }\n    std::vector<int> end(alphabet), cursor(alphabet);\n    for (int c\
+    \ : s) ++end[c];\n    std::partial_sum(end.begin(), end.end(), end.begin());\n\
     \    auto induce = [&](const std::vector<int>& seeds) {\n        std::fill(sa.begin(),\
     \ sa.end(), -1);\n        cursor = end;\n        for (auto it = seeds.rbegin();\
     \ it != seeds.rend(); ++it) {\n            sa[--cursor[s[*it]]] = *it;\n     \
@@ -198,7 +205,7 @@ data:
     \          sequence[i + common] == sequence[j + common]\n        ) {\n       \
     \     common++;\n        }\n        lcp[position] = common;\n        if (common\
     \ > 0) common--;\n    }\n    return lcp;\n}\n\n}  // namespace string\n}  // namespace\
-    \ m1une\n\n\n#line 12 \"string/palindrome_lexicographical_order.hpp\"\n\nnamespace\
+    \ m1une\n\n\n#line 13 \"string/palindrome_lexicographical_order.hpp\"\n\nnamespace\
     \ m1une {\nnamespace string {\n\n// Indexes the distinct nonempty palindromic\
     \ substrings of one sequence.\ntemplate <\n    class Sequence = std::string,\n\
     \    int AlphabetSize = 26,\n    int FirstCharacter = 'a'\n>\nstruct PalindromeLexicographicalOrder\
@@ -257,14 +264,14 @@ data:
     \   assert(2 <= id && id < _eertree.node_count());\n        return _order_of_node[id];\n\
     \    }\n\n    node_id node_by_order(int order) const {\n        assert(0 <= order\
     \ && order < size());\n        return _nodes_in_order[order];\n    }\n\n    template\
-    \ <class Palindrome>\n    node_id find(const Palindrome& palindrome) const {\n\
-    \        const int length = int(palindrome.size());\n        if (length == 0)\
-    \ return eertree_type::null_node;\n        for (int i = 0; i < length / 2; i++)\
-    \ {\n            if (palindrome[i] != palindrome[length - 1 - i]) {\n        \
-    \        return eertree_type::null_node;\n            }\n        }\n\n       \
-    \ node_id id =\n            length & 1 ? eertree_type::odd_root : eertree_type::even_root;\n\
-    \        for (int i = (length - 1) / 2; i >= 0; i--) {\n            int symbol\
-    \ = symbol_index(palindrome[i]);\n            id = _eertree.node(id).next[symbol];\n\
+    \ <class Palindrome>\n    node_id find(const Palindrome& input) const {\n    \
+    \    const auto& palindrome = detail::symbols(input);\n        const int length\
+    \ = int(palindrome.size());\n        if (length == 0) return eertree_type::null_node;\n\
+    \        for (int i = 0; i < length / 2; i++) {\n            if (palindrome[i]\
+    \ != palindrome[length - 1 - i]) {\n                return eertree_type::null_node;\n\
+    \            }\n        }\n\n        node_id id =\n            length & 1 ? eertree_type::odd_root\
+    \ : eertree_type::even_root;\n        for (int i = (length - 1) / 2; i >= 0; i--)\
+    \ {\n            int symbol = symbol_index(palindrome[i]);\n            id = _eertree.node(id).next[symbol];\n\
     \            if (id == eertree_type::null_node) return id;\n        }\n      \
     \  return id;\n    }\n\n    template <class Palindrome>\n    bool contains(const\
     \ Palindrome& palindrome) const {\n        return find(palindrome) != eertree_type::null_node;\n\
@@ -279,20 +286,21 @@ data:
     }  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_STRING_PALINDROME_LEXICOGRAPHICAL_ORDER_HPP\n#define M1UNE_STRING_PALINDROME_LEXICOGRAPHICAL_ORDER_HPP\
     \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <string>\n#include <utility>\n\
-    #include <vector>\n\n#include \"eertree.hpp\"\n#include \"suffix_array.hpp\"\n\
-    \nnamespace m1une {\nnamespace string {\n\n// Indexes the distinct nonempty palindromic\
-    \ substrings of one sequence.\ntemplate <\n    class Sequence = std::string,\n\
-    \    int AlphabetSize = 26,\n    int FirstCharacter = 'a'\n>\nstruct PalindromeLexicographicalOrder\
-    \ {\n    static_assert(0 < AlphabetSize);\n\n    using eertree_type = Eertree<AlphabetSize,\
-    \ FirstCharacter>;\n    using node_id = typename eertree_type::node_id;\n\n  \
-    \ private:\n    Sequence _sequence;\n    eertree_type _eertree;\n    std::vector<node_id>\
-    \ _nodes_in_order;\n    std::vector<int> _order_of_node;\n\n    template <class\
-    \ Symbol>\n    static int symbol_index(const Symbol& symbol) {\n        int index\
-    \ = int(symbol) - FirstCharacter;\n        assert(0 <= index && index < AlphabetSize);\n\
-    \        return index;\n    }\n\n    void build_order() {\n        const int node_count\
-    \ = _eertree.node_count();\n        std::vector<std::vector<node_id>> suffix_children(node_count);\n\
-    \        for (node_id id = 0; id < node_count; id++) {\n            if (id ==\
-    \ eertree_type::odd_root) continue;\n            suffix_children[_eertree.node(id).suffix_link].push_back(id);\n\
+    #include <vector>\n\n#include \"detail/symbols.hpp\"\n#include \"eertree.hpp\"\
+    \n#include \"suffix_array.hpp\"\n\nnamespace m1une {\nnamespace string {\n\n//\
+    \ Indexes the distinct nonempty palindromic substrings of one sequence.\ntemplate\
+    \ <\n    class Sequence = std::string,\n    int AlphabetSize = 26,\n    int FirstCharacter\
+    \ = 'a'\n>\nstruct PalindromeLexicographicalOrder {\n    static_assert(0 < AlphabetSize);\n\
+    \n    using eertree_type = Eertree<AlphabetSize, FirstCharacter>;\n    using node_id\
+    \ = typename eertree_type::node_id;\n\n   private:\n    Sequence _sequence;\n\
+    \    eertree_type _eertree;\n    std::vector<node_id> _nodes_in_order;\n    std::vector<int>\
+    \ _order_of_node;\n\n    template <class Symbol>\n    static int symbol_index(const\
+    \ Symbol& symbol) {\n        int index = int(symbol) - FirstCharacter;\n     \
+    \   assert(0 <= index && index < AlphabetSize);\n        return index;\n    }\n\
+    \n    void build_order() {\n        const int node_count = _eertree.node_count();\n\
+    \        std::vector<std::vector<node_id>> suffix_children(node_count);\n    \
+    \    for (node_id id = 0; id < node_count; id++) {\n            if (id == eertree_type::odd_root)\
+    \ continue;\n            suffix_children[_eertree.node(id).suffix_link].push_back(id);\n\
     \        }\n\n        std::vector<int> enter(node_count);\n        std::vector<int>\
     \ leave(node_count);\n        std::vector<std::pair<node_id, bool>> stack;\n \
     \       stack.reserve(2 * node_count);\n        stack.emplace_back(eertree_type::odd_root,\
@@ -338,14 +346,14 @@ data:
     \   assert(2 <= id && id < _eertree.node_count());\n        return _order_of_node[id];\n\
     \    }\n\n    node_id node_by_order(int order) const {\n        assert(0 <= order\
     \ && order < size());\n        return _nodes_in_order[order];\n    }\n\n    template\
-    \ <class Palindrome>\n    node_id find(const Palindrome& palindrome) const {\n\
-    \        const int length = int(palindrome.size());\n        if (length == 0)\
-    \ return eertree_type::null_node;\n        for (int i = 0; i < length / 2; i++)\
-    \ {\n            if (palindrome[i] != palindrome[length - 1 - i]) {\n        \
-    \        return eertree_type::null_node;\n            }\n        }\n\n       \
-    \ node_id id =\n            length & 1 ? eertree_type::odd_root : eertree_type::even_root;\n\
-    \        for (int i = (length - 1) / 2; i >= 0; i--) {\n            int symbol\
-    \ = symbol_index(palindrome[i]);\n            id = _eertree.node(id).next[symbol];\n\
+    \ <class Palindrome>\n    node_id find(const Palindrome& input) const {\n    \
+    \    const auto& palindrome = detail::symbols(input);\n        const int length\
+    \ = int(palindrome.size());\n        if (length == 0) return eertree_type::null_node;\n\
+    \        for (int i = 0; i < length / 2; i++) {\n            if (palindrome[i]\
+    \ != palindrome[length - 1 - i]) {\n                return eertree_type::null_node;\n\
+    \            }\n        }\n\n        node_id id =\n            length & 1 ? eertree_type::odd_root\
+    \ : eertree_type::even_root;\n        for (int i = (length - 1) / 2; i >= 0; i--)\
+    \ {\n            int symbol = symbol_index(palindrome[i]);\n            id = _eertree.node(id).next[symbol];\n\
     \            if (id == eertree_type::null_node) return id;\n        }\n      \
     \  return id;\n    }\n\n    template <class Palindrome>\n    bool contains(const\
     \ Palindrome& palindrome) const {\n        return find(palindrome) != eertree_type::null_node;\n\
@@ -359,14 +367,14 @@ data:
     \ {\n        return palindrome(order);\n    }\n};\n\n}  // namespace string\n\
     }  // namespace m1une\n\n#endif  // M1UNE_STRING_PALINDROME_LEXICOGRAPHICAL_ORDER_HPP\n"
   dependsOn:
-  - string/eertree.hpp
   - string/detail/symbols.hpp
+  - string/eertree.hpp
   - string/suffix_array.hpp
   isVerificationFile: false
   path: string/palindrome_lexicographical_order.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-12-22 21:01:00+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp
@@ -413,6 +421,10 @@ The default specialization accepts lowercase English strings. For a vector
 whose values are in `[0, 4)`, use
 `PalindromeLexicographicalOrder<std::vector<int>, 4, 0>`.
 
+`find`, `contains` and `order_of_palindrome` accept string literals and
+character arrays as well as sized sequences. A final null in a character array
+is omitted. Embedded nulls are retained and must belong to the chosen alphabet.
+
 ## Methods
 
 Let $N$ be the sequence length, $D$ the number of distinct nonempty
@@ -431,9 +443,9 @@ palindrome.
 | `const std::vector<node_id>& nodes_in_order() const` | Returns all real eertree nodes in increasing lexicographic order. | $O(1)$ |
 | `int order_of_node(id) const` | Returns the zero-based rank of a real eertree node. | $O(1)$ |
 | `node_id node_by_order(order) const` | Returns the eertree node having the given rank. | $O(1)$ |
-| `node_id find(palindrome) const` | Returns its node, or `eertree_type::null_node` if it is not a nonempty palindromic substring. | $O(L)$ |
-| `bool contains(palindrome) const` | Tests whether it is indexed. | $O(L)$ |
-| `int order_of_palindrome(palindrome) const` | Returns its rank, or `-1` if it is not indexed. | $O(L)$ |
+| `node_id find(const Palindrome& palindrome) const` | Returns its node, or `eertree_type::null_node` if it is not a nonempty palindromic substring. | $O(L)$ |
+| `bool contains(const Palindrome& palindrome) const` | Tests whether it is indexed. | $O(L)$ |
+| `int order_of_palindrome(const Palindrome& palindrome) const` | Returns its rank, or `-1` if it is not indexed. | $O(L)$ |
 | `std::pair<int, int> representative_occurrence(order) const` | Returns a half-open occurrence interval of the ranked palindrome. | $O(1)$ |
 | `Sequence palindrome(order) const` | Returns a copy of the ranked palindrome. | $O(L)$ |
 | `Sequence kth(order) const` | Alias of `palindrome(order)`. | $O(L)$ |
@@ -459,7 +471,7 @@ int main() {
         std::string("abacaba")
     );
 
-    std::cout << index.order_of_palindrome(std::string("aca")) << '\n';
+    std::cout << index.order_of_palindrome("aca") << '\n';
     for (int order = 0; order < index.size(); order++) {
         std::cout << order << ' ' << index.palindrome(order) << '\n';
     }

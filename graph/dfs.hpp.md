@@ -16,9 +16,6 @@ data:
     title: Undirected Graph Algorithms
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
-    path: verify/graph/cow_game.test.cpp
-    title: verify/graph/cow_game.test.cpp
-  - icon: ':heavy_check_mark:'
     path: verify/graph/dfs.test.cpp
     title: verify/graph/dfs.test.cpp
   - icon: ':heavy_check_mark:'
@@ -244,7 +241,6 @@ data:
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/dfs.test.cpp
-  - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/dfs.hpp
 layout: document

@@ -22,14 +22,21 @@ data:
     links: []
   bundledCode: "#line 1 \"string/manacher.hpp\"\n\n\n\n#include <algorithm>\n#include\
     \ <cassert>\n#include <vector>\n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n\
-    #include <cstddef>\n#include <string_view>\n\nnamespace m1une::string::detail\
-    \ {\n\ntemplate <class Sequence>\nconstexpr const Sequence& symbols(const Sequence&\
-    \ sequence) {\n    return sequence;\n}\n\n// A literal includes a trailing null\
-    \ in its array extent. Keep embedded nulls\n// and all characters in non-terminated\
-    \ buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view symbols(const\
-    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n} \
-    \ // namespace m1une::string::detail\n\n\n#line 9 \"string/manacher.hpp\"\n\n\
-    namespace m1une {\nnamespace string {\n\nstruct ManacherResult {\n    // odd[i]\
+    #include <cstddef>\n#include <string>\n#include <string_view>\n#include <type_traits>\n\
+    \nnamespace m1une::string::detail {\n\ntemplate <class Sequence>\nconstexpr const\
+    \ Sequence& symbols(const Sequence& sequence) {\n    return sequence;\n}\n\n//\
+    \ A literal includes a trailing null in its array extent. Keep embedded nulls\n\
+    // and all characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr\
+    \ std::string_view symbols(const char (&text)[N]) {\n    return {text, N - (text[N\
+    \ - 1] == '\\0')};\n}\n\n// Match std::string and suffix_array for byte strings.\
+    \ Generic sequences\n// retain their element ordering, including vectors of signed\
+    \ characters.\ntemplate <class Sequence>\nconstexpr bool symbol_less(const Sequence&\
+    \ text, std::size_t i, std::size_t j) {\n    if constexpr (std::is_same_v<Sequence,\
+    \ std::string> ||\n                  std::is_same_v<Sequence, std::string_view>)\
+    \ {\n        return static_cast<unsigned char>(text[i]) < static_cast<unsigned\
+    \ char>(text[j]);\n    } else {\n        return text[i] < text[j];\n    }\n}\n\
+    \n}  // namespace m1une::string::detail\n\n\n#line 9 \"string/manacher.hpp\"\n\
+    \nnamespace m1une {\nnamespace string {\n\nstruct ManacherResult {\n    // odd[i]\
     \ is the radius including center i.\n    // The palindrome is [i - odd[i] + 1,\
     \ i + odd[i]).\n    std::vector<int> odd;\n\n    // even[i] is the radius centered\
     \ between i - 1 and i.\n    // The palindrome is [i - even[i], i + even[i]).\n\
@@ -101,7 +108,7 @@ data:
   path: string/manacher.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-12-20 20:36:47+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp

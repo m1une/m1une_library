@@ -76,9 +76,6 @@ data:
     path: verify/graph/complement_connected_components.test.cpp
     title: verify/graph/complement_connected_components.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/graph/cow_game.test.cpp
-    title: verify/graph/cow_game.test.cpp
-  - icon: ':heavy_check_mark:'
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
@@ -198,7 +195,6 @@ data:
   - verify/geometry/euclidean_mst.test.cpp
   - verify/geometry/euclidean_mst.test.cpp
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/cow_game.test.cpp
   - verify/graph/complement_connected_components.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/incremental_scc.test.cpp

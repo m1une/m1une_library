@@ -149,24 +149,25 @@ data:
     \ undo, Answer answer,\n             int block_size = 0) const {\n        run(add,\
     \ add, remove, remove, apply, undo, answer, block_size);\n    }\n};\n\n}  // namespace\
     \ algo\n}  // namespace m1une\n\n\n#line 1 \"algo/offline/parallel_binary_search.hpp\"\
-    \n\n\n\n#line 6 \"algo/offline/parallel_binary_search.hpp\"\n\nnamespace m1une\
+    \n\n\n\n#line 9 \"algo/offline/parallel_binary_search.hpp\"\n\nnamespace m1une\
     \ {\nnamespace algo {\n\ntemplate <class Apply, class Check, class Reset>\nstd::vector<int>\
     \ parallel_binary_search(\n    int query_count,\n    int event_count,\n    Apply\
     \ apply,\n    Check check,\n    Reset reset\n) {\n    assert(0 <= query_count);\n\
-    \    assert(0 <= event_count);\n\n    std::vector<int> low(query_count, -1);\n\
-    \    std::vector<int> high(query_count, event_count + 1);\n    std::vector<std::vector<int>>\
-    \ bucket(event_count + 1);\n\n    while (true) {\n        bool active = false;\n\
-    \        for (auto& queries : bucket) queries.clear();\n\n        for (int query\
-    \ = 0; query < query_count; ++query) {\n            if (high[query] - low[query]\
-    \ <= 1) continue;\n            const int middle = low[query] + (high[query] -\
-    \ low[query]) / 2;\n            bucket[middle].push_back(query);\n           \
-    \ active = true;\n        }\n        if (!active) break;\n\n        reset();\n\
-    \        int applied = 0;\n        for (int middle = 0; middle <= event_count;\
-    \ ++middle) {\n            while (applied < middle) {\n                apply(applied);\n\
-    \                ++applied;\n            }\n            for (int query : bucket[middle])\
-    \ {\n                if (check(query)) {\n                    high[query] = middle;\n\
-    \                } else {\n                    low[query] = middle;\n        \
-    \        }\n            }\n        }\n    }\n\n    return high;\n}\n\n}  // namespace\
+    \    assert(0 <= event_count && event_count < std::numeric_limits<int>::max());\n\
+    \    if (query_count == 0) return {};\n\n    std::vector<int> low(query_count,\
+    \ -1);\n    std::vector<int> high(query_count, event_count + 1);\n    std::vector<int>\
+    \ head(event_count + 1, -1), next(query_count);\n\n    while (true) {\n      \
+    \  int last = -1;\n        // Link in reverse so checks at the same prefix keep\
+    \ query order.\n        for (int query = query_count - 1; query >= 0; --query)\
+    \ {\n            if (low[query] + 1 == high[query]) continue;\n            const\
+    \ int middle = std::midpoint(low[query], high[query]);\n            next[query]\
+    \ = head[middle];\n            head[middle] = query;\n            last = std::max(last,\
+    \ middle);\n        }\n        if (last < 0) break;\n\n        reset();\n    \
+    \    for (int middle = 0; middle <= last; ++middle) {\n            if (middle\
+    \ > 0) apply(middle - 1);\n            for (int query = head[middle]; query !=\
+    \ -1; query = next[query]) {\n                if (check(query)) high[query] =\
+    \ middle;\n                else low[query] = middle;\n            }\n        \
+    \    head[middle] = -1;\n        }\n    }\n\n    return high;\n}\n\n}  // namespace\
     \ algo\n}  // namespace m1une\n\n\n#line 8 \"algo/offline/all.hpp\"\n\n\n"
   code: '#ifndef M1UNE_ALGO_OFFLINE_ALL_HPP
 
@@ -194,7 +195,7 @@ data:
   path: algo/offline/all.hpp
   requiredBy:
   - algo/all.hpp
-  timestamp: '2026-11-17 04:04:19+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: algo/offline/all.hpp

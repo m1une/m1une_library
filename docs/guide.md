@@ -43,6 +43,10 @@ is defined. The template uses the GNU C++ standard library. It defines
 [DynamicBitset](https://m1une.github.io/m1une_library/utilities/dynamic_bitset.hpp)
 when using the template.
 
+The template imports [`to_bitstring`](https://m1une.github.io/m1une_library/utilities/bitstring.hpp).
+Use `to_bitstring(5)` for `"101"` or `to_bitstring(5, 8)` for `"00000101"`.
+A specified width keeps exactly that many low bits.
+
 The [integer division header](https://m1une.github.io/m1une_library/math/integer_division.hpp)
 exposes `floor_div`, `ceil_div` and `floor_divmod` without the contest template.
 For integers of the same type, `floor(x, y)` and `ceil(x, y)` round $x/y$
@@ -288,7 +292,7 @@ python3 .verify-helper/docs/check_examples.py --all
 CI compiles changed headers individually on push. The weekly check covers
 all headers. GCC and Clang run boundary cases and randomized comparisons
 with AddressSanitizer and UndefinedBehaviorSanitizer for range queries,
-monoid laws, rollback structures, knapsack DP and contest utilities. Linux runners with
+monoid laws, rollback structures, offline queries, graph algorithms, string processing, knapsack DP and contest utilities. Linux runners with
 AVX2 and BMI2 also compare three wavelet matrices against their scalar builds.
 
 ```sh
@@ -316,6 +320,10 @@ g++ -std=gnu++20 -O2 benchmarks/library.cpp -o /tmp/library-bench
 /tmp/library-bench persistent
 /tmp/library-bench convolution
 /tmp/library-bench modint
+/tmp/library-bench offline pbs-early
+/tmp/library-bench offline pbs-wide
+/tmp/library-bench offline lcs-window
+/tmp/library-bench offline lcs-full
 ```
 
 The two tree modes use the same 100,000 operations on a billion elements
@@ -327,6 +335,11 @@ the operations. Peak RSS includes I/O buffers and other process memory.
 
 `convolution` multiplies two polynomials with $2^{19}$ coefficients each modulo
 $998244353$. `modint` runs ten million rounds of modular additions and subtractions.
+The `offline` workloads use seed 42. `pbs-early` and `pbs-wide` run 100,000
+prefix threshold queries on one million positive events. Thresholds are below
+1,000 and 1,500,000 respectively. The `applied` field counts calls to `apply`.
+The LCS workloads use two strings of length 10,000. `lcs-window` asks about
+100 characters of each string and `lcs-full` uses both complete strings.
 These workloads run locally and add no benchmark time to CI.
 
 ### Range query benchmarks

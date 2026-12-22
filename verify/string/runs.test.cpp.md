@@ -23,17 +23,24 @@ data:
   bundledCode: "#line 1 \"verify/string/runs.test.cpp\"\n#define PROBLEM \"https://judge.yosupo.jp/problem/runenumerate\"\
     \n\n#line 1 \"string/runs.hpp\"\n\n\n\n#include <algorithm>\n#include <set>\n\
     #include <utility>\n#include <vector>\n\n#line 1 \"string/detail/symbols.hpp\"\
-    \n\n\n\n#include <cstddef>\n#include <string_view>\n\nnamespace m1une::string::detail\
-    \ {\n\ntemplate <class Sequence>\nconstexpr const Sequence& symbols(const Sequence&\
-    \ sequence) {\n    return sequence;\n}\n\n// A literal includes a trailing null\
-    \ in its array extent. Keep embedded nulls\n// and all characters in non-terminated\
-    \ buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view symbols(const\
-    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n} \
-    \ // namespace m1une::string::detail\n\n\n#line 10 \"string/runs.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace string {\n\nstruct Run {\n    int period;\n    int left;\n\
-    \    int right;\n\n    bool operator==(const Run&) const = default;\n};\n\nnamespace\
-    \ internal {\n\ntemplate <class Sequence>\nclass RunEnumerator {\n   private:\n\
-    \    const Sequence& _sequence;\n    int _size;\n    std::vector<std::vector<std::pair<int,\
+    \n\n\n\n#include <cstddef>\n#include <string>\n#include <string_view>\n#include\
+    \ <type_traits>\n\nnamespace m1une::string::detail {\n\ntemplate <class Sequence>\n\
+    constexpr const Sequence& symbols(const Sequence& sequence) {\n    return sequence;\n\
+    }\n\n// A literal includes a trailing null in its array extent. Keep embedded\
+    \ nulls\n// and all characters in non-terminated buffers.\ntemplate <std::size_t\
+    \ N>\nconstexpr std::string_view symbols(const char (&text)[N]) {\n    return\
+    \ {text, N - (text[N - 1] == '\\0')};\n}\n\n// Match std::string and suffix_array\
+    \ for byte strings. Generic sequences\n// retain their element ordering, including\
+    \ vectors of signed characters.\ntemplate <class Sequence>\nconstexpr bool symbol_less(const\
+    \ Sequence& text, std::size_t i, std::size_t j) {\n    if constexpr (std::is_same_v<Sequence,\
+    \ std::string> ||\n                  std::is_same_v<Sequence, std::string_view>)\
+    \ {\n        return static_cast<unsigned char>(text[i]) < static_cast<unsigned\
+    \ char>(text[j]);\n    } else {\n        return text[i] < text[j];\n    }\n}\n\
+    \n}  // namespace m1une::string::detail\n\n\n#line 10 \"string/runs.hpp\"\n\n\
+    namespace m1une {\nnamespace string {\n\nstruct Run {\n    int period;\n    int\
+    \ left;\n    int right;\n\n    bool operator==(const Run&) const = default;\n\
+    };\n\nnamespace internal {\n\ntemplate <class Sequence>\nclass RunEnumerator {\n\
+    \   private:\n    const Sequence& _sequence;\n    int _size;\n    std::vector<std::vector<std::pair<int,\
     \ int>>> _candidates;\n\n    template <class Access>\n    static std::vector<int>\
     \ z_algorithm(int length, Access access) {\n        std::vector<int> z(length\
     \ + 1, 0);\n        if (length == 0) return z;\n        z[0] = length;\n     \
@@ -92,8 +99,8 @@ data:
     #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
     \ <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
     \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
-    #include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
-    #include <type_traits>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n\
+    #include <cstring>\n#include <iterator>\n#line 15 \"utilities/fast_io.hpp\"\n\
+    #include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n\
     #line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
     \nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
     \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
@@ -466,7 +473,7 @@ data:
   isVerificationFile: true
   path: verify/string/runs.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 20:36:47+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/runs.test.cpp

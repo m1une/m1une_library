@@ -30,6 +30,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/range_update_range_product.test.cpp
     title: verify/ds/segtree/range_update_range_product.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/monoid/commutative_flags.test.cpp
+    title: verify/monoid/commutative_flags.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -330,6 +333,7 @@ data:
   - verify/ds/segtree/range_update_range_product.test.cpp
   - verify/ds/segtree/lazy_segtree.test.cpp
   - verify/ds/segtree/range_add_range_min.test.cpp
+  - verify/monoid/commutative_flags.test.cpp
   - verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
   - verify/acted_monoid/range_add_range_max_count.test.cpp
   - verify/acted_monoid/range_add_range_gcd.test.cpp

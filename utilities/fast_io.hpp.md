@@ -1219,6 +1219,9 @@ data:
     path: verify/utilities/bigint_multiplication.test.cpp
     title: verify/utilities/bigint_multiplication.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/utilities/bitstring.test.cpp
+    title: verify/utilities/bitstring.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/utilities/compressor.test.cpp
     title: verify/utilities/compressor.test.cpp
   - icon: ':heavy_check_mark:'
@@ -1964,6 +1967,7 @@ data:
   - verify/utilities/parser.test.cpp
   - verify/utilities/basic_utilities.test.cpp
   - verify/utilities/fast_io.test.cpp
+  - verify/utilities/bitstring.test.cpp
   - verify/utilities/int1024.test.cpp
   - verify/utilities/extra_utilities.test.cpp
   - verify/utilities/shifted_array.test.cpp

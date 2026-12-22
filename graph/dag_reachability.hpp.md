@@ -25,9 +25,6 @@ data:
     title: Directed Graph Algorithms
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
-    path: verify/graph/cow_game.test.cpp
-    title: verify/graph/cow_game.test.cpp
-  - icon: ':heavy_check_mark:'
     path: verify/graph/dag_algorithms.test.cpp
     title: verify/graph/dag_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
@@ -42,65 +39,64 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"graph/dag_reachability.hpp\"\n\n\n\n#include <algorithm>\n\
-    #include <cassert>\n#include <optional>\n#include <utility>\n#include <vector>\n\
-    \n#line 1 \"utilities/dynamic_bitset.hpp\"\n\n\n\n#line 6 \"utilities/dynamic_bitset.hpp\"\
-    \n#include <cstddef>\n#include <cstdint>\n#line 9 \"utilities/dynamic_bitset.hpp\"\
-    \n\n#line 1 \"utilities/detail/bit_shift.hpp\"\n\n\n\n#line 7 \"utilities/detail/bit_shift.hpp\"\
-    \n#include <limits>\n#line 9 \"utilities/detail/bit_shift.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace utilities {\nnamespace detail {\n\n// Shift packed unsigned words\
-    \ in place. The caller masks the last word.\ntemplate <bool Merge, class Word>\n\
-    void shift_left_blocks(std::vector<Word>& blocks, int k) {\n    constexpr int\
-    \ width = std::numeric_limits<Word>::digits;\n    assert(k >= 0);\n    const std::size_t\
-    \ offset = k / width;\n    const int shift = k % width;\n    assert(offset <=\
-    \ blocks.size());\n    // Descending writes preserve every source, including when\
-    \ offset == 0.\n    for (std::size_t i = blocks.size(); i > offset;) {\n     \
-    \   const std::size_t src = --i - offset;\n        Word value = blocks[src] <<\
-    \ shift;\n        if (shift && src) value |= blocks[src - 1] >> (width - shift);\n\
-    \        if constexpr (Merge) blocks[i] |= value;\n        else blocks[i] = value;\n\
-    \    }\n    if constexpr (!Merge) std::fill_n(blocks.begin(), offset, Word(0));\n\
-    }\n\n}  // namespace detail\n}  // namespace utilities\n}  // namespace m1une\n\
-    \n\n#line 11 \"utilities/dynamic_bitset.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ utilities {\n\nstruct DynamicBitset {\n   private:\n    static constexpr int\
-    \ BITS_PER_BLOCK = 64;\n    static constexpr uint64_t FULL_BLOCK = ~uint64_t{0};\n\
-    \n    int _n;\n    std::vector<uint64_t> blocks;\n\n    static int block_count(int\
-    \ n) {\n        assert(n >= 0);\n        return n / BITS_PER_BLOCK + (n % BITS_PER_BLOCK\
-    \ != 0);\n    }\n\n    uint64_t tail_mask() const {\n        const int rem = _n\
-    \ & (BITS_PER_BLOCK - 1);\n        return rem == 0 ? FULL_BLOCK : ((uint64_t{1}\
-    \ << rem) - 1);\n    }\n\n    // Keep unused bits in the last block equal to zero.\n\
-    \    void clean() {\n        if (!blocks.empty()) blocks.back() &= tail_mask();\n\
-    \    }\n\n   public:\n    DynamicBitset() : _n(0), blocks() {}\n\n    explicit\
-    \ DynamicBitset(int n, bool val = false) : _n(n), blocks(block_count(n), val ?\
-    \ FULL_BLOCK : 0) {\n        if (val) clean();\n    }\n\n    // Returns the logical\
-    \ number of bits.\n    int size() const {\n        return _n;\n    }\n\n    //\
-    \ Preserve the common prefix and initialize only newly added bits.\n    void resize(int\
-    \ n, bool val = false) {\n        const std::size_t old_blocks = blocks.size();\n\
-    \        blocks.resize(block_count(n), val ? FULL_BLOCK : 0);\n        if (_n\
-    \ < n && val && old_blocks != 0) blocks[old_blocks - 1] |= ~tail_mask();\n   \
-    \     _n = n;\n        clean();\n    }\n\n    // Returns whether the bit at index\
-    \ i is set.\n    bool test(int i) const {\n        assert(0 <= i && i < _n);\n\
-    \        return (blocks[i >> 6] >> (i & (BITS_PER_BLOCK - 1))) & 1;\n    }\n\n\
-    \    // Sets the bit at index i to true.\n    void set(int i) {\n        assert(0\
-    \ <= i && i < _n);\n        blocks[i >> 6] |= uint64_t{1} << (i & (BITS_PER_BLOCK\
-    \ - 1));\n    }\n\n    // Sets all bits to true.\n    void set() {\n        std::fill(blocks.begin(),\
-    \ blocks.end(), FULL_BLOCK);\n        clean();\n    }\n\n    // Sets the bit at\
-    \ index i to false.\n    void reset(int i) {\n        assert(0 <= i && i < _n);\n\
-    \        blocks[i >> 6] &= ~(uint64_t{1} << (i & (BITS_PER_BLOCK - 1)));\n   \
-    \ }\n\n    // Sets all bits to false.\n    void reset() {\n        std::fill(blocks.begin(),\
-    \ blocks.end(), uint64_t{0});\n    }\n\n    // Flips the bit at index i.\n   \
-    \ void flip(int i) {\n        assert(0 <= i && i < _n);\n        blocks[i >> 6]\
-    \ ^= uint64_t{1} << (i & (BITS_PER_BLOCK - 1));\n    }\n\n    // Flips all bits.\n\
-    \    void flip() {\n        for (uint64_t& block : blocks) block = ~block;\n \
-    \       clean();\n    }\n\n    // Returns the number of set bits.\n    int popcount()\
-    \ const {\n        int res = 0;\n        for (uint64_t block : blocks) res +=\
-    \ __builtin_popcountll(block);\n        return res;\n    }\n\n    // Number of\
-    \ set bits in [l, r).\n    int count(int l, int r) const {\n        assert(0 <=\
-    \ l && l <= r && r <= _n);\n        if (l == r) return 0;\n        const int first\
-    \ = l >> 6, last = (r - 1) >> 6;\n        const uint64_t left = FULL_BLOCK <<\
-    \ (l & 63);\n        const uint64_t right = FULL_BLOCK >> (63 - ((r - 1) & 63));\n\
-    \        if (first == last) return __builtin_popcountll(blocks[first] & left &\
-    \ right);\n        int result = __builtin_popcountll(blocks[first] & left)\n \
-    \                  + __builtin_popcountll(blocks[last] & right);\n        for\
-    \ (int i = first + 1; i < last; ++i) result += __builtin_popcountll(blocks[i]);\n\
+    #include <cassert>\n#include <cstdint>\n#include <limits>\n#include <optional>\n\
+    #include <utility>\n#include <vector>\n\n#line 1 \"utilities/dynamic_bitset.hpp\"\
+    \n\n\n\n#line 6 \"utilities/dynamic_bitset.hpp\"\n#include <cstddef>\n#line 9\
+    \ \"utilities/dynamic_bitset.hpp\"\n\n#line 1 \"utilities/detail/bit_shift.hpp\"\
+    \n\n\n\n#line 9 \"utilities/detail/bit_shift.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ utilities {\nnamespace detail {\n\n// Shift packed unsigned words in place.\
+    \ The caller masks the last word.\ntemplate <bool Merge, class Word>\nvoid shift_left_blocks(std::vector<Word>&\
+    \ blocks, int k) {\n    constexpr int width = std::numeric_limits<Word>::digits;\n\
+    \    assert(k >= 0);\n    const std::size_t offset = k / width;\n    const int\
+    \ shift = k % width;\n    assert(offset <= blocks.size());\n    // Descending\
+    \ writes preserve every source, including when offset == 0.\n    for (std::size_t\
+    \ i = blocks.size(); i > offset;) {\n        const std::size_t src = --i - offset;\n\
+    \        Word value = blocks[src] << shift;\n        if (shift && src) value |=\
+    \ blocks[src - 1] >> (width - shift);\n        if constexpr (Merge) blocks[i]\
+    \ |= value;\n        else blocks[i] = value;\n    }\n    if constexpr (!Merge)\
+    \ std::fill_n(blocks.begin(), offset, Word(0));\n}\n\n}  // namespace detail\n\
+    }  // namespace utilities\n}  // namespace m1une\n\n\n#line 11 \"utilities/dynamic_bitset.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct DynamicBitset {\n   private:\n\
+    \    static constexpr int BITS_PER_BLOCK = 64;\n    static constexpr uint64_t\
+    \ FULL_BLOCK = ~uint64_t{0};\n\n    int _n;\n    std::vector<uint64_t> blocks;\n\
+    \n    static int block_count(int n) {\n        assert(n >= 0);\n        return\
+    \ n / BITS_PER_BLOCK + (n % BITS_PER_BLOCK != 0);\n    }\n\n    uint64_t tail_mask()\
+    \ const {\n        const int rem = _n & (BITS_PER_BLOCK - 1);\n        return\
+    \ rem == 0 ? FULL_BLOCK : ((uint64_t{1} << rem) - 1);\n    }\n\n    // Keep unused\
+    \ bits in the last block equal to zero.\n    void clean() {\n        if (!blocks.empty())\
+    \ blocks.back() &= tail_mask();\n    }\n\n   public:\n    DynamicBitset() : _n(0),\
+    \ blocks() {}\n\n    explicit DynamicBitset(int n, bool val = false) : _n(n),\
+    \ blocks(block_count(n), val ? FULL_BLOCK : 0) {\n        if (val) clean();\n\
+    \    }\n\n    // Returns the logical number of bits.\n    int size() const {\n\
+    \        return _n;\n    }\n\n    // Preserve the common prefix and initialize\
+    \ only newly added bits.\n    void resize(int n, bool val = false) {\n       \
+    \ const std::size_t old_blocks = blocks.size();\n        blocks.resize(block_count(n),\
+    \ val ? FULL_BLOCK : 0);\n        if (_n < n && val && old_blocks != 0) blocks[old_blocks\
+    \ - 1] |= ~tail_mask();\n        _n = n;\n        clean();\n    }\n\n    // Returns\
+    \ whether the bit at index i is set.\n    bool test(int i) const {\n        assert(0\
+    \ <= i && i < _n);\n        return (blocks[i >> 6] >> (i & (BITS_PER_BLOCK - 1)))\
+    \ & 1;\n    }\n\n    // Sets the bit at index i to true.\n    void set(int i)\
+    \ {\n        assert(0 <= i && i < _n);\n        blocks[i >> 6] |= uint64_t{1}\
+    \ << (i & (BITS_PER_BLOCK - 1));\n    }\n\n    // Sets all bits to true.\n   \
+    \ void set() {\n        std::fill(blocks.begin(), blocks.end(), FULL_BLOCK);\n\
+    \        clean();\n    }\n\n    // Sets the bit at index i to false.\n    void\
+    \ reset(int i) {\n        assert(0 <= i && i < _n);\n        blocks[i >> 6] &=\
+    \ ~(uint64_t{1} << (i & (BITS_PER_BLOCK - 1)));\n    }\n\n    // Sets all bits\
+    \ to false.\n    void reset() {\n        std::fill(blocks.begin(), blocks.end(),\
+    \ uint64_t{0});\n    }\n\n    // Flips the bit at index i.\n    void flip(int\
+    \ i) {\n        assert(0 <= i && i < _n);\n        blocks[i >> 6] ^= uint64_t{1}\
+    \ << (i & (BITS_PER_BLOCK - 1));\n    }\n\n    // Flips all bits.\n    void flip()\
+    \ {\n        for (uint64_t& block : blocks) block = ~block;\n        clean();\n\
+    \    }\n\n    // Returns the number of set bits.\n    int popcount() const {\n\
+    \        int res = 0;\n        for (uint64_t block : blocks) res += __builtin_popcountll(block);\n\
+    \        return res;\n    }\n\n    // Number of set bits in [l, r).\n    int count(int\
+    \ l, int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        if\
+    \ (l == r) return 0;\n        const int first = l >> 6, last = (r - 1) >> 6;\n\
+    \        const uint64_t left = FULL_BLOCK << (l & 63);\n        const uint64_t\
+    \ right = FULL_BLOCK >> (63 - ((r - 1) & 63));\n        if (first == last) return\
+    \ __builtin_popcountll(blocks[first] & left & right);\n        int result = __builtin_popcountll(blocks[first]\
+    \ & left)\n                   + __builtin_popcountll(blocks[last] & right);\n\
+    \        for (int i = first + 1; i < last; ++i) result += __builtin_popcountll(blocks[i]);\n\
     \        return result;\n    }\n\n    // Find the next set bit strictly after\
     \ i, or -1 when exhausted.\n    int find_next(int i) const {\n        assert(-1\
     \ <= i && i < _n);\n        if (++i == _n) return -1;\n        int block = i >>\
@@ -236,7 +232,7 @@ data:
     \ == 0) que.push(e.to);\n        }\n    }\n\n    if (int(order.size()) != n) return\
     \ std::nullopt;\n    return order;\n}\n\ntemplate <class T>\nbool is_dag(const\
     \ Graph<T>& g) {\n    return topological_sort(g).has_value();\n}\n\n}  // namespace\
-    \ graph\n}  // namespace m1une\n\n\n#line 13 \"graph/dag_reachability.hpp\"\n\n\
+    \ graph\n}  // namespace m1une\n\n\n#line 15 \"graph/dag_reachability.hpp\"\n\n\
     namespace m1une {\nnamespace graph {\n\nstruct DagReachability {\n    std::vector<utilities::DynamicBitset>\
     \ reachable_vertices;\n    std::vector<int> topological_order;\n\n    int size()\
     \ const {\n        return int(reachable_vertices.size());\n    }\n\n    bool reachable(int\
@@ -249,11 +245,42 @@ data:
     \ (int i = n - 1; i >= 0; i--) {\n        int v = (*order)[i];\n        result.reachable_vertices[v].set(v);\n\
     \        for (const auto& e : g[v]) {\n            if (e.alive) result.reachable_vertices[v]\
     \ |= result.reachable_vertices[e.to];\n        }\n    }\n    return result;\n\
-    }\n\ntemplate <class T>\nstruct DagTransitiveReductionResult {\n    Graph<T> graph;\n\
-    \    std::vector<int> original_edge_ids;\n};\n\ntemplate <class T>\nstd::optional<DagTransitiveReductionResult<T>>\
-    \ dag_transitive_reduction(const Graph<T>& g) {\n    auto reachability = dag_reachability(g);\n\
-    \    if (!reachability) return std::nullopt;\n\n    const int n = g.size();\n\
-    \    std::vector<int> position(n);\n    for (int i = 0; i < n; i++) position[reachability->topological_order[i]]\
+    }\n\n// Answer only the requested pairs. Each bit represents one distinct\n//\
+    \ endpoint, propagated forward from sources or backward from targets.\ntemplate\
+    \ <class T>\nstd::optional<std::vector<char>> offline_dag_reachability(\n    const\
+    \ Graph<T>& g, const std::vector<std::pair<int, int>>& queries\n) {\n    auto\
+    \ order = topological_sort(g);\n    if (!order) return std::nullopt;\n    if (queries.empty())\
+    \ return std::vector<char>{};\n\n    const int n = g.size();\n    assert(queries.size()\
+    \ <= std::size_t(std::numeric_limits<int>::max()));\n    std::vector<int> head(n,\
+    \ 0);\n    int sources = 0, targets = 0;\n    for (auto [from, to] : queries)\
+    \ {\n        assert(0 <= from && from < n && 0 <= to && to < n);\n        if (!(head[from]\
+    \ & 1)) ++sources;\n        if (!(head[to] & 2)) ++targets;\n        head[from]\
+    \ |= 1;\n        head[to] |= 2;\n    }\n    const bool backward = targets < sources;\n\
+    \    if (backward) std::reverse(order->begin(), order->end());\n\n    // Group\
+    \ by the smaller endpoint set and visit each query just once.\n    std::fill(head.begin(),\
+    \ head.end(), -1);\n    std::vector<int> next(queries.size()), endpoints;\n  \
+    \  endpoints.reserve(std::min(sources, targets));\n    for (int id = 0; id < int(queries.size());\
+    \ ++id) {\n        const int v = backward ? queries[id].second : queries[id].first;\n\
+    \        if (head[v] == -1) endpoints.push_back(v);\n        next[id] = head[v];\n\
+    \        head[v] = id;\n    }\n\n    std::vector<char> answers(queries.size());\n\
+    \    std::vector<std::uint64_t> bits(n);\n    for (std::size_t start = 0; start\
+    \ < endpoints.size(); start += 64) {\n        const std::size_t count = std::min<std::size_t>(64,\
+    \ endpoints.size() - start);\n        std::fill(bits.begin(), bits.end(), 0);\n\
+    \        for (std::size_t i = 0; i < count; ++i) {\n            bits[endpoints[start\
+    \ + i]] = std::uint64_t(1) << i;\n        }\n        for (int v : *order) {\n\
+    \            if (!backward && !bits[v]) continue;\n            for (const auto&\
+    \ e : g[v]) {\n                if (!e.alive) continue;\n                if (backward)\
+    \ bits[v] |= bits[e.to];\n                else bits[e.to] |= bits[v];\n      \
+    \      }\n        }\n        for (std::size_t i = 0; i < count; ++i) {\n     \
+    \       for (int id = head[endpoints[start + i]]; id != -1; id = next[id]) {\n\
+    \                const int v = backward ? queries[id].first : queries[id].second;\n\
+    \                answers[id] = char((bits[v] >> i) & 1);\n            }\n    \
+    \    }\n    }\n    return answers;\n}\n\ntemplate <class T>\nstruct DagTransitiveReductionResult\
+    \ {\n    Graph<T> graph;\n    std::vector<int> original_edge_ids;\n};\n\ntemplate\
+    \ <class T>\nstd::optional<DagTransitiveReductionResult<T>> dag_transitive_reduction(const\
+    \ Graph<T>& g) {\n    auto reachability = dag_reachability(g);\n    if (!reachability)\
+    \ return std::nullopt;\n\n    const int n = g.size();\n    std::vector<int> position(n);\n\
+    \    for (int i = 0; i < n; i++) position[reachability->topological_order[i]]\
     \ = i;\n\n    std::vector<char> kept(g.edge_count(), false);\n    for (int v =\
     \ 0; v < n; v++) {\n        std::vector<const Edge<T>*> outgoing;\n        outgoing.reserve(g[v].size());\n\
     \        for (const auto& e : g[v]) {\n            if (e.alive) outgoing.push_back(&e);\n\
@@ -269,10 +296,10 @@ data:
     \        }\n    }\n    return result;\n}\n\n}  // namespace graph\n}  // namespace\
     \ m1une\n\n\n"
   code: "#ifndef M1UNE_GRAPH_DAG_REACHABILITY_HPP\n#define M1UNE_GRAPH_DAG_REACHABILITY_HPP\
-    \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <optional>\n#include\
-    \ <utility>\n#include <vector>\n\n#include \"../utilities/dynamic_bitset.hpp\"\
-    \n#include \"graph.hpp\"\n#include \"topological_sort.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace graph {\n\nstruct DagReachability {\n    std::vector<utilities::DynamicBitset>\
+    \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n#include\
+    \ <limits>\n#include <optional>\n#include <utility>\n#include <vector>\n\n#include\
+    \ \"../utilities/dynamic_bitset.hpp\"\n#include \"graph.hpp\"\n#include \"topological_sort.hpp\"\
+    \n\nnamespace m1une {\nnamespace graph {\n\nstruct DagReachability {\n    std::vector<utilities::DynamicBitset>\
     \ reachable_vertices;\n    std::vector<int> topological_order;\n\n    int size()\
     \ const {\n        return int(reachable_vertices.size());\n    }\n\n    bool reachable(int\
     \ from, int to) const {\n        assert(0 <= from && from < size());\n       \
@@ -284,11 +311,42 @@ data:
     \ (int i = n - 1; i >= 0; i--) {\n        int v = (*order)[i];\n        result.reachable_vertices[v].set(v);\n\
     \        for (const auto& e : g[v]) {\n            if (e.alive) result.reachable_vertices[v]\
     \ |= result.reachable_vertices[e.to];\n        }\n    }\n    return result;\n\
-    }\n\ntemplate <class T>\nstruct DagTransitiveReductionResult {\n    Graph<T> graph;\n\
-    \    std::vector<int> original_edge_ids;\n};\n\ntemplate <class T>\nstd::optional<DagTransitiveReductionResult<T>>\
-    \ dag_transitive_reduction(const Graph<T>& g) {\n    auto reachability = dag_reachability(g);\n\
-    \    if (!reachability) return std::nullopt;\n\n    const int n = g.size();\n\
-    \    std::vector<int> position(n);\n    for (int i = 0; i < n; i++) position[reachability->topological_order[i]]\
+    }\n\n// Answer only the requested pairs. Each bit represents one distinct\n//\
+    \ endpoint, propagated forward from sources or backward from targets.\ntemplate\
+    \ <class T>\nstd::optional<std::vector<char>> offline_dag_reachability(\n    const\
+    \ Graph<T>& g, const std::vector<std::pair<int, int>>& queries\n) {\n    auto\
+    \ order = topological_sort(g);\n    if (!order) return std::nullopt;\n    if (queries.empty())\
+    \ return std::vector<char>{};\n\n    const int n = g.size();\n    assert(queries.size()\
+    \ <= std::size_t(std::numeric_limits<int>::max()));\n    std::vector<int> head(n,\
+    \ 0);\n    int sources = 0, targets = 0;\n    for (auto [from, to] : queries)\
+    \ {\n        assert(0 <= from && from < n && 0 <= to && to < n);\n        if (!(head[from]\
+    \ & 1)) ++sources;\n        if (!(head[to] & 2)) ++targets;\n        head[from]\
+    \ |= 1;\n        head[to] |= 2;\n    }\n    const bool backward = targets < sources;\n\
+    \    if (backward) std::reverse(order->begin(), order->end());\n\n    // Group\
+    \ by the smaller endpoint set and visit each query just once.\n    std::fill(head.begin(),\
+    \ head.end(), -1);\n    std::vector<int> next(queries.size()), endpoints;\n  \
+    \  endpoints.reserve(std::min(sources, targets));\n    for (int id = 0; id < int(queries.size());\
+    \ ++id) {\n        const int v = backward ? queries[id].second : queries[id].first;\n\
+    \        if (head[v] == -1) endpoints.push_back(v);\n        next[id] = head[v];\n\
+    \        head[v] = id;\n    }\n\n    std::vector<char> answers(queries.size());\n\
+    \    std::vector<std::uint64_t> bits(n);\n    for (std::size_t start = 0; start\
+    \ < endpoints.size(); start += 64) {\n        const std::size_t count = std::min<std::size_t>(64,\
+    \ endpoints.size() - start);\n        std::fill(bits.begin(), bits.end(), 0);\n\
+    \        for (std::size_t i = 0; i < count; ++i) {\n            bits[endpoints[start\
+    \ + i]] = std::uint64_t(1) << i;\n        }\n        for (int v : *order) {\n\
+    \            if (!backward && !bits[v]) continue;\n            for (const auto&\
+    \ e : g[v]) {\n                if (!e.alive) continue;\n                if (backward)\
+    \ bits[v] |= bits[e.to];\n                else bits[e.to] |= bits[v];\n      \
+    \      }\n        }\n        for (std::size_t i = 0; i < count; ++i) {\n     \
+    \       for (int id = head[endpoints[start + i]]; id != -1; id = next[id]) {\n\
+    \                const int v = backward ? queries[id].first : queries[id].second;\n\
+    \                answers[id] = char((bits[v] >> i) & 1);\n            }\n    \
+    \    }\n    }\n    return answers;\n}\n\ntemplate <class T>\nstruct DagTransitiveReductionResult\
+    \ {\n    Graph<T> graph;\n    std::vector<int> original_edge_ids;\n};\n\ntemplate\
+    \ <class T>\nstd::optional<DagTransitiveReductionResult<T>> dag_transitive_reduction(const\
+    \ Graph<T>& g) {\n    auto reachability = dag_reachability(g);\n    if (!reachability)\
+    \ return std::nullopt;\n\n    const int n = g.size();\n    std::vector<int> position(n);\n\
+    \    for (int i = 0; i < n; i++) position[reachability->topological_order[i]]\
     \ = i;\n\n    std::vector<char> kept(g.edge_count(), false);\n    for (int v =\
     \ 0; v < n; v++) {\n        std::vector<const Edge<T>*> outgoing;\n        outgoing.reserve(g[v].size());\n\
     \        for (const auto& e : g[v]) {\n            if (e.alive) outgoing.push_back(&e);\n\
@@ -314,11 +372,10 @@ data:
   - graph/dag.hpp
   - graph/all.hpp
   - graph/directed.hpp
-  timestamp: '2026-12-22 21:39:17+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/dag_algorithms.test.cpp
 documentation_of: graph/dag_reachability.hpp
@@ -328,9 +385,19 @@ title: DAG Reachability and Transitive Reduction
 
 ## Overview
 
-This header provides batched reachability queries and transitive reduction for
-a directed acyclic graph. Both use dynamic bitsets propagated in reverse
-topological order. A cyclic graph returns `std::nullopt`.
+All functions respect edge direction, ignore inactive edges and return
+`std::nullopt` on a cyclic graph. Each vertex is reachable from itself.
+
+Use `offline_dag_reachability(g, queries)` when the pairs are known in advance.
+Each pair is `(from, to)`. The returned vector contains one `0` or `1` per
+query in input order, including repeated pairs. Both endpoints must be valid
+zero-based vertex indices. The query count must fit in `int`. An empty query
+list still checks for cycles.
+
+The algorithm groups queries by distinct source or distinct target, whichever
+has fewer groups. Each pass handles up to 64 endpoints, propagating their bits
+forward in topological order for sources or backward for targets. It uses one
+64-bit word per vertex for the current batch.
 
 `dag_reachability` includes every zero-edge path, so `reachable(v, v)` is true.
 The table is most appropriate when many reachability queries justify quadratic
@@ -354,8 +421,12 @@ inactive edges are omitted. Costs do not affect reduction.
 
 ## Functions
 
+Let $N$ be the vertex count, $M$ the number of stored adjacency entries,
+$Q$ the query count and $D$ the smaller of the distinct source and target counts.
+
 | Function | Signature | Complexity |
 | --- | --- | --- |
+| `offline_dag_reachability` | `template<class T> std::optional<std::vector<char>> offline_dag_reachability(const Graph<T>& g, const std::vector<std::pair<int, int>>& queries)` | $O((N+M)(1+\lceil D/64\rceil)+Q)$ time and $O(N+Q)$ auxiliary memory |
 | `dag_reachability` | `template <class T> std::optional<DagReachability> dag_reachability(const Graph<T>& g)` | $O((N + M)\lceil N / 64\rceil)$ time and $O(N\lceil N / 64\rceil)$ memory |
 | `dag_transitive_reduction` | `template <class T> std::optional<DagTransitiveReductionResult<T>> dag_transitive_reduction(const Graph<T>& g)` | $O((N + M)\lceil N / 64\rceil + M\log M)$ time and $O(N\lceil N / 64\rceil + M)$ memory |
 
@@ -364,7 +435,11 @@ most $O(M\log M)$.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
+#include <cassert>
+#include <utility>
+#include <vector>
 #include "graph/dag_reachability.hpp"
 #include "graph/graph.hpp"
 #include <iostream>
@@ -374,6 +449,13 @@ int main() {
     g.add_directed_edge(0, 1);
     g.add_directed_edge(1, 2);
     g.add_directed_edge(0, 2);  // Redundant.
+
+    std::vector<std::pair<int, int>> queries;
+    queries.emplace_back(0, 2);
+    queries.emplace_back(2, 0);
+    queries.emplace_back(1, 1);
+    auto answers = m1une::graph::offline_dag_reachability(g, queries);
+    assert(answers && *answers == std::vector<char>({1, 0, 1}));
 
     auto reach = m1une::graph::dag_reachability(g);
     if (reach) std::cout << reach->reachable(0, 2) << '\n';

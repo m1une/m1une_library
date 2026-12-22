@@ -23,40 +23,48 @@ data:
   bundledCode: "#line 1 \"verify/string/minimum_rotation.test.cpp\"\n#define PROBLEM\
     \ \"https://judge.yosupo.jp/problem/aplusb\"\n\n#line 1 \"string/minimum_rotation.hpp\"\
     \n\n\n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n#include\
-    \ <string_view>\n\nnamespace m1une::string::detail {\n\ntemplate <class Sequence>\n\
-    constexpr const Sequence& symbols(const Sequence& sequence) {\n    return sequence;\n\
-    }\n\n// A literal includes a trailing null in its array extent. Keep embedded\
-    \ nulls\n// and all characters in non-terminated buffers.\ntemplate <std::size_t\
-    \ N>\nconstexpr std::string_view symbols(const char (&text)[N]) {\n    return\
-    \ {text, N - (text[N - 1] == '\\0')};\n}\n\n}  // namespace m1une::string::detail\n\
+    \ <string>\n#include <string_view>\n#include <type_traits>\n\nnamespace m1une::string::detail\
+    \ {\n\ntemplate <class Sequence>\nconstexpr const Sequence& symbols(const Sequence&\
+    \ sequence) {\n    return sequence;\n}\n\n// A literal includes a trailing null\
+    \ in its array extent. Keep embedded nulls\n// and all characters in non-terminated\
+    \ buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view symbols(const\
+    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n//\
+    \ Match std::string and suffix_array for byte strings. Generic sequences\n// retain\
+    \ their element ordering, including vectors of signed characters.\ntemplate <class\
+    \ Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t\
+    \ j) {\n    if constexpr (std::is_same_v<Sequence, std::string> ||\n         \
+    \         std::is_same_v<Sequence, std::string_view>) {\n        return static_cast<unsigned\
+    \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
+    \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
     \n\n#line 5 \"string/minimum_rotation.hpp\"\n\nnamespace m1une {\nnamespace string\
     \ {\n\n// Returns the smallest starting index of a lexicographically minimum cyclic\
     \ shift.\ntemplate <class Sequence>\nint minimum_cyclic_shift(const Sequence&\
-    \ sequence) {\n    const int size = int(detail::symbols(sequence).size());\n \
-    \   if (size == 0) return 0;\n\n    auto less = [&](int left, int right) {\n \
-    \       return sequence[left < size ? left : left - size] <\n               sequence[right\
-    \ < size ? right : right - size];\n    };\n\n    int answer = 0;\n    int start\
-    \ = 0;\n    while (start < size) {\n        answer = start;\n        int scan\
-    \ = start + 1;\n        int matched = start;\n        while (scan < 2 * size &&\
-    \ !less(scan, matched)) {\n            if (less(matched, scan)) {\n          \
-    \      matched = start;\n            } else {\n                matched++;\n  \
-    \          }\n            scan++;\n        }\n\n        const int period = scan\
-    \ - matched;\n        while (start <= matched) start += period;\n    }\n    return\
-    \ answer;\n}\n\n}  // namespace string\n}  // namespace m1une\n\n\n#line 4 \"\
-    verify/string/minimum_rotation.test.cpp\"\n\n#include <cassert>\n#include <cstdint>\n\
-    #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#include <algorithm>\n#include <array>\n\
-    #include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n#include\
-    \ <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n\
-    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
-    #include <utility>\n#include <unistd.h>\n#include <vector>\n\nnamespace m1une\
-    \ {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n//\
-    \ Shared with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
-    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
-    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
-    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
-    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
-    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
-    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \ sequence) {\n    const auto& text = detail::symbols(sequence);\n    const std::size_t\
+    \ size = text.size();\n    if (size == 0) return 0;\n\n    auto less = [&](std::size_t\
+    \ left, std::size_t right) {\n        return detail::symbol_less(text, left <\
+    \ size ? left : left - size,\n                                   right < size\
+    \ ? right : right - size);\n    };\n\n    std::size_t answer = 0;\n    std::size_t\
+    \ start = 0;\n    while (start < size) {\n        answer = start;\n        std::size_t\
+    \ scan = start + 1;\n        std::size_t matched = start;\n        while (scan\
+    \ < 2 * size && !less(scan, matched)) {\n            if (less(matched, scan))\
+    \ {\n                matched = start;\n            } else {\n                matched++;\n\
+    \            }\n            scan++;\n        }\n\n        const std::size_t period\
+    \ = scan - matched;\n        while (start <= matched) start += period;\n    }\n\
+    \    return int(answer);\n}\n\n}  // namespace string\n}  // namespace m1une\n\
+    \n\n#line 4 \"verify/string/minimum_rotation.test.cpp\"\n\n#include <cassert>\n\
+    #include <cstdint>\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#include <algorithm>\n\
+    #include <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
+    \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
+    #include <cstring>\n#include <iterator>\n#line 15 \"utilities/fast_io.hpp\"\n\
+    #include <sys/stat.h>\n#line 17 \"utilities/fast_io.hpp\"\n#include <utility>\n\
+    #include <unistd.h>\n#include <vector>\n\nnamespace m1une {\nnamespace utilities\
+    \ {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
+    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
+    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
+    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
+    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
+    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
+    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -325,7 +333,7 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 10 \"verify/string/minimum_rotation.test.cpp\"\n\nnamespace\
+    \ m1une\n\n\n#line 11 \"verify/string/minimum_rotation.test.cpp\"\n\nnamespace\
     \ {\n\ntemplate <class Sequence>\nbool rotation_less(\n    const Sequence& sequence,\n\
     \    int first,\n    int second\n) {\n    const int size = int(sequence.size());\n\
     \    for (int offset = 0; offset < size; offset++) {\n        const auto& left\
@@ -335,13 +343,18 @@ data:
     int naive_minimum_cyclic_shift(const Sequence& sequence) {\n    if (sequence.empty())\
     \ return 0;\n    int answer = 0;\n    for (int start = 1; start < int(sequence.size());\
     \ start++) {\n        if (rotation_less(sequence, start, answer)) answer = start;\n\
-    \    }\n    return answer;\n}\n\nvoid test_edge_cases() {\n    assert(m1une::string::minimum_cyclic_shift(std::string())\
-    \ == 0);\n    assert(m1une::string::minimum_cyclic_shift(std::string(\"a\")) ==\
-    \ 0);\n    assert(m1une::string::minimum_cyclic_shift(std::string(\"aaaa\")) ==\
-    \ 0);\n    assert(m1une::string::minimum_cyclic_shift(std::string(\"abab\")) ==\
-    \ 0);\n    assert(m1une::string::minimum_cyclic_shift(std::string(\"banana\"))\
-    \ == 5);\n    assert(m1une::string::minimum_cyclic_shift(std::string(\"baca\"\
-    )) == 3);\n\n    std::vector<int> values{2, 1, 3, 1};\n    assert(m1une::string::minimum_cyclic_shift(values)\
+    \    }\n    return answer;\n}\n\nvoid test_edge_cases() {\n    using m1une::string::minimum_cyclic_shift;\n\
+    \    const std::string bytes = \"A\\xff\";\n    assert(minimum_cyclic_shift(bytes)\
+    \ == 0);\n    assert(minimum_cyclic_shift(std::string_view(bytes)) == 0);\n  \
+    \  assert(minimum_cyclic_shift(\"A\\xff\") == 0);\n    assert(minimum_cyclic_shift(\"\
+    \\xff\\0A\") == 1);\n    assert(minimum_cyclic_shift(std::vector<signed char>{65,\
+    \ -1}) == 1);\n    assert(m1une::string::minimum_cyclic_shift(std::string()) ==\
+    \ 0);\n    assert(m1une::string::minimum_cyclic_shift(std::string(\"a\")) == 0);\n\
+    \    assert(m1une::string::minimum_cyclic_shift(std::string(\"aaaa\")) == 0);\n\
+    \    assert(m1une::string::minimum_cyclic_shift(std::string(\"abab\")) == 0);\n\
+    \    assert(m1une::string::minimum_cyclic_shift(std::string(\"banana\")) == 5);\n\
+    \    assert(m1une::string::minimum_cyclic_shift(std::string(\"baca\")) == 3);\n\
+    \n    std::vector<int> values{2, 1, 3, 1};\n    assert(m1une::string::minimum_cyclic_shift(values)\
     \ == 3);\n}\n\nvoid test_exhaustive() {\n    for (int size = 0; size <= 9; size++)\
     \ {\n        std::uint64_t count = 1;\n        for (int index = 0; index < size;\
     \ index++) count *= 3;\n        for (std::uint64_t code = 0; code < count; code++)\
@@ -364,23 +377,28 @@ data:
     n';\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include \"\
     ../../string/minimum_rotation.hpp\"\n\n#include <cassert>\n#include <cstdint>\n\
-    #include \"../../utilities/fast_io.hpp\"\n#include <string>\n#include <vector>\n\
-    \nnamespace {\n\ntemplate <class Sequence>\nbool rotation_less(\n    const Sequence&\
-    \ sequence,\n    int first,\n    int second\n) {\n    const int size = int(sequence.size());\n\
-    \    for (int offset = 0; offset < size; offset++) {\n        const auto& left\
-    \ = sequence[(first + offset) % size];\n        const auto& right = sequence[(second\
-    \ + offset) % size];\n        if (left < right) return true;\n        if (right\
-    \ < left) return false;\n    }\n    return false;\n}\n\ntemplate <class Sequence>\n\
-    int naive_minimum_cyclic_shift(const Sequence& sequence) {\n    if (sequence.empty())\
-    \ return 0;\n    int answer = 0;\n    for (int start = 1; start < int(sequence.size());\
-    \ start++) {\n        if (rotation_less(sequence, start, answer)) answer = start;\n\
-    \    }\n    return answer;\n}\n\nvoid test_edge_cases() {\n    assert(m1une::string::minimum_cyclic_shift(std::string())\
-    \ == 0);\n    assert(m1une::string::minimum_cyclic_shift(std::string(\"a\")) ==\
-    \ 0);\n    assert(m1une::string::minimum_cyclic_shift(std::string(\"aaaa\")) ==\
-    \ 0);\n    assert(m1une::string::minimum_cyclic_shift(std::string(\"abab\")) ==\
-    \ 0);\n    assert(m1une::string::minimum_cyclic_shift(std::string(\"banana\"))\
-    \ == 5);\n    assert(m1une::string::minimum_cyclic_shift(std::string(\"baca\"\
-    )) == 3);\n\n    std::vector<int> values{2, 1, 3, 1};\n    assert(m1une::string::minimum_cyclic_shift(values)\
+    #include \"../../utilities/fast_io.hpp\"\n#include <string>\n#include <string_view>\n\
+    #include <vector>\n\nnamespace {\n\ntemplate <class Sequence>\nbool rotation_less(\n\
+    \    const Sequence& sequence,\n    int first,\n    int second\n) {\n    const\
+    \ int size = int(sequence.size());\n    for (int offset = 0; offset < size; offset++)\
+    \ {\n        const auto& left = sequence[(first + offset) % size];\n        const\
+    \ auto& right = sequence[(second + offset) % size];\n        if (left < right)\
+    \ return true;\n        if (right < left) return false;\n    }\n    return false;\n\
+    }\n\ntemplate <class Sequence>\nint naive_minimum_cyclic_shift(const Sequence&\
+    \ sequence) {\n    if (sequence.empty()) return 0;\n    int answer = 0;\n    for\
+    \ (int start = 1; start < int(sequence.size()); start++) {\n        if (rotation_less(sequence,\
+    \ start, answer)) answer = start;\n    }\n    return answer;\n}\n\nvoid test_edge_cases()\
+    \ {\n    using m1une::string::minimum_cyclic_shift;\n    const std::string bytes\
+    \ = \"A\\xff\";\n    assert(minimum_cyclic_shift(bytes) == 0);\n    assert(minimum_cyclic_shift(std::string_view(bytes))\
+    \ == 0);\n    assert(minimum_cyclic_shift(\"A\\xff\") == 0);\n    assert(minimum_cyclic_shift(\"\
+    \\xff\\0A\") == 1);\n    assert(minimum_cyclic_shift(std::vector<signed char>{65,\
+    \ -1}) == 1);\n    assert(m1une::string::minimum_cyclic_shift(std::string()) ==\
+    \ 0);\n    assert(m1une::string::minimum_cyclic_shift(std::string(\"a\")) == 0);\n\
+    \    assert(m1une::string::minimum_cyclic_shift(std::string(\"aaaa\")) == 0);\n\
+    \    assert(m1une::string::minimum_cyclic_shift(std::string(\"abab\")) == 0);\n\
+    \    assert(m1une::string::minimum_cyclic_shift(std::string(\"banana\")) == 5);\n\
+    \    assert(m1une::string::minimum_cyclic_shift(std::string(\"baca\")) == 3);\n\
+    \n    std::vector<int> values{2, 1, 3, 1};\n    assert(m1une::string::minimum_cyclic_shift(values)\
     \ == 3);\n}\n\nvoid test_exhaustive() {\n    for (int size = 0; size <= 9; size++)\
     \ {\n        std::uint64_t count = 1;\n        for (int index = 0; index < size;\
     \ index++) count *= 3;\n        for (std::uint64_t code = 0; code < count; code++)\
@@ -408,7 +426,7 @@ data:
   isVerificationFile: true
   path: verify/string/minimum_rotation.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 20:36:47+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/minimum_rotation.test.cpp

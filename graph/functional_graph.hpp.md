@@ -10,9 +10,6 @@ data:
     title: Directed Graph Algorithms
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
-    path: verify/graph/cow_game.test.cpp
-    title: verify/graph/cow_game.test.cpp
-  - icon: ':heavy_check_mark:'
     path: verify/graph/functional_graph.test.cpp
     title: verify/graph/functional_graph.test.cpp
   - icon: ':heavy_check_mark:'
@@ -274,7 +271,6 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/functional_graph.test.cpp
 documentation_of: graph/functional_graph.hpp

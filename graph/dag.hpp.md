@@ -40,9 +40,6 @@ data:
     title: Directed Graph Algorithms
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
-    path: verify/graph/cow_game.test.cpp
-    title: verify/graph/cow_game.test.cpp
-  - icon: ':heavy_check_mark:'
     path: verify/graph/dag_algorithms.test.cpp
     title: verify/graph/dag_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
@@ -522,7 +519,7 @@ data:
     \               result.path_edge_ids.back().push_back(result.successor_edge[v]);\n\
     \            }\n        }\n    }\n    assert(covered == n);\n    return result;\n\
     }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/dag_reachability.hpp\"\
-    \n\n\n\n#line 9 \"graph/dag_reachability.hpp\"\n\n#line 1 \"utilities/dynamic_bitset.hpp\"\
+    \n\n\n\n#line 11 \"graph/dag_reachability.hpp\"\n\n#line 1 \"utilities/dynamic_bitset.hpp\"\
     \n\n\n\n#line 9 \"utilities/dynamic_bitset.hpp\"\n\n#line 1 \"utilities/detail/bit_shift.hpp\"\
     \n\n\n\n#line 9 \"utilities/detail/bit_shift.hpp\"\n\nnamespace m1une {\nnamespace\
     \ utilities {\nnamespace detail {\n\n// Shift packed unsigned words in place.\
@@ -634,7 +631,7 @@ data:
     \ rhs) {\n        lhs |= rhs;\n        return lhs;\n    }\n\n    friend DynamicBitset\
     \ operator^(DynamicBitset lhs, const DynamicBitset& rhs) {\n        lhs ^= rhs;\n\
     \        return lhs;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 13 \"graph/dag_reachability.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ m1une\n\n\n#line 15 \"graph/dag_reachability.hpp\"\n\nnamespace m1une {\nnamespace\
     \ graph {\n\nstruct DagReachability {\n    std::vector<utilities::DynamicBitset>\
     \ reachable_vertices;\n    std::vector<int> topological_order;\n\n    int size()\
     \ const {\n        return int(reachable_vertices.size());\n    }\n\n    bool reachable(int\
@@ -647,11 +644,42 @@ data:
     \ (int i = n - 1; i >= 0; i--) {\n        int v = (*order)[i];\n        result.reachable_vertices[v].set(v);\n\
     \        for (const auto& e : g[v]) {\n            if (e.alive) result.reachable_vertices[v]\
     \ |= result.reachable_vertices[e.to];\n        }\n    }\n    return result;\n\
-    }\n\ntemplate <class T>\nstruct DagTransitiveReductionResult {\n    Graph<T> graph;\n\
-    \    std::vector<int> original_edge_ids;\n};\n\ntemplate <class T>\nstd::optional<DagTransitiveReductionResult<T>>\
-    \ dag_transitive_reduction(const Graph<T>& g) {\n    auto reachability = dag_reachability(g);\n\
-    \    if (!reachability) return std::nullopt;\n\n    const int n = g.size();\n\
-    \    std::vector<int> position(n);\n    for (int i = 0; i < n; i++) position[reachability->topological_order[i]]\
+    }\n\n// Answer only the requested pairs. Each bit represents one distinct\n//\
+    \ endpoint, propagated forward from sources or backward from targets.\ntemplate\
+    \ <class T>\nstd::optional<std::vector<char>> offline_dag_reachability(\n    const\
+    \ Graph<T>& g, const std::vector<std::pair<int, int>>& queries\n) {\n    auto\
+    \ order = topological_sort(g);\n    if (!order) return std::nullopt;\n    if (queries.empty())\
+    \ return std::vector<char>{};\n\n    const int n = g.size();\n    assert(queries.size()\
+    \ <= std::size_t(std::numeric_limits<int>::max()));\n    std::vector<int> head(n,\
+    \ 0);\n    int sources = 0, targets = 0;\n    for (auto [from, to] : queries)\
+    \ {\n        assert(0 <= from && from < n && 0 <= to && to < n);\n        if (!(head[from]\
+    \ & 1)) ++sources;\n        if (!(head[to] & 2)) ++targets;\n        head[from]\
+    \ |= 1;\n        head[to] |= 2;\n    }\n    const bool backward = targets < sources;\n\
+    \    if (backward) std::reverse(order->begin(), order->end());\n\n    // Group\
+    \ by the smaller endpoint set and visit each query just once.\n    std::fill(head.begin(),\
+    \ head.end(), -1);\n    std::vector<int> next(queries.size()), endpoints;\n  \
+    \  endpoints.reserve(std::min(sources, targets));\n    for (int id = 0; id < int(queries.size());\
+    \ ++id) {\n        const int v = backward ? queries[id].second : queries[id].first;\n\
+    \        if (head[v] == -1) endpoints.push_back(v);\n        next[id] = head[v];\n\
+    \        head[v] = id;\n    }\n\n    std::vector<char> answers(queries.size());\n\
+    \    std::vector<std::uint64_t> bits(n);\n    for (std::size_t start = 0; start\
+    \ < endpoints.size(); start += 64) {\n        const std::size_t count = std::min<std::size_t>(64,\
+    \ endpoints.size() - start);\n        std::fill(bits.begin(), bits.end(), 0);\n\
+    \        for (std::size_t i = 0; i < count; ++i) {\n            bits[endpoints[start\
+    \ + i]] = std::uint64_t(1) << i;\n        }\n        for (int v : *order) {\n\
+    \            if (!backward && !bits[v]) continue;\n            for (const auto&\
+    \ e : g[v]) {\n                if (!e.alive) continue;\n                if (backward)\
+    \ bits[v] |= bits[e.to];\n                else bits[e.to] |= bits[v];\n      \
+    \      }\n        }\n        for (std::size_t i = 0; i < count; ++i) {\n     \
+    \       for (int id = head[endpoints[start + i]]; id != -1; id = next[id]) {\n\
+    \                const int v = backward ? queries[id].first : queries[id].second;\n\
+    \                answers[id] = char((bits[v] >> i) & 1);\n            }\n    \
+    \    }\n    }\n    return answers;\n}\n\ntemplate <class T>\nstruct DagTransitiveReductionResult\
+    \ {\n    Graph<T> graph;\n    std::vector<int> original_edge_ids;\n};\n\ntemplate\
+    \ <class T>\nstd::optional<DagTransitiveReductionResult<T>> dag_transitive_reduction(const\
+    \ Graph<T>& g) {\n    auto reachability = dag_reachability(g);\n    if (!reachability)\
+    \ return std::nullopt;\n\n    const int n = g.size();\n    std::vector<int> position(n);\n\
+    \    for (int i = 0; i < n; i++) position[reachability->topological_order[i]]\
     \ = i;\n\n    std::vector<char> kept(g.edge_count(), false);\n    for (int v =\
     \ 0; v < n; v++) {\n        std::vector<const Edge<T>*> outgoing;\n        outgoing.reserve(g[v].size());\n\
     \        for (const auto& e : g[v]) {\n            if (e.alive) outgoing.push_back(&e);\n\
@@ -730,11 +758,10 @@ data:
   requiredBy:
   - graph/all.hpp
   - graph/directed.hpp
-  timestamp: '2026-12-22 21:39:17+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/dag_algorithms.test.cpp
 documentation_of: graph/dag.hpp
@@ -760,7 +787,7 @@ acyclic input return `std::nullopt` when a directed cycle exists.
 | [`graph/dag_shortest_path.hpp`](https://m1une.github.io/m1une_library/graph/dag_shortest_path.hpp) | Minimum-cost paths, including negative edge costs. |
 | [`graph/dag_longest_path.hpp`](https://m1une.github.io/m1une_library/graph/dag_longest_path.hpp) | Maximum-cost paths and reconstruction. |
 | [`graph/dag_path_count.hpp`](https://m1une.github.io/m1une_library/graph/dag_path_count.hpp) | Counts paths from one or more sources. |
-| [`graph/dag_reachability.hpp`](https://m1une.github.io/m1une_library/graph/dag_reachability.hpp) | Batched reachability and transitive reduction. |
+| [`graph/dag_reachability.hpp`](https://m1une.github.io/m1une_library/graph/dag_reachability.hpp) | Linear-space offline queries, full reachability tables and transitive reduction. |
 | [`graph/dag_path_cover.hpp`](https://m1une.github.io/m1une_library/graph/dag_path_cover.hpp) | Minimum vertex-disjoint path cover. |
 
 This header provides no additional runtime operation. See the individual pages

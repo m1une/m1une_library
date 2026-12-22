@@ -26,12 +26,12 @@ data:
     \ operator_type op_comp(const operator_type& f, const operator_type& g) {\n  \
     \      return {f.first * g.first, f.first * g.second + f.second};\n    }\n\n \
     \   static constexpr value_type mapping(const operator_type& f, const value_type&\
-    \ x) {\n        if (x.min_val == MinId) return x;\n\n        T v1 = f.first *\
-    \ x.min_val + f.second;\n        T v2 = f.first * x.max_val + f.second;\n\n  \
-    \      if (f.first < 0) {\n            return {v2, v1};\n        }\n        return\
-    \ {v1, v2};\n    }\n\n    static constexpr value_type make(const T& val) {\n \
-    \       return {val, val};\n    }\n};\n\n}  // namespace acted_monoid\n}  // namespace\
-    \ m1une\n\n\n"
+    \ x) {\n        if (x.min_val == MinId && x.max_val == MaxId) return x;\n\n  \
+    \      T v1 = f.first * x.min_val + f.second;\n        T v2 = f.first * x.max_val\
+    \ + f.second;\n\n        if (f.first < 0) {\n            return {v2, v1};\n  \
+    \      }\n        return {v1, v2};\n    }\n\n    static constexpr value_type make(const\
+    \ T& val) {\n        return {val, val};\n    }\n};\n\n}  // namespace acted_monoid\n\
+    }  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_ACTED_MONOID_RANGE_AFFINE_RANGE_MIN_MAX_HPP\n#define M1UNE_ACTED_MONOID_RANGE_AFFINE_RANGE_MIN_MAX_HPP\
     \ 1\n\n#include <algorithm>\n#include <limits>\n#include <utility>\n\nnamespace\
     \ m1une {\nnamespace acted_monoid {\n\ntemplate <typename T>\nstruct RangeAffineRangeMinMaxNode\
@@ -47,17 +47,17 @@ data:
     \ operator_type op_comp(const operator_type& f, const operator_type& g) {\n  \
     \      return {f.first * g.first, f.first * g.second + f.second};\n    }\n\n \
     \   static constexpr value_type mapping(const operator_type& f, const value_type&\
-    \ x) {\n        if (x.min_val == MinId) return x;\n\n        T v1 = f.first *\
-    \ x.min_val + f.second;\n        T v2 = f.first * x.max_val + f.second;\n\n  \
-    \      if (f.first < 0) {\n            return {v2, v1};\n        }\n        return\
-    \ {v1, v2};\n    }\n\n    static constexpr value_type make(const T& val) {\n \
-    \       return {val, val};\n    }\n};\n\n}  // namespace acted_monoid\n}  // namespace\
-    \ m1une\n\n#endif  // M1UNE_ACTED_MONOID_RANGE_AFFINE_RANGE_MIN_MAX_HPP\n"
+    \ x) {\n        if (x.min_val == MinId && x.max_val == MaxId) return x;\n\n  \
+    \      T v1 = f.first * x.min_val + f.second;\n        T v2 = f.first * x.max_val\
+    \ + f.second;\n\n        if (f.first < 0) {\n            return {v2, v1};\n  \
+    \      }\n        return {v1, v2};\n    }\n\n    static constexpr value_type make(const\
+    \ T& val) {\n        return {val, val};\n    }\n};\n\n}  // namespace acted_monoid\n\
+    }  // namespace m1une\n\n#endif  // M1UNE_ACTED_MONOID_RANGE_AFFINE_RANGE_MIN_MAX_HPP\n"
   dependsOn: []
   isVerificationFile: false
   path: acted_monoid/range_affine_range_min_max.hpp
   requiredBy: []
-  timestamp: '2026-07-21 20:17:47+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/monoid/commutative_flags.test.cpp
@@ -79,6 +79,11 @@ the previous minimum and maximum before applying the transformation.
 * `T`: The underlying scalar type (e.g., `long long`, `double`, or a custom floating type).
 * `MinId`: The identity element for the minimum operation. Defaults to `std::numeric_limits<T>::max()`.
 * `MaxId`: The identity element for the maximum operation. Defaults to `std::numeric_limits<T>::lowest()`.
+
+The empty aggregate has both `min_val == MinId` and `max_val == MaxId`.
+Choose `MaxId < MinId` and keep all values in the inclusive range
+`[MaxId, MinId]`. A nonempty range consisting entirely of `MinId` values
+still receives updates. All products and sums must fit in `T`.
 
 ## Data Structure
 

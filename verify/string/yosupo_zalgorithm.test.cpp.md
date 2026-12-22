@@ -23,14 +23,21 @@ data:
   bundledCode: "#line 1 \"verify/string/yosupo_zalgorithm.test.cpp\"\n#define PROBLEM\
     \ \"https://judge.yosupo.jp/problem/zalgorithm\"\n\n#line 1 \"string/z_algorithm.hpp\"\
     \n\n\n\n#include <algorithm>\n#include <vector>\n\n#line 1 \"string/detail/symbols.hpp\"\
-    \n\n\n\n#include <cstddef>\n#include <string_view>\n\nnamespace m1une::string::detail\
-    \ {\n\ntemplate <class Sequence>\nconstexpr const Sequence& symbols(const Sequence&\
-    \ sequence) {\n    return sequence;\n}\n\n// A literal includes a trailing null\
-    \ in its array extent. Keep embedded nulls\n// and all characters in non-terminated\
-    \ buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view symbols(const\
-    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n} \
-    \ // namespace m1une::string::detail\n\n\n#line 8 \"string/z_algorithm.hpp\"\n\
-    \nnamespace m1une {\nnamespace string {\n\n// Returns z[i] = LCP(sequence, sequence[i..]).\n\
+    \n\n\n\n#include <cstddef>\n#include <string>\n#include <string_view>\n#include\
+    \ <type_traits>\n\nnamespace m1une::string::detail {\n\ntemplate <class Sequence>\n\
+    constexpr const Sequence& symbols(const Sequence& sequence) {\n    return sequence;\n\
+    }\n\n// A literal includes a trailing null in its array extent. Keep embedded\
+    \ nulls\n// and all characters in non-terminated buffers.\ntemplate <std::size_t\
+    \ N>\nconstexpr std::string_view symbols(const char (&text)[N]) {\n    return\
+    \ {text, N - (text[N - 1] == '\\0')};\n}\n\n// Match std::string and suffix_array\
+    \ for byte strings. Generic sequences\n// retain their element ordering, including\
+    \ vectors of signed characters.\ntemplate <class Sequence>\nconstexpr bool symbol_less(const\
+    \ Sequence& text, std::size_t i, std::size_t j) {\n    if constexpr (std::is_same_v<Sequence,\
+    \ std::string> ||\n                  std::is_same_v<Sequence, std::string_view>)\
+    \ {\n        return static_cast<unsigned char>(text[i]) < static_cast<unsigned\
+    \ char>(text[j]);\n    } else {\n        return text[i] < text[j];\n    }\n}\n\
+    \n}  // namespace m1une::string::detail\n\n\n#line 8 \"string/z_algorithm.hpp\"\
+    \n\nnamespace m1une {\nnamespace string {\n\n// Returns z[i] = LCP(sequence, sequence[i..]).\n\
     template <class Sequence>\nstd::vector<int> z_algorithm(const Sequence& sequence)\
     \ {\n    int n = int(detail::symbols(sequence).size());\n    if (n == 0) return\
     \ {};\n\n    std::vector<int> z(n);\n    z[0] = n;\n    int left = 0;\n    int\
@@ -42,16 +49,16 @@ data:
     \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
     \n#include <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
     \n#include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
-    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
-    #include <utility>\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\n\
-    namespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace internal\
-    \ {\n\n// Shared with the convenience helpers in template.hpp.\ninline FastOutput*\
-    \ standard_output_instance = nullptr;\n\n// Detect std::begin(x), std::end(x).\n\
-    template <class T, class = void>\nstruct is_range : std::false_type {};\n\ntemplate\
-    \ <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
-    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
-    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
-    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    #include <iterator>\n#line 15 \"utilities/fast_io.hpp\"\n#include <sys/stat.h>\n\
+    #line 17 \"utilities/fast_io.hpp\"\n#include <utility>\n#include <unistd.h>\n\
+    #line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
+    \nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
+    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
+    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
+    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
+    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
+    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
+    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -340,7 +347,7 @@ data:
   isVerificationFile: true
   path: verify/string/yosupo_zalgorithm.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 20:36:47+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/yosupo_zalgorithm.test.cpp

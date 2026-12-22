@@ -41,46 +41,51 @@ data:
     \        assert(second_right <= second_size());\n        const int id = query_count();\n\
     \        _queries.push_back(Query{first_prefix, second_left, second_right});\n\
     \        return id;\n    }\n\n    std::vector<int> calculate() const {\n     \
-    \   const int first_length = first_size();\n        const int second_length =\
-    \ second_size();\n        const int count = query_count();\n        std::vector<int>\
-    \ answers(count, 0);\n        if (count == 0 || first_length == 0 || second_length\
-    \ == 0) {\n            return answers;\n        }\n\n        std::vector<std::vector<int>>\
-    \ queries_by_prefix(first_length + 1);\n        for (int id = 0; id < count; id++)\
-    \ {\n            const Query& query = _queries[id];\n            if (query.first_prefix\
-    \ > 0 &&\n                query.second_left < query.second_right) {\n        \
-    \        queries_by_prefix[query.first_prefix].push_back(id);\n            }\n\
-    \        }\n\n        // seaweed[j] is the bottom endpoint of the seaweed entering\
-    \ at j for\n        // the current prefix of the first sequence. -1 denotes the\
-    \ left edge.\n        std::vector<int> seaweed(second_length);\n        for (int\
-    \ j = 0; j < second_length; j++) seaweed[j] = j;\n\n        std::vector<int> heads(second_length\
-    \ + 1, -1);\n        std::vector<int> next(count, -1);\n        std::vector<int>\
-    \ fenwick(second_length + 1, 0);\n\n        for (int i = 0; i < first_length;\
-    \ i++) {\n            int displaced = -1;\n            for (int j = 0; j < second_length;\
-    \ j++) {\n                if (_first[i] == _second[j] || seaweed[j] < displaced)\
-    \ {\n                    std::swap(seaweed[j], displaced);\n                }\n\
-    \            }\n\n            const std::vector<int>& prefix_queries = queries_by_prefix[i\
-    \ + 1];\n            if (prefix_queries.empty()) continue;\n\n            std::fill(heads.begin(),\
-    \ heads.end(), -1);\n            for (int id : prefix_queries) {\n           \
-    \     const int right = _queries[id].second_right;\n                next[id] =\
-    \ heads[right];\n                heads[right] = id;\n            }\n         \
-    \   std::fill(fenwick.begin(), fenwick.end(), 0);\n\n            int inserted\
-    \ = 0;\n            for (int right = 1; right <= second_length; right++) {\n \
-    \               const int endpoint = seaweed[right - 1];\n                if (endpoint\
-    \ >= 0) {\n                    inserted++;\n                    for (int position\
-    \ = endpoint + 1;\n                         position <= second_length;\n     \
-    \                    position += position & -position) {\n                   \
-    \     fenwick[position]++;\n                    }\n                }\n\n     \
-    \           for (int id = heads[right]; id != -1; id = next[id]) {\n         \
-    \           const int left = _queries[id].second_left;\n                    int\
-    \ below_left = 0;\n                    for (int position = left; position > 0;\n\
-    \                         position -= position & -position) {\n              \
-    \          below_left += fenwick[position];\n                    }\n         \
-    \           const int crossing = inserted - below_left;\n                    answers[id]\
-    \ = (right - left) - crossing;\n                }\n            }\n        }\n\
-    \        return answers;\n    }\n};\n\ntemplate <class FirstSequence, class SecondSequence>\n\
-    PrefixSubstringLcs(FirstSequence&&, SecondSequence&&)\n    -> PrefixSubstringLcs<\n\
-    \        std::decay_t<FirstSequence>,\n        std::decay_t<SecondSequence>\n\
-    \    >;\n\n}  // namespace string\n}  // namespace m1une\n\n\n#line 4 \"verify/string/prefix_substring_lcs.test.cpp\"\
+    \   const int count = query_count();\n        std::vector<int> answers(count,\
+    \ 0);\n        // Translate all nonempty queries to the smallest enclosing window.\n\
+    \        int first_length = 0, offset = second_size(), end = 0;\n        for (const\
+    \ Query& query : _queries) {\n            if (query.first_prefix == 0 || query.second_left\
+    \ == query.second_right) continue;\n            first_length = std::max(first_length,\
+    \ query.first_prefix);\n            offset = std::min(offset, query.second_left);\n\
+    \            end = std::max(end, query.second_right);\n        }\n        if (first_length\
+    \ == 0) return answers;\n        const int second_length = end - offset;\n\n \
+    \       std::vector<std::vector<int>> queries_by_prefix(first_length + 1);\n \
+    \       for (int id = 0; id < count; id++) {\n            const Query& query =\
+    \ _queries[id];\n            if (query.first_prefix > 0 &&\n                query.second_left\
+    \ < query.second_right) {\n                queries_by_prefix[query.first_prefix].push_back(id);\n\
+    \            }\n        }\n\n        // seaweed[j] is the bottom endpoint of the\
+    \ seaweed entering at j for\n        // the current prefix of the first sequence.\
+    \ -1 denotes the left edge.\n        std::vector<int> seaweed(second_length);\n\
+    \        for (int j = 0; j < second_length; j++) seaweed[j] = j;\n\n        std::vector<int>\
+    \ heads(second_length + 1, -1);\n        std::vector<int> next(count, -1);\n \
+    \       std::vector<int> fenwick(second_length + 1, 0);\n\n        for (int i\
+    \ = 0; i < first_length; i++) {\n            int displaced = -1;\n           \
+    \ for (int j = 0; j < second_length; j++) {\n                if (_first[i] ==\
+    \ _second[offset + j] || seaweed[j] < displaced) {\n                    std::swap(seaweed[j],\
+    \ displaced);\n                }\n            }\n\n            const std::vector<int>&\
+    \ prefix_queries = queries_by_prefix[i + 1];\n            if (prefix_queries.empty())\
+    \ continue;\n\n            std::fill(heads.begin(), heads.end(), -1);\n      \
+    \      for (int id : prefix_queries) {\n                const int right = _queries[id].second_right\
+    \ - offset;\n                next[id] = heads[right];\n                heads[right]\
+    \ = id;\n            }\n            std::fill(fenwick.begin(), fenwick.end(),\
+    \ 0);\n\n            int inserted = 0;\n            for (int right = 1; right\
+    \ <= second_length; right++) {\n                const int endpoint = seaweed[right\
+    \ - 1];\n                if (endpoint >= 0) {\n                    inserted++;\n\
+    \                    for (int position = endpoint + 1;\n                     \
+    \    position <= second_length;\n                         position += position\
+    \ & -position) {\n                        fenwick[position]++;\n             \
+    \       }\n                }\n\n                for (int id = heads[right]; id\
+    \ != -1; id = next[id]) {\n                    const int left = _queries[id].second_left\
+    \ - offset;\n                    int below_left = 0;\n                    for\
+    \ (int position = left; position > 0;\n                         position -= position\
+    \ & -position) {\n                        below_left += fenwick[position];\n \
+    \                   }\n                    const int crossing = inserted - below_left;\n\
+    \                    answers[id] = (right - left) - crossing;\n              \
+    \  }\n            }\n        }\n        return answers;\n    }\n};\n\ntemplate\
+    \ <class FirstSequence, class SecondSequence>\nPrefixSubstringLcs(FirstSequence&&,\
+    \ SecondSequence&&)\n    -> PrefixSubstringLcs<\n        std::decay_t<FirstSequence>,\n\
+    \        std::decay_t<SecondSequence>\n    >;\n\n}  // namespace string\n}  //\
+    \ namespace m1une\n\n\n#line 4 \"verify/string/prefix_substring_lcs.test.cpp\"\
     \n\n#line 7 \"verify/string/prefix_substring_lcs.test.cpp\"\n#include <cstdint>\n\
     #include <string>\n#line 10 \"verify/string/prefix_substring_lcs.test.cpp\"\n\n\
     #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
@@ -394,14 +399,22 @@ data:
     \    m1une::string::PrefixSubstringLcs vector_solver(\n        first_values,\n\
     \        second_values\n    );\n    vector_solver.add_query(3, 0, 4);\n    vector_solver.add_query(2,\
     \ 2, 4);\n    expected.clear();\n    expected.push_back(2);\n    expected.push_back(1);\n\
-    \    assert(vector_solver.calculate() == expected);\n}\n\nvoid test_randomized()\
-    \ {\n    std::uint64_t state = 20260716;\n    auto random = [&state]() {\n   \
-    \     state ^= state << 7;\n        state ^= state >> 9;\n        return state;\n\
-    \    };\n\n    for (int trial = 0; trial < 1000; trial++) {\n        const int\
-    \ n = int(random() % 13);\n        const int m = int(random() % 13);\n       \
-    \ std::string first(n, 'a');\n        std::string second(m, 'a');\n        for\
-    \ (char& value : first) value = char('a' + random() % 4);\n        for (char&\
-    \ value : second) value = char('a' + random() % 4);\n\n        m1une::string::PrefixSubstringLcs\
+    \    assert(vector_solver.calculate() == expected);\n}\n\nvoid test_sparse_queries()\
+    \ {\n    struct Symbol {\n        int* comparisons;\n        bool operator==(const\
+    \ Symbol&) const {\n            ++*comparisons;\n            return true;\n  \
+    \      }\n    };\n    int comparisons = 0;\n    std::vector<Symbol> text(10000,\
+    \ Symbol{&comparisons});\n    m1une::string::PrefixSubstringLcs solver(text, text);\n\
+    \    solver.add_query(0, 0, 10000);\n    solver.add_query(10000, 0, 0);\n    assert(solver.calculate()\
+    \ == std::vector<int>({0, 0}));\n    assert(comparisons == 0);\n    solver.add_query(100,\
+    \ 9500, 9600);\n    solver.add_query(55, 9540, 9560);\n    assert(solver.calculate()\
+    \ == std::vector<int>({0, 0, 100, 20}));\n    assert(comparisons == 10000);\n\
+    }\n\nvoid test_randomized() {\n    std::uint64_t state = 20260716;\n    auto random\
+    \ = [&state]() {\n        state ^= state << 7;\n        state ^= state >> 9;\n\
+    \        return state;\n    };\n\n    for (int trial = 0; trial < 1000; trial++)\
+    \ {\n        const int n = int(random() % 13);\n        const int m = int(random()\
+    \ % 13);\n        std::string first(n, 'a');\n        std::string second(m, 'a');\n\
+    \        for (char& value : first) value = char('a' + random() % 4);\n       \
+    \ for (char& value : second) value = char('a' + random() % 4);\n\n        m1une::string::PrefixSubstringLcs\
     \ solver(first, second);\n        const int query_count = 100;\n        solver.reserve(query_count);\n\
     \        std::vector<int> expected;\n        expected.reserve(query_count);\n\
     \        for (int query = 0; query < query_count; query++) {\n            const\
@@ -411,10 +424,11 @@ data:
     \ left, right) == query);\n            expected.push_back(\n                naive_lcs(first,\
     \ prefix, second, left, right)\n            );\n        }\n        assert(solver.calculate()\
     \ == expected);\n    }\n}\n\n}  // namespace\n\nint main() {\n    test_fixed();\n\
-    \    test_randomized();\n\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
-    \ fast_output;\n    int query_count;\n    fast_input >> query_count;\n    std::string\
-    \ first, second;\n    fast_input >> first >> second;\n\n    m1une::string::PrefixSubstringLcs\
-    \ solver(\n        std::move(first),\n        std::move(second)\n    );\n    solver.reserve(query_count);\n\
+    \    test_sparse_queries();\n    test_randomized();\n\n    m1une::utilities::FastInput\
+    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n    int query_count;\n\
+    \    fast_input >> query_count;\n    std::string first, second;\n    fast_input\
+    \ >> first >> second;\n\n    m1une::string::PrefixSubstringLcs solver(\n     \
+    \   std::move(first),\n        std::move(second)\n    );\n    solver.reserve(query_count);\n\
     \    while (query_count--) {\n        int prefix, left, right;\n        fast_input\
     \ >> prefix >> left >> right;\n        solver.add_query(prefix, left, right);\n\
     \    }\n    for (int answer : solver.calculate()) fast_output << answer << '\\\
@@ -452,14 +466,22 @@ data:
     \    m1une::string::PrefixSubstringLcs vector_solver(\n        first_values,\n\
     \        second_values\n    );\n    vector_solver.add_query(3, 0, 4);\n    vector_solver.add_query(2,\
     \ 2, 4);\n    expected.clear();\n    expected.push_back(2);\n    expected.push_back(1);\n\
-    \    assert(vector_solver.calculate() == expected);\n}\n\nvoid test_randomized()\
-    \ {\n    std::uint64_t state = 20260716;\n    auto random = [&state]() {\n   \
-    \     state ^= state << 7;\n        state ^= state >> 9;\n        return state;\n\
-    \    };\n\n    for (int trial = 0; trial < 1000; trial++) {\n        const int\
-    \ n = int(random() % 13);\n        const int m = int(random() % 13);\n       \
-    \ std::string first(n, 'a');\n        std::string second(m, 'a');\n        for\
-    \ (char& value : first) value = char('a' + random() % 4);\n        for (char&\
-    \ value : second) value = char('a' + random() % 4);\n\n        m1une::string::PrefixSubstringLcs\
+    \    assert(vector_solver.calculate() == expected);\n}\n\nvoid test_sparse_queries()\
+    \ {\n    struct Symbol {\n        int* comparisons;\n        bool operator==(const\
+    \ Symbol&) const {\n            ++*comparisons;\n            return true;\n  \
+    \      }\n    };\n    int comparisons = 0;\n    std::vector<Symbol> text(10000,\
+    \ Symbol{&comparisons});\n    m1une::string::PrefixSubstringLcs solver(text, text);\n\
+    \    solver.add_query(0, 0, 10000);\n    solver.add_query(10000, 0, 0);\n    assert(solver.calculate()\
+    \ == std::vector<int>({0, 0}));\n    assert(comparisons == 0);\n    solver.add_query(100,\
+    \ 9500, 9600);\n    solver.add_query(55, 9540, 9560);\n    assert(solver.calculate()\
+    \ == std::vector<int>({0, 0, 100, 20}));\n    assert(comparisons == 10000);\n\
+    }\n\nvoid test_randomized() {\n    std::uint64_t state = 20260716;\n    auto random\
+    \ = [&state]() {\n        state ^= state << 7;\n        state ^= state >> 9;\n\
+    \        return state;\n    };\n\n    for (int trial = 0; trial < 1000; trial++)\
+    \ {\n        const int n = int(random() % 13);\n        const int m = int(random()\
+    \ % 13);\n        std::string first(n, 'a');\n        std::string second(m, 'a');\n\
+    \        for (char& value : first) value = char('a' + random() % 4);\n       \
+    \ for (char& value : second) value = char('a' + random() % 4);\n\n        m1une::string::PrefixSubstringLcs\
     \ solver(first, second);\n        const int query_count = 100;\n        solver.reserve(query_count);\n\
     \        std::vector<int> expected;\n        expected.reserve(query_count);\n\
     \        for (int query = 0; query < query_count; query++) {\n            const\
@@ -469,10 +491,11 @@ data:
     \ left, right) == query);\n            expected.push_back(\n                naive_lcs(first,\
     \ prefix, second, left, right)\n            );\n        }\n        assert(solver.calculate()\
     \ == expected);\n    }\n}\n\n}  // namespace\n\nint main() {\n    test_fixed();\n\
-    \    test_randomized();\n\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
-    \ fast_output;\n    int query_count;\n    fast_input >> query_count;\n    std::string\
-    \ first, second;\n    fast_input >> first >> second;\n\n    m1une::string::PrefixSubstringLcs\
-    \ solver(\n        std::move(first),\n        std::move(second)\n    );\n    solver.reserve(query_count);\n\
+    \    test_sparse_queries();\n    test_randomized();\n\n    m1une::utilities::FastInput\
+    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n    int query_count;\n\
+    \    fast_input >> query_count;\n    std::string first, second;\n    fast_input\
+    \ >> first >> second;\n\n    m1une::string::PrefixSubstringLcs solver(\n     \
+    \   std::move(first),\n        std::move(second)\n    );\n    solver.reserve(query_count);\n\
     \    while (query_count--) {\n        int prefix, left, right;\n        fast_input\
     \ >> prefix >> left >> right;\n        solver.add_query(prefix, left, right);\n\
     \    }\n    for (int answer : solver.calculate()) fast_output << answer << '\\\
@@ -483,7 +506,7 @@ data:
   isVerificationFile: true
   path: verify/string/prefix_substring_lcs.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/prefix_substring_lcs.test.cpp

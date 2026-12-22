@@ -23,17 +23,24 @@ data:
   bundledCode: "#line 1 \"verify/string/levenshtein_distance.test.cpp\"\n#define PROBLEM\
     \ \"https://onlinejudge.u-aizu.ac.jp/problems/DPL_1_E\"\n\n#line 1 \"string/levenshtein_distance.hpp\"\
     \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <vector>\n\n#line 1\
-    \ \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n#include <string_view>\n\
-    \nnamespace m1une::string::detail {\n\ntemplate <class Sequence>\nconstexpr const\
-    \ Sequence& symbols(const Sequence& sequence) {\n    return sequence;\n}\n\n//\
-    \ A literal includes a trailing null in its array extent. Keep embedded nulls\n\
-    // and all characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr\
-    \ std::string_view symbols(const char (&text)[N]) {\n    return {text, N - (text[N\
-    \ - 1] == '\\0')};\n}\n\n}  // namespace m1une::string::detail\n\n\n#line 9 \"\
-    string/levenshtein_distance.hpp\"\n\nnamespace m1une {\nnamespace string {\n\n\
-    namespace levenshtein_distance_detail {\n\ntemplate <class RowSequence, class\
-    \ ColumnSequence>\nint solve(const RowSequence& rows, const ColumnSequence& columns)\
-    \ {\n    int row_count = int(rows.size());\n    int column_count = int(columns.size());\n\
+    \ \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n#include <string>\n\
+    #include <string_view>\n#include <type_traits>\n\nnamespace m1une::string::detail\
+    \ {\n\ntemplate <class Sequence>\nconstexpr const Sequence& symbols(const Sequence&\
+    \ sequence) {\n    return sequence;\n}\n\n// A literal includes a trailing null\
+    \ in its array extent. Keep embedded nulls\n// and all characters in non-terminated\
+    \ buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view symbols(const\
+    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n//\
+    \ Match std::string and suffix_array for byte strings. Generic sequences\n// retain\
+    \ their element ordering, including vectors of signed characters.\ntemplate <class\
+    \ Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t\
+    \ j) {\n    if constexpr (std::is_same_v<Sequence, std::string> ||\n         \
+    \         std::is_same_v<Sequence, std::string_view>) {\n        return static_cast<unsigned\
+    \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
+    \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 9 \"string/levenshtein_distance.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ string {\n\nnamespace levenshtein_distance_detail {\n\ntemplate <class RowSequence,\
+    \ class ColumnSequence>\nint solve(const RowSequence& rows, const ColumnSequence&\
+    \ columns) {\n    int row_count = int(rows.size());\n    int column_count = int(columns.size());\n\
     \    std::vector<int> distance(column_count + 1);\n    for (int column = 0; column\
     \ <= column_count; column++) distance[column] = column;\n\n    for (int row =\
     \ 1; row <= row_count; row++) {\n        int diagonal = distance[0];\n       \
@@ -86,14 +93,15 @@ data:
     \n#include <cstdint>\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
     \n#include <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
     \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
-    #include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
-    #include <type_traits>\n#include <utility>\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
-    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
-    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
-    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
-    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
-    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
-    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    #include <cstring>\n#include <iterator>\n#line 15 \"utilities/fast_io.hpp\"\n\
+    #include <sys/stat.h>\n#line 17 \"utilities/fast_io.hpp\"\n#include <utility>\n\
+    #include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
+    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
+    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
+    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
+    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
+    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
+    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
     \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
     \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
@@ -457,7 +465,7 @@ data:
   isVerificationFile: true
   path: verify/string/levenshtein_distance.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 20:36:47+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/levenshtein_distance.test.cpp

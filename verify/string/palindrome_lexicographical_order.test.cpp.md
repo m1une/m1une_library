@@ -29,18 +29,25 @@ data:
   bundledCode: "#line 1 \"verify/string/palindrome_lexicographical_order.test.cpp\"\
     \n#define PROBLEM \"https://judge.yosupo.jp/problem/eertree\"\n\n#line 1 \"string/palindrome_lexicographical_order.hpp\"\
     \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <string>\n#include\
-    \ <utility>\n#include <vector>\n\n#line 1 \"string/eertree.hpp\"\n\n\n\n#include\
-    \ <array>\n#line 6 \"string/eertree.hpp\"\n#include <cstddef>\n#include <limits>\n\
-    #line 10 \"string/eertree.hpp\"\n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\
-    \n#line 5 \"string/detail/symbols.hpp\"\n#include <string_view>\n\nnamespace m1une::string::detail\
-    \ {\n\ntemplate <class Sequence>\nconstexpr const Sequence& symbols(const Sequence&\
-    \ sequence) {\n    return sequence;\n}\n\n// A literal includes a trailing null\
-    \ in its array extent. Keep embedded nulls\n// and all characters in non-terminated\
-    \ buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view symbols(const\
-    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n} \
-    \ // namespace m1une::string::detail\n\n\n#line 12 \"string/eertree.hpp\"\n\n\
-    namespace m1une {\nnamespace string {\n\ntemplate <int AlphabetSize = 26, int\
-    \ FirstCharacter = 'a'>\nstruct Eertree {\n    static_assert(0 < AlphabetSize);\n\
+    \ <utility>\n#include <vector>\n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n\
+    #include <cstddef>\n#line 6 \"string/detail/symbols.hpp\"\n#include <string_view>\n\
+    #include <type_traits>\n\nnamespace m1une::string::detail {\n\ntemplate <class\
+    \ Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence) {\n \
+    \   return sequence;\n}\n\n// A literal includes a trailing null in its array\
+    \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
+    template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
+    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n// Match std::string\
+    \ and suffix_array for byte strings. Generic sequences\n// retain their element\
+    \ ordering, including vectors of signed characters.\ntemplate <class Sequence>\n\
+    constexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t j)\
+    \ {\n    if constexpr (std::is_same_v<Sequence, std::string> ||\n            \
+    \      std::is_same_v<Sequence, std::string_view>) {\n        return static_cast<unsigned\
+    \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
+    \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 1 \"string/eertree.hpp\"\n\n\n\n#include <array>\n#line 7 \"string/eertree.hpp\"\
+    \n#include <limits>\n#line 10 \"string/eertree.hpp\"\n\n#line 12 \"string/eertree.hpp\"\
+    \n\nnamespace m1une {\nnamespace string {\n\ntemplate <int AlphabetSize = 26,\
+    \ int FirstCharacter = 'a'>\nstruct Eertree {\n    static_assert(0 < AlphabetSize);\n\
     \n    using node_id = int;\n    static constexpr node_id even_root = 0;\n    static\
     \ constexpr node_id odd_root = 1;\n    static constexpr node_id null_node = -1;\n\
     \n    struct Node {\n        std::array<node_id, AlphabetSize> next;\n       \
@@ -115,31 +122,31 @@ data:
     \ end};\n    }\n};\n\ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\n\
     using PalindromicTree = Eertree<AlphabetSize, FirstCharacter>;\n\n}  // namespace\
     \ string\n}  // namespace m1une\n\n\n#line 1 \"string/suffix_array.hpp\"\n\n\n\
-    \n#line 7 \"string/suffix_array.hpp\"\n#include <numeric>\n#line 10 \"string/suffix_array.hpp\"\
-    \n#include <type_traits>\n#line 13 \"string/suffix_array.hpp\"\n\n#line 15 \"\
-    string/suffix_array.hpp\"\n\nnamespace m1une {\nnamespace string {\nnamespace\
-    \ detail {\n\n// Input ends in a unique 0. All other symbols lie in [1, alphabet).\n\
-    inline std::vector<int> induced_suffix_array(const std::vector<int>& s, int alphabet)\
-    \ {\n    assert(s.size() <= std::numeric_limits<int>::max());\n    const int n\
-    \ = int(s.size());\n    std::vector<int> sa(n);\n    if (n <= 40) {\n        std::iota(sa.begin(),\
-    \ sa.end(), 0);\n        if (n <= 10) {\n            std::sort(sa.begin(), sa.end(),\
-    \ [&](int a, int b) {\n                if (a == b) return false;\n           \
-    \     while (s[a] == s[b]) ++a, ++b;\n                return s[a] < s[b];\n  \
-    \          });\n            return sa;\n        }\n        std::vector<int> rank\
-    \ = s, next(n);\n        for (int width = 1; width < n; width *= 2) {\n      \
-    \      auto key = [&](int i) {\n                return std::pair(rank[i], i +\
-    \ width < n ? rank[i + width] : -1);\n            };\n            std::sort(sa.begin(),\
-    \ sa.end(), [&](int a, int b) { return key(a) < key(b); });\n            next[sa[0]]\
-    \ = 0;\n            for (int i = 1; i < n; ++i) {\n                next[sa[i]]\
-    \ = next[sa[i - 1]] + (key(sa[i]) != key(sa[i - 1]));\n            }\n       \
-    \     rank.swap(next);\n            if (rank[sa.back()] == n - 1) break;\n   \
-    \     }\n        return sa;\n    }\n\n    std::vector<unsigned char> small(n);\n\
-    \    small.back() = 1;\n    for (int i = n - 2; i >= 0; --i) {\n        small[i]\
-    \ = s[i] == s[i + 1] ? small[i + 1] : s[i] < s[i + 1];\n    }\n    auto is_lms\
-    \ = [&](int i) { return i > 0 && small[i] && !small[i - 1]; };\n    std::vector<int>\
-    \ lms;\n    lms.reserve(n / 2);\n    for (int i = 1; i < n; ++i) {\n        if\
-    \ (is_lms(i)) lms.push_back(i);\n    }\n    std::vector<int> end(alphabet), cursor(alphabet);\n\
-    \    for (int c : s) ++end[c];\n    std::partial_sum(end.begin(), end.end(), end.begin());\n\
+    \n#line 7 \"string/suffix_array.hpp\"\n#include <numeric>\n#line 13 \"string/suffix_array.hpp\"\
+    \n\n#line 15 \"string/suffix_array.hpp\"\n\nnamespace m1une {\nnamespace string\
+    \ {\nnamespace detail {\n\n// Input ends in a unique 0. All other symbols lie\
+    \ in [1, alphabet).\ninline std::vector<int> induced_suffix_array(const std::vector<int>&\
+    \ s, int alphabet) {\n    assert(s.size() <= std::numeric_limits<int>::max());\n\
+    \    const int n = int(s.size());\n    std::vector<int> sa(n);\n    if (n <= 40)\
+    \ {\n        std::iota(sa.begin(), sa.end(), 0);\n        if (n <= 10) {\n   \
+    \         std::sort(sa.begin(), sa.end(), [&](int a, int b) {\n              \
+    \  if (a == b) return false;\n                while (s[a] == s[b]) ++a, ++b;\n\
+    \                return s[a] < s[b];\n            });\n            return sa;\n\
+    \        }\n        std::vector<int> rank = s, next(n);\n        for (int width\
+    \ = 1; width < n; width *= 2) {\n            auto key = [&](int i) {\n       \
+    \         return std::pair(rank[i], i + width < n ? rank[i + width] : -1);\n \
+    \           };\n            std::sort(sa.begin(), sa.end(), [&](int a, int b)\
+    \ { return key(a) < key(b); });\n            next[sa[0]] = 0;\n            for\
+    \ (int i = 1; i < n; ++i) {\n                next[sa[i]] = next[sa[i - 1]] + (key(sa[i])\
+    \ != key(sa[i - 1]));\n            }\n            rank.swap(next);\n         \
+    \   if (rank[sa.back()] == n - 1) break;\n        }\n        return sa;\n    }\n\
+    \n    std::vector<unsigned char> small(n);\n    small.back() = 1;\n    for (int\
+    \ i = n - 2; i >= 0; --i) {\n        small[i] = s[i] == s[i + 1] ? small[i + 1]\
+    \ : s[i] < s[i + 1];\n    }\n    auto is_lms = [&](int i) { return i > 0 && small[i]\
+    \ && !small[i - 1]; };\n    std::vector<int> lms;\n    lms.reserve(n / 2);\n \
+    \   for (int i = 1; i < n; ++i) {\n        if (is_lms(i)) lms.push_back(i);\n\
+    \    }\n    std::vector<int> end(alphabet), cursor(alphabet);\n    for (int c\
+    \ : s) ++end[c];\n    std::partial_sum(end.begin(), end.end(), end.begin());\n\
     \    auto induce = [&](const std::vector<int>& seeds) {\n        std::fill(sa.begin(),\
     \ sa.end(), -1);\n        cursor = end;\n        for (auto it = seeds.rbegin();\
     \ it != seeds.rend(); ++it) {\n            sa[--cursor[s[*it]]] = *it;\n     \
@@ -199,7 +206,7 @@ data:
     \          sequence[i + common] == sequence[j + common]\n        ) {\n       \
     \     common++;\n        }\n        lcp[position] = common;\n        if (common\
     \ > 0) common--;\n    }\n    return lcp;\n}\n\n}  // namespace string\n}  // namespace\
-    \ m1une\n\n\n#line 12 \"string/palindrome_lexicographical_order.hpp\"\n\nnamespace\
+    \ m1une\n\n\n#line 13 \"string/palindrome_lexicographical_order.hpp\"\n\nnamespace\
     \ m1une {\nnamespace string {\n\n// Indexes the distinct nonempty palindromic\
     \ substrings of one sequence.\ntemplate <\n    class Sequence = std::string,\n\
     \    int AlphabetSize = 26,\n    int FirstCharacter = 'a'\n>\nstruct PalindromeLexicographicalOrder\
@@ -258,14 +265,14 @@ data:
     \   assert(2 <= id && id < _eertree.node_count());\n        return _order_of_node[id];\n\
     \    }\n\n    node_id node_by_order(int order) const {\n        assert(0 <= order\
     \ && order < size());\n        return _nodes_in_order[order];\n    }\n\n    template\
-    \ <class Palindrome>\n    node_id find(const Palindrome& palindrome) const {\n\
-    \        const int length = int(palindrome.size());\n        if (length == 0)\
-    \ return eertree_type::null_node;\n        for (int i = 0; i < length / 2; i++)\
-    \ {\n            if (palindrome[i] != palindrome[length - 1 - i]) {\n        \
-    \        return eertree_type::null_node;\n            }\n        }\n\n       \
-    \ node_id id =\n            length & 1 ? eertree_type::odd_root : eertree_type::even_root;\n\
-    \        for (int i = (length - 1) / 2; i >= 0; i--) {\n            int symbol\
-    \ = symbol_index(palindrome[i]);\n            id = _eertree.node(id).next[symbol];\n\
+    \ <class Palindrome>\n    node_id find(const Palindrome& input) const {\n    \
+    \    const auto& palindrome = detail::symbols(input);\n        const int length\
+    \ = int(palindrome.size());\n        if (length == 0) return eertree_type::null_node;\n\
+    \        for (int i = 0; i < length / 2; i++) {\n            if (palindrome[i]\
+    \ != palindrome[length - 1 - i]) {\n                return eertree_type::null_node;\n\
+    \            }\n        }\n\n        node_id id =\n            length & 1 ? eertree_type::odd_root\
+    \ : eertree_type::even_root;\n        for (int i = (length - 1) / 2; i >= 0; i--)\
+    \ {\n            int symbol = symbol_index(palindrome[i]);\n            id = _eertree.node(id).next[symbol];\n\
     \            if (id == eertree_type::null_node) return id;\n        }\n      \
     \  return id;\n    }\n\n    template <class Palindrome>\n    bool contains(const\
     \ Palindrome& palindrome) const {\n        return find(palindrome) != eertree_type::null_node;\n\
@@ -623,16 +630,23 @@ data:
     \ );\n    }\n}\n\nint library_checker_id(int id) {\n    using Tree = m1une::string::Eertree<>;\n\
     \    if (id == Tree::odd_root) return 0;\n    if (id == Tree::even_root) return\
     \ 1;\n    return id;\n}\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    fixed_tests();\n\
-    \    exhaustive_tests();\n    randomized_tests();\n\n    std::string text;\n \
-    \   fast_input >> text;\n    m1une::string::PalindromeLexicographicalOrder<> index(std::move(text));\n\
-    \    const auto& tree = index.eertree();\n\n    std::vector<int> parent(tree.node_count(),\
-    \ -1);\n    for (int id = 0; id < tree.node_count(); id++) {\n        const auto&\
-    \ node = tree.node(id);\n        for (int symbol = 0; symbol < 26; symbol++) {\n\
-    \            int to = node.next[symbol];\n            if (to != m1une::string::Eertree<>::null_node)\
-    \ parent[to] = id;\n        }\n    }\n\n    fast_output << tree.size() << '\\\
-    n';\n    for (int id = 2; id < tree.node_count(); id++) {\n        fast_output\
-    \ << library_checker_id(parent[id]) - 1 << ' '\n                    << library_checker_id(tree.node(id).suffix_link)\
+    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    const m1une::string::PalindromeLexicographicalOrder<>\
+    \ literals(\"ababa\");\n    assert(literals.contains(\"aba\") && !literals.contains(\"\
+    ab\") && !literals.contains(\"\"));\n    assert(literals.find(\"aba\") == literals.find(std::string(\"\
+    aba\")));\n    assert(literals.order_of_palindrome(\"aba\") == literals.order_of_palindrome(std::string(\"\
+    aba\")));\n    const char buffer[] = {'a', 'b', 'a'};\n    assert(literals.contains(buffer));\n\
+    \    const m1une::string::PalindromeLexicographicalOrder<std::string, 2, 0> binary(\n\
+    \        std::string(\"\\1\\0\\1\", 3)\n    );\n    assert(binary.contains(\"\\\
+    1\\0\\1\"));\n\n    fixed_tests();\n    exhaustive_tests();\n    randomized_tests();\n\
+    \n    std::string text;\n    fast_input >> text;\n    m1une::string::PalindromeLexicographicalOrder<>\
+    \ index(std::move(text));\n    const auto& tree = index.eertree();\n\n    std::vector<int>\
+    \ parent(tree.node_count(), -1);\n    for (int id = 0; id < tree.node_count();\
+    \ id++) {\n        const auto& node = tree.node(id);\n        for (int symbol\
+    \ = 0; symbol < 26; symbol++) {\n            int to = node.next[symbol];\n   \
+    \         if (to != m1une::string::Eertree<>::null_node) parent[to] = id;\n  \
+    \      }\n    }\n\n    fast_output << tree.size() << '\\n';\n    for (int id =\
+    \ 2; id < tree.node_count(); id++) {\n        fast_output << library_checker_id(parent[id])\
+    \ - 1 << ' '\n                    << library_checker_id(tree.node(id).suffix_link)\
     \ - 1\n                    << '\\n';\n    }\n    const auto& longest_suffix =\
     \ tree.longest_suffix_nodes();\n    for (int i = 0; i < int(longest_suffix.size());\
     \ i++) {\n        if (i) fast_output << ' ';\n        fast_output << longest_suffix[i]\
@@ -702,30 +716,37 @@ data:
     \ );\n    }\n}\n\nint library_checker_id(int id) {\n    using Tree = m1une::string::Eertree<>;\n\
     \    if (id == Tree::odd_root) return 0;\n    if (id == Tree::even_root) return\
     \ 1;\n    return id;\n}\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    fixed_tests();\n\
-    \    exhaustive_tests();\n    randomized_tests();\n\n    std::string text;\n \
-    \   fast_input >> text;\n    m1une::string::PalindromeLexicographicalOrder<> index(std::move(text));\n\
-    \    const auto& tree = index.eertree();\n\n    std::vector<int> parent(tree.node_count(),\
-    \ -1);\n    for (int id = 0; id < tree.node_count(); id++) {\n        const auto&\
-    \ node = tree.node(id);\n        for (int symbol = 0; symbol < 26; symbol++) {\n\
-    \            int to = node.next[symbol];\n            if (to != m1une::string::Eertree<>::null_node)\
-    \ parent[to] = id;\n        }\n    }\n\n    fast_output << tree.size() << '\\\
-    n';\n    for (int id = 2; id < tree.node_count(); id++) {\n        fast_output\
-    \ << library_checker_id(parent[id]) - 1 << ' '\n                    << library_checker_id(tree.node(id).suffix_link)\
+    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    const m1une::string::PalindromeLexicographicalOrder<>\
+    \ literals(\"ababa\");\n    assert(literals.contains(\"aba\") && !literals.contains(\"\
+    ab\") && !literals.contains(\"\"));\n    assert(literals.find(\"aba\") == literals.find(std::string(\"\
+    aba\")));\n    assert(literals.order_of_palindrome(\"aba\") == literals.order_of_palindrome(std::string(\"\
+    aba\")));\n    const char buffer[] = {'a', 'b', 'a'};\n    assert(literals.contains(buffer));\n\
+    \    const m1une::string::PalindromeLexicographicalOrder<std::string, 2, 0> binary(\n\
+    \        std::string(\"\\1\\0\\1\", 3)\n    );\n    assert(binary.contains(\"\\\
+    1\\0\\1\"));\n\n    fixed_tests();\n    exhaustive_tests();\n    randomized_tests();\n\
+    \n    std::string text;\n    fast_input >> text;\n    m1une::string::PalindromeLexicographicalOrder<>\
+    \ index(std::move(text));\n    const auto& tree = index.eertree();\n\n    std::vector<int>\
+    \ parent(tree.node_count(), -1);\n    for (int id = 0; id < tree.node_count();\
+    \ id++) {\n        const auto& node = tree.node(id);\n        for (int symbol\
+    \ = 0; symbol < 26; symbol++) {\n            int to = node.next[symbol];\n   \
+    \         if (to != m1une::string::Eertree<>::null_node) parent[to] = id;\n  \
+    \      }\n    }\n\n    fast_output << tree.size() << '\\n';\n    for (int id =\
+    \ 2; id < tree.node_count(); id++) {\n        fast_output << library_checker_id(parent[id])\
+    \ - 1 << ' '\n                    << library_checker_id(tree.node(id).suffix_link)\
     \ - 1\n                    << '\\n';\n    }\n    const auto& longest_suffix =\
     \ tree.longest_suffix_nodes();\n    for (int i = 0; i < int(longest_suffix.size());\
     \ i++) {\n        if (i) fast_output << ' ';\n        fast_output << longest_suffix[i]\
     \ - 1;\n    }\n    fast_output << '\\n';\n}\n"
   dependsOn:
   - string/palindrome_lexicographical_order.hpp
-  - string/eertree.hpp
   - string/detail/symbols.hpp
+  - string/eertree.hpp
   - string/suffix_array.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/string/palindrome_lexicographical_order.test.cpp
   requiredBy: []
-  timestamp: '2026-12-22 21:01:00+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/palindrome_lexicographical_order.test.cpp

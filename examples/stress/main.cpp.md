@@ -14,6 +14,9 @@ data:
     path: template.hpp
     title: template.hpp
   - icon: ':heavy_check_mark:'
+    path: utilities/bitstring.hpp
+    title: Integer to Bit String
+  - icon: ':heavy_check_mark:'
     path: utilities/fast_io.hpp
     title: Fast IO
   _extendedRequiredBy: []
@@ -45,17 +48,31 @@ data:
     \ x, T y) {\n    return floor_divmod(x, y).first;\n}\n\ntemplate <class T>\nconstexpr\
     \ T ceil_div(T x, T y) {\n    auto [q, r] = floor_divmod(x, y);\n    return q\
     \ + (r != 0);\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line 1 \"\
-    utilities/fast_io.hpp\"\n\n\n\n#line 7 \"utilities/fast_io.hpp\"\n#include <charconv>\n\
-    #line 15 \"utilities/fast_io.hpp\"\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
-    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
-    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
-    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
-    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
-    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
-    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
-    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
-    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
-    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    utilities/bitstring.hpp\"\n\n\n\n#line 5 \"utilities/bitstring.hpp\"\n#include\
+    \ <concepts>\n#line 9 \"utilities/bitstring.hpp\"\n\nnamespace m1une::utilities\
+    \ {\n\n// Most significant bit first. A fixed width selects low bits and extends\n\
+    // the sign when necessary. The default preserves the input type for negatives.\n\
+    template <class Integer>\nrequires (std::integral<Integer> || std::same_as<Integer,\
+    \ __int128_t> ||\n          std::same_as<Integer, __uint128_t>)\nstd::string to_bitstring(Integer\
+    \ value, int width = -1) {\n    assert(width >= -1);\n    using Word = std::conditional_t<(sizeof(Integer)\
+    \ <= 8), unsigned long long, __uint128_t>;\n    Word bits = static_cast<Word>(value);\n\
+    \    const bool negative = std::numeric_limits<Integer>::is_signed && value <\
+    \ 0;\n    if (width < 0) {\n        if (negative) {\n            width = std::numeric_limits<Integer>::digits\
+    \ + 1;\n        } else {\n            width = 1;\n            for (Word rest =\
+    \ bits; rest > 1; rest >>= 1) ++width;\n        }\n    }\n\n    std::string result(width,\
+    \ negative ? '1' : '0');\n    for (int i = width; i > 0 && bits != 0; bits >>=\
+    \ 1) {\n        result[--i] = char('0' + (bits & 1));\n    }\n    return result;\n\
+    }\n\n}  // namespace m1une::utilities\n\n\n#line 1 \"utilities/fast_io.hpp\"\n\
+    \n\n\n#line 7 \"utilities/fast_io.hpp\"\n#include <charconv>\n#line 15 \"utilities/fast_io.hpp\"\
+    \n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n\
+    #line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
+    \nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
+    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
+    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
+    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
+    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
+    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
+    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -324,7 +341,7 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 9 \"template.hpp\"\nusing namespace std;\n\nnamespace m1une\
+    \ m1une\n\n\n#line 10 \"template.hpp\"\nusing namespace std;\n\nnamespace m1une\
     \ {\nnamespace template_io {\n\ninline utilities::FastInput& input() {\n    static\
     \ utilities::FastInput instance;\n    return instance;\n}\n\ninline utilities::FastOutput&\
     \ output() {\n    if (auto* instance = utilities::internal::standard_output_instance)\
@@ -380,42 +397,43 @@ data:
     \ x) {\n    return __builtin_popcountll(x);\n}\nint popcnt_mod_2(int x) {\n  \
     \  return __builtin_parity(x);\n}\nint popcnt_mod_2(u32 x) {\n    return __builtin_parity(x);\n\
     }\nint popcnt_mod_2(ll x) {\n    return __builtin_parityll(x);\n}\nint popcnt_mod_2(u64\
-    \ x) {\n    return __builtin_parityll(x);\n}\n// (0, 1, 2, 3, 4) -> (-1, 0, 1,\
-    \ 1, 2)\nint topbit(int x) {\n    return (x == 0 ? -1 : 31 - __builtin_clz(x));\n\
-    }\nint topbit(u32 x) {\n    return (x == 0 ? -1 : 31 - __builtin_clz(x));\n}\n\
-    int topbit(ll x) {\n    return (x == 0 ? -1 : 63 - __builtin_clzll(x));\n}\nint\
-    \ topbit(u64 x) {\n    return (x == 0 ? -1 : 63 - __builtin_clzll(x));\n}\n//\
-    \ (0, 1, 2, 3, 4) -> (-1, 0, 1, 0, 2)\nint lowbit(int x) {\n    return (x == 0\
-    \ ? -1 : __builtin_ctz(x));\n}\nint lowbit(u32 x) {\n    return (x == 0 ? -1 :\
-    \ __builtin_ctz(x));\n}\nint lowbit(ll x) {\n    return (x == 0 ? -1 : __builtin_ctzll(x));\n\
-    }\nint lowbit(u64 x) {\n    return (x == 0 ? -1 : __builtin_ctzll(x));\n}\n\n\
-    template <typename T>\nT floor(T a, T b) {\n    return m1une::math::floor_div(a,\
-    \ b);\n}\ntemplate <typename T>\nT ceil(T x, T y) {\n    return m1une::math::ceil_div(x,\
-    \ y);\n}\ntemplate <typename T>\nT bmod(T x, T y) {\n    return m1une::math::floor_divmod(x,\
-    \ y).second;\n}\ntemplate <typename T>\npair<T, T> divmod(T x, T y) {\n    return\
-    \ m1une::math::floor_divmod(x, y);\n}\n\ntemplate <typename T, typename U>\nT\
-    \ POW(U x_, int n) {\n    T x = x_;\n    T ret = 1;\n    while (n > 0) {\n   \
-    \     if (n & 1) ret *= x;\n        x *= x;\n        n >>= 1;\n    }\n    return\
-    \ ret;\n}\n\ntemplate <typename T, typename U>\nT SUM(const vector<U>& A) {\n\
-    \    T sm = 0;\n    for (auto&& a : A) sm += a;\n    return sm;\n}\n\n#define\
-    \ LB(c, x) distance((c).begin(), lower_bound(all(c), (x)))\n#define UB(c, x) distance((c).begin(),\
-    \ upper_bound(all(c), (x)))\n#define UNIQUE(x) sort(all(x)), x.erase(unique(all(x)),\
-    \ x.end()), x.shrink_to_fit()\n\ntemplate <class T, class S>\ninline bool chmax(T&\
-    \ a, const S& b) {\n    return (a < b ? a = b, 1 : 0);\n}\ntemplate <class T,\
-    \ class S>\ninline bool chmin(T& a, const S& b) {\n    return (a > b ? a = b,\
-    \ 1 : 0);\n}\n\n// ? \u306F -1\nvc<int> s_to_vi(const string& S, char first_char)\
-    \ {\n    vc<int> A(S.size());\n    FOR(i, S.size()) {\n        A[i] = (S[i] !=\
-    \ '?' ? S[i] - first_char : -1);\n    }\n    return A;\n}\n\ntemplate <typename\
-    \ T, typename U>\nvector<T> cumsum(vector<U>& A, int off = 1) {\n    int N = A.size();\n\
-    \    vector<T> B(N + 1);\n    FOR(i, N) {\n        B[i + 1] = B[i] + A[i];\n \
-    \   }\n    if (off == 0) B.erase(B.begin());\n    return B;\n}\n\ntemplate <typename\
-    \ T>\nvector<int> argsort(const vector<T>& A) {\n    vector<int> ids(A.size());\n\
-    \    iota(all(ids), 0);\n    sort(all(ids), [&](int i, int j) { return (A[i] ==\
-    \ A[j] ? i < j : A[i] < A[j]); });\n    return ids;\n}\n\n// A[I[0]], A[I[1]],\
-    \ ...\ntemplate <typename T>\nvc<T> rearrange(const vc<T>& A, const vc<int>& I)\
-    \ {\n    vc<T> B(I.size());\n    FOR(i, I.size()) B[i] = A[I[i]];\n    return\
-    \ B;\n}\n\ntemplate <class... T>\nconstexpr auto min(T... a) {\n    return min(initializer_list<common_type_t<T...>>{a...});\n\
-    }\ntemplate <class... T>\nconstexpr auto max(T... a) {\n    return max(initializer_list<common_type_t<T...>>{a...});\n\
+    \ x) {\n    return __builtin_parityll(x);\n}\nusing m1une::utilities::to_bitstring;\n\
+    \n// (0, 1, 2, 3, 4) -> (-1, 0, 1, 1, 2)\nint topbit(int x) {\n    return (x ==\
+    \ 0 ? -1 : 31 - __builtin_clz(x));\n}\nint topbit(u32 x) {\n    return (x == 0\
+    \ ? -1 : 31 - __builtin_clz(x));\n}\nint topbit(ll x) {\n    return (x == 0 ?\
+    \ -1 : 63 - __builtin_clzll(x));\n}\nint topbit(u64 x) {\n    return (x == 0 ?\
+    \ -1 : 63 - __builtin_clzll(x));\n}\n// (0, 1, 2, 3, 4) -> (-1, 0, 1, 0, 2)\n\
+    int lowbit(int x) {\n    return (x == 0 ? -1 : __builtin_ctz(x));\n}\nint lowbit(u32\
+    \ x) {\n    return (x == 0 ? -1 : __builtin_ctz(x));\n}\nint lowbit(ll x) {\n\
+    \    return (x == 0 ? -1 : __builtin_ctzll(x));\n}\nint lowbit(u64 x) {\n    return\
+    \ (x == 0 ? -1 : __builtin_ctzll(x));\n}\n\ntemplate <typename T>\nT floor(T a,\
+    \ T b) {\n    return m1une::math::floor_div(a, b);\n}\ntemplate <typename T>\n\
+    T ceil(T x, T y) {\n    return m1une::math::ceil_div(x, y);\n}\ntemplate <typename\
+    \ T>\nT bmod(T x, T y) {\n    return m1une::math::floor_divmod(x, y).second;\n\
+    }\ntemplate <typename T>\npair<T, T> divmod(T x, T y) {\n    return m1une::math::floor_divmod(x,\
+    \ y);\n}\n\ntemplate <typename T, typename U>\nT POW(U x_, int n) {\n    T x =\
+    \ x_;\n    T ret = 1;\n    while (n > 0) {\n        if (n & 1) ret *= x;\n   \
+    \     x *= x;\n        n >>= 1;\n    }\n    return ret;\n}\n\ntemplate <typename\
+    \ T, typename U>\nT SUM(const vector<U>& A) {\n    T sm = 0;\n    for (auto&&\
+    \ a : A) sm += a;\n    return sm;\n}\n\n#define LB(c, x) distance((c).begin(),\
+    \ lower_bound(all(c), (x)))\n#define UB(c, x) distance((c).begin(), upper_bound(all(c),\
+    \ (x)))\n#define UNIQUE(x) sort(all(x)), x.erase(unique(all(x)), x.end()), x.shrink_to_fit()\n\
+    \ntemplate <class T, class S>\ninline bool chmax(T& a, const S& b) {\n    return\
+    \ (a < b ? a = b, 1 : 0);\n}\ntemplate <class T, class S>\ninline bool chmin(T&\
+    \ a, const S& b) {\n    return (a > b ? a = b, 1 : 0);\n}\n\n// ? \u306F -1\n\
+    vc<int> s_to_vi(const string& S, char first_char) {\n    vc<int> A(S.size());\n\
+    \    FOR(i, S.size()) {\n        A[i] = (S[i] != '?' ? S[i] - first_char : -1);\n\
+    \    }\n    return A;\n}\n\ntemplate <typename T, typename U>\nvector<T> cumsum(vector<U>&\
+    \ A, int off = 1) {\n    int N = A.size();\n    vector<T> B(N + 1);\n    FOR(i,\
+    \ N) {\n        B[i + 1] = B[i] + A[i];\n    }\n    if (off == 0) B.erase(B.begin());\n\
+    \    return B;\n}\n\ntemplate <typename T>\nvector<int> argsort(const vector<T>&\
+    \ A) {\n    vector<int> ids(A.size());\n    iota(all(ids), 0);\n    sort(all(ids),\
+    \ [&](int i, int j) { return (A[i] == A[j] ? i < j : A[i] < A[j]); });\n    return\
+    \ ids;\n}\n\n// A[I[0]], A[I[1]], ...\ntemplate <typename T>\nvc<T> rearrange(const\
+    \ vc<T>& A, const vc<int>& I) {\n    vc<T> B(I.size());\n    FOR(i, I.size())\
+    \ B[i] = A[I[i]];\n    return B;\n}\n\ntemplate <class... T>\nconstexpr auto min(T...\
+    \ a) {\n    return min(initializer_list<common_type_t<T...>>{a...});\n}\ntemplate\
+    \ <class... T>\nconstexpr auto max(T... a) {\n    return max(initializer_list<common_type_t<T...>>{a...});\n\
     }\n\ntemplate <class... Ts>\nbool scan(Ts&... values) {\n    return m1une::template_io::input().read(values...);\n\
     }\n\ntemplate <class... Ts>\nvoid print(const Ts&... values) {\n    m1une::template_io::output().println(values...);\n\
     }\ntemplate <class Matrix>\nvoid print_aligned(const Matrix& matrix) {\n    m1une::template_io::output().println_aligned(matrix);\n\
@@ -455,12 +473,13 @@ data:
   - pch.hpp
   - template.hpp
   - math/integer_division.hpp
+  - utilities/bitstring.hpp
   - utilities/fast_io.hpp
   - algo/sequence/inversion_count.hpp
   isVerificationFile: false
   path: examples/stress/main.cpp
   requiredBy: []
-  timestamp: '2026-12-20 18:06:21+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: examples/stress/main.cpp

@@ -1,6 +1,9 @@
 ---
 data:
-  _extendedDependsOn: []
+  _extendedDependsOn:
+  - icon: ':heavy_check_mark:'
+    path: ds/detail/fenwick_value.hpp
+    title: ds/detail/fenwick_value.hpp
   _extendedRequiredBy:
   - icon: ':warning:'
     path: benchmarks/library.cpp
@@ -18,6 +21,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/algo/offline/mo.test.cpp
     title: verify/algo/offline/mo.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/algo/offline/parallel_binary_search.test.cpp
+    title: verify/algo/offline/parallel_binary_search.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/fenwick_tree.test.cpp
     title: verify/ds/range_query/fenwick_tree.test.cpp
@@ -55,74 +61,84 @@ data:
     links: []
   bundledCode: "#line 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#include <bit>\n\
     #include <cassert>\n#include <cstddef>\n#include <limits>\n#include <vector>\n\
-    \nnamespace m1une {\nnamespace ds {\n\ntemplate <typename T>\nstruct FenwickTree\
-    \ {\n   private:\n    // The unsuccessful lower_bound result n + 1 must fit in\
-    \ int.\n    static int checked_size(std::size_t n) {\n        assert(n < std::numeric_limits<int>::max());\n\
-    \        return int(n);\n    }\n\n    int _n;\n    int _max_power;\n    std::vector<T>\
-    \ _data;\n\n    T prefix_sum(int r) const {\n        T result{};\n        const\
-    \ T* data = _data.data();\n        while (r > 0) {\n            result += data[r];\n\
+    \n#line 1 \"ds/detail/fenwick_value.hpp\"\n\n\n\n#include <type_traits>\n\nnamespace\
+    \ m1une::ds::detail {\n\n// Signed Fenwick cells and partial sums can exceed T\
+    \ before cancellation.\n// Compute modulo 2^w and convert back to T only at the\
+    \ public boundary.\ntemplate <class T, bool = std::is_integral_v<T> && std::is_signed_v<T>>\n\
+    struct FenwickValue {\n    using type = T;\n};\n\ntemplate <class T>\nstruct FenwickValue<T,\
+    \ true> {\n    using type = std::make_unsigned_t<T>;\n};\n\n}  // namespace m1une::ds::detail\n\
+    \n\n#line 11 \"ds/range_query/fenwick_tree.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ ds {\n\ntemplate <typename T>\nstruct FenwickTree {\n   private:\n    using\
+    \ Cell = typename detail::FenwickValue<T>::type;\n    // The unsuccessful lower_bound\
+    \ result n + 1 must fit in int.\n    static int checked_size(std::size_t n) {\n\
+    \        assert(n < std::numeric_limits<int>::max());\n        return int(n);\n\
+    \    }\n\n    int _n;\n    int _max_power;\n    std::vector<Cell> _data;\n\n \
+    \   Cell prefix_sum(int r) const {\n        Cell result{};\n        const Cell*\
+    \ data = _data.data();\n        while (r > 0) {\n            result += data[r];\n\
     \            r -= r & -r;\n        }\n        return result;\n    }\n\n   public:\n\
     \    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit FenwickTree(int n)\n\
     \        : _n(checked_size(n)), _max_power(std::bit_floor(unsigned(_n))),\n  \
-    \        _data(_n + 1, T{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
+    \        _data(_n + 1, Cell{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
     \ a)\n        : _n(checked_size(a.size())),\n          _max_power(std::bit_floor(unsigned(_n))),\n\
-    \          _data(a.size() + 1, T{}) {\n        for (unsigned i = 1; i <= unsigned(_n);\
+    \          _data(a.size() + 1, Cell{}) {\n        for (unsigned i = 1; i <= unsigned(_n);\
     \ ++i) {\n            _data[i] += a[i - 1];\n            const unsigned p = i\
     \ + (i & -i);\n            if (p <= unsigned(_n)) {\n                _data[p]\
     \ += _data[i];\n            }\n        }\n    }\n\n    int size() const {\n  \
     \      return _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n\
     \    }\n\n    // Adds `x` to the element at zero-based index `p`.\n    void add(int\
     \ p, const T& x) {\n        assert(0 <= p && p < _n);\n        unsigned i = unsigned(p)\
-    \ + 1;\n        T* data = _data.data();\n        while (i <= unsigned(_n)) {\n\
-    \            data[i] += x;\n            i += i & -i;\n        }\n    }\n\n   \
-    \ // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
+    \ + 1;\n        Cell* data = _data.data();\n        while (i <= unsigned(_n))\
+    \ {\n            data[i] += x;\n            i += i & -i;\n        }\n    }\n\n\
+    \    // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
     \ {\n        assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\
     \n    // Returns the sum of elements in the range [l, r).\n    T sum(int l, int\
     \ r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r)\
     \ - prefix_sum(l);\n    }\n\n    // Returns the minimum index `r` such that the\
     \ sum of [0, r) >= w.\n    // Requires all elements in the tree to be non-negative.\n\
-    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        int\
-    \ x = 0;\n        const T* data = _data.data();\n        for (int k = _max_power;\
-    \ k > 0; k >>= 1) {\n            if (x + k <= _n && data[x + k] < w) {\n     \
-    \           w -= data[x + k];\n                x += k;\n            }\n      \
-    \  }\n        return x + 1;\n    }\n};\n\n}  // namespace ds\n}  // namespace\
-    \ m1une\n\n\n"
+    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        Cell\
+    \ target = w;\n        int x = 0;\n        const Cell* data = _data.data();\n\
+    \        for (int k = _max_power; k > 0; k >>= 1) {\n            if (x + k <=\
+    \ _n && data[x + k] < target) {\n                target -= data[x + k];\n    \
+    \            x += k;\n            }\n        }\n        return x + 1;\n    }\n\
+    };\n\n}  // namespace ds\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_DS_FENWICK_TREE_HPP\n#define M1UNE_DS_FENWICK_TREE_HPP 1\n\n\
     #include <bit>\n#include <cassert>\n#include <cstddef>\n#include <limits>\n#include\
-    \ <vector>\n\nnamespace m1une {\nnamespace ds {\n\ntemplate <typename T>\nstruct\
-    \ FenwickTree {\n   private:\n    // The unsuccessful lower_bound result n + 1\
-    \ must fit in int.\n    static int checked_size(std::size_t n) {\n        assert(n\
-    \ < std::numeric_limits<int>::max());\n        return int(n);\n    }\n\n    int\
-    \ _n;\n    int _max_power;\n    std::vector<T> _data;\n\n    T prefix_sum(int\
-    \ r) const {\n        T result{};\n        const T* data = _data.data();\n   \
-    \     while (r > 0) {\n            result += data[r];\n            r -= r & -r;\n\
-    \        }\n        return result;\n    }\n\n   public:\n    FenwickTree() : _n(0),\
-    \ _max_power(0) {}\n\n    explicit FenwickTree(int n)\n        : _n(checked_size(n)),\
-    \ _max_power(std::bit_floor(unsigned(_n))),\n          _data(_n + 1, T{}) {}\n\
-    \n    explicit FenwickTree(const std::vector<T>& a)\n        : _n(checked_size(a.size())),\n\
-    \          _max_power(std::bit_floor(unsigned(_n))),\n          _data(a.size()\
-    \ + 1, T{}) {\n        for (unsigned i = 1; i <= unsigned(_n); ++i) {\n      \
-    \      _data[i] += a[i - 1];\n            const unsigned p = i + (i & -i);\n \
-    \           if (p <= unsigned(_n)) {\n                _data[p] += _data[i];\n\
-    \            }\n        }\n    }\n\n    int size() const {\n        return _n;\n\
-    \    }\n\n    bool empty() const {\n        return _n == 0;\n    }\n\n    // Adds\
-    \ `x` to the element at zero-based index `p`.\n    void add(int p, const T& x)\
-    \ {\n        assert(0 <= p && p < _n);\n        unsigned i = unsigned(p) + 1;\n\
-    \        T* data = _data.data();\n        while (i <= unsigned(_n)) {\n      \
-    \      data[i] += x;\n            i += i & -i;\n        }\n    }\n\n    // Returns\
-    \ the sum of elements in the range [0, r).\n    T sum(int r) const {\n       \
-    \ assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\n    // Returns\
-    \ the sum of elements in the range [l, r).\n    T sum(int l, int r) const {\n\
-    \        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r) -\
-    \ prefix_sum(l);\n    }\n\n    // Returns the minimum index `r` such that the\
+    \ <vector>\n\n#include \"../detail/fenwick_value.hpp\"\n\nnamespace m1une {\n\
+    namespace ds {\n\ntemplate <typename T>\nstruct FenwickTree {\n   private:\n \
+    \   using Cell = typename detail::FenwickValue<T>::type;\n    // The unsuccessful\
+    \ lower_bound result n + 1 must fit in int.\n    static int checked_size(std::size_t\
+    \ n) {\n        assert(n < std::numeric_limits<int>::max());\n        return int(n);\n\
+    \    }\n\n    int _n;\n    int _max_power;\n    std::vector<Cell> _data;\n\n \
+    \   Cell prefix_sum(int r) const {\n        Cell result{};\n        const Cell*\
+    \ data = _data.data();\n        while (r > 0) {\n            result += data[r];\n\
+    \            r -= r & -r;\n        }\n        return result;\n    }\n\n   public:\n\
+    \    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit FenwickTree(int n)\n\
+    \        : _n(checked_size(n)), _max_power(std::bit_floor(unsigned(_n))),\n  \
+    \        _data(_n + 1, Cell{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
+    \ a)\n        : _n(checked_size(a.size())),\n          _max_power(std::bit_floor(unsigned(_n))),\n\
+    \          _data(a.size() + 1, Cell{}) {\n        for (unsigned i = 1; i <= unsigned(_n);\
+    \ ++i) {\n            _data[i] += a[i - 1];\n            const unsigned p = i\
+    \ + (i & -i);\n            if (p <= unsigned(_n)) {\n                _data[p]\
+    \ += _data[i];\n            }\n        }\n    }\n\n    int size() const {\n  \
+    \      return _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n\
+    \    }\n\n    // Adds `x` to the element at zero-based index `p`.\n    void add(int\
+    \ p, const T& x) {\n        assert(0 <= p && p < _n);\n        unsigned i = unsigned(p)\
+    \ + 1;\n        Cell* data = _data.data();\n        while (i <= unsigned(_n))\
+    \ {\n            data[i] += x;\n            i += i & -i;\n        }\n    }\n\n\
+    \    // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
+    \ {\n        assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\
+    \n    // Returns the sum of elements in the range [l, r).\n    T sum(int l, int\
+    \ r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r)\
+    \ - prefix_sum(l);\n    }\n\n    // Returns the minimum index `r` such that the\
     \ sum of [0, r) >= w.\n    // Requires all elements in the tree to be non-negative.\n\
-    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        int\
-    \ x = 0;\n        const T* data = _data.data();\n        for (int k = _max_power;\
-    \ k > 0; k >>= 1) {\n            if (x + k <= _n && data[x + k] < w) {\n     \
-    \           w -= data[x + k];\n                x += k;\n            }\n      \
-    \  }\n        return x + 1;\n    }\n};\n\n}  // namespace ds\n}  // namespace\
-    \ m1une\n\n#endif  // M1UNE_DS_FENWICK_TREE_HPP\n"
-  dependsOn: []
+    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        Cell\
+    \ target = w;\n        int x = 0;\n        const Cell* data = _data.data();\n\
+    \        for (int k = _max_power; k > 0; k >>= 1) {\n            if (x + k <=\
+    \ _n && data[x + k] < target) {\n                target -= data[x + k];\n    \
+    \            x += k;\n            }\n        }\n        return x + 1;\n    }\n\
+    };\n\n}  // namespace ds\n}  // namespace m1une\n\n#endif  // M1UNE_DS_FENWICK_TREE_HPP\n"
+  dependsOn:
+  - ds/detail/fenwick_value.hpp
   isVerificationFile: false
   path: ds/range_query/fenwick_tree.hpp
   requiredBy:
@@ -130,7 +146,7 @@ data:
   - benchmarks/library.cpp
   - geometry/all.hpp
   - geometry/manhattan_segment_intersections.hpp
-  timestamp: '2026-12-22 20:41:11+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/segtree/segment_tree_over_time.test.cpp
@@ -142,6 +158,7 @@ data:
   - verify/geometry/centroid.test.cpp
   - verify/geometry/rational.test.cpp
   - verify/algo/offline/mo.test.cpp
+  - verify/algo/offline/parallel_binary_search.test.cpp
   - verify/graph/tree/dsu_on_tree.test.cpp
   - verify/graph/tree/vertex_add_subtree_sum.test.cpp
 documentation_of: ds/range_query/fenwick_tree.hpp
@@ -164,9 +181,11 @@ Indices are zero-based and range queries use half-open intervals `[l, r)`.
 
 The array length satisfies `0 <= N < INT_MAX` so that `N + 1` fits in `int`. `T{}` must be zero; prefix sums and updates use `+=`,
 and range sums use subtraction. Addition must form a commutative group for
-arbitrary signed updates and range sums. All intermediate sums must fit in `T`.
+arbitrary signed updates and range sums. For built-in signed integers, cells and partial sums use same-width unsigned
+arithmetic. Each requested sum must fit in `T`. For other types, the usual
+arithmetic rules of `T` apply.
 
-`lower_bound(w)` has extra requirements: values must be nonnegative, and `T`
+`lower_bound(w)` requires nonnegative values, a total sum representable by `T`, and `T`
 must support the comparisons and subtraction used by the search. Its return
 value is a **prefix length**, which can be $N + 1$ when no prefix reaches `w`.
 Ordinary sums and updates do not require an ordering, so they also work with

@@ -1,6 +1,9 @@
 ---
 data:
-  _extendedDependsOn: []
+  _extendedDependsOn:
+  - icon: ':heavy_check_mark:'
+    path: ds/detail/fenwick_value.hpp
+    title: ds/detail/fenwick_value.hpp
   _extendedRequiredBy: []
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
@@ -13,138 +16,150 @@ data:
     links: []
   bundledCode: "#line 1 \"ds/range_query/fenwick_tree_2d.hpp\"\n\n\n\n#include <algorithm>\n\
     #include <cassert>\n#include <cstddef>\n#include <tuple>\n#include <utility>\n\
-    #include <vector>\n\nnamespace m1une {\nnamespace ds {\n\ntemplate <class T, class\
-    \ X = int, class Y = X>\nclass FenwickTree2D {\n   public:\n    using value_type\
-    \ = T;\n    using point_type = std::pair<X, Y>;\n    using weighted_point_type\
-    \ = std::tuple<X, Y, T>;\n\n   private:\n    std::vector<point_type> _points;\n\
-    \    std::vector<X> _xs;\n    std::vector<std::vector<Y>> _ys;\n    std::vector<std::vector<T>>\
-    \ _data;\n\n    static std::vector<point_type> normalize_points(\n        std::vector<point_type>\
-    \ points\n    ) {\n        std::sort(points.begin(), points.end());\n        points.erase(std::unique(points.begin(),\
-    \ points.end()), points.end());\n        return points;\n    }\n\n    T prefix_sum_by_x_count(int\
-    \ x_count, const Y& y_upper) const {\n        T result{};\n        for (int x_index\
-    \ = x_count; x_index > 0; x_index -= x_index & -x_index) {\n            const\
-    \ std::vector<Y>& ys = _ys[std::size_t(x_index)];\n            int y_index = int(\n\
-    \                std::lower_bound(ys.begin(), ys.end(), y_upper) - ys.begin()\n\
-    \            );\n            const std::vector<T>& data = _data[std::size_t(x_index)];\n\
-    \            while (y_index > 0) {\n                result += data[std::size_t(y_index)];\n\
+    #include <vector>\n\n#line 1 \"ds/detail/fenwick_value.hpp\"\n\n\n\n#include <type_traits>\n\
+    \nnamespace m1une::ds::detail {\n\n// Signed Fenwick cells and partial sums can\
+    \ exceed T before cancellation.\n// Compute modulo 2^w and convert back to T only\
+    \ at the public boundary.\ntemplate <class T, bool = std::is_integral_v<T> &&\
+    \ std::is_signed_v<T>>\nstruct FenwickValue {\n    using type = T;\n};\n\ntemplate\
+    \ <class T>\nstruct FenwickValue<T, true> {\n    using type = std::make_unsigned_t<T>;\n\
+    };\n\n}  // namespace m1une::ds::detail\n\n\n#line 12 \"ds/range_query/fenwick_tree_2d.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <class T, class X = int, class\
+    \ Y = X>\nclass FenwickTree2D {\n   public:\n    using value_type = T;\n    using\
+    \ point_type = std::pair<X, Y>;\n    using weighted_point_type = std::tuple<X,\
+    \ Y, T>;\n\n   private:\n    using Cell = typename detail::FenwickValue<T>::type;\n\
+    \    std::vector<point_type> _points;\n    std::vector<X> _xs;\n    std::vector<std::vector<Y>>\
+    \ _ys;\n    std::vector<std::vector<Cell>> _data;\n\n    static std::vector<point_type>\
+    \ normalize_points(\n        std::vector<point_type> points\n    ) {\n       \
+    \ std::sort(points.begin(), points.end());\n        points.erase(std::unique(points.begin(),\
+    \ points.end()), points.end());\n        return points;\n    }\n\n    Cell prefix_sum_by_x_count(std::size_t\
+    \ x_count, const Y& y_upper) const {\n        Cell result{};\n        for (std::size_t\
+    \ x_index = x_count; x_index > 0; x_index -= x_index & -x_index) {\n         \
+    \   const std::vector<Y>& ys = _ys[x_index];\n            std::size_t y_index\
+    \ = std::size_t(\n                std::lower_bound(ys.begin(), ys.end(), y_upper)\
+    \ - ys.begin()\n            );\n            const std::vector<Cell>& data = _data[x_index];\n\
+    \            while (y_index > 0) {\n                result += data[y_index];\n\
     \                y_index -= y_index & -y_index;\n            }\n        }\n  \
-    \      return result;\n    }\n\n    T prefix_sum(const X& x_upper, const Y& y_upper)\
-    \ const {\n        const int x_count = int(\n            std::lower_bound(_xs.begin(),\
-    \ _xs.end(), x_upper) - _xs.begin()\n        );\n        return prefix_sum_by_x_count(x_count,\
-    \ y_upper);\n    }\n\n   public:\n    FenwickTree2D() : _ys(1), _data(1) {}\n\n\
-    \    explicit FenwickTree2D(std::vector<point_type> points) {\n        build(std::move(points));\n\
-    \    }\n\n    explicit FenwickTree2D(\n        const std::vector<weighted_point_type>&\
-    \ points\n    ) {\n        build(points);\n    }\n\n    void build(std::vector<point_type>\
-    \ points) {\n        _points = normalize_points(std::move(points));\n        _xs.clear();\n\
-    \        _xs.reserve(_points.size());\n        for (const auto& [x, y] : _points)\
-    \ {\n            (void)y;\n            if (_xs.empty() || _xs.back() != x) _xs.push_back(x);\n\
-    \        }\n\n        const int x_size = int(_xs.size());\n        _ys.assign(std::size_t(x_size\
-    \ + 1), {});\n        for (const auto& [x, y] : _points) {\n            int x_index\
-    \ = int(\n                std::lower_bound(_xs.begin(), _xs.end(), x) - _xs.begin()\n\
-    \            ) + 1;\n            while (x_index <= x_size) {\n               \
-    \ _ys[std::size_t(x_index)].push_back(y);\n                x_index += x_index\
-    \ & -x_index;\n            }\n        }\n\n        _data.assign(std::size_t(x_size\
-    \ + 1), {});\n        for (int x_index = 1; x_index <= x_size; x_index++) {\n\
-    \            std::vector<Y>& ys = _ys[std::size_t(x_index)];\n            std::sort(ys.begin(),\
+    \      return result;\n    }\n\n    Cell prefix_sum(const X& x_upper, const Y&\
+    \ y_upper) const {\n        const std::size_t x_count = std::size_t(\n       \
+    \     std::lower_bound(_xs.begin(), _xs.end(), x_upper) - _xs.begin()\n      \
+    \  );\n        return prefix_sum_by_x_count(x_count, y_upper);\n    }\n\n   public:\n\
+    \    FenwickTree2D() : _ys(1), _data(1) {}\n\n    explicit FenwickTree2D(std::vector<point_type>\
+    \ points) {\n        build(std::move(points));\n    }\n\n    explicit FenwickTree2D(\n\
+    \        const std::vector<weighted_point_type>& points\n    ) {\n        build(points);\n\
+    \    }\n\n    void build(std::vector<point_type> points) {\n        _points =\
+    \ normalize_points(std::move(points));\n        _xs.clear();\n        _xs.reserve(_points.size());\n\
+    \        for (const auto& [x, y] : _points) {\n            (void)y;\n        \
+    \    if (_xs.empty() || _xs.back() != x) _xs.push_back(x);\n        }\n\n    \
+    \    const std::size_t x_size = _xs.size();\n        _ys.assign(x_size + 1, {});\n\
+    \        for (const auto& [x, y] : _points) {\n            std::size_t x_index\
+    \ = std::size_t(\n                std::lower_bound(_xs.begin(), _xs.end(), x)\
+    \ - _xs.begin()\n            ) + 1;\n            while (x_index <= x_size) {\n\
+    \                _ys[x_index].push_back(y);\n                x_index += x_index\
+    \ & -x_index;\n            }\n        }\n\n        _data.assign(x_size + 1, {});\n\
+    \        for (std::size_t x_index = 1; x_index <= x_size; x_index++) {\n     \
+    \       std::vector<Y>& ys = _ys[x_index];\n            std::sort(ys.begin(),\
     \ ys.end());\n            ys.erase(std::unique(ys.begin(), ys.end()), ys.end());\n\
-    \            _data[std::size_t(x_index)].assign(ys.size() + 1, T{});\n       \
-    \ }\n    }\n\n    void build(const std::vector<weighted_point_type>& points) {\n\
-    \        std::vector<point_type> coordinates;\n        coordinates.reserve(points.size());\n\
-    \        for (const auto& [x, y, value] : points) {\n            (void)value;\n\
-    \            coordinates.emplace_back(x, y);\n        }\n        build(std::move(coordinates));\n\
-    \        for (const auto& [x, y, value] : points) add(x, y, value);\n    }\n\n\
-    \    int size() const {\n        return int(_points.size());\n    }\n\n    bool\
-    \ empty() const {\n        return _points.empty();\n    }\n\n    int x_size()\
-    \ const {\n        return int(_xs.size());\n    }\n\n    const std::vector<X>&\
-    \ xs() const {\n        return _xs;\n    }\n\n    bool contains_point(const X&\
-    \ x, const Y& y) const {\n        return std::binary_search(_points.begin(), _points.end(),\
-    \ point_type(x, y));\n    }\n\n    void add(const X& x, const Y& y, const T& value)\
-    \ {\n        assert(contains_point(x, y));\n        int x_index = int(\n     \
-    \       std::lower_bound(_xs.begin(), _xs.end(), x) - _xs.begin()\n        ) +\
-    \ 1;\n        while (x_index <= int(_xs.size())) {\n            const std::vector<Y>&\
-    \ ys = _ys[std::size_t(x_index)];\n            int y_index = int(\n          \
-    \      std::lower_bound(ys.begin(), ys.end(), y) - ys.begin()\n            ) +\
-    \ 1;\n            std::vector<T>& data = _data[std::size_t(x_index)];\n      \
-    \      while (y_index < int(data.size())) {\n                data[std::size_t(y_index)]\
-    \ += value;\n                y_index += y_index & -y_index;\n            }\n \
-    \           x_index += x_index & -x_index;\n        }\n    }\n\n    T sum(const\
-    \ X& x_upper, const Y& y_upper) const {\n        return prefix_sum(x_upper, y_upper);\n\
-    \    }\n\n    T sum(\n        const X& x_lower,\n        const X& x_upper,\n \
-    \       const Y& y_lower,\n        const Y& y_upper\n    ) const {\n        assert(!(x_upper\
+    \            _data[x_index].assign(ys.size() + 1, Cell{});\n        }\n    }\n\
+    \n    void build(const std::vector<weighted_point_type>& points) {\n        std::vector<point_type>\
+    \ coordinates;\n        coordinates.reserve(points.size());\n        for (const\
+    \ auto& [x, y, value] : points) {\n            (void)value;\n            coordinates.emplace_back(x,\
+    \ y);\n        }\n        build(std::move(coordinates));\n        for (const auto&\
+    \ [x, y, value] : points) add(x, y, value);\n    }\n\n    int size() const {\n\
+    \        return int(_points.size());\n    }\n\n    bool empty() const {\n    \
+    \    return _points.empty();\n    }\n\n    int x_size() const {\n        return\
+    \ int(_xs.size());\n    }\n\n    const std::vector<X>& xs() const {\n        return\
+    \ _xs;\n    }\n\n    bool contains_point(const X& x, const Y& y) const {\n   \
+    \     return std::binary_search(_points.begin(), _points.end(), point_type(x,\
+    \ y));\n    }\n\n    void add(const X& x, const Y& y, const T& value) {\n    \
+    \    assert(contains_point(x, y));\n        std::size_t x_index = std::size_t(\n\
+    \            std::lower_bound(_xs.begin(), _xs.end(), x) - _xs.begin()\n     \
+    \   ) + 1;\n        while (x_index <= _xs.size()) {\n            const std::vector<Y>&\
+    \ ys = _ys[x_index];\n            std::size_t y_index = std::size_t(\n       \
+    \         std::lower_bound(ys.begin(), ys.end(), y) - ys.begin()\n           \
+    \ ) + 1;\n            std::vector<Cell>& data = _data[x_index];\n            while\
+    \ (y_index < data.size()) {\n                data[y_index] += value;\n       \
+    \         y_index += y_index & -y_index;\n            }\n            x_index +=\
+    \ x_index & -x_index;\n        }\n    }\n\n    T sum(const X& x_upper, const Y&\
+    \ y_upper) const {\n        return prefix_sum(x_upper, y_upper);\n    }\n\n  \
+    \  T sum(\n        const X& x_lower,\n        const X& x_upper,\n        const\
+    \ Y& y_lower,\n        const Y& y_upper\n    ) const {\n        assert(!(x_upper\
     \ < x_lower));\n        assert(!(y_upper < y_lower));\n        return prefix_sum(x_upper,\
     \ y_upper) -\n               prefix_sum(x_lower, y_upper) -\n               prefix_sum(x_upper,\
     \ y_lower) +\n               prefix_sum(x_lower, y_lower);\n    }\n};\n\n}  //\
     \ namespace ds\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_DS_FENWICK_TREE_2D_HPP\n#define M1UNE_DS_FENWICK_TREE_2D_HPP\
     \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <cstddef>\n#include\
-    \ <tuple>\n#include <utility>\n#include <vector>\n\nnamespace m1une {\nnamespace\
-    \ ds {\n\ntemplate <class T, class X = int, class Y = X>\nclass FenwickTree2D\
-    \ {\n   public:\n    using value_type = T;\n    using point_type = std::pair<X,\
-    \ Y>;\n    using weighted_point_type = std::tuple<X, Y, T>;\n\n   private:\n \
-    \   std::vector<point_type> _points;\n    std::vector<X> _xs;\n    std::vector<std::vector<Y>>\
-    \ _ys;\n    std::vector<std::vector<T>> _data;\n\n    static std::vector<point_type>\
+    \ <tuple>\n#include <utility>\n#include <vector>\n\n#include \"../detail/fenwick_value.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <class T, class X = int, class\
+    \ Y = X>\nclass FenwickTree2D {\n   public:\n    using value_type = T;\n    using\
+    \ point_type = std::pair<X, Y>;\n    using weighted_point_type = std::tuple<X,\
+    \ Y, T>;\n\n   private:\n    using Cell = typename detail::FenwickValue<T>::type;\n\
+    \    std::vector<point_type> _points;\n    std::vector<X> _xs;\n    std::vector<std::vector<Y>>\
+    \ _ys;\n    std::vector<std::vector<Cell>> _data;\n\n    static std::vector<point_type>\
     \ normalize_points(\n        std::vector<point_type> points\n    ) {\n       \
     \ std::sort(points.begin(), points.end());\n        points.erase(std::unique(points.begin(),\
-    \ points.end()), points.end());\n        return points;\n    }\n\n    T prefix_sum_by_x_count(int\
-    \ x_count, const Y& y_upper) const {\n        T result{};\n        for (int x_index\
-    \ = x_count; x_index > 0; x_index -= x_index & -x_index) {\n            const\
-    \ std::vector<Y>& ys = _ys[std::size_t(x_index)];\n            int y_index = int(\n\
-    \                std::lower_bound(ys.begin(), ys.end(), y_upper) - ys.begin()\n\
-    \            );\n            const std::vector<T>& data = _data[std::size_t(x_index)];\n\
-    \            while (y_index > 0) {\n                result += data[std::size_t(y_index)];\n\
+    \ points.end()), points.end());\n        return points;\n    }\n\n    Cell prefix_sum_by_x_count(std::size_t\
+    \ x_count, const Y& y_upper) const {\n        Cell result{};\n        for (std::size_t\
+    \ x_index = x_count; x_index > 0; x_index -= x_index & -x_index) {\n         \
+    \   const std::vector<Y>& ys = _ys[x_index];\n            std::size_t y_index\
+    \ = std::size_t(\n                std::lower_bound(ys.begin(), ys.end(), y_upper)\
+    \ - ys.begin()\n            );\n            const std::vector<Cell>& data = _data[x_index];\n\
+    \            while (y_index > 0) {\n                result += data[y_index];\n\
     \                y_index -= y_index & -y_index;\n            }\n        }\n  \
-    \      return result;\n    }\n\n    T prefix_sum(const X& x_upper, const Y& y_upper)\
-    \ const {\n        const int x_count = int(\n            std::lower_bound(_xs.begin(),\
-    \ _xs.end(), x_upper) - _xs.begin()\n        );\n        return prefix_sum_by_x_count(x_count,\
-    \ y_upper);\n    }\n\n   public:\n    FenwickTree2D() : _ys(1), _data(1) {}\n\n\
-    \    explicit FenwickTree2D(std::vector<point_type> points) {\n        build(std::move(points));\n\
-    \    }\n\n    explicit FenwickTree2D(\n        const std::vector<weighted_point_type>&\
-    \ points\n    ) {\n        build(points);\n    }\n\n    void build(std::vector<point_type>\
-    \ points) {\n        _points = normalize_points(std::move(points));\n        _xs.clear();\n\
-    \        _xs.reserve(_points.size());\n        for (const auto& [x, y] : _points)\
-    \ {\n            (void)y;\n            if (_xs.empty() || _xs.back() != x) _xs.push_back(x);\n\
-    \        }\n\n        const int x_size = int(_xs.size());\n        _ys.assign(std::size_t(x_size\
-    \ + 1), {});\n        for (const auto& [x, y] : _points) {\n            int x_index\
-    \ = int(\n                std::lower_bound(_xs.begin(), _xs.end(), x) - _xs.begin()\n\
-    \            ) + 1;\n            while (x_index <= x_size) {\n               \
-    \ _ys[std::size_t(x_index)].push_back(y);\n                x_index += x_index\
-    \ & -x_index;\n            }\n        }\n\n        _data.assign(std::size_t(x_size\
-    \ + 1), {});\n        for (int x_index = 1; x_index <= x_size; x_index++) {\n\
-    \            std::vector<Y>& ys = _ys[std::size_t(x_index)];\n            std::sort(ys.begin(),\
+    \      return result;\n    }\n\n    Cell prefix_sum(const X& x_upper, const Y&\
+    \ y_upper) const {\n        const std::size_t x_count = std::size_t(\n       \
+    \     std::lower_bound(_xs.begin(), _xs.end(), x_upper) - _xs.begin()\n      \
+    \  );\n        return prefix_sum_by_x_count(x_count, y_upper);\n    }\n\n   public:\n\
+    \    FenwickTree2D() : _ys(1), _data(1) {}\n\n    explicit FenwickTree2D(std::vector<point_type>\
+    \ points) {\n        build(std::move(points));\n    }\n\n    explicit FenwickTree2D(\n\
+    \        const std::vector<weighted_point_type>& points\n    ) {\n        build(points);\n\
+    \    }\n\n    void build(std::vector<point_type> points) {\n        _points =\
+    \ normalize_points(std::move(points));\n        _xs.clear();\n        _xs.reserve(_points.size());\n\
+    \        for (const auto& [x, y] : _points) {\n            (void)y;\n        \
+    \    if (_xs.empty() || _xs.back() != x) _xs.push_back(x);\n        }\n\n    \
+    \    const std::size_t x_size = _xs.size();\n        _ys.assign(x_size + 1, {});\n\
+    \        for (const auto& [x, y] : _points) {\n            std::size_t x_index\
+    \ = std::size_t(\n                std::lower_bound(_xs.begin(), _xs.end(), x)\
+    \ - _xs.begin()\n            ) + 1;\n            while (x_index <= x_size) {\n\
+    \                _ys[x_index].push_back(y);\n                x_index += x_index\
+    \ & -x_index;\n            }\n        }\n\n        _data.assign(x_size + 1, {});\n\
+    \        for (std::size_t x_index = 1; x_index <= x_size; x_index++) {\n     \
+    \       std::vector<Y>& ys = _ys[x_index];\n            std::sort(ys.begin(),\
     \ ys.end());\n            ys.erase(std::unique(ys.begin(), ys.end()), ys.end());\n\
-    \            _data[std::size_t(x_index)].assign(ys.size() + 1, T{});\n       \
-    \ }\n    }\n\n    void build(const std::vector<weighted_point_type>& points) {\n\
-    \        std::vector<point_type> coordinates;\n        coordinates.reserve(points.size());\n\
-    \        for (const auto& [x, y, value] : points) {\n            (void)value;\n\
-    \            coordinates.emplace_back(x, y);\n        }\n        build(std::move(coordinates));\n\
-    \        for (const auto& [x, y, value] : points) add(x, y, value);\n    }\n\n\
-    \    int size() const {\n        return int(_points.size());\n    }\n\n    bool\
-    \ empty() const {\n        return _points.empty();\n    }\n\n    int x_size()\
-    \ const {\n        return int(_xs.size());\n    }\n\n    const std::vector<X>&\
-    \ xs() const {\n        return _xs;\n    }\n\n    bool contains_point(const X&\
-    \ x, const Y& y) const {\n        return std::binary_search(_points.begin(), _points.end(),\
-    \ point_type(x, y));\n    }\n\n    void add(const X& x, const Y& y, const T& value)\
-    \ {\n        assert(contains_point(x, y));\n        int x_index = int(\n     \
-    \       std::lower_bound(_xs.begin(), _xs.end(), x) - _xs.begin()\n        ) +\
-    \ 1;\n        while (x_index <= int(_xs.size())) {\n            const std::vector<Y>&\
-    \ ys = _ys[std::size_t(x_index)];\n            int y_index = int(\n          \
-    \      std::lower_bound(ys.begin(), ys.end(), y) - ys.begin()\n            ) +\
-    \ 1;\n            std::vector<T>& data = _data[std::size_t(x_index)];\n      \
-    \      while (y_index < int(data.size())) {\n                data[std::size_t(y_index)]\
-    \ += value;\n                y_index += y_index & -y_index;\n            }\n \
-    \           x_index += x_index & -x_index;\n        }\n    }\n\n    T sum(const\
-    \ X& x_upper, const Y& y_upper) const {\n        return prefix_sum(x_upper, y_upper);\n\
-    \    }\n\n    T sum(\n        const X& x_lower,\n        const X& x_upper,\n \
-    \       const Y& y_lower,\n        const Y& y_upper\n    ) const {\n        assert(!(x_upper\
+    \            _data[x_index].assign(ys.size() + 1, Cell{});\n        }\n    }\n\
+    \n    void build(const std::vector<weighted_point_type>& points) {\n        std::vector<point_type>\
+    \ coordinates;\n        coordinates.reserve(points.size());\n        for (const\
+    \ auto& [x, y, value] : points) {\n            (void)value;\n            coordinates.emplace_back(x,\
+    \ y);\n        }\n        build(std::move(coordinates));\n        for (const auto&\
+    \ [x, y, value] : points) add(x, y, value);\n    }\n\n    int size() const {\n\
+    \        return int(_points.size());\n    }\n\n    bool empty() const {\n    \
+    \    return _points.empty();\n    }\n\n    int x_size() const {\n        return\
+    \ int(_xs.size());\n    }\n\n    const std::vector<X>& xs() const {\n        return\
+    \ _xs;\n    }\n\n    bool contains_point(const X& x, const Y& y) const {\n   \
+    \     return std::binary_search(_points.begin(), _points.end(), point_type(x,\
+    \ y));\n    }\n\n    void add(const X& x, const Y& y, const T& value) {\n    \
+    \    assert(contains_point(x, y));\n        std::size_t x_index = std::size_t(\n\
+    \            std::lower_bound(_xs.begin(), _xs.end(), x) - _xs.begin()\n     \
+    \   ) + 1;\n        while (x_index <= _xs.size()) {\n            const std::vector<Y>&\
+    \ ys = _ys[x_index];\n            std::size_t y_index = std::size_t(\n       \
+    \         std::lower_bound(ys.begin(), ys.end(), y) - ys.begin()\n           \
+    \ ) + 1;\n            std::vector<Cell>& data = _data[x_index];\n            while\
+    \ (y_index < data.size()) {\n                data[y_index] += value;\n       \
+    \         y_index += y_index & -y_index;\n            }\n            x_index +=\
+    \ x_index & -x_index;\n        }\n    }\n\n    T sum(const X& x_upper, const Y&\
+    \ y_upper) const {\n        return prefix_sum(x_upper, y_upper);\n    }\n\n  \
+    \  T sum(\n        const X& x_lower,\n        const X& x_upper,\n        const\
+    \ Y& y_lower,\n        const Y& y_upper\n    ) const {\n        assert(!(x_upper\
     \ < x_lower));\n        assert(!(y_upper < y_lower));\n        return prefix_sum(x_upper,\
     \ y_upper) -\n               prefix_sum(x_lower, y_upper) -\n               prefix_sum(x_upper,\
     \ y_lower) +\n               prefix_sum(x_lower, y_lower);\n    }\n};\n\n}  //\
     \ namespace ds\n}  // namespace m1une\n\n#endif  // M1UNE_DS_FENWICK_TREE_2D_HPP\n"
-  dependsOn: []
+  dependsOn:
+  - ds/detail/fenwick_value.hpp
   isVerificationFile: false
   path: ds/range_query/fenwick_tree_2d.hpp
   requiredBy: []
-  timestamp: '2026-07-13 05:35:46+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/range_query/fenwick_tree_2d.test.cpp
@@ -177,6 +192,10 @@ class FenwickTree2D;
   and subtraction.
 * `X` and `Y` are the coordinate types and must be sortable and
   equality-comparable.
+
+With built-in signed integers, the tree evaluates cell updates, prefix sums
+and inclusion-exclusion in the corresponding unsigned type. Only the requested
+sum needs to fit in `T`. Each registered coordinate count must fit in `int`.
 
 The class is in `m1une::ds` and provides these aliases:
 

@@ -32,8 +32,8 @@ data:
     \ g;\n    }\n\n    static constexpr value_type mapping(const operator_type& f,\
     \ const value_type& x) {\n        return mapping(f, x, 0);\n    }\n\n    static\
     \ constexpr value_type mapping(const operator_type& f, const value_type& x, long\
-    \ long ord) {\n        if (!f.has_value() || x.min_val == MinId) return x;\n\n\
-    \        T a = f.value().first;\n        T b = f.value().second;\n        T val_left\
+    \ long ord) {\n        if (!f.has_value() || x.size == 0) return x;\n\n      \
+    \  T a = f.value().first;\n        T b = f.value().second;\n        T val_left\
     \ = a * static_cast<T>(ord) + b;\n        T val_right = a * static_cast<T>(ord\
     \ + x.size - 1) + b;\n\n        return {std::min(val_left, val_right), std::max(val_left,\
     \ val_right), x.size};\n    }\n\n    static constexpr operator_type op_shift(const\
@@ -66,8 +66,8 @@ data:
     \ g;\n    }\n\n    static constexpr value_type mapping(const operator_type& f,\
     \ const value_type& x) {\n        return mapping(f, x, 0);\n    }\n\n    static\
     \ constexpr value_type mapping(const operator_type& f, const value_type& x, long\
-    \ long ord) {\n        if (!f.has_value() || x.min_val == MinId) return x;\n\n\
-    \        T a = f.value().first;\n        T b = f.value().second;\n        T val_left\
+    \ long ord) {\n        if (!f.has_value() || x.size == 0) return x;\n\n      \
+    \  T a = f.value().first;\n        T b = f.value().second;\n        T val_left\
     \ = a * static_cast<T>(ord) + b;\n        T val_right = a * static_cast<T>(ord\
     \ + x.size - 1) + b;\n\n        return {std::min(val_left, val_right), std::max(val_left,\
     \ val_right), x.size};\n    }\n\n    static constexpr operator_type op_shift(const\
@@ -83,7 +83,7 @@ data:
   isVerificationFile: false
   path: acted_monoid/range_ap_update_range_min_max.hpp
   requiredBy: []
-  timestamp: '2026-07-21 20:17:47+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/monoid/commutative_flags.test.cpp
@@ -104,6 +104,9 @@ The operator replaces existing elements with a linear function $f(i) = a \cdot i
 Unlike AP Addition (which cannot support Min/Max queries because the sum of an arbitrary curve and a line is unpredictable), AP **Update** completely overwrites the segment data with a perfectly straight line.
 
 Because a linear function is monotonic, the minimum and maximum values over any continuous range occur at the boundary endpoints. Therefore, by storing the segment `size`, the new Min/Max can be computed in $O(1)$ time by evaluating the local endpoints.
+
+An aggregate is empty exactly when `size == 0`. A range containing only
+`MinId` values still receives assignments. All computed endpoints must fit in `T`.
 
 ## Template Parameters
 

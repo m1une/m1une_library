@@ -99,51 +99,59 @@ data:
     \n\n\n\n#include <algorithm>\n#include <array>\n#include <cassert>\n#include <cstddef>\n\
     #include <iterator>\n#include <limits>\n#include <memory>\n#include <span>\n#include\
     \ <vector>\n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#line 5 \"string/detail/symbols.hpp\"\
-    \n#include <string_view>\n\nnamespace m1une::string::detail {\n\ntemplate <class\
-    \ Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence) {\n \
-    \   return sequence;\n}\n\n// A literal includes a trailing null in its array\
-    \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
-    template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
-    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n}  // namespace m1une::string::detail\n\
-    \n\n#line 15 \"string/aho_corasick.hpp\"\n\nnamespace m1une {\nnamespace string\
-    \ {\n\n// Aho-Corasick automaton for a contiguous character alphabet.\ntemplate\
-    \ <int AlphabetSize = 26, int FirstCharacter = 'a'>\nstruct AhoCorasick {\n  \
-    \  static_assert(0 < AlphabetSize);\n\n    using node_id = int;\n    static constexpr\
-    \ node_id null_node = -1;\n\n    struct Node {\n        // Completed automaton\
-    \ transitions. Valid after build().\n        std::array<node_id, AlphabetSize>\
-    \ next;\n        node_id failure;\n        node_id output_link;\n        node_id\
-    \ parent;\n        int parent_symbol;\n        int depth;\n        // Read-only\
-    \ lists packed into a single allocation by build().\n        std::span<const node_id>\
-    \ children;\n        std::span<const node_id> failure_children;\n        std::span<const\
-    \ int> pattern_ids;\n\n        Node(\n            node_id parent_value = null_node,\n\
-    \            int parent_symbol_value = -1,\n            int depth_value = 0\n\
-    \        ) : failure(0),\n            output_link(null_node),\n            parent(parent_value),\n\
-    \            parent_symbol(parent_symbol_value),\n            depth(depth_value)\
-    \ {\n            next.fill(null_node);\n        }\n    };\n\n   private:\n   \
-    \ std::vector<Node> _nodes;\n    std::vector<int> _pattern_length;\n    std::vector<node_id>\
-    \ _pattern_node;\n    std::vector<node_id> _bfs_order;\n    // Copies of a built\
-    \ automaton share only this immutable backing array.\n    std::shared_ptr<int[]>\
-    \ _links;\n    bool _built;\n\n    template <class Parent, class Item>\n    void\
-    \ pack_lists(std::span<const int> Node::*field, int count,\n                 \
-    \   Parent parent, Item item, std::vector<int>& offsets,\n                   \
-    \ int* data) {\n        std::fill(offsets.begin(), offsets.end(), 0);\n      \
-    \  for (int i = 0; i < count; ++i) ++offsets[parent(i)];\n        int offset =\
-    \ 0;\n        for (std::size_t v = 0; v < _nodes.size(); ++v) {\n            const\
-    \ int length = offsets[v];\n            _nodes[v].*field = std::span<const int>(data\
-    \ + offset, length);\n            offsets[v] = offset;\n            offset +=\
-    \ length;\n        }\n        for (int i = 0; i < count; ++i) data[offsets[parent(i)]++]\
-    \ = item(i);\n    }\n\n    template <class Symbol>\n    static int symbol_index(const\
-    \ Symbol& symbol) {\n        int index = int(symbol) - FirstCharacter;\n     \
-    \   assert(0 <= index && index < AlphabetSize);\n        return index;\n    }\n\
-    \n    node_id new_node(node_id parent, int parent_symbol) {\n        assert(_nodes.size()\
-    \ < std::size_t(std::numeric_limits<int>::max()));\n        assert(_nodes[parent].depth\
-    \ < std::numeric_limits<int>::max());\n        _nodes.emplace_back(parent, parent_symbol,\
-    \ _nodes[parent].depth + 1);\n        return int(_nodes.size()) - 1;\n    }\n\n\
-    \   public:\n    AhoCorasick() : _nodes(1), _built(false) {}\n\n    node_id root()\
-    \ const {\n        return 0;\n    }\n\n    bool built() const {\n        return\
-    \ _built;\n    }\n\n    int pattern_count() const {\n        return int(_pattern_length.size());\n\
-    \    }\n\n    int pattern_length(int pattern_id) const {\n        assert(0 <=\
-    \ pattern_id && pattern_id < pattern_count());\n        return _pattern_length[pattern_id];\n\
+    \n#include <string>\n#include <string_view>\n#include <type_traits>\n\nnamespace\
+    \ m1une::string::detail {\n\ntemplate <class Sequence>\nconstexpr const Sequence&\
+    \ symbols(const Sequence& sequence) {\n    return sequence;\n}\n\n// A literal\
+    \ includes a trailing null in its array extent. Keep embedded nulls\n// and all\
+    \ characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view\
+    \ symbols(const char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\\
+    0')};\n}\n\n// Match std::string and suffix_array for byte strings. Generic sequences\n\
+    // retain their element ordering, including vectors of signed characters.\ntemplate\
+    \ <class Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t\
+    \ i, std::size_t j) {\n    if constexpr (std::is_same_v<Sequence, std::string>\
+    \ ||\n                  std::is_same_v<Sequence, std::string_view>) {\n      \
+    \  return static_cast<unsigned char>(text[i]) < static_cast<unsigned char>(text[j]);\n\
+    \    } else {\n        return text[i] < text[j];\n    }\n}\n\n}  // namespace\
+    \ m1une::string::detail\n\n\n#line 15 \"string/aho_corasick.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace string {\n\n// Aho-Corasick automaton for a contiguous character\
+    \ alphabet.\ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\nstruct\
+    \ AhoCorasick {\n    static_assert(0 < AlphabetSize);\n\n    using node_id = int;\n\
+    \    static constexpr node_id null_node = -1;\n\n    struct Node {\n        //\
+    \ Completed automaton transitions. Valid after build().\n        std::array<node_id,\
+    \ AlphabetSize> next;\n        node_id failure;\n        node_id output_link;\n\
+    \        node_id parent;\n        int parent_symbol;\n        int depth;\n   \
+    \     // Read-only lists packed into a single allocation by build().\n       \
+    \ std::span<const node_id> children;\n        std::span<const node_id> failure_children;\n\
+    \        std::span<const int> pattern_ids;\n\n        Node(\n            node_id\
+    \ parent_value = null_node,\n            int parent_symbol_value = -1,\n     \
+    \       int depth_value = 0\n        ) : failure(0),\n            output_link(null_node),\n\
+    \            parent(parent_value),\n            parent_symbol(parent_symbol_value),\n\
+    \            depth(depth_value) {\n            next.fill(null_node);\n       \
+    \ }\n    };\n\n   private:\n    std::vector<Node> _nodes;\n    std::vector<int>\
+    \ _pattern_length;\n    std::vector<node_id> _pattern_node;\n    std::vector<node_id>\
+    \ _bfs_order;\n    // Copies of a built automaton share only this immutable backing\
+    \ array.\n    std::shared_ptr<int[]> _links;\n    bool _built;\n\n    template\
+    \ <class Parent, class Item>\n    void pack_lists(std::span<const int> Node::*field,\
+    \ int count,\n                    Parent parent, Item item, std::vector<int>&\
+    \ offsets,\n                    int* data) {\n        std::fill(offsets.begin(),\
+    \ offsets.end(), 0);\n        for (int i = 0; i < count; ++i) ++offsets[parent(i)];\n\
+    \        int offset = 0;\n        for (std::size_t v = 0; v < _nodes.size(); ++v)\
+    \ {\n            const int length = offsets[v];\n            _nodes[v].*field\
+    \ = std::span<const int>(data + offset, length);\n            offsets[v] = offset;\n\
+    \            offset += length;\n        }\n        for (int i = 0; i < count;\
+    \ ++i) data[offsets[parent(i)]++] = item(i);\n    }\n\n    template <class Symbol>\n\
+    \    static int symbol_index(const Symbol& symbol) {\n        int index = int(symbol)\
+    \ - FirstCharacter;\n        assert(0 <= index && index < AlphabetSize);\n   \
+    \     return index;\n    }\n\n    node_id new_node(node_id parent, int parent_symbol)\
+    \ {\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
+    \        assert(_nodes[parent].depth < std::numeric_limits<int>::max());\n   \
+    \     _nodes.emplace_back(parent, parent_symbol, _nodes[parent].depth + 1);\n\
+    \        return int(_nodes.size()) - 1;\n    }\n\n   public:\n    AhoCorasick()\
+    \ : _nodes(1), _built(false) {}\n\n    node_id root() const {\n        return\
+    \ 0;\n    }\n\n    bool built() const {\n        return _built;\n    }\n\n   \
+    \ int pattern_count() const {\n        return int(_pattern_length.size());\n \
+    \   }\n\n    int pattern_length(int pattern_id) const {\n        assert(0 <= pattern_id\
+    \ && pattern_id < pattern_count());\n        return _pattern_length[pattern_id];\n\
     \    }\n\n    node_id pattern_node(int pattern_id) const {\n        assert(0 <=\
     \ pattern_id && pattern_id < pattern_count());\n        return _pattern_node[pattern_id];\n\
     \    }\n\n    std::size_t node_count() const {\n        return _nodes.size();\n\
@@ -522,38 +530,37 @@ data:
     \ {\n        return levenshtein_distance_detail::solve_bounded(second, first,\
     \ max_distance);\n    }\n    return levenshtein_distance_detail::solve_bounded(first,\
     \ second, max_distance);\n}\n\n}  // namespace string\n}  // namespace m1une\n\
-    \n\n#line 1 \"string/longest_common_extension.hpp\"\n\n\n\n#line 6 \"string/longest_common_extension.hpp\"\
-    \n#include <string>\n#line 9 \"string/longest_common_extension.hpp\"\n\n#line\
-    \ 1 \"ds/range_query/linear_rmq.hpp\"\n\n\n\n#include <bit>\n#line 9 \"ds/range_query/linear_rmq.hpp\"\
-    \n\nnamespace m1une::ds {\n\ntemplate <class T>\nclass LinearRMQ {\n    std::vector<T>\
-    \ _values;\n    std::vector<unsigned> _mask;\n    std::vector<std::vector<int>>\
-    \ _table;\n    int _width = 1;\n\n    // Candidates are passed in interval order.\
-    \ Keep the first on ties.\n    int better(int a, int b) const {\n        return\
-    \ _values[b] < _values[a] ? b : a;\n    }\n\n    // The stack at r contains exactly\
-    \ the suffix minima of its block up to r.\n    int within(int base, int l, int\
-    \ r) const {\n        return base + std::countr_zero(_mask[r] & (~0u << (l - base)));\n\
-    \    }\n\n   public:\n    LinearRMQ() = default;\n\n    explicit LinearRMQ(std::vector<T>\
-    \ values) : _values(std::move(values)) {\n        assert(_values.size() <= std::numeric_limits<int>::max());\n\
-    \        if (empty()) return;\n        const int n = size();\n        _width =\
-    \ std::bit_width(unsigned(n));\n        _mask.resize(n);\n        const int blocks\
-    \ = (n - 1) / _width + 1;\n        const int levels = std::bit_width(unsigned(blocks));\n\
-    \        _table.reserve(levels);\n        auto& minima = _table.emplace_back();\n\
-    \        minima.reserve(blocks);\n        for (int base = 0; base < n; ) {\n \
-    \           unsigned stack = 0;\n            int i = base;\n            for (;\
-    \ i < n && i - base < _width; ++i) {\n                while (stack) {\n      \
-    \              const int top = int(std::bit_width(stack)) - 1;\n             \
-    \       if (!(_values[i] < _values[base + top])) break;\n                    stack\
-    \ ^= 1u << top;\n                }\n                stack |= 1u << (i - base);\n\
-    \                _mask[i] = stack;\n            }\n            minima.push_back(base\
-    \ + std::countr_zero(stack));\n            base = i;\n        }\n        // A\
-    \ sparse table over O(n / log n) block minima takes O(n) words.\n        for (int\
-    \ k = 1; k < levels; ++k) {\n            const int half = 1 << (k - 1);\n    \
-    \        const int count = blocks - (1 << k) + 1;\n            const auto& prev\
-    \ = _table[k - 1];\n            auto& row = _table.emplace_back();\n         \
-    \   row.reserve(count);\n            for (int i = 0; i < count; ++i) {\n     \
-    \           row.push_back(better(prev[i], prev[i + half]));\n            }\n \
-    \       }\n    }\n\n    int size() const { return int(_values.size()); }\n   \
-    \ bool empty() const { return _values.empty(); }\n\n    const std::vector<T>&\
+    \n\n#line 1 \"string/longest_common_extension.hpp\"\n\n\n\n#line 9 \"string/longest_common_extension.hpp\"\
+    \n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\n\n\n\n#include <bit>\n#line 9 \"\
+    ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\ntemplate <class T>\n\
+    class LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned> _mask;\n\
+    \    std::vector<std::vector<int>> _table;\n    int _width = 1;\n\n    // Candidates\
+    \ are passed in interval order. Keep the first on ties.\n    int better(int a,\
+    \ int b) const {\n        return _values[b] < _values[a] ? b : a;\n    }\n\n \
+    \   // The stack at r contains exactly the suffix minima of its block up to r.\n\
+    \    int within(int base, int l, int r) const {\n        return base + std::countr_zero(_mask[r]\
+    \ & (~0u << (l - base)));\n    }\n\n   public:\n    LinearRMQ() = default;\n\n\
+    \    explicit LinearRMQ(std::vector<T> values) : _values(std::move(values)) {\n\
+    \        assert(_values.size() <= std::numeric_limits<int>::max());\n        if\
+    \ (empty()) return;\n        const int n = size();\n        _width = std::bit_width(unsigned(n));\n\
+    \        _mask.resize(n);\n        const int blocks = (n - 1) / _width + 1;\n\
+    \        const int levels = std::bit_width(unsigned(blocks));\n        _table.reserve(levels);\n\
+    \        auto& minima = _table.emplace_back();\n        minima.reserve(blocks);\n\
+    \        for (int base = 0; base < n; ) {\n            unsigned stack = 0;\n \
+    \           int i = base;\n            for (; i < n && i - base < _width; ++i)\
+    \ {\n                while (stack) {\n                    const int top = int(std::bit_width(stack))\
+    \ - 1;\n                    if (!(_values[i] < _values[base + top])) break;\n\
+    \                    stack ^= 1u << top;\n                }\n                stack\
+    \ |= 1u << (i - base);\n                _mask[i] = stack;\n            }\n   \
+    \         minima.push_back(base + std::countr_zero(stack));\n            base\
+    \ = i;\n        }\n        // A sparse table over O(n / log n) block minima takes\
+    \ O(n) words.\n        for (int k = 1; k < levels; ++k) {\n            const int\
+    \ half = 1 << (k - 1);\n            const int count = blocks - (1 << k) + 1;\n\
+    \            const auto& prev = _table[k - 1];\n            auto& row = _table.emplace_back();\n\
+    \            row.reserve(count);\n            for (int i = 0; i < count; ++i)\
+    \ {\n                row.push_back(better(prev[i], prev[i + half]));\n       \
+    \     }\n        }\n    }\n\n    int size() const { return int(_values.size());\
+    \ }\n    bool empty() const { return _values.empty(); }\n\n    const std::vector<T>&\
     \ values() const { return _values; }\n\n    int argmin(int l, int r) const {\n\
     \        assert(0 <= l && l < r && r <= size());\n        const int a = l / _width,\
     \ b = (r - 1) / _width;\n        if (a == b) return within(a * _width, l, r -\
@@ -564,10 +571,9 @@ data:
     \ better(best, within(b * _width, b * _width, r - 1));\n    }\n\n    T prod(int\
     \ l, int r) const { return _values[argmin(l, r)]; }\n};\n\n}  // namespace m1une::ds\n\
     \n\n#line 1 \"string/suffix_array.hpp\"\n\n\n\n#line 7 \"string/suffix_array.hpp\"\
-    \n#include <numeric>\n#line 10 \"string/suffix_array.hpp\"\n#include <type_traits>\n\
-    #line 13 \"string/suffix_array.hpp\"\n\n#line 15 \"string/suffix_array.hpp\"\n\
-    \nnamespace m1une {\nnamespace string {\nnamespace detail {\n\n// Input ends in\
-    \ a unique 0. All other symbols lie in [1, alphabet).\ninline std::vector<int>\
+    \n#include <numeric>\n#line 13 \"string/suffix_array.hpp\"\n\n#line 15 \"string/suffix_array.hpp\"\
+    \n\nnamespace m1une {\nnamespace string {\nnamespace detail {\n\n// Input ends\
+    \ in a unique 0. All other symbols lie in [1, alphabet).\ninline std::vector<int>\
     \ induced_suffix_array(const std::vector<int>& s, int alphabet) {\n    assert(s.size()\
     \ <= std::numeric_limits<int>::max());\n    const int n = int(s.size());\n   \
     \ std::vector<int> sa(n);\n    if (n <= 40) {\n        std::iota(sa.begin(), sa.end(),\
@@ -783,34 +789,35 @@ data:
     \n\n\n\n#line 5 \"string/minimum_rotation.hpp\"\n\nnamespace m1une {\nnamespace\
     \ string {\n\n// Returns the smallest starting index of a lexicographically minimum\
     \ cyclic shift.\ntemplate <class Sequence>\nint minimum_cyclic_shift(const Sequence&\
-    \ sequence) {\n    const int size = int(detail::symbols(sequence).size());\n \
-    \   if (size == 0) return 0;\n\n    auto less = [&](int left, int right) {\n \
-    \       return sequence[left < size ? left : left - size] <\n               sequence[right\
-    \ < size ? right : right - size];\n    };\n\n    int answer = 0;\n    int start\
-    \ = 0;\n    while (start < size) {\n        answer = start;\n        int scan\
-    \ = start + 1;\n        int matched = start;\n        while (scan < 2 * size &&\
-    \ !less(scan, matched)) {\n            if (less(matched, scan)) {\n          \
-    \      matched = start;\n            } else {\n                matched++;\n  \
-    \          }\n            scan++;\n        }\n\n        const int period = scan\
-    \ - matched;\n        while (start <= matched) start += period;\n    }\n    return\
-    \ answer;\n}\n\n}  // namespace string\n}  // namespace m1une\n\n\n#line 8 \"\
-    string/lyndon_factorization.hpp\"\n\n#line 10 \"string/lyndon_factorization.hpp\"\
+    \ sequence) {\n    const auto& text = detail::symbols(sequence);\n    const std::size_t\
+    \ size = text.size();\n    if (size == 0) return 0;\n\n    auto less = [&](std::size_t\
+    \ left, std::size_t right) {\n        return detail::symbol_less(text, left <\
+    \ size ? left : left - size,\n                                   right < size\
+    \ ? right : right - size);\n    };\n\n    std::size_t answer = 0;\n    std::size_t\
+    \ start = 0;\n    while (start < size) {\n        answer = start;\n        std::size_t\
+    \ scan = start + 1;\n        std::size_t matched = start;\n        while (scan\
+    \ < 2 * size && !less(scan, matched)) {\n            if (less(matched, scan))\
+    \ {\n                matched = start;\n            } else {\n                matched++;\n\
+    \            }\n            scan++;\n        }\n\n        const std::size_t period\
+    \ = scan - matched;\n        while (start <= matched) start += period;\n    }\n\
+    \    return int(answer);\n}\n\n}  // namespace string\n}  // namespace m1une\n\
+    \n\n#line 8 \"string/lyndon_factorization.hpp\"\n\n#line 10 \"string/lyndon_factorization.hpp\"\
     \n\nnamespace m1une {\nnamespace string {\n\n// Returns boundaries 0 = a[0] <\
     \ a[1] < ... < a[k] = sequence.size()\n// of the Lyndon factorization.\ntemplate\
     \ <class Sequence>\nstd::vector<int> lyndon_factor_boundaries(const Sequence&\
-    \ sequence) {\n    int n = int(detail::symbols(sequence).size());\n    std::vector<int>\
-    \ boundaries;\n    boundaries.push_back(0);\n\n    int i = 0;\n    while (i <\
-    \ n) {\n        int j = i + 1;\n        int k = i;\n        while (j < n && !(sequence[j]\
-    \ < sequence[k])) {\n            if (sequence[k] < sequence[j]) {\n          \
-    \      k = i;\n            } else {\n                k++;\n            }\n   \
-    \         j++;\n        }\n\n        int length = j - k;\n        while (i <=\
-    \ k) {\n            i += length;\n            boundaries.push_back(i);\n     \
-    \   }\n    }\n    return boundaries;\n}\n\n// Returns half-open intervals [left,\
-    \ right) of the Lyndon factorization.\ntemplate <class Sequence>\nstd::vector<std::pair<int,\
-    \ int>> lyndon_factorization(const Sequence& sequence) {\n    std::vector<int>\
-    \ boundaries = lyndon_factor_boundaries(sequence);\n    std::vector<std::pair<int,\
-    \ int>> factors;\n    factors.reserve(boundaries.size() - 1);\n    for (int i\
-    \ = 0; i + 1 < int(boundaries.size()); i++) {\n        factors.emplace_back(boundaries[i],\
+    \ sequence) {\n    const auto& text = detail::symbols(sequence);\n    const int\
+    \ n = int(text.size());\n    std::vector<int> boundaries;\n    boundaries.push_back(0);\n\
+    \n    int i = 0;\n    while (i < n) {\n        int j = i + 1;\n        int k =\
+    \ i;\n        while (j < n && !detail::symbol_less(text, j, k)) {\n          \
+    \  if (detail::symbol_less(text, k, j)) {\n                k = i;\n          \
+    \  } else {\n                k++;\n            }\n            j++;\n        }\n\
+    \n        int length = j - k;\n        while (i <= k) {\n            i += length;\n\
+    \            boundaries.push_back(i);\n        }\n    }\n    return boundaries;\n\
+    }\n\n// Returns half-open intervals [left, right) of the Lyndon factorization.\n\
+    template <class Sequence>\nstd::vector<std::pair<int, int>> lyndon_factorization(const\
+    \ Sequence& sequence) {\n    std::vector<int> boundaries = lyndon_factor_boundaries(sequence);\n\
+    \    std::vector<std::pair<int, int>> factors;\n    factors.reserve(boundaries.size()\
+    \ - 1);\n    for (int i = 0; i + 1 < int(boundaries.size()); i++) {\n        factors.emplace_back(boundaries[i],\
     \ boundaries[i + 1]);\n    }\n    return factors;\n}\n\n}  // namespace string\n\
     }  // namespace m1une\n\n\n#line 1 \"string/manacher.hpp\"\n\n\n\n#line 7 \"string/manacher.hpp\"\
     \n\n#line 9 \"string/manacher.hpp\"\n\nnamespace m1une {\nnamespace string {\n\
@@ -934,7 +941,7 @@ data:
     \ 0 ? -1 : 0;\n        for_each_prefix(sequence, [&result](int length, int) {\n\
     \            result = length;\n        });\n        return result;\n    }\n};\n\
     \n}  // namespace string\n}  // namespace m1une\n\n\n#line 1 \"string/palindrome_lexicographical_order.hpp\"\
-    \n\n\n\n#line 9 \"string/palindrome_lexicographical_order.hpp\"\n\n#line 12 \"\
+    \n\n\n\n#line 9 \"string/palindrome_lexicographical_order.hpp\"\n\n#line 13 \"\
     string/palindrome_lexicographical_order.hpp\"\n\nnamespace m1une {\nnamespace\
     \ string {\n\n// Indexes the distinct nonempty palindromic substrings of one sequence.\n\
     template <\n    class Sequence = std::string,\n    int AlphabetSize = 26,\n  \
@@ -994,14 +1001,14 @@ data:
     \   assert(2 <= id && id < _eertree.node_count());\n        return _order_of_node[id];\n\
     \    }\n\n    node_id node_by_order(int order) const {\n        assert(0 <= order\
     \ && order < size());\n        return _nodes_in_order[order];\n    }\n\n    template\
-    \ <class Palindrome>\n    node_id find(const Palindrome& palindrome) const {\n\
-    \        const int length = int(palindrome.size());\n        if (length == 0)\
-    \ return eertree_type::null_node;\n        for (int i = 0; i < length / 2; i++)\
-    \ {\n            if (palindrome[i] != palindrome[length - 1 - i]) {\n        \
-    \        return eertree_type::null_node;\n            }\n        }\n\n       \
-    \ node_id id =\n            length & 1 ? eertree_type::odd_root : eertree_type::even_root;\n\
-    \        for (int i = (length - 1) / 2; i >= 0; i--) {\n            int symbol\
-    \ = symbol_index(palindrome[i]);\n            id = _eertree.node(id).next[symbol];\n\
+    \ <class Palindrome>\n    node_id find(const Palindrome& input) const {\n    \
+    \    const auto& palindrome = detail::symbols(input);\n        const int length\
+    \ = int(palindrome.size());\n        if (length == 0) return eertree_type::null_node;\n\
+    \        for (int i = 0; i < length / 2; i++) {\n            if (palindrome[i]\
+    \ != palindrome[length - 1 - i]) {\n                return eertree_type::null_node;\n\
+    \            }\n        }\n\n        node_id id =\n            length & 1 ? eertree_type::odd_root\
+    \ : eertree_type::even_root;\n        for (int i = (length - 1) / 2; i >= 0; i--)\
+    \ {\n            int symbol = symbol_index(palindrome[i]);\n            id = _eertree.node(id).next[symbol];\n\
     \            if (id == eertree_type::null_node) return id;\n        }\n      \
     \  return id;\n    }\n\n    template <class Palindrome>\n    bool contains(const\
     \ Palindrome& palindrome) const {\n        return find(palindrome) != eertree_type::null_node;\n\
@@ -1035,107 +1042,112 @@ data:
     \        assert(second_right <= second_size());\n        const int id = query_count();\n\
     \        _queries.push_back(Query{first_prefix, second_left, second_right});\n\
     \        return id;\n    }\n\n    std::vector<int> calculate() const {\n     \
-    \   const int first_length = first_size();\n        const int second_length =\
-    \ second_size();\n        const int count = query_count();\n        std::vector<int>\
-    \ answers(count, 0);\n        if (count == 0 || first_length == 0 || second_length\
-    \ == 0) {\n            return answers;\n        }\n\n        std::vector<std::vector<int>>\
-    \ queries_by_prefix(first_length + 1);\n        for (int id = 0; id < count; id++)\
-    \ {\n            const Query& query = _queries[id];\n            if (query.first_prefix\
-    \ > 0 &&\n                query.second_left < query.second_right) {\n        \
-    \        queries_by_prefix[query.first_prefix].push_back(id);\n            }\n\
-    \        }\n\n        // seaweed[j] is the bottom endpoint of the seaweed entering\
-    \ at j for\n        // the current prefix of the first sequence. -1 denotes the\
-    \ left edge.\n        std::vector<int> seaweed(second_length);\n        for (int\
-    \ j = 0; j < second_length; j++) seaweed[j] = j;\n\n        std::vector<int> heads(second_length\
-    \ + 1, -1);\n        std::vector<int> next(count, -1);\n        std::vector<int>\
-    \ fenwick(second_length + 1, 0);\n\n        for (int i = 0; i < first_length;\
-    \ i++) {\n            int displaced = -1;\n            for (int j = 0; j < second_length;\
-    \ j++) {\n                if (_first[i] == _second[j] || seaweed[j] < displaced)\
-    \ {\n                    std::swap(seaweed[j], displaced);\n                }\n\
-    \            }\n\n            const std::vector<int>& prefix_queries = queries_by_prefix[i\
-    \ + 1];\n            if (prefix_queries.empty()) continue;\n\n            std::fill(heads.begin(),\
-    \ heads.end(), -1);\n            for (int id : prefix_queries) {\n           \
-    \     const int right = _queries[id].second_right;\n                next[id] =\
-    \ heads[right];\n                heads[right] = id;\n            }\n         \
-    \   std::fill(fenwick.begin(), fenwick.end(), 0);\n\n            int inserted\
-    \ = 0;\n            for (int right = 1; right <= second_length; right++) {\n \
-    \               const int endpoint = seaweed[right - 1];\n                if (endpoint\
-    \ >= 0) {\n                    inserted++;\n                    for (int position\
-    \ = endpoint + 1;\n                         position <= second_length;\n     \
-    \                    position += position & -position) {\n                   \
-    \     fenwick[position]++;\n                    }\n                }\n\n     \
-    \           for (int id = heads[right]; id != -1; id = next[id]) {\n         \
-    \           const int left = _queries[id].second_left;\n                    int\
-    \ below_left = 0;\n                    for (int position = left; position > 0;\n\
-    \                         position -= position & -position) {\n              \
-    \          below_left += fenwick[position];\n                    }\n         \
-    \           const int crossing = inserted - below_left;\n                    answers[id]\
-    \ = (right - left) - crossing;\n                }\n            }\n        }\n\
-    \        return answers;\n    }\n};\n\ntemplate <class FirstSequence, class SecondSequence>\n\
-    PrefixSubstringLcs(FirstSequence&&, SecondSequence&&)\n    -> PrefixSubstringLcs<\n\
-    \        std::decay_t<FirstSequence>,\n        std::decay_t<SecondSequence>\n\
-    \    >;\n\n}  // namespace string\n}  // namespace m1une\n\n\n#line 1 \"string/rolling_hash.hpp\"\
-    \n\n\n\n#line 8 \"string/rolling_hash.hpp\"\n\nnamespace m1une {\nnamespace string\
-    \ {\n\n// Standard Rolling Hash for static strings.\n// Precomputes hashes to\
-    \ answer substring queries in O(1).\n// Provides advanced operations like LCP,\
-    \ lexicographical comparison, and string repetition in O(log N).\ntemplate <long\
-    \ long Base = 10007, long long Mod = (1LL << 61) - 1>\nstruct RollingHash {\n\
-    \    std::string s;\n    std::vector<long long> hash;\n    std::vector<long long>\
-    \ power;\n\n    RollingHash() = default;\n\n    // Constructs the rolling hash\
-    \ table for the given string.\n    explicit RollingHash(const std::string& str)\
-    \ : s(str) {\n        int n = s.size();\n        hash.assign(n + 1, 0);\n    \
-    \    power.assign(n + 1, 1);\n        for (int i = 0; i < n; ++i) {\n        \
-    \    // Use __int128_t to prevent overflow during multiplication\n           \
-    \ hash[i + 1] = (static_cast<__int128_t>(hash[i]) * Base + s[i]) % Mod;\n    \
-    \        power[i + 1] = (static_cast<__int128_t>(power[i]) * Base) % Mod;\n  \
-    \      }\n    }\n\n    // Returns the hash of the substring S[l..r) in O(1).\n\
-    \    long long get(int l, int r) const {\n        long long res = hash[r] - (static_cast<__int128_t>(hash[l])\
-    \ * power[r - l]) % Mod;\n        if (res < 0) res += Mod;\n        return res;\n\
-    \    }\n\n    // Returns the hash of the concatenated substrings S[l1..r1) and\
-    \ S[l2..r2).\n    long long concat(int l1, int r1, int l2, int r2) const {\n \
-    \       long long h1 = get(l1, r1);\n        long long h2 = get(l2, r2);\n   \
-    \     return combine(h1, h2, power[r2 - l2]);\n    }\n\n    // Calculates the\
-    \ Longest Common Prefix (LCP) length of S[l1..r1) and S[l2..r2) in O(log N).\n\
-    \    int lcp(int l1, int r1, int l2, int r2) const {\n        int len = std::min(r1\
-    \ - l1, r2 - l2);\n        int low = 0, high = len + 1;\n        while (high -\
-    \ low > 1) {\n            int mid = low + (high - low) / 2;\n            if (get(l1,\
-    \ l1 + mid) == get(l2, l2 + mid)) {\n                low = mid;\n            }\
-    \ else {\n                high = mid;\n            }\n        }\n        return\
-    \ low;\n    }\n\n    // Lexicographically compares S[l1..r1) and S[l2..r2) in\
-    \ O(log N).\n    // Returns -1 if S[l1..r1) < S[l2..r2), 0 if equal, and 1 if\
-    \ S[l1..r1) > S[l2..r2).\n    int compare(int l1, int r1, int l2, int r2) const\
-    \ {\n        int l = lcp(l1, r1, l2, r2);\n        bool end1 = (l1 + l == r1);\n\
-    \        bool end2 = (l2 + l == r2);\n        if (end1 && end2) return 0;\n  \
-    \      if (end1) return -1;\n        if (end2) return 1;\n        return s[l1\
-    \ + l] < s[l2 + l] ? -1 : 1;\n    }\n\n    // Returns the hash of the substring\
-    \ S[l..r) repeated 'k' times.\n    long long repeat(int l, int r, long long k)\
-    \ const {\n        long long h = get(l, r);\n        long long p = power[r - l];\n\
-    \        return repeat_hash(h, p, k);\n    }\n\n    // --- Static Helpers for\
-    \ dynamic processing and Monoid integration ---\n\n    // Computes the hash of\
-    \ a single string in O(N) time and O(1) space.\n    static long long compute_hash(const\
-    \ std::string& str) {\n        long long h = 0;\n        for (char c : str) {\n\
-    \            h = (static_cast<__int128_t>(h) * Base + c) % Mod;\n        }\n \
-    \       return h;\n    }\n\n    // Combines two hashes. Equivalent to concatenating\
-    \ string 'b' to the right of string 'a'.\n    static constexpr long long combine(long\
-    \ long h1, long long h2, long long base_power2) {\n        return (static_cast<__int128_t>(h1)\
-    \ * base_power2 + h2) % Mod;\n    }\n\n    // Returns the hash of a string (with\
-    \ hash 'h' and base_power 'p') repeated 'k' times.\n    static constexpr long\
-    \ long repeat_hash(long long h, long long p, long long k) {\n        long long\
-    \ res_h = 0;\n        long long res_p = 1;\n        long long cur_h = h;\n   \
-    \     long long cur_p = p;\n        while (k > 0) {\n            if (k & 1) {\n\
-    \                res_h = combine(res_h, cur_h, cur_p);\n                res_p\
-    \ = (static_cast<__int128_t>(res_p) * cur_p) % Mod;\n            }\n         \
-    \   cur_h = combine(cur_h, cur_h, cur_p);\n            cur_p = (static_cast<__int128_t>(cur_p)\
-    \ * cur_p) % Mod;\n            k >>= 1;\n        }\n        return res_h;\n  \
-    \  }\n\n    // Creates the state pair {hash_value, base_power} for a single character.\n\
-    \    static constexpr std::pair<long long, long long> make_single(long long c)\
-    \ {\n        return {c % Mod, Base % Mod};\n    }\n};\n\n}  // namespace string\n\
-    }  // namespace m1une\n\n\n#line 1 \"string/runs.hpp\"\n\n\n\n#line 5 \"string/runs.hpp\"\
-    \n#include <set>\n#line 8 \"string/runs.hpp\"\n\n#line 10 \"string/runs.hpp\"\n\
-    \nnamespace m1une {\nnamespace string {\n\nstruct Run {\n    int period;\n   \
-    \ int left;\n    int right;\n\n    bool operator==(const Run&) const = default;\n\
-    };\n\nnamespace internal {\n\ntemplate <class Sequence>\nclass RunEnumerator {\n\
-    \   private:\n    const Sequence& _sequence;\n    int _size;\n    std::vector<std::vector<std::pair<int,\
+    \   const int count = query_count();\n        std::vector<int> answers(count,\
+    \ 0);\n        // Translate all nonempty queries to the smallest enclosing window.\n\
+    \        int first_length = 0, offset = second_size(), end = 0;\n        for (const\
+    \ Query& query : _queries) {\n            if (query.first_prefix == 0 || query.second_left\
+    \ == query.second_right) continue;\n            first_length = std::max(first_length,\
+    \ query.first_prefix);\n            offset = std::min(offset, query.second_left);\n\
+    \            end = std::max(end, query.second_right);\n        }\n        if (first_length\
+    \ == 0) return answers;\n        const int second_length = end - offset;\n\n \
+    \       std::vector<std::vector<int>> queries_by_prefix(first_length + 1);\n \
+    \       for (int id = 0; id < count; id++) {\n            const Query& query =\
+    \ _queries[id];\n            if (query.first_prefix > 0 &&\n                query.second_left\
+    \ < query.second_right) {\n                queries_by_prefix[query.first_prefix].push_back(id);\n\
+    \            }\n        }\n\n        // seaweed[j] is the bottom endpoint of the\
+    \ seaweed entering at j for\n        // the current prefix of the first sequence.\
+    \ -1 denotes the left edge.\n        std::vector<int> seaweed(second_length);\n\
+    \        for (int j = 0; j < second_length; j++) seaweed[j] = j;\n\n        std::vector<int>\
+    \ heads(second_length + 1, -1);\n        std::vector<int> next(count, -1);\n \
+    \       std::vector<int> fenwick(second_length + 1, 0);\n\n        for (int i\
+    \ = 0; i < first_length; i++) {\n            int displaced = -1;\n           \
+    \ for (int j = 0; j < second_length; j++) {\n                if (_first[i] ==\
+    \ _second[offset + j] || seaweed[j] < displaced) {\n                    std::swap(seaweed[j],\
+    \ displaced);\n                }\n            }\n\n            const std::vector<int>&\
+    \ prefix_queries = queries_by_prefix[i + 1];\n            if (prefix_queries.empty())\
+    \ continue;\n\n            std::fill(heads.begin(), heads.end(), -1);\n      \
+    \      for (int id : prefix_queries) {\n                const int right = _queries[id].second_right\
+    \ - offset;\n                next[id] = heads[right];\n                heads[right]\
+    \ = id;\n            }\n            std::fill(fenwick.begin(), fenwick.end(),\
+    \ 0);\n\n            int inserted = 0;\n            for (int right = 1; right\
+    \ <= second_length; right++) {\n                const int endpoint = seaweed[right\
+    \ - 1];\n                if (endpoint >= 0) {\n                    inserted++;\n\
+    \                    for (int position = endpoint + 1;\n                     \
+    \    position <= second_length;\n                         position += position\
+    \ & -position) {\n                        fenwick[position]++;\n             \
+    \       }\n                }\n\n                for (int id = heads[right]; id\
+    \ != -1; id = next[id]) {\n                    const int left = _queries[id].second_left\
+    \ - offset;\n                    int below_left = 0;\n                    for\
+    \ (int position = left; position > 0;\n                         position -= position\
+    \ & -position) {\n                        below_left += fenwick[position];\n \
+    \                   }\n                    const int crossing = inserted - below_left;\n\
+    \                    answers[id] = (right - left) - crossing;\n              \
+    \  }\n            }\n        }\n        return answers;\n    }\n};\n\ntemplate\
+    \ <class FirstSequence, class SecondSequence>\nPrefixSubstringLcs(FirstSequence&&,\
+    \ SecondSequence&&)\n    -> PrefixSubstringLcs<\n        std::decay_t<FirstSequence>,\n\
+    \        std::decay_t<SecondSequence>\n    >;\n\n}  // namespace string\n}  //\
+    \ namespace m1une\n\n\n#line 1 \"string/rolling_hash.hpp\"\n\n\n\n#line 8 \"string/rolling_hash.hpp\"\
+    \n\nnamespace m1une {\nnamespace string {\n\n// Standard Rolling Hash for static\
+    \ strings.\n// Precomputes hashes to answer substring queries in O(1).\n// Provides\
+    \ advanced operations like LCP, lexicographical comparison, and string repetition\
+    \ in O(log N).\ntemplate <long long Base = 10007, long long Mod = (1LL << 61)\
+    \ - 1>\nstruct RollingHash {\n    std::string s;\n    std::vector<long long> hash;\n\
+    \    std::vector<long long> power;\n\n    RollingHash() = default;\n\n    // Constructs\
+    \ the rolling hash table for the given string.\n    explicit RollingHash(const\
+    \ std::string& str) : s(str) {\n        int n = s.size();\n        hash.assign(n\
+    \ + 1, 0);\n        power.assign(n + 1, 1);\n        for (int i = 0; i < n; ++i)\
+    \ {\n            // Use __int128_t to prevent overflow during multiplication\n\
+    \            hash[i + 1] = (static_cast<__int128_t>(hash[i]) * Base + s[i]) %\
+    \ Mod;\n            power[i + 1] = (static_cast<__int128_t>(power[i]) * Base)\
+    \ % Mod;\n        }\n    }\n\n    // Returns the hash of the substring S[l..r)\
+    \ in O(1).\n    long long get(int l, int r) const {\n        long long res = hash[r]\
+    \ - (static_cast<__int128_t>(hash[l]) * power[r - l]) % Mod;\n        if (res\
+    \ < 0) res += Mod;\n        return res;\n    }\n\n    // Returns the hash of the\
+    \ concatenated substrings S[l1..r1) and S[l2..r2).\n    long long concat(int l1,\
+    \ int r1, int l2, int r2) const {\n        long long h1 = get(l1, r1);\n     \
+    \   long long h2 = get(l2, r2);\n        return combine(h1, h2, power[r2 - l2]);\n\
+    \    }\n\n    // Calculates the Longest Common Prefix (LCP) length of S[l1..r1)\
+    \ and S[l2..r2) in O(log N).\n    int lcp(int l1, int r1, int l2, int r2) const\
+    \ {\n        int len = std::min(r1 - l1, r2 - l2);\n        int low = 0, high\
+    \ = len + 1;\n        while (high - low > 1) {\n            int mid = low + (high\
+    \ - low) / 2;\n            if (get(l1, l1 + mid) == get(l2, l2 + mid)) {\n   \
+    \             low = mid;\n            } else {\n                high = mid;\n\
+    \            }\n        }\n        return low;\n    }\n\n    // Lexicographically\
+    \ compares S[l1..r1) and S[l2..r2) in O(log N).\n    // Returns -1 if S[l1..r1)\
+    \ < S[l2..r2), 0 if equal, and 1 if S[l1..r1) > S[l2..r2).\n    int compare(int\
+    \ l1, int r1, int l2, int r2) const {\n        int l = lcp(l1, r1, l2, r2);\n\
+    \        bool end1 = (l1 + l == r1);\n        bool end2 = (l2 + l == r2);\n  \
+    \      if (end1 && end2) return 0;\n        if (end1) return -1;\n        if (end2)\
+    \ return 1;\n        return s[l1 + l] < s[l2 + l] ? -1 : 1;\n    }\n\n    // Returns\
+    \ the hash of the substring S[l..r) repeated 'k' times.\n    long long repeat(int\
+    \ l, int r, long long k) const {\n        long long h = get(l, r);\n        long\
+    \ long p = power[r - l];\n        return repeat_hash(h, p, k);\n    }\n\n    //\
+    \ --- Static Helpers for dynamic processing and Monoid integration ---\n\n   \
+    \ // Computes the hash of a single string in O(N) time and O(1) space.\n    static\
+    \ long long compute_hash(const std::string& str) {\n        long long h = 0;\n\
+    \        for (char c : str) {\n            h = (static_cast<__int128_t>(h) * Base\
+    \ + c) % Mod;\n        }\n        return h;\n    }\n\n    // Combines two hashes.\
+    \ Equivalent to concatenating string 'b' to the right of string 'a'.\n    static\
+    \ constexpr long long combine(long long h1, long long h2, long long base_power2)\
+    \ {\n        return (static_cast<__int128_t>(h1) * base_power2 + h2) % Mod;\n\
+    \    }\n\n    // Returns the hash of a string (with hash 'h' and base_power 'p')\
+    \ repeated 'k' times.\n    static constexpr long long repeat_hash(long long h,\
+    \ long long p, long long k) {\n        long long res_h = 0;\n        long long\
+    \ res_p = 1;\n        long long cur_h = h;\n        long long cur_p = p;\n   \
+    \     while (k > 0) {\n            if (k & 1) {\n                res_h = combine(res_h,\
+    \ cur_h, cur_p);\n                res_p = (static_cast<__int128_t>(res_p) * cur_p)\
+    \ % Mod;\n            }\n            cur_h = combine(cur_h, cur_h, cur_p);\n \
+    \           cur_p = (static_cast<__int128_t>(cur_p) * cur_p) % Mod;\n        \
+    \    k >>= 1;\n        }\n        return res_h;\n    }\n\n    // Creates the state\
+    \ pair {hash_value, base_power} for a single character.\n    static constexpr\
+    \ std::pair<long long, long long> make_single(long long c) {\n        return {c\
+    \ % Mod, Base % Mod};\n    }\n};\n\n}  // namespace string\n}  // namespace m1une\n\
+    \n\n#line 1 \"string/runs.hpp\"\n\n\n\n#line 5 \"string/runs.hpp\"\n#include <set>\n\
+    #line 8 \"string/runs.hpp\"\n\n#line 10 \"string/runs.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace string {\n\nstruct Run {\n    int period;\n    int left;\n    int\
+    \ right;\n\n    bool operator==(const Run&) const = default;\n};\n\nnamespace\
+    \ internal {\n\ntemplate <class Sequence>\nclass RunEnumerator {\n   private:\n\
+    \    const Sequence& _sequence;\n    int _size;\n    std::vector<std::vector<std::pair<int,\
     \ int>>> _candidates;\n\n    template <class Access>\n    static std::vector<int>\
     \ z_algorithm(int length, Access access) {\n        std::vector<int> z(length\
     \ + 1, 0);\n        if (length == 0) return z;\n        z[0] = length;\n     \
@@ -2361,7 +2373,7 @@ data:
   isVerificationFile: false
   path: string/all.hpp
   requiredBy: []
-  timestamp: '2026-12-22 21:01:00+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp

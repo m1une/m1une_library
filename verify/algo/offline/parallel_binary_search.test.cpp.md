@@ -5,6 +5,12 @@ data:
     path: algo/offline/parallel_binary_search.hpp
     title: Parallel Binary Search
   - icon: ':heavy_check_mark:'
+    path: ds/detail/fenwick_value.hpp
+    title: ds/detail/fenwick_value.hpp
+  - icon: ':heavy_check_mark:'
+    path: ds/range_query/fenwick_tree.hpp
+    title: Fenwick Tree (Binary Indexed Tree)
+  - icon: ':heavy_check_mark:'
     path: utilities/fast_io.hpp
     title: Fast IO
   _extendedRequiredBy: []
@@ -14,23 +20,67 @@ data:
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     '*NOT_SPECIAL_COMMENTS*': ''
-    PROBLEM: https://judge.yosupo.jp/problem/aplusb
+    PROBLEM: https://judge.yosupo.jp/problem/range_kth_smallest
     links:
-    - https://judge.yosupo.jp/problem/aplusb
+    - https://judge.yosupo.jp/problem/range_kth_smallest
   bundledCode: "#line 1 \"verify/algo/offline/parallel_binary_search.test.cpp\"\n\
-    #define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <cassert>\n\
-    #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#include <algorithm>\n#include <array>\n\
-    #include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include <cstdio>\n\
-    #include <cstdlib>\n#include <cstdint>\n#include <cstring>\n#include <iterator>\n\
-    #include <string>\n#include <sys/stat.h>\n#include <type_traits>\n#include <utility>\n\
-    #include <unistd.h>\n#include <vector>\n\nnamespace m1une {\nnamespace utilities\
-    \ {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
-    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
-    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
-    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
-    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
-    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
-    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    #define PROBLEM \"https://judge.yosupo.jp/problem/range_kth_smallest\"\n\n#include\
+    \ <algorithm>\n#include <cassert>\n#include <numeric>\n#include <random>\n#line\
+    \ 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#include <bit>\n#line 6 \"ds/range_query/fenwick_tree.hpp\"\
+    \n#include <cstddef>\n#include <limits>\n#include <vector>\n\n#line 1 \"ds/detail/fenwick_value.hpp\"\
+    \n\n\n\n#include <type_traits>\n\nnamespace m1une::ds::detail {\n\n// Signed Fenwick\
+    \ cells and partial sums can exceed T before cancellation.\n// Compute modulo\
+    \ 2^w and convert back to T only at the public boundary.\ntemplate <class T, bool\
+    \ = std::is_integral_v<T> && std::is_signed_v<T>>\nstruct FenwickValue {\n   \
+    \ using type = T;\n};\n\ntemplate <class T>\nstruct FenwickValue<T, true> {\n\
+    \    using type = std::make_unsigned_t<T>;\n};\n\n}  // namespace m1une::ds::detail\n\
+    \n\n#line 11 \"ds/range_query/fenwick_tree.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ ds {\n\ntemplate <typename T>\nstruct FenwickTree {\n   private:\n    using\
+    \ Cell = typename detail::FenwickValue<T>::type;\n    // The unsuccessful lower_bound\
+    \ result n + 1 must fit in int.\n    static int checked_size(std::size_t n) {\n\
+    \        assert(n < std::numeric_limits<int>::max());\n        return int(n);\n\
+    \    }\n\n    int _n;\n    int _max_power;\n    std::vector<Cell> _data;\n\n \
+    \   Cell prefix_sum(int r) const {\n        Cell result{};\n        const Cell*\
+    \ data = _data.data();\n        while (r > 0) {\n            result += data[r];\n\
+    \            r -= r & -r;\n        }\n        return result;\n    }\n\n   public:\n\
+    \    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit FenwickTree(int n)\n\
+    \        : _n(checked_size(n)), _max_power(std::bit_floor(unsigned(_n))),\n  \
+    \        _data(_n + 1, Cell{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
+    \ a)\n        : _n(checked_size(a.size())),\n          _max_power(std::bit_floor(unsigned(_n))),\n\
+    \          _data(a.size() + 1, Cell{}) {\n        for (unsigned i = 1; i <= unsigned(_n);\
+    \ ++i) {\n            _data[i] += a[i - 1];\n            const unsigned p = i\
+    \ + (i & -i);\n            if (p <= unsigned(_n)) {\n                _data[p]\
+    \ += _data[i];\n            }\n        }\n    }\n\n    int size() const {\n  \
+    \      return _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n\
+    \    }\n\n    // Adds `x` to the element at zero-based index `p`.\n    void add(int\
+    \ p, const T& x) {\n        assert(0 <= p && p < _n);\n        unsigned i = unsigned(p)\
+    \ + 1;\n        Cell* data = _data.data();\n        while (i <= unsigned(_n))\
+    \ {\n            data[i] += x;\n            i += i & -i;\n        }\n    }\n\n\
+    \    // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
+    \ {\n        assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\
+    \n    // Returns the sum of elements in the range [l, r).\n    T sum(int l, int\
+    \ r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r)\
+    \ - prefix_sum(l);\n    }\n\n    // Returns the minimum index `r` such that the\
+    \ sum of [0, r) >= w.\n    // Requires all elements in the tree to be non-negative.\n\
+    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        Cell\
+    \ target = w;\n        int x = 0;\n        const Cell* data = _data.data();\n\
+    \        for (int k = _max_power; k > 0; k >>= 1) {\n            if (x + k <=\
+    \ _n && data[x + k] < target) {\n                target -= data[x + k];\n    \
+    \            x += k;\n            }\n        }\n        return x + 1;\n    }\n\
+    };\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\
+    \n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include <array>\n#include <cerrno>\n\
+    #include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n#include <cstdio>\n#include\
+    \ <cstdlib>\n#include <cstdint>\n#include <cstring>\n#include <iterator>\n#include\
+    \ <string>\n#include <sys/stat.h>\n#line 17 \"utilities/fast_io.hpp\"\n#include\
+    \ <utility>\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\
+    \n// Shared with the convenience helpers in template.hpp.\ninline FastOutput*\
+    \ standard_output_instance = nullptr;\n\n// Detect std::begin(x), std::end(x).\n\
+    template <class T, class = void>\nstruct is_range : std::false_type {};\n\ntemplate\
+    \ <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
+    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -299,57 +349,108 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 6 \"verify/algo/offline/parallel_binary_search.test.cpp\"\n\
-    \n#line 1 \"algo/offline/parallel_binary_search.hpp\"\n\n\n\n#line 6 \"algo/offline/parallel_binary_search.hpp\"\
+    \ m1une\n\n\n#line 10 \"verify/algo/offline/parallel_binary_search.test.cpp\"\n\
+    \n#line 1 \"algo/offline/parallel_binary_search.hpp\"\n\n\n\n#line 9 \"algo/offline/parallel_binary_search.hpp\"\
     \n\nnamespace m1une {\nnamespace algo {\n\ntemplate <class Apply, class Check,\
     \ class Reset>\nstd::vector<int> parallel_binary_search(\n    int query_count,\n\
     \    int event_count,\n    Apply apply,\n    Check check,\n    Reset reset\n)\
-    \ {\n    assert(0 <= query_count);\n    assert(0 <= event_count);\n\n    std::vector<int>\
-    \ low(query_count, -1);\n    std::vector<int> high(query_count, event_count +\
-    \ 1);\n    std::vector<std::vector<int>> bucket(event_count + 1);\n\n    while\
-    \ (true) {\n        bool active = false;\n        for (auto& queries : bucket)\
-    \ queries.clear();\n\n        for (int query = 0; query < query_count; ++query)\
-    \ {\n            if (high[query] - low[query] <= 1) continue;\n            const\
-    \ int middle = low[query] + (high[query] - low[query]) / 2;\n            bucket[middle].push_back(query);\n\
-    \            active = true;\n        }\n        if (!active) break;\n\n      \
-    \  reset();\n        int applied = 0;\n        for (int middle = 0; middle <=\
-    \ event_count; ++middle) {\n            while (applied < middle) {\n         \
-    \       apply(applied);\n                ++applied;\n            }\n         \
-    \   for (int query : bucket[middle]) {\n                if (check(query)) {\n\
-    \                    high[query] = middle;\n                } else {\n       \
-    \             low[query] = middle;\n                }\n            }\n       \
-    \ }\n    }\n\n    return high;\n}\n\n}  // namespace algo\n}  // namespace m1une\n\
-    \n\n#line 8 \"verify/algo/offline/parallel_binary_search.test.cpp\"\n\nvoid test_parallel_binary_search()\
-    \ {\n    std::vector<int> add = {3, 1, 4};\n    std::vector<int> need = {0, 3,\
-    \ 4, 8, 9};\n    int current = 0;\n\n    std::vector<int> answer = m1une::algo::parallel_binary_search(\n\
-    \        int(need.size()),\n        int(add.size()),\n        [&](int event) {\n\
-    \            current += add[event];\n        },\n        [&](int query) {\n  \
-    \          return need[query] <= current;\n        },\n        [&]() {\n     \
-    \       current = 0;\n        }\n    );\n\n    std::vector<int> expected = {0,\
-    \ 1, 2, 3, 4};\n    assert(answer == expected);\n}\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_parallel_binary_search();\n\
-    \n    long long a, b;\n    fast_input >> a >> b;\n    fast_output << a + b <<\
-    \ '\\n';\n}\n"
-  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <cassert>\n\
-    #include \"../../../utilities/fast_io.hpp\"\n#include <vector>\n\n#include \"\
-    ../../../algo/offline/parallel_binary_search.hpp\"\n\nvoid test_parallel_binary_search()\
-    \ {\n    std::vector<int> add = {3, 1, 4};\n    std::vector<int> need = {0, 3,\
-    \ 4, 8, 9};\n    int current = 0;\n\n    std::vector<int> answer = m1une::algo::parallel_binary_search(\n\
-    \        int(need.size()),\n        int(add.size()),\n        [&](int event) {\n\
-    \            current += add[event];\n        },\n        [&](int query) {\n  \
-    \          return need[query] <= current;\n        },\n        [&]() {\n     \
-    \       current = 0;\n        }\n    );\n\n    std::vector<int> expected = {0,\
-    \ 1, 2, 3, 4};\n    assert(answer == expected);\n}\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_parallel_binary_search();\n\
-    \n    long long a, b;\n    fast_input >> a >> b;\n    fast_output << a + b <<\
-    \ '\\n';\n}\n"
+    \ {\n    assert(0 <= query_count);\n    assert(0 <= event_count && event_count\
+    \ < std::numeric_limits<int>::max());\n    if (query_count == 0) return {};\n\n\
+    \    std::vector<int> low(query_count, -1);\n    std::vector<int> high(query_count,\
+    \ event_count + 1);\n    std::vector<int> head(event_count + 1, -1), next(query_count);\n\
+    \n    while (true) {\n        int last = -1;\n        // Link in reverse so checks\
+    \ at the same prefix keep query order.\n        for (int query = query_count -\
+    \ 1; query >= 0; --query) {\n            if (low[query] + 1 == high[query]) continue;\n\
+    \            const int middle = std::midpoint(low[query], high[query]);\n    \
+    \        next[query] = head[middle];\n            head[middle] = query;\n    \
+    \        last = std::max(last, middle);\n        }\n        if (last < 0) break;\n\
+    \n        reset();\n        for (int middle = 0; middle <= last; ++middle) {\n\
+    \            if (middle > 0) apply(middle - 1);\n            for (int query =\
+    \ head[middle]; query != -1; query = next[query]) {\n                if (check(query))\
+    \ high[query] = middle;\n                else low[query] = middle;\n         \
+    \   }\n            head[middle] = -1;\n        }\n    }\n\n    return high;\n\
+    }\n\n}  // namespace algo\n}  // namespace m1une\n\n\n#line 12 \"verify/algo/offline/parallel_binary_search.test.cpp\"\
+    \n\nvoid test_parallel_binary_search() {\n    std::vector<int> add = {3, 1, 4};\n\
+    \    std::vector<int> need = {0, 3, 4, 8, 9};\n    int current = 0;\n\n    std::vector<int>\
+    \ answer = m1une::algo::parallel_binary_search(\n        int(need.size()),\n \
+    \       int(add.size()),\n        [&](int event) {\n            current += add[event];\n\
+    \        },\n        [&](int query) {\n            return need[query] <= current;\n\
+    \        },\n        [&]() {\n            current = 0;\n        }\n    );\n\n\
+    \    std::vector<int> expected = {0, 1, 2, 3, 4};\n    assert(answer == expected);\n\
+    }\n\nvoid test_randomized() {\n    std::mt19937 rng(42);\n    for (int n = 0;\
+    \ n < 100; ++n) {\n        std::vector<int> target(rng() % 100);\n        for\
+    \ (int& x : target) x = rng() % (n + 2);\n        int applied = 0, previous =\
+    \ -1;\n        auto answers = m1une::algo::parallel_binary_search(\n         \
+    \   int(target.size()), n,\n            [&](int i) {\n                assert(i\
+    \ == applied);\n                ++applied;\n                previous = -1;\n \
+    \           },\n            [&](int i) {\n                assert(i > previous);\n\
+    \                previous = i;\n                return applied >= target[i];\n\
+    \            },\n            [&] { applied = 0; previous = -1; }\n        );\n\
+    \        assert(answers == target);\n    }\n\n    int count = 0, total = 0;\n\
+    \    auto early = m1une::algo::parallel_binary_search(\n        1, 10000, [&](int)\
+    \ { ++count; ++total; },\n        [&](int) { return count >= 1; }, [&] { count\
+    \ = 0; }\n    );\n    assert(early[0] == 1 && total <= 10000);\n}\n\nint main()\
+    \ {\n    test_parallel_binary_search();\n    test_randomized();\n    m1une::utilities::FastInput\
+    \ input;\n    m1une::utilities::FastOutput output;\n    int n, q;\n    input >>\
+    \ n >> q;\n    std::vector<int> values(n), order(n);\n    for (int& x : values)\
+    \ input >> x;\n    std::iota(order.begin(), order.end(), 0);\n    std::sort(order.begin(),\
+    \ order.end(), [&](int a, int b) { return values[a] < values[b]; });\n\n    struct\
+    \ Query { int l, r, k; };\n    std::vector<Query> queries(q);\n    for (auto&\
+    \ query : queries) input >> query.l >> query.r >> query.k;\n\n    // Insert positions\
+    \ by increasing value until the range contains k+1 items.\n    m1une::ds::FenwickTree<int>\
+    \ tree;\n    auto answers = m1une::algo::parallel_binary_search(\n        q, n,\n\
+    \        [&](int i) { tree.add(order[i], 1); },\n        [&](int i) {\n      \
+    \      const auto& query = queries[i];\n            return tree.sum(query.l, query.r)\
+    \ > query.k;\n        },\n        [&] { tree = m1une::ds::FenwickTree<int>(n);\
+    \ }\n    );\n    for (int answer : answers) output << values[order[answer - 1]]\
+    \ << '\\n';\n}\n"
+  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/range_kth_smallest\"\n\n\
+    #include <algorithm>\n#include <cassert>\n#include <numeric>\n#include <random>\n\
+    #include \"../../../ds/range_query/fenwick_tree.hpp\"\n#include \"../../../utilities/fast_io.hpp\"\
+    \n#include <vector>\n\n#include \"../../../algo/offline/parallel_binary_search.hpp\"\
+    \n\nvoid test_parallel_binary_search() {\n    std::vector<int> add = {3, 1, 4};\n\
+    \    std::vector<int> need = {0, 3, 4, 8, 9};\n    int current = 0;\n\n    std::vector<int>\
+    \ answer = m1une::algo::parallel_binary_search(\n        int(need.size()),\n \
+    \       int(add.size()),\n        [&](int event) {\n            current += add[event];\n\
+    \        },\n        [&](int query) {\n            return need[query] <= current;\n\
+    \        },\n        [&]() {\n            current = 0;\n        }\n    );\n\n\
+    \    std::vector<int> expected = {0, 1, 2, 3, 4};\n    assert(answer == expected);\n\
+    }\n\nvoid test_randomized() {\n    std::mt19937 rng(42);\n    for (int n = 0;\
+    \ n < 100; ++n) {\n        std::vector<int> target(rng() % 100);\n        for\
+    \ (int& x : target) x = rng() % (n + 2);\n        int applied = 0, previous =\
+    \ -1;\n        auto answers = m1une::algo::parallel_binary_search(\n         \
+    \   int(target.size()), n,\n            [&](int i) {\n                assert(i\
+    \ == applied);\n                ++applied;\n                previous = -1;\n \
+    \           },\n            [&](int i) {\n                assert(i > previous);\n\
+    \                previous = i;\n                return applied >= target[i];\n\
+    \            },\n            [&] { applied = 0; previous = -1; }\n        );\n\
+    \        assert(answers == target);\n    }\n\n    int count = 0, total = 0;\n\
+    \    auto early = m1une::algo::parallel_binary_search(\n        1, 10000, [&](int)\
+    \ { ++count; ++total; },\n        [&](int) { return count >= 1; }, [&] { count\
+    \ = 0; }\n    );\n    assert(early[0] == 1 && total <= 10000);\n}\n\nint main()\
+    \ {\n    test_parallel_binary_search();\n    test_randomized();\n    m1une::utilities::FastInput\
+    \ input;\n    m1une::utilities::FastOutput output;\n    int n, q;\n    input >>\
+    \ n >> q;\n    std::vector<int> values(n), order(n);\n    for (int& x : values)\
+    \ input >> x;\n    std::iota(order.begin(), order.end(), 0);\n    std::sort(order.begin(),\
+    \ order.end(), [&](int a, int b) { return values[a] < values[b]; });\n\n    struct\
+    \ Query { int l, r, k; };\n    std::vector<Query> queries(q);\n    for (auto&\
+    \ query : queries) input >> query.l >> query.r >> query.k;\n\n    // Insert positions\
+    \ by increasing value until the range contains k+1 items.\n    m1une::ds::FenwickTree<int>\
+    \ tree;\n    auto answers = m1une::algo::parallel_binary_search(\n        q, n,\n\
+    \        [&](int i) { tree.add(order[i], 1); },\n        [&](int i) {\n      \
+    \      const auto& query = queries[i];\n            return tree.sum(query.l, query.r)\
+    \ > query.k;\n        },\n        [&] { tree = m1une::ds::FenwickTree<int>(n);\
+    \ }\n    );\n    for (int answer : answers) output << values[order[answer - 1]]\
+    \ << '\\n';\n}\n"
   dependsOn:
+  - ds/range_query/fenwick_tree.hpp
+  - ds/detail/fenwick_value.hpp
   - utilities/fast_io.hpp
   - algo/offline/parallel_binary_search.hpp
   isVerificationFile: true
   path: verify/algo/offline/parallel_binary_search.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/algo/offline/parallel_binary_search.test.cpp

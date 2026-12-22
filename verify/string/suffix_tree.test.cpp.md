@@ -24,45 +24,53 @@ data:
     https://judge.yosupo.jp/problem/number_of_substrings\"\n\n#line 1 \"string/suffix_tree.hpp\"\
     \n\n\n\n#include <algorithm>\n#include <array>\n#include <cassert>\n#include <cstddef>\n\
     #include <limits>\n#include <utility>\n#include <vector>\n\n#line 1 \"string/detail/symbols.hpp\"\
-    \n\n\n\n#line 5 \"string/detail/symbols.hpp\"\n#include <string_view>\n\nnamespace\
-    \ m1une::string::detail {\n\ntemplate <class Sequence>\nconstexpr const Sequence&\
-    \ symbols(const Sequence& sequence) {\n    return sequence;\n}\n\n// A literal\
-    \ includes a trailing null in its array extent. Keep embedded nulls\n// and all\
-    \ characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view\
-    \ symbols(const char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\\
-    0')};\n}\n\n}  // namespace m1une::string::detail\n\n\n#line 13 \"string/suffix_tree.hpp\"\
-    \n\nnamespace m1une {\nnamespace string {\n\ntemplate <int AlphabetSize = 26,\
-    \ int FirstCharacter = 'a'>\nstruct SuffixTree {\n    static_assert(0 < AlphabetSize);\n\
-    \n    using node_id = int;\n    static constexpr node_id root_node = 0;\n    static\
-    \ constexpr node_id null_node = -1;\n    static constexpr int terminal_symbol\
-    \ = AlphabetSize;\n\n    struct Node {\n        std::array<node_id, AlphabetSize\
-    \ + 1> next;\n        node_id suffix_link;\n        node_id parent;\n        int\
-    \ left;\n        int right;\n        int suffix_start;\n        int representative_suffix;\n\
-    \        int leaf_count;\n        int incoming_symbol;\n        node_id first_child;\n\
-    \        node_id next_sibling;\n        int child_count;\n\n        Node(int left_value\
-    \ = 0, int right_value = 0, node_id parent_value = null_node)\n            : suffix_link(null_node),\n\
-    \              parent(parent_value),\n              left(left_value),\n      \
-    \        right(right_value),\n              suffix_start(-1),\n              representative_suffix(-1),\n\
-    \              leaf_count(0),\n              incoming_symbol(-1),\n          \
-    \    first_child(null_node),\n              next_sibling(null_node),\n       \
-    \       child_count(0) {\n            next.fill(null_node);\n        }\n    };\n\
-    \n    struct Locus {\n        node_id node;\n        int offset;\n\n        explicit\
-    \ operator bool() const {\n            return node != null_node;\n        }\n\n\
-    \        friend bool operator==(const Locus&, const Locus&) = default;\n    };\n\
-    \n   private:\n    struct ActivePoint {\n        node_id node;\n        int offset;\n\
-    \    };\n\n    std::vector<Node> _nodes;\n    std::vector<int> _text;\n    ActivePoint\
-    \ _active;\n    int _text_length;\n\n    template <class Symbol>\n    static int\
-    \ symbol_index(const Symbol& symbol) {\n        int index = int(symbol) - FirstCharacter;\n\
-    \        assert(0 <= index && index < AlphabetSize);\n        return index;\n\
-    \    }\n\n    int edge_length_unchecked(node_id id) const {\n        return _nodes[id].right\
-    \ - _nodes[id].left;\n    }\n\n    node_id new_node(int left, int right, node_id\
-    \ parent) {\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
-    \        _nodes.emplace_back(left, right, parent);\n        return int(_nodes.size())\
-    \ - 1;\n    }\n\n    ActivePoint go(ActivePoint point, int left, int right) const\
-    \ {\n        while (left < right) {\n            if (point.offset == edge_length_unchecked(point.node))\
-    \ {\n                point = {_nodes[point.node].next[_text[left]], 0};\n    \
-    \            if (point.node == null_node) return point;\n            } else {\n\
-    \                if (_text[_nodes[point.node].left + point.offset] != _text[left])\
+    \n\n\n\n#line 5 \"string/detail/symbols.hpp\"\n#include <string>\n#include <string_view>\n\
+    #include <type_traits>\n\nnamespace m1une::string::detail {\n\ntemplate <class\
+    \ Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence) {\n \
+    \   return sequence;\n}\n\n// A literal includes a trailing null in its array\
+    \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
+    template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
+    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n// Match std::string\
+    \ and suffix_array for byte strings. Generic sequences\n// retain their element\
+    \ ordering, including vectors of signed characters.\ntemplate <class Sequence>\n\
+    constexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t j)\
+    \ {\n    if constexpr (std::is_same_v<Sequence, std::string> ||\n            \
+    \      std::is_same_v<Sequence, std::string_view>) {\n        return static_cast<unsigned\
+    \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
+    \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 13 \"string/suffix_tree.hpp\"\n\nnamespace m1une {\nnamespace string\
+    \ {\n\ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\nstruct SuffixTree\
+    \ {\n    static_assert(0 < AlphabetSize);\n\n    using node_id = int;\n    static\
+    \ constexpr node_id root_node = 0;\n    static constexpr node_id null_node = -1;\n\
+    \    static constexpr int terminal_symbol = AlphabetSize;\n\n    struct Node {\n\
+    \        std::array<node_id, AlphabetSize + 1> next;\n        node_id suffix_link;\n\
+    \        node_id parent;\n        int left;\n        int right;\n        int suffix_start;\n\
+    \        int representative_suffix;\n        int leaf_count;\n        int incoming_symbol;\n\
+    \        node_id first_child;\n        node_id next_sibling;\n        int child_count;\n\
+    \n        Node(int left_value = 0, int right_value = 0, node_id parent_value =\
+    \ null_node)\n            : suffix_link(null_node),\n              parent(parent_value),\n\
+    \              left(left_value),\n              right(right_value),\n        \
+    \      suffix_start(-1),\n              representative_suffix(-1),\n         \
+    \     leaf_count(0),\n              incoming_symbol(-1),\n              first_child(null_node),\n\
+    \              next_sibling(null_node),\n              child_count(0) {\n    \
+    \        next.fill(null_node);\n        }\n    };\n\n    struct Locus {\n    \
+    \    node_id node;\n        int offset;\n\n        explicit operator bool() const\
+    \ {\n            return node != null_node;\n        }\n\n        friend bool operator==(const\
+    \ Locus&, const Locus&) = default;\n    };\n\n   private:\n    struct ActivePoint\
+    \ {\n        node_id node;\n        int offset;\n    };\n\n    std::vector<Node>\
+    \ _nodes;\n    std::vector<int> _text;\n    ActivePoint _active;\n    int _text_length;\n\
+    \n    template <class Symbol>\n    static int symbol_index(const Symbol& symbol)\
+    \ {\n        int index = int(symbol) - FirstCharacter;\n        assert(0 <= index\
+    \ && index < AlphabetSize);\n        return index;\n    }\n\n    int edge_length_unchecked(node_id\
+    \ id) const {\n        return _nodes[id].right - _nodes[id].left;\n    }\n\n \
+    \   node_id new_node(int left, int right, node_id parent) {\n        assert(_nodes.size()\
+    \ < std::size_t(std::numeric_limits<int>::max()));\n        _nodes.emplace_back(left,\
+    \ right, parent);\n        return int(_nodes.size()) - 1;\n    }\n\n    ActivePoint\
+    \ go(ActivePoint point, int left, int right) const {\n        while (left < right)\
+    \ {\n            if (point.offset == edge_length_unchecked(point.node)) {\n  \
+    \              point = {_nodes[point.node].next[_text[left]], 0};\n          \
+    \      if (point.node == null_node) return point;\n            } else {\n    \
+    \            if (_text[_nodes[point.node].left + point.offset] != _text[left])\
     \ {\n                    return {null_node, 0};\n                }\n         \
     \       int remaining = edge_length_unchecked(point.node) - point.offset;\n  \
     \              if (right - left < remaining) {\n                    point.offset\
@@ -176,7 +184,7 @@ data:
     \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\
     \n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n\
     #include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
-    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
+    #include <iterator>\n#line 15 \"utilities/fast_io.hpp\"\n#include <sys/stat.h>\n\
     #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
     \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
     \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
@@ -629,7 +637,7 @@ data:
   isVerificationFile: true
   path: verify/string/suffix_tree.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 20:36:47+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/suffix_tree.test.cpp

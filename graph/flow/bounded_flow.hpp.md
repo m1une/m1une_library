@@ -13,9 +13,6 @@ data:
     title: Flow
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
-    path: verify/graph/cow_game.test.cpp
-    title: verify/graph/cow_game.test.cpp
-  - icon: ':heavy_check_mark:'
     path: verify/graph/flow/flow_algorithms.test.cpp
     title: verify/graph/flow/flow_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
@@ -326,7 +323,6 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/flow/flow_algorithms.test.cpp
 documentation_of: graph/flow/bounded_flow.hpp

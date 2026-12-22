@@ -21,16 +21,23 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"string/kmp.hpp\"\n\n\n\n#include <vector>\n\n#line 1 \"\
-    string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n#include <string_view>\n\
-    \nnamespace m1une::string::detail {\n\ntemplate <class Sequence>\nconstexpr const\
-    \ Sequence& symbols(const Sequence& sequence) {\n    return sequence;\n}\n\n//\
-    \ A literal includes a trailing null in its array extent. Keep embedded nulls\n\
-    // and all characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr\
-    \ std::string_view symbols(const char (&text)[N]) {\n    return {text, N - (text[N\
-    \ - 1] == '\\0')};\n}\n\n}  // namespace m1une::string::detail\n\n\n#line 7 \"\
-    string/kmp.hpp\"\n\nnamespace m1une {\nnamespace string {\n\n// Returns the KMP\
-    \ prefix function.\ntemplate <class Sequence>\nstd::vector<int> prefix_function(const\
-    \ Sequence& sequence) {\n    int n = int(detail::symbols(sequence).size());\n\
+    string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n#include <string>\n#include\
+    \ <string_view>\n#include <type_traits>\n\nnamespace m1une::string::detail {\n\
+    \ntemplate <class Sequence>\nconstexpr const Sequence& symbols(const Sequence&\
+    \ sequence) {\n    return sequence;\n}\n\n// A literal includes a trailing null\
+    \ in its array extent. Keep embedded nulls\n// and all characters in non-terminated\
+    \ buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view symbols(const\
+    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n//\
+    \ Match std::string and suffix_array for byte strings. Generic sequences\n// retain\
+    \ their element ordering, including vectors of signed characters.\ntemplate <class\
+    \ Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t\
+    \ j) {\n    if constexpr (std::is_same_v<Sequence, std::string> ||\n         \
+    \         std::is_same_v<Sequence, std::string_view>) {\n        return static_cast<unsigned\
+    \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
+    \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 7 \"string/kmp.hpp\"\n\nnamespace m1une {\nnamespace string {\n\n//\
+    \ Returns the KMP prefix function.\ntemplate <class Sequence>\nstd::vector<int>\
+    \ prefix_function(const Sequence& sequence) {\n    int n = int(detail::symbols(sequence).size());\n\
     \    std::vector<int> prefix(n);\n    for (int i = 1; i < n; i++) {\n        int\
     \ j = prefix[i - 1];\n        while (j > 0 && sequence[i] != sequence[j]) {\n\
     \            j = prefix[j - 1];\n        }\n        if (sequence[i] == sequence[j])\
@@ -77,7 +84,7 @@ data:
   path: string/kmp.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-12-20 20:36:47+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp

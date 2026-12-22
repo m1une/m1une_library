@@ -13,9 +13,6 @@ data:
     title: Directed Graph Algorithms
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
-    path: verify/graph/cow_game.test.cpp
-    title: verify/graph/cow_game.test.cpp
-  - icon: ':heavy_check_mark:'
     path: verify/graph/directed_mst.test.cpp
     title: verify/graph/directed_mst.test.cpp
   - icon: ':heavy_check_mark:'
@@ -410,7 +407,6 @@ data:
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/directed_mst.test.cpp
-  - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/directed_mst.hpp
 layout: document

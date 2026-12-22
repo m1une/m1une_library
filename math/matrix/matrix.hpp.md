@@ -49,9 +49,6 @@ data:
     path: verify/graph/counting_spanning_tree_undirected.test.cpp
     title: verify/graph/counting_spanning_tree_undirected.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/graph/cow_game.test.cpp
-    title: verify/graph/cow_game.test.cpp
-  - icon: ':heavy_check_mark:'
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
@@ -311,7 +308,6 @@ data:
   - verify/math/math_algorithms.test.cpp
   - verify/geometry/rational.test.cpp
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/cow_game.test.cpp
   - verify/graph/counting_spanning_tree_undirected.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/counting_spanning_tree_directed.test.cpp

@@ -37,9 +37,6 @@ data:
     title: Undirected Graph Algorithms
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
-    path: verify/graph/cow_game.test.cpp
-    title: verify/graph/cow_game.test.cpp
-  - icon: ':heavy_check_mark:'
     path: verify/graph/dag_algorithms.test.cpp
     title: verify/graph/dag_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
@@ -166,7 +163,6 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/dag_algorithms.test.cpp
 documentation_of: graph/topological_sort.hpp

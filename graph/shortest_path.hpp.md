@@ -43,9 +43,6 @@ data:
     title: Undirected Graph Algorithms
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
-    path: verify/graph/cow_game.test.cpp
-    title: verify/graph/cow_game.test.cpp
-  - icon: ':heavy_check_mark:'
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
@@ -205,35 +202,40 @@ data:
     };\n\ntemplate <class T>\nstruct CowGameSolution {\n    bool feasible = false;\n\
     \    std::vector<T> value;\n\n    bool is_feasible() const {\n        return feasible;\n\
     \    }\n};\n\ntemplate <class T>\nstruct CowGameUpperBounds {\n    bool feasible;\n\
-    \    std::vector<T> upper_bound;\n    T inf;\n\n    bool is_feasible() const {\n\
-    \        return feasible;\n    }\n\n    bool bounded(int variable) const {\n \
-    \       assert(0 <= variable && variable < int(upper_bound.size()));\n       \
-    \ return feasible && upper_bound[variable] != inf;\n    }\n};\n\ntemplate <class\
-    \ T>\nstruct CowGameDifferenceBounds {\n    bool feasible;\n    std::optional<T>\
-    \ lower_bound;\n    std::optional<T> upper_bound;\n\n    bool is_feasible() const\
-    \ {\n        return feasible;\n    }\n\n    bool bounded_below() const {\n   \
-    \     return feasible && lower_bound.has_value();\n    }\n\n    bool bounded_above()\
-    \ const {\n        return feasible && upper_bound.has_value();\n    }\n};\n\n\
-    template <class T>\nclass CowGame {\n    static_assert(std::is_arithmetic_v<T>\
-    \ && std::is_signed_v<T>);\n\n    struct RelaxationResult {\n        bool has_negative_cycle;\n\
-    \        std::vector<T> dist;\n    };\n\n    int _n;\n    std::vector<CowGameConstraint<T>>\
+    \    std::vector<T> upper_bound;\n    T inf;\n    std::vector<char> reached;\n\
+    \n    bool is_feasible() const {\n        return feasible;\n    }\n\n    bool\
+    \ bounded(int variable) const {\n        assert(0 <= variable && variable < int(upper_bound.size()));\n\
+    \        return feasible && reached[variable];\n    }\n};\n\ntemplate <class T>\n\
+    struct CowGameDifferenceBounds {\n    bool feasible;\n    std::optional<T> lower_bound;\n\
+    \    std::optional<T> upper_bound;\n\n    bool is_feasible() const {\n       \
+    \ return feasible;\n    }\n\n    bool bounded_below() const {\n        return\
+    \ feasible && lower_bound.has_value();\n    }\n\n    bool bounded_above() const\
+    \ {\n        return feasible && upper_bound.has_value();\n    }\n};\n\ntemplate\
+    \ <class T>\nclass CowGame {\n    static_assert(std::is_arithmetic_v<T> && std::is_signed_v<T>);\n\
+    \n    // Johnson's reduced distances can be wider than any original bound.\n \
+    \   using Wide = std::conditional_t<\n        std::is_integral_v<T> && sizeof(T)\
+    \ <= 8,\n        std::conditional_t<(sizeof(T) <= 4), long long, __int128_t>,\
+    \ T>;\n\n    static T checked_bound(Wide value) {\n        assert(std::numeric_limits<T>::lowest()\
+    \ <= value && value <= std::numeric_limits<T>::max());\n        return static_cast<T>(value);\n\
+    \    }\n\n    struct RelaxationResult {\n        bool has_negative_cycle;\n  \
+    \      std::vector<Wide> dist;\n    };\n\n    int _n;\n    std::vector<CowGameConstraint<T>>\
     \ _constraints;\n    std::vector<std::vector<int>> _outgoing_constraints;\n  \
     \  bool _has_negative_upper_bound = false;\n    mutable bool _solution_cached\
     \ = false;\n    mutable CowGameSolution<T> _cached_solution;\n\n    void assert_variable(int\
     \ variable) const {\n        (void)variable;\n        assert(0 <= variable &&\
     \ variable < _n);\n    }\n\n    T negate(T value) const {\n        assert(value\
     \ != std::numeric_limits<T>::lowest());\n        return -value;\n    }\n\n   \
-    \ RelaxationResult check_feasibility() const {\n        std::vector<T> dist(_n,\
-    \ T());\n        for (int iteration = 0; iteration < _n; iteration++) {\n    \
-    \        bool updated = false;\n            for (const auto& constraint : _constraints)\
-    \ {\n                T candidate = dist[constraint.b] + constraint.upper_bound;\n\
+    \ RelaxationResult check_feasibility() const {\n        std::vector<Wide> dist(_n);\n\
+    \        for (int iteration = 0; iteration < _n; iteration++) {\n            bool\
+    \ updated = false;\n            for (const auto& constraint : _constraints) {\n\
+    \                Wide candidate = dist[constraint.b] + constraint.upper_bound;\n\
     \                if (dist[constraint.a] <= candidate) continue;\n            \
     \    dist[constraint.a] = candidate;\n                updated = true;\n      \
     \          if (iteration == _n - 1) return RelaxationResult{true, std::move(dist)};\n\
     \            }\n            if (!updated) break;\n        }\n        return RelaxationResult{false,\
-    \ std::move(dist)};\n    }\n\n    std::vector<T> shortest_paths(int source, T\
-    \ inf) const {\n        const auto& potential = _cached_solution.value;\n    \
-    \    std::vector<T> dist(_n, inf);\n        std::vector<int> heap;\n        //\
+    \ std::move(dist)};\n    }\n\n    void shortest_paths(int source, CowGameUpperBounds<T>&\
+    \ result) const {\n        const auto& potential = _cached_solution.value;\n \
+    \       std::vector<Wide> dist(_n);\n        std::vector<int> heap;\n        //\
     \ -1 is unseen, -2 is fixed, and every other value is a heap index.\n        std::vector<int>\
     \ position(_n, -1);\n        heap.reserve(_n);\n\n        auto swap_heap = [&](int\
     \ i, int j) {\n            std::swap(heap[i], heap[j]);\n            position[heap[i]]\
@@ -241,9 +243,9 @@ data:
     \ [&](int i) {\n            while (i > 0) {\n                int parent = (i -\
     \ 1) / 2;\n                if (dist[heap[parent]] <= dist[heap[i]]) break;\n \
     \               swap_heap(parent, i);\n                i = parent;\n         \
-    \   }\n        };\n        auto sift_down = [&](int i) {\n            while (2\
-    \ * i + 1 < int(heap.size())) {\n                int child = 2 * i + 1;\n    \
-    \            if (child + 1 < int(heap.size()) &&\n                    dist[heap[child\
+    \   }\n        };\n        auto sift_down = [&](int i) {\n            while (i\
+    \ < int(heap.size()) / 2) {\n                int child = 2 * i + 1;\n        \
+    \        if (child + 1 < int(heap.size()) &&\n                    dist[heap[child\
     \ + 1]] < dist[heap[child]]) {\n                    child++;\n               \
     \ }\n                if (dist[heap[i]] <= dist[heap[child]]) break;\n        \
     \        swap_heap(i, child);\n                i = child;\n            }\n   \
@@ -253,26 +255,27 @@ data:
     \            heap.pop_back();\n            if (!heap.empty()) {\n            \
     \    heap[0] = last;\n                position[last] = 0;\n                sift_down(0);\n\
     \            }\n\n            for (int id : _outgoing_constraints[b]) {\n    \
-    \            const auto& constraint = _constraints[id];\n                T cost\
-    \ = constraint.upper_bound + potential[b] -\n                         potential[constraint.a];\n\
-    \                assert(cost >= T());\n                T candidate = dist[b] +\
-    \ cost;\n                if (dist[constraint.a] <= candidate) continue;\n    \
-    \            dist[constraint.a] = candidate;\n                assert(position[constraint.a]\
-    \ != -2);\n                if (position[constraint.a] == -1) {\n             \
-    \       position[constraint.a] = int(heap.size());\n                    heap.push_back(constraint.a);\n\
-    \                }\n                sift_up(position[constraint.a]);\n       \
-    \     }\n        }\n\n        for (int v = 0; v < _n; v++) {\n            if (dist[v]\
-    \ == inf) continue;\n            dist[v] = dist[v] - potential[source] + potential[v];\n\
-    \        }\n        return dist;\n    }\n\n   public:\n    CowGame() : CowGame(0)\
-    \ {}\n\n    explicit CowGame(int variable_count)\n        : _n(variable_count),\n\
-    \          _outgoing_constraints(variable_count < 0 ? 0 : variable_count) {\n\
-    \        assert(variable_count >= 0);\n    }\n\n    int size() const {\n     \
-    \   return _n;\n    }\n\n    int constraint_count() const {\n        return int(_constraints.size());\n\
-    \    }\n\n    const CowGameConstraint<T>& get_constraint(int id) const {\n   \
-    \     assert(0 <= id && id < int(_constraints.size()));\n        return _constraints[id];\n\
-    \    }\n\n    const std::vector<CowGameConstraint<T>>& constraints() const {\n\
-    \        return _constraints;\n    }\n\n    bool can_use_dijkstra() const {\n\
-    \        return !_has_negative_upper_bound ||\n               (_solution_cached\
+    \            const auto& constraint = _constraints[id];\n                const\
+    \ Wide cost = Wide(constraint.upper_bound) + potential[b] -\n                \
+    \                  potential[constraint.a];\n                assert(cost >= Wide());\n\
+    \                const Wide candidate = dist[b] + cost;\n                if (position[constraint.a]\
+    \ != -1 && dist[constraint.a] <= candidate) continue;\n                dist[constraint.a]\
+    \ = candidate;\n                assert(position[constraint.a] != -2);\n      \
+    \          if (position[constraint.a] == -1) {\n                    position[constraint.a]\
+    \ = int(heap.size());\n                    heap.push_back(constraint.a);\n   \
+    \             }\n                sift_up(position[constraint.a]);\n          \
+    \  }\n        }\n\n        for (int v = 0; v < _n; v++) {\n            if (position[v]\
+    \ == -1) continue;\n            result.reached[v] = true;\n            result.upper_bound[v]\
+    \ = checked_bound(dist[v] - potential[source] + potential[v]);\n        }\n  \
+    \  }\n\n   public:\n    CowGame() : CowGame(0) {}\n\n    explicit CowGame(int\
+    \ variable_count)\n        : _n(variable_count),\n          _outgoing_constraints(variable_count\
+    \ < 0 ? 0 : variable_count) {\n        assert(variable_count >= 0);\n    }\n\n\
+    \    int size() const {\n        return _n;\n    }\n\n    int constraint_count()\
+    \ const {\n        return int(_constraints.size());\n    }\n\n    const CowGameConstraint<T>&\
+    \ get_constraint(int id) const {\n        assert(0 <= id && id < int(_constraints.size()));\n\
+    \        return _constraints[id];\n    }\n\n    const std::vector<CowGameConstraint<T>>&\
+    \ constraints() const {\n        return _constraints;\n    }\n\n    bool can_use_dijkstra()\
+    \ const {\n        return !_has_negative_upper_bound ||\n               (_solution_cached\
     \ && _cached_solution.feasible);\n    }\n\n    int add_upper_bound(int a, int\
     \ b, T upper_bound) {\n        assert_variable(a);\n        assert_variable(b);\n\
     \        int id = int(_constraints.size());\n        _constraints.push_back(CowGameConstraint<T>{a,\
@@ -289,42 +292,43 @@ data:
     \        if (_solution_cached) return _cached_solution;\n\n        _cached_solution.feasible\
     \ = true;\n        _cached_solution.value.assign(_n, T());\n        if (_has_negative_upper_bound)\
     \ {\n            auto result = check_feasibility();\n            _cached_solution.feasible\
-    \ = !result.has_negative_cycle;\n            _cached_solution.value.clear();\n\
-    \            if (_cached_solution.feasible) {\n                _cached_solution.value\
-    \ = std::move(result.dist);\n            }\n        }\n        _solution_cached\
-    \ = true;\n        return _cached_solution;\n    }\n\n    bool is_feasible() const\
-    \ {\n        if (!_solution_cached) (void)solve();\n        return _cached_solution.feasible;\n\
-    \    }\n\n    CowGameUpperBounds<T> tightest_upper_bounds(int source) const {\n\
-    \        assert_variable(source);\n        T inf = std::numeric_limits<T>::max()\
-    \ / T(4);\n        CowGameUpperBounds<T> result;\n        result.feasible = is_feasible();\n\
-    \        result.inf = inf;\n        result.upper_bound.assign(_n, inf);\n    \
-    \    if (!result.feasible) return result;\n\n        result.upper_bound = shortest_paths(source,\
-    \ inf);\n        return result;\n    }\n\n    CowGameDifferenceBounds<T> difference_bounds(int\
+    \ = !result.has_negative_cycle;\n            if (!_cached_solution.feasible) {\n\
+    \                _cached_solution.value.clear();\n            } else {\n     \
+    \           for (int v = 0; v < _n; ++v) {\n                    _cached_solution.value[v]\
+    \ = checked_bound(result.dist[v]);\n                }\n            }\n       \
+    \ }\n        _solution_cached = true;\n        return _cached_solution;\n    }\n\
+    \n    bool is_feasible() const {\n        if (!_solution_cached) (void)solve();\n\
+    \        return _cached_solution.feasible;\n    }\n\n    CowGameUpperBounds<T>\
+    \ tightest_upper_bounds(int source) const {\n        assert_variable(source);\n\
+    \        T inf = std::numeric_limits<T>::max() / T(4);\n        CowGameUpperBounds<T>\
+    \ result;\n        result.feasible = is_feasible();\n        result.inf = inf;\n\
+    \        result.upper_bound.assign(_n, inf);\n        result.reached.assign(_n,\
+    \ false);\n        if (result.feasible) shortest_paths(source, result);\n    \
+    \    return result;\n    }\n\n    CowGameDifferenceBounds<T> difference_bounds(int\
     \ a, int b) const {\n        assert_variable(a);\n        assert_variable(b);\n\
-    \        T inf = std::numeric_limits<T>::max() / T(4);\n        CowGameDifferenceBounds<T>\
-    \ result;\n        result.feasible = is_feasible();\n        if (!result.feasible)\
-    \ return result;\n\n        auto upper = shortest_paths(b, inf);\n        if (upper[a]\
-    \ != inf) result.upper_bound = upper[a];\n\n        auto lower = shortest_paths(a,\
-    \ inf);\n        if (lower[b] != inf) result.lower_bound = negate(lower[b]);\n\
-    \        return result;\n    }\n};\n\ntemplate <class T>\nusing DifferenceConstraints\
-    \ = CowGame<T>;\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"\
-    graph/dag_shortest_path.hpp\"\n\n\n\n#line 9 \"graph/dag_shortest_path.hpp\"\n\
-    \n#line 1 \"graph/topological_sort.hpp\"\n\n\n\n#line 7 \"graph/topological_sort.hpp\"\
-    \n\n#line 9 \"graph/topological_sort.hpp\"\n\nnamespace m1une {\nnamespace graph\
-    \ {\n\ntemplate <class T>\nstd::optional<std::vector<int>> topological_sort(const\
-    \ Graph<T>& g) {\n    int n = g.size();\n    std::vector<int> indeg(n, 0);\n \
-    \   for (int v = 0; v < n; v++) {\n        for (const auto& e : g[v]) {\n    \
-    \        if (!e.alive) continue;\n            indeg[e.to]++;\n        }\n    }\n\
-    \n    std::queue<int> que;\n    for (int v = 0; v < n; v++) {\n        if (indeg[v]\
-    \ == 0) que.push(v);\n    }\n\n    std::vector<int> order;\n    order.reserve(n);\n\
-    \    while (!que.empty()) {\n        int v = que.front();\n        que.pop();\n\
-    \        order.push_back(v);\n        for (const auto& e : g[v]) {\n         \
-    \   if (!e.alive) continue;\n            indeg[e.to]--;\n            if (indeg[e.to]\
-    \ == 0) que.push(e.to);\n        }\n    }\n\n    if (int(order.size()) != n) return\
-    \ std::nullopt;\n    return order;\n}\n\ntemplate <class T>\nbool is_dag(const\
-    \ Graph<T>& g) {\n    return topological_sort(g).has_value();\n}\n\n}  // namespace\
-    \ graph\n}  // namespace m1une\n\n\n#line 12 \"graph/dag_shortest_path.hpp\"\n\
-    \nnamespace m1une {\nnamespace graph {\n\ntemplate <class T>\nstruct DagShortestPathResult\
+    \        CowGameDifferenceBounds<T> result;\n        result.feasible = is_feasible();\n\
+    \        if (!result.feasible) return result;\n\n        const auto upper = tightest_upper_bounds(b);\n\
+    \        if (upper.bounded(a)) result.upper_bound = upper.upper_bound[a];\n\n\
+    \        const auto lower = tightest_upper_bounds(a);\n        if (lower.bounded(b))\
+    \ result.lower_bound = negate(lower.upper_bound[b]);\n        return result;\n\
+    \    }\n};\n\ntemplate <class T>\nusing DifferenceConstraints = CowGame<T>;\n\n\
+    }  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/dag_shortest_path.hpp\"\
+    \n\n\n\n#line 9 \"graph/dag_shortest_path.hpp\"\n\n#line 1 \"graph/topological_sort.hpp\"\
+    \n\n\n\n#line 7 \"graph/topological_sort.hpp\"\n\n#line 9 \"graph/topological_sort.hpp\"\
+    \n\nnamespace m1une {\nnamespace graph {\n\ntemplate <class T>\nstd::optional<std::vector<int>>\
+    \ topological_sort(const Graph<T>& g) {\n    int n = g.size();\n    std::vector<int>\
+    \ indeg(n, 0);\n    for (int v = 0; v < n; v++) {\n        for (const auto& e\
+    \ : g[v]) {\n            if (!e.alive) continue;\n            indeg[e.to]++;\n\
+    \        }\n    }\n\n    std::queue<int> que;\n    for (int v = 0; v < n; v++)\
+    \ {\n        if (indeg[v] == 0) que.push(v);\n    }\n\n    std::vector<int> order;\n\
+    \    order.reserve(n);\n    while (!que.empty()) {\n        int v = que.front();\n\
+    \        que.pop();\n        order.push_back(v);\n        for (const auto& e :\
+    \ g[v]) {\n            if (!e.alive) continue;\n            indeg[e.to]--;\n \
+    \           if (indeg[e.to] == 0) que.push(e.to);\n        }\n    }\n\n    if\
+    \ (int(order.size()) != n) return std::nullopt;\n    return order;\n}\n\ntemplate\
+    \ <class T>\nbool is_dag(const Graph<T>& g) {\n    return topological_sort(g).has_value();\n\
+    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 12 \"graph/dag_shortest_path.hpp\"\
+    \n\nnamespace m1une {\nnamespace graph {\n\ntemplate <class T>\nstruct DagShortestPathResult\
     \ {\n    std::vector<T> dist;\n    std::vector<int> parent;\n    std::vector<int>\
     \ parent_edge;\n    std::vector<int> topological_order;\n    T inf;\n\n    std::vector<bool>\
     \ reached;\n\n    bool reachable(int v) const {\n        assert(0 <= v && v <\
@@ -525,32 +529,34 @@ data:
     graph/zero_one_bfs.hpp\"\n#include <deque>\n#line 9 \"graph/zero_one_bfs.hpp\"\
     \n\n#line 11 \"graph/zero_one_bfs.hpp\"\n\nnamespace m1une {\nnamespace graph\
     \ {\n\nstruct ZeroOneBfsResult {\n    std::vector<int> dist;\n    std::vector<int>\
-    \ parent;\n    std::vector<int> parent_edge;\n    int inf;\n\n    bool reachable(int\
-    \ v) const {\n        assert(0 <= v && v < int(dist.size()));\n        return\
-    \ dist[v] != inf;\n    }\n\n    std::vector<int> path(int t) const {\n       \
-    \ assert(reachable(t));\n        std::vector<int> result;\n        for (int v\
-    \ = t; v != -1; v = parent[v]) result.push_back(v);\n        std::reverse(result.begin(),\
-    \ result.end());\n        return result;\n    }\n};\n\ntemplate <class T>\nZeroOneBfsResult\
-    \ zero_one_bfs(const Graph<T>& g, const std::vector<int>& sources,\n         \
-    \                     int inf = std::numeric_limits<int>::max() / 2) {\n    int\
-    \ n = g.size();\n    ZeroOneBfsResult result;\n    result.dist.assign(n, inf);\n\
-    \    result.parent.assign(n, -1);\n    result.parent_edge.assign(n, -1);\n   \
-    \ result.inf = inf;\n\n    std::deque<int> deq;\n    for (int s : sources) {\n\
-    \        assert(0 <= s && s < n);\n        if (result.dist[s] == 0) continue;\n\
-    \        result.dist[s] = 0;\n        deq.push_back(s);\n    }\n\n    while (!deq.empty())\
-    \ {\n        int v = deq.front();\n        deq.pop_front();\n        for (const\
-    \ auto& e : g[v]) {\n            if (!e.alive) continue;\n            int w;\n\
-    \            if (e.cost == T(0)) {\n                w = 0;\n            } else\
-    \ {\n                assert(e.cost == T(1));\n                w = 1;\n       \
-    \     }\n            int nd = result.dist[v] + w;\n            if (result.dist[e.to]\
-    \ <= nd) continue;\n            result.dist[e.to] = nd;\n            result.parent[e.to]\
-    \ = v;\n            result.parent_edge[e.to] = e.id;\n            if (w == 0)\
-    \ {\n                deq.push_front(e.to);\n            } else {\n           \
-    \     deq.push_back(e.to);\n            }\n        }\n    }\n\n    return result;\n\
-    }\n\ntemplate <class T>\nZeroOneBfsResult zero_one_bfs(const Graph<T>& g, int\
-    \ s, int inf = std::numeric_limits<int>::max() / 2) {\n    return zero_one_bfs(g,\
-    \ std::vector<int>{s}, inf);\n}\n\n}  // namespace graph\n}  // namespace m1une\n\
-    \n\n#line 12 \"graph/shortest_path.hpp\"\n\n\n"
+    \ parent;\n    std::vector<int> parent_edge;\n    int inf;\n    std::vector<char>\
+    \ reached;\n\n    bool reachable(int v) const {\n        assert(0 <= v && v <\
+    \ int(dist.size()));\n        return reached[v];\n    }\n\n    std::vector<int>\
+    \ path(int t) const {\n        assert(reachable(t));\n        std::vector<int>\
+    \ result;\n        for (int v = t; v != -1; v = parent[v]) result.push_back(v);\n\
+    \        std::reverse(result.begin(), result.end());\n        return result;\n\
+    \    }\n};\n\ntemplate <class T>\nZeroOneBfsResult zero_one_bfs(const Graph<T>&\
+    \ g, const std::vector<int>& sources,\n                              int inf =\
+    \ std::numeric_limits<int>::max() / 2) {\n    int n = g.size();\n    ZeroOneBfsResult\
+    \ result;\n    result.dist.assign(n, inf);\n    result.parent.assign(n, -1);\n\
+    \    result.parent_edge.assign(n, -1);\n    result.inf = inf;\n    result.reached.assign(n,\
+    \ false);\n\n    std::deque<int> deq;\n    for (int s : sources) {\n        assert(0\
+    \ <= s && s < n);\n        if (result.reached[s]) continue;\n        result.reached[s]\
+    \ = true;\n        result.dist[s] = 0;\n        deq.push_back(s);\n    }\n\n \
+    \   while (!deq.empty()) {\n        int v = deq.front();\n        deq.pop_front();\n\
+    \        for (const auto& e : g[v]) {\n            if (!e.alive) continue;\n \
+    \           int w;\n            if (e.cost == T(0)) {\n                w = 0;\n\
+    \            } else {\n                assert(e.cost == T(1));\n             \
+    \   w = 1;\n            }\n            int nd = result.dist[v] + w;\n        \
+    \    if (result.reached[e.to] && result.dist[e.to] <= nd) continue;\n        \
+    \    result.reached[e.to] = true;\n            result.dist[e.to] = nd;\n     \
+    \       result.parent[e.to] = v;\n            result.parent_edge[e.to] = e.id;\n\
+    \            if (w == 0) {\n                deq.push_front(e.to);\n          \
+    \  } else {\n                deq.push_back(e.to);\n            }\n        }\n\
+    \    }\n\n    return result;\n}\n\ntemplate <class T>\nZeroOneBfsResult zero_one_bfs(const\
+    \ Graph<T>& g, int s, int inf = std::numeric_limits<int>::max() / 2) {\n    return\
+    \ zero_one_bfs(g, std::vector<int>{s}, inf);\n}\n\n}  // namespace graph\n}  //\
+    \ namespace m1une\n\n\n#line 12 \"graph/shortest_path.hpp\"\n\n\n"
   code: '#ifndef M1UNE_GRAPH_SHORTEST_PATH_HPP
 
     #define M1UNE_GRAPH_SHORTEST_PATH_HPP 1
@@ -593,11 +599,10 @@ data:
   - graph/undirected.hpp
   - graph/all.hpp
   - graph/directed.hpp
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/cow_game.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/shortest_path.hpp
 layout: document

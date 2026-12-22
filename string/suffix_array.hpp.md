@@ -44,13 +44,20 @@ data:
   bundledCode: "#line 1 \"string/suffix_array.hpp\"\n\n\n\n#include <algorithm>\n\
     #include <cassert>\n#include <limits>\n#include <numeric>\n#include <string>\n\
     #include <string_view>\n#include <type_traits>\n#include <utility>\n#include <vector>\n\
-    \n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n#line 6 \"\
+    \n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n#line 8 \"\
     string/detail/symbols.hpp\"\n\nnamespace m1une::string::detail {\n\ntemplate <class\
     \ Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence) {\n \
     \   return sequence;\n}\n\n// A literal includes a trailing null in its array\
     \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
     template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
-    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n}  // namespace m1une::string::detail\n\
+    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n// Match std::string\
+    \ and suffix_array for byte strings. Generic sequences\n// retain their element\
+    \ ordering, including vectors of signed characters.\ntemplate <class Sequence>\n\
+    constexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t j)\
+    \ {\n    if constexpr (std::is_same_v<Sequence, std::string> ||\n            \
+    \      std::is_same_v<Sequence, std::string_view>) {\n        return static_cast<unsigned\
+    \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
+    \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
     \n\n#line 15 \"string/suffix_array.hpp\"\n\nnamespace m1une {\nnamespace string\
     \ {\nnamespace detail {\n\n// Input ends in a unique 0. All other symbols lie\
     \ in [1, alphabet).\ninline std::vector<int> induced_suffix_array(const std::vector<int>&\
@@ -232,7 +239,7 @@ data:
   - string/all.hpp
   - string/longest_common_extension.hpp
   - string/palindrome_lexicographical_order.hpp
-  timestamp: '2026-12-22 21:01:00+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp

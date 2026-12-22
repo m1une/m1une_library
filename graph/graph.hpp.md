@@ -283,12 +283,6 @@ data:
     path: verify/graph/cow_game.test.cpp
     title: verify/graph/cow_game.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/graph/cow_game.test.cpp
-    title: verify/graph/cow_game.test.cpp
-  - icon: ':heavy_check_mark:'
-    path: verify/graph/cow_game.test.cpp
-    title: verify/graph/cow_game.test.cpp
-  - icon: ':heavy_check_mark:'
     path: verify/graph/cycle_detection.test.cpp
     title: verify/graph/cycle_detection.test.cpp
   - icon: ':heavy_check_mark:'
@@ -737,8 +731,6 @@ data:
   - verify/graph/library_checker_lowest_common_ancestor.test.cpp
   - verify/graph/library_checker_lowest_common_ancestor.test.cpp
   - verify/graph/namori.test.cpp
-  - verify/graph/cow_game.test.cpp
-  - verify/graph/cow_game.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/enumerate_cliques.test.cpp
   - verify/graph/enumerate_cliques.test.cpp

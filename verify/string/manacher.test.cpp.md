@@ -23,35 +23,42 @@ data:
   bundledCode: "#line 1 \"verify/string/manacher.test.cpp\"\n#define PROBLEM \"https://judge.yosupo.jp/problem/enumerate_palindromes\"\
     \n\n#line 1 \"string/manacher.hpp\"\n\n\n\n#include <algorithm>\n#include <cassert>\n\
     #include <vector>\n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n\
-    #include <string_view>\n\nnamespace m1une::string::detail {\n\ntemplate <class\
-    \ Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence) {\n \
-    \   return sequence;\n}\n\n// A literal includes a trailing null in its array\
-    \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
-    template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
-    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n}  // namespace m1une::string::detail\n\
-    \n\n#line 9 \"string/manacher.hpp\"\n\nnamespace m1une {\nnamespace string {\n\
-    \nstruct ManacherResult {\n    // odd[i] is the radius including center i.\n \
-    \   // The palindrome is [i - odd[i] + 1, i + odd[i]).\n    std::vector<int> odd;\n\
-    \n    // even[i] is the radius centered between i - 1 and i.\n    // The palindrome\
-    \ is [i - even[i], i + even[i]).\n    std::vector<int> even;\n\n    int size()\
-    \ const {\n        return int(odd.size());\n    }\n\n    bool empty() const {\n\
-    \        return odd.empty();\n    }\n\n    bool is_palindrome(int left, int right)\
-    \ const {\n        int n = size();\n        assert(0 <= left && left <= right\
-    \ && right <= n);\n        int length = right - left;\n        if (length == 0)\
-    \ return true;\n        if (length & 1) {\n            int center = (left + right)\
-    \ / 2;\n            return length / 2 + 1 <= odd[center];\n        }\n       \
-    \ int center = (left + right) / 2;\n        return length / 2 <= even[center];\n\
-    \    }\n\n    int longest_length() const {\n        int result = 0;\n        for\
-    \ (int radius : odd) result = std::max(result, 2 * radius - 1);\n        for (int\
-    \ radius : even) result = std::max(result, 2 * radius);\n        return result;\n\
-    \    }\n};\n\ntemplate <class Sequence>\nManacherResult manacher(const Sequence&\
-    \ sequence) {\n    int n = int(detail::symbols(sequence).size());\n    ManacherResult\
-    \ result;\n    result.odd.assign(n, 0);\n    result.even.assign(n, 0);\n\n   \
-    \ int left = 0;\n    int right = -1;\n    for (int i = 0; i < n; i++) {\n    \
-    \    int radius = i > right ? 1 : std::min(result.odd[left + right - i], right\
-    \ - i + 1);\n        while (\n            0 <= i - radius &&\n            i +\
-    \ radius < n &&\n            sequence[i - radius] == sequence[i + radius]\n  \
-    \      ) {\n            radius++;\n        }\n        result.odd[i] = radius;\n\
+    #include <string>\n#include <string_view>\n#include <type_traits>\n\nnamespace\
+    \ m1une::string::detail {\n\ntemplate <class Sequence>\nconstexpr const Sequence&\
+    \ symbols(const Sequence& sequence) {\n    return sequence;\n}\n\n// A literal\
+    \ includes a trailing null in its array extent. Keep embedded nulls\n// and all\
+    \ characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view\
+    \ symbols(const char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\\
+    0')};\n}\n\n// Match std::string and suffix_array for byte strings. Generic sequences\n\
+    // retain their element ordering, including vectors of signed characters.\ntemplate\
+    \ <class Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t\
+    \ i, std::size_t j) {\n    if constexpr (std::is_same_v<Sequence, std::string>\
+    \ ||\n                  std::is_same_v<Sequence, std::string_view>) {\n      \
+    \  return static_cast<unsigned char>(text[i]) < static_cast<unsigned char>(text[j]);\n\
+    \    } else {\n        return text[i] < text[j];\n    }\n}\n\n}  // namespace\
+    \ m1une::string::detail\n\n\n#line 9 \"string/manacher.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace string {\n\nstruct ManacherResult {\n    // odd[i] is the radius\
+    \ including center i.\n    // The palindrome is [i - odd[i] + 1, i + odd[i]).\n\
+    \    std::vector<int> odd;\n\n    // even[i] is the radius centered between i\
+    \ - 1 and i.\n    // The palindrome is [i - even[i], i + even[i]).\n    std::vector<int>\
+    \ even;\n\n    int size() const {\n        return int(odd.size());\n    }\n\n\
+    \    bool empty() const {\n        return odd.empty();\n    }\n\n    bool is_palindrome(int\
+    \ left, int right) const {\n        int n = size();\n        assert(0 <= left\
+    \ && left <= right && right <= n);\n        int length = right - left;\n     \
+    \   if (length == 0) return true;\n        if (length & 1) {\n            int\
+    \ center = (left + right) / 2;\n            return length / 2 + 1 <= odd[center];\n\
+    \        }\n        int center = (left + right) / 2;\n        return length /\
+    \ 2 <= even[center];\n    }\n\n    int longest_length() const {\n        int result\
+    \ = 0;\n        for (int radius : odd) result = std::max(result, 2 * radius -\
+    \ 1);\n        for (int radius : even) result = std::max(result, 2 * radius);\n\
+    \        return result;\n    }\n};\n\ntemplate <class Sequence>\nManacherResult\
+    \ manacher(const Sequence& sequence) {\n    int n = int(detail::symbols(sequence).size());\n\
+    \    ManacherResult result;\n    result.odd.assign(n, 0);\n    result.even.assign(n,\
+    \ 0);\n\n    int left = 0;\n    int right = -1;\n    for (int i = 0; i < n; i++)\
+    \ {\n        int radius = i > right ? 1 : std::min(result.odd[left + right - i],\
+    \ right - i + 1);\n        while (\n            0 <= i - radius &&\n         \
+    \   i + radius < n &&\n            sequence[i - radius] == sequence[i + radius]\n\
+    \        ) {\n            radius++;\n        }\n        result.odd[i] = radius;\n\
     \        if (right < i + radius - 1) {\n            left = i - radius + 1;\n \
     \           right = i + radius - 1;\n        }\n    }\n\n    left = 0;\n    right\
     \ = -1;\n    for (int i = 0; i < n; i++) {\n        int radius = i > right ? 0\
@@ -65,16 +72,16 @@ data:
     \ 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
     \ <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
     \n#include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
-    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
-    #include <utility>\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\n\
-    namespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace internal\
-    \ {\n\n// Shared with the convenience helpers in template.hpp.\ninline FastOutput*\
-    \ standard_output_instance = nullptr;\n\n// Detect std::begin(x), std::end(x).\n\
-    template <class T, class = void>\nstruct is_range : std::false_type {};\n\ntemplate\
-    \ <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
-    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
-    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
-    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    #include <iterator>\n#line 15 \"utilities/fast_io.hpp\"\n#include <sys/stat.h>\n\
+    #line 17 \"utilities/fast_io.hpp\"\n#include <utility>\n#include <unistd.h>\n\
+    #line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
+    \nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
+    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
+    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
+    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
+    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
+    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
+    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -368,7 +375,7 @@ data:
   isVerificationFile: true
   path: verify/string/manacher.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 20:36:47+09:00'
+  timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/manacher.test.cpp

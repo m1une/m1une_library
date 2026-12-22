@@ -96,6 +96,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/math/math_algorithms.test.cpp
     title: verify/math/math_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/monoid/commutative_flags.test.cpp
+    title: verify/monoid/commutative_flags.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -149,6 +152,7 @@ data:
   - verify/ds/range_query/range_sort_range_composite.test.cpp
   - verify/ds/range_query/sparse_table.test.cpp
   - verify/ds/interval_set/interval_map.test.cpp
+  - verify/monoid/commutative_flags.test.cpp
   - verify/math/math_algorithms.test.cpp
   - verify/beats_acted_monoid/range_chmin_chmax_add_range_sum.test.cpp
   - verify/beats_acted_monoid/range_bitwise_and_or_range_sum.test.cpp
