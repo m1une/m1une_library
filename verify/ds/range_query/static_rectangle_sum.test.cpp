@@ -18,6 +18,7 @@ void randomized_test() {
     Query empty;
     assert(empty.empty());
     assert(empty.size() == 0);
+    assert(empty.count(-10, 10, -10, 10) == 0);
     assert(empty.sum(-10, 10, -10, 10) == 0);
 
     std::uint64_t state = 941;
@@ -38,7 +39,7 @@ void randomized_test() {
         ys.reserve(n);
         weights.reserve(n);
         for (int index = 0; index < n; index++) {
-            int x = int(random() % 31) - 15;
+            int x = int(random() % 5) - 2;
             int y = int(random() % 31) - 15;
             long long weight = static_cast<long long>(random() % 41) - 20;
             points.emplace_back(x, y, weight);
@@ -60,13 +61,17 @@ void randomized_test() {
             if (right < left) std::swap(left, right);
             if (upper < lower) std::swap(lower, upper);
 
+            int count = 0;
             long long expected = 0;
             for (const auto& point : points) {
                 auto [x, y, weight] = point;
                 if (left <= x && x < right && lower <= y && y < upper) {
+                    count++;
                     expected += weight;
                 }
             }
+            assert(tuple_query.count(left, right, lower, upper) == count);
+            assert(vector_query.count(left, right, lower, upper) == count);
             assert(tuple_query.sum(left, right, lower, upper) == expected);
             assert(vector_query.sum(left, right, lower, upper) == expected);
         }

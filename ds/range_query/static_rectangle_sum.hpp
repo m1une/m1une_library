@@ -1,12 +1,12 @@
 #ifndef M1UNE_STATIC_RECTANGLE_SUM_HPP
 #define M1UNE_STATIC_RECTANGLE_SUM_HPP 1
 
-#include <algorithm>
 #include <cassert>
 #include <tuple>
 #include <utility>
 #include <vector>
 
+#include "../detail/static_rectangle_coordinates.hpp"
 #include "../wavelet_matrix/wavelet_matrix_sum.hpp"
 
 namespace m1une {
@@ -21,8 +21,7 @@ class StaticRectangleSum {
     using weighted_point_type = std::tuple<X, Y, Sum>;
 
    private:
-    std::vector<X> _x_coordinates;
-    std::vector<Y> _y_coordinates;
+    detail::StaticRectangleCoordinates<X, Y> _coordinates;
     WaveletMatrixSum<int, Sum> _matrix;
 
    public:
@@ -43,48 +42,11 @@ class StaticRectangleSum {
     }
 
     void build(std::vector<weighted_point_type> points) {
-        std::sort(
-            points.begin(),
-            points.end(),
-            [](const weighted_point_type& first,
-               const weighted_point_type& second) {
-                if (std::get<0>(first) < std::get<0>(second)) return true;
-                if (std::get<0>(second) < std::get<0>(first)) return false;
-                return std::get<1>(first) < std::get<1>(second);
-            }
-        );
-
-        const int n = int(points.size());
-        _x_coordinates.resize(n);
-        _y_coordinates.clear();
-        _y_coordinates.reserve(n);
+        auto y_rank = _coordinates.build(points);
+        std::vector<Sum> weights;
+        weights.reserve(points.size());
         for (const auto& point : points) {
-            _y_coordinates.push_back(std::get<1>(point));
-        }
-        std::sort(_y_coordinates.begin(), _y_coordinates.end());
-        _y_coordinates.erase(
-            std::unique(
-                _y_coordinates.begin(),
-                _y_coordinates.end(),
-                [](const Y& first, const Y& second) {
-                    return !(first < second) && !(second < first);
-                }
-            ),
-            _y_coordinates.end()
-        );
-
-        std::vector<int> y_rank(n);
-        std::vector<Sum> weights(n);
-        for (int index = 0; index < n; index++) {
-            _x_coordinates[index] = std::get<0>(points[index]);
-            y_rank[index] = int(
-                std::lower_bound(
-                    _y_coordinates.begin(),
-                    _y_coordinates.end(),
-                    std::get<1>(points[index])
-                ) - _y_coordinates.begin()
-            );
-            weights[index] = std::get<2>(points[index]);
+            weights.push_back(std::get<2>(point));
         }
         _matrix = WaveletMatrixSum<int, Sum>(y_rank, weights);
     }
@@ -109,11 +71,21 @@ class StaticRectangleSum {
     }
 
     int size() const {
-        return int(_x_coordinates.size());
+        return _matrix.size();
     }
 
     bool empty() const {
-        return _x_coordinates.empty();
+        return size() == 0;
+    }
+
+    int count(
+        const X& left,
+        const X& right,
+        const Y& lower,
+        const Y& upper
+    ) const {
+        auto [l, r, d, u] = _coordinates.bounds(left, right, lower, upper);
+        return _matrix.range_freq(l, r, d, u);
     }
 
     Sum sum(
@@ -122,37 +94,8 @@ class StaticRectangleSum {
         const Y& lower,
         const Y& upper
     ) const {
-        assert(!(right < left));
-        assert(!(upper < lower));
-        int x_left = int(
-            std::lower_bound(
-                _x_coordinates.begin(),
-                _x_coordinates.end(),
-                left
-            ) - _x_coordinates.begin()
-        );
-        int x_right = int(
-            std::lower_bound(
-                _x_coordinates.begin(),
-                _x_coordinates.end(),
-                right
-            ) - _x_coordinates.begin()
-        );
-        int y_lower = int(
-            std::lower_bound(
-                _y_coordinates.begin(),
-                _y_coordinates.end(),
-                lower
-            ) - _y_coordinates.begin()
-        );
-        int y_upper = int(
-            std::lower_bound(
-                _y_coordinates.begin(),
-                _y_coordinates.end(),
-                upper
-            ) - _y_coordinates.begin()
-        );
-        return _matrix.range_sum(x_left, x_right, y_lower, y_upper);
+        auto [l, r, d, u] = _coordinates.bounds(left, right, lower, upper);
+        return _matrix.range_sum(l, r, d, u);
     }
 };
 

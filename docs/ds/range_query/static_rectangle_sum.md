@@ -6,7 +6,7 @@ documentation_of: ../../../ds/range_query/static_rectangle_sum.hpp
 ## Overview
 
 `StaticRectangleSum<X, Y, Sum>` stores an immutable set of weighted points and
-returns the total weight inside axis-aligned half-open rectangles:
+returns the point count and total weight inside axis-aligned half-open rectangles:
 
 $$
 [x_l,x_r)\times[y_l,y_r).
@@ -14,7 +14,9 @@ $$
 
 Points are sorted by their x-coordinate. Y-coordinates are compressed and
 queried with a weighted wavelet matrix. Multiple input points may have identical
-coordinates; every weight is included independently.
+coordinates. Each contributes one to the count regardless of its weight.
+For counts alone, [StaticRectangleCount](https://m1une.github.io/m1une_library/ds/range_query/static_rectangle_count.hpp)
+saves memory by omitting weight prefix sums.
 
 ## Requirements
 
@@ -56,6 +58,13 @@ public:
     int size() const;
     bool empty() const;
 
+    int count(
+        const X& left,
+        const X& right,
+        const Y& lower,
+        const Y& upper
+    ) const;
+
     Sum sum(
         const X& left,
         const X& right,
@@ -76,11 +85,13 @@ public:
 | `void build(const std::vector<X>& xs, const std::vector<Y>& ys, const std::vector<Sum>& weights)` | Replaces the stored points from parallel vectors. | $O(N\log N + NB)$ |
 | `int size() const` | Returns the number of input points, including duplicates. | $O(1)$ |
 | `bool empty() const` | Returns whether no points are stored. | $O(1)$ |
+| `int count(const X& left, const X& right, const Y& lower, const Y& upper) const` | Returns the point count in `[left,right) x [lower,upper)`. | $O(\log N+B)$ |
 | `Sum sum(const X& left, const X& right, const Y& lower, const Y& upper) const` | Returns the weight sum in `[left,right) x [lower,upper)`. | $O(\log N+B)$ |
 
-Here $B = 32$, the bit width of the compressed y-rank type. Construction uses
-$O(NB)$ memory. Calls to `sum` do not mutate the structure. Empty rectangles
-and rectangles outside all stored coordinates return `Sum{}`.
+Here $B$ is the bit width of the largest compressed y-rank, or zero for
+empty input. Storage takes $O(N(1+B))$ words. Both queries require
+`left <= right` and `lower <= upper` and leave the structure unchanged.
+Empty rectangles return zero points and weight `Sum{}`.
 
 ## Example
 
@@ -100,6 +111,7 @@ int main() {
     points.emplace_back(1, 2, 11);
 
     Query query(points);
+    assert(query.count(1, 2, 2, 3) == 2);
     assert(query.sum(1, 2, 2, 3) == 16);
     assert(query.sum(0, 4, 0, 5) == 23);
 }

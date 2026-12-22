@@ -37,6 +37,8 @@ compares insertions, undo operations and arbitrary deletions.
 | Fixed positions, ordered keys registered per position, online key and weight changes | Counts, order statistics, sums and minimum counts to reach a weight | [OfflinePointUpdateWaveletMatrixSum](https://m1une.github.io/m1une_library/ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp) |
 | Integral keys, arbitrary assignments, insertions and erasures | Ranks, frequencies and order statistics | [DynamicWaveletMatrix](https://m1une.github.io/m1une_library/ds/wavelet_matrix/dynamic_wavelet_matrix.hpp) |
 | Dynamic integral keys with independent weights | Also sum by key interval or rank | [DynamicWaveletMatrixSum](https://m1une.github.io/m1une_library/ds/wavelet_matrix/dynamic_wavelet_matrix_sum.hpp) |
+| Static points with repeated coordinates allowed | Count points in a rectangle | [StaticRectangleCount](https://m1une.github.io/m1une_library/ds/range_query/static_rectangle_count.hpp) |
+| Static weighted points | Count points or sum weights in a rectangle | [StaticRectangleSum](https://m1une.github.io/m1une_library/ds/range_query/static_rectangle_sum.hpp) |
 | Static sequence of ordered pairs | Filter by index and first coordinate, count or select by second coordinate | [WaveletMatrix2D](https://m1une.github.io/m1une_library/ds/wavelet_matrix/wavelet_matrix_2d.hpp) |
 
 For fixed positions, estimate memory from the number of distinct
