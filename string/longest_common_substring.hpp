@@ -73,7 +73,7 @@ LongestCommonSubstring longest_common_substring(const First& a, const Second& b)
     int n = int(first.size());
     int m = int(second.size());
     std::vector<int> joined = detail::compressed_join_with_separator(first, second);
-    std::vector<int> suffixes = suffix_array(joined);
+    std::vector<int> suffixes = suffix_array(joined, int(joined.size()));
     std::vector<int> lcp = lcp_array(joined, suffixes);
 
     LongestCommonSubstring result;

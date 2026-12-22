@@ -10,8 +10,8 @@ queries on one sequence. It returns the longest common prefix length of suffixes
 starting at two positions, which is useful for substring comparison, runs,
 repetitions, and suffix-array based string problems.
 
-The implementation builds a suffix array, the adjacent LCP array, and a sparse
-table over the LCP array. Queries are deterministic and do not use hashing.
+The implementation builds a [suffix array](https://m1une.github.io/m1une_library/string/suffix_array.hpp)
+and stores adjacent LCP lengths in [Linear RMQ](https://m1une.github.io/m1une_library/ds/range_query/linear_rmq.hpp). Queries are deterministic and do not use hashing.
 
 `Sequence` must provide `size()`, `operator[]`, `begin()`, and `end()`.
 Elements must be sortable for construction. Both comparison methods use the
@@ -25,8 +25,8 @@ Let $N$ = `size()`.
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `LongestCommonExtension()` | Creates an empty structure. | $O(1)$ |
-| `LongestCommonExtension(const Sequence& sequence)` | Copies `sequence` and builds the structure. | $O(N \log N)$ |
-| `LongestCommonExtension(Sequence&& sequence)` | Moves `sequence` and builds the structure. | $O(N \log N)$ |
+| `LongestCommonExtension(const Sequence& sequence)` | Copies `sequence` and builds the structure. | $O(N)$ for `std::string` and `std::string_view`, $O(N \log N)$ otherwise |
+| `LongestCommonExtension(Sequence&& sequence)` | Moves `sequence` and builds the structure. | $O(N)$ for `std::string` and `std::string_view`, $O(N \log N)$ otherwise |
 | `int size() const` | Returns $N$. | $O(1)$ |
 | `bool empty() const` | Returns whether $N = 0$. | $O(1)$ |
 | `const Sequence& sequence() const` | Returns the stored sequence. | $O(1)$ |
@@ -45,7 +45,7 @@ $N$, representing the empty suffix. Other indices must be in `[0, N]`.
 
 `compare_suffix` and `compare` return `-1`, `0`, or `1`.
 
-The memory usage is $O(N \log N)$.
+The memory usage is $O(N)$.
 
 ## Example
 

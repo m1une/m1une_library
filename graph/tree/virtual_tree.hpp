@@ -42,13 +42,13 @@ struct VirtualTreeResult {
     }
 };
 
-template <class T = int>
+template <class T = int, class Lca = SparseTableLca<T>>
 struct VirtualTree {
     using cost_type = T;
     using result_type = VirtualTreeResult<T>;
 
    private:
-    SparseTableLca<T> _lca;
+    Lca _lca;
     std::vector<int> _key;
     std::vector<int> _vertices;
     std::vector<int> _stack;
@@ -66,7 +66,7 @@ struct VirtualTree {
         return _lca.size();
     }
 
-    const SparseTableLca<T>& lca_data() const {
+    const Lca& lca_data() const {
         return _lca;
     }
 

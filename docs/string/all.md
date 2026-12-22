@@ -40,8 +40,8 @@ even when matches overlap heavily.
 
 | Goal | Use | Cost |
 | --- | --- | --- |
-| Sort suffixes or obtain adjacent longest common prefix (LCP) lengths | [`suffix_array` and `lcp_array`](https://m1une.github.io/m1une_library/string/suffix_array.hpp) | $O(N\log N)$ build, $O(N)$ space |
-| Compare arbitrary substrings or find their LCP exactly in one fixed text | [`LongestCommonExtension`](https://m1une.github.io/m1une_library/string/longest_common_extension.hpp) | $O(N\log N)$ build and space, $O(1)$ per query |
+| Sort suffixes or obtain adjacent longest common prefix (LCP) lengths | [`suffix_array` and `lcp_array`](https://m1une.github.io/m1une_library/string/suffix_array.hpp) | $O(N)$ build for byte strings, $O(N\log N)$ for generic sequences, $O(N)$ space |
+| Compare arbitrary substrings or find their LCP exactly in one fixed text | [`LongestCommonExtension`](https://m1une.github.io/m1une_library/string/longest_common_extension.hpp) | $O(N)$ build for byte strings, $O(N\log N)$ for generic sequences, $O(N)$ space, $O(1)$ per query |
 | Obtain substring hashes or concatenate hashes | [`RollingHash`](https://m1une.github.io/m1une_library/string/rolling_hash.hpp) | $O(N)$ build and space, $O(1)$ per hash, $O(\log N)$ for LCP |
 | Append to the text and test whether it contains a pattern | [`SuffixAutomaton`](https://m1une.github.io/m1une_library/string/suffix_automaton.hpp) | Amortized $O(1)$ per append, $O(M)$ per lookup |
 

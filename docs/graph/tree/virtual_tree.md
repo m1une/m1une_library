@@ -5,13 +5,16 @@ documentation_of: ../../../graph/tree/virtual_tree.hpp
 
 ## Overview
 
-`VirtualTree<T>` preprocesses a rooted weighted tree and repeatedly builds the
+`VirtualTree<T, Lca>` preprocesses a rooted weighted tree and repeatedly builds the
 minimal rooted tree containing a selected set of key vertices and all LCAs
 needed to connect them.
 
 If there are $K$ distinct key vertices, the result contains at most $2K - 1$
 vertices. Construction takes $O(K \log K)$ time for sorting; LCA queries are
-$O(1)$ through an internal `SparseTableLca`.
+$O(1)$ with either supported index. The default `Lca` is `SparseTableLca<T>`
+for compatibility. Include [LinearLca](https://m1une.github.io/m1une_library/graph/tree/linear_lca.hpp)
+and use `VirtualTree<int, LinearLca<int>>` for linear preprocessing time
+and space. Both templates are in `m1une::tree` and `T` defaults to `int`.
 
 This is useful for tree DP when each query mentions only a small subset of the
 original vertices.
@@ -46,11 +49,11 @@ return `-1` for an empty result.
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `VirtualTree()` | Creates an uninitialized builder. | $O(1)$ |
-| `VirtualTree(graph, root)` | Preprocesses the original tree. | $O(N \log N)$ |
-| `void build_lca(graph, root)` | Replaces the original tree and preprocesses it. | $O(N \log N)$ |
+| `explicit VirtualTree(const m1une::graph::Graph<T>& graph, int root = 0)` | Preprocesses the original tree. | $O(N \log N)$ by default, $O(N)$ with `LinearLca` |
+| `void build_lca(const m1une::graph::Graph<T>& graph, int root = 0)` | Replaces the original tree and preprocesses it. | $O(N \log N)$ by default, $O(N)$ with `LinearLca` |
 | `int original_size() const` | Returns the original number of vertices. | $O(1)$ |
-| `const SparseTableLca<T>& lca_data() const` | Exposes original rooted-tree metadata. | $O(1)$ |
-| `result_type build(keys)` | Builds a virtual tree for the selected vertices. | $O(K \log K)$ |
+| `const Lca& lca_data() const` | Exposes original rooted-tree metadata. | $O(1)$ |
+| `result_type build(std::vector<int> key_vertices)` | Builds a virtual tree for the selected vertices. | $O(K \log K)$ |
 
 All selected vertices must belong to the component reached from the
 preprocessing root.

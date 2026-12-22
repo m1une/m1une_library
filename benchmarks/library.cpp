@@ -18,6 +18,7 @@
 #include "../ds/range_query/static_rectangle_count.hpp"
 #include "../ds/segtree/dynamic_lazy_segtree.hpp"
 #include "../ds/segtree/lazy_segtree.hpp"
+#include "../ds/segtree/persistent_frequency_segtree.hpp"
 #include "../ds/segtree/persistent_segtree.hpp"
 #include "../ds/segtree/segtree.hpp"
 #include "../monoid/add.hpp"
@@ -252,6 +253,10 @@ int compare_ranges(std::string_view mode) {
     else if (mode == "kth-wm") {
         WaveletMatrix<int> wm(a);
         for (auto [l, r, k] : queries) take(wm.kth_smallest(l, r, k));
+        report(start, hash);
+    } else if (mode == "kth-frequency") {
+        PersistentFrequencySegtree tree(n, a);
+        for (auto [l, r, k] : queries) take(tree.kth_smallest(l, r, k));
         report(start, hash);
     } else if (mode == "kth-persistent") {
         // Prefix histograms. The public prod API gives O(log^2 n) selection.

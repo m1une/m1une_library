@@ -19,7 +19,8 @@ It uses the standard Euler-tour reduction:
 That minimum-depth query is static RMQ, so this structure uses
 `ds::SparseTable` internally.
 
-Use this when you need many LCA queries and want $O(1)$ per query. If you also
+[LinearLca](https://m1une.github.io/m1une_library/graph/tree/linear_lca.hpp) provides the same queries and metadata
+with linear construction time and space. If you also
 need `kth_ancestor` or `jump`, compare HLD and `RootedTree` in the
 [tree algorithm guide](https://m1une.github.io/m1une_library/graph/tree/all.hpp#choosing-a-tree-algorithm).
 

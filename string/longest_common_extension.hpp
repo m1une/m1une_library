@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 
+#include "../ds/range_query/linear_rmq.hpp"
 #include "suffix_array.hpp"
 
 namespace m1une {
@@ -18,15 +19,7 @@ struct LongestCommonExtension {
     Sequence _sequence;
     std::vector<int> _suffix_array;
     std::vector<int> _rank;
-    std::vector<int> _lcp;
-    std::vector<int> _log;
-    std::vector<std::vector<int>> _table;
-
-    int range_min(int left, int right) const {
-        assert(0 <= left && left < right && right <= int(_lcp.size()));
-        int k = _log[right - left];
-        return std::min(_table[k][left], _table[k][right - (1 << k)]);
-    }
+    m1une::ds::LinearRMQ<int> _lcp;
 
     void build() {
         int n = int(_sequence.size());
@@ -36,25 +29,7 @@ struct LongestCommonExtension {
             _rank[_suffix_array[i]] = i;
         }
 
-        _lcp = m1une::string::lcp_array(_sequence, _suffix_array);
-        int m = int(_lcp.size());
-        _log.assign(m + 1, 0);
-        for (int i = 2; i <= m; i++) {
-            _log[i] = _log[i >> 1] + 1;
-        }
-
-        _table.clear();
-        if (m == 0) return;
-        _table.assign(_log[m] + 1, std::vector<int>());
-        _table[0] = _lcp;
-        for (int k = 1; k < int(_table.size()); k++) {
-            int width = 1 << k;
-            int half = width >> 1;
-            _table[k].resize(m - width + 1);
-            for (int i = 0; i + width <= m; i++) {
-                _table[k][i] = std::min(_table[k - 1][i], _table[k - 1][i + half]);
-            }
-        }
+        _lcp = m1une::ds::LinearRMQ<int>(m1une::string::lcp_array(_sequence, _suffix_array));
     }
 
    public:
@@ -89,7 +64,7 @@ struct LongestCommonExtension {
     }
 
     const std::vector<int>& lcp_array() const {
-        return _lcp;
+        return _lcp.values();
     }
 
     int longest_common_extension(int i, int j) const {
@@ -102,7 +77,7 @@ struct LongestCommonExtension {
         int left = _rank[i];
         int right = _rank[j];
         if (left > right) std::swap(left, right);
-        return range_min(left, right);
+        return _lcp.prod(left, right);
     }
 
     int longest_common_extension(int i, int j, int limit) const {

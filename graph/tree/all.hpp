@@ -14,6 +14,7 @@
 #include "rerooting_dp.hpp"
 #include "rerooting_static_top_tree.hpp"
 #include "rooted_tree.hpp"
+#include "linear_lca.hpp"
 #include "sparse_table_lca.hpp"
 #include "static_top_tree.hpp"
 #include "tree.hpp"

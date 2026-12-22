@@ -71,6 +71,8 @@ class LinearRMQ {
     int size() const { return int(_values.size()); }
     bool empty() const { return _values.empty(); }
 
+    const std::vector<T>& values() const { return _values; }
+
     int argmin(int l, int r) const {
         assert(0 <= l && l < r && r <= size());
         const int a = l / _width, b = (r - 1) / _width;

@@ -23,54 +23,42 @@ struct DisjointSparseTable {
     int _n;
     std::vector<std::vector<T>> _st;
 
-    void build() {
+    void build(std::vector<T> leaves) {
         if (_n == 0) return;
-
-        for (int k = 0; k < int(_st.size()); k++) {
-            int half = 1 << k;
-            int block = half << 1;
-            for (int start = 0; start < _n; start += block) {
-                int mid = std::min(start + half, _n);
-                int end = std::min(start + block, _n);
-
-                _st[k][mid - 1] = _st[0][mid - 1];
-                for (int i = mid - 2; i >= start; i--) {
-                    _st[k][i] = Monoid::op(_st[0][i], _st[k][i + 1]);
+        const int levels = std::bit_width(unsigned(_n - 1));
+        _st.reserve(std::max(1, levels));
+        _st.push_back(std::move(leaves));
+        // Level zero already holds the products of length one.
+        for (int k = 1; k < levels; ++k) {
+            const int half = 1 << k;
+            const auto& values = _st[0];
+            // A trailing unpaired half has no query crossing its midpoint.
+            const int tail = unsigned(_n) % (2u * half);
+            const int used = tail <= half ? _n - tail : _n;
+            auto& row = _st.emplace_back(values.begin(), values.begin() + used);
+            for (int start = 0; start < used; ) {
+                const int mid = start + half;
+                const int end = mid + std::min(half, used - mid);
+                for (int i = mid - 2; i >= start; --i) {
+                    row[i] = Monoid::op(values[i], row[i + 1]);
                 }
-
-                if (mid == end) continue;
-                _st[k][mid] = _st[0][mid];
-                for (int i = mid + 1; i < end; i++) {
-                    _st[k][i] = Monoid::op(_st[k][i - 1], _st[0][i]);
+                for (int i = mid + 1; i < end; ++i) {
+                    row[i] = Monoid::op(row[i - 1], values[i]);
                 }
+                start = end;
             }
         }
     }
 
    public:
-    // Constructs an empty disjoint sparse table.
     DisjointSparseTable() : _n(0) {}
 
-    // Constructs a disjoint sparse table from an existing vector in O(N log N) time.
     explicit DisjointSparseTable(const std::vector<T>& v) : _n(int(v.size())) {
-        if (_n == 0) return;
-
-        int max_log = std::bit_width((unsigned int)_n);
-        _st.assign(max_log, std::vector<T>(_n, Monoid::id()));
-        for (int i = 0; i < _n; i++) {
-            _st[0][i] = v[i];
-        }
-        build();
+        build(v);
     }
-    explicit DisjointSparseTable(std::vector<T>&& v) : _n(int(v.size())) {
-        if (_n == 0) return;
 
-        int max_log = std::bit_width((unsigned int)_n);
-        _st.assign(max_log, std::vector<T>(_n, Monoid::id()));
-        for (int i = 0; i < _n; i++) {
-            _st[0][i] = std::move(v[i]);
-        }
-        build();
+    explicit DisjointSparseTable(std::vector<T>&& v) : _n(int(v.size())) {
+        build(std::move(v));
     }
 
     // Constructs a disjoint sparse table from a vector of a different type U.
@@ -85,20 +73,18 @@ struct DisjointSparseTable {
         std::convertible_to<U, T>
     )
     explicit DisjointSparseTable(const std::vector<U>& v) : _n(int(v.size())) {
-        if (_n == 0) return;
-
-        int max_log = std::bit_width((unsigned int)_n);
-        _st.assign(max_log, std::vector<T>(_n, Monoid::id()));
+        std::vector<T> leaves;
+        leaves.reserve(_n);
         for (int i = 0; i < _n; i++) {
             if constexpr (requires(U x) { Monoid::make(x); }) {
-                _st[0][i] = Monoid::make(v[i]);
+                leaves.push_back(Monoid::make(v[i]));
             } else if constexpr (requires(U x, int idx) { Monoid::make(x, idx); }) {
-                _st[0][i] = Monoid::make(v[i], i);
+                leaves.push_back(Monoid::make(v[i], i));
             } else {
-                _st[0][i] = static_cast<T>(v[i]);
+                leaves.emplace_back(v[i]);
             }
         }
-        build();
+        build(std::move(leaves));
     }
 
     // Returns the product (result of the monoid operation) in the range [l, r) in O(1) time.

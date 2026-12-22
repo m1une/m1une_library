@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "../dsu/rollback_dsu.hpp"
+#include "../segtree/segment_tree_over_time.hpp"
 
 namespace m1une {
 namespace ds {
@@ -37,46 +38,16 @@ struct OfflineEdgeTimeline {
 
     template <class State, class Visit>
     void traverse(State& state, Visit visit) const {
-        int base = 1;
-        while (base < _time) base *= 2;
-        // Store edge IDs contiguously by segment-tree node.
-        auto distribute = [&](auto append) {
-            for (int id = 0; id < edge_count(); ++id) {
-                const auto& edge = _edges[id];
-                if (edge.u == edge.v) continue;
-                int left = base + edge.begin;
-                int right = base + (edge.alive ? _time : edge.end);
-                while (left < right) {
-                    if (left & 1) append(left++, id);
-                    if (right & 1) append(--right, id);
-                    left /= 2;
-                    right /= 2;
-                }
-            }
+        auto interval = [&](int id) {
+            const Edge& e = _edges[id];
+            return std::pair(e.begin, e.alive ? _time : e.end);
         };
-        std::vector<int> offset(2 * base + 1);
-        distribute([&](int node, int) { ++offset[node + 1]; });
-        for (int i = 1; i <= 2 * base; ++i) offset[i] += offset[i - 1];
-        std::vector<int> ids(offset.back());
-        {
-            auto cursor = offset;
-            distribute([&](int node, int id) { ids[cursor[node]++] = id; });
-        }
-        auto dfs = [&](auto&& self, int node) -> void {
-            const int snapshot = state.snapshot();
-            for (int i = offset[node]; i < offset[node + 1]; ++i) {
-                const Edge& edge = _edges[ids[i]];
-                state.merge(edge.u, edge.v);
-            }
-            if (node < base) {
-                self(self, 2 * node);
-                self(self, 2 * node + 1);
-            } else if (node - base < _time) {
-                visit(node - base);
-            }
-            state.rollback(snapshot);
+        auto apply = [&](State& current, int id) {
+            const Edge& e = _edges[id];
+            current.merge(e.u, e.v);
         };
-        dfs(dfs, 1);
+        traverse_time_intervals(_time, edge_count(), interval, state, apply,
+                                [&](State&, int time) { visit(time); });
     }
 
    public:

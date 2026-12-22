@@ -12,7 +12,7 @@ with `solve()`.
 For vertex additions and component sums, use
 [`OfflineDynamicComponentSum`](https://m1une.github.io/m1une_library/ds/dynamic_connectivity/offline_dynamic_component_sum.hpp).
 
-Each edge lifetime is inserted into a segment tree over time. `RollbackDsu`
+Each edge lifetime is inserted into a [segment tree over time](https://m1une.github.io/m1une_library/ds/segtree/segment_tree_over_time.hpp). `RollbackDsu`
 traverses that tree, adding exactly the edges active at each query and restoring
 its previous state when leaving a segment. Segment-tree edge lists use one
 compact contiguous allocation instead of one allocation per node.

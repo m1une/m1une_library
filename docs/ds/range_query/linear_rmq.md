@@ -18,7 +18,7 @@ and passing an rvalue transfers its storage. Returning a value from `prod`
 requires copying it. Bounds assume constant-time comparisons and copies.
 
 Both queries require `0 <= l < r <= size()` and leave the index unchanged.
-A default-constructed or empty index supports only `size` and `empty`.
+A default-constructed or empty index supports `size`, `empty` and `values`.
 
 ## Methods
 
@@ -28,6 +28,7 @@ A default-constructed or empty index supports only `size` and `empty`.
 | `explicit LinearRMQ(std::vector<T> values)` | Builds the index. | $O(N)$ |
 | `int size() const` | Returns the array length. | $O(1)$ |
 | `bool empty() const` | Tests whether the array is empty. | $O(1)$ |
+| `const std::vector<T>& values() const` | Returns a read-only reference to the original values. | $O(1)$ |
 | `int argmin(int l, int r) const` | Returns the first minimum's zero-based index in `[l, r)`. | $O(1)$ |
 | `T prod(int l, int r) const` | Returns the minimum value in `[l, r)`. | $O(1)$ |
 

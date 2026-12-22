@@ -21,7 +21,9 @@ array order. Queries do not mutate the table.
 
 Bounds assume constant-time monoid operations and copies. In particular, a
 GCD query performs one GCD operation, while a matrix query performs one matrix
-multiplication. Construction stores $O(N \log N)$ values.
+multiplication. Construction stores $O(N \log N)$ values. The first row contains
+the leaves. Higher levels omit trailing halves with no matching right
+half. For $N>1$ there are exactly $\lceil\log_2 N\rceil$ rows.
 
 ## Methods
 

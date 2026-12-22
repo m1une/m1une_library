@@ -8,10 +8,20 @@ compiler=("${CXX:-g++}" -std=gnu++20 -Wall -Wextra -I.)
 case "${1:-sanitize}" in
     sanitize)
         compiler+=(-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all)
-        for name in sparse_table linear_rmq fenwick_tree; do
-            "${compiler[@]}" "verify/ds/range_query/$name.test.cpp" -o "$work/test"
-            "$work/test" <<< '1 0 0'
+        check_case() {
+            "${compiler[@]}" "verify/$1.test.cpp" -o "$work/test"
+            "$work/test" <<< "$2"
+        }
+        for name in sparse_table linear_rmq fenwick_tree disjoint_sparse_table static_range_mex; do
+            check_case "ds/range_query/$name" '1 0 0'
         done
+        check_case ds/segtree/persistent_frequency_segtree '1 0 0'
+        check_case ds/segtree/segment_tree_over_time '1 0 0'
+        check_case ds/dynamic_connectivity/offline_dynamic_bipartiteness '1 0'
+        check_case ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum '1 0 0'
+        check_case graph/tree/linear_lca '1 0'
+        check_case string/suffix_array 'banana'
+        check_case string/longest_common_extension 'banana ananas'
         ;;
     simd)
         if ! grep -qw avx2 /proc/cpuinfo || ! grep -qw bmi2 /proc/cpuinfo; then

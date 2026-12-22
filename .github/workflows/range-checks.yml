@@ -2,6 +2,21 @@ name: Range query checks
 on:
   push:
     paths:
+      - 'ds/detail/persistent_point_index.hpp'
+      - 'ds/segtree/persistent_frequency_segtree.hpp'
+      - 'ds/segtree/segment_tree_over_time.hpp'
+      - 'ds/dynamic_connectivity/**'
+      - 'graph/tree/*lca.hpp'
+      - 'graph/tree/detail/euler_lca.hpp'
+      - 'graph/tree/virtual_tree.hpp'
+      - 'string/suffix_array.hpp'
+      - 'string/longest_common_extension.hpp'
+      - 'verify/ds/dynamic_connectivity/**'
+      - 'verify/ds/segtree/persistent_frequency_segtree.test.cpp'
+      - 'verify/ds/segtree/segment_tree_over_time.test.cpp'
+      - 'verify/graph/tree/linear_lca.test.cpp'
+      - 'verify/string/suffix_array.test.cpp'
+      - 'verify/string/longest_common_extension.test.cpp'
       - 'ds/range_query/**'
       - 'ds/wavelet_matrix/**'
       - 'ds/detail/wavelet_matrix*'

@@ -3,9 +3,12 @@
 
 #include <algorithm>
 #include <cassert>
+#include <limits>
 #include <numeric>
 #include <string>
+#include <string_view>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include "detail/symbols.hpp"
@@ -14,92 +17,139 @@ namespace m1une {
 namespace string {
 namespace detail {
 
-template <class Sequence>
-std::vector<int> suffix_array_impl(const Sequence& sequence) {
-    int n = int(sequence.size());
-    if (n == 0) return {};
-
-    using Value = std::remove_cv_t<std::remove_reference_t<decltype(sequence[0])>>;
-    std::vector<Value> sorted(sequence.begin(), sequence.end());
-    std::sort(sorted.begin(), sorted.end());
-    sorted.erase(std::unique(sorted.begin(), sorted.end()), sorted.end());
-
-    int length = n + 1;
-    std::vector<int> order(length);
-    std::vector<int> rank(length);
-    std::vector<int> key(length);
-    key[n] = 0;
-    for (int i = 0; i < n; i++) {
-        key[i] = int(std::lower_bound(sorted.begin(), sorted.end(), sequence[i]) - sorted.begin()) + 1;
-    }
-
-    int alphabet = int(sorted.size()) + 1;
-    std::vector<int> count(std::max(length, alphabet), 0);
-    for (int value : key) count[value]++;
-    for (int i = 1; i < alphabet; i++) count[i] += count[i - 1];
-    for (int i = length - 1; i >= 0; i--) order[--count[key[i]]] = i;
-
-    int classes = 1;
-    rank[order[0]] = 0;
-    for (int i = 1; i < length; i++) {
-        if (key[order[i - 1]] != key[order[i]]) classes++;
-        rank[order[i]] = classes - 1;
-    }
-
-    std::vector<int> shifted(length);
-    std::vector<int> next_rank(length);
-    for (long long half = 1; half < length; half <<= 1) {
-        for (int i = 0; i < length; i++) {
-            long long position = order[i] - half;
-            if (position < 0) position += length;
-            shifted[i] = int(position);
+// Input ends in a unique 0. All other symbols lie in [1, alphabet).
+inline std::vector<int> induced_suffix_array(const std::vector<int>& s, int alphabet) {
+    assert(s.size() <= std::numeric_limits<int>::max());
+    const int n = int(s.size());
+    std::vector<int> sa(n);
+    if (n <= 40) {
+        std::iota(sa.begin(), sa.end(), 0);
+        if (n <= 10) {
+            std::sort(sa.begin(), sa.end(), [&](int a, int b) {
+                if (a == b) return false;
+                while (s[a] == s[b]) ++a, ++b;
+                return s[a] < s[b];
+            });
+            return sa;
         }
-
-        count.assign(classes, 0);
-        for (int position : shifted) count[rank[position]]++;
-        for (int i = 1; i < classes; i++) count[i] += count[i - 1];
-        for (int i = length - 1; i >= 0; i--) {
-            int position = shifted[i];
-            order[--count[rank[position]]] = position;
-        }
-
-        int next_classes = 1;
-        next_rank[order[0]] = 0;
-        for (int i = 1; i < length; i++) {
-            int current = order[i];
-            int previous = order[i - 1];
-            int current_second = int((current + half) % length);
-            int previous_second = int((previous + half) % length);
-            if (
-                rank[current] != rank[previous] ||
-                rank[current_second] != rank[previous_second]
-            ) {
-                next_classes++;
+        std::vector<int> rank = s, next(n);
+        for (int width = 1; width < n; width *= 2) {
+            auto key = [&](int i) {
+                return std::pair(rank[i], i + width < n ? rank[i + width] : -1);
+            };
+            std::sort(sa.begin(), sa.end(), [&](int a, int b) { return key(a) < key(b); });
+            next[sa[0]] = 0;
+            for (int i = 1; i < n; ++i) {
+                next[sa[i]] = next[sa[i - 1]] + (key(sa[i]) != key(sa[i - 1]));
             }
-            next_rank[current] = next_classes - 1;
+            rank.swap(next);
+            if (rank[sa.back()] == n - 1) break;
         }
-        rank.swap(next_rank);
-        classes = next_classes;
-        if (classes == length) break;
+        return sa;
     }
 
-    std::vector<int> suffixes(n);
-    for (int i = 0; i < n; i++) suffixes[i] = order[i + 1];
-    return suffixes;
+    std::vector<unsigned char> small(n);
+    small.back() = 1;
+    for (int i = n - 2; i >= 0; --i) {
+        small[i] = s[i] == s[i + 1] ? small[i + 1] : s[i] < s[i + 1];
+    }
+    auto is_lms = [&](int i) { return i > 0 && small[i] && !small[i - 1]; };
+    std::vector<int> lms;
+    lms.reserve(n / 2);
+    for (int i = 1; i < n; ++i) {
+        if (is_lms(i)) lms.push_back(i);
+    }
+    std::vector<int> end(alphabet), cursor(alphabet);
+    for (int c : s) ++end[c];
+    std::partial_sum(end.begin(), end.end(), end.begin());
+    auto induce = [&](const std::vector<int>& seeds) {
+        std::fill(sa.begin(), sa.end(), -1);
+        cursor = end;
+        for (auto it = seeds.rbegin(); it != seeds.rend(); ++it) {
+            sa[--cursor[s[*it]]] = *it;
+        }
+        // Induce L predecessors at bucket heads and S predecessors at tails.
+        cursor[0] = 0;
+        std::copy(end.begin(), end.end() - 1, cursor.begin() + 1);
+        for (int i = 0; i < n; ++i) {
+            int j = sa[i] - 1;
+            if (j >= 0 && !small[j]) sa[cursor[s[j]]++] = j;
+        }
+        cursor = end;
+        for (int i = n - 1; i >= 0; --i) {
+            int j = sa[i] - 1;
+            if (j >= 0 && small[j]) sa[--cursor[s[j]]] = j;
+        }
+    };
+    induce(lms);
+
+    // Each LMS substring includes the next LMS position. Adjacent comparisons
+    // scan each substring at most twice. LMS positions are never adjacent.
+    const int m = int(lms.size());
+    std::vector<int> sorted;
+    sorted.reserve(m);
+    for (int i : sa) {
+        if (is_lms(i)) sorted.push_back(i);
+    }
+    auto equal = [&](int a, int b) {
+        for (int k = 0; ; ++k) {
+            if (s[a + k] != s[b + k] || small[a + k] != small[b + k]) return false;
+            if (k && (is_lms(a + k) || is_lms(b + k))) return is_lms(a + k) && is_lms(b + k);
+        }
+    };
+    std::vector<int> name(n / 2);
+    int classes = 1;
+    for (int i = 0; i < m; ++i) {
+        if (i && !equal(sorted[i - 1], sorted[i])) ++classes;
+        name[(sorted[i] - 1) / 2] = classes - 1;
+    }
+    if (classes < m) {
+        std::vector<int> reduced(m);
+        for (int i = 0; i < m; ++i) reduced[i] = name[(lms[i] - 1) / 2];
+        auto order = induced_suffix_array(reduced, classes);
+        for (int i = 0; i < m; ++i) sorted[i] = lms[order[i]];
+    }
+    induce(sorted);
+    return sa;
+}
+
+inline std::vector<int> suffixes_without_sentinel(const std::vector<int>& keys, int alphabet) {
+    auto sa = induced_suffix_array(keys, alphabet);
+    sa.erase(sa.begin());
+    return sa;
 }
 
 }  // namespace detail
 
+// Dense integer alphabet [0, upper], with no coordinate compression.
+inline std::vector<int> suffix_array(const std::vector<int>& sequence, int upper) {
+    assert(0 <= upper && upper <= std::numeric_limits<int>::max() - 2);
+    std::vector<int> keys(sequence.size() + 1);
+    for (std::size_t i = 0; i < sequence.size(); ++i) {
+        assert(0 <= sequence[i] && sequence[i] <= upper);
+        keys[i] = sequence[i] + 1;
+    }
+    return detail::suffixes_without_sentinel(keys, upper + 2);
+}
+
 template <class Sequence>
 std::vector<int> suffix_array(const Sequence& sequence) {
-    return detail::suffix_array_impl(sequence);
+    using Value = std::remove_cvref_t<decltype(sequence[0])>;
+    std::vector<Value> sorted(sequence.begin(), sequence.end());
+    std::sort(sorted.begin(), sorted.end());
+    sorted.erase(std::unique(sorted.begin(), sorted.end()), sorted.end());
+    std::vector<int> keys(sequence.size() + 1);
+    for (std::size_t i = 0; i < sequence.size(); ++i) {
+        auto it = std::lower_bound(sorted.begin(), sorted.end(), sequence[i]);
+        keys[i] = int(it - sorted.begin()) + 1;
+    }
+    return detail::suffixes_without_sentinel(keys, int(sorted.size()) + 1);
 }
 
 inline std::vector<int> suffix_array(std::string_view text) {
-    std::vector<unsigned char> values;
-    values.reserve(text.size());
-    for (unsigned char character : text) values.push_back(character);
-    return detail::suffix_array_impl(values);
+    std::vector<int> keys(text.size() + 1);
+    for (std::size_t i = 0; i < text.size(); ++i) keys[i] = static_cast<unsigned char>(text[i]) + 1;
+    return detail::suffixes_without_sentinel(keys, 257);
 }
 
 inline std::vector<int> suffix_array(const std::string& text) {

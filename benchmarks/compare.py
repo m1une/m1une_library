@@ -6,7 +6,7 @@ import sys
 groups = {
     "rmq": ["linear", "sparse", "seg"],
     "sum": ["bit", "seg"],
-    "kth": ["wm", "persistent"],
+    "kth": ["wm", "frequency", "persistent"],
     "rect": ["wm", "bit"],
     "affine": ["lazy", "dynamic", "persistent"],
 }

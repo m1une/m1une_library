@@ -1,4 +1,4 @@
-#define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
+#define PROBLEM "https://judge.yosupo.jp/problem/unionfind"
 
 #include <cassert>
 #include "../../../utilities/fast_io.hpp"
@@ -212,7 +212,14 @@ int main() {
     test_online_random();
     test_offline_random();
 
-    long long a, b;
-    fast_input >> a >> b;
-    fast_output << a + b << '\n';
+    int n, q;
+    if (!fast_input.read(n, q)) return 0;
+    m1une::ds::OfflineDynamicConnectivity graph(n);
+    while (q--) {
+        int type, u, v;
+        fast_input.read(type, u, v);
+        if (type == 0) graph.add_edge(u, v);
+        else graph.add_query(u, v);
+    }
+    for (bool connected : graph.solve()) fast_output.println(int(connected));
 }
