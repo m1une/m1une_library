@@ -48,11 +48,12 @@ data:
     \   row.reserve(count);\n            for (int i = 0; i < count; ++i) {\n     \
     \           row.push_back(better(prev[i], prev[i + half]));\n            }\n \
     \       }\n    }\n\n    int size() const { return int(_values.size()); }\n   \
-    \ bool empty() const { return _values.empty(); }\n\n    int argmin(int l, int\
-    \ r) const {\n        assert(0 <= l && l < r && r <= size());\n        const int\
-    \ a = l / _width, b = (r - 1) / _width;\n        if (a == b) return within(a *\
-    \ _width, l, r - 1);\n        int best = within(a * _width, l, (a + 1) * _width\
-    \ - 1);\n        if (a + 1 < b) {\n            const int k = int(std::bit_width(unsigned(b\
+    \ bool empty() const { return _values.empty(); }\n\n    const std::vector<T>&\
+    \ values() const { return _values; }\n\n    int argmin(int l, int r) const {\n\
+    \        assert(0 <= l && l < r && r <= size());\n        const int a = l / _width,\
+    \ b = (r - 1) / _width;\n        if (a == b) return within(a * _width, l, r -\
+    \ 1);\n        int best = within(a * _width, l, (a + 1) * _width - 1);\n     \
+    \   if (a + 1 < b) {\n            const int k = int(std::bit_width(unsigned(b\
     \ - a - 1))) - 1;\n            const auto& row = _table[k];\n            best\
     \ = better(best, better(row[a + 1], row[b - (1 << k)]));\n        }\n        return\
     \ better(best, within(b * _width, b * _width, r - 1));\n    }\n\n    T prod(int\
@@ -381,7 +382,7 @@ data:
   isVerificationFile: true
   path: verify/ds/range_query/linear_rmq.test.cpp
   requiredBy: []
-  timestamp: '2026-12-22 20:41:11+09:00'
+  timestamp: '2026-12-22 21:01:00+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/linear_rmq.test.cpp

@@ -1,7 +1,13 @@
 ---
 data:
   _extendedDependsOn: []
-  _extendedRequiredBy: []
+  _extendedRequiredBy:
+  - icon: ':heavy_check_mark:'
+    path: ds/dynamic_connectivity/all.hpp
+    title: Dynamic Connectivity
+  - icon: ':heavy_check_mark:'
+    path: ds/dynamic_connectivity/offline_dynamic_bipartiteness.hpp
+    title: Offline Dynamic Bipartiteness
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/ds/dsu/persistent_potentialized_dsu.test.cpp
@@ -9,6 +15,12 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/dsu/potentialized_dsu.test.cpp
     title: verify/ds/dsu/potentialized_dsu.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
+    title: verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
+    title: verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
     title: verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
@@ -43,10 +55,14 @@ data:
   dependsOn: []
   isVerificationFile: false
   path: monoid/xor.hpp
-  requiredBy: []
+  requiredBy:
+  - ds/dynamic_connectivity/all.hpp
+  - ds/dynamic_connectivity/offline_dynamic_bipartiteness.hpp
   timestamp: '2026-07-21 20:17:47+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
+  - verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
   - verify/ds/dsu/persistent_potentialized_dsu.test.cpp
   - verify/ds/dsu/potentialized_dsu.test.cpp
   - verify/monoid/commutative_flags.test.cpp

@@ -5,6 +5,9 @@ data:
   - icon: ':warning:'
     path: benchmarks/library.cpp
     title: benchmarks/library.cpp
+  - icon: ':warning:'
+    path: benchmarks/preprocessing.cpp
+    title: benchmarks/preprocessing.cpp
   - icon: ':heavy_check_mark:'
     path: ds/dynamic_connectivity/all.hpp
     title: Dynamic Connectivity
@@ -157,6 +160,7 @@ data:
   requiredBy:
   - ds/dynamic_connectivity/all.hpp
   - ds/dynamic_connectivity/online_dynamic_connectivity.hpp
+  - benchmarks/preprocessing.cpp
   - benchmarks/library.cpp
   - graph/tree/cumulative_sum.hpp
   - graph/tree/tree.hpp

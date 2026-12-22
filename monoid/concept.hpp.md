@@ -14,6 +14,12 @@ data:
   - icon: ':warning:'
     path: benchmarks/library.cpp
     title: benchmarks/library.cpp
+  - icon: ':warning:'
+    path: benchmarks/preprocessing.cpp
+    title: benchmarks/preprocessing.cpp
+  - icon: ':warning:'
+    path: benchmarks/preprocessing.cpp
+    title: benchmarks/preprocessing.cpp
   - icon: ':heavy_check_mark:'
     path: ds/binary_trie/binary_trie_monoid.hpp
     title: Binary Trie with Monoid
@@ -41,6 +47,12 @@ data:
   - icon: ':heavy_check_mark:'
     path: ds/dynamic_connectivity/all.hpp
     title: Dynamic Connectivity
+  - icon: ':heavy_check_mark:'
+    path: ds/dynamic_connectivity/all.hpp
+    title: Dynamic Connectivity
+  - icon: ':heavy_check_mark:'
+    path: ds/dynamic_connectivity/offline_dynamic_bipartiteness.hpp
+    title: Offline Dynamic Bipartiteness
   - icon: ':heavy_check_mark:'
     path: ds/dynamic_connectivity/online_dynamic_connectivity.hpp
     title: Online Dynamic Connectivity
@@ -184,6 +196,12 @@ data:
     path: verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
     title: verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
+    title: verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
+    title: verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/dynamic_tree/link_cut_tree.test.cpp
     title: verify/ds/dynamic_tree/link_cut_tree.test.cpp
   - icon: ':heavy_check_mark:'
@@ -316,6 +334,9 @@ data:
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/linear_lca.test.cpp
+    title: verify/graph/tree/linear_lca.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/tree/tree_algorithms.test.cpp
     title: verify/graph/tree/tree_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
@@ -383,6 +404,8 @@ data:
   path: monoid/concept.hpp
   requiredBy:
   - ds/dynamic_connectivity/all.hpp
+  - ds/dynamic_connectivity/all.hpp
+  - ds/dynamic_connectivity/offline_dynamic_bipartiteness.hpp
   - ds/dynamic_connectivity/online_dynamic_connectivity.hpp
   - ds/binary_trie/binary_trie_monoid.hpp
   - ds/dsu/rollback_potentialized_dsu.hpp
@@ -417,6 +440,8 @@ data:
   - ds/dynamic_array/dynamic_monoid_array.hpp
   - ds/dynamic_array/rollback_dynamic_monoid_array.hpp
   - monoid/power.hpp
+  - benchmarks/preprocessing.cpp
+  - benchmarks/preprocessing.cpp
   - benchmarks/library.cpp
   - benchmarks/library.cpp
   - acted_monoid/range_update_range_product.hpp
@@ -437,6 +462,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
+  - verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
+  - verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
   - verify/ds/rollback_counterparts.test.cpp
   - verify/ds/rollback_counterparts.test.cpp
   - verify/ds/rollback_counterparts.test.cpp
@@ -491,6 +518,7 @@ data:
   - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
+  - verify/graph/tree/linear_lca.test.cpp
   - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp

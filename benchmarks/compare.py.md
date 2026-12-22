@@ -17,17 +17,18 @@ data:
   code: "\"\"\"Run each range workload in a separate process and check its answers.\"\
     \"\"\nimport statistics\nimport subprocess\nimport sys\n\ngroups = {\n    \"rmq\"\
     : [\"linear\", \"sparse\", \"seg\"],\n    \"sum\": [\"bit\", \"seg\"],\n    \"\
-    kth\": [\"wm\", \"persistent\"],\n    \"rect\": [\"wm\", \"bit\"],\n    \"affine\"\
-    : [\"lazy\", \"dynamic\", \"persistent\"],\n}\nfor task, variants in groups.items():\n\
-    \    expected = None\n    for variant in variants:\n        mode = f\"{task}-{variant}\"\
-    \n        times, memory = [], []\n        for _ in range(5):\n            output\
-    \ = subprocess.check_output([sys.argv[1], \"compare\", mode], text=True)\n   \
-    \         result = dict(field.split(\"=\") for field in output.split())\n    \
-    \        if expected is None:\n                expected = result[\"checksum\"\
-    ]\n            if expected != result[\"checksum\"]:\n                sys.exit(f\"\
-    {mode}: checksum mismatch\")\n            times.append(float(result[\"ms\"]))\n\
-    \            memory.append(float(result[\"peak_MiB\"]))\n        print(f\"{mode:20}\
-    \ {statistics.median(times):8.2f} ms {statistics.median(memory):7.2f} MiB\", flush=True)\n"
+    kth\": [\"wm\", \"frequency\", \"persistent\"],\n    \"rect\": [\"wm\", \"bit\"\
+    ],\n    \"affine\": [\"lazy\", \"dynamic\", \"persistent\"],\n}\nfor task, variants\
+    \ in groups.items():\n    expected = None\n    for variant in variants:\n    \
+    \    mode = f\"{task}-{variant}\"\n        times, memory = [], []\n        for\
+    \ _ in range(5):\n            output = subprocess.check_output([sys.argv[1], \"\
+    compare\", mode], text=True)\n            result = dict(field.split(\"=\") for\
+    \ field in output.split())\n            if expected is None:\n               \
+    \ expected = result[\"checksum\"]\n            if expected != result[\"checksum\"\
+    ]:\n                sys.exit(f\"{mode}: checksum mismatch\")\n            times.append(float(result[\"\
+    ms\"]))\n            memory.append(float(result[\"peak_MiB\"]))\n        print(f\"\
+    {mode:20} {statistics.median(times):8.2f} ms {statistics.median(memory):7.2f}\
+    \ MiB\", flush=True)\n"
   dependsOn: []
   isVerificationFile: false
   path: benchmarks/compare.py

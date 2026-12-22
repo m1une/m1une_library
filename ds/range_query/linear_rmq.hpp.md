@@ -5,10 +5,55 @@ data:
   - icon: ':warning:'
     path: benchmarks/library.cpp
     title: benchmarks/library.cpp
+  - icon: ':warning:'
+    path: benchmarks/preprocessing.cpp
+    title: benchmarks/preprocessing.cpp
+  - icon: ':warning:'
+    path: benchmarks/preprocessing.cpp
+    title: benchmarks/preprocessing.cpp
+  - icon: ':heavy_check_mark:'
+    path: graph/all.hpp
+    title: Graph All
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/all.hpp
+    title: Tree All
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/linear_lca.hpp
+    title: Linear LCA
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/tree.hpp
+    title: Tree
+  - icon: ':heavy_check_mark:'
+    path: string/all.hpp
+    title: String Algorithms Bundle
+  - icon: ':heavy_check_mark:'
+    path: string/longest_common_extension.hpp
+    title: Longest Common Extension
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/linear_rmq.test.cpp
     title: verify/ds/range_query/linear_rmq.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/cow_game.test.cpp
+    title: verify/graph/cow_game.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/graph_algorithms.test.cpp
+    title: verify/graph/graph_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/range_edge_graph.test.cpp
+    title: verify/graph/range_edge_graph.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/linear_lca.test.cpp
+    title: verify/graph/tree/linear_lca.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/tree_algorithms.test.cpp
+    title: verify/graph/tree/tree_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/string/longest_common_extension.test.cpp
+    title: verify/string/longest_common_extension.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/string/string_algorithms.test.cpp
+    title: verify/string/string_algorithms.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -44,11 +89,12 @@ data:
     \   row.reserve(count);\n            for (int i = 0; i < count; ++i) {\n     \
     \           row.push_back(better(prev[i], prev[i + half]));\n            }\n \
     \       }\n    }\n\n    int size() const { return int(_values.size()); }\n   \
-    \ bool empty() const { return _values.empty(); }\n\n    int argmin(int l, int\
-    \ r) const {\n        assert(0 <= l && l < r && r <= size());\n        const int\
-    \ a = l / _width, b = (r - 1) / _width;\n        if (a == b) return within(a *\
-    \ _width, l, r - 1);\n        int best = within(a * _width, l, (a + 1) * _width\
-    \ - 1);\n        if (a + 1 < b) {\n            const int k = int(std::bit_width(unsigned(b\
+    \ bool empty() const { return _values.empty(); }\n\n    const std::vector<T>&\
+    \ values() const { return _values; }\n\n    int argmin(int l, int r) const {\n\
+    \        assert(0 <= l && l < r && r <= size());\n        const int a = l / _width,\
+    \ b = (r - 1) / _width;\n        if (a == b) return within(a * _width, l, r -\
+    \ 1);\n        int best = within(a * _width, l, (a + 1) * _width - 1);\n     \
+    \   if (a + 1 < b) {\n            const int k = int(std::bit_width(unsigned(b\
     \ - a - 1))) - 1;\n            const auto& row = _table[k];\n            best\
     \ = better(best, better(row[a + 1], row[b - (1 << k)]));\n        }\n        return\
     \ better(best, within(b * _width, b * _width, r - 1));\n    }\n\n    T prod(int\
@@ -84,11 +130,12 @@ data:
     \   row.reserve(count);\n            for (int i = 0; i < count; ++i) {\n     \
     \           row.push_back(better(prev[i], prev[i + half]));\n            }\n \
     \       }\n    }\n\n    int size() const { return int(_values.size()); }\n   \
-    \ bool empty() const { return _values.empty(); }\n\n    int argmin(int l, int\
-    \ r) const {\n        assert(0 <= l && l < r && r <= size());\n        const int\
-    \ a = l / _width, b = (r - 1) / _width;\n        if (a == b) return within(a *\
-    \ _width, l, r - 1);\n        int best = within(a * _width, l, (a + 1) * _width\
-    \ - 1);\n        if (a + 1 < b) {\n            const int k = int(std::bit_width(unsigned(b\
+    \ bool empty() const { return _values.empty(); }\n\n    const std::vector<T>&\
+    \ values() const { return _values; }\n\n    int argmin(int l, int r) const {\n\
+    \        assert(0 <= l && l < r && r <= size());\n        const int a = l / _width,\
+    \ b = (r - 1) / _width;\n        if (a == b) return within(a * _width, l, r -\
+    \ 1);\n        int best = within(a * _width, l, (a + 1) * _width - 1);\n     \
+    \   if (a + 1 < b) {\n            const int k = int(std::bit_width(unsigned(b\
     \ - a - 1))) - 1;\n            const auto& row = _table[k];\n            best\
     \ = better(best, better(row[a + 1], row[b - (1 << k)]));\n        }\n        return\
     \ better(best, within(b * _width, b * _width, r - 1));\n    }\n\n    T prod(int\
@@ -98,11 +145,26 @@ data:
   isVerificationFile: false
   path: ds/range_query/linear_rmq.hpp
   requiredBy:
+  - benchmarks/preprocessing.cpp
+  - benchmarks/preprocessing.cpp
   - benchmarks/library.cpp
-  timestamp: '2026-12-22 20:41:11+09:00'
+  - graph/tree/tree.hpp
+  - graph/tree/all.hpp
+  - graph/tree/linear_lca.hpp
+  - graph/all.hpp
+  - string/all.hpp
+  - string/longest_common_extension.hpp
+  timestamp: '2026-12-22 21:01:00+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/range_query/linear_rmq.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/cow_game.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/linear_lca.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
+  - verify/string/string_algorithms.test.cpp
+  - verify/string/longest_common_extension.test.cpp
 documentation_of: ds/range_query/linear_rmq.hpp
 layout: document
 title: Linear RMQ
@@ -123,7 +185,7 @@ and passing an rvalue transfers its storage. Returning a value from `prod`
 requires copying it. Bounds assume constant-time comparisons and copies.
 
 Both queries require `0 <= l < r <= size()` and leave the index unchanged.
-A default-constructed or empty index supports only `size` and `empty`.
+A default-constructed or empty index supports `size`, `empty` and `values`.
 
 ## Methods
 
@@ -133,6 +195,7 @@ A default-constructed or empty index supports only `size` and `empty`.
 | `explicit LinearRMQ(std::vector<T> values)` | Builds the index. | $O(N)$ |
 | `int size() const` | Returns the array length. | $O(1)$ |
 | `bool empty() const` | Tests whether the array is empty. | $O(1)$ |
+| `const std::vector<T>& values() const` | Returns a read-only reference to the original values. | $O(1)$ |
 | `int argmin(int l, int r) const` | Returns the first minimum's zero-based index in `[l, r)`. | $O(1)$ |
 | `T prod(int l, int r) const` | Returns the minimum value in `[l, r)`. | $O(1)$ |
 

@@ -208,6 +208,9 @@ data:
     - icon: ':warning:'
       path: benchmarks/library.cpp
       title: benchmarks/library.cpp
+    - icon: ':warning:'
+      path: benchmarks/preprocessing.cpp
+      title: benchmarks/preprocessing.cpp
   - name: .
     pages:
     - icon: ':warning:'
@@ -322,6 +325,9 @@ data:
       path: ds/detail/persistent_binary_node_pool.hpp
       title: ds/detail/persistent_binary_node_pool.hpp
     - icon: ':heavy_check_mark:'
+      path: ds/detail/persistent_point_index.hpp
+      title: ds/detail/persistent_point_index.hpp
+    - icon: ':heavy_check_mark:'
       path: ds/detail/rollback_array_history.hpp
       title: ds/detail/rollback_array_history.hpp
     - icon: ':heavy_check_mark:'
@@ -396,6 +402,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: ds/dynamic_connectivity/all.hpp
       title: Dynamic Connectivity
+    - icon: ':heavy_check_mark:'
+      path: ds/dynamic_connectivity/offline_dynamic_bipartiteness.hpp
+      title: Offline Dynamic Bipartiteness
     - icon: ':heavy_check_mark:'
       path: ds/dynamic_connectivity/offline_dynamic_component_sum.hpp
       title: Offline Dynamic Graph Vertex Add Component Sum
@@ -517,6 +526,9 @@ data:
       path: ds/range_query/static_range_count_distinct.hpp
       title: Static Range Count Distinct
     - icon: ':heavy_check_mark:'
+      path: ds/range_query/static_range_mex.hpp
+      title: Static Range Mex
+    - icon: ':heavy_check_mark:'
       path: ds/range_query/static_range_mode_query.hpp
       title: Static Range Mode Query
     - icon: ':heavy_check_mark:'
@@ -564,6 +576,9 @@ data:
       path: ds/segtree/persistent_dynamic_segtree.hpp
       title: Persistent Dynamic Segment Tree
     - icon: ':heavy_check_mark:'
+      path: ds/segtree/persistent_frequency_segtree.hpp
+      title: Persistent Frequency Segment Tree
+    - icon: ':heavy_check_mark:'
       path: ds/segtree/persistent_lazy_segtree.hpp
       title: Persistent Lazy Segment Tree
     - icon: ':heavy_check_mark:'
@@ -596,6 +611,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: ds/segtree/rollback_segtree_beats.hpp
       title: Rollback Segment Tree Beats
+    - icon: ':heavy_check_mark:'
+      path: ds/segtree/segment_tree_over_time.hpp
+      title: Segment Tree over Time
     - icon: ':heavy_check_mark:'
       path: ds/segtree/segtree.hpp
       title: Segment Tree
@@ -984,6 +1002,9 @@ data:
       path: graph/tree/heavy_light_decomposition.hpp
       title: Heavy Light Decomposition
     - icon: ':heavy_check_mark:'
+      path: graph/tree/linear_lca.hpp
+      title: Linear LCA
+    - icon: ':heavy_check_mark:'
       path: graph/tree/mo_on_tree.hpp
       title: Mo on Tree
     - icon: ':heavy_check_mark:'
@@ -1018,6 +1039,9 @@ data:
       title: 01 on Tree
   - name: graph/tree/detail
     pages:
+    - icon: ':heavy_check_mark:'
+      path: graph/tree/detail/euler_lca.hpp
+      title: graph/tree/detail/euler_lca.hpp
     - icon: ':heavy_check_mark:'
       path: graph/tree/detail/path_sum.hpp
       title: graph/tree/detail/path_sum.hpp
@@ -1786,6 +1810,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum.test.cpp
       title: verify/ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
+      title: verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
   - name: verify/ds/dynamic_tree
     pages:
     - icon: ':heavy_check_mark:'
@@ -1912,6 +1939,9 @@ data:
       path: verify/ds/range_query/static_range_count_distinct.test.cpp
       title: verify/ds/range_query/static_range_count_distinct.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/ds/range_query/static_range_mex.test.cpp
+      title: verify/ds/range_query/static_range_mex.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/ds/range_query/static_range_mode_query.test.cpp
       title: verify/ds/range_query/static_range_mode_query.test.cpp
     - icon: ':heavy_check_mark:'
@@ -1956,6 +1986,9 @@ data:
       path: verify/ds/segtree/persistent_dynamic_segtree.test.cpp
       title: verify/ds/segtree/persistent_dynamic_segtree.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/ds/segtree/persistent_frequency_segtree.test.cpp
+      title: verify/ds/segtree/persistent_frequency_segtree.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/ds/segtree/persistent_lazy_segtree.test.cpp
       title: verify/ds/segtree/persistent_lazy_segtree.test.cpp
     - icon: ':heavy_check_mark:'
@@ -1973,6 +2006,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/ds/segtree/rollback_lazy_segtree.test.cpp
       title: verify/ds/segtree/rollback_lazy_segtree.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/ds/segtree/segment_tree_over_time.test.cpp
+      title: verify/ds/segtree/segment_tree_over_time.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/ds/segtree/segtree.test.cpp
       title: verify/ds/segtree/segtree.test.cpp
@@ -2362,6 +2398,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/graph/tree/jump_on_tree.test.cpp
       title: verify/graph/tree/jump_on_tree.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/graph/tree/linear_lca.test.cpp
+      title: verify/graph/tree/linear_lca.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/graph/tree/mo_on_tree.test.cpp
       title: verify/graph/tree/mo_on_tree.test.cpp

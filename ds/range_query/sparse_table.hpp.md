@@ -8,6 +8,9 @@ data:
   - icon: ':warning:'
     path: benchmarks/library.cpp
     title: benchmarks/library.cpp
+  - icon: ':warning:'
+    path: benchmarks/preprocessing.cpp
+    title: benchmarks/preprocessing.cpp
   - icon: ':heavy_check_mark:'
     path: graph/all.hpp
     title: Graph All
@@ -39,6 +42,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/linear_lca.test.cpp
+    title: verify/graph/tree/linear_lca.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/tree_algorithms.test.cpp
     title: verify/graph/tree/tree_algorithms.test.cpp
@@ -150,6 +156,7 @@ data:
   isVerificationFile: false
   path: ds/range_query/sparse_table.hpp
   requiredBy:
+  - benchmarks/preprocessing.cpp
   - benchmarks/library.cpp
   - graph/tree/tree.hpp
   - graph/tree/all.hpp
@@ -164,6 +171,7 @@ data:
   - verify/graph/library_checker_lowest_common_ancestor.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/linear_lca.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: ds/range_query/sparse_table.hpp
 layout: document

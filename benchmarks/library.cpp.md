@@ -8,6 +8,9 @@ data:
     path: acted_monoid/range_affine_range_sum.hpp
     title: Range Affine Range Sum
   - icon: ':heavy_check_mark:'
+    path: ds/detail/persistent_point_index.hpp
+    title: ds/detail/persistent_point_index.hpp
+  - icon: ':heavy_check_mark:'
     path: ds/detail/static_rectangle_coordinates.hpp
     title: ds/detail/static_rectangle_coordinates.hpp
   - icon: ':heavy_check_mark:'
@@ -35,11 +38,17 @@ data:
     path: ds/segtree/dynamic_segtree_common.hpp
     title: ds/segtree/dynamic_segtree_common.hpp
   - icon: ':heavy_check_mark:'
+    path: ds/segtree/dynamic_segtree_common.hpp
+    title: ds/segtree/dynamic_segtree_common.hpp
+  - icon: ':heavy_check_mark:'
     path: ds/segtree/lazy_segtree.hpp
     title: Lazy Segment Tree
   - icon: ':heavy_check_mark:'
     path: ds/segtree/persistent_dynamic_lazy_segtree.hpp
     title: Persistent Dynamic Lazy Segment Tree
+  - icon: ':heavy_check_mark:'
+    path: ds/segtree/persistent_frequency_segtree.hpp
+    title: Persistent Frequency Segment Tree
   - icon: ':heavy_check_mark:'
     path: ds/segtree/persistent_node_pool.hpp
     title: ds/segtree/persistent_node_pool.hpp
@@ -177,11 +186,12 @@ data:
     \   row.reserve(count);\n            for (int i = 0; i < count; ++i) {\n     \
     \           row.push_back(better(prev[i], prev[i + half]));\n            }\n \
     \       }\n    }\n\n    int size() const { return int(_values.size()); }\n   \
-    \ bool empty() const { return _values.empty(); }\n\n    int argmin(int l, int\
-    \ r) const {\n        assert(0 <= l && l < r && r <= size());\n        const int\
-    \ a = l / _width, b = (r - 1) / _width;\n        if (a == b) return within(a *\
-    \ _width, l, r - 1);\n        int best = within(a * _width, l, (a + 1) * _width\
-    \ - 1);\n        if (a + 1 < b) {\n            const int k = int(std::bit_width(unsigned(b\
+    \ bool empty() const { return _values.empty(); }\n\n    const std::vector<T>&\
+    \ values() const { return _values; }\n\n    int argmin(int l, int r) const {\n\
+    \        assert(0 <= l && l < r && r <= size());\n        const int a = l / _width,\
+    \ b = (r - 1) / _width;\n        if (a == b) return within(a * _width, l, r -\
+    \ 1);\n        int best = within(a * _width, l, (a + 1) * _width - 1);\n     \
+    \   if (a + 1 < b) {\n            const int k = int(std::bit_width(unsigned(b\
     \ - a - 1))) - 1;\n            const auto& row = _table[k];\n            best\
     \ = better(best, better(row[a + 1], row[b - (1 << k)]));\n        }\n        return\
     \ better(best, within(b * _width, b * _width, r - 1));\n    }\n\n    T prod(int\
@@ -818,7 +828,64 @@ data:
     \                r--;\n                    }\n                }\n            \
     \    return r + 1 - _size;\n            }\n            sm = ActedMonoid::op(_d[r],\
     \ sm);\n        } while ((r & -r) != r);\n        return 0;\n    }\n};\n\n}  //\
-    \ namespace ds\n}  // namespace m1une\n\n\n#line 1 \"ds/segtree/persistent_segtree.hpp\"\
+    \ namespace ds\n}  // namespace m1une\n\n\n#line 1 \"ds/segtree/persistent_frequency_segtree.hpp\"\
+    \n\n\n\n#line 7 \"ds/segtree/persistent_frequency_segtree.hpp\"\n\n#line 1 \"\
+    ds/detail/persistent_point_index.hpp\"\n\n\n\n#line 6 \"ds/detail/persistent_point_index.hpp\"\
+    \n\n#line 8 \"ds/detail/persistent_point_index.hpp\"\n\nnamespace m1une::ds::detail\
+    \ {\n\n// Append-only path copying. Node 0 represents an untouched interval of\
+    \ zeros.\nclass PersistentPointIndex {\n    struct Node {\n        int left =\
+    \ 0, right = 0, value = 0;\n    };\n    DynamicNodeStorage<Node> nodes;\n\n  \
+    \ public:\n    PersistentPointIndex() { nodes.emplace_back(); }\n\n    const Node&\
+    \ operator[](int id) const { return nodes[id]; }\n\n    template <class Update,\
+    \ class Merge>\n    int update(int root, int l, int r, int pos, Update leaf, Merge\
+    \ merge) {\n        Node node = nodes[root];\n        if (r - l == 1) {\n    \
+    \        node.value = leaf(node.value);\n        } else {\n            const int\
+    \ mid = l + (r - l) / 2;\n            if (pos < mid) node.left = update(node.left,\
+    \ l, mid, pos, leaf, merge);\n            else node.right = update(node.right,\
+    \ mid, r, pos, leaf, merge);\n            node.value = merge(nodes[node.left].value,\
+    \ nodes[node.right].value);\n        }\n        assert(nodes.size() < std::numeric_limits<int>::max());\n\
+    \        nodes.emplace_back(node);\n        return int(nodes.size()) - 1;\n  \
+    \  }\n};\n\n}  // namespace m1une::ds::detail\n\n\n#line 9 \"ds/segtree/persistent_frequency_segtree.hpp\"\
+    \n\nnamespace m1une::ds {\n\n// Version zero is empty. Compare two prefix histograms\
+    \ by descending both\n// roots together. For selection the difference must be\
+    \ nonnegative at every key.\nclass PersistentFrequencySegtree {\n    int _sigma;\n\
+    \    detail::PersistentPointIndex _tree;\n    std::vector<int> _roots = {0};\n\
+    \n    int root(int version) const {\n        assert(0 <= version && version <\
+    \ version_count());\n        return _roots[version];\n    }\n\n    int prefix(int\
+    \ a, int b, int upper) const {\n        int l = 0, r = _sigma, result = 0;\n \
+    \       while (l < upper && a != b) {\n            if (r <= upper) return result\
+    \ + (_tree[b].value - _tree[a].value);\n            const int mid = l + (r - l)\
+    \ / 2;\n            if (upper <= mid) {\n                a = _tree[a].left;\n\
+    \                b = _tree[b].left;\n                r = mid;\n            } else\
+    \ {\n                result += _tree[_tree[b].left].value - _tree[_tree[a].left].value;\n\
+    \                a = _tree[a].right;\n                b = _tree[b].right;\n  \
+    \              l = mid;\n            }\n        }\n        return result;\n  \
+    \  }\n\n   public:\n    explicit PersistentFrequencySegtree(int sigma) : _sigma(sigma)\
+    \ {\n        assert(sigma >= 0);\n    }\n\n    PersistentFrequencySegtree(int\
+    \ sigma, const std::vector<int>& values)\n        : PersistentFrequencySegtree(sigma)\
+    \ {\n        _roots.reserve(values.size() + 1);\n        for (int x : values)\
+    \ add(version_count() - 1, x);\n    }\n\n    int version_count() const { return\
+    \ int(_roots.size()); }\n    int size(int version) const { return _tree[root(version)].value;\
+    \ }\n\n    int add(int version, int x, int count = 1) {\n        assert(0 <= x\
+    \ && x < _sigma);\n        assert(0 < count && count <= std::numeric_limits<int>::max()\
+    \ - size(version));\n        assert(version_count() < std::numeric_limits<int>::max());\n\
+    \        int id = _tree.update(root(version), 0, _sigma, x,\n                \
+    \              [count](int old) { return old + count; },\n                   \
+    \           [](int a, int b) { return a + b; });\n        _roots.push_back(id);\n\
+    \        return version_count() - 1;\n    }\n\n    int range_freq(int before,\
+    \ int after, int lower, int upper) const {\n        assert(0 <= lower && lower\
+    \ <= upper && upper <= _sigma);\n        const int a = root(before), b = root(after);\n\
+    \        return prefix(a, b, upper) - prefix(a, b, lower);\n    }\n\n    int kth_smallest(int\
+    \ before, int after, int k) const {\n        int a = root(before), b = root(after);\n\
+    \        assert(0 <= k && k < _tree[b].value - _tree[a].value);\n        int l\
+    \ = 0, r = _sigma;\n        while (r - l > 1) {\n            const int mid = l\
+    \ + (r - l) / 2;\n            int left_a = _tree[a].left, left_b = _tree[b].left;\n\
+    \            const int count = _tree[left_b].value - _tree[left_a].value;\n  \
+    \          if (k < count) {\n                a = left_a;\n                b =\
+    \ left_b;\n                r = mid;\n            } else {\n                k -=\
+    \ count;\n                a = _tree[a].right;\n                b = _tree[b].right;\n\
+    \                l = mid;\n            }\n        }\n        return l;\n    }\n\
+    };\n\n}  // namespace m1une::ds\n\n\n#line 1 \"ds/segtree/persistent_segtree.hpp\"\
     \n\n\n\n#line 6 \"ds/segtree/persistent_segtree.hpp\"\n#include <memory>\n#line\
     \ 9 \"ds/segtree/persistent_segtree.hpp\"\n\n#line 1 \"ds/segtree/persistent_node_pool.hpp\"\
     \n\n\n\n#line 9 \"ds/segtree/persistent_node_pool.hpp\"\n\nnamespace m1une {\n\
@@ -2509,7 +2576,7 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 29 \"benchmarks/library.cpp\"\n\nusing Mint = m1une::math::modint998244353;\n\
+    \ m1une\n\n\n#line 30 \"benchmarks/library.cpp\"\n\nusing Mint = m1une::math::modint998244353;\n\
     using AM = m1une::acted_monoid::RangeAffineRangeSum<Mint>;\nusing Clock = std::chrono::steady_clock;\n\
     using Checksum = unsigned long long;\n\ndouble peak_mib() {\n#if defined(__APPLE__)\
     \ || defined(__linux__)\n    rusage usage{};\n    if (getrusage(RUSAGE_SELF, &usage)\
@@ -2606,51 +2673,53 @@ data:
     \ int>(0, n, AM::make(0)));\n    else if (mode == \"affine-persistent\") affine(PersistentDynamicLazySegtree<AM,\
     \ int>(0, n, AM::make(0)));\n    else if (mode == \"kth-wm\") {\n        WaveletMatrix<int>\
     \ wm(a);\n        for (auto [l, r, k] : queries) take(wm.kth_smallest(l, r, k));\n\
-    \        report(start, hash);\n    } else if (mode == \"kth-persistent\") {\n\
-    \        // Prefix histograms. The public prod API gives O(log^2 n) selection.\n\
-    \        std::vector<PersistentSegtree<Add>> versions;\n        versions.reserve(n\
-    \ + 1);\n        versions.emplace_back(n);\n        for (int x : a) {\n      \
-    \      const auto& prev = versions.back();\n            versions.push_back(prev.set(x,\
-    \ prev.get(x) + 1));\n        }\n        for (auto [l, r, k] : queries) {\n  \
-    \          int low = 0, high = n;\n            while (high - low > 1) {\n    \
-    \            int mid = (low + high) / 2;\n                if (versions[r].prod(0,\
-    \ mid) - versions[l].prod(0, mid) <= k) low = mid;\n                else high\
-    \ = mid;\n            }\n            take(low);\n        }\n        report(start,\
-    \ hash);\n    } else if (mode == \"rect-wm\") {\n        std::vector<std::pair<int,\
-    \ int>> points;\n        points.reserve(n);\n        for (int i = 0; i < n; ++i)\
-    \ points.emplace_back(i, a[i]);\n        StaticRectangleCount<int> index(points);\n\
-    \        for (auto [l, r, k] : queries) take(index.count(l, r, k, k + n / 2));\n\
-    \        report(start, hash);\n    } else if (mode == \"rect-bit\") {\n      \
-    \  struct Event { int x, id, sign; };\n        std::vector<Event> events;\n  \
-    \      events.reserve(2 * n);\n        for (int i = 0; i < n; ++i) {\n       \
-    \     events.push_back({queries[i].l, i, -1});\n            events.push_back({queries[i].r,\
-    \ i, 1});\n        }\n        std::sort(events.begin(), events.end(), [](Event\
-    \ u, Event v) { return u.x < v.x; });\n        FenwickTree<int> bit(n);\n    \
-    \    std::vector<int> answers(n);\n        int pos = 0;\n        for (auto [x,\
-    \ id, sign] : events) {\n            while (pos < x) bit.add(a[pos++], 1);\n \
-    \           int k = queries[id].k;\n            answers[id] += sign * bit.sum(k,\
-    \ std::min(n, k + n / 2));\n        }\n        for (int x : answers) take(x);\n\
-    \        report(start, hash);\n    } else return 1;\n    return 0;\n}\n\nint main(int\
-    \ argc, char** argv) {\n    std::string_view mode = argc > 1 ? argv[1] : \"\"\
-    ;\n    if (argc == 3 && mode == \"compare\") return compare_ranges(argv[2]);\n\
-    \    if (argc == 4 && mode == \"wm\") {\n        return wavelet_matrix(argv[2],\
-    \ std::stoul(argv[3]));\n    }\n    bool input = argc == 3 && std::string_view(argv[2])\
-    \ == \"--stdin\";\n    if (argc == 2 || input) {\n        if (mode == \"dynamic\"\
-    ) return tree<m1une::ds::DynamicLazySegtree<AM, int>>(input);\n        if (mode\
-    \ == \"persistent\") return tree<m1une::ds::PersistentDynamicLazySegtree<AM, int>>(input);\n\
-    \    }\n    if (argc == 2 && mode == \"convolution\") {\n        std::mt19937\
-    \ rng(42);\n        std::vector<Mint> a(1 << 19), b(a.size());\n        for (auto&\
-    \ v : a) v = rng();\n        for (auto& v : b) v = rng();\n        auto start\
-    \ = Clock::now();\n        auto c = m1une::fps::convolution(a, b);\n        Checksum\
-    \ checksum = 0;\n        for (auto x : c) checksum = checksum * 1000003 + x.val();\n\
-    \        report(start, checksum);\n        return 0;\n    }\n    if (argc == 2\
-    \ && mode == \"modint\") {\n        Mint a = 42, b = 43, c = 44, d = 45;\n   \
-    \     auto start = Clock::now();\n        for (int i = 0; i < 10000000; ++i) {\n\
-    \            a += b;\n            b -= c;\n            c += d;\n            d\
-    \ -= a;\n        }\n        report(start, (a + b + c + d).val());\n        return\
-    \ 0;\n    }\n    std::fputs(\"Usage: library {dynamic|persistent} [--stdin] |\
-    \ {convolution|modint}\\n\"\n               \"       library compare MODE (see\
-    \ guide for workloads)\\n\"\n               \"       library wm {wide|tiny|hot|near|near_w}\
+    \        report(start, hash);\n    } else if (mode == \"kth-frequency\") {\n \
+    \       PersistentFrequencySegtree tree(n, a);\n        for (auto [l, r, k] :\
+    \ queries) take(tree.kth_smallest(l, r, k));\n        report(start, hash);\n \
+    \   } else if (mode == \"kth-persistent\") {\n        // Prefix histograms. The\
+    \ public prod API gives O(log^2 n) selection.\n        std::vector<PersistentSegtree<Add>>\
+    \ versions;\n        versions.reserve(n + 1);\n        versions.emplace_back(n);\n\
+    \        for (int x : a) {\n            const auto& prev = versions.back();\n\
+    \            versions.push_back(prev.set(x, prev.get(x) + 1));\n        }\n  \
+    \      for (auto [l, r, k] : queries) {\n            int low = 0, high = n;\n\
+    \            while (high - low > 1) {\n                int mid = (low + high)\
+    \ / 2;\n                if (versions[r].prod(0, mid) - versions[l].prod(0, mid)\
+    \ <= k) low = mid;\n                else high = mid;\n            }\n        \
+    \    take(low);\n        }\n        report(start, hash);\n    } else if (mode\
+    \ == \"rect-wm\") {\n        std::vector<std::pair<int, int>> points;\n      \
+    \  points.reserve(n);\n        for (int i = 0; i < n; ++i) points.emplace_back(i,\
+    \ a[i]);\n        StaticRectangleCount<int> index(points);\n        for (auto\
+    \ [l, r, k] : queries) take(index.count(l, r, k, k + n / 2));\n        report(start,\
+    \ hash);\n    } else if (mode == \"rect-bit\") {\n        struct Event { int x,\
+    \ id, sign; };\n        std::vector<Event> events;\n        events.reserve(2 *\
+    \ n);\n        for (int i = 0; i < n; ++i) {\n            events.push_back({queries[i].l,\
+    \ i, -1});\n            events.push_back({queries[i].r, i, 1});\n        }\n \
+    \       std::sort(events.begin(), events.end(), [](Event u, Event v) { return\
+    \ u.x < v.x; });\n        FenwickTree<int> bit(n);\n        std::vector<int> answers(n);\n\
+    \        int pos = 0;\n        for (auto [x, id, sign] : events) {\n         \
+    \   while (pos < x) bit.add(a[pos++], 1);\n            int k = queries[id].k;\n\
+    \            answers[id] += sign * bit.sum(k, std::min(n, k + n / 2));\n     \
+    \   }\n        for (int x : answers) take(x);\n        report(start, hash);\n\
+    \    } else return 1;\n    return 0;\n}\n\nint main(int argc, char** argv) {\n\
+    \    std::string_view mode = argc > 1 ? argv[1] : \"\";\n    if (argc == 3 &&\
+    \ mode == \"compare\") return compare_ranges(argv[2]);\n    if (argc == 4 && mode\
+    \ == \"wm\") {\n        return wavelet_matrix(argv[2], std::stoul(argv[3]));\n\
+    \    }\n    bool input = argc == 3 && std::string_view(argv[2]) == \"--stdin\"\
+    ;\n    if (argc == 2 || input) {\n        if (mode == \"dynamic\") return tree<m1une::ds::DynamicLazySegtree<AM,\
+    \ int>>(input);\n        if (mode == \"persistent\") return tree<m1une::ds::PersistentDynamicLazySegtree<AM,\
+    \ int>>(input);\n    }\n    if (argc == 2 && mode == \"convolution\") {\n    \
+    \    std::mt19937 rng(42);\n        std::vector<Mint> a(1 << 19), b(a.size());\n\
+    \        for (auto& v : a) v = rng();\n        for (auto& v : b) v = rng();\n\
+    \        auto start = Clock::now();\n        auto c = m1une::fps::convolution(a,\
+    \ b);\n        Checksum checksum = 0;\n        for (auto x : c) checksum = checksum\
+    \ * 1000003 + x.val();\n        report(start, checksum);\n        return 0;\n\
+    \    }\n    if (argc == 2 && mode == \"modint\") {\n        Mint a = 42, b = 43,\
+    \ c = 44, d = 45;\n        auto start = Clock::now();\n        for (int i = 0;\
+    \ i < 10000000; ++i) {\n            a += b;\n            b -= c;\n           \
+    \ c += d;\n            d -= a;\n        }\n        report(start, (a + b + c +\
+    \ d).val());\n        return 0;\n    }\n    std::fputs(\"Usage: library {dynamic|persistent}\
+    \ [--stdin] | {convolution|modint}\\n\"\n               \"       library compare\
+    \ MODE (see guide for workloads)\\n\"\n               \"       library wm {wide|tiny|hot|near|near_w}\
     \ SEED\\n\", stderr);\n    return 1;\n}\n"
   code: "// Run each workload in its own process to keep peak RSS independent.\n#include\
     \ <algorithm>\n#include <chrono>\n#include <cstdio>\n#include <random>\n#include\
@@ -2659,10 +2728,10 @@ data:
     \n#include \"../acted_monoid/range_affine_range_sum.hpp\"\n#include \"../ds/range_query/fenwick_tree.hpp\"\
     \n#include \"../ds/range_query/linear_rmq.hpp\"\n#include \"../ds/range_query/sparse_table.hpp\"\
     \n#include \"../ds/range_query/static_rectangle_count.hpp\"\n#include \"../ds/segtree/dynamic_lazy_segtree.hpp\"\
-    \n#include \"../ds/segtree/lazy_segtree.hpp\"\n#include \"../ds/segtree/persistent_segtree.hpp\"\
-    \n#include \"../ds/segtree/segtree.hpp\"\n#include \"../monoid/add.hpp\"\n#include\
-    \ \"../monoid/min.hpp\"\n#include \"../ds/segtree/persistent_dynamic_lazy_segtree.hpp\"\
-    \n#include \"../ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\
+    \n#include \"../ds/segtree/lazy_segtree.hpp\"\n#include \"../ds/segtree/persistent_frequency_segtree.hpp\"\
+    \n#include \"../ds/segtree/persistent_segtree.hpp\"\n#include \"../ds/segtree/segtree.hpp\"\
+    \n#include \"../monoid/add.hpp\"\n#include \"../monoid/min.hpp\"\n#include \"\
+    ../ds/segtree/persistent_dynamic_lazy_segtree.hpp\"\n#include \"../ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\
     \n#include \"../math/fps/convolution.hpp\"\n#include \"../utilities/fast_io.hpp\"\
     \n\nusing Mint = m1une::math::modint998244353;\nusing AM = m1une::acted_monoid::RangeAffineRangeSum<Mint>;\n\
     using Clock = std::chrono::steady_clock;\nusing Checksum = unsigned long long;\n\
@@ -2760,51 +2829,53 @@ data:
     \ int>(0, n, AM::make(0)));\n    else if (mode == \"affine-persistent\") affine(PersistentDynamicLazySegtree<AM,\
     \ int>(0, n, AM::make(0)));\n    else if (mode == \"kth-wm\") {\n        WaveletMatrix<int>\
     \ wm(a);\n        for (auto [l, r, k] : queries) take(wm.kth_smallest(l, r, k));\n\
-    \        report(start, hash);\n    } else if (mode == \"kth-persistent\") {\n\
-    \        // Prefix histograms. The public prod API gives O(log^2 n) selection.\n\
-    \        std::vector<PersistentSegtree<Add>> versions;\n        versions.reserve(n\
-    \ + 1);\n        versions.emplace_back(n);\n        for (int x : a) {\n      \
-    \      const auto& prev = versions.back();\n            versions.push_back(prev.set(x,\
-    \ prev.get(x) + 1));\n        }\n        for (auto [l, r, k] : queries) {\n  \
-    \          int low = 0, high = n;\n            while (high - low > 1) {\n    \
-    \            int mid = (low + high) / 2;\n                if (versions[r].prod(0,\
-    \ mid) - versions[l].prod(0, mid) <= k) low = mid;\n                else high\
-    \ = mid;\n            }\n            take(low);\n        }\n        report(start,\
-    \ hash);\n    } else if (mode == \"rect-wm\") {\n        std::vector<std::pair<int,\
-    \ int>> points;\n        points.reserve(n);\n        for (int i = 0; i < n; ++i)\
-    \ points.emplace_back(i, a[i]);\n        StaticRectangleCount<int> index(points);\n\
-    \        for (auto [l, r, k] : queries) take(index.count(l, r, k, k + n / 2));\n\
-    \        report(start, hash);\n    } else if (mode == \"rect-bit\") {\n      \
-    \  struct Event { int x, id, sign; };\n        std::vector<Event> events;\n  \
-    \      events.reserve(2 * n);\n        for (int i = 0; i < n; ++i) {\n       \
-    \     events.push_back({queries[i].l, i, -1});\n            events.push_back({queries[i].r,\
-    \ i, 1});\n        }\n        std::sort(events.begin(), events.end(), [](Event\
-    \ u, Event v) { return u.x < v.x; });\n        FenwickTree<int> bit(n);\n    \
-    \    std::vector<int> answers(n);\n        int pos = 0;\n        for (auto [x,\
-    \ id, sign] : events) {\n            while (pos < x) bit.add(a[pos++], 1);\n \
-    \           int k = queries[id].k;\n            answers[id] += sign * bit.sum(k,\
-    \ std::min(n, k + n / 2));\n        }\n        for (int x : answers) take(x);\n\
-    \        report(start, hash);\n    } else return 1;\n    return 0;\n}\n\nint main(int\
-    \ argc, char** argv) {\n    std::string_view mode = argc > 1 ? argv[1] : \"\"\
-    ;\n    if (argc == 3 && mode == \"compare\") return compare_ranges(argv[2]);\n\
-    \    if (argc == 4 && mode == \"wm\") {\n        return wavelet_matrix(argv[2],\
-    \ std::stoul(argv[3]));\n    }\n    bool input = argc == 3 && std::string_view(argv[2])\
-    \ == \"--stdin\";\n    if (argc == 2 || input) {\n        if (mode == \"dynamic\"\
-    ) return tree<m1une::ds::DynamicLazySegtree<AM, int>>(input);\n        if (mode\
-    \ == \"persistent\") return tree<m1une::ds::PersistentDynamicLazySegtree<AM, int>>(input);\n\
-    \    }\n    if (argc == 2 && mode == \"convolution\") {\n        std::mt19937\
-    \ rng(42);\n        std::vector<Mint> a(1 << 19), b(a.size());\n        for (auto&\
-    \ v : a) v = rng();\n        for (auto& v : b) v = rng();\n        auto start\
-    \ = Clock::now();\n        auto c = m1une::fps::convolution(a, b);\n        Checksum\
-    \ checksum = 0;\n        for (auto x : c) checksum = checksum * 1000003 + x.val();\n\
-    \        report(start, checksum);\n        return 0;\n    }\n    if (argc == 2\
-    \ && mode == \"modint\") {\n        Mint a = 42, b = 43, c = 44, d = 45;\n   \
-    \     auto start = Clock::now();\n        for (int i = 0; i < 10000000; ++i) {\n\
-    \            a += b;\n            b -= c;\n            c += d;\n            d\
-    \ -= a;\n        }\n        report(start, (a + b + c + d).val());\n        return\
-    \ 0;\n    }\n    std::fputs(\"Usage: library {dynamic|persistent} [--stdin] |\
-    \ {convolution|modint}\\n\"\n               \"       library compare MODE (see\
-    \ guide for workloads)\\n\"\n               \"       library wm {wide|tiny|hot|near|near_w}\
+    \        report(start, hash);\n    } else if (mode == \"kth-frequency\") {\n \
+    \       PersistentFrequencySegtree tree(n, a);\n        for (auto [l, r, k] :\
+    \ queries) take(tree.kth_smallest(l, r, k));\n        report(start, hash);\n \
+    \   } else if (mode == \"kth-persistent\") {\n        // Prefix histograms. The\
+    \ public prod API gives O(log^2 n) selection.\n        std::vector<PersistentSegtree<Add>>\
+    \ versions;\n        versions.reserve(n + 1);\n        versions.emplace_back(n);\n\
+    \        for (int x : a) {\n            const auto& prev = versions.back();\n\
+    \            versions.push_back(prev.set(x, prev.get(x) + 1));\n        }\n  \
+    \      for (auto [l, r, k] : queries) {\n            int low = 0, high = n;\n\
+    \            while (high - low > 1) {\n                int mid = (low + high)\
+    \ / 2;\n                if (versions[r].prod(0, mid) - versions[l].prod(0, mid)\
+    \ <= k) low = mid;\n                else high = mid;\n            }\n        \
+    \    take(low);\n        }\n        report(start, hash);\n    } else if (mode\
+    \ == \"rect-wm\") {\n        std::vector<std::pair<int, int>> points;\n      \
+    \  points.reserve(n);\n        for (int i = 0; i < n; ++i) points.emplace_back(i,\
+    \ a[i]);\n        StaticRectangleCount<int> index(points);\n        for (auto\
+    \ [l, r, k] : queries) take(index.count(l, r, k, k + n / 2));\n        report(start,\
+    \ hash);\n    } else if (mode == \"rect-bit\") {\n        struct Event { int x,\
+    \ id, sign; };\n        std::vector<Event> events;\n        events.reserve(2 *\
+    \ n);\n        for (int i = 0; i < n; ++i) {\n            events.push_back({queries[i].l,\
+    \ i, -1});\n            events.push_back({queries[i].r, i, 1});\n        }\n \
+    \       std::sort(events.begin(), events.end(), [](Event u, Event v) { return\
+    \ u.x < v.x; });\n        FenwickTree<int> bit(n);\n        std::vector<int> answers(n);\n\
+    \        int pos = 0;\n        for (auto [x, id, sign] : events) {\n         \
+    \   while (pos < x) bit.add(a[pos++], 1);\n            int k = queries[id].k;\n\
+    \            answers[id] += sign * bit.sum(k, std::min(n, k + n / 2));\n     \
+    \   }\n        for (int x : answers) take(x);\n        report(start, hash);\n\
+    \    } else return 1;\n    return 0;\n}\n\nint main(int argc, char** argv) {\n\
+    \    std::string_view mode = argc > 1 ? argv[1] : \"\";\n    if (argc == 3 &&\
+    \ mode == \"compare\") return compare_ranges(argv[2]);\n    if (argc == 4 && mode\
+    \ == \"wm\") {\n        return wavelet_matrix(argv[2], std::stoul(argv[3]));\n\
+    \    }\n    bool input = argc == 3 && std::string_view(argv[2]) == \"--stdin\"\
+    ;\n    if (argc == 2 || input) {\n        if (mode == \"dynamic\") return tree<m1une::ds::DynamicLazySegtree<AM,\
+    \ int>>(input);\n        if (mode == \"persistent\") return tree<m1une::ds::PersistentDynamicLazySegtree<AM,\
+    \ int>>(input);\n    }\n    if (argc == 2 && mode == \"convolution\") {\n    \
+    \    std::mt19937 rng(42);\n        std::vector<Mint> a(1 << 19), b(a.size());\n\
+    \        for (auto& v : a) v = rng();\n        for (auto& v : b) v = rng();\n\
+    \        auto start = Clock::now();\n        auto c = m1une::fps::convolution(a,\
+    \ b);\n        Checksum checksum = 0;\n        for (auto x : c) checksum = checksum\
+    \ * 1000003 + x.val();\n        report(start, checksum);\n        return 0;\n\
+    \    }\n    if (argc == 2 && mode == \"modint\") {\n        Mint a = 42, b = 43,\
+    \ c = 44, d = 45;\n        auto start = Clock::now();\n        for (int i = 0;\
+    \ i < 10000000; ++i) {\n            a += b;\n            b -= c;\n           \
+    \ c += d;\n            d -= a;\n        }\n        report(start, (a + b + c +\
+    \ d).val());\n        return 0;\n    }\n    std::fputs(\"Usage: library {dynamic|persistent}\
+    \ [--stdin] | {convolution|modint}\\n\"\n               \"       library compare\
+    \ MODE (see guide for workloads)\\n\"\n               \"       library wm {wide|tiny|hot|near|near_w}\
     \ SEED\\n\", stderr);\n    return 1;\n}\n"
   dependsOn:
   - acted_monoid/range_affine_range_sum.hpp
@@ -2821,6 +2892,9 @@ data:
   - ds/segtree/dynamic_segtree_common.hpp
   - ds/segtree/lazy_segtree.hpp
   - math/bit_ceil.hpp
+  - ds/segtree/persistent_frequency_segtree.hpp
+  - ds/detail/persistent_point_index.hpp
+  - ds/segtree/dynamic_segtree_common.hpp
   - ds/segtree/persistent_segtree.hpp
   - monoid/concept.hpp
   - ds/segtree/persistent_node_pool.hpp
@@ -2837,7 +2911,7 @@ data:
   isVerificationFile: false
   path: benchmarks/library.cpp
   requiredBy: []
-  timestamp: '2026-12-22 20:41:11+09:00'
+  timestamp: '2026-12-22 21:01:00+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: benchmarks/library.cpp

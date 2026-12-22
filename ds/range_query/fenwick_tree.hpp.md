@@ -25,6 +25,9 @@ data:
     path: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
     title: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/segtree/segment_tree_over_time.test.cpp
+    title: verify/ds/segtree/segment_tree_over_time.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/geometry/centroid.test.cpp
     title: verify/geometry/centroid.test.cpp
   - icon: ':heavy_check_mark:'
@@ -130,6 +133,7 @@ data:
   timestamp: '2026-12-22 20:41:11+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/ds/segtree/segment_tree_over_time.test.cpp
   - verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
   - verify/ds/range_query/fenwick_tree.test.cpp
   - verify/geometry/point_data.test.cpp

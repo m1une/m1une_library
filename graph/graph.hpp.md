@@ -2,6 +2,12 @@
 data:
   _extendedDependsOn: []
   _extendedRequiredBy:
+  - icon: ':warning:'
+    path: benchmarks/preprocessing.cpp
+    title: benchmarks/preprocessing.cpp
+  - icon: ':heavy_check_mark:'
+    path: graph/all.hpp
+    title: Graph All
   - icon: ':heavy_check_mark:'
     path: graph/all.hpp
     title: Graph All
@@ -141,6 +147,9 @@ data:
     path: graph/tree/all.hpp
     title: Tree All
   - icon: ':heavy_check_mark:'
+    path: graph/tree/all.hpp
+    title: Tree All
+  - icon: ':heavy_check_mark:'
     path: graph/tree/cartesian_tree.hpp
     title: Cartesian Tree
   - icon: ':heavy_check_mark:'
@@ -149,6 +158,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: graph/tree/cumulative_sum.hpp
     title: Tree Cumulative Sum
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/detail/euler_lca.hpp
+    title: graph/tree/detail/euler_lca.hpp
   - icon: ':heavy_check_mark:'
     path: graph/tree/diameter.hpp
     title: Tree Diameter
@@ -164,6 +176,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: graph/tree/heavy_light_decomposition.hpp
     title: Heavy Light Decomposition
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/linear_lca.hpp
+    title: Linear LCA
   - icon: ':heavy_check_mark:'
     path: graph/tree/mo_on_tree.hpp
     title: Mo on Tree
@@ -189,8 +204,14 @@ data:
     path: graph/tree/tree.hpp
     title: Tree
   - icon: ':heavy_check_mark:'
+    path: graph/tree/tree.hpp
+    title: Tree
+  - icon: ':heavy_check_mark:'
     path: graph/tree/tree_hash.hpp
     title: Hash of Tree
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/virtual_tree.hpp
+    title: Virtual Tree
   - icon: ':heavy_check_mark:'
     path: graph/tree/virtual_tree.hpp
     title: Virtual Tree
@@ -258,6 +279,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/counting_spanning_tree_undirected.test.cpp
     title: verify/graph/counting_spanning_tree_undirected.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/cow_game.test.cpp
+    title: verify/graph/cow_game.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/cow_game.test.cpp
     title: verify/graph/cow_game.test.cpp
@@ -334,6 +358,9 @@ data:
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/graph_algorithms.test.cpp
+    title: verify/graph/graph_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/incremental_scc.test.cpp
     title: verify/graph/incremental_scc.test.cpp
   - icon: ':heavy_check_mark:'
@@ -369,6 +396,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/namori.test.cpp
     title: verify/graph/namori.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/range_edge_graph.test.cpp
+    title: verify/graph/range_edge_graph.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
@@ -418,6 +448,12 @@ data:
     path: verify/graph/tree/jump_on_tree.test.cpp
     title: verify/graph/tree/jump_on_tree.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/linear_lca.test.cpp
+    title: verify/graph/tree/linear_lca.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/linear_lca.test.cpp
+    title: verify/graph/tree/linear_lca.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/tree/mo_on_tree.test.cpp
     title: verify/graph/tree/mo_on_tree.test.cpp
   - icon: ':heavy_check_mark:'
@@ -426,6 +462,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
     title: verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/tree_algorithms.test.cpp
+    title: verify/graph/tree/tree_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/tree_algorithms.test.cpp
     title: verify/graph/tree/tree_algorithms.test.cpp
@@ -604,6 +643,7 @@ data:
   isVerificationFile: false
   path: graph/graph.hpp
   requiredBy:
+  - benchmarks/preprocessing.cpp
   - graph/dag_path_count.hpp
   - graph/scc.hpp
   - graph/block_cut_tree.hpp
@@ -614,13 +654,16 @@ data:
   - graph/chordal_graph_recognition.hpp
   - graph/enumerate_cliques.hpp
   - graph/tree/rooted_tree.hpp
+  - graph/tree/detail/euler_lca.hpp
   - graph/tree/tree_hash.hpp
   - graph/tree/cumulative_sum.hpp
   - graph/tree/cartesian_tree.hpp
   - graph/tree/heavy_light_decomposition.hpp
   - graph/tree/tree.hpp
+  - graph/tree/tree.hpp
   - graph/tree/euler_tour.hpp
   - graph/tree/mo_on_tree.hpp
+  - graph/tree/all.hpp
   - graph/tree/all.hpp
   - graph/tree/centroid_decomposition.hpp
   - graph/tree/sparse_table_lca.hpp
@@ -630,7 +673,9 @@ data:
   - graph/tree/static_top_tree.hpp
   - graph/tree/zero_one_on_tree.hpp
   - graph/tree/virtual_tree.hpp
+  - graph/tree/virtual_tree.hpp
   - graph/tree/diameter.hpp
+  - graph/tree/linear_lca.hpp
   - graph/tree/distance_frequency.hpp
   - graph/tree/range_contour_query.hpp
   - graph/three_edge_connected_components.hpp
@@ -639,6 +684,7 @@ data:
   - graph/dag_path_cover.hpp
   - graph/zero_one_bfs.hpp
   - graph/shortest_path.hpp
+  - graph/all.hpp
   - graph/all.hpp
   - graph/all.hpp
   - graph/chromatic_number.hpp
@@ -678,6 +724,7 @@ data:
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/library_checker_general_matching.test.cpp
   - verify/graph/library_checker_general_matching.test.cpp
   - verify/graph/dfs.test.cpp
@@ -690,6 +737,7 @@ data:
   - verify/graph/library_checker_lowest_common_ancestor.test.cpp
   - verify/graph/library_checker_lowest_common_ancestor.test.cpp
   - verify/graph/namori.test.cpp
+  - verify/graph/cow_game.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/enumerate_cliques.test.cpp
@@ -705,6 +753,7 @@ data:
   - verify/graph/tree/vertex_add_subtree_sum.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
   - verify/graph/tree/distance_frequency.test.cpp
   - verify/graph/tree/distance_frequency.test.cpp
@@ -715,11 +764,14 @@ data:
   - verify/graph/tree/zero_one_on_tree.test.cpp
   - verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
   - verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
+  - verify/graph/tree/linear_lca.test.cpp
+  - verify/graph/tree/linear_lca.test.cpp
   - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
   - verify/graph/minimum_steiner_tree.test.cpp
   - verify/graph/general_weighted_matching.test.cpp
   - verify/graph/counting_spanning_tree_undirected.test.cpp
   - verify/graph/complement_connected_components.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/st_numbering.test.cpp

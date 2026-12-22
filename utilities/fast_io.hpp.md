@@ -223,6 +223,9 @@ data:
     path: verify/ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum.test.cpp
     title: verify/ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
+    title: verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/dynamic_tree/lazy_link_cut_tree.test.cpp
     title: verify/ds/dynamic_tree/lazy_link_cut_tree.test.cpp
   - icon: ':heavy_check_mark:'
@@ -331,6 +334,9 @@ data:
     path: verify/ds/range_query/static_range_count_distinct.test.cpp
     title: verify/ds/range_query/static_range_count_distinct.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/static_range_mex.test.cpp
+    title: verify/ds/range_query/static_range_mex.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/static_range_mode_query.test.cpp
     title: verify/ds/range_query/static_range_mode_query.test.cpp
   - icon: ':heavy_check_mark:'
@@ -373,6 +379,9 @@ data:
     path: verify/ds/segtree/persistent_dynamic_segtree.test.cpp
     title: verify/ds/segtree/persistent_dynamic_segtree.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/segtree/persistent_frequency_segtree.test.cpp
+    title: verify/ds/segtree/persistent_frequency_segtree.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/persistent_lazy_segtree.test.cpp
     title: verify/ds/segtree/persistent_lazy_segtree.test.cpp
   - icon: ':heavy_check_mark:'
@@ -390,6 +399,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/rollback_lazy_segtree.test.cpp
     title: verify/ds/segtree/rollback_lazy_segtree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/segtree/segment_tree_over_time.test.cpp
+    title: verify/ds/segtree/segment_tree_over_time.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/segtree.test.cpp
     title: verify/ds/segtree/segtree.test.cpp
@@ -747,6 +759,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/jump_on_tree.test.cpp
     title: verify/graph/tree/jump_on_tree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/linear_lca.test.cpp
+    title: verify/graph/tree/linear_lca.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
     title: verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
@@ -1823,6 +1838,7 @@ data:
   - verify/ds/queue/persistent_queue.test.cpp
   - verify/ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum.test.cpp
   - verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
+  - verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
   - verify/ds/bst/persistent_ordered_set.test.cpp
   - verify/ds/bst/mex_multiset.test.cpp
   - verify/ds/bst/ordered_multiset.test.cpp
@@ -1846,6 +1862,7 @@ data:
   - verify/ds/dsu/dsu.test.cpp
   - verify/ds/segtree/segtree.test.cpp
   - verify/ds/segtree/dynamic_segtree.test.cpp
+  - verify/ds/segtree/segment_tree_over_time.test.cpp
   - verify/ds/segtree/persistent_segtree_beats.test.cpp
   - verify/ds/segtree/range_update_range_product.test.cpp
   - verify/ds/segtree/persistent_dynamic_dual_segtree.test.cpp
@@ -1860,6 +1877,7 @@ data:
   - verify/ds/segtree/segtree_beats.test.cpp
   - verify/ds/segtree/persistent_lazy_segtree.test.cpp
   - verify/ds/segtree/persistent_dynamic_segtree.test.cpp
+  - verify/ds/segtree/persistent_frequency_segtree.test.cpp
   - verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
   - verify/ds/segtree/persistent_segtree.test.cpp
   - verify/ds/segtree/dual_segtree.test.cpp
@@ -1883,6 +1901,7 @@ data:
   - verify/ds/range_query/static_range_mode_query.test.cpp
   - verify/ds/range_query/kd_tree.test.cpp
   - verify/ds/range_query/merge_sort_tree.test.cpp
+  - verify/ds/range_query/static_range_mex.test.cpp
   - verify/ds/range_query/disjoint_sparse_table.test.cpp
   - verify/ds/range_query/sliding_window_aggregation_deque.test.cpp
   - verify/ds/range_query/static_rectangle_count.test.cpp
@@ -2144,6 +2163,7 @@ data:
   - verify/graph/tree/jump_on_tree.test.cpp
   - verify/graph/tree/zero_one_on_tree.test.cpp
   - verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
+  - verify/graph/tree/linear_lca.test.cpp
   - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
   - verify/graph/minimum_steiner_tree.test.cpp
   - verify/graph/general_weighted_matching.test.cpp

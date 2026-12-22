@@ -8,6 +8,9 @@ data:
     path: monoid/add.hpp
     title: Add Monoid
   - icon: ':heavy_check_mark:'
+    path: monoid/affine.hpp
+    title: Affine Monoid
+  - icon: ':heavy_check_mark:'
     path: monoid/concept.hpp
     title: Monoid Concept
   - icon: ':heavy_check_mark:'
@@ -48,28 +51,25 @@ data:
     \ queries.\n// It supports any associative monoid, including non-idempotent and\
     \ non-commutative ones.\ntemplate <m1une::monoid::IsMonoid Monoid>\nstruct DisjointSparseTable\
     \ {\n    using T = typename Monoid::value_type;\n\n   private:\n    int _n;\n\
-    \    std::vector<std::vector<T>> _st;\n\n    void build() {\n        if (_n ==\
-    \ 0) return;\n\n        for (int k = 0; k < int(_st.size()); k++) {\n        \
-    \    int half = 1 << k;\n            int block = half << 1;\n            for (int\
-    \ start = 0; start < _n; start += block) {\n                int mid = std::min(start\
-    \ + half, _n);\n                int end = std::min(start + block, _n);\n\n   \
-    \             _st[k][mid - 1] = _st[0][mid - 1];\n                for (int i =\
-    \ mid - 2; i >= start; i--) {\n                    _st[k][i] = Monoid::op(_st[0][i],\
-    \ _st[k][i + 1]);\n                }\n\n                if (mid == end) continue;\n\
-    \                _st[k][mid] = _st[0][mid];\n                for (int i = mid\
-    \ + 1; i < end; i++) {\n                    _st[k][i] = Monoid::op(_st[k][i -\
-    \ 1], _st[0][i]);\n                }\n            }\n        }\n    }\n\n   public:\n\
-    \    // Constructs an empty disjoint sparse table.\n    DisjointSparseTable()\
-    \ : _n(0) {}\n\n    // Constructs a disjoint sparse table from an existing vector\
-    \ in O(N log N) time.\n    explicit DisjointSparseTable(const std::vector<T>&\
-    \ v) : _n(int(v.size())) {\n        if (_n == 0) return;\n\n        int max_log\
-    \ = std::bit_width((unsigned int)_n);\n        _st.assign(max_log, std::vector<T>(_n,\
-    \ Monoid::id()));\n        for (int i = 0; i < _n; i++) {\n            _st[0][i]\
-    \ = v[i];\n        }\n        build();\n    }\n    explicit DisjointSparseTable(std::vector<T>&&\
-    \ v) : _n(int(v.size())) {\n        if (_n == 0) return;\n\n        int max_log\
-    \ = std::bit_width((unsigned int)_n);\n        _st.assign(max_log, std::vector<T>(_n,\
-    \ Monoid::id()));\n        for (int i = 0; i < _n; i++) {\n            _st[0][i]\
-    \ = std::move(v[i]);\n        }\n        build();\n    }\n\n    // Constructs\
+    \    std::vector<std::vector<T>> _st;\n\n    void build(std::vector<T> leaves)\
+    \ {\n        if (_n == 0) return;\n        const int levels = std::bit_width(unsigned(_n\
+    \ - 1));\n        _st.reserve(std::max(1, levels));\n        _st.push_back(std::move(leaves));\n\
+    \        // Level zero already holds the products of length one.\n        for\
+    \ (int k = 1; k < levels; ++k) {\n            const int half = 1 << k;\n     \
+    \       const auto& values = _st[0];\n            // A trailing unpaired half\
+    \ has no query crossing its midpoint.\n            const int tail = unsigned(_n)\
+    \ % (2u * half);\n            const int used = tail <= half ? _n - tail : _n;\n\
+    \            auto& row = _st.emplace_back(values.begin(), values.begin() + used);\n\
+    \            for (int start = 0; start < used; ) {\n                const int\
+    \ mid = start + half;\n                const int end = mid + std::min(half, used\
+    \ - mid);\n                for (int i = mid - 2; i >= start; --i) {\n        \
+    \            row[i] = Monoid::op(values[i], row[i + 1]);\n                }\n\
+    \                for (int i = mid + 1; i < end; ++i) {\n                    row[i]\
+    \ = Monoid::op(row[i - 1], values[i]);\n                }\n                start\
+    \ = end;\n            }\n        }\n    }\n\n   public:\n    DisjointSparseTable()\
+    \ : _n(0) {}\n\n    explicit DisjointSparseTable(const std::vector<T>& v) : _n(int(v.size()))\
+    \ {\n        build(v);\n    }\n\n    explicit DisjointSparseTable(std::vector<T>&&\
+    \ v) : _n(int(v.size())) {\n        build(std::move(v));\n    }\n\n    // Constructs\
     \ a disjoint sparse table from a vector of a different type U.\n    // It automatically\
     \ adapts to the Monoid's initialization requirements:\n    // 1. Monoid::make(val)\
     \ if it exists.\n    // 2. Monoid::make(val, index) if the monoid requires global\
@@ -77,17 +77,16 @@ data:
     \    template <typename U>\n    requires (!std::same_as<U, T>) && (\n        requires(U\
     \ x) { Monoid::make(x); } ||\n        requires(U x, int i) { Monoid::make(x, i);\
     \ } ||\n        std::convertible_to<U, T>\n    )\n    explicit DisjointSparseTable(const\
-    \ std::vector<U>& v) : _n(int(v.size())) {\n        if (_n == 0) return;\n\n \
-    \       int max_log = std::bit_width((unsigned int)_n);\n        _st.assign(max_log,\
-    \ std::vector<T>(_n, Monoid::id()));\n        for (int i = 0; i < _n; i++) {\n\
-    \            if constexpr (requires(U x) { Monoid::make(x); }) {\n           \
-    \     _st[0][i] = Monoid::make(v[i]);\n            } else if constexpr (requires(U\
-    \ x, int idx) { Monoid::make(x, idx); }) {\n                _st[0][i] = Monoid::make(v[i],\
-    \ i);\n            } else {\n                _st[0][i] = static_cast<T>(v[i]);\n\
-    \            }\n        }\n        build();\n    }\n\n    // Returns the product\
-    \ (result of the monoid operation) in the range [l, r) in O(1) time.\n    T prod(int\
-    \ l, int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        if\
-    \ (l == r) return Monoid::id();\n\n        r--;\n        if (l == r) return _st[0][l];\n\
+    \ std::vector<U>& v) : _n(int(v.size())) {\n        std::vector<T> leaves;\n \
+    \       leaves.reserve(_n);\n        for (int i = 0; i < _n; i++) {\n        \
+    \    if constexpr (requires(U x) { Monoid::make(x); }) {\n                leaves.push_back(Monoid::make(v[i]));\n\
+    \            } else if constexpr (requires(U x, int idx) { Monoid::make(x, idx);\
+    \ }) {\n                leaves.push_back(Monoid::make(v[i], i));\n           \
+    \ } else {\n                leaves.emplace_back(v[i]);\n            }\n      \
+    \  }\n        build(std::move(leaves));\n    }\n\n    // Returns the product (result\
+    \ of the monoid operation) in the range [l, r) in O(1) time.\n    T prod(int l,\
+    \ int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        if (l\
+    \ == r) return Monoid::id();\n\n        r--;\n        if (l == r) return _st[0][l];\n\
     \n        int k = std::bit_width((unsigned int)(l ^ r)) - 1;\n        return Monoid::op(_st[k][l],\
     \ _st[k][r]);\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line\
     \ 1 \"monoid/add.hpp\"\n\n\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid\
@@ -379,8 +378,36 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 8 \"verify/ds/range_query/disjoint_sparse_table.test.cpp\"\n\
-    \nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ m1une\n\n\n#line 1 \"monoid/affine.hpp\"\n\n\n\n#line 5 \"monoid/affine.hpp\"\
+    \n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid for affine transformations\
+    \ f(x) = ax + b.\n// Represented as a pair {a, b}.\ntemplate <typename T>\nstruct\
+    \ Affine {\n    using value_type = std::pair<T, T>;\n    static constexpr bool\
+    \ commutative = false;\n\n    // The identity transformation is f(x) = 1*x + 0.\n\
+    \    static constexpr value_type id() {\n        return {T(1), T(0)};\n    }\n\
+    \n    // Composes two affine transformations.\n    // f(g(x)) where f = a, g =\
+    \ b.\n    // a.first * (b.first * x + b.second) + a.second\n    // = (a.first\
+    \ * b.first) * x + (a.first * b.second + a.second)\n    static constexpr value_type\
+    \ op(const value_type& a, const value_type& b) {\n        return {a.first * b.first,\
+    \ a.first * b.second + a.second};\n    }\n\n    // Helpers to create common affine\
+    \ transformations\n    static constexpr value_type make_add(const T& b) {\n  \
+    \      return {T(1), b};\n    }\n    static constexpr value_type make_mul(const\
+    \ T& a) {\n        return {a, T(0)};\n    }\n    static constexpr value_type make_assign(const\
+    \ T& b) {\n        return {T(0), b};\n    }\n};\n\n}  // namespace monoid\n} \
+    \ // namespace m1une\n\n\n#line 9 \"verify/ds/range_query/disjoint_sparse_table.test.cpp\"\
+    \n#include <random>\n#line 12 \"verify/ds/range_query/disjoint_sparse_table.test.cpp\"\
+    \n\nvoid check_composition() {\n    using M = m1une::monoid::Affine<unsigned>;\n\
+    \    using Table = m1une::ds::DisjointSparseTable<M>;\n    std::mt19937 rng(43);\n\
+    \    for (int n = 0; n <= 130; ++n) {\n        std::vector<M::value_type> a;\n\
+    \        for (int i = 0; i < n; ++i) a.emplace_back(rng(), rng());\n        Table\
+    \ table(a);\n        auto copy = a;\n        Table moved(std::move(copy));\n \
+    \       std::vector<int> ones(n, 1);\n        m1une::ds::DisjointSparseTable<m1une::monoid::Add<long\
+    \ long>> converted(ones);\n        for (int l = 0; l <= n; ++l) {\n          \
+    \  auto expected = M::id();\n            for (int r = l; r <= n; ++r) {\n    \
+    \            if (l < r) expected = M::op(expected, a[r - 1]);\n              \
+    \  assert(table.prod(l, r) == expected);\n                assert(moved.prod(l,\
+    \ r) == expected);\n                assert(converted.prod(l, r) == r - l);\n \
+    \           }\n        }\n    }\n}\n\nint main() {\n    check_composition();\n\
+    \    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n    int N, Q;\n    fast_input >> N >> Q;\n\n    std::vector<long\
     \ long> A(N);\n    for (int i = 0; i < N; ++i) {\n        fast_input >> A[i];\n\
     \    }\n\n    m1une::ds::DisjointSparseTable<m1une::monoid::Add<long long>> dst(A);\n\
@@ -389,8 +416,21 @@ data:
     \ 0;\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/static_range_sum\"\n\n\
     #include \"../../../ds/range_query/disjoint_sparse_table.hpp\"\n#include \"../../../monoid/add.hpp\"\
-    \n\n#include \"../../../utilities/fast_io.hpp\"\n#include <vector>\n\nint main()\
-    \ {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \n\n#include \"../../../utilities/fast_io.hpp\"\n#include \"../../../monoid/affine.hpp\"\
+    \n#include <cassert>\n#include <random>\n#include <utility>\n#include <vector>\n\
+    \nvoid check_composition() {\n    using M = m1une::monoid::Affine<unsigned>;\n\
+    \    using Table = m1une::ds::DisjointSparseTable<M>;\n    std::mt19937 rng(43);\n\
+    \    for (int n = 0; n <= 130; ++n) {\n        std::vector<M::value_type> a;\n\
+    \        for (int i = 0; i < n; ++i) a.emplace_back(rng(), rng());\n        Table\
+    \ table(a);\n        auto copy = a;\n        Table moved(std::move(copy));\n \
+    \       std::vector<int> ones(n, 1);\n        m1une::ds::DisjointSparseTable<m1une::monoid::Add<long\
+    \ long>> converted(ones);\n        for (int l = 0; l <= n; ++l) {\n          \
+    \  auto expected = M::id();\n            for (int r = l; r <= n; ++r) {\n    \
+    \            if (l < r) expected = M::op(expected, a[r - 1]);\n              \
+    \  assert(table.prod(l, r) == expected);\n                assert(moved.prod(l,\
+    \ r) == expected);\n                assert(converted.prod(l, r) == r - l);\n \
+    \           }\n        }\n    }\n}\n\nint main() {\n    check_composition();\n\
+    \    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n    int N, Q;\n    fast_input >> N >> Q;\n\n    std::vector<long\
     \ long> A(N);\n    for (int i = 0; i < N; ++i) {\n        fast_input >> A[i];\n\
     \    }\n\n    m1une::ds::DisjointSparseTable<m1une::monoid::Add<long long>> dst(A);\n\
@@ -402,10 +442,11 @@ data:
   - monoid/concept.hpp
   - monoid/add.hpp
   - utilities/fast_io.hpp
+  - monoid/affine.hpp
   isVerificationFile: true
   path: verify/ds/range_query/disjoint_sparse_table.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-22 21:01:00+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/disjoint_sparse_table.test.cpp

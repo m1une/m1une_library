@@ -4,11 +4,23 @@ data:
   - icon: ':heavy_check_mark:'
     path: monoid/concept.hpp
     title: Monoid Concept
-  _extendedRequiredBy: []
+  _extendedRequiredBy:
+  - icon: ':heavy_check_mark:'
+    path: ds/dynamic_connectivity/all.hpp
+    title: Dynamic Connectivity
+  - icon: ':heavy_check_mark:'
+    path: ds/dynamic_connectivity/offline_dynamic_bipartiteness.hpp
+    title: Offline Dynamic Bipartiteness
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/ds/dsu/rollback_potentialized_dsu.test.cpp
     title: verify/ds/dsu/rollback_potentialized_dsu.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
+    title: verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
+    title: verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/rollback_counterparts.test.cpp
     title: verify/ds/rollback_counterparts.test.cpp
@@ -181,10 +193,14 @@ data:
   - monoid/concept.hpp
   isVerificationFile: false
   path: ds/dsu/rollback_potentialized_dsu.hpp
-  requiredBy: []
+  requiredBy:
+  - ds/dynamic_connectivity/all.hpp
+  - ds/dynamic_connectivity/offline_dynamic_bipartiteness.hpp
   timestamp: '2026-08-12 17:21:09+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
+  - verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
   - verify/ds/rollback_counterparts.test.cpp
   - verify/ds/dsu/rollback_potentialized_dsu.test.cpp
 documentation_of: ds/dsu/rollback_potentialized_dsu.hpp

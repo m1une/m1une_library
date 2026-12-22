@@ -190,6 +190,9 @@ containers, browse the [data structure index](https://m1une.github.io/m1une_libr
 | Range update and range aggregate | [Lazy segment tree](https://m1une.github.io/m1une_library/ds/segtree/lazy_segtree.hpp) | An acted monoid whose updates apply to each aggregate. |
 | Range update and point query | [Dual segment tree](https://m1une.github.io/m1une_library/ds/segtree/dual_segtree.hpp) | A monoid that composes the updates. |
 | Sparse range assignment and run enumeration | [Interval map](https://m1une.github.io/m1une_library/ds/interval_set/interval_map.hpp) | Equality-comparable labels; updates visit the overwritten runs. |
+| Static range mex | [StaticRangeMex](https://m1une.github.io/m1une_library/ds/range_query/static_range_mex.hpp) | Online queries on a fixed integer array. |
+| Rank selection between versions | [PersistentFrequencySegtree](https://m1une.github.io/m1une_library/ds/segtree/persistent_frequency_segtree.hpp) | Two prefix histograms or compatible branches. |
+| Offline event lifetimes | [SegmentTreeOverTime](https://m1une.github.io/m1une_library/ds/segtree/segment_tree_over_time.hpp) | Requires snapshots and rollback. |
 | Static minimum and leftmost argmin | [Linear RMQ](https://m1une.github.io/m1une_library/ds/range_query/linear_rmq.hpp) | Linear preprocessing and space, constant-time nonempty queries. |
 | Static range minimum/maximum | [Sparse table](https://m1une.github.io/m1une_library/ds/range_query/sparse_table.hpp) | An idempotent monoid: `op(x, x) == x`. |
 | Static range aggregate | [Disjoint sparse table](https://m1une.github.io/m1une_library/ds/range_query/disjoint_sparse_table.hpp) | Any monoid. |
@@ -339,30 +342,67 @@ Timings depend on the machine and query distribution.
 
 | Workload | Mode | Time (ms) | Peak RSS (MiB) |
 | --- | --- | ---: | ---: |
-| Minimum | `rmq-linear` | 1.43 | 14.02 |
-| Minimum | `rmq-sparse` | 3.60 | 19.09 |
-| Minimum | `rmq-seg` | 8.08 | 13.95 |
-| Point add and range sum | `sum-bit` | 1.95 | 13.33 |
-| Point add and range sum | `sum-seg` | 5.41 | 14.34 |
-| Range selection | `kth-wm` | 29.21 | 14.08 |
-| Range selection | `kth-persistent` | 285.73 | 77.80 |
-| Rectangle count | `rect-wm` | 69.78 | 16.81 |
-| Rectangle count | `rect-bit` | 17.17 | 16.03 |
-| Affine update and range sum | `affine-lazy` | 42.27 | 19.62 |
-| Affine update and range sum | `affine-dynamic` | 65.83 | 18.17 |
-| Affine update and range sum | `affine-persistent` | 73.76 | 19.44 |
+| Minimum | `rmq-linear` | 1.51 | 14.02 |
+| Minimum | `rmq-sparse` | 3.66 | 19.08 |
+| Minimum | `rmq-seg` | 8.09 | 13.94 |
+| Point add and range sum | `sum-bit` | 1.98 | 13.31 |
+| Point add and range sum | `sum-seg` | 5.43 | 14.33 |
+| Range selection | `kth-wm` | 29.91 | 14.06 |
+| Range selection | `kth-frequency` | 86.44 | 33.80 |
+| Range selection | `kth-persistent` | 276.26 | 77.81 |
+| Rectangle count | `rect-wm` | 69.99 | 16.80 |
+| Rectangle count | `rect-bit` | 17.74 | 16.02 |
+| Affine update and range sum | `affine-lazy` | 44.58 | 19.61 |
+| Affine update and range sum | `affine-dynamic` | 72.13 | 18.17 |
+| Affine update and range sum | `affine-persistent` | 79.84 | 19.44 |
 
 All workloads use `mt19937` with seed 42. Static arrays contain random
 integers in `[0, N)`. Update workloads start at zero and mix updates and
 queries in roughly equal proportions. The persistent affine tree uses
 `apply_inplace` and retains only the latest version.
 
-For selection, the persistent segment tree keeps prefix histograms and
+For selection, `kth-persistent` keeps prefix histograms and
 binary searches with two `prod` calls per step, taking $O(\log^2 N)$ per
-query. The wavelet matrix takes $O(\log N)$. Rectangle points are already
+query. `kth-frequency` descends the two versions together in $O(\log N)$.
+The wavelet matrix also takes $O(\log N)$ and uses less memory on this fixed array.
+Rectangle points are already
 ordered by x with coordinates `(i, a[i])`. The Fenwick sweep sorts the full
 query batch and uses dense y indices. The wavelet index handles online
 queries and includes coordinate compression.
+
+### Preprocessing benchmarks
+
+Compare [revision 55d05d66](https://github.com/m1une/m1une_library/commit/55d05d66a95e652de3049d17000510a338124101)
+with the current headers by compiling the same driver twice. Use a separate
+include directory for the earlier revision. The `linear` mode requires the
+new headers. Run each mode five times and compare the median and checksum.
+
+```sh
+g++ -std=gnu++20 -O2 -I. benchmarks/preprocessing.cpp -o /tmp/pre
+for mode in sa lce dst lca linear
+do
+    /tmp/pre "$mode"
+done
+```
+
+Measurements use the same platform and compiler as the range benchmarks.
+The driver uses `mt19937` with seed 42, 500,000 queries and 500,000 elements
+except for the disjoint sparse table, which uses $2^{19}$ elements.
+The text uses four letters. Each tree vertex after the root chooses an
+earlier vertex as its parent. Graph and input generation precede timing.
+Peak RSS includes all process memory. The suffix array mode only scans
+the result for a checksum after construction.
+
+| Mode | Implementation | Build (ms) | Queries (ms) | Peak RSS (MiB) |
+| --- | --- | ---: | ---: | ---: |
+| `sa` | Earlier doubling | 27.62 | — | 30.17 |
+| `sa` | SA-IS | 17.23 | — | 25.14 |
+| `lce` | Earlier LCP sparse table and doubling | 39.44 | 6.58 | 58.58 |
+| `lce` | Linear RMQ and SA-IS | 26.96 | 5.15 | 27.14 |
+| `dst` | Earlier disjoint sparse table | 9.58 | 2.81 | 59.36 |
+| `dst` | Compact disjoint sparse table | 7.18 | 2.53 | 55.36 |
+| `lca` | SparseTableLca | 140.92 | 10.65 | 233.98 |
+| `linear` | LinearLca | 98.77 | 10.66 | 99.56 |
 
 ### Documentation builds
 
