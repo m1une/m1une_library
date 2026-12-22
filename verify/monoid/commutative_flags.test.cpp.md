@@ -1277,43 +1277,48 @@ data:
     \    static constexpr value_type make(char c) {\n        if (c == '(') return\
     \ {0, 0, 1};\n        if (c == ')') return {0, 1, 0};\n        return {0, 0, 0};\n\
     \    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/gcd.hpp\"\
-    \n\n\n\n#line 5 \"monoid/gcd.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n\
+    \n\n\n\n#line 8 \"monoid/gcd.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n\
     // Monoid for Greatest Common Divisor (Range GCD).\ntemplate <typename T>\nstruct\
-    \ Gcd {\n    using value_type = T;\n    static constexpr bool commutative = true;\n\
-    \n    // The identity element for GCD is 0.\n    static constexpr T id() {\n \
-    \       return T(0);\n    }\n\n    // Returns the greatest common divisor of a\
-    \ and b.\n    static constexpr T op(const T& a, const T& b) {\n        return\
-    \ std::gcd(a, b);\n    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\
-    \n\n#line 1 \"monoid/longest_same.hpp\"\n\n\n\n#line 5 \"monoid/longest_same.hpp\"\
-    \n\nnamespace m1une {\nnamespace monoid {\n\ntemplate <typename T, typename Length\
-    \ = long long>\nstruct LongestSameNode {\n    Length len;\n    Length max_len;\n\
-    \    T l_val;\n    Length l_len;\n    T r_val;\n    Length r_len;\n};\n\n// Monoid\
-    \ for finding the maximum length of a contiguous subarray\n// where all elements\
-    \ have the same value.\ntemplate <typename T, typename Length = long long>\nstruct\
-    \ LongestSame {\n    using value_type = LongestSameNode<T, Length>;\n    static\
-    \ constexpr bool commutative = false;\n\n    // The identity element represents\
-    \ an empty array.\n    static constexpr value_type id() {\n        return {0,\
-    \ 0, T(), 0, T(), 0};\n    }\n\n    // Merges two segments.\n    static constexpr\
-    \ value_type op(const value_type& a, const value_type& b) {\n        if (a.len\
-    \ == 0) return b;\n        if (b.len == 0) return a;\n\n        value_type res;\n\
-    \        res.len = a.len + b.len;\n        res.max_len = std::max(a.max_len, b.max_len);\n\
-    \n        if (a.r_val == b.l_val) {\n            res.max_len = std::max(res.max_len,\
-    \ a.r_len + b.l_len);\n        }\n\n        res.l_val = a.l_val;\n        res.l_len\
-    \ = a.l_len;\n        if (a.len == a.l_len && a.l_val == b.l_val) {\n        \
-    \    res.l_len += b.l_len;\n        }\n\n        res.r_val = b.r_val;\n      \
-    \  res.r_len = b.r_len;\n        if (b.len == b.r_len && b.r_val == a.r_val) {\n\
-    \            res.r_len += a.r_len;\n        }\n\n        return res;\n    }\n\n\
-    \    // Helper to securely create a leaf node from a single value.\n    static\
-    \ constexpr value_type make(const T& val) {\n        return {1, 1, val, 1, val,\
-    \ 1};\n    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 1\
-    \ \"monoid/matrix.hpp\"\n\n\n\n#line 5 \"monoid/matrix.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace monoid {\n\n// Monoid for fixed-size square matrix multiplication.\n\
-    template <typename T, int N>\nstruct Matrix {\n    using value_type = std::array<std::array<T,\
-    \ N>, N>;\n    static constexpr bool commutative = false;\n\n    // The identity\
-    \ element is the identity matrix.\n    static constexpr value_type id() {\n  \
-    \      value_type res{};\n        for (int i = 0; i < N; ++i) {\n            res[i][i]\
-    \ = T(1);\n        }\n        return res;\n    }\n\n    // Multiplies two matrices:\
-    \ a * b\n    static constexpr value_type op(const value_type& a, const value_type&\
+    \ Gcd {\n    static_assert(std::is_integral_v<T> && !std::is_same_v<T, bool>);\n\
+    \    using value_type = T;\n    static constexpr bool commutative = true;\n\n\
+    \    // The identity element for GCD is 0.\n    static constexpr T id() {\n  \
+    \      return T(0);\n    }\n\n    // Normalize signed inputs before storing them\
+    \ as monoid elements.\n    static constexpr T make(T value) {\n        if constexpr\
+    \ (std::is_signed_v<T>) {\n            assert(value != std::numeric_limits<T>::lowest());\n\
+    \            if (value < 0) return -value;\n        }\n        return value;\n\
+    \    }\n\n    // The monoid domain consists of nonnegative integers.\n    static\
+    \ constexpr T op(const T& a, const T& b) {\n        return std::gcd(a, b);\n \
+    \   }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/longest_same.hpp\"\
+    \n\n\n\n#line 5 \"monoid/longest_same.hpp\"\n\nnamespace m1une {\nnamespace monoid\
+    \ {\n\ntemplate <typename T, typename Length = long long>\nstruct LongestSameNode\
+    \ {\n    Length len;\n    Length max_len;\n    T l_val;\n    Length l_len;\n \
+    \   T r_val;\n    Length r_len;\n};\n\n// Monoid for finding the maximum length\
+    \ of a contiguous subarray\n// where all elements have the same value.\ntemplate\
+    \ <typename T, typename Length = long long>\nstruct LongestSame {\n    using value_type\
+    \ = LongestSameNode<T, Length>;\n    static constexpr bool commutative = false;\n\
+    \n    // The identity element represents an empty array.\n    static constexpr\
+    \ value_type id() {\n        return {0, 0, T(), 0, T(), 0};\n    }\n\n    // Merges\
+    \ two segments.\n    static constexpr value_type op(const value_type& a, const\
+    \ value_type& b) {\n        if (a.len == 0) return b;\n        if (b.len == 0)\
+    \ return a;\n\n        value_type res;\n        res.len = a.len + b.len;\n   \
+    \     res.max_len = std::max(a.max_len, b.max_len);\n\n        if (a.r_val ==\
+    \ b.l_val) {\n            res.max_len = std::max(res.max_len, a.r_len + b.l_len);\n\
+    \        }\n\n        res.l_val = a.l_val;\n        res.l_len = a.l_len;\n   \
+    \     if (a.len == a.l_len && a.l_val == b.l_val) {\n            res.l_len +=\
+    \ b.l_len;\n        }\n\n        res.r_val = b.r_val;\n        res.r_len = b.r_len;\n\
+    \        if (b.len == b.r_len && b.r_val == a.r_val) {\n            res.r_len\
+    \ += a.r_len;\n        }\n\n        return res;\n    }\n\n    // Helper to securely\
+    \ create a leaf node from a single value.\n    static constexpr value_type make(const\
+    \ T& val) {\n        return {1, 1, val, 1, val, 1};\n    }\n};\n\n}  // namespace\
+    \ monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/matrix.hpp\"\n\n\n\n#line\
+    \ 5 \"monoid/matrix.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid\
+    \ for fixed-size square matrix multiplication.\ntemplate <typename T, int N>\n\
+    struct Matrix {\n    using value_type = std::array<std::array<T, N>, N>;\n   \
+    \ static constexpr bool commutative = false;\n\n    // The identity element is\
+    \ the identity matrix.\n    static constexpr value_type id() {\n        value_type\
+    \ res{};\n        for (int i = 0; i < N; ++i) {\n            res[i][i] = T(1);\n\
+    \        }\n        return res;\n    }\n\n    // Multiplies two matrices: a *\
+    \ b\n    static constexpr value_type op(const value_type& a, const value_type&\
     \ b) {\n        value_type res{};\n        for (int i = 0; i < N; ++i) {\n   \
     \         for (int k = 0; k < N; ++k) {\n                for (int j = 0; j < N;\
     \ ++j) {\n                    res[i][j] += a[i][k] * b[k][j];\n              \
@@ -2053,7 +2058,7 @@ data:
   isVerificationFile: true
   path: verify/monoid/commutative_flags.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 18:06:21+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/monoid/commutative_flags.test.cpp

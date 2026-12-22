@@ -30,14 +30,15 @@ data:
     \ \"https://judge.yosupo.jp/problem/adjugate_matrix\"\n\n#include <cassert>\n\
     #include <cstdint>\n\n#line 1 \"math/matrix/adjugate.hpp\"\n\n\n\n#line 5 \"math/matrix/adjugate.hpp\"\
     \n#include <vector>\n\n#line 1 \"math/matrix/matrix.hpp\"\n\n\n\n#line 5 \"math/matrix/matrix.hpp\"\
-    \n#include <cstddef>\n#line 7 \"math/matrix/matrix.hpp\"\n#include <utility>\n\
-    #line 9 \"math/matrix/matrix.hpp\"\n\nnamespace m1une {\nnamespace matrix {\n\n\
-    template <class T>\nclass Matrix {\n   private:\n    int _rows;\n    int _cols;\n\
-    \    std::vector<T> _data;\n\n    static std::size_t storage_size(int rows, int\
-    \ cols) {\n        assert(rows >= 0);\n        assert(cols >= 0);\n        return\
-    \ std::size_t(rows) * std::size_t(cols);\n    }\n\n   public:\n    using value_type\
-    \ = T;\n\n    Matrix() : _rows(0), _cols(0) {}\n\n    Matrix(int rows, int cols,\
-    \ const T& value = T())\n        : _rows(rows), _cols(cols), _data(storage_size(rows,\
+    \n#include <cstddef>\n#line 7 \"math/matrix/matrix.hpp\"\n#include <type_traits>\n\
+    #include <utility>\n#line 10 \"math/matrix/matrix.hpp\"\n\nnamespace m1une {\n\
+    namespace matrix {\n\ntemplate <class T>\nclass Matrix {\n   private:\n    static_assert(!std::is_same_v<T,\
+    \ bool>, \"Use BitMatrix for matrices over GF(2)\");\n    int _rows;\n    int\
+    \ _cols;\n    std::vector<T> _data;\n\n    static std::size_t storage_size(int\
+    \ rows, int cols) {\n        assert(rows >= 0);\n        assert(cols >= 0);\n\
+    \        return std::size_t(rows) * std::size_t(cols);\n    }\n\n   public:\n\
+    \    using value_type = T;\n\n    Matrix() : _rows(0), _cols(0) {}\n\n    Matrix(int\
+    \ rows, int cols, const T& value = T())\n        : _rows(rows), _cols(cols), _data(storage_size(rows,\
     \ cols), value) {}\n\n    Matrix(int rows, int cols, std::vector<T> values)\n\
     \        : _rows(rows), _cols(cols), _data(std::move(values)) {\n        assert(rows\
     \ >= 0);\n        assert(cols >= 0);\n        assert(_data.size() == std::size_t(rows)\
@@ -156,32 +157,31 @@ data:
     \                scale * right_null[row] * augmented[size - 1][size + col];\n\
     \        }\n    }\n    return result;\n}\n\n}  // namespace matrix\n}  // namespace\
     \ m1une\n\n\n#line 1 \"math/matrix/linear_algebra.hpp\"\n\n\n\n#include <optional>\n\
-    #include <type_traits>\n#line 7 \"math/matrix/linear_algebra.hpp\"\n\n#line 9\
-    \ \"math/matrix/linear_algebra.hpp\"\n\nnamespace m1une {\nnamespace matrix {\n\
-    \ntemplate <class T>\nconstexpr T default_epsilon() {\n    if constexpr (std::is_floating_point_v<T>)\
-    \ {\n        return T(1e-10);\n    } else {\n        return T();\n    }\n}\n\n\
-    namespace detail {\n\ntemplate <class T>\nT matrix_abs(T value) {\n    return\
-    \ value < T() ? T() - value : value;\n}\n\ntemplate <class T>\nbool is_zero(const\
-    \ T& value, const T& eps) {\n    if constexpr (std::is_floating_point_v<T>) {\n\
-    \        return matrix_abs(value) <= eps;\n    } else {\n        (void)eps;\n\
-    \        return value == T();\n    }\n}\n\ntemplate <class T>\nint choose_pivot(const\
-    \ Matrix<T>& matrix, int first_row, int col, const T& eps) {\n    int pivot =\
-    \ -1;\n    if constexpr (std::is_floating_point_v<T>) {\n        for (int row\
-    \ = first_row; row < matrix.rows(); row++) {\n            if (is_zero(matrix[row][col],\
-    \ eps)) continue;\n            if (pivot == -1 || matrix_abs(matrix[pivot][col])\
-    \ < matrix_abs(matrix[row][col])) {\n                pivot = row;\n          \
-    \  }\n        }\n    } else {\n        for (int row = first_row; row < matrix.rows();\
-    \ row++) {\n            if (!is_zero(matrix[row][col], eps)) {\n             \
-    \   pivot = row;\n                break;\n            }\n        }\n    }\n  \
-    \  return pivot;\n}\n\ntemplate <class T>\nstd::vector<int> row_reduce(Matrix<T>&\
-    \ matrix, int pivot_col_limit, const T& eps,\n                            bool\
-    \ reduced) {\n    std::vector<int> pivot_columns;\n    int pivot_row = 0;\n  \
-    \  for (int col = 0; col < pivot_col_limit && pivot_row < matrix.rows(); col++)\
-    \ {\n        int pivot = choose_pivot(matrix, pivot_row, col, eps);\n        if\
-    \ (pivot == -1) continue;\n        matrix.swap_rows(pivot_row, pivot);\n\n   \
-    \     const T pivot_value = matrix[pivot_row][col];\n        if (reduced) {\n\
-    \            for (int j = col; j < matrix.cols(); j++) matrix[pivot_row][j] /=\
-    \ pivot_value;\n        }\n\n        const int first_row = reduced ? 0 : pivot_row\
+    #line 7 \"math/matrix/linear_algebra.hpp\"\n\n#line 9 \"math/matrix/linear_algebra.hpp\"\
+    \n\nnamespace m1une {\nnamespace matrix {\n\ntemplate <class T>\nconstexpr T default_epsilon()\
+    \ {\n    if constexpr (std::is_floating_point_v<T>) {\n        return T(1e-10);\n\
+    \    } else {\n        return T();\n    }\n}\n\nnamespace detail {\n\ntemplate\
+    \ <class T>\nT matrix_abs(T value) {\n    return value < T() ? T() - value : value;\n\
+    }\n\ntemplate <class T>\nbool is_zero(const T& value, const T& eps) {\n    if\
+    \ constexpr (std::is_floating_point_v<T>) {\n        return matrix_abs(value)\
+    \ <= eps;\n    } else {\n        (void)eps;\n        return value == T();\n  \
+    \  }\n}\n\ntemplate <class T>\nint choose_pivot(const Matrix<T>& matrix, int first_row,\
+    \ int col, const T& eps) {\n    int pivot = -1;\n    if constexpr (std::is_floating_point_v<T>)\
+    \ {\n        for (int row = first_row; row < matrix.rows(); row++) {\n       \
+    \     if (is_zero(matrix[row][col], eps)) continue;\n            if (pivot ==\
+    \ -1 || matrix_abs(matrix[pivot][col]) < matrix_abs(matrix[row][col])) {\n   \
+    \             pivot = row;\n            }\n        }\n    } else {\n        for\
+    \ (int row = first_row; row < matrix.rows(); row++) {\n            if (!is_zero(matrix[row][col],\
+    \ eps)) {\n                pivot = row;\n                break;\n            }\n\
+    \        }\n    }\n    return pivot;\n}\n\ntemplate <class T>\nstd::vector<int>\
+    \ row_reduce(Matrix<T>& matrix, int pivot_col_limit, const T& eps,\n         \
+    \                   bool reduced) {\n    std::vector<int> pivot_columns;\n   \
+    \ int pivot_row = 0;\n    for (int col = 0; col < pivot_col_limit && pivot_row\
+    \ < matrix.rows(); col++) {\n        int pivot = choose_pivot(matrix, pivot_row,\
+    \ col, eps);\n        if (pivot == -1) continue;\n        matrix.swap_rows(pivot_row,\
+    \ pivot);\n\n        const T pivot_value = matrix[pivot_row][col];\n        if\
+    \ (reduced) {\n            for (int j = col; j < matrix.cols(); j++) matrix[pivot_row][j]\
+    \ /= pivot_value;\n        }\n\n        const int first_row = reduced ? 0 : pivot_row\
     \ + 1;\n        for (int row = first_row; row < matrix.rows(); row++) {\n    \
     \        if (row == pivot_row || is_zero(matrix[row][col], eps)) continue;\n \
     \           T factor = matrix[row][col];\n            if (!reduced) factor /=\
@@ -767,7 +767,7 @@ data:
   isVerificationFile: true
   path: verify/math/matrix/adjugate.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/matrix/adjugate.test.cpp

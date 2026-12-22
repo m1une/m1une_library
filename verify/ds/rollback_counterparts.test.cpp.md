@@ -123,29 +123,29 @@ data:
     links:
     - https://judge.yosupo.jp/problem/aplusb
   bundledCode: "#line 1 \"verify/ds/rollback_counterparts.test.cpp\"\n#define PROBLEM\
-    \ \"https://judge.yosupo.jp/problem/aplusb\"\n\n#line 1 \"ds/bst/rollback_ordered_multiset.hpp\"\
-    \n\n\n\n#include <cassert>\n#include <functional>\n#include <initializer_list>\n\
-    #include <optional>\n#include <utility>\n#include <vector>\n\n#line 1 \"ds/bst/ordered_multiset.hpp\"\
-    \n\n\n\n#line 7 \"ds/bst/ordered_multiset.hpp\"\n#include <memory>\n#line 10 \"\
-    ds/bst/ordered_multiset.hpp\"\n\nnamespace m1une {\nnamespace ds {\n\ntemplate\
-    \ <typename T, typename Compare = std::less<T>>\nstruct OrderedMultiset {\n  \
-    \ private:\n    struct Node {\n        T key;\n        int count;\n        int\
-    \ size;\n        int distinct_size;\n        Node* l;\n        Node* r;\n\n  \
-    \      Node(T value, int multiplicity)\n            : key(std::move(value)),\n\
-    \              count(multiplicity),\n              size(multiplicity),\n     \
-    \         distinct_size(1),\n              l(nullptr),\n              r(nullptr)\
-    \ {}\n    };\n\n    static constexpr int pool_block_size = 1 << 14;\n\n    struct\
-    \ Pool {\n        std::vector<std::vector<Node>> blocks;\n        std::vector<Node*>\
-    \ free_nodes;\n\n        template <class... Args>\n        Node* emplace(Args&&...\
-    \ args) {\n            if (!free_nodes.empty()) {\n                Node* result\
-    \ = free_nodes.back();\n                free_nodes.pop_back();\n             \
-    \   std::destroy_at(result);\n                std::construct_at(result, std::forward<Args>(args)...);\n\
-    \                return result;\n            }\n            if (blocks.empty()\
-    \ || int(blocks.back().size()) == pool_block_size) {\n                blocks.emplace_back();\n\
-    \                blocks.back().reserve(pool_block_size);\n            }\n    \
-    \        blocks.back().emplace_back(std::forward<Args>(args)...);\n          \
-    \  return &blocks.back().back();\n        }\n\n        void recycle(Node* node)\
-    \ {\n            free_nodes.push_back(node);\n        }\n    };\n\n    inline\
+    \ \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <type_traits>\n#line\
+    \ 1 \"ds/bst/rollback_ordered_multiset.hpp\"\n\n\n\n#include <cassert>\n#include\
+    \ <functional>\n#include <initializer_list>\n#include <optional>\n#include <utility>\n\
+    #include <vector>\n\n#line 1 \"ds/bst/ordered_multiset.hpp\"\n\n\n\n#line 7 \"\
+    ds/bst/ordered_multiset.hpp\"\n#include <memory>\n#line 10 \"ds/bst/ordered_multiset.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <typename T, typename Compare\
+    \ = std::less<T>>\nstruct OrderedMultiset {\n   private:\n    struct Node {\n\
+    \        T key;\n        int count;\n        int size;\n        int distinct_size;\n\
+    \        Node* l;\n        Node* r;\n\n        Node(T value, int multiplicity)\n\
+    \            : key(std::move(value)),\n              count(multiplicity),\n  \
+    \            size(multiplicity),\n              distinct_size(1),\n          \
+    \    l(nullptr),\n              r(nullptr) {}\n    };\n\n    static constexpr\
+    \ int pool_block_size = 1 << 14;\n\n    struct Pool {\n        std::vector<std::vector<Node>>\
+    \ blocks;\n        std::vector<Node*> free_nodes;\n\n        template <class...\
+    \ Args>\n        Node* emplace(Args&&... args) {\n            if (!free_nodes.empty())\
+    \ {\n                Node* result = free_nodes.back();\n                free_nodes.pop_back();\n\
+    \                std::destroy_at(result);\n                std::construct_at(result,\
+    \ std::forward<Args>(args)...);\n                return result;\n            }\n\
+    \            if (blocks.empty() || int(blocks.back().size()) == pool_block_size)\
+    \ {\n                blocks.emplace_back();\n                blocks.back().reserve(pool_block_size);\n\
+    \            }\n            blocks.back().emplace_back(std::forward<Args>(args)...);\n\
+    \            return &blocks.back().back();\n        }\n\n        void recycle(Node*\
+    \ node) {\n            free_nodes.push_back(node);\n        }\n    };\n\n    inline\
     \ static Pool pool;\n\n    Node* root;\n    Compare comp;\n\n    static int subtree_size(const\
     \ Node* t) {\n        return t == nullptr ? 0 : t->size;\n    }\n\n    static\
     \ int subtree_distinct_size(const Node* t) {\n        return t == nullptr ? 0\
@@ -770,9 +770,9 @@ data:
     \n\n#line 1 \"ds/dynamic_array/dynamic_array.hpp\"\n\n\n\n#line 5 \"ds/dynamic_array/dynamic_array.hpp\"\
     \n#include <chrono>\n#include <cstdint>\n#line 10 \"ds/dynamic_array/dynamic_array.hpp\"\
     \n\n#line 1 \"ds/detail/dynamic_array_common.hpp\"\n\n\n\n#line 7 \"ds/detail/dynamic_array_common.hpp\"\
-    \n#include <limits>\n#include <type_traits>\n#line 11 \"ds/detail/dynamic_array_common.hpp\"\
-    \n\nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\ntemplate <class M>\n\
-    inline constexpr bool array_commutative = [] {\n    if constexpr (requires { M::commutative;\
+    \n#include <limits>\n#line 11 \"ds/detail/dynamic_array_common.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace ds {\nnamespace detail {\n\ntemplate <class M>\ninline constexpr\
+    \ bool array_commutative = [] {\n    if constexpr (requires { M::commutative;\
     \ }) return bool(M::commutative);\n    else return false;\n}();\n\nstruct EmptyArrayProduct\
     \ {};\n\ntemplate <class M>\nusing ArrayReverseProduct = std::conditional_t<array_commutative<M>,\
     \ EmptyArrayProduct, typename M::value_type>;\n\ntemplate <class M>\nArrayReverseProduct<M>\
@@ -2664,11 +2664,12 @@ data:
     \    std::size_t _stored_values = 0;\n\n   public:\n    RollbackStack() = default;\n\
     \n    int size() const { return int(_values.size()); }\n    bool empty() const\
     \ { return _values.empty(); }\n    std::size_t node_count() const { return _stored_values;\
-    \ }\n\n    const T& top() const {\n        assert(!empty());\n        return _values.back();\n\
-    \    }\n\n    void push(T value) {\n        if (!_checkpoints.empty()) _history.push_back(Entry{Kind::push,\
-    \ std::nullopt, {}});\n        _values.push_back(std::move(value));\n        ++_stored_values;\n\
-    \    }\n\n    template <class... Args>\n    void emplace(Args&&... args) {\n \
-    \       if (!_checkpoints.empty()) _history.push_back(Entry{Kind::push, std::nullopt,\
+    \ }\n\n    typename std::vector<T>::const_reference top() const {\n        assert(!empty());\n\
+    \        return _values.back();\n    }\n\n    void push(T value) {\n        if\
+    \ (!_checkpoints.empty()) _history.push_back(Entry{Kind::push, std::nullopt, {}});\n\
+    \        _values.push_back(std::move(value));\n        ++_stored_values;\n   \
+    \ }\n\n    template <class... Args>\n    void emplace(Args&&... args) {\n    \
+    \    if (!_checkpoints.empty()) _history.push_back(Entry{Kind::push, std::nullopt,\
     \ {}});\n        _values.emplace_back(std::forward<Args>(args)...);\n        ++_stored_values;\n\
     \    }\n\n    void pop() {\n        assert(!empty());\n        if (_checkpoints.empty())\
     \ {\n            _values.pop_back();\n            --_stored_values;\n        }\
@@ -2695,9 +2696,9 @@ data:
     \            _stored_values -= entry.values.size();\n        }\n        _history.clear();\n\
     \        _checkpoints.clear();\n    }\n\n    void release() {\n        _values.clear();\n\
     \        _history.clear();\n        _checkpoints.clear();\n        _stored_values\
-    \ = 0;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 19 \"\
-    verify/ds/rollback_counterparts.test.cpp\"\n\n#line 22 \"verify/ds/rollback_counterparts.test.cpp\"\
-    \n#include <iostream>\n#include <random>\n#line 25 \"verify/ds/rollback_counterparts.test.cpp\"\
+    \ = 0;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 20 \"\
+    verify/ds/rollback_counterparts.test.cpp\"\n\n#line 23 \"verify/ds/rollback_counterparts.test.cpp\"\
+    \n#include <iostream>\n#include <random>\n#line 26 \"verify/ds/rollback_counterparts.test.cpp\"\
     \n\n#line 1 \"acted_monoid/range_add_range_sum.hpp\"\n\n\n\nnamespace m1une {\n\
     namespace acted_monoid {\n\ntemplate <typename T>\nstruct RangeAddRangeSumNode\
     \ {\n    T sum;\n    long long size;\n};\n\ntemplate <typename T>\nstruct RangeAddRangeSum\
@@ -2852,7 +2853,7 @@ data:
     \ {\n        return T(0);\n    }\n\n    // Returns the sum of a and b.\n    static\
     \ constexpr T op(const T& a, const T& b) {\n        return a + b;\n    }\n\n \
     \   static constexpr T inv(const T& x) {\n        return -x;\n    }\n};\n\n} \
-    \ // namespace monoid\n}  // namespace m1une\n\n\n#line 30 \"verify/ds/rollback_counterparts.test.cpp\"\
+    \ // namespace monoid\n}  // namespace m1une\n\n\n#line 31 \"verify/ds/rollback_counterparts.test.cpp\"\
     \n\nnamespace {\n\nusing Add = m1une::monoid::Add<long long>;\nusing RangeAddSum\
     \ = m1une::acted_monoid::RangeAddRangeSum<long long>;\n\nvoid assert_lazy_array(\n\
     \    m1une::ds::RollbackDynamicLazyMonoidArray<RangeAddSum>& array,\n    const\
@@ -3046,13 +3047,17 @@ data:
     \ 2, 8));\n    int inner = dsu.snapshot();\n    assert(dsu.merge(3, 4, -2));\n\
     \    dsu.rollback(inner);\n    assert(!dsu.same(3, 4));\n    dsu.rollback(outer);\n\
     \    assert(!dsu.same(0, 2));\n    assert(dsu.diff(0, 1) == 3);\n    assert(dsu.component_count()\
-    \ == 4);\n}\n\n}  // namespace\n\nint main() {\n    test_sequence_containers();\n\
-    \    test_ordered_containers();\n    test_dynamic_arrays();\n    randomized_lazy_array_test();\n\
-    \    test_segment_trees();\n    randomized_segment_tree_test();\n    test_potentialized_dsu();\n\
-    \n    long long first, second;\n    std::cin >> first >> second;\n    std::cout\
-    \ << first + second << '\\n';\n}\n"
-  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include \"\
-    ../../ds/bst/rollback_ordered_multiset.hpp\"\n#include \"../../ds/bst/rollback_ordered_set.hpp\"\
+    \ == 4);\n}\n\n}  // namespace\n\nint main() {\n    m1une::ds::RollbackStack<bool>\
+    \ flags;\n    flags.push(true);\n    int state = flags.snapshot();\n    flags.pop();\n\
+    \    flags.emplace(false);\n    assert(!flags.top());\n    flags.rollback(state);\n\
+    \    assert(flags.top());\n    static_assert(std::is_same_v<decltype(m1une::ds::RollbackStack<int>().top()),\
+    \ const int&>);\n    test_sequence_containers();\n    test_ordered_containers();\n\
+    \    test_dynamic_arrays();\n    randomized_lazy_array_test();\n    test_segment_trees();\n\
+    \    randomized_segment_tree_test();\n    test_potentialized_dsu();\n\n    long\
+    \ long first, second;\n    std::cin >> first >> second;\n    std::cout << first\
+    \ + second << '\\n';\n}\n"
+  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <type_traits>\n\
+    #include \"../../ds/bst/rollback_ordered_multiset.hpp\"\n#include \"../../ds/bst/rollback_ordered_set.hpp\"\
     \n#include \"../../ds/deque/rollback_deque.hpp\"\n#include \"../../ds/dsu/rollback_potentialized_dsu.hpp\"\
     \n#include \"../../ds/dynamic_array/rollback_dynamic_array.hpp\"\n#include \"\
     ../../ds/dynamic_array/rollback_dynamic_lazy_monoid_array.hpp\"\n#include \"../../ds/dynamic_array/rollback_dynamic_monoid_array.hpp\"\
@@ -3257,11 +3262,15 @@ data:
     \ 2, 8));\n    int inner = dsu.snapshot();\n    assert(dsu.merge(3, 4, -2));\n\
     \    dsu.rollback(inner);\n    assert(!dsu.same(3, 4));\n    dsu.rollback(outer);\n\
     \    assert(!dsu.same(0, 2));\n    assert(dsu.diff(0, 1) == 3);\n    assert(dsu.component_count()\
-    \ == 4);\n}\n\n}  // namespace\n\nint main() {\n    test_sequence_containers();\n\
-    \    test_ordered_containers();\n    test_dynamic_arrays();\n    randomized_lazy_array_test();\n\
-    \    test_segment_trees();\n    randomized_segment_tree_test();\n    test_potentialized_dsu();\n\
-    \n    long long first, second;\n    std::cin >> first >> second;\n    std::cout\
-    \ << first + second << '\\n';\n}\n"
+    \ == 4);\n}\n\n}  // namespace\n\nint main() {\n    m1une::ds::RollbackStack<bool>\
+    \ flags;\n    flags.push(true);\n    int state = flags.snapshot();\n    flags.pop();\n\
+    \    flags.emplace(false);\n    assert(!flags.top());\n    flags.rollback(state);\n\
+    \    assert(flags.top());\n    static_assert(std::is_same_v<decltype(m1une::ds::RollbackStack<int>().top()),\
+    \ const int&>);\n    test_sequence_containers();\n    test_ordered_containers();\n\
+    \    test_dynamic_arrays();\n    randomized_lazy_array_test();\n    test_segment_trees();\n\
+    \    randomized_segment_tree_test();\n    test_potentialized_dsu();\n\n    long\
+    \ long first, second;\n    std::cin >> first >> second;\n    std::cout << first\
+    \ + second << '\\n';\n}\n"
   dependsOn:
   - ds/bst/rollback_ordered_multiset.hpp
   - ds/bst/ordered_multiset.hpp
@@ -3303,7 +3312,7 @@ data:
   isVerificationFile: true
   path: verify/ds/rollback_counterparts.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 19:03:22+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/rollback_counterparts.test.cpp

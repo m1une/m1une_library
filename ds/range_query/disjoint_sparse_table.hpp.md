@@ -12,6 +12,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/disjoint_sparse_table.test.cpp
     title: verify/ds/range_query/disjoint_sparse_table.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/sparse_table.test.cpp
+    title: verify/ds/range_query/sparse_table.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -133,6 +136,7 @@ data:
   timestamp: '2026-12-22 21:01:00+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/ds/range_query/sparse_table.test.cpp
   - verify/ds/range_query/disjoint_sparse_table.test.cpp
 documentation_of: ds/range_query/disjoint_sparse_table.hpp
 layout: document

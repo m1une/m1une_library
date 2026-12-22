@@ -2268,8 +2268,9 @@ data:
     \ graph\n}  // namespace m1une\n\n\n#line 1 \"graph/matrix_tree_theorem.hpp\"\n\
     \n\n\n#line 7 \"graph/matrix_tree_theorem.hpp\"\n\n#line 1 \"math/matrix/linear_algebra.hpp\"\
     \n\n\n\n#line 7 \"math/matrix/linear_algebra.hpp\"\n\n#line 1 \"math/matrix/matrix.hpp\"\
-    \n\n\n\n#line 9 \"math/matrix/matrix.hpp\"\n\nnamespace m1une {\nnamespace matrix\
-    \ {\n\ntemplate <class T>\nclass Matrix {\n   private:\n    int _rows;\n    int\
+    \n\n\n\n#line 10 \"math/matrix/matrix.hpp\"\n\nnamespace m1une {\nnamespace matrix\
+    \ {\n\ntemplate <class T>\nclass Matrix {\n   private:\n    static_assert(!std::is_same_v<T,\
+    \ bool>, \"Use BitMatrix for matrices over GF(2)\");\n    int _rows;\n    int\
     \ _cols;\n    std::vector<T> _data;\n\n    static std::size_t storage_size(int\
     \ rows, int cols) {\n        assert(rows >= 0);\n        assert(cols >= 0);\n\
     \        return std::size_t(rows) * std::size_t(cols);\n    }\n\n   public:\n\
@@ -3702,7 +3703,7 @@ data:
   path: graph/undirected.hpp
   requiredBy:
   - graph/all.hpp
-  timestamp: '2026-12-20 20:36:47+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp

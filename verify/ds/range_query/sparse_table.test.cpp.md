@@ -2,11 +2,32 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: ds/range_query/disjoint_sparse_table.hpp
+    title: Disjoint Sparse Table
+  - icon: ':heavy_check_mark:'
     path: ds/range_query/sparse_table.hpp
     title: Sparse Table
   - icon: ':heavy_check_mark:'
+    path: ds/range_query/sqrt_decomposition.hpp
+    title: Square-Root Decomposition
+  - icon: ':heavy_check_mark:'
+    path: ds/segtree/segtree.hpp
+    title: Segment Tree
+  - icon: ':heavy_check_mark:'
+    path: math/bit_ceil.hpp
+    title: Bit Ceil
+  - icon: ':heavy_check_mark:'
     path: monoid/concept.hpp
     title: Monoid Concept
+  - icon: ':heavy_check_mark:'
+    path: monoid/concept.hpp
+    title: Monoid Concept
+  - icon: ':heavy_check_mark:'
+    path: monoid/gcd.hpp
+    title: GCD Monoid
+  - icon: ':heavy_check_mark:'
+    path: monoid/max.hpp
+    title: Max Monoid
   - icon: ':heavy_check_mark:'
     path: monoid/min.hpp
     title: Min Monoid
@@ -24,85 +45,305 @@ data:
     links:
     - https://judge.yosupo.jp/problem/staticrmq
   bundledCode: "#line 1 \"verify/ds/range_query/sparse_table.test.cpp\"\n#define PROBLEM\
-    \ \"https://judge.yosupo.jp/problem/staticrmq\"\n\n#line 1 \"ds/range_query/sparse_table.hpp\"\
-    \n\n\n\n#include <bit>\n#include <cassert>\n#include <concepts>\n#include <utility>\n\
-    #include <vector>\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#line 5 \"monoid/concept.hpp\"\
-    \n\nnamespace m1une {\nnamespace monoid {\n\n// Concept to check if a type satisfies\
-    \ the requirements of a Monoid.\n// A Monoid must have a `value_type`, an identity\
-    \ element `id()`, and an associative binary operation `op()`.\ntemplate <typename\
-    \ M>\nconcept IsMonoid = requires(typename M::value_type a, typename M::value_type\
-    \ b) {\n    // 1. Must define `value_type`\n    typename M::value_type;\n\n  \
-    \  // 2. Must have a static method `id()` returning `value_type`\n    { M::id()\
-    \ } -> std::same_as<typename M::value_type>;\n\n    // 3. Must have a static method\
-    \ `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
-    \ M::value_type>;\n};\n\n// Concept for groups. A type satisfying this concept\
-    \ must also obey the group\n// laws; concepts can check the interface but not\
-    \ the algebraic properties.\ntemplate <typename M>\nconcept IsGroup = IsMonoid<M>\
-    \ && requires(typename M::value_type a) {\n    { M::inv(a) } -> std::same_as<typename\
-    \ M::value_type>;\n};\n\n// Concept for commutative groups. Commutativity is a\
-    \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
-    \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
-    \ namespace m1une\n\n\n#line 11 \"ds/range_query/sparse_table.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace ds {\n\n// A Sparse Table utilizing C++20 Concepts for type\
-    \ safety.\n// It requires a Monoid struct that satisfies `m1une::monoid::IsMonoid`.\n\
-    // [IMPORTANT] For O(1) range queries to work correctly, the monoid operation\
-    \ MUST be idempotent.\n// i.e., Monoid::op(x, x) == x must hold (e.g., Min, Max,\
-    \ GCD, Bitwise AND/OR).\ntemplate <m1une::monoid::IsMonoid Monoid>\nstruct SparseTable\
-    \ {\n    using T = typename Monoid::value_type;\n\n   private:\n    int _n;\n\
-    \    std::vector<std::vector<T>> _st;\n\n    void build(std::vector<T> leaves)\
-    \ {\n        if (_n == 0) return;\n        const int levels = std::bit_width(unsigned(_n));\n\
-    \        _st.reserve(levels);\n        _st.push_back(std::move(leaves));\n   \
-    \     for (int k = 1; k < levels; ++k) {\n            const int half = 1 << (k\
-    \ - 1);\n            const int count = _n - (1 << k) + 1;\n            const auto&\
-    \ prev = _st[k - 1];\n            auto& row = _st.emplace_back();\n          \
-    \  row.reserve(count);\n            for (int i = 0; i < count; ++i) {\n      \
-    \          row.push_back(Monoid::op(prev[i], prev[i + half]));\n            }\n\
-    \        }\n    }\n\n   public:\n    SparseTable() : _n(0) {}\n\n    explicit\
-    \ SparseTable(const std::vector<T>& v) : _n(int(v.size())) {\n        build(v);\n\
-    \    }\n\n    explicit SparseTable(std::vector<T>&& v) : _n(int(v.size())) {\n\
-    \        build(std::move(v));\n    }\n\n    // Constructs a sparse table from\
-    \ a vector of a different type U.\n    // It automatically adapts to the Monoid's\
-    \ initialization requirements:\n    // 1. Monoid::make(val) if it exists.\n  \
-    \  // 2. Monoid::make(val, index) if the monoid requires global indices.\n   \
-    \ // 3. static_cast<T>(val) as a fallback for simple monoids.\n    template <typename\
-    \ U>\n    requires (!std::same_as<U, T>) && (\n        requires(U x) { Monoid::make(x);\
-    \ } ||\n        requires(U x, int i) { Monoid::make(x, i); } ||\n        std::convertible_to<U,\
-    \ T>\n    )\n    explicit SparseTable(const std::vector<U>& v) : _n(int(v.size()))\
-    \ {\n        std::vector<T> leaves;\n        leaves.reserve(_n);\n        for\
-    \ (int i = 0; i < _n; i++) {\n            if constexpr (requires(U x) { Monoid::make(x);\
-    \ }) {\n                leaves.push_back(Monoid::make(v[i]));\n            } else\
-    \ if constexpr (requires(U x, int idx) { Monoid::make(x, idx); }) {\n        \
-    \        leaves.push_back(Monoid::make(v[i], i));\n            } else {\n    \
-    \            leaves.emplace_back(v[i]);\n            }\n        }\n        build(std::move(leaves));\n\
-    \    }\n\n    // Returns the product (result of the monoid operation) in the range\
-    \ [l, r) in O(1) time.\n    // Requires the monoid operation to be idempotent.\n\
-    \    T prod(int l, int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n\
-    \        if (l == r) return Monoid::id();\n\n        // Calculate the largest\
-    \ power of 2 less than or equal to the interval length\n        int k = std::bit_width((unsigned\
-    \ int)(r - l)) - 1;\n        return Monoid::op(_st[k][l], _st[k][r - (1 << k)]);\n\
-    \    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 1 \"monoid/min.hpp\"\
-    \n\n\n\n#include <algorithm>\n#include <limits>\n\nnamespace m1une {\nnamespace\
-    \ monoid {\n\n// Monoid for minimum (Range Minimum).\n// The identity element\
-    \ defaults to the maximum possible value of type T, but can be overridden.\ntemplate\
-    \ <typename T, T Id = std::numeric_limits<T>::max()>\nstruct Min {\n    using\
-    \ value_type = T;\n    static constexpr bool commutative = true;\n\n    // Returns\
-    \ the identity element for minimum.\n    static constexpr T id() {\n        return\
-    \ Id;\n    }\n\n    // Returns the minimum of a and b.\n    static constexpr T\
-    \ op(const T& a, const T& b) {\n        return std::min(a, b);\n    }\n};\n\n\
-    }  // namespace monoid\n}  // namespace m1une\n\n\n#line 5 \"verify/ds/range_query/sparse_table.test.cpp\"\
-    \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
-    \n#include <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n\
-    #include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
-    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
-    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
-    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
-    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
-    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
-    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
-    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
-    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
-    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
-    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \ \"https://judge.yosupo.jp/problem/staticrmq\"\n\n#line 1 \"ds/range_query/disjoint_sparse_table.hpp\"\
+    \n\n\n\n#include <algorithm>\n#include <bit>\n#include <cassert>\n#include <concepts>\n\
+    #include <utility>\n#include <vector>\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n\
+    #line 5 \"monoid/concept.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n//\
+    \ Concept to check if a type satisfies the requirements of a Monoid.\n// A Monoid\
+    \ must have a `value_type`, an identity element `id()`, and an associative binary\
+    \ operation `op()`.\ntemplate <typename M>\nconcept IsMonoid = requires(typename\
+    \ M::value_type a, typename M::value_type b) {\n    // 1. Must define `value_type`\n\
+    \    typename M::value_type;\n\n    // 2. Must have a static method `id()` returning\
+    \ `value_type`\n    { M::id() } -> std::same_as<typename M::value_type>;\n\n \
+    \   // 3. Must have a static method `op(a, b)` returning `value_type`\n    { M::op(a,\
+    \ b) } -> std::same_as<typename M::value_type>;\n};\n\n// Concept for groups.\
+    \ A type satisfying this concept must also obey the group\n// laws; concepts can\
+    \ check the interface but not the algebraic properties.\ntemplate <typename M>\n\
+    concept IsGroup = IsMonoid<M> && requires(typename M::value_type a) {\n    { M::inv(a)\
+    \ } -> std::same_as<typename M::value_type>;\n};\n\n// Concept for commutative\
+    \ groups. Commutativity is a semantic requirement and\n// cannot be checked by\
+    \ a C++ concept.\ntemplate <typename M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\
+    \n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 12 \"ds/range_query/disjoint_sparse_table.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\n// A Disjoint Sparse Table for static\
+    \ range queries.\n// It supports any associative monoid, including non-idempotent\
+    \ and non-commutative ones.\ntemplate <m1une::monoid::IsMonoid Monoid>\nstruct\
+    \ DisjointSparseTable {\n    using T = typename Monoid::value_type;\n\n   private:\n\
+    \    int _n;\n    std::vector<std::vector<T>> _st;\n\n    void build(std::vector<T>\
+    \ leaves) {\n        if (_n == 0) return;\n        const int levels = std::bit_width(unsigned(_n\
+    \ - 1));\n        _st.reserve(std::max(1, levels));\n        _st.push_back(std::move(leaves));\n\
+    \        // Level zero already holds the products of length one.\n        for\
+    \ (int k = 1; k < levels; ++k) {\n            const int half = 1 << k;\n     \
+    \       const auto& values = _st[0];\n            // A trailing unpaired half\
+    \ has no query crossing its midpoint.\n            const int tail = unsigned(_n)\
+    \ % (2u * half);\n            const int used = tail <= half ? _n - tail : _n;\n\
+    \            auto& row = _st.emplace_back(values.begin(), values.begin() + used);\n\
+    \            for (int start = 0; start < used; ) {\n                const int\
+    \ mid = start + half;\n                const int end = mid + std::min(half, used\
+    \ - mid);\n                for (int i = mid - 2; i >= start; --i) {\n        \
+    \            row[i] = Monoid::op(values[i], row[i + 1]);\n                }\n\
+    \                for (int i = mid + 1; i < end; ++i) {\n                    row[i]\
+    \ = Monoid::op(row[i - 1], values[i]);\n                }\n                start\
+    \ = end;\n            }\n        }\n    }\n\n   public:\n    DisjointSparseTable()\
+    \ : _n(0) {}\n\n    explicit DisjointSparseTable(const std::vector<T>& v) : _n(int(v.size()))\
+    \ {\n        build(v);\n    }\n\n    explicit DisjointSparseTable(std::vector<T>&&\
+    \ v) : _n(int(v.size())) {\n        build(std::move(v));\n    }\n\n    // Constructs\
+    \ a disjoint sparse table from a vector of a different type U.\n    // It automatically\
+    \ adapts to the Monoid's initialization requirements:\n    // 1. Monoid::make(val)\
+    \ if it exists.\n    // 2. Monoid::make(val, index) if the monoid requires global\
+    \ indices.\n    // 3. static_cast<T>(val) as a fallback for simple monoids.\n\
+    \    template <typename U>\n    requires (!std::same_as<U, T>) && (\n        requires(U\
+    \ x) { Monoid::make(x); } ||\n        requires(U x, int i) { Monoid::make(x, i);\
+    \ } ||\n        std::convertible_to<U, T>\n    )\n    explicit DisjointSparseTable(const\
+    \ std::vector<U>& v) : _n(int(v.size())) {\n        std::vector<T> leaves;\n \
+    \       leaves.reserve(_n);\n        for (int i = 0; i < _n; i++) {\n        \
+    \    if constexpr (requires(U x) { Monoid::make(x); }) {\n                leaves.push_back(Monoid::make(v[i]));\n\
+    \            } else if constexpr (requires(U x, int idx) { Monoid::make(x, idx);\
+    \ }) {\n                leaves.push_back(Monoid::make(v[i], i));\n           \
+    \ } else {\n                leaves.emplace_back(v[i]);\n            }\n      \
+    \  }\n        build(std::move(leaves));\n    }\n\n    // Returns the product (result\
+    \ of the monoid operation) in the range [l, r) in O(1) time.\n    T prod(int l,\
+    \ int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        if (l\
+    \ == r) return Monoid::id();\n\n        r--;\n        if (l == r) return _st[0][l];\n\
+    \n        int k = std::bit_width((unsigned int)(l ^ r)) - 1;\n        return Monoid::op(_st[k][l],\
+    \ _st[k][r]);\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line\
+    \ 1 \"ds/range_query/sparse_table.hpp\"\n\n\n\n#line 9 \"ds/range_query/sparse_table.hpp\"\
+    \n\n#line 11 \"ds/range_query/sparse_table.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ ds {\n\n// A Sparse Table utilizing C++20 Concepts for type safety.\n// It requires\
+    \ a Monoid struct that satisfies `m1une::monoid::IsMonoid`.\n// [IMPORTANT] For\
+    \ O(1) range queries to work correctly, the monoid operation MUST be idempotent.\n\
+    // i.e., Monoid::op(x, x) == x must hold (e.g., Min, Max, GCD, Bitwise AND/OR).\n\
+    template <m1une::monoid::IsMonoid Monoid>\nstruct SparseTable {\n    using T =\
+    \ typename Monoid::value_type;\n\n   private:\n    int _n;\n    std::vector<std::vector<T>>\
+    \ _st;\n\n    void build(std::vector<T> leaves) {\n        if (_n == 0) return;\n\
+    \        const int levels = std::bit_width(unsigned(_n));\n        _st.reserve(levels);\n\
+    \        _st.push_back(std::move(leaves));\n        for (int k = 1; k < levels;\
+    \ ++k) {\n            const int half = 1 << (k - 1);\n            const int count\
+    \ = _n - (1 << k) + 1;\n            const auto& prev = _st[k - 1];\n         \
+    \   auto& row = _st.emplace_back();\n            row.reserve(count);\n       \
+    \     for (int i = 0; i < count; ++i) {\n                row.push_back(Monoid::op(prev[i],\
+    \ prev[i + half]));\n            }\n        }\n    }\n\n   public:\n    SparseTable()\
+    \ : _n(0) {}\n\n    explicit SparseTable(const std::vector<T>& v) : _n(int(v.size()))\
+    \ {\n        build(v);\n    }\n\n    explicit SparseTable(std::vector<T>&& v)\
+    \ : _n(int(v.size())) {\n        build(std::move(v));\n    }\n\n    // Constructs\
+    \ a sparse table from a vector of a different type U.\n    // It automatically\
+    \ adapts to the Monoid's initialization requirements:\n    // 1. Monoid::make(val)\
+    \ if it exists.\n    // 2. Monoid::make(val, index) if the monoid requires global\
+    \ indices.\n    // 3. static_cast<T>(val) as a fallback for simple monoids.\n\
+    \    template <typename U>\n    requires (!std::same_as<U, T>) && (\n        requires(U\
+    \ x) { Monoid::make(x); } ||\n        requires(U x, int i) { Monoid::make(x, i);\
+    \ } ||\n        std::convertible_to<U, T>\n    )\n    explicit SparseTable(const\
+    \ std::vector<U>& v) : _n(int(v.size())) {\n        std::vector<T> leaves;\n \
+    \       leaves.reserve(_n);\n        for (int i = 0; i < _n; i++) {\n        \
+    \    if constexpr (requires(U x) { Monoid::make(x); }) {\n                leaves.push_back(Monoid::make(v[i]));\n\
+    \            } else if constexpr (requires(U x, int idx) { Monoid::make(x, idx);\
+    \ }) {\n                leaves.push_back(Monoid::make(v[i], i));\n           \
+    \ } else {\n                leaves.emplace_back(v[i]);\n            }\n      \
+    \  }\n        build(std::move(leaves));\n    }\n\n    // Returns the product (result\
+    \ of the monoid operation) in the range [l, r) in O(1) time.\n    // Requires\
+    \ the monoid operation to be idempotent.\n    T prod(int l, int r) const {\n \
+    \       assert(0 <= l && l <= r && r <= _n);\n        if (l == r) return Monoid::id();\n\
+    \n        // Calculate the largest power of 2 less than or equal to the interval\
+    \ length\n        int k = std::bit_width((unsigned int)(r - l)) - 1;\n       \
+    \ return Monoid::op(_st[k][l], _st[k][r - (1 << k)]);\n    }\n};\n\n}  // namespace\
+    \ ds\n}  // namespace m1une\n\n\n#line 1 \"ds/range_query/sqrt_decomposition.hpp\"\
+    \n\n\n\n#line 6 \"ds/range_query/sqrt_decomposition.hpp\"\n#include <cmath>\n\
+    #line 10 \"ds/range_query/sqrt_decomposition.hpp\"\n\n#line 12 \"ds/range_query/sqrt_decomposition.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\n// Mutable square-root decomposition\
+    \ for point assignments and range products.\ntemplate <m1une::monoid::IsMonoid\
+    \ Monoid>\nstruct SqrtDecomposition {\n    using T = typename Monoid::value_type;\n\
+    \n   private:\n    int _n;\n    int _block_size;\n    int _block_count;\n    std::vector<T>\
+    \ _values;\n    std::vector<T> _block_product;\n\n    template <class U>\n   \
+    \ static T make_value(const U& value, int index) {\n        if constexpr (requires(U\
+    \ x) { Monoid::make(x); }) {\n            return Monoid::make(value);\n      \
+    \  } else if constexpr (requires(U x, int i) { Monoid::make(x, i); }) {\n    \
+    \        return Monoid::make(value, index);\n        } else {\n            return\
+    \ static_cast<T>(value);\n        }\n    }\n\n    void initialize_blocks() {\n\
+    \        if (_n == 0) {\n            _block_size = 1;\n            _block_count\
+    \ = 0;\n            _block_product.clear();\n            return;\n        }\n\
+    \        _block_size = std::max(\n            1,\n            int(std::sqrt(static_cast<long\
+    \ double>(_n)))\n        );\n        while (1LL * _block_size * _block_size <\
+    \ _n) ++_block_size;\n        _block_count = 1 + (_n - 1) / _block_size;\n   \
+    \     _block_product.assign(_block_count, Monoid::id());\n        for (int block\
+    \ = 0; block < _block_count; ++block) {\n            rebuild_block(block);\n \
+    \       }\n    }\n\n    void rebuild_block(int block) {\n        assert(0 <= block\
+    \ && block < _block_count);\n        int left = block * _block_size;\n       \
+    \ int right = left + std::min(_n - left, _block_size);\n        T product = Monoid::id();\n\
+    \        for (int index = left; index < right; ++index) {\n            product\
+    \ = Monoid::op(product, _values[index]);\n        }\n        _block_product[block]\
+    \ = std::move(product);\n    }\n\n   public:\n    SqrtDecomposition()\n      \
+    \  : _n(0), _block_size(1), _block_count(0) {}\n\n    explicit SqrtDecomposition(int\
+    \ n)\n        : _n(n), _block_size(1), _block_count(0), _values(n, Monoid::id())\
+    \ {\n        assert(0 <= n);\n        initialize_blocks();\n    }\n\n    explicit\
+    \ SqrtDecomposition(const std::vector<T>& values)\n        : _n(int(values.size())),\n\
+    \          _block_size(1),\n          _block_count(0),\n          _values(values)\
+    \ {\n        initialize_blocks();\n    }\n\n    explicit SqrtDecomposition(std::vector<T>&&\
+    \ values)\n        : _n(int(values.size())),\n          _block_size(1),\n    \
+    \      _block_count(0),\n          _values(std::move(values)) {\n        initialize_blocks();\n\
+    \    }\n\n    template <class U>\n    requires (!std::same_as<U, T>) && (\n  \
+    \      requires(U x) { Monoid::make(x); } ||\n        requires(U x, int i) { Monoid::make(x,\
+    \ i); } ||\n        std::convertible_to<U, T>\n    )\n    explicit SqrtDecomposition(const\
+    \ std::vector<U>& values)\n        : _n(int(values.size())),\n          _block_size(1),\n\
+    \          _block_count(0),\n          _values(values.size(), Monoid::id()) {\n\
+    \        for (int index = 0; index < _n; ++index) {\n            _values[index]\
+    \ = make_value(values[index], index);\n        }\n        initialize_blocks();\n\
+    \    }\n\n    int size() const {\n        return _n;\n    }\n\n    bool empty()\
+    \ const {\n        return _n == 0;\n    }\n\n    int block_size() const {\n  \
+    \      return _block_size;\n    }\n\n    int block_count() const {\n        return\
+    \ _block_count;\n    }\n\n    int block_of(int index) const {\n        assert(0\
+    \ <= index && index < _n);\n        return index / _block_size;\n    }\n\n   \
+    \ std::pair<int, int> block_range(int block) const {\n        assert(0 <= block\
+    \ && block < _block_count);\n        int left = block * _block_size;\n       \
+    \ return {left, left + std::min(_n - left, _block_size)};\n    }\n\n    const\
+    \ std::vector<T>& values() const {\n        return _values;\n    }\n\n    const\
+    \ std::vector<T>& block_products() const {\n        return _block_product;\n \
+    \   }\n\n    typename std::vector<T>::const_reference get(int index) const {\n\
+    \        assert(0 <= index && index < _n);\n        return _values[index];\n \
+    \   }\n\n    typename std::vector<T>::const_reference operator[](int index) const\
+    \ {\n        return get(index);\n    }\n\n    // Assigns one element and rebuilds\
+    \ its block.\n    void set(int index, T value) {\n        assert(0 <= index &&\
+    \ index < _n);\n        _values[index] = std::move(value);\n        rebuild_block(block_of(index));\n\
+    \    }\n\n    // Returns the ordered monoid product over [left, right).\n    T\
+    \ prod(int left, int right) const {\n        assert(0 <= left && left <= right\
+    \ && right <= _n);\n        T result = Monoid::id();\n        while (left < right\
+    \ && left % _block_size != 0) {\n            result = Monoid::op(result, _values[left++]);\n\
+    \        }\n        while (_block_size <= right - left) {\n            result\
+    \ = Monoid::op(\n                result,\n                _block_product[left\
+    \ / _block_size]\n            );\n            left += _block_size;\n        }\n\
+    \        while (left < right) {\n            result = Monoid::op(result, _values[left++]);\n\
+    \        }\n        return result;\n    }\n\n    T all_prod() const {\n      \
+    \  T result = Monoid::id();\n        for (const T& product : _block_product) {\n\
+    \            result = Monoid::op(result, product);\n        }\n        return\
+    \ result;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 1\
+    \ \"ds/segtree/segtree.hpp\"\n\n\n\n#line 9 \"ds/segtree/segtree.hpp\"\n\n#line\
+    \ 1 \"math/bit_ceil.hpp\"\n\n\n\n#line 5 \"math/bit_ceil.hpp\"\n#include <type_traits>\n\
+    \nnamespace m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T\
+    \ n) {\n    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T> &&\
+    \ !std::is_same_v<T, bool>) {\n        using U = std::make_unsigned_t<T>;\n  \
+    \      return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n    }\n    //\
+    \ Preserve support for integer-like types with custom shift operators.\n    T\
+    \ x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace math\n\
+    }  // namespace m1une\n\n\n#line 12 \"ds/segtree/segtree.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace ds {\n\n// A generic Segment Tree utilizing C++20 Concepts for\
+    \ type safety.\n// It requires a Monoid struct that satisfies `m1une::monoid::IsMonoid`.\n\
+    template <m1une::monoid::IsMonoid Monoid>\nstruct Segtree {\n    using T = typename\
+    \ Monoid::value_type;\n\n   private:\n    int _n, _size, _log;\n    std::vector<T>\
+    \ _d;\n\n    void update(int k) {\n        _d[k] = Monoid::op(_d[2 * k], _d[2\
+    \ * k + 1]);\n    }\n\n   public:\n    // Constructs an empty segment tree.\n\
+    \    Segtree() : Segtree(0) {}\n\n    // Constructs a segment tree of size `n`,\
+    \ initialized with the identity element.\n    explicit Segtree(int n) : Segtree(std::vector<T>(n,\
+    \ Monoid::id())) {}\n\n    // Constructs a segment tree from an existing vector.\n\
+    \    explicit Segtree(const std::vector<T>& v) : _n(int(v.size())) {\n       \
+    \ _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
+    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
+    \ i++) _d[_size + i] = v[i];\n        for (int i = _size - 1; i >= 1; i--) update(i);\n\
+    \    }\n    explicit Segtree(std::vector<T>&& v) : _n(int(v.size())) {\n     \
+    \   _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
+    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
+    \ i++) _d[_size + i] = std::move(v[i]);\n        for (int i = _size - 1; i >=\
+    \ 1; i--) update(i);\n    }\n\n    // Constructs a segment tree from a vector\
+    \ of a different type U.\n    // It automatically adapts to the Monoid's initialization\
+    \ requirements:\n    // 1. Monoid::make(val) if it exists.\n    // 2. Monoid::make(val,\
+    \ index) if the monoid requires global indices.\n    // 3. static_cast<T>(val)\
+    \ as a fallback for simple monoids.\n    template <typename U>\n    requires (!std::same_as<U,\
+    \ T>) && (\n        requires(U x) { Monoid::make(x); } ||\n        requires(U\
+    \ x, int i) { Monoid::make(x, i); } ||\n        std::convertible_to<U, T>\n  \
+    \  )\n    explicit Segtree(const std::vector<U>& v) : _n(int(v.size())) {\n  \
+    \      _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
+    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
+    \ i++) {\n            if constexpr (requires(U x) { Monoid::make(x); }) {\n  \
+    \              _d[_size + i] = Monoid::make(v[i]);\n            } else if constexpr\
+    \ (requires(U x, int idx) { Monoid::make(x, idx); }) {\n                _d[_size\
+    \ + i] = Monoid::make(v[i], i);\n            } else {\n                _d[_size\
+    \ + i] = static_cast<T>(v[i]);\n            }\n        }\n        for (int i =\
+    \ _size - 1; i >= 1; i--) update(i);\n    }\n\n    // Returns the number of elements.\n\
+    \    int size() const {\n        return _n;\n    }\n\n    // Returns whether the\
+    \ tree is empty.\n    bool empty() const {\n        return _n == 0;\n    }\n\n\
+    \    // Sets the value of the element at index `p` to `x`.\n    void set(int p,\
+    \ T x) {\n        assert(0 <= p && p < _n);\n        p += _size;\n        _d[p]\
+    \ = x;\n        for (int i = 1; i <= _log; i++) update(p >> i);\n    }\n\n   \
+    \ // Returns the value of the element at index `p`.\n    T get(int p) const {\n\
+    \        assert(0 <= p && p < _n);\n        return _d[p + _size];\n    }\n\n \
+    \   // Returns the value of the element at index `p`.\n    T operator[](int p)\
+    \ const {\n        return get(p);\n    }\n\n    // Returns the product (result\
+    \ of the monoid operation) in the range [l, r).\n    T prod(int l, int r) const\
+    \ {\n        assert(0 <= l && l <= r && r <= _n);\n        T sml = Monoid::id(),\
+    \ smr = Monoid::id();\n        l += _size;\n        r += _size;\n        while\
+    \ (l < r) {\n            if (l & 1) sml = Monoid::op(sml, _d[l++]);\n        \
+    \    if (r & 1) smr = Monoid::op(_d[--r], smr);\n            l >>= 1;\n      \
+    \      r >>= 1;\n        }\n        return Monoid::op(sml, smr);\n    }\n\n  \
+    \  // Returns the product of the entire array.\n    T all_prod() const {\n   \
+    \     return _d[1];\n    }\n\n    // Returns all elements as a vector.\n    std::vector<T>\
+    \ to_vector() const {\n        return to_vector(0, _n);\n    }\n\n    // Returns\
+    \ the elements in the range [l, r) as a vector.\n    std::vector<T> to_vector(int\
+    \ l, int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        std::vector<T>\
+    \ res;\n        res.reserve(r - l);\n        for (int i = l; i < r; i++) res.push_back(_d[_size\
+    \ + i]);\n        return res;\n    }\n\n    // Finds the largest `r` such that\
+    \ `f(prod(l, r))` is true.\n    // Uses a custom functor or lambda `f`.\n    template\
+    \ <class F>\n    int max_right(int l, F f) const {\n        assert(0 <= l && l\
+    \ <= _n);\n        assert(f(Monoid::id()));\n        if (l == _n) return _n;\n\
+    \        l += _size;\n        T sm = Monoid::id();\n        do {\n           \
+    \ l >>= std::countr_zero(unsigned(l));\n            if (!f(Monoid::op(sm, _d[l])))\
+    \ {\n                while (l < _size) {\n                    l = (2 * l);\n \
+    \                   if (f(Monoid::op(sm, _d[l]))) {\n                        sm\
+    \ = Monoid::op(sm, _d[l]);\n                        l++;\n                   \
+    \ }\n                }\n                return l - _size;\n            }\n   \
+    \         sm = Monoid::op(sm, _d[l]);\n            l++;\n        } while ((l &\
+    \ -l) != l);\n        return _n;\n    }\n\n    // Finds the smallest `l` such\
+    \ that `f(prod(l, r))` is true.\n    template <class F>\n    int min_left(int\
+    \ r, F f) const {\n        assert(0 <= r && r <= _n);\n        assert(f(Monoid::id()));\n\
+    \        if (r == 0) return 0;\n        r += _size;\n        T sm = Monoid::id();\n\
+    \        do {\n            r--;\n            // An all-ones index climbs to the\
+    \ root, never past it.\n            r >>= std::countr_one(unsigned(r));\n    \
+    \        if (r == 0) r = 1;\n            if (!f(Monoid::op(_d[r], sm))) {\n  \
+    \              while (r < _size) {\n                    r = (2 * r + 1);\n   \
+    \                 if (f(Monoid::op(_d[r], sm))) {\n                        sm\
+    \ = Monoid::op(_d[r], sm);\n                        r--;\n                   \
+    \ }\n                }\n                return r + 1 - _size;\n            }\n\
+    \            sm = Monoid::op(_d[r], sm);\n        } while ((r & -r) != r);\n \
+    \       return 0;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n\
+    #line 1 \"monoid/gcd.hpp\"\n\n\n\n#line 5 \"monoid/gcd.hpp\"\n#include <limits>\n\
+    #include <numeric>\n#line 8 \"monoid/gcd.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ monoid {\n\n// Monoid for Greatest Common Divisor (Range GCD).\ntemplate <typename\
+    \ T>\nstruct Gcd {\n    static_assert(std::is_integral_v<T> && !std::is_same_v<T,\
+    \ bool>);\n    using value_type = T;\n    static constexpr bool commutative =\
+    \ true;\n\n    // The identity element for GCD is 0.\n    static constexpr T id()\
+    \ {\n        return T(0);\n    }\n\n    // Normalize signed inputs before storing\
+    \ them as monoid elements.\n    static constexpr T make(T value) {\n        if\
+    \ constexpr (std::is_signed_v<T>) {\n            assert(value != std::numeric_limits<T>::lowest());\n\
+    \            if (value < 0) return -value;\n        }\n        return value;\n\
+    \    }\n\n    // The monoid domain consists of nonnegative integers.\n    static\
+    \ constexpr T op(const T& a, const T& b) {\n        return std::gcd(a, b);\n \
+    \   }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/max.hpp\"\
+    \n\n\n\n#line 6 \"monoid/max.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n\
+    // Monoid for maximum (Range Maximum).\n// The identity element defaults to the\
+    \ lowest possible value of type T, but can be overridden.\ntemplate <typename\
+    \ T, T Id = std::numeric_limits<T>::lowest()>\nstruct Max {\n    using value_type\
+    \ = T;\n    static constexpr bool commutative = true;\n\n    // Returns the identity\
+    \ element for maximum.\n    static constexpr T id() {\n        return Id;\n  \
+    \  }\n\n    // Returns the maximum of a and b.\n    static constexpr T op(const\
+    \ T& a, const T& b) {\n        return std::max(a, b);\n    }\n};\n\n}  // namespace\
+    \ monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/min.hpp\"\n\n\n\n#line 6\
+    \ \"monoid/min.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid for\
+    \ minimum (Range Minimum).\n// The identity element defaults to the maximum possible\
+    \ value of type T, but can be overridden.\ntemplate <typename T, T Id = std::numeric_limits<T>::max()>\n\
+    struct Min {\n    using value_type = T;\n    static constexpr bool commutative\
+    \ = true;\n\n    // Returns the identity element for minimum.\n    static constexpr\
+    \ T id() {\n        return Id;\n    }\n\n    // Returns the minimum of a and b.\n\
+    \    static constexpr T op(const T& a, const T& b) {\n        return std::min(a,\
+    \ b);\n    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 10\
+    \ \"verify/ds/range_query/sparse_table.test.cpp\"\n\n#line 1 \"utilities/fast_io.hpp\"\
+    \n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include <array>\n#include <cerrno>\n\
+    #include <charconv>\n#include <cstddef>\n#include <cstdio>\n#include <cstdlib>\n\
+    #include <cstdint>\n#include <cstring>\n#include <iterator>\n#include <string>\n\
+    #include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n\
+    #line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
+    \nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
+    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
+    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
+    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
+    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
+    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
+    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -371,8 +612,8 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 10 \"verify/ds/range_query/sparse_table.test.cpp\"\n#include\
-    \ <random>\n#line 13 \"verify/ds/range_query/sparse_table.test.cpp\"\n\nstruct\
+    \ m1une\n\n\n#line 15 \"verify/ds/range_query/sparse_table.test.cpp\"\n#include\
+    \ <random>\n#line 18 \"verify/ds/range_query/sparse_table.test.cpp\"\n\nstruct\
     \ Minimum {\n    struct value_type {\n        int x;\n        explicit value_type(int\
     \ v) : x(v) {}\n    };\n    static value_type id() { return value_type(std::numeric_limits<int>::max());\
     \ }\n    static value_type op(value_type a, value_type b) { return a.x < b.x ?\
@@ -387,48 +628,103 @@ data:
     \ std::min(best, a[r - 1] + r - 1);\n                assert(copied.prod(l, r).x\
     \ == best);\n                assert(moved.prod(l, r).x == best);\n           \
     \     assert(converted.prod(l, r).x == best);\n            }\n        }\n    }\n\
-    }\n\nint main() {\n    check_constructors();\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    int N, Q;\n\
-    \    fast_input >> N >> Q;\n\n    std::vector<long long> A(N);\n    for (int i\
-    \ = 0; i < N; ++i) {\n        fast_input >> A[i];\n    }\n\n    m1une::ds::SparseTable<m1une::monoid::Min<long\
-    \ long>> st(A);\n\n    for (int q = 0; q < Q; ++q) {\n        int l, r;\n    \
-    \    fast_input >> l >> r;\n\n        fast_output << st.prod(l, r) << \"\\n\"\
-    ;\n    }\n\n    return 0;\n}\n"
+    }\n\ntemplate <class M>\nvoid check_idempotent_monoid(const std::vector<int>&\
+    \ samples) {\n    using namespace m1une::ds;\n    for (int a : samples) {\n  \
+    \      assert(M::op(a, M::id()) == a && M::op(M::id(), a) == a);\n        assert(M::op(a,\
+    \ a) == a);\n        for (int b : samples) {\n            for (int c : samples)\
+    \ {\n                assert(M::op(M::op(a, b), c) == M::op(a, M::op(b, c)));\n\
+    \            }\n        }\n    }\n    for (int n = 0; n <= int(samples.size());\
+    \ ++n) {\n        const std::vector<int> values(samples.begin(), samples.begin()\
+    \ + n);\n        const Segtree<M> tree(values);\n        const SparseTable<M>\
+    \ sparse(values);\n        const DisjointSparseTable<M> disjoint(values);\n  \
+    \      const SqrtDecomposition<M> blocks(values);\n        for (int l = 0; l <=\
+    \ n; ++l) {\n            int expected = M::id();\n            for (int r = l;\
+    \ r <= n; ++r) {\n                if (r > l) expected = M::op(expected, values[r\
+    \ - 1]);\n                assert(tree.prod(l, r) == expected && blocks.prod(l,\
+    \ r) == expected);\n                assert(sparse.prod(l, r) == expected && disjoint.prod(l,\
+    \ r) == expected);\n                if (l == 0 && r == n) {\n                \
+    \    assert(tree.all_prod() == expected && blocks.all_prod() == expected);\n \
+    \               }\n            }\n        }\n    }\n}\n\nint main() {\n    using\
+    \ namespace m1une::monoid;\n    using G = Gcd<int>;\n    static_assert(G::make(-6)\
+    \ == 6 && G::make(0) == 0);\n    static_assert(Gcd<unsigned>::make(7) == 7);\n\
+    \    const int hi = std::numeric_limits<int>::max();\n    check_idempotent_monoid<G>({G::make(-6),\
+    \ 0, 9, 12, 0, 18, 1, hi, hi});\n    const std::vector<int> samples = {hi, 0,\
+    \ -2, -2, 7, std::numeric_limits<int>::lowest()};\n    check_idempotent_monoid<Min<int>>(samples);\n\
+    \    check_idempotent_monoid<Max<int>>(samples);\n    check_constructors();\n\
+    \    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ fast_output;\n\n    int N, Q;\n    fast_input >> N >> Q;\n\n    std::vector<long\
+    \ long> A(N);\n    for (int i = 0; i < N; ++i) {\n        fast_input >> A[i];\n\
+    \    }\n\n    m1une::ds::SparseTable<m1une::monoid::Min<long long>> st(A);\n\n\
+    \    for (int q = 0; q < Q; ++q) {\n        int l, r;\n        fast_input >> l\
+    \ >> r;\n\n        fast_output << st.prod(l, r) << \"\\n\";\n    }\n\n    return\
+    \ 0;\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/staticrmq\"\n\n#include\
-    \ \"../../../ds/range_query/sparse_table.hpp\"\n#include \"../../../monoid/min.hpp\"\
-    \n\n#include \"../../../utilities/fast_io.hpp\"\n#include <algorithm>\n#include\
-    \ <cassert>\n#include <limits>\n#include <random>\n#include <utility>\n#include\
-    \ <vector>\n\nstruct Minimum {\n    struct value_type {\n        int x;\n    \
-    \    explicit value_type(int v) : x(v) {}\n    };\n    static value_type id()\
-    \ { return value_type(std::numeric_limits<int>::max()); }\n    static value_type\
-    \ op(value_type a, value_type b) { return a.x < b.x ? a : b; }\n    static value_type\
-    \ make(int x, int i) { return value_type(x + i); }\n};\n\nvoid check_constructors()\
-    \ {\n    using Table = m1une::ds::SparseTable<Minimum>;\n    std::mt19937 rng(42);\n\
-    \    for (int n = 0; n <= 70; ++n) {\n        std::vector<int> a(n);\n       \
-    \ std::vector<Minimum::value_type> leaves;\n        for (int i = 0; i < n; ++i)\
-    \ {\n            a[i] = int(rng() % 100) - 50;\n            leaves.emplace_back(a[i]\
+    \ \"../../../ds/range_query/disjoint_sparse_table.hpp\"\n#include \"../../../ds/range_query/sparse_table.hpp\"\
+    \n#include \"../../../ds/range_query/sqrt_decomposition.hpp\"\n#include \"../../../ds/segtree/segtree.hpp\"\
+    \n#include \"../../../monoid/gcd.hpp\"\n#include \"../../../monoid/max.hpp\"\n\
+    #include \"../../../monoid/min.hpp\"\n\n#include \"../../../utilities/fast_io.hpp\"\
+    \n#include <algorithm>\n#include <cassert>\n#include <limits>\n#include <random>\n\
+    #include <utility>\n#include <vector>\n\nstruct Minimum {\n    struct value_type\
+    \ {\n        int x;\n        explicit value_type(int v) : x(v) {}\n    };\n  \
+    \  static value_type id() { return value_type(std::numeric_limits<int>::max());\
+    \ }\n    static value_type op(value_type a, value_type b) { return a.x < b.x ?\
+    \ a : b; }\n    static value_type make(int x, int i) { return value_type(x + i);\
+    \ }\n};\n\nvoid check_constructors() {\n    using Table = m1une::ds::SparseTable<Minimum>;\n\
+    \    std::mt19937 rng(42);\n    for (int n = 0; n <= 70; ++n) {\n        std::vector<int>\
+    \ a(n);\n        std::vector<Minimum::value_type> leaves;\n        for (int i\
+    \ = 0; i < n; ++i) {\n            a[i] = int(rng() % 100) - 50;\n            leaves.emplace_back(a[i]\
     \ + i);\n        }\n        Table copied(leaves), moved(std::move(leaves)), converted(a);\n\
     \        for (int l = 0; l <= n; ++l) {\n            int best = Minimum::id().x;\n\
     \            for (int r = l; r <= n; ++r) {\n                if (r > l) best =\
     \ std::min(best, a[r - 1] + r - 1);\n                assert(copied.prod(l, r).x\
     \ == best);\n                assert(moved.prod(l, r).x == best);\n           \
     \     assert(converted.prod(l, r).x == best);\n            }\n        }\n    }\n\
-    }\n\nint main() {\n    check_constructors();\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    int N, Q;\n\
-    \    fast_input >> N >> Q;\n\n    std::vector<long long> A(N);\n    for (int i\
-    \ = 0; i < N; ++i) {\n        fast_input >> A[i];\n    }\n\n    m1une::ds::SparseTable<m1une::monoid::Min<long\
-    \ long>> st(A);\n\n    for (int q = 0; q < Q; ++q) {\n        int l, r;\n    \
-    \    fast_input >> l >> r;\n\n        fast_output << st.prod(l, r) << \"\\n\"\
-    ;\n    }\n\n    return 0;\n}\n"
+    }\n\ntemplate <class M>\nvoid check_idempotent_monoid(const std::vector<int>&\
+    \ samples) {\n    using namespace m1une::ds;\n    for (int a : samples) {\n  \
+    \      assert(M::op(a, M::id()) == a && M::op(M::id(), a) == a);\n        assert(M::op(a,\
+    \ a) == a);\n        for (int b : samples) {\n            for (int c : samples)\
+    \ {\n                assert(M::op(M::op(a, b), c) == M::op(a, M::op(b, c)));\n\
+    \            }\n        }\n    }\n    for (int n = 0; n <= int(samples.size());\
+    \ ++n) {\n        const std::vector<int> values(samples.begin(), samples.begin()\
+    \ + n);\n        const Segtree<M> tree(values);\n        const SparseTable<M>\
+    \ sparse(values);\n        const DisjointSparseTable<M> disjoint(values);\n  \
+    \      const SqrtDecomposition<M> blocks(values);\n        for (int l = 0; l <=\
+    \ n; ++l) {\n            int expected = M::id();\n            for (int r = l;\
+    \ r <= n; ++r) {\n                if (r > l) expected = M::op(expected, values[r\
+    \ - 1]);\n                assert(tree.prod(l, r) == expected && blocks.prod(l,\
+    \ r) == expected);\n                assert(sparse.prod(l, r) == expected && disjoint.prod(l,\
+    \ r) == expected);\n                if (l == 0 && r == n) {\n                \
+    \    assert(tree.all_prod() == expected && blocks.all_prod() == expected);\n \
+    \               }\n            }\n        }\n    }\n}\n\nint main() {\n    using\
+    \ namespace m1une::monoid;\n    using G = Gcd<int>;\n    static_assert(G::make(-6)\
+    \ == 6 && G::make(0) == 0);\n    static_assert(Gcd<unsigned>::make(7) == 7);\n\
+    \    const int hi = std::numeric_limits<int>::max();\n    check_idempotent_monoid<G>({G::make(-6),\
+    \ 0, 9, 12, 0, 18, 1, hi, hi});\n    const std::vector<int> samples = {hi, 0,\
+    \ -2, -2, 7, std::numeric_limits<int>::lowest()};\n    check_idempotent_monoid<Min<int>>(samples);\n\
+    \    check_idempotent_monoid<Max<int>>(samples);\n    check_constructors();\n\
+    \    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ fast_output;\n\n    int N, Q;\n    fast_input >> N >> Q;\n\n    std::vector<long\
+    \ long> A(N);\n    for (int i = 0; i < N; ++i) {\n        fast_input >> A[i];\n\
+    \    }\n\n    m1une::ds::SparseTable<m1une::monoid::Min<long long>> st(A);\n\n\
+    \    for (int q = 0; q < Q; ++q) {\n        int l, r;\n        fast_input >> l\
+    \ >> r;\n\n        fast_output << st.prod(l, r) << \"\\n\";\n    }\n\n    return\
+    \ 0;\n}\n"
   dependsOn:
-  - ds/range_query/sparse_table.hpp
+  - ds/range_query/disjoint_sparse_table.hpp
   - monoid/concept.hpp
+  - ds/range_query/sparse_table.hpp
+  - ds/range_query/sqrt_decomposition.hpp
+  - ds/segtree/segtree.hpp
+  - math/bit_ceil.hpp
+  - monoid/concept.hpp
+  - monoid/gcd.hpp
+  - monoid/max.hpp
   - monoid/min.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/ds/range_query/sparse_table.test.cpp
   requiredBy: []
-  timestamp: '2026-12-22 20:41:11+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/sparse_table.test.cpp

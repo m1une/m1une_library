@@ -202,22 +202,23 @@ data:
     \ shuffle(std::vector<T>& v) {\n        std::shuffle(v.begin(), v.end(), _engine);\n\
     \    }\n\n    template <typename Iterator>\n    void shuffle(Iterator first, Iterator\
     \ last) {\n        std::shuffle(first, last, _engine);\n    }\n\n    template\
-    \ <typename T>\n    const T& choice(const std::vector<T>& v) {\n        return\
-    \ v[uniform(0, static_cast<long long>(v.size()) - 1)];\n    }\n};\n\n}  // namespace\
-    \ utilities\n}  // namespace m1une\n\n\n#line 9 \"verify/heuristic/hill_climbing.test.cpp\"\
-    \n\nusing m1une::heuristic::HillClimbing;\nusing m1une::heuristic::Objective;\n\
-    \nvoid test_basic() {\n    HillClimbing maximize;\n    assert(maximize.accept(10,\
-    \ 11));\n    assert(!maximize.accept(10, 10));\n    assert(!maximize.accept(10,\
-    \ 9));\n\n    HillClimbing maximize_equal(Objective::maximize, true);\n    assert(maximize_equal.accept_delta(1.0));\n\
-    \    assert(maximize_equal.accept_delta(0.0));\n    assert(!maximize_equal.accept_delta(-1.0));\n\
-    \n    HillClimbing minimize(Objective::minimize);\n    assert(minimize.accept(10,\
-    \ 9));\n    assert(!minimize.accept(10, 10));\n    assert(!minimize.accept(10,\
-    \ 11));\n\n    HillClimbing minimize_equal(Objective::minimize, true);\n    assert(minimize_equal.accept_delta(-1.0));\n\
-    \    assert(minimize_equal.accept_delta(0.0));\n    assert(!minimize_equal.accept_delta(1.0));\n\
-    }\n\nvoid test_extreme_scores() {\n    long long low = std::numeric_limits<long\
-    \ long>::min();\n    long long high = std::numeric_limits<long long>::max();\n\
-    \    assert(HillClimbing(Objective::maximize).accept(low, high));\n    assert(HillClimbing(Objective::minimize).accept(high,\
-    \ low));\n}\n\nvoid test_randomized() {\n    m1une::utilities::Random random(0xc11ab1eULL);\n\
+    \ <typename T>\n    typename std::vector<T>::const_reference choice(const std::vector<T>&\
+    \ v) {\n        return v[uniform(0, static_cast<long long>(v.size()) - 1)];\n\
+    \    }\n};\n\n}  // namespace utilities\n}  // namespace m1une\n\n\n#line 9 \"\
+    verify/heuristic/hill_climbing.test.cpp\"\n\nusing m1une::heuristic::HillClimbing;\n\
+    using m1une::heuristic::Objective;\n\nvoid test_basic() {\n    HillClimbing maximize;\n\
+    \    assert(maximize.accept(10, 11));\n    assert(!maximize.accept(10, 10));\n\
+    \    assert(!maximize.accept(10, 9));\n\n    HillClimbing maximize_equal(Objective::maximize,\
+    \ true);\n    assert(maximize_equal.accept_delta(1.0));\n    assert(maximize_equal.accept_delta(0.0));\n\
+    \    assert(!maximize_equal.accept_delta(-1.0));\n\n    HillClimbing minimize(Objective::minimize);\n\
+    \    assert(minimize.accept(10, 9));\n    assert(!minimize.accept(10, 10));\n\
+    \    assert(!minimize.accept(10, 11));\n\n    HillClimbing minimize_equal(Objective::minimize,\
+    \ true);\n    assert(minimize_equal.accept_delta(-1.0));\n    assert(minimize_equal.accept_delta(0.0));\n\
+    \    assert(!minimize_equal.accept_delta(1.0));\n}\n\nvoid test_extreme_scores()\
+    \ {\n    long long low = std::numeric_limits<long long>::min();\n    long long\
+    \ high = std::numeric_limits<long long>::max();\n    assert(HillClimbing(Objective::maximize).accept(low,\
+    \ high));\n    assert(HillClimbing(Objective::minimize).accept(high, low));\n\
+    }\n\nvoid test_randomized() {\n    m1une::utilities::Random random(0xc11ab1eULL);\n\
     \    for (bool accept_equal : {false, true}) {\n        for (int trial = 0; trial\
     \ < 20000; trial++) {\n            long long current = random.uniform(-1000, 1000);\n\
     \            long long candidate = random.uniform(-1000, 1000);\n            HillClimbing\
@@ -263,7 +264,7 @@ data:
   isVerificationFile: true
   path: verify/heuristic/hill_climbing.test.cpp
   requiredBy: []
-  timestamp: '2026-08-12 20:17:35+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/heuristic/hill_climbing.test.cpp

@@ -318,23 +318,24 @@ data:
     \ shuffle(std::vector<T>& v) {\n        std::shuffle(v.begin(), v.end(), _engine);\n\
     \    }\n\n    template <typename Iterator>\n    void shuffle(Iterator first, Iterator\
     \ last) {\n        std::shuffle(first, last, _engine);\n    }\n\n    template\
-    \ <typename T>\n    const T& choice(const std::vector<T>& v) {\n        return\
-    \ v[uniform(0, static_cast<long long>(v.size()) - 1)];\n    }\n};\n\n}  // namespace\
-    \ utilities\n}  // namespace m1une\n\n\n#line 11 \"verify/heuristic/simulated_annealing.test.cpp\"\
-    \n\nusing m1une::heuristic::AnnealingCooling;\nusing m1une::heuristic::AnnealingObjective;\n\
-    using m1une::heuristic::SimulatedAnnealing;\n\nbool close(double first, double\
-    \ second) {\n    return std::abs(first - second) <=\n           1e-12 * std::max(1.0,\
-    \ std::abs(second));\n}\n\nvoid test_temperature() {\n    SimulatedAnnealing exponential(100.0,\
-    \ 1.0);\n    assert(close(exponential.temperature(0.0), 100.0));\n    assert(close(exponential.temperature(0.5),\
-    \ 10.0));\n    assert(close(exponential.temperature(1.0), 1.0));\n\n    SimulatedAnnealing\
-    \ linear(100.0, 0.0,\n                              AnnealingObjective::maximize,\n\
-    \                              AnnealingCooling::linear);\n    assert(close(linear.temperature(0.0),\
-    \ 100.0));\n    assert(close(linear.temperature(0.25), 75.0));\n    assert(close(linear.temperature(1.0),\
-    \ 0.0));\n}\n\nvoid test_maximization() {\n    SimulatedAnnealing annealing(10.0,\
-    \ 10.0);\n    assert(annealing.acceptance_probability(3, 4, 0.5) == 1.0);\n  \
-    \  assert(annealing.acceptance_probability(3, 3, 0.5) == 1.0);\n    assert(close(annealing.acceptance_probability(3,\
-    \ -7, 0.5),\n                 std::exp(-1.0)));\n    assert(annealing.accept(3,\
-    \ 4, 0.5, 0.999999));\n    assert(annealing.accept(3, -7, 0.5, 0.3));\n    assert(!annealing.accept(3,\
+    \ <typename T>\n    typename std::vector<T>::const_reference choice(const std::vector<T>&\
+    \ v) {\n        return v[uniform(0, static_cast<long long>(v.size()) - 1)];\n\
+    \    }\n};\n\n}  // namespace utilities\n}  // namespace m1une\n\n\n#line 11 \"\
+    verify/heuristic/simulated_annealing.test.cpp\"\n\nusing m1une::heuristic::AnnealingCooling;\n\
+    using m1une::heuristic::AnnealingObjective;\nusing m1une::heuristic::SimulatedAnnealing;\n\
+    \nbool close(double first, double second) {\n    return std::abs(first - second)\
+    \ <=\n           1e-12 * std::max(1.0, std::abs(second));\n}\n\nvoid test_temperature()\
+    \ {\n    SimulatedAnnealing exponential(100.0, 1.0);\n    assert(close(exponential.temperature(0.0),\
+    \ 100.0));\n    assert(close(exponential.temperature(0.5), 10.0));\n    assert(close(exponential.temperature(1.0),\
+    \ 1.0));\n\n    SimulatedAnnealing linear(100.0, 0.0,\n                      \
+    \        AnnealingObjective::maximize,\n                              AnnealingCooling::linear);\n\
+    \    assert(close(linear.temperature(0.0), 100.0));\n    assert(close(linear.temperature(0.25),\
+    \ 75.0));\n    assert(close(linear.temperature(1.0), 0.0));\n}\n\nvoid test_maximization()\
+    \ {\n    SimulatedAnnealing annealing(10.0, 10.0);\n    assert(annealing.acceptance_probability(3,\
+    \ 4, 0.5) == 1.0);\n    assert(annealing.acceptance_probability(3, 3, 0.5) ==\
+    \ 1.0);\n    assert(close(annealing.acceptance_probability(3, -7, 0.5),\n    \
+    \             std::exp(-1.0)));\n    assert(annealing.accept(3, 4, 0.5, 0.999999));\n\
+    \    assert(annealing.accept(3, -7, 0.5, 0.3));\n    assert(!annealing.accept(3,\
     \ -7, 0.5, 0.4));\n}\n\nvoid test_minimization() {\n    SimulatedAnnealing annealing(2.0,\
     \ 2.0,\n                                 AnnealingObjective::minimize);\n    assert(annealing.acceptance_probability(5,\
     \ 4, 0.0) == 1.0);\n    assert(close(annealing.acceptance_probability(5, 7, 0.0),\n\
@@ -428,7 +429,7 @@ data:
   isVerificationFile: true
   path: verify/heuristic/simulated_annealing.test.cpp
   requiredBy: []
-  timestamp: '2026-08-12 20:17:35+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/heuristic/simulated_annealing.test.cpp

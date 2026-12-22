@@ -193,9 +193,9 @@ data:
     \ shuffle(std::vector<T>& v) {\n        std::shuffle(v.begin(), v.end(), _engine);\n\
     \    }\n\n    template <typename Iterator>\n    void shuffle(Iterator first, Iterator\
     \ last) {\n        std::shuffle(first, last, _engine);\n    }\n\n    template\
-    \ <typename T>\n    const T& choice(const std::vector<T>& v) {\n        return\
-    \ v[uniform(0, static_cast<long long>(v.size()) - 1)];\n    }\n};\n\n}  // namespace\
-    \ utilities\n}  // namespace m1une\n\n\n"
+    \ <typename T>\n    typename std::vector<T>::const_reference choice(const std::vector<T>&\
+    \ v) {\n        return v[uniform(0, static_cast<long long>(v.size()) - 1)];\n\
+    \    }\n};\n\n}  // namespace utilities\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_RANDOM_HPP\n#define M1UNE_RANDOM_HPP 1\n\n#include <algorithm>\n\
     #include <cassert>\n#include <chrono>\n#include <concepts>\n#include <cstdint>\n\
     #include <functional>\n#include <numeric>\n#include <queue>\n#include <random>\n\
@@ -354,16 +354,16 @@ data:
     \ shuffle(std::vector<T>& v) {\n        std::shuffle(v.begin(), v.end(), _engine);\n\
     \    }\n\n    template <typename Iterator>\n    void shuffle(Iterator first, Iterator\
     \ last) {\n        std::shuffle(first, last, _engine);\n    }\n\n    template\
-    \ <typename T>\n    const T& choice(const std::vector<T>& v) {\n        return\
-    \ v[uniform(0, static_cast<long long>(v.size()) - 1)];\n    }\n};\n\n}  // namespace\
-    \ utilities\n}  // namespace m1une\n\n#endif  // M1UNE_RANDOM_HPP\n"
+    \ <typename T>\n    typename std::vector<T>::const_reference choice(const std::vector<T>&\
+    \ v) {\n        return v[uniform(0, static_cast<long long>(v.size()) - 1)];\n\
+    \    }\n};\n\n}  // namespace utilities\n}  // namespace m1une\n\n#endif  // M1UNE_RANDOM_HPP\n"
   dependsOn: []
   isVerificationFile: false
   path: utilities/random.hpp
   requiredBy:
   - utilities/random_testing.hpp
   - examples/stress/gen.cpp
-  timestamp: '2026-07-01 22:42:42+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/heuristic/beam_search.test.cpp
@@ -458,7 +458,7 @@ an integral weight type other than `bool`.
 | `std::vector<std::tuple<int, int, W>> weighted_dag(int n, int m, W lower, W upper, RandomGraphOptions options = {})` | Returns a weighted DAG with configurable parallel edges. | Expected $O(N+M\log N)$ |
 | `void shuffle(std::vector<T>& v)` | Shuffles a vector. | $O(N)$ |
 | `void shuffle(Iterator first, Iterator last)` | Shuffles an iterator range. | $O(N)$ |
-| `const T& choice(const std::vector<T>& v)` | Returns a random element from a non-empty vector. | $O(1)$ |
+| `typename std::vector<T>::const_reference choice(const std::vector<T>& v)` | Picks an element from a nonempty vector. Ordinary element types return `const T&`. For `bool`, copy the result into a `bool`. | $O(1)$ |
 
 ## Example
 

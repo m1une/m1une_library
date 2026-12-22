@@ -19,18 +19,19 @@ data:
     - https://judge.yosupo.jp/problem/static_range_sum
   bundledCode: "#line 1 \"verify/ds/range_query/cumulative_sum.test.cpp\"\n#define\
     \ PROBLEM \"https://judge.yosupo.jp/problem/static_range_sum\"\n\n#include <cassert>\n\
-    #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#include <algorithm>\n#include <array>\n\
-    #include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include <cstdio>\n\
-    #include <cstdlib>\n#include <cstdint>\n#include <cstring>\n#include <iterator>\n\
-    #include <string>\n#include <sys/stat.h>\n#include <type_traits>\n#include <utility>\n\
-    #include <unistd.h>\n#include <vector>\n\nnamespace m1une {\nnamespace utilities\
-    \ {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
-    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
-    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
-    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
-    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
-    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
-    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    #include <limits>\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#include <algorithm>\n\
+    #include <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n\
+    #include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
+    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
+    #include <utility>\n#include <unistd.h>\n#include <vector>\n\nnamespace m1une\
+    \ {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n//\
+    \ Shared with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
+    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
+    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
+    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
+    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
+    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -299,36 +300,43 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 5 \"verify/ds/range_query/cumulative_sum.test.cpp\"\n#include\
-    \ <random>\n#line 8 \"verify/ds/range_query/cumulative_sum.test.cpp\"\n\n#line\
-    \ 1 \"ds/range_query/cumulative_sum.hpp\"\n\n\n\n#line 7 \"ds/range_query/cumulative_sum.hpp\"\
-    \n\nnamespace m1une {\nnamespace ds {\n\n// Static one-dimensional cumulative\
-    \ sums.\ntemplate <typename T>\nstruct CumulativeSum1D {\n   private:\n    std::vector<T>\
-    \ _prefix;\n\n   public:\n    CumulativeSum1D() : _prefix(1, T{}) {}\n\n    explicit\
-    \ CumulativeSum1D(const std::vector<T>& values)\n        : _prefix(values.size()\
-    \ + 1, T{}) {\n        for (std::size_t i = 0; i < values.size(); ++i) {\n   \
-    \         _prefix[i + 1] = _prefix[i] + values[i];\n        }\n    }\n\n    int\
-    \ size() const {\n        return int(_prefix.size()) - 1;\n    }\n\n    bool empty()\
-    \ const {\n        return size() == 0;\n    }\n\n    // Returns the sum of [0,\
-    \ r).\n    T sum(int r) const {\n        assert(0 <= r && r <= size());\n    \
-    \    return _prefix[r];\n    }\n\n    // Returns the sum of [l, r).\n    T sum(int\
-    \ l, int r) const {\n        assert(0 <= l && l <= r && r <= size());\n      \
-    \  return _prefix[r] - _prefix[l];\n    }\n};\n\n// The unsuffixed name is an\
-    \ alias for the one-dimensional structure.\ntemplate <typename T>\nusing CumulativeSum\
-    \ = CumulativeSum1D<T>;\n\n// Static two-dimensional cumulative sums over a rectangular\
-    \ row-major grid.\ntemplate <typename T>\nstruct CumulativeSum2D {\n   private:\n\
-    \    int _height;\n    int _width;\n    std::vector<T> _prefix;\n\n    std::size_t\
-    \ index(int y, int x) const {\n        return std::size_t(y) * std::size_t(_width\
-    \ + 1) + std::size_t(x);\n    }\n\n   public:\n    CumulativeSum2D() : _height(0),\
-    \ _width(0), _prefix(1, T{}) {}\n\n    explicit CumulativeSum2D(const std::vector<std::vector<T>>&\
-    \ values)\n        : _height(int(values.size())),\n          _width(values.empty()\
-    \ ? 0 : int(values.front().size())),\n          _prefix(\n              std::size_t(_height\
-    \ + 1) * std::size_t(_width + 1), T{}\n          ) {\n        for (const auto&\
-    \ row : values) {\n            assert(int(row.size()) == _width);\n        }\n\
-    \n        for (int y = 1; y <= _height; ++y) {\n            for (int x = 1; x\
-    \ <= _width; ++x) {\n                _prefix[index(y, x)] =\n                \
-    \    values[y - 1][x - 1] + _prefix[index(y - 1, x)]\n                    + _prefix[index(y,\
-    \ x - 1)] - _prefix[index(y - 1, x - 1)];\n            }\n        }\n    }\n\n\
+    \ m1une\n\n\n#line 6 \"verify/ds/range_query/cumulative_sum.test.cpp\"\n#include\
+    \ <random>\n#line 9 \"verify/ds/range_query/cumulative_sum.test.cpp\"\n\n#line\
+    \ 1 \"ds/range_query/cumulative_sum.hpp\"\n\n\n\n#line 8 \"ds/range_query/cumulative_sum.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\nnamespace detail {\n\n// Evaluate inclusion-exclusion\
+    \ modulo 2^w for signed integers. Conversion\n// back to T recovers every representable\
+    \ result under C++20.\ntemplate <class T>\nconstexpr decltype(auto) prefix_operand(const\
+    \ T& value) {\n    if constexpr (std::is_integral_v<T> && std::is_signed_v<T>)\
+    \ {\n        return static_cast<std::make_unsigned_t<T>>(value);\n    } else {\n\
+    \        return (value);\n    }\n}\n\n}  // namespace detail\n\n// Static one-dimensional\
+    \ cumulative sums.\ntemplate <typename T>\nstruct CumulativeSum1D {\n   private:\n\
+    \    std::vector<T> _prefix;\n\n   public:\n    CumulativeSum1D() : _prefix(1,\
+    \ T{}) {}\n\n    explicit CumulativeSum1D(const std::vector<T>& values)\n    \
+    \    : _prefix(values.size() + 1, T{}) {\n        for (std::size_t i = 0; i <\
+    \ values.size(); ++i) {\n            _prefix[i + 1] = _prefix[i] + values[i];\n\
+    \        }\n    }\n\n    int size() const {\n        return int(_prefix.size()\
+    \ - 1);\n    }\n\n    bool empty() const {\n        return size() == 0;\n    }\n\
+    \n    // Returns the sum of [0, r).\n    T sum(int r) const {\n        assert(0\
+    \ <= r && r <= size());\n        return _prefix[r];\n    }\n\n    // Returns the\
+    \ sum of [l, r).\n    T sum(int l, int r) const {\n        assert(0 <= l && l\
+    \ <= r && r <= size());\n        return _prefix[r] - _prefix[l];\n    }\n};\n\n\
+    // The unsuffixed name is an alias for the one-dimensional structure.\ntemplate\
+    \ <typename T>\nusing CumulativeSum = CumulativeSum1D<T>;\n\n// Static two-dimensional\
+    \ cumulative sums over a rectangular row-major grid.\ntemplate <typename T>\n\
+    struct CumulativeSum2D {\n   private:\n    int _height;\n    int _width;\n   \
+    \ std::vector<T> _prefix;\n\n    std::size_t index(std::size_t y, std::size_t\
+    \ x) const {\n        return y * (std::size_t(_width) + 1) + x;\n    }\n\n   public:\n\
+    \    CumulativeSum2D() : _height(0), _width(0), _prefix(1, T{}) {}\n\n    explicit\
+    \ CumulativeSum2D(const std::vector<std::vector<T>>& values)\n        : _height(int(values.size())),\n\
+    \          _width(values.empty() ? 0 : int(values.front().size())),\n        \
+    \  _prefix(\n              (std::size_t(_height) + 1) * (std::size_t(_width) +\
+    \ 1), T{}\n          ) {\n        for (const auto& row : values) {\n         \
+    \   assert(int(row.size()) == _width);\n        }\n\n        for (std::size_t\
+    \ y = 1; y <= std::size_t(_height); ++y) {\n            for (std::size_t x = 1;\
+    \ x <= std::size_t(_width); ++x) {\n                _prefix[index(y, x)] =\n \
+    \                   detail::prefix_operand(values[y - 1][x - 1])\n           \
+    \         + _prefix[index(y - 1, x)] + _prefix[index(y, x - 1)]\n            \
+    \        - _prefix[index(y - 1, x - 1)];\n            }\n        }\n    }\n\n\
     \    int height() const {\n        return _height;\n    }\n\n    int width() const\
     \ {\n        return _width;\n    }\n\n    bool empty() const {\n        return\
     \ _height == 0 || _width == 0;\n    }\n\n    // Returns the sum of [0, y) x [0,\
@@ -336,61 +344,62 @@ data:
     \        assert(0 <= x && x <= _width);\n        return _prefix[index(y, x)];\n\
     \    }\n\n    // Returns the sum of [y1, y2) x [x1, x2).\n    T sum(int y1, int\
     \ y2, int x1, int x2) const {\n        assert(0 <= y1 && y1 <= y2 && y2 <= _height);\n\
-    \        assert(0 <= x1 && x1 <= x2 && x2 <= _width);\n        return _prefix[index(y2,\
-    \ x2)] - _prefix[index(y1, x2)]\n               - _prefix[index(y2, x1)] + _prefix[index(y1,\
+    \        assert(0 <= x1 && x1 <= x2 && x2 <= _width);\n        return detail::prefix_operand(_prefix[index(y2,\
+    \ x2)]) - _prefix[index(y1, x2)]\n               - _prefix[index(y2, x1)] + _prefix[index(y1,\
     \ x1)];\n    }\n};\n\n// Static three-dimensional cumulative sums over a rectangular\
     \ z-y-x grid.\ntemplate <typename T>\nstruct CumulativeSum3D {\n   private:\n\
     \    int _depth;\n    int _height;\n    int _width;\n    std::vector<T> _prefix;\n\
-    \n    std::size_t index(int z, int y, int x) const {\n        return (std::size_t(z)\
-    \ * std::size_t(_height + 1) + std::size_t(y))\n                   * std::size_t(_width\
-    \ + 1)\n               + std::size_t(x);\n    }\n\n   public:\n    CumulativeSum3D()\n\
-    \        : _depth(0), _height(0), _width(0), _prefix(1, T{}) {}\n\n    explicit\
-    \ CumulativeSum3D(\n        const std::vector<std::vector<std::vector<T>>>& values\n\
-    \    )\n        : _depth(int(values.size())),\n          _height(values.empty()\
-    \ ? 0 : int(values.front().size())),\n          _width(\n              values.empty()\
-    \ || values.front().empty()\n                  ? 0\n                  : int(values.front().front().size())\n\
-    \          ),\n          _prefix(\n              std::size_t(_depth + 1) * std::size_t(_height\
-    \ + 1)\n                  * std::size_t(_width + 1),\n              T{}\n    \
-    \      ) {\n        for (const auto& plane : values) {\n            assert(int(plane.size())\
+    \n    std::size_t index(std::size_t z, std::size_t y, std::size_t x) const {\n\
+    \        return (z * (std::size_t(_height) + 1) + y) * (std::size_t(_width) +\
+    \ 1) + x;\n    }\n\n   public:\n    CumulativeSum3D()\n        : _depth(0), _height(0),\
+    \ _width(0), _prefix(1, T{}) {}\n\n    explicit CumulativeSum3D(\n        const\
+    \ std::vector<std::vector<std::vector<T>>>& values\n    )\n        : _depth(int(values.size())),\n\
+    \          _height(values.empty() ? 0 : int(values.front().size())),\n       \
+    \   _width(\n              values.empty() || values.front().empty()\n        \
+    \          ? 0\n                  : int(values.front().front().size())\n     \
+    \     ),\n          _prefix(\n              (std::size_t(_depth) + 1) * (std::size_t(_height)\
+    \ + 1)\n                  * (std::size_t(_width) + 1),\n              T{}\n  \
+    \        ) {\n        for (const auto& plane : values) {\n            assert(int(plane.size())\
     \ == _height);\n            for (const auto& row : plane) {\n                assert(int(row.size())\
-    \ == _width);\n            }\n        }\n\n        for (int z = 1; z <= _depth;\
-    \ ++z) {\n            for (int y = 1; y <= _height; ++y) {\n                for\
-    \ (int x = 1; x <= _width; ++x) {\n                    _prefix[index(z, y, x)]\
-    \ =\n                        values[z - 1][y - 1][x - 1]\n                   \
-    \     + _prefix[index(z - 1, y, x)]\n                        + _prefix[index(z,\
-    \ y - 1, x)]\n                        + _prefix[index(z, y, x - 1)]\n        \
-    \                - _prefix[index(z - 1, y - 1, x)]\n                        -\
-    \ _prefix[index(z - 1, y, x - 1)]\n                        - _prefix[index(z,\
-    \ y - 1, x - 1)]\n                        + _prefix[index(z - 1, y - 1, x - 1)];\n\
-    \                }\n            }\n        }\n    }\n\n    int depth() const {\n\
-    \        return _depth;\n    }\n\n    int height() const {\n        return _height;\n\
-    \    }\n\n    int width() const {\n        return _width;\n    }\n\n    bool empty()\
-    \ const {\n        return _depth == 0 || _height == 0 || _width == 0;\n    }\n\
-    \n    // Returns the sum of [0, z) x [0, y) x [0, x).\n    T sum(int z, int y,\
-    \ int x) const {\n        assert(0 <= z && z <= _depth);\n        assert(0 <=\
-    \ y && y <= _height);\n        assert(0 <= x && x <= _width);\n        return\
-    \ _prefix[index(z, y, x)];\n    }\n\n    // Returns the sum of [z1, z2) x [y1,\
-    \ y2) x [x1, x2).\n    T sum(int z1, int z2, int y1, int y2, int x1, int x2) const\
-    \ {\n        assert(0 <= z1 && z1 <= z2 && z2 <= _depth);\n        assert(0 <=\
-    \ y1 && y1 <= y2 && y2 <= _height);\n        assert(0 <= x1 && x1 <= x2 && x2\
-    \ <= _width);\n        return _prefix[index(z2, y2, x2)] - _prefix[index(z1, y2,\
-    \ x2)]\n               - _prefix[index(z2, y1, x2)] - _prefix[index(z2, y2, x1)]\n\
-    \               + _prefix[index(z1, y1, x2)] + _prefix[index(z1, y2, x1)]\n  \
-    \             + _prefix[index(z2, y1, x1)] - _prefix[index(z1, y1, x1)];\n   \
-    \ }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 10 \"verify/ds/range_query/cumulative_sum.test.cpp\"\
-    \n\nvoid test_empty() {\n    m1une::ds::CumulativeSum1D<long long> sum1;\n   \
-    \ m1une::ds::CumulativeSum2D<long long> sum2;\n    m1une::ds::CumulativeSum3D<long\
-    \ long> sum3;\n    assert(sum1.empty());\n    assert(sum2.empty());\n    assert(sum3.empty());\n\
-    \    assert(sum1.sum(0) == 0);\n    assert(sum2.sum(0, 0) == 0);\n    assert(sum3.sum(0,\
-    \ 0, 0) == 0);\n    assert(sum1.sum(0, 0) == 0);\n    assert(sum2.sum(0, 0, 0,\
-    \ 0) == 0);\n    assert(sum3.sum(0, 0, 0, 0, 0, 0) == 0);\n}\n\nvoid test_2d()\
-    \ {\n    std::mt19937 rng(123456789);\n    for (int iteration = 0; iteration <\
-    \ 100; ++iteration) {\n        const int height = int(rng() % 7);\n        const\
-    \ int width = int(rng() % 7);\n        std::vector<std::vector<long long>> values(\n\
-    \            height, std::vector<long long>(width)\n        );\n        for (auto&\
-    \ row : values) {\n            for (long long& value : row) value = int(rng()\
-    \ % 21) - 10;\n        }\n\n        m1une::ds::CumulativeSum2D<long long> sums(values);\n\
-    \        assert(sums.height() == height);\n        assert(sums.width() == (height\
+    \ == _width);\n            }\n        }\n\n        for (std::size_t z = 1; z <=\
+    \ std::size_t(_depth); ++z) {\n            for (std::size_t y = 1; y <= std::size_t(_height);\
+    \ ++y) {\n                for (std::size_t x = 1; x <= std::size_t(_width); ++x)\
+    \ {\n                    _prefix[index(z, y, x)] =\n                        detail::prefix_operand(values[z\
+    \ - 1][y - 1][x - 1])\n                        + _prefix[index(z - 1, y, x)]\n\
+    \                        + _prefix[index(z, y - 1, x)]\n                     \
+    \   + _prefix[index(z, y, x - 1)]\n                        - _prefix[index(z -\
+    \ 1, y - 1, x)]\n                        - _prefix[index(z - 1, y, x - 1)]\n \
+    \                       - _prefix[index(z, y - 1, x - 1)]\n                  \
+    \      + _prefix[index(z - 1, y - 1, x - 1)];\n                }\n           \
+    \ }\n        }\n    }\n\n    int depth() const {\n        return _depth;\n   \
+    \ }\n\n    int height() const {\n        return _height;\n    }\n\n    int width()\
+    \ const {\n        return _width;\n    }\n\n    bool empty() const {\n       \
+    \ return _depth == 0 || _height == 0 || _width == 0;\n    }\n\n    // Returns\
+    \ the sum of [0, z) x [0, y) x [0, x).\n    T sum(int z, int y, int x) const {\n\
+    \        assert(0 <= z && z <= _depth);\n        assert(0 <= y && y <= _height);\n\
+    \        assert(0 <= x && x <= _width);\n        return _prefix[index(z, y, x)];\n\
+    \    }\n\n    // Returns the sum of [z1, z2) x [y1, y2) x [x1, x2).\n    T sum(int\
+    \ z1, int z2, int y1, int y2, int x1, int x2) const {\n        assert(0 <= z1\
+    \ && z1 <= z2 && z2 <= _depth);\n        assert(0 <= y1 && y1 <= y2 && y2 <= _height);\n\
+    \        assert(0 <= x1 && x1 <= x2 && x2 <= _width);\n        return detail::prefix_operand(_prefix[index(z2,\
+    \ y2, x2)]) - _prefix[index(z1, y2, x2)]\n               - _prefix[index(z2, y1,\
+    \ x2)] - _prefix[index(z2, y2, x1)]\n               + _prefix[index(z1, y1, x2)]\
+    \ + _prefix[index(z1, y2, x1)]\n               + _prefix[index(z2, y1, x1)] -\
+    \ _prefix[index(z1, y1, x1)];\n    }\n};\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n\n#line 11 \"verify/ds/range_query/cumulative_sum.test.cpp\"\n\nvoid\
+    \ test_empty() {\n    m1une::ds::CumulativeSum1D<long long> sum1;\n    m1une::ds::CumulativeSum2D<long\
+    \ long> sum2;\n    m1une::ds::CumulativeSum3D<long long> sum3;\n    assert(sum1.empty());\n\
+    \    assert(sum2.empty());\n    assert(sum3.empty());\n    assert(sum1.sum(0)\
+    \ == 0);\n    assert(sum2.sum(0, 0) == 0);\n    assert(sum3.sum(0, 0, 0) == 0);\n\
+    \    assert(sum1.sum(0, 0) == 0);\n    assert(sum2.sum(0, 0, 0, 0) == 0);\n  \
+    \  assert(sum3.sum(0, 0, 0, 0, 0, 0) == 0);\n}\n\nvoid test_2d() {\n    std::mt19937\
+    \ rng(123456789);\n    for (int iteration = 0; iteration < 100; ++iteration) {\n\
+    \        const int height = int(rng() % 7);\n        const int width = int(rng()\
+    \ % 7);\n        std::vector<std::vector<long long>> values(\n            height,\
+    \ std::vector<long long>(width)\n        );\n        for (auto& row : values)\
+    \ {\n            for (long long& value : row) value = int(rng() % 21) - 10;\n\
+    \        }\n\n        m1une::ds::CumulativeSum2D<long long> sums(values);\n  \
+    \      assert(sums.height() == height);\n        assert(sums.width() == (height\
     \ == 0 ? 0 : width));\n\n        for (int y1 = 0; y1 <= height; ++y1) {\n    \
     \        for (int y2 = y1; y2 <= height; ++y2) {\n                for (int x1\
     \ = 0; x1 <= sums.width(); ++x1) {\n                    for (int x2 = x1; x2 <=\
@@ -421,16 +430,28 @@ data:
     \ {\n                for (int y = y1; y < y2; ++y) {\n                    for\
     \ (int x = x1; x < x2; ++x) {\n                        expected += values[z][y][x];\n\
     \                    }\n                }\n            }\n            assert(sums.sum(z1,\
-    \ z2, y1, y2, x1, x2) == expected);\n        }\n    }\n}\n\nint main() {\n   \
-    \ m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput fast_output;\n\
-    \n    test_empty();\n    test_2d();\n    test_3d();\n    int n, q;\n    if (!fast_input.read(n,\
-    \ q)) return 0;\n    std::vector<long long> values(n);\n    for (long long& value\
-    \ : values) fast_input >> value;\n\n    m1une::ds::CumulativeSum<long long> sums(values);\n\
-    \    while (q--) {\n        int l, r;\n        fast_input >> l >> r;\n       \
-    \ fast_output << sums.sum(l, r) << '\\n';\n    }\n}\n"
+    \ z2, y1, y2, x1, x2) == expected);\n        }\n    }\n}\n\ntemplate <class T>\n\
+    void test_cancellation() {\n    using namespace m1une::ds;\n    for (T x : {std::numeric_limits<T>::max(),\
+    \ std::numeric_limits<T>::lowest()}) {\n        std::vector<std::vector<T>> grid(2,\
+    \ std::vector<T>(2));\n        grid[0][0] = x;\n        CumulativeSum2D<T> table(grid);\n\
+    \        assert(table.sum(2, 2) == x);\n        assert(table.sum(1, 2, 1, 2) ==\
+    \ 0);\n\n        std::vector<std::vector<std::vector<T>>> cube(2, grid);\n   \
+    \     cube[1][0][0] = 0;\n        CumulativeSum3D<T> volume(cube);\n        assert(volume.sum(2,\
+    \ 2, 2) == x);\n        assert(volume.sum(1, 2, 1, 2, 1, 2) == 0);\n    }\n  \
+    \  // All prefixes and the bottom-right cell fit, even when a partial difference\
+    \ does not.\n    const T high = std::numeric_limits<T>::max();\n    std::vector<std::vector<T>>\
+    \ grid(2, std::vector<T>(2));\n    grid[0][0] = -high;\n    grid[1][0] = high;\n\
+    \    grid[1][1] = high;\n    assert(CumulativeSum2D<T>(grid).sum(1, 2, 1, 2) ==\
+    \ high);\n}\n\nint main() {\n    test_cancellation<int>();\n    test_cancellation<long\
+    \ long>();\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ fast_output;\n\n    test_empty();\n    test_2d();\n    test_3d();\n    int n,\
+    \ q;\n    if (!fast_input.read(n, q)) return 0;\n    std::vector<long long> values(n);\n\
+    \    for (long long& value : values) fast_input >> value;\n\n    m1une::ds::CumulativeSum<long\
+    \ long> sums(values);\n    while (q--) {\n        int l, r;\n        fast_input\
+    \ >> l >> r;\n        fast_output << sums.sum(l, r) << '\\n';\n    }\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/static_range_sum\"\n\n\
-    #include <cassert>\n#include \"../../../utilities/fast_io.hpp\"\n#include <random>\n\
-    #include <utility>\n#include <vector>\n\n#include \"../../../ds/range_query/cumulative_sum.hpp\"\
+    #include <cassert>\n#include <limits>\n#include \"../../../utilities/fast_io.hpp\"\
+    \n#include <random>\n#include <utility>\n#include <vector>\n\n#include \"../../../ds/range_query/cumulative_sum.hpp\"\
     \n\nvoid test_empty() {\n    m1une::ds::CumulativeSum1D<long long> sum1;\n   \
     \ m1une::ds::CumulativeSum2D<long long> sum2;\n    m1une::ds::CumulativeSum3D<long\
     \ long> sum3;\n    assert(sum1.empty());\n    assert(sum2.empty());\n    assert(sum3.empty());\n\
@@ -474,20 +495,32 @@ data:
     \ {\n                for (int y = y1; y < y2; ++y) {\n                    for\
     \ (int x = x1; x < x2; ++x) {\n                        expected += values[z][y][x];\n\
     \                    }\n                }\n            }\n            assert(sums.sum(z1,\
-    \ z2, y1, y2, x1, x2) == expected);\n        }\n    }\n}\n\nint main() {\n   \
-    \ m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput fast_output;\n\
-    \n    test_empty();\n    test_2d();\n    test_3d();\n    int n, q;\n    if (!fast_input.read(n,\
-    \ q)) return 0;\n    std::vector<long long> values(n);\n    for (long long& value\
-    \ : values) fast_input >> value;\n\n    m1une::ds::CumulativeSum<long long> sums(values);\n\
-    \    while (q--) {\n        int l, r;\n        fast_input >> l >> r;\n       \
-    \ fast_output << sums.sum(l, r) << '\\n';\n    }\n}\n"
+    \ z2, y1, y2, x1, x2) == expected);\n        }\n    }\n}\n\ntemplate <class T>\n\
+    void test_cancellation() {\n    using namespace m1une::ds;\n    for (T x : {std::numeric_limits<T>::max(),\
+    \ std::numeric_limits<T>::lowest()}) {\n        std::vector<std::vector<T>> grid(2,\
+    \ std::vector<T>(2));\n        grid[0][0] = x;\n        CumulativeSum2D<T> table(grid);\n\
+    \        assert(table.sum(2, 2) == x);\n        assert(table.sum(1, 2, 1, 2) ==\
+    \ 0);\n\n        std::vector<std::vector<std::vector<T>>> cube(2, grid);\n   \
+    \     cube[1][0][0] = 0;\n        CumulativeSum3D<T> volume(cube);\n        assert(volume.sum(2,\
+    \ 2, 2) == x);\n        assert(volume.sum(1, 2, 1, 2, 1, 2) == 0);\n    }\n  \
+    \  // All prefixes and the bottom-right cell fit, even when a partial difference\
+    \ does not.\n    const T high = std::numeric_limits<T>::max();\n    std::vector<std::vector<T>>\
+    \ grid(2, std::vector<T>(2));\n    grid[0][0] = -high;\n    grid[1][0] = high;\n\
+    \    grid[1][1] = high;\n    assert(CumulativeSum2D<T>(grid).sum(1, 2, 1, 2) ==\
+    \ high);\n}\n\nint main() {\n    test_cancellation<int>();\n    test_cancellation<long\
+    \ long>();\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ fast_output;\n\n    test_empty();\n    test_2d();\n    test_3d();\n    int n,\
+    \ q;\n    if (!fast_input.read(n, q)) return 0;\n    std::vector<long long> values(n);\n\
+    \    for (long long& value : values) fast_input >> value;\n\n    m1une::ds::CumulativeSum<long\
+    \ long> sums(values);\n    while (q--) {\n        int l, r;\n        fast_input\
+    \ >> l >> r;\n        fast_output << sums.sum(l, r) << '\\n';\n    }\n}\n"
   dependsOn:
   - utilities/fast_io.hpp
   - ds/range_query/cumulative_sum.hpp
   isVerificationFile: true
   path: verify/ds/range_query/cumulative_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/cumulative_sum.test.cpp

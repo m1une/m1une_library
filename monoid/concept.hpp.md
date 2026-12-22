@@ -247,6 +247,9 @@ data:
     path: verify/ds/range_query/sparse_table.test.cpp
     title: verify/ds/range_query/sparse_table.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/sparse_table.test.cpp
+    title: verify/ds/range_query/sparse_table.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/sqrt_decomposition.test.cpp
     title: verify/ds/range_query/sqrt_decomposition.test.cpp
   - icon: ':heavy_check_mark:'
@@ -489,6 +492,7 @@ data:
   - verify/ds/dynamic_tree/path_link_cut_tree.test.cpp
   - verify/ds/range_query/range_sort_range_composite.test.cpp
   - verify/ds/range_query/range_sort_range_composite.test.cpp
+  - verify/ds/range_query/sparse_table.test.cpp
   - verify/ds/range_query/sparse_table.test.cpp
   - verify/ds/range_query/disjoint_sparse_table.test.cpp
   - verify/ds/range_query/sliding_window_aggregation_deque.test.cpp

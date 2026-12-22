@@ -1565,6 +1565,9 @@ data:
   - name: utilities/detail
     pages:
     - icon: ':heavy_check_mark:'
+      path: utilities/detail/bit_shift.hpp
+      title: utilities/detail/bit_shift.hpp
+    - icon: ':heavy_check_mark:'
       path: utilities/detail/fixed_int.hpp
       title: utilities/detail/fixed_int.hpp
   - name: verify/utilities
@@ -1587,11 +1590,17 @@ data:
   - name: verify/algo/dp
     pages:
     - icon: ':heavy_check_mark:'
+      path: verify/algo/dp/bounded_knapsack.test.cpp
+      title: verify/algo/dp/bounded_knapsack.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/algo/dp/knapsack.test.cpp
       title: verify/algo/dp/knapsack.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/algo/dp/knuth_optimization.test.cpp
       title: verify/algo/dp/knuth_optimization.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/algo/dp/zero_one_knapsack.test.cpp
+      title: verify/algo/dp/zero_one_knapsack.test.cpp
   - name: verify/algo/enumeration
     pages:
     - icon: ':heavy_check_mark:'
@@ -2879,6 +2888,9 @@ data:
       path: verify/utilities/bigint_multiplication.test.cpp
       title: verify/utilities/bigint_multiplication.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/utilities/compressor.test.cpp
+      title: verify/utilities/compressor.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/utilities/dice.test.cpp
       title: verify/utilities/dice.test.cpp
     - icon: ':heavy_check_mark:'
@@ -2955,6 +2967,7 @@ button to copy the `#include` line.
 | Number theory and counting | [Congruences and floor sums](https://m1une.github.io/m1une_library/math/number_theory.hpp#choosing-a-number-theory-function) and [counting sequences](https://m1une.github.io/m1une_library/math/combinatorial_sequences.hpp#choosing-a-counting-sequence) |
 | Polynomials | [FPS formula tables](https://m1une.github.io/m1une_library/math/fps/all.hpp#choosing-an-fps-operation), [linear recurrences](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp#choosing-a-recurrence-algorithm), and [convolution](https://m1une.github.io/m1une_library/math/fps/all.hpp#choosing-a-convolution) |
 | Geometry | [Coordinates, point sets, polygons, and circles](https://m1une.github.io/m1une_library/geometry/all.hpp#choosing-a-geometry-algorithm) |
+| Array utilities | [Coordinate compression](https://m1une.github.io/m1une_library/utilities/compressor.hpp), [dynamic bitset](https://m1une.github.io/m1une_library/utilities/dynamic_bitset.hpp), and [shifted indices](https://m1une.github.io/m1une_library/utilities/shifted_array.hpp) |
 | Contest tools | [Contest template](https://m1une.github.io/m1une_library/guide.html#contest-template), [Fast I/O](https://m1une.github.io/m1une_library/utilities/fast_io.hpp), [submission tools](https://m1une.github.io/m1une_library/guide.html#submission-tools), and [stress testing](https://m1une.github.io/m1une_library/utilities/random_testing.hpp) |
 | Other domains | [Games](https://m1une.github.io/m1une_library/game/all.hpp), [matroids](https://m1une.github.io/m1une_library/matroid/all.hpp), [optimization](https://m1une.github.io/m1une_library/optimization/all.hpp), and [heuristics](https://m1une.github.io/m1une_library/heuristic/all.hpp) |
 

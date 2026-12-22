@@ -12,14 +12,20 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"ds/range_query/cumulative_sum.hpp\"\n\n\n\n#include <cassert>\n\
-    #include <cstddef>\n#include <vector>\n\nnamespace m1une {\nnamespace ds {\n\n\
-    // Static one-dimensional cumulative sums.\ntemplate <typename T>\nstruct CumulativeSum1D\
-    \ {\n   private:\n    std::vector<T> _prefix;\n\n   public:\n    CumulativeSum1D()\
-    \ : _prefix(1, T{}) {}\n\n    explicit CumulativeSum1D(const std::vector<T>& values)\n\
-    \        : _prefix(values.size() + 1, T{}) {\n        for (std::size_t i = 0;\
-    \ i < values.size(); ++i) {\n            _prefix[i + 1] = _prefix[i] + values[i];\n\
-    \        }\n    }\n\n    int size() const {\n        return int(_prefix.size())\
-    \ - 1;\n    }\n\n    bool empty() const {\n        return size() == 0;\n    }\n\
+    #include <cstddef>\n#include <type_traits>\n#include <vector>\n\nnamespace m1une\
+    \ {\nnamespace ds {\n\nnamespace detail {\n\n// Evaluate inclusion-exclusion modulo\
+    \ 2^w for signed integers. Conversion\n// back to T recovers every representable\
+    \ result under C++20.\ntemplate <class T>\nconstexpr decltype(auto) prefix_operand(const\
+    \ T& value) {\n    if constexpr (std::is_integral_v<T> && std::is_signed_v<T>)\
+    \ {\n        return static_cast<std::make_unsigned_t<T>>(value);\n    } else {\n\
+    \        return (value);\n    }\n}\n\n}  // namespace detail\n\n// Static one-dimensional\
+    \ cumulative sums.\ntemplate <typename T>\nstruct CumulativeSum1D {\n   private:\n\
+    \    std::vector<T> _prefix;\n\n   public:\n    CumulativeSum1D() : _prefix(1,\
+    \ T{}) {}\n\n    explicit CumulativeSum1D(const std::vector<T>& values)\n    \
+    \    : _prefix(values.size() + 1, T{}) {\n        for (std::size_t i = 0; i <\
+    \ values.size(); ++i) {\n            _prefix[i + 1] = _prefix[i] + values[i];\n\
+    \        }\n    }\n\n    int size() const {\n        return int(_prefix.size()\
+    \ - 1);\n    }\n\n    bool empty() const {\n        return size() == 0;\n    }\n\
     \n    // Returns the sum of [0, r).\n    T sum(int r) const {\n        assert(0\
     \ <= r && r <= size());\n        return _prefix[r];\n    }\n\n    // Returns the\
     \ sum of [l, r).\n    T sum(int l, int r) const {\n        assert(0 <= l && l\
@@ -28,96 +34,19 @@ data:
     \ <typename T>\nusing CumulativeSum = CumulativeSum1D<T>;\n\n// Static two-dimensional\
     \ cumulative sums over a rectangular row-major grid.\ntemplate <typename T>\n\
     struct CumulativeSum2D {\n   private:\n    int _height;\n    int _width;\n   \
-    \ std::vector<T> _prefix;\n\n    std::size_t index(int y, int x) const {\n   \
-    \     return std::size_t(y) * std::size_t(_width + 1) + std::size_t(x);\n    }\n\
-    \n   public:\n    CumulativeSum2D() : _height(0), _width(0), _prefix(1, T{}) {}\n\
-    \n    explicit CumulativeSum2D(const std::vector<std::vector<T>>& values)\n  \
-    \      : _height(int(values.size())),\n          _width(values.empty() ? 0 : int(values.front().size())),\n\
-    \          _prefix(\n              std::size_t(_height + 1) * std::size_t(_width\
-    \ + 1), T{}\n          ) {\n        for (const auto& row : values) {\n       \
-    \     assert(int(row.size()) == _width);\n        }\n\n        for (int y = 1;\
-    \ y <= _height; ++y) {\n            for (int x = 1; x <= _width; ++x) {\n    \
-    \            _prefix[index(y, x)] =\n                    values[y - 1][x - 1]\
-    \ + _prefix[index(y - 1, x)]\n                    + _prefix[index(y, x - 1)] -\
-    \ _prefix[index(y - 1, x - 1)];\n            }\n        }\n    }\n\n    int height()\
-    \ const {\n        return _height;\n    }\n\n    int width() const {\n       \
-    \ return _width;\n    }\n\n    bool empty() const {\n        return _height ==\
-    \ 0 || _width == 0;\n    }\n\n    // Returns the sum of [0, y) x [0, x).\n   \
-    \ T sum(int y, int x) const {\n        assert(0 <= y && y <= _height);\n     \
-    \   assert(0 <= x && x <= _width);\n        return _prefix[index(y, x)];\n   \
-    \ }\n\n    // Returns the sum of [y1, y2) x [x1, x2).\n    T sum(int y1, int y2,\
-    \ int x1, int x2) const {\n        assert(0 <= y1 && y1 <= y2 && y2 <= _height);\n\
-    \        assert(0 <= x1 && x1 <= x2 && x2 <= _width);\n        return _prefix[index(y2,\
-    \ x2)] - _prefix[index(y1, x2)]\n               - _prefix[index(y2, x1)] + _prefix[index(y1,\
-    \ x1)];\n    }\n};\n\n// Static three-dimensional cumulative sums over a rectangular\
-    \ z-y-x grid.\ntemplate <typename T>\nstruct CumulativeSum3D {\n   private:\n\
-    \    int _depth;\n    int _height;\n    int _width;\n    std::vector<T> _prefix;\n\
-    \n    std::size_t index(int z, int y, int x) const {\n        return (std::size_t(z)\
-    \ * std::size_t(_height + 1) + std::size_t(y))\n                   * std::size_t(_width\
-    \ + 1)\n               + std::size_t(x);\n    }\n\n   public:\n    CumulativeSum3D()\n\
-    \        : _depth(0), _height(0), _width(0), _prefix(1, T{}) {}\n\n    explicit\
-    \ CumulativeSum3D(\n        const std::vector<std::vector<std::vector<T>>>& values\n\
-    \    )\n        : _depth(int(values.size())),\n          _height(values.empty()\
-    \ ? 0 : int(values.front().size())),\n          _width(\n              values.empty()\
-    \ || values.front().empty()\n                  ? 0\n                  : int(values.front().front().size())\n\
-    \          ),\n          _prefix(\n              std::size_t(_depth + 1) * std::size_t(_height\
-    \ + 1)\n                  * std::size_t(_width + 1),\n              T{}\n    \
-    \      ) {\n        for (const auto& plane : values) {\n            assert(int(plane.size())\
-    \ == _height);\n            for (const auto& row : plane) {\n                assert(int(row.size())\
-    \ == _width);\n            }\n        }\n\n        for (int z = 1; z <= _depth;\
-    \ ++z) {\n            for (int y = 1; y <= _height; ++y) {\n                for\
-    \ (int x = 1; x <= _width; ++x) {\n                    _prefix[index(z, y, x)]\
-    \ =\n                        values[z - 1][y - 1][x - 1]\n                   \
-    \     + _prefix[index(z - 1, y, x)]\n                        + _prefix[index(z,\
-    \ y - 1, x)]\n                        + _prefix[index(z, y, x - 1)]\n        \
-    \                - _prefix[index(z - 1, y - 1, x)]\n                        -\
-    \ _prefix[index(z - 1, y, x - 1)]\n                        - _prefix[index(z,\
-    \ y - 1, x - 1)]\n                        + _prefix[index(z - 1, y - 1, x - 1)];\n\
-    \                }\n            }\n        }\n    }\n\n    int depth() const {\n\
-    \        return _depth;\n    }\n\n    int height() const {\n        return _height;\n\
-    \    }\n\n    int width() const {\n        return _width;\n    }\n\n    bool empty()\
-    \ const {\n        return _depth == 0 || _height == 0 || _width == 0;\n    }\n\
-    \n    // Returns the sum of [0, z) x [0, y) x [0, x).\n    T sum(int z, int y,\
-    \ int x) const {\n        assert(0 <= z && z <= _depth);\n        assert(0 <=\
-    \ y && y <= _height);\n        assert(0 <= x && x <= _width);\n        return\
-    \ _prefix[index(z, y, x)];\n    }\n\n    // Returns the sum of [z1, z2) x [y1,\
-    \ y2) x [x1, x2).\n    T sum(int z1, int z2, int y1, int y2, int x1, int x2) const\
-    \ {\n        assert(0 <= z1 && z1 <= z2 && z2 <= _depth);\n        assert(0 <=\
-    \ y1 && y1 <= y2 && y2 <= _height);\n        assert(0 <= x1 && x1 <= x2 && x2\
-    \ <= _width);\n        return _prefix[index(z2, y2, x2)] - _prefix[index(z1, y2,\
-    \ x2)]\n               - _prefix[index(z2, y1, x2)] - _prefix[index(z2, y2, x1)]\n\
-    \               + _prefix[index(z1, y1, x2)] + _prefix[index(z1, y2, x1)]\n  \
-    \             + _prefix[index(z2, y1, x1)] - _prefix[index(z1, y1, x1)];\n   \
-    \ }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n"
-  code: "#ifndef M1UNE_DS_CUMULATIVE_SUM_HPP\n#define M1UNE_DS_CUMULATIVE_SUM_HPP\
-    \ 1\n\n#include <cassert>\n#include <cstddef>\n#include <vector>\n\nnamespace\
-    \ m1une {\nnamespace ds {\n\n// Static one-dimensional cumulative sums.\ntemplate\
-    \ <typename T>\nstruct CumulativeSum1D {\n   private:\n    std::vector<T> _prefix;\n\
-    \n   public:\n    CumulativeSum1D() : _prefix(1, T{}) {}\n\n    explicit CumulativeSum1D(const\
-    \ std::vector<T>& values)\n        : _prefix(values.size() + 1, T{}) {\n     \
-    \   for (std::size_t i = 0; i < values.size(); ++i) {\n            _prefix[i +\
-    \ 1] = _prefix[i] + values[i];\n        }\n    }\n\n    int size() const {\n \
-    \       return int(_prefix.size()) - 1;\n    }\n\n    bool empty() const {\n \
-    \       return size() == 0;\n    }\n\n    // Returns the sum of [0, r).\n    T\
-    \ sum(int r) const {\n        assert(0 <= r && r <= size());\n        return _prefix[r];\n\
-    \    }\n\n    // Returns the sum of [l, r).\n    T sum(int l, int r) const {\n\
-    \        assert(0 <= l && l <= r && r <= size());\n        return _prefix[r] -\
-    \ _prefix[l];\n    }\n};\n\n// The unsuffixed name is an alias for the one-dimensional\
-    \ structure.\ntemplate <typename T>\nusing CumulativeSum = CumulativeSum1D<T>;\n\
-    \n// Static two-dimensional cumulative sums over a rectangular row-major grid.\n\
-    template <typename T>\nstruct CumulativeSum2D {\n   private:\n    int _height;\n\
-    \    int _width;\n    std::vector<T> _prefix;\n\n    std::size_t index(int y,\
-    \ int x) const {\n        return std::size_t(y) * std::size_t(_width + 1) + std::size_t(x);\n\
-    \    }\n\n   public:\n    CumulativeSum2D() : _height(0), _width(0), _prefix(1,\
-    \ T{}) {}\n\n    explicit CumulativeSum2D(const std::vector<std::vector<T>>& values)\n\
-    \        : _height(int(values.size())),\n          _width(values.empty() ? 0 :\
-    \ int(values.front().size())),\n          _prefix(\n              std::size_t(_height\
-    \ + 1) * std::size_t(_width + 1), T{}\n          ) {\n        for (const auto&\
-    \ row : values) {\n            assert(int(row.size()) == _width);\n        }\n\
-    \n        for (int y = 1; y <= _height; ++y) {\n            for (int x = 1; x\
-    \ <= _width; ++x) {\n                _prefix[index(y, x)] =\n                \
-    \    values[y - 1][x - 1] + _prefix[index(y - 1, x)]\n                    + _prefix[index(y,\
-    \ x - 1)] - _prefix[index(y - 1, x - 1)];\n            }\n        }\n    }\n\n\
+    \ std::vector<T> _prefix;\n\n    std::size_t index(std::size_t y, std::size_t\
+    \ x) const {\n        return y * (std::size_t(_width) + 1) + x;\n    }\n\n   public:\n\
+    \    CumulativeSum2D() : _height(0), _width(0), _prefix(1, T{}) {}\n\n    explicit\
+    \ CumulativeSum2D(const std::vector<std::vector<T>>& values)\n        : _height(int(values.size())),\n\
+    \          _width(values.empty() ? 0 : int(values.front().size())),\n        \
+    \  _prefix(\n              (std::size_t(_height) + 1) * (std::size_t(_width) +\
+    \ 1), T{}\n          ) {\n        for (const auto& row : values) {\n         \
+    \   assert(int(row.size()) == _width);\n        }\n\n        for (std::size_t\
+    \ y = 1; y <= std::size_t(_height); ++y) {\n            for (std::size_t x = 1;\
+    \ x <= std::size_t(_width); ++x) {\n                _prefix[index(y, x)] =\n \
+    \                   detail::prefix_operand(values[y - 1][x - 1])\n           \
+    \         + _prefix[index(y - 1, x)] + _prefix[index(y, x - 1)]\n            \
+    \        - _prefix[index(y - 1, x - 1)];\n            }\n        }\n    }\n\n\
     \    int height() const {\n        return _height;\n    }\n\n    int width() const\
     \ {\n        return _width;\n    }\n\n    bool empty() const {\n        return\
     \ _height == 0 || _width == 0;\n    }\n\n    // Returns the sum of [0, y) x [0,\
@@ -125,53 +54,140 @@ data:
     \        assert(0 <= x && x <= _width);\n        return _prefix[index(y, x)];\n\
     \    }\n\n    // Returns the sum of [y1, y2) x [x1, x2).\n    T sum(int y1, int\
     \ y2, int x1, int x2) const {\n        assert(0 <= y1 && y1 <= y2 && y2 <= _height);\n\
-    \        assert(0 <= x1 && x1 <= x2 && x2 <= _width);\n        return _prefix[index(y2,\
-    \ x2)] - _prefix[index(y1, x2)]\n               - _prefix[index(y2, x1)] + _prefix[index(y1,\
+    \        assert(0 <= x1 && x1 <= x2 && x2 <= _width);\n        return detail::prefix_operand(_prefix[index(y2,\
+    \ x2)]) - _prefix[index(y1, x2)]\n               - _prefix[index(y2, x1)] + _prefix[index(y1,\
     \ x1)];\n    }\n};\n\n// Static three-dimensional cumulative sums over a rectangular\
     \ z-y-x grid.\ntemplate <typename T>\nstruct CumulativeSum3D {\n   private:\n\
     \    int _depth;\n    int _height;\n    int _width;\n    std::vector<T> _prefix;\n\
-    \n    std::size_t index(int z, int y, int x) const {\n        return (std::size_t(z)\
-    \ * std::size_t(_height + 1) + std::size_t(y))\n                   * std::size_t(_width\
-    \ + 1)\n               + std::size_t(x);\n    }\n\n   public:\n    CumulativeSum3D()\n\
-    \        : _depth(0), _height(0), _width(0), _prefix(1, T{}) {}\n\n    explicit\
-    \ CumulativeSum3D(\n        const std::vector<std::vector<std::vector<T>>>& values\n\
-    \    )\n        : _depth(int(values.size())),\n          _height(values.empty()\
-    \ ? 0 : int(values.front().size())),\n          _width(\n              values.empty()\
-    \ || values.front().empty()\n                  ? 0\n                  : int(values.front().front().size())\n\
-    \          ),\n          _prefix(\n              std::size_t(_depth + 1) * std::size_t(_height\
-    \ + 1)\n                  * std::size_t(_width + 1),\n              T{}\n    \
-    \      ) {\n        for (const auto& plane : values) {\n            assert(int(plane.size())\
+    \n    std::size_t index(std::size_t z, std::size_t y, std::size_t x) const {\n\
+    \        return (z * (std::size_t(_height) + 1) + y) * (std::size_t(_width) +\
+    \ 1) + x;\n    }\n\n   public:\n    CumulativeSum3D()\n        : _depth(0), _height(0),\
+    \ _width(0), _prefix(1, T{}) {}\n\n    explicit CumulativeSum3D(\n        const\
+    \ std::vector<std::vector<std::vector<T>>>& values\n    )\n        : _depth(int(values.size())),\n\
+    \          _height(values.empty() ? 0 : int(values.front().size())),\n       \
+    \   _width(\n              values.empty() || values.front().empty()\n        \
+    \          ? 0\n                  : int(values.front().front().size())\n     \
+    \     ),\n          _prefix(\n              (std::size_t(_depth) + 1) * (std::size_t(_height)\
+    \ + 1)\n                  * (std::size_t(_width) + 1),\n              T{}\n  \
+    \        ) {\n        for (const auto& plane : values) {\n            assert(int(plane.size())\
     \ == _height);\n            for (const auto& row : plane) {\n                assert(int(row.size())\
-    \ == _width);\n            }\n        }\n\n        for (int z = 1; z <= _depth;\
-    \ ++z) {\n            for (int y = 1; y <= _height; ++y) {\n                for\
-    \ (int x = 1; x <= _width; ++x) {\n                    _prefix[index(z, y, x)]\
-    \ =\n                        values[z - 1][y - 1][x - 1]\n                   \
-    \     + _prefix[index(z - 1, y, x)]\n                        + _prefix[index(z,\
-    \ y - 1, x)]\n                        + _prefix[index(z, y, x - 1)]\n        \
-    \                - _prefix[index(z - 1, y - 1, x)]\n                        -\
-    \ _prefix[index(z - 1, y, x - 1)]\n                        - _prefix[index(z,\
-    \ y - 1, x - 1)]\n                        + _prefix[index(z - 1, y - 1, x - 1)];\n\
-    \                }\n            }\n        }\n    }\n\n    int depth() const {\n\
-    \        return _depth;\n    }\n\n    int height() const {\n        return _height;\n\
-    \    }\n\n    int width() const {\n        return _width;\n    }\n\n    bool empty()\
-    \ const {\n        return _depth == 0 || _height == 0 || _width == 0;\n    }\n\
-    \n    // Returns the sum of [0, z) x [0, y) x [0, x).\n    T sum(int z, int y,\
-    \ int x) const {\n        assert(0 <= z && z <= _depth);\n        assert(0 <=\
-    \ y && y <= _height);\n        assert(0 <= x && x <= _width);\n        return\
-    \ _prefix[index(z, y, x)];\n    }\n\n    // Returns the sum of [z1, z2) x [y1,\
-    \ y2) x [x1, x2).\n    T sum(int z1, int z2, int y1, int y2, int x1, int x2) const\
-    \ {\n        assert(0 <= z1 && z1 <= z2 && z2 <= _depth);\n        assert(0 <=\
-    \ y1 && y1 <= y2 && y2 <= _height);\n        assert(0 <= x1 && x1 <= x2 && x2\
-    \ <= _width);\n        return _prefix[index(z2, y2, x2)] - _prefix[index(z1, y2,\
-    \ x2)]\n               - _prefix[index(z2, y1, x2)] - _prefix[index(z2, y2, x1)]\n\
-    \               + _prefix[index(z1, y1, x2)] + _prefix[index(z1, y2, x1)]\n  \
-    \             + _prefix[index(z2, y1, x1)] - _prefix[index(z1, y1, x1)];\n   \
-    \ }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n#endif  // M1UNE_DS_CUMULATIVE_SUM_HPP\n"
+    \ == _width);\n            }\n        }\n\n        for (std::size_t z = 1; z <=\
+    \ std::size_t(_depth); ++z) {\n            for (std::size_t y = 1; y <= std::size_t(_height);\
+    \ ++y) {\n                for (std::size_t x = 1; x <= std::size_t(_width); ++x)\
+    \ {\n                    _prefix[index(z, y, x)] =\n                        detail::prefix_operand(values[z\
+    \ - 1][y - 1][x - 1])\n                        + _prefix[index(z - 1, y, x)]\n\
+    \                        + _prefix[index(z, y - 1, x)]\n                     \
+    \   + _prefix[index(z, y, x - 1)]\n                        - _prefix[index(z -\
+    \ 1, y - 1, x)]\n                        - _prefix[index(z - 1, y, x - 1)]\n \
+    \                       - _prefix[index(z, y - 1, x - 1)]\n                  \
+    \      + _prefix[index(z - 1, y - 1, x - 1)];\n                }\n           \
+    \ }\n        }\n    }\n\n    int depth() const {\n        return _depth;\n   \
+    \ }\n\n    int height() const {\n        return _height;\n    }\n\n    int width()\
+    \ const {\n        return _width;\n    }\n\n    bool empty() const {\n       \
+    \ return _depth == 0 || _height == 0 || _width == 0;\n    }\n\n    // Returns\
+    \ the sum of [0, z) x [0, y) x [0, x).\n    T sum(int z, int y, int x) const {\n\
+    \        assert(0 <= z && z <= _depth);\n        assert(0 <= y && y <= _height);\n\
+    \        assert(0 <= x && x <= _width);\n        return _prefix[index(z, y, x)];\n\
+    \    }\n\n    // Returns the sum of [z1, z2) x [y1, y2) x [x1, x2).\n    T sum(int\
+    \ z1, int z2, int y1, int y2, int x1, int x2) const {\n        assert(0 <= z1\
+    \ && z1 <= z2 && z2 <= _depth);\n        assert(0 <= y1 && y1 <= y2 && y2 <= _height);\n\
+    \        assert(0 <= x1 && x1 <= x2 && x2 <= _width);\n        return detail::prefix_operand(_prefix[index(z2,\
+    \ y2, x2)]) - _prefix[index(z1, y2, x2)]\n               - _prefix[index(z2, y1,\
+    \ x2)] - _prefix[index(z2, y2, x1)]\n               + _prefix[index(z1, y1, x2)]\
+    \ + _prefix[index(z1, y2, x1)]\n               + _prefix[index(z2, y1, x1)] -\
+    \ _prefix[index(z1, y1, x1)];\n    }\n};\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n\n"
+  code: "#ifndef M1UNE_DS_CUMULATIVE_SUM_HPP\n#define M1UNE_DS_CUMULATIVE_SUM_HPP\
+    \ 1\n\n#include <cassert>\n#include <cstddef>\n#include <type_traits>\n#include\
+    \ <vector>\n\nnamespace m1une {\nnamespace ds {\n\nnamespace detail {\n\n// Evaluate\
+    \ inclusion-exclusion modulo 2^w for signed integers. Conversion\n// back to T\
+    \ recovers every representable result under C++20.\ntemplate <class T>\nconstexpr\
+    \ decltype(auto) prefix_operand(const T& value) {\n    if constexpr (std::is_integral_v<T>\
+    \ && std::is_signed_v<T>) {\n        return static_cast<std::make_unsigned_t<T>>(value);\n\
+    \    } else {\n        return (value);\n    }\n}\n\n}  // namespace detail\n\n\
+    // Static one-dimensional cumulative sums.\ntemplate <typename T>\nstruct CumulativeSum1D\
+    \ {\n   private:\n    std::vector<T> _prefix;\n\n   public:\n    CumulativeSum1D()\
+    \ : _prefix(1, T{}) {}\n\n    explicit CumulativeSum1D(const std::vector<T>& values)\n\
+    \        : _prefix(values.size() + 1, T{}) {\n        for (std::size_t i = 0;\
+    \ i < values.size(); ++i) {\n            _prefix[i + 1] = _prefix[i] + values[i];\n\
+    \        }\n    }\n\n    int size() const {\n        return int(_prefix.size()\
+    \ - 1);\n    }\n\n    bool empty() const {\n        return size() == 0;\n    }\n\
+    \n    // Returns the sum of [0, r).\n    T sum(int r) const {\n        assert(0\
+    \ <= r && r <= size());\n        return _prefix[r];\n    }\n\n    // Returns the\
+    \ sum of [l, r).\n    T sum(int l, int r) const {\n        assert(0 <= l && l\
+    \ <= r && r <= size());\n        return _prefix[r] - _prefix[l];\n    }\n};\n\n\
+    // The unsuffixed name is an alias for the one-dimensional structure.\ntemplate\
+    \ <typename T>\nusing CumulativeSum = CumulativeSum1D<T>;\n\n// Static two-dimensional\
+    \ cumulative sums over a rectangular row-major grid.\ntemplate <typename T>\n\
+    struct CumulativeSum2D {\n   private:\n    int _height;\n    int _width;\n   \
+    \ std::vector<T> _prefix;\n\n    std::size_t index(std::size_t y, std::size_t\
+    \ x) const {\n        return y * (std::size_t(_width) + 1) + x;\n    }\n\n   public:\n\
+    \    CumulativeSum2D() : _height(0), _width(0), _prefix(1, T{}) {}\n\n    explicit\
+    \ CumulativeSum2D(const std::vector<std::vector<T>>& values)\n        : _height(int(values.size())),\n\
+    \          _width(values.empty() ? 0 : int(values.front().size())),\n        \
+    \  _prefix(\n              (std::size_t(_height) + 1) * (std::size_t(_width) +\
+    \ 1), T{}\n          ) {\n        for (const auto& row : values) {\n         \
+    \   assert(int(row.size()) == _width);\n        }\n\n        for (std::size_t\
+    \ y = 1; y <= std::size_t(_height); ++y) {\n            for (std::size_t x = 1;\
+    \ x <= std::size_t(_width); ++x) {\n                _prefix[index(y, x)] =\n \
+    \                   detail::prefix_operand(values[y - 1][x - 1])\n           \
+    \         + _prefix[index(y - 1, x)] + _prefix[index(y, x - 1)]\n            \
+    \        - _prefix[index(y - 1, x - 1)];\n            }\n        }\n    }\n\n\
+    \    int height() const {\n        return _height;\n    }\n\n    int width() const\
+    \ {\n        return _width;\n    }\n\n    bool empty() const {\n        return\
+    \ _height == 0 || _width == 0;\n    }\n\n    // Returns the sum of [0, y) x [0,\
+    \ x).\n    T sum(int y, int x) const {\n        assert(0 <= y && y <= _height);\n\
+    \        assert(0 <= x && x <= _width);\n        return _prefix[index(y, x)];\n\
+    \    }\n\n    // Returns the sum of [y1, y2) x [x1, x2).\n    T sum(int y1, int\
+    \ y2, int x1, int x2) const {\n        assert(0 <= y1 && y1 <= y2 && y2 <= _height);\n\
+    \        assert(0 <= x1 && x1 <= x2 && x2 <= _width);\n        return detail::prefix_operand(_prefix[index(y2,\
+    \ x2)]) - _prefix[index(y1, x2)]\n               - _prefix[index(y2, x1)] + _prefix[index(y1,\
+    \ x1)];\n    }\n};\n\n// Static three-dimensional cumulative sums over a rectangular\
+    \ z-y-x grid.\ntemplate <typename T>\nstruct CumulativeSum3D {\n   private:\n\
+    \    int _depth;\n    int _height;\n    int _width;\n    std::vector<T> _prefix;\n\
+    \n    std::size_t index(std::size_t z, std::size_t y, std::size_t x) const {\n\
+    \        return (z * (std::size_t(_height) + 1) + y) * (std::size_t(_width) +\
+    \ 1) + x;\n    }\n\n   public:\n    CumulativeSum3D()\n        : _depth(0), _height(0),\
+    \ _width(0), _prefix(1, T{}) {}\n\n    explicit CumulativeSum3D(\n        const\
+    \ std::vector<std::vector<std::vector<T>>>& values\n    )\n        : _depth(int(values.size())),\n\
+    \          _height(values.empty() ? 0 : int(values.front().size())),\n       \
+    \   _width(\n              values.empty() || values.front().empty()\n        \
+    \          ? 0\n                  : int(values.front().front().size())\n     \
+    \     ),\n          _prefix(\n              (std::size_t(_depth) + 1) * (std::size_t(_height)\
+    \ + 1)\n                  * (std::size_t(_width) + 1),\n              T{}\n  \
+    \        ) {\n        for (const auto& plane : values) {\n            assert(int(plane.size())\
+    \ == _height);\n            for (const auto& row : plane) {\n                assert(int(row.size())\
+    \ == _width);\n            }\n        }\n\n        for (std::size_t z = 1; z <=\
+    \ std::size_t(_depth); ++z) {\n            for (std::size_t y = 1; y <= std::size_t(_height);\
+    \ ++y) {\n                for (std::size_t x = 1; x <= std::size_t(_width); ++x)\
+    \ {\n                    _prefix[index(z, y, x)] =\n                        detail::prefix_operand(values[z\
+    \ - 1][y - 1][x - 1])\n                        + _prefix[index(z - 1, y, x)]\n\
+    \                        + _prefix[index(z, y - 1, x)]\n                     \
+    \   + _prefix[index(z, y, x - 1)]\n                        - _prefix[index(z -\
+    \ 1, y - 1, x)]\n                        - _prefix[index(z - 1, y, x - 1)]\n \
+    \                       - _prefix[index(z, y - 1, x - 1)]\n                  \
+    \      + _prefix[index(z - 1, y - 1, x - 1)];\n                }\n           \
+    \ }\n        }\n    }\n\n    int depth() const {\n        return _depth;\n   \
+    \ }\n\n    int height() const {\n        return _height;\n    }\n\n    int width()\
+    \ const {\n        return _width;\n    }\n\n    bool empty() const {\n       \
+    \ return _depth == 0 || _height == 0 || _width == 0;\n    }\n\n    // Returns\
+    \ the sum of [0, z) x [0, y) x [0, x).\n    T sum(int z, int y, int x) const {\n\
+    \        assert(0 <= z && z <= _depth);\n        assert(0 <= y && y <= _height);\n\
+    \        assert(0 <= x && x <= _width);\n        return _prefix[index(z, y, x)];\n\
+    \    }\n\n    // Returns the sum of [z1, z2) x [y1, y2) x [x1, x2).\n    T sum(int\
+    \ z1, int z2, int y1, int y2, int x1, int x2) const {\n        assert(0 <= z1\
+    \ && z1 <= z2 && z2 <= _depth);\n        assert(0 <= y1 && y1 <= y2 && y2 <= _height);\n\
+    \        assert(0 <= x1 && x1 <= x2 && x2 <= _width);\n        return detail::prefix_operand(_prefix[index(z2,\
+    \ y2, x2)]) - _prefix[index(z1, y2, x2)]\n               - _prefix[index(z2, y1,\
+    \ x2)] - _prefix[index(z2, y2, x1)]\n               + _prefix[index(z1, y1, x2)]\
+    \ + _prefix[index(z1, y2, x1)]\n               + _prefix[index(z2, y1, x1)] -\
+    \ _prefix[index(z1, y1, x1)];\n    }\n};\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n#endif  // M1UNE_DS_CUMULATIVE_SUM_HPP\n"
   dependsOn: []
   isVerificationFile: false
   path: ds/range_query/cumulative_sum.hpp
   requiredBy: []
-  timestamp: '2026-07-03 14:46:35+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/range_query/cumulative_sum.test.cpp
@@ -202,7 +218,10 @@ The input is interpreted as row-major `values[y][x]` in 2D and
 * `T` must support addition and subtraction, with the usual additive-group
   laws. Integer, floating-point, and modular-number types are typical choices.
 
-As with any cumulative sum, choose `T` large enough to hold every prefix sum.
+Choose `T` large enough to represent every stored prefix and each requested
+sum. For signed built-in integers, 2D and 3D inclusion-exclusion uses unsigned
+arithmetic so intermediate terms may exceed the signed range. Storage remains
+one `T` per prefix. Each dimension must fit in `int`.
 
 ## Methods
 

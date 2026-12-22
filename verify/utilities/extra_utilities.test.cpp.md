@@ -313,30 +313,44 @@ data:
     }\n\ntemplate <typename T, typename U>\nbool chmax(T& a, const U& b) {\n    if\
     \ (a < b) {\n        a = b;\n        return true;\n    }\n    return false;\n\
     }\n\n}  // namespace utilities\n}  // namespace m1une\n\n\n#line 1 \"utilities/compressor.hpp\"\
-    \n\n\n\n#line 5 \"utilities/compressor.hpp\"\n#include <initializer_list>\n#line\
-    \ 9 \"utilities/compressor.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
-    \ntemplate <typename T>\nstruct Compressor {\n   private:\n    std::vector<T>\
-    \ _values;\n\n   public:\n    Compressor() = default;\n\n    explicit Compressor(std::vector<T>\
-    \ values) : _values(std::move(values)) {\n        build();\n    }\n\n    Compressor(std::initializer_list<T>\
-    \ values) : _values(values) {\n        build();\n    }\n\n    template <typename\
-    \ Iterator>\n    Compressor(Iterator first, Iterator last) : _values(first, last)\
-    \ {\n        build();\n    }\n\n    void add(const T& value) {\n        _values.push_back(value);\n\
-    \    }\n\n    void build() {\n        std::sort(_values.begin(), _values.end());\n\
-    \        _values.erase(std::unique(_values.begin(), _values.end()), _values.end());\n\
-    \    }\n\n    int get(const T& value) const {\n        auto it = std::lower_bound(_values.begin(),\
-    \ _values.end(), value);\n        if (it == _values.end() || *it != value) {\n\
-    \            throw std::out_of_range(\"value is not contained in Compressor\"\
-    );\n        }\n        return static_cast<int>(it - _values.begin());\n    }\n\
-    \n    int lower_bound(const T& value) const {\n        return static_cast<int>(std::lower_bound(_values.begin(),\
-    \ _values.end(), value) - _values.begin());\n    }\n\n    int upper_bound(const\
-    \ T& value) const {\n        return static_cast<int>(std::upper_bound(_values.begin(),\
-    \ _values.end(), value) - _values.begin());\n    }\n\n    bool contains(const\
-    \ T& value) const {\n        auto it = std::lower_bound(_values.begin(), _values.end(),\
-    \ value);\n        return it != _values.end() && *it == value;\n    }\n\n    const\
-    \ T& operator[](int index) const {\n        return _values.at(index);\n    }\n\
-    \n    const std::vector<T>& values() const {\n        return _values;\n    }\n\
-    \n    int size() const {\n        return static_cast<int>(_values.size());\n \
-    \   }\n\n    bool empty() const {\n        return _values.empty();\n    }\n};\n\
+    \n\n\n\n#line 6 \"utilities/compressor.hpp\"\n#include <functional>\n#include\
+    \ <initializer_list>\n#include <optional>\n#line 12 \"utilities/compressor.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\n\ntemplate <typename T, class Compare\
+    \ = std::less<T>>\nstruct Compressor {\n   private:\n    std::vector<T> _values;\n\
+    \    [[no_unique_address]] Compare _compare;\n    bool _built = true;\n\n   public:\n\
+    \    Compressor() = default;\n\n    explicit Compressor(Compare compare) : _compare(std::move(compare))\
+    \ {}\n\n    explicit Compressor(std::vector<T> values, Compare compare = Compare{})\n\
+    \        : _values(std::move(values)), _compare(std::move(compare)) {\n      \
+    \  build();\n    }\n\n    Compressor(std::initializer_list<T> values, Compare\
+    \ compare = Compare{})\n        : _values(values), _compare(std::move(compare))\
+    \ {\n        build();\n    }\n\n    template <typename Iterator>\n    Compressor(Iterator\
+    \ first, Iterator last, Compare compare = Compare{})\n        : _values(first,\
+    \ last), _compare(std::move(compare)) {\n        build();\n    }\n\n    void reserve(int\
+    \ n) {\n        assert(n >= 0);\n        _values.reserve(n);\n    }\n\n    void\
+    \ add(const T& value) {\n        _values.push_back(value);\n        _built = false;\n\
+    \    }\n\n    void build() {\n        std::sort(_values.begin(), _values.end(),\
+    \ _compare);\n        auto equivalent = [this](const T& a, const T& b) {\n   \
+    \         return !_compare(a, b) && !_compare(b, a);\n        };\n        _values.erase(std::unique(_values.begin(),\
+    \ _values.end(), equivalent), _values.end());\n        _built = true;\n    }\n\
+    \n    std::optional<int> get_if(const T& value) const {\n        const int i =\
+    \ lower_bound(value);\n        if (i == size() || _compare(value, _values[i]))\
+    \ return std::nullopt;\n        return i;\n    }\n\n    int get(const T& value)\
+    \ const {\n        auto index = get_if(value);\n        if (!index) throw std::out_of_range(\"\
+    value is not contained in Compressor\");\n        return *index;\n    }\n\n  \
+    \  std::vector<int> compress(const std::vector<T>& values) const {\n        assert(_built);\n\
+    \        std::vector<int> result;\n        result.reserve(values.size());\n  \
+    \      for (const T& value : values) result.push_back(get(value));\n        return\
+    \ result;\n    }\n\n    int lower_bound(const T& value) const {\n        assert(_built);\n\
+    \        auto it = std::lower_bound(_values.begin(), _values.end(), value, _compare);\n\
+    \        return static_cast<int>(it - _values.begin());\n    }\n\n    int upper_bound(const\
+    \ T& value) const {\n        assert(_built);\n        auto it = std::upper_bound(_values.begin(),\
+    \ _values.end(), value, _compare);\n        return static_cast<int>(it - _values.begin());\n\
+    \    }\n\n    bool contains(const T& value) const {\n        return get_if(value).has_value();\n\
+    \    }\n\n    typename std::vector<T>::const_reference operator[](int index) const\
+    \ {\n        assert(_built);\n        return _values.at(index);\n    }\n\n   \
+    \ const std::vector<T>& values() const {\n        assert(_built);\n        return\
+    \ _values;\n    }\n\n    int size() const {\n        return static_cast<int>(_values.size());\n\
+    \    }\n\n    bool empty() const {\n        return _values.empty();\n    }\n};\n\
     \n}  // namespace utilities\n}  // namespace m1une\n\n\n#line 1 \"utilities/y_combinator.hpp\"\
     \n\n\n\n#line 6 \"utilities/y_combinator.hpp\"\n\nnamespace m1une {\nnamespace\
     \ utilities {\n\ntemplate <typename F>\nstruct YCombinator {\n   private:\n  \
@@ -399,7 +413,7 @@ data:
   isVerificationFile: true
   path: verify/utilities/extra_utilities.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/utilities/extra_utilities.test.cpp

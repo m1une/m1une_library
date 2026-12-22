@@ -8,6 +8,9 @@ data:
     path: monoid/concept.hpp
     title: Monoid Concept
   - icon: ':heavy_check_mark:'
+    path: monoid/or.hpp
+    title: Bitwise OR Monoid
+  - icon: ':heavy_check_mark:'
     path: utilities/fast_io.hpp
     title: Fast IO
   _extendedRequiredBy: []
@@ -22,29 +25,36 @@ data:
     - https://judge.yosupo.jp/problem/point_set_range_composite
   bundledCode: "#line 1 \"verify/ds/range_query/sqrt_decomposition.test.cpp\"\n#define\
     \ PROBLEM \"https://judge.yosupo.jp/problem/point_set_range_composite\"\n\n#line\
-    \ 1 \"ds/range_query/sqrt_decomposition.hpp\"\n\n\n\n#include <algorithm>\n#include\
-    \ <cassert>\n#include <cmath>\n#include <concepts>\n#include <utility>\n#include\
-    \ <vector>\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#line 5 \"monoid/concept.hpp\"\
-    \n\nnamespace m1une {\nnamespace monoid {\n\n// Concept to check if a type satisfies\
-    \ the requirements of a Monoid.\n// A Monoid must have a `value_type`, an identity\
-    \ element `id()`, and an associative binary operation `op()`.\ntemplate <typename\
-    \ M>\nconcept IsMonoid = requires(typename M::value_type a, typename M::value_type\
-    \ b) {\n    // 1. Must define `value_type`\n    typename M::value_type;\n\n  \
-    \  // 2. Must have a static method `id()` returning `value_type`\n    { M::id()\
-    \ } -> std::same_as<typename M::value_type>;\n\n    // 3. Must have a static method\
-    \ `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
-    \ M::value_type>;\n};\n\n// Concept for groups. A type satisfying this concept\
-    \ must also obey the group\n// laws; concepts can check the interface but not\
-    \ the algebraic properties.\ntemplate <typename M>\nconcept IsGroup = IsMonoid<M>\
-    \ && requires(typename M::value_type a) {\n    { M::inv(a) } -> std::same_as<typename\
-    \ M::value_type>;\n};\n\n// Concept for commutative groups. Commutativity is a\
-    \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
-    \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
-    \ namespace m1une\n\n\n#line 12 \"ds/range_query/sqrt_decomposition.hpp\"\n\n\
-    namespace m1une {\nnamespace ds {\n\n// Mutable square-root decomposition for\
-    \ point assignments and range products.\ntemplate <m1une::monoid::IsMonoid Monoid>\n\
-    struct SqrtDecomposition {\n    using T = typename Monoid::value_type;\n\n   private:\n\
-    \    int _n;\n    int _block_size;\n    int _block_count;\n    std::vector<T>\
+    \ 1 \"monoid/or.hpp\"\n\n\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid\
+    \ for bitwise OR (Range OR).\ntemplate <typename T>\nstruct Or {\n    using value_type\
+    \ = T;\n    static constexpr bool commutative = true;\n\n    // The identity element\
+    \ for bitwise OR is 0 (all bits 0).\n    static constexpr T id() {\n        return\
+    \ T(0);\n    }\n\n    // Returns the bitwise OR of a and b.\n    static constexpr\
+    \ T op(const T& a, const T& b) {\n        return a | b;\n    }\n};\n\n}  // namespace\
+    \ monoid\n}  // namespace m1une\n\n\n#line 4 \"verify/ds/range_query/sqrt_decomposition.test.cpp\"\
+    \n#include <type_traits>\n#line 1 \"ds/range_query/sqrt_decomposition.hpp\"\n\n\
+    \n\n#include <algorithm>\n#include <cassert>\n#include <cmath>\n#include <concepts>\n\
+    #include <utility>\n#include <vector>\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n\
+    #line 5 \"monoid/concept.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n//\
+    \ Concept to check if a type satisfies the requirements of a Monoid.\n// A Monoid\
+    \ must have a `value_type`, an identity element `id()`, and an associative binary\
+    \ operation `op()`.\ntemplate <typename M>\nconcept IsMonoid = requires(typename\
+    \ M::value_type a, typename M::value_type b) {\n    // 1. Must define `value_type`\n\
+    \    typename M::value_type;\n\n    // 2. Must have a static method `id()` returning\
+    \ `value_type`\n    { M::id() } -> std::same_as<typename M::value_type>;\n\n \
+    \   // 3. Must have a static method `op(a, b)` returning `value_type`\n    { M::op(a,\
+    \ b) } -> std::same_as<typename M::value_type>;\n};\n\n// Concept for groups.\
+    \ A type satisfying this concept must also obey the group\n// laws; concepts can\
+    \ check the interface but not the algebraic properties.\ntemplate <typename M>\n\
+    concept IsGroup = IsMonoid<M> && requires(typename M::value_type a) {\n    { M::inv(a)\
+    \ } -> std::same_as<typename M::value_type>;\n};\n\n// Concept for commutative\
+    \ groups. Commutativity is a semantic requirement and\n// cannot be checked by\
+    \ a C++ concept.\ntemplate <typename M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\
+    \n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 12 \"ds/range_query/sqrt_decomposition.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\n// Mutable square-root decomposition\
+    \ for point assignments and range products.\ntemplate <m1une::monoid::IsMonoid\
+    \ Monoid>\nstruct SqrtDecomposition {\n    using T = typename Monoid::value_type;\n\
+    \n   private:\n    int _n;\n    int _block_size;\n    int _block_count;\n    std::vector<T>\
     \ _values;\n    std::vector<T> _block_product;\n\n    template <class U>\n   \
     \ static T make_value(const U& value, int index) {\n        if constexpr (requires(U\
     \ x) { Monoid::make(x); }) {\n            return Monoid::make(value);\n      \
@@ -55,12 +65,12 @@ data:
     \ = 0;\n            _block_product.clear();\n            return;\n        }\n\
     \        _block_size = std::max(\n            1,\n            int(std::sqrt(static_cast<long\
     \ double>(_n)))\n        );\n        while (1LL * _block_size * _block_size <\
-    \ _n) ++_block_size;\n        _block_count = (_n + _block_size - 1) / _block_size;\n\
-    \        _block_product.assign(_block_count, Monoid::id());\n        for (int\
-    \ block = 0; block < _block_count; ++block) {\n            rebuild_block(block);\n\
-    \        }\n    }\n\n    void rebuild_block(int block) {\n        assert(0 <=\
-    \ block && block < _block_count);\n        int left = block * _block_size;\n \
-    \       int right = std::min(_n, left + _block_size);\n        T product = Monoid::id();\n\
+    \ _n) ++_block_size;\n        _block_count = 1 + (_n - 1) / _block_size;\n   \
+    \     _block_product.assign(_block_count, Monoid::id());\n        for (int block\
+    \ = 0; block < _block_count; ++block) {\n            rebuild_block(block);\n \
+    \       }\n    }\n\n    void rebuild_block(int block) {\n        assert(0 <= block\
+    \ && block < _block_count);\n        int left = block * _block_size;\n       \
+    \ int right = left + std::min(_n - left, _block_size);\n        T product = Monoid::id();\n\
     \        for (int index = left; index < right; ++index) {\n            product\
     \ = Monoid::op(product, _values[index]);\n        }\n        _block_product[block]\
     \ = std::move(product);\n    }\n\n   public:\n    SqrtDecomposition()\n      \
@@ -86,11 +96,12 @@ data:
     \ <= index && index < _n);\n        return index / _block_size;\n    }\n\n   \
     \ std::pair<int, int> block_range(int block) const {\n        assert(0 <= block\
     \ && block < _block_count);\n        int left = block * _block_size;\n       \
-    \ return {left, std::min(_n, left + _block_size)};\n    }\n\n    const std::vector<T>&\
-    \ values() const {\n        return _values;\n    }\n\n    const std::vector<T>&\
-    \ block_products() const {\n        return _block_product;\n    }\n\n    const\
-    \ T& get(int index) const {\n        assert(0 <= index && index < _n);\n     \
-    \   return _values[index];\n    }\n\n    const T& operator[](int index) const\
+    \ return {left, left + std::min(_n - left, _block_size)};\n    }\n\n    const\
+    \ std::vector<T>& values() const {\n        return _values;\n    }\n\n    const\
+    \ std::vector<T>& block_products() const {\n        return _block_product;\n \
+    \   }\n\n    typename std::vector<T>::const_reference get(int index) const {\n\
+    \        assert(0 <= index && index < _n);\n        return _values[index];\n \
+    \   }\n\n    typename std::vector<T>::const_reference operator[](int index) const\
     \ {\n        return get(index);\n    }\n\n    // Assigns one element and rebuilds\
     \ its block.\n    void set(int index, T value) {\n        assert(0 <= index &&\
     \ index < _n);\n        _values[index] = std::move(value);\n        rebuild_block(block_of(index));\n\
@@ -98,28 +109,28 @@ data:
     \ prod(int left, int right) const {\n        assert(0 <= left && left <= right\
     \ && right <= _n);\n        T result = Monoid::id();\n        while (left < right\
     \ && left % _block_size != 0) {\n            result = Monoid::op(result, _values[left++]);\n\
-    \        }\n        while (left + _block_size <= right) {\n            result\
+    \        }\n        while (_block_size <= right - left) {\n            result\
     \ = Monoid::op(\n                result,\n                _block_product[left\
     \ / _block_size]\n            );\n            left += _block_size;\n        }\n\
     \        while (left < right) {\n            result = Monoid::op(result, _values[left++]);\n\
     \        }\n        return result;\n    }\n\n    T all_prod() const {\n      \
     \  T result = Monoid::id();\n        for (const T& product : _block_product) {\n\
     \            result = Monoid::op(result, product);\n        }\n        return\
-    \ result;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 4\
-    \ \"verify/ds/range_query/sqrt_decomposition.test.cpp\"\n\n#line 6 \"verify/ds/range_query/sqrt_decomposition.test.cpp\"\
+    \ result;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 6\
+    \ \"verify/ds/range_query/sqrt_decomposition.test.cpp\"\n\n#line 8 \"verify/ds/range_query/sqrt_decomposition.test.cpp\"\
     \n#include <cstdint>\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
     \n#include <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n\
     #include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include\
-    \ <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n#include\
-    \ <type_traits>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line\
-    \ 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\n\
-    struct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience helpers\
-    \ in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\n\
-    // Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
-    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
-    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
-    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
-    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \ <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n#line\
+    \ 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
+    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
+    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
+    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
+    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
+    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -388,7 +399,7 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 10 \"verify/ds/range_query/sqrt_decomposition.test.cpp\"\n\n\
+    \ m1une\n\n\n#line 12 \"verify/ds/range_query/sqrt_decomposition.test.cpp\"\n\n\
     namespace {\n\nstruct Concat {\n    using value_type = std::string;\n\n    static\
     \ value_type id() {\n        return \"\";\n    }\n\n    static value_type op(const\
     \ value_type& first, const value_type& second) {\n        return first + second;\n\
@@ -424,58 +435,65 @@ data:
     \ expected;\n                for (int index = left; index < right; ++index) {\n\
     \                    expected += values[index];\n                }\n         \
     \       assert(blocks.prod(left, right) == expected);\n            }\n       \
-    \ }\n    }\n}\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_fixed();\n\
-    \    test_randomized();\n\n    int n, q;\n    fast_input >> n >> q;\n    std::vector<Affine::value_type>\
-    \ values(n);\n    for (auto& value : values) fast_input >> value.a >> value.b;\n\
-    \    m1une::ds::SqrtDecomposition<Affine> blocks(values);\n\n    while (q--) {\n\
-    \        int type;\n        fast_input >> type;\n        if (type == 0) {\n  \
-    \          int index;\n            Affine::value_type value;\n            fast_input\
-    \ >> index >> value.a >> value.b;\n            blocks.set(index, value);\n   \
-    \     } else {\n            int left, right;\n            long long x;\n     \
-    \       fast_input >> left >> right >> x;\n            auto function = blocks.prod(left,\
-    \ right);\n            fast_output << (function.a * x + function.b) % mod << '\\\
-    n';\n        }\n    }\n}\n"
+    \ }\n    }\n}\n\n}  // namespace\n\nint main() {\n    using namespace m1une;\n\
+    \    ds::SqrtDecomposition<monoid::Or<bool>> flags(std::vector<bool>{false, true});\n\
+    \    assert(!flags.get(0) && flags[1] && flags.all_prod());\n    flags.set(1,\
+    \ false);\n    assert(!flags.prod(0, 2));\n    static_assert(std::is_same_v<decltype(ds::SqrtDecomposition<Concat>().get(0)),\
+    \ const std::string&>);\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ fast_output;\n\n    test_fixed();\n    test_randomized();\n\n    int n, q;\n\
+    \    fast_input >> n >> q;\n    std::vector<Affine::value_type> values(n);\n \
+    \   for (auto& value : values) fast_input >> value.a >> value.b;\n    m1une::ds::SqrtDecomposition<Affine>\
+    \ blocks(values);\n\n    while (q--) {\n        int type;\n        fast_input\
+    \ >> type;\n        if (type == 0) {\n            int index;\n            Affine::value_type\
+    \ value;\n            fast_input >> index >> value.a >> value.b;\n           \
+    \ blocks.set(index, value);\n        } else {\n            int left, right;\n\
+    \            long long x;\n            fast_input >> left >> right >> x;\n   \
+    \         auto function = blocks.prod(left, right);\n            fast_output <<\
+    \ (function.a * x + function.b) % mod << '\\n';\n        }\n    }\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/point_set_range_composite\"\
-    \n\n#include \"../../../ds/range_query/sqrt_decomposition.hpp\"\n\n#include <cassert>\n\
-    #include <cstdint>\n#include \"../../../utilities/fast_io.hpp\"\n#include <string>\n\
-    #include <vector>\n\nnamespace {\n\nstruct Concat {\n    using value_type = std::string;\n\
-    \n    static value_type id() {\n        return \"\";\n    }\n\n    static value_type\
-    \ op(const value_type& first, const value_type& second) {\n        return first\
-    \ + second;\n    }\n};\n\nconstexpr long long mod = 998244353;\n\nstruct Affine\
-    \ {\n    struct value_type {\n        long long a;\n        long long b;\n   \
-    \ };\n\n    static value_type id() {\n        return value_type{1, 0};\n    }\n\
-    \n    static value_type op(const value_type& first, const value_type& second)\
-    \ {\n        return value_type{\n            second.a * first.a % mod,\n     \
-    \       (second.a * first.b + second.b) % mod,\n        };\n    }\n};\n\nvoid\
-    \ test_fixed() {\n    m1une::ds::SqrtDecomposition<Concat> empty;\n    assert(empty.empty());\n\
-    \    assert(empty.prod(0, 0).empty());\n\n    std::vector<std::string> values\
-    \ = {\"a\", \"b\", \"c\", \"d\", \"e\"};\n    m1une::ds::SqrtDecomposition<Concat>\
-    \ blocks(values);\n    assert(blocks.prod(0, 5) == \"abcde\");\n    assert(blocks.prod(1,\
-    \ 4) == \"bcd\");\n    blocks.set(2, \"x\");\n    assert(blocks.prod(0, 5) ==\
-    \ \"abxde\");\n    assert(blocks.all_prod() == \"abxde\");\n\n    for (int block\
-    \ = 0; block < blocks.block_count(); ++block) {\n        auto range = blocks.block_range(block);\n\
-    \        std::string expected;\n        for (int index = range.first; index <\
-    \ range.second; ++index) {\n            expected += blocks[index];\n         \
-    \   assert(blocks.block_of(index) == block);\n        }\n        assert(blocks.block_products()[block]\
-    \ == expected);\n    }\n}\n\nvoid test_randomized() {\n    std::uint64_t state\
-    \ = 701;\n    auto random = [&state]() {\n        state ^= state << 7;\n     \
-    \   state ^= state >> 9;\n        return state;\n    };\n\n    for (int trial\
-    \ = 0; trial < 2000; ++trial) {\n        int size = int(random() % 180);\n   \
-    \     std::vector<std::string> values(size);\n        for (std::string& value\
-    \ : values) {\n            value = char('a' + random() % 5);\n        }\n    \
-    \    m1une::ds::SqrtDecomposition<Concat> blocks(values);\n\n        for (int\
-    \ operation = 0; operation < 300; ++operation) {\n            if (size != 0 &&\
-    \ random() % 3 == 0) {\n                int index = int(random() % size);\n  \
-    \              std::string value(1, char('a' + random() % 5));\n             \
-    \   values[index] = value;\n                blocks.set(index, value);\n      \
-    \      } else {\n                int left = int(random() % (size + 1));\n    \
-    \            int right = int(random() % (size + 1));\n                if (right\
-    \ < left) std::swap(left, right);\n                std::string expected;\n   \
-    \             for (int index = left; index < right; ++index) {\n             \
-    \       expected += values[index];\n                }\n                assert(blocks.prod(left,\
-    \ right) == expected);\n            }\n        }\n    }\n}\n\n}  // namespace\n\
-    \nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \n\n#include \"../../../monoid/or.hpp\"\n#include <type_traits>\n#include \"../../../ds/range_query/sqrt_decomposition.hpp\"\
+    \n\n#include <cassert>\n#include <cstdint>\n#include \"../../../utilities/fast_io.hpp\"\
+    \n#include <string>\n#include <vector>\n\nnamespace {\n\nstruct Concat {\n   \
+    \ using value_type = std::string;\n\n    static value_type id() {\n        return\
+    \ \"\";\n    }\n\n    static value_type op(const value_type& first, const value_type&\
+    \ second) {\n        return first + second;\n    }\n};\n\nconstexpr long long\
+    \ mod = 998244353;\n\nstruct Affine {\n    struct value_type {\n        long long\
+    \ a;\n        long long b;\n    };\n\n    static value_type id() {\n        return\
+    \ value_type{1, 0};\n    }\n\n    static value_type op(const value_type& first,\
+    \ const value_type& second) {\n        return value_type{\n            second.a\
+    \ * first.a % mod,\n            (second.a * first.b + second.b) % mod,\n     \
+    \   };\n    }\n};\n\nvoid test_fixed() {\n    m1une::ds::SqrtDecomposition<Concat>\
+    \ empty;\n    assert(empty.empty());\n    assert(empty.prod(0, 0).empty());\n\n\
+    \    std::vector<std::string> values = {\"a\", \"b\", \"c\", \"d\", \"e\"};\n\
+    \    m1une::ds::SqrtDecomposition<Concat> blocks(values);\n    assert(blocks.prod(0,\
+    \ 5) == \"abcde\");\n    assert(blocks.prod(1, 4) == \"bcd\");\n    blocks.set(2,\
+    \ \"x\");\n    assert(blocks.prod(0, 5) == \"abxde\");\n    assert(blocks.all_prod()\
+    \ == \"abxde\");\n\n    for (int block = 0; block < blocks.block_count(); ++block)\
+    \ {\n        auto range = blocks.block_range(block);\n        std::string expected;\n\
+    \        for (int index = range.first; index < range.second; ++index) {\n    \
+    \        expected += blocks[index];\n            assert(blocks.block_of(index)\
+    \ == block);\n        }\n        assert(blocks.block_products()[block] == expected);\n\
+    \    }\n}\n\nvoid test_randomized() {\n    std::uint64_t state = 701;\n    auto\
+    \ random = [&state]() {\n        state ^= state << 7;\n        state ^= state\
+    \ >> 9;\n        return state;\n    };\n\n    for (int trial = 0; trial < 2000;\
+    \ ++trial) {\n        int size = int(random() % 180);\n        std::vector<std::string>\
+    \ values(size);\n        for (std::string& value : values) {\n            value\
+    \ = char('a' + random() % 5);\n        }\n        m1une::ds::SqrtDecomposition<Concat>\
+    \ blocks(values);\n\n        for (int operation = 0; operation < 300; ++operation)\
+    \ {\n            if (size != 0 && random() % 3 == 0) {\n                int index\
+    \ = int(random() % size);\n                std::string value(1, char('a' + random()\
+    \ % 5));\n                values[index] = value;\n                blocks.set(index,\
+    \ value);\n            } else {\n                int left = int(random() % (size\
+    \ + 1));\n                int right = int(random() % (size + 1));\n          \
+    \      if (right < left) std::swap(left, right);\n                std::string\
+    \ expected;\n                for (int index = left; index < right; ++index) {\n\
+    \                    expected += values[index];\n                }\n         \
+    \       assert(blocks.prod(left, right) == expected);\n            }\n       \
+    \ }\n    }\n}\n\n}  // namespace\n\nint main() {\n    using namespace m1une;\n\
+    \    ds::SqrtDecomposition<monoid::Or<bool>> flags(std::vector<bool>{false, true});\n\
+    \    assert(!flags.get(0) && flags[1] && flags.all_prod());\n    flags.set(1,\
+    \ false);\n    assert(!flags.prod(0, 2));\n    static_assert(std::is_same_v<decltype(ds::SqrtDecomposition<Concat>().get(0)),\
+    \ const std::string&>);\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n    test_fixed();\n    test_randomized();\n\n    int n, q;\n\
     \    fast_input >> n >> q;\n    std::vector<Affine::value_type> values(n);\n \
     \   for (auto& value : values) fast_input >> value.a >> value.b;\n    m1une::ds::SqrtDecomposition<Affine>\
@@ -487,13 +505,14 @@ data:
     \         auto function = blocks.prod(left, right);\n            fast_output <<\
     \ (function.a * x + function.b) % mod << '\\n';\n        }\n    }\n}\n"
   dependsOn:
+  - monoid/or.hpp
   - ds/range_query/sqrt_decomposition.hpp
   - monoid/concept.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/ds/range_query/sqrt_decomposition.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/sqrt_decomposition.test.cpp

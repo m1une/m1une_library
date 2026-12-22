@@ -7025,8 +7025,9 @@ data:
     \ T>\nstruct common_type<F, m1une::math::Rational<T>> {\n    using type = long\
     \ double;\n};\n\n}  // namespace std\n\n\n#line 1 \"math/matrix/linear_algebra.hpp\"\
     \n\n\n\n#line 7 \"math/matrix/linear_algebra.hpp\"\n\n#line 1 \"math/matrix/matrix.hpp\"\
-    \n\n\n\n#line 9 \"math/matrix/matrix.hpp\"\n\nnamespace m1une {\nnamespace matrix\
-    \ {\n\ntemplate <class T>\nclass Matrix {\n   private:\n    int _rows;\n    int\
+    \n\n\n\n#line 10 \"math/matrix/matrix.hpp\"\n\nnamespace m1une {\nnamespace matrix\
+    \ {\n\ntemplate <class T>\nclass Matrix {\n   private:\n    static_assert(!std::is_same_v<T,\
+    \ bool>, \"Use BitMatrix for matrices over GF(2)\");\n    int _rows;\n    int\
     \ _cols;\n    std::vector<T> _data;\n\n    static std::size_t storage_size(int\
     \ rows, int cols) {\n        assert(rows >= 0);\n        assert(cols >= 0);\n\
     \        return std::size_t(rows) * std::size_t(cols);\n    }\n\n   public:\n\
@@ -7822,7 +7823,7 @@ data:
   isVerificationFile: true
   path: verify/geometry/rational.test.cpp
   requiredBy: []
-  timestamp: '2026-12-22 20:41:11+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/geometry/rational.test.cpp

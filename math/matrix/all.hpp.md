@@ -47,15 +47,17 @@ data:
   bundledCode: "#line 1 \"math/matrix/all.hpp\"\n\n\n\n#line 1 \"math/matrix/adjugate.hpp\"\
     \n\n\n\n#include <cassert>\n#include <vector>\n\n#line 1 \"math/matrix/matrix.hpp\"\
     \n\n\n\n#line 5 \"math/matrix/matrix.hpp\"\n#include <cstddef>\n#include <cstdint>\n\
-    #include <utility>\n#line 9 \"math/matrix/matrix.hpp\"\n\nnamespace m1une {\n\
-    namespace matrix {\n\ntemplate <class T>\nclass Matrix {\n   private:\n    int\
-    \ _rows;\n    int _cols;\n    std::vector<T> _data;\n\n    static std::size_t\
-    \ storage_size(int rows, int cols) {\n        assert(rows >= 0);\n        assert(cols\
-    \ >= 0);\n        return std::size_t(rows) * std::size_t(cols);\n    }\n\n   public:\n\
-    \    using value_type = T;\n\n    Matrix() : _rows(0), _cols(0) {}\n\n    Matrix(int\
-    \ rows, int cols, const T& value = T())\n        : _rows(rows), _cols(cols), _data(storage_size(rows,\
-    \ cols), value) {}\n\n    Matrix(int rows, int cols, std::vector<T> values)\n\
-    \        : _rows(rows), _cols(cols), _data(std::move(values)) {\n        assert(rows\
+    #include <type_traits>\n#include <utility>\n#line 10 \"math/matrix/matrix.hpp\"\
+    \n\nnamespace m1une {\nnamespace matrix {\n\ntemplate <class T>\nclass Matrix\
+    \ {\n   private:\n    static_assert(!std::is_same_v<T, bool>, \"Use BitMatrix\
+    \ for matrices over GF(2)\");\n    int _rows;\n    int _cols;\n    std::vector<T>\
+    \ _data;\n\n    static std::size_t storage_size(int rows, int cols) {\n      \
+    \  assert(rows >= 0);\n        assert(cols >= 0);\n        return std::size_t(rows)\
+    \ * std::size_t(cols);\n    }\n\n   public:\n    using value_type = T;\n\n   \
+    \ Matrix() : _rows(0), _cols(0) {}\n\n    Matrix(int rows, int cols, const T&\
+    \ value = T())\n        : _rows(rows), _cols(cols), _data(storage_size(rows, cols),\
+    \ value) {}\n\n    Matrix(int rows, int cols, std::vector<T> values)\n       \
+    \ : _rows(rows), _cols(cols), _data(std::move(values)) {\n        assert(rows\
     \ >= 0);\n        assert(cols >= 0);\n        assert(_data.size() == std::size_t(rows)\
     \ * std::size_t(cols));\n    }\n\n    explicit Matrix(const std::vector<std::vector<T>>&\
     \ values)\n        : _rows(int(values.size())), _cols(values.empty() ? 0 : int(values[0].size())),\n\
@@ -177,12 +179,12 @@ data:
     \n\nnamespace m1une {\nnamespace matrix {\n\nclass BitMatrix {\n   private:\n\
     \    int _rows;\n    int _cols;\n    int _blocks;\n    std::vector<std::uint64_t>\
     \ _data;\n\n    static int block_count(int cols) {\n        assert(cols >= 0);\n\
-    \        return (cols + 63) / 64;\n    }\n\n    static std::size_t storage_size(int\
-    \ rows, int blocks) {\n        assert(rows >= 0);\n        return std::size_t(rows)\
-    \ * std::size_t(blocks);\n    }\n\n    std::size_t word_index(int row, int col)\
-    \ const {\n        assert(0 <= row && row < _rows);\n        assert(0 <= col &&\
-    \ col < _cols);\n        return std::size_t(row) * std::size_t(_blocks) +\n  \
-    \             std::size_t(col / 64);\n    }\n\n    std::uint64_t trailing_mask()\
+    \        return cols / 64 + (cols % 64 != 0);\n    }\n\n    static std::size_t\
+    \ storage_size(int rows, int blocks) {\n        assert(rows >= 0);\n        return\
+    \ std::size_t(rows) * std::size_t(blocks);\n    }\n\n    std::size_t word_index(int\
+    \ row, int col) const {\n        assert(0 <= row && row < _rows);\n        assert(0\
+    \ <= col && col < _cols);\n        return std::size_t(row) * std::size_t(_blocks)\
+    \ +\n               std::size_t(col / 64);\n    }\n\n    std::uint64_t trailing_mask()\
     \ const {\n        if ((_cols & 63) == 0) return ~std::uint64_t(0);\n        return\
     \ (std::uint64_t(1) << (_cols & 63)) - 1;\n    }\n\n   public:\n    class BitReference\
     \ {\n       private:\n        std::uint64_t* word;\n        std::uint64_t mask;\n\
@@ -399,19 +401,19 @@ data:
     \ -=\n                    factor * polynomial[std::size_t(row)][std::size_t(degree)];\n\
     \            }\n        }\n    }\n    return polynomial[std::size_t(size)];\n\
     }\n\n}  // namespace matrix\n}  // namespace m1une\n\n\n#line 1 \"math/matrix/determinant_mod.hpp\"\
-    \n\n\n\n#line 6 \"math/matrix/determinant_mod.hpp\"\n#include <type_traits>\n\n\
-    #line 9 \"math/matrix/determinant_mod.hpp\"\n\nnamespace m1une {\nnamespace matrix\
-    \ {\n\nnamespace detail {\n\ninline std::uint64_t determinant_multiply_mod(std::uint64_t\
-    \ lhs,\n                                              std::uint64_t rhs,\n   \
-    \                                           std::uint64_t modulus) {\n    return\
-    \ std::uint64_t(static_cast<unsigned __int128>(lhs) * rhs % modulus);\n}\n\ninline\
-    \ std::uint64_t determinant_subtract_product_mod(\n    std::uint64_t value, std::uint64_t\
-    \ lhs, std::uint64_t rhs,\n    std::uint64_t modulus) {\n    const std::uint64_t\
-    \ product = determinant_multiply_mod(lhs, rhs, modulus);\n    return std::uint64_t((static_cast<unsigned\
-    \ __int128>(value) + modulus - product) %\n                         modulus);\n\
-    }\n\ninline std::uint64_t determinant_add_products_mod(\n    std::uint64_t first_lhs,\
-    \ std::uint64_t first_rhs,\n    std::uint64_t second_lhs, std::uint64_t second_rhs,\n\
-    \    std::uint64_t modulus) {\n    const std::uint64_t first =\n        determinant_multiply_mod(first_lhs,\
+    \n\n\n\n#line 7 \"math/matrix/determinant_mod.hpp\"\n\n#line 9 \"math/matrix/determinant_mod.hpp\"\
+    \n\nnamespace m1une {\nnamespace matrix {\n\nnamespace detail {\n\ninline std::uint64_t\
+    \ determinant_multiply_mod(std::uint64_t lhs,\n                              \
+    \                std::uint64_t rhs,\n                                        \
+    \      std::uint64_t modulus) {\n    return std::uint64_t(static_cast<unsigned\
+    \ __int128>(lhs) * rhs % modulus);\n}\n\ninline std::uint64_t determinant_subtract_product_mod(\n\
+    \    std::uint64_t value, std::uint64_t lhs, std::uint64_t rhs,\n    std::uint64_t\
+    \ modulus) {\n    const std::uint64_t product = determinant_multiply_mod(lhs,\
+    \ rhs, modulus);\n    return std::uint64_t((static_cast<unsigned __int128>(value)\
+    \ + modulus - product) %\n                         modulus);\n}\n\ninline std::uint64_t\
+    \ determinant_add_products_mod(\n    std::uint64_t first_lhs, std::uint64_t first_rhs,\n\
+    \    std::uint64_t second_lhs, std::uint64_t second_rhs,\n    std::uint64_t modulus)\
+    \ {\n    const std::uint64_t first =\n        determinant_multiply_mod(first_lhs,\
     \ first_rhs, modulus);\n    const std::uint64_t second =\n        determinant_multiply_mod(second_lhs,\
     \ second_rhs, modulus);\n    return std::uint64_t((static_cast<unsigned __int128>(first)\
     \ + second) % modulus);\n}\n\ntemplate <class Integer>\nstd::uint64_t determinant_normalize(Integer\
@@ -722,7 +724,7 @@ data:
   path: math/matrix/all.hpp
   requiredBy:
   - math/all.hpp
-  timestamp: '2026-07-18 19:05:08+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/matrix/matrix.test.cpp

@@ -13,51 +13,52 @@ data:
     links: []
   bundledCode: "#line 1 \"ds/heap/double_ended_priority_queue.hpp\"\n\n\n\n#include\
     \ <bit>\n#include <cassert>\n#include <cstddef>\n#include <functional>\n#include\
-    \ <initializer_list>\n#include <utility>\n#include <vector>\n\nnamespace m1une\
-    \ {\nnamespace ds {\n\n// Min-max heap supporting access to both extremes of a\
-    \ total ordering.\ntemplate <class T, class Compare = std::less<T>>\nclass DoubleEndedPriorityQueue\
-    \ {\n   private:\n    std::vector<T> _values;\n    [[no_unique_address]] Compare\
-    \ _compare;\n\n    static std::size_t parent(std::size_t index) {\n        return\
-    \ (index - 1) / 2;\n    }\n\n    static std::size_t grandparent(std::size_t index)\
-    \ {\n        return (index - 3) / 4;\n    }\n\n    static bool is_min_level(std::size_t\
-    \ index) {\n        const int level = int(std::bit_width(index + 1)) - 1;\n  \
-    \      return level % 2 == 0;\n    }\n\n    void bubble_up_min(std::size_t index)\
-    \ {\n        while (index >= 3) {\n            const std::size_t ancestor = grandparent(index);\n\
-    \            if (!_compare(_values[index], _values[ancestor])) break;\n      \
-    \      std::swap(_values[index], _values[ancestor]);\n            index = ancestor;\n\
-    \        }\n    }\n\n    void bubble_up_max(std::size_t index) {\n        while\
-    \ (index >= 3) {\n            const std::size_t ancestor = grandparent(index);\n\
-    \            if (!_compare(_values[ancestor], _values[index])) break;\n      \
-    \      std::swap(_values[index], _values[ancestor]);\n            index = ancestor;\n\
-    \        }\n    }\n\n    std::size_t minimum_descendant(std::size_t index) const\
-    \ {\n        std::size_t result = _values.size();\n        const std::size_t first_child\
-    \ = index * 2 + 1;\n        const std::size_t first_grandchild = index * 4 + 3;\n\
-    \        for (std::size_t candidate = first_child;\n             candidate < _values.size()\
-    \ && candidate < first_child + 2;\n             candidate++) {\n            if\
-    \ (result == _values.size() ||\n                _compare(_values[candidate], _values[result]))\
-    \ {\n                result = candidate;\n            }\n        }\n        for\
-    \ (std::size_t candidate = first_grandchild;\n             candidate < _values.size()\
-    \ && candidate < first_grandchild + 4;\n             candidate++) {\n        \
-    \    if (result == _values.size() ||\n                _compare(_values[candidate],\
-    \ _values[result])) {\n                result = candidate;\n            }\n  \
-    \      }\n        return result;\n    }\n\n    std::size_t maximum_descendant(std::size_t\
+    \ <initializer_list>\n#include <type_traits>\n#include <utility>\n#include <vector>\n\
+    \nnamespace m1une {\nnamespace ds {\n\n// Min-max heap supporting access to both\
+    \ extremes of a total ordering.\ntemplate <class T, class Compare = std::less<T>>\n\
+    class DoubleEndedPriorityQueue {\n   private:\n    static_assert(!std::is_same_v<T,\
+    \ bool>, \"Use DoubleEndedPriorityQueue<char> for flags\");\n    std::vector<T>\
+    \ _values;\n    [[no_unique_address]] Compare _compare;\n\n    static std::size_t\
+    \ parent(std::size_t index) {\n        return (index - 1) / 2;\n    }\n\n    static\
+    \ std::size_t grandparent(std::size_t index) {\n        return (index - 3) / 4;\n\
+    \    }\n\n    static bool is_min_level(std::size_t index) {\n        const int\
+    \ level = int(std::bit_width(index + 1)) - 1;\n        return level % 2 == 0;\n\
+    \    }\n\n    void bubble_up_min(std::size_t index) {\n        while (index >=\
+    \ 3) {\n            const std::size_t ancestor = grandparent(index);\n       \
+    \     if (!_compare(_values[index], _values[ancestor])) break;\n            std::swap(_values[index],\
+    \ _values[ancestor]);\n            index = ancestor;\n        }\n    }\n\n   \
+    \ void bubble_up_max(std::size_t index) {\n        while (index >= 3) {\n    \
+    \        const std::size_t ancestor = grandparent(index);\n            if (!_compare(_values[ancestor],\
+    \ _values[index])) break;\n            std::swap(_values[index], _values[ancestor]);\n\
+    \            index = ancestor;\n        }\n    }\n\n    std::size_t minimum_descendant(std::size_t\
     \ index) const {\n        std::size_t result = _values.size();\n        const\
     \ std::size_t first_child = index * 2 + 1;\n        const std::size_t first_grandchild\
     \ = index * 4 + 3;\n        for (std::size_t candidate = first_child;\n      \
     \       candidate < _values.size() && candidate < first_child + 2;\n         \
     \    candidate++) {\n            if (result == _values.size() ||\n           \
-    \     _compare(_values[result], _values[candidate])) {\n                result\
+    \     _compare(_values[candidate], _values[result])) {\n                result\
     \ = candidate;\n            }\n        }\n        for (std::size_t candidate =\
     \ first_grandchild;\n             candidate < _values.size() && candidate < first_grandchild\
     \ + 4;\n             candidate++) {\n            if (result == _values.size()\
-    \ ||\n                _compare(_values[result], _values[candidate])) {\n     \
+    \ ||\n                _compare(_values[candidate], _values[result])) {\n     \
     \           result = candidate;\n            }\n        }\n        return result;\n\
-    \    }\n\n    void trickle_down_min(std::size_t index) {\n        while (true)\
-    \ {\n            const std::size_t descendant = minimum_descendant(index);\n \
-    \           if (descendant == _values.size()) return;\n            if (parent(descendant)\
-    \ == index) {\n                if (_compare(_values[descendant], _values[index]))\
-    \ {\n                    std::swap(_values[descendant], _values[index]);\n   \
-    \             }\n                return;\n            }\n            if (!_compare(_values[descendant],\
+    \    }\n\n    std::size_t maximum_descendant(std::size_t index) const {\n    \
+    \    std::size_t result = _values.size();\n        const std::size_t first_child\
+    \ = index * 2 + 1;\n        const std::size_t first_grandchild = index * 4 + 3;\n\
+    \        for (std::size_t candidate = first_child;\n             candidate < _values.size()\
+    \ && candidate < first_child + 2;\n             candidate++) {\n            if\
+    \ (result == _values.size() ||\n                _compare(_values[result], _values[candidate]))\
+    \ {\n                result = candidate;\n            }\n        }\n        for\
+    \ (std::size_t candidate = first_grandchild;\n             candidate < _values.size()\
+    \ && candidate < first_grandchild + 4;\n             candidate++) {\n        \
+    \    if (result == _values.size() ||\n                _compare(_values[result],\
+    \ _values[candidate])) {\n                result = candidate;\n            }\n\
+    \        }\n        return result;\n    }\n\n    void trickle_down_min(std::size_t\
+    \ index) {\n        while (true) {\n            const std::size_t descendant =\
+    \ minimum_descendant(index);\n            if (descendant == _values.size()) return;\n\
+    \            if (parent(descendant) == index) {\n                if (_compare(_values[descendant],\
+    \ _values[index])) {\n                    std::swap(_values[descendant], _values[index]);\n\
+    \                }\n                return;\n            }\n            if (!_compare(_values[descendant],\
     \ _values[index])) return;\n            std::swap(_values[descendant], _values[index]);\n\
     \            const std::size_t descendant_parent = parent(descendant);\n     \
     \       if (_compare(_values[descendant_parent], _values[descendant])) {\n   \
@@ -114,51 +115,52 @@ data:
     \ Compare>;\n\n}  // namespace ds\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_DS_HEAP_DOUBLE_ENDED_PRIORITY_QUEUE_HPP\n#define M1UNE_DS_HEAP_DOUBLE_ENDED_PRIORITY_QUEUE_HPP\
     \ 1\n\n#include <bit>\n#include <cassert>\n#include <cstddef>\n#include <functional>\n\
-    #include <initializer_list>\n#include <utility>\n#include <vector>\n\nnamespace\
-    \ m1une {\nnamespace ds {\n\n// Min-max heap supporting access to both extremes\
-    \ of a total ordering.\ntemplate <class T, class Compare = std::less<T>>\nclass\
-    \ DoubleEndedPriorityQueue {\n   private:\n    std::vector<T> _values;\n    [[no_unique_address]]\
-    \ Compare _compare;\n\n    static std::size_t parent(std::size_t index) {\n  \
-    \      return (index - 1) / 2;\n    }\n\n    static std::size_t grandparent(std::size_t\
-    \ index) {\n        return (index - 3) / 4;\n    }\n\n    static bool is_min_level(std::size_t\
-    \ index) {\n        const int level = int(std::bit_width(index + 1)) - 1;\n  \
-    \      return level % 2 == 0;\n    }\n\n    void bubble_up_min(std::size_t index)\
-    \ {\n        while (index >= 3) {\n            const std::size_t ancestor = grandparent(index);\n\
-    \            if (!_compare(_values[index], _values[ancestor])) break;\n      \
-    \      std::swap(_values[index], _values[ancestor]);\n            index = ancestor;\n\
-    \        }\n    }\n\n    void bubble_up_max(std::size_t index) {\n        while\
-    \ (index >= 3) {\n            const std::size_t ancestor = grandparent(index);\n\
-    \            if (!_compare(_values[ancestor], _values[index])) break;\n      \
-    \      std::swap(_values[index], _values[ancestor]);\n            index = ancestor;\n\
-    \        }\n    }\n\n    std::size_t minimum_descendant(std::size_t index) const\
-    \ {\n        std::size_t result = _values.size();\n        const std::size_t first_child\
-    \ = index * 2 + 1;\n        const std::size_t first_grandchild = index * 4 + 3;\n\
-    \        for (std::size_t candidate = first_child;\n             candidate < _values.size()\
-    \ && candidate < first_child + 2;\n             candidate++) {\n            if\
-    \ (result == _values.size() ||\n                _compare(_values[candidate], _values[result]))\
-    \ {\n                result = candidate;\n            }\n        }\n        for\
-    \ (std::size_t candidate = first_grandchild;\n             candidate < _values.size()\
-    \ && candidate < first_grandchild + 4;\n             candidate++) {\n        \
-    \    if (result == _values.size() ||\n                _compare(_values[candidate],\
-    \ _values[result])) {\n                result = candidate;\n            }\n  \
-    \      }\n        return result;\n    }\n\n    std::size_t maximum_descendant(std::size_t\
+    #include <initializer_list>\n#include <type_traits>\n#include <utility>\n#include\
+    \ <vector>\n\nnamespace m1une {\nnamespace ds {\n\n// Min-max heap supporting\
+    \ access to both extremes of a total ordering.\ntemplate <class T, class Compare\
+    \ = std::less<T>>\nclass DoubleEndedPriorityQueue {\n   private:\n    static_assert(!std::is_same_v<T,\
+    \ bool>, \"Use DoubleEndedPriorityQueue<char> for flags\");\n    std::vector<T>\
+    \ _values;\n    [[no_unique_address]] Compare _compare;\n\n    static std::size_t\
+    \ parent(std::size_t index) {\n        return (index - 1) / 2;\n    }\n\n    static\
+    \ std::size_t grandparent(std::size_t index) {\n        return (index - 3) / 4;\n\
+    \    }\n\n    static bool is_min_level(std::size_t index) {\n        const int\
+    \ level = int(std::bit_width(index + 1)) - 1;\n        return level % 2 == 0;\n\
+    \    }\n\n    void bubble_up_min(std::size_t index) {\n        while (index >=\
+    \ 3) {\n            const std::size_t ancestor = grandparent(index);\n       \
+    \     if (!_compare(_values[index], _values[ancestor])) break;\n            std::swap(_values[index],\
+    \ _values[ancestor]);\n            index = ancestor;\n        }\n    }\n\n   \
+    \ void bubble_up_max(std::size_t index) {\n        while (index >= 3) {\n    \
+    \        const std::size_t ancestor = grandparent(index);\n            if (!_compare(_values[ancestor],\
+    \ _values[index])) break;\n            std::swap(_values[index], _values[ancestor]);\n\
+    \            index = ancestor;\n        }\n    }\n\n    std::size_t minimum_descendant(std::size_t\
     \ index) const {\n        std::size_t result = _values.size();\n        const\
     \ std::size_t first_child = index * 2 + 1;\n        const std::size_t first_grandchild\
     \ = index * 4 + 3;\n        for (std::size_t candidate = first_child;\n      \
     \       candidate < _values.size() && candidate < first_child + 2;\n         \
     \    candidate++) {\n            if (result == _values.size() ||\n           \
-    \     _compare(_values[result], _values[candidate])) {\n                result\
+    \     _compare(_values[candidate], _values[result])) {\n                result\
     \ = candidate;\n            }\n        }\n        for (std::size_t candidate =\
     \ first_grandchild;\n             candidate < _values.size() && candidate < first_grandchild\
     \ + 4;\n             candidate++) {\n            if (result == _values.size()\
-    \ ||\n                _compare(_values[result], _values[candidate])) {\n     \
+    \ ||\n                _compare(_values[candidate], _values[result])) {\n     \
     \           result = candidate;\n            }\n        }\n        return result;\n\
-    \    }\n\n    void trickle_down_min(std::size_t index) {\n        while (true)\
-    \ {\n            const std::size_t descendant = minimum_descendant(index);\n \
-    \           if (descendant == _values.size()) return;\n            if (parent(descendant)\
-    \ == index) {\n                if (_compare(_values[descendant], _values[index]))\
-    \ {\n                    std::swap(_values[descendant], _values[index]);\n   \
-    \             }\n                return;\n            }\n            if (!_compare(_values[descendant],\
+    \    }\n\n    std::size_t maximum_descendant(std::size_t index) const {\n    \
+    \    std::size_t result = _values.size();\n        const std::size_t first_child\
+    \ = index * 2 + 1;\n        const std::size_t first_grandchild = index * 4 + 3;\n\
+    \        for (std::size_t candidate = first_child;\n             candidate < _values.size()\
+    \ && candidate < first_child + 2;\n             candidate++) {\n            if\
+    \ (result == _values.size() ||\n                _compare(_values[result], _values[candidate]))\
+    \ {\n                result = candidate;\n            }\n        }\n        for\
+    \ (std::size_t candidate = first_grandchild;\n             candidate < _values.size()\
+    \ && candidate < first_grandchild + 4;\n             candidate++) {\n        \
+    \    if (result == _values.size() ||\n                _compare(_values[result],\
+    \ _values[candidate])) {\n                result = candidate;\n            }\n\
+    \        }\n        return result;\n    }\n\n    void trickle_down_min(std::size_t\
+    \ index) {\n        while (true) {\n            const std::size_t descendant =\
+    \ minimum_descendant(index);\n            if (descendant == _values.size()) return;\n\
+    \            if (parent(descendant) == index) {\n                if (_compare(_values[descendant],\
+    \ _values[index])) {\n                    std::swap(_values[descendant], _values[index]);\n\
+    \                }\n                return;\n            }\n            if (!_compare(_values[descendant],\
     \ _values[index])) return;\n            std::swap(_values[descendant], _values[index]);\n\
     \            const std::size_t descendant_parent = parent(descendant);\n     \
     \       if (_compare(_values[descendant_parent], _values[descendant])) {\n   \
@@ -217,7 +219,7 @@ data:
   isVerificationFile: false
   path: ds/heap/double_ended_priority_queue.hpp
   requiredBy: []
-  timestamp: '2026-07-13 05:54:43+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/heap/double_ended_priority_queue.test.cpp
@@ -236,7 +238,9 @@ Unlike an implementation made from two lazily synchronized heaps, this
 structure stores each element once and never accumulates stale entries. It uses
 $O(N)$ memory even if insertions and removals are interleaved for a long time.
 
-`MinMaxHeap<T, Compare>` is an alias for the same type.
+`MinMaxHeap<T, Compare>` is an alias for the same type. The heap requires
+ordinary element references for swapping and reading extrema. Use `char` for
+flags. `T = bool` is rejected at compile time.
 
 ## Ordering
 

@@ -146,11 +146,12 @@ data:
     \ math\n}  // namespace m1une\n\n\n#line 1 \"math/matrix/linear_algebra.hpp\"\n\
     \n\n\n#include <optional>\n#line 6 \"math/matrix/linear_algebra.hpp\"\n#include\
     \ <vector>\n\n#line 1 \"math/matrix/matrix.hpp\"\n\n\n\n#line 5 \"math/matrix/matrix.hpp\"\
-    \n#include <cstddef>\n#line 9 \"math/matrix/matrix.hpp\"\n\nnamespace m1une {\n\
-    namespace matrix {\n\ntemplate <class T>\nclass Matrix {\n   private:\n    int\
-    \ _rows;\n    int _cols;\n    std::vector<T> _data;\n\n    static std::size_t\
-    \ storage_size(int rows, int cols) {\n        assert(rows >= 0);\n        assert(cols\
-    \ >= 0);\n        return std::size_t(rows) * std::size_t(cols);\n    }\n\n   public:\n\
+    \n#include <cstddef>\n#line 10 \"math/matrix/matrix.hpp\"\n\nnamespace m1une {\n\
+    namespace matrix {\n\ntemplate <class T>\nclass Matrix {\n   private:\n    static_assert(!std::is_same_v<T,\
+    \ bool>, \"Use BitMatrix for matrices over GF(2)\");\n    int _rows;\n    int\
+    \ _cols;\n    std::vector<T> _data;\n\n    static std::size_t storage_size(int\
+    \ rows, int cols) {\n        assert(rows >= 0);\n        assert(cols >= 0);\n\
+    \        return std::size_t(rows) * std::size_t(cols);\n    }\n\n   public:\n\
     \    using value_type = T;\n\n    Matrix() : _rows(0), _cols(0) {}\n\n    Matrix(int\
     \ rows, int cols, const T& value = T())\n        : _rows(rows), _cols(cols), _data(storage_size(rows,\
     \ cols), value) {}\n\n    Matrix(int rows, int cols, std::vector<T> values)\n\
@@ -643,7 +644,7 @@ data:
   isVerificationFile: true
   path: verify/math/matrix/inverse_matrix.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/matrix/inverse_matrix.test.cpp

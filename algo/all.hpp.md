@@ -82,6 +82,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: algo/sequence/subset_sum.hpp
     title: Meet-in-the-Middle Subset Sum
+  - icon: ':heavy_check_mark:'
+    path: utilities/detail/bit_shift.hpp
+    title: utilities/detail/bit_shift.hpp
   _extendedRequiredBy: []
   _extendedVerifiedWith: []
   _isVerificationFailed: false
@@ -92,96 +95,103 @@ data:
   bundledCode: "#line 1 \"algo/all.hpp\"\n\n\n\n#line 1 \"algo/dp/all.hpp\"\n\n\n\n\
     #line 1 \"algo/dp/knapsack.hpp\"\n\n\n\n#include <algorithm>\n#include <bit>\n\
     #include <cassert>\n#include <cstddef>\n#include <deque>\n#include <limits>\n\
-    #include <vector>\n\nnamespace m1une {\nnamespace algo {\n\nnamespace internal\
-    \ {\n\nusing SubsetSumWord = unsigned long long;\n\ninline std::vector<SubsetSumWord>\
-    \ subset_sum_reachability_bits(\n    const std::vector<int>& weights,\n    int\
-    \ limit\n) {\n    assert(0 <= limit);\n    using Word = SubsetSumWord;\n    constexpr\
-    \ int word_bits = std::numeric_limits<Word>::digits;\n\n    const std::size_t\
-    \ bit_count = std::size_t(limit) + 1;\n    std::vector<Word> bits((bit_count +\
-    \ word_bits - 1) / word_bits, Word(0));\n    bits[0] = Word(1);\n\n    auto trim\
-    \ = [&]() {\n        const int extra = int(bit_count % word_bits);\n        if\
-    \ (extra != 0) {\n            bits.back() &= (Word(1) << extra) - Word(1);\n \
-    \       }\n    };\n\n    for (int weight : weights) {\n        assert(0 <= weight);\n\
-    \        if (weight == 0 || limit < weight) continue;\n\n        const std::size_t\
-    \ word_shift = std::size_t(weight / word_bits);\n        const int bit_shift =\
-    \ weight % word_bits;\n        for (std::size_t i = bits.size() - word_shift;\
-    \ i-- > 0;) {\n            const Word source = bits[i];\n            if (source\
-    \ == Word(0)) continue;\n            const std::size_t target = i + word_shift;\n\
-    \            bits[target] |= source << bit_shift;\n            if (bit_shift !=\
-    \ 0 && target + 1 < bits.size()) {\n                bits[target + 1] |= source\
-    \ >> (word_bits - bit_shift);\n            }\n        }\n        trim();\n   \
-    \ }\n    return bits;\n}\n\n}  // namespace internal\n\ninline std::vector<char>\
-    \ subset_sum_reachable(const std::vector<int>& weights, int limit) {\n    using\
-    \ Word = internal::SubsetSumWord;\n    constexpr int word_bits = std::numeric_limits<Word>::digits;\n\
-    \    const std::vector<Word> bits =\n        internal::subset_sum_reachability_bits(weights,\
-    \ limit);\n\n    std::vector<char> reachable(std::size_t(limit) + 1, 0);\n   \
-    \ for (int sum = 0; sum <= limit; ++sum) {\n        reachable[sum] = char((bits[std::size_t(sum\
-    \ / word_bits)] >> (sum % word_bits)) & Word(1));\n    }\n    return reachable;\n\
-    }\n\n// Returns the maximum subset sum not exceeding limit.\ninline int subset_sum_max_value(const\
-    \ std::vector<int>& weights, int limit) {\n    using Word = internal::SubsetSumWord;\n\
-    \    constexpr int word_bits = std::numeric_limits<Word>::digits;\n    const std::vector<Word>\
+    #include <type_traits>\n#include <utility>\n#include <vector>\n\n#line 1 \"utilities/detail/bit_shift.hpp\"\
+    \n\n\n\n#line 9 \"utilities/detail/bit_shift.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ utilities {\nnamespace detail {\n\n// Shift packed unsigned words in place.\
+    \ The caller masks the last word.\ntemplate <bool Merge, class Word>\nvoid shift_left_blocks(std::vector<Word>&\
+    \ blocks, int k) {\n    constexpr int width = std::numeric_limits<Word>::digits;\n\
+    \    assert(k >= 0);\n    const std::size_t offset = k / width;\n    const int\
+    \ shift = k % width;\n    assert(offset <= blocks.size());\n    // Descending\
+    \ writes preserve every source, including when offset == 0.\n    for (std::size_t\
+    \ i = blocks.size(); i > offset;) {\n        const std::size_t src = --i - offset;\n\
+    \        Word value = blocks[src] << shift;\n        if (shift && src) value |=\
+    \ blocks[src - 1] >> (width - shift);\n        if constexpr (Merge) blocks[i]\
+    \ |= value;\n        else blocks[i] = value;\n    }\n    if constexpr (!Merge)\
+    \ std::fill_n(blocks.begin(), offset, Word(0));\n}\n\n}  // namespace detail\n\
+    }  // namespace utilities\n}  // namespace m1une\n\n\n#line 15 \"algo/dp/knapsack.hpp\"\
+    \n\nnamespace m1une {\nnamespace algo {\n\nnamespace internal {\n\nusing SubsetSumWord\
+    \ = unsigned long long;\n\ninline std::vector<SubsetSumWord> subset_sum_reachability_bits(\n\
+    \    const std::vector<int>& weights,\n    int limit\n) {\n    assert(0 <= limit);\n\
+    \    using Word = SubsetSumWord;\n    constexpr int word_bits = std::numeric_limits<Word>::digits;\n\
+    \n    const std::size_t bit_count = std::size_t(limit) + 1;\n    std::vector<Word>\
+    \ bits((bit_count + word_bits - 1) / word_bits, Word(0));\n    bits[0] = Word(1);\n\
+    \n    auto trim = [&]() {\n        const int extra = int(bit_count % word_bits);\n\
+    \        if (extra != 0) {\n            bits.back() &= (Word(1) << extra) - Word(1);\n\
+    \        }\n    };\n\n    for (int weight : weights) {\n        assert(0 <= weight);\n\
+    \        if (weight == 0 || limit < weight) continue;\n\n        utilities::detail::shift_left_blocks<true>(bits,\
+    \ weight);\n        trim();\n    }\n    return bits;\n}\n\n}  // namespace internal\n\
+    \ninline std::vector<char> subset_sum_reachable(const std::vector<int>& weights,\
+    \ int limit) {\n    using Word = internal::SubsetSumWord;\n    constexpr int word_bits\
+    \ = std::numeric_limits<Word>::digits;\n    const std::vector<Word> bits =\n \
+    \       internal::subset_sum_reachability_bits(weights, limit);\n\n    std::vector<char>\
+    \ reachable(std::size_t(limit) + 1, 0);\n    for (std::size_t sum = 0; sum < reachable.size();\
+    \ ++sum) {\n        reachable[sum] = char((bits[sum / word_bits] >> (sum % word_bits))\
+    \ & Word(1));\n    }\n    return reachable;\n}\n\n// Returns the maximum subset\
+    \ sum not exceeding limit.\ninline int subset_sum_max_value(const std::vector<int>&\
+    \ weights, int limit) {\n    using Word = internal::SubsetSumWord;\n    constexpr\
+    \ int word_bits = std::numeric_limits<Word>::digits;\n    const std::vector<Word>\
     \ bits =\n        internal::subset_sum_reachability_bits(weights, limit);\n\n\
     \    for (std::size_t i = bits.size(); i-- > 0;) {\n        if (bits[i] != Word(0))\
     \ {\n            return int(i * word_bits + std::bit_width(bits[i]) - 1);\n  \
     \      }\n    }\n    return 0;\n}\n\ntemplate <typename Value = long long>\nstd::vector<Value>\
     \ zero_one_knapsack_max_value(\n    const std::vector<int>& weights,\n    const\
-    \ std::vector<Value>& values,\n    int capacity,\n    Value neg_inf = std::numeric_limits<Value>::lowest()\
-    \ / Value(4)\n) {\n    assert(weights.size() == values.size());\n    assert(0\
-    \ <= capacity);\n\n    std::vector<Value> dp(std::size_t(capacity) + 1, neg_inf);\n\
-    \    dp[0] = Value{};\n    for (std::size_t item = 0; item < weights.size(); ++item)\
+    \ std::vector<Value>& values,\n    int capacity,\n    [[maybe_unused]] Value neg_inf\
+    \ = std::numeric_limits<Value>::lowest() / Value(4)\n) {\n    assert(weights.size()\
+    \ == values.size());\n    assert(0 <= capacity);\n\n    // Every capacity admits\
+    \ the empty subset. No sentinel is needed.\n    std::vector<Value> dp(std::size_t(capacity)\
+    \ + 1, Value{});\n    for (std::size_t item = 0; item < weights.size(); ++item)\
     \ {\n        const int weight = weights[item];\n        assert(0 <= weight);\n\
-    \        for (int current = capacity; weight <= current; --current) {\n      \
-    \      if (dp[current - weight] == neg_inf) continue;\n            dp[current]\
-    \ = std::max(dp[current], dp[current - weight] + values[item]);\n        }\n \
-    \   }\n\n    for (int current = 1; current <= capacity; ++current) {\n       \
-    \ dp[current] = std::max(dp[current], dp[current - 1]);\n    }\n    return dp;\n\
+    \        if (!(Value{} < values[item])) continue;\n        for (int current =\
+    \ capacity; weight <= current; --current) {\n            dp[current] = std::max(dp[current],\
+    \ Value(dp[current - weight] + values[item]));\n        }\n    }\n    return dp;\n\
     }\n\ntemplate <typename Value = long long>\nstd::vector<Value> bounded_knapsack_max_value(\n\
     \    const std::vector<int>& weights,\n    const std::vector<Value>& values,\n\
-    \    const std::vector<int>& counts,\n    int capacity,\n    Value neg_inf = std::numeric_limits<Value>::lowest()\
-    \ / Value(4)\n) {\n    assert(weights.size() == values.size());\n    assert(weights.size()\
-    \ == counts.size());\n    assert(0 <= capacity);\n\n    std::vector<Value> dp(std::size_t(capacity)\
-    \ + 1, neg_inf);\n    dp[0] = Value{};\n\n    for (std::size_t item = 0; item\
-    \ < weights.size(); ++item) {\n        const int weight = weights[item];\n   \
-    \     const Value value = values[item];\n        const int count = counts[item];\n\
-    \        assert(0 <= weight);\n        assert(0 <= count);\n        if (count\
-    \ == 0) continue;\n\n        if (weight == 0) {\n            if (Value{} < value)\
-    \ {\n                const Value gain = value * Value(count);\n              \
-    \  for (Value& current : dp) {\n                    if (current != neg_inf) current\
-    \ += gain;\n                }\n            }\n            continue;\n        }\n\
-    \n        std::vector<Value> next = dp;\n        for (int residue = 0; residue\
-    \ < weight && residue <= capacity; ++residue) {\n            std::deque<int> indices;\n\
-    \            std::deque<Value> bases;\n            int k = 0;\n            for\
-    \ (int current = residue; current <= capacity; current += weight, ++k) {\n   \
-    \             if (dp[current] != neg_inf) {\n                    const Value base\
-    \ = dp[current] - Value(k) * value;\n                    while (!bases.empty()\
-    \ && bases.back() <= base) {\n                        bases.pop_back();\n    \
-    \                    indices.pop_back();\n                    }\n            \
-    \        bases.push_back(base);\n                    indices.push_back(k);\n \
-    \               }\n\n                while (!indices.empty() && indices.front()\
-    \ < k - count) {\n                    indices.pop_front();\n                 \
-    \   bases.pop_front();\n                }\n                if (!bases.empty())\
-    \ {\n                    next[current] = std::max(next[current], bases.front()\
-    \ + Value(k) * value);\n                }\n            }\n        }\n        dp.swap(next);\n\
-    \    }\n\n    for (int current = 1; current <= capacity; ++current) {\n      \
-    \  dp[current] = std::max(dp[current], dp[current - 1]);\n    }\n    return dp;\n\
+    \    const std::vector<int>& counts,\n    int capacity,\n    [[maybe_unused]]\
+    \ Value neg_inf = std::numeric_limits<Value>::lowest() / Value(4)\n) {\n    assert(weights.size()\
+    \ == values.size());\n    assert(weights.size() == counts.size());\n    assert(0\
+    \ <= capacity);\n\n    std::vector<Value> dp(std::size_t(capacity) + 1, Value{});\n\
+    \    std::deque<std::pair<int, Value>> candidates;\n    for (std::size_t item\
+    \ = 0; item < weights.size(); ++item) {\n        const int weight = weights[item],\
+    \ count = counts[item];\n        const Value value = values[item];\n        assert(0\
+    \ <= weight && 0 <= count);\n        if (count == 0 || capacity < weight || !(Value{}\
+    \ < value)) continue;\n\n        if (weight == 0) {\n            const Value gain\
+    \ = value * Value(count);\n            for (Value& current : dp) current += gain;\n\
+    \            continue;\n        }\n\n        for (int residue = 0; residue < weight;\
+    \ ++residue) {\n            candidates.clear();\n            for (int current\
+    \ = residue, k = 0;; current += weight, ++k) {\n                // Keep old dp\
+    \ entries in decreasing order of dp[j] - j * value.\n                // Evaluate\
+    \ only feasible gains, so even k * value need not fit.\n                auto score\
+    \ = [&](const auto& entry) -> Value {\n                    return entry.second\
+    \ + Value(k - entry.first) * value;\n                };\n                if (!candidates.empty()\
+    \ && candidates.front().first < k - count) {\n                    candidates.pop_front();\n\
+    \                }\n                while (!candidates.empty() && score(candidates.back())\
+    \ <= dp[current]) {\n                    candidates.pop_back();\n            \
+    \    }\n                candidates.emplace_back(k, dp[current]);\n           \
+    \     dp[current] = score(candidates.front());\n                if (capacity -\
+    \ current < weight) break;\n            }\n        }\n    }\n    return dp;\n\
     }\n\ntemplate <typename Weight = long long>\nstd::vector<Weight> zero_one_knapsack_min_weight_for_value(\n\
     \    const std::vector<Weight>& weights,\n    const std::vector<int>& values,\n\
     \    int value_limit,\n    Weight inf = std::numeric_limits<Weight>::max() / Weight(4)\n\
     ) {\n    assert(weights.size() == values.size());\n    assert(0 <= value_limit);\n\
-    \n    std::vector<Weight> dp(std::size_t(value_limit) + 1, inf);\n    dp[0] =\
-    \ Weight{};\n    for (std::size_t item = 0; item < weights.size(); ++item) {\n\
-    \        assert(Weight{} <= weights[item]);\n        assert(0 <= values[item]);\n\
-    \        for (int value = value_limit; values[item] <= value; --value) {\n   \
-    \         if (dp[value - values[item]] == inf) continue;\n            dp[value]\
-    \ = std::min(dp[value], dp[value - values[item]] + weights[item]);\n        }\n\
-    \    }\n    return dp;\n}\n\n}  // namespace algo\n}  // namespace m1une\n\n\n\
-    #line 1 \"algo/dp/knuth_optimization.hpp\"\n\n\n\n#line 6 \"algo/dp/knuth_optimization.hpp\"\
-    \n#include <type_traits>\n#line 8 \"algo/dp/knuth_optimization.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace algo {\n\ntemplate <class T>\nstruct KnuthOptimizationResult\
-    \ {\n    std::vector<std::vector<T>> value;\n    std::vector<std::vector<int>>\
-    \ split;\n\n    T optimum() const {\n        return value[0].back();\n    }\n\
-    };\n\ntemplate <class IntervalCost>\nauto knuth_optimization(int element_count,\
-    \ IntervalCost interval_cost)\n    -> KnuthOptimizationResult<\n        std::decay_t<std::invoke_result_t<IntervalCost,\
+    \n    std::vector<Weight> dp(std::size_t(value_limit) + 1, inf);\n    // A valid\
+    \ cost can equal or exceed the caller's unreachable marker.\n    std::vector<char>\
+    \ reachable(dp.size());\n    reachable[0] = 1;\n    dp[0] = Weight{};\n    for\
+    \ (std::size_t item = 0; item < weights.size(); ++item) {\n        assert(Weight{}\
+    \ <= weights[item]);\n        assert(0 <= values[item]);\n        for (int value\
+    \ = value_limit; values[item] <= value; --value) {\n            const int from\
+    \ = value - values[item];\n            if (!reachable[from]) continue;\n     \
+    \       if constexpr (std::is_integral_v<Weight>) {\n                if (std::numeric_limits<Weight>::max()\
+    \ - dp[from] < weights[item]) continue;\n            }\n            const Weight\
+    \ cost = dp[from] + weights[item];\n            if (!reachable[value] || cost\
+    \ < dp[value]) {\n                dp[value] = cost;\n                reachable[value]\
+    \ = 1;\n            }\n        }\n    }\n    return dp;\n}\n\n}  // namespace\
+    \ algo\n}  // namespace m1une\n\n\n#line 1 \"algo/dp/knuth_optimization.hpp\"\n\
+    \n\n\n#line 8 \"algo/dp/knuth_optimization.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ algo {\n\ntemplate <class T>\nstruct KnuthOptimizationResult {\n    std::vector<std::vector<T>>\
+    \ value;\n    std::vector<std::vector<int>> split;\n\n    T optimum() const {\n\
+    \        return value[0].back();\n    }\n};\n\ntemplate <class IntervalCost>\n\
+    auto knuth_optimization(int element_count, IntervalCost interval_cost)\n    ->\
+    \ KnuthOptimizationResult<\n        std::decay_t<std::invoke_result_t<IntervalCost,\
     \ int, int>>> {\n    assert(element_count >= 0);\n    using T = std::decay_t<std::invoke_result_t<IntervalCost,\
     \ int, int>>;\n\n    KnuthOptimizationResult<T> result;\n    result.value.assign(element_count\
     \ + 1, std::vector<T>(element_count + 1, T()));\n    result.split.assign(element_count\
@@ -249,9 +259,8 @@ data:
     \    }\n    return result;\n}\n\n}  // namespace algo\n}  // namespace m1une\n\
     \n\n#line 1 \"algo/enumeration/permutation_lexicographical_order.hpp\"\n\n\n\n\
     #line 8 \"algo/enumeration/permutation_lexicographical_order.hpp\"\n#include <optional>\n\
-    #line 10 \"algo/enumeration/permutation_lexicographical_order.hpp\"\n#include\
-    \ <utility>\n#line 12 \"algo/enumeration/permutation_lexicographical_order.hpp\"\
-    \n\nnamespace m1une {\nnamespace algo {\n\nnamespace internal {\n\nstruct PermutationOrderFenwick\
+    #line 12 \"algo/enumeration/permutation_lexicographical_order.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace algo {\n\nnamespace internal {\n\nstruct PermutationOrderFenwick\
     \ {\n    std::vector<int> data;\n\n    explicit PermutationOrderFenwick(int size)\
     \ : data(size + 1) {}\n\n    void add(int index, int value) {\n        for (index++;\
     \ index < int(data.size()); index += index & -index) {\n            data[index]\
@@ -817,6 +826,7 @@ data:
   dependsOn:
   - algo/dp/all.hpp
   - algo/dp/knapsack.hpp
+  - utilities/detail/bit_shift.hpp
   - algo/dp/knuth_optimization.hpp
   - algo/enumeration/all.hpp
   - algo/enumeration/combination.hpp
@@ -845,7 +855,7 @@ data:
   isVerificationFile: false
   path: algo/all.hpp
   requiredBy: []
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: algo/all.hpp

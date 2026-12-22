@@ -307,96 +307,96 @@ data:
     \ {\nnamespace matrix {\n\nclass BitMatrix {\n   private:\n    int _rows;\n  \
     \  int _cols;\n    int _blocks;\n    std::vector<std::uint64_t> _data;\n\n   \
     \ static int block_count(int cols) {\n        assert(cols >= 0);\n        return\
-    \ (cols + 63) / 64;\n    }\n\n    static std::size_t storage_size(int rows, int\
-    \ blocks) {\n        assert(rows >= 0);\n        return std::size_t(rows) * std::size_t(blocks);\n\
-    \    }\n\n    std::size_t word_index(int row, int col) const {\n        assert(0\
-    \ <= row && row < _rows);\n        assert(0 <= col && col < _cols);\n        return\
-    \ std::size_t(row) * std::size_t(_blocks) +\n               std::size_t(col /\
-    \ 64);\n    }\n\n    std::uint64_t trailing_mask() const {\n        if ((_cols\
-    \ & 63) == 0) return ~std::uint64_t(0);\n        return (std::uint64_t(1) << (_cols\
-    \ & 63)) - 1;\n    }\n\n   public:\n    class BitReference {\n       private:\n\
-    \        std::uint64_t* word;\n        std::uint64_t mask;\n\n       public:\n\
-    \        BitReference(std::uint64_t& word_value, std::uint64_t mask_value)\n \
-    \           : word(&word_value), mask(mask_value) {}\n\n        operator bool()\
-    \ const {\n            return (*word & mask) != 0;\n        }\n\n        BitReference&\
-    \ operator=(bool value) {\n            if (value) {\n                *word |=\
-    \ mask;\n            } else {\n                *word &= ~mask;\n            }\n\
-    \            return *this;\n        }\n\n        BitReference& operator=(const\
-    \ BitReference& other) {\n            return *this = bool(other);\n        }\n\
-    \n        void flip() {\n            *word ^= mask;\n        }\n    };\n\n   \
-    \ class RowReference {\n       private:\n        BitMatrix* matrix;\n        int\
-    \ row;\n\n       public:\n        RowReference(BitMatrix& matrix_value, int row_value)\n\
-    \            : matrix(&matrix_value), row(row_value) {}\n\n        BitReference\
-    \ operator[](int col) const {\n            return (*matrix)(row, col);\n     \
-    \   }\n    };\n\n    class ConstRowReference {\n       private:\n        const\
-    \ BitMatrix* matrix;\n        int row;\n\n       public:\n        ConstRowReference(const\
-    \ BitMatrix& matrix_value, int row_value)\n            : matrix(&matrix_value),\
-    \ row(row_value) {}\n\n        bool operator[](int col) const {\n            return\
-    \ (*matrix)(row, col);\n        }\n    };\n\n    BitMatrix() : _rows(0), _cols(0),\
-    \ _blocks(0) {}\n\n    BitMatrix(int rows, int cols, bool value = false)\n   \
-    \     : _rows(rows),\n          _cols(cols),\n          _blocks(block_count(cols)),\n\
-    \          _data(\n              storage_size(rows, _blocks),\n              value\
-    \ ? ~std::uint64_t(0) : std::uint64_t(0)\n          ) {\n        assert(rows >=\
-    \ 0);\n        if (value && _blocks > 0) {\n            const std::uint64_t mask\
-    \ = trailing_mask();\n            for (int row = 0; row < _rows; row++) {\n  \
-    \              _data[\n                    std::size_t(row + 1) * std::size_t(_blocks)\
-    \ - 1\n                ] &= mask;\n            }\n        }\n    }\n\n    int\
-    \ rows() const {\n        return _rows;\n    }\n\n    int cols() const {\n   \
-    \     return _cols;\n    }\n\n    int blocks_per_row() const {\n        return\
-    \ _blocks;\n    }\n\n    bool empty() const {\n        return _rows == 0 || _cols\
-    \ == 0;\n    }\n\n    RowReference operator[](int row) {\n        assert(0 <=\
-    \ row && row < _rows);\n        return RowReference(*this, row);\n    }\n\n  \
-    \  ConstRowReference operator[](int row) const {\n        assert(0 <= row && row\
-    \ < _rows);\n        return ConstRowReference(*this, row);\n    }\n\n    BitReference\
-    \ operator()(int row, int col) {\n        const std::size_t index = word_index(row,\
-    \ col);\n        return BitReference(_data[index], std::uint64_t(1) << (col &\
-    \ 63));\n    }\n\n    bool operator()(int row, int col) const {\n        const\
-    \ std::size_t index = word_index(row, col);\n        return (_data[index] >> (col\
-    \ & 63)) & 1;\n    }\n\n    bool get(int row, int col) const {\n        return\
-    \ (*this)(row, col);\n    }\n\n    void set(int row, int col, bool value = true)\
-    \ {\n        (*this)(row, col) = value;\n    }\n\n    void reset(int row, int\
-    \ col) {\n        set(row, col, false);\n    }\n\n    void flip(int row, int col)\
-    \ {\n        (*this)(row, col).flip();\n    }\n\n    void clear() {\n        std::fill(_data.begin(),\
-    \ _data.end(), std::uint64_t(0));\n    }\n\n    void set_row(int row, std::string_view\
-    \ bits) {\n        assert(0 <= row && row < _rows);\n        assert(int(bits.size())\
-    \ == _cols);\n        const std::size_t offset =\n            std::size_t(row)\
-    \ * std::size_t(_blocks);\n        std::fill(\n            _data.begin() + std::ptrdiff_t(offset),\n\
-    \            _data.begin() + std::ptrdiff_t(offset + std::size_t(_blocks)),\n\
-    \            std::uint64_t(0)\n        );\n        for (int col = 0; col < _cols;\
-    \ col++) {\n            assert(bits[std::size_t(col)] == '0' || bits[std::size_t(col)]\
-    \ == '1');\n            if (bits[std::size_t(col)] == '1') set(row, col);\n  \
-    \      }\n    }\n\n    std::string row_string(int row) const {\n        assert(0\
-    \ <= row && row < _rows);\n        std::string result(std::size_t(_cols), '0');\n\
-    \        for (int col = 0; col < _cols; col++) {\n            if (get(row, col))\
-    \ result[std::size_t(col)] = '1';\n        }\n        return result;\n    }\n\n\
-    \    static BitMatrix identity(int size) {\n        assert(size >= 0);\n     \
-    \   BitMatrix result(size, size);\n        for (int index = 0; index < size; index++)\
-    \ result.set(index, index);\n        return result;\n    }\n\n    BitMatrix transposed()\
-    \ const {\n        BitMatrix result(_cols, _rows);\n        for (int row = 0;\
-    \ row < _rows; row++) {\n            for (int col = 0; col < _cols; col++) {\n\
-    \                if (get(row, col)) result.set(col, row);\n            }\n   \
-    \     }\n        return result;\n    }\n\n    void swap_rows(int first, int second)\
-    \ {\n        assert(0 <= first && first < _rows);\n        assert(0 <= second\
-    \ && second < _rows);\n        if (first == second) return;\n        const std::size_t\
-    \ first_offset =\n            std::size_t(first) * std::size_t(_blocks);\n   \
-    \     const std::size_t second_offset =\n            std::size_t(second) * std::size_t(_blocks);\n\
-    \        for (int block = 0; block < _blocks; block++) {\n            std::swap(\n\
-    \                _data[first_offset + std::size_t(block)],\n                _data[second_offset\
-    \ + std::size_t(block)]\n            );\n        }\n    }\n\n    void xor_rows(int\
-    \ target, int source, int first_col = 0) {\n        assert(0 <= target && target\
-    \ < _rows);\n        assert(0 <= source && source < _rows);\n        assert(0\
-    \ <= first_col && first_col <= _cols);\n        if (first_col == _cols) return;\n\
-    \        const std::size_t target_offset =\n            std::size_t(target) *\
-    \ std::size_t(_blocks);\n        const std::size_t source_offset =\n         \
-    \   std::size_t(source) * std::size_t(_blocks);\n        const int first_block\
-    \ = first_col / 64;\n        const int first_bit = first_col & 63;\n        if\
-    \ (first_bit != 0) {\n            const std::uint64_t mask = ~std::uint64_t(0)\
-    \ << first_bit;\n            _data[target_offset + std::size_t(first_block)] ^=\n\
-    \                _data[source_offset + std::size_t(first_block)] & mask;\n   \
-    \     } else {\n            _data[target_offset + std::size_t(first_block)] ^=\n\
-    \                _data[source_offset + std::size_t(first_block)];\n        }\n\
-    \        for (int block = first_block + 1; block < _blocks; block++) {\n     \
-    \       _data[target_offset + std::size_t(block)] ^=\n                _data[source_offset\
+    \ cols / 64 + (cols % 64 != 0);\n    }\n\n    static std::size_t storage_size(int\
+    \ rows, int blocks) {\n        assert(rows >= 0);\n        return std::size_t(rows)\
+    \ * std::size_t(blocks);\n    }\n\n    std::size_t word_index(int row, int col)\
+    \ const {\n        assert(0 <= row && row < _rows);\n        assert(0 <= col &&\
+    \ col < _cols);\n        return std::size_t(row) * std::size_t(_blocks) +\n  \
+    \             std::size_t(col / 64);\n    }\n\n    std::uint64_t trailing_mask()\
+    \ const {\n        if ((_cols & 63) == 0) return ~std::uint64_t(0);\n        return\
+    \ (std::uint64_t(1) << (_cols & 63)) - 1;\n    }\n\n   public:\n    class BitReference\
+    \ {\n       private:\n        std::uint64_t* word;\n        std::uint64_t mask;\n\
+    \n       public:\n        BitReference(std::uint64_t& word_value, std::uint64_t\
+    \ mask_value)\n            : word(&word_value), mask(mask_value) {}\n\n      \
+    \  operator bool() const {\n            return (*word & mask) != 0;\n        }\n\
+    \n        BitReference& operator=(bool value) {\n            if (value) {\n  \
+    \              *word |= mask;\n            } else {\n                *word &=\
+    \ ~mask;\n            }\n            return *this;\n        }\n\n        BitReference&\
+    \ operator=(const BitReference& other) {\n            return *this = bool(other);\n\
+    \        }\n\n        void flip() {\n            *word ^= mask;\n        }\n \
+    \   };\n\n    class RowReference {\n       private:\n        BitMatrix* matrix;\n\
+    \        int row;\n\n       public:\n        RowReference(BitMatrix& matrix_value,\
+    \ int row_value)\n            : matrix(&matrix_value), row(row_value) {}\n\n \
+    \       BitReference operator[](int col) const {\n            return (*matrix)(row,\
+    \ col);\n        }\n    };\n\n    class ConstRowReference {\n       private:\n\
+    \        const BitMatrix* matrix;\n        int row;\n\n       public:\n      \
+    \  ConstRowReference(const BitMatrix& matrix_value, int row_value)\n         \
+    \   : matrix(&matrix_value), row(row_value) {}\n\n        bool operator[](int\
+    \ col) const {\n            return (*matrix)(row, col);\n        }\n    };\n\n\
+    \    BitMatrix() : _rows(0), _cols(0), _blocks(0) {}\n\n    BitMatrix(int rows,\
+    \ int cols, bool value = false)\n        : _rows(rows),\n          _cols(cols),\n\
+    \          _blocks(block_count(cols)),\n          _data(\n              storage_size(rows,\
+    \ _blocks),\n              value ? ~std::uint64_t(0) : std::uint64_t(0)\n    \
+    \      ) {\n        assert(rows >= 0);\n        if (value && _blocks > 0) {\n\
+    \            const std::uint64_t mask = trailing_mask();\n            for (int\
+    \ row = 0; row < _rows; row++) {\n                _data[\n                   \
+    \ std::size_t(row + 1) * std::size_t(_blocks) - 1\n                ] &= mask;\n\
+    \            }\n        }\n    }\n\n    int rows() const {\n        return _rows;\n\
+    \    }\n\n    int cols() const {\n        return _cols;\n    }\n\n    int blocks_per_row()\
+    \ const {\n        return _blocks;\n    }\n\n    bool empty() const {\n      \
+    \  return _rows == 0 || _cols == 0;\n    }\n\n    RowReference operator[](int\
+    \ row) {\n        assert(0 <= row && row < _rows);\n        return RowReference(*this,\
+    \ row);\n    }\n\n    ConstRowReference operator[](int row) const {\n        assert(0\
+    \ <= row && row < _rows);\n        return ConstRowReference(*this, row);\n   \
+    \ }\n\n    BitReference operator()(int row, int col) {\n        const std::size_t\
+    \ index = word_index(row, col);\n        return BitReference(_data[index], std::uint64_t(1)\
+    \ << (col & 63));\n    }\n\n    bool operator()(int row, int col) const {\n  \
+    \      const std::size_t index = word_index(row, col);\n        return (_data[index]\
+    \ >> (col & 63)) & 1;\n    }\n\n    bool get(int row, int col) const {\n     \
+    \   return (*this)(row, col);\n    }\n\n    void set(int row, int col, bool value\
+    \ = true) {\n        (*this)(row, col) = value;\n    }\n\n    void reset(int row,\
+    \ int col) {\n        set(row, col, false);\n    }\n\n    void flip(int row, int\
+    \ col) {\n        (*this)(row, col).flip();\n    }\n\n    void clear() {\n   \
+    \     std::fill(_data.begin(), _data.end(), std::uint64_t(0));\n    }\n\n    void\
+    \ set_row(int row, std::string_view bits) {\n        assert(0 <= row && row <\
+    \ _rows);\n        assert(int(bits.size()) == _cols);\n        const std::size_t\
+    \ offset =\n            std::size_t(row) * std::size_t(_blocks);\n        std::fill(\n\
+    \            _data.begin() + std::ptrdiff_t(offset),\n            _data.begin()\
+    \ + std::ptrdiff_t(offset + std::size_t(_blocks)),\n            std::uint64_t(0)\n\
+    \        );\n        for (int col = 0; col < _cols; col++) {\n            assert(bits[std::size_t(col)]\
+    \ == '0' || bits[std::size_t(col)] == '1');\n            if (bits[std::size_t(col)]\
+    \ == '1') set(row, col);\n        }\n    }\n\n    std::string row_string(int row)\
+    \ const {\n        assert(0 <= row && row < _rows);\n        std::string result(std::size_t(_cols),\
+    \ '0');\n        for (int col = 0; col < _cols; col++) {\n            if (get(row,\
+    \ col)) result[std::size_t(col)] = '1';\n        }\n        return result;\n \
+    \   }\n\n    static BitMatrix identity(int size) {\n        assert(size >= 0);\n\
+    \        BitMatrix result(size, size);\n        for (int index = 0; index < size;\
+    \ index++) result.set(index, index);\n        return result;\n    }\n\n    BitMatrix\
+    \ transposed() const {\n        BitMatrix result(_cols, _rows);\n        for (int\
+    \ row = 0; row < _rows; row++) {\n            for (int col = 0; col < _cols; col++)\
+    \ {\n                if (get(row, col)) result.set(col, row);\n            }\n\
+    \        }\n        return result;\n    }\n\n    void swap_rows(int first, int\
+    \ second) {\n        assert(0 <= first && first < _rows);\n        assert(0 <=\
+    \ second && second < _rows);\n        if (first == second) return;\n        const\
+    \ std::size_t first_offset =\n            std::size_t(first) * std::size_t(_blocks);\n\
+    \        const std::size_t second_offset =\n            std::size_t(second) *\
+    \ std::size_t(_blocks);\n        for (int block = 0; block < _blocks; block++)\
+    \ {\n            std::swap(\n                _data[first_offset + std::size_t(block)],\n\
+    \                _data[second_offset + std::size_t(block)]\n            );\n \
+    \       }\n    }\n\n    void xor_rows(int target, int source, int first_col =\
+    \ 0) {\n        assert(0 <= target && target < _rows);\n        assert(0 <= source\
+    \ && source < _rows);\n        assert(0 <= first_col && first_col <= _cols);\n\
+    \        if (first_col == _cols) return;\n        const std::size_t target_offset\
+    \ =\n            std::size_t(target) * std::size_t(_blocks);\n        const std::size_t\
+    \ source_offset =\n            std::size_t(source) * std::size_t(_blocks);\n \
+    \       const int first_block = first_col / 64;\n        const int first_bit =\
+    \ first_col & 63;\n        if (first_bit != 0) {\n            const std::uint64_t\
+    \ mask = ~std::uint64_t(0) << first_bit;\n            _data[target_offset + std::size_t(first_block)]\
+    \ ^=\n                _data[source_offset + std::size_t(first_block)] & mask;\n\
+    \        } else {\n            _data[target_offset + std::size_t(first_block)]\
+    \ ^=\n                _data[source_offset + std::size_t(first_block)];\n     \
+    \   }\n        for (int block = first_block + 1; block < _blocks; block++) {\n\
+    \            _data[target_offset + std::size_t(block)] ^=\n                _data[source_offset\
     \ + std::size_t(block)];\n        }\n    }\n\n    BitMatrix& operator^=(const\
     \ BitMatrix& rhs) {\n        assert(_rows == rhs._rows && _cols == rhs._cols);\n\
     \        for (std::size_t index = 0; index < _data.size(); index++) {\n      \
@@ -522,7 +522,7 @@ data:
   isVerificationFile: true
   path: verify/math/matrix/bit_matrix_inverse.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/matrix/bit_matrix_inverse.test.cpp

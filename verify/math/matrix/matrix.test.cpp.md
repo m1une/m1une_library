@@ -170,11 +170,12 @@ data:
     \ math\n}  // namespace m1une\n\n\n#line 1 \"math/matrix/all.hpp\"\n\n\n\n#line\
     \ 1 \"math/matrix/adjugate.hpp\"\n\n\n\n#line 5 \"math/matrix/adjugate.hpp\"\n\
     #include <vector>\n\n#line 1 \"math/matrix/matrix.hpp\"\n\n\n\n#line 5 \"math/matrix/matrix.hpp\"\
-    \n#include <cstddef>\n#line 9 \"math/matrix/matrix.hpp\"\n\nnamespace m1une {\n\
-    namespace matrix {\n\ntemplate <class T>\nclass Matrix {\n   private:\n    int\
-    \ _rows;\n    int _cols;\n    std::vector<T> _data;\n\n    static std::size_t\
-    \ storage_size(int rows, int cols) {\n        assert(rows >= 0);\n        assert(cols\
-    \ >= 0);\n        return std::size_t(rows) * std::size_t(cols);\n    }\n\n   public:\n\
+    \n#include <cstddef>\n#line 10 \"math/matrix/matrix.hpp\"\n\nnamespace m1une {\n\
+    namespace matrix {\n\ntemplate <class T>\nclass Matrix {\n   private:\n    static_assert(!std::is_same_v<T,\
+    \ bool>, \"Use BitMatrix for matrices over GF(2)\");\n    int _rows;\n    int\
+    \ _cols;\n    std::vector<T> _data;\n\n    static std::size_t storage_size(int\
+    \ rows, int cols) {\n        assert(rows >= 0);\n        assert(cols >= 0);\n\
+    \        return std::size_t(rows) * std::size_t(cols);\n    }\n\n   public:\n\
     \    using value_type = T;\n\n    Matrix() : _rows(0), _cols(0) {}\n\n    Matrix(int\
     \ rows, int cols, const T& value = T())\n        : _rows(rows), _cols(cols), _data(storage_size(rows,\
     \ cols), value) {}\n\n    Matrix(int rows, int cols, std::vector<T> values)\n\
@@ -300,12 +301,12 @@ data:
     \n\nnamespace m1une {\nnamespace matrix {\n\nclass BitMatrix {\n   private:\n\
     \    int _rows;\n    int _cols;\n    int _blocks;\n    std::vector<std::uint64_t>\
     \ _data;\n\n    static int block_count(int cols) {\n        assert(cols >= 0);\n\
-    \        return (cols + 63) / 64;\n    }\n\n    static std::size_t storage_size(int\
-    \ rows, int blocks) {\n        assert(rows >= 0);\n        return std::size_t(rows)\
-    \ * std::size_t(blocks);\n    }\n\n    std::size_t word_index(int row, int col)\
-    \ const {\n        assert(0 <= row && row < _rows);\n        assert(0 <= col &&\
-    \ col < _cols);\n        return std::size_t(row) * std::size_t(_blocks) +\n  \
-    \             std::size_t(col / 64);\n    }\n\n    std::uint64_t trailing_mask()\
+    \        return cols / 64 + (cols % 64 != 0);\n    }\n\n    static std::size_t\
+    \ storage_size(int rows, int blocks) {\n        assert(rows >= 0);\n        return\
+    \ std::size_t(rows) * std::size_t(blocks);\n    }\n\n    std::size_t word_index(int\
+    \ row, int col) const {\n        assert(0 <= row && row < _rows);\n        assert(0\
+    \ <= col && col < _cols);\n        return std::size_t(row) * std::size_t(_blocks)\
+    \ +\n               std::size_t(col / 64);\n    }\n\n    std::uint64_t trailing_mask()\
     \ const {\n        if ((_cols & 63) == 0) return ~std::uint64_t(0);\n        return\
     \ (std::uint64_t(1) << (_cols & 63)) - 1;\n    }\n\n   public:\n    class BitReference\
     \ {\n       private:\n        std::uint64_t* word;\n        std::uint64_t mask;\n\
@@ -1316,7 +1317,7 @@ data:
   isVerificationFile: true
   path: verify/math/matrix/matrix.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/matrix/matrix.test.cpp

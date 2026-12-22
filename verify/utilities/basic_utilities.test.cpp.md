@@ -1792,12 +1792,12 @@ data:
     \ shuffle(std::vector<T>& v) {\n        std::shuffle(v.begin(), v.end(), _engine);\n\
     \    }\n\n    template <typename Iterator>\n    void shuffle(Iterator first, Iterator\
     \ last) {\n        std::shuffle(first, last, _engine);\n    }\n\n    template\
-    \ <typename T>\n    const T& choice(const std::vector<T>& v) {\n        return\
-    \ v[uniform(0, static_cast<long long>(v.size()) - 1)];\n    }\n};\n\n}  // namespace\
-    \ utilities\n}  // namespace m1une\n\n\n#line 1 \"utilities/timer.hpp\"\n\n\n\n\
-    #line 5 \"utilities/timer.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\n\
-    struct Timer {\n   private:\n    using clock = std::chrono::steady_clock;\n\n\
-    \    clock::time_point _start;\n    double _limit;\n\n   public:\n    explicit\
+    \ <typename T>\n    typename std::vector<T>::const_reference choice(const std::vector<T>&\
+    \ v) {\n        return v[uniform(0, static_cast<long long>(v.size()) - 1)];\n\
+    \    }\n};\n\n}  // namespace utilities\n}  // namespace m1une\n\n\n#line 1 \"\
+    utilities/timer.hpp\"\n\n\n\n#line 5 \"utilities/timer.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace utilities {\n\nstruct Timer {\n   private:\n    using clock = std::chrono::steady_clock;\n\
+    \n    clock::time_point _start;\n    double _limit;\n\n   public:\n    explicit\
     \ Timer(double limit_seconds = 0.0) : _start(clock::now()), _limit(limit_seconds)\
     \ {}\n\n    void reset() {\n        _start = clock::now();\n    }\n\n    void\
     \ set_limit(double limit_seconds) {\n        _limit = limit_seconds;\n    }\n\n\
@@ -1894,7 +1894,7 @@ data:
   isVerificationFile: true
   path: verify/utilities/basic_utilities.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 17:36:51+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/utilities/basic_utilities.test.cpp

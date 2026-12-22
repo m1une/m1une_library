@@ -183,21 +183,21 @@ data:
     \ shuffle(std::vector<T>& v) {\n        std::shuffle(v.begin(), v.end(), _engine);\n\
     \    }\n\n    template <typename Iterator>\n    void shuffle(Iterator first, Iterator\
     \ last) {\n        std::shuffle(first, last, _engine);\n    }\n\n    template\
-    \ <typename T>\n    const T& choice(const std::vector<T>& v) {\n        return\
-    \ v[uniform(0, static_cast<long long>(v.size()) - 1)];\n    }\n};\n\n}  // namespace\
-    \ utilities\n}  // namespace m1une\n\n\n#line 20 \"utilities/random_testing.hpp\"\
-    \n\nnamespace m1une {\nnamespace utilities {\n\ninline constexpr std::uint64_t\
-    \ default_random_test_seed =\n    0x243f6a8885a308d3ULL;\n\nstruct RandomTestConfig\
-    \ {\n    int trials = 1000;\n    std::uint64_t seed = default_random_test_seed;\n\
-    };\n\nenum class RandomTestFailure {\n    none,\n    property,\n    mismatch,\n\
-    \    rejected_output,\n    query_limit,\n    invalid_query,\n};\n\ninline const\
-    \ char* random_test_failure_name(RandomTestFailure failure) {\n    switch (failure)\
-    \ {\n        case RandomTestFailure::none:\n            return \"none\";\n   \
-    \     case RandomTestFailure::property:\n            return \"property\";\n  \
-    \      case RandomTestFailure::mismatch:\n            return \"mismatch\";\n \
-    \       case RandomTestFailure::rejected_output:\n            return \"rejected\
-    \ output\";\n        case RandomTestFailure::query_limit:\n            return\
-    \ \"query limit exceeded\";\n        case RandomTestFailure::invalid_query:\n\
+    \ <typename T>\n    typename std::vector<T>::const_reference choice(const std::vector<T>&\
+    \ v) {\n        return v[uniform(0, static_cast<long long>(v.size()) - 1)];\n\
+    \    }\n};\n\n}  // namespace utilities\n}  // namespace m1une\n\n\n#line 20 \"\
+    utilities/random_testing.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\n\
+    inline constexpr std::uint64_t default_random_test_seed =\n    0x243f6a8885a308d3ULL;\n\
+    \nstruct RandomTestConfig {\n    int trials = 1000;\n    std::uint64_t seed =\
+    \ default_random_test_seed;\n};\n\nenum class RandomTestFailure {\n    none,\n\
+    \    property,\n    mismatch,\n    rejected_output,\n    query_limit,\n    invalid_query,\n\
+    };\n\ninline const char* random_test_failure_name(RandomTestFailure failure) {\n\
+    \    switch (failure) {\n        case RandomTestFailure::none:\n            return\
+    \ \"none\";\n        case RandomTestFailure::property:\n            return \"\
+    property\";\n        case RandomTestFailure::mismatch:\n            return \"\
+    mismatch\";\n        case RandomTestFailure::rejected_output:\n            return\
+    \ \"rejected output\";\n        case RandomTestFailure::query_limit:\n       \
+    \     return \"query limit exceeded\";\n        case RandomTestFailure::invalid_query:\n\
     \            return \"invalid query\";\n    }\n    return \"unknown\";\n}\n\n\
     struct RandomTestResult {\n    std::uint64_t seed = 0;\n    int requested_trials\
     \ = 0;\n    int completed_trials = 0;\n    int failed_trial = -1;\n    RandomTestFailure\
@@ -1343,7 +1343,7 @@ data:
   isVerificationFile: true
   path: verify/utilities/random_testing.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/utilities/random_testing.test.cpp

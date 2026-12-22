@@ -569,12 +569,13 @@ data:
     \ shuffle(std::vector<T>& v) {\n        std::shuffle(v.begin(), v.end(), _engine);\n\
     \    }\n\n    template <typename Iterator>\n    void shuffle(Iterator first, Iterator\
     \ last) {\n        std::shuffle(first, last, _engine);\n    }\n\n    template\
-    \ <typename T>\n    const T& choice(const std::vector<T>& v) {\n        return\
-    \ v[uniform(0, static_cast<long long>(v.size()) - 1)];\n    }\n};\n\n}  // namespace\
-    \ utilities\n}  // namespace m1une\n\n\n#line 3 \"examples/stress/gen.cpp\"\n\n\
-    int main(int argc, char** argv) {\n    assert(argc == 2);\n    m1une::utilities::Random\
-    \ random(std::stoull(argv[1]));\n    int n = int(random.uniform(0, 30));\n   \
-    \ print(n);\n    print(random.sequence(n, -5, 5));\n}\n"
+    \ <typename T>\n    typename std::vector<T>::const_reference choice(const std::vector<T>&\
+    \ v) {\n        return v[uniform(0, static_cast<long long>(v.size()) - 1)];\n\
+    \    }\n};\n\n}  // namespace utilities\n}  // namespace m1une\n\n\n#line 3 \"\
+    examples/stress/gen.cpp\"\n\nint main(int argc, char** argv) {\n    assert(argc\
+    \ == 2);\n    m1une::utilities::Random random(std::stoull(argv[1]));\n    int\
+    \ n = int(random.uniform(0, 30));\n    print(n);\n    print(random.sequence(n,\
+    \ -5, 5));\n}\n"
   code: "#include \"template.hpp\"\n#include \"utilities/random.hpp\"\n\nint main(int\
     \ argc, char** argv) {\n    assert(argc == 2);\n    m1une::utilities::Random random(std::stoull(argv[1]));\n\
     \    int n = int(random.uniform(0, 30));\n    print(n);\n    print(random.sequence(n,\
@@ -587,7 +588,7 @@ data:
   isVerificationFile: false
   path: examples/stress/gen.cpp
   requiredBy: []
-  timestamp: '2026-12-20 17:36:51+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: examples/stress/gen.cpp

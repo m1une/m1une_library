@@ -20,12 +20,12 @@ data:
     \ _checkpoints;\n    std::size_t _stored_values = 0;\n\n   public:\n    RollbackStack()\
     \ = default;\n\n    int size() const { return int(_values.size()); }\n    bool\
     \ empty() const { return _values.empty(); }\n    std::size_t node_count() const\
-    \ { return _stored_values; }\n\n    const T& top() const {\n        assert(!empty());\n\
-    \        return _values.back();\n    }\n\n    void push(T value) {\n        if\
-    \ (!_checkpoints.empty()) _history.push_back(Entry{Kind::push, std::nullopt, {}});\n\
-    \        _values.push_back(std::move(value));\n        ++_stored_values;\n   \
-    \ }\n\n    template <class... Args>\n    void emplace(Args&&... args) {\n    \
-    \    if (!_checkpoints.empty()) _history.push_back(Entry{Kind::push, std::nullopt,\
+    \ { return _stored_values; }\n\n    typename std::vector<T>::const_reference top()\
+    \ const {\n        assert(!empty());\n        return _values.back();\n    }\n\n\
+    \    void push(T value) {\n        if (!_checkpoints.empty()) _history.push_back(Entry{Kind::push,\
+    \ std::nullopt, {}});\n        _values.push_back(std::move(value));\n        ++_stored_values;\n\
+    \    }\n\n    template <class... Args>\n    void emplace(Args&&... args) {\n \
+    \       if (!_checkpoints.empty()) _history.push_back(Entry{Kind::push, std::nullopt,\
     \ {}});\n        _values.emplace_back(std::forward<Args>(args)...);\n        ++_stored_values;\n\
     \    }\n\n    void pop() {\n        assert(!empty());\n        if (_checkpoints.empty())\
     \ {\n            _values.pop_back();\n            --_stored_values;\n        }\
@@ -62,12 +62,13 @@ data:
     \    std::vector<std::size_t> _checkpoints;\n    std::size_t _stored_values =\
     \ 0;\n\n   public:\n    RollbackStack() = default;\n\n    int size() const { return\
     \ int(_values.size()); }\n    bool empty() const { return _values.empty(); }\n\
-    \    std::size_t node_count() const { return _stored_values; }\n\n    const T&\
-    \ top() const {\n        assert(!empty());\n        return _values.back();\n \
-    \   }\n\n    void push(T value) {\n        if (!_checkpoints.empty()) _history.push_back(Entry{Kind::push,\
-    \ std::nullopt, {}});\n        _values.push_back(std::move(value));\n        ++_stored_values;\n\
-    \    }\n\n    template <class... Args>\n    void emplace(Args&&... args) {\n \
-    \       if (!_checkpoints.empty()) _history.push_back(Entry{Kind::push, std::nullopt,\
+    \    std::size_t node_count() const { return _stored_values; }\n\n    typename\
+    \ std::vector<T>::const_reference top() const {\n        assert(!empty());\n \
+    \       return _values.back();\n    }\n\n    void push(T value) {\n        if\
+    \ (!_checkpoints.empty()) _history.push_back(Entry{Kind::push, std::nullopt, {}});\n\
+    \        _values.push_back(std::move(value));\n        ++_stored_values;\n   \
+    \ }\n\n    template <class... Args>\n    void emplace(Args&&... args) {\n    \
+    \    if (!_checkpoints.empty()) _history.push_back(Entry{Kind::push, std::nullopt,\
     \ {}});\n        _values.emplace_back(std::forward<Args>(args)...);\n        ++_stored_values;\n\
     \    }\n\n    void pop() {\n        assert(!empty());\n        if (_checkpoints.empty())\
     \ {\n            _values.pop_back();\n            --_stored_values;\n        }\
@@ -99,7 +100,7 @@ data:
   isVerificationFile: false
   path: ds/stack/rollback_stack.hpp
   requiredBy: []
-  timestamp: '2026-08-12 17:21:09+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/rollback_counterparts.test.cpp
@@ -110,47 +111,54 @@ title: Rollback Stack
 
 ## Overview
 
-`RollbackStack<T>` is a mutable LIFO stack that supports registered snapshots and rollback. It
-shares nodes between saved states, so `snapshot()` is constant time and only
-rollback values are retained only after the first active snapshot.
-
-on the current history path; after rollback, discarded future states cannot be
-restored.
+`RollbackStack<T>` is a mutable LIFO stack. After the first snapshot, it
+records changes so that a rollback can undo them in reverse order. A saved
+`clear()` moves the current vector into the history.
 
 ## Methods
 
-The constructors and read-only methods `size`, `empty`, `top`, and `node_count`
-follow the corresponding mutable structure.
+Let $N$ be the live size, $H$ the number of snapshots, $E$ the number of
+recorded updates, and $S$ the number of saved elements outside the live stack.
+Bounds assume constant-time element operations. Vector growth is amortized.
 
 | Method | Description | Complexity |
 | --- | --- | --- |
-| `void push(T value)` | Pushes `value`. | $O(1)$ |
-| `template<class... Args> void emplace(Args&&... args)` | Constructs and pushes a value. | $O(1)$ |
-| `void pop()` | Removes the top. Requires a nonempty stack. | $O(1)$ |
-| `void clear()` | Removes all values. | $O(N)$ |
-| `int snapshot()` | Registers the current state and returns its token. | $O(1)$ |
-| `int snapshot_count() const` | Returns the number of active snapshots. | $O(1)$ |
-| `void reserve_snapshots(int count)` | Reserves snapshot tokens. | $O(H)$ |
-| `void rollback(int state)` | Restores a snapshot on the current history path. | $O(F)$ total |
-| `void clear_history()` | Forgets saved states without changing the stack. | $O(F)$ |
-| `void release()` | Releases the stack and its saved states. | $O(F)$ |
-
-Here $H$ is the requested capacity and $F$ is the number of nodes whose final
-reference is released.
+| `RollbackStack()` | Constructs an empty stack. | $O(1)$ |
+| `int size() const` | Counts live elements. | $O(1)$ |
+| `bool empty() const` | Tests whether the stack is empty. | $O(1)$ |
+| `std::size_t node_count() const` | Counts live and saved elements, $N+S$. | $O(1)$ |
+| `typename std::vector<T>::const_reference top() const` | Reads the top of a nonempty stack. Returns `const T&` for ordinary types. | $O(1)$ |
+| `void push(T value)` | Pushes `value`. | Amortized $O(1)$ |
+| `template<class... Args> void emplace(Args&&... args)` | Constructs and pushes a value. | Amortized $O(1)$ |
+| `void pop()` | Removes the top of a nonempty stack. | Amortized $O(1)$ |
+| `void clear()` | Removes all live values. | $O(N)$ without snapshots, amortized $O(1)$ otherwise |
+| `int snapshot()` | Registers the current state and returns a positive token. | Amortized $O(1)$ |
+| `int snapshot_count() const` | Counts active snapshots. | $O(1)$ |
+| `void reserve_snapshots(int count)` | Reserves space for tokens. | $O(H)$ worst case |
+| `void rollback(int state)` | Restores a snapshot, undoing $U$ updates and dropping $D$ later tokens. | $O(1+U+D)$ |
+| `void clear_history()` | Forgets saved states without changing the stack. | $O(1+H+E+S)$ |
+| `void release()` | Clears the stack and its history. | $O(1+N+H+E+S)$ |
 
 ## Snapshot Semantics
 
-Updates made before the first `snapshot()` retain no rollback data. A snapshot token is positive and valid only on the current path. `rollback(state)` restores that registered state, keeps it active, and invalidates newer snapshots. `clear_history()` commits the current state and invalidates every token. No per-update reversal operation is provided.
+Updates before the first `snapshot()` retain no rollback data. Each token
+is valid only on the current history path. `rollback(state)` keeps the target
+active and invalidates newer snapshots. `clear_history()` commits the current
+state and invalidates every token.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "ds/stack/rollback_stack.hpp"
+#include <cassert>
 
-m1une::ds::RollbackStack<int> stack;
-stack.push(1);
-int state = stack.snapshot();
-stack.push(2);
-stack.rollback(state);
-assert(stack.top() == 1);
+int main() {
+    m1une::ds::RollbackStack<int> stack;
+    stack.push(1);
+    int state = stack.snapshot();
+    stack.push(2);
+    stack.rollback(state);
+    assert(stack.top() == 1);
+}
 ```

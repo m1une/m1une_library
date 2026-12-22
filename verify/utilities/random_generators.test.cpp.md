@@ -18,16 +18,17 @@ data:
     links:
     - https://judge.yosupo.jp/problem/aplusb
   bundledCode: "#line 1 \"verify/utilities/random_generators.test.cpp\"\n#define PROBLEM\
-    \ \"https://judge.yosupo.jp/problem/aplusb\"\n\n#line 1 \"utilities/random.hpp\"\
-    \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <chrono>\n#include\
-    \ <concepts>\n#include <cstdint>\n#include <functional>\n#include <numeric>\n\
-    #include <queue>\n#include <random>\n#include <string>\n#include <string_view>\n\
-    #include <tuple>\n#include <type_traits>\n#include <unordered_set>\n#include <utility>\n\
-    #include <vector>\n\nnamespace m1une {\nnamespace utilities {\n\nstruct RandomGraphOptions\
-    \ {\n    bool directed = false;\n    bool allow_self_loops = false;\n    bool\
-    \ allow_parallel_edges = false;\n};\n\nstruct Random {\n   private:\n    std::mt19937_64\
-    \ _engine;\n\n    static unsigned long long chrono_seed() {\n        return static_cast<unsigned\
-    \ long long>(\n            std::chrono::steady_clock::now().time_since_epoch().count());\n\
+    \ \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <type_traits>\n#line\
+    \ 1 \"utilities/random.hpp\"\n\n\n\n#include <algorithm>\n#include <cassert>\n\
+    #include <chrono>\n#include <concepts>\n#include <cstdint>\n#include <functional>\n\
+    #include <numeric>\n#include <queue>\n#include <random>\n#include <string>\n#include\
+    \ <string_view>\n#include <tuple>\n#line 17 \"utilities/random.hpp\"\n#include\
+    \ <unordered_set>\n#include <utility>\n#include <vector>\n\nnamespace m1une {\n\
+    namespace utilities {\n\nstruct RandomGraphOptions {\n    bool directed = false;\n\
+    \    bool allow_self_loops = false;\n    bool allow_parallel_edges = false;\n\
+    };\n\nstruct Random {\n   private:\n    std::mt19937_64 _engine;\n\n    static\
+    \ unsigned long long chrono_seed() {\n        return static_cast<unsigned long\
+    \ long>(\n            std::chrono::steady_clock::now().time_since_epoch().count());\n\
     \    }\n\n    static std::uint64_t graph_edge_count(int vertex_count,\n      \
     \                                    const RandomGraphOptions& options) {\n  \
     \      std::uint64_t n = static_cast<unsigned int>(vertex_count);\n        if\
@@ -176,22 +177,23 @@ data:
     \ shuffle(std::vector<T>& v) {\n        std::shuffle(v.begin(), v.end(), _engine);\n\
     \    }\n\n    template <typename Iterator>\n    void shuffle(Iterator first, Iterator\
     \ last) {\n        std::shuffle(first, last, _engine);\n    }\n\n    template\
-    \ <typename T>\n    const T& choice(const std::vector<T>& v) {\n        return\
-    \ v[uniform(0, static_cast<long long>(v.size()) - 1)];\n    }\n};\n\n}  // namespace\
-    \ utilities\n}  // namespace m1une\n\n\n#line 4 \"verify/utilities/random_generators.test.cpp\"\
-    \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
-    \n#include <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n\
-    #include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include\
-    \ <cstring>\n#include <iterator>\n#line 15 \"utilities/fast_io.hpp\"\n#include\
-    \ <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line\
-    \ 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\n\
-    struct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience helpers\
-    \ in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\n\
-    // Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
-    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
-    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
-    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
-    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \ <typename T>\n    typename std::vector<T>::const_reference choice(const std::vector<T>&\
+    \ v) {\n        return v[uniform(0, static_cast<long long>(v.size()) - 1)];\n\
+    \    }\n};\n\n}  // namespace utilities\n}  // namespace m1une\n\n\n#line 5 \"\
+    verify/utilities/random_generators.test.cpp\"\n\n#line 1 \"utilities/fast_io.hpp\"\
+    \n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include <array>\n#include <cerrno>\n\
+    #include <charconv>\n#include <cstddef>\n#include <cstdio>\n#include <cstdlib>\n\
+    #line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#include <iterator>\n\
+    #line 15 \"utilities/fast_io.hpp\"\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
+    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
+    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
+    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
+    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
+    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
+    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
+    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
+    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -460,8 +462,8 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 9 \"verify/utilities/random_generators.test.cpp\"\n#include\
-    \ <set>\n#line 14 \"verify/utilities/random_generators.test.cpp\"\n\n#ifndef NDEBUG\n\
+    \ m1une\n\n\n#line 10 \"verify/utilities/random_generators.test.cpp\"\n#include\
+    \ <set>\n#line 15 \"verify/utilities/random_generators.test.cpp\"\n\n#ifndef NDEBUG\n\
     namespace {\n\nstruct Dsu {\n    std::vector<int> parent;\n\n    explicit Dsu(int\
     \ size) : parent(size, -1) {}\n\n    int leader(int vertex) {\n        if (parent[vertex]\
     \ < 0) return vertex;\n        return parent[vertex] = leader(parent[vertex]);\n\
@@ -554,36 +556,39 @@ data:
     \    assert(parallel_directed.size() == 100);\n    auto parallel_weighted_directed\
     \ =\n        random.weighted_directed_graph(2, 100, 0LL, 10LL, parallel_options);\n\
     \    assert(parallel_weighted_directed.size() == 100);\n}\n\n}  // namespace\n\
-    #endif\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    #endif\n\nint main() {\n    m1une::utilities::Random picker(42);\n    const std::vector<bool>\
+    \ flags = {true};\n    assert(picker.choice(flags));\n    static_assert(std::is_same_v<decltype(picker.choice(std::vector<int>())),\
+    \ const int&>);\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n#ifndef NDEBUG\n    test_basic_generators();\n    test_trees();\n\
     \    test_graphs();\n    test_weighted_graphs_and_dags();\n#endif\n\n    long\
     \ long a, b;\n    fast_input >> a >> b;\n    fast_output << a + b << '\\n';\n\
     }\n"
-  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include \"\
-    ../../utilities/random.hpp\"\n\n#include <algorithm>\n#include <cassert>\n#include\
-    \ \"../../utilities/fast_io.hpp\"\n#include <numeric>\n#include <set>\n#include\
-    \ <string>\n#include <tuple>\n#include <utility>\n#include <vector>\n\n#ifndef\
-    \ NDEBUG\nnamespace {\n\nstruct Dsu {\n    std::vector<int> parent;\n\n    explicit\
-    \ Dsu(int size) : parent(size, -1) {}\n\n    int leader(int vertex) {\n      \
-    \  if (parent[vertex] < 0) return vertex;\n        return parent[vertex] = leader(parent[vertex]);\n\
-    \    }\n\n    bool merge(int first, int second) {\n        first = leader(first);\n\
-    \        second = leader(second);\n        if (first == second) return false;\n\
-    \        if (parent[second] < parent[first]) std::swap(first, second);\n     \
-    \   parent[first] += parent[second];\n        parent[second] = first;\n      \
-    \  return true;\n    }\n};\n\nvoid test_basic_generators() {\n    m1une::utilities::Random\
-    \ first(123456);\n    m1une::utilities::Random second(123456);\n    assert(first.sequence(100,\
-    \ -10, 20) == second.sequence(100, -10, 20));\n    assert(first.string(100, \"\
-    abc\") == second.string(100, \"abc\"));\n    assert(first.permutation(100) ==\
-    \ second.permutation(100));\n    assert(first.tree(100) == second.tree(100));\n\
-    \    assert(first.graph(100, 300) == second.graph(100, 300));\n\n    m1une::utilities::Random\
-    \ random(998244353);\n    auto sequence = random.sequence(1000, -7LL, 11LL);\n\
-    \    assert(sequence.size() == 1000);\n    for (long long value : sequence) assert(-7\
-    \ <= value && value <= 11);\n\n    std::string text = random.string(1000, \"xyz\"\
-    );\n    assert(text.size() == 1000);\n    for (char character : text) assert(character\
-    \ == 'x' || character == 'y' || character == 'z');\n\n    std::vector<int> permutation\
-    \ = random.permutation(100, 10);\n    std::sort(permutation.begin(), permutation.end());\n\
-    \    for (int i = 0; i < 100; i++) assert(permutation[i] == i + 10);\n}\n\nvoid\
-    \ test_trees() {\n    m1une::utilities::Random random(123);\n    assert(random.tree(0).empty());\n\
+  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <type_traits>\n\
+    #include \"../../utilities/random.hpp\"\n\n#include <algorithm>\n#include <cassert>\n\
+    #include \"../../utilities/fast_io.hpp\"\n#include <numeric>\n#include <set>\n\
+    #include <string>\n#include <tuple>\n#include <utility>\n#include <vector>\n\n\
+    #ifndef NDEBUG\nnamespace {\n\nstruct Dsu {\n    std::vector<int> parent;\n\n\
+    \    explicit Dsu(int size) : parent(size, -1) {}\n\n    int leader(int vertex)\
+    \ {\n        if (parent[vertex] < 0) return vertex;\n        return parent[vertex]\
+    \ = leader(parent[vertex]);\n    }\n\n    bool merge(int first, int second) {\n\
+    \        first = leader(first);\n        second = leader(second);\n        if\
+    \ (first == second) return false;\n        if (parent[second] < parent[first])\
+    \ std::swap(first, second);\n        parent[first] += parent[second];\n      \
+    \  parent[second] = first;\n        return true;\n    }\n};\n\nvoid test_basic_generators()\
+    \ {\n    m1une::utilities::Random first(123456);\n    m1une::utilities::Random\
+    \ second(123456);\n    assert(first.sequence(100, -10, 20) == second.sequence(100,\
+    \ -10, 20));\n    assert(first.string(100, \"abc\") == second.string(100, \"abc\"\
+    ));\n    assert(first.permutation(100) == second.permutation(100));\n    assert(first.tree(100)\
+    \ == second.tree(100));\n    assert(first.graph(100, 300) == second.graph(100,\
+    \ 300));\n\n    m1une::utilities::Random random(998244353);\n    auto sequence\
+    \ = random.sequence(1000, -7LL, 11LL);\n    assert(sequence.size() == 1000);\n\
+    \    for (long long value : sequence) assert(-7 <= value && value <= 11);\n\n\
+    \    std::string text = random.string(1000, \"xyz\");\n    assert(text.size()\
+    \ == 1000);\n    for (char character : text) assert(character == 'x' || character\
+    \ == 'y' || character == 'z');\n\n    std::vector<int> permutation = random.permutation(100,\
+    \ 10);\n    std::sort(permutation.begin(), permutation.end());\n    for (int i\
+    \ = 0; i < 100; i++) assert(permutation[i] == i + 10);\n}\n\nvoid test_trees()\
+    \ {\n    m1une::utilities::Random random(123);\n    assert(random.tree(0).empty());\n\
     \    assert(random.tree(1).empty());\n    for (int size = 2; size <= 200; size++)\
     \ {\n        auto edges = random.tree(size);\n        assert(int(edges.size())\
     \ == size - 1);\n        Dsu dsu(size);\n        for (auto [from, to] : edges)\
@@ -655,7 +660,9 @@ data:
     \    assert(parallel_directed.size() == 100);\n    auto parallel_weighted_directed\
     \ =\n        random.weighted_directed_graph(2, 100, 0LL, 10LL, parallel_options);\n\
     \    assert(parallel_weighted_directed.size() == 100);\n}\n\n}  // namespace\n\
-    #endif\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    #endif\n\nint main() {\n    m1une::utilities::Random picker(42);\n    const std::vector<bool>\
+    \ flags = {true};\n    assert(picker.choice(flags));\n    static_assert(std::is_same_v<decltype(picker.choice(std::vector<int>())),\
+    \ const int&>);\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n#ifndef NDEBUG\n    test_basic_generators();\n    test_trees();\n\
     \    test_graphs();\n    test_weighted_graphs_and_dags();\n#endif\n\n    long\
     \ long a, b;\n    fast_input >> a >> b;\n    fast_output << a + b << '\\n';\n\
@@ -666,7 +673,7 @@ data:
   isVerificationFile: true
   path: verify/utilities/random_generators.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/utilities/random_generators.test.cpp

@@ -305,10 +305,11 @@ data:
     #include <set>\n#line 10 \"verify/ds/heap/double_ended_priority_queue.test.cpp\"\
     \n\n#line 1 \"ds/heap/double_ended_priority_queue.hpp\"\n\n\n\n#include <bit>\n\
     #line 8 \"ds/heap/double_ended_priority_queue.hpp\"\n#include <initializer_list>\n\
-    #line 11 \"ds/heap/double_ended_priority_queue.hpp\"\n\nnamespace m1une {\nnamespace\
+    #line 12 \"ds/heap/double_ended_priority_queue.hpp\"\n\nnamespace m1une {\nnamespace\
     \ ds {\n\n// Min-max heap supporting access to both extremes of a total ordering.\n\
     template <class T, class Compare = std::less<T>>\nclass DoubleEndedPriorityQueue\
-    \ {\n   private:\n    std::vector<T> _values;\n    [[no_unique_address]] Compare\
+    \ {\n   private:\n    static_assert(!std::is_same_v<T, bool>, \"Use DoubleEndedPriorityQueue<char>\
+    \ for flags\");\n    std::vector<T> _values;\n    [[no_unique_address]] Compare\
     \ _compare;\n\n    static std::size_t parent(std::size_t index) {\n        return\
     \ (index - 1) / 2;\n    }\n\n    static std::size_t grandparent(std::size_t index)\
     \ {\n        return (index - 3) / 4;\n    }\n\n    static bool is_min_level(std::size_t\
@@ -494,7 +495,7 @@ data:
   isVerificationFile: true
   path: verify/ds/heap/double_ended_priority_queue.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/heap/double_ended_priority_queue.test.cpp

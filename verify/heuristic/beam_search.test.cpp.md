@@ -248,27 +248,27 @@ data:
     \ shuffle(std::vector<T>& v) {\n        std::shuffle(v.begin(), v.end(), _engine);\n\
     \    }\n\n    template <typename Iterator>\n    void shuffle(Iterator first, Iterator\
     \ last) {\n        std::shuffle(first, last, _engine);\n    }\n\n    template\
-    \ <typename T>\n    const T& choice(const std::vector<T>& v) {\n        return\
-    \ v[uniform(0, static_cast<long long>(v.size()) - 1)];\n    }\n};\n\n}  // namespace\
-    \ utilities\n}  // namespace m1une\n\n\n#line 12 \"verify/heuristic/beam_search.test.cpp\"\
-    \n\nusing m1une::heuristic::Objective;\nusing m1une::heuristic::beam_search;\n\
-    \nauto digit_expander(int radix) {\n    return [radix](const std::string& state,\
-    \ int, auto emit) {\n        for (int digit = 0; digit < radix; digit++) {\n \
-    \           std::string candidate = state;\n            candidate.push_back(static_cast<char>('0'\
-    \ + digit));\n            emit(std::move(candidate));\n        }\n    };\n}\n\n\
-    auto digit_range_expander(int radix) {\n    return [radix](const std::string&\
-    \ state, int) {\n        std::vector<std::string> result;\n        result.reserve(radix);\n\
-    \        for (int digit = 0; digit < radix; digit++) {\n            result.push_back(state\
-    \ + static_cast<char>('0' + digit));\n        }\n        return result;\n    };\n\
-    }\n\nint digit_value(const std::string& state) {\n    int result = 0;\n    for\
-    \ (char digit : state) result = result * 10 + digit - '0';\n    return result;\n\
-    }\n\nvoid test_objectives_and_statistics() {\n    auto maximize = beam_search(std::string(),\
-    \ 3, 2, digit_range_expander(3),\n                                digit_value,\
-    \ Objective::maximize);\n    assert(maximize.state == \"222\");\n    assert(maximize.score\
-    \ == 222);\n    assert(maximize.depth == 3);\n    assert(maximize.expanded_states\
-    \ == 5);\n    assert(maximize.generated_states == 15);\n\n    auto minimize =\
-    \ beam_search(std::string(), 3, 2, digit_range_expander(3),\n                \
-    \                digit_value, Objective::minimize);\n    assert(minimize.state\
+    \ <typename T>\n    typename std::vector<T>::const_reference choice(const std::vector<T>&\
+    \ v) {\n        return v[uniform(0, static_cast<long long>(v.size()) - 1)];\n\
+    \    }\n};\n\n}  // namespace utilities\n}  // namespace m1une\n\n\n#line 12 \"\
+    verify/heuristic/beam_search.test.cpp\"\n\nusing m1une::heuristic::Objective;\n\
+    using m1une::heuristic::beam_search;\n\nauto digit_expander(int radix) {\n   \
+    \ return [radix](const std::string& state, int, auto emit) {\n        for (int\
+    \ digit = 0; digit < radix; digit++) {\n            std::string candidate = state;\n\
+    \            candidate.push_back(static_cast<char>('0' + digit));\n          \
+    \  emit(std::move(candidate));\n        }\n    };\n}\n\nauto digit_range_expander(int\
+    \ radix) {\n    return [radix](const std::string& state, int) {\n        std::vector<std::string>\
+    \ result;\n        result.reserve(radix);\n        for (int digit = 0; digit <\
+    \ radix; digit++) {\n            result.push_back(state + static_cast<char>('0'\
+    \ + digit));\n        }\n        return result;\n    };\n}\n\nint digit_value(const\
+    \ std::string& state) {\n    int result = 0;\n    for (char digit : state) result\
+    \ = result * 10 + digit - '0';\n    return result;\n}\n\nvoid test_objectives_and_statistics()\
+    \ {\n    auto maximize = beam_search(std::string(), 3, 2, digit_range_expander(3),\n\
+    \                                digit_value, Objective::maximize);\n    assert(maximize.state\
+    \ == \"222\");\n    assert(maximize.score == 222);\n    assert(maximize.depth\
+    \ == 3);\n    assert(maximize.expanded_states == 5);\n    assert(maximize.generated_states\
+    \ == 15);\n\n    auto minimize = beam_search(std::string(), 3, 2, digit_range_expander(3),\n\
+    \                                digit_value, Objective::minimize);\n    assert(minimize.state\
     \ == \"000\");\n    assert(minimize.score == 0);\n}\n\nvoid test_early_stop_and_zero_depth()\
     \ {\n    auto expand_once = [](const int& state, int depth, auto emit) {\n   \
     \     if (depth == 1) {\n            emit(state + 3);\n            emit(state\
@@ -371,7 +371,7 @@ data:
   isVerificationFile: true
   path: verify/heuristic/beam_search.test.cpp
   requiredBy: []
-  timestamp: '2026-08-12 20:17:35+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/heuristic/beam_search.test.cpp

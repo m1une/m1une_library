@@ -27,15 +27,17 @@ data:
     https://judge.yosupo.jp/problem/hafnian_of_matrix\"\n\n#line 1 \"math/matrix/hafnian.hpp\"\
     \n\n\n\n#include <cassert>\n#include <utility>\n#include <vector>\n\n#line 1 \"\
     math/matrix/matrix.hpp\"\n\n\n\n#line 5 \"math/matrix/matrix.hpp\"\n#include <cstddef>\n\
-    #include <cstdint>\n#line 9 \"math/matrix/matrix.hpp\"\n\nnamespace m1une {\n\
-    namespace matrix {\n\ntemplate <class T>\nclass Matrix {\n   private:\n    int\
-    \ _rows;\n    int _cols;\n    std::vector<T> _data;\n\n    static std::size_t\
-    \ storage_size(int rows, int cols) {\n        assert(rows >= 0);\n        assert(cols\
-    \ >= 0);\n        return std::size_t(rows) * std::size_t(cols);\n    }\n\n   public:\n\
-    \    using value_type = T;\n\n    Matrix() : _rows(0), _cols(0) {}\n\n    Matrix(int\
-    \ rows, int cols, const T& value = T())\n        : _rows(rows), _cols(cols), _data(storage_size(rows,\
-    \ cols), value) {}\n\n    Matrix(int rows, int cols, std::vector<T> values)\n\
-    \        : _rows(rows), _cols(cols), _data(std::move(values)) {\n        assert(rows\
+    #include <cstdint>\n#include <type_traits>\n#line 10 \"math/matrix/matrix.hpp\"\
+    \n\nnamespace m1une {\nnamespace matrix {\n\ntemplate <class T>\nclass Matrix\
+    \ {\n   private:\n    static_assert(!std::is_same_v<T, bool>, \"Use BitMatrix\
+    \ for matrices over GF(2)\");\n    int _rows;\n    int _cols;\n    std::vector<T>\
+    \ _data;\n\n    static std::size_t storage_size(int rows, int cols) {\n      \
+    \  assert(rows >= 0);\n        assert(cols >= 0);\n        return std::size_t(rows)\
+    \ * std::size_t(cols);\n    }\n\n   public:\n    using value_type = T;\n\n   \
+    \ Matrix() : _rows(0), _cols(0) {}\n\n    Matrix(int rows, int cols, const T&\
+    \ value = T())\n        : _rows(rows), _cols(cols), _data(storage_size(rows, cols),\
+    \ value) {}\n\n    Matrix(int rows, int cols, std::vector<T> values)\n       \
+    \ : _rows(rows), _cols(cols), _data(std::move(values)) {\n        assert(rows\
     \ >= 0);\n        assert(cols >= 0);\n        assert(_data.size() == std::size_t(rows)\
     \ * std::size_t(cols));\n    }\n\n    explicit Matrix(const std::vector<std::vector<T>>&\
     \ values)\n        : _rows(int(values.size())), _cols(values.empty() ? 0 : int(values[0].size())),\n\
@@ -151,47 +153,46 @@ data:
     \  for (int col = row + 1; col < size; col++) {\n            assert(matrix[row][col]\
     \ == matrix[col][row]);\n        }\n    }\n#endif\n\n    return internal::HafnianSolver<T>(size)(matrix);\n\
     }\n\n}  // namespace matrix\n}  // namespace m1une\n\n\n#line 1 \"math/modint.hpp\"\
-    \n\n\n\n#include <array>\n#line 7 \"math/modint.hpp\"\n#include <iostream>\n#include\
-    \ <type_traits>\n#line 10 \"math/modint.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ math {\nnamespace modint_detail {\n\n// Some standard libraries exclude the\
-    \ 128-bit extension in strict C++ mode.\ntemplate <class T>\nconcept IntegerInput\
-    \ = std::is_integral_v<T> || std::is_same_v<T, __int128_t>\n                 \
-    \   || std::is_same_v<T, __uint128_t>;\n\ntemplate <IntegerInput T>\nconstexpr\
-    \ uint32_t normalize(T value, uint32_t mod) noexcept {\n    if constexpr (std::is_signed_v<T>\
-    \ || std::is_same_v<T, __int128_t>) {\n        using Wide = std::conditional_t<(sizeof(T)\
-    \ > sizeof(int64_t)), T, int64_t>;\n        Wide x = static_cast<Wide>(value)\
-    \ % static_cast<Wide>(mod);\n        if (x < 0) x += mod;\n        return static_cast<uint32_t>(x);\n\
-    \    } else {\n        return static_cast<uint32_t>(value % mod);\n    }\n}\n\n\
-    }  // namespace modint_detail\n\ntemplate <uint32_t Modulus>\nstruct ModInt {\n\
-    \    static_assert(0 < Modulus, \"Modulus must be positive\");\n\n   private:\n\
-    \    uint32_t _v;\n\n    // For moduli greater than one, zero marks a missing\
-    \ inverse.\n    static constexpr uint32_t inverse_or_zero(uint32_t value) noexcept\
-    \ {\n        int64_t a = Modulus, b = value, u = 0, v = 1;\n        while (b)\
-    \ {\n            const int64_t t = a / b;\n            a -= t * b;\n         \
-    \   std::swap(a, b);\n            u -= t * v;\n            std::swap(u, v);\n\
-    \        }\n        if (a != 1) return 0;\n        if (u < 0) u += Modulus;\n\
-    \        return static_cast<uint32_t>(u);\n    }\n\n    static constexpr auto\
-    \ small_inverses = [] {\n        std::array<uint32_t, 16> table{};\n        for\
-    \ (uint32_t i = 1; i <= table.size() && i < Modulus; ++i) {\n            table[i\
-    \ - 1] = inverse_or_zero(i);\n        }\n        return table;\n    }();\n\n \
-    \  public:\n    static constexpr uint32_t mod() {\n        return Modulus;\n \
-    \   }\n\n    static constexpr ModInt raw(uint32_t v) noexcept {\n        ModInt\
-    \ x;\n        x._v = v;\n        return x;\n    }\n\n    constexpr ModInt() noexcept\
-    \ : _v(0) {}\n\n    template <modint_detail::IntegerInput Integer>\n    constexpr\
-    \ ModInt(Integer v) noexcept : _v(modint_detail::normalize(v, Modulus)) {}\n\n\
-    \    constexpr uint32_t val() const noexcept {\n        return _v;\n    }\n\n\
-    \    constexpr ModInt& operator++() noexcept {\n        _v++;\n        if (_v\
-    \ == Modulus) _v = 0;\n        return *this;\n    }\n\n    constexpr ModInt& operator--()\
-    \ noexcept {\n        if (_v == 0) _v = Modulus;\n        _v--;\n        return\
-    \ *this;\n    }\n\n    constexpr ModInt operator++(int) noexcept {\n        ModInt\
-    \ res = *this;\n        ++*this;\n        return res;\n    }\n\n    constexpr\
-    \ ModInt operator--(int) noexcept {\n        ModInt res = *this;\n        --*this;\n\
-    \        return res;\n    }\n\n    constexpr ModInt& operator+=(const ModInt&\
-    \ rhs) noexcept {\n        if constexpr (Modulus <= (uint32_t(1) << 31)) {\n \
-    \           _v += rhs._v;\n            if (_v >= Modulus) _v -= Modulus;\n   \
-    \     } else {\n            const uint64_t sum = uint64_t(_v) + rhs._v;\n    \
-    \        _v = static_cast<uint32_t>(sum >= Modulus ? sum - Modulus : sum);\n \
-    \       }\n        return *this;\n    }\n\n    constexpr ModInt& operator-=(const\
+    \n\n\n\n#include <array>\n#line 7 \"math/modint.hpp\"\n#include <iostream>\n#line\
+    \ 10 \"math/modint.hpp\"\n\nnamespace m1une {\nnamespace math {\nnamespace modint_detail\
+    \ {\n\n// Some standard libraries exclude the 128-bit extension in strict C++\
+    \ mode.\ntemplate <class T>\nconcept IntegerInput = std::is_integral_v<T> || std::is_same_v<T,\
+    \ __int128_t>\n                    || std::is_same_v<T, __uint128_t>;\n\ntemplate\
+    \ <IntegerInput T>\nconstexpr uint32_t normalize(T value, uint32_t mod) noexcept\
+    \ {\n    if constexpr (std::is_signed_v<T> || std::is_same_v<T, __int128_t>) {\n\
+    \        using Wide = std::conditional_t<(sizeof(T) > sizeof(int64_t)), T, int64_t>;\n\
+    \        Wide x = static_cast<Wide>(value) % static_cast<Wide>(mod);\n       \
+    \ if (x < 0) x += mod;\n        return static_cast<uint32_t>(x);\n    } else {\n\
+    \        return static_cast<uint32_t>(value % mod);\n    }\n}\n\n}  // namespace\
+    \ modint_detail\n\ntemplate <uint32_t Modulus>\nstruct ModInt {\n    static_assert(0\
+    \ < Modulus, \"Modulus must be positive\");\n\n   private:\n    uint32_t _v;\n\
+    \n    // For moduli greater than one, zero marks a missing inverse.\n    static\
+    \ constexpr uint32_t inverse_or_zero(uint32_t value) noexcept {\n        int64_t\
+    \ a = Modulus, b = value, u = 0, v = 1;\n        while (b) {\n            const\
+    \ int64_t t = a / b;\n            a -= t * b;\n            std::swap(a, b);\n\
+    \            u -= t * v;\n            std::swap(u, v);\n        }\n        if\
+    \ (a != 1) return 0;\n        if (u < 0) u += Modulus;\n        return static_cast<uint32_t>(u);\n\
+    \    }\n\n    static constexpr auto small_inverses = [] {\n        std::array<uint32_t,\
+    \ 16> table{};\n        for (uint32_t i = 1; i <= table.size() && i < Modulus;\
+    \ ++i) {\n            table[i - 1] = inverse_or_zero(i);\n        }\n        return\
+    \ table;\n    }();\n\n   public:\n    static constexpr uint32_t mod() {\n    \
+    \    return Modulus;\n    }\n\n    static constexpr ModInt raw(uint32_t v) noexcept\
+    \ {\n        ModInt x;\n        x._v = v;\n        return x;\n    }\n\n    constexpr\
+    \ ModInt() noexcept : _v(0) {}\n\n    template <modint_detail::IntegerInput Integer>\n\
+    \    constexpr ModInt(Integer v) noexcept : _v(modint_detail::normalize(v, Modulus))\
+    \ {}\n\n    constexpr uint32_t val() const noexcept {\n        return _v;\n  \
+    \  }\n\n    constexpr ModInt& operator++() noexcept {\n        _v++;\n       \
+    \ if (_v == Modulus) _v = 0;\n        return *this;\n    }\n\n    constexpr ModInt&\
+    \ operator--() noexcept {\n        if (_v == 0) _v = Modulus;\n        _v--;\n\
+    \        return *this;\n    }\n\n    constexpr ModInt operator++(int) noexcept\
+    \ {\n        ModInt res = *this;\n        ++*this;\n        return res;\n    }\n\
+    \n    constexpr ModInt operator--(int) noexcept {\n        ModInt res = *this;\n\
+    \        --*this;\n        return res;\n    }\n\n    constexpr ModInt& operator+=(const\
+    \ ModInt& rhs) noexcept {\n        if constexpr (Modulus <= (uint32_t(1) << 31))\
+    \ {\n            _v += rhs._v;\n            if (_v >= Modulus) _v -= Modulus;\n\
+    \        } else {\n            const uint64_t sum = uint64_t(_v) + rhs._v;\n \
+    \           _v = static_cast<uint32_t>(sum >= Modulus ? sum - Modulus : sum);\n\
+    \        }\n        return *this;\n    }\n\n    constexpr ModInt& operator-=(const\
     \ ModInt& rhs) noexcept {\n        const bool borrow = _v < rhs._v;\n        _v\
     \ -= rhs._v;\n        if (borrow) _v += Modulus;\n        return *this;\n    }\n\
     \n    constexpr ModInt& operator*=(const ModInt& rhs) noexcept {\n        uint64_t\
@@ -618,7 +619,7 @@ data:
   isVerificationFile: true
   path: verify/math/matrix/hafnian.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/matrix/hafnian.test.cpp

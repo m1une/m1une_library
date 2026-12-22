@@ -102,13 +102,15 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"math/matrix/matrix.hpp\"\n\n\n\n#include <cassert>\n#include\
-    \ <cstddef>\n#include <cstdint>\n#include <utility>\n#include <vector>\n\nnamespace\
-    \ m1une {\nnamespace matrix {\n\ntemplate <class T>\nclass Matrix {\n   private:\n\
-    \    int _rows;\n    int _cols;\n    std::vector<T> _data;\n\n    static std::size_t\
-    \ storage_size(int rows, int cols) {\n        assert(rows >= 0);\n        assert(cols\
-    \ >= 0);\n        return std::size_t(rows) * std::size_t(cols);\n    }\n\n   public:\n\
-    \    using value_type = T;\n\n    Matrix() : _rows(0), _cols(0) {}\n\n    Matrix(int\
-    \ rows, int cols, const T& value = T())\n        : _rows(rows), _cols(cols), _data(storage_size(rows,\
+    \ <cstddef>\n#include <cstdint>\n#include <type_traits>\n#include <utility>\n\
+    #include <vector>\n\nnamespace m1une {\nnamespace matrix {\n\ntemplate <class\
+    \ T>\nclass Matrix {\n   private:\n    static_assert(!std::is_same_v<T, bool>,\
+    \ \"Use BitMatrix for matrices over GF(2)\");\n    int _rows;\n    int _cols;\n\
+    \    std::vector<T> _data;\n\n    static std::size_t storage_size(int rows, int\
+    \ cols) {\n        assert(rows >= 0);\n        assert(cols >= 0);\n        return\
+    \ std::size_t(rows) * std::size_t(cols);\n    }\n\n   public:\n    using value_type\
+    \ = T;\n\n    Matrix() : _rows(0), _cols(0) {}\n\n    Matrix(int rows, int cols,\
+    \ const T& value = T())\n        : _rows(rows), _cols(cols), _data(storage_size(rows,\
     \ cols), value) {}\n\n    Matrix(int rows, int cols, std::vector<T> values)\n\
     \        : _rows(rows), _cols(cols), _data(std::move(values)) {\n        assert(rows\
     \ >= 0);\n        assert(cols >= 0);\n        assert(_data.size() == std::size_t(rows)\
@@ -188,24 +190,26 @@ data:
     \ (exponent > 0) base *= base;\n        }\n        return result;\n    }\n};\n\
     \n}  // namespace matrix\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_MATRIX_MATRIX_HPP\n#define M1UNE_MATRIX_MATRIX_HPP 1\n\n#include\
-    \ <cassert>\n#include <cstddef>\n#include <cstdint>\n#include <utility>\n#include\
-    \ <vector>\n\nnamespace m1une {\nnamespace matrix {\n\ntemplate <class T>\nclass\
-    \ Matrix {\n   private:\n    int _rows;\n    int _cols;\n    std::vector<T> _data;\n\
-    \n    static std::size_t storage_size(int rows, int cols) {\n        assert(rows\
-    \ >= 0);\n        assert(cols >= 0);\n        return std::size_t(rows) * std::size_t(cols);\n\
-    \    }\n\n   public:\n    using value_type = T;\n\n    Matrix() : _rows(0), _cols(0)\
-    \ {}\n\n    Matrix(int rows, int cols, const T& value = T())\n        : _rows(rows),\
-    \ _cols(cols), _data(storage_size(rows, cols), value) {}\n\n    Matrix(int rows,\
-    \ int cols, std::vector<T> values)\n        : _rows(rows), _cols(cols), _data(std::move(values))\
-    \ {\n        assert(rows >= 0);\n        assert(cols >= 0);\n        assert(_data.size()\
-    \ == std::size_t(rows) * std::size_t(cols));\n    }\n\n    explicit Matrix(const\
-    \ std::vector<std::vector<T>>& values)\n        : _rows(int(values.size())), _cols(values.empty()\
-    \ ? 0 : int(values[0].size())),\n          _data(storage_size(_rows, _cols)) {\n\
-    \        for (int row = 0; row < _rows; row++) {\n            assert(int(values[std::size_t(row)].size())\
-    \ == _cols);\n            for (int col = 0; col < _cols; col++) {\n          \
-    \      (*this)[row][col] = values[std::size_t(row)][std::size_t(col)];\n     \
-    \       }\n        }\n    }\n\n    int rows() const {\n        return _rows;\n\
-    \    }\n\n    int cols() const {\n        return _cols;\n    }\n\n    bool empty()\
+    \ <cassert>\n#include <cstddef>\n#include <cstdint>\n#include <type_traits>\n\
+    #include <utility>\n#include <vector>\n\nnamespace m1une {\nnamespace matrix {\n\
+    \ntemplate <class T>\nclass Matrix {\n   private:\n    static_assert(!std::is_same_v<T,\
+    \ bool>, \"Use BitMatrix for matrices over GF(2)\");\n    int _rows;\n    int\
+    \ _cols;\n    std::vector<T> _data;\n\n    static std::size_t storage_size(int\
+    \ rows, int cols) {\n        assert(rows >= 0);\n        assert(cols >= 0);\n\
+    \        return std::size_t(rows) * std::size_t(cols);\n    }\n\n   public:\n\
+    \    using value_type = T;\n\n    Matrix() : _rows(0), _cols(0) {}\n\n    Matrix(int\
+    \ rows, int cols, const T& value = T())\n        : _rows(rows), _cols(cols), _data(storage_size(rows,\
+    \ cols), value) {}\n\n    Matrix(int rows, int cols, std::vector<T> values)\n\
+    \        : _rows(rows), _cols(cols), _data(std::move(values)) {\n        assert(rows\
+    \ >= 0);\n        assert(cols >= 0);\n        assert(_data.size() == std::size_t(rows)\
+    \ * std::size_t(cols));\n    }\n\n    explicit Matrix(const std::vector<std::vector<T>>&\
+    \ values)\n        : _rows(int(values.size())), _cols(values.empty() ? 0 : int(values[0].size())),\n\
+    \          _data(storage_size(_rows, _cols)) {\n        for (int row = 0; row\
+    \ < _rows; row++) {\n            assert(int(values[std::size_t(row)].size()) ==\
+    \ _cols);\n            for (int col = 0; col < _cols; col++) {\n             \
+    \   (*this)[row][col] = values[std::size_t(row)][std::size_t(col)];\n        \
+    \    }\n        }\n    }\n\n    int rows() const {\n        return _rows;\n  \
+    \  }\n\n    int cols() const {\n        return _cols;\n    }\n\n    bool empty()\
     \ const {\n        return _rows == 0 || _cols == 0;\n    }\n\n    std::vector<T>&\
     \ data() {\n        return _data;\n    }\n\n    const std::vector<T>& data() const\
     \ {\n        return _data;\n    }\n\n    T* operator[](int row) {\n        assert(0\
@@ -289,7 +293,7 @@ data:
   - graph/all.hpp
   - graph/directed.hpp
   - graph/matrix_tree_theorem.hpp
-  timestamp: '2026-07-07 14:26:59+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/matrix/sparse_determinant.test.cpp
@@ -329,6 +333,10 @@ matrix-vector products, and binary exponentiation of square matrices.
 Use `Matrix<m1une::math::modint998244353>` when answers are taken modulo a
 prime. Integer matrices are also supported, but ordinary integer overflow is
 not detected.
+
+Row access requires contiguous `T` objects. `Matrix<bool>` is rejected at
+compile time. Use [BitMatrix](https://m1une.github.io/m1une_library/math/matrix/bit_matrix.hpp)
+for arithmetic over $\mathrm{GF}(2)$.
 
 ## Construction and Access
 

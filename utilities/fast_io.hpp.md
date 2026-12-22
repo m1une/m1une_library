@@ -34,8 +34,14 @@ data:
     path: verify/acted_monoid/range_add_range_max_count.test.cpp
     title: verify/acted_monoid/range_add_range_max_count.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/algo/dp/bounded_knapsack.test.cpp
+    title: verify/algo/dp/bounded_knapsack.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/algo/dp/knapsack.test.cpp
     title: verify/algo/dp/knapsack.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/algo/dp/zero_one_knapsack.test.cpp
+    title: verify/algo/dp/zero_one_knapsack.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/algo/enumeration/combination.test.cpp
     title: verify/algo/enumeration/combination.test.cpp
@@ -1213,6 +1219,9 @@ data:
     path: verify/utilities/bigint_multiplication.test.cpp
     title: verify/utilities/bigint_multiplication.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/utilities/compressor.test.cpp
+    title: verify/utilities/compressor.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/utilities/dice.test.cpp
     title: verify/utilities/dice.test.cpp
   - icon: ':heavy_check_mark:'
@@ -1943,6 +1952,7 @@ data:
   - verify/optimization/simplex.test.cpp
   - verify/optimization/k_project_selection.test.cpp
   - verify/optimization/project_selection.test.cpp
+  - verify/utilities/compressor.test.cpp
   - verify/utilities/base64.test.cpp
   - verify/utilities/int256.test.cpp
   - verify/utilities/bigint_division.test.cpp
@@ -2122,6 +2132,8 @@ data:
   - verify/geometry/segment_intersection_point.test.cpp
   - verify/acted_monoid/range_add_range_max_count.test.cpp
   - verify/acted_monoid/range_add_range_gcd.test.cpp
+  - verify/algo/dp/bounded_knapsack.test.cpp
+  - verify/algo/dp/zero_one_knapsack.test.cpp
   - verify/algo/dp/knapsack.test.cpp
   - verify/algo/enumeration/submask.test.cpp
   - verify/algo/enumeration/permutation_lexicographical_order.test.cpp

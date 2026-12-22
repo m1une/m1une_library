@@ -7,6 +7,9 @@ data:
   _extendedRequiredBy: []
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/sparse_table.test.cpp
+    title: verify/ds/range_query/sparse_table.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/sqrt_decomposition.test.cpp
     title: verify/ds/range_query/sqrt_decomposition.test.cpp
   _isVerificationFailed: false
@@ -47,12 +50,12 @@ data:
     \ = 0;\n            _block_product.clear();\n            return;\n        }\n\
     \        _block_size = std::max(\n            1,\n            int(std::sqrt(static_cast<long\
     \ double>(_n)))\n        );\n        while (1LL * _block_size * _block_size <\
-    \ _n) ++_block_size;\n        _block_count = (_n + _block_size - 1) / _block_size;\n\
-    \        _block_product.assign(_block_count, Monoid::id());\n        for (int\
-    \ block = 0; block < _block_count; ++block) {\n            rebuild_block(block);\n\
-    \        }\n    }\n\n    void rebuild_block(int block) {\n        assert(0 <=\
-    \ block && block < _block_count);\n        int left = block * _block_size;\n \
-    \       int right = std::min(_n, left + _block_size);\n        T product = Monoid::id();\n\
+    \ _n) ++_block_size;\n        _block_count = 1 + (_n - 1) / _block_size;\n   \
+    \     _block_product.assign(_block_count, Monoid::id());\n        for (int block\
+    \ = 0; block < _block_count; ++block) {\n            rebuild_block(block);\n \
+    \       }\n    }\n\n    void rebuild_block(int block) {\n        assert(0 <= block\
+    \ && block < _block_count);\n        int left = block * _block_size;\n       \
+    \ int right = left + std::min(_n - left, _block_size);\n        T product = Monoid::id();\n\
     \        for (int index = left; index < right; ++index) {\n            product\
     \ = Monoid::op(product, _values[index]);\n        }\n        _block_product[block]\
     \ = std::move(product);\n    }\n\n   public:\n    SqrtDecomposition()\n      \
@@ -78,11 +81,12 @@ data:
     \ <= index && index < _n);\n        return index / _block_size;\n    }\n\n   \
     \ std::pair<int, int> block_range(int block) const {\n        assert(0 <= block\
     \ && block < _block_count);\n        int left = block * _block_size;\n       \
-    \ return {left, std::min(_n, left + _block_size)};\n    }\n\n    const std::vector<T>&\
-    \ values() const {\n        return _values;\n    }\n\n    const std::vector<T>&\
-    \ block_products() const {\n        return _block_product;\n    }\n\n    const\
-    \ T& get(int index) const {\n        assert(0 <= index && index < _n);\n     \
-    \   return _values[index];\n    }\n\n    const T& operator[](int index) const\
+    \ return {left, left + std::min(_n - left, _block_size)};\n    }\n\n    const\
+    \ std::vector<T>& values() const {\n        return _values;\n    }\n\n    const\
+    \ std::vector<T>& block_products() const {\n        return _block_product;\n \
+    \   }\n\n    typename std::vector<T>::const_reference get(int index) const {\n\
+    \        assert(0 <= index && index < _n);\n        return _values[index];\n \
+    \   }\n\n    typename std::vector<T>::const_reference operator[](int index) const\
     \ {\n        return get(index);\n    }\n\n    // Assigns one element and rebuilds\
     \ its block.\n    void set(int index, T value) {\n        assert(0 <= index &&\
     \ index < _n);\n        _values[index] = std::move(value);\n        rebuild_block(block_of(index));\n\
@@ -90,7 +94,7 @@ data:
     \ prod(int left, int right) const {\n        assert(0 <= left && left <= right\
     \ && right <= _n);\n        T result = Monoid::id();\n        while (left < right\
     \ && left % _block_size != 0) {\n            result = Monoid::op(result, _values[left++]);\n\
-    \        }\n        while (left + _block_size <= right) {\n            result\
+    \        }\n        while (_block_size <= right - left) {\n            result\
     \ = Monoid::op(\n                result,\n                _block_product[left\
     \ / _block_size]\n            );\n            left += _block_size;\n        }\n\
     \        while (left < right) {\n            result = Monoid::op(result, _values[left++]);\n\
@@ -115,12 +119,12 @@ data:
     \ = 0;\n            _block_product.clear();\n            return;\n        }\n\
     \        _block_size = std::max(\n            1,\n            int(std::sqrt(static_cast<long\
     \ double>(_n)))\n        );\n        while (1LL * _block_size * _block_size <\
-    \ _n) ++_block_size;\n        _block_count = (_n + _block_size - 1) / _block_size;\n\
-    \        _block_product.assign(_block_count, Monoid::id());\n        for (int\
-    \ block = 0; block < _block_count; ++block) {\n            rebuild_block(block);\n\
-    \        }\n    }\n\n    void rebuild_block(int block) {\n        assert(0 <=\
-    \ block && block < _block_count);\n        int left = block * _block_size;\n \
-    \       int right = std::min(_n, left + _block_size);\n        T product = Monoid::id();\n\
+    \ _n) ++_block_size;\n        _block_count = 1 + (_n - 1) / _block_size;\n   \
+    \     _block_product.assign(_block_count, Monoid::id());\n        for (int block\
+    \ = 0; block < _block_count; ++block) {\n            rebuild_block(block);\n \
+    \       }\n    }\n\n    void rebuild_block(int block) {\n        assert(0 <= block\
+    \ && block < _block_count);\n        int left = block * _block_size;\n       \
+    \ int right = left + std::min(_n - left, _block_size);\n        T product = Monoid::id();\n\
     \        for (int index = left; index < right; ++index) {\n            product\
     \ = Monoid::op(product, _values[index]);\n        }\n        _block_product[block]\
     \ = std::move(product);\n    }\n\n   public:\n    SqrtDecomposition()\n      \
@@ -146,11 +150,12 @@ data:
     \ <= index && index < _n);\n        return index / _block_size;\n    }\n\n   \
     \ std::pair<int, int> block_range(int block) const {\n        assert(0 <= block\
     \ && block < _block_count);\n        int left = block * _block_size;\n       \
-    \ return {left, std::min(_n, left + _block_size)};\n    }\n\n    const std::vector<T>&\
-    \ values() const {\n        return _values;\n    }\n\n    const std::vector<T>&\
-    \ block_products() const {\n        return _block_product;\n    }\n\n    const\
-    \ T& get(int index) const {\n        assert(0 <= index && index < _n);\n     \
-    \   return _values[index];\n    }\n\n    const T& operator[](int index) const\
+    \ return {left, left + std::min(_n - left, _block_size)};\n    }\n\n    const\
+    \ std::vector<T>& values() const {\n        return _values;\n    }\n\n    const\
+    \ std::vector<T>& block_products() const {\n        return _block_product;\n \
+    \   }\n\n    typename std::vector<T>::const_reference get(int index) const {\n\
+    \        assert(0 <= index && index < _n);\n        return _values[index];\n \
+    \   }\n\n    typename std::vector<T>::const_reference operator[](int index) const\
     \ {\n        return get(index);\n    }\n\n    // Assigns one element and rebuilds\
     \ its block.\n    void set(int index, T value) {\n        assert(0 <= index &&\
     \ index < _n);\n        _values[index] = std::move(value);\n        rebuild_block(block_of(index));\n\
@@ -158,7 +163,7 @@ data:
     \ prod(int left, int right) const {\n        assert(0 <= left && left <= right\
     \ && right <= _n);\n        T result = Monoid::id();\n        while (left < right\
     \ && left % _block_size != 0) {\n            result = Monoid::op(result, _values[left++]);\n\
-    \        }\n        while (left + _block_size <= right) {\n            result\
+    \        }\n        while (_block_size <= right - left) {\n            result\
     \ = Monoid::op(\n                result,\n                _block_product[left\
     \ / _block_size]\n            );\n            left += _block_size;\n        }\n\
     \        while (left < right) {\n            result = Monoid::op(result, _values[left++]);\n\
@@ -172,9 +177,10 @@ data:
   isVerificationFile: false
   path: ds/range_query/sqrt_decomposition.hpp
   requiredBy: []
-  timestamp: '2026-07-16 20:44:42+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/ds/range_query/sparse_table.test.cpp
   - verify/ds/range_query/sqrt_decomposition.test.cpp
 documentation_of: ds/range_query/sqrt_decomposition.hpp
 layout: document
@@ -200,7 +206,9 @@ non-commutative operations.
 | `all_prod()` | $O(\sqrt N)$ |
 | `get(index)` | $O(1)$ |
 
-Ranges are zero-based and half-open.
+Ranges are zero-based and half-open. For `T = Monoid::value_type`, element
+access returns `std::vector<T>::const_reference`, which is `const T&` for
+ordinary element types. For `bool`, read the result into a `bool`.
 
 ## Methods
 
@@ -210,7 +218,7 @@ Ranges are zero-based and half-open.
 | `SqrtDecomposition(values)` | Builds from an array. |
 | `size()`, `empty()` | Return the array size and whether it is empty. |
 | `set(index, value)` | Assigns an element and rebuilds its block. |
-| `get(index)`, `operator[](index)` | Return an element. |
+| `typename std::vector<T>::const_reference get(int index) const`, `typename std::vector<T>::const_reference operator[](int index) const` | Return an element. |
 | `prod(left, right)` | Returns the ordered product over `[left, right)`. |
 | `all_prod()` | Returns the product over the complete array. |
 

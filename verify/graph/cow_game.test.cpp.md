@@ -317,6 +317,9 @@ data:
     path: monoid/concept.hpp
     title: Monoid Concept
   - icon: ':heavy_check_mark:'
+    path: utilities/detail/bit_shift.hpp
+    title: utilities/detail/bit_shift.hpp
+  - icon: ':heavy_check_mark:'
     path: utilities/dynamic_bitset.hpp
     title: Dynamic Bitset
   - icon: ':heavy_check_mark:'
@@ -1844,77 +1847,124 @@ data:
     \            }\n        }\n    }\n    assert(covered == n);\n    return result;\n\
     }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/dag_reachability.hpp\"\
     \n\n\n\n#line 9 \"graph/dag_reachability.hpp\"\n\n#line 1 \"utilities/dynamic_bitset.hpp\"\
-    \n\n\n\n#line 9 \"utilities/dynamic_bitset.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ utilities {\n\nstruct DynamicBitset {\n   private:\n    static constexpr int\
-    \ BITS_PER_BLOCK = 64;\n    static constexpr uint64_t FULL_BLOCK = ~uint64_t{0};\n\
-    \n    int _n;\n    std::vector<uint64_t> blocks;\n\n    static int block_count(int\
-    \ n) {\n        assert(n >= 0);\n        return (n + BITS_PER_BLOCK - 1) >> 6;\n\
-    \    }\n\n    uint64_t tail_mask() const {\n        const int rem = _n & (BITS_PER_BLOCK\
-    \ - 1);\n        return rem == 0 ? FULL_BLOCK : ((uint64_t{1} << rem) - 1);\n\
-    \    }\n\n    // Keep unused bits in the last block equal to zero.\n    void clean()\
-    \ {\n        if (!blocks.empty()) blocks.back() &= tail_mask();\n    }\n\n   public:\n\
-    \    DynamicBitset() : _n(0), blocks() {}\n\n    explicit DynamicBitset(int n,\
-    \ bool val = false) : _n(n), blocks(block_count(n), val ? FULL_BLOCK : 0) {\n\
-    \        if (val) clean();\n    }\n\n    // Returns the logical number of bits.\n\
-    \    int size() const {\n        return _n;\n    }\n\n    // Returns whether the\
-    \ bit at index i is set.\n    bool test(int i) const {\n        assert(0 <= i\
-    \ && i < _n);\n        return (blocks[i >> 6] >> (i & (BITS_PER_BLOCK - 1))) &\
-    \ 1;\n    }\n\n    // Sets the bit at index i to true.\n    void set(int i) {\n\
-    \        assert(0 <= i && i < _n);\n        blocks[i >> 6] |= uint64_t{1} << (i\
-    \ & (BITS_PER_BLOCK - 1));\n    }\n\n    // Sets all bits to true.\n    void set()\
-    \ {\n        std::fill(blocks.begin(), blocks.end(), FULL_BLOCK);\n        clean();\n\
-    \    }\n\n    // Sets the bit at index i to false.\n    void reset(int i) {\n\
-    \        assert(0 <= i && i < _n);\n        blocks[i >> 6] &= ~(uint64_t{1} <<\
-    \ (i & (BITS_PER_BLOCK - 1)));\n    }\n\n    // Sets all bits to false.\n    void\
-    \ reset() {\n        std::fill(blocks.begin(), blocks.end(), uint64_t{0});\n \
-    \   }\n\n    // Flips the bit at index i.\n    void flip(int i) {\n        assert(0\
-    \ <= i && i < _n);\n        blocks[i >> 6] ^= uint64_t{1} << (i & (BITS_PER_BLOCK\
-    \ - 1));\n    }\n\n    // Flips all bits.\n    void flip() {\n        for (uint64_t&\
-    \ block : blocks) block = ~block;\n        clean();\n    }\n\n    // Returns the\
-    \ number of set bits.\n    int popcount() const {\n        int res = 0;\n    \
-    \    for (uint64_t block : blocks) res += __builtin_popcountll(block);\n     \
-    \   return res;\n    }\n\n    // Returns the index of the least significant set\
-    \ bit, or -1 if no bit is set.\n    int lowbit() const {\n        const int m\
-    \ = static_cast<int>(blocks.size());\n        for (int i = 0; i < m; ++i) {\n\
-    \            if (blocks[i] != 0) return (i << 6) + __builtin_ctzll(blocks[i]);\n\
-    \        }\n        return -1;\n    }\n\n    // Returns the index of the most\
-    \ significant set bit, or -1 if no bit is set.\n    int topbit() const {\n   \
-    \     for (int i = static_cast<int>(blocks.size()) - 1; i >= 0; --i) {\n     \
-    \       if (blocks[i] != 0) return (i << 6) + (BITS_PER_BLOCK - 1 - __builtin_clzll(blocks[i]));\n\
-    \        }\n        return -1;\n    }\n\n    // Returns whether at least one bit\
-    \ is set.\n    bool any() const {\n        for (uint64_t block : blocks) {\n \
-    \           if (block != 0) return true;\n        }\n        return false;\n \
-    \   }\n\n    // Returns whether every logical bit is set.\n    // Parentheses\
-    \ keep the contest template's function-like all macro inactive.\n    bool (all)()\
-    \ const {\n        return all_set();\n    }\n\n    bool all_set() const {\n  \
-    \      if (_n == 0) return true;\n\n        const int m = static_cast<int>(blocks.size());\n\
-    \        for (int i = 0; i + 1 < m; ++i) {\n            if (blocks[i] != FULL_BLOCK)\
-    \ return false;\n        }\n        return blocks.back() == tail_mask();\n   \
-    \ }\n\n    // Returns whether no bit is set.\n    bool none() const {\n      \
-    \  return !any();\n    }\n\n    DynamicBitset& operator&=(const DynamicBitset&\
-    \ other) {\n        assert(_n == other._n);\n        const std::size_t m = blocks.size();\n\
-    \        for (std::size_t i = 0; i < m; ++i) blocks[i] &= other.blocks[i];\n \
-    \       return *this;\n    }\n\n    DynamicBitset& operator|=(const DynamicBitset&\
-    \ other) {\n        assert(_n == other._n);\n        const std::size_t m = blocks.size();\n\
-    \        for (std::size_t i = 0; i < m; ++i) blocks[i] |= other.blocks[i];\n \
-    \       return *this;\n    }\n\n    DynamicBitset& operator^=(const DynamicBitset&\
-    \ other) {\n        assert(_n == other._n);\n        const std::size_t m = blocks.size();\n\
-    \        for (std::size_t i = 0; i < m; ++i) blocks[i] ^= other.blocks[i];\n \
-    \       return *this;\n    }\n\n    DynamicBitset operator~() const {\n      \
-    \  DynamicBitset res = *this;\n        res.flip();\n        return res;\n    }\n\
-    \n    friend DynamicBitset operator&(DynamicBitset lhs, const DynamicBitset& rhs)\
-    \ {\n        lhs &= rhs;\n        return lhs;\n    }\n\n    friend DynamicBitset\
-    \ operator|(DynamicBitset lhs, const DynamicBitset& rhs) {\n        lhs |= rhs;\n\
-    \        return lhs;\n    }\n\n    friend DynamicBitset operator^(DynamicBitset\
-    \ lhs, const DynamicBitset& rhs) {\n        lhs ^= rhs;\n        return lhs;\n\
-    \    }\n};\n\n}  // namespace utilities\n}  // namespace m1une\n\n\n#line 13 \"\
-    graph/dag_reachability.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\nstruct\
-    \ DagReachability {\n    std::vector<utilities::DynamicBitset> reachable_vertices;\n\
-    \    std::vector<int> topological_order;\n\n    int size() const {\n        return\
-    \ int(reachable_vertices.size());\n    }\n\n    bool reachable(int from, int to)\
-    \ const {\n        assert(0 <= from && from < size());\n        assert(0 <= to\
-    \ && to < size());\n        return reachable_vertices[from].test(to);\n    }\n\
-    };\n\ntemplate <class T>\nstd::optional<DagReachability> dag_reachability(const\
+    \n\n\n\n#line 9 \"utilities/dynamic_bitset.hpp\"\n\n#line 1 \"utilities/detail/bit_shift.hpp\"\
+    \n\n\n\n#line 9 \"utilities/detail/bit_shift.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ utilities {\nnamespace detail {\n\n// Shift packed unsigned words in place.\
+    \ The caller masks the last word.\ntemplate <bool Merge, class Word>\nvoid shift_left_blocks(std::vector<Word>&\
+    \ blocks, int k) {\n    constexpr int width = std::numeric_limits<Word>::digits;\n\
+    \    assert(k >= 0);\n    const std::size_t offset = k / width;\n    const int\
+    \ shift = k % width;\n    assert(offset <= blocks.size());\n    // Descending\
+    \ writes preserve every source, including when offset == 0.\n    for (std::size_t\
+    \ i = blocks.size(); i > offset;) {\n        const std::size_t src = --i - offset;\n\
+    \        Word value = blocks[src] << shift;\n        if (shift && src) value |=\
+    \ blocks[src - 1] >> (width - shift);\n        if constexpr (Merge) blocks[i]\
+    \ |= value;\n        else blocks[i] = value;\n    }\n    if constexpr (!Merge)\
+    \ std::fill_n(blocks.begin(), offset, Word(0));\n}\n\n}  // namespace detail\n\
+    }  // namespace utilities\n}  // namespace m1une\n\n\n#line 11 \"utilities/dynamic_bitset.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct DynamicBitset {\n   private:\n\
+    \    static constexpr int BITS_PER_BLOCK = 64;\n    static constexpr uint64_t\
+    \ FULL_BLOCK = ~uint64_t{0};\n\n    int _n;\n    std::vector<uint64_t> blocks;\n\
+    \n    static int block_count(int n) {\n        assert(n >= 0);\n        return\
+    \ n / BITS_PER_BLOCK + (n % BITS_PER_BLOCK != 0);\n    }\n\n    uint64_t tail_mask()\
+    \ const {\n        const int rem = _n & (BITS_PER_BLOCK - 1);\n        return\
+    \ rem == 0 ? FULL_BLOCK : ((uint64_t{1} << rem) - 1);\n    }\n\n    // Keep unused\
+    \ bits in the last block equal to zero.\n    void clean() {\n        if (!blocks.empty())\
+    \ blocks.back() &= tail_mask();\n    }\n\n   public:\n    DynamicBitset() : _n(0),\
+    \ blocks() {}\n\n    explicit DynamicBitset(int n, bool val = false) : _n(n),\
+    \ blocks(block_count(n), val ? FULL_BLOCK : 0) {\n        if (val) clean();\n\
+    \    }\n\n    // Returns the logical number of bits.\n    int size() const {\n\
+    \        return _n;\n    }\n\n    // Preserve the common prefix and initialize\
+    \ only newly added bits.\n    void resize(int n, bool val = false) {\n       \
+    \ const std::size_t old_blocks = blocks.size();\n        blocks.resize(block_count(n),\
+    \ val ? FULL_BLOCK : 0);\n        if (_n < n && val && old_blocks != 0) blocks[old_blocks\
+    \ - 1] |= ~tail_mask();\n        _n = n;\n        clean();\n    }\n\n    // Returns\
+    \ whether the bit at index i is set.\n    bool test(int i) const {\n        assert(0\
+    \ <= i && i < _n);\n        return (blocks[i >> 6] >> (i & (BITS_PER_BLOCK - 1)))\
+    \ & 1;\n    }\n\n    // Sets the bit at index i to true.\n    void set(int i)\
+    \ {\n        assert(0 <= i && i < _n);\n        blocks[i >> 6] |= uint64_t{1}\
+    \ << (i & (BITS_PER_BLOCK - 1));\n    }\n\n    // Sets all bits to true.\n   \
+    \ void set() {\n        std::fill(blocks.begin(), blocks.end(), FULL_BLOCK);\n\
+    \        clean();\n    }\n\n    // Sets the bit at index i to false.\n    void\
+    \ reset(int i) {\n        assert(0 <= i && i < _n);\n        blocks[i >> 6] &=\
+    \ ~(uint64_t{1} << (i & (BITS_PER_BLOCK - 1)));\n    }\n\n    // Sets all bits\
+    \ to false.\n    void reset() {\n        std::fill(blocks.begin(), blocks.end(),\
+    \ uint64_t{0});\n    }\n\n    // Flips the bit at index i.\n    void flip(int\
+    \ i) {\n        assert(0 <= i && i < _n);\n        blocks[i >> 6] ^= uint64_t{1}\
+    \ << (i & (BITS_PER_BLOCK - 1));\n    }\n\n    // Flips all bits.\n    void flip()\
+    \ {\n        for (uint64_t& block : blocks) block = ~block;\n        clean();\n\
+    \    }\n\n    // Returns the number of set bits.\n    int popcount() const {\n\
+    \        int res = 0;\n        for (uint64_t block : blocks) res += __builtin_popcountll(block);\n\
+    \        return res;\n    }\n\n    // Number of set bits in [l, r).\n    int count(int\
+    \ l, int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        if\
+    \ (l == r) return 0;\n        const int first = l >> 6, last = (r - 1) >> 6;\n\
+    \        const uint64_t left = FULL_BLOCK << (l & 63);\n        const uint64_t\
+    \ right = FULL_BLOCK >> (63 - ((r - 1) & 63));\n        if (first == last) return\
+    \ __builtin_popcountll(blocks[first] & left & right);\n        int result = __builtin_popcountll(blocks[first]\
+    \ & left)\n                   + __builtin_popcountll(blocks[last] & right);\n\
+    \        for (int i = first + 1; i < last; ++i) result += __builtin_popcountll(blocks[i]);\n\
+    \        return result;\n    }\n\n    // Find the next set bit strictly after\
+    \ i, or -1 when exhausted.\n    int find_next(int i) const {\n        assert(-1\
+    \ <= i && i < _n);\n        if (++i == _n) return -1;\n        int block = i >>\
+    \ 6;\n        uint64_t word = blocks[block] & (FULL_BLOCK << (i & 63));\n    \
+    \    while (!word) {\n            if (++block == int(blocks.size())) return -1;\n\
+    \            word = blocks[block];\n        }\n        return (block << 6) + __builtin_ctzll(word);\n\
+    \    }\n\n    int find_first() const {\n        return find_next(-1);\n    }\n\
+    \n    int lowbit() const {\n        return find_first();\n    }\n\n    // Returns\
+    \ the index of the most significant set bit, or -1 if no bit is set.\n    int\
+    \ topbit() const {\n        for (int i = static_cast<int>(blocks.size()) - 1;\
+    \ i >= 0; --i) {\n            if (blocks[i] != 0) return (i << 6) + (BITS_PER_BLOCK\
+    \ - 1 - __builtin_clzll(blocks[i]));\n        }\n        return -1;\n    }\n\n\
+    \    // Returns whether at least one bit is set.\n    bool any() const {\n   \
+    \     for (uint64_t block : blocks) {\n            if (block != 0) return true;\n\
+    \        }\n        return false;\n    }\n\n    // Returns whether every logical\
+    \ bit is set.\n    // Parentheses keep the contest template's function-like all\
+    \ macro inactive.\n    bool (all)() const {\n        return all_set();\n    }\n\
+    \n    bool all_set() const {\n        if (_n == 0) return true;\n\n        const\
+    \ int m = static_cast<int>(blocks.size());\n        for (int i = 0; i + 1 < m;\
+    \ ++i) {\n            if (blocks[i] != FULL_BLOCK) return false;\n        }\n\
+    \        return blocks.back() == tail_mask();\n    }\n\n    // Returns whether\
+    \ no bit is set.\n    bool none() const {\n        return !any();\n    }\n\n \
+    \   DynamicBitset& operator<<=(int k) {\n        assert(k >= 0);\n        if (k\
+    \ >= _n) reset();\n        else if (k) {\n            detail::shift_left_blocks<false>(blocks,\
+    \ k);\n            clean();\n        }\n        return *this;\n    }\n\n    //\
+    \ Equivalent to *this |= (*this << k), without allocating a copy.\n    DynamicBitset&\
+    \ or_shift_left(int k) {\n        assert(k >= 0);\n        if (0 < k && k < _n)\
+    \ {\n            detail::shift_left_blocks<true>(blocks, k);\n            clean();\n\
+    \        }\n        return *this;\n    }\n\n    DynamicBitset& operator>>=(int\
+    \ k) {\n        assert(k >= 0);\n        if (k >= _n) reset();\n        else if\
+    \ (k) {\n            const int offset = k >> 6, shift = k & 63;\n            const\
+    \ int end = int(blocks.size()) - offset;\n            for (int i = 0; i < end;\
+    \ ++i) {\n                uint64_t value = blocks[i + offset] >> shift;\n    \
+    \            if (shift && i + 1 < end) {\n                    value |= blocks[i\
+    \ + offset + 1] << (BITS_PER_BLOCK - shift);\n                }\n            \
+    \    blocks[i] = value;\n            }\n            std::fill(blocks.begin() +\
+    \ end, blocks.end(), uint64_t{0});\n        }\n        return *this;\n    }\n\n\
+    \    friend DynamicBitset operator<<(DynamicBitset bits, int k) {\n        bits\
+    \ <<= k;\n        return bits;\n    }\n\n    friend DynamicBitset operator>>(DynamicBitset\
+    \ bits, int k) {\n        bits >>= k;\n        return bits;\n    }\n\n    DynamicBitset&\
+    \ operator&=(const DynamicBitset& other) {\n        assert(_n == other._n);\n\
+    \        const std::size_t m = blocks.size();\n        for (std::size_t i = 0;\
+    \ i < m; ++i) blocks[i] &= other.blocks[i];\n        return *this;\n    }\n\n\
+    \    DynamicBitset& operator|=(const DynamicBitset& other) {\n        assert(_n\
+    \ == other._n);\n        const std::size_t m = blocks.size();\n        for (std::size_t\
+    \ i = 0; i < m; ++i) blocks[i] |= other.blocks[i];\n        return *this;\n  \
+    \  }\n\n    DynamicBitset& operator^=(const DynamicBitset& other) {\n        assert(_n\
+    \ == other._n);\n        const std::size_t m = blocks.size();\n        for (std::size_t\
+    \ i = 0; i < m; ++i) blocks[i] ^= other.blocks[i];\n        return *this;\n  \
+    \  }\n\n    DynamicBitset operator~() const {\n        DynamicBitset res = *this;\n\
+    \        res.flip();\n        return res;\n    }\n\n    friend DynamicBitset operator&(DynamicBitset\
+    \ lhs, const DynamicBitset& rhs) {\n        lhs &= rhs;\n        return lhs;\n\
+    \    }\n\n    friend DynamicBitset operator|(DynamicBitset lhs, const DynamicBitset&\
+    \ rhs) {\n        lhs |= rhs;\n        return lhs;\n    }\n\n    friend DynamicBitset\
+    \ operator^(DynamicBitset lhs, const DynamicBitset& rhs) {\n        lhs ^= rhs;\n\
+    \        return lhs;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
+    \ m1une\n\n\n#line 13 \"graph/dag_reachability.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ graph {\n\nstruct DagReachability {\n    std::vector<utilities::DynamicBitset>\
+    \ reachable_vertices;\n    std::vector<int> topological_order;\n\n    int size()\
+    \ const {\n        return int(reachable_vertices.size());\n    }\n\n    bool reachable(int\
+    \ from, int to) const {\n        assert(0 <= from && from < size());\n       \
+    \ assert(0 <= to && to < size());\n        return reachable_vertices[from].test(to);\n\
+    \    }\n};\n\ntemplate <class T>\nstd::optional<DagReachability> dag_reachability(const\
     \ Graph<T>& g) {\n    const int n = g.size();\n    auto order = topological_sort(g);\n\
     \    if (!order) return std::nullopt;\n\n    DagReachability result;\n    result.reachable_vertices.assign(n,\
     \ utilities::DynamicBitset(n));\n    result.topological_order = *order;\n    for\
@@ -2468,8 +2518,9 @@ data:
     }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/matrix_tree_theorem.hpp\"\
     \n\n\n\n#line 7 \"graph/matrix_tree_theorem.hpp\"\n\n#line 1 \"math/matrix/linear_algebra.hpp\"\
     \n\n\n\n#line 7 \"math/matrix/linear_algebra.hpp\"\n\n#line 1 \"math/matrix/matrix.hpp\"\
-    \n\n\n\n#line 9 \"math/matrix/matrix.hpp\"\n\nnamespace m1une {\nnamespace matrix\
-    \ {\n\ntemplate <class T>\nclass Matrix {\n   private:\n    int _rows;\n    int\
+    \n\n\n\n#line 10 \"math/matrix/matrix.hpp\"\n\nnamespace m1une {\nnamespace matrix\
+    \ {\n\ntemplate <class T>\nclass Matrix {\n   private:\n    static_assert(!std::is_same_v<T,\
+    \ bool>, \"Use BitMatrix for matrices over GF(2)\");\n    int _rows;\n    int\
     \ _cols;\n    std::vector<T> _data;\n\n    static std::size_t storage_size(int\
     \ rows, int cols) {\n        assert(rows >= 0);\n        assert(cols >= 0);\n\
     \        return std::size_t(rows) * std::size_t(cols);\n    }\n\n   public:\n\
@@ -8605,6 +8656,7 @@ data:
   - graph/bipartite.hpp
   - graph/dag_reachability.hpp
   - utilities/dynamic_bitset.hpp
+  - utilities/detail/bit_shift.hpp
   - graph/dag_shortest_path.hpp
   - graph/dfs.hpp
   - graph/directed_mst.hpp
@@ -8695,7 +8747,7 @@ data:
   isVerificationFile: true
   path: verify/graph/cow_game.test.cpp
   requiredBy: []
-  timestamp: '2026-12-22 21:01:00+09:00'
+  timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/cow_game.test.cpp

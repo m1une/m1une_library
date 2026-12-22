@@ -58,6 +58,9 @@ data:
     path: verify/ds/range_query/range_sort_range_composite.test.cpp
     title: verify/ds/range_query/range_sort_range_composite.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/sparse_table.test.cpp
+    title: verify/ds/range_query/sparse_table.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/rollback_counterparts.test.cpp
     title: verify/ds/rollback_counterparts.test.cpp
   - icon: ':heavy_check_mark:'
@@ -144,6 +147,7 @@ data:
   - verify/ds/segtree/dual_segtree.test.cpp
   - verify/ds/segtree/range_add_range_min.test.cpp
   - verify/ds/range_query/range_sort_range_composite.test.cpp
+  - verify/ds/range_query/sparse_table.test.cpp
   - verify/ds/interval_set/interval_map.test.cpp
   - verify/math/math_algorithms.test.cpp
   - verify/beats_acted_monoid/range_chmin_chmax_add_range_sum.test.cpp

@@ -286,14 +286,16 @@ python3 .verify-helper/docs/check_examples.py --all
 ```
 
 CI compiles changed headers individually on push. The weekly check covers
-all headers. Range query checks run boundary cases and randomized comparisons
-with AddressSanitizer and UndefinedBehaviorSanitizer. Linux runners with
+all headers. GCC and Clang run boundary cases and randomized comparisons
+with AddressSanitizer and UndefinedBehaviorSanitizer for range queries,
+monoid laws, rollback structures, knapsack DP and contest utilities. Linux runners with
 AVX2 and BMI2 also compare three wavelet matrices against their scalar builds.
 
 ```sh
 bash .github/check_headers.sh
 bash .github/check_headers.sh ds/range_query/linear_rmq.hpp
-bash .github/check_range_queries.sh sanitize
+CXX=g++ bash .github/check_range_queries.sh sanitize
+CXX=clang++ bash .github/check_range_queries.sh sanitize
 bash .github/check_range_queries.sh simd
 ```
 
