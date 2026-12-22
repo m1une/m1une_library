@@ -22,23 +22,41 @@ data:
     #include <cstddef>\n#include <cstdint>\n#include <limits>\n#include <optional>\n\
     #include <type_traits>\n#include <utility>\n#include <vector>\n\n#ifdef M1UNE_OFFLINE_POINT_UPDATE_WAVELET_MATRIX_SUM_PROFILE\n\
     #include <chrono>\n#endif\n\n#line 1 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\
-    \n\n\n\n#line 8 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n#if defined(__BMI2__)\n\
-    #include <immintrin.h>\n#endif\n\nnamespace m1une {\nnamespace ds {\nnamespace\
-    \ detail {\n\nstruct WaveletMatrixBitVector {\n    std::vector<std::uint64_t>\
+    \n\n\n\n#line 8 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n#if defined(__AVX2__)\
+    \ || defined(__BMI2__)\n#include <immintrin.h>\n#endif\n\nnamespace m1une {\n\
+    namespace ds {\nnamespace detail {\n\nstruct WaveletMatrixBitVector {\n    std::vector<std::uint64_t>\
     \ bits;\n    std::vector<int> prefix;\n\n    WaveletMatrixBitVector() = default;\n\
     \n    explicit WaveletMatrixBitVector(int n)\n        : bits(((std::size_t(n)\
-    \ + 63) >> 6) + 1, 0),\n          prefix(bits.size(), 0) {}\n\n    void build()\
-    \ {\n        for (std::size_t i = 0; i + 1 < bits.size(); i++) {\n           \
-    \ prefix[i + 1] = prefix[i] + std::popcount(bits[i]);\n        }\n    }\n\n  \
-    \  bool get(int p) const {\n        return (bits[std::size_t(p) >> 6] >> (p &\
-    \ 63)) & 1;\n    }\n\n    int rank1(int r) const {\n        std::size_t word =\
-    \ std::size_t(r) >> 6;\n        int offset = r & 63;\n        int result = prefix[word];\n\
-    #if defined(__BMI2__)\n        result += std::popcount(\n            _bzhi_u64(bits[word],\
-    \ static_cast<unsigned int>(offset))\n        );\n#else\n        if (offset !=\
-    \ 0) {\n            result += std::popcount(\n                bits[word] & ((std::uint64_t(1)\
-    \ << offset) - 1)\n            );\n        }\n#endif\n        return result;\n\
-    \    }\n};\n\n}  // namespace detail\n}  // namespace ds\n}  // namespace m1une\n\
-    \n\n#line 21 \"ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\
+    \ + 63) >> 6) + 1, 0),\n          prefix(bits.size(), 0) {}\n\n    // Pack one\
+    \ bit from each of at most 64 keys, lowest index first.\n    template <class Word>\n\
+    \    static std::uint64_t extract_bits(\n        const Word* values,\n       \
+    \ int count,\n        int shift\n    ) {\n        std::uint64_t result = 0;\n\
+    \        int i = 0;\n#if defined(__AVX2__)\n        if constexpr (sizeof(Word)\
+    \ == 8) {\n            __m128i left = _mm_cvtsi32_si128(63 - shift);\n       \
+    \     for (; i + 4 <= count; i += 4) {\n                __m256i data = _mm256_loadu_si256(\n\
+    \                    reinterpret_cast<const __m256i*>(values + i)\n          \
+    \      );\n                data = _mm256_sll_epi64(data, left);\n            \
+    \    int mask = _mm256_movemask_pd(_mm256_castsi256_pd(data));\n             \
+    \   result |= std::uint64_t(mask) << i;\n            }\n        } else if constexpr\
+    \ (sizeof(Word) == 4) {\n            __m128i left = _mm_cvtsi32_si128(31 - shift);\n\
+    \            for (; i + 8 <= count; i += 8) {\n                __m256i data =\
+    \ _mm256_loadu_si256(\n                    reinterpret_cast<const __m256i*>(values\
+    \ + i)\n                );\n                data = _mm256_sll_epi32(data, left);\n\
+    \                int mask = _mm256_movemask_ps(_mm256_castsi256_ps(data));\n \
+    \               result |= std::uint64_t(mask) << i;\n            }\n        }\n\
+    #endif\n        for (; i < count; i++) {\n            result |= std::uint64_t((values[i]\
+    \ >> shift) & Word(1))\n                      << i;\n        }\n        return\
+    \ result;\n    }\n\n    void build() {\n        for (std::size_t i = 0; i + 1\
+    \ < bits.size(); i++) {\n            prefix[i + 1] = prefix[i] + std::popcount(bits[i]);\n\
+    \        }\n    }\n\n    bool get(int p) const {\n        return (bits[std::size_t(p)\
+    \ >> 6] >> (p & 63)) & 1;\n    }\n\n    int rank1(int r) const {\n        std::size_t\
+    \ word = std::size_t(r) >> 6;\n        int offset = r & 63;\n        int result\
+    \ = prefix[word];\n#if defined(__BMI2__)\n        result += std::popcount(\n \
+    \           _bzhi_u64(bits[word], static_cast<unsigned int>(offset))\n       \
+    \ );\n#else\n        if (offset != 0) {\n            result += std::popcount(\n\
+    \                bits[word] & ((std::uint64_t(1) << offset) - 1)\n           \
+    \ );\n        }\n#endif\n        return result;\n    }\n};\n\n}  // namespace\
+    \ detail\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 21 \"ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\
     \n\nnamespace m1une {\nnamespace ds {\n\nnamespace offline_point_update_wavelet_matrix_sum_detail\
     \ {\n\n#ifdef M1UNE_OFFLINE_POINT_UPDATE_WAVELET_MATRIX_SUM_PROFILE\nstruct ConstructionProfile\
     \ {\n    std::int64_t registration_nanoseconds = 0;\n    std::int64_t flatten_nanoseconds\
@@ -647,7 +665,7 @@ data:
   path: ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp
   requiredBy:
   - benchmarks/library.cpp
-  timestamp: '2026-12-21 23:08:19+09:00'
+  timestamp: '2026-12-22 20:41:11+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.test.cpp

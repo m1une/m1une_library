@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn: []
   _extendedRequiredBy:
+  - icon: ':warning:'
+    path: benchmarks/library.cpp
+    title: benchmarks/library.cpp
   - icon: ':heavy_check_mark:'
     path: ds/range_query/static_rectangle_count.hpp
     title: Static Rectangle Count
@@ -78,6 +81,7 @@ data:
   requiredBy:
   - ds/range_query/static_rectangle_sum.hpp
   - ds/range_query/static_rectangle_count.hpp
+  - benchmarks/library.cpp
   timestamp: '2026-12-22 20:19:48+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:

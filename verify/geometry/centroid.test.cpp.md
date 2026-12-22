@@ -6003,25 +6003,28 @@ data:
     ManhattanMst<wide_type<T>> manhattan_mst(const std::vector<Point<T>>& points)\
     \ {\n    return manhattan_mst<Point<T>>(points);\n}\n\n}  // namespace geometry\n\
     }  // namespace m1une\n\n\n#line 1 \"geometry/manhattan_segment_intersections.hpp\"\
-    \n\n\n\n#line 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#line 7 \"ds/range_query/fenwick_tree.hpp\"\
+    \n\n\n\n#line 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#line 9 \"ds/range_query/fenwick_tree.hpp\"\
     \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <typename T>\nstruct FenwickTree\
-    \ {\n   private:\n    int _n;\n    int _max_power;\n    std::vector<T> _data;\n\
-    \n    T prefix_sum(int r) const {\n        T result{};\n        const T* data\
-    \ = _data.data();\n        while (r > 0) {\n            result += data[r];\n \
-    \           r -= r & -r;\n        }\n        return result;\n    }\n\n   public:\n\
+    \ {\n   private:\n    // The unsuccessful lower_bound result n + 1 must fit in\
+    \ int.\n    static int checked_size(std::size_t n) {\n        assert(n < std::numeric_limits<int>::max());\n\
+    \        return int(n);\n    }\n\n    int _n;\n    int _max_power;\n    std::vector<T>\
+    \ _data;\n\n    T prefix_sum(int r) const {\n        T result{};\n        const\
+    \ T* data = _data.data();\n        while (r > 0) {\n            result += data[r];\n\
+    \            r -= r & -r;\n        }\n        return result;\n    }\n\n   public:\n\
     \    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit FenwickTree(int n)\n\
-    \        : _n(n), _max_power(std::bit_floor(unsigned(n))), _data(n + 1, T{}) {}\n\
-    \n    explicit FenwickTree(const std::vector<T>& a)\n        : _n(int(a.size())),\n\
-    \          _max_power(std::bit_floor(unsigned(_n))),\n          _data(a.size()\
-    \ + 1, T{}) {\n        for (int i = 1; i <= _n; ++i) {\n            _data[i] +=\
-    \ a[i - 1];\n            const int p = i + (i & -i);\n            if (p <= _n)\
-    \ {\n                _data[p] += _data[i];\n            }\n        }\n    }\n\n\
-    \    int size() const {\n        return _n;\n    }\n\n    bool empty() const {\n\
-    \        return _n == 0;\n    }\n\n    // Adds `x` to the element at zero-based\
-    \ index `p`.\n    void add(int p, const T& x) {\n        assert(0 <= p && p <\
-    \ _n);\n        ++p;\n        T* data = _data.data();\n        while (p <= _n)\
-    \ {\n            data[p] += x;\n            p += p & -p;\n        }\n    }\n\n\
-    \    // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
+    \        : _n(checked_size(n)), _max_power(std::bit_floor(unsigned(_n))),\n  \
+    \        _data(_n + 1, T{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
+    \ a)\n        : _n(checked_size(a.size())),\n          _max_power(std::bit_floor(unsigned(_n))),\n\
+    \          _data(a.size() + 1, T{}) {\n        for (unsigned i = 1; i <= unsigned(_n);\
+    \ ++i) {\n            _data[i] += a[i - 1];\n            const unsigned p = i\
+    \ + (i & -i);\n            if (p <= unsigned(_n)) {\n                _data[p]\
+    \ += _data[i];\n            }\n        }\n    }\n\n    int size() const {\n  \
+    \      return _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n\
+    \    }\n\n    // Adds `x` to the element at zero-based index `p`.\n    void add(int\
+    \ p, const T& x) {\n        assert(0 <= p && p < _n);\n        unsigned i = unsigned(p)\
+    \ + 1;\n        T* data = _data.data();\n        while (i <= unsigned(_n)) {\n\
+    \            data[i] += x;\n            i += i & -i;\n        }\n    }\n\n   \
+    \ // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
     \ {\n        assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\
     \n    // Returns the sum of elements in the range [l, r).\n    T sum(int l, int\
     \ r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r)\
@@ -7315,7 +7318,7 @@ data:
   isVerificationFile: true
   path: verify/geometry/centroid.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 17:36:51+09:00'
+  timestamp: '2026-12-22 20:41:11+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/geometry/centroid.test.cpp

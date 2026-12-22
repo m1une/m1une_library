@@ -1,7 +1,10 @@
 ---
 data:
   _extendedDependsOn: []
-  _extendedRequiredBy: []
+  _extendedRequiredBy:
+  - icon: ':warning:'
+    path: benchmarks/library.cpp
+    title: benchmarks/library.cpp
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/sparse_table.test.cpp
@@ -36,7 +39,8 @@ data:
   dependsOn: []
   isVerificationFile: false
   path: monoid/min.hpp
-  requiredBy: []
+  requiredBy:
+  - benchmarks/library.cpp
   timestamp: '2026-07-21 20:17:47+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:

@@ -33,24 +33,28 @@ data:
     \n#define PROBLEM \"https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=CGL_6_A\"\
     \n\n#line 1 \"geometry/manhattan_segment_intersections.hpp\"\n\n\n\n#line 1 \"\
     ds/range_query/fenwick_tree.hpp\"\n\n\n\n#include <bit>\n#include <cassert>\n\
-    #include <vector>\n\nnamespace m1une {\nnamespace ds {\n\ntemplate <typename T>\n\
-    struct FenwickTree {\n   private:\n    int _n;\n    int _max_power;\n    std::vector<T>\
+    #include <cstddef>\n#include <limits>\n#include <vector>\n\nnamespace m1une {\n\
+    namespace ds {\n\ntemplate <typename T>\nstruct FenwickTree {\n   private:\n \
+    \   // The unsuccessful lower_bound result n + 1 must fit in int.\n    static\
+    \ int checked_size(std::size_t n) {\n        assert(n < std::numeric_limits<int>::max());\n\
+    \        return int(n);\n    }\n\n    int _n;\n    int _max_power;\n    std::vector<T>\
     \ _data;\n\n    T prefix_sum(int r) const {\n        T result{};\n        const\
     \ T* data = _data.data();\n        while (r > 0) {\n            result += data[r];\n\
     \            r -= r & -r;\n        }\n        return result;\n    }\n\n   public:\n\
     \    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit FenwickTree(int n)\n\
-    \        : _n(n), _max_power(std::bit_floor(unsigned(n))), _data(n + 1, T{}) {}\n\
-    \n    explicit FenwickTree(const std::vector<T>& a)\n        : _n(int(a.size())),\n\
-    \          _max_power(std::bit_floor(unsigned(_n))),\n          _data(a.size()\
-    \ + 1, T{}) {\n        for (int i = 1; i <= _n; ++i) {\n            _data[i] +=\
-    \ a[i - 1];\n            const int p = i + (i & -i);\n            if (p <= _n)\
-    \ {\n                _data[p] += _data[i];\n            }\n        }\n    }\n\n\
-    \    int size() const {\n        return _n;\n    }\n\n    bool empty() const {\n\
-    \        return _n == 0;\n    }\n\n    // Adds `x` to the element at zero-based\
-    \ index `p`.\n    void add(int p, const T& x) {\n        assert(0 <= p && p <\
-    \ _n);\n        ++p;\n        T* data = _data.data();\n        while (p <= _n)\
-    \ {\n            data[p] += x;\n            p += p & -p;\n        }\n    }\n\n\
-    \    // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
+    \        : _n(checked_size(n)), _max_power(std::bit_floor(unsigned(_n))),\n  \
+    \        _data(_n + 1, T{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
+    \ a)\n        : _n(checked_size(a.size())),\n          _max_power(std::bit_floor(unsigned(_n))),\n\
+    \          _data(a.size() + 1, T{}) {\n        for (unsigned i = 1; i <= unsigned(_n);\
+    \ ++i) {\n            _data[i] += a[i - 1];\n            const unsigned p = i\
+    \ + (i & -i);\n            if (p <= unsigned(_n)) {\n                _data[p]\
+    \ += _data[i];\n            }\n        }\n    }\n\n    int size() const {\n  \
+    \      return _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n\
+    \    }\n\n    // Adds `x` to the element at zero-based index `p`.\n    void add(int\
+    \ p, const T& x) {\n        assert(0 <= p && p < _n);\n        unsigned i = unsigned(p)\
+    \ + 1;\n        T* data = _data.data();\n        while (i <= unsigned(_n)) {\n\
+    \            data[i] += x;\n            i += i & -i;\n        }\n    }\n\n   \
+    \ // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
     \ {\n        assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\
     \n    // Returns the sum of elements in the range [l, r).\n    T sum(int l, int\
     \ r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r)\
@@ -683,13 +687,13 @@ data:
     \ {\n    const ClosestPoints result = closest_points(first, second);\n    return\
     \ geometry::distance(result.first, result.second);\n}\n\n}  // namespace geometry\n\
     }  // namespace m1une\n\n\n#line 6 \"geometry/manhattan_segment_intersections.hpp\"\
-    \n\n#line 10 \"geometry/manhattan_segment_intersections.hpp\"\n#include <limits>\n\
-    #include <set>\n#line 13 \"geometry/manhattan_segment_intersections.hpp\"\n\n\
-    namespace m1une {\nnamespace geometry {\n\nnamespace manhattan_segment_intersections_detail\
-    \ {\n\nenum class EventKind {\n    add,\n    query,\n    remove,\n};\n\ntemplate\
-    \ <ExactCoordinate T>\nstruct Event {\n    T y;\n    T left;\n    T right;\n \
-    \   EventKind kind;\n\n    Event(T y_value, T left_value, T right_value, EventKind\
-    \ kind_value)\n        : y(y_value),\n          left(left_value),\n          right(right_value),\n\
+    \n\n#line 11 \"geometry/manhattan_segment_intersections.hpp\"\n#include <set>\n\
+    #line 13 \"geometry/manhattan_segment_intersections.hpp\"\n\nnamespace m1une {\n\
+    namespace geometry {\n\nnamespace manhattan_segment_intersections_detail {\n\n\
+    enum class EventKind {\n    add,\n    query,\n    remove,\n};\n\ntemplate <ExactCoordinate\
+    \ T>\nstruct Event {\n    T y;\n    T left;\n    T right;\n    EventKind kind;\n\
+    \n    Event(T y_value, T left_value, T right_value, EventKind kind_value)\n  \
+    \      : y(y_value),\n          left(left_value),\n          right(right_value),\n\
     \          kind(kind_value) {}\n};\n\ntemplate <ExactCoordinate T>\nstd::vector<Event<T>>\
     \ make_events(\n    const std::vector<Segment<T>>& segments,\n    std::vector<T>*\
     \ vertical_x_coordinates = nullptr\n) {\n    assert(segments.size() <= std::size_t(std::numeric_limits<int>::max()));\n\
@@ -753,9 +757,9 @@ data:
     \ event.y);\n                ++iterator;\n            }\n        }\n    }\n  \
     \  return result;\n}\n\n}  // namespace geometry\n}  // namespace m1une\n\n\n\
     #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
-    \ <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include\
-    \ <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n#include\
-    \ <iterator>\n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
+    \ <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
+    \n#include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
+    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
     \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
     namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
     \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
@@ -1168,7 +1172,7 @@ data:
   isVerificationFile: true
   path: verify/geometry/manhattan_segment_intersections.test.cpp
   requiredBy: []
-  timestamp: '2026-12-19 02:03:40+09:00'
+  timestamp: '2026-12-22 20:41:11+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/geometry/manhattan_segment_intersections.test.cpp

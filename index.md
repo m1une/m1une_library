@@ -203,6 +203,9 @@ data:
   - name: benchmarks
     pages:
     - icon: ':warning:'
+      path: benchmarks/compare.py
+      title: benchmarks/compare.py
+    - icon: ':warning:'
       path: benchmarks/library.cpp
       title: benchmarks/library.cpp
   - name: .
@@ -471,6 +474,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: ds/range_query/kd_tree.hpp
       title: K-d Tree
+    - icon: ':heavy_check_mark:'
+      path: ds/range_query/linear_rmq.hpp
+      title: Linear RMQ
     - icon: ':heavy_check_mark:'
       path: ds/range_query/merge_sort_tree.hpp
       title: Merge Sort Tree
@@ -1860,6 +1866,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/ds/range_query/kd_tree.test.cpp
       title: verify/ds/range_query/kd_tree.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/ds/range_query/linear_rmq.test.cpp
+      title: verify/ds/range_query/linear_rmq.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/ds/range_query/merge_sort_tree.test.cpp
       title: verify/ds/range_query/merge_sort_tree.test.cpp

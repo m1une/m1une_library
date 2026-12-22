@@ -8,8 +8,26 @@ data:
     path: acted_monoid/range_affine_range_sum.hpp
     title: Range Affine Range Sum
   - icon: ':heavy_check_mark:'
+    path: ds/detail/static_rectangle_coordinates.hpp
+    title: ds/detail/static_rectangle_coordinates.hpp
+  - icon: ':heavy_check_mark:'
     path: ds/detail/wavelet_matrix_bit_vector.hpp
     title: ds/detail/wavelet_matrix_bit_vector.hpp
+  - icon: ':heavy_check_mark:'
+    path: ds/detail/wavelet_matrix_bit_vector.hpp
+    title: ds/detail/wavelet_matrix_bit_vector.hpp
+  - icon: ':heavy_check_mark:'
+    path: ds/range_query/fenwick_tree.hpp
+    title: Fenwick Tree (Binary Indexed Tree)
+  - icon: ':heavy_check_mark:'
+    path: ds/range_query/linear_rmq.hpp
+    title: Linear RMQ
+  - icon: ':heavy_check_mark:'
+    path: ds/range_query/sparse_table.hpp
+    title: Sparse Table
+  - icon: ':heavy_check_mark:'
+    path: ds/range_query/static_rectangle_count.hpp
+    title: Static Rectangle Count
   - icon: ':heavy_check_mark:'
     path: ds/segtree/dynamic_lazy_segtree.hpp
     title: Dynamic Lazy Segment Tree
@@ -17,14 +35,29 @@ data:
     path: ds/segtree/dynamic_segtree_common.hpp
     title: ds/segtree/dynamic_segtree_common.hpp
   - icon: ':heavy_check_mark:'
+    path: ds/segtree/lazy_segtree.hpp
+    title: Lazy Segment Tree
+  - icon: ':heavy_check_mark:'
     path: ds/segtree/persistent_dynamic_lazy_segtree.hpp
     title: Persistent Dynamic Lazy Segment Tree
   - icon: ':heavy_check_mark:'
     path: ds/segtree/persistent_node_pool.hpp
     title: ds/segtree/persistent_node_pool.hpp
   - icon: ':heavy_check_mark:'
+    path: ds/segtree/persistent_segtree.hpp
+    title: Persistent Segment Tree
+  - icon: ':heavy_check_mark:'
+    path: ds/segtree/segtree.hpp
+    title: Segment Tree
+  - icon: ':heavy_check_mark:'
     path: ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp
     title: Offline Point Update Wavelet Matrix with Sums
+  - icon: ':heavy_check_mark:'
+    path: ds/wavelet_matrix/wavelet_matrix.hpp
+    title: Wavelet Matrix
+  - icon: ':heavy_check_mark:'
+    path: math/bit_ceil.hpp
+    title: Bit Ceil
   - icon: ':heavy_check_mark:'
     path: math/fps/convolution.hpp
     title: Convolution
@@ -34,6 +67,18 @@ data:
   - icon: ':heavy_check_mark:'
     path: math/modint.hpp
     title: ModInt
+  - icon: ':heavy_check_mark:'
+    path: monoid/add.hpp
+    title: Add Monoid
+  - icon: ':heavy_check_mark:'
+    path: monoid/concept.hpp
+    title: Monoid Concept
+  - icon: ':heavy_check_mark:'
+    path: monoid/concept.hpp
+    title: Monoid Concept
+  - icon: ':heavy_check_mark:'
+    path: monoid/min.hpp
+    title: Min Monoid
   - icon: ':heavy_check_mark:'
     path: utilities/fast_io.hpp
     title: Fast IO
@@ -70,30 +115,345 @@ data:
     \ * x.sum + f.second * T(x.size), x.size};\n    }\n\n    // Helper for initializing\
     \ a leaf node\n    static constexpr value_type make(const T& val) {\n        return\
     \ {val, 1};\n    }\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\
-    \n\n#line 1 \"ds/segtree/dynamic_lazy_segtree.hpp\"\n\n\n\n#include <cassert>\n\
-    #include <concepts>\n#include <cstddef>\n#include <limits>\n#include <numeric>\n\
-    #include <type_traits>\n#line 11 \"ds/segtree/dynamic_lazy_segtree.hpp\"\n\n#line\
-    \ 1 \"acted_monoid/concept.hpp\"\n\n\n\n#line 5 \"acted_monoid/concept.hpp\"\n\
-    \nnamespace m1une {\nnamespace acted_monoid {\n\n// Concept defining the requirements\
-    \ for an Acted Monoid.\ntemplate <typename AM>\nconcept IsActedMonoid = requires(typename\
-    \ AM::value_type a, typename AM::value_type b, typename AM::operator_type f,\n\
-    \                                 typename AM::operator_type g) {\n    // 1. Value\
-    \ Monoid\n    typename AM::value_type;\n    { AM::id() } -> std::same_as<typename\
-    \ AM::value_type>;\n    { AM::op(a, b) } -> std::same_as<typename AM::value_type>;\n\
-    \n    // 2. Operator Monoid\n    typename AM::operator_type;\n    { AM::op_id()\
-    \ } -> std::same_as<typename AM::operator_type>;\n    { AM::op_comp(f, g) } ->\
-    \ std::same_as<typename AM::operator_type>;  // Composition order: f(g(x))\n\n\
-    \    // 3. Mapping: Operator x Value -> Value\n    { AM::mapping(f, a) } -> std::same_as<typename\
-    \ AM::value_type>;\n};\n\n// Concept for acted monoids whose value monoid is a\
-    \ commutative group.\n// The value operation must obey commutativity and inverse\
-    \ laws.\ntemplate <typename AM>\nconcept IsCommutativeActedGroup = IsActedMonoid<AM>\
-    \ && requires(typename AM::value_type a) {\n    { AM::inv(a) } -> std::same_as<typename\
-    \ AM::value_type>;\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\
-    \n\n#line 1 \"ds/segtree/dynamic_segtree_common.hpp\"\n\n\n\n#line 5 \"ds/segtree/dynamic_segtree_common.hpp\"\
-    \n#include <bit>\n#line 14 \"ds/segtree/dynamic_segtree_common.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace ds {\nnamespace detail {\n\n// Keep integer node ids while\
-    \ growing without copying the whole tree.\n// The first block grows on demand\
-    \ so even tiny trees stay inexpensive.\ntemplate <class Node>\nclass DynamicNodeStorage\
+    \n\n#line 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#include <bit>\n#include\
+    \ <cassert>\n#include <cstddef>\n#include <limits>\n#line 9 \"ds/range_query/fenwick_tree.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <typename T>\nstruct FenwickTree\
+    \ {\n   private:\n    // The unsuccessful lower_bound result n + 1 must fit in\
+    \ int.\n    static int checked_size(std::size_t n) {\n        assert(n < std::numeric_limits<int>::max());\n\
+    \        return int(n);\n    }\n\n    int _n;\n    int _max_power;\n    std::vector<T>\
+    \ _data;\n\n    T prefix_sum(int r) const {\n        T result{};\n        const\
+    \ T* data = _data.data();\n        while (r > 0) {\n            result += data[r];\n\
+    \            r -= r & -r;\n        }\n        return result;\n    }\n\n   public:\n\
+    \    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit FenwickTree(int n)\n\
+    \        : _n(checked_size(n)), _max_power(std::bit_floor(unsigned(_n))),\n  \
+    \        _data(_n + 1, T{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
+    \ a)\n        : _n(checked_size(a.size())),\n          _max_power(std::bit_floor(unsigned(_n))),\n\
+    \          _data(a.size() + 1, T{}) {\n        for (unsigned i = 1; i <= unsigned(_n);\
+    \ ++i) {\n            _data[i] += a[i - 1];\n            const unsigned p = i\
+    \ + (i & -i);\n            if (p <= unsigned(_n)) {\n                _data[p]\
+    \ += _data[i];\n            }\n        }\n    }\n\n    int size() const {\n  \
+    \      return _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n\
+    \    }\n\n    // Adds `x` to the element at zero-based index `p`.\n    void add(int\
+    \ p, const T& x) {\n        assert(0 <= p && p < _n);\n        unsigned i = unsigned(p)\
+    \ + 1;\n        T* data = _data.data();\n        while (i <= unsigned(_n)) {\n\
+    \            data[i] += x;\n            i += i & -i;\n        }\n    }\n\n   \
+    \ // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
+    \ {\n        assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\
+    \n    // Returns the sum of elements in the range [l, r).\n    T sum(int l, int\
+    \ r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r)\
+    \ - prefix_sum(l);\n    }\n\n    // Returns the minimum index `r` such that the\
+    \ sum of [0, r) >= w.\n    // Requires all elements in the tree to be non-negative.\n\
+    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        int\
+    \ x = 0;\n        const T* data = _data.data();\n        for (int k = _max_power;\
+    \ k > 0; k >>= 1) {\n            if (x + k <= _n && data[x + k] < w) {\n     \
+    \           w -= data[x + k];\n                x += k;\n            }\n      \
+    \  }\n        return x + 1;\n    }\n};\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\n\n\n\n#line 9 \"ds/range_query/linear_rmq.hpp\"\
+    \n\nnamespace m1une::ds {\n\ntemplate <class T>\nclass LinearRMQ {\n    std::vector<T>\
+    \ _values;\n    std::vector<unsigned> _mask;\n    std::vector<std::vector<int>>\
+    \ _table;\n    int _width = 1;\n\n    // Candidates are passed in interval order.\
+    \ Keep the first on ties.\n    int better(int a, int b) const {\n        return\
+    \ _values[b] < _values[a] ? b : a;\n    }\n\n    // The stack at r contains exactly\
+    \ the suffix minima of its block up to r.\n    int within(int base, int l, int\
+    \ r) const {\n        return base + std::countr_zero(_mask[r] & (~0u << (l - base)));\n\
+    \    }\n\n   public:\n    LinearRMQ() = default;\n\n    explicit LinearRMQ(std::vector<T>\
+    \ values) : _values(std::move(values)) {\n        assert(_values.size() <= std::numeric_limits<int>::max());\n\
+    \        if (empty()) return;\n        const int n = size();\n        _width =\
+    \ std::bit_width(unsigned(n));\n        _mask.resize(n);\n        const int blocks\
+    \ = (n - 1) / _width + 1;\n        const int levels = std::bit_width(unsigned(blocks));\n\
+    \        _table.reserve(levels);\n        auto& minima = _table.emplace_back();\n\
+    \        minima.reserve(blocks);\n        for (int base = 0; base < n; ) {\n \
+    \           unsigned stack = 0;\n            int i = base;\n            for (;\
+    \ i < n && i - base < _width; ++i) {\n                while (stack) {\n      \
+    \              const int top = int(std::bit_width(stack)) - 1;\n             \
+    \       if (!(_values[i] < _values[base + top])) break;\n                    stack\
+    \ ^= 1u << top;\n                }\n                stack |= 1u << (i - base);\n\
+    \                _mask[i] = stack;\n            }\n            minima.push_back(base\
+    \ + std::countr_zero(stack));\n            base = i;\n        }\n        // A\
+    \ sparse table over O(n / log n) block minima takes O(n) words.\n        for (int\
+    \ k = 1; k < levels; ++k) {\n            const int half = 1 << (k - 1);\n    \
+    \        const int count = blocks - (1 << k) + 1;\n            const auto& prev\
+    \ = _table[k - 1];\n            auto& row = _table.emplace_back();\n         \
+    \   row.reserve(count);\n            for (int i = 0; i < count; ++i) {\n     \
+    \           row.push_back(better(prev[i], prev[i + half]));\n            }\n \
+    \       }\n    }\n\n    int size() const { return int(_values.size()); }\n   \
+    \ bool empty() const { return _values.empty(); }\n\n    int argmin(int l, int\
+    \ r) const {\n        assert(0 <= l && l < r && r <= size());\n        const int\
+    \ a = l / _width, b = (r - 1) / _width;\n        if (a == b) return within(a *\
+    \ _width, l, r - 1);\n        int best = within(a * _width, l, (a + 1) * _width\
+    \ - 1);\n        if (a + 1 < b) {\n            const int k = int(std::bit_width(unsigned(b\
+    \ - a - 1))) - 1;\n            const auto& row = _table[k];\n            best\
+    \ = better(best, better(row[a + 1], row[b - (1 << k)]));\n        }\n        return\
+    \ better(best, within(b * _width, b * _width, r - 1));\n    }\n\n    T prod(int\
+    \ l, int r) const { return _values[argmin(l, r)]; }\n};\n\n}  // namespace m1une::ds\n\
+    \n\n#line 1 \"ds/range_query/sparse_table.hpp\"\n\n\n\n#line 6 \"ds/range_query/sparse_table.hpp\"\
+    \n#include <concepts>\n#line 9 \"ds/range_query/sparse_table.hpp\"\n\n#line 1\
+    \ \"monoid/concept.hpp\"\n\n\n\n#line 5 \"monoid/concept.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace monoid {\n\n// Concept to check if a type satisfies the requirements\
+    \ of a Monoid.\n// A Monoid must have a `value_type`, an identity element `id()`,\
+    \ and an associative binary operation `op()`.\ntemplate <typename M>\nconcept\
+    \ IsMonoid = requires(typename M::value_type a, typename M::value_type b) {\n\
+    \    // 1. Must define `value_type`\n    typename M::value_type;\n\n    // 2.\
+    \ Must have a static method `id()` returning `value_type`\n    { M::id() } ->\
+    \ std::same_as<typename M::value_type>;\n\n    // 3. Must have a static method\
+    \ `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
+    \ M::value_type>;\n};\n\n// Concept for groups. A type satisfying this concept\
+    \ must also obey the group\n// laws; concepts can check the interface but not\
+    \ the algebraic properties.\ntemplate <typename M>\nconcept IsGroup = IsMonoid<M>\
+    \ && requires(typename M::value_type a) {\n    { M::inv(a) } -> std::same_as<typename\
+    \ M::value_type>;\n};\n\n// Concept for commutative groups. Commutativity is a\
+    \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
+    \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
+    \ namespace m1une\n\n\n#line 11 \"ds/range_query/sparse_table.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace ds {\n\n// A Sparse Table utilizing C++20 Concepts for type\
+    \ safety.\n// It requires a Monoid struct that satisfies `m1une::monoid::IsMonoid`.\n\
+    // [IMPORTANT] For O(1) range queries to work correctly, the monoid operation\
+    \ MUST be idempotent.\n// i.e., Monoid::op(x, x) == x must hold (e.g., Min, Max,\
+    \ GCD, Bitwise AND/OR).\ntemplate <m1une::monoid::IsMonoid Monoid>\nstruct SparseTable\
+    \ {\n    using T = typename Monoid::value_type;\n\n   private:\n    int _n;\n\
+    \    std::vector<std::vector<T>> _st;\n\n    void build(std::vector<T> leaves)\
+    \ {\n        if (_n == 0) return;\n        const int levels = std::bit_width(unsigned(_n));\n\
+    \        _st.reserve(levels);\n        _st.push_back(std::move(leaves));\n   \
+    \     for (int k = 1; k < levels; ++k) {\n            const int half = 1 << (k\
+    \ - 1);\n            const int count = _n - (1 << k) + 1;\n            const auto&\
+    \ prev = _st[k - 1];\n            auto& row = _st.emplace_back();\n          \
+    \  row.reserve(count);\n            for (int i = 0; i < count; ++i) {\n      \
+    \          row.push_back(Monoid::op(prev[i], prev[i + half]));\n            }\n\
+    \        }\n    }\n\n   public:\n    SparseTable() : _n(0) {}\n\n    explicit\
+    \ SparseTable(const std::vector<T>& v) : _n(int(v.size())) {\n        build(v);\n\
+    \    }\n\n    explicit SparseTable(std::vector<T>&& v) : _n(int(v.size())) {\n\
+    \        build(std::move(v));\n    }\n\n    // Constructs a sparse table from\
+    \ a vector of a different type U.\n    // It automatically adapts to the Monoid's\
+    \ initialization requirements:\n    // 1. Monoid::make(val) if it exists.\n  \
+    \  // 2. Monoid::make(val, index) if the monoid requires global indices.\n   \
+    \ // 3. static_cast<T>(val) as a fallback for simple monoids.\n    template <typename\
+    \ U>\n    requires (!std::same_as<U, T>) && (\n        requires(U x) { Monoid::make(x);\
+    \ } ||\n        requires(U x, int i) { Monoid::make(x, i); } ||\n        std::convertible_to<U,\
+    \ T>\n    )\n    explicit SparseTable(const std::vector<U>& v) : _n(int(v.size()))\
+    \ {\n        std::vector<T> leaves;\n        leaves.reserve(_n);\n        for\
+    \ (int i = 0; i < _n; i++) {\n            if constexpr (requires(U x) { Monoid::make(x);\
+    \ }) {\n                leaves.push_back(Monoid::make(v[i]));\n            } else\
+    \ if constexpr (requires(U x, int idx) { Monoid::make(x, idx); }) {\n        \
+    \        leaves.push_back(Monoid::make(v[i], i));\n            } else {\n    \
+    \            leaves.emplace_back(v[i]);\n            }\n        }\n        build(std::move(leaves));\n\
+    \    }\n\n    // Returns the product (result of the monoid operation) in the range\
+    \ [l, r) in O(1) time.\n    // Requires the monoid operation to be idempotent.\n\
+    \    T prod(int l, int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n\
+    \        if (l == r) return Monoid::id();\n\n        // Calculate the largest\
+    \ power of 2 less than or equal to the interval length\n        int k = std::bit_width((unsigned\
+    \ int)(r - l)) - 1;\n        return Monoid::op(_st[k][l], _st[k][r - (1 << k)]);\n\
+    \    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 1 \"ds/range_query/static_rectangle_count.hpp\"\
+    \n\n\n\n#line 5 \"ds/range_query/static_rectangle_count.hpp\"\n#include <tuple>\n\
+    #line 8 \"ds/range_query/static_rectangle_count.hpp\"\n\n#line 1 \"ds/detail/static_rectangle_coordinates.hpp\"\
+    \n\n\n\n#line 9 \"ds/detail/static_rectangle_coordinates.hpp\"\n\nnamespace m1une::ds::detail\
+    \ {\n\ntemplate <class X, class Y>\nclass StaticRectangleCoordinates {\n    std::vector<X>\
+    \ _xs;\n    std::vector<Y> _ys;\n\n    template <class T>\n    static int rank(const\
+    \ std::vector<T>& values, const T& value) {\n        return int(std::lower_bound(values.begin(),\
+    \ values.end(), value) -\n                   values.begin());\n    }\n\n   public:\n\
+    \    // Sort the whole records so weights stay aligned with the returned ranks.\n\
+    \    template <class Point>\n    std::vector<int> build(std::vector<Point>& points)\
+    \ {\n        std::sort(points.begin(), points.end(), [](const Point& a, const\
+    \ Point& b) {\n            return std::get<0>(a) < std::get<0>(b);\n        });\n\
+    \n        _xs.clear();\n        _ys.clear();\n        _xs.reserve(points.size());\n\
+    \        _ys.reserve(points.size());\n        for (const auto& point : points)\
+    \ {\n            _xs.push_back(std::get<0>(point));\n            _ys.push_back(std::get<1>(point));\n\
+    \        }\n        std::sort(_ys.begin(), _ys.end());\n        auto equal = [](const\
+    \ Y& a, const Y& b) {\n            return !(a < b) && !(b < a);\n        };\n\
+    \        _ys.erase(std::unique(_ys.begin(), _ys.end(), equal), _ys.end());\n\n\
+    \        std::vector<int> ranks;\n        ranks.reserve(points.size());\n    \
+    \    for (const auto& point : points) {\n            ranks.push_back(rank(_ys,\
+    \ std::get<1>(point)));\n        }\n        return ranks;\n    }\n\n    std::tuple<int,\
+    \ int, int, int> bounds(\n        const X& left,\n        const X& right,\n  \
+    \      const Y& lower,\n        const Y& upper\n    ) const {\n        assert(!(right\
+    \ < left));\n        assert(!(upper < lower));\n        // Keep repeated x values\
+    \ so both bounds land on group boundaries.\n        return {rank(_xs, left), rank(_xs,\
+    \ right), rank(_ys, lower), rank(_ys, upper)};\n    }\n};\n\n}  // namespace m1une::ds::detail\n\
+    \n\n#line 1 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n\n\n\n#line 8 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\
+    \n#include <cstdint>\n#line 10 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n#include\
+    \ <optional>\n#include <type_traits>\n#line 14 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\
+    \n\n#line 1 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n\n\n#line 8 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\
+    \n\n#if defined(__AVX2__) || defined(__BMI2__)\n#include <immintrin.h>\n#endif\n\
+    \nnamespace m1une {\nnamespace ds {\nnamespace detail {\n\nstruct WaveletMatrixBitVector\
+    \ {\n    std::vector<std::uint64_t> bits;\n    std::vector<int> prefix;\n\n  \
+    \  WaveletMatrixBitVector() = default;\n\n    explicit WaveletMatrixBitVector(int\
+    \ n)\n        : bits(((std::size_t(n) + 63) >> 6) + 1, 0),\n          prefix(bits.size(),\
+    \ 0) {}\n\n    // Pack one bit from each of at most 64 keys, lowest index first.\n\
+    \    template <class Word>\n    static std::uint64_t extract_bits(\n        const\
+    \ Word* values,\n        int count,\n        int shift\n    ) {\n        std::uint64_t\
+    \ result = 0;\n        int i = 0;\n#if defined(__AVX2__)\n        if constexpr\
+    \ (sizeof(Word) == 8) {\n            __m128i left = _mm_cvtsi32_si128(63 - shift);\n\
+    \            for (; i + 4 <= count; i += 4) {\n                __m256i data =\
+    \ _mm256_loadu_si256(\n                    reinterpret_cast<const __m256i*>(values\
+    \ + i)\n                );\n                data = _mm256_sll_epi64(data, left);\n\
+    \                int mask = _mm256_movemask_pd(_mm256_castsi256_pd(data));\n \
+    \               result |= std::uint64_t(mask) << i;\n            }\n        }\
+    \ else if constexpr (sizeof(Word) == 4) {\n            __m128i left = _mm_cvtsi32_si128(31\
+    \ - shift);\n            for (; i + 8 <= count; i += 8) {\n                __m256i\
+    \ data = _mm256_loadu_si256(\n                    reinterpret_cast<const __m256i*>(values\
+    \ + i)\n                );\n                data = _mm256_sll_epi32(data, left);\n\
+    \                int mask = _mm256_movemask_ps(_mm256_castsi256_ps(data));\n \
+    \               result |= std::uint64_t(mask) << i;\n            }\n        }\n\
+    #endif\n        for (; i < count; i++) {\n            result |= std::uint64_t((values[i]\
+    \ >> shift) & Word(1))\n                      << i;\n        }\n        return\
+    \ result;\n    }\n\n    void build() {\n        for (std::size_t i = 0; i + 1\
+    \ < bits.size(); i++) {\n            prefix[i + 1] = prefix[i] + std::popcount(bits[i]);\n\
+    \        }\n    }\n\n    bool get(int p) const {\n        return (bits[std::size_t(p)\
+    \ >> 6] >> (p & 63)) & 1;\n    }\n\n    int rank1(int r) const {\n        std::size_t\
+    \ word = std::size_t(r) >> 6;\n        int offset = r & 63;\n        int result\
+    \ = prefix[word];\n#if defined(__BMI2__)\n        result += std::popcount(\n \
+    \           _bzhi_u64(bits[word], static_cast<unsigned int>(offset))\n       \
+    \ );\n#else\n        if (offset != 0) {\n            result += std::popcount(\n\
+    \                bits[word] & ((std::uint64_t(1) << offset) - 1)\n           \
+    \ );\n        }\n#endif\n        return result;\n    }\n};\n\n}  // namespace\
+    \ detail\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 16 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\n// A static wavelet matrix for integral\
+    \ values.\ntemplate <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>,\
+    \ bool>)\nstruct WaveletMatrix {\n    using value_type = T;\n    using unsigned_type\
+    \ = std::make_unsigned_t<T>;\n\n   private:\n    static constexpr int value_bit_width\
+    \ =\n        std::numeric_limits<unsigned_type>::digits;\n    static constexpr\
+    \ unsigned_type sign_mask = [] {\n        if constexpr (std::signed_integral<T>)\
+    \ {\n            return unsigned_type(1) << (value_bit_width - 1);\n        }\
+    \ else {\n            return unsigned_type(0);\n        }\n    }();\n\n    using\
+    \ BitVector = detail::WaveletMatrixBitVector;\n\n    int _n;\n    int _log;\n\
+    \    unsigned_type _key_prefix;\n    unsigned_type _min_key;\n    unsigned_type\
+    \ _max_key;\n    std::vector<BitVector> _matrix;\n    std::vector<int> _zero_count;\n\
+    \n    static unsigned_type encode(T value) {\n        unsigned_type bits;\n  \
+    \      if constexpr (std::signed_integral<T>) {\n            bits = std::bit_cast<unsigned_type>(value);\n\
+    \        } else {\n            bits = value;\n        }\n        return bits ^\
+    \ sign_mask;\n    }\n\n    static T decode(unsigned_type key) {\n        unsigned_type\
+    \ bits = key ^ sign_mask;\n        if constexpr (std::signed_integral<T>) {\n\
+    \            return std::bit_cast<T>(bits);\n        } else {\n            return\
+    \ bits;\n        }\n    }\n\n    bool bit(unsigned_type value, int level) const\
+    \ {\n        return (value >> (_log - 1 - level)) & unsigned_type(1);\n    }\n\
+    \n    int count_less_encoded(int l, int r, unsigned_type upper) const {\n    \
+    \    if (_n == 0 || upper <= _min_key) return 0;\n        if (upper > _max_key)\
+    \ return r - l;\n\n        int result = 0;\n        for (int level = 0; level\
+    \ < _log; level++) {\n            int l1 = _matrix[level].rank1(l);\n        \
+    \    int r1 = _matrix[level].rank1(r);\n            if (bit(upper, level)) {\n\
+    \                result += (r - l) - (r1 - l1);\n                l = _zero_count[level]\
+    \ + l1;\n                r = _zero_count[level] + r1;\n            } else {\n\
+    \                l -= l1;\n                r -= r1;\n            }\n        }\n\
+    \        return result;\n    }\n\n   public:\n    WaveletMatrix()\n        : _n(0),\n\
+    \          _log(0),\n          _key_prefix(0),\n          _min_key(0),\n     \
+    \     _max_key(0) {}\n\n    explicit WaveletMatrix(const std::vector<T>& values)\n\
+    \        : _n(int(values.size())),\n          _log(0),\n          _key_prefix(0),\n\
+    \          _min_key(0),\n          _max_key(0) {\n        std::vector<unsigned_type>\
+    \ current(_n);\n        std::vector<unsigned_type> next(_n);\n        for (int\
+    \ i = 0; i < _n; i++) current[i] = encode(values[i]);\n        if (_n == 0) return;\n\
+    \n        _min_key = current[0];\n        _max_key = current[0];\n        for\
+    \ (unsigned_type key : current) {\n            if (key < _min_key) _min_key =\
+    \ key;\n            if (_max_key < key) _max_key = key;\n        }\n        _log\
+    \ = int(std::bit_width(unsigned_type(_min_key ^ _max_key)));\n        if (_log\
+    \ != value_bit_width) {\n            _key_prefix = unsigned_type((_min_key >>\
+    \ _log) << _log);\n        }\n        _zero_count.assign(_log, 0);\n\n       \
+    \ _matrix.reserve(_log);\n        for (int level = 0; level < _log; level++) {\n\
+    \            _matrix.emplace_back(_n);\n            BitVector& bit_vector = _matrix.back();\n\
+    \            int shift = _log - 1 - level;\n            int zeros = 0;\n     \
+    \       for (int base = 0; base < _n; base += 64) {\n                int count\
+    \ = std::min(64, _n - base);\n                std::uint64_t word = BitVector::extract_bits(\n\
+    \                    current.data() + base,\n                    count,\n    \
+    \                shift\n                );\n                bit_vector.bits[std::size_t(base)\
+    \ >> 6] = word;\n                zeros += count - std::popcount(word);\n     \
+    \       }\n            bit_vector.build();\n\n            _zero_count[level] =\
+    \ zeros;\n            int zero_pos = 0;\n            int one_pos = zeros;\n  \
+    \          for (int base = 0; base < _n; base += 64) {\n                int count\
+    \ = std::min(64, _n - base);\n                std::uint64_t ones = bit_vector.bits[std::size_t(base)\
+    \ >> 6];\n                std::uint64_t valid = count == 64\n                \
+    \                          ? ~std::uint64_t(0)\n                             \
+    \             : (std::uint64_t(1) << count) - 1;\n                std::uint64_t\
+    \ zeroes = (~ones) & valid;\n                while (zeroes != 0) {\n         \
+    \           int offset = std::countr_zero(zeroes);\n                    next[zero_pos++]\
+    \ = current[base + offset];\n                    zeroes &= zeroes - 1;\n     \
+    \           }\n                while (ones != 0) {\n                    int offset\
+    \ = std::countr_zero(ones);\n                    next[one_pos++] = current[base\
+    \ + offset];\n                    ones &= ones - 1;\n                }\n     \
+    \       }\n            current.swap(next);\n        }\n    }\n\n    int size()\
+    \ const {\n        return _n;\n    }\n\n    bool empty() const {\n        return\
+    \ _n == 0;\n    }\n\n    T access(int p) const {\n        assert(0 <= p && p <\
+    \ _n);\n        unsigned_type key = _key_prefix;\n        for (int level = 0;\
+    \ level < _log; level++) {\n            int ones_before = _matrix[level].rank1(p);\n\
+    \            bool one = _matrix[level].get(p);\n            if (one) {\n     \
+    \           key |= unsigned_type(1) << (_log - 1 - level);\n                p\
+    \ = _zero_count[level] + ones_before;\n            } else {\n                p\
+    \ -= ones_before;\n            }\n        }\n        return decode(key);\n   \
+    \ }\n\n    T operator[](int p) const {\n        return access(p);\n    }\n\n \
+    \   int rank(T value, int r) const {\n        assert(0 <= r && r <= _n);\n   \
+    \     return rank(value, 0, r);\n    }\n\n    int rank(T value, int l, int r)\
+    \ const {\n        assert(0 <= l && l <= r && r <= _n);\n        unsigned_type\
+    \ key = encode(value);\n        if (_n == 0 || key < _min_key || _max_key < key)\
+    \ return 0;\n        for (int level = 0; level < _log; level++) {\n          \
+    \  int l1 = _matrix[level].rank1(l);\n            int r1 = _matrix[level].rank1(r);\n\
+    \            if (bit(key, level)) {\n                l = _zero_count[level] +\
+    \ l1;\n                r = _zero_count[level] + r1;\n            } else {\n  \
+    \              l -= l1;\n                r -= r1;\n            }\n        }\n\
+    \        return r - l;\n    }\n\n    T kth_smallest(int l, int r, int k) const\
+    \ {\n        assert(0 <= l && l <= r && r <= _n);\n        assert(0 <= k && k\
+    \ < r - l);\n        unsigned_type key = _key_prefix;\n        for (int level\
+    \ = 0; level < _log; level++) {\n            int l1 = _matrix[level].rank1(l);\n\
+    \            int r1 = _matrix[level].rank1(r);\n            int l0 = l - l1;\n\
+    \            int r0 = r - r1;\n            int zeros = r0 - l0;\n            if\
+    \ (k < zeros) {\n                l = l0;\n                r = r0;\n          \
+    \  } else {\n                k -= zeros;\n                key |= unsigned_type(1)\
+    \ << (_log - 1 - level);\n                l = _zero_count[level] + l1;\n     \
+    \           r = _zero_count[level] + r1;\n            }\n        }\n        return\
+    \ decode(key);\n    }\n\n    T kth_largest(int l, int r, int k) const {\n    \
+    \    assert(0 <= l && l <= r && r <= _n);\n        assert(0 <= k && k < r - l);\n\
+    \        return kth_smallest(l, r, r - l - 1 - k);\n    }\n\n    int range_freq(int\
+    \ l, int r, T upper) const {\n        assert(0 <= l && l <= r && r <= _n);\n \
+    \       return count_less_encoded(l, r, encode(upper));\n    }\n\n    int range_freq(int\
+    \ l, int r, T lower, T upper) const {\n        assert(0 <= l && l <= r && r <=\
+    \ _n);\n        if (upper <= lower) return 0;\n        return range_freq(l, r,\
+    \ upper) - range_freq(l, r, lower);\n    }\n\n    std::optional<T> prev_value(int\
+    \ l, int r, T upper) const {\n        assert(0 <= l && l <= r && r <= _n);\n \
+    \       int count = range_freq(l, r, upper);\n        if (count == 0) return std::nullopt;\n\
+    \        return kth_smallest(l, r, count - 1);\n    }\n\n    std::optional<T>\
+    \ next_value(int l, int r, T lower) const {\n        assert(0 <= l && l <= r &&\
+    \ r <= _n);\n        int count = range_freq(l, r, lower);\n        if (count ==\
+    \ r - l) return std::nullopt;\n        return kth_smallest(l, r, count);\n   \
+    \ }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 11 \"ds/range_query/static_rectangle_count.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <class X, class Y = X>\nclass\
+    \ StaticRectangleCount {\n   public:\n    using x_type = X;\n    using y_type\
+    \ = Y;\n    using point_type = std::pair<X, Y>;\n\n   private:\n    detail::StaticRectangleCoordinates<X,\
+    \ Y> _coordinates;\n    WaveletMatrix<int> _matrix;\n\n   public:\n    StaticRectangleCount()\
+    \ = default;\n\n    explicit StaticRectangleCount(const std::vector<point_type>&\
+    \ points) {\n        build(points);\n    }\n\n    StaticRectangleCount(\n    \
+    \    const std::vector<X>& x_coordinates,\n        const std::vector<Y>& y_coordinates\n\
+    \    ) {\n        build(x_coordinates, y_coordinates);\n    }\n\n    void build(std::vector<point_type>\
+    \ points) {\n        _matrix = WaveletMatrix<int>(_coordinates.build(points));\n\
+    \    }\n\n    void build(\n        const std::vector<X>& x_coordinates,\n    \
+    \    const std::vector<Y>& y_coordinates\n    ) {\n        assert(x_coordinates.size()\
+    \ == y_coordinates.size());\n        std::vector<point_type> points;\n       \
+    \ points.reserve(x_coordinates.size());\n        for (int index = 0; index < int(x_coordinates.size());\
+    \ index++) {\n            points.emplace_back(x_coordinates[index], y_coordinates[index]);\n\
+    \        }\n        build(std::move(points));\n    }\n\n    int size() const {\n\
+    \        return _matrix.size();\n    }\n\n    bool empty() const {\n        return\
+    \ size() == 0;\n    }\n\n    int count(\n        const X& left,\n        const\
+    \ X& right,\n        const Y& lower,\n        const Y& upper\n    ) const {\n\
+    \        auto [l, r, d, u] = _coordinates.bounds(left, right, lower, upper);\n\
+    \        return _matrix.range_freq(l, r, d, u);\n    }\n};\n\n}  // namespace\
+    \ ds\n}  // namespace m1une\n\n\n#line 1 \"ds/segtree/dynamic_lazy_segtree.hpp\"\
+    \n\n\n\n#line 8 \"ds/segtree/dynamic_lazy_segtree.hpp\"\n#include <numeric>\n\
+    #line 11 \"ds/segtree/dynamic_lazy_segtree.hpp\"\n\n#line 1 \"acted_monoid/concept.hpp\"\
+    \n\n\n\n#line 5 \"acted_monoid/concept.hpp\"\n\nnamespace m1une {\nnamespace acted_monoid\
+    \ {\n\n// Concept defining the requirements for an Acted Monoid.\ntemplate <typename\
+    \ AM>\nconcept IsActedMonoid = requires(typename AM::value_type a, typename AM::value_type\
+    \ b, typename AM::operator_type f,\n                                 typename\
+    \ AM::operator_type g) {\n    // 1. Value Monoid\n    typename AM::value_type;\n\
+    \    { AM::id() } -> std::same_as<typename AM::value_type>;\n    { AM::op(a, b)\
+    \ } -> std::same_as<typename AM::value_type>;\n\n    // 2. Operator Monoid\n \
+    \   typename AM::operator_type;\n    { AM::op_id() } -> std::same_as<typename\
+    \ AM::operator_type>;\n    { AM::op_comp(f, g) } -> std::same_as<typename AM::operator_type>;\
+    \  // Composition order: f(g(x))\n\n    // 3. Mapping: Operator x Value -> Value\n\
+    \    { AM::mapping(f, a) } -> std::same_as<typename AM::value_type>;\n};\n\n//\
+    \ Concept for acted monoids whose value monoid is a commutative group.\n// The\
+    \ value operation must obey commutativity and inverse laws.\ntemplate <typename\
+    \ AM>\nconcept IsCommutativeActedGroup = IsActedMonoid<AM> && requires(typename\
+    \ AM::value_type a) {\n    { AM::inv(a) } -> std::same_as<typename AM::value_type>;\n\
+    };\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1 \"ds/segtree/dynamic_segtree_common.hpp\"\
+    \n\n\n\n#line 14 \"ds/segtree/dynamic_segtree_common.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace ds {\nnamespace detail {\n\n// Keep integer node ids while growing\
+    \ without copying the whole tree.\n// The first block grows on demand so even\
+    \ tiny trees stay inexpensive.\ntemplate <class Node>\nclass DynamicNodeStorage\
     \ {\n    static constexpr std::size_t block_size =\n        std::max<std::size_t>(1,\
     \ std::bit_floor(128 * 1024 / sizeof(Node)));\n    std::vector<std::vector<Node>>\
     \ blocks;\n    std::size_t count = 0;\n\n   public:\n    std::size_t size() const\
@@ -325,9 +685,142 @@ data:
     \        left_bound(),\n            right_bound(),\n            0,\n         \
     \   right,\n            product,\n            ActedMonoid::op_id(),\n        \
     \    predicate\n        );\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\
-    \n\n#line 1 \"ds/segtree/persistent_dynamic_lazy_segtree.hpp\"\n\n\n\n#line 8\
-    \ \"ds/segtree/persistent_dynamic_lazy_segtree.hpp\"\n#include <memory>\n#line\
-    \ 13 \"ds/segtree/persistent_dynamic_lazy_segtree.hpp\"\n\n#line 1 \"ds/segtree/persistent_node_pool.hpp\"\
+    \n\n#line 1 \"ds/segtree/lazy_segtree.hpp\"\n\n\n\n#line 9 \"ds/segtree/lazy_segtree.hpp\"\
+    \n\n#line 1 \"math/bit_ceil.hpp\"\n\n\n\n#line 6 \"math/bit_ceil.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T n)\
+    \ {\n    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T> && !std::is_same_v<T,\
+    \ bool>) {\n        using U = std::make_unsigned_t<T>;\n        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n\
+    \    }\n    // Preserve support for integer-like types with custom shift operators.\n\
+    \    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 12 \"ds/segtree/lazy_segtree.hpp\"\n\n\
+    namespace m1une {\nnamespace ds {\n\n// A highly generic Lazy Segment Tree utilizing\
+    \ C++20 Concepts for type safety.\n// It operates on any Acted Monoid structure\
+    \ satisfying the `m1une::acted_monoid::IsActedMonoid` concept.\ntemplate <m1une::acted_monoid::IsActedMonoid\
+    \ ActedMonoid>\nstruct LazySegtree {\n    using T = typename ActedMonoid::value_type;\n\
+    \    using F = typename ActedMonoid::operator_type;\n\n   private:\n    int _n,\
+    \ _size, _log;\n    std::vector<T> _d;\n    std::vector<F> _lz;\n    // Only internal\
+    \ nodes have pending updates. Tags need no equality test.\n    std::vector<unsigned\
+    \ char> _pending;\n\n    // Recalculates the value of the node k from its children.\n\
+    \    void update(int k) {\n        _d[k] = ActedMonoid::op(_d[2 * k], _d[2 * k\
+    \ + 1]);\n    }\n\n    static T mapping_at(const F& f, const T& value, long long\
+    \ ord) {\n        if constexpr (requires(F g, T x, long long i) { ActedMonoid::mapping(g,\
+    \ x, i); }) {\n            return ActedMonoid::mapping(f, value, ord);\n     \
+    \   } else {\n            return ActedMonoid::mapping(f, value);\n        }\n\
+    \    }\n\n    static F shift_operator(const F& f, long long ord) {\n        if\
+    \ constexpr (requires(F g, long long i) { ActedMonoid::op_shift(g, i); }) {\n\
+    \            return ActedMonoid::op_shift(f, ord);\n        } else {\n       \
+    \     return f;\n        }\n    }\n\n    int node_length(int k) const {\n    \
+    \    int level = std::bit_width((unsigned int)k) - 1;\n        return _size >>\
+    \ level;\n    }\n\n    int node_left(int k) const {\n        int level = std::bit_width((unsigned\
+    \ int)k) - 1;\n        int len = _size >> level;\n        return (k - (1 << level))\
+    \ * len;\n    }\n\n    // Applies the operator f to the node k and updates its\
+    \ lazy tag if it's an internal node.\n    void all_apply(int k, F f) {\n     \
+    \   _d[k] = mapping_at(f, _d[k], 0);\n        if (k < _size) {\n            _lz[k]\
+    \ = ActedMonoid::op_comp(f, _lz[k]);\n            _pending[k] = 1;\n        }\n\
+    \    }\n\n    // Propagates the lazy tag of the node k down to its children.\n\
+    \    void push(int k) {\n        if (!_pending[k]) return;\n        _pending[k]\
+    \ = 0;\n        all_apply(2 * k, _lz[k]);\n        all_apply(2 * k + 1, shift_operator(_lz[k],\
+    \ node_length(k) / 2));\n        _lz[k] = ActedMonoid::op_id();\n    }\n\n   public:\n\
+    \    // Constructs an empty lazy segment tree.\n    LazySegtree() : LazySegtree(0)\
+    \ {}\n\n    // Constructs a lazy segment tree of size `n`, initialized with the\
+    \ identity element.\n    explicit LazySegtree(int n) : _n(n) {\n        assert(n\
+    \ >= 0);\n        _size = m1une::math::bit_ceil((unsigned int)(_n));\n       \
+    \ _log = std::countr_zero(unsigned(_size));\n        _d.assign(2 * _size, ActedMonoid::id());\n\
+    \        _lz.assign(_size, ActedMonoid::op_id());\n        _pending.assign(_size,\
+    \ 0);\n    }\n\n    // Constructs a lazy segment tree from an existing vector.\n\
+    \    explicit LazySegtree(const std::vector<T>& v) : LazySegtree(int(v.size()))\
+    \ {\n        for (int i = 0; i < _n; i++) _d[_size + i] = v[i];\n        for (int\
+    \ i = _size - 1; i >= 1; i--) update(i);\n    }\n    explicit LazySegtree(std::vector<T>&&\
+    \ v) : LazySegtree(int(v.size())) {\n        for (int i = 0; i < _n; i++) _d[_size\
+    \ + i] = std::move(v[i]);\n        for (int i = _size - 1; i >= 1; i--) update(i);\n\
+    \    }\n\n    // Constructs a lazy segment tree from a vector of a different type\
+    \ U.\n    // It automatically adapts to the Monoid's initialization requirements:\n\
+    \    // 1. ActedMonoid::make(val) if it exists.\n    // 2. ActedMonoid::make(val,\
+    \ index) if the monoid requires global indices.\n    // 3. static_cast<T>(val)\
+    \ as a fallback for simple monoids.\n    template <typename U>\n    requires (!std::same_as<U,\
+    \ T>) && (\n        requires(U x) { ActedMonoid::make(x); } ||\n        requires(U\
+    \ x, int i) { ActedMonoid::make(x, i); } ||\n        std::convertible_to<U, T>\n\
+    \    )\n    explicit LazySegtree(const std::vector<U>& v) : LazySegtree(int(v.size()))\
+    \ {\n        for (int i = 0; i < _n; i++) {\n            if constexpr (requires(U\
+    \ x) { ActedMonoid::make(x); }) {\n                _d[_size + i] = ActedMonoid::make(v[i]);\n\
+    \            } else if constexpr (requires(U x, int idx) { ActedMonoid::make(x,\
+    \ idx); }) {\n                _d[_size + i] = ActedMonoid::make(v[i], i);\n  \
+    \          } else {\n                _d[_size + i] = static_cast<T>(v[i]);\n \
+    \           }\n        }\n        for (int i = _size - 1; i >= 1; i--) update(i);\n\
+    \    }\n\n    // Returns the number of elements.\n    int size() const {\n   \
+    \     return _n;\n    }\n\n    // Returns whether the tree is empty.\n    bool\
+    \ empty() const {\n        return _n == 0;\n    }\n\n    // Assigns x to the p-th\
+    \ element.\n    void set(int p, T x) {\n        assert(0 <= p && p < _n);\n  \
+    \      p += _size;\n        for (int i = _log; i >= 1; i--) push(p >> i);\n  \
+    \      _d[p] = x;\n        for (int i = 1; i <= _log; i++) update(p >> i);\n \
+    \   }\n\n    // Returns the value of the p-th element.\n    T get(int p) {\n \
+    \       assert(0 <= p && p < _n);\n        p += _size;\n        for (int i = _log;\
+    \ i >= 1; i--) push(p >> i);\n        return _d[p];\n    }\n\n    // Returns the\
+    \ value of the p-th element.\n    T operator[](int p) {\n        return get(p);\n\
+    \    }\n\n    // Returns the product (result of the monoid operation) in the range\
+    \ [l, r).\n    T prod(int l, int r) {\n        assert(0 <= l && l <= r && r <=\
+    \ _n);\n        if (l == r) return ActedMonoid::id();\n\n        l += _size;\n\
+    \        r += _size;\n\n        for (int i = _log; i >= 1; i--) {\n          \
+    \  if (((l >> i) << i) != l) push(l >> i);\n            if (((r >> i) << i) !=\
+    \ r) push((r - 1) >> i);\n        }\n\n        T sml = ActedMonoid::id(), smr\
+    \ = ActedMonoid::id();\n        while (l < r) {\n            if (l & 1) sml =\
+    \ ActedMonoid::op(sml, _d[l++]);\n            if (r & 1) smr = ActedMonoid::op(_d[--r],\
+    \ smr);\n            l >>= 1;\n            r >>= 1;\n        }\n\n        return\
+    \ ActedMonoid::op(sml, smr);\n    }\n\n    // Returns the product of the entire\
+    \ array.\n    T all_prod() const {\n        return _d[1];\n    }\n\n    // Returns\
+    \ all elements as a vector.\n    std::vector<T> to_vector() {\n        for (int\
+    \ k = 1; k < _size; k++) push(k);\n        std::vector<T> res;\n        res.reserve(_n);\n\
+    \        for (int i = 0; i < _n; i++) res.push_back(_d[_size + i]);\n        return\
+    \ res;\n    }\n\n    // Returns the elements in the range [l, r) as a vector.\n\
+    \    std::vector<T> to_vector(int l, int r) {\n        assert(0 <= l && l <= r\
+    \ && r <= _n);\n        std::vector<T> res;\n        res.reserve(r - l);\n   \
+    \     for (int i = l; i < r; i++) res.push_back(get(i));\n        return res;\n\
+    \    }\n\n    // Applies the operator f to the p-th element.\n    void apply(int\
+    \ p, F f) {\n        assert(0 <= p && p < _n);\n        p += _size;\n        for\
+    \ (int i = _log; i >= 1; i--) push(p >> i);\n        _d[p] = mapping_at(f, _d[p],\
+    \ 0);\n        for (int i = 1; i <= _log; i++) update(p >> i);\n    }\n\n    //\
+    \ Applies the operator f to all elements in the range [l, r).\n    void apply(int\
+    \ l, int r, F f) {\n        assert(0 <= l && l <= r && r <= _n);\n        if (l\
+    \ == r) return;\n\n        int base_l = l;\n        l += _size;\n        r +=\
+    \ _size;\n\n        for (int i = _log; i >= 1; i--) {\n            if (((l >>\
+    \ i) << i) != l) push(l >> i);\n            if (((r >> i) << i) != r) push((r\
+    \ - 1) >> i);\n        }\n\n        {\n            int l2 = l, r2 = r;\n     \
+    \       while (l < r) {\n                if (l & 1) {\n                    all_apply(l,\
+    \ shift_operator(f, node_left(l) - base_l));\n                    l++;\n     \
+    \           }\n                if (r & 1) {\n                    --r;\n      \
+    \              all_apply(r, shift_operator(f, node_left(r) - base_l));\n     \
+    \           }\n                l >>= 1;\n                r >>= 1;\n          \
+    \  }\n            l = l2;\n            r = r2;\n        }\n\n        for (int\
+    \ i = 1; i <= _log; i++) {\n            if (((l >> i) << i) != l) update(l >>\
+    \ i);\n            if (((r >> i) << i) != r) update((r - 1) >> i);\n        }\n\
+    \    }\n\n    // Finds the largest r such that g(prod(l, r)) is true.\n    template\
+    \ <class F_pred>\n    int max_right(int l, F_pred g) {\n        assert(0 <= l\
+    \ && l <= _n);\n        assert(g(ActedMonoid::id()));\n        if (l == _n) return\
+    \ _n;\n        l += _size;\n        for (int i = _log; i >= 1; i--) push(l >>\
+    \ i);\n        T sm = ActedMonoid::id();\n        do {\n            l >>= std::countr_zero(unsigned(l));\n\
+    \            if (!g(ActedMonoid::op(sm, _d[l]))) {\n                while (l <\
+    \ _size) {\n                    push(l);\n                    l = (2 * l);\n \
+    \                   if (g(ActedMonoid::op(sm, _d[l]))) {\n                   \
+    \     sm = ActedMonoid::op(sm, _d[l]);\n                        l++;\n       \
+    \             }\n                }\n                return l - _size;\n      \
+    \      }\n            sm = ActedMonoid::op(sm, _d[l]);\n            l++;\n   \
+    \     } while ((l & -l) != l);\n        return _n;\n    }\n\n    // Finds the\
+    \ smallest l such that g(prod(l, r)) is true.\n    template <class F_pred>\n \
+    \   int min_left(int r, F_pred g) {\n        assert(0 <= r && r <= _n);\n    \
+    \    assert(g(ActedMonoid::id()));\n        if (r == 0) return 0;\n        r +=\
+    \ _size;\n        for (int i = _log; i >= 1; i--) push((r - 1) >> i);\n      \
+    \  T sm = ActedMonoid::id();\n        do {\n            r--;\n            // An\
+    \ all-ones index climbs to the root, never past it.\n            r >>= std::countr_one(unsigned(r));\n\
+    \            if (r == 0) r = 1;\n            if (!g(ActedMonoid::op(_d[r], sm)))\
+    \ {\n                while (r < _size) {\n                    push(r);\n     \
+    \               r = (2 * r + 1);\n                    if (g(ActedMonoid::op(_d[r],\
+    \ sm))) {\n                        sm = ActedMonoid::op(_d[r], sm);\n        \
+    \                r--;\n                    }\n                }\n            \
+    \    return r + 1 - _size;\n            }\n            sm = ActedMonoid::op(_d[r],\
+    \ sm);\n        } while ((r & -r) != r);\n        return 0;\n    }\n};\n\n}  //\
+    \ namespace ds\n}  // namespace m1une\n\n\n#line 1 \"ds/segtree/persistent_segtree.hpp\"\
+    \n\n\n\n#line 6 \"ds/segtree/persistent_segtree.hpp\"\n#include <memory>\n#line\
+    \ 9 \"ds/segtree/persistent_segtree.hpp\"\n\n#line 1 \"ds/segtree/persistent_node_pool.hpp\"\
     \n\n\n\n#line 9 \"ds/segtree/persistent_node_pool.hpp\"\n\nnamespace m1une {\n\
     namespace ds {\nnamespace detail {\n\n// Node must have integer `left`, `right`,\
     \ and `references` members.\ntemplate <class Node, class Storage = std::vector<Node>>\n\
@@ -362,11 +855,236 @@ data:
     \        retain(node);\n        int old = edge;\n        edge = node;\n      \
     \  release(old);\n    }\n\n    std::size_t size() const { return live_nodes; }\n\
     };\n\n}  // namespace detail\n}  // namespace ds\n}  // namespace m1une\n\n\n\
-    #line 17 \"ds/segtree/persistent_dynamic_lazy_segtree.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace ds {\n\n// A persistent sparse lazy segment tree over an integral\
-    \ half-open interval.\ntemplate <m1une::acted_monoid::IsActedMonoid ActedMonoid,\
-    \ std::integral Index = long long>\n    requires(!std::same_as<std::remove_cv_t<Index>,\
-    \ bool>)\nstruct PersistentDynamicLazySegtree {\n    using T = typename ActedMonoid::value_type;\n\
+    #line 12 \"ds/segtree/persistent_segtree.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ ds {\n\ntemplate <m1une::monoid::IsMonoid Monoid>\nstruct PersistentSegtree\
+    \ {\n    using T = typename Monoid::value_type;\n\n   private:\n    struct Node\
+    \ {\n        T val;\n        int left, right;\n        int references;\n\n   \
+    \     Node() : val(Monoid::id()), left(0), right(0), references(0) {}\n      \
+    \  explicit Node(T value) : val(std::move(value)), left(0), right(0), references(0)\
+    \ {}\n        Node(T value, int left_child, int right_child)\n            : val(std::move(value)),\
+    \ left(left_child), right(right_child), references(0) {}\n    };\n\n    using\
+    \ Pool = detail::PersistentNodePool<Node>;\n\n    int _n;\n    int _root;\n  \
+    \  std::shared_ptr<Pool> _pool;\n\n    explicit PersistentSegtree(int n, int root,\
+    \ std::shared_ptr<Pool> pool)\n        : _n(n), _root(root), _pool(std::move(pool))\
+    \ {\n        _pool->retain(_root);\n    }\n\n    int new_node(const Node& node)\
+    \ const { return _pool->emplace(node); }\n\n    int new_node(Node&& node) const\
+    \ { return _pool->emplace(std::move(node)); }\n\n    template <typename U>\n \
+    \   static T make_value(const U& value, int index) {\n        if constexpr (requires(U\
+    \ x) { Monoid::make(x); }) {\n            return Monoid::make(value);\n      \
+    \  } else if constexpr (requires(U x, int i) { Monoid::make(x, i); }) {\n    \
+    \        return Monoid::make(value, index);\n        } else {\n            return\
+    \ static_cast<T>(value);\n        }\n    }\n\n    int build(int l, int r, const\
+    \ std::vector<T>& v) const {\n        if (l == r) return 0;\n        if (r - l\
+    \ == 1) return new_node(Node(v[l]));\n        int m = (l + r) >> 1;\n        int\
+    \ left = build(l, m, v);\n        int right = build(m, r, v);\n        return\
+    \ new_node(Node(Monoid::op(_pool->nodes[left].val, _pool->nodes[right].val), left,\
+    \ right));\n    }\n\n    int build(int l, int r, std::vector<T>& v) const {\n\
+    \        if (l == r) return 0;\n        if (r - l == 1) return new_node(Node(std::move(v[l])));\n\
+    \        int m = (l + r) >> 1;\n        int left = build(l, m, v);\n        int\
+    \ right = build(m, r, v);\n        return new_node(Node(Monoid::op(_pool->nodes[left].val,\
+    \ _pool->nodes[right].val), left, right));\n    }\n\n    template <typename U>\n\
+    \    int build_from_values(int l, int r, const std::vector<U>& v) const {\n  \
+    \      if (l == r) return 0;\n        if (r - l == 1) return new_node(Node(make_value(v[l],\
+    \ l)));\n        int m = (l + r) >> 1;\n        int left = build_from_values(l,\
+    \ m, v);\n        int right = build_from_values(m, r, v);\n        return new_node(Node(Monoid::op(_pool->nodes[left].val,\
+    \ _pool->nodes[right].val), left, right));\n    }\n\n    int set_node(int t, int\
+    \ l, int r, int p, T value, bool copy_on_write = false) const {\n        if (copy_on_write)\
+    \ t = _pool->clone_if_shared(t);\n        if (r - l == 1) {\n            if (copy_on_write)\
+    \ {\n                _pool->nodes[t].val = std::move(value);\n               \
+    \ return t;\n            }\n            return new_node(Node(std::move(value)));\n\
+    \        }\n        int m = (l + r) >> 1;\n        int left = _pool->nodes[t].left;\n\
+    \        int right = _pool->nodes[t].right;\n        if (p < m) {\n          \
+    \  left = set_node(left, l, m, p, std::move(value), copy_on_write);\n        }\
+    \ else {\n            right = set_node(right, m, r, p, std::move(value), copy_on_write);\n\
+    \        }\n        T product = Monoid::op(_pool->nodes[left].val, _pool->nodes[right].val);\n\
+    \        if (copy_on_write) {\n            _pool->replace(_pool->nodes[t].left,\
+    \ left);\n            _pool->replace(_pool->nodes[t].right, right);\n        \
+    \    _pool->nodes[t].val = std::move(product);\n            return t;\n      \
+    \  }\n        return new_node(Node(std::move(product), left, right));\n    }\n\
+    \n    T prod_node(int t, int l, int r, int ql, int qr) const {\n        if (!t\
+    \ || qr <= l || r <= ql) return Monoid::id();\n        if (ql <= l && r <= qr)\
+    \ return _pool->nodes[t].val;\n        int m = (l + r) >> 1;\n        return Monoid::op(prod_node(_pool->nodes[t].left,\
+    \ l, m, ql, qr),\n                          prod_node(_pool->nodes[t].right, m,\
+    \ r, ql, qr));\n    }\n\n    void collect_node(int t, int l, int r, int ql, int\
+    \ qr, std::vector<T>& res) const {\n        if (!t || qr <= l || r <= ql) return;\n\
+    \        if (r - l == 1) {\n            res.push_back(_pool->nodes[t].val);\n\
+    \            return;\n        }\n        int m = (l + r) >> 1;\n        collect_node(_pool->nodes[t].left,\
+    \ l, m, ql, qr, res);\n        collect_node(_pool->nodes[t].right, m, r, ql, qr,\
+    \ res);\n    }\n\n    template <class F>\n    int max_right_node(int t, int l,\
+    \ int r, int ql, T& sm, F& f) const {\n        if (r <= ql) return r;\n      \
+    \  if (ql <= l) {\n            T nxt = Monoid::op(sm, _pool->nodes[t].val);\n\
+    \            if (f(nxt)) {\n                sm = std::move(nxt);\n           \
+    \     return r;\n            }\n            if (r - l == 1) return l;\n      \
+    \  }\n        int m = (l + r) >> 1;\n        int res = max_right_node(_pool->nodes[t].left,\
+    \ l, m, ql, sm, f);\n        if (res < m) return res;\n        return max_right_node(_pool->nodes[t].right,\
+    \ m, r, ql, sm, f);\n    }\n\n    template <class F>\n    int min_left_node(int\
+    \ t, int l, int r, int qr, T& sm, F& f) const {\n        if (qr <= l) return l;\n\
+    \        if (r <= qr) {\n            T nxt = Monoid::op(_pool->nodes[t].val, sm);\n\
+    \            if (f(nxt)) {\n                sm = std::move(nxt);\n           \
+    \     return l;\n            }\n            if (r - l == 1) return r;\n      \
+    \  }\n        int m = (l + r) >> 1;\n        int res = min_left_node(_pool->nodes[t].right,\
+    \ m, r, qr, sm, f);\n        if (m < res) return res;\n        return min_left_node(_pool->nodes[t].left,\
+    \ l, m, qr, sm, f);\n    }\n\n   public:\n    PersistentSegtree() : PersistentSegtree(0)\
+    \ {}\n\n    explicit PersistentSegtree(int n) : _n(n), _root(0), _pool(std::make_shared<Pool>())\
+    \ {\n        assert(0 <= n);\n        if (_n > 0) _root = build(0, _n, std::vector<T>(_n,\
+    \ Monoid::id()));\n        _pool->retain(_root);\n    }\n\n    explicit PersistentSegtree(const\
+    \ std::vector<T>& v) : _n(int(v.size())), _root(0), _pool(std::make_shared<Pool>())\
+    \ {\n        _pool->reserve(v.size() * 2);\n        if (_n > 0) _root = build(0,\
+    \ _n, v);\n        _pool->retain(_root);\n    }\n\n    explicit PersistentSegtree(std::vector<T>&&\
+    \ v) : _n(int(v.size())), _root(0), _pool(std::make_shared<Pool>()) {\n      \
+    \  _pool->reserve(v.size() * 2);\n        if (_n > 0) _root = build(0, _n, v);\n\
+    \        _pool->retain(_root);\n    }\n\n    template <typename U>\n        requires(!std::same_as<U,\
+    \ T>) &&\n                (requires(U x) { Monoid::make(x); } || requires(U x,\
+    \ int i) { Monoid::make(x, i); } ||\n                 std::convertible_to<U, T>)\n\
+    \    explicit PersistentSegtree(const std::vector<U>& v)\n        : _n(int(v.size())),\
+    \ _root(0), _pool(std::make_shared<Pool>()) {\n        _pool->reserve(v.size()\
+    \ * 2);\n        if (_n > 0) _root = build_from_values(0, _n, v);\n        _pool->retain(_root);\n\
+    \    }\n\n    PersistentSegtree(const PersistentSegtree& other) : _n(other._n),\
+    \ _root(other._root), _pool(other._pool) {\n        if (_pool) _pool->retain(_root);\n\
+    \    }\n\n    PersistentSegtree(PersistentSegtree&& other) noexcept\n        :\
+    \ _n(other._n), _root(other._root), _pool(std::move(other._pool)) {\n        other._n\
+    \ = 0;\n        other._root = 0;\n    }\n\n    PersistentSegtree& operator=(const\
+    \ PersistentSegtree& other) {\n        if (this == &other) return *this;\n   \
+    \     if (other._pool) other._pool->retain(other._root);\n        if (_pool) _pool->release(_root);\n\
+    \        _n = other._n;\n        _root = other._root;\n        _pool = other._pool;\n\
+    \        return *this;\n    }\n\n    PersistentSegtree& operator=(PersistentSegtree&&\
+    \ other) noexcept {\n        if (this == &other) return *this;\n        if (_pool)\
+    \ _pool->release(_root);\n        _n = other._n;\n        _root = other._root;\n\
+    \        _pool = std::move(other._pool);\n        other._n = 0;\n        other._root\
+    \ = 0;\n        return *this;\n    }\n\n    ~PersistentSegtree() {\n        if\
+    \ (_pool) _pool->release(_root);\n    }\n\n    int size() const { return _n; }\n\
+    \n    bool empty() const { return _n == 0; }\n\n    // Drops this version immediately.\
+    \ Other versions and shared nodes stay valid.\n    void release() {\n        if\
+    \ (_pool) _pool->release(_root);\n        _pool = std::make_shared<Pool>();\n\
+    \        _root = 0;\n        _n = 0;\n    }\n\n    std::size_t node_count() const\
+    \ { return _pool ? _pool->size() : 0; }\n\n    PersistentSegtree set(int p, T\
+    \ x) const {\n        assert(0 <= p && p < _n);\n        return PersistentSegtree(_n,\
+    \ set_node(_root, 0, _n, p, std::move(x)), _pool);\n    }\n\n    void set_inplace(int\
+    \ p, T x) {\n        assert(0 <= p && p < _n);\n        int root = set_node(_root,\
+    \ 0, _n, p, std::move(x), true);\n        _pool->replace(_root, root);\n    }\n\
+    \n    T get(int p) const {\n        assert(0 <= p && p < _n);\n        int t =\
+    \ _root;\n        int l = 0, r = _n;\n        while (r - l > 1) {\n          \
+    \  int m = (l + r) >> 1;\n            if (p < m) {\n                t = _pool->nodes[t].left;\n\
+    \                r = m;\n            } else {\n                t = _pool->nodes[t].right;\n\
+    \                l = m;\n            }\n        }\n        return _pool->nodes[t].val;\n\
+    \    }\n\n    T operator[](int p) const { return get(p); }\n\n    T prod(int l,\
+    \ int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        if (l\
+    \ == r) return Monoid::id();\n        return prod_node(_root, 0, _n, l, r);\n\
+    \    }\n\n    T all_prod() const { return _root ? _pool->nodes[_root].val : Monoid::id();\
+    \ }\n\n    std::vector<T> to_vector() const { return to_vector(0, _n); }\n\n \
+    \   std::vector<T> to_vector(int l, int r) const {\n        assert(0 <= l && l\
+    \ <= r && r <= _n);\n        std::vector<T> res;\n        res.reserve(r - l);\n\
+    \        collect_node(_root, 0, _n, l, r, res);\n        return res;\n    }\n\n\
+    \    template <class F>\n    int max_right(int l, F f) const {\n        assert(0\
+    \ <= l && l <= _n);\n        assert(f(Monoid::id()));\n        if (l == _n) return\
+    \ _n;\n        T sm = Monoid::id();\n        return max_right_node(_root, 0, _n,\
+    \ l, sm, f);\n    }\n\n    template <class F>\n    int min_left(int r, F f) const\
+    \ {\n        assert(0 <= r && r <= _n);\n        assert(f(Monoid::id()));\n  \
+    \      if (r == 0) return 0;\n        T sm = Monoid::id();\n        return min_left_node(_root,\
+    \ 0, _n, r, sm, f);\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\
+    \n#line 1 \"ds/segtree/segtree.hpp\"\n\n\n\n#line 9 \"ds/segtree/segtree.hpp\"\
+    \n\n#line 12 \"ds/segtree/segtree.hpp\"\n\nnamespace m1une {\nnamespace ds {\n\
+    \n// A generic Segment Tree utilizing C++20 Concepts for type safety.\n// It requires\
+    \ a Monoid struct that satisfies `m1une::monoid::IsMonoid`.\ntemplate <m1une::monoid::IsMonoid\
+    \ Monoid>\nstruct Segtree {\n    using T = typename Monoid::value_type;\n\n  \
+    \ private:\n    int _n, _size, _log;\n    std::vector<T> _d;\n\n    void update(int\
+    \ k) {\n        _d[k] = Monoid::op(_d[2 * k], _d[2 * k + 1]);\n    }\n\n   public:\n\
+    \    // Constructs an empty segment tree.\n    Segtree() : Segtree(0) {}\n\n \
+    \   // Constructs a segment tree of size `n`, initialized with the identity element.\n\
+    \    explicit Segtree(int n) : Segtree(std::vector<T>(n, Monoid::id())) {}\n\n\
+    \    // Constructs a segment tree from an existing vector.\n    explicit Segtree(const\
+    \ std::vector<T>& v) : _n(int(v.size())) {\n        _size = m1une::math::bit_ceil((unsigned\
+    \ int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n        _d.assign(2\
+    \ * _size, Monoid::id());\n        for (int i = 0; i < _n; i++) _d[_size + i]\
+    \ = v[i];\n        for (int i = _size - 1; i >= 1; i--) update(i);\n    }\n  \
+    \  explicit Segtree(std::vector<T>&& v) : _n(int(v.size())) {\n        _size =\
+    \ m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
+    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
+    \ i++) _d[_size + i] = std::move(v[i]);\n        for (int i = _size - 1; i >=\
+    \ 1; i--) update(i);\n    }\n\n    // Constructs a segment tree from a vector\
+    \ of a different type U.\n    // It automatically adapts to the Monoid's initialization\
+    \ requirements:\n    // 1. Monoid::make(val) if it exists.\n    // 2. Monoid::make(val,\
+    \ index) if the monoid requires global indices.\n    // 3. static_cast<T>(val)\
+    \ as a fallback for simple monoids.\n    template <typename U>\n    requires (!std::same_as<U,\
+    \ T>) && (\n        requires(U x) { Monoid::make(x); } ||\n        requires(U\
+    \ x, int i) { Monoid::make(x, i); } ||\n        std::convertible_to<U, T>\n  \
+    \  )\n    explicit Segtree(const std::vector<U>& v) : _n(int(v.size())) {\n  \
+    \      _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
+    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
+    \ i++) {\n            if constexpr (requires(U x) { Monoid::make(x); }) {\n  \
+    \              _d[_size + i] = Monoid::make(v[i]);\n            } else if constexpr\
+    \ (requires(U x, int idx) { Monoid::make(x, idx); }) {\n                _d[_size\
+    \ + i] = Monoid::make(v[i], i);\n            } else {\n                _d[_size\
+    \ + i] = static_cast<T>(v[i]);\n            }\n        }\n        for (int i =\
+    \ _size - 1; i >= 1; i--) update(i);\n    }\n\n    // Returns the number of elements.\n\
+    \    int size() const {\n        return _n;\n    }\n\n    // Returns whether the\
+    \ tree is empty.\n    bool empty() const {\n        return _n == 0;\n    }\n\n\
+    \    // Sets the value of the element at index `p` to `x`.\n    void set(int p,\
+    \ T x) {\n        assert(0 <= p && p < _n);\n        p += _size;\n        _d[p]\
+    \ = x;\n        for (int i = 1; i <= _log; i++) update(p >> i);\n    }\n\n   \
+    \ // Returns the value of the element at index `p`.\n    T get(int p) const {\n\
+    \        assert(0 <= p && p < _n);\n        return _d[p + _size];\n    }\n\n \
+    \   // Returns the value of the element at index `p`.\n    T operator[](int p)\
+    \ const {\n        return get(p);\n    }\n\n    // Returns the product (result\
+    \ of the monoid operation) in the range [l, r).\n    T prod(int l, int r) const\
+    \ {\n        assert(0 <= l && l <= r && r <= _n);\n        T sml = Monoid::id(),\
+    \ smr = Monoid::id();\n        l += _size;\n        r += _size;\n        while\
+    \ (l < r) {\n            if (l & 1) sml = Monoid::op(sml, _d[l++]);\n        \
+    \    if (r & 1) smr = Monoid::op(_d[--r], smr);\n            l >>= 1;\n      \
+    \      r >>= 1;\n        }\n        return Monoid::op(sml, smr);\n    }\n\n  \
+    \  // Returns the product of the entire array.\n    T all_prod() const {\n   \
+    \     return _d[1];\n    }\n\n    // Returns all elements as a vector.\n    std::vector<T>\
+    \ to_vector() const {\n        return to_vector(0, _n);\n    }\n\n    // Returns\
+    \ the elements in the range [l, r) as a vector.\n    std::vector<T> to_vector(int\
+    \ l, int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        std::vector<T>\
+    \ res;\n        res.reserve(r - l);\n        for (int i = l; i < r; i++) res.push_back(_d[_size\
+    \ + i]);\n        return res;\n    }\n\n    // Finds the largest `r` such that\
+    \ `f(prod(l, r))` is true.\n    // Uses a custom functor or lambda `f`.\n    template\
+    \ <class F>\n    int max_right(int l, F f) const {\n        assert(0 <= l && l\
+    \ <= _n);\n        assert(f(Monoid::id()));\n        if (l == _n) return _n;\n\
+    \        l += _size;\n        T sm = Monoid::id();\n        do {\n           \
+    \ l >>= std::countr_zero(unsigned(l));\n            if (!f(Monoid::op(sm, _d[l])))\
+    \ {\n                while (l < _size) {\n                    l = (2 * l);\n \
+    \                   if (f(Monoid::op(sm, _d[l]))) {\n                        sm\
+    \ = Monoid::op(sm, _d[l]);\n                        l++;\n                   \
+    \ }\n                }\n                return l - _size;\n            }\n   \
+    \         sm = Monoid::op(sm, _d[l]);\n            l++;\n        } while ((l &\
+    \ -l) != l);\n        return _n;\n    }\n\n    // Finds the smallest `l` such\
+    \ that `f(prod(l, r))` is true.\n    template <class F>\n    int min_left(int\
+    \ r, F f) const {\n        assert(0 <= r && r <= _n);\n        assert(f(Monoid::id()));\n\
+    \        if (r == 0) return 0;\n        r += _size;\n        T sm = Monoid::id();\n\
+    \        do {\n            r--;\n            // An all-ones index climbs to the\
+    \ root, never past it.\n            r >>= std::countr_one(unsigned(r));\n    \
+    \        if (r == 0) r = 1;\n            if (!f(Monoid::op(_d[r], sm))) {\n  \
+    \              while (r < _size) {\n                    r = (2 * r + 1);\n   \
+    \                 if (f(Monoid::op(_d[r], sm))) {\n                        sm\
+    \ = Monoid::op(_d[r], sm);\n                        r--;\n                   \
+    \ }\n                }\n                return r + 1 - _size;\n            }\n\
+    \            sm = Monoid::op(_d[r], sm);\n        } while ((r & -r) != r);\n \
+    \       return 0;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n\
+    #line 1 \"monoid/add.hpp\"\n\n\n\nnamespace m1une {\nnamespace monoid {\n\n//\
+    \ Monoid for addition (Range Sum).\ntemplate <typename T>\nstruct Add {\n    using\
+    \ value_type = T;\n    static constexpr bool commutative = true;\n\n    // Returns\
+    \ the identity element for addition, which is 0.\n    static constexpr T id()\
+    \ {\n        return T(0);\n    }\n\n    // Returns the sum of a and b.\n    static\
+    \ constexpr T op(const T& a, const T& b) {\n        return a + b;\n    }\n\n \
+    \   static constexpr T inv(const T& x) {\n        return -x;\n    }\n};\n\n} \
+    \ // namespace monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/min.hpp\"\n\
+    \n\n\n#line 6 \"monoid/min.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n\
+    // Monoid for minimum (Range Minimum).\n// The identity element defaults to the\
+    \ maximum possible value of type T, but can be overridden.\ntemplate <typename\
+    \ T, T Id = std::numeric_limits<T>::max()>\nstruct Min {\n    using value_type\
+    \ = T;\n    static constexpr bool commutative = true;\n\n    // Returns the identity\
+    \ element for minimum.\n    static constexpr T id() {\n        return Id;\n  \
+    \  }\n\n    // Returns the minimum of a and b.\n    static constexpr T op(const\
+    \ T& a, const T& b) {\n        return std::min(a, b);\n    }\n};\n\n}  // namespace\
+    \ monoid\n}  // namespace m1une\n\n\n#line 1 \"ds/segtree/persistent_dynamic_lazy_segtree.hpp\"\
+    \n\n\n\n#line 13 \"ds/segtree/persistent_dynamic_lazy_segtree.hpp\"\n\n#line 17\
+    \ \"ds/segtree/persistent_dynamic_lazy_segtree.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ ds {\n\n// A persistent sparse lazy segment tree over an integral half-open\
+    \ interval.\ntemplate <m1une::acted_monoid::IsActedMonoid ActedMonoid, std::integral\
+    \ Index = long long>\n    requires(!std::same_as<std::remove_cv_t<Index>, bool>)\n\
+    struct PersistentDynamicLazySegtree {\n    using T = typename ActedMonoid::value_type;\n\
     \    using F = typename ActedMonoid::operator_type;\n    using index_type = Index;\n\
     \    using size_type = detail::dynamic_size_type<Index>;\n\n   private:\n    struct\
     \ Node {\n        T val;\n        F lazy;\n        int left;\n        int right;\n\
@@ -550,28 +1268,9 @@ data:
     \ min_left_node(_root, left_bound(), right_bound(), 0, right, product, ActedMonoid::op_id(),\
     \ predicate);\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line\
     \ 1 \"ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\n\n\n\n\
-    #line 9 \"ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\n#include\
-    \ <cstdint>\n#line 11 \"ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\
-    \n#include <optional>\n#line 15 \"ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\
-    \n\n#ifdef M1UNE_OFFLINE_POINT_UPDATE_WAVELET_MATRIX_SUM_PROFILE\n#line 18 \"\
-    ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\n#endif\n\n#line\
-    \ 1 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n\n\n#line 8 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\
-    \n\n#if defined(__BMI2__)\n#include <immintrin.h>\n#endif\n\nnamespace m1une {\n\
-    namespace ds {\nnamespace detail {\n\nstruct WaveletMatrixBitVector {\n    std::vector<std::uint64_t>\
-    \ bits;\n    std::vector<int> prefix;\n\n    WaveletMatrixBitVector() = default;\n\
-    \n    explicit WaveletMatrixBitVector(int n)\n        : bits(((std::size_t(n)\
-    \ + 63) >> 6) + 1, 0),\n          prefix(bits.size(), 0) {}\n\n    void build()\
-    \ {\n        for (std::size_t i = 0; i + 1 < bits.size(); i++) {\n           \
-    \ prefix[i + 1] = prefix[i] + std::popcount(bits[i]);\n        }\n    }\n\n  \
-    \  bool get(int p) const {\n        return (bits[std::size_t(p) >> 6] >> (p &\
-    \ 63)) & 1;\n    }\n\n    int rank1(int r) const {\n        std::size_t word =\
-    \ std::size_t(r) >> 6;\n        int offset = r & 63;\n        int result = prefix[word];\n\
-    #if defined(__BMI2__)\n        result += std::popcount(\n            _bzhi_u64(bits[word],\
-    \ static_cast<unsigned int>(offset))\n        );\n#else\n        if (offset !=\
-    \ 0) {\n            result += std::popcount(\n                bits[word] & ((std::uint64_t(1)\
-    \ << offset) - 1)\n            );\n        }\n#endif\n        return result;\n\
-    \    }\n};\n\n}  // namespace detail\n}  // namespace ds\n}  // namespace m1une\n\
-    \n\n#line 21 \"ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\
+    #line 15 \"ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\n\n\
+    #ifdef M1UNE_OFFLINE_POINT_UPDATE_WAVELET_MATRIX_SUM_PROFILE\n#line 18 \"ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\
+    \n#endif\n\n#line 21 \"ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\
     \n\nnamespace m1une {\nnamespace ds {\n\nnamespace offline_point_update_wavelet_matrix_sum_detail\
     \ {\n\n#ifdef M1UNE_OFFLINE_POINT_UPDATE_WAVELET_MATRIX_SUM_PROFILE\nstruct ConstructionProfile\
     \ {\n    std::int64_t registration_nanoseconds = 0;\n    std::int64_t flatten_nanoseconds\
@@ -1810,7 +2509,7 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 20 \"benchmarks/library.cpp\"\n\nusing Mint = m1une::math::modint998244353;\n\
+    \ m1une\n\n\n#line 29 \"benchmarks/library.cpp\"\n\nusing Mint = m1une::math::modint998244353;\n\
     using AM = m1une::acted_monoid::RangeAffineRangeSum<Mint>;\nusing Clock = std::chrono::steady_clock;\n\
     using Checksum = unsigned long long;\n\ndouble peak_mib() {\n#if defined(__APPLE__)\
     \ || defined(__linux__)\n    rusage usage{};\n    if (getrusage(RUSAGE_SELF, &usage)\
@@ -1876,34 +2575,96 @@ data:
     \ r, k));\n                break;\n            case 2:\n                take(wm.range_freq(l,\
     \ r, x));\n                break;\n            case 3:\n                take(wm.range_sum(l,\
     \ r, x));\n                break;\n        }\n    }\n    lap();\n    std::printf(\"\
-    ,%.2f,%llu\\n\", peak_mib(), hash);\n    return 0;\n}\n\nint main(int argc, char**\
-    \ argv) {\n    std::string_view mode = argc > 1 ? argv[1] : \"\";\n    if (argc\
-    \ == 4 && mode == \"wm\") {\n        return wavelet_matrix(argv[2], std::stoul(argv[3]));\n\
-    \    }\n    bool input = argc == 3 && std::string_view(argv[2]) == \"--stdin\"\
-    ;\n    if (argc == 2 || input) {\n        if (mode == \"dynamic\") return tree<m1une::ds::DynamicLazySegtree<AM,\
-    \ int>>(input);\n        if (mode == \"persistent\") return tree<m1une::ds::PersistentDynamicLazySegtree<AM,\
-    \ int>>(input);\n    }\n    if (argc == 2 && mode == \"convolution\") {\n    \
-    \    std::mt19937 rng(42);\n        std::vector<Mint> a(1 << 19), b(a.size());\n\
-    \        for (auto& v : a) v = rng();\n        for (auto& v : b) v = rng();\n\
-    \        auto start = Clock::now();\n        auto c = m1une::fps::convolution(a,\
-    \ b);\n        Checksum checksum = 0;\n        for (auto x : c) checksum = checksum\
-    \ * 1000003 + x.val();\n        report(start, checksum);\n        return 0;\n\
-    \    }\n    if (argc == 2 && mode == \"modint\") {\n        Mint a = 42, b = 43,\
-    \ c = 44, d = 45;\n        auto start = Clock::now();\n        for (int i = 0;\
-    \ i < 10000000; ++i) {\n            a += b;\n            b -= c;\n           \
-    \ c += d;\n            d -= a;\n        }\n        report(start, (a + b + c +\
-    \ d).val());\n        return 0;\n    }\n    std::fputs(\"Usage: library {dynamic|persistent}\
-    \ [--stdin] | {convolution|modint}\\n\"\n               \"       library wm {wide|tiny|hot|near|near_w}\
+    ,%.2f,%llu\\n\", peak_mib(), hash);\n    return 0;\n}\n\n// Use identical inputs\
+    \ for each implementation and time construction plus queries.\nint compare_ranges(std::string_view\
+    \ mode) {\n    using namespace m1une::ds;\n    using Add = m1une::monoid::Add<int>;\n\
+    \    using Min = m1une::monoid::Min<int>;\n    constexpr int n = 100000;\n   \
+    \ std::mt19937 rng(42);\n    std::vector<int> a(n);\n    for (auto& x : a) x =\
+    \ rng() % n;\n    struct Query { int l, r, k; };\n    std::vector<Query> queries(n);\n\
+    \    for (auto& [l, r, k] : queries) {\n        l = rng() % n;\n        r = rng()\
+    \ % n;\n        if (r < l) std::swap(l, r);\n        ++r;\n        k = rng() %\
+    \ (r - l);\n    }\n    Checksum hash = 0;\n    auto take = [&](int x) { hash =\
+    \ hash * 1000003 + x; };\n    auto start = Clock::now();\n    auto minimum = [&](const\
+    \ auto& rmq) {\n        for (auto q : queries) take(rmq.prod(q.l, q.r));\n   \
+    \     report(start, hash);\n    };\n    auto sums = [&](auto&& tree) {\n     \
+    \   for (auto [l, r, k] : queries) {\n            if (k % 2) {\n             \
+    \   if constexpr (requires { tree.add(l, 1); }) tree.add(l, 1);\n            \
+    \    else tree.set(l, tree.get(l) + 1);\n            } else {\n              \
+    \  if constexpr (requires { tree.sum(l, r); }) take(tree.sum(l, r));\n       \
+    \         else take(tree.prod(l, r));\n            }\n        }\n        report(start,\
+    \ hash);\n    };\n    auto affine = [&](auto&& tree) {\n        for (auto [l,\
+    \ r, k] : queries) {\n            if (k % 2) {\n                AM::operator_type\
+    \ f{k, l};\n                if constexpr (requires { tree.apply_inplace(l, r,\
+    \ f); }) tree.apply_inplace(l, r, f);\n                else tree.apply(l, r, f);\n\
+    \            } else take(tree.prod(l, r).sum.val());\n        }\n        report(start,\
+    \ hash);\n    };\n    if (mode == \"rmq-linear\") minimum(LinearRMQ<int>(a));\n\
+    \    else if (mode == \"rmq-sparse\") minimum(SparseTable<Min>(a));\n    else\
+    \ if (mode == \"rmq-seg\") minimum(Segtree<Min>(a));\n    else if (mode == \"\
+    sum-bit\") sums(FenwickTree<int>(n));\n    else if (mode == \"sum-seg\") sums(Segtree<Add>(n));\n\
+    \    else if (mode == \"affine-lazy\") affine(LazySegtree<AM>(std::vector<AM::value_type>(n,\
+    \ AM::make(0))));\n    else if (mode == \"affine-dynamic\") affine(DynamicLazySegtree<AM,\
+    \ int>(0, n, AM::make(0)));\n    else if (mode == \"affine-persistent\") affine(PersistentDynamicLazySegtree<AM,\
+    \ int>(0, n, AM::make(0)));\n    else if (mode == \"kth-wm\") {\n        WaveletMatrix<int>\
+    \ wm(a);\n        for (auto [l, r, k] : queries) take(wm.kth_smallest(l, r, k));\n\
+    \        report(start, hash);\n    } else if (mode == \"kth-persistent\") {\n\
+    \        // Prefix histograms. The public prod API gives O(log^2 n) selection.\n\
+    \        std::vector<PersistentSegtree<Add>> versions;\n        versions.reserve(n\
+    \ + 1);\n        versions.emplace_back(n);\n        for (int x : a) {\n      \
+    \      const auto& prev = versions.back();\n            versions.push_back(prev.set(x,\
+    \ prev.get(x) + 1));\n        }\n        for (auto [l, r, k] : queries) {\n  \
+    \          int low = 0, high = n;\n            while (high - low > 1) {\n    \
+    \            int mid = (low + high) / 2;\n                if (versions[r].prod(0,\
+    \ mid) - versions[l].prod(0, mid) <= k) low = mid;\n                else high\
+    \ = mid;\n            }\n            take(low);\n        }\n        report(start,\
+    \ hash);\n    } else if (mode == \"rect-wm\") {\n        std::vector<std::pair<int,\
+    \ int>> points;\n        points.reserve(n);\n        for (int i = 0; i < n; ++i)\
+    \ points.emplace_back(i, a[i]);\n        StaticRectangleCount<int> index(points);\n\
+    \        for (auto [l, r, k] : queries) take(index.count(l, r, k, k + n / 2));\n\
+    \        report(start, hash);\n    } else if (mode == \"rect-bit\") {\n      \
+    \  struct Event { int x, id, sign; };\n        std::vector<Event> events;\n  \
+    \      events.reserve(2 * n);\n        for (int i = 0; i < n; ++i) {\n       \
+    \     events.push_back({queries[i].l, i, -1});\n            events.push_back({queries[i].r,\
+    \ i, 1});\n        }\n        std::sort(events.begin(), events.end(), [](Event\
+    \ u, Event v) { return u.x < v.x; });\n        FenwickTree<int> bit(n);\n    \
+    \    std::vector<int> answers(n);\n        int pos = 0;\n        for (auto [x,\
+    \ id, sign] : events) {\n            while (pos < x) bit.add(a[pos++], 1);\n \
+    \           int k = queries[id].k;\n            answers[id] += sign * bit.sum(k,\
+    \ std::min(n, k + n / 2));\n        }\n        for (int x : answers) take(x);\n\
+    \        report(start, hash);\n    } else return 1;\n    return 0;\n}\n\nint main(int\
+    \ argc, char** argv) {\n    std::string_view mode = argc > 1 ? argv[1] : \"\"\
+    ;\n    if (argc == 3 && mode == \"compare\") return compare_ranges(argv[2]);\n\
+    \    if (argc == 4 && mode == \"wm\") {\n        return wavelet_matrix(argv[2],\
+    \ std::stoul(argv[3]));\n    }\n    bool input = argc == 3 && std::string_view(argv[2])\
+    \ == \"--stdin\";\n    if (argc == 2 || input) {\n        if (mode == \"dynamic\"\
+    ) return tree<m1une::ds::DynamicLazySegtree<AM, int>>(input);\n        if (mode\
+    \ == \"persistent\") return tree<m1une::ds::PersistentDynamicLazySegtree<AM, int>>(input);\n\
+    \    }\n    if (argc == 2 && mode == \"convolution\") {\n        std::mt19937\
+    \ rng(42);\n        std::vector<Mint> a(1 << 19), b(a.size());\n        for (auto&\
+    \ v : a) v = rng();\n        for (auto& v : b) v = rng();\n        auto start\
+    \ = Clock::now();\n        auto c = m1une::fps::convolution(a, b);\n        Checksum\
+    \ checksum = 0;\n        for (auto x : c) checksum = checksum * 1000003 + x.val();\n\
+    \        report(start, checksum);\n        return 0;\n    }\n    if (argc == 2\
+    \ && mode == \"modint\") {\n        Mint a = 42, b = 43, c = 44, d = 45;\n   \
+    \     auto start = Clock::now();\n        for (int i = 0; i < 10000000; ++i) {\n\
+    \            a += b;\n            b -= c;\n            c += d;\n            d\
+    \ -= a;\n        }\n        report(start, (a + b + c + d).val());\n        return\
+    \ 0;\n    }\n    std::fputs(\"Usage: library {dynamic|persistent} [--stdin] |\
+    \ {convolution|modint}\\n\"\n               \"       library compare MODE (see\
+    \ guide for workloads)\\n\"\n               \"       library wm {wide|tiny|hot|near|near_w}\
     \ SEED\\n\", stderr);\n    return 1;\n}\n"
   code: "// Run each workload in its own process to keep peak RSS independent.\n#include\
     \ <algorithm>\n#include <chrono>\n#include <cstdio>\n#include <random>\n#include\
     \ <string_view>\n#include <string>\n#include <utility>\n#include <vector>\n#if\
     \ defined(__APPLE__) || defined(__linux__)\n#include <sys/resource.h>\n#endif\n\
-    \n#include \"../acted_monoid/range_affine_range_sum.hpp\"\n#include \"../ds/segtree/dynamic_lazy_segtree.hpp\"\
-    \n#include \"../ds/segtree/persistent_dynamic_lazy_segtree.hpp\"\n#include \"\
-    ../ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\n#include \"\
-    ../math/fps/convolution.hpp\"\n#include \"../utilities/fast_io.hpp\"\n\nusing\
-    \ Mint = m1une::math::modint998244353;\nusing AM = m1une::acted_monoid::RangeAffineRangeSum<Mint>;\n\
+    \n#include \"../acted_monoid/range_affine_range_sum.hpp\"\n#include \"../ds/range_query/fenwick_tree.hpp\"\
+    \n#include \"../ds/range_query/linear_rmq.hpp\"\n#include \"../ds/range_query/sparse_table.hpp\"\
+    \n#include \"../ds/range_query/static_rectangle_count.hpp\"\n#include \"../ds/segtree/dynamic_lazy_segtree.hpp\"\
+    \n#include \"../ds/segtree/lazy_segtree.hpp\"\n#include \"../ds/segtree/persistent_segtree.hpp\"\
+    \n#include \"../ds/segtree/segtree.hpp\"\n#include \"../monoid/add.hpp\"\n#include\
+    \ \"../monoid/min.hpp\"\n#include \"../ds/segtree/persistent_dynamic_lazy_segtree.hpp\"\
+    \n#include \"../ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp\"\
+    \n#include \"../math/fps/convolution.hpp\"\n#include \"../utilities/fast_io.hpp\"\
+    \n\nusing Mint = m1une::math::modint998244353;\nusing AM = m1une::acted_monoid::RangeAffineRangeSum<Mint>;\n\
     using Clock = std::chrono::steady_clock;\nusing Checksum = unsigned long long;\n\
     \ndouble peak_mib() {\n#if defined(__APPLE__) || defined(__linux__)\n    rusage\
     \ usage{};\n    if (getrusage(RUSAGE_SELF, &usage) != 0) return -1;\n#ifdef __APPLE__\n\
@@ -1968,32 +2729,105 @@ data:
     \ r, k));\n                break;\n            case 2:\n                take(wm.range_freq(l,\
     \ r, x));\n                break;\n            case 3:\n                take(wm.range_sum(l,\
     \ r, x));\n                break;\n        }\n    }\n    lap();\n    std::printf(\"\
-    ,%.2f,%llu\\n\", peak_mib(), hash);\n    return 0;\n}\n\nint main(int argc, char**\
-    \ argv) {\n    std::string_view mode = argc > 1 ? argv[1] : \"\";\n    if (argc\
-    \ == 4 && mode == \"wm\") {\n        return wavelet_matrix(argv[2], std::stoul(argv[3]));\n\
-    \    }\n    bool input = argc == 3 && std::string_view(argv[2]) == \"--stdin\"\
-    ;\n    if (argc == 2 || input) {\n        if (mode == \"dynamic\") return tree<m1une::ds::DynamicLazySegtree<AM,\
-    \ int>>(input);\n        if (mode == \"persistent\") return tree<m1une::ds::PersistentDynamicLazySegtree<AM,\
-    \ int>>(input);\n    }\n    if (argc == 2 && mode == \"convolution\") {\n    \
-    \    std::mt19937 rng(42);\n        std::vector<Mint> a(1 << 19), b(a.size());\n\
-    \        for (auto& v : a) v = rng();\n        for (auto& v : b) v = rng();\n\
-    \        auto start = Clock::now();\n        auto c = m1une::fps::convolution(a,\
-    \ b);\n        Checksum checksum = 0;\n        for (auto x : c) checksum = checksum\
-    \ * 1000003 + x.val();\n        report(start, checksum);\n        return 0;\n\
-    \    }\n    if (argc == 2 && mode == \"modint\") {\n        Mint a = 42, b = 43,\
-    \ c = 44, d = 45;\n        auto start = Clock::now();\n        for (int i = 0;\
-    \ i < 10000000; ++i) {\n            a += b;\n            b -= c;\n           \
-    \ c += d;\n            d -= a;\n        }\n        report(start, (a + b + c +\
-    \ d).val());\n        return 0;\n    }\n    std::fputs(\"Usage: library {dynamic|persistent}\
-    \ [--stdin] | {convolution|modint}\\n\"\n               \"       library wm {wide|tiny|hot|near|near_w}\
+    ,%.2f,%llu\\n\", peak_mib(), hash);\n    return 0;\n}\n\n// Use identical inputs\
+    \ for each implementation and time construction plus queries.\nint compare_ranges(std::string_view\
+    \ mode) {\n    using namespace m1une::ds;\n    using Add = m1une::monoid::Add<int>;\n\
+    \    using Min = m1une::monoid::Min<int>;\n    constexpr int n = 100000;\n   \
+    \ std::mt19937 rng(42);\n    std::vector<int> a(n);\n    for (auto& x : a) x =\
+    \ rng() % n;\n    struct Query { int l, r, k; };\n    std::vector<Query> queries(n);\n\
+    \    for (auto& [l, r, k] : queries) {\n        l = rng() % n;\n        r = rng()\
+    \ % n;\n        if (r < l) std::swap(l, r);\n        ++r;\n        k = rng() %\
+    \ (r - l);\n    }\n    Checksum hash = 0;\n    auto take = [&](int x) { hash =\
+    \ hash * 1000003 + x; };\n    auto start = Clock::now();\n    auto minimum = [&](const\
+    \ auto& rmq) {\n        for (auto q : queries) take(rmq.prod(q.l, q.r));\n   \
+    \     report(start, hash);\n    };\n    auto sums = [&](auto&& tree) {\n     \
+    \   for (auto [l, r, k] : queries) {\n            if (k % 2) {\n             \
+    \   if constexpr (requires { tree.add(l, 1); }) tree.add(l, 1);\n            \
+    \    else tree.set(l, tree.get(l) + 1);\n            } else {\n              \
+    \  if constexpr (requires { tree.sum(l, r); }) take(tree.sum(l, r));\n       \
+    \         else take(tree.prod(l, r));\n            }\n        }\n        report(start,\
+    \ hash);\n    };\n    auto affine = [&](auto&& tree) {\n        for (auto [l,\
+    \ r, k] : queries) {\n            if (k % 2) {\n                AM::operator_type\
+    \ f{k, l};\n                if constexpr (requires { tree.apply_inplace(l, r,\
+    \ f); }) tree.apply_inplace(l, r, f);\n                else tree.apply(l, r, f);\n\
+    \            } else take(tree.prod(l, r).sum.val());\n        }\n        report(start,\
+    \ hash);\n    };\n    if (mode == \"rmq-linear\") minimum(LinearRMQ<int>(a));\n\
+    \    else if (mode == \"rmq-sparse\") minimum(SparseTable<Min>(a));\n    else\
+    \ if (mode == \"rmq-seg\") minimum(Segtree<Min>(a));\n    else if (mode == \"\
+    sum-bit\") sums(FenwickTree<int>(n));\n    else if (mode == \"sum-seg\") sums(Segtree<Add>(n));\n\
+    \    else if (mode == \"affine-lazy\") affine(LazySegtree<AM>(std::vector<AM::value_type>(n,\
+    \ AM::make(0))));\n    else if (mode == \"affine-dynamic\") affine(DynamicLazySegtree<AM,\
+    \ int>(0, n, AM::make(0)));\n    else if (mode == \"affine-persistent\") affine(PersistentDynamicLazySegtree<AM,\
+    \ int>(0, n, AM::make(0)));\n    else if (mode == \"kth-wm\") {\n        WaveletMatrix<int>\
+    \ wm(a);\n        for (auto [l, r, k] : queries) take(wm.kth_smallest(l, r, k));\n\
+    \        report(start, hash);\n    } else if (mode == \"kth-persistent\") {\n\
+    \        // Prefix histograms. The public prod API gives O(log^2 n) selection.\n\
+    \        std::vector<PersistentSegtree<Add>> versions;\n        versions.reserve(n\
+    \ + 1);\n        versions.emplace_back(n);\n        for (int x : a) {\n      \
+    \      const auto& prev = versions.back();\n            versions.push_back(prev.set(x,\
+    \ prev.get(x) + 1));\n        }\n        for (auto [l, r, k] : queries) {\n  \
+    \          int low = 0, high = n;\n            while (high - low > 1) {\n    \
+    \            int mid = (low + high) / 2;\n                if (versions[r].prod(0,\
+    \ mid) - versions[l].prod(0, mid) <= k) low = mid;\n                else high\
+    \ = mid;\n            }\n            take(low);\n        }\n        report(start,\
+    \ hash);\n    } else if (mode == \"rect-wm\") {\n        std::vector<std::pair<int,\
+    \ int>> points;\n        points.reserve(n);\n        for (int i = 0; i < n; ++i)\
+    \ points.emplace_back(i, a[i]);\n        StaticRectangleCount<int> index(points);\n\
+    \        for (auto [l, r, k] : queries) take(index.count(l, r, k, k + n / 2));\n\
+    \        report(start, hash);\n    } else if (mode == \"rect-bit\") {\n      \
+    \  struct Event { int x, id, sign; };\n        std::vector<Event> events;\n  \
+    \      events.reserve(2 * n);\n        for (int i = 0; i < n; ++i) {\n       \
+    \     events.push_back({queries[i].l, i, -1});\n            events.push_back({queries[i].r,\
+    \ i, 1});\n        }\n        std::sort(events.begin(), events.end(), [](Event\
+    \ u, Event v) { return u.x < v.x; });\n        FenwickTree<int> bit(n);\n    \
+    \    std::vector<int> answers(n);\n        int pos = 0;\n        for (auto [x,\
+    \ id, sign] : events) {\n            while (pos < x) bit.add(a[pos++], 1);\n \
+    \           int k = queries[id].k;\n            answers[id] += sign * bit.sum(k,\
+    \ std::min(n, k + n / 2));\n        }\n        for (int x : answers) take(x);\n\
+    \        report(start, hash);\n    } else return 1;\n    return 0;\n}\n\nint main(int\
+    \ argc, char** argv) {\n    std::string_view mode = argc > 1 ? argv[1] : \"\"\
+    ;\n    if (argc == 3 && mode == \"compare\") return compare_ranges(argv[2]);\n\
+    \    if (argc == 4 && mode == \"wm\") {\n        return wavelet_matrix(argv[2],\
+    \ std::stoul(argv[3]));\n    }\n    bool input = argc == 3 && std::string_view(argv[2])\
+    \ == \"--stdin\";\n    if (argc == 2 || input) {\n        if (mode == \"dynamic\"\
+    ) return tree<m1une::ds::DynamicLazySegtree<AM, int>>(input);\n        if (mode\
+    \ == \"persistent\") return tree<m1une::ds::PersistentDynamicLazySegtree<AM, int>>(input);\n\
+    \    }\n    if (argc == 2 && mode == \"convolution\") {\n        std::mt19937\
+    \ rng(42);\n        std::vector<Mint> a(1 << 19), b(a.size());\n        for (auto&\
+    \ v : a) v = rng();\n        for (auto& v : b) v = rng();\n        auto start\
+    \ = Clock::now();\n        auto c = m1une::fps::convolution(a, b);\n        Checksum\
+    \ checksum = 0;\n        for (auto x : c) checksum = checksum * 1000003 + x.val();\n\
+    \        report(start, checksum);\n        return 0;\n    }\n    if (argc == 2\
+    \ && mode == \"modint\") {\n        Mint a = 42, b = 43, c = 44, d = 45;\n   \
+    \     auto start = Clock::now();\n        for (int i = 0; i < 10000000; ++i) {\n\
+    \            a += b;\n            b -= c;\n            c += d;\n            d\
+    \ -= a;\n        }\n        report(start, (a + b + c + d).val());\n        return\
+    \ 0;\n    }\n    std::fputs(\"Usage: library {dynamic|persistent} [--stdin] |\
+    \ {convolution|modint}\\n\"\n               \"       library compare MODE (see\
+    \ guide for workloads)\\n\"\n               \"       library wm {wide|tiny|hot|near|near_w}\
     \ SEED\\n\", stderr);\n    return 1;\n}\n"
   dependsOn:
   - acted_monoid/range_affine_range_sum.hpp
+  - ds/range_query/fenwick_tree.hpp
+  - ds/range_query/linear_rmq.hpp
+  - ds/range_query/sparse_table.hpp
+  - monoid/concept.hpp
+  - ds/range_query/static_rectangle_count.hpp
+  - ds/detail/static_rectangle_coordinates.hpp
+  - ds/wavelet_matrix/wavelet_matrix.hpp
+  - ds/detail/wavelet_matrix_bit_vector.hpp
   - ds/segtree/dynamic_lazy_segtree.hpp
   - acted_monoid/concept.hpp
   - ds/segtree/dynamic_segtree_common.hpp
-  - ds/segtree/persistent_dynamic_lazy_segtree.hpp
+  - ds/segtree/lazy_segtree.hpp
+  - math/bit_ceil.hpp
+  - ds/segtree/persistent_segtree.hpp
+  - monoid/concept.hpp
   - ds/segtree/persistent_node_pool.hpp
+  - ds/segtree/segtree.hpp
+  - monoid/add.hpp
+  - monoid/min.hpp
+  - ds/segtree/persistent_dynamic_lazy_segtree.hpp
   - ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp
   - ds/detail/wavelet_matrix_bit_vector.hpp
   - math/fps/convolution.hpp
@@ -2003,7 +2837,7 @@ data:
   isVerificationFile: false
   path: benchmarks/library.cpp
   requiredBy: []
-  timestamp: '2026-12-21 23:34:26+09:00'
+  timestamp: '2026-12-22 20:41:11+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: benchmarks/library.cpp

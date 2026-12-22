@@ -27,36 +27,41 @@ data:
     \n#define PROBLEM \"https://judge.yosupo.jp/problem/static_rectangle_add_rectangle_sum\"\
     \n\n#line 1 \"ds/range_query/offline_rectangle_add_rectangle_sum.hpp\"\n\n\n\n\
     #include <algorithm>\n#include <cassert>\n#include <utility>\n#include <vector>\n\
-    \n#line 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#include <bit>\n#line 7 \"\
-    ds/range_query/fenwick_tree.hpp\"\n\nnamespace m1une {\nnamespace ds {\n\ntemplate\
-    \ <typename T>\nstruct FenwickTree {\n   private:\n    int _n;\n    int _max_power;\n\
-    \    std::vector<T> _data;\n\n    T prefix_sum(int r) const {\n        T result{};\n\
-    \        const T* data = _data.data();\n        while (r > 0) {\n            result\
-    \ += data[r];\n            r -= r & -r;\n        }\n        return result;\n \
-    \   }\n\n   public:\n    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit\
-    \ FenwickTree(int n)\n        : _n(n), _max_power(std::bit_floor(unsigned(n))),\
-    \ _data(n + 1, T{}) {}\n\n    explicit FenwickTree(const std::vector<T>& a)\n\
-    \        : _n(int(a.size())),\n          _max_power(std::bit_floor(unsigned(_n))),\n\
-    \          _data(a.size() + 1, T{}) {\n        for (int i = 1; i <= _n; ++i) {\n\
-    \            _data[i] += a[i - 1];\n            const int p = i + (i & -i);\n\
-    \            if (p <= _n) {\n                _data[p] += _data[i];\n         \
-    \   }\n        }\n    }\n\n    int size() const {\n        return _n;\n    }\n\
-    \n    bool empty() const {\n        return _n == 0;\n    }\n\n    // Adds `x`\
-    \ to the element at zero-based index `p`.\n    void add(int p, const T& x) {\n\
-    \        assert(0 <= p && p < _n);\n        ++p;\n        T* data = _data.data();\n\
-    \        while (p <= _n) {\n            data[p] += x;\n            p += p & -p;\n\
-    \        }\n    }\n\n    // Returns the sum of elements in the range [0, r).\n\
-    \    T sum(int r) const {\n        assert(0 <= r && r <= _n);\n        return\
-    \ prefix_sum(r);\n    }\n\n    // Returns the sum of elements in the range [l,\
-    \ r).\n    T sum(int l, int r) const {\n        assert(0 <= l && l <= r && r <=\
-    \ _n);\n        return prefix_sum(r) - prefix_sum(l);\n    }\n\n    // Returns\
-    \ the minimum index `r` such that the sum of [0, r) >= w.\n    // Requires all\
-    \ elements in the tree to be non-negative.\n    int lower_bound(T w) const {\n\
-    \        if (w <= 0) return 0;\n        int x = 0;\n        const T* data = _data.data();\n\
-    \        for (int k = _max_power; k > 0; k >>= 1) {\n            if (x + k <=\
-    \ _n && data[x + k] < w) {\n                w -= data[x + k];\n              \
-    \  x += k;\n            }\n        }\n        return x + 1;\n    }\n};\n\n}  //\
-    \ namespace ds\n}  // namespace m1une\n\n\n#line 10 \"ds/range_query/offline_rectangle_add_rectangle_sum.hpp\"\
+    \n#line 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#include <bit>\n#line 6 \"\
+    ds/range_query/fenwick_tree.hpp\"\n#include <cstddef>\n#include <limits>\n#line\
+    \ 9 \"ds/range_query/fenwick_tree.hpp\"\n\nnamespace m1une {\nnamespace ds {\n\
+    \ntemplate <typename T>\nstruct FenwickTree {\n   private:\n    // The unsuccessful\
+    \ lower_bound result n + 1 must fit in int.\n    static int checked_size(std::size_t\
+    \ n) {\n        assert(n < std::numeric_limits<int>::max());\n        return int(n);\n\
+    \    }\n\n    int _n;\n    int _max_power;\n    std::vector<T> _data;\n\n    T\
+    \ prefix_sum(int r) const {\n        T result{};\n        const T* data = _data.data();\n\
+    \        while (r > 0) {\n            result += data[r];\n            r -= r &\
+    \ -r;\n        }\n        return result;\n    }\n\n   public:\n    FenwickTree()\
+    \ : _n(0), _max_power(0) {}\n\n    explicit FenwickTree(int n)\n        : _n(checked_size(n)),\
+    \ _max_power(std::bit_floor(unsigned(_n))),\n          _data(_n + 1, T{}) {}\n\
+    \n    explicit FenwickTree(const std::vector<T>& a)\n        : _n(checked_size(a.size())),\n\
+    \          _max_power(std::bit_floor(unsigned(_n))),\n          _data(a.size()\
+    \ + 1, T{}) {\n        for (unsigned i = 1; i <= unsigned(_n); ++i) {\n      \
+    \      _data[i] += a[i - 1];\n            const unsigned p = i + (i & -i);\n \
+    \           if (p <= unsigned(_n)) {\n                _data[p] += _data[i];\n\
+    \            }\n        }\n    }\n\n    int size() const {\n        return _n;\n\
+    \    }\n\n    bool empty() const {\n        return _n == 0;\n    }\n\n    // Adds\
+    \ `x` to the element at zero-based index `p`.\n    void add(int p, const T& x)\
+    \ {\n        assert(0 <= p && p < _n);\n        unsigned i = unsigned(p) + 1;\n\
+    \        T* data = _data.data();\n        while (i <= unsigned(_n)) {\n      \
+    \      data[i] += x;\n            i += i & -i;\n        }\n    }\n\n    // Returns\
+    \ the sum of elements in the range [0, r).\n    T sum(int r) const {\n       \
+    \ assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\n    // Returns\
+    \ the sum of elements in the range [l, r).\n    T sum(int l, int r) const {\n\
+    \        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r) -\
+    \ prefix_sum(l);\n    }\n\n    // Returns the minimum index `r` such that the\
+    \ sum of [0, r) >= w.\n    // Requires all elements in the tree to be non-negative.\n\
+    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        int\
+    \ x = 0;\n        const T* data = _data.data();\n        for (int k = _max_power;\
+    \ k > 0; k >>= 1) {\n            if (x + k <= _n && data[x + k] < w) {\n     \
+    \           w -= data[x + k];\n                x += k;\n            }\n      \
+    \  }\n        return x + 1;\n    }\n};\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n\n#line 10 \"ds/range_query/offline_rectangle_add_rectangle_sum.hpp\"\
     \n\nnamespace m1une {\nnamespace ds {\n\n// Records rectangle additions and rectangle-sum\
     \ queries, then evaluates the\n// complete static batch with an offline sweep.\n\
     template <class T, class X = long long, class Y = X>\nclass OfflineRectangleAddRectangleSum\
@@ -276,18 +281,18 @@ data:
     \ is, DynamicModInt& rhs) {\n        long long value;\n        is >> value;\n\
     \        rhs = DynamicModInt(value);\n        return is;\n    }\n};\n\n}  // namespace\
     \ math\n}  // namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line\
-    \ 6 \"utilities/fast_io.hpp\"\n#include <cerrno>\n#include <charconv>\n#include\
-    \ <cstddef>\n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\
-    \n#include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
-    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
-    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
-    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
-    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
-    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
-    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
-    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
-    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
-    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \ 6 \"utilities/fast_io.hpp\"\n#include <cerrno>\n#include <charconv>\n#line 9\
+    \ \"utilities/fast_io.hpp\"\n#include <cstdio>\n#include <cstdlib>\n#line 12 \"\
+    utilities/fast_io.hpp\"\n#include <cstring>\n#include <iterator>\n#include <string>\n\
+    #include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n\
+    #line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
+    \nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
+    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
+    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
+    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
+    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
+    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
+    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -685,7 +690,7 @@ data:
   isVerificationFile: true
   path: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-22 20:41:11+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp

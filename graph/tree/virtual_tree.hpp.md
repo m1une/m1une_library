@@ -133,54 +133,43 @@ data:
     \ MUST be idempotent.\n// i.e., Monoid::op(x, x) == x must hold (e.g., Min, Max,\
     \ GCD, Bitwise AND/OR).\ntemplate <m1une::monoid::IsMonoid Monoid>\nstruct SparseTable\
     \ {\n    using T = typename Monoid::value_type;\n\n   private:\n    int _n;\n\
-    \    std::vector<std::vector<T>> _st;\n\n   public:\n    // Constructs an empty\
-    \ sparse table.\n    SparseTable() : _n(0) {}\n\n    // Constructs a sparse table\
-    \ from an existing vector in O(N log N) time.\n    explicit SparseTable(const\
-    \ std::vector<T>& v) : _n(int(v.size())) {\n        if (_n == 0) return;\n\n \
-    \       // Compute the maximum power of 2 needed\n        int max_log = std::bit_width((unsigned\
-    \ int)_n);\n        _st.assign(max_log, std::vector<T>(_n));\n\n        // Initialize\
-    \ the base level\n        for (int i = 0; i < _n; i++) {\n            _st[0][i]\
-    \ = v[i];\n        }\n\n        // Build the sparse table\n        for (int k\
-    \ = 1; k < max_log; k++) {\n            for (int i = 0; i + (1 << k) <= _n; i++)\
-    \ {\n                _st[k][i] = Monoid::op(_st[k - 1][i], _st[k - 1][i + (1 <<\
-    \ (k - 1))]);\n            }\n        }\n    }\n    explicit SparseTable(std::vector<T>&&\
-    \ v) : _n(int(v.size())) {\n        if (_n == 0) return;\n\n        int max_log\
-    \ = std::bit_width((unsigned int)_n);\n        _st.assign(max_log, std::vector<T>(_n));\n\
-    \n        for (int i = 0; i < _n; i++) {\n            _st[0][i] = std::move(v[i]);\n\
-    \        }\n\n        for (int k = 1; k < max_log; k++) {\n            for (int\
-    \ i = 0; i + (1 << k) <= _n; i++) {\n                _st[k][i] = Monoid::op(_st[k\
-    \ - 1][i], _st[k - 1][i + (1 << (k - 1))]);\n            }\n        }\n    }\n\
-    \n    // Constructs a sparse table from a vector of a different type U.\n    //\
-    \ It automatically adapts to the Monoid's initialization requirements:\n    //\
-    \ 1. Monoid::make(val) if it exists.\n    // 2. Monoid::make(val, index) if the\
-    \ monoid requires global indices.\n    // 3. static_cast<T>(val) as a fallback\
-    \ for simple monoids.\n    template <typename U>\n    requires (!std::same_as<U,\
-    \ T>) && (\n        requires(U x) { Monoid::make(x); } ||\n        requires(U\
-    \ x, int i) { Monoid::make(x, i); } ||\n        std::convertible_to<U, T>\n  \
-    \  )\n    explicit SparseTable(const std::vector<U>& v) : _n(int(v.size())) {\n\
-    \        if (_n == 0) return;\n\n        int max_log = std::bit_width((unsigned\
-    \ int)_n);\n        _st.assign(max_log, std::vector<T>(_n));\n\n        // Compile-time\
-    \ branching based on the available make() signature\n        for (int i = 0; i\
-    \ < _n; i++) {\n            if constexpr (requires(U x) { Monoid::make(x); })\
-    \ {\n                _st[0][i] = Monoid::make(v[i]);\n            } else if constexpr\
-    \ (requires(U x, int idx) { Monoid::make(x, idx); }) {\n                _st[0][i]\
-    \ = Monoid::make(v[i], i);\n            } else {\n                _st[0][i] =\
-    \ static_cast<T>(v[i]);\n            }\n        }\n        for (int k = 1; k <\
-    \ max_log; k++) {\n            for (int i = 0; i + (1 << k) <= _n; i++) {\n  \
-    \              _st[k][i] = Monoid::op(_st[k - 1][i], _st[k - 1][i + (1 << (k -\
-    \ 1))]);\n            }\n        }\n    }\n\n    // Returns the product (result\
-    \ of the monoid operation) in the range [l, r) in O(1) time.\n    // Requires\
-    \ the monoid operation to be idempotent.\n    T prod(int l, int r) const {\n \
-    \       assert(0 <= l && l <= r && r <= _n);\n        if (l == r) return Monoid::id();\n\
-    \n        // Calculate the largest power of 2 less than or equal to the interval\
-    \ length\n        int k = std::bit_width((unsigned int)(r - l)) - 1;\n       \
-    \ return Monoid::op(_st[k][l], _st[k][r - (1 << k)]);\n    }\n};\n\n}  // namespace\
-    \ ds\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/detail/path_sum.hpp\"\n\n\
-    \n\n#line 6 \"graph/tree/detail/path_sum.hpp\"\n#include <type_traits>\n\nnamespace\
-    \ m1une::tree::internal {\n\n// Cancel each branch's shared prefix before adding\
-    \ the two contributions.\n// With signed weights even a single branch may exceed\
-    \ T before cancellation.\ntemplate <class T>\nT path_sum(const T& first, const\
-    \ T& second, const T& above_first, const T& above_second) {\n    if constexpr\
+    \    std::vector<std::vector<T>> _st;\n\n    void build(std::vector<T> leaves)\
+    \ {\n        if (_n == 0) return;\n        const int levels = std::bit_width(unsigned(_n));\n\
+    \        _st.reserve(levels);\n        _st.push_back(std::move(leaves));\n   \
+    \     for (int k = 1; k < levels; ++k) {\n            const int half = 1 << (k\
+    \ - 1);\n            const int count = _n - (1 << k) + 1;\n            const auto&\
+    \ prev = _st[k - 1];\n            auto& row = _st.emplace_back();\n          \
+    \  row.reserve(count);\n            for (int i = 0; i < count; ++i) {\n      \
+    \          row.push_back(Monoid::op(prev[i], prev[i + half]));\n            }\n\
+    \        }\n    }\n\n   public:\n    SparseTable() : _n(0) {}\n\n    explicit\
+    \ SparseTable(const std::vector<T>& v) : _n(int(v.size())) {\n        build(v);\n\
+    \    }\n\n    explicit SparseTable(std::vector<T>&& v) : _n(int(v.size())) {\n\
+    \        build(std::move(v));\n    }\n\n    // Constructs a sparse table from\
+    \ a vector of a different type U.\n    // It automatically adapts to the Monoid's\
+    \ initialization requirements:\n    // 1. Monoid::make(val) if it exists.\n  \
+    \  // 2. Monoid::make(val, index) if the monoid requires global indices.\n   \
+    \ // 3. static_cast<T>(val) as a fallback for simple monoids.\n    template <typename\
+    \ U>\n    requires (!std::same_as<U, T>) && (\n        requires(U x) { Monoid::make(x);\
+    \ } ||\n        requires(U x, int i) { Monoid::make(x, i); } ||\n        std::convertible_to<U,\
+    \ T>\n    )\n    explicit SparseTable(const std::vector<U>& v) : _n(int(v.size()))\
+    \ {\n        std::vector<T> leaves;\n        leaves.reserve(_n);\n        for\
+    \ (int i = 0; i < _n; i++) {\n            if constexpr (requires(U x) { Monoid::make(x);\
+    \ }) {\n                leaves.push_back(Monoid::make(v[i]));\n            } else\
+    \ if constexpr (requires(U x, int idx) { Monoid::make(x, idx); }) {\n        \
+    \        leaves.push_back(Monoid::make(v[i], i));\n            } else {\n    \
+    \            leaves.emplace_back(v[i]);\n            }\n        }\n        build(std::move(leaves));\n\
+    \    }\n\n    // Returns the product (result of the monoid operation) in the range\
+    \ [l, r) in O(1) time.\n    // Requires the monoid operation to be idempotent.\n\
+    \    T prod(int l, int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n\
+    \        if (l == r) return Monoid::id();\n\n        // Calculate the largest\
+    \ power of 2 less than or equal to the interval length\n        int k = std::bit_width((unsigned\
+    \ int)(r - l)) - 1;\n        return Monoid::op(_st[k][l], _st[k][r - (1 << k)]);\n\
+    \    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/detail/path_sum.hpp\"\
+    \n\n\n\n#line 6 \"graph/tree/detail/path_sum.hpp\"\n#include <type_traits>\n\n\
+    namespace m1une::tree::internal {\n\n// Cancel each branch's shared prefix before\
+    \ adding the two contributions.\n// With signed weights even a single branch may\
+    \ exceed T before cancellation.\ntemplate <class T>\nT path_sum(const T& first,\
+    \ const T& second, const T& above_first, const T& above_second) {\n    if constexpr\
     \ (std::numeric_limits<T>::is_integer && sizeof(T) <= 8) {\n        using Wide\
     \ = std::conditional_t<(sizeof(T) <= 4), long long, __int128_t>;\n        const\
     \ Wide sum = (Wide(first) - above_first) + (Wide(second) - above_second);\n  \
@@ -347,7 +336,7 @@ data:
   requiredBy:
   - graph/tree/all.hpp
   - graph/all.hpp
-  timestamp: '2026-12-20 20:52:56+09:00'
+  timestamp: '2026-12-22 20:41:11+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp

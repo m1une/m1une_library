@@ -286,6 +286,9 @@ data:
     path: verify/ds/range_query/kd_tree.test.cpp
     title: verify/ds/range_query/kd_tree.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/linear_rmq.test.cpp
+    title: verify/ds/range_query/linear_rmq.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/merge_sort_tree.test.cpp
     title: verify/ds/range_query/merge_sort_tree.test.cpp
   - icon: ':heavy_check_mark:'
@@ -1870,6 +1873,7 @@ data:
   - verify/ds/deque/persistent_deque.test.cpp
   - verify/ds/stack/persistent_stack.test.cpp
   - verify/ds/range_query/fenwick_tree_2d.test.cpp
+  - verify/ds/range_query/linear_rmq.test.cpp
   - verify/ds/range_query/range_sort_range_composite.test.cpp
   - verify/ds/range_query/merge_sort_tree_sum.test.cpp
   - verify/ds/range_query/sqrt_blocks.test.cpp

@@ -24,41 +24,50 @@ data:
     #define PROBLEM \"https://judge.yosupo.jp/problem/range_kth_smallest\"\n\n#line\
     \ 1 \"ds/wavelet_matrix/wavelet_matrix_2d.hpp\"\n\n\n\n#include <algorithm>\n\
     #include <bit>\n#include <cassert>\n#include <cstdint>\n#include <utility>\n#include\
-    \ <vector>\n\n#if defined(__AVX2__) || defined(__BMI2__)\n#include <immintrin.h>\n\
-    #endif\n\n#line 1 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n\n\n#line 5 \"\
-    ds/detail/wavelet_matrix_bit_vector.hpp\"\n#include <cstddef>\n#line 8 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\
-    \n\n#if defined(__BMI2__)\n#include <immintrin.h>\n#endif\n\nnamespace m1une {\n\
-    namespace ds {\nnamespace detail {\n\nstruct WaveletMatrixBitVector {\n    std::vector<std::uint64_t>\
+    \ <vector>\n\n#line 1 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n\n\n#line\
+    \ 5 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n#include <cstddef>\n#line 8 \"\
+    ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n#if defined(__AVX2__) || defined(__BMI2__)\n\
+    #include <immintrin.h>\n#endif\n\nnamespace m1une {\nnamespace ds {\nnamespace\
+    \ detail {\n\nstruct WaveletMatrixBitVector {\n    std::vector<std::uint64_t>\
     \ bits;\n    std::vector<int> prefix;\n\n    WaveletMatrixBitVector() = default;\n\
     \n    explicit WaveletMatrixBitVector(int n)\n        : bits(((std::size_t(n)\
-    \ + 63) >> 6) + 1, 0),\n          prefix(bits.size(), 0) {}\n\n    void build()\
-    \ {\n        for (std::size_t i = 0; i + 1 < bits.size(); i++) {\n           \
-    \ prefix[i + 1] = prefix[i] + std::popcount(bits[i]);\n        }\n    }\n\n  \
-    \  bool get(int p) const {\n        return (bits[std::size_t(p) >> 6] >> (p &\
-    \ 63)) & 1;\n    }\n\n    int rank1(int r) const {\n        std::size_t word =\
-    \ std::size_t(r) >> 6;\n        int offset = r & 63;\n        int result = prefix[word];\n\
-    #if defined(__BMI2__)\n        result += std::popcount(\n            _bzhi_u64(bits[word],\
-    \ static_cast<unsigned int>(offset))\n        );\n#else\n        if (offset !=\
-    \ 0) {\n            result += std::popcount(\n                bits[word] & ((std::uint64_t(1)\
-    \ << offset) - 1)\n            );\n        }\n#endif\n        return result;\n\
-    \    }\n};\n\n}  // namespace detail\n}  // namespace ds\n}  // namespace m1une\n\
-    \n\n#line 16 \"ds/wavelet_matrix/wavelet_matrix_2d.hpp\"\n\nnamespace m1une {\n\
-    namespace ds {\n\n// A static wavelet matrix for a sequence of pairs.\n//\n//\
-    \ Besides the index range, queries can restrict the first component and count\n\
-    // or select by the second component. This corresponds to orthogonal queries in\n\
-    // the three dimensions (index, first, second).\ntemplate <class X, class Y =\
-    \ X>\nclass WaveletMatrix2D {\n   public:\n    using first_type = X;\n    using\
-    \ second_type = Y;\n    using value_type = std::pair<X, Y>;\n\n   private:\n \
-    \   using BitVector = detail::WaveletMatrixBitVector;\n\n    static std::uint64_t\
-    \ extract_bits(\n        const int* values,\n        int count,\n        int shift\n\
-    \    ) {\n        std::uint64_t result = 0;\n        int i = 0;\n#if defined(__AVX2__)\n\
-    \        __m128i left = _mm_cvtsi32_si128(31 - shift);\n        for (; i + 8 <=\
-    \ count; i += 8) {\n            __m256i data = _mm256_loadu_si256(\n         \
-    \       reinterpret_cast<const __m256i*>(values + i)\n            );\n       \
-    \     data = _mm256_sll_epi32(data, left);\n            int mask = _mm256_movemask_ps(_mm256_castsi256_ps(data));\n\
-    \            result |= std::uint64_t(mask) << i;\n        }\n#endif\n        for\
-    \ (; i < count; i++) {\n            result |= std::uint64_t((unsigned(values[i])\
-    \ >> shift) & 1) << i;\n        }\n        return result;\n    }\n\n    class\
+    \ + 63) >> 6) + 1, 0),\n          prefix(bits.size(), 0) {}\n\n    // Pack one\
+    \ bit from each of at most 64 keys, lowest index first.\n    template <class Word>\n\
+    \    static std::uint64_t extract_bits(\n        const Word* values,\n       \
+    \ int count,\n        int shift\n    ) {\n        std::uint64_t result = 0;\n\
+    \        int i = 0;\n#if defined(__AVX2__)\n        if constexpr (sizeof(Word)\
+    \ == 8) {\n            __m128i left = _mm_cvtsi32_si128(63 - shift);\n       \
+    \     for (; i + 4 <= count; i += 4) {\n                __m256i data = _mm256_loadu_si256(\n\
+    \                    reinterpret_cast<const __m256i*>(values + i)\n          \
+    \      );\n                data = _mm256_sll_epi64(data, left);\n            \
+    \    int mask = _mm256_movemask_pd(_mm256_castsi256_pd(data));\n             \
+    \   result |= std::uint64_t(mask) << i;\n            }\n        } else if constexpr\
+    \ (sizeof(Word) == 4) {\n            __m128i left = _mm_cvtsi32_si128(31 - shift);\n\
+    \            for (; i + 8 <= count; i += 8) {\n                __m256i data =\
+    \ _mm256_loadu_si256(\n                    reinterpret_cast<const __m256i*>(values\
+    \ + i)\n                );\n                data = _mm256_sll_epi32(data, left);\n\
+    \                int mask = _mm256_movemask_ps(_mm256_castsi256_ps(data));\n \
+    \               result |= std::uint64_t(mask) << i;\n            }\n        }\n\
+    #endif\n        for (; i < count; i++) {\n            result |= std::uint64_t((values[i]\
+    \ >> shift) & Word(1))\n                      << i;\n        }\n        return\
+    \ result;\n    }\n\n    void build() {\n        for (std::size_t i = 0; i + 1\
+    \ < bits.size(); i++) {\n            prefix[i + 1] = prefix[i] + std::popcount(bits[i]);\n\
+    \        }\n    }\n\n    bool get(int p) const {\n        return (bits[std::size_t(p)\
+    \ >> 6] >> (p & 63)) & 1;\n    }\n\n    int rank1(int r) const {\n        std::size_t\
+    \ word = std::size_t(r) >> 6;\n        int offset = r & 63;\n        int result\
+    \ = prefix[word];\n#if defined(__BMI2__)\n        result += std::popcount(\n \
+    \           _bzhi_u64(bits[word], static_cast<unsigned int>(offset))\n       \
+    \ );\n#else\n        if (offset != 0) {\n            result += std::popcount(\n\
+    \                bits[word] & ((std::uint64_t(1) << offset) - 1)\n           \
+    \ );\n        }\n#endif\n        return result;\n    }\n};\n\n}  // namespace\
+    \ detail\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 12 \"ds/wavelet_matrix/wavelet_matrix_2d.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\n// A static wavelet matrix for a sequence\
+    \ of pairs.\n//\n// Besides the index range, queries can restrict the first component\
+    \ and count\n// or select by the second component. This corresponds to orthogonal\
+    \ queries in\n// the three dimensions (index, first, second).\ntemplate <class\
+    \ X, class Y = X>\nclass WaveletMatrix2D {\n   public:\n    using first_type =\
+    \ X;\n    using second_type = Y;\n    using value_type = std::pair<X, Y>;\n\n\
+    \   private:\n    using BitVector = detail::WaveletMatrixBitVector;\n\n    class\
     \ RankWaveletMatrix {\n       private:\n        int _n = 0;\n        int _alphabet_size\
     \ = 0;\n        int _log = 0;\n        std::vector<BitVector> _matrix;\n     \
     \   std::vector<int> _zero_count;\n\n        bool bit(int value, int level) const\
@@ -85,7 +94,7 @@ data:
     \                BitVector& bit_vector = _matrix.back();\n                int\
     \ shift = _log - 1 - level;\n                int zeros = 0;\n                for\
     \ (int base = 0; base < _n; base += 64) {\n                    int count = std::min(64,\
-    \ _n - base);\n                    std::uint64_t word = WaveletMatrix2D::extract_bits(\n\
+    \ _n - base);\n                    std::uint64_t word = BitVector::extract_bits(\n\
     \                        current.data() + base,\n                        count,\n\
     \                        shift\n                    );\n                    bit_vector.bits[std::size_t(base)\
     \ >> 6] = word;\n                    zeros += count - std::popcount(word);\n \
@@ -179,19 +188,19 @@ data:
     \ bit_vector = _matrix.back();\n            int shift = _log - 1 - level;\n  \
     \          int zeros = 0;\n            for (int base = 0; base < _n; base += 64)\
     \ {\n                int count = std::min(64, _n - base);\n                std::uint64_t\
-    \ word = extract_bits(\n                    current_second.data() + base,\n  \
-    \                  count,\n                    shift\n                );\n   \
-    \             bit_vector.bits[std::size_t(base) >> 6] = word;\n              \
-    \  zeros += count - std::popcount(word);\n            }\n            bit_vector.build();\n\
-    \n            _zero_count[level] = zeros;\n            int zero_position = 0;\n\
-    \            int one_position = zeros;\n            for (int base = 0; base <\
-    \ _n; base += 64) {\n                int count = std::min(64, _n - base);\n  \
-    \              std::uint64_t ones = bit_vector.bits[std::size_t(base) >> 6];\n\
-    \                std::uint64_t valid = count == 64\n                         \
-    \                 ? ~std::uint64_t(0)\n                                      \
-    \    : (std::uint64_t(1) << count) - 1;\n                std::uint64_t zeroes\
-    \ = (~ones) & valid;\n                while (zeroes != 0) {\n                \
-    \    int offset = std::countr_zero(zeroes);\n                    next_first[zero_position]\
+    \ word = BitVector::extract_bits(\n                    current_second.data() +\
+    \ base,\n                    count,\n                    shift\n             \
+    \   );\n                bit_vector.bits[std::size_t(base) >> 6] = word;\n    \
+    \            zeros += count - std::popcount(word);\n            }\n          \
+    \  bit_vector.build();\n\n            _zero_count[level] = zeros;\n          \
+    \  int zero_position = 0;\n            int one_position = zeros;\n           \
+    \ for (int base = 0; base < _n; base += 64) {\n                int count = std::min(64,\
+    \ _n - base);\n                std::uint64_t ones = bit_vector.bits[std::size_t(base)\
+    \ >> 6];\n                std::uint64_t valid = count == 64\n                \
+    \                          ? ~std::uint64_t(0)\n                             \
+    \             : (std::uint64_t(1) << count) - 1;\n                std::uint64_t\
+    \ zeroes = (~ones) & valid;\n                while (zeroes != 0) {\n         \
+    \           int offset = std::countr_zero(zeroes);\n                    next_first[zero_position]\
     \ = current_first[base + offset];\n                    next_second[zero_position]\
     \ = current_second[base + offset];\n                    zero_position++;\n   \
     \                 zeroes &= zeroes - 1;\n                }\n                while\
@@ -640,7 +649,7 @@ data:
   isVerificationFile: true
   path: verify/ds/wavelet_matrix/wavelet_matrix_2d.test.cpp
   requiredBy: []
-  timestamp: '2026-12-21 23:08:19+09:00'
+  timestamp: '2026-12-22 20:41:11+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/wavelet_matrix/wavelet_matrix_2d.test.cpp

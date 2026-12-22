@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn: []
   _extendedRequiredBy:
+  - icon: ':warning:'
+    path: benchmarks/library.cpp
+    title: benchmarks/library.cpp
   - icon: ':heavy_check_mark:'
     path: ds/range_query/offline_rectangle_add_rectangle_sum.hpp
     title: Offline Rectangle Add Rectangle Sum
@@ -48,73 +51,83 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#include <bit>\n\
-    #include <cassert>\n#include <vector>\n\nnamespace m1une {\nnamespace ds {\n\n\
-    template <typename T>\nstruct FenwickTree {\n   private:\n    int _n;\n    int\
-    \ _max_power;\n    std::vector<T> _data;\n\n    T prefix_sum(int r) const {\n\
-    \        T result{};\n        const T* data = _data.data();\n        while (r\
-    \ > 0) {\n            result += data[r];\n            r -= r & -r;\n        }\n\
-    \        return result;\n    }\n\n   public:\n    FenwickTree() : _n(0), _max_power(0)\
-    \ {}\n\n    explicit FenwickTree(int n)\n        : _n(n), _max_power(std::bit_floor(unsigned(n))),\
-    \ _data(n + 1, T{}) {}\n\n    explicit FenwickTree(const std::vector<T>& a)\n\
-    \        : _n(int(a.size())),\n          _max_power(std::bit_floor(unsigned(_n))),\n\
-    \          _data(a.size() + 1, T{}) {\n        for (int i = 1; i <= _n; ++i) {\n\
-    \            _data[i] += a[i - 1];\n            const int p = i + (i & -i);\n\
-    \            if (p <= _n) {\n                _data[p] += _data[i];\n         \
-    \   }\n        }\n    }\n\n    int size() const {\n        return _n;\n    }\n\
-    \n    bool empty() const {\n        return _n == 0;\n    }\n\n    // Adds `x`\
-    \ to the element at zero-based index `p`.\n    void add(int p, const T& x) {\n\
-    \        assert(0 <= p && p < _n);\n        ++p;\n        T* data = _data.data();\n\
-    \        while (p <= _n) {\n            data[p] += x;\n            p += p & -p;\n\
-    \        }\n    }\n\n    // Returns the sum of elements in the range [0, r).\n\
-    \    T sum(int r) const {\n        assert(0 <= r && r <= _n);\n        return\
-    \ prefix_sum(r);\n    }\n\n    // Returns the sum of elements in the range [l,\
-    \ r).\n    T sum(int l, int r) const {\n        assert(0 <= l && l <= r && r <=\
-    \ _n);\n        return prefix_sum(r) - prefix_sum(l);\n    }\n\n    // Returns\
-    \ the minimum index `r` such that the sum of [0, r) >= w.\n    // Requires all\
-    \ elements in the tree to be non-negative.\n    int lower_bound(T w) const {\n\
-    \        if (w <= 0) return 0;\n        int x = 0;\n        const T* data = _data.data();\n\
-    \        for (int k = _max_power; k > 0; k >>= 1) {\n            if (x + k <=\
-    \ _n && data[x + k] < w) {\n                w -= data[x + k];\n              \
-    \  x += k;\n            }\n        }\n        return x + 1;\n    }\n};\n\n}  //\
-    \ namespace ds\n}  // namespace m1une\n\n\n"
+    #include <cassert>\n#include <cstddef>\n#include <limits>\n#include <vector>\n\
+    \nnamespace m1une {\nnamespace ds {\n\ntemplate <typename T>\nstruct FenwickTree\
+    \ {\n   private:\n    // The unsuccessful lower_bound result n + 1 must fit in\
+    \ int.\n    static int checked_size(std::size_t n) {\n        assert(n < std::numeric_limits<int>::max());\n\
+    \        return int(n);\n    }\n\n    int _n;\n    int _max_power;\n    std::vector<T>\
+    \ _data;\n\n    T prefix_sum(int r) const {\n        T result{};\n        const\
+    \ T* data = _data.data();\n        while (r > 0) {\n            result += data[r];\n\
+    \            r -= r & -r;\n        }\n        return result;\n    }\n\n   public:\n\
+    \    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit FenwickTree(int n)\n\
+    \        : _n(checked_size(n)), _max_power(std::bit_floor(unsigned(_n))),\n  \
+    \        _data(_n + 1, T{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
+    \ a)\n        : _n(checked_size(a.size())),\n          _max_power(std::bit_floor(unsigned(_n))),\n\
+    \          _data(a.size() + 1, T{}) {\n        for (unsigned i = 1; i <= unsigned(_n);\
+    \ ++i) {\n            _data[i] += a[i - 1];\n            const unsigned p = i\
+    \ + (i & -i);\n            if (p <= unsigned(_n)) {\n                _data[p]\
+    \ += _data[i];\n            }\n        }\n    }\n\n    int size() const {\n  \
+    \      return _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n\
+    \    }\n\n    // Adds `x` to the element at zero-based index `p`.\n    void add(int\
+    \ p, const T& x) {\n        assert(0 <= p && p < _n);\n        unsigned i = unsigned(p)\
+    \ + 1;\n        T* data = _data.data();\n        while (i <= unsigned(_n)) {\n\
+    \            data[i] += x;\n            i += i & -i;\n        }\n    }\n\n   \
+    \ // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
+    \ {\n        assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\
+    \n    // Returns the sum of elements in the range [l, r).\n    T sum(int l, int\
+    \ r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r)\
+    \ - prefix_sum(l);\n    }\n\n    // Returns the minimum index `r` such that the\
+    \ sum of [0, r) >= w.\n    // Requires all elements in the tree to be non-negative.\n\
+    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        int\
+    \ x = 0;\n        const T* data = _data.data();\n        for (int k = _max_power;\
+    \ k > 0; k >>= 1) {\n            if (x + k <= _n && data[x + k] < w) {\n     \
+    \           w -= data[x + k];\n                x += k;\n            }\n      \
+    \  }\n        return x + 1;\n    }\n};\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n\n"
   code: "#ifndef M1UNE_DS_FENWICK_TREE_HPP\n#define M1UNE_DS_FENWICK_TREE_HPP 1\n\n\
-    #include <bit>\n#include <cassert>\n#include <vector>\n\nnamespace m1une {\nnamespace\
-    \ ds {\n\ntemplate <typename T>\nstruct FenwickTree {\n   private:\n    int _n;\n\
-    \    int _max_power;\n    std::vector<T> _data;\n\n    T prefix_sum(int r) const\
-    \ {\n        T result{};\n        const T* data = _data.data();\n        while\
-    \ (r > 0) {\n            result += data[r];\n            r -= r & -r;\n      \
-    \  }\n        return result;\n    }\n\n   public:\n    FenwickTree() : _n(0),\
-    \ _max_power(0) {}\n\n    explicit FenwickTree(int n)\n        : _n(n), _max_power(std::bit_floor(unsigned(n))),\
-    \ _data(n + 1, T{}) {}\n\n    explicit FenwickTree(const std::vector<T>& a)\n\
-    \        : _n(int(a.size())),\n          _max_power(std::bit_floor(unsigned(_n))),\n\
-    \          _data(a.size() + 1, T{}) {\n        for (int i = 1; i <= _n; ++i) {\n\
-    \            _data[i] += a[i - 1];\n            const int p = i + (i & -i);\n\
-    \            if (p <= _n) {\n                _data[p] += _data[i];\n         \
-    \   }\n        }\n    }\n\n    int size() const {\n        return _n;\n    }\n\
-    \n    bool empty() const {\n        return _n == 0;\n    }\n\n    // Adds `x`\
-    \ to the element at zero-based index `p`.\n    void add(int p, const T& x) {\n\
-    \        assert(0 <= p && p < _n);\n        ++p;\n        T* data = _data.data();\n\
-    \        while (p <= _n) {\n            data[p] += x;\n            p += p & -p;\n\
-    \        }\n    }\n\n    // Returns the sum of elements in the range [0, r).\n\
-    \    T sum(int r) const {\n        assert(0 <= r && r <= _n);\n        return\
-    \ prefix_sum(r);\n    }\n\n    // Returns the sum of elements in the range [l,\
-    \ r).\n    T sum(int l, int r) const {\n        assert(0 <= l && l <= r && r <=\
-    \ _n);\n        return prefix_sum(r) - prefix_sum(l);\n    }\n\n    // Returns\
-    \ the minimum index `r` such that the sum of [0, r) >= w.\n    // Requires all\
-    \ elements in the tree to be non-negative.\n    int lower_bound(T w) const {\n\
-    \        if (w <= 0) return 0;\n        int x = 0;\n        const T* data = _data.data();\n\
-    \        for (int k = _max_power; k > 0; k >>= 1) {\n            if (x + k <=\
-    \ _n && data[x + k] < w) {\n                w -= data[x + k];\n              \
-    \  x += k;\n            }\n        }\n        return x + 1;\n    }\n};\n\n}  //\
-    \ namespace ds\n}  // namespace m1une\n\n#endif  // M1UNE_DS_FENWICK_TREE_HPP\n"
+    #include <bit>\n#include <cassert>\n#include <cstddef>\n#include <limits>\n#include\
+    \ <vector>\n\nnamespace m1une {\nnamespace ds {\n\ntemplate <typename T>\nstruct\
+    \ FenwickTree {\n   private:\n    // The unsuccessful lower_bound result n + 1\
+    \ must fit in int.\n    static int checked_size(std::size_t n) {\n        assert(n\
+    \ < std::numeric_limits<int>::max());\n        return int(n);\n    }\n\n    int\
+    \ _n;\n    int _max_power;\n    std::vector<T> _data;\n\n    T prefix_sum(int\
+    \ r) const {\n        T result{};\n        const T* data = _data.data();\n   \
+    \     while (r > 0) {\n            result += data[r];\n            r -= r & -r;\n\
+    \        }\n        return result;\n    }\n\n   public:\n    FenwickTree() : _n(0),\
+    \ _max_power(0) {}\n\n    explicit FenwickTree(int n)\n        : _n(checked_size(n)),\
+    \ _max_power(std::bit_floor(unsigned(_n))),\n          _data(_n + 1, T{}) {}\n\
+    \n    explicit FenwickTree(const std::vector<T>& a)\n        : _n(checked_size(a.size())),\n\
+    \          _max_power(std::bit_floor(unsigned(_n))),\n          _data(a.size()\
+    \ + 1, T{}) {\n        for (unsigned i = 1; i <= unsigned(_n); ++i) {\n      \
+    \      _data[i] += a[i - 1];\n            const unsigned p = i + (i & -i);\n \
+    \           if (p <= unsigned(_n)) {\n                _data[p] += _data[i];\n\
+    \            }\n        }\n    }\n\n    int size() const {\n        return _n;\n\
+    \    }\n\n    bool empty() const {\n        return _n == 0;\n    }\n\n    // Adds\
+    \ `x` to the element at zero-based index `p`.\n    void add(int p, const T& x)\
+    \ {\n        assert(0 <= p && p < _n);\n        unsigned i = unsigned(p) + 1;\n\
+    \        T* data = _data.data();\n        while (i <= unsigned(_n)) {\n      \
+    \      data[i] += x;\n            i += i & -i;\n        }\n    }\n\n    // Returns\
+    \ the sum of elements in the range [0, r).\n    T sum(int r) const {\n       \
+    \ assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\n    // Returns\
+    \ the sum of elements in the range [l, r).\n    T sum(int l, int r) const {\n\
+    \        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r) -\
+    \ prefix_sum(l);\n    }\n\n    // Returns the minimum index `r` such that the\
+    \ sum of [0, r) >= w.\n    // Requires all elements in the tree to be non-negative.\n\
+    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        int\
+    \ x = 0;\n        const T* data = _data.data();\n        for (int k = _max_power;\
+    \ k > 0; k >>= 1) {\n            if (x + k <= _n && data[x + k] < w) {\n     \
+    \           w -= data[x + k];\n                x += k;\n            }\n      \
+    \  }\n        return x + 1;\n    }\n};\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n#endif  // M1UNE_DS_FENWICK_TREE_HPP\n"
   dependsOn: []
   isVerificationFile: false
   path: ds/range_query/fenwick_tree.hpp
   requiredBy:
   - ds/range_query/offline_rectangle_add_rectangle_sum.hpp
+  - benchmarks/library.cpp
   - geometry/all.hpp
   - geometry/manhattan_segment_intersections.hpp
-  timestamp: '2026-12-19 02:03:40+09:00'
+  timestamp: '2026-12-22 20:41:11+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
@@ -145,7 +158,7 @@ Indices are zero-based and range queries use half-open intervals `[l, r)`.
 
 ## Requirements and Behavior
 
-$N$ is the array length. `T{}` must be zero; prefix sums and updates use `+=`,
+The array length satisfies `0 <= N < INT_MAX` so that `N + 1` fits in `int`. `T{}` must be zero; prefix sums and updates use `+=`,
 and range sums use subtraction. Addition must form a commutative group for
 arbitrary signed updates and range sums. All intermediate sums must fit in `T`.
 

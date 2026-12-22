@@ -7,7 +7,10 @@ data:
   - icon: ':heavy_check_mark:'
     path: math/bit_ceil.hpp
     title: Bit Ceil
-  _extendedRequiredBy: []
+  _extendedRequiredBy:
+  - icon: ':warning:'
+    path: benchmarks/library.cpp
+    title: benchmarks/library.cpp
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/acted_monoid/range_add_range_gcd.test.cpp
@@ -319,7 +322,8 @@ data:
   - math/bit_ceil.hpp
   isVerificationFile: false
   path: ds/segtree/lazy_segtree.hpp
-  requiredBy: []
+  requiredBy:
+  - benchmarks/library.cpp
   timestamp: '2026-12-21 03:00:37+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:

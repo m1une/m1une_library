@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn: []
   _extendedRequiredBy:
+  - icon: ':warning:'
+    path: benchmarks/library.cpp
+    title: benchmarks/library.cpp
   - icon: ':heavy_check_mark:'
     path: ds/range_query/range_sort_range_composite.hpp
     title: Range Sort Range Composite
@@ -124,6 +127,7 @@ data:
   - ds/segtree/dual_segtree_2d.hpp
   - ds/segtree/segtree_2d.hpp
   - ds/range_query/range_sort_range_composite.hpp
+  - benchmarks/library.cpp
   - math/all.hpp
   timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: LIBRARY_ALL_AC

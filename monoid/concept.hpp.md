@@ -8,6 +8,12 @@ data:
   - icon: ':heavy_check_mark:'
     path: acted_monoid/range_update_range_product.hpp
     title: Range Update Range Product
+  - icon: ':warning:'
+    path: benchmarks/library.cpp
+    title: benchmarks/library.cpp
+  - icon: ':warning:'
+    path: benchmarks/library.cpp
+    title: benchmarks/library.cpp
   - icon: ':heavy_check_mark:'
     path: ds/binary_trie/binary_trie_monoid.hpp
     title: Binary Trie with Monoid
@@ -411,6 +417,8 @@ data:
   - ds/dynamic_array/dynamic_monoid_array.hpp
   - ds/dynamic_array/rollback_dynamic_monoid_array.hpp
   - monoid/power.hpp
+  - benchmarks/library.cpp
+  - benchmarks/library.cpp
   - acted_monoid/range_update_range_product.hpp
   - acted_monoid/range_update_range_product.hpp
   - graph/doubling.hpp
