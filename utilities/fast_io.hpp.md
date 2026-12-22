@@ -331,6 +331,9 @@ data:
     path: verify/ds/range_query/static_range_mode_query.test.cpp
     title: verify/ds/range_query/static_range_mode_query.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/static_rectangle_count.test.cpp
+    title: verify/ds/range_query/static_rectangle_count.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/static_rectangle_sum.test.cpp
     title: verify/ds/range_query/static_rectangle_sum.test.cpp
   - icon: ':heavy_check_mark:'
@@ -1878,6 +1881,7 @@ data:
   - verify/ds/range_query/merge_sort_tree.test.cpp
   - verify/ds/range_query/disjoint_sparse_table.test.cpp
   - verify/ds/range_query/sliding_window_aggregation_deque.test.cpp
+  - verify/ds/range_query/static_rectangle_count.test.cpp
   - verify/ds/range_query/range_inversion_count.test.cpp
   - verify/ds/range_query/fenwick_tree.test.cpp
   - verify/ds/range_query/sqrt_decomposition.test.cpp

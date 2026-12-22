@@ -325,6 +325,9 @@ data:
       path: ds/detail/rollback_journal.hpp
       title: ds/detail/rollback_journal.hpp
     - icon: ':heavy_check_mark:'
+      path: ds/detail/static_rectangle_coordinates.hpp
+      title: ds/detail/static_rectangle_coordinates.hpp
+    - icon: ':heavy_check_mark:'
       path: ds/detail/wavelet_matrix_bit_vector.hpp
       title: ds/detail/wavelet_matrix_bit_vector.hpp
   - name: ds/dsu
@@ -510,6 +513,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: ds/range_query/static_range_mode_query.hpp
       title: Static Range Mode Query
+    - icon: ':heavy_check_mark:'
+      path: ds/range_query/static_rectangle_count.hpp
+      title: Static Rectangle Count
     - icon: ':heavy_check_mark:'
       path: ds/range_query/static_rectangle_sum.hpp
       title: Static Rectangle Sum
@@ -1899,6 +1905,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/ds/range_query/static_range_mode_query.test.cpp
       title: verify/ds/range_query/static_range_mode_query.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/ds/range_query/static_rectangle_count.test.cpp
+      title: verify/ds/range_query/static_rectangle_count.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/ds/range_query/static_rectangle_sum.test.cpp
       title: verify/ds/range_query/static_rectangle_sum.test.cpp

@@ -11,6 +11,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: ds/range_query/static_range_count_distinct.hpp
     title: Static Range Count Distinct
+  - icon: ':heavy_check_mark:'
+    path: ds/range_query/static_rectangle_count.hpp
+    title: Static Rectangle Count
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/range_lis_query.test.cpp
@@ -18,6 +21,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/static_range_count_distinct.test.cpp
     title: verify/ds/range_query/static_range_count_distinct.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/static_rectangle_count.test.cpp
+    title: verify/ds/range_query/static_rectangle_count.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/wavelet_matrix/wavelet_matrix.test.cpp
     title: verify/ds/wavelet_matrix/wavelet_matrix.test.cpp
@@ -303,9 +309,11 @@ data:
   requiredBy:
   - ds/range_query/static_range_count_distinct.hpp
   - ds/range_query/range_lis_query.hpp
+  - ds/range_query/static_rectangle_count.hpp
   timestamp: '2026-12-21 23:08:19+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/ds/range_query/static_rectangle_count.test.cpp
   - verify/ds/range_query/static_range_count_distinct.test.cpp
   - verify/ds/range_query/range_lis_query.test.cpp
   - verify/ds/wavelet_matrix/wavelet_matrix.test.cpp

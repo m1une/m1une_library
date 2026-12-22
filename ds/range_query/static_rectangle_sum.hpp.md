@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: ds/detail/static_rectangle_coordinates.hpp
+    title: ds/detail/static_rectangle_coordinates.hpp
+  - icon: ':heavy_check_mark:'
     path: ds/detail/wavelet_matrix_bit_vector.hpp
     title: ds/detail/wavelet_matrix_bit_vector.hpp
   - icon: ':heavy_check_mark:'
@@ -18,13 +21,37 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"ds/range_query/static_rectangle_sum.hpp\"\n\n\n\n#include\
-    \ <algorithm>\n#include <cassert>\n#include <tuple>\n#include <utility>\n#include\
-    \ <vector>\n\n#line 1 \"ds/wavelet_matrix/wavelet_matrix_sum.hpp\"\n\n\n\n#line\
-    \ 5 \"ds/wavelet_matrix/wavelet_matrix_sum.hpp\"\n#include <bit>\n#line 7 \"ds/wavelet_matrix/wavelet_matrix_sum.hpp\"\
-    \n#include <concepts>\n#include <cstdint>\n#include <limits>\n#include <optional>\n\
-    #include <type_traits>\n#line 14 \"ds/wavelet_matrix/wavelet_matrix_sum.hpp\"\n\
-    \n#if defined(__AVX2__) || defined(__BMI2__)\n#include <immintrin.h>\n#endif\n\
-    \n#line 1 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n\n\n#line 5 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\
+    \ <cassert>\n#include <tuple>\n#include <utility>\n#include <vector>\n\n#line\
+    \ 1 \"ds/detail/static_rectangle_coordinates.hpp\"\n\n\n\n#include <algorithm>\n\
+    #line 9 \"ds/detail/static_rectangle_coordinates.hpp\"\n\nnamespace m1une::ds::detail\
+    \ {\n\ntemplate <class X, class Y>\nclass StaticRectangleCoordinates {\n    std::vector<X>\
+    \ _xs;\n    std::vector<Y> _ys;\n\n    template <class T>\n    static int rank(const\
+    \ std::vector<T>& values, const T& value) {\n        return int(std::lower_bound(values.begin(),\
+    \ values.end(), value) -\n                   values.begin());\n    }\n\n   public:\n\
+    \    // Sort the whole records so weights stay aligned with the returned ranks.\n\
+    \    template <class Point>\n    std::vector<int> build(std::vector<Point>& points)\
+    \ {\n        std::sort(points.begin(), points.end(), [](const Point& a, const\
+    \ Point& b) {\n            return std::get<0>(a) < std::get<0>(b);\n        });\n\
+    \n        _xs.clear();\n        _ys.clear();\n        _xs.reserve(points.size());\n\
+    \        _ys.reserve(points.size());\n        for (const auto& point : points)\
+    \ {\n            _xs.push_back(std::get<0>(point));\n            _ys.push_back(std::get<1>(point));\n\
+    \        }\n        std::sort(_ys.begin(), _ys.end());\n        auto equal = [](const\
+    \ Y& a, const Y& b) {\n            return !(a < b) && !(b < a);\n        };\n\
+    \        _ys.erase(std::unique(_ys.begin(), _ys.end(), equal), _ys.end());\n\n\
+    \        std::vector<int> ranks;\n        ranks.reserve(points.size());\n    \
+    \    for (const auto& point : points) {\n            ranks.push_back(rank(_ys,\
+    \ std::get<1>(point)));\n        }\n        return ranks;\n    }\n\n    std::tuple<int,\
+    \ int, int, int> bounds(\n        const X& left,\n        const X& right,\n  \
+    \      const Y& lower,\n        const Y& upper\n    ) const {\n        assert(!(right\
+    \ < left));\n        assert(!(upper < lower));\n        // Keep repeated x values\
+    \ so both bounds land on group boundaries.\n        return {rank(_xs, left), rank(_xs,\
+    \ right), rank(_ys, lower), rank(_ys, upper)};\n    }\n};\n\n}  // namespace m1une::ds::detail\n\
+    \n\n#line 1 \"ds/wavelet_matrix/wavelet_matrix_sum.hpp\"\n\n\n\n#line 5 \"ds/wavelet_matrix/wavelet_matrix_sum.hpp\"\
+    \n#include <bit>\n#line 7 \"ds/wavelet_matrix/wavelet_matrix_sum.hpp\"\n#include\
+    \ <concepts>\n#include <cstdint>\n#include <limits>\n#include <optional>\n#include\
+    \ <type_traits>\n#line 14 \"ds/wavelet_matrix/wavelet_matrix_sum.hpp\"\n\n#if\
+    \ defined(__AVX2__) || defined(__BMI2__)\n#include <immintrin.h>\n#endif\n\n#line\
+    \ 1 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n\n\n#line 5 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\
     \n#include <cstddef>\n#line 8 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n\
     #if defined(__BMI2__)\n#include <immintrin.h>\n#endif\n\nnamespace m1une {\nnamespace\
     \ ds {\nnamespace detail {\n\nstruct WaveletMatrixBitVector {\n    std::vector<std::uint64_t>\
@@ -262,125 +289,78 @@ data:
     \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <class X, class Y = X, class\
     \ Sum = long long>\nclass StaticRectangleSum {\n   public:\n    using x_type =\
     \ X;\n    using y_type = Y;\n    using sum_type = Sum;\n    using weighted_point_type\
-    \ = std::tuple<X, Y, Sum>;\n\n   private:\n    std::vector<X> _x_coordinates;\n\
-    \    std::vector<Y> _y_coordinates;\n    WaveletMatrixSum<int, Sum> _matrix;\n\
-    \n   public:\n    StaticRectangleSum() = default;\n\n    explicit StaticRectangleSum(\n\
-    \        const std::vector<weighted_point_type>& points\n    ) {\n        build(points);\n\
+    \ = std::tuple<X, Y, Sum>;\n\n   private:\n    detail::StaticRectangleCoordinates<X,\
+    \ Y> _coordinates;\n    WaveletMatrixSum<int, Sum> _matrix;\n\n   public:\n  \
+    \  StaticRectangleSum() = default;\n\n    explicit StaticRectangleSum(\n     \
+    \   const std::vector<weighted_point_type>& points\n    ) {\n        build(points);\n\
     \    }\n\n    StaticRectangleSum(\n        const std::vector<X>& x_coordinates,\n\
     \        const std::vector<Y>& y_coordinates,\n        const std::vector<Sum>&\
     \ weights\n    ) {\n        build(x_coordinates, y_coordinates, weights);\n  \
-    \  }\n\n    void build(std::vector<weighted_point_type> points) {\n        std::sort(\n\
-    \            points.begin(),\n            points.end(),\n            [](const\
-    \ weighted_point_type& first,\n               const weighted_point_type& second)\
-    \ {\n                if (std::get<0>(first) < std::get<0>(second)) return true;\n\
-    \                if (std::get<0>(second) < std::get<0>(first)) return false;\n\
-    \                return std::get<1>(first) < std::get<1>(second);\n          \
-    \  }\n        );\n\n        const int n = int(points.size());\n        _x_coordinates.resize(n);\n\
-    \        _y_coordinates.clear();\n        _y_coordinates.reserve(n);\n       \
-    \ for (const auto& point : points) {\n            _y_coordinates.push_back(std::get<1>(point));\n\
-    \        }\n        std::sort(_y_coordinates.begin(), _y_coordinates.end());\n\
-    \        _y_coordinates.erase(\n            std::unique(\n                _y_coordinates.begin(),\n\
-    \                _y_coordinates.end(),\n                [](const Y& first, const\
-    \ Y& second) {\n                    return !(first < second) && !(second < first);\n\
-    \                }\n            ),\n            _y_coordinates.end()\n       \
-    \ );\n\n        std::vector<int> y_rank(n);\n        std::vector<Sum> weights(n);\n\
-    \        for (int index = 0; index < n; index++) {\n            _x_coordinates[index]\
-    \ = std::get<0>(points[index]);\n            y_rank[index] = int(\n          \
-    \      std::lower_bound(\n                    _y_coordinates.begin(),\n      \
-    \              _y_coordinates.end(),\n                    std::get<1>(points[index])\n\
-    \                ) - _y_coordinates.begin()\n            );\n            weights[index]\
-    \ = std::get<2>(points[index]);\n        }\n        _matrix = WaveletMatrixSum<int,\
-    \ Sum>(y_rank, weights);\n    }\n\n    void build(\n        const std::vector<X>&\
-    \ x_coordinates,\n        const std::vector<Y>& y_coordinates,\n        const\
-    \ std::vector<Sum>& weights\n    ) {\n        assert(x_coordinates.size() == y_coordinates.size());\n\
-    \        assert(x_coordinates.size() == weights.size());\n        std::vector<weighted_point_type>\
-    \ points;\n        points.reserve(x_coordinates.size());\n        for (int index\
-    \ = 0; index < int(x_coordinates.size()); index++) {\n            points.emplace_back(\n\
-    \                x_coordinates[index],\n                y_coordinates[index],\n\
-    \                weights[index]\n            );\n        }\n        build(std::move(points));\n\
-    \    }\n\n    int size() const {\n        return int(_x_coordinates.size());\n\
-    \    }\n\n    bool empty() const {\n        return _x_coordinates.empty();\n \
-    \   }\n\n    Sum sum(\n        const X& left,\n        const X& right,\n     \
-    \   const Y& lower,\n        const Y& upper\n    ) const {\n        assert(!(right\
-    \ < left));\n        assert(!(upper < lower));\n        int x_left = int(\n  \
-    \          std::lower_bound(\n                _x_coordinates.begin(),\n      \
-    \          _x_coordinates.end(),\n                left\n            ) - _x_coordinates.begin()\n\
-    \        );\n        int x_right = int(\n            std::lower_bound(\n     \
-    \           _x_coordinates.begin(),\n                _x_coordinates.end(),\n \
-    \               right\n            ) - _x_coordinates.begin()\n        );\n  \
-    \      int y_lower = int(\n            std::lower_bound(\n                _y_coordinates.begin(),\n\
-    \                _y_coordinates.end(),\n                lower\n            ) -\
-    \ _y_coordinates.begin()\n        );\n        int y_upper = int(\n           \
-    \ std::lower_bound(\n                _y_coordinates.begin(),\n               \
-    \ _y_coordinates.end(),\n                upper\n            ) - _y_coordinates.begin()\n\
-    \        );\n        return _matrix.range_sum(x_left, x_right, y_lower, y_upper);\n\
-    \    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n"
+    \  }\n\n    void build(std::vector<weighted_point_type> points) {\n        auto\
+    \ y_rank = _coordinates.build(points);\n        std::vector<Sum> weights;\n  \
+    \      weights.reserve(points.size());\n        for (const auto& point : points)\
+    \ {\n            weights.push_back(std::get<2>(point));\n        }\n        _matrix\
+    \ = WaveletMatrixSum<int, Sum>(y_rank, weights);\n    }\n\n    void build(\n \
+    \       const std::vector<X>& x_coordinates,\n        const std::vector<Y>& y_coordinates,\n\
+    \        const std::vector<Sum>& weights\n    ) {\n        assert(x_coordinates.size()\
+    \ == y_coordinates.size());\n        assert(x_coordinates.size() == weights.size());\n\
+    \        std::vector<weighted_point_type> points;\n        points.reserve(x_coordinates.size());\n\
+    \        for (int index = 0; index < int(x_coordinates.size()); index++) {\n \
+    \           points.emplace_back(\n                x_coordinates[index],\n    \
+    \            y_coordinates[index],\n                weights[index]\n         \
+    \   );\n        }\n        build(std::move(points));\n    }\n\n    int size()\
+    \ const {\n        return _matrix.size();\n    }\n\n    bool empty() const {\n\
+    \        return size() == 0;\n    }\n\n    int count(\n        const X& left,\n\
+    \        const X& right,\n        const Y& lower,\n        const Y& upper\n  \
+    \  ) const {\n        auto [l, r, d, u] = _coordinates.bounds(left, right, lower,\
+    \ upper);\n        return _matrix.range_freq(l, r, d, u);\n    }\n\n    Sum sum(\n\
+    \        const X& left,\n        const X& right,\n        const Y& lower,\n  \
+    \      const Y& upper\n    ) const {\n        auto [l, r, d, u] = _coordinates.bounds(left,\
+    \ right, lower, upper);\n        return _matrix.range_sum(l, r, d, u);\n    }\n\
+    };\n\n}  // namespace ds\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_STATIC_RECTANGLE_SUM_HPP\n#define M1UNE_STATIC_RECTANGLE_SUM_HPP\
-    \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <tuple>\n#include <utility>\n\
-    #include <vector>\n\n#include \"../wavelet_matrix/wavelet_matrix_sum.hpp\"\n\n\
-    namespace m1une {\nnamespace ds {\n\ntemplate <class X, class Y = X, class Sum\
-    \ = long long>\nclass StaticRectangleSum {\n   public:\n    using x_type = X;\n\
-    \    using y_type = Y;\n    using sum_type = Sum;\n    using weighted_point_type\
-    \ = std::tuple<X, Y, Sum>;\n\n   private:\n    std::vector<X> _x_coordinates;\n\
-    \    std::vector<Y> _y_coordinates;\n    WaveletMatrixSum<int, Sum> _matrix;\n\
-    \n   public:\n    StaticRectangleSum() = default;\n\n    explicit StaticRectangleSum(\n\
-    \        const std::vector<weighted_point_type>& points\n    ) {\n        build(points);\n\
+    \ 1\n\n#include <cassert>\n#include <tuple>\n#include <utility>\n#include <vector>\n\
+    \n#include \"../detail/static_rectangle_coordinates.hpp\"\n#include \"../wavelet_matrix/wavelet_matrix_sum.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <class X, class Y = X, class\
+    \ Sum = long long>\nclass StaticRectangleSum {\n   public:\n    using x_type =\
+    \ X;\n    using y_type = Y;\n    using sum_type = Sum;\n    using weighted_point_type\
+    \ = std::tuple<X, Y, Sum>;\n\n   private:\n    detail::StaticRectangleCoordinates<X,\
+    \ Y> _coordinates;\n    WaveletMatrixSum<int, Sum> _matrix;\n\n   public:\n  \
+    \  StaticRectangleSum() = default;\n\n    explicit StaticRectangleSum(\n     \
+    \   const std::vector<weighted_point_type>& points\n    ) {\n        build(points);\n\
     \    }\n\n    StaticRectangleSum(\n        const std::vector<X>& x_coordinates,\n\
     \        const std::vector<Y>& y_coordinates,\n        const std::vector<Sum>&\
     \ weights\n    ) {\n        build(x_coordinates, y_coordinates, weights);\n  \
-    \  }\n\n    void build(std::vector<weighted_point_type> points) {\n        std::sort(\n\
-    \            points.begin(),\n            points.end(),\n            [](const\
-    \ weighted_point_type& first,\n               const weighted_point_type& second)\
-    \ {\n                if (std::get<0>(first) < std::get<0>(second)) return true;\n\
-    \                if (std::get<0>(second) < std::get<0>(first)) return false;\n\
-    \                return std::get<1>(first) < std::get<1>(second);\n          \
-    \  }\n        );\n\n        const int n = int(points.size());\n        _x_coordinates.resize(n);\n\
-    \        _y_coordinates.clear();\n        _y_coordinates.reserve(n);\n       \
-    \ for (const auto& point : points) {\n            _y_coordinates.push_back(std::get<1>(point));\n\
-    \        }\n        std::sort(_y_coordinates.begin(), _y_coordinates.end());\n\
-    \        _y_coordinates.erase(\n            std::unique(\n                _y_coordinates.begin(),\n\
-    \                _y_coordinates.end(),\n                [](const Y& first, const\
-    \ Y& second) {\n                    return !(first < second) && !(second < first);\n\
-    \                }\n            ),\n            _y_coordinates.end()\n       \
-    \ );\n\n        std::vector<int> y_rank(n);\n        std::vector<Sum> weights(n);\n\
-    \        for (int index = 0; index < n; index++) {\n            _x_coordinates[index]\
-    \ = std::get<0>(points[index]);\n            y_rank[index] = int(\n          \
-    \      std::lower_bound(\n                    _y_coordinates.begin(),\n      \
-    \              _y_coordinates.end(),\n                    std::get<1>(points[index])\n\
-    \                ) - _y_coordinates.begin()\n            );\n            weights[index]\
-    \ = std::get<2>(points[index]);\n        }\n        _matrix = WaveletMatrixSum<int,\
-    \ Sum>(y_rank, weights);\n    }\n\n    void build(\n        const std::vector<X>&\
-    \ x_coordinates,\n        const std::vector<Y>& y_coordinates,\n        const\
-    \ std::vector<Sum>& weights\n    ) {\n        assert(x_coordinates.size() == y_coordinates.size());\n\
-    \        assert(x_coordinates.size() == weights.size());\n        std::vector<weighted_point_type>\
-    \ points;\n        points.reserve(x_coordinates.size());\n        for (int index\
-    \ = 0; index < int(x_coordinates.size()); index++) {\n            points.emplace_back(\n\
-    \                x_coordinates[index],\n                y_coordinates[index],\n\
-    \                weights[index]\n            );\n        }\n        build(std::move(points));\n\
-    \    }\n\n    int size() const {\n        return int(_x_coordinates.size());\n\
-    \    }\n\n    bool empty() const {\n        return _x_coordinates.empty();\n \
-    \   }\n\n    Sum sum(\n        const X& left,\n        const X& right,\n     \
-    \   const Y& lower,\n        const Y& upper\n    ) const {\n        assert(!(right\
-    \ < left));\n        assert(!(upper < lower));\n        int x_left = int(\n  \
-    \          std::lower_bound(\n                _x_coordinates.begin(),\n      \
-    \          _x_coordinates.end(),\n                left\n            ) - _x_coordinates.begin()\n\
-    \        );\n        int x_right = int(\n            std::lower_bound(\n     \
-    \           _x_coordinates.begin(),\n                _x_coordinates.end(),\n \
-    \               right\n            ) - _x_coordinates.begin()\n        );\n  \
-    \      int y_lower = int(\n            std::lower_bound(\n                _y_coordinates.begin(),\n\
-    \                _y_coordinates.end(),\n                lower\n            ) -\
-    \ _y_coordinates.begin()\n        );\n        int y_upper = int(\n           \
-    \ std::lower_bound(\n                _y_coordinates.begin(),\n               \
-    \ _y_coordinates.end(),\n                upper\n            ) - _y_coordinates.begin()\n\
-    \        );\n        return _matrix.range_sum(x_left, x_right, y_lower, y_upper);\n\
-    \    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n#endif  // M1UNE_STATIC_RECTANGLE_SUM_HPP\n"
+    \  }\n\n    void build(std::vector<weighted_point_type> points) {\n        auto\
+    \ y_rank = _coordinates.build(points);\n        std::vector<Sum> weights;\n  \
+    \      weights.reserve(points.size());\n        for (const auto& point : points)\
+    \ {\n            weights.push_back(std::get<2>(point));\n        }\n        _matrix\
+    \ = WaveletMatrixSum<int, Sum>(y_rank, weights);\n    }\n\n    void build(\n \
+    \       const std::vector<X>& x_coordinates,\n        const std::vector<Y>& y_coordinates,\n\
+    \        const std::vector<Sum>& weights\n    ) {\n        assert(x_coordinates.size()\
+    \ == y_coordinates.size());\n        assert(x_coordinates.size() == weights.size());\n\
+    \        std::vector<weighted_point_type> points;\n        points.reserve(x_coordinates.size());\n\
+    \        for (int index = 0; index < int(x_coordinates.size()); index++) {\n \
+    \           points.emplace_back(\n                x_coordinates[index],\n    \
+    \            y_coordinates[index],\n                weights[index]\n         \
+    \   );\n        }\n        build(std::move(points));\n    }\n\n    int size()\
+    \ const {\n        return _matrix.size();\n    }\n\n    bool empty() const {\n\
+    \        return size() == 0;\n    }\n\n    int count(\n        const X& left,\n\
+    \        const X& right,\n        const Y& lower,\n        const Y& upper\n  \
+    \  ) const {\n        auto [l, r, d, u] = _coordinates.bounds(left, right, lower,\
+    \ upper);\n        return _matrix.range_freq(l, r, d, u);\n    }\n\n    Sum sum(\n\
+    \        const X& left,\n        const X& right,\n        const Y& lower,\n  \
+    \      const Y& upper\n    ) const {\n        auto [l, r, d, u] = _coordinates.bounds(left,\
+    \ right, lower, upper);\n        return _matrix.range_sum(l, r, d, u);\n    }\n\
+    };\n\n}  // namespace ds\n}  // namespace m1une\n\n#endif  // M1UNE_STATIC_RECTANGLE_SUM_HPP\n"
   dependsOn:
+  - ds/detail/static_rectangle_coordinates.hpp
   - ds/wavelet_matrix/wavelet_matrix_sum.hpp
   - ds/detail/wavelet_matrix_bit_vector.hpp
   isVerificationFile: false
   path: ds/range_query/static_rectangle_sum.hpp
   requiredBy: []
-  timestamp: '2026-12-21 23:08:19+09:00'
+  timestamp: '2026-12-22 20:19:48+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/range_query/static_rectangle_sum.test.cpp
@@ -392,7 +372,7 @@ title: Static Rectangle Sum
 ## Overview
 
 `StaticRectangleSum<X, Y, Sum>` stores an immutable set of weighted points and
-returns the total weight inside axis-aligned half-open rectangles:
+returns the point count and total weight inside axis-aligned half-open rectangles:
 
 $$
 [x_l,x_r)\times[y_l,y_r).
@@ -400,7 +380,9 @@ $$
 
 Points are sorted by their x-coordinate. Y-coordinates are compressed and
 queried with a weighted wavelet matrix. Multiple input points may have identical
-coordinates; every weight is included independently.
+coordinates. Each contributes one to the count regardless of its weight.
+For counts alone, [StaticRectangleCount](https://m1une.github.io/m1une_library/ds/range_query/static_rectangle_count.hpp)
+saves memory by omitting weight prefix sums.
 
 ## Requirements
 
@@ -442,6 +424,13 @@ public:
     int size() const;
     bool empty() const;
 
+    int count(
+        const X& left,
+        const X& right,
+        const Y& lower,
+        const Y& upper
+    ) const;
+
     Sum sum(
         const X& left,
         const X& right,
@@ -462,11 +451,13 @@ public:
 | `void build(const std::vector<X>& xs, const std::vector<Y>& ys, const std::vector<Sum>& weights)` | Replaces the stored points from parallel vectors. | $O(N\log N + NB)$ |
 | `int size() const` | Returns the number of input points, including duplicates. | $O(1)$ |
 | `bool empty() const` | Returns whether no points are stored. | $O(1)$ |
+| `int count(const X& left, const X& right, const Y& lower, const Y& upper) const` | Returns the point count in `[left,right) x [lower,upper)`. | $O(\log N+B)$ |
 | `Sum sum(const X& left, const X& right, const Y& lower, const Y& upper) const` | Returns the weight sum in `[left,right) x [lower,upper)`. | $O(\log N+B)$ |
 
-Here $B = 32$, the bit width of the compressed y-rank type. Construction uses
-$O(NB)$ memory. Calls to `sum` do not mutate the structure. Empty rectangles
-and rectangles outside all stored coordinates return `Sum{}`.
+Here $B$ is the bit width of the largest compressed y-rank, or zero for
+empty input. Storage takes $O(N(1+B))$ words. Both queries require
+`left <= right` and `lower <= upper` and leave the structure unchanged.
+Empty rectangles return zero points and weight `Sum{}`.
 
 ## Example
 
@@ -486,6 +477,7 @@ int main() {
     points.emplace_back(1, 2, 11);
 
     Query query(points);
+    assert(query.count(1, 2, 2, 3) == 2);
     assert(query.sum(1, 2, 2, 3) == 16);
     assert(query.sum(0, 4, 0, 5) == 23);
 }

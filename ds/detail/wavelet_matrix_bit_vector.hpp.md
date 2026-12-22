@@ -12,6 +12,9 @@ data:
     path: ds/range_query/static_range_count_distinct.hpp
     title: Static Range Count Distinct
   - icon: ':heavy_check_mark:'
+    path: ds/range_query/static_rectangle_count.hpp
+    title: Static Rectangle Count
+  - icon: ':heavy_check_mark:'
     path: ds/range_query/static_rectangle_sum.hpp
     title: Static Rectangle Sum
   - icon: ':heavy_check_mark:'
@@ -33,6 +36,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/static_range_count_distinct.test.cpp
     title: verify/ds/range_query/static_range_count_distinct.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/static_rectangle_count.test.cpp
+    title: verify/ds/range_query/static_rectangle_count.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/static_rectangle_sum.test.cpp
     title: verify/ds/range_query/static_rectangle_sum.test.cpp
@@ -96,6 +102,7 @@ data:
   - ds/range_query/static_range_count_distinct.hpp
   - ds/range_query/range_lis_query.hpp
   - ds/range_query/static_rectangle_sum.hpp
+  - ds/range_query/static_rectangle_count.hpp
   - ds/wavelet_matrix/wavelet_matrix_2d.hpp
   - ds/wavelet_matrix/offline_point_update_wavelet_matrix_sum.hpp
   - ds/wavelet_matrix/wavelet_matrix.hpp
@@ -104,6 +111,7 @@ data:
   timestamp: '2026-12-21 23:08:19+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/ds/range_query/static_rectangle_count.test.cpp
   - verify/ds/range_query/static_range_count_distinct.test.cpp
   - verify/ds/range_query/static_rectangle_sum.test.cpp
   - verify/ds/range_query/range_lis_query.test.cpp

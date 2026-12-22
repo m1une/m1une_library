@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: ds/detail/static_rectangle_coordinates.hpp
+    title: ds/detail/static_rectangle_coordinates.hpp
+  - icon: ':heavy_check_mark:'
     path: ds/detail/wavelet_matrix_bit_vector.hpp
     title: ds/detail/wavelet_matrix_bit_vector.hpp
   - icon: ':heavy_check_mark:'
@@ -25,9 +28,32 @@ data:
     - https://judge.yosupo.jp/problem/rectangle_sum
   bundledCode: "#line 1 \"verify/ds/range_query/static_rectangle_sum.test.cpp\"\n\
     #define PROBLEM \"https://judge.yosupo.jp/problem/rectangle_sum\"\n\n#line 1 \"\
-    ds/range_query/static_rectangle_sum.hpp\"\n\n\n\n#include <algorithm>\n#include\
-    \ <cassert>\n#include <tuple>\n#include <utility>\n#include <vector>\n\n#line\
-    \ 1 \"ds/wavelet_matrix/wavelet_matrix_sum.hpp\"\n\n\n\n#line 5 \"ds/wavelet_matrix/wavelet_matrix_sum.hpp\"\
+    ds/range_query/static_rectangle_sum.hpp\"\n\n\n\n#include <cassert>\n#include\
+    \ <tuple>\n#include <utility>\n#include <vector>\n\n#line 1 \"ds/detail/static_rectangle_coordinates.hpp\"\
+    \n\n\n\n#include <algorithm>\n#line 9 \"ds/detail/static_rectangle_coordinates.hpp\"\
+    \n\nnamespace m1une::ds::detail {\n\ntemplate <class X, class Y>\nclass StaticRectangleCoordinates\
+    \ {\n    std::vector<X> _xs;\n    std::vector<Y> _ys;\n\n    template <class T>\n\
+    \    static int rank(const std::vector<T>& values, const T& value) {\n       \
+    \ return int(std::lower_bound(values.begin(), values.end(), value) -\n       \
+    \            values.begin());\n    }\n\n   public:\n    // Sort the whole records\
+    \ so weights stay aligned with the returned ranks.\n    template <class Point>\n\
+    \    std::vector<int> build(std::vector<Point>& points) {\n        std::sort(points.begin(),\
+    \ points.end(), [](const Point& a, const Point& b) {\n            return std::get<0>(a)\
+    \ < std::get<0>(b);\n        });\n\n        _xs.clear();\n        _ys.clear();\n\
+    \        _xs.reserve(points.size());\n        _ys.reserve(points.size());\n  \
+    \      for (const auto& point : points) {\n            _xs.push_back(std::get<0>(point));\n\
+    \            _ys.push_back(std::get<1>(point));\n        }\n        std::sort(_ys.begin(),\
+    \ _ys.end());\n        auto equal = [](const Y& a, const Y& b) {\n           \
+    \ return !(a < b) && !(b < a);\n        };\n        _ys.erase(std::unique(_ys.begin(),\
+    \ _ys.end(), equal), _ys.end());\n\n        std::vector<int> ranks;\n        ranks.reserve(points.size());\n\
+    \        for (const auto& point : points) {\n            ranks.push_back(rank(_ys,\
+    \ std::get<1>(point)));\n        }\n        return ranks;\n    }\n\n    std::tuple<int,\
+    \ int, int, int> bounds(\n        const X& left,\n        const X& right,\n  \
+    \      const Y& lower,\n        const Y& upper\n    ) const {\n        assert(!(right\
+    \ < left));\n        assert(!(upper < lower));\n        // Keep repeated x values\
+    \ so both bounds land on group boundaries.\n        return {rank(_xs, left), rank(_xs,\
+    \ right), rank(_ys, lower), rank(_ys, upper)};\n    }\n};\n\n}  // namespace m1une::ds::detail\n\
+    \n\n#line 1 \"ds/wavelet_matrix/wavelet_matrix_sum.hpp\"\n\n\n\n#line 5 \"ds/wavelet_matrix/wavelet_matrix_sum.hpp\"\
     \n#include <bit>\n#line 7 \"ds/wavelet_matrix/wavelet_matrix_sum.hpp\"\n#include\
     \ <concepts>\n#include <cstdint>\n#include <limits>\n#include <optional>\n#include\
     \ <type_traits>\n#line 14 \"ds/wavelet_matrix/wavelet_matrix_sum.hpp\"\n\n#if\
@@ -270,59 +296,35 @@ data:
     \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <class X, class Y = X, class\
     \ Sum = long long>\nclass StaticRectangleSum {\n   public:\n    using x_type =\
     \ X;\n    using y_type = Y;\n    using sum_type = Sum;\n    using weighted_point_type\
-    \ = std::tuple<X, Y, Sum>;\n\n   private:\n    std::vector<X> _x_coordinates;\n\
-    \    std::vector<Y> _y_coordinates;\n    WaveletMatrixSum<int, Sum> _matrix;\n\
-    \n   public:\n    StaticRectangleSum() = default;\n\n    explicit StaticRectangleSum(\n\
-    \        const std::vector<weighted_point_type>& points\n    ) {\n        build(points);\n\
+    \ = std::tuple<X, Y, Sum>;\n\n   private:\n    detail::StaticRectangleCoordinates<X,\
+    \ Y> _coordinates;\n    WaveletMatrixSum<int, Sum> _matrix;\n\n   public:\n  \
+    \  StaticRectangleSum() = default;\n\n    explicit StaticRectangleSum(\n     \
+    \   const std::vector<weighted_point_type>& points\n    ) {\n        build(points);\n\
     \    }\n\n    StaticRectangleSum(\n        const std::vector<X>& x_coordinates,\n\
     \        const std::vector<Y>& y_coordinates,\n        const std::vector<Sum>&\
     \ weights\n    ) {\n        build(x_coordinates, y_coordinates, weights);\n  \
-    \  }\n\n    void build(std::vector<weighted_point_type> points) {\n        std::sort(\n\
-    \            points.begin(),\n            points.end(),\n            [](const\
-    \ weighted_point_type& first,\n               const weighted_point_type& second)\
-    \ {\n                if (std::get<0>(first) < std::get<0>(second)) return true;\n\
-    \                if (std::get<0>(second) < std::get<0>(first)) return false;\n\
-    \                return std::get<1>(first) < std::get<1>(second);\n          \
-    \  }\n        );\n\n        const int n = int(points.size());\n        _x_coordinates.resize(n);\n\
-    \        _y_coordinates.clear();\n        _y_coordinates.reserve(n);\n       \
-    \ for (const auto& point : points) {\n            _y_coordinates.push_back(std::get<1>(point));\n\
-    \        }\n        std::sort(_y_coordinates.begin(), _y_coordinates.end());\n\
-    \        _y_coordinates.erase(\n            std::unique(\n                _y_coordinates.begin(),\n\
-    \                _y_coordinates.end(),\n                [](const Y& first, const\
-    \ Y& second) {\n                    return !(first < second) && !(second < first);\n\
-    \                }\n            ),\n            _y_coordinates.end()\n       \
-    \ );\n\n        std::vector<int> y_rank(n);\n        std::vector<Sum> weights(n);\n\
-    \        for (int index = 0; index < n; index++) {\n            _x_coordinates[index]\
-    \ = std::get<0>(points[index]);\n            y_rank[index] = int(\n          \
-    \      std::lower_bound(\n                    _y_coordinates.begin(),\n      \
-    \              _y_coordinates.end(),\n                    std::get<1>(points[index])\n\
-    \                ) - _y_coordinates.begin()\n            );\n            weights[index]\
-    \ = std::get<2>(points[index]);\n        }\n        _matrix = WaveletMatrixSum<int,\
-    \ Sum>(y_rank, weights);\n    }\n\n    void build(\n        const std::vector<X>&\
-    \ x_coordinates,\n        const std::vector<Y>& y_coordinates,\n        const\
-    \ std::vector<Sum>& weights\n    ) {\n        assert(x_coordinates.size() == y_coordinates.size());\n\
-    \        assert(x_coordinates.size() == weights.size());\n        std::vector<weighted_point_type>\
-    \ points;\n        points.reserve(x_coordinates.size());\n        for (int index\
-    \ = 0; index < int(x_coordinates.size()); index++) {\n            points.emplace_back(\n\
-    \                x_coordinates[index],\n                y_coordinates[index],\n\
-    \                weights[index]\n            );\n        }\n        build(std::move(points));\n\
-    \    }\n\n    int size() const {\n        return int(_x_coordinates.size());\n\
-    \    }\n\n    bool empty() const {\n        return _x_coordinates.empty();\n \
-    \   }\n\n    Sum sum(\n        const X& left,\n        const X& right,\n     \
-    \   const Y& lower,\n        const Y& upper\n    ) const {\n        assert(!(right\
-    \ < left));\n        assert(!(upper < lower));\n        int x_left = int(\n  \
-    \          std::lower_bound(\n                _x_coordinates.begin(),\n      \
-    \          _x_coordinates.end(),\n                left\n            ) - _x_coordinates.begin()\n\
-    \        );\n        int x_right = int(\n            std::lower_bound(\n     \
-    \           _x_coordinates.begin(),\n                _x_coordinates.end(),\n \
-    \               right\n            ) - _x_coordinates.begin()\n        );\n  \
-    \      int y_lower = int(\n            std::lower_bound(\n                _y_coordinates.begin(),\n\
-    \                _y_coordinates.end(),\n                lower\n            ) -\
-    \ _y_coordinates.begin()\n        );\n        int y_upper = int(\n           \
-    \ std::lower_bound(\n                _y_coordinates.begin(),\n               \
-    \ _y_coordinates.end(),\n                upper\n            ) - _y_coordinates.begin()\n\
-    \        );\n        return _matrix.range_sum(x_left, x_right, y_lower, y_upper);\n\
-    \    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 4 \"verify/ds/range_query/static_rectangle_sum.test.cpp\"\
+    \  }\n\n    void build(std::vector<weighted_point_type> points) {\n        auto\
+    \ y_rank = _coordinates.build(points);\n        std::vector<Sum> weights;\n  \
+    \      weights.reserve(points.size());\n        for (const auto& point : points)\
+    \ {\n            weights.push_back(std::get<2>(point));\n        }\n        _matrix\
+    \ = WaveletMatrixSum<int, Sum>(y_rank, weights);\n    }\n\n    void build(\n \
+    \       const std::vector<X>& x_coordinates,\n        const std::vector<Y>& y_coordinates,\n\
+    \        const std::vector<Sum>& weights\n    ) {\n        assert(x_coordinates.size()\
+    \ == y_coordinates.size());\n        assert(x_coordinates.size() == weights.size());\n\
+    \        std::vector<weighted_point_type> points;\n        points.reserve(x_coordinates.size());\n\
+    \        for (int index = 0; index < int(x_coordinates.size()); index++) {\n \
+    \           points.emplace_back(\n                x_coordinates[index],\n    \
+    \            y_coordinates[index],\n                weights[index]\n         \
+    \   );\n        }\n        build(std::move(points));\n    }\n\n    int size()\
+    \ const {\n        return _matrix.size();\n    }\n\n    bool empty() const {\n\
+    \        return size() == 0;\n    }\n\n    int count(\n        const X& left,\n\
+    \        const X& right,\n        const Y& lower,\n        const Y& upper\n  \
+    \  ) const {\n        auto [l, r, d, u] = _coordinates.bounds(left, right, lower,\
+    \ upper);\n        return _matrix.range_freq(l, r, d, u);\n    }\n\n    Sum sum(\n\
+    \        const X& left,\n        const X& right,\n        const Y& lower,\n  \
+    \      const Y& upper\n    ) const {\n        auto [l, r, d, u] = _coordinates.bounds(left,\
+    \ right, lower, upper);\n        return _matrix.range_sum(l, r, d, u);\n    }\n\
+    };\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 4 \"verify/ds/range_query/static_rectangle_sum.test.cpp\"\
     \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
     \n#include <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
     \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
@@ -607,32 +609,35 @@ data:
     \ m1une\n\n\n#line 11 \"verify/ds/range_query/static_rectangle_sum.test.cpp\"\n\
     \nnamespace {\n\nusing Query = m1une::ds::StaticRectangleSum<int, int, long long>;\n\
     using Point = Query::weighted_point_type;\n\nvoid randomized_test() {\n    Query\
-    \ empty;\n    assert(empty.empty());\n    assert(empty.size() == 0);\n    assert(empty.sum(-10,\
-    \ 10, -10, 10) == 0);\n\n    std::uint64_t state = 941;\n    auto random = [&state]()\
-    \ {\n        state ^= state << 7;\n        state ^= state >> 9;\n        return\
-    \ state;\n    };\n\n    for (int trial = 0; trial < 500; trial++) {\n        int\
-    \ n = int(random() % 50);\n        std::vector<Point> points;\n        std::vector<int>\
-    \ xs;\n        std::vector<int> ys;\n        std::vector<long long> weights;\n\
-    \        points.reserve(n);\n        xs.reserve(n);\n        ys.reserve(n);\n\
-    \        weights.reserve(n);\n        for (int index = 0; index < n; index++)\
-    \ {\n            int x = int(random() % 31) - 15;\n            int y = int(random()\
-    \ % 31) - 15;\n            long long weight = static_cast<long long>(random()\
-    \ % 41) - 20;\n            points.emplace_back(x, y, weight);\n            xs.push_back(x);\n\
-    \            ys.push_back(y);\n            weights.push_back(weight);\n      \
-    \  }\n\n        Query tuple_query(points);\n        Query vector_query(xs, ys,\
-    \ weights);\n        assert(tuple_query.size() == n);\n        assert(vector_query.size()\
+    \ empty;\n    assert(empty.empty());\n    assert(empty.size() == 0);\n    assert(empty.count(-10,\
+    \ 10, -10, 10) == 0);\n    assert(empty.sum(-10, 10, -10, 10) == 0);\n\n    std::uint64_t\
+    \ state = 941;\n    auto random = [&state]() {\n        state ^= state << 7;\n\
+    \        state ^= state >> 9;\n        return state;\n    };\n\n    for (int trial\
+    \ = 0; trial < 500; trial++) {\n        int n = int(random() % 50);\n        std::vector<Point>\
+    \ points;\n        std::vector<int> xs;\n        std::vector<int> ys;\n      \
+    \  std::vector<long long> weights;\n        points.reserve(n);\n        xs.reserve(n);\n\
+    \        ys.reserve(n);\n        weights.reserve(n);\n        for (int index =\
+    \ 0; index < n; index++) {\n            int x = int(random() % 5) - 2;\n     \
+    \       int y = int(random() % 31) - 15;\n            long long weight = static_cast<long\
+    \ long>(random() % 41) - 20;\n            points.emplace_back(x, y, weight);\n\
+    \            xs.push_back(x);\n            ys.push_back(y);\n            weights.push_back(weight);\n\
+    \        }\n\n        Query tuple_query(points);\n        Query vector_query(xs,\
+    \ ys, weights);\n        assert(tuple_query.size() == n);\n        assert(vector_query.size()\
     \ == n);\n\n        for (int query_index = 0; query_index < 300; query_index++)\
     \ {\n            int left = int(random() % 41) - 20;\n            int right =\
     \ int(random() % 41) - 20;\n            int lower = int(random() % 41) - 20;\n\
     \            int upper = int(random() % 41) - 20;\n            if (right < left)\
     \ std::swap(left, right);\n            if (upper < lower) std::swap(lower, upper);\n\
-    \n            long long expected = 0;\n            for (const auto& point : points)\
-    \ {\n                auto [x, y, weight] = point;\n                if (left <=\
-    \ x && x < right && lower <= y && y < upper) {\n                    expected +=\
-    \ weight;\n                }\n            }\n            assert(tuple_query.sum(left,\
-    \ right, lower, upper) == expected);\n            assert(vector_query.sum(left,\
-    \ right, lower, upper) == expected);\n        }\n    }\n}\n\n}  // namespace\n\
-    \nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \n            int count = 0;\n            long long expected = 0;\n          \
+    \  for (const auto& point : points) {\n                auto [x, y, weight] = point;\n\
+    \                if (left <= x && x < right && lower <= y && y < upper) {\n  \
+    \                  count++;\n                    expected += weight;\n       \
+    \         }\n            }\n            assert(tuple_query.count(left, right,\
+    \ lower, upper) == count);\n            assert(vector_query.count(left, right,\
+    \ lower, upper) == count);\n            assert(tuple_query.sum(left, right, lower,\
+    \ upper) == expected);\n            assert(vector_query.sum(left, right, lower,\
+    \ upper) == expected);\n        }\n    }\n}\n\n}  // namespace\n\nint main() {\n\
+    \    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n    randomized_test();\n    int n, query_count;\n    fast_input\
     \ >> n >> query_count;\n    std::vector<Point> points;\n    points.reserve(n);\n\
     \    for (int index = 0; index < n; index++) {\n        int x, y;\n        long\
@@ -647,31 +652,35 @@ data:
     \n#include <tuple>\n#include <vector>\n\nnamespace {\n\nusing Query = m1une::ds::StaticRectangleSum<int,\
     \ int, long long>;\nusing Point = Query::weighted_point_type;\n\nvoid randomized_test()\
     \ {\n    Query empty;\n    assert(empty.empty());\n    assert(empty.size() ==\
-    \ 0);\n    assert(empty.sum(-10, 10, -10, 10) == 0);\n\n    std::uint64_t state\
-    \ = 941;\n    auto random = [&state]() {\n        state ^= state << 7;\n     \
-    \   state ^= state >> 9;\n        return state;\n    };\n\n    for (int trial\
-    \ = 0; trial < 500; trial++) {\n        int n = int(random() % 50);\n        std::vector<Point>\
-    \ points;\n        std::vector<int> xs;\n        std::vector<int> ys;\n      \
-    \  std::vector<long long> weights;\n        points.reserve(n);\n        xs.reserve(n);\n\
-    \        ys.reserve(n);\n        weights.reserve(n);\n        for (int index =\
-    \ 0; index < n; index++) {\n            int x = int(random() % 31) - 15;\n   \
-    \         int y = int(random() % 31) - 15;\n            long long weight = static_cast<long\
-    \ long>(random() % 41) - 20;\n            points.emplace_back(x, y, weight);\n\
-    \            xs.push_back(x);\n            ys.push_back(y);\n            weights.push_back(weight);\n\
-    \        }\n\n        Query tuple_query(points);\n        Query vector_query(xs,\
-    \ ys, weights);\n        assert(tuple_query.size() == n);\n        assert(vector_query.size()\
+    \ 0);\n    assert(empty.count(-10, 10, -10, 10) == 0);\n    assert(empty.sum(-10,\
+    \ 10, -10, 10) == 0);\n\n    std::uint64_t state = 941;\n    auto random = [&state]()\
+    \ {\n        state ^= state << 7;\n        state ^= state >> 9;\n        return\
+    \ state;\n    };\n\n    for (int trial = 0; trial < 500; trial++) {\n        int\
+    \ n = int(random() % 50);\n        std::vector<Point> points;\n        std::vector<int>\
+    \ xs;\n        std::vector<int> ys;\n        std::vector<long long> weights;\n\
+    \        points.reserve(n);\n        xs.reserve(n);\n        ys.reserve(n);\n\
+    \        weights.reserve(n);\n        for (int index = 0; index < n; index++)\
+    \ {\n            int x = int(random() % 5) - 2;\n            int y = int(random()\
+    \ % 31) - 15;\n            long long weight = static_cast<long long>(random()\
+    \ % 41) - 20;\n            points.emplace_back(x, y, weight);\n            xs.push_back(x);\n\
+    \            ys.push_back(y);\n            weights.push_back(weight);\n      \
+    \  }\n\n        Query tuple_query(points);\n        Query vector_query(xs, ys,\
+    \ weights);\n        assert(tuple_query.size() == n);\n        assert(vector_query.size()\
     \ == n);\n\n        for (int query_index = 0; query_index < 300; query_index++)\
     \ {\n            int left = int(random() % 41) - 20;\n            int right =\
     \ int(random() % 41) - 20;\n            int lower = int(random() % 41) - 20;\n\
     \            int upper = int(random() % 41) - 20;\n            if (right < left)\
     \ std::swap(left, right);\n            if (upper < lower) std::swap(lower, upper);\n\
-    \n            long long expected = 0;\n            for (const auto& point : points)\
-    \ {\n                auto [x, y, weight] = point;\n                if (left <=\
-    \ x && x < right && lower <= y && y < upper) {\n                    expected +=\
-    \ weight;\n                }\n            }\n            assert(tuple_query.sum(left,\
-    \ right, lower, upper) == expected);\n            assert(vector_query.sum(left,\
-    \ right, lower, upper) == expected);\n        }\n    }\n}\n\n}  // namespace\n\
-    \nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \n            int count = 0;\n            long long expected = 0;\n          \
+    \  for (const auto& point : points) {\n                auto [x, y, weight] = point;\n\
+    \                if (left <= x && x < right && lower <= y && y < upper) {\n  \
+    \                  count++;\n                    expected += weight;\n       \
+    \         }\n            }\n            assert(tuple_query.count(left, right,\
+    \ lower, upper) == count);\n            assert(vector_query.count(left, right,\
+    \ lower, upper) == count);\n            assert(tuple_query.sum(left, right, lower,\
+    \ upper) == expected);\n            assert(vector_query.sum(left, right, lower,\
+    \ upper) == expected);\n        }\n    }\n}\n\n}  // namespace\n\nint main() {\n\
+    \    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n    randomized_test();\n    int n, query_count;\n    fast_input\
     \ >> n >> query_count;\n    std::vector<Point> points;\n    points.reserve(n);\n\
     \    for (int index = 0; index < n; index++) {\n        int x, y;\n        long\
@@ -682,13 +691,14 @@ data:
     \ upper) << '\\n';\n    }\n}\n"
   dependsOn:
   - ds/range_query/static_rectangle_sum.hpp
+  - ds/detail/static_rectangle_coordinates.hpp
   - ds/wavelet_matrix/wavelet_matrix_sum.hpp
   - ds/detail/wavelet_matrix_bit_vector.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/ds/range_query/static_rectangle_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-12-21 23:08:19+09:00'
+  timestamp: '2026-12-22 20:19:48+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/static_rectangle_sum.test.cpp
