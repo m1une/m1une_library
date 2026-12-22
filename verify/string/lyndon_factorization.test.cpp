@@ -14,8 +14,8 @@ namespace {
 bool is_strictly_smaller_rotation(const std::string& word, int offset) {
     int n = int(word.size());
     for (int i = 0; i < n; i++) {
-        char a = word[i];
-        char b = word[(offset + i) % n];
+        unsigned char a = word[i];
+        unsigned char b = word[(offset + i) % n];
         if (a != b) return a < b;
     }
     return false;
@@ -136,7 +136,7 @@ void test_randomized() {
     for (int trial = 0; trial < 1200; trial++) {
         int n = int(random() % 10);
         std::string text(n, 'a');
-        for (char& character : text) character = char('a' + random() % 4);
+        for (char& c : text) c = trial % 2 ? char(random() % 256) : char('a' + random() % 4);
 
         std::vector<int> boundaries = m1une::string::lyndon_factor_boundaries(text);
         std::vector<int> expected = naive_lyndon_factor_boundaries(text);

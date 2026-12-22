@@ -11,6 +11,8 @@
 #include <sys/resource.h>
 #endif
 
+#include "../algo/offline/parallel_binary_search.hpp"
+#include "../string/prefix_substring_lcs.hpp"
 #include "../acted_monoid/range_affine_range_sum.hpp"
 #include "../ds/range_query/fenwick_tree.hpp"
 #include "../ds/range_query/linear_rmq.hpp"
@@ -307,8 +309,41 @@ int compare_ranges(std::string_view mode) {
     return 0;
 }
 
+int offline_queries(std::string_view mode) {
+    std::mt19937 rng(42);
+    Checksum checksum = 0;
+    if (mode == "pbs-early" || mode == "pbs-wide") {
+        std::vector<int> events(1000000), targets(100000);
+        for (int& x : events) x = 1 + rng() % 2;
+        for (int& x : targets) x = rng() % (mode == "pbs-early" ? 1000 : 1500000);
+        int current = 0, applied = 0;
+        auto start = Clock::now();
+        auto answers = m1une::algo::parallel_binary_search(
+            int(targets.size()), int(events.size()),
+            [&](int i) { current += events[i]; ++applied; },
+            [&](int i) { return current >= targets[i]; },
+            [&] { current = 0; }
+        );
+        for (int x : answers) checksum = checksum * 1000003 + x;
+        std::printf("applied=%d ", applied);
+        report(start, checksum);
+    } else if (mode == "lcs-window" || mode == "lcs-full") {
+        std::string first(10000, 'a'), second(10000, 'a');
+        for (char& c : first) c = char('a' + rng() % 5);
+        for (char& c : second) c = char('a' + rng() % 5);
+        m1une::string::PrefixSubstringLcs solver(std::move(first), std::move(second));
+        if (mode == "lcs-window") solver.add_query(100, 9500, 9600);
+        else solver.add_query(10000, 0, 10000);
+        auto start = Clock::now();
+        auto answers = solver.calculate();
+        report(start, answers.front());
+    } else return 1;
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string_view mode = argc > 1 ? argv[1] : "";
+    if (argc == 3 && mode == "offline") return offline_queries(argv[2]);
     if (argc == 3 && mode == "compare") return compare_ranges(argv[2]);
     if (argc == 4 && mode == "wm") {
         return wavelet_matrix(argv[2], std::stoul(argv[3]));
@@ -343,6 +378,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     std::fputs("Usage: library {dynamic|persistent} [--stdin] | {convolution|modint}\n"
+               "       library offline {pbs-early|pbs-wide|lcs-window|lcs-full}\n"
                "       library compare MODE (see guide for workloads)\n"
                "       library wm {wide|tiny|hot|near|near_w} SEED\n", stderr);
     return 1;

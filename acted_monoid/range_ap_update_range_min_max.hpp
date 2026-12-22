@@ -49,7 +49,7 @@ struct RangeApUpdateRangeMinMax {
     }
 
     static constexpr value_type mapping(const operator_type& f, const value_type& x, long long ord) {
-        if (!f.has_value() || x.min_val == MinId) return x;
+        if (!f.has_value() || x.size == 0) return x;
 
         T a = f.value().first;
         T b = f.value().second;

@@ -36,8 +36,16 @@ Callbacks:
 | `apply(event)` | Applies event `event`; events are passed in increasing order inside each round. |
 | `check(query)` | Returns whether query `query` is true in the current state. |
 
-The complexity is $O((E + Q)\log E)$ callback invocations, where $E$ is
-`event_count` and $Q$ is `query_count`.
+Let $E$ be `event_count` and $Q$ be `query_count`. Both counts must be
+nonnegative and $E$ must be smaller than `INT_MAX`. Each round stops after
+the largest prefix it needs. Callers should use the returned answers and
+avoid relying on the final callback state. An empty query list runs no callbacks.
+Checks at the same prefix run in query-ID order.
+
+The worst case uses $O((E+Q+1)\log(E+2))$ time for constant-time callbacks
+and $O(E+Q)$ auxiliary memory. A round with largest midpoint $P$ calls
+`reset` once, `apply` exactly $P$ times and `check` once per unresolved query.
+The implementation reuses two flat arrays for the midpoint buckets.
 
 ## Example
 

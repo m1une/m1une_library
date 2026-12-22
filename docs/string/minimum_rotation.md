@@ -27,9 +27,11 @@ int minimum_cyclic_shift(const Sequence& sequence);
 | --- | --- | --- |
 | `minimum_cyclic_shift(sequence)` | Returns the earliest starting index of a lexicographically minimum cyclic shift. | $O(N)$ time and $O(1)$ additional memory |
 
-`Sequence` must provide `size()` and random access through `operator[]`. Its
-elements are compared using `operator<`. Strings, vectors, and arrays are
-supported.
+Use a random-access sequence with `size()`, or a character array.
+`std::string`, `std::string_view` and character arrays use unsigned byte
+order, matching [suffix arrays](https://m1une.github.io/m1une_library/string/suffix_array.hpp).
+For a character array, one final null is omitted if present. Embedded zeroes
+are preserved. Other sequences retain their element type's `operator<`.
 
 The empty sequence returns `0`. The function does not construct or modify a
 rotation; it only returns its starting index.

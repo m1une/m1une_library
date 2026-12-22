@@ -17,10 +17,11 @@ struct ZeroOneBfsResult {
     std::vector<int> parent;
     std::vector<int> parent_edge;
     int inf;
+    std::vector<char> reached;
 
     bool reachable(int v) const {
         assert(0 <= v && v < int(dist.size()));
-        return dist[v] != inf;
+        return reached[v];
     }
 
     std::vector<int> path(int t) const {
@@ -41,11 +42,13 @@ ZeroOneBfsResult zero_one_bfs(const Graph<T>& g, const std::vector<int>& sources
     result.parent.assign(n, -1);
     result.parent_edge.assign(n, -1);
     result.inf = inf;
+    result.reached.assign(n, false);
 
     std::deque<int> deq;
     for (int s : sources) {
         assert(0 <= s && s < n);
-        if (result.dist[s] == 0) continue;
+        if (result.reached[s]) continue;
+        result.reached[s] = true;
         result.dist[s] = 0;
         deq.push_back(s);
     }
@@ -63,7 +66,8 @@ ZeroOneBfsResult zero_one_bfs(const Graph<T>& g, const std::vector<int>& sources
                 w = 1;
             }
             int nd = result.dist[v] + w;
-            if (result.dist[e.to] <= nd) continue;
+            if (result.reached[e.to] && result.dist[e.to] <= nd) continue;
+            result.reached[e.to] = true;
             result.dist[e.to] = nd;
             result.parent[e.to] = v;
             result.parent_edge[e.to] = e.id;

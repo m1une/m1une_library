@@ -3,6 +3,8 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cstdint>
+#include <limits>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -46,6 +48,67 @@ std::optional<DagReachability> dag_reachability(const Graph<T>& g) {
         }
     }
     return result;
+}
+
+// Answer only the requested pairs. Each bit represents one distinct
+// endpoint, propagated forward from sources or backward from targets.
+template <class T>
+std::optional<std::vector<char>> offline_dag_reachability(
+    const Graph<T>& g, const std::vector<std::pair<int, int>>& queries
+) {
+    auto order = topological_sort(g);
+    if (!order) return std::nullopt;
+    if (queries.empty()) return std::vector<char>{};
+
+    const int n = g.size();
+    assert(queries.size() <= std::size_t(std::numeric_limits<int>::max()));
+    std::vector<int> head(n, 0);
+    int sources = 0, targets = 0;
+    for (auto [from, to] : queries) {
+        assert(0 <= from && from < n && 0 <= to && to < n);
+        if (!(head[from] & 1)) ++sources;
+        if (!(head[to] & 2)) ++targets;
+        head[from] |= 1;
+        head[to] |= 2;
+    }
+    const bool backward = targets < sources;
+    if (backward) std::reverse(order->begin(), order->end());
+
+    // Group by the smaller endpoint set and visit each query just once.
+    std::fill(head.begin(), head.end(), -1);
+    std::vector<int> next(queries.size()), endpoints;
+    endpoints.reserve(std::min(sources, targets));
+    for (int id = 0; id < int(queries.size()); ++id) {
+        const int v = backward ? queries[id].second : queries[id].first;
+        if (head[v] == -1) endpoints.push_back(v);
+        next[id] = head[v];
+        head[v] = id;
+    }
+
+    std::vector<char> answers(queries.size());
+    std::vector<std::uint64_t> bits(n);
+    for (std::size_t start = 0; start < endpoints.size(); start += 64) {
+        const std::size_t count = std::min<std::size_t>(64, endpoints.size() - start);
+        std::fill(bits.begin(), bits.end(), 0);
+        for (std::size_t i = 0; i < count; ++i) {
+            bits[endpoints[start + i]] = std::uint64_t(1) << i;
+        }
+        for (int v : *order) {
+            if (!backward && !bits[v]) continue;
+            for (const auto& e : g[v]) {
+                if (!e.alive) continue;
+                if (backward) bits[v] |= bits[e.to];
+                else bits[e.to] |= bits[v];
+            }
+        }
+        for (std::size_t i = 0; i < count; ++i) {
+            for (int id = head[endpoints[start + i]]; id != -1; id = next[id]) {
+                const int v = backward ? queries[id].first : queries[id].second;
+                answers[id] = char((bits[v] >> i) & 1);
+            }
+        }
+    }
+    return answers;
 }
 
 template <class T>

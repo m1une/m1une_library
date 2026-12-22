@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/point_add_range_sum"
 
+#include <limits>
 #include <cassert>
 #include <random>
 #include <vector>
@@ -27,7 +28,22 @@ void test_fenwick_tree() {
     assert(empty.lower_bound(1) == 1);
 }
 
+template <class T>
+void test_cancellation() {
+    const T hi = std::numeric_limits<T>::max();
+    m1une::ds::FenwickTree<T> tree(std::vector<T>{-hi, 0, 0, 0, hi, 0, hi});
+    assert(tree.sum(7) == hi);
+    assert(tree.sum(4, 6) == hi);
+    m1une::ds::FenwickTree<T> updated(3);
+    updated.add(0, hi);
+    updated.add(1, hi);
+    updated.add(2, -hi);
+    assert(updated.sum(3) == hi && updated.sum(1, 3) == 0);
+}
+
 int main() {
+    test_cancellation<int>();
+    test_cancellation<long long>();
     test_fenwick_tree();
     std::mt19937 rng(42);
     for (int n = 1; n <= 129; ++n) {

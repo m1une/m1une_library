@@ -15,7 +15,8 @@ namespace string {
 // of the Lyndon factorization.
 template <class Sequence>
 std::vector<int> lyndon_factor_boundaries(const Sequence& sequence) {
-    int n = int(detail::symbols(sequence).size());
+    const auto& text = detail::symbols(sequence);
+    const int n = int(text.size());
     std::vector<int> boundaries;
     boundaries.push_back(0);
 
@@ -23,8 +24,8 @@ std::vector<int> lyndon_factor_boundaries(const Sequence& sequence) {
     while (i < n) {
         int j = i + 1;
         int k = i;
-        while (j < n && !(sequence[j] < sequence[k])) {
-            if (sequence[k] < sequence[j]) {
+        while (j < n && !detail::symbol_less(text, j, k)) {
+            if (detail::symbol_less(text, k, j)) {
                 k = i;
             } else {
                 k++;

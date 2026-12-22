@@ -18,9 +18,11 @@ Indices are zero-based and range queries use half-open intervals `[l, r)`.
 
 The array length satisfies `0 <= N < INT_MAX` so that `N + 1` fits in `int`. `T{}` must be zero; prefix sums and updates use `+=`,
 and range sums use subtraction. Addition must form a commutative group for
-arbitrary signed updates and range sums. All intermediate sums must fit in `T`.
+arbitrary signed updates and range sums. For built-in signed integers, cells and partial sums use same-width unsigned
+arithmetic. Each requested sum must fit in `T`. For other types, the usual
+arithmetic rules of `T` apply.
 
-`lower_bound(w)` has extra requirements: values must be nonnegative, and `T`
+`lower_bound(w)` requires nonnegative values, a total sum representable by `T`, and `T`
 must support the comparisons and subtraction used by the search. Its return
 value is a **prefix length**, which can be $N + 1$ when no prefix reaches `w`.
 Ordinary sums and updates do not require an ordering, so they also work with

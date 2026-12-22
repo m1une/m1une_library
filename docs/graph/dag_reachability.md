@@ -5,9 +5,19 @@ documentation_of: ../../graph/dag_reachability.hpp
 
 ## Overview
 
-This header provides batched reachability queries and transitive reduction for
-a directed acyclic graph. Both use dynamic bitsets propagated in reverse
-topological order. A cyclic graph returns `std::nullopt`.
+All functions respect edge direction, ignore inactive edges and return
+`std::nullopt` on a cyclic graph. Each vertex is reachable from itself.
+
+Use `offline_dag_reachability(g, queries)` when the pairs are known in advance.
+Each pair is `(from, to)`. The returned vector contains one `0` or `1` per
+query in input order, including repeated pairs. Both endpoints must be valid
+zero-based vertex indices. The query count must fit in `int`. An empty query
+list still checks for cycles.
+
+The algorithm groups queries by distinct source or distinct target, whichever
+has fewer groups. Each pass handles up to 64 endpoints, propagating their bits
+forward in topological order for sources or backward for targets. It uses one
+64-bit word per vertex for the current batch.
 
 `dag_reachability` includes every zero-edge path, so `reachable(v, v)` is true.
 The table is most appropriate when many reachability queries justify quadratic
@@ -31,8 +41,12 @@ inactive edges are omitted. Costs do not affect reduction.
 
 ## Functions
 
+Let $N$ be the vertex count, $M$ the number of stored adjacency entries,
+$Q$ the query count and $D$ the smaller of the distinct source and target counts.
+
 | Function | Signature | Complexity |
 | --- | --- | --- |
+| `offline_dag_reachability` | `template<class T> std::optional<std::vector<char>> offline_dag_reachability(const Graph<T>& g, const std::vector<std::pair<int, int>>& queries)` | $O((N+M)(1+\lceil D/64\rceil)+Q)$ time and $O(N+Q)$ auxiliary memory |
 | `dag_reachability` | `template <class T> std::optional<DagReachability> dag_reachability(const Graph<T>& g)` | $O((N + M)\lceil N / 64\rceil)$ time and $O(N\lceil N / 64\rceil)$ memory |
 | `dag_transitive_reduction` | `template <class T> std::optional<DagTransitiveReductionResult<T>> dag_transitive_reduction(const Graph<T>& g)` | $O((N + M)\lceil N / 64\rceil + M\log M)$ time and $O(N\lceil N / 64\rceil + M)$ memory |
 
@@ -41,7 +55,11 @@ most $O(M\log M)$.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
+#include <cassert>
+#include <utility>
+#include <vector>
 #include "graph/dag_reachability.hpp"
 #include "graph/graph.hpp"
 #include <iostream>
@@ -51,6 +69,13 @@ int main() {
     g.add_directed_edge(0, 1);
     g.add_directed_edge(1, 2);
     g.add_directed_edge(0, 2);  // Redundant.
+
+    std::vector<std::pair<int, int>> queries;
+    queries.emplace_back(0, 2);
+    queries.emplace_back(2, 0);
+    queries.emplace_back(1, 1);
+    auto answers = m1une::graph::offline_dag_reachability(g, queries);
+    assert(answers && *answers == std::vector<char>({1, 0, 1}));
 
     auto reach = m1une::graph::dag_reachability(g);
     if (reach) std::cout << reach->reachable(0, 2) << '\n';

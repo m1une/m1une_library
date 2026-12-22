@@ -33,6 +33,7 @@ struct CowGameUpperBounds {
     bool feasible;
     std::vector<T> upper_bound;
     T inf;
+    std::vector<char> reached;
 
     bool is_feasible() const {
         return feasible;
@@ -40,7 +41,7 @@ struct CowGameUpperBounds {
 
     bool bounded(int variable) const {
         assert(0 <= variable && variable < int(upper_bound.size()));
-        return feasible && upper_bound[variable] != inf;
+        return feasible && reached[variable];
     }
 };
 
@@ -67,9 +68,19 @@ template <class T>
 class CowGame {
     static_assert(std::is_arithmetic_v<T> && std::is_signed_v<T>);
 
+    // Johnson's reduced distances can be wider than any original bound.
+    using Wide = std::conditional_t<
+        std::is_integral_v<T> && sizeof(T) <= 8,
+        std::conditional_t<(sizeof(T) <= 4), long long, __int128_t>, T>;
+
+    static T checked_bound(Wide value) {
+        assert(std::numeric_limits<T>::lowest() <= value && value <= std::numeric_limits<T>::max());
+        return static_cast<T>(value);
+    }
+
     struct RelaxationResult {
         bool has_negative_cycle;
-        std::vector<T> dist;
+        std::vector<Wide> dist;
     };
 
     int _n;
@@ -90,11 +101,11 @@ class CowGame {
     }
 
     RelaxationResult check_feasibility() const {
-        std::vector<T> dist(_n, T());
+        std::vector<Wide> dist(_n);
         for (int iteration = 0; iteration < _n; iteration++) {
             bool updated = false;
             for (const auto& constraint : _constraints) {
-                T candidate = dist[constraint.b] + constraint.upper_bound;
+                Wide candidate = dist[constraint.b] + constraint.upper_bound;
                 if (dist[constraint.a] <= candidate) continue;
                 dist[constraint.a] = candidate;
                 updated = true;
@@ -105,9 +116,9 @@ class CowGame {
         return RelaxationResult{false, std::move(dist)};
     }
 
-    std::vector<T> shortest_paths(int source, T inf) const {
+    void shortest_paths(int source, CowGameUpperBounds<T>& result) const {
         const auto& potential = _cached_solution.value;
-        std::vector<T> dist(_n, inf);
+        std::vector<Wide> dist(_n);
         std::vector<int> heap;
         // -1 is unseen, -2 is fixed, and every other value is a heap index.
         std::vector<int> position(_n, -1);
@@ -127,7 +138,7 @@ class CowGame {
             }
         };
         auto sift_down = [&](int i) {
-            while (2 * i + 1 < int(heap.size())) {
+            while (i < int(heap.size()) / 2) {
                 int child = 2 * i + 1;
                 if (child + 1 < int(heap.size()) &&
                     dist[heap[child + 1]] < dist[heap[child]]) {
@@ -156,11 +167,11 @@ class CowGame {
 
             for (int id : _outgoing_constraints[b]) {
                 const auto& constraint = _constraints[id];
-                T cost = constraint.upper_bound + potential[b] -
-                         potential[constraint.a];
-                assert(cost >= T());
-                T candidate = dist[b] + cost;
-                if (dist[constraint.a] <= candidate) continue;
+                const Wide cost = Wide(constraint.upper_bound) + potential[b] -
+                                  potential[constraint.a];
+                assert(cost >= Wide());
+                const Wide candidate = dist[b] + cost;
+                if (position[constraint.a] != -1 && dist[constraint.a] <= candidate) continue;
                 dist[constraint.a] = candidate;
                 assert(position[constraint.a] != -2);
                 if (position[constraint.a] == -1) {
@@ -172,10 +183,10 @@ class CowGame {
         }
 
         for (int v = 0; v < _n; v++) {
-            if (dist[v] == inf) continue;
-            dist[v] = dist[v] - potential[source] + potential[v];
+            if (position[v] == -1) continue;
+            result.reached[v] = true;
+            result.upper_bound[v] = checked_bound(dist[v] - potential[source] + potential[v]);
         }
-        return dist;
     }
 
    public:
@@ -246,9 +257,12 @@ class CowGame {
         if (_has_negative_upper_bound) {
             auto result = check_feasibility();
             _cached_solution.feasible = !result.has_negative_cycle;
-            _cached_solution.value.clear();
-            if (_cached_solution.feasible) {
-                _cached_solution.value = std::move(result.dist);
+            if (!_cached_solution.feasible) {
+                _cached_solution.value.clear();
+            } else {
+                for (int v = 0; v < _n; ++v) {
+                    _cached_solution.value[v] = checked_bound(result.dist[v]);
+                }
             }
         }
         _solution_cached = true;
@@ -267,25 +281,23 @@ class CowGame {
         result.feasible = is_feasible();
         result.inf = inf;
         result.upper_bound.assign(_n, inf);
-        if (!result.feasible) return result;
-
-        result.upper_bound = shortest_paths(source, inf);
+        result.reached.assign(_n, false);
+        if (result.feasible) shortest_paths(source, result);
         return result;
     }
 
     CowGameDifferenceBounds<T> difference_bounds(int a, int b) const {
         assert_variable(a);
         assert_variable(b);
-        T inf = std::numeric_limits<T>::max() / T(4);
         CowGameDifferenceBounds<T> result;
         result.feasible = is_feasible();
         if (!result.feasible) return result;
 
-        auto upper = shortest_paths(b, inf);
-        if (upper[a] != inf) result.upper_bound = upper[a];
+        const auto upper = tightest_upper_bounds(b);
+        if (upper.bounded(a)) result.upper_bound = upper.upper_bound[a];
 
-        auto lower = shortest_paths(a, inf);
-        if (lower[b] != inf) result.lower_bound = negate(lower[b]);
+        const auto lower = tightest_upper_bounds(a);
+        if (lower.bounded(b)) result.lower_bound = negate(lower.upper_bound[b]);
         return result;
     }
 };

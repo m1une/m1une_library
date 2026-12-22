@@ -24,13 +24,16 @@ Every edge cost must be exactly `0` or `1`.
 Call `zero_one_bfs(g, s)` for one source, or `zero_one_bfs(g, sources)` for
 multiple sources. Multi-source mode sets every source distance to `0`.
 
-The result contains these members:
+The optional `inf` argument controls the value stored for unreachable
+vertices. It may be negative or equal a valid distance. Use `reachable(v)`
+to distinguish these cases.
 
 | Member | Type / Signature | Meaning |
 | --- | --- | --- |
 | `dist` | `std::vector<int>` | `dist[v]` is the minimum total cost from the nearest source to `v`, or `inf` if unreachable. |
 | `parent` | `std::vector<int>` | `parent[v]` is the previous vertex on one shortest path, or `-1`. |
 | `parent_edge` | `std::vector<int>` | `parent_edge[v]` is the edge id used to enter `v`, or `-1`. |
+| `reached` | `std::vector<char>` | Records whether a vertex is reachable independently of its distance. |
 | `inf` | `int` | The unreachable-distance sentinel used by this run. |
 | `reachable` | `bool reachable(int v) const` | Returns whether `v` was reached. |
 | `path` | `std::vector<int> path(int t) const` | Restores one shortest path from a source to `t`. Requires `reachable(t)`. |

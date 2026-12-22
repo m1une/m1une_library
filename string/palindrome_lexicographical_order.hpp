@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 
+#include "detail/symbols.hpp"
 #include "eertree.hpp"
 #include "suffix_array.hpp"
 
@@ -157,7 +158,8 @@ struct PalindromeLexicographicalOrder {
     }
 
     template <class Palindrome>
-    node_id find(const Palindrome& palindrome) const {
+    node_id find(const Palindrome& input) const {
+        const auto& palindrome = detail::symbols(input);
         const int length = int(palindrome.size());
         if (length == 0) return eertree_type::null_node;
         for (int i = 0; i < length / 2; i++) {

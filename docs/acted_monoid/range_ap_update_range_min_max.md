@@ -16,6 +16,9 @@ Unlike AP Addition (which cannot support Min/Max queries because the sum of an a
 
 Because a linear function is monotonic, the minimum and maximum values over any continuous range occur at the boundary endpoints. Therefore, by storing the segment `size`, the new Min/Max can be computed in $O(1)$ time by evaluating the local endpoints.
 
+An aggregate is empty exactly when `size == 0`. A range containing only
+`MinId` values still receives assignments. All computed endpoints must fit in `T`.
+
 ## Template Parameters
 
 * `T`: The underlying scalar type (e.g., `long long`).

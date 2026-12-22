@@ -28,6 +28,10 @@ class FenwickTree2D;
 * `X` and `Y` are the coordinate types and must be sortable and
   equality-comparable.
 
+With built-in signed integers, the tree evaluates cell updates, prefix sums
+and inclusion-exclusion in the corresponding unsigned type. Only the requested
+sum needs to fit in `T`. Each registered coordinate count must fit in `int`.
+
 The class is in `m1une::ds` and provides these aliases:
 
 ```cpp

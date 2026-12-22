@@ -7,12 +7,15 @@
 #include <limits>
 #include <vector>
 
+#include "../detail/fenwick_value.hpp"
+
 namespace m1une {
 namespace ds {
 
 template <typename T>
 struct FenwickTree {
    private:
+    using Cell = typename detail::FenwickValue<T>::type;
     // The unsuccessful lower_bound result n + 1 must fit in int.
     static int checked_size(std::size_t n) {
         assert(n < std::numeric_limits<int>::max());
@@ -21,11 +24,11 @@ struct FenwickTree {
 
     int _n;
     int _max_power;
-    std::vector<T> _data;
+    std::vector<Cell> _data;
 
-    T prefix_sum(int r) const {
-        T result{};
-        const T* data = _data.data();
+    Cell prefix_sum(int r) const {
+        Cell result{};
+        const Cell* data = _data.data();
         while (r > 0) {
             result += data[r];
             r -= r & -r;
@@ -38,12 +41,12 @@ struct FenwickTree {
 
     explicit FenwickTree(int n)
         : _n(checked_size(n)), _max_power(std::bit_floor(unsigned(_n))),
-          _data(_n + 1, T{}) {}
+          _data(_n + 1, Cell{}) {}
 
     explicit FenwickTree(const std::vector<T>& a)
         : _n(checked_size(a.size())),
           _max_power(std::bit_floor(unsigned(_n))),
-          _data(a.size() + 1, T{}) {
+          _data(a.size() + 1, Cell{}) {
         for (unsigned i = 1; i <= unsigned(_n); ++i) {
             _data[i] += a[i - 1];
             const unsigned p = i + (i & -i);
@@ -65,7 +68,7 @@ struct FenwickTree {
     void add(int p, const T& x) {
         assert(0 <= p && p < _n);
         unsigned i = unsigned(p) + 1;
-        T* data = _data.data();
+        Cell* data = _data.data();
         while (i <= unsigned(_n)) {
             data[i] += x;
             i += i & -i;
@@ -88,11 +91,12 @@ struct FenwickTree {
     // Requires all elements in the tree to be non-negative.
     int lower_bound(T w) const {
         if (w <= 0) return 0;
+        Cell target = w;
         int x = 0;
-        const T* data = _data.data();
+        const Cell* data = _data.data();
         for (int k = _max_power; k > 0; k >>= 1) {
-            if (x + k <= _n && data[x + k] < w) {
-                w -= data[x + k];
+            if (x + k <= _n && data[x + k] < target) {
+                target -= data[x + k];
                 x += k;
             }
         }

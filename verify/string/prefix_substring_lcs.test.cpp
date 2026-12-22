@@ -96,6 +96,27 @@ void test_fixed() {
     assert(vector_solver.calculate() == expected);
 }
 
+void test_sparse_queries() {
+    struct Symbol {
+        int* comparisons;
+        bool operator==(const Symbol&) const {
+            ++*comparisons;
+            return true;
+        }
+    };
+    int comparisons = 0;
+    std::vector<Symbol> text(10000, Symbol{&comparisons});
+    m1une::string::PrefixSubstringLcs solver(text, text);
+    solver.add_query(0, 0, 10000);
+    solver.add_query(10000, 0, 0);
+    assert(solver.calculate() == std::vector<int>({0, 0}));
+    assert(comparisons == 0);
+    solver.add_query(100, 9500, 9600);
+    solver.add_query(55, 9540, 9560);
+    assert(solver.calculate() == std::vector<int>({0, 0, 100, 20}));
+    assert(comparisons == 10000);
+}
+
 void test_randomized() {
     std::uint64_t state = 20260716;
     auto random = [&state]() {
@@ -135,6 +156,7 @@ void test_randomized() {
 
 int main() {
     test_fixed();
+    test_sparse_queries();
     test_randomized();
 
     m1une::utilities::FastInput fast_input;

@@ -7,7 +7,8 @@
 #include <utility>
 #include <vector>
 
-#include "../../graph/all.hpp"
+#include "../../graph/cow_game.hpp"
+#include "../../graph/warshall_floyd.hpp"
 #include "../../utilities/fast_io.hpp"
 
 using CowGame = m1une::graph::CowGame<long long>;
@@ -181,7 +182,29 @@ void test_against_warshall_floyd() {
     }
 }
 
+template <class T>
+void test_large_bounds() {
+    const T high = std::numeric_limits<T>::max();
+    const T inf = high / 4;
+    m1une::graph::CowGame<T> game(6);
+    game.add_upper_bound(1, 0, high);
+    game.add_upper_bound(1, 2, -high);
+    game.add_upper_bound(3, 0, inf);
+    game.add_upper_bound(4, 3, 1);
+    const auto bounds = game.tightest_upper_bounds(0);
+    assert(bounds.feasible && bounds.bounded(1) && bounds.upper_bound[1] == high);
+    assert(bounds.bounded(3) && bounds.upper_bound[3] == bounds.inf);
+    assert(bounds.bounded(4) && bounds.upper_bound[4] == inf + 1);
+    assert(!bounds.bounded(5));
+    assert(game.difference_bounds(1, 0).upper_bound == high);
+    assert(game.difference_bounds(0, 3).lower_bound == -inf);
+    game.add_upper_bound(2, 1, -high);
+    assert(!game.is_feasible());
+}
+
 int main() {
+    test_large_bounds<int>();
+    test_large_bounds<long long>();
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

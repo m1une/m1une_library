@@ -147,13 +147,15 @@ upper bounds from one reference variable. When the system is feasible,
 `upper_bound[v]` is the smallest implied upper bound on `x[v] - x[source]`. It
 equals the shortest-path distance from `source` to `v`.
 
-If no directed constraint path exists, the difference is unbounded above:
-`bounded(v)` is false and `upper_bound[v]` equals the result's `inf` sentinel.
+When no directed constraint path exists, `bounded(v)` is false and
+`upper_bound[v]` equals `inf`. A finite bound can equal or exceed `inf`.
+Use `bounded(v)` to check whether an upper bound exists.
 
 | `CowGameUpperBounds<T>` member / method | Type / Signature | Meaning |
 | --- | --- | --- |
 | `feasible` | `bool` | Whether the entire system is feasible. |
 | `upper_bound` | `std::vector<T>` | Tight upper bounds relative to `source`. |
+| `reached` | `std::vector<char>` | Records which vertices have a finite upper bound. |
 | `inf` | `T` | Sentinel used for an unbounded difference. |
 | `is_feasible` | `bool is_feasible() const` | Returns `feasible`. |
 | `bounded` | `bool bounded(int variable) const` | Whether the selected difference is bounded above. |
@@ -214,9 +216,11 @@ use $O(N + M)$ total space.
 ## Numeric Requirements
 
 `T` must be a signed arithmetic type. `long long` is recommended. Negated lower
-bounds, potentials, reduced costs, finite path sums, and answers must fit in
-`T`. For bound queries, finite path sums must also stay strictly inside the
-sentinel range based on `numeric_limits<T>::max() / 4`.
+bounds, feasible potentials and returned distances must fit in `T`.
+For integral types up to 64 bits, Bellman-Ford and the reweighted Dijkstra
+search use wider arithmetic internally. The output marker
+`std::numeric_limits<T>::max() / 4` places no limit on finite answers.
+For floating-point types, intermediate arithmetic must also fit in `T`.
 
 ## Example
 

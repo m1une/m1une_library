@@ -6,6 +6,7 @@
 #include <cstdint>
 #include "../../utilities/fast_io.hpp"
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -37,6 +38,13 @@ int naive_minimum_cyclic_shift(const Sequence& sequence) {
 }
 
 void test_edge_cases() {
+    using m1une::string::minimum_cyclic_shift;
+    const std::string bytes = "A\xff";
+    assert(minimum_cyclic_shift(bytes) == 0);
+    assert(minimum_cyclic_shift(std::string_view(bytes)) == 0);
+    assert(minimum_cyclic_shift("A\xff") == 0);
+    assert(minimum_cyclic_shift("\xff\0A") == 1);
+    assert(minimum_cyclic_shift(std::vector<signed char>{65, -1}) == 1);
     assert(m1une::string::minimum_cyclic_shift(std::string()) == 0);
     assert(m1une::string::minimum_cyclic_shift(std::string("a")) == 0);
     assert(m1une::string::minimum_cyclic_shift(std::string("aaaa")) == 0);

@@ -60,6 +60,7 @@
   "graph/bfs.hpp": ["Breadth First Search", "Unweighted Shortest Path", "幅優先探索", "幅優先"],
   "graph/bipartite.hpp": ["二部グラフ", "二部マッチング", "最大二部マッチング", "二部グラフ判定"],
   "graph/connected_components.hpp": ["連結成分"],
+  "graph/dag_reachability.hpp": ["DAG到達可能性", "オフライン到達可能性", "推移簡約"],
   "graph/dfs.hpp": ["Depth First Search", "深さ優先探索"],
   "graph/dijkstra.hpp": ["Single Source Shortest Path", "SSSP", "ダイクストラ", "ダイクストラ法", "単一始点最短経路", "Dijkstra Algorithm"],
   "graph/doubling.hpp": ["Binary Lifting", "Binary Lift", "ダブリング"],
@@ -137,5 +138,6 @@
   "string/suffix_automaton.hpp": ["SAM", "接尾辞オートマトン"],
   "string/trie.hpp": ["トライ木"],
   "string/z_algorithm.hpp": ["Z法", "Zアルゴリズム"],
+  "utilities/bitstring.hpp": ["to_bitstring", "二進数", "2進数", "ビット列"],
   "utilities/compressor.hpp": ["座標圧縮"]
 }

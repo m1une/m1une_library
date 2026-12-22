@@ -13,8 +13,10 @@ The implementation uses Duval's algorithm. Including this header also includes
 `minimum_rotation.hpp` for compatibility, so `minimum_cyclic_shift` remains
 available to existing users.
 
-All functions are generic over indexable sequences such as `std::string` and
-`std::vector<int>`. Elements are compared with `operator<`.
+`std::string`, `std::string_view` and character arrays use unsigned byte order,
+matching [suffix arrays](https://m1une.github.io/m1une_library/string/suffix_array.hpp).
+Character arrays omit one trailing null if present and preserve embedded
+zeroes. Other indexable sequences use their element type's `operator<`.
 
 ## Functions
 

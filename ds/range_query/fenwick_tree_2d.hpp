@@ -8,6 +8,8 @@
 #include <utility>
 #include <vector>
 
+#include "../detail/fenwick_value.hpp"
+
 namespace m1une {
 namespace ds {
 
@@ -19,10 +21,11 @@ class FenwickTree2D {
     using weighted_point_type = std::tuple<X, Y, T>;
 
    private:
+    using Cell = typename detail::FenwickValue<T>::type;
     std::vector<point_type> _points;
     std::vector<X> _xs;
     std::vector<std::vector<Y>> _ys;
-    std::vector<std::vector<T>> _data;
+    std::vector<std::vector<Cell>> _data;
 
     static std::vector<point_type> normalize_points(
         std::vector<point_type> points
@@ -32,24 +35,24 @@ class FenwickTree2D {
         return points;
     }
 
-    T prefix_sum_by_x_count(int x_count, const Y& y_upper) const {
-        T result{};
-        for (int x_index = x_count; x_index > 0; x_index -= x_index & -x_index) {
-            const std::vector<Y>& ys = _ys[std::size_t(x_index)];
-            int y_index = int(
+    Cell prefix_sum_by_x_count(std::size_t x_count, const Y& y_upper) const {
+        Cell result{};
+        for (std::size_t x_index = x_count; x_index > 0; x_index -= x_index & -x_index) {
+            const std::vector<Y>& ys = _ys[x_index];
+            std::size_t y_index = std::size_t(
                 std::lower_bound(ys.begin(), ys.end(), y_upper) - ys.begin()
             );
-            const std::vector<T>& data = _data[std::size_t(x_index)];
+            const std::vector<Cell>& data = _data[x_index];
             while (y_index > 0) {
-                result += data[std::size_t(y_index)];
+                result += data[y_index];
                 y_index -= y_index & -y_index;
             }
         }
         return result;
     }
 
-    T prefix_sum(const X& x_upper, const Y& y_upper) const {
-        const int x_count = int(
+    Cell prefix_sum(const X& x_upper, const Y& y_upper) const {
+        const std::size_t x_count = std::size_t(
             std::lower_bound(_xs.begin(), _xs.end(), x_upper) - _xs.begin()
         );
         return prefix_sum_by_x_count(x_count, y_upper);
@@ -77,24 +80,24 @@ class FenwickTree2D {
             if (_xs.empty() || _xs.back() != x) _xs.push_back(x);
         }
 
-        const int x_size = int(_xs.size());
-        _ys.assign(std::size_t(x_size + 1), {});
+        const std::size_t x_size = _xs.size();
+        _ys.assign(x_size + 1, {});
         for (const auto& [x, y] : _points) {
-            int x_index = int(
+            std::size_t x_index = std::size_t(
                 std::lower_bound(_xs.begin(), _xs.end(), x) - _xs.begin()
             ) + 1;
             while (x_index <= x_size) {
-                _ys[std::size_t(x_index)].push_back(y);
+                _ys[x_index].push_back(y);
                 x_index += x_index & -x_index;
             }
         }
 
-        _data.assign(std::size_t(x_size + 1), {});
-        for (int x_index = 1; x_index <= x_size; x_index++) {
-            std::vector<Y>& ys = _ys[std::size_t(x_index)];
+        _data.assign(x_size + 1, {});
+        for (std::size_t x_index = 1; x_index <= x_size; x_index++) {
+            std::vector<Y>& ys = _ys[x_index];
             std::sort(ys.begin(), ys.end());
             ys.erase(std::unique(ys.begin(), ys.end()), ys.end());
-            _data[std::size_t(x_index)].assign(ys.size() + 1, T{});
+            _data[x_index].assign(ys.size() + 1, Cell{});
         }
     }
 
@@ -131,17 +134,17 @@ class FenwickTree2D {
 
     void add(const X& x, const Y& y, const T& value) {
         assert(contains_point(x, y));
-        int x_index = int(
+        std::size_t x_index = std::size_t(
             std::lower_bound(_xs.begin(), _xs.end(), x) - _xs.begin()
         ) + 1;
-        while (x_index <= int(_xs.size())) {
-            const std::vector<Y>& ys = _ys[std::size_t(x_index)];
-            int y_index = int(
+        while (x_index <= _xs.size()) {
+            const std::vector<Y>& ys = _ys[x_index];
+            std::size_t y_index = std::size_t(
                 std::lower_bound(ys.begin(), ys.end(), y) - ys.begin()
             ) + 1;
-            std::vector<T>& data = _data[std::size_t(x_index)];
-            while (y_index < int(data.size())) {
-                data[std::size_t(y_index)] += value;
+            std::vector<Cell>& data = _data[x_index];
+            while (y_index < data.size()) {
+                data[y_index] += value;
                 y_index += y_index & -y_index;
             }
             x_index += x_index & -x_index;

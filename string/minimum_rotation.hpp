@@ -9,20 +9,21 @@ namespace string {
 // Returns the smallest starting index of a lexicographically minimum cyclic shift.
 template <class Sequence>
 int minimum_cyclic_shift(const Sequence& sequence) {
-    const int size = int(detail::symbols(sequence).size());
+    const auto& text = detail::symbols(sequence);
+    const std::size_t size = text.size();
     if (size == 0) return 0;
 
-    auto less = [&](int left, int right) {
-        return sequence[left < size ? left : left - size] <
-               sequence[right < size ? right : right - size];
+    auto less = [&](std::size_t left, std::size_t right) {
+        return detail::symbol_less(text, left < size ? left : left - size,
+                                   right < size ? right : right - size);
     };
 
-    int answer = 0;
-    int start = 0;
+    std::size_t answer = 0;
+    std::size_t start = 0;
     while (start < size) {
         answer = start;
-        int scan = start + 1;
-        int matched = start;
+        std::size_t scan = start + 1;
+        std::size_t matched = start;
         while (scan < 2 * size && !less(scan, matched)) {
             if (less(matched, scan)) {
                 matched = start;
@@ -32,10 +33,10 @@ int minimum_cyclic_shift(const Sequence& sequence) {
             scan++;
         }
 
-        const int period = scan - matched;
+        const std::size_t period = scan - matched;
         while (start <= matched) start += period;
     }
-    return answer;
+    return int(answer);
 }
 
 }  // namespace string

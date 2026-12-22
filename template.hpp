@@ -5,6 +5,7 @@
 #include <cassert>
 
 #include "math/integer_division.hpp"
+#include "utilities/bitstring.hpp"
 #include "utilities/fast_io.hpp"
 using namespace std;
 
@@ -144,6 +145,8 @@ int popcnt_mod_2(ll x) {
 int popcnt_mod_2(u64 x) {
     return __builtin_parityll(x);
 }
+using m1une::utilities::to_bitstring;
+
 // (0, 1, 2, 3, 4) -> (-1, 0, 1, 1, 2)
 int topbit(int x) {
     return (x == 0 ? -1 : 31 - __builtin_clz(x));

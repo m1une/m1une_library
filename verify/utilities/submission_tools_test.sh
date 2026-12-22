@@ -175,6 +175,7 @@ int main() {
     m1une::utilities::DynamicBitset bits(65, true);
     if (!bits.all_set() || !(bits.all)()) return 4;
     if (!std::is_sorted(all(values))) return 5;
+    if (to_bitstring(5, 4) != "0101") return 6;
     // The local alias must not change the name of std::vector's member.
     using size_type = int;
     const size_type n = element_count(values);

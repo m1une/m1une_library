@@ -21,7 +21,7 @@ acyclic input return `std::nullopt` when a directed cycle exists.
 | [`graph/dag_shortest_path.hpp`](https://m1une.github.io/m1une_library/graph/dag_shortest_path.hpp) | Minimum-cost paths, including negative edge costs. |
 | [`graph/dag_longest_path.hpp`](https://m1une.github.io/m1une_library/graph/dag_longest_path.hpp) | Maximum-cost paths and reconstruction. |
 | [`graph/dag_path_count.hpp`](https://m1une.github.io/m1une_library/graph/dag_path_count.hpp) | Counts paths from one or more sources. |
-| [`graph/dag_reachability.hpp`](https://m1une.github.io/m1une_library/graph/dag_reachability.hpp) | Batched reachability and transitive reduction. |
+| [`graph/dag_reachability.hpp`](https://m1une.github.io/m1une_library/graph/dag_reachability.hpp) | Linear-space offline queries, full reachability tables and transitive reduction. |
 | [`graph/dag_path_cover.hpp`](https://m1une.github.io/m1une_library/graph/dag_path_cover.hpp) | Minimum vertex-disjoint path cover. |
 
 This header provides no additional runtime operation. See the individual pages

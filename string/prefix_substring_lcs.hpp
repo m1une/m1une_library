@@ -66,13 +66,18 @@ class PrefixSubstringLcs {
     }
 
     std::vector<int> calculate() const {
-        const int first_length = first_size();
-        const int second_length = second_size();
         const int count = query_count();
         std::vector<int> answers(count, 0);
-        if (count == 0 || first_length == 0 || second_length == 0) {
-            return answers;
+        // Translate all nonempty queries to the smallest enclosing window.
+        int first_length = 0, offset = second_size(), end = 0;
+        for (const Query& query : _queries) {
+            if (query.first_prefix == 0 || query.second_left == query.second_right) continue;
+            first_length = std::max(first_length, query.first_prefix);
+            offset = std::min(offset, query.second_left);
+            end = std::max(end, query.second_right);
         }
+        if (first_length == 0) return answers;
+        const int second_length = end - offset;
 
         std::vector<std::vector<int>> queries_by_prefix(first_length + 1);
         for (int id = 0; id < count; id++) {
@@ -95,7 +100,7 @@ class PrefixSubstringLcs {
         for (int i = 0; i < first_length; i++) {
             int displaced = -1;
             for (int j = 0; j < second_length; j++) {
-                if (_first[i] == _second[j] || seaweed[j] < displaced) {
+                if (_first[i] == _second[offset + j] || seaweed[j] < displaced) {
                     std::swap(seaweed[j], displaced);
                 }
             }
@@ -105,7 +110,7 @@ class PrefixSubstringLcs {
 
             std::fill(heads.begin(), heads.end(), -1);
             for (int id : prefix_queries) {
-                const int right = _queries[id].second_right;
+                const int right = _queries[id].second_right - offset;
                 next[id] = heads[right];
                 heads[right] = id;
             }
@@ -124,7 +129,7 @@ class PrefixSubstringLcs {
                 }
 
                 for (int id = heads[right]; id != -1; id = next[id]) {
-                    const int left = _queries[id].second_left;
+                    const int left = _queries[id].second_left - offset;
                     int below_left = 0;
                     for (int position = left; position > 0;
                          position -= position & -position) {

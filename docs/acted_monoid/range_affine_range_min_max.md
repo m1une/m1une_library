@@ -17,6 +17,11 @@ the previous minimum and maximum before applying the transformation.
 * `MinId`: The identity element for the minimum operation. Defaults to `std::numeric_limits<T>::max()`.
 * `MaxId`: The identity element for the maximum operation. Defaults to `std::numeric_limits<T>::lowest()`.
 
+The empty aggregate has both `min_val == MinId` and `max_val == MaxId`.
+Choose `MaxId < MinId` and keep all values in the inclusive range
+`[MaxId, MinId]`. A nonempty range consisting entirely of `MinId` values
+still receives updates. All products and sums must fit in `T`.
+
 ## Data Structure
 
 * `using value_type = RangeAffineRangeMinMaxNode<T>;`

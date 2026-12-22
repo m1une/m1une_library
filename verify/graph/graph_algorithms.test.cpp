@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
 
+#include <random>
 #include <algorithm>
 #include <cassert>
 #include "../../utilities/fast_io.hpp"
@@ -672,7 +673,29 @@ void test_sort_adjacency() {
     assert(!g[0][2].alive && !g[1][0].alive);
 }
 
+void test_zero_one_sentinels() {
+    std::mt19937 rng(7);
+    for (int n = 1; n <= 40; ++n) {
+        Graph<int> g(n);
+        for (int i = 0; i < n * 3; ++i) {
+            g.add_directed_edge(rng() % n, rng() % n, rng() % 2);
+        }
+        for (const auto& sources : {std::vector<int>{}, std::vector<int>{0, 0, n - 1}}) {
+            const auto expected = m1une::graph::dijkstra(g, sources);
+            for (int inf : {-1, 0, 1, 2}) {
+                const auto actual = m1une::graph::zero_one_bfs(g, sources, inf);
+                for (int v = 0; v < n; ++v) {
+                    assert(actual.reachable(v) == expected.reachable(v));
+                    assert(actual.dist[v] == (expected.reachable(v) ? expected.dist[v] : inf));
+                    if (actual.reachable(v)) assert(actual.path(v).back() == v);
+                }
+            }
+        }
+    }
+}
+
 int main() {
+    test_zero_one_sentinels();
     test_sort_adjacency();
     test_large_distances();
     m1une::utilities::FastInput fast_input;

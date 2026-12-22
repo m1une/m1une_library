@@ -72,7 +72,7 @@ nonpositive weights and does not break ties by cardinality. Include
 | [`graph/topological_sort.hpp`](https://m1une.github.io/m1une_library/graph/topological_sort.hpp) | Directed only | DAG ordering and cycle check. |
 | [`graph/dag_longest_path.hpp`](https://m1une.github.io/m1une_library/graph/dag_longest_path.hpp) | Directed DAG only | Maximum-cost paths from one or more sources with reconstruction. |
 | [`graph/dag_path_count.hpp`](https://m1une.github.io/m1une_library/graph/dag_path_count.hpp) | Directed DAG only | Path counts from one or more sources. |
-| [`graph/dag_reachability.hpp`](https://m1une.github.io/m1une_library/graph/dag_reachability.hpp) | Directed DAG only | Batched reachability queries and transitive reduction. |
+| [`graph/dag_reachability.hpp`](https://m1une.github.io/m1une_library/graph/dag_reachability.hpp) | Directed DAG only | Linear-space offline reachability, full reachability tables and transitive reduction. |
 | [`graph/dag_path_cover.hpp`](https://m1une.github.io/m1une_library/graph/dag_path_cover.hpp) | Directed DAG only | Minimum vertex-disjoint path cover. |
 | [`graph/dominator_tree.hpp`](https://m1une.github.io/m1une_library/graph/dominator_tree.hpp) | Directed rooted graph | Lengauer-Tarjan immediate dominators and dominator tree. |
 | [`graph/directed_mst.hpp`](https://m1une.github.io/m1une_library/graph/directed_mst.hpp) | Directed rooted graph | Minimum-cost spanning arborescence with edge reconstruction. |

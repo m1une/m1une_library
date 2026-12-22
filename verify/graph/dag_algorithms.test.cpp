@@ -120,6 +120,18 @@ void test_randomized() {
             }
         }
 
+        std::vector<std::pair<int, int>> queries;
+        for (int from = 0; from < n; ++from) {
+            for (int to = 0; to < n; ++to) queries.emplace_back(from, to);
+        }
+        std::shuffle(queries.begin(), queries.end(), rng);
+        auto offline = m1une::graph::offline_dag_reachability(g, queries);
+        assert(offline && offline->size() == queries.size());
+        for (int id = 0; id < int(queries.size()); ++id) {
+            auto [from, to] = queries[id];
+            assert((*offline)[id] == expected_reachability[from][to]);
+        }
+
         auto reduction = m1une::graph::dag_transitive_reduction(g);
         assert(reduction.has_value());
         assert(naive_reachability(reduction->graph) == expected_reachability);
@@ -156,6 +168,33 @@ void test_randomized() {
     }
 }
 
+void test_batches() {
+    using m1une::graph::offline_dag_reachability;
+    assert(offline_dag_reachability(Graph<int>(0), {})->empty());
+    constexpr int n = 140;
+    Graph<int> g(n);
+    for (int i = 1; i < n; ++i) g.add_directed_edge(i - 1, i);
+    g.erase_edge(g.add_directed_edge(n - 1, 0));
+    const auto expected = naive_reachability(g);
+    for (int count : {1, 63, 64, 65, 128, 129}) {
+        for (bool reverse : {false, true}) {
+            std::vector<std::pair<int, int>> queries;
+            for (int i = 0; i < n; ++i) {
+                int a = (i * 11) % count, b = n - 1 - i;
+                if (reverse) std::swap(a, b);
+                queries.emplace_back(a, b);
+                queries.emplace_back(a, b);
+            }
+            auto result = offline_dag_reachability(g, queries);
+            assert(result && result->size() == queries.size());
+            for (int i = 0; i < int(queries.size()); ++i) {
+                auto [a, b] = queries[i];
+                assert((*result)[i] == expected[a][b]);
+            }
+        }
+    }
+}
+
 void test_cycle_rejection() {
     Graph<int> g(3);
     g.add_directed_edge(0, 1);
@@ -164,6 +203,7 @@ void test_cycle_rejection() {
     assert(!m1une::graph::dag_longest_path(g, 0));
     assert(!m1une::graph::dag_path_count(g, 0));
     assert(!m1une::graph::dag_reachability(g));
+    assert(!m1une::graph::offline_dag_reachability(g, {}));
     assert(!m1une::graph::dag_transitive_reduction(g));
     assert(!m1une::graph::minimum_dag_path_cover(g));
 }
@@ -171,6 +211,7 @@ void test_cycle_rejection() {
 int main() {
     test_randomized();
     test_cycle_rejection();
+    test_batches();
 
     int vertex_count, edge_count;
     std::cin >> vertex_count >> edge_count;
@@ -180,5 +221,9 @@ int main() {
         std::cin >> from >> to;
         g.add_directed_edge(from, to);
     }
-    std::cout << !m1une::graph::is_dag(g) << '\n';
+    std::vector<std::pair<int, int>> queries;
+    for (int v = 0; v < vertex_count; ++v) queries.emplace_back(0, v);
+    const auto reachable = m1une::graph::offline_dag_reachability(g, queries);
+    if (reachable && vertex_count) assert((*reachable)[0]);
+    std::cout << !reachable << '\n';
 }

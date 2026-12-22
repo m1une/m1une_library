@@ -169,6 +169,17 @@ int main() {
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 
+    const m1une::string::PalindromeLexicographicalOrder<> literals("ababa");
+    assert(literals.contains("aba") && !literals.contains("ab") && !literals.contains(""));
+    assert(literals.find("aba") == literals.find(std::string("aba")));
+    assert(literals.order_of_palindrome("aba") == literals.order_of_palindrome(std::string("aba")));
+    const char buffer[] = {'a', 'b', 'a'};
+    assert(literals.contains(buffer));
+    const m1une::string::PalindromeLexicographicalOrder<std::string, 2, 0> binary(
+        std::string("\1\0\1", 3)
+    );
+    assert(binary.contains("\1\0\1"));
+
     fixed_tests();
     exhaustive_tests();
     randomized_tests();

@@ -1,5 +1,8 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
 
+#include <limits>
+#include <vector>
+#include "../../ds/segtree/lazy_segtree.hpp"
 #include <cassert>
 #include <iostream>
 #include <random>
@@ -19,8 +22,8 @@
 #include "../../acted_monoid/range_affine_range_sum.hpp"
 #include "../../acted_monoid/range_affine_range_sum_of_squares.hpp"
 #include "../../acted_monoid/range_ap_add_range_sum.hpp"
-#include "../../acted_monoid/range_ap_update_range_min_max.hpp"
 #include "../../acted_monoid/range_ap_update_range_sum.hpp"
+#include "../../acted_monoid/range_ap_update_range_min_max.hpp"
 #include "../../acted_monoid/range_bitwise_and_or_xor_range_sum.hpp"
 #include "../../acted_monoid/range_flip_range_binary_inversion.hpp"
 #include "../../acted_monoid/range_flip_range_sum.hpp"
@@ -345,7 +348,24 @@ void test_large_counts() {
 
 }  // namespace
 
+template <class A>
+void test_min_max_identity() {
+    const int high = std::numeric_limits<int>::max();
+    m1une::ds::LazySegtree<A> tree(std::vector<int>{high, 3});
+    const std::pair<int, int> assign{0, 7};
+    tree.apply(0, 2, assign);
+    assert(tree.all_prod().max_val == 7);
+    assert(tree.get(0).min_val == 7 && tree.get(1).max_val == 7);
+    assert(A::mapping(assign, A::id()).max_val == A::id().max_val);
+    // An update can also produce the numeric minimum identity.
+    tree.apply(0, 2, std::pair<int, int>{0, high});
+    tree.apply(0, 2, assign);
+    assert(tree.all_prod().min_val == 7 && tree.get(0).max_val == 7);
+}
+
 int main() {
+    test_min_max_identity<m1une::acted_monoid::RangeAffineRangeMinMax<int>>();
+    test_min_max_identity<m1une::acted_monoid::RangeApUpdateRangeMinMax<int>>();
     test_laws();
     test_large_counts();
     int a, b;

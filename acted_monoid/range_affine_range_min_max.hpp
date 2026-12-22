@@ -36,7 +36,7 @@ struct RangeAffineRangeMinMax {
     }
 
     static constexpr value_type mapping(const operator_type& f, const value_type& x) {
-        if (x.min_val == MinId) return x;
+        if (x.min_val == MinId && x.max_val == MaxId) return x;
 
         T v1 = f.first * x.min_val + f.second;
         T v2 = f.first * x.max_val + f.second;

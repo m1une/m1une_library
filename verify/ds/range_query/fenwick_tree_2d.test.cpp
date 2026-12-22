@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/point_add_rectangle_sum"
 
+#include <limits>
 #include "../../../ds/range_query/fenwick_tree_2d.hpp"
 
 #include <cassert>
@@ -114,7 +115,23 @@ struct Query {
 
 }  // namespace
 
+template <class T>
+void test_cancellation() {
+    using Tree = m1une::ds::FenwickTree2D<T>;
+    const T hi = std::numeric_limits<T>::max();
+    std::vector<typename Tree::weighted_point_type> points;
+    points.emplace_back(0, 0, -hi);
+    points.emplace_back(0, 1, hi);
+    points.emplace_back(1, 1, hi);
+    Tree tree(points);
+    assert(tree.sum(1, 2, 1, 2) == hi);
+    tree.add(0, 0, hi);
+    assert(tree.sum(1, 2, 1, 2) == hi && tree.sum(0, 1, 1, 2) == hi);
+}
+
 int main() {
+    test_cancellation<int>();
+    test_cancellation<long long>();
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

@@ -13,6 +13,17 @@ case "${1:-sanitize}" in
             "${compiler[@]}" "verify/$1.test.cpp" -o "$work/test"
             "$work/test" <<< "$2"
         }
+        check_case algo/offline/parallel_binary_search '3 1 7 1 3 0 3 1'
+        check_case monoid/commutative_flags '1 2'
+        check_case graph/cow_game '2 1 0 1 0 1 7'
+        check_case graph/graph_algorithms '1 2'
+        check_case graph/dag_algorithms '2 1 0 1'
+        check_case ds/range_query/fenwick_tree_2d '1 0 0 0 1'
+        check_case string/lyndon_factorization 'banana'
+        check_case string/minimum_rotation '1 2'
+        check_case string/palindrome_lexicographical_order 'aba'
+        check_case string/prefix_substring_lcs '1 abc bca 2 0 2'
+        check_case utilities/bitstring '13'
         check_case algo/dp/knapsack '1 7 1 7'
         check_case algo/dp/zero_one_knapsack '1 1 7 1'
         check_case algo/dp/bounded_knapsack '1 1 7 1 1'

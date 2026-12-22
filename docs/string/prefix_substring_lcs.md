@@ -13,9 +13,12 @@ The structure uses a seaweed permutation for semi-local LCS and processes the
 queries offline. It stores copies of both input sequences. Each sequence must
 provide `size()` and `operator[]`, and `first[i] == second[j]` must be valid.
 
-Let $N$ = `first.size()`, $M$ = `second.size()`, $Q$ be the number of queries, and
-$A$ be the number of distinct positive prefix lengths that have a nonempty
-substring query.
+Let $N$ and $M$ be the sequence lengths and $Q$ the number of queries.
+Ignore queries with an empty prefix or substring when defining the working
+range. Let $P$ be the longest remaining prefix, $A$ the number of distinct
+remaining prefix lengths and $W$ the length of the smallest interval covering
+all remaining substrings. For example, a single query `(100, 9500, 9600)`
+uses $P=W=100$ regardless of the lengths of the unused tails.
 
 ## Methods
 
@@ -29,11 +32,12 @@ substring query.
 | `void reserve(int query_capacity)` | Reserves storage for queries. | $O(Q)$ worst case |
 | `void clear()` | Removes all queries while preserving the two sequences. | $O(Q)$ |
 | `int add_query(int a, int b, int c)` | Records `LCS(first[0..a), second[b..c))` and returns its insertion-order ID. | Amortized $O(1)$ |
-| `std::vector<int> calculate() const` | Returns all recorded answers in insertion order. | $O(NM + (AM + Q) \log M)$ |
+| `std::vector<int> calculate() const` | Returns all recorded answers in insertion order. | $O(PW + (AW+Q)\log(W+2))$ |
 
-`calculate()` uses $O(N + M + Q)$ auxiliary memory. Its worst-case time is
-$O((NM + Q) \log M)$. It does not mutate the object, so it may be called more
-than once. An empty prefix or empty substring has answer zero.
+`calculate()` uses $O(P + W + Q)$ auxiliary memory. It does not mutate
+the object, so it may be called repeatedly. An empty prefix or empty
+substring has answer zero. If all queries are empty, the method returns
+in $O(1+Q)$ time without comparing symbols.
 
 Indices are zero-based and substring ranges are half-open. A query must satisfy
 `0 <= a <= N` and `0 <= b <= c <= M`.
