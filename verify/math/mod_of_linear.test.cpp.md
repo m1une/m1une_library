@@ -25,10 +25,11 @@ data:
     - https://judge.yosupo.jp/problem/min_of_mod_of_linear
   bundledCode: "#line 1 \"verify/math/mod_of_linear.test.cpp\"\n#define PROBLEM \"\
     https://judge.yosupo.jp/problem/min_of_mod_of_linear\"\n\n#line 1 \"math/mod_of_linear.hpp\"\
-    \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n\n#line\
-    \ 1 \"math/generalized_floor_sum.hpp\"\n\n\n\n#include <array>\n#line 7 \"math/generalized_floor_sum.hpp\"\
-    \n#include <type_traits>\n#include <utility>\n\nnamespace m1une {\nnamespace math\
-    \ {\n\ntemplate <class T, int MaxPower, int MaxFloorPower>\nusing GeneralizedFloorSumTable\
+    \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n#include\
+    \ <numeric>\n#include <optional>\n#include <vector>\n\n#line 1 \"math/generalized_floor_sum.hpp\"\
+    \n\n\n\n#include <array>\n#line 7 \"math/generalized_floor_sum.hpp\"\n#include\
+    \ <type_traits>\n#include <utility>\n\nnamespace m1une {\nnamespace math {\n\n\
+    template <class T, int MaxPower, int MaxFloorPower>\nusing GeneralizedFloorSumTable\
     \ =\n    std::array<std::array<T, MaxFloorPower + 1>, MaxPower + 1>;\n\nnamespace\
     \ generalized_floor_sum_detail {\n\nusing SignedWide = __int128_t;\nusing UnsignedWide\
     \ = __uint128_t;\n\ntemplate <class T>\nT from_wide(SignedWide value) {\n    bool\
@@ -160,16 +161,16 @@ data:
     \ Power, FloorPower>(n, mod, a, b)\n        [Power][FloorPower];\n}\n\n}  // namespace\
     \ math\n}  // namespace m1une\n\n\n#line 1 \"math/number_theory.hpp\"\n\n\n\n\
     #line 6 \"math/number_theory.hpp\"\n#include <limits>\n#include <tuple>\n#line\
-    \ 9 \"math/number_theory.hpp\"\n#include <vector>\n\nnamespace m1une {\nnamespace\
-    \ math {\n\nnamespace internal {\n\ninline long long safe_mod(long long x, long\
-    \ long mod) {\n    x %= mod;\n    if (x < 0) x += mod;\n    return x;\n}\n\ninline\
-    \ unsigned __int128 floor_sum_unsigned(unsigned long long n, unsigned long long\
-    \ mod, unsigned long long a,\n                                            unsigned\
-    \ long long b) {\n    unsigned __int128 answer = 0;\n    while (true) {\n    \
-    \    if (a >= mod) {\n            answer += static_cast<unsigned __int128>(n)\
-    \ * (n - 1) / 2 * (a / mod);\n            a %= mod;\n        }\n        if (b\
-    \ >= mod) {\n            answer += static_cast<unsigned __int128>(n) * (b / mod);\n\
-    \            b %= mod;\n        }\n\n        const unsigned __int128 y_max = static_cast<unsigned\
+    \ 10 \"math/number_theory.hpp\"\n\nnamespace m1une {\nnamespace math {\n\nnamespace\
+    \ internal {\n\ninline long long safe_mod(long long x, long long mod) {\n    x\
+    \ %= mod;\n    if (x < 0) x += mod;\n    return x;\n}\n\ninline unsigned __int128\
+    \ floor_sum_unsigned(unsigned long long n, unsigned long long mod, unsigned long\
+    \ long a,\n                                            unsigned long long b) {\n\
+    \    unsigned __int128 answer = 0;\n    while (true) {\n        if (a >= mod)\
+    \ {\n            answer += static_cast<unsigned __int128>(n) * (n - 1) / 2 * (a\
+    \ / mod);\n            a %= mod;\n        }\n        if (b >= mod) {\n       \
+    \     answer += static_cast<unsigned __int128>(n) * (b / mod);\n            b\
+    \ %= mod;\n        }\n\n        const unsigned __int128 y_max = static_cast<unsigned\
     \ __int128>(a) * n + b;\n        if (y_max < mod) break;\n        n = static_cast<unsigned\
     \ long long>(y_max / mod);\n        b = static_cast<unsigned long long>(y_max\
     \ % mod);\n        unsigned long long tmp = mod;\n        mod = a;\n        a\
@@ -247,7 +248,7 @@ data:
     \ long long>(normalized_b));\n\n    assert(answer >= std::numeric_limits<long\
     \ long>::min());\n    assert(answer <= std::numeric_limits<long long>::max());\n\
     \    return static_cast<long long>(answer);\n}\n\n}  // namespace math\n}  //\
-    \ namespace m1une\n\n\n#line 10 \"math/mod_of_linear.hpp\"\n\nnamespace m1une::math\
+    \ namespace m1une\n\n\n#line 13 \"math/mod_of_linear.hpp\"\n\nnamespace m1une::math\
     \ {\n\nnamespace mod_of_linear_detail {\n\n// a and b are canonical residues.\
     \ For each positive quotient q, the first\n// term in its block has remainder\
     \ (b - q * m) mod a. Visit the quotients\n// in descending order to get step m\
@@ -257,17 +258,20 @@ data:
     \   if (end < m) break;\n        n = static_cast<long long>(end / m);\n      \
     \  b = static_cast<long long>(end % m) % a;\n        best = std::min(best, b);\n\
     \        const long long next = m % a;\n        m = a;\n        a = next;\n  \
-    \  }\n    return best;\n}\n\n// Reachable residues have the form b % g + j*g.\
-    \ Their earliest indices\n// form another modular progression, this time modulo\
-    \ the period m/g.\ninline long long first(long long n, long long m, long long\
-    \ a, long long b,\n                       long long l, long long r) {\n    if\
-    \ (n == 0 || l == r) return -1;\n    if (l <= b && b < r) return 0;\n    const\
-    \ auto [g, inv] = inv_gcd(a, m);\n    auto below = [&](long long x) { return x\
-    \ / g + (x % g > b % g); };\n    const long long lo = below(l), hi = below(r);\n\
-    \    if (lo == hi) return -1;\n    const long long period = m / g;\n    const\
-    \ auto start = static_cast<long long>(__int128_t(lo - b / g) * inv % period);\n\
-    \    const long long i = minimum(hi - lo, period, inv, internal::safe_mod(start,\
-    \ period));\n    return i < n ? i : -1;\n}\n\n}  // namespace mod_of_linear_detail\n\
+    \  }\n    return best;\n}\n\n// All indices hitting [l, r) in one period form\
+    \ a modular progression\n// when listed in order of residue, not necessarily in\
+    \ order of index.\nstruct Hits {\n    long long count, period, step, start;\n\
+    };\n\ninline Hits hits(long long m, long long a, long long b, long long l, long\
+    \ long r) {\n    const auto [g, inv] = inv_gcd(a, m);\n    auto below = [&](long\
+    \ long x) { return x / g + (x % g > b % g); };\n    const long long lo = below(l),\
+    \ hi = below(r);\n    const long long period = m / g;\n    const auto start =\
+    \ static_cast<long long>(__int128_t(lo - b / g) * inv % period);\n    return {hi\
+    \ - lo, period, inv, internal::safe_mod(start, period)};\n}\n\ninline long long\
+    \ first(long long n, long long m, long long a, long long b,\n                \
+    \       long long l, long long r) {\n    if (n == 0 || l == r) return -1;\n  \
+    \  if (l <= b && b < r) return 0;\n    const auto h = hits(m, a, b, l, r);\n \
+    \   if (!h.count) return -1;\n    const long long i = minimum(h.count, h.period,\
+    \ h.step, h.start);\n    return i < n ? i : -1;\n}\n\n}  // namespace mod_of_linear_detail\n\
     \n// All functions use indices 0 <= i < n and least nonnegative residues.\ninline\
     \ long long min_of_mod_of_linear(long long n, long long m, long long a, long long\
     \ b) {\n    assert(n > 0 && m > 0);\n    return mod_of_linear_detail::minimum(n,\
@@ -304,50 +308,185 @@ data:
     \ m)) + m;\n    // Shifting by m-x adds one to the quotient exactly for residues\
     \ >= x.\n    return static_cast<long long>(internal::floor_sum_unsigned(n, m,\
     \ a, base - l)\n                                - internal::floor_sum_unsigned(n,\
-    \ m, a, base - r));\n}\n\ninline long long kth_smallest_mod_of_linear(long long\
-    \ n, long long m, long long a, long long b,\n                                \
-    \            long long k) {\n    assert(m > 0 && 0 <= k && k < n);\n    a = internal::safe_mod(a,\
-    \ m);\n    b = internal::safe_mod(b, m);\n    const auto base = internal::floor_sum_unsigned(n,\
+    \ m, a, base - r));\n}\n\ninline long long count_distinct_mod_of_linear(long long\
+    \ n, long long m, long long a, long long /*b*/) {\n    assert(n >= 0 && m > 0);\n\
+    \    return std::min(n, m / std::gcd(internal::safe_mod(a, m), m));\n}\n\ninline\
+    \ long long count_distinct_mod_of_linear(long long n, long long m, long long a,\
+    \ long long b,\n                                              long long l, long\
+    \ long r) {\n    const long long len = count_distinct_mod_of_linear(n, m, a, b);\n\
+    \    return count_mod_of_linear(len, m, a, b, l, r);\n}\n\ninline long long frequency_mod_of_linear(long\
+    \ long n, long long m, long long a,\n                                        \
+    \ long long b, long long x) {\n    assert(n >= 0 && m > 0 && 0 <= x && x < m);\n\
+    \    if (!n) return 0;\n    const auto h = mod_of_linear_detail::hits(m, a, internal::safe_mod(b,\
+    \ m), x, x + 1);\n    return !h.count || n <= h.start ? 0 : 1 + (n - 1 - h.start)\
+    \ / h.period;\n}\n\ninline long long kth_smallest_mod_of_linear(long long n, long\
+    \ long m, long long a, long long b,\n                                        \
+    \    long long k) {\n    assert(m > 0 && 0 <= k && k < n);\n    a = internal::safe_mod(a,\
+    \ m);\n    b = internal::safe_mod(b, m);\n    if (a == 0 || n == 1) return b;\n\
+    \    if (k == 0) return mod_of_linear_detail::minimum(n, m, a, b);\n    if (k\
+    \ == n - 1) return max_of_mod_of_linear(n, m, a, b);\n    const auto base = internal::floor_sum_unsigned(n,\
     \ m, a, b);\n    long long lo = 0, hi = m - 1;\n    while (lo < hi) {\n      \
     \  const long long mid = lo + (hi - lo) / 2;\n        const auto shift = static_cast<unsigned\
     \ long long>(b) + (m - 1 - mid);\n        const auto greater = internal::floor_sum_unsigned(n,\
     \ m, a, shift) - base;\n        if (greater < __uint128_t(n - k)) hi = mid;\n\
-    \        else lo = mid + 1;\n    }\n    return lo;\n}\n\n// Sum residues in the\
-    \ value interval [l, r), with multiplicity.\ninline __int128_t range_sum_mod_of_linear(long\
+    \        else lo = mid + 1;\n    }\n    return lo;\n}\n\n// Select by index among\
+    \ matches, with k counted from zero.\ninline long long kth_index_mod_of_linear(long\
     \ long n, long long m, long long a, long long b,\n                           \
-    \               long long l, long long r) {\n    assert(n >= 0 && m > 0 && 0 <=\
-    \ l && l <= r && r <= m);\n    if (!n || l == r) return 0;\n    if (l == 0 &&\
-    \ r == m) return sum_of_mod_of_linear(n, m, a, b);\n    a = internal::safe_mod(a,\
-    \ m);\n    b = internal::safe_mod(b, m);\n    // Write ai+b = mq+y. The two floors\
-    \ differ only for l <= y < r,\n    // where they are q and q-1. The difference\
-    \ of their squares is 2q-1.\n    using U = __uint128_t;\n    const auto left =\
-    \ generalized_floor_sum_table<U, 1, 2>(n, m, a, b - l);\n    const auto right\
-    \ = generalized_floor_sum_table<U, 1, 2>(n, m, a, b - r);\n    const U count =\
-    \ left[0][1] - right[0][1];\n    const U indices = left[1][1] - right[1][1];\n\
-    \    // Take differences modulo 2^128 before dividing. Since 0 <= q <= i,\n  \
-    \  // twice the selected quotient sum fits exactly, even if the moments wrap.\n\
-    \    const U quotients = (left[0][2] - right[0][2] + count) / 2;\n    return __int128_t(a\
-    \ * indices + b * count - m * quotients);\n}\n\ninline __int128_t sum_k_smallest_mod_of_linear(long\
+    \             long long l, long long r, long long k) {\n    assert(n >= 0 && m\
+    \ > 0 && 0 <= l && l <= r && r <= m && k >= 0);\n    if (k >= n || l == r) return\
+    \ -1;\n    if (l == 0 && r == m) return k;\n    if (!k) return first_mod_of_linear(n,\
+    \ m, a, b, l, r);\n    const auto h = mod_of_linear_detail::hits(m, a, internal::safe_mod(b,\
+    \ m), l, r);\n    if (!h.count) return -1;\n    const __int128_t offset = __int128_t(k\
+    \ / h.count) * h.period;\n    if (offset >= n) return -1;\n    const long long\
+    \ pos = kth_smallest_mod_of_linear(\n        h.count, h.period, h.step, h.start,\
+    \ k % h.count);\n    return offset + pos < n ? static_cast<long long>(offset +\
+    \ pos) : -1;\n}\n\nstruct ModOfLinearStats {\n    long long count;\n    __int128_t\
+    \ sum, index_sum;\n};\n\ninline ModOfLinearStats range_stats_mod_of_linear(long\
+    \ long n, long long m, long long a,\n                                        \
+    \          long long b, long long l, long long r) {\n    assert(n >= 0 && m >\
+    \ 0 && 0 <= l && l <= r && r <= m);\n    if (!n || l == r) return {};\n    if\
+    \ (l == 0 && r == m) {\n        return {n, sum_of_mod_of_linear(n, m, a, b), __int128_t(n)\
+    \ * (n - 1) / 2};\n    }\n    a = internal::safe_mod(a, m);\n    b = internal::safe_mod(b,\
+    \ m);\n    // Write ai+b = mq+y. The two floors differ only for l <= y < r,\n\
+    \    // where they are q and q-1. The difference of their squares is 2q-1.\n \
+    \   using U = __uint128_t;\n    const auto left = generalized_floor_sum_table<U,\
+    \ 1, 2>(n, m, a, b - l);\n    const auto right = generalized_floor_sum_table<U,\
+    \ 1, 2>(n, m, a, b - r);\n    const U count = left[0][1] - right[0][1];\n    const\
+    \ U indices = left[1][1] - right[1][1];\n    // Take differences modulo 2^128\
+    \ before dividing. Since 0 <= q <= i,\n    // twice the selected quotient sum\
+    \ fits exactly, even if the moments wrap.\n    const U quotients = (left[0][2]\
+    \ - right[0][2] + count) / 2;\n    return {static_cast<long long>(count), __int128_t(a\
+    \ * indices + b * count - m * quotients),\n            __int128_t(indices)};\n\
+    }\n\ninline __int128_t range_sum_mod_of_linear(long long n, long long m, long\
+    \ long a, long long b,\n                                          long long l,\
+    \ long long r) {\n    return range_stats_mod_of_linear(n, m, a, b, l, r).sum;\n\
+    }\n\ninline __int128_t inversion_count_mod_of_linear(long long n, long long m,\
+    \ long long a, long long b) {\n    assert(n >= 0 && m > 0);\n    a = internal::safe_mod(a,\
+    \ m);\n    if (n <= 1 || !a) return 0;\n    b = internal::safe_mod(b, m);\n  \
+    \  // For i < j, the carry q(j)-q(i)-floor(a*(j-i)/m) is exactly [y_i > y_j].\n\
+    \    // Sum by endpoint and by distance. Only the final count needs to fit.\n\
+    \    using U = __uint128_t;\n    const auto q = generalized_floor_sum_table<U,\
+    \ 1, 1>(n, m, a, b);\n    const auto d = b ? generalized_floor_sum_table<U, 1,\
+    \ 1>(n, m, a, 0LL) : q;\n    return __int128_t(2 * q[1][1] - (n - 1) * q[0][1]\
+    \ - n * d[0][1] + d[1][1]);\n}\n\ninline __int128_t sum_k_smallest_mod_of_linear(long\
     \ long n, long long m, long long a,\n                                        \
     \       long long b, long long k) {\n    assert(m > 0 && 0 <= k && k <= n);\n\
     \    if (!k) return 0;\n    if (k == n) return sum_of_mod_of_linear(n, m, a, b);\n\
     \    const long long x = kth_smallest_mod_of_linear(n, m, a, b, k - 1);\n    const\
-    \ long long below = count_mod_of_linear(n, m, a, b, 0, x);\n    return range_sum_mod_of_linear(n,\
-    \ m, a, b, 0, x) + __int128_t(x) * (k - below);\n}\n\ninline __int128_t sum_k_largest_mod_of_linear(long\
+    \ auto below = range_stats_mod_of_linear(n, m, a, b, 0, x);\n    return below.sum\
+    \ + __int128_t(x) * (k - below.count);\n}\n\ninline __int128_t sum_k_largest_mod_of_linear(long\
     \ long n, long long m, long long a,\n                                        \
     \      long long b, long long k) {\n    assert(m > 0 && 0 <= k && k <= n);\n \
     \   if (!k) return 0;\n    return sum_of_mod_of_linear(n, m, a, b) - sum_k_smallest_mod_of_linear(n,\
-    \ m, a, b, n - k);\n}\n\n}  // namespace m1une::math\n\n\n#line 1 \"utilities/fast_io.hpp\"\
-    \n\n\n\n#line 6 \"utilities/fast_io.hpp\"\n#include <cerrno>\n#include <charconv>\n\
-    #include <cstddef>\n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\
-    \n#include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
-    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
-    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
-    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
-    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
-    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
-    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
-    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ m, a, b, n - k);\n}\n\n// A run represents (index + t*index_step, value + t*value_step),\
+    \ 0 <= t < count.\nstruct ModOfLinearRun {\n    long long index, value, index_step,\
+    \ value_step, count;\n};\n\nnamespace mod_of_linear_detail {\n\n// After a record\
+    \ at i of value x, the next improvement needs a step\n// (time, change) with -x\
+    \ <= change < 0. The two steps (p, up), (q, -down)\n// generate all possible steps,\
+    \ with p*down + q*up = m. When down > x,\n// any improving step must combine both\
+    \ with positive coefficients.\n// Batch Euclidean subtractions, stopping as soon\
+    \ as down <= x.\ntemplate <class F>\nvoid for_each_drop(long long n, long long\
+    \ m, long long a, long long x, F emit) {\n    long long p = 1, q = 1, up = a,\
+    \ down = m - a;\n    long long i = 0;\n    while (up && down && x && q < n - i)\
+    \ {\n        if (down <= x) {\n            // Repeat the earliest feasible drop\
+    \ until it can no longer fit.\n            const long long count = std::min(x\
+    \ / down, (n - 1 - i) / q);\n            emit(i, x, q, down, count);\n       \
+    \     i += count * q;\n            x -= count * down;\n        } else if (up >=\
+    \ down) {\n            p += (up / down) * q;\n            up %= down;\n      \
+    \  } else {\n            const long long steps = std::min(down / up, 1 + (down\
+    \ - x - 1) / up);\n            q += steps * p;\n            down -= steps * up;\n\
+    \        }\n    }\n}\n\ninline std::vector<ModOfLinearRun> records(long long n,\
+    \ long long m, long long a,\n                                           long long\
+    \ b, bool maxima) {\n    if (!n) return {};\n    std::vector<ModOfLinearRun> result;\n\
+    \    // Reflect maxima into minima. The first run includes index zero.\n    for_each_drop(n,\
+    \ m, maxima && a ? m - a : a, maxima ? m - 1 - b : b,\n                  [&](long\
+    \ long i, long long x, long long q, long long drop, long long count) {\n     \
+    \   const long long skip = i != 0;\n        const long long value = maxima ? m\
+    \ - 1 - x : x;\n        const long long step = maxima ? drop : -drop;\n      \
+    \  result.push_back({i + skip * q, value + skip * step, q, step, count + 1 - skip});\n\
+    \    });\n    if (result.empty()) result.push_back({0, b, 0, 0, 1});\n    return\
+    \ result;\n}\n\ninline __int128_t prefix_min_sum(long long n, long long m, long\
+    \ long a, long long b) {\n    __int128_t result = __int128_t(n) * b;\n    for_each_drop(n,\
+    \ m, a, b, [&](long long i, long long, long long q, long long drop, long long\
+    \ count) {\n        // The t-th drop reduces the sum by drop * (n - i - t*q).\n\
+    \        const __int128_t twice_average = __int128_t(2) * (n - i) - __int128_t(count\
+    \ + 1) * q;\n        result -= __int128_t(drop) * count * twice_average / 2;\n\
+    \    });\n    return result;\n}\n\n}  // namespace mod_of_linear_detail\n\ninline\
+    \ std::vector<ModOfLinearRun> prefix_minima_mod_of_linear(long long n, long long\
+    \ m,\n                                                              long long\
+    \ a, long long b) {\n    assert(n >= 0 && m > 0);\n    return mod_of_linear_detail::records(n,\
+    \ m, internal::safe_mod(a, m), internal::safe_mod(b, m), false);\n}\n\ninline\
+    \ std::vector<ModOfLinearRun> prefix_maxima_mod_of_linear(long long n, long long\
+    \ m,\n                                                              long long\
+    \ a, long long b) {\n    assert(n >= 0 && m > 0);\n    return mod_of_linear_detail::records(n,\
+    \ m, internal::safe_mod(a, m), internal::safe_mod(b, m), true);\n}\n\n// A constant-size\
+    \ view of y[i] = (a*i + b) mod m, with local indices in [0, n).\nclass ModOfLinear\
+    \ {\n    long long _n, _m, _a, _b;\n\n    long long term(long long i) const {\n\
+    \        return static_cast<long long>((__int128_t(_a) * i + _b) % _m);\n    }\n\
+    \n   public:\n    ModOfLinear(long long n, long long m, long long a, long long\
+    \ b) : _n(n), _m(m) {\n        assert(n >= 0 && m > 0);\n        _a = internal::safe_mod(a,\
+    \ m);\n        _b = internal::safe_mod(b, m);\n    }\n\n    long long size() const\
+    \ { return _n; }\n    long long modulus() const { return _m; }\n    long long\
+    \ period() const { return _m / std::gcd(_a, _m); }\n\n    long long operator[](long\
+    \ long i) const {\n        assert(0 <= i && i < _n);\n        return term(i);\n\
+    \    }\n\n    ModOfLinear slice(long long l, long long r) const {\n        assert(0\
+    \ <= l && l <= r && r <= _n);\n        return ModOfLinear(r - l, _m, _a, term(l));\n\
+    \    }\n\n    long long min() const {\n        assert(_n > 0);\n        return\
+    \ mod_of_linear_detail::minimum(_n, _m, _a, _b);\n    }\n    long long max() const\
+    \ { return max_of_mod_of_linear(_n, _m, _a, _b); }\n    long long argmin() const\
+    \ { return argmin_of_mod_of_linear(_n, _m, _a, _b); }\n    long long argmax()\
+    \ const { return argmax_of_mod_of_linear(_n, _m, _a, _b); }\n\n    long long distinct_count()\
+    \ const { return count_distinct_mod_of_linear(_n, _m, _a, _b); }\n    long long\
+    \ distinct_count(long long l, long long r) const {\n        return count_distinct_mod_of_linear(_n,\
+    \ _m, _a, _b, l, r);\n    }\n    long long frequency(long long x) const {\n  \
+    \      return frequency_mod_of_linear(_n, _m, _a, _b, x);\n    }\n    long long\
+    \ count(long long l, long long r) const {\n        return count_mod_of_linear(_n,\
+    \ _m, _a, _b, l, r);\n    }\n    long long first(long long l, long long r) const\
+    \ {\n        return first_mod_of_linear(_n, _m, _a, _b, l, r);\n    }\n    long\
+    \ long last(long long l, long long r) const {\n        return last_mod_of_linear(_n,\
+    \ _m, _a, _b, l, r);\n    }\n    long long kth_index(long long l, long long r,\
+    \ long long k) const {\n        return kth_index_mod_of_linear(_n, _m, _a, _b,\
+    \ l, r, k);\n    }\n\n    // Rotating residues by -x puts the two neighbors at\
+    \ opposite ends.\n    std::optional<long long> next_value(long long x) const {\n\
+    \        assert(0 <= x && x <= _m);\n        if (!_n || x == _m) return std::nullopt;\n\
+    \        const long long d = min_of_mod_of_linear(_n, _m, _a, _b - x);\n     \
+    \   if (d >= _m - x) return std::nullopt;\n        return x + d;\n    }\n    std::optional<long\
+    \ long> prev_value(long long x) const {\n        assert(0 <= x && x <= _m);\n\
+    \        if (!_n || x == 0) return std::nullopt;\n        const long long d =\
+    \ max_of_mod_of_linear(_n, _m, _a, _b - x);\n        if (d < _m - x) return std::nullopt;\n\
+    \        return d - (_m - x);\n    }\n\n    long long kth_smallest(long long k)\
+    \ const {\n        return kth_smallest_mod_of_linear(_n, _m, _a, _b, k);\n   \
+    \ }\n    long long kth_largest(long long k) const {\n        assert(0 <= k &&\
+    \ k < _n);\n        return kth_smallest(_n - 1 - k);\n    }\n    // The k-th index\
+    \ after sorting by (value, index).\n    long long kth_smallest_index(long long\
+    \ k) const {\n        const long long x = kth_smallest(k);\n        return kth_index(x,\
+    \ x + 1, k - count(0, x));\n    }\n\n    __int128_t sum() const { return sum_of_mod_of_linear(_n,\
+    \ _m, _a, _b); }\n    __int128_t sum(long long l, long long r) const { return\
+    \ stats(l, r).sum; }\n    ModOfLinearStats stats(long long l, long long r) const\
+    \ {\n        return range_stats_mod_of_linear(_n, _m, _a, _b, l, r);\n    }\n\
+    \    __int128_t sum_k_smallest(long long k) const {\n        return sum_k_smallest_mod_of_linear(_n,\
+    \ _m, _a, _b, k);\n    }\n    __int128_t sum_k_largest(long long k) const {\n\
+    \        return sum_k_largest_mod_of_linear(_n, _m, _a, _b, k);\n    }\n    __int128_t\
+    \ inversion_count() const {\n        return inversion_count_mod_of_linear(_n,\
+    \ _m, _a, _b);\n    }\n\n    std::vector<ModOfLinearRun> prefix_minima() const\
+    \ {\n        return mod_of_linear_detail::records(_n, _m, _a, _b, false);\n  \
+    \  }\n    std::vector<ModOfLinearRun> prefix_maxima() const {\n        return\
+    \ mod_of_linear_detail::records(_n, _m, _a, _b, true);\n    }\n    __int128_t\
+    \ sum_prefix_min() const {\n        return mod_of_linear_detail::prefix_min_sum(_n,\
+    \ _m, _a, _b);\n    }\n    __int128_t sum_prefix_max() const {\n        return\
+    \ __int128_t(_n) * (_m - 1) -\n               mod_of_linear_detail::prefix_min_sum(_n,\
+    \ _m, _a ? _m - _a : 0, _m - 1 - _b);\n    }\n};\n\n}  // namespace m1une::math\n\
+    \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\
+    \n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include <cstdio>\n\
+    #include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#include\
+    \ <iterator>\n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
+    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
+    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
+    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
+    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
+    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
+    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
+    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
     \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
     \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
@@ -590,102 +729,304 @@ data:
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
     \ m1une\n\n\n#line 5 \"verify/math/mod_of_linear.test.cpp\"\n\n#line 8 \"verify/math/mod_of_linear.test.cpp\"\
-    \n#include <climits>\n#include <random>\n#line 11 \"verify/math/mod_of_linear.test.cpp\"\
-    \n\nusing namespace m1une::math;\nusing ll = long long;\n\nvoid check(int n, ll\
-    \ m, ll a, ll b, ll l, ll r) {\n    std::vector<ll> values;\n    __int128_t sum\
-    \ = 0, selected = 0;\n    int count = 0, first = -1, last = -1;\n    for (int\
-    \ i = 0; i < n; ++i) {\n        ll x = (__int128_t(i) * a + b) % m;\n        if\
-    \ (x < 0) x += m;\n        values.push_back(x);\n        sum += x;\n        if\
-    \ (l <= x && x < r) {\n            ++count;\n            selected += x;\n    \
-    \        if (first == -1) first = i;\n            last = i;\n        }\n    }\n\
-    \    assert(sum_of_mod_of_linear(n, m, a, b) == sum);\n    assert(range_sum_mod_of_linear(n,\
-    \ m, a, b, l, r) == selected);\n    assert(count_mod_of_linear(n, m, a, b, l,\
-    \ r) == count);\n    assert(first_mod_of_linear(n, m, a, b, l, r) == first);\n\
-    \    assert(last_mod_of_linear(n, m, a, b, l, r) == last);\n    assert(sum_k_smallest_mod_of_linear(n,\
-    \ m, a, b, 0) == 0);\n    assert(sum_k_largest_mod_of_linear(n, m, a, b, n) ==\
-    \ sum);\n    if (!n) return;\n    auto lo = std::min_element(values.begin(), values.end());\n\
-    \    auto hi = std::max_element(values.begin(), values.end());\n    assert(min_of_mod_of_linear(n,\
-    \ m, a, b) == *lo);\n    assert(max_of_mod_of_linear(n, m, a, b) == *hi);\n  \
-    \  assert(argmin_of_mod_of_linear(n, m, a, b) == lo - values.begin());\n    assert(argmax_of_mod_of_linear(n,\
-    \ m, a, b) == hi - values.begin());\n    std::sort(values.begin(), values.end());\n\
-    \    __int128_t prefix = 0;\n    for (int k = 0; k < n; ++k) {\n        prefix\
-    \ += values[k];\n        if ((l == 0 && r == m) || k == n / 2) {\n           \
-    \ assert(sum_k_smallest_mod_of_linear(n, m, a, b, k + 1) == prefix);\n       \
-    \     assert(sum_k_largest_mod_of_linear(n, m, a, b, n - k - 1) == sum - prefix);\n\
-    \        }\n        assert(kth_smallest_mod_of_linear(n, m, a, b, k) == values[k]);\n\
-    \    }\n}\n\nvoid test_mod_of_linear() {\n    for (int m = 1; m <= 7; ++m) {\n\
-    \        for (int a = 0; a < m; ++a) for (int b = 0; b < m; ++b) {\n         \
-    \   for (int n = 0; n <= m + 2; ++n) {\n                for (int l = 0; l <= m;\
-    \ ++l) for (int r = l; r <= m; ++r) {\n                    check(n, m, a, b, l,\
-    \ r);\n                }\n            }\n        }\n    }\n    std::mt19937_64\
-    \ rng(213);\n    for (int t = 0; t < 300; ++t) {\n        const ll m = t % 2 ?\
-    \ ll(rng() % LLONG_MAX) + 1 : ll(rng() % 100 + 1);\n        ll l = rng() % m,\
-    \ r = rng() % m;\n        if (l > r) std::swap(l, r);\n        check(rng() % 20,\
-    \ m, ll(rng()), ll(rng()), l, r + 1);\n    }\n    const ll m = LLONG_MAX;\n  \
-    \  check(29, m, LLONG_MIN, LLONG_MIN, 0, m);\n    check(10, m, 0, LLONG_MIN, m\
-    \ - 1, m);\n    check(30, m - 1, LLONG_MIN, LLONG_MAX, 1, m - 2);\n    // One\
-    \ full descending period. The unreduced arithmetic sum exceeds 128 bits.\n   \
-    \ assert(sum_of_mod_of_linear(m, m, -1, -1) == __int128_t(m) * (m - 1) / 2);\n\
+    \n#include <climits>\n#line 11 \"verify/math/mod_of_linear.test.cpp\"\n#include\
+    \ <random>\n#line 14 \"verify/math/mod_of_linear.test.cpp\"\n\nusing namespace\
+    \ m1une::math;\nusing ll = long long;\n\nvoid check(int n, ll m, ll a, ll b, ll\
+    \ l, ll r) {\n    std::vector<ll> values;\n    const ModOfLinear seq(n, m, a,\
+    \ b);\n    assert(seq.size() == n && seq.modulus() == m);\n    __int128_t sum\
+    \ = 0, selected = 0, index_sum = 0;\n    std::vector<ll> distinct;\n    int count\
+    \ = 0, first = -1, last = -1;\n    for (int i = 0; i < n; ++i) {\n        ll x\
+    \ = (__int128_t(i) * a + b) % m;\n        if (x < 0) x += m;\n        assert(seq[i]\
+    \ == x);\n        values.push_back(x);\n        sum += x;\n        if (l <= x\
+    \ && x < r) {\n            assert(seq.kth_index(l, r, count) == i);\n        \
+    \    ++count;\n            index_sum += i;\n            if (std::find(distinct.begin(),\
+    \ distinct.end(), x) == distinct.end()) distinct.push_back(x);\n            selected\
+    \ += x;\n            if (first == -1) first = i;\n            last = i;\n    \
+    \    }\n    }\n    assert(seq.kth_index(l, r, count) == -1 && seq.kth_index(l,\
+    \ r, LLONG_MAX) == -1);\n    assert(seq.distinct_count(l, r) == ll(distinct.size()));\n\
+    \    assert(count_distinct_mod_of_linear(n, m, a, b, l, r) == ll(distinct.size()));\n\
+    \    assert(seq.first(l, r) == first && seq.last(l, r) == last && seq.count(l,\
+    \ r) == count);\n    const auto stats = seq.stats(l, r);\n    assert(stats.sum\
+    \ == selected && stats.index_sum == index_sum && stats.count == count);\n    assert(seq.sum()\
+    \ == sum && seq.sum(l, r) == selected);\n    assert(sum_of_mod_of_linear(n, m,\
+    \ a, b) == sum);\n    assert(range_sum_mod_of_linear(n, m, a, b, l, r) == selected);\n\
+    \    assert(count_mod_of_linear(n, m, a, b, l, r) == count);\n    assert(first_mod_of_linear(n,\
+    \ m, a, b, l, r) == first);\n    assert(last_mod_of_linear(n, m, a, b, l, r) ==\
+    \ last);\n    assert(sum_k_smallest_mod_of_linear(n, m, a, b, 0) == 0);\n    assert(sum_k_largest_mod_of_linear(n,\
+    \ m, a, b, n) == sum);\n    if (!n) return;\n    auto lo = std::min_element(values.begin(),\
+    \ values.end());\n    auto hi = std::max_element(values.begin(), values.end());\n\
+    \    assert(min_of_mod_of_linear(n, m, a, b) == *lo);\n    assert(max_of_mod_of_linear(n,\
+    \ m, a, b) == *hi);\n    assert(argmin_of_mod_of_linear(n, m, a, b) == lo - values.begin());\n\
+    \    assert(argmax_of_mod_of_linear(n, m, a, b) == hi - values.begin());\n   \
+    \ std::sort(values.begin(), values.end());\n    __int128_t prefix = 0;\n    for\
+    \ (int k = 0; k < n; ++k) {\n        prefix += values[k];\n        if ((l == 0\
+    \ && r == m) || k == n / 2) {\n            assert(sum_k_smallest_mod_of_linear(n,\
+    \ m, a, b, k + 1) == prefix);\n            assert(sum_k_largest_mod_of_linear(n,\
+    \ m, a, b, n - k - 1) == sum - prefix);\n        }\n        assert(kth_smallest_mod_of_linear(n,\
+    \ m, a, b, k) == values[k]);\n    }\n}\n\nvoid check_records(const ModOfLinear&\
+    \ seq, const std::vector<ll>& values, bool maxima) {\n    const auto runs = maxima\
+    \ ? seq.prefix_maxima() : seq.prefix_minima();\n    std::vector<std::pair<ll,\
+    \ ll>> expected, actual;\n    __int128_t sum = 0;\n    ll best = 0;\n    for (ll\
+    \ i = 0; i < seq.size(); ++i) {\n        if (!i || (maxima ? values[i] > best\
+    \ : values[i] < best)) {\n            best = values[i];\n            expected.emplace_back(i,\
+    \ best);\n        }\n        sum += best;\n    }\n    for (const auto& run : runs)\
+    \ {\n        assert(1 <= run.count && run.count <= seq.size());\n        for (ll\
+    \ i = 0; i < run.count; ++i) {\n            actual.emplace_back(run.index + i\
+    \ * run.index_step, run.value + i * run.value_step);\n        }\n    }\n    assert(actual\
+    \ == expected);\n    assert((maxima ? seq.sum_prefix_max() : seq.sum_prefix_min())\
+    \ == sum);\n}\n\nvoid check_sequence(int n, ll m, ll a, ll b) {\n    const ModOfLinear\
+    \ seq(n, m, a, b);\n    std::vector<ll> values;\n    ll inversions = 0;\n    for\
+    \ (int i = 0; i < n; ++i) {\n        ll y = (__int128_t(a) * i + b) % m;\n   \
+    \     if (y < 0) y += m;\n        for (ll x : values) inversions += x > y;\n \
+    \       values.push_back(y);\n    }\n    assert(seq.inversion_count() == inversions);\n\
+    \    check_records(seq, values, false);\n    check_records(seq, values, true);\n\
+    \    const auto minima = prefix_minima_mod_of_linear(n, m, a, b);\n    const auto\
+    \ maxima = prefix_maxima_mod_of_linear(n, m, a, b);\n    assert(minima.size()\
+    \ == seq.prefix_minima().size() && maxima.size() == seq.prefix_maxima().size());\n\
+    \n    auto view = seq.slice(n / 3, n);\n    assert(view.size() == n - n / 3 &&\
+    \ seq.slice(n, n).size() == 0);\n    for (int i = 0; i < view.size(); ++i) assert(view[i]\
+    \ == values[n / 3 + i]);\n    if (n) {\n        assert(view.argmin() == std::min_element(values.begin()\
+    \ + n / 3, values.end()) - (values.begin() + n / 3));\n        assert(seq.argmin()\
+    \ == std::min_element(values.begin(), values.end()) - values.begin());\n     \
+    \   assert(seq.argmax() == std::max_element(values.begin(), values.end()) - values.begin());\n\
+    \        assert(seq.min() == values[seq.argmin()] && seq.max() == values[seq.argmax()]);\n\
+    \    }\n\n    std::vector<int> order(n);\n    std::iota(order.begin(), order.end(),\
+    \ 0);\n    std::stable_sort(order.begin(), order.end(), [&](int i, int j) { return\
+    \ values[i] < values[j]; });\n    std::sort(values.begin(), values.end());\n \
+    \   for (int k = 0; k < n; ++k) {\n        assert(seq.kth_smallest(k) == values[k]\
+    \ && seq.kth_largest(k) == values[n - k - 1]);\n        assert(seq.kth_smallest_index(k)\
+    \ == order[k]);\n    }\n    auto check_at = [&](ll x) {\n        const auto it\
+    \ = std::lower_bound(values.begin(), values.end(), x);\n        std::optional<ll>\
+    \ prev, next;\n        if (it != values.begin()) prev = *(it - 1);\n        if\
+    \ (it != values.end()) next = *it;\n        assert(seq.prev_value(x) == prev &&\
+    \ seq.next_value(x) == next);\n        if (x < m) assert(seq.frequency(x) == std::count(values.begin(),\
+    \ values.end(), x));\n    };\n    if (m < 30) {\n        for (ll x = 0; x <= m;\
+    \ ++x) check_at(x);\n    } else {\n        for (ll x : {0LL, m / 2, m - 1, m})\
+    \ check_at(x);\n        for (ll x : values) check_at(x);\n    }\n    assert(seq.period()\
+    \ == m / std::gcd(a % m, m));\n    const ll distinct = std::unique(values.begin(),\
+    \ values.end()) - values.begin();\n    assert(seq.distinct_count() == distinct\
+    \ && count_distinct_mod_of_linear(n, m, a, b) == distinct);\n}\n\nvoid check_large(std::mt19937_64&\
+    \ rng) {\n    for (int t = 0; t < 100; ++t) {\n        const ll n = LLONG_MAX\
+    \ - ll(rng() % 1000);\n        const ll m = t % 2 ? LLONG_MAX - ll(rng() % 1000)\
+    \ : ll(rng() % 100000) + 1;\n        const ll a = ll(rng()), b = ll(rng());\n\
+    \        const ModOfLinear seq(n, m, a, b);\n        const ModOfLinear rev(n,\
+    \ m, -(a % m), seq[n - 1]);\n        const ll period = seq.period();\n       \
+    \ const __int128_t ties = __int128_t(n / period) * (n - period + n % period) /\
+    \ 2;\n        assert(seq.inversion_count() + rev.inversion_count() + ties == __int128_t(n)\
+    \ * (n - 1) / 2);\n\n        ll l = rng() % m, r = rng() % m;\n        if (l >\
+    \ r) std::swap(l, r);\n        ++r;\n        const auto stats = seq.stats(l, r);\n\
+    \        assert(stats.count == seq.count(l, r));\n        assert(stats.index_sum\
+    \ + rev.stats(l, r).index_sum == __int128_t(n - 1) * stats.count);\n        if\
+    \ (stats.count) {\n            const ll k = rng() % stats.count;\n           \
+    \ const ll pos = seq.kth_index(l, r, k);\n            assert(0 <= pos && pos <\
+    \ n && l <= seq[pos] && seq[pos] < r);\n            assert(seq.slice(0, pos).count(l,\
+    \ r) == k);\n        }\n        assert(seq.kth_index(l, r, stats.count) == -1);\n\
+    \        for (bool maxima : {false, true}) {\n            const auto runs = maxima\
+    \ ? seq.prefix_maxima() : seq.prefix_minima();\n            for (const auto& run\
+    \ : runs) {\n                const ll i = run.index + (run.count - 1) * run.index_step;\n\
+    \                const ll x = run.value + (run.count - 1) * run.value_step;\n\
+    \                assert(seq[i] == x);\n                const auto prefix = seq.slice(0,\
+    \ i + 1);\n                assert((maxima ? prefix.argmax() : prefix.argmin())\
+    \ == i);\n            }\n            const auto& last = runs.back();\n       \
+    \     assert(last.index + (last.count - 1) * last.index_step == (maxima ? seq.argmax()\
+    \ : seq.argmin()));\n        }\n    }\n}\n\nvoid test_mod_of_linear() {\n    for\
+    \ (int m = 1; m <= 7; ++m) {\n        for (int a = 0; a < m; ++a) for (int b =\
+    \ 0; b < m; ++b) {\n            for (int n = 0; n <= m + 2; ++n) {\n         \
+    \       check_sequence(n, m, a, b);\n                for (int l = 0; l <= m; ++l)\
+    \ for (int r = l; r <= m; ++r) {\n                    check(n, m, a, b, l, r);\n\
+    \                }\n            }\n        }\n    }\n    std::mt19937_64 rng(213);\n\
+    \    for (int t = 0; t < 300; ++t) {\n        const ll m = t % 2 ? ll(rng() %\
+    \ LLONG_MAX) + 1 : ll(rng() % 100 + 1);\n        ll l = rng() % m, r = rng() %\
+    \ m;\n        if (l > r) std::swap(l, r);\n        const ll a = ll(rng()), b =\
+    \ ll(rng());\n        const int n = rng() % 23;\n        check(n, m, a, b, l,\
+    \ r + 1);\n        check_sequence(n, m, a, b);\n    }\n    check_large(rng);\n\
+    \    const ll m = LLONG_MAX;\n    check_sequence(29, m, LLONG_MIN, LLONG_MIN);\n\
+    \    check_sequence(29, 1, LLONG_MIN, LLONG_MIN);\n    check_sequence(50, 12,\
+    \ -8, 7);\n    check(29, m, LLONG_MIN, LLONG_MIN, 0, m);\n    check(10, m, 0,\
+    \ LLONG_MIN, m - 1, m);\n    check(30, m - 1, LLONG_MIN, LLONG_MAX, 1, m - 2);\n\
+    \    // One full descending period. The unreduced arithmetic sum exceeds 128 bits.\n\
+    \    assert(sum_of_mod_of_linear(m, m, -1, -1) == __int128_t(m) * (m - 1) / 2);\n\
     \    const ll k = m / 2;\n    assert(range_sum_mod_of_linear(m, m, -1, -1, k,\
     \ m) == __int128_t(m - k) * (m - 1 + __int128_t(k)) / 2);\n    assert(sum_k_smallest_mod_of_linear(m,\
     \ m, -1, -1, k) == __int128_t(k) * (k - 1) / 2);\n    assert(sum_k_largest_mod_of_linear(m,\
-    \ m, 0, -1, k) == __int128_t(k) * (m - 1));\n    assert(argmin_of_mod_of_linear(m,\
-    \ m, -1, -1) == m - 1);\n    assert(first_mod_of_linear(m, m, -1, -1, 0, 2) ==\
-    \ m - 2);\n    assert(last_mod_of_linear(m, m, -1, -1, 0, 2) == m - 1);\n    assert(count_mod_of_linear(m,\
-    \ m, -1, -1, 1, m) == m - 1);\n    assert(kth_smallest_mod_of_linear(m, m, -1,\
-    \ -1, m - 1) == m - 1);\n}\n\nint main() {\n    test_mod_of_linear();\n    m1une::utilities::FastInput\
+    \ m, 0, -1, k) == __int128_t(k) * (m - 1));\n    const ModOfLinear desc(m, m,\
+    \ -1, -1);\n    const __int128_t triangle = __int128_t(m) * (m - 1) / 2;\n   \
+    \ const auto mins = desc.prefix_minima();\n    assert(mins.size() == 1 && mins[0].count\
+    \ == m && mins[0].value_step == -1);\n    assert(desc.sum_prefix_min() == triangle\
+    \ && desc.sum_prefix_max() == 2 * triangle);\n    assert(desc.inversion_count()\
+    \ == triangle && desc.distinct_count() == m);\n    assert(desc.stats(k, m).index_sum\
+    \ == __int128_t(m - k) * (m - k - 1) / 2);\n    assert(desc.kth_index(1, m, m\
+    \ - 2) == m - 2 && desc.kth_index(1, m, m - 1) == -1);\n    assert(desc.kth_smallest_index(k)\
+    \ == m - 1 - k && desc.frequency(0) == 1);\n    assert(desc.slice(m - 2, m).sum()\
+    \ == 1);\n    assert(desc.prev_value(m) == m - 1 && desc.next_value(m - 1) ==\
+    \ m - 1);\n    assert(desc.sum_k_smallest(k) + desc.sum_k_largest(m - k) == triangle);\n\
+    \    const ModOfLinear asc(m, m, 1, 0);\n    assert(asc.inversion_count() == 0\
+    \ && asc.sum_prefix_max() == triangle);\n    assert(asc.prefix_maxima().size()\
+    \ == 1 && asc.prefix_maxima()[0].count == m);\n    const ModOfLinear constant(m,\
+    \ m, 0, -1);\n    assert(constant.period() == 1 && constant.frequency(m - 1) ==\
+    \ m);\n    assert(constant.kth_index(m - 1, m, m - 1) == m - 1);\n    assert(constant.kth_smallest_index(m\
+    \ - 1) == m - 1);\n    assert(constant.sum_prefix_min() == 2 * triangle && constant.inversion_count()\
+    \ == 0);\n    assert(ModOfLinear(m, 2, 1, 0).inversion_count() == __int128_t(k)\
+    \ * (k + 1) / 2);\n    assert(argmin_of_mod_of_linear(m, m, -1, -1) == m - 1);\n\
+    \    assert(first_mod_of_linear(m, m, -1, -1, 0, 2) == m - 2);\n    assert(last_mod_of_linear(m,\
+    \ m, -1, -1, 0, 2) == m - 1);\n    assert(count_mod_of_linear(m, m, -1, -1, 1,\
+    \ m) == m - 1);\n    assert(kth_smallest_mod_of_linear(m, m, -1, -1, m - 1) ==\
+    \ m - 1);\n}\n\nint main() {\n    test_mod_of_linear();\n    m1une::utilities::FastInput\
     \ in;\n    m1une::utilities::FastOutput out;\n    int t;\n    in >> t;\n    while\
-    \ (t--) {\n        ll n, m, a, b;\n        in >> n >> m >> a >> b;\n        out\
-    \ << min_of_mod_of_linear(n, m, a, b) << '\\n';\n    }\n}\n"
+    \ (t--) {\n        ll n, m, a, b;\n        in >> n >> m >> a >> b;\n        const\
+    \ ModOfLinear seq(n, m, a, b);\n        const auto last = seq.prefix_minima().back();\n\
+    \        assert(last.value + (last.count - 1) * last.value_step == seq.min());\n\
+    \        out << seq.min() << '\\n';\n    }\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/min_of_mod_of_linear\"\n\
     \n#include \"../../math/mod_of_linear.hpp\"\n#include \"../../utilities/fast_io.hpp\"\
-    \n\n#include <algorithm>\n#include <cassert>\n#include <climits>\n#include <random>\n\
-    #include <vector>\n\nusing namespace m1une::math;\nusing ll = long long;\n\nvoid\
-    \ check(int n, ll m, ll a, ll b, ll l, ll r) {\n    std::vector<ll> values;\n\
-    \    __int128_t sum = 0, selected = 0;\n    int count = 0, first = -1, last =\
-    \ -1;\n    for (int i = 0; i < n; ++i) {\n        ll x = (__int128_t(i) * a +\
-    \ b) % m;\n        if (x < 0) x += m;\n        values.push_back(x);\n        sum\
-    \ += x;\n        if (l <= x && x < r) {\n            ++count;\n            selected\
+    \n\n#include <algorithm>\n#include <cassert>\n#include <climits>\n#include <numeric>\n\
+    #include <optional>\n#include <random>\n#include <utility>\n#include <vector>\n\
+    \nusing namespace m1une::math;\nusing ll = long long;\n\nvoid check(int n, ll\
+    \ m, ll a, ll b, ll l, ll r) {\n    std::vector<ll> values;\n    const ModOfLinear\
+    \ seq(n, m, a, b);\n    assert(seq.size() == n && seq.modulus() == m);\n    __int128_t\
+    \ sum = 0, selected = 0, index_sum = 0;\n    std::vector<ll> distinct;\n    int\
+    \ count = 0, first = -1, last = -1;\n    for (int i = 0; i < n; ++i) {\n     \
+    \   ll x = (__int128_t(i) * a + b) % m;\n        if (x < 0) x += m;\n        assert(seq[i]\
+    \ == x);\n        values.push_back(x);\n        sum += x;\n        if (l <= x\
+    \ && x < r) {\n            assert(seq.kth_index(l, r, count) == i);\n        \
+    \    ++count;\n            index_sum += i;\n            if (std::find(distinct.begin(),\
+    \ distinct.end(), x) == distinct.end()) distinct.push_back(x);\n            selected\
     \ += x;\n            if (first == -1) first = i;\n            last = i;\n    \
-    \    }\n    }\n    assert(sum_of_mod_of_linear(n, m, a, b) == sum);\n    assert(range_sum_mod_of_linear(n,\
-    \ m, a, b, l, r) == selected);\n    assert(count_mod_of_linear(n, m, a, b, l,\
-    \ r) == count);\n    assert(first_mod_of_linear(n, m, a, b, l, r) == first);\n\
-    \    assert(last_mod_of_linear(n, m, a, b, l, r) == last);\n    assert(sum_k_smallest_mod_of_linear(n,\
-    \ m, a, b, 0) == 0);\n    assert(sum_k_largest_mod_of_linear(n, m, a, b, n) ==\
-    \ sum);\n    if (!n) return;\n    auto lo = std::min_element(values.begin(), values.end());\n\
-    \    auto hi = std::max_element(values.begin(), values.end());\n    assert(min_of_mod_of_linear(n,\
-    \ m, a, b) == *lo);\n    assert(max_of_mod_of_linear(n, m, a, b) == *hi);\n  \
-    \  assert(argmin_of_mod_of_linear(n, m, a, b) == lo - values.begin());\n    assert(argmax_of_mod_of_linear(n,\
-    \ m, a, b) == hi - values.begin());\n    std::sort(values.begin(), values.end());\n\
-    \    __int128_t prefix = 0;\n    for (int k = 0; k < n; ++k) {\n        prefix\
-    \ += values[k];\n        if ((l == 0 && r == m) || k == n / 2) {\n           \
-    \ assert(sum_k_smallest_mod_of_linear(n, m, a, b, k + 1) == prefix);\n       \
-    \     assert(sum_k_largest_mod_of_linear(n, m, a, b, n - k - 1) == sum - prefix);\n\
-    \        }\n        assert(kth_smallest_mod_of_linear(n, m, a, b, k) == values[k]);\n\
-    \    }\n}\n\nvoid test_mod_of_linear() {\n    for (int m = 1; m <= 7; ++m) {\n\
-    \        for (int a = 0; a < m; ++a) for (int b = 0; b < m; ++b) {\n         \
-    \   for (int n = 0; n <= m + 2; ++n) {\n                for (int l = 0; l <= m;\
-    \ ++l) for (int r = l; r <= m; ++r) {\n                    check(n, m, a, b, l,\
-    \ r);\n                }\n            }\n        }\n    }\n    std::mt19937_64\
-    \ rng(213);\n    for (int t = 0; t < 300; ++t) {\n        const ll m = t % 2 ?\
-    \ ll(rng() % LLONG_MAX) + 1 : ll(rng() % 100 + 1);\n        ll l = rng() % m,\
-    \ r = rng() % m;\n        if (l > r) std::swap(l, r);\n        check(rng() % 20,\
-    \ m, ll(rng()), ll(rng()), l, r + 1);\n    }\n    const ll m = LLONG_MAX;\n  \
-    \  check(29, m, LLONG_MIN, LLONG_MIN, 0, m);\n    check(10, m, 0, LLONG_MIN, m\
-    \ - 1, m);\n    check(30, m - 1, LLONG_MIN, LLONG_MAX, 1, m - 2);\n    // One\
-    \ full descending period. The unreduced arithmetic sum exceeds 128 bits.\n   \
-    \ assert(sum_of_mod_of_linear(m, m, -1, -1) == __int128_t(m) * (m - 1) / 2);\n\
+    \    }\n    }\n    assert(seq.kth_index(l, r, count) == -1 && seq.kth_index(l,\
+    \ r, LLONG_MAX) == -1);\n    assert(seq.distinct_count(l, r) == ll(distinct.size()));\n\
+    \    assert(count_distinct_mod_of_linear(n, m, a, b, l, r) == ll(distinct.size()));\n\
+    \    assert(seq.first(l, r) == first && seq.last(l, r) == last && seq.count(l,\
+    \ r) == count);\n    const auto stats = seq.stats(l, r);\n    assert(stats.sum\
+    \ == selected && stats.index_sum == index_sum && stats.count == count);\n    assert(seq.sum()\
+    \ == sum && seq.sum(l, r) == selected);\n    assert(sum_of_mod_of_linear(n, m,\
+    \ a, b) == sum);\n    assert(range_sum_mod_of_linear(n, m, a, b, l, r) == selected);\n\
+    \    assert(count_mod_of_linear(n, m, a, b, l, r) == count);\n    assert(first_mod_of_linear(n,\
+    \ m, a, b, l, r) == first);\n    assert(last_mod_of_linear(n, m, a, b, l, r) ==\
+    \ last);\n    assert(sum_k_smallest_mod_of_linear(n, m, a, b, 0) == 0);\n    assert(sum_k_largest_mod_of_linear(n,\
+    \ m, a, b, n) == sum);\n    if (!n) return;\n    auto lo = std::min_element(values.begin(),\
+    \ values.end());\n    auto hi = std::max_element(values.begin(), values.end());\n\
+    \    assert(min_of_mod_of_linear(n, m, a, b) == *lo);\n    assert(max_of_mod_of_linear(n,\
+    \ m, a, b) == *hi);\n    assert(argmin_of_mod_of_linear(n, m, a, b) == lo - values.begin());\n\
+    \    assert(argmax_of_mod_of_linear(n, m, a, b) == hi - values.begin());\n   \
+    \ std::sort(values.begin(), values.end());\n    __int128_t prefix = 0;\n    for\
+    \ (int k = 0; k < n; ++k) {\n        prefix += values[k];\n        if ((l == 0\
+    \ && r == m) || k == n / 2) {\n            assert(sum_k_smallest_mod_of_linear(n,\
+    \ m, a, b, k + 1) == prefix);\n            assert(sum_k_largest_mod_of_linear(n,\
+    \ m, a, b, n - k - 1) == sum - prefix);\n        }\n        assert(kth_smallest_mod_of_linear(n,\
+    \ m, a, b, k) == values[k]);\n    }\n}\n\nvoid check_records(const ModOfLinear&\
+    \ seq, const std::vector<ll>& values, bool maxima) {\n    const auto runs = maxima\
+    \ ? seq.prefix_maxima() : seq.prefix_minima();\n    std::vector<std::pair<ll,\
+    \ ll>> expected, actual;\n    __int128_t sum = 0;\n    ll best = 0;\n    for (ll\
+    \ i = 0; i < seq.size(); ++i) {\n        if (!i || (maxima ? values[i] > best\
+    \ : values[i] < best)) {\n            best = values[i];\n            expected.emplace_back(i,\
+    \ best);\n        }\n        sum += best;\n    }\n    for (const auto& run : runs)\
+    \ {\n        assert(1 <= run.count && run.count <= seq.size());\n        for (ll\
+    \ i = 0; i < run.count; ++i) {\n            actual.emplace_back(run.index + i\
+    \ * run.index_step, run.value + i * run.value_step);\n        }\n    }\n    assert(actual\
+    \ == expected);\n    assert((maxima ? seq.sum_prefix_max() : seq.sum_prefix_min())\
+    \ == sum);\n}\n\nvoid check_sequence(int n, ll m, ll a, ll b) {\n    const ModOfLinear\
+    \ seq(n, m, a, b);\n    std::vector<ll> values;\n    ll inversions = 0;\n    for\
+    \ (int i = 0; i < n; ++i) {\n        ll y = (__int128_t(a) * i + b) % m;\n   \
+    \     if (y < 0) y += m;\n        for (ll x : values) inversions += x > y;\n \
+    \       values.push_back(y);\n    }\n    assert(seq.inversion_count() == inversions);\n\
+    \    check_records(seq, values, false);\n    check_records(seq, values, true);\n\
+    \    const auto minima = prefix_minima_mod_of_linear(n, m, a, b);\n    const auto\
+    \ maxima = prefix_maxima_mod_of_linear(n, m, a, b);\n    assert(minima.size()\
+    \ == seq.prefix_minima().size() && maxima.size() == seq.prefix_maxima().size());\n\
+    \n    auto view = seq.slice(n / 3, n);\n    assert(view.size() == n - n / 3 &&\
+    \ seq.slice(n, n).size() == 0);\n    for (int i = 0; i < view.size(); ++i) assert(view[i]\
+    \ == values[n / 3 + i]);\n    if (n) {\n        assert(view.argmin() == std::min_element(values.begin()\
+    \ + n / 3, values.end()) - (values.begin() + n / 3));\n        assert(seq.argmin()\
+    \ == std::min_element(values.begin(), values.end()) - values.begin());\n     \
+    \   assert(seq.argmax() == std::max_element(values.begin(), values.end()) - values.begin());\n\
+    \        assert(seq.min() == values[seq.argmin()] && seq.max() == values[seq.argmax()]);\n\
+    \    }\n\n    std::vector<int> order(n);\n    std::iota(order.begin(), order.end(),\
+    \ 0);\n    std::stable_sort(order.begin(), order.end(), [&](int i, int j) { return\
+    \ values[i] < values[j]; });\n    std::sort(values.begin(), values.end());\n \
+    \   for (int k = 0; k < n; ++k) {\n        assert(seq.kth_smallest(k) == values[k]\
+    \ && seq.kth_largest(k) == values[n - k - 1]);\n        assert(seq.kth_smallest_index(k)\
+    \ == order[k]);\n    }\n    auto check_at = [&](ll x) {\n        const auto it\
+    \ = std::lower_bound(values.begin(), values.end(), x);\n        std::optional<ll>\
+    \ prev, next;\n        if (it != values.begin()) prev = *(it - 1);\n        if\
+    \ (it != values.end()) next = *it;\n        assert(seq.prev_value(x) == prev &&\
+    \ seq.next_value(x) == next);\n        if (x < m) assert(seq.frequency(x) == std::count(values.begin(),\
+    \ values.end(), x));\n    };\n    if (m < 30) {\n        for (ll x = 0; x <= m;\
+    \ ++x) check_at(x);\n    } else {\n        for (ll x : {0LL, m / 2, m - 1, m})\
+    \ check_at(x);\n        for (ll x : values) check_at(x);\n    }\n    assert(seq.period()\
+    \ == m / std::gcd(a % m, m));\n    const ll distinct = std::unique(values.begin(),\
+    \ values.end()) - values.begin();\n    assert(seq.distinct_count() == distinct\
+    \ && count_distinct_mod_of_linear(n, m, a, b) == distinct);\n}\n\nvoid check_large(std::mt19937_64&\
+    \ rng) {\n    for (int t = 0; t < 100; ++t) {\n        const ll n = LLONG_MAX\
+    \ - ll(rng() % 1000);\n        const ll m = t % 2 ? LLONG_MAX - ll(rng() % 1000)\
+    \ : ll(rng() % 100000) + 1;\n        const ll a = ll(rng()), b = ll(rng());\n\
+    \        const ModOfLinear seq(n, m, a, b);\n        const ModOfLinear rev(n,\
+    \ m, -(a % m), seq[n - 1]);\n        const ll period = seq.period();\n       \
+    \ const __int128_t ties = __int128_t(n / period) * (n - period + n % period) /\
+    \ 2;\n        assert(seq.inversion_count() + rev.inversion_count() + ties == __int128_t(n)\
+    \ * (n - 1) / 2);\n\n        ll l = rng() % m, r = rng() % m;\n        if (l >\
+    \ r) std::swap(l, r);\n        ++r;\n        const auto stats = seq.stats(l, r);\n\
+    \        assert(stats.count == seq.count(l, r));\n        assert(stats.index_sum\
+    \ + rev.stats(l, r).index_sum == __int128_t(n - 1) * stats.count);\n        if\
+    \ (stats.count) {\n            const ll k = rng() % stats.count;\n           \
+    \ const ll pos = seq.kth_index(l, r, k);\n            assert(0 <= pos && pos <\
+    \ n && l <= seq[pos] && seq[pos] < r);\n            assert(seq.slice(0, pos).count(l,\
+    \ r) == k);\n        }\n        assert(seq.kth_index(l, r, stats.count) == -1);\n\
+    \        for (bool maxima : {false, true}) {\n            const auto runs = maxima\
+    \ ? seq.prefix_maxima() : seq.prefix_minima();\n            for (const auto& run\
+    \ : runs) {\n                const ll i = run.index + (run.count - 1) * run.index_step;\n\
+    \                const ll x = run.value + (run.count - 1) * run.value_step;\n\
+    \                assert(seq[i] == x);\n                const auto prefix = seq.slice(0,\
+    \ i + 1);\n                assert((maxima ? prefix.argmax() : prefix.argmin())\
+    \ == i);\n            }\n            const auto& last = runs.back();\n       \
+    \     assert(last.index + (last.count - 1) * last.index_step == (maxima ? seq.argmax()\
+    \ : seq.argmin()));\n        }\n    }\n}\n\nvoid test_mod_of_linear() {\n    for\
+    \ (int m = 1; m <= 7; ++m) {\n        for (int a = 0; a < m; ++a) for (int b =\
+    \ 0; b < m; ++b) {\n            for (int n = 0; n <= m + 2; ++n) {\n         \
+    \       check_sequence(n, m, a, b);\n                for (int l = 0; l <= m; ++l)\
+    \ for (int r = l; r <= m; ++r) {\n                    check(n, m, a, b, l, r);\n\
+    \                }\n            }\n        }\n    }\n    std::mt19937_64 rng(213);\n\
+    \    for (int t = 0; t < 300; ++t) {\n        const ll m = t % 2 ? ll(rng() %\
+    \ LLONG_MAX) + 1 : ll(rng() % 100 + 1);\n        ll l = rng() % m, r = rng() %\
+    \ m;\n        if (l > r) std::swap(l, r);\n        const ll a = ll(rng()), b =\
+    \ ll(rng());\n        const int n = rng() % 23;\n        check(n, m, a, b, l,\
+    \ r + 1);\n        check_sequence(n, m, a, b);\n    }\n    check_large(rng);\n\
+    \    const ll m = LLONG_MAX;\n    check_sequence(29, m, LLONG_MIN, LLONG_MIN);\n\
+    \    check_sequence(29, 1, LLONG_MIN, LLONG_MIN);\n    check_sequence(50, 12,\
+    \ -8, 7);\n    check(29, m, LLONG_MIN, LLONG_MIN, 0, m);\n    check(10, m, 0,\
+    \ LLONG_MIN, m - 1, m);\n    check(30, m - 1, LLONG_MIN, LLONG_MAX, 1, m - 2);\n\
+    \    // One full descending period. The unreduced arithmetic sum exceeds 128 bits.\n\
+    \    assert(sum_of_mod_of_linear(m, m, -1, -1) == __int128_t(m) * (m - 1) / 2);\n\
     \    const ll k = m / 2;\n    assert(range_sum_mod_of_linear(m, m, -1, -1, k,\
     \ m) == __int128_t(m - k) * (m - 1 + __int128_t(k)) / 2);\n    assert(sum_k_smallest_mod_of_linear(m,\
     \ m, -1, -1, k) == __int128_t(k) * (k - 1) / 2);\n    assert(sum_k_largest_mod_of_linear(m,\
-    \ m, 0, -1, k) == __int128_t(k) * (m - 1));\n    assert(argmin_of_mod_of_linear(m,\
-    \ m, -1, -1) == m - 1);\n    assert(first_mod_of_linear(m, m, -1, -1, 0, 2) ==\
-    \ m - 2);\n    assert(last_mod_of_linear(m, m, -1, -1, 0, 2) == m - 1);\n    assert(count_mod_of_linear(m,\
-    \ m, -1, -1, 1, m) == m - 1);\n    assert(kth_smallest_mod_of_linear(m, m, -1,\
-    \ -1, m - 1) == m - 1);\n}\n\nint main() {\n    test_mod_of_linear();\n    m1une::utilities::FastInput\
+    \ m, 0, -1, k) == __int128_t(k) * (m - 1));\n    const ModOfLinear desc(m, m,\
+    \ -1, -1);\n    const __int128_t triangle = __int128_t(m) * (m - 1) / 2;\n   \
+    \ const auto mins = desc.prefix_minima();\n    assert(mins.size() == 1 && mins[0].count\
+    \ == m && mins[0].value_step == -1);\n    assert(desc.sum_prefix_min() == triangle\
+    \ && desc.sum_prefix_max() == 2 * triangle);\n    assert(desc.inversion_count()\
+    \ == triangle && desc.distinct_count() == m);\n    assert(desc.stats(k, m).index_sum\
+    \ == __int128_t(m - k) * (m - k - 1) / 2);\n    assert(desc.kth_index(1, m, m\
+    \ - 2) == m - 2 && desc.kth_index(1, m, m - 1) == -1);\n    assert(desc.kth_smallest_index(k)\
+    \ == m - 1 - k && desc.frequency(0) == 1);\n    assert(desc.slice(m - 2, m).sum()\
+    \ == 1);\n    assert(desc.prev_value(m) == m - 1 && desc.next_value(m - 1) ==\
+    \ m - 1);\n    assert(desc.sum_k_smallest(k) + desc.sum_k_largest(m - k) == triangle);\n\
+    \    const ModOfLinear asc(m, m, 1, 0);\n    assert(asc.inversion_count() == 0\
+    \ && asc.sum_prefix_max() == triangle);\n    assert(asc.prefix_maxima().size()\
+    \ == 1 && asc.prefix_maxima()[0].count == m);\n    const ModOfLinear constant(m,\
+    \ m, 0, -1);\n    assert(constant.period() == 1 && constant.frequency(m - 1) ==\
+    \ m);\n    assert(constant.kth_index(m - 1, m, m - 1) == m - 1);\n    assert(constant.kth_smallest_index(m\
+    \ - 1) == m - 1);\n    assert(constant.sum_prefix_min() == 2 * triangle && constant.inversion_count()\
+    \ == 0);\n    assert(ModOfLinear(m, 2, 1, 0).inversion_count() == __int128_t(k)\
+    \ * (k + 1) / 2);\n    assert(argmin_of_mod_of_linear(m, m, -1, -1) == m - 1);\n\
+    \    assert(first_mod_of_linear(m, m, -1, -1, 0, 2) == m - 2);\n    assert(last_mod_of_linear(m,\
+    \ m, -1, -1, 0, 2) == m - 1);\n    assert(count_mod_of_linear(m, m, -1, -1, 1,\
+    \ m) == m - 1);\n    assert(kth_smallest_mod_of_linear(m, m, -1, -1, m - 1) ==\
+    \ m - 1);\n}\n\nint main() {\n    test_mod_of_linear();\n    m1une::utilities::FastInput\
     \ in;\n    m1une::utilities::FastOutput out;\n    int t;\n    in >> t;\n    while\
-    \ (t--) {\n        ll n, m, a, b;\n        in >> n >> m >> a >> b;\n        out\
-    \ << min_of_mod_of_linear(n, m, a, b) << '\\n';\n    }\n}\n"
+    \ (t--) {\n        ll n, m, a, b;\n        in >> n >> m >> a >> b;\n        const\
+    \ ModOfLinear seq(n, m, a, b);\n        const auto last = seq.prefix_minima().back();\n\
+    \        assert(last.value + (last.count - 1) * last.value_step == seq.min());\n\
+    \        out << seq.min() << '\\n';\n    }\n}\n"
   dependsOn:
   - math/mod_of_linear.hpp
   - math/generalized_floor_sum.hpp
@@ -694,7 +1035,7 @@ data:
   isVerificationFile: true
   path: verify/math/mod_of_linear.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 16:23:01+09:00'
+  timestamp: '2026-12-24 00:40:15+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/mod_of_linear.test.cpp

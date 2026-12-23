@@ -3872,7 +3872,7 @@ data:
     \ 1));\n    };\n    return sparse_determinant_with_randomizer<T>(size, entries,\
     \ random_nonzero);\n}\n\n}  // namespace matrix\n}  // namespace m1une\n\n\n#line\
     \ 13 \"math/matrix/all.hpp\"\n\n\n#line 1 \"math/mod_of_linear.hpp\"\n\n\n\n#line\
-    \ 7 \"math/mod_of_linear.hpp\"\n\n#line 10 \"math/mod_of_linear.hpp\"\n\nnamespace\
+    \ 10 \"math/mod_of_linear.hpp\"\n\n#line 13 \"math/mod_of_linear.hpp\"\n\nnamespace\
     \ m1une::math {\n\nnamespace mod_of_linear_detail {\n\n// a and b are canonical\
     \ residues. For each positive quotient q, the first\n// term in its block has\
     \ remainder (b - q * m) mod a. Visit the quotients\n// in descending order to\
@@ -3882,17 +3882,20 @@ data:
     \        if (end < m) break;\n        n = static_cast<long long>(end / m);\n \
     \       b = static_cast<long long>(end % m) % a;\n        best = std::min(best,\
     \ b);\n        const long long next = m % a;\n        m = a;\n        a = next;\n\
-    \    }\n    return best;\n}\n\n// Reachable residues have the form b % g + j*g.\
-    \ Their earliest indices\n// form another modular progression, this time modulo\
-    \ the period m/g.\ninline long long first(long long n, long long m, long long\
-    \ a, long long b,\n                       long long l, long long r) {\n    if\
-    \ (n == 0 || l == r) return -1;\n    if (l <= b && b < r) return 0;\n    const\
-    \ auto [g, inv] = inv_gcd(a, m);\n    auto below = [&](long long x) { return x\
-    \ / g + (x % g > b % g); };\n    const long long lo = below(l), hi = below(r);\n\
-    \    if (lo == hi) return -1;\n    const long long period = m / g;\n    const\
-    \ auto start = static_cast<long long>(__int128_t(lo - b / g) * inv % period);\n\
-    \    const long long i = minimum(hi - lo, period, inv, internal::safe_mod(start,\
-    \ period));\n    return i < n ? i : -1;\n}\n\n}  // namespace mod_of_linear_detail\n\
+    \    }\n    return best;\n}\n\n// All indices hitting [l, r) in one period form\
+    \ a modular progression\n// when listed in order of residue, not necessarily in\
+    \ order of index.\nstruct Hits {\n    long long count, period, step, start;\n\
+    };\n\ninline Hits hits(long long m, long long a, long long b, long long l, long\
+    \ long r) {\n    const auto [g, inv] = inv_gcd(a, m);\n    auto below = [&](long\
+    \ long x) { return x / g + (x % g > b % g); };\n    const long long lo = below(l),\
+    \ hi = below(r);\n    const long long period = m / g;\n    const auto start =\
+    \ static_cast<long long>(__int128_t(lo - b / g) * inv % period);\n    return {hi\
+    \ - lo, period, inv, internal::safe_mod(start, period)};\n}\n\ninline long long\
+    \ first(long long n, long long m, long long a, long long b,\n                \
+    \       long long l, long long r) {\n    if (n == 0 || l == r) return -1;\n  \
+    \  if (l <= b && b < r) return 0;\n    const auto h = hits(m, a, b, l, r);\n \
+    \   if (!h.count) return -1;\n    const long long i = minimum(h.count, h.period,\
+    \ h.step, h.start);\n    return i < n ? i : -1;\n}\n\n}  // namespace mod_of_linear_detail\n\
     \n// All functions use indices 0 <= i < n and least nonnegative residues.\ninline\
     \ long long min_of_mod_of_linear(long long n, long long m, long long a, long long\
     \ b) {\n    assert(n > 0 && m > 0);\n    return mod_of_linear_detail::minimum(n,\
@@ -3929,59 +3932,193 @@ data:
     \ m)) + m;\n    // Shifting by m-x adds one to the quotient exactly for residues\
     \ >= x.\n    return static_cast<long long>(internal::floor_sum_unsigned(n, m,\
     \ a, base - l)\n                                - internal::floor_sum_unsigned(n,\
-    \ m, a, base - r));\n}\n\ninline long long kth_smallest_mod_of_linear(long long\
-    \ n, long long m, long long a, long long b,\n                                \
-    \            long long k) {\n    assert(m > 0 && 0 <= k && k < n);\n    a = internal::safe_mod(a,\
-    \ m);\n    b = internal::safe_mod(b, m);\n    const auto base = internal::floor_sum_unsigned(n,\
+    \ m, a, base - r));\n}\n\ninline long long count_distinct_mod_of_linear(long long\
+    \ n, long long m, long long a, long long /*b*/) {\n    assert(n >= 0 && m > 0);\n\
+    \    return std::min(n, m / std::gcd(internal::safe_mod(a, m), m));\n}\n\ninline\
+    \ long long count_distinct_mod_of_linear(long long n, long long m, long long a,\
+    \ long long b,\n                                              long long l, long\
+    \ long r) {\n    const long long len = count_distinct_mod_of_linear(n, m, a, b);\n\
+    \    return count_mod_of_linear(len, m, a, b, l, r);\n}\n\ninline long long frequency_mod_of_linear(long\
+    \ long n, long long m, long long a,\n                                        \
+    \ long long b, long long x) {\n    assert(n >= 0 && m > 0 && 0 <= x && x < m);\n\
+    \    if (!n) return 0;\n    const auto h = mod_of_linear_detail::hits(m, a, internal::safe_mod(b,\
+    \ m), x, x + 1);\n    return !h.count || n <= h.start ? 0 : 1 + (n - 1 - h.start)\
+    \ / h.period;\n}\n\ninline long long kth_smallest_mod_of_linear(long long n, long\
+    \ long m, long long a, long long b,\n                                        \
+    \    long long k) {\n    assert(m > 0 && 0 <= k && k < n);\n    a = internal::safe_mod(a,\
+    \ m);\n    b = internal::safe_mod(b, m);\n    if (a == 0 || n == 1) return b;\n\
+    \    if (k == 0) return mod_of_linear_detail::minimum(n, m, a, b);\n    if (k\
+    \ == n - 1) return max_of_mod_of_linear(n, m, a, b);\n    const auto base = internal::floor_sum_unsigned(n,\
     \ m, a, b);\n    long long lo = 0, hi = m - 1;\n    while (lo < hi) {\n      \
     \  const long long mid = lo + (hi - lo) / 2;\n        const auto shift = static_cast<unsigned\
     \ long long>(b) + (m - 1 - mid);\n        const auto greater = internal::floor_sum_unsigned(n,\
     \ m, a, shift) - base;\n        if (greater < __uint128_t(n - k)) hi = mid;\n\
-    \        else lo = mid + 1;\n    }\n    return lo;\n}\n\n// Sum residues in the\
-    \ value interval [l, r), with multiplicity.\ninline __int128_t range_sum_mod_of_linear(long\
+    \        else lo = mid + 1;\n    }\n    return lo;\n}\n\n// Select by index among\
+    \ matches, with k counted from zero.\ninline long long kth_index_mod_of_linear(long\
     \ long n, long long m, long long a, long long b,\n                           \
-    \               long long l, long long r) {\n    assert(n >= 0 && m > 0 && 0 <=\
-    \ l && l <= r && r <= m);\n    if (!n || l == r) return 0;\n    if (l == 0 &&\
-    \ r == m) return sum_of_mod_of_linear(n, m, a, b);\n    a = internal::safe_mod(a,\
-    \ m);\n    b = internal::safe_mod(b, m);\n    // Write ai+b = mq+y. The two floors\
-    \ differ only for l <= y < r,\n    // where they are q and q-1. The difference\
-    \ of their squares is 2q-1.\n    using U = __uint128_t;\n    const auto left =\
-    \ generalized_floor_sum_table<U, 1, 2>(n, m, a, b - l);\n    const auto right\
-    \ = generalized_floor_sum_table<U, 1, 2>(n, m, a, b - r);\n    const U count =\
-    \ left[0][1] - right[0][1];\n    const U indices = left[1][1] - right[1][1];\n\
-    \    // Take differences modulo 2^128 before dividing. Since 0 <= q <= i,\n  \
-    \  // twice the selected quotient sum fits exactly, even if the moments wrap.\n\
-    \    const U quotients = (left[0][2] - right[0][2] + count) / 2;\n    return __int128_t(a\
-    \ * indices + b * count - m * quotients);\n}\n\ninline __int128_t sum_k_smallest_mod_of_linear(long\
+    \             long long l, long long r, long long k) {\n    assert(n >= 0 && m\
+    \ > 0 && 0 <= l && l <= r && r <= m && k >= 0);\n    if (k >= n || l == r) return\
+    \ -1;\n    if (l == 0 && r == m) return k;\n    if (!k) return first_mod_of_linear(n,\
+    \ m, a, b, l, r);\n    const auto h = mod_of_linear_detail::hits(m, a, internal::safe_mod(b,\
+    \ m), l, r);\n    if (!h.count) return -1;\n    const __int128_t offset = __int128_t(k\
+    \ / h.count) * h.period;\n    if (offset >= n) return -1;\n    const long long\
+    \ pos = kth_smallest_mod_of_linear(\n        h.count, h.period, h.step, h.start,\
+    \ k % h.count);\n    return offset + pos < n ? static_cast<long long>(offset +\
+    \ pos) : -1;\n}\n\nstruct ModOfLinearStats {\n    long long count;\n    __int128_t\
+    \ sum, index_sum;\n};\n\ninline ModOfLinearStats range_stats_mod_of_linear(long\
+    \ long n, long long m, long long a,\n                                        \
+    \          long long b, long long l, long long r) {\n    assert(n >= 0 && m >\
+    \ 0 && 0 <= l && l <= r && r <= m);\n    if (!n || l == r) return {};\n    if\
+    \ (l == 0 && r == m) {\n        return {n, sum_of_mod_of_linear(n, m, a, b), __int128_t(n)\
+    \ * (n - 1) / 2};\n    }\n    a = internal::safe_mod(a, m);\n    b = internal::safe_mod(b,\
+    \ m);\n    // Write ai+b = mq+y. The two floors differ only for l <= y < r,\n\
+    \    // where they are q and q-1. The difference of their squares is 2q-1.\n \
+    \   using U = __uint128_t;\n    const auto left = generalized_floor_sum_table<U,\
+    \ 1, 2>(n, m, a, b - l);\n    const auto right = generalized_floor_sum_table<U,\
+    \ 1, 2>(n, m, a, b - r);\n    const U count = left[0][1] - right[0][1];\n    const\
+    \ U indices = left[1][1] - right[1][1];\n    // Take differences modulo 2^128\
+    \ before dividing. Since 0 <= q <= i,\n    // twice the selected quotient sum\
+    \ fits exactly, even if the moments wrap.\n    const U quotients = (left[0][2]\
+    \ - right[0][2] + count) / 2;\n    return {static_cast<long long>(count), __int128_t(a\
+    \ * indices + b * count - m * quotients),\n            __int128_t(indices)};\n\
+    }\n\ninline __int128_t range_sum_mod_of_linear(long long n, long long m, long\
+    \ long a, long long b,\n                                          long long l,\
+    \ long long r) {\n    return range_stats_mod_of_linear(n, m, a, b, l, r).sum;\n\
+    }\n\ninline __int128_t inversion_count_mod_of_linear(long long n, long long m,\
+    \ long long a, long long b) {\n    assert(n >= 0 && m > 0);\n    a = internal::safe_mod(a,\
+    \ m);\n    if (n <= 1 || !a) return 0;\n    b = internal::safe_mod(b, m);\n  \
+    \  // For i < j, the carry q(j)-q(i)-floor(a*(j-i)/m) is exactly [y_i > y_j].\n\
+    \    // Sum by endpoint and by distance. Only the final count needs to fit.\n\
+    \    using U = __uint128_t;\n    const auto q = generalized_floor_sum_table<U,\
+    \ 1, 1>(n, m, a, b);\n    const auto d = b ? generalized_floor_sum_table<U, 1,\
+    \ 1>(n, m, a, 0LL) : q;\n    return __int128_t(2 * q[1][1] - (n - 1) * q[0][1]\
+    \ - n * d[0][1] + d[1][1]);\n}\n\ninline __int128_t sum_k_smallest_mod_of_linear(long\
     \ long n, long long m, long long a,\n                                        \
     \       long long b, long long k) {\n    assert(m > 0 && 0 <= k && k <= n);\n\
     \    if (!k) return 0;\n    if (k == n) return sum_of_mod_of_linear(n, m, a, b);\n\
     \    const long long x = kth_smallest_mod_of_linear(n, m, a, b, k - 1);\n    const\
-    \ long long below = count_mod_of_linear(n, m, a, b, 0, x);\n    return range_sum_mod_of_linear(n,\
-    \ m, a, b, 0, x) + __int128_t(x) * (k - below);\n}\n\ninline __int128_t sum_k_largest_mod_of_linear(long\
+    \ auto below = range_stats_mod_of_linear(n, m, a, b, 0, x);\n    return below.sum\
+    \ + __int128_t(x) * (k - below.count);\n}\n\ninline __int128_t sum_k_largest_mod_of_linear(long\
     \ long n, long long m, long long a,\n                                        \
     \      long long b, long long k) {\n    assert(m > 0 && 0 <= k && k <= n);\n \
     \   if (!k) return 0;\n    return sum_of_mod_of_linear(n, m, a, b) - sum_k_smallest_mod_of_linear(n,\
-    \ m, a, b, n - k);\n}\n\n}  // namespace m1une::math\n\n\n#line 1 \"math/modular_kth_root.hpp\"\
-    \n\n\n\n#line 12 \"math/modular_kth_root.hpp\"\n\n#line 14 \"math/modular_kth_root.hpp\"\
-    \n\nnamespace m1une {\nnamespace math {\n\nnamespace modular_kth_root_detail {\n\
-    \ninline uint64_t multiply(uint64_t first, uint64_t second, uint64_t mod) {\n\
-    \    return static_cast<uint64_t>(static_cast<__uint128_t>(first) * second % mod);\n\
-    }\n\ninline uint64_t power(uint64_t base, uint64_t exponent, uint64_t mod) {\n\
-    \    uint64_t result = 1 % mod;\n    while (exponent != 0) {\n        if (exponent\
-    \ & 1) result = multiply(result, base, mod);\n        base = multiply(base, base,\
-    \ mod);\n        exponent >>= 1;\n    }\n    return result;\n}\n\ninline uint64_t\
-    \ integer_power(uint64_t base, int exponent) {\n    uint64_t result = 1;\n   \
-    \ for (int i = 0; i < exponent; i++) result *= base;\n    return result;\n}\n\n\
-    inline uint64_t inverse(uint64_t value, uint64_t mod) {\n    if (mod == 1) return\
-    \ 0;\n    value %= mod;\n    uint64_t old_remainder = mod;\n    uint64_t remainder\
-    \ = value;\n    __int128_t old_coefficient = 0;\n    __int128_t coefficient =\
-    \ 1;\n    while (remainder != 0) {\n        const uint64_t quotient = old_remainder\
-    \ / remainder;\n        const uint64_t next_remainder =\n            old_remainder\
-    \ - quotient * remainder;\n        old_remainder = remainder;\n        remainder\
-    \ = next_remainder;\n\n        const __int128_t next_coefficient =\n         \
-    \   old_coefficient - static_cast<__int128_t>(quotient) * coefficient;\n     \
-    \   old_coefficient = coefficient;\n        coefficient = next_coefficient;\n\
+    \ m, a, b, n - k);\n}\n\n// A run represents (index + t*index_step, value + t*value_step),\
+    \ 0 <= t < count.\nstruct ModOfLinearRun {\n    long long index, value, index_step,\
+    \ value_step, count;\n};\n\nnamespace mod_of_linear_detail {\n\n// After a record\
+    \ at i of value x, the next improvement needs a step\n// (time, change) with -x\
+    \ <= change < 0. The two steps (p, up), (q, -down)\n// generate all possible steps,\
+    \ with p*down + q*up = m. When down > x,\n// any improving step must combine both\
+    \ with positive coefficients.\n// Batch Euclidean subtractions, stopping as soon\
+    \ as down <= x.\ntemplate <class F>\nvoid for_each_drop(long long n, long long\
+    \ m, long long a, long long x, F emit) {\n    long long p = 1, q = 1, up = a,\
+    \ down = m - a;\n    long long i = 0;\n    while (up && down && x && q < n - i)\
+    \ {\n        if (down <= x) {\n            // Repeat the earliest feasible drop\
+    \ until it can no longer fit.\n            const long long count = std::min(x\
+    \ / down, (n - 1 - i) / q);\n            emit(i, x, q, down, count);\n       \
+    \     i += count * q;\n            x -= count * down;\n        } else if (up >=\
+    \ down) {\n            p += (up / down) * q;\n            up %= down;\n      \
+    \  } else {\n            const long long steps = std::min(down / up, 1 + (down\
+    \ - x - 1) / up);\n            q += steps * p;\n            down -= steps * up;\n\
+    \        }\n    }\n}\n\ninline std::vector<ModOfLinearRun> records(long long n,\
+    \ long long m, long long a,\n                                           long long\
+    \ b, bool maxima) {\n    if (!n) return {};\n    std::vector<ModOfLinearRun> result;\n\
+    \    // Reflect maxima into minima. The first run includes index zero.\n    for_each_drop(n,\
+    \ m, maxima && a ? m - a : a, maxima ? m - 1 - b : b,\n                  [&](long\
+    \ long i, long long x, long long q, long long drop, long long count) {\n     \
+    \   const long long skip = i != 0;\n        const long long value = maxima ? m\
+    \ - 1 - x : x;\n        const long long step = maxima ? drop : -drop;\n      \
+    \  result.push_back({i + skip * q, value + skip * step, q, step, count + 1 - skip});\n\
+    \    });\n    if (result.empty()) result.push_back({0, b, 0, 0, 1});\n    return\
+    \ result;\n}\n\ninline __int128_t prefix_min_sum(long long n, long long m, long\
+    \ long a, long long b) {\n    __int128_t result = __int128_t(n) * b;\n    for_each_drop(n,\
+    \ m, a, b, [&](long long i, long long, long long q, long long drop, long long\
+    \ count) {\n        // The t-th drop reduces the sum by drop * (n - i - t*q).\n\
+    \        const __int128_t twice_average = __int128_t(2) * (n - i) - __int128_t(count\
+    \ + 1) * q;\n        result -= __int128_t(drop) * count * twice_average / 2;\n\
+    \    });\n    return result;\n}\n\n}  // namespace mod_of_linear_detail\n\ninline\
+    \ std::vector<ModOfLinearRun> prefix_minima_mod_of_linear(long long n, long long\
+    \ m,\n                                                              long long\
+    \ a, long long b) {\n    assert(n >= 0 && m > 0);\n    return mod_of_linear_detail::records(n,\
+    \ m, internal::safe_mod(a, m), internal::safe_mod(b, m), false);\n}\n\ninline\
+    \ std::vector<ModOfLinearRun> prefix_maxima_mod_of_linear(long long n, long long\
+    \ m,\n                                                              long long\
+    \ a, long long b) {\n    assert(n >= 0 && m > 0);\n    return mod_of_linear_detail::records(n,\
+    \ m, internal::safe_mod(a, m), internal::safe_mod(b, m), true);\n}\n\n// A constant-size\
+    \ view of y[i] = (a*i + b) mod m, with local indices in [0, n).\nclass ModOfLinear\
+    \ {\n    long long _n, _m, _a, _b;\n\n    long long term(long long i) const {\n\
+    \        return static_cast<long long>((__int128_t(_a) * i + _b) % _m);\n    }\n\
+    \n   public:\n    ModOfLinear(long long n, long long m, long long a, long long\
+    \ b) : _n(n), _m(m) {\n        assert(n >= 0 && m > 0);\n        _a = internal::safe_mod(a,\
+    \ m);\n        _b = internal::safe_mod(b, m);\n    }\n\n    long long size() const\
+    \ { return _n; }\n    long long modulus() const { return _m; }\n    long long\
+    \ period() const { return _m / std::gcd(_a, _m); }\n\n    long long operator[](long\
+    \ long i) const {\n        assert(0 <= i && i < _n);\n        return term(i);\n\
+    \    }\n\n    ModOfLinear slice(long long l, long long r) const {\n        assert(0\
+    \ <= l && l <= r && r <= _n);\n        return ModOfLinear(r - l, _m, _a, term(l));\n\
+    \    }\n\n    long long min() const {\n        assert(_n > 0);\n        return\
+    \ mod_of_linear_detail::minimum(_n, _m, _a, _b);\n    }\n    long long max() const\
+    \ { return max_of_mod_of_linear(_n, _m, _a, _b); }\n    long long argmin() const\
+    \ { return argmin_of_mod_of_linear(_n, _m, _a, _b); }\n    long long argmax()\
+    \ const { return argmax_of_mod_of_linear(_n, _m, _a, _b); }\n\n    long long distinct_count()\
+    \ const { return count_distinct_mod_of_linear(_n, _m, _a, _b); }\n    long long\
+    \ distinct_count(long long l, long long r) const {\n        return count_distinct_mod_of_linear(_n,\
+    \ _m, _a, _b, l, r);\n    }\n    long long frequency(long long x) const {\n  \
+    \      return frequency_mod_of_linear(_n, _m, _a, _b, x);\n    }\n    long long\
+    \ count(long long l, long long r) const {\n        return count_mod_of_linear(_n,\
+    \ _m, _a, _b, l, r);\n    }\n    long long first(long long l, long long r) const\
+    \ {\n        return first_mod_of_linear(_n, _m, _a, _b, l, r);\n    }\n    long\
+    \ long last(long long l, long long r) const {\n        return last_mod_of_linear(_n,\
+    \ _m, _a, _b, l, r);\n    }\n    long long kth_index(long long l, long long r,\
+    \ long long k) const {\n        return kth_index_mod_of_linear(_n, _m, _a, _b,\
+    \ l, r, k);\n    }\n\n    // Rotating residues by -x puts the two neighbors at\
+    \ opposite ends.\n    std::optional<long long> next_value(long long x) const {\n\
+    \        assert(0 <= x && x <= _m);\n        if (!_n || x == _m) return std::nullopt;\n\
+    \        const long long d = min_of_mod_of_linear(_n, _m, _a, _b - x);\n     \
+    \   if (d >= _m - x) return std::nullopt;\n        return x + d;\n    }\n    std::optional<long\
+    \ long> prev_value(long long x) const {\n        assert(0 <= x && x <= _m);\n\
+    \        if (!_n || x == 0) return std::nullopt;\n        const long long d =\
+    \ max_of_mod_of_linear(_n, _m, _a, _b - x);\n        if (d < _m - x) return std::nullopt;\n\
+    \        return d - (_m - x);\n    }\n\n    long long kth_smallest(long long k)\
+    \ const {\n        return kth_smallest_mod_of_linear(_n, _m, _a, _b, k);\n   \
+    \ }\n    long long kth_largest(long long k) const {\n        assert(0 <= k &&\
+    \ k < _n);\n        return kth_smallest(_n - 1 - k);\n    }\n    // The k-th index\
+    \ after sorting by (value, index).\n    long long kth_smallest_index(long long\
+    \ k) const {\n        const long long x = kth_smallest(k);\n        return kth_index(x,\
+    \ x + 1, k - count(0, x));\n    }\n\n    __int128_t sum() const { return sum_of_mod_of_linear(_n,\
+    \ _m, _a, _b); }\n    __int128_t sum(long long l, long long r) const { return\
+    \ stats(l, r).sum; }\n    ModOfLinearStats stats(long long l, long long r) const\
+    \ {\n        return range_stats_mod_of_linear(_n, _m, _a, _b, l, r);\n    }\n\
+    \    __int128_t sum_k_smallest(long long k) const {\n        return sum_k_smallest_mod_of_linear(_n,\
+    \ _m, _a, _b, k);\n    }\n    __int128_t sum_k_largest(long long k) const {\n\
+    \        return sum_k_largest_mod_of_linear(_n, _m, _a, _b, k);\n    }\n    __int128_t\
+    \ inversion_count() const {\n        return inversion_count_mod_of_linear(_n,\
+    \ _m, _a, _b);\n    }\n\n    std::vector<ModOfLinearRun> prefix_minima() const\
+    \ {\n        return mod_of_linear_detail::records(_n, _m, _a, _b, false);\n  \
+    \  }\n    std::vector<ModOfLinearRun> prefix_maxima() const {\n        return\
+    \ mod_of_linear_detail::records(_n, _m, _a, _b, true);\n    }\n    __int128_t\
+    \ sum_prefix_min() const {\n        return mod_of_linear_detail::prefix_min_sum(_n,\
+    \ _m, _a, _b);\n    }\n    __int128_t sum_prefix_max() const {\n        return\
+    \ __int128_t(_n) * (_m - 1) -\n               mod_of_linear_detail::prefix_min_sum(_n,\
+    \ _m, _a ? _m - _a : 0, _m - 1 - _b);\n    }\n};\n\n}  // namespace m1une::math\n\
+    \n\n#line 1 \"math/modular_kth_root.hpp\"\n\n\n\n#line 12 \"math/modular_kth_root.hpp\"\
+    \n\n#line 14 \"math/modular_kth_root.hpp\"\n\nnamespace m1une {\nnamespace math\
+    \ {\n\nnamespace modular_kth_root_detail {\n\ninline uint64_t multiply(uint64_t\
+    \ first, uint64_t second, uint64_t mod) {\n    return static_cast<uint64_t>(static_cast<__uint128_t>(first)\
+    \ * second % mod);\n}\n\ninline uint64_t power(uint64_t base, uint64_t exponent,\
+    \ uint64_t mod) {\n    uint64_t result = 1 % mod;\n    while (exponent != 0) {\n\
+    \        if (exponent & 1) result = multiply(result, base, mod);\n        base\
+    \ = multiply(base, base, mod);\n        exponent >>= 1;\n    }\n    return result;\n\
+    }\n\ninline uint64_t integer_power(uint64_t base, int exponent) {\n    uint64_t\
+    \ result = 1;\n    for (int i = 0; i < exponent; i++) result *= base;\n    return\
+    \ result;\n}\n\ninline uint64_t inverse(uint64_t value, uint64_t mod) {\n    if\
+    \ (mod == 1) return 0;\n    value %= mod;\n    uint64_t old_remainder = mod;\n\
+    \    uint64_t remainder = value;\n    __int128_t old_coefficient = 0;\n    __int128_t\
+    \ coefficient = 1;\n    while (remainder != 0) {\n        const uint64_t quotient\
+    \ = old_remainder / remainder;\n        const uint64_t next_remainder =\n    \
+    \        old_remainder - quotient * remainder;\n        old_remainder = remainder;\n\
+    \        remainder = next_remainder;\n\n        const __int128_t next_coefficient\
+    \ =\n            old_coefficient - static_cast<__int128_t>(quotient) * coefficient;\n\
+    \        old_coefficient = coefficient;\n        coefficient = next_coefficient;\n\
     \    }\n    assert(old_remainder == 1);\n    old_coefficient %= static_cast<__int128_t>(mod);\n\
     \    if (old_coefficient < 0) old_coefficient += mod;\n    return static_cast<uint64_t>(old_coefficient);\n\
     }\n\ninline uint64_t extract_prime_power_root(\n    uint64_t value,\n    uint64_t\
@@ -5699,7 +5836,7 @@ data:
   isVerificationFile: true
   path: verify/math/math_algorithms.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 16:23:01+09:00'
+  timestamp: '2026-12-24 00:40:15+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/math_algorithms.test.cpp
