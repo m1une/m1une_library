@@ -17,6 +17,7 @@ For a simultaneous system, each modulus $m_i$ must be positive.
 | $ax\equiv 1\pmod m$ | `inv_mod(a, m)` | $x$ in $[0,m)$, requires $\gcd(a,m)=1$ |
 | $ax\equiv b\pmod m$ | `inv_gcd(a, m)` | $(g,u)$, then check $g\mid b$ and scale $u$ as below |
 | $x\equiv r_i\pmod{m_i}$ for every $i$ | `crt(remainders, moduli)` | $(r,L)$ for $x=r+Lt$, or `(0, 0)` if inconsistent |
+| $(ai+b)\bmod m$ for $0\le i<n$ | [Mod of Linear](https://m1une.github.io/m1une_library/math/mod_of_linear.hpp) | Extrema and indices, sum, range counts and selection |
 | $\sum_{i=0}^{n-1}\lfloor(ai+b)/m\rfloor$ | `floor_sum(n, m, a, b)` | Signed sum for $n\ge 0$ |
 {: .choice-list}
 

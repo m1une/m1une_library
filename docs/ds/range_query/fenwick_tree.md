@@ -10,6 +10,9 @@ prefix-sum queries in logarithmic time.
 
 Indices are zero-based and range queries use half-open intervals `[l, r)`.
 
+For range additions with the same prefix and range sum queries, see
+[`RangeAddFenwickTree`](https://m1une.github.io/m1une_library/ds/range_query/range_add_fenwick_tree.hpp).
+
 ## Template Parameters
 
 * `T`: The underlying numeric type of the elements (e.g., `int`, `long long`, or a modular integer `modint`).

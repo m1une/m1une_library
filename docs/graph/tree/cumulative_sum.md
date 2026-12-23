@@ -9,6 +9,9 @@ documentation_of: ../../../graph/tree/cumulative_sum.hpp
 tree. It stores the cumulative sum from the root to every vertex, then combines
 two root paths at their lowest common ancestor to answer any vertex-path sum.
 
+For point additions and assignments on vertex values, use
+[`TreePathSum`](https://m1une.github.io/m1une_library/graph/tree/path_sum.hpp).
+
 `TreeEdgeCumulativeSum<T>` is the edge-valued variant. Its input vector is
 indexed by graph edge id, and its path sums exclude vertices and include exactly
 the edges on the path.

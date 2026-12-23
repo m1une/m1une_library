@@ -17,6 +17,7 @@
 #include "lucas.hpp"
 #include "fps/all.hpp"
 #include "matrix/all.hpp"
+#include "mod_of_linear.hpp"
 #include "modint.hpp"
 #include "modular_kth_root.hpp"
 #include "modular_square_root.hpp"

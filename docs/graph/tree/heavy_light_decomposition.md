@@ -10,7 +10,9 @@ paths. It maps every vertex to a position `tin[v]` in a base array, which lets
 path and subtree queries be answered by ordinary range data structures.
 
 Use it with `ds::Segtree`, `LazySegtree`, or another range-query
-structure over the HLD order.
+structure over the HLD order. For point assignments and path products,
+[`TreePathProduct`](https://m1une.github.io/m1une_library/graph/tree/path_product.hpp)
+handles interval direction and edge indexing automatically.
 
 Inactive graph edges are ignored.
 

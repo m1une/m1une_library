@@ -1,31 +1,68 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/vertex_set_path_composite"
 
-#include "../../../ds/segtree/segtree.hpp"
-#include "../../../graph/tree/heavy_light_decomposition.hpp"
+#include "../../../graph/tree/path_product.hpp"
+#include "../../../graph/tree/rooted_tree.hpp"
 #include "../../../math/modint.hpp"
 #include "../../../monoid/affine.hpp"
 #include "../../../utilities/fast_io.hpp"
 
+#include <cassert>
+#include <random>
+#include <string>
 #include <vector>
 
-using mint = m1une::math::modint998244353;
-using Affine = m1une::monoid::Affine<mint>;
-using Function = Affine::value_type;
-
-struct BothDirections {
-    struct value_type {
-        Function forward, backward;
-    };
-
-    static value_type id() { return {Affine::id(), Affine::id()}; }
-
-    static value_type op(const value_type& left, const value_type& right) {
-        return {Affine::op(right.forward, left.forward),
-                Affine::op(left.backward, right.backward)};
-    }
+struct Concat {
+    using value_type = std::string;
+    static value_type id() { return {}; }
+    static value_type op(const value_type& a, const value_type& b) { return a + b; }
 };
 
+void check_paths() {
+    using namespace m1une::tree;
+    using Both = m1une::monoid::Bidirectional<Concat>;
+    auto both = Both::op(Both::make("ab"), Both::make("cd"));
+    assert(both.forward == "abcd" && both.backward == "cdab");
+    std::mt19937 rng(237);
+    for (int n = 1; n <= 32; ++n) {
+        m1une::graph::Graph<long long> graph(n);
+        for (int i = 1; i < n; ++i) graph.add_edge(i, rng() % i);
+        int root = rng() % n;
+        RootedTree ref(graph, root);
+        std::vector<std::string> values(n), edges(n - 1);
+        auto token = [&] { return std::string(1, char('a' + rng() % 26)); };
+        for (auto& x : values) x = token();
+        for (auto& x : edges) x = token();
+        TreePathProduct<Concat, long long> vertices(graph, values, root);
+        TreeEdgePathProduct<Concat, long long> links(graph, edges, root);
+        assert(vertices.size() == n && links.size() == n - 1);
+        for (int t = 0; t < 100; ++t) {
+            int u = rng() % n, v = rng() % n;
+            vertices.set(u, values[u] = token());
+            assert(vertices.get(u) == values[u]);
+            if (n > 1) {
+                int e = rng() % (n - 1);
+                links.set(e, edges[e] = token());
+                assert(links.get(e) == edges[e]);
+            }
+            std::string a, b, c, d;
+            for (int x : ref.path(u, v)) a += values[x];
+            for (int e : ref.path_edges(u, v)) b += edges[e];
+            for (int x : vertices.hld().order) {
+                if (!ref.is_ancestor(u, x)) continue;
+                c += values[x];
+                if (u != x) d += edges[ref.parent_edge[x]];
+            }
+            assert(vertices.prod(u, v) == a && links.prod(u, v) == b);
+            assert(vertices.subtree_prod(u) == c && links.subtree_prod(u) == d);
+        }
+    }
+}
+
 int main() {
+    check_paths();
+    using mint = m1une::math::modint998244353;
+    using Affine = m1une::monoid::Affine<mint>;
+    using Function = Affine::value_type;
     m1une::utilities::FastInput in;
     m1une::utilities::FastOutput out;
     int n, q;
@@ -38,28 +75,21 @@ int main() {
         in >> u >> v;
         graph.add_edge(u, v);
     }
-
-    m1une::tree::HeavyLightDecomposition<> hld(graph);
-    std::vector<BothDirections::value_type> base(n);
-    for (int v = 0; v < n; v++) base[hld.tin[v]] = {values[v], values[v]};
-    m1une::ds::Segtree<BothDirections> tree(base);
+    m1une::tree::TreePathProduct<Affine> tree(graph, values);
     while (q--) {
         int type, u;
         in >> type >> u;
         if (type == 0) {
             Function f;
             in >> f;
-            tree.set(hld.tin[u], {f, f});
+            tree.set(u, f);
         } else {
             int v;
             mint x;
             in >> v >> x;
-            hld.for_each_path(u, v, [&](int l, int r, bool reversed) {
-                auto part = tree.prod(l, r);
-                auto [a, b] = reversed ? part.backward : part.forward;
-                x = a * x + b;
-            });
-            out << x << '\n';
+            // Affine::op(f, g) applies g first.
+            auto [a, b] = tree.prod(v, u);
+            out << a * x + b << '\n';
         }
     }
 }

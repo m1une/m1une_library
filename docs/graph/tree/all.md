@@ -37,14 +37,15 @@ to changes in values on a fixed tree.
 | --- | --- | --- | --- |
 | Static vertex or edge sums | [`TreeCumulativeSum` or `TreeEdgeCumulativeSum`](https://m1une.github.io/m1une_library/graph/tree/cumulative_sum.hpp) | Static | $O(\log N)$ |
 | Static product in a commutative group, such as XOR | [`TreeCumulativeProduct` or `TreeEdgeCumulativeProduct`](https://m1une.github.io/m1une_library/graph/tree/cumulative_sum.hpp) | Static | $O(\log N)$ |
-| Point assignment and a monoid product | HLD + [`Segtree`](https://m1une.github.io/m1une_library/ds/segtree/segtree.hpp) | $O(\log N)$ | $O(\log^2 N)$ |
+| Point addition or assignment and vertex path sum | [`TreePathSum`](https://m1une.github.io/m1une_library/graph/tree/path_sum.hpp) | $O(\log N)$ | $O(\log N)$ |
+| Point assignment and an ordered vertex or edge product | [`TreePathProduct` or `TreeEdgePathProduct`](https://m1une.github.io/m1une_library/graph/tree/path_product.hpp) | $O(\log N)$ | $O(\log^2 N)$ |
 | Path updates compatible with the aggregate | HLD + [`LazySegtree`](https://m1une.github.io/m1une_library/ds/segtree/lazy_segtree.hpp) | $O(\log^2 N)$ | $O(\log^2 N)$ |
 
 The cumulative structures answer root-to-vertex queries in $O(1)$.
-HLD splits a path into $O(\log N)$ intervals. Include the chosen segment
-tree separately and store each edge at its deeper endpoint. Use `edge=true`
-to exclude the LCA position. For order-sensitive products, store both
-directions and honor each segment's `reversed` flag.
+`TreePathSum` maintains root paths using a Fenwick tree and LCA.
+`TreePathProduct` splits a path into HLD intervals and keeps both directions
+when order matters. For custom path updates, combine HLD with a lazy segment
+tree. Store each edge at its deeper endpoint and pass `edge=true` to HLD.
 
 ## Included Headers
 
@@ -57,6 +58,8 @@ directions and honor each segment's `reversed` flag.
 | [`graph/tree/rooted_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/rooted_tree.hpp) | Rooted metadata, Euler intervals, LCA, jumps, paths, and distances. |
 | [`graph/tree/lca.hpp`](https://m1une.github.io/m1une_library/graph/tree/lca.hpp) | Euler-tour LCA with linear construction and constant-time queries. |
 | [`graph/tree/heavy_light_decomposition.hpp`](https://m1une.github.io/m1une_library/graph/tree/heavy_light_decomposition.hpp) | HLD order, path segments, subtree ranges, LCA, and jumps. |
+| [`graph/tree/path_product.hpp`](https://m1une.github.io/m1une_library/graph/tree/path_product.hpp) | Ordered vertex or edge products with point assignments. |
+| [`graph/tree/path_sum.hpp`](https://m1une.github.io/m1une_library/graph/tree/path_sum.hpp) | Vertex additions, assignments and path sums in logarithmic time. |
 | [`graph/tree/mo_on_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/mo_on_tree.hpp) | Offline Mo ordering for static vertex-path or edge-path queries. |
 | [`graph/tree/range_contour_query.hpp`](https://m1une.github.io/m1une_library/graph/tree/range_contour_query.hpp) | Commutative-group contour products and applications by unweighted tree distance, with additive wrappers. |
 | [`graph/tree/diameter.hpp`](https://m1une.github.io/m1une_library/graph/tree/diameter.hpp) | Weighted tree/forest diameter path. |
@@ -68,6 +71,7 @@ directions and honor each segment's `reversed` flag.
 | [`graph/tree/rerooting_static_top_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/rerooting_static_top_tree.hpp) | Bidirectional static top-tree clusters for dynamic rerooting-DP solutions. |
 | [`graph/tree/centroid_decomposition.hpp`](https://m1une.github.io/m1une_library/graph/tree/centroid_decomposition.hpp) | Centroid decomposition for trees and forests. |
 | [`graph/tree/virtual_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/virtual_tree.hpp) | Virtual-tree compression for a selected vertex set. |
+| [`graph/tree/minimum_inversion_order.hpp`](https://m1une.github.io/m1une_library/graph/tree/minimum_inversion_order.hpp) | Minimum weighted inversion cost and a parent-before-child order. |
 | [`graph/tree/zero_one_on_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/zero_one_on_tree.hpp) | Minimum inversions in an ancestor-respecting order of binary-labeled vertices. |
 
 ## Example

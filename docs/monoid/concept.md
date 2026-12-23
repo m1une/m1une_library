@@ -48,6 +48,7 @@ The strict variants return their sentinel for a missing second value.
 | Pairs $i<j$ with $a_i=1,a_j=0$ | [`BinaryInversion<>`](https://m1une.github.io/m1une_library/monoid/binary_inversion.hpp) | `q.inversions` |
 | Longest balanced parenthesis subsequence | [`Bracket`](https://m1une.github.io/m1une_library/monoid/bracket.hpp) | `2 * q.matched` |
 | Concatenated string hash | [`RollingHash<>`](https://m1une.github.io/m1une_library/monoid/rolling_hash.hpp) | `q.first` |
+| Products in both interval directions | [`Bidirectional<M>`](https://m1une.github.io/m1une_library/monoid/bidirectional.hpp) | `q.forward`, `q.backward` |
 | Affine composition $f_l\circ\cdots\circ f_{r-1}$ | [`Affine<T>`](https://m1une.github.io/m1une_library/monoid/affine.hpp) | `q.first * x + q.second` |
 | Permutations applied from left to right | [`Permutation<N>`](https://m1une.github.io/m1une_library/monoid/permutation.hpp) | `q[i]` |
 | Matrix product from left to right | [`Matrix<T, N>`](https://m1une.github.io/m1une_library/monoid/matrix.hpp) | `q[i][j]` |

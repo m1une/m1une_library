@@ -10,6 +10,11 @@ the vertices in which each parent appears before its children. This header
 computes the minimum possible number of inversions in the resulting binary
 sequence.
 
+For general weights or to recover an optimal order, use
+[`minimum_inversion_order`](https://m1une.github.io/m1une_library/graph/tree/minimum_inversion_order.hpp)
+with `c[v] = 1 - value[v]` and `d[v] = value[v]`. The binary helper skips
+the storage for recovering the order.
+
 The algorithm maintains contracted vertex groups. A non-root group with the
 largest ratio
 

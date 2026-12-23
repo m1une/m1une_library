@@ -190,6 +190,7 @@ containers, browse the [data structure index](https://m1une.github.io/m1une_libr
 | Workload | Start with | Requirement |
 | --- | --- | --- |
 | Point addition and range sum | [Fenwick tree](https://m1une.github.io/m1une_library/ds/range_query/fenwick_tree.hpp) | Addition and subtraction. |
+| Range addition and range sum | [Range-add Fenwick tree](https://m1une.github.io/m1une_library/ds/range_query/range_add_fenwick_tree.hpp) | Addition, subtraction and multiplication by an index. |
 | Point assignment and range aggregate | [Segment tree](https://m1une.github.io/m1une_library/ds/segtree/segtree.hpp) | A monoid. |
 | Range update and range aggregate | [Lazy segment tree](https://m1une.github.io/m1une_library/ds/segtree/lazy_segtree.hpp) | An acted monoid whose updates apply to each aggregate. |
 | Range update and point query | [Dual segment tree](https://m1une.github.io/m1une_library/ds/segtree/dual_segtree.hpp) | A monoid that composes the updates. |
