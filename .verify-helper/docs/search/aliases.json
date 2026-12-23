@@ -126,7 +126,7 @@
   "math/matrix/matrix.hpp": ["行列累乗", "行列積"],
   "math/modint.hpp": ["Modular Integer", "Modular Arithmetic", "法付き整数", "逆元"],
   "math/modular_kth_root.hpp": ["Modular Kth Root", "離散k乗根"],
-  "math/mod_of_linear.hpp": ["Min of Mod of Linear", "一次式の剰余", "剰余の最小値", "剰余の総和"],
+  "math/mod_of_linear.hpp": ["Min of Mod of Linear", "一次式の剰余", "剰余の最小値", "剰余の総和", "剰余の転倒数", "剰余の累積最小値", "Modular Progression"],
   "math/number_theory.hpp": ["CRT", "Chinese Remainder Theorem", "中国剰余定理", "中国人剰余定理", "拡張ユークリッドの互除法", "Chinese Remainder", "中国の剰余定理", "拡張GCD", "床関数の和"],
   "math/number_theory.hpp#choosing-a-number-theory-function": ["Number Theory", "整数論"],
   "math/prime_factorization.hpp": ["素因数分解", "素数判定", "Miller Rabin", "Pollard Rho"],
