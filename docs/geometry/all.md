@@ -33,6 +33,7 @@ scalar operations.
 | Ordered simple polygon, possibly concave, classify a point | [`point_in_polygon`](https://m1une.github.io/m1une_library/geometry/polygon.hpp) | $O(N)$ per point |
 | Ordered convex boundary, many containment queries | [`ConvexPolygon`](https://m1une.github.io/m1une_library/geometry/convex_polygon.hpp) | $O(N)$ build, $O(\log N)$ per `contains` |
 | Closest or farthest pair in a point set | [`closest_pair`](https://m1une.github.io/m1une_library/geometry/closest_pair.hpp) or [`farthest_pair`](https://m1une.github.io/m1une_library/geometry/farthest_pair.hpp) | $O(N\log N)$ |
+| A farthest vertex for every vertex of a strictly convex polygon | [`all_furthest_neighbors`](https://m1une.github.io/m1une_library/geometry/all_furthest_neighbors.hpp) | $O(N)$ |
 | Squared diameter of an ordered convex polygon | [`convex_diameter2`](https://m1une.github.io/m1une_library/geometry/convex_polygon.hpp) | $O(N)$ |
 | Minimum spanning tree under Manhattan or Euclidean distance | [`manhattan_mst`](https://m1une.github.io/m1une_library/geometry/manhattan_mst.hpp) or [`euclidean_mst`](https://m1une.github.io/m1une_library/geometry/euclidean_mst.hpp) | $O(N\log N)$. Both require exact coordinates. |
 | Area covered by at least one disk or by exactly $k$ disks for every $k$ | [`circle_union_area`](https://m1une.github.io/m1une_library/geometry/circle_union_area.hpp) or [`circle_coverage_areas`](https://m1une.github.io/m1une_library/geometry/circle_coverage_areas.hpp) | $O(N^2\log N)$ |
@@ -46,6 +47,7 @@ classifies against the enclosed region. The Boolean `contains` overload for
 
 | Header | Contents |
 | --- | --- |
+| [`geometry/all_furthest_neighbors.hpp`](https://m1une.github.io/m1une_library/geometry/all_furthest_neighbors.hpp) | Farthest neighbor indices for all vertices of a strictly convex polygon in linear time. |
 | [`geometry/angle_sort.hpp`](https://m1une.github.io/m1une_library/geometry/angle_sort.hpp) | Atan-free counterclockwise angle sorting around an arbitrary origin. |
 | [`geometry/circle_coverage_areas.hpp`](https://m1une.github.io/m1une_library/geometry/circle_coverage_areas.hpp) | Areas covered by exactly $k$ enclosed circles for every $k$ in $O(N^2\log N)$. |
 | [`geometry/circle_union_area.hpp`](https://m1une.github.io/m1une_library/geometry/circle_union_area.hpp) | Union area of enclosed circles in $O(N^2\log N)$. |

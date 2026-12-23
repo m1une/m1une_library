@@ -55,7 +55,7 @@ in the original edge ID order.
 
 | Header | Contents |
 | --- | --- |
-| [`graph/tree/common_interval_decomposition_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/common_interval_decomposition_tree.hpp) | Inclusion tree of strong common intervals in a permutation. |
+| [`graph/tree/common_interval_decomposition_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/common_interval_decomposition_tree.hpp) | Common intervals of a permutation, enumeration and constant-time containment queries. |
 | [`graph/tree/cartesian_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/cartesian_tree.hpp) | Cartesian tree construction from an array. |
 | [`graph/tree/tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/tree.hpp) | Core rooted tree and diameter bundle. |
 | [`graph/tree/cumulative_sum.hpp`](https://m1une.github.io/m1une_library/graph/tree/cumulative_sum.hpp) | Static commutative-group products and additive sums on vertex- or edge-weighted tree paths. |
@@ -63,7 +63,7 @@ in the original edge ID order.
 | [`graph/tree/rooted_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/rooted_tree.hpp) | Rooted metadata, Euler intervals, LCA, jumps, paths, and distances. |
 | [`graph/tree/lca.hpp`](https://m1une.github.io/m1une_library/graph/tree/lca.hpp) | Euler-tour LCA with linear construction and constant-time queries. |
 | [`graph/tree/heavy_light_decomposition.hpp`](https://m1une.github.io/m1une_library/graph/tree/heavy_light_decomposition.hpp) | HLD order, path segments, subtree ranges, LCA, and jumps. |
-| [`graph/tree/lazy_path_product.hpp`](https://m1une.github.io/m1une_library/graph/tree/lazy_path_product.hpp) | Lazy path and rerooted subtree updates on vertex or edge values. |
+| [`graph/tree/lazy_path_product.hpp`](https://m1une.github.io/m1une_library/graph/tree/lazy_path_product.hpp) | Lazy path updates, prefix searches and rerooted subtree queries on vertices or edges. |
 | [`graph/tree/path_product.hpp`](https://m1une.github.io/m1une_library/graph/tree/path_product.hpp) | Ordered vertex or edge products, point assignments and prefix searches. |
 | [`graph/tree/path_sum.hpp`](https://m1une.github.io/m1une_library/graph/tree/path_sum.hpp) | Vertex additions, assignments and path sums in logarithmic time. |
 | [`graph/tree/mo_on_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/mo_on_tree.hpp) | Offline Mo ordering for static vertex-path or edge-path queries. |

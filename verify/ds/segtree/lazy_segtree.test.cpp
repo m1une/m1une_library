@@ -4,7 +4,9 @@
 
 #include "../../../ds/segtree/lazy_segtree.hpp"
 
-#include <bits/stdc++.h>
+#include <cassert>
+#include <random>
+#include <vector>
 
 #include "../../../acted_monoid/range_affine_range_sum.hpp"
 #include "../../../acted_monoid/range_ap_add_range_sum.hpp"
@@ -27,6 +29,37 @@ struct CountedAp : m1une::acted_monoid::RangeApAddRangeSum<ll> {
         return RangeApAddRangeSum::mapping(f, x, offset);
     }
 };
+
+void test_bounded_search() {
+    std::mt19937 rng(335);
+    for (int n = 0; n <= 50; ++n) {
+        vector<ll> a(n);
+        m1une::ds::LazySegtree<CountedAp> seg(a);
+        for (int step = 0; step < 150; ++step) {
+            int l = rng() % (n + 1), r = rng() % (n + 1);
+            if (l > r) std::swap(l, r);
+            const int slope = rng() % 4, offset = rng() % 9;
+            seg.apply(l, r, {slope, offset});
+            for (int i = l; i < r; ++i) a[i] += (i - l) * slope + offset;
+            l = rng() % (n + 1);
+            r = rng() % (n + 1);
+            if (l > r) std::swap(l, r);
+            ll sum = 0, target = rng() % 2000;
+            if (step % 5 == 0) target = 1000000000;
+            int end = l;
+            while (end < r && sum + a[end] <= target) sum += a[end++];
+            int start = r;
+            sum = 0;
+            while (l < start && sum + a[start - 1] <= target) sum += a[--start];
+            auto fits = [&](const auto& x) {
+                assert(x.size <= r - l);
+                return x.sum <= target;
+            };
+            assert(seg.max_right(l, r, fits) == end);
+            assert(seg.min_left(l, r, fits) == start);
+        }
+    }
+}
 
 void test_pending_updates() {
     m1une::ds::LazySegtree<CountedAp> seg(vector<ll>(8, 0));
@@ -89,6 +122,7 @@ void solve(
 
 int main() {
     test_pending_updates();
+    test_bounded_search();
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

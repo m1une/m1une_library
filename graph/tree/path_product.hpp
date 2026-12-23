@@ -8,6 +8,7 @@
 
 #include "../../ds/segtree/segtree.hpp"
 #include "../../monoid/bidirectional.hpp"
+#include "detail/path_search.hpp"
 #include "heavy_light_decomposition.hpp"
 
 namespace m1une::tree {
@@ -40,33 +41,6 @@ class TreePathProduct {
     static value_type read(Node node, bool reversed) {
         if constexpr (Both::commutative) return node;
         else return reversed ? std::move(node.backward) : std::move(node.forward);
-    }
-
-    template <class F>
-    std::pair<int, int> search_path(int u, int v, F& f) const {
-        value_type prefix = Monoid::id();
-        assert(f(prefix));
-        int length = 0, failure = -1;
-        _hld.for_each_path(u, v, [&](int l, int r, bool reversed) {
-            if (failure != -1) return;
-            auto next = Monoid::op(prefix, read(_tree.prod(l, r), reversed));
-            if (f(next)) {
-                prefix = std::move(next);
-                length += r - l;
-                return;
-            }
-            // The predicate is monotone only along this path. Restrict even
-            // speculative products to this chain segment.
-            auto fits = [&](const Node& node) {
-                return f(Monoid::op(prefix, read(node, reversed)));
-            };
-            const int pos = reversed ? _tree.min_left(l, r, fits) - 1
-                                     : _tree.max_right(l, r, fits);
-            length += reversed ? r - 1 - pos : pos - l;
-            failure = _hld.order[pos];
-            if constexpr (EdgeValues) failure = _hld.parent_edge[failure];
-        }, EdgeValues);
-        return {length, failure};
     }
 
    public:
@@ -105,13 +79,13 @@ class TreePathProduct {
     // f must accept the identity and be monotone on prefixes from u to v.
     template <class F>
     int max_prefix(int u, int v, F f) const {
-        return search_path(u, v, f).first;
+        return internal::search_path<EdgeValues, Monoid>(_hld, _tree, u, v, f, read).first;
     }
 
     // Original vertex or edge ID, or -1 if the entire path is accepted.
     template <class F>
     int first_false(int u, int v, F f) const {
-        return search_path(u, v, f).second;
+        return internal::search_path<EdgeValues, Monoid>(_hld, _tree, u, v, f, read).second;
     }
 
     value_type subtree_prod(int v) const {

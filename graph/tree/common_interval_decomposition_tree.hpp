@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "../../acted_monoid/range_add_range_min.hpp"
+#include "../../ds/range_query/linear_rmq.hpp"
 #include "../../ds/segtree/lazy_segtree.hpp"
 
 namespace m1une::tree {
@@ -37,6 +38,33 @@ struct CommonIntervalDecompositionTree {
 
     int size() const { return int(nodes.size()); }
     bool empty() const { return nodes.empty(); }
+
+    long long count_common_intervals() const {
+        long long total = 0;
+        for (const auto& node : nodes) {
+            const long long k = node.children.size();
+            total += k && node.is_linear() ? k * (k - 1) / 2 : 1;
+        }
+        return total;
+    }
+
+    // Emit an interval at its smallest enclosing strong node.
+    template <class F>
+    void for_each_common_interval(F f) const {
+        for (const auto& node : nodes) {
+            const auto& children = node.children;
+            if (children.empty() || !node.is_linear()) {
+                f(node.l, node.r);
+                continue;
+            }
+            const int k = int(children.size());
+            for (int i = 0; i < k; ++i) {
+                for (int j = i + 1; j < k; ++j) {
+                    f(nodes[children[i]].l, nodes[children[j]].r);
+                }
+            }
+        }
+    }
 
     void build(const std::vector<int>& p) {
         assert(p.size() <= (1u << 29));
@@ -122,6 +150,49 @@ struct CommonIntervalDecompositionTree {
         }
         assert(forest.size() == 1);
         root = forest.front();
+    }
+};
+
+// Independent snapshot. Gap i separates positions i and i + 1.
+// The widest node owning a gap in [l, r - 1) is the LCA of the endpoint
+// leaves. First and last ties identify the two outermost children touched.
+class CommonIntervalIndex {
+    int _n;
+    std::vector<std::pair<int, int>> _bounds;
+    m1une::ds::LinearRMQ<int> _first, _last;
+
+   public:
+    explicit CommonIntervalIndex(const CommonIntervalDecompositionTree& tree)
+        : _n(int(tree.leaf.size())), _bounds(_n ? _n - 1 : 0) {
+        std::vector<int> score(_bounds.size());
+        for (const auto& node : tree.nodes) {
+            const auto& ch = node.children;
+            for (int i = 1; i < int(ch.size()); ++i) {
+                const auto& a = tree.nodes[ch[i - 1]];
+                const auto& b = tree.nodes[ch[i]];
+                const int gap = a.r - 1;
+                score[gap] = node.l - node.r;
+                _bounds[gap] = node.is_linear() ? std::pair{a.l, b.r} : std::pair{node.l, node.r};
+            }
+        }
+        _first = m1une::ds::LinearRMQ<int>(score);
+        std::reverse(score.begin(), score.end());
+        _last = m1une::ds::LinearRMQ<int>(std::move(score));
+    }
+
+    int size() const { return _n; }
+
+    std::pair<int, int> min_common_interval(int l, int r) const {
+        assert(0 <= l && l < r && r <= _n);
+        if (r == l + 1) return {l, r};
+        const int a = _first.argmin(l, r - 1);
+        const int b = _n - 2 - _last.argmin(_n - r, _n - 1 - l);
+        return {_bounds[a].first, _bounds[b].second};
+    }
+
+    bool is_common_interval(int l, int r) const {
+        assert(0 <= l && l <= r && r <= _n);
+        return l < r && min_common_interval(l, r) == std::pair{l, r};
     }
 };
 

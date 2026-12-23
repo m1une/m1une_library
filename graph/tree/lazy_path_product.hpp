@@ -9,6 +9,7 @@
 
 #include "../../ds/segtree/lazy_segtree.hpp"
 #include "../../monoid/bidirectional.hpp"
+#include "detail/path_search.hpp"
 #include "heavy_light_decomposition.hpp"
 
 namespace m1une::tree {
@@ -132,6 +133,16 @@ class LazyTreePathProduct {
             result = AM::op(result, read(_tree.prod(l, r), reversed));
         }, EdgeValues);
         return result;
+    }
+
+    template <class Pred>
+    int max_prefix(int u, int v, Pred f) {
+        return internal::search_path<EdgeValues, AM>(_hld, _tree, u, v, f, read).first;
+    }
+
+    template <class Pred>
+    int first_false(int u, int v, Pred f) {
+        return internal::search_path<EdgeValues, AM>(_hld, _tree, u, v, f, read).second;
     }
 
     void subtree_apply(int v, const F& f) {

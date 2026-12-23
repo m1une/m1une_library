@@ -69,6 +69,17 @@ The non-`const` queries may push pending actions to child nodes.
 | `void subtree_apply(int v, int root, const F& f)` | Updates the subtree of `v` under `root`. | $O(\log N)$ |
 | `value_type subtree_prod(int v)` | Folds the original subtree of `v`. | $O(\log N)$ |
 | `value_type subtree_prod(int v, int root)` | Folds the subtree of `v` under `root`. | $O(\log N)$ |
+| `template <class Pred> int max_prefix(int u, int v, Pred f)` | Returns the length of the longest accepted prefix starting at `u`. | $O(\log^2 N)$ |
+| `template <class Pred> int first_false(int u, int v, Pred f)` | Returns the first failing vertex or edge ID, or `-1` if all prefixes pass. | $O(\log^2 N)$ |
+
+## Searching after updates
+
+The predicate must accept `AM::id()` and stay false once it fails along
+the requested path. For instance, `sum <= limit` works when the values and
+limit are nonnegative. The search tests only prefixes in traversal order,
+even when a chain runs backward. In edge mode the result of `first_false`
+is the original edge ID. For an empty edge path, the two methods return
+`0` and `-1` respectively.
 
 ## Example
 
@@ -88,6 +99,9 @@ int main() {
     m1une::tree::LazyTreePathProduct<Sum> t(g, std::vector<int>{1, 2, 3, 4});
     t.apply(2, 3, 10);
     assert(t.prod(2, 3).sum == 39);
+    auto fits = [](const auto& x) { return x.sum <= 25; };
+    assert(t.max_prefix(2, 3, fits) == 2);   // 13 + 12 fits.
+    assert(t.first_false(2, 3, fits) == 3);  // Adding vertex 3 exceeds 25.
     t.subtree_apply(1, 2, 5);  // Root 2 selects vertices 0, 1 and 3.
     assert(t.subtree_prod(1, 2).sum == 42);
     assert(t.get(2).sum == 13);

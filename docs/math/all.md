@@ -35,6 +35,7 @@ includes all of them. The default namespace is `m1une::math`, with
 | Header | Use for |
 | --- | --- |
 | [`math/combinatorics.hpp`](https://m1une.github.io/m1une_library/math/combinatorics.hpp) | Factorials, permutations and $\binom{n}{k}$ with $n<p$ for a prime $p$. Precompute through the largest $n$. |
+| [`math/factorial_large.hpp`](https://m1une.github.io/m1une_library/math/factorial_large.hpp) | Single or repeated large factorials and Lucas binomials with a large static prime modulus. |
 | [`math/lucas.hpp`](https://m1une.github.io/m1une_library/math/lucas.hpp) | $\binom{n}{k}$ for large $n$ and a small prime $p$. The tables need $O(p)$ space. |
 | [`math/binomial_coefficient_mod.hpp`](https://m1une.github.io/m1une_library/math/binomial_coefficient_mod.hpp) | $\binom{n}{k}$ for a fixed composite modulus. Tables must fit for each prime power. |
 | [`math/prefix_sum_of_binom.hpp`](https://m1une.github.io/m1une_library/math/prefix_sum_of_binom.hpp) | Online or offline queries for $\sum_{k=0}^{m-1}\binom{n}{k}$. |

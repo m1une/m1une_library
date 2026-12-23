@@ -87,6 +87,10 @@ for (const [query, expected] of Object.entries({
     "ETT": "ds/dynamic_tree/euler_tour_tree.hpp",
     "オイラーツアー木": "ds/dynamic_tree/euler_tour_tree.hpp",
     "パスの共通部分": "graph/tree/lca.hpp",
+    "巨大階乗": "math/factorial_large.hpp",
+    "最小共通区間": "graph/tree/common_interval_decomposition_tree.hpp",
+    "木幅2": "graph/tree_decomposition_width_2.hpp",
+    "各頂点の最遠点": "geometry/all_furthest_neighbors.hpp",
     "共通区間分解木": "graph/tree/common_interval_decomposition_tree.hpp",
     "遅延パス積": "graph/tree/lazy_path_product.hpp",
     "一次式加算区間最小値": "ds/range_query/range_linear_add_range_min.hpp",
@@ -180,6 +184,7 @@ assert(paths("等差数列").includes("acted_monoid/range_ap_update_range_sum.hp
 assert(search(index, "expander")[0].guide);
 const boundary = search(index, "max_right");
 assert(boundary.every(hit => hit.reason.kind === "Method" && hit.reason.text === "max_right"));
+assert(paths("パス上の二分探索").includes("graph/tree/lazy_path_product.hpp"));
 assert(paths("tree max_right").includes("ds/segtree/rollback_dynamic_lazy_segtree.hpp"));
 assert(paths("lca").includes("graph/tree/heavy_light_decomposition.hpp"));
 assert(!paths("sort_unique").includes("ds/wavelet_matrix/wavelet_matrix_2d.hpp"));

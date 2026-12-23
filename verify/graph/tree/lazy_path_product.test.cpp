@@ -54,6 +54,34 @@ void check() {
                 assert(affine.get(i).sum == a[i] && ap.get(i).sum == b[i]);
                 assert(flip.get(i).ones == bits[i]);
             }
+            if (kind == 0) {
+                // Inversion counts are monotone, but depend on path direction.
+                long long limit = rng() % 8;
+                long long ones = 0, inv = 0;
+                int length = 0;
+                for (int i : ids) {
+                    if (bits[i]) ++ones;
+                    else inv += ones;
+                    if (inv > limit) break;
+                    ++length;
+                }
+                auto fits = [&](const auto& x) {
+                    assert(x.ones + x.zeros <= int(ids.size()));
+                    return x.inversions <= limit;
+                };
+                assert(flip.max_prefix(u, v, fits) == length);
+                assert(flip.first_false(u, v, fits) == (length == int(ids.size()) ? -1 : ids[length]));
+                int k = rng() % (ids.size() + 1);
+                auto short_enough = [&](const auto& x) {
+                    long long sum = 0;
+                    assert(x.size <= int(ids.size()));
+                    for (int j = 0; j < x.size; ++j) sum += b[ids[j]];
+                    assert(x.sum == sum);
+                    return x.size <= k;
+                };
+                assert(ap.max_prefix(u, v, short_enough) == k);
+                assert(ap.first_false(u, v, short_enough) == (k == int(ids.size()) ? -1 : ids[k]));
+            }
             if (rng() % 2) {
                 int mul = int(rng() % 3) - 1, add = int(rng() % 31) - 15;
                 auto update = [&](auto& tree, auto f) {

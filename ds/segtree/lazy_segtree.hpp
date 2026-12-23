@@ -1,6 +1,7 @@
 #ifndef M1UNE_LAZY_SEGTREE_HPP
 #define M1UNE_LAZY_SEGTREE_HPP 1
 
+#include <algorithm>
 #include <bit>
 #include <cassert>
 #include <concepts>
@@ -75,6 +76,45 @@ struct LazySegtree {
         all_apply(2 * k, _lz[k]);
         all_apply(2 * k + 1, shift_operator(_lz[k], node_length(k) / 2));
         _lz[k] = ActedMonoid::op_id();
+    }
+
+    // Visit the maximal aligned blocks inside [l, r) from the chosen end.
+    // Only the first failing block needs a descent.
+    template <bool Reverse, class Pred>
+    int bounded_search(int l, int r, Pred f) {
+        assert(0 <= l && l <= r && r <= _n);
+        T product = ActedMonoid::id();
+        assert(f(product));
+        auto accept = [&](int node) {
+            T next = Reverse ? ActedMonoid::op(_d[node], product) : ActedMonoid::op(product, _d[node]);
+            if (!f(next)) return false;
+            product = std::move(next);
+            return true;
+        };
+        l += _size;
+        r += _size;
+        if (l == r) return l - _size;
+        // Fully covered nodes are current once both boundary paths are pushed.
+        for (int i = _log; i >= 1; --i) {
+            if (((l >> i) << i) != l) push(l >> i);
+            if (((r >> i) << i) != r) push((r - 1) >> i);
+        }
+        while (l < r) {
+            const unsigned end = Reverse ? r : l;
+            const int height = std::min(std::countr_zero(end), int(std::bit_width(unsigned(r - l))) - 1);
+            int node = int(end >> height) - int(Reverse);
+            if (!accept(node)) {
+                while (node < _size) {
+                    push(node);
+                    node = node * 2 + int(Reverse);
+                    if (accept(node)) node += Reverse ? -1 : 1;
+                }
+                return node - _size + int(Reverse);
+            }
+            if constexpr (Reverse) r -= 1 << height;
+            else l += 1 << height;
+        }
+        return l - _size;
     }
 
    public:
@@ -249,6 +289,16 @@ struct LazySegtree {
             if (((l >> i) << i) != l) update(l >> i);
             if (((r >> i) << i) != r) update((r - 1) >> i);
         }
+    }
+
+    template <class Pred>
+    int max_right(int l, int r, Pred f) {
+        return bounded_search<false>(l, r, std::move(f));
+    }
+
+    template <class Pred>
+    int min_left(int l, int r, Pred f) {
+        return bounded_search<true>(l, r, std::move(f));
     }
 
     // Finds the largest r such that g(prod(l, r)) is true.

@@ -85,12 +85,21 @@ when the whole available range satisfies the predicate.
 | `void apply(int l, int r, F f)` | Applies operator `f` to every element in `[l, r)`. | $O(\log N)$ |
 | `template <class G> int max_right(int l, G g)` | Returns the largest `r` such that `g(prod(l, r))` is `true`. Requires `g(ActedMonoid::id())`. | $O(\log N)$ |
 | `template <class G> int min_left(int r, G g)` | Returns the smallest `l` such that `g(prod(l, r))` is `true`. Requires `g(ActedMonoid::id())`. | $O(\log N)$ |
+| `template <class Pred> int max_right(int l, int r, Pred f)` | Largest `x` in `[l, r]` accepting `prod(l, x)`. | $O(\log N)$ |
+| `template <class Pred> int min_left(int l, int r, Pred f)` | Smallest `x` in `[l, r]` accepting `prod(x, r)`. | $O(\log N)$ |
+
+The bounded overloads only test products inside `[l, r)`. The predicate
+must accept the identity and remain false once it fails as the prefix
+or suffix grows. Both return `l` for an empty range. The searches may
+propagate pending actions while preserving all logical values.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "ds/segtree/lazy_segtree.hpp"
 #include "acted_monoid/range_add_range_min.hpp"
+#include <cassert>
 #include <iostream>
 #include <vector>
 
@@ -105,6 +114,9 @@ int main() {
     seg.apply(1, 4, 10);
 
     std::cout << seg.prod(1, 5) << "\n";  // 4
+    auto at_least_ten = [](long long x) { return x >= 10; };
+    assert(seg.max_right(1, 5, at_least_ten) == 4);
+    assert(seg.min_left(0, 4, at_least_ten) == 1);
 
     return 0;
 }

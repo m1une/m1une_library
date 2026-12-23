@@ -25,6 +25,24 @@ void check(const std::vector<int>& p) {
             if (hi - lo == r - l) intervals.emplace_back(l, r + 1);
         }
     }
+    assert(tree.count_common_intervals() == static_cast<long long>(intervals.size()));
+    std::vector<std::pair<int, int>> listed;
+    tree.for_each_common_interval([&](int l, int r) { listed.emplace_back(l, r); });
+    std::sort(listed.begin(), listed.end());
+    assert(listed == intervals);
+    m1une::tree::CommonIntervalIndex index(tree);
+    assert(index.size() == n);
+    for (int l = 0; l < n; ++l) {
+        assert(!index.is_common_interval(l, l));
+        for (int r = l + 1; r <= n; ++r) {
+            std::pair<int, int> best{0, n};
+            for (auto [a, b] : intervals) {
+                if (a <= l && r <= b && b - a < best.second - best.first) best = {a, b};
+            }
+            assert(index.min_common_interval(l, r) == best);
+            assert(index.is_common_interval(l, r) == (best == std::pair(l, r)));
+        }
+    }
     std::vector<std::pair<int, int>> strong, actual;
     for (auto [l, r] : intervals) {
         bool ok = true;
@@ -65,7 +83,10 @@ void check(const std::vector<int>& p) {
 int main() {
     Tree empty;
     empty.build({0});
+    m1une::tree::CommonIntervalIndex snapshot(empty);
     empty.build({});
+    assert(snapshot.is_common_interval(0, 1));
+    assert(!m1une::tree::CommonIntervalIndex(empty).is_common_interval(0, 0));
     assert(empty.empty() && empty.root == -1 && empty.leaf.empty());
     std::mt19937 rng(9124);
     for (int n = 1; n <= 16; ++n) {
@@ -87,6 +108,9 @@ int main() {
     std::vector<int> p(n);
     in.read(p);
     Tree tree(p);
+    if (n >= 100000 && std::is_sorted(p.begin(), p.end())) {
+        assert(tree.count_common_intervals() == 1LL * n * (n + 1) / 2);
+    }
     out.println(tree.size());
     std::vector<std::pair<int, int>> stack;
     stack.emplace_back(tree.root, -1);
