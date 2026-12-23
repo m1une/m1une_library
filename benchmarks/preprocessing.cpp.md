@@ -412,11 +412,42 @@ data:
     \ i, int j, int limit) const {\n        assert(0 <= limit);\n        return std::min(longest_common_extension(i,\
     \ j), limit);\n    }\n\n    int lcp(int i, int j) const {\n        return longest_common_extension(i,\
     \ j);\n    }\n\n    int operator()(int i, int j) const {\n        return longest_common_extension(i,\
-    \ j);\n    }\n\n    int compare_suffix(int i, int j) const {\n        int n =\
-    \ size();\n        assert(0 <= i && i <= n);\n        assert(0 <= j && j <= n);\n\
-    \        if (i == j) return 0;\n        if (i == n) return -1;\n        if (j\
-    \ == n) return 1;\n        return _rank[i] < _rank[j] ? -1 : 1;\n    }\n\n   \
-    \ int compare(int l1, int r1, int l2, int r2) const {\n        int n = size();\n\
+    \ j);\n    }\n\n    // Suffix-array ranks whose suffix starts with pattern. Reuse\
+    \ the best\n    // match so that at most |pattern| successful symbol comparisons\
+    \ are made.\n    template <class Pattern>\n    std::pair<int, int> equal_range(const\
+    \ Pattern& pattern) const {\n        const auto& key = detail::symbols(pattern);\n\
+    \        const int m = int(key.size()), n = size();\n        if (m == 0) return\
+    \ {0, n};\n        int l = 0, r = n, best = -1, matched = 0;\n        while (l\
+    \ < r) {\n            const int mid = l + (r - l) / 2;\n            const int\
+    \ pos = _suffix_array[mid];\n            if (matched && lcp(pos, _suffix_array[best])\
+    \ < matched) {\n                // The suffixes differ before the best match ends.\
+    \ Hence the\n                // order of these suffixes also orders mid relative\
+    \ to key.\n                if (mid < best) l = mid + 1;\n                else\
+    \ r = mid;\n                continue;\n            }\n            while (matched\
+    \ < m && matched < n - pos && _sequence[pos + matched] == key[matched]) {\n  \
+    \              ++matched;\n            }\n            best = mid;\n          \
+    \  if (matched == m) {\n                // Expand to the whole LCP interval without\
+    \ reading key again.\n                int hi = mid;\n                while (l\
+    \ < hi) {\n                    const int k = l + (hi - l) / 2;\n             \
+    \       if (lcp(pos, _suffix_array[k]) >= m) hi = k;\n                    else\
+    \ l = k + 1;\n                }\n                int lo = mid + 1;\n         \
+    \       while (lo < r) {\n                    const int k = lo + (r - lo) / 2;\n\
+    \                    if (lcp(pos, _suffix_array[k]) >= m) lo = k + 1;\n      \
+    \              else r = k;\n                }\n                return {l, r};\n\
+    \            }\n            auto less = [&] {\n                if constexpr (detail::is_byte_string<Sequence>)\
+    \ {\n                    return static_cast<unsigned char>(_sequence[pos + matched])\
+    \ <\n                           static_cast<unsigned char>(key[matched]);\n  \
+    \              } else {\n                    return _sequence[pos + matched] <\
+    \ key[matched];\n                }\n            };\n            if (matched ==\
+    \ n - pos || less()) l = mid + 1;\n            else r = mid;\n        }\n    \
+    \    return {l, l};\n    }\n\n    template <class Pattern>\n    int count_occurrences(const\
+    \ Pattern& pattern) const {\n        if (detail::symbols(pattern).size() == 0)\
+    \ return size() + 1;\n        auto [l, r] = equal_range(pattern);\n        return\
+    \ r - l;\n    }\n\n    int compare_suffix(int i, int j) const {\n        int n\
+    \ = size();\n        assert(0 <= i && i <= n);\n        assert(0 <= j && j <=\
+    \ n);\n        if (i == j) return 0;\n        if (i == n) return -1;\n       \
+    \ if (j == n) return 1;\n        return _rank[i] < _rank[j] ? -1 : 1;\n    }\n\
+    \n    int compare(int l1, int r1, int l2, int r2) const {\n        int n = size();\n\
     \        assert(0 <= l1 && l1 <= r1 && r1 <= n);\n        assert(0 <= l2 && l2\
     \ <= r2 && r2 <= n);\n        int len1 = r1 - l1;\n        int len2 = r2 - l2;\n\
     \        int common = longest_common_extension(l1, l2, std::min(len1, len2));\n\
@@ -508,7 +539,7 @@ data:
   isVerificationFile: false
   path: benchmarks/preprocessing.cpp
   requiredBy: []
-  timestamp: '2026-12-23 14:15:54+09:00'
+  timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: benchmarks/preprocessing.cpp

@@ -917,6 +917,9 @@ data:
       path: graph/kruskal.hpp
       title: Kruskal
     - icon: ':heavy_check_mark:'
+      path: graph/kruskal_reconstruction_tree.hpp
+      title: Kruskal Reconstruction Tree
+    - icon: ':heavy_check_mark:'
       path: graph/lowlink.hpp
       title: LowLink
     - icon: ':heavy_check_mark:'
@@ -1507,6 +1510,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: string/string_hash.hpp
       title: String Hash
+    - icon: ':heavy_check_mark:'
+      path: string/substring_search.hpp
+      title: Substring Search in a Text Interval
     - icon: ':heavy_check_mark:'
       path: string/suffix_array.hpp
       title: Suffix Array and LCP Array
@@ -2380,6 +2386,9 @@ data:
       path: verify/graph/k_shortest_walk.test.cpp
       title: verify/graph/k_shortest_walk.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/graph/kruskal_reconstruction_tree.test.cpp
+      title: verify/graph/kruskal_reconstruction_tree.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/graph/library_checker_general_matching.test.cpp
       title: verify/graph/library_checker_general_matching.test.cpp
     - icon: ':heavy_check_mark:'
@@ -2915,6 +2924,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/string/string_hash.test.cpp
       title: verify/string/string_hash.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/string/substring_search.test.cpp
+      title: verify/string/substring_search.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/string/suffix_array.test.cpp
       title: verify/string/suffix_array.test.cpp

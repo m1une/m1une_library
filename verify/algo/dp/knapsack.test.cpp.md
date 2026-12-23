@@ -278,21 +278,26 @@ data:
     #line 10 \"verify/algo/dp/knapsack.test.cpp\"\n\n#line 1 \"algo/dp/knapsack.hpp\"\
     \n\n\n\n#line 5 \"algo/dp/knapsack.hpp\"\n#include <bit>\n#line 8 \"algo/dp/knapsack.hpp\"\
     \n#include <deque>\n#line 13 \"algo/dp/knapsack.hpp\"\n\n#line 1 \"utilities/detail/bit_shift.hpp\"\
-    \n\n\n\n#line 9 \"utilities/detail/bit_shift.hpp\"\n\nnamespace m1une {\nnamespace\
+    \n\n\n\n#line 10 \"utilities/detail/bit_shift.hpp\"\n\nnamespace m1une {\nnamespace\
     \ utilities {\nnamespace detail {\n\n// Shift packed unsigned words in place.\
-    \ The caller masks the last word.\ntemplate <bool Merge, class Word>\nvoid shift_left_blocks(std::vector<Word>&\
-    \ blocks, int k) {\n    constexpr int width = std::numeric_limits<Word>::digits;\n\
-    \    assert(k >= 0);\n    const std::size_t offset = k / width;\n    const int\
-    \ shift = k % width;\n    assert(offset <= blocks.size());\n    // Descending\
-    \ writes preserve every source, including when offset == 0.\n    for (std::size_t\
-    \ i = blocks.size(); i > offset;) {\n        const std::size_t src = --i - offset;\n\
-    \        Word value = blocks[src] << shift;\n        if (shift && src) value |=\
-    \ blocks[src - 1] >> (width - shift);\n        if constexpr (Merge) blocks[i]\
-    \ |= value;\n        else blocks[i] = value;\n    }\n    if constexpr (!Merge)\
-    \ std::fill_n(blocks.begin(), offset, Word(0));\n}\n\n}  // namespace detail\n\
-    }  // namespace utilities\n}  // namespace m1une\n\n\n#line 15 \"algo/dp/knapsack.hpp\"\
-    \n\nnamespace m1une {\nnamespace algo {\n\nnamespace internal {\n\nusing SubsetSumWord\
-    \ = unsigned long long;\n\ninline std::vector<SubsetSumWord> subset_sum_reachability_bits(\n\
+    \ The caller masks the last word.\n// An optional callback observes only newly\
+    \ set bits of an OR shift.\ntemplate <bool Merge, class Word, class OnNew = std::nullptr_t>\n\
+    void shift_left_blocks(std::vector<Word>& blocks, int k, OnNew on_new = nullptr)\
+    \ {\n    constexpr int width = std::numeric_limits<Word>::digits;\n    assert(k\
+    \ >= 0);\n    const std::size_t offset = k / width;\n    const int shift = k %\
+    \ width;\n    assert(offset <= blocks.size());\n    // Descending writes preserve\
+    \ every source, including when offset == 0.\n    for (std::size_t i = blocks.size();\
+    \ i > offset;) {\n        const std::size_t src = --i - offset;\n        Word\
+    \ value = blocks[src] << shift;\n        if (shift && src) value |= blocks[src\
+    \ - 1] >> (width - shift);\n        if constexpr (Merge) {\n            if constexpr\
+    \ (!std::is_same_v<OnNew, std::nullptr_t>) {\n                const Word fresh\
+    \ = value & ~blocks[i];\n                if (fresh) on_new(i, fresh);\n      \
+    \      }\n            blocks[i] |= value;\n        } else {\n            blocks[i]\
+    \ = value;\n        }\n    }\n    if constexpr (!Merge) std::fill_n(blocks.begin(),\
+    \ offset, Word(0));\n}\n\n}  // namespace detail\n}  // namespace utilities\n\
+    }  // namespace m1une\n\n\n#line 15 \"algo/dp/knapsack.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace algo {\n\nnamespace internal {\n\nusing SubsetSumWord = unsigned\
+    \ long long;\n\ninline std::vector<SubsetSumWord> subset_sum_reachability_bits(\n\
     \    const std::vector<int>& weights,\n    int limit\n) {\n    assert(0 <= limit);\n\
     \    using Word = SubsetSumWord;\n    constexpr int word_bits = std::numeric_limits<Word>::digits;\n\
     \n    const std::size_t bit_count = std::size_t(limit) + 1;\n    std::vector<Word>\
@@ -640,7 +645,7 @@ data:
   isVerificationFile: true
   path: verify/algo/dp/knapsack.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/algo/dp/knapsack.test.cpp

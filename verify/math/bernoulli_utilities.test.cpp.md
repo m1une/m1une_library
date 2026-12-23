@@ -35,11 +35,11 @@ data:
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     '*NOT_SPECIAL_COMMENTS*': ''
-    PROBLEM: https://judge.yosupo.jp/problem/aplusb
+    PROBLEM: https://judge.yosupo.jp/problem/prefix_sum_of_polynomial
     links:
-    - https://judge.yosupo.jp/problem/aplusb
+    - https://judge.yosupo.jp/problem/prefix_sum_of_polynomial
   bundledCode: "#line 1 \"verify/math/bernoulli_utilities.test.cpp\"\n#define PROBLEM\
-    \ \"https://judge.yosupo.jp/problem/aplusb\"\n\n#line 1 \"math/bernoulli.hpp\"\
+    \ \"https://judge.yosupo.jp/problem/prefix_sum_of_polynomial\"\n\n#line 1 \"math/bernoulli.hpp\"\
     \n\n\n\n#include <cassert>\n#include <cstdint>\n#include <vector>\n\n#line 1 \"\
     math/fps/formal_power_series.hpp\"\n\n\n\n#include <algorithm>\n#line 7 \"math/fps/formal_power_series.hpp\"\
     \n#include <optional>\n#include <utility>\n#line 10 \"math/fps/formal_power_series.hpp\"\
@@ -970,17 +970,19 @@ data:
     \  // with Q(0) = 0 and Q(n) = sum_{i=0}^{n-1} P(i).\n    std::vector<Mint> polynomial_prefix_sum(\n\
     \        const std::vector<Mint>& coefficients\n    ) const {\n        if (coefficients.empty())\
     \ return std::vector<Mint>{Mint(0)};\n        int degree = int(coefficients.size())\
-    \ - 1;\n        assert(degree <= maximum());\n\n        std::vector<Mint> result(degree\
-    \ + 2);\n        for (int source_degree = 0;\n             source_degree <= degree;\n\
-    \             ++source_degree) {\n            Mint inverse = combinations_.inverse(source_degree\
-    \ + 1);\n            for (int index = 0; index <= source_degree; ++index) {\n\
-    \                result[source_degree + 1 - index] +=\n                    coefficients[source_degree]\
-    \ *\n                    combinations_.binom(source_degree + 1, index) *\n   \
-    \                 numbers_[index] * inverse;\n            }\n        }\n     \
-    \   return result;\n    }\n\n    // Returns sum_{i=left}^{right-1} P(i).\n   \
-    \ Mint polynomial_sum(\n        const std::vector<Mint>& coefficients,\n     \
-    \   Mint left,\n        Mint right\n    ) const {\n        std::vector<Mint> prefix\
-    \ = polynomial_prefix_sum(coefficients);\n        return bernoulli_detail::evaluate_polynomial(prefix,\
+    \ - 1;\n        assert(degree <= maximum());\n\n        // k! [x^k] Q = sum_{j\
+    \ >= k-1} j! P_j B_{j+1-k} / (j+1-k)!.\n        // Reverse the coefficient array\
+    \ to turn this correlation into a product.\n        std::vector<Mint> scaled(degree\
+    \ + 1), kernel(degree + 1);\n        for (int i = 0; i <= degree; ++i) {\n   \
+    \         scaled[degree - i] = coefficients[i] * combinations_.factorial(i);\n\
+    \            kernel[i] = numbers_[i] * combinations_.inverse_factorial(i);\n \
+    \       }\n        const auto product = fps::convolution(scaled, kernel);\n  \
+    \      std::vector<Mint> result(degree + 2);\n        for (int k = 1; k <= degree\
+    \ + 1; ++k) {\n            result[k] = product[degree + 1 - k] * combinations_.inverse_factorial(k);\n\
+    \        }\n        return result;\n    }\n\n    // Returns sum_{i=left}^{right-1}\
+    \ P(i).\n    Mint polynomial_sum(\n        const std::vector<Mint>& coefficients,\n\
+    \        Mint left,\n        Mint right\n    ) const {\n        std::vector<Mint>\
+    \ prefix = polynomial_prefix_sum(coefficients);\n        return bernoulli_detail::evaluate_polynomial(prefix,\
     \ right) -\n               bernoulli_detail::evaluate_polynomial(prefix, left);\n\
     \    }\n\n    // Returns sum_{i=0}^{count-1} (start + step*i)^degree.\n    Mint\
     \ arithmetic_progression_power_sum(\n        Mint start,\n        Mint step,\n\
@@ -1308,19 +1310,22 @@ data:
     \   }\n            }\n        }\n    }\n}\n\nint main() {\n    m1une::utilities::FastInput\
     \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_numbers_and_polynomials();\n\
     \    test_power_sums();\n    test_polynomial_sums_randomized();\n    test_arithmetic_progressions();\n\
-    \n    long long a, b;\n    fast_input >> a >> b;\n    fast_output << a + b <<\
-    \ '\\n';\n}\n"
-  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include \"\
-    ../../math/bernoulli.hpp\"\n#include \"../../math/modint.hpp\"\n\n#include <cassert>\n\
-    #include <cstdint>\n#include \"../../utilities/fast_io.hpp\"\n#include <vector>\n\
-    \nusing Mint = m1une::math::modint998244353;\n\nMint evaluate(const std::vector<Mint>&\
-    \ coefficients, Mint x) {\n    Mint result = 0;\n    for (int index = int(coefficients.size())\
-    \ - 1; index >= 0; --index) {\n        result = result * x + coefficients[index];\n\
-    \    }\n    return result;\n}\n\nMint power(Mint base, int exponent) {\n    Mint\
-    \ result = 1;\n    while (exponent--) result *= base;\n    return result;\n}\n\
-    \nvoid test_numbers_and_polynomials() {\n    m1une::math::Bernoulli<Mint> bernoulli(30);\n\
-    \    assert(bernoulli.number(0) == Mint(1));\n    assert(bernoulli.number(1) *\
-    \ Mint(2) == Mint(-1));\n    assert(bernoulli.number(2) * Mint(6) == Mint(1));\n\
+    \n    int n;\n    fast_input >> n;\n    std::vector<Mint> coefficients(n);\n \
+    \   fast_input.read(coefficients);\n    auto prefix = m1une::math::Bernoulli<Mint>(n\
+    \ - 1).polynomial_prefix_sum(coefficients);\n    for (int i = 0; i <= n; ++i)\
+    \ {\n        if (i) fast_output << ' ';\n        fast_output << prefix[i];\n \
+    \   }\n    fast_output << '\\n';\n}\n"
+  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/prefix_sum_of_polynomial\"\
+    \n\n#include \"../../math/bernoulli.hpp\"\n#include \"../../math/modint.hpp\"\n\
+    \n#include <cassert>\n#include <cstdint>\n#include \"../../utilities/fast_io.hpp\"\
+    \n#include <vector>\n\nusing Mint = m1une::math::modint998244353;\n\nMint evaluate(const\
+    \ std::vector<Mint>& coefficients, Mint x) {\n    Mint result = 0;\n    for (int\
+    \ index = int(coefficients.size()) - 1; index >= 0; --index) {\n        result\
+    \ = result * x + coefficients[index];\n    }\n    return result;\n}\n\nMint power(Mint\
+    \ base, int exponent) {\n    Mint result = 1;\n    while (exponent--) result *=\
+    \ base;\n    return result;\n}\n\nvoid test_numbers_and_polynomials() {\n    m1une::math::Bernoulli<Mint>\
+    \ bernoulli(30);\n    assert(bernoulli.number(0) == Mint(1));\n    assert(bernoulli.number(1)\
+    \ * Mint(2) == Mint(-1));\n    assert(bernoulli.number(2) * Mint(6) == Mint(1));\n\
     \    assert(bernoulli.number(4) * Mint(30) == Mint(-1));\n    for (int degree\
     \ = 3; degree <= 29; degree += 2) {\n        assert(bernoulli.number(degree) ==\
     \ Mint(0));\n    }\n\n    for (int degree = 0; degree <= 20; ++degree) {\n   \
@@ -1370,8 +1375,11 @@ data:
     \   }\n            }\n        }\n    }\n}\n\nint main() {\n    m1une::utilities::FastInput\
     \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_numbers_and_polynomials();\n\
     \    test_power_sums();\n    test_polynomial_sums_randomized();\n    test_arithmetic_progressions();\n\
-    \n    long long a, b;\n    fast_input >> a >> b;\n    fast_output << a + b <<\
-    \ '\\n';\n}\n"
+    \n    int n;\n    fast_input >> n;\n    std::vector<Mint> coefficients(n);\n \
+    \   fast_input.read(coefficients);\n    auto prefix = m1une::math::Bernoulli<Mint>(n\
+    \ - 1).polynomial_prefix_sum(coefficients);\n    for (int i = 0; i <= n; ++i)\
+    \ {\n        if (i) fast_output << ' ';\n        fast_output << prefix[i];\n \
+    \   }\n    fast_output << '\\n';\n}\n"
   dependsOn:
   - math/bernoulli.hpp
   - math/fps/formal_power_series.hpp
@@ -1385,7 +1393,7 @@ data:
   isVerificationFile: true
   path: verify/math/bernoulli_utilities.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/bernoulli_utilities.test.cpp

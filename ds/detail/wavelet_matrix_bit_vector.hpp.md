@@ -32,6 +32,12 @@ data:
   - icon: ':heavy_check_mark:'
     path: ds/wavelet_matrix/wavelet_matrix_sum.hpp
     title: Wavelet Matrix with Sums
+  - icon: ':heavy_check_mark:'
+    path: string/all.hpp
+    title: String Algorithms Bundle
+  - icon: ':heavy_check_mark:'
+    path: string/substring_search.hpp
+    title: Substring Search in a Text Interval
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/range_lis_query.test.cpp
@@ -57,6 +63,12 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/wavelet_matrix/wavelet_matrix_sum.test.cpp
     title: verify/ds/wavelet_matrix/wavelet_matrix_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/string/string_algorithms.test.cpp
+    title: verify/string/string_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/string/substring_search.test.cpp
+    title: verify/string/substring_search.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -148,6 +160,8 @@ data:
   - ds/wavelet_matrix/wavelet_matrix_sum.hpp
   - benchmarks/library.cpp
   - benchmarks/library.cpp
+  - string/substring_search.hpp
+  - string/all.hpp
   timestamp: '2026-12-22 20:41:11+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
@@ -159,6 +173,8 @@ data:
   - verify/ds/wavelet_matrix/wavelet_matrix_2d.test.cpp
   - verify/ds/wavelet_matrix/wavelet_matrix_sum.test.cpp
   - verify/ds/wavelet_matrix/wavelet_matrix.test.cpp
+  - verify/string/string_algorithms.test.cpp
+  - verify/string/substring_search.test.cpp
 documentation_of: ds/detail/wavelet_matrix_bit_vector.hpp
 layout: document
 redirect_from:

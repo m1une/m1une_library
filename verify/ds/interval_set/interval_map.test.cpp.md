@@ -125,22 +125,23 @@ data:
     \n\n#line 7 \"verify/ds/interval_set/interval_map.test.cpp\"\n#include <cstdint>\n\
     #line 9 \"verify/ds/interval_set/interval_map.test.cpp\"\n#include <optional>\n\
     #line 12 \"verify/ds/interval_set/interval_map.test.cpp\"\n\n#line 1 \"ds/segtree/segtree.hpp\"\
-    \n\n\n\n#include <bit>\n#line 9 \"ds/segtree/segtree.hpp\"\n\n#line 1 \"math/bit_ceil.hpp\"\
-    \n\n\n\n#line 5 \"math/bit_ceil.hpp\"\n#include <type_traits>\n\nnamespace m1une\
-    \ {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T n) {\n\
-    \    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T> && !std::is_same_v<T,\
-    \ bool>) {\n        using U = std::make_unsigned_t<T>;\n        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n\
-    \    }\n    // Preserve support for integer-like types with custom shift operators.\n\
-    \    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace\
-    \ math\n}  // namespace m1une\n\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#line\
-    \ 5 \"monoid/concept.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n// Concept\
-    \ to check if a type satisfies the requirements of a Monoid.\n// A Monoid must\
-    \ have a `value_type`, an identity element `id()`, and an associative binary operation\
-    \ `op()`.\ntemplate <typename M>\nconcept IsMonoid = requires(typename M::value_type\
-    \ a, typename M::value_type b) {\n    // 1. Must define `value_type`\n    typename\
-    \ M::value_type;\n\n    // 2. Must have a static method `id()` returning `value_type`\n\
-    \    { M::id() } -> std::same_as<typename M::value_type>;\n\n    // 3. Must have\
-    \ a static method `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
+    \n\n\n\n#line 5 \"ds/segtree/segtree.hpp\"\n#include <bit>\n#line 10 \"ds/segtree/segtree.hpp\"\
+    \n\n#line 1 \"math/bit_ceil.hpp\"\n\n\n\n#line 5 \"math/bit_ceil.hpp\"\n#include\
+    \ <type_traits>\n\nnamespace m1une {\nnamespace math {\n\ntemplate <typename T>\n\
+    constexpr T bit_ceil(T n) {\n    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T>\
+    \ && !std::is_same_v<T, bool>) {\n        using U = std::make_unsigned_t<T>;\n\
+    \        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n    }\n   \
+    \ // Preserve support for integer-like types with custom shift operators.\n  \
+    \  T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace math\n\
+    }  // namespace m1une\n\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#line 5 \"monoid/concept.hpp\"\
+    \n\nnamespace m1une {\nnamespace monoid {\n\n// Concept to check if a type satisfies\
+    \ the requirements of a Monoid.\n// A Monoid must have a `value_type`, an identity\
+    \ element `id()`, and an associative binary operation `op()`.\ntemplate <typename\
+    \ M>\nconcept IsMonoid = requires(typename M::value_type a, typename M::value_type\
+    \ b) {\n    // 1. Must define `value_type`\n    typename M::value_type;\n\n  \
+    \  // 2. Must have a static method `id()` returning `value_type`\n    { M::id()\
+    \ } -> std::same_as<typename M::value_type>;\n\n    // 3. Must have a static method\
+    \ `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
     \ M::value_type>;\n};\n\n// Concept for groups. A type satisfying this concept\
     \ must also obey the group\n// laws; concepts can check the interface but not\
     \ the algebraic properties.\ntemplate <typename M>\nconcept IsGroup = IsMonoid<M>\
@@ -148,13 +149,29 @@ data:
     \ M::value_type>;\n};\n\n// Concept for commutative groups. Commutativity is a\
     \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
     \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
-    \ namespace m1une\n\n\n#line 12 \"ds/segtree/segtree.hpp\"\n\nnamespace m1une\
+    \ namespace m1une\n\n\n#line 13 \"ds/segtree/segtree.hpp\"\n\nnamespace m1une\
     \ {\nnamespace ds {\n\n// A generic Segment Tree utilizing C++20 Concepts for\
     \ type safety.\n// It requires a Monoid struct that satisfies `m1une::monoid::IsMonoid`.\n\
     template <m1une::monoid::IsMonoid Monoid>\nstruct Segtree {\n    using T = typename\
     \ Monoid::value_type;\n\n   private:\n    int _n, _size, _log;\n    std::vector<T>\
     \ _d;\n\n    void update(int k) {\n        _d[k] = Monoid::op(_d[2 * k], _d[2\
-    \ * k + 1]);\n    }\n\n   public:\n    // Constructs an empty segment tree.\n\
+    \ * k + 1]);\n    }\n\n    // Visit the maximal aligned blocks inside [l, r) from\
+    \ the chosen end.\n    // Only the first failing block needs a descent.\n    template\
+    \ <bool Reverse, class F>\n    int bounded_search(int l, int r, F f) const {\n\
+    \        assert(0 <= l && l <= r && r <= _n);\n        T product = Monoid::id();\n\
+    \        assert(f(product));\n        auto accept = [&](int node) {\n        \
+    \    T next = Reverse ? Monoid::op(_d[node], product) : Monoid::op(product, _d[node]);\n\
+    \            if (!f(next)) return false;\n            product = std::move(next);\n\
+    \            return true;\n        };\n        l += _size;\n        r += _size;\n\
+    \        while (l < r) {\n            const unsigned end = Reverse ? r : l;\n\
+    \            const int height = std::min(std::countr_zero(end), int(std::bit_width(unsigned(r\
+    \ - l))) - 1);\n            int node = int(end >> height) - int(Reverse);\n  \
+    \          if (!accept(node)) {\n                while (node < _size) {\n    \
+    \                node = node * 2 + int(Reverse);\n                    if (accept(node))\
+    \ node += Reverse ? -1 : 1;\n                }\n                return node -\
+    \ _size + int(Reverse);\n            }\n            if constexpr (Reverse) r -=\
+    \ 1 << height;\n            else l += 1 << height;\n        }\n        return\
+    \ l - _size;\n    }\n\n   public:\n    // Constructs an empty segment tree.\n\
     \    Segtree() : Segtree(0) {}\n\n    // Constructs a segment tree of size `n`,\
     \ initialized with the identity element.\n    explicit Segtree(int n) : _n(n)\
     \ {\n        assert(0 <= n);\n        _size = m1une::math::bit_ceil(unsigned(n));\n\
@@ -202,71 +219,75 @@ data:
     \ the elements in the range [l, r) as a vector.\n    std::vector<T> to_vector(int\
     \ l, int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        std::vector<T>\
     \ res;\n        res.reserve(r - l);\n        for (int i = l; i < r; i++) res.push_back(_d[_size\
-    \ + i]);\n        return res;\n    }\n\n    // Finds the largest `r` such that\
-    \ `f(prod(l, r))` is true.\n    // Uses a custom functor or lambda `f`.\n    template\
-    \ <class F>\n    int max_right(int l, F f) const {\n        assert(0 <= l && l\
-    \ <= _n);\n        assert(f(Monoid::id()));\n        if (l == _n) return _n;\n\
-    \        l += _size;\n        T sm = Monoid::id();\n        do {\n           \
-    \ l >>= std::countr_zero(unsigned(l));\n            if (!f(Monoid::op(sm, _d[l])))\
-    \ {\n                while (l < _size) {\n                    l = (2 * l);\n \
-    \                   if (f(Monoid::op(sm, _d[l]))) {\n                        sm\
-    \ = Monoid::op(sm, _d[l]);\n                        l++;\n                   \
-    \ }\n                }\n                return l - _size;\n            }\n   \
-    \         sm = Monoid::op(sm, _d[l]);\n            l++;\n        } while ((l &\
-    \ -l) != l);\n        return _n;\n    }\n\n    // Finds the smallest `l` such\
-    \ that `f(prod(l, r))` is true.\n    template <class F>\n    int min_left(int\
-    \ r, F f) const {\n        assert(0 <= r && r <= _n);\n        assert(f(Monoid::id()));\n\
-    \        if (r == 0) return 0;\n        r += _size;\n        T sm = Monoid::id();\n\
-    \        do {\n            r--;\n            // An all-ones index climbs to the\
-    \ root, never past it.\n            r >>= std::countr_one(unsigned(r));\n    \
-    \        if (r == 0) r = 1;\n            if (!f(Monoid::op(_d[r], sm))) {\n  \
-    \              while (r < _size) {\n                    r = (2 * r + 1);\n   \
-    \                 if (f(Monoid::op(_d[r], sm))) {\n                        sm\
-    \ = Monoid::op(_d[r], sm);\n                        r--;\n                   \
-    \ }\n                }\n                return r + 1 - _size;\n            }\n\
-    \            sm = Monoid::op(_d[r], sm);\n        } while ((r & -r) != r);\n \
-    \       return 0;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n\
-    #line 1 \"math/modint.hpp\"\n\n\n\n#include <array>\n#line 7 \"math/modint.hpp\"\
-    \n#include <iostream>\n#line 10 \"math/modint.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ math {\nnamespace modint_detail {\n\n// Some standard libraries exclude the\
-    \ 128-bit extension in strict C++ mode.\ntemplate <class T>\nconcept IntegerInput\
-    \ = std::is_integral_v<T> || std::is_same_v<T, __int128_t>\n                 \
-    \   || std::is_same_v<T, __uint128_t>;\n\ntemplate <IntegerInput T>\nconstexpr\
-    \ uint32_t normalize(T value, uint32_t mod) noexcept {\n    if constexpr (std::is_signed_v<T>\
-    \ || std::is_same_v<T, __int128_t>) {\n        using Wide = std::conditional_t<(sizeof(T)\
-    \ > sizeof(int64_t)), T, int64_t>;\n        Wide x = static_cast<Wide>(value)\
-    \ % static_cast<Wide>(mod);\n        if (x < 0) x += mod;\n        return static_cast<uint32_t>(x);\n\
-    \    } else {\n        return static_cast<uint32_t>(value % mod);\n    }\n}\n\n\
-    }  // namespace modint_detail\n\ntemplate <uint32_t Modulus>\nstruct ModInt {\n\
-    \    static_assert(0 < Modulus, \"Modulus must be positive\");\n\n   private:\n\
-    \    uint32_t _v;\n\n    // For moduli greater than one, zero marks a missing\
-    \ inverse.\n    static constexpr uint32_t inverse_or_zero(uint32_t value) noexcept\
-    \ {\n        int64_t a = Modulus, b = value, u = 0, v = 1;\n        while (b)\
-    \ {\n            const int64_t t = a / b;\n            a -= t * b;\n         \
-    \   std::swap(a, b);\n            u -= t * v;\n            std::swap(u, v);\n\
-    \        }\n        if (a != 1) return 0;\n        if (u < 0) u += Modulus;\n\
-    \        return static_cast<uint32_t>(u);\n    }\n\n    static constexpr auto\
-    \ small_inverses = [] {\n        std::array<uint32_t, 16> table{};\n        for\
-    \ (uint32_t i = 1; i <= table.size() && i < Modulus; ++i) {\n            table[i\
-    \ - 1] = inverse_or_zero(i);\n        }\n        return table;\n    }();\n\n \
-    \  public:\n    static constexpr uint32_t mod() {\n        return Modulus;\n \
-    \   }\n\n    static constexpr ModInt raw(uint32_t v) noexcept {\n        ModInt\
-    \ x;\n        x._v = v;\n        return x;\n    }\n\n    constexpr ModInt() noexcept\
-    \ : _v(0) {}\n\n    template <modint_detail::IntegerInput Integer>\n    constexpr\
-    \ ModInt(Integer v) noexcept : _v(modint_detail::normalize(v, Modulus)) {}\n\n\
-    \    constexpr uint32_t val() const noexcept {\n        return _v;\n    }\n\n\
-    \    constexpr ModInt& operator++() noexcept {\n        _v++;\n        if (_v\
-    \ == Modulus) _v = 0;\n        return *this;\n    }\n\n    constexpr ModInt& operator--()\
-    \ noexcept {\n        if (_v == 0) _v = Modulus;\n        _v--;\n        return\
-    \ *this;\n    }\n\n    constexpr ModInt operator++(int) noexcept {\n        ModInt\
-    \ res = *this;\n        ++*this;\n        return res;\n    }\n\n    constexpr\
-    \ ModInt operator--(int) noexcept {\n        ModInt res = *this;\n        --*this;\n\
-    \        return res;\n    }\n\n    constexpr ModInt& operator+=(const ModInt&\
-    \ rhs) noexcept {\n        if constexpr (Modulus <= (uint32_t(1) << 31)) {\n \
-    \           _v += rhs._v;\n            if (_v >= Modulus) _v -= Modulus;\n   \
-    \     } else {\n            const uint64_t sum = uint64_t(_v) + rhs._v;\n    \
-    \        _v = static_cast<uint32_t>(sum >= Modulus ? sum - Modulus : sum);\n \
-    \       }\n        return *this;\n    }\n\n    constexpr ModInt& operator-=(const\
+    \ + i]);\n        return res;\n    }\n\n    // These overloads never call f on\
+    \ a product outside [l, r).\n    template <class F>\n    int max_right(int l,\
+    \ int r, F f) const {\n        return bounded_search<false>(l, r, std::move(f));\n\
+    \    }\n\n    template <class F>\n    int min_left(int l, int r, F f) const {\n\
+    \        return bounded_search<true>(l, r, std::move(f));\n    }\n\n    // Finds\
+    \ the largest `r` such that `f(prod(l, r))` is true.\n    // Uses a custom functor\
+    \ or lambda `f`.\n    template <class F>\n    int max_right(int l, F f) const\
+    \ {\n        assert(0 <= l && l <= _n);\n        assert(f(Monoid::id()));\n  \
+    \      if (l == _n) return _n;\n        l += _size;\n        T sm = Monoid::id();\n\
+    \        do {\n            l >>= std::countr_zero(unsigned(l));\n            if\
+    \ (!f(Monoid::op(sm, _d[l]))) {\n                while (l < _size) {\n       \
+    \             l = (2 * l);\n                    if (f(Monoid::op(sm, _d[l])))\
+    \ {\n                        sm = Monoid::op(sm, _d[l]);\n                   \
+    \     l++;\n                    }\n                }\n                return l\
+    \ - _size;\n            }\n            sm = Monoid::op(sm, _d[l]);\n         \
+    \   l++;\n        } while ((l & -l) != l);\n        return _n;\n    }\n\n    //\
+    \ Finds the smallest `l` such that `f(prod(l, r))` is true.\n    template <class\
+    \ F>\n    int min_left(int r, F f) const {\n        assert(0 <= r && r <= _n);\n\
+    \        assert(f(Monoid::id()));\n        if (r == 0) return 0;\n        r +=\
+    \ _size;\n        T sm = Monoid::id();\n        do {\n            r--;\n     \
+    \       // An all-ones index climbs to the root, never past it.\n            r\
+    \ >>= std::countr_one(unsigned(r));\n            if (r == 0) r = 1;\n        \
+    \    if (!f(Monoid::op(_d[r], sm))) {\n                while (r < _size) {\n \
+    \                   r = (2 * r + 1);\n                    if (f(Monoid::op(_d[r],\
+    \ sm))) {\n                        sm = Monoid::op(_d[r], sm);\n             \
+    \           r--;\n                    }\n                }\n                return\
+    \ r + 1 - _size;\n            }\n            sm = Monoid::op(_d[r], sm);\n   \
+    \     } while ((r & -r) != r);\n        return 0;\n    }\n};\n\n}  // namespace\
+    \ ds\n}  // namespace m1une\n\n\n#line 1 \"math/modint.hpp\"\n\n\n\n#include <array>\n\
+    #line 7 \"math/modint.hpp\"\n#include <iostream>\n#line 10 \"math/modint.hpp\"\
+    \n\nnamespace m1une {\nnamespace math {\nnamespace modint_detail {\n\n// Some\
+    \ standard libraries exclude the 128-bit extension in strict C++ mode.\ntemplate\
+    \ <class T>\nconcept IntegerInput = std::is_integral_v<T> || std::is_same_v<T,\
+    \ __int128_t>\n                    || std::is_same_v<T, __uint128_t>;\n\ntemplate\
+    \ <IntegerInput T>\nconstexpr uint32_t normalize(T value, uint32_t mod) noexcept\
+    \ {\n    if constexpr (std::is_signed_v<T> || std::is_same_v<T, __int128_t>) {\n\
+    \        using Wide = std::conditional_t<(sizeof(T) > sizeof(int64_t)), T, int64_t>;\n\
+    \        Wide x = static_cast<Wide>(value) % static_cast<Wide>(mod);\n       \
+    \ if (x < 0) x += mod;\n        return static_cast<uint32_t>(x);\n    } else {\n\
+    \        return static_cast<uint32_t>(value % mod);\n    }\n}\n\n}  // namespace\
+    \ modint_detail\n\ntemplate <uint32_t Modulus>\nstruct ModInt {\n    static_assert(0\
+    \ < Modulus, \"Modulus must be positive\");\n\n   private:\n    uint32_t _v;\n\
+    \n    // For moduli greater than one, zero marks a missing inverse.\n    static\
+    \ constexpr uint32_t inverse_or_zero(uint32_t value) noexcept {\n        int64_t\
+    \ a = Modulus, b = value, u = 0, v = 1;\n        while (b) {\n            const\
+    \ int64_t t = a / b;\n            a -= t * b;\n            std::swap(a, b);\n\
+    \            u -= t * v;\n            std::swap(u, v);\n        }\n        if\
+    \ (a != 1) return 0;\n        if (u < 0) u += Modulus;\n        return static_cast<uint32_t>(u);\n\
+    \    }\n\n    static constexpr auto small_inverses = [] {\n        std::array<uint32_t,\
+    \ 16> table{};\n        for (uint32_t i = 1; i <= table.size() && i < Modulus;\
+    \ ++i) {\n            table[i - 1] = inverse_or_zero(i);\n        }\n        return\
+    \ table;\n    }();\n\n   public:\n    static constexpr uint32_t mod() {\n    \
+    \    return Modulus;\n    }\n\n    static constexpr ModInt raw(uint32_t v) noexcept\
+    \ {\n        ModInt x;\n        x._v = v;\n        return x;\n    }\n\n    constexpr\
+    \ ModInt() noexcept : _v(0) {}\n\n    template <modint_detail::IntegerInput Integer>\n\
+    \    constexpr ModInt(Integer v) noexcept : _v(modint_detail::normalize(v, Modulus))\
+    \ {}\n\n    constexpr uint32_t val() const noexcept {\n        return _v;\n  \
+    \  }\n\n    constexpr ModInt& operator++() noexcept {\n        _v++;\n       \
+    \ if (_v == Modulus) _v = 0;\n        return *this;\n    }\n\n    constexpr ModInt&\
+    \ operator--() noexcept {\n        if (_v == 0) _v = Modulus;\n        _v--;\n\
+    \        return *this;\n    }\n\n    constexpr ModInt operator++(int) noexcept\
+    \ {\n        ModInt res = *this;\n        ++*this;\n        return res;\n    }\n\
+    \n    constexpr ModInt operator--(int) noexcept {\n        ModInt res = *this;\n\
+    \        --*this;\n        return res;\n    }\n\n    constexpr ModInt& operator+=(const\
+    \ ModInt& rhs) noexcept {\n        if constexpr (Modulus <= (uint32_t(1) << 31))\
+    \ {\n            _v += rhs._v;\n            if (_v >= Modulus) _v -= Modulus;\n\
+    \        } else {\n            const uint64_t sum = uint64_t(_v) + rhs._v;\n \
+    \           _v = static_cast<uint32_t>(sum >= Modulus ? sum - Modulus : sum);\n\
+    \        }\n        return *this;\n    }\n\n    constexpr ModInt& operator-=(const\
     \ ModInt& rhs) noexcept {\n        const bool borrow = _v < rhs._v;\n        _v\
     \ -= rhs._v;\n        if (borrow) _v += Modulus;\n        return *this;\n    }\n\
     \n    constexpr ModInt& operator*=(const ModInt& rhs) noexcept {\n        uint64_t\
@@ -913,7 +934,7 @@ data:
   isVerificationFile: true
   path: verify/ds/interval_set/interval_map.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/interval_set/interval_map.test.cpp

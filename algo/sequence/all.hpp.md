@@ -51,26 +51,68 @@ data:
     \ {\n            a[p] = temp[p];\n        }\n\n        return inv;\n    };\n\n\
     \    return merge_sort(merge_sort, 0, n);\n}\n\n}  // namespace algo\n}  // namespace\
     \ m1une\n\n\n#line 1 \"algo/sequence/lis.hpp\"\n\n\n\n#include <algorithm>\n#include\
-    \ <iterator>\n#line 7 \"algo/sequence/lis.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ algo {\n\n// Returns the zero-based indices of a longest increasing subsequence.\n\
-    // If `strict` is false, equal adjacent values are also allowed.\ntemplate <typename\
-    \ T>\nstd::vector<int> lis(const std::vector<T>& a, bool strict = true) {\n  \
-    \  const int n = int(a.size());\n    std::vector<T> tails;\n    std::vector<int>\
-    \ tail_positions;\n    std::vector<int> predecessor(n, -1);\n    tails.reserve(n);\n\
-    \    tail_positions.reserve(n);\n\n    for (int i = 0; i < n; ++i) {\n       \
-    \ auto it = strict ? std::lower_bound(tails.begin(), tails.end(), a[i])\n    \
-    \                     : std::upper_bound(tails.begin(), tails.end(), a[i]);\n\
-    \        const int length = int(std::distance(tails.begin(), it));\n\n       \
-    \ if (it == tails.end()) {\n            tails.push_back(a[i]);\n            tail_positions.push_back(i);\n\
-    \        } else {\n            *it = a[i];\n            tail_positions[length]\
-    \ = i;\n        }\n\n        if (length > 0) {\n            predecessor[i] = tail_positions[length\
-    \ - 1];\n        }\n    }\n\n    if (tail_positions.empty()) return {};\n\n  \
-    \  std::vector<int> result;\n    result.reserve(tail_positions.size());\n    int\
-    \ current = tail_positions.back();\n    while (current != -1) {\n        result.push_back(current);\n\
-    \        current = predecessor[current];\n    }\n    std::reverse(result.begin(),\
-    \ result.end());\n    return result;\n}\n\n}  // namespace algo\n}  // namespace\
-    \ m1une\n\n\n#line 1 \"algo/sequence/merge_intervals.hpp\"\n\n\n\n#line 5 \"algo/sequence/merge_intervals.hpp\"\
-    \n#include <cassert>\n#include <cstddef>\n#include <utility>\n#line 9 \"algo/sequence/merge_intervals.hpp\"\
+    \ <cassert>\n#line 7 \"algo/sequence/lis.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ algo {\n\nnamespace lis_detail {\n\n// Traverse in either direction. Reversing\
+    \ both the order of indices and\n// the comparison yields lengths starting at\
+    \ each position without negation.\ntemplate <bool Reverse, bool Restore, class\
+    \ T>\nstd::vector<int> scan(const std::vector<T>& a, bool strict) {\n    const\
+    \ int n = int(a.size());\n    std::vector<int> tails, data(n);\n    // In restoration\
+    \ mode tails becomes the output. Keep its capacity\n    // proportional to the\
+    \ LIS length even for a long decreasing input.\n    if constexpr (!Restore) tails.reserve(n);\n\
+    \    auto less = [&](int i, int j) {\n        if constexpr (Reverse) return a[j]\
+    \ < a[i];\n        else return a[i] < a[j];\n    };\n    for (int step = 0; step\
+    \ < n; ++step) {\n        const int i = Reverse ? n - 1 - step : step;\n     \
+    \   auto it = strict ? std::lower_bound(tails.begin(), tails.end(), i, less)\n\
+    \                         : std::upper_bound(tails.begin(), tails.end(), i, less);\n\
+    \        const int k = int(it - tails.begin());\n        if constexpr (Restore)\
+    \ data[i] = k ? tails[k - 1] : -1;\n        else data[i] = k + 1;\n        if\
+    \ (it == tails.end()) tails.push_back(i);\n        else *it = i;\n    }\n    if\
+    \ constexpr (!Restore) return data;\n    if (tails.empty()) return {};\n    int\
+    \ i = tails.back();\n    for (int k = int(tails.size()) - 1; k >= 0; --k) {\n\
+    \        tails[k] = i;\n        i = data[i];\n    }\n    return tails;\n}\n\n\
+    }  // namespace lis_detail\n\n// Returns zero-based indices. Set strict=false\
+    \ to allow equal neighbors.\ntemplate <class T>\nstd::vector<int> lis(const std::vector<T>&\
+    \ a, bool strict = true) {\n    return lis_detail::scan<false, true>(a, strict);\n\
+    }\n\ntemplate <class T>\nstd::vector<int> lis_dp(const std::vector<T>& a, bool\
+    \ strict = true) {\n    return lis_detail::scan<false, false>(a, strict);\n}\n\
+    \nstruct LisInfo {\n    int length = 0;\n    std::vector<int> ending, starting;\n\
+    \    std::vector<int> candidates, required;\n};\n\nnamespace lis_detail {\n\n\
+    template <class T>\nLisInfo classify(const std::vector<T>& a, bool strict) {\n\
+    \    LisInfo result;\n    result.ending = lis_dp(a, strict);\n    result.starting\
+    \ = scan<true, false>(a, strict);\n    for (int x : result.ending) result.length\
+    \ = std::max(result.length, x);\n    for (int i = 0; i < int(a.size()); ++i) {\n\
+    \        if (result.ending[i] + result.starting[i] == result.length + 1) {\n \
+    \           result.candidates.push_back(i);\n        }\n    }\n    return result;\n\
+    }\n\n}  // namespace lis_detail\n\ntemplate <class T>\nstd::vector<int> lis_candidates(const\
+    \ std::vector<T>& a, bool strict = true) {\n    return lis_detail::classify(a,\
+    \ strict).candidates;\n}\n\ntemplate <class T>\nLisInfo lis_info(const std::vector<T>&\
+    \ a, bool strict = true) {\n    LisInfo result = lis_detail::classify(a, strict);\n\
+    \    // Every LIS uses exactly one candidate at each length.\n    std::vector<int>\
+    \ count(result.length + 1);\n    for (int i : result.candidates) ++count[result.ending[i]];\n\
+    \    for (int i : result.candidates) {\n        if (count[result.ending[i]] ==\
+    \ 1) result.required.push_back(i);\n    }\n    return result;\n}\n\ntemplate <class\
+    \ Weight>\nstruct WeightedLisResult {\n    Weight weight{};\n    std::vector<int>\
+    \ indices;\n};\n\n// Fenwick prefix maxima store ending indices. Index -1 is the\
+    \ empty subsequence.\ntemplate <class T, class Weight>\nWeightedLisResult<Weight>\
+    \ weighted_lis(const std::vector<T>& a,\n                                    \
+    \   const std::vector<Weight>& weights,\n                                    \
+    \   bool strict = true) {\n    assert(a.size() == weights.size());\n    const\
+    \ int n = int(a.size());\n    std::vector<T> keys = a;\n    std::sort(keys.begin(),\
+    \ keys.end());\n    std::vector<int> best(n + 1, -1), parent(n);\n    std::vector<Weight>\
+    \ dp(n);\n    auto better = [&](int i, int j) {\n        if (j == -1) return i;\n\
+    \        if (i == -1) return Weight{} < dp[j] ? j : i;\n        return dp[i] <\
+    \ dp[j] ? j : i;\n    };\n    int last = -1;\n    for (int i = 0; i < n; ++i)\
+    \ {\n        const int rank = int(std::lower_bound(keys.begin(), keys.end(), a[i])\
+    \ - keys.begin()) + 1;\n        int prev = -1;\n        for (int j = rank - int(strict);\
+    \ j; j -= j & -j) prev = better(prev, best[j]);\n        parent[i] = prev;\n \
+    \       dp[i] = prev < 0 ? weights[i] : dp[prev] + weights[i];\n        for (int\
+    \ j = rank; j <= n; j += j & -j) best[j] = better(best[j], i);\n        last =\
+    \ better(last, i);\n    }\n    WeightedLisResult<Weight> result;\n    if (last\
+    \ != -1) result.weight = dp[last];\n    for (int i = last; i != -1; i = parent[i])\
+    \ result.indices.push_back(i);\n    std::reverse(result.indices.begin(), result.indices.end());\n\
+    \    return result;\n}\n\n}  // namespace algo\n}  // namespace m1une\n\n\n#line\
+    \ 1 \"algo/sequence/merge_intervals.hpp\"\n\n\n\n#line 6 \"algo/sequence/merge_intervals.hpp\"\
+    \n#include <cstddef>\n#include <utility>\n#line 9 \"algo/sequence/merge_intervals.hpp\"\
     \n\nnamespace m1une {\nnamespace algo {\n\n// Returns the union of half-open intervals\
     \ as sorted, disjoint intervals.\ntemplate <typename T>\nstd::vector<std::pair<T,\
     \ T>> merge_intervals(\n    std::vector<std::pair<T, T>> intervals\n) {\n    for\
@@ -157,29 +199,30 @@ data:
     }\n\ntemplate <class Mint, class T>\nMint number_of_subsequences(const std::vector<T>&\
     \ values) {\n    return number_of_distinct_subsequences<Mint>(values);\n}\n\n\
     }  // namespace algo\n}  // namespace m1une\n\n\n#line 1 \"algo/sequence/run_length_encoding.hpp\"\
-    \n\n\n\n#line 7 \"algo/sequence/run_length_encoding.hpp\"\n\nnamespace m1une {\n\
-    namespace algo {\n\ntemplate <typename Container>\nauto run_length_encoding(const\
-    \ Container& values) {\n    using T = typename Container::value_type;\n    std::vector<std::pair<T,\
-    \ long long>> result;\n\n    auto it = std::begin(values);\n    auto last = std::end(values);\n\
-    \    if (it == last) {\n        return result;\n    }\n\n    T current = *it;\n\
-    \    long long count = 0;\n    for (; it != last; ++it) {\n        if (*it ==\
-    \ current) {\n            ++count;\n        } else {\n            result.emplace_back(current,\
-    \ count);\n            current = *it;\n            count = 1;\n        }\n   \
-    \ }\n    result.emplace_back(current, count);\n    return result;\n}\n\n}  //\
-    \ namespace algo\n}  // namespace m1une\n\n\n#line 1 \"algo/sequence/subset_sum.hpp\"\
-    \n\n\n\n#line 8 \"algo/sequence/subset_sum.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ algo {\n\nnamespace internal {\n\ntemplate <typename T>\nstd::vector<T> enumerate_sorted_subset_sums(\n\
-    \    const std::vector<T>& values,\n    int left,\n    int right\n) {\n    std::vector<T>\
-    \ sums(1, T{});\n    std::vector<T> merged;\n\n    for (int i = left; i < right;\
-    \ ++i) {\n        const std::size_t size = sums.size();\n        merged.clear();\n\
-    \        merged.reserve(size * 2);\n\n        std::size_t without = 0;\n     \
-    \   std::size_t with = 0;\n        while (without < size && with < size) {\n \
-    \           const T with_current = sums[with] + values[i];\n            if (with_current\
-    \ < sums[without]) {\n                merged.push_back(with_current);\n      \
-    \          ++with;\n            } else {\n                merged.push_back(sums[without]);\n\
-    \                ++without;\n            }\n        }\n        while (without\
-    \ < size) {\n            merged.push_back(sums[without]);\n            ++without;\n\
-    \        }\n        while (with < size) {\n            merged.push_back(sums[with]\
+    \n\n\n\n#include <iterator>\n#line 7 \"algo/sequence/run_length_encoding.hpp\"\
+    \n\nnamespace m1une {\nnamespace algo {\n\ntemplate <typename Container>\nauto\
+    \ run_length_encoding(const Container& values) {\n    using T = typename Container::value_type;\n\
+    \    std::vector<std::pair<T, long long>> result;\n\n    auto it = std::begin(values);\n\
+    \    auto last = std::end(values);\n    if (it == last) {\n        return result;\n\
+    \    }\n\n    T current = *it;\n    long long count = 0;\n    for (; it != last;\
+    \ ++it) {\n        if (*it == current) {\n            ++count;\n        } else\
+    \ {\n            result.emplace_back(current, count);\n            current = *it;\n\
+    \            count = 1;\n        }\n    }\n    result.emplace_back(current, count);\n\
+    \    return result;\n}\n\n}  // namespace algo\n}  // namespace m1une\n\n\n#line\
+    \ 1 \"algo/sequence/subset_sum.hpp\"\n\n\n\n#line 8 \"algo/sequence/subset_sum.hpp\"\
+    \n\nnamespace m1une {\nnamespace algo {\n\nnamespace internal {\n\ntemplate <typename\
+    \ T>\nstd::vector<T> enumerate_sorted_subset_sums(\n    const std::vector<T>&\
+    \ values,\n    int left,\n    int right\n) {\n    std::vector<T> sums(1, T{});\n\
+    \    std::vector<T> merged;\n\n    for (int i = left; i < right; ++i) {\n    \
+    \    const std::size_t size = sums.size();\n        merged.clear();\n        merged.reserve(size\
+    \ * 2);\n\n        std::size_t without = 0;\n        std::size_t with = 0;\n \
+    \       while (without < size && with < size) {\n            const T with_current\
+    \ = sums[with] + values[i];\n            if (with_current < sums[without]) {\n\
+    \                merged.push_back(with_current);\n                ++with;\n  \
+    \          } else {\n                merged.push_back(sums[without]);\n      \
+    \          ++without;\n            }\n        }\n        while (without < size)\
+    \ {\n            merged.push_back(sums[without]);\n            ++without;\n  \
+    \      }\n        while (with < size) {\n            merged.push_back(sums[with]\
     \ + values[i]);\n            ++with;\n        }\n        sums.swap(merged);\n\
     \    }\n\n    return sums;\n}\n\n}  // namespace internal\n\n// Returns the sorted\
     \ subset sums of values[0, n / 2) and values[n / 2, n).\ntemplate <typename T>\n\
@@ -235,7 +278,7 @@ data:
   path: algo/sequence/all.hpp
   requiredBy:
   - algo/all.hpp
-  timestamp: '2026-10-06 02:15:41+09:00'
+  timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: algo/sequence/all.hpp
@@ -252,7 +295,7 @@ The public namespace is `m1une::algo`.
 
 | Header | Contents |
 | --- | --- |
-| [`algo/sequence/lis.hpp`](https://m1une.github.io/m1une_library/algo/sequence/lis.hpp) | Longest increasing subsequence indices. |
+| [`algo/sequence/lis.hpp`](https://m1une.github.io/m1une_library/algo/sequence/lis.hpp) | LIS indices, ending and starting lengths, mandatory positions and weighted LIS. |
 | [`algo/sequence/inversion_count.hpp`](https://m1une.github.io/m1une_library/algo/sequence/inversion_count.hpp) | Inversion count by merge sort. |
 | [`algo/sequence/merge_intervals.hpp`](https://m1une.github.io/m1une_library/algo/sequence/merge_intervals.hpp) | Union of half-open intervals. |
 | [`algo/sequence/mex.hpp`](https://m1une.github.io/m1une_library/algo/sequence/mex.hpp) | Smallest nonnegative integer missing from a sequence. |

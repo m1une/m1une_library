@@ -5,6 +5,9 @@ data:
     path: algo/dp/subset_sum.hpp
     title: Integer Subset Sum
   - icon: ':heavy_check_mark:'
+    path: utilities/detail/bit_shift.hpp
+    title: utilities/detail/bit_shift.hpp
+  - icon: ':heavy_check_mark:'
     path: utilities/fast_io.hpp
     title: Fast IO
   _extendedRequiredBy: []
@@ -19,59 +22,109 @@ data:
     - https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=ALDS1_5_A
   bundledCode: "#line 1 \"verify/algo/dp/subset_sum.test.cpp\"\n#define PROBLEM \"\
     https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=ALDS1_5_A\"\n\n#line\
-    \ 1 \"algo/dp/subset_sum.hpp\"\n\n\n\n#include <algorithm>\n#include <cassert>\n\
-    #include <cstddef>\n#include <limits>\n#include <optional>\n#include <utility>\n\
-    #include <vector>\n\nnamespace m1une::algo {\n\n// 0/1 subset sums for all prefixes,\
-    \ in O(n + sum(weights)) time and space.\nclass SubsetSum {\n    std::vector<int>\
-    \ _weights;\n    std::vector<int> _first;\n\n   public:\n    explicit SubsetSum(std::vector<int>\
-    \ weights) : _weights(std::move(weights)) {\n        assert(_weights.size() <=\
-    \ std::numeric_limits<int>::max());\n        int total = 0;\n        for (int\
-    \ w : _weights) {\n            assert(0 <= w && w <= std::numeric_limits<int>::max()\
-    \ - total);\n            total += w;\n        }\n        _first.assign(std::size_t(total)\
-    \ + 1, -1);\n        _first[0] = 0;\n\n        // A zero changes no sums. Keep\
-    \ the last positive step and its new sums.\n        int step = 0, prefix_sum =\
-    \ 0;\n        std::vector<int> previous, current;\n        for (int i = 0; i <\
-    \ size(); ++i) {\n            const int w = _weights[i];\n            if (w ==\
-    \ 0) continue;\n            prefix_sum += w;\n            if (step == 0) {\n \
-    \               _first[w] = i + 1;\n                previous.push_back(w);\n \
-    \               step = w;\n                continue;\n            }\n\n      \
-    \      current.clear();\n            // Walk one run of new sums. The predecessor\
-    \ must predate this item.\n            auto extend = [&](long long x) {\n    \
-    \            while (x >= w && x <= prefix_sum && _first[x] == -1) {\n        \
-    \            const int from = _first[x - w];\n                    if (from ==\
-    \ -1 || from == i + 1) break;\n                    _first[x] = i + 1;\n      \
-    \              current.push_back(int(x));\n                    x += step;\n  \
-    \              }\n            };\n            // Each run starts one step past\
-    \ a previous new sum, or at its\n            // complement in the current prefix.\
-    \ Candidates may exceed INT_MAX.\n            for (int p : previous) {\n     \
-    \           extend(static_cast<long long>(p) + step);\n                extend(prefix_sum\
-    \ - p);\n            }\n            previous.swap(current);\n            step\
-    \ = w;\n        }\n    }\n\n    int size() const { return int(_weights.size());\
-    \ }\n    int total_sum() const { return int(_first.size() - 1); }\n\n    // Minimum\
-    \ prefix length that reaches each sum, or -1 if unreachable.\n    const std::vector<int>&\
-    \ first_prefixes() const { return _first; }\n\n    int first_prefix(int sum) const\
-    \ {\n        return 0 <= sum && sum <= total_sum() ? _first[sum] : -1;\n    }\n\
-    \n    bool reachable(int sum) const { return first_prefix(sum) != -1; }\n\n  \
-    \  bool reachable_prefix(int length, int sum) const {\n        assert(0 <= length\
-    \ && length <= size());\n        const int first = first_prefix(sum);\n      \
-    \  return first != -1 && first <= length;\n    }\n\n    // The earliest prefix\
-    \ forces its last item, so indices strictly decrease.\n    std::optional<std::vector<int>>\
-    \ restore(int sum) const {\n        if (!reachable(sum)) return std::nullopt;\n\
-    \        std::vector<int> indices;\n        while (sum > 0) {\n            const\
-    \ int i = _first[sum] - 1;\n            indices.push_back(i);\n            sum\
-    \ -= _weights[i];\n        }\n        std::reverse(indices.begin(), indices.end());\n\
-    \        return indices;\n    }\n};\n\n}  // namespace m1une::algo\n\n\n#line\
-    \ 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
-    \ <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
-    \n#include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
-    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
-    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
-    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
-    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
-    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
-    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
-    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
-    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ 1 \"algo/dp/subset_sum.hpp\"\n\n\n\n#include <algorithm>\n#include <bit>\n#include\
+    \ <cassert>\n#include <concepts>\n#include <cstddef>\n#include <limits>\n#include\
+    \ <optional>\n#include <type_traits>\n#include <utility>\n#include <vector>\n\n\
+    #line 1 \"utilities/detail/bit_shift.hpp\"\n\n\n\n#line 10 \"utilities/detail/bit_shift.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\nnamespace detail {\n\n// Shift packed\
+    \ unsigned words in place. The caller masks the last word.\n// An optional callback\
+    \ observes only newly set bits of an OR shift.\ntemplate <bool Merge, class Word,\
+    \ class OnNew = std::nullptr_t>\nvoid shift_left_blocks(std::vector<Word>& blocks,\
+    \ int k, OnNew on_new = nullptr) {\n    constexpr int width = std::numeric_limits<Word>::digits;\n\
+    \    assert(k >= 0);\n    const std::size_t offset = k / width;\n    const int\
+    \ shift = k % width;\n    assert(offset <= blocks.size());\n    // Descending\
+    \ writes preserve every source, including when offset == 0.\n    for (std::size_t\
+    \ i = blocks.size(); i > offset;) {\n        const std::size_t src = --i - offset;\n\
+    \        Word value = blocks[src] << shift;\n        if (shift && src) value |=\
+    \ blocks[src - 1] >> (width - shift);\n        if constexpr (Merge) {\n      \
+    \      if constexpr (!std::is_same_v<OnNew, std::nullptr_t>) {\n             \
+    \   const Word fresh = value & ~blocks[i];\n                if (fresh) on_new(i,\
+    \ fresh);\n            }\n            blocks[i] |= value;\n        } else {\n\
+    \            blocks[i] = value;\n        }\n    }\n    if constexpr (!Merge) std::fill_n(blocks.begin(),\
+    \ offset, Word(0));\n}\n\n}  // namespace detail\n}  // namespace utilities\n\
+    }  // namespace m1une\n\n\n#line 16 \"algo/dp/subset_sum.hpp\"\n\nnamespace m1une::algo\
+    \ {\n\n// 0/1 subset sums for all prefixes, in O(n + sum(weights)) time and space.\n\
+    class SubsetSum {\n    std::vector<int> _weights;\n    std::vector<int> _first;\n\
+    \n   public:\n    explicit SubsetSum(std::vector<int> weights) : _weights(std::move(weights))\
+    \ {\n        assert(_weights.size() <= std::numeric_limits<int>::max());\n   \
+    \     int total = 0;\n        for (int w : _weights) {\n            assert(0 <=\
+    \ w && w <= std::numeric_limits<int>::max() - total);\n            total += w;\n\
+    \        }\n        _first.assign(std::size_t(total) + 1, -1);\n        _first[0]\
+    \ = 0;\n\n        // A zero changes no sums. Keep the last positive step and its\
+    \ new sums.\n        int step = 0, prefix_sum = 0;\n        std::vector<int> previous,\
+    \ current;\n        for (int i = 0; i < size(); ++i) {\n            const int\
+    \ w = _weights[i];\n            if (w == 0) continue;\n            prefix_sum\
+    \ += w;\n            if (step == 0) {\n                _first[w] = i + 1;\n  \
+    \              previous.push_back(w);\n                step = w;\n           \
+    \     continue;\n            }\n\n            current.clear();\n            //\
+    \ Walk one run of new sums. The predecessor must predate this item.\n        \
+    \    auto extend = [&](long long x) {\n                while (x >= w && x <= prefix_sum\
+    \ && _first[x] == -1) {\n                    const int from = _first[x - w];\n\
+    \                    if (from == -1 || from == i + 1) break;\n               \
+    \     _first[x] = i + 1;\n                    current.push_back(int(x));\n   \
+    \                 x += step;\n                }\n            };\n            //\
+    \ Each run starts one step past a previous new sum, or at its\n            //\
+    \ complement in the current prefix. Candidates may exceed INT_MAX.\n         \
+    \   for (int p : previous) {\n                extend(static_cast<long long>(p)\
+    \ + step);\n                extend(prefix_sum - p);\n            }\n         \
+    \   previous.swap(current);\n            step = w;\n        }\n    }\n\n    int\
+    \ size() const { return int(_weights.size()); }\n    int total_sum() const { return\
+    \ int(_first.size() - 1); }\n\n    // Minimum prefix length that reaches each\
+    \ sum, or -1 if unreachable.\n    const std::vector<int>& first_prefixes() const\
+    \ { return _first; }\n\n    int first_prefix(int sum) const {\n        return\
+    \ 0 <= sum && sum <= total_sum() ? _first[sum] : -1;\n    }\n\n    bool reachable(int\
+    \ sum) const { return first_prefix(sum) != -1; }\n\n    bool reachable_prefix(int\
+    \ length, int sum) const {\n        assert(0 <= length && length <= size());\n\
+    \        const int first = first_prefix(sum);\n        return first != -1 && first\
+    \ <= length;\n    }\n\n    // The earliest prefix forces its last item, so indices\
+    \ strictly decrease.\n    std::optional<std::vector<int>> restore(int sum) const\
+    \ {\n        if (!reachable(sum)) return std::nullopt;\n        std::vector<int>\
+    \ indices;\n        while (sum > 0) {\n            const int i = _first[sum] -\
+    \ 1;\n            indices.push_back(i);\n            sum -= _weights[i];\n   \
+    \     }\n        std::reverse(indices.begin(), indices.end());\n        return\
+    \ indices;\n    }\n};\n\n// Bounded target, still 0/1 items. Store two integers\
+    \ per sum and no input copy.\nclass BoundedSubsetSum {\n    int _n;\n    std::vector<int>\
+    \ _first, _previous;\n\n   public:\n    template <std::integral T = int>\n   \
+    \ BoundedSubsetSum(const std::vector<T>& weights, int limit) {\n        assert(limit\
+    \ >= 0 && weights.size() <= std::numeric_limits<int>::max());\n        _n = int(weights.size());\n\
+    \        _first.assign(std::size_t(limit) + 1, -1);\n        _previous.resize(_first.size());\n\
+    \        _first[0] = 0;\n        using Word = unsigned long long;\n        constexpr\
+    \ int width = std::numeric_limits<Word>::digits;\n        std::vector<Word> bits(limit\
+    \ / width + 1);\n        bits[0] = 1;\n        // Padding cannot shift back into\
+    \ the domain. Mark it as already seen.\n        const int used = int(_first.size()\
+    \ % width);\n        if (used) bits.back() |= ~Word(0) << used;\n        for (int\
+    \ i = 0; i < _n; ++i) {\n            assert(weights[i] >= 0);\n            if\
+    \ (!weights[i] || weights[i] > static_cast<std::common_type_t<T, int>>(limit))\
+    \ continue;\n            const int w = int(weights[i]);\n            utilities::detail::shift_left_blocks<true>(bits,\
+    \ w, [&](std::size_t block, Word fresh) {\n                while (fresh) {\n \
+    \                   const int s = int(block * width + std::countr_zero(fresh));\n\
+    \                    _first[s] = i + 1;\n                    _previous[s] = s\
+    \ - w;\n                    fresh &= fresh - 1;\n                }\n         \
+    \   });\n        }\n    }\n\n    int size() const { return _n; }\n    int limit()\
+    \ const { return int(_first.size() - 1); }\n    const std::vector<int>& first_prefixes()\
+    \ const { return _first; }\n    int first_prefix(int sum) const {\n        return\
+    \ 0 <= sum && sum <= limit() ? _first[sum] : -1;\n    }\n    bool reachable(int\
+    \ sum) const { return first_prefix(sum) != -1; }\n    bool reachable_prefix(int\
+    \ length, int sum) const {\n        assert(0 <= length && length <= size());\n\
+    \        const int first = first_prefix(sum);\n        return first != -1 && first\
+    \ <= length;\n    }\n    std::optional<std::vector<int>> restore(int sum) const\
+    \ {\n        if (!reachable(sum)) return std::nullopt;\n        std::vector<int>\
+    \ indices;\n        for (; sum > 0; sum = _previous[sum]) indices.push_back(_first[sum]\
+    \ - 1);\n        std::reverse(indices.begin(), indices.end());\n        return\
+    \ indices;\n    }\n};\n\ntemplate <std::integral T = int>\nBoundedSubsetSum subset_sum_with_restore(const\
+    \ std::vector<T>& weights, int limit) {\n    return BoundedSubsetSum(weights,\
+    \ limit);\n}\n\n}  // namespace m1une::algo\n\n\n#line 1 \"utilities/fast_io.hpp\"\
+    \n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include <array>\n#include <cerrno>\n\
+    #include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n#include <cstdio>\n#include\
+    \ <cstdlib>\n#include <cstdint>\n#include <cstring>\n#include <iterator>\n#include\
+    \ <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\n#include\
+    \ <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with\
+    \ the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
+    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
+    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
+    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
+    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
     \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
     \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
@@ -324,12 +377,18 @@ data:
     \ 1];\n            for (int s = total; s >= w; --s) dp[s] |= dp[s - w];\n    \
     \    }\n        for (int s = 0; s <= total; ++s) {\n            assert(ss.reachable_prefix(length,\
     \ s) == bool(dp[s]));\n            if (dp[s] && first[s] == -1) first[s] = length;\n\
-    \        }\n    }\n    assert(ss.first_prefixes() == first);\n    for (int s =\
-    \ 0; s <= total; ++s) {\n        assert(ss.first_prefix(s) == first[s]);\n   \
-    \     assert(ss.reachable(s) == bool(dp[s]));\n        const auto indices = ss.restore(s);\n\
-    \        assert(indices.has_value() == bool(dp[s]));\n        if (!indices) continue;\n\
-    \        int previous = -1, sum = 0;\n        for (int i : *indices) {\n     \
-    \       assert(previous < i && i < first[s]);\n            sum += weights[i];\n\
+    \        }\n    }\n    assert(ss.first_prefixes() == first);\n    const int limit\
+    \ = total * 2 / 3;\n    const auto bounded = m1une::algo::subset_sum_with_restore(weights,\
+    \ limit);\n    assert(bounded.size() == n && bounded.limit() == limit);\n    assert(bounded.first_prefixes()\
+    \ == std::vector<int>(first.begin(), first.begin() + limit + 1));\n    assert(!bounded.reachable(limit\
+    \ + 1) && !bounded.restore(-1));\n    for (int s = 0; s <= total; ++s) {\n   \
+    \     assert(ss.first_prefix(s) == first[s]);\n        assert(ss.reachable(s)\
+    \ == bool(dp[s]));\n        const auto indices = ss.restore(s);\n        if (s\
+    \ <= limit) {\n            assert(bounded.restore(s) == indices);\n          \
+    \  assert(bounded.reachable_prefix(n / 2, s) == ss.reachable_prefix(n / 2, s));\n\
+    \        }\n        assert(indices.has_value() == bool(dp[s]));\n        if (!indices)\
+    \ continue;\n        int previous = -1, sum = 0;\n        for (int i : *indices)\
+    \ {\n            assert(previous < i && i < first[s]);\n            sum += weights[i];\n\
     \            previous = i;\n        }\n        assert(sum == s && previous + 1\
     \ == first[s]);\n    }\n    for (int s : {INT_MIN, -1, total + 1, INT_MAX}) {\n\
     \        assert(!ss.reachable(s) && !ss.reachable_prefix(n, s));\n        assert(ss.first_prefix(s)\
@@ -338,15 +397,22 @@ data:
     \ 5, 0, 5, 0, 2, 0});\n    check({64, 32, 16, 8, 4, 2, 1});\n    check({1, 2,\
     \ 4, 8, 16, 32, 64});\n    std::mt19937 rng(42);\n    for (int trial = 0; trial\
     \ < 250; ++trial) {\n        std::vector<int> weights(rng() % 26);\n        for\
-    \ (int& w : weights) w = rng() % 13;\n        check(weights);\n    }\n    const\
-    \ int n = 20000;\n    const SubsetSum ones(std::vector<int>(n, 1));\n    assert(ones.first_prefix(n)\
-    \ == n);\n    assert(ones.restore(n)->size() == n);\n}\n\nint main() {\n    test_subset_sum();\n\
-    \    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput output;\n\
-    \    int n;\n    if (!input.read(n)) return 0;\n    std::vector<int> weights(n);\n\
-    \    for (int& w : weights) input >> w;\n    const SubsetSum ss(weights);\n  \
-    \  int q;\n    input >> q;\n    while (q--) {\n        int target;\n        input\
-    \ >> target;\n        output << (ss.reachable(target) ? \"yes\" : \"no\") << '\\\
-    n';\n    }\n}\n"
+    \ (int& w : weights) w = rng() % 13;\n        check(weights);\n    }\n    for\
+    \ (int limit : {0, 1, 62, 63, 64, 65, 127, 128, 129, 200}) {\n        std::vector<long\
+    \ long> w = {LLONG_MAX, 64, 0, 63, 1, 1, LLONG_MAX};\n        const auto bounded\
+    \ = m1une::algo::subset_sum_with_restore(w, limit);\n        const SubsetSum ref({0,\
+    \ 64, 0, 63, 1, 1, 0});\n        for (int s = 0; s <= limit; ++s) assert(bounded.restore(s)\
+    \ == ref.restore(s));\n    }\n    const int n = 20000;\n    const SubsetSum ones(std::vector<int>(n,\
+    \ 1));\n    assert(ones.first_prefix(n) == n);\n    assert(ones.restore(n)->size()\
+    \ == n);\n}\n\nint main() {\n    test_subset_sum();\n    m1une::utilities::FastInput\
+    \ input;\n    m1une::utilities::FastOutput output;\n    int n;\n    if (!input.read(n))\
+    \ return 0;\n    std::vector<int> weights(n);\n    for (int& w : weights) input\
+    \ >> w;\n    int q;\n    input >> q;\n    std::vector<int> targets(q);\n    int\
+    \ limit = 0;\n    for (int& target : targets) {\n        input >> target;\n  \
+    \      limit = std::max(limit, target);\n    }\n    const auto ss = m1une::algo::subset_sum_with_restore(weights,\
+    \ limit);\n    const SubsetSum all(weights);\n    for (int target : targets) {\n\
+    \        assert(ss.restore(target) == all.restore(target));\n        output <<\
+    \ (ss.reachable(target) ? \"yes\" : \"no\") << '\\n';\n    }\n}\n"
   code: "#define PROBLEM \"https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=ALDS1_5_A\"\
     \n\n#include \"../../../algo/dp/subset_sum.hpp\"\n#include \"../../../utilities/fast_io.hpp\"\
     \n\n#include <cassert>\n#include <climits>\n#include <numeric>\n#include <random>\n\
@@ -359,12 +425,18 @@ data:
     \ 1];\n            for (int s = total; s >= w; --s) dp[s] |= dp[s - w];\n    \
     \    }\n        for (int s = 0; s <= total; ++s) {\n            assert(ss.reachable_prefix(length,\
     \ s) == bool(dp[s]));\n            if (dp[s] && first[s] == -1) first[s] = length;\n\
-    \        }\n    }\n    assert(ss.first_prefixes() == first);\n    for (int s =\
-    \ 0; s <= total; ++s) {\n        assert(ss.first_prefix(s) == first[s]);\n   \
-    \     assert(ss.reachable(s) == bool(dp[s]));\n        const auto indices = ss.restore(s);\n\
-    \        assert(indices.has_value() == bool(dp[s]));\n        if (!indices) continue;\n\
-    \        int previous = -1, sum = 0;\n        for (int i : *indices) {\n     \
-    \       assert(previous < i && i < first[s]);\n            sum += weights[i];\n\
+    \        }\n    }\n    assert(ss.first_prefixes() == first);\n    const int limit\
+    \ = total * 2 / 3;\n    const auto bounded = m1une::algo::subset_sum_with_restore(weights,\
+    \ limit);\n    assert(bounded.size() == n && bounded.limit() == limit);\n    assert(bounded.first_prefixes()\
+    \ == std::vector<int>(first.begin(), first.begin() + limit + 1));\n    assert(!bounded.reachable(limit\
+    \ + 1) && !bounded.restore(-1));\n    for (int s = 0; s <= total; ++s) {\n   \
+    \     assert(ss.first_prefix(s) == first[s]);\n        assert(ss.reachable(s)\
+    \ == bool(dp[s]));\n        const auto indices = ss.restore(s);\n        if (s\
+    \ <= limit) {\n            assert(bounded.restore(s) == indices);\n          \
+    \  assert(bounded.reachable_prefix(n / 2, s) == ss.reachable_prefix(n / 2, s));\n\
+    \        }\n        assert(indices.has_value() == bool(dp[s]));\n        if (!indices)\
+    \ continue;\n        int previous = -1, sum = 0;\n        for (int i : *indices)\
+    \ {\n            assert(previous < i && i < first[s]);\n            sum += weights[i];\n\
     \            previous = i;\n        }\n        assert(sum == s && previous + 1\
     \ == first[s]);\n    }\n    for (int s : {INT_MIN, -1, total + 1, INT_MAX}) {\n\
     \        assert(!ss.reachable(s) && !ss.reachable_prefix(n, s));\n        assert(ss.first_prefix(s)\
@@ -373,22 +445,30 @@ data:
     \ 5, 0, 5, 0, 2, 0});\n    check({64, 32, 16, 8, 4, 2, 1});\n    check({1, 2,\
     \ 4, 8, 16, 32, 64});\n    std::mt19937 rng(42);\n    for (int trial = 0; trial\
     \ < 250; ++trial) {\n        std::vector<int> weights(rng() % 26);\n        for\
-    \ (int& w : weights) w = rng() % 13;\n        check(weights);\n    }\n    const\
-    \ int n = 20000;\n    const SubsetSum ones(std::vector<int>(n, 1));\n    assert(ones.first_prefix(n)\
-    \ == n);\n    assert(ones.restore(n)->size() == n);\n}\n\nint main() {\n    test_subset_sum();\n\
-    \    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput output;\n\
-    \    int n;\n    if (!input.read(n)) return 0;\n    std::vector<int> weights(n);\n\
-    \    for (int& w : weights) input >> w;\n    const SubsetSum ss(weights);\n  \
-    \  int q;\n    input >> q;\n    while (q--) {\n        int target;\n        input\
-    \ >> target;\n        output << (ss.reachable(target) ? \"yes\" : \"no\") << '\\\
-    n';\n    }\n}\n"
+    \ (int& w : weights) w = rng() % 13;\n        check(weights);\n    }\n    for\
+    \ (int limit : {0, 1, 62, 63, 64, 65, 127, 128, 129, 200}) {\n        std::vector<long\
+    \ long> w = {LLONG_MAX, 64, 0, 63, 1, 1, LLONG_MAX};\n        const auto bounded\
+    \ = m1une::algo::subset_sum_with_restore(w, limit);\n        const SubsetSum ref({0,\
+    \ 64, 0, 63, 1, 1, 0});\n        for (int s = 0; s <= limit; ++s) assert(bounded.restore(s)\
+    \ == ref.restore(s));\n    }\n    const int n = 20000;\n    const SubsetSum ones(std::vector<int>(n,\
+    \ 1));\n    assert(ones.first_prefix(n) == n);\n    assert(ones.restore(n)->size()\
+    \ == n);\n}\n\nint main() {\n    test_subset_sum();\n    m1une::utilities::FastInput\
+    \ input;\n    m1une::utilities::FastOutput output;\n    int n;\n    if (!input.read(n))\
+    \ return 0;\n    std::vector<int> weights(n);\n    for (int& w : weights) input\
+    \ >> w;\n    int q;\n    input >> q;\n    std::vector<int> targets(q);\n    int\
+    \ limit = 0;\n    for (int& target : targets) {\n        input >> target;\n  \
+    \      limit = std::max(limit, target);\n    }\n    const auto ss = m1une::algo::subset_sum_with_restore(weights,\
+    \ limit);\n    const SubsetSum all(weights);\n    for (int target : targets) {\n\
+    \        assert(ss.restore(target) == all.restore(target));\n        output <<\
+    \ (ss.reachable(target) ? \"yes\" : \"no\") << '\\n';\n    }\n}\n"
   dependsOn:
   - algo/dp/subset_sum.hpp
+  - utilities/detail/bit_shift.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/algo/dp/subset_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 14:24:04+09:00'
+  timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/algo/dp/subset_sum.test.cpp

@@ -51,6 +51,9 @@ data:
     path: string/runs.hpp
     title: Runs
   - icon: ':heavy_check_mark:'
+    path: string/substring_search.hpp
+    title: Substring Search in a Text Interval
+  - icon: ':heavy_check_mark:'
     path: string/suffix_array.hpp
     title: Suffix Array and LCP Array
   - icon: ':heavy_check_mark:'
@@ -117,6 +120,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/string/string_algorithms.test.cpp
     title: verify/string/string_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/string/substring_search.test.cpp
+    title: verify/string/substring_search.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/string/suffix_array.test.cpp
     title: verify/string/suffix_array.test.cpp
@@ -186,6 +192,7 @@ data:
   - string/suffix_tree.hpp
   - string/manacher.hpp
   - string/longest_common_subsequence.hpp
+  - string/substring_search.hpp
   - string/trie.hpp
   - string/kmp.hpp
   - string/longest_common_substring.hpp
@@ -211,6 +218,7 @@ data:
   - verify/string/map_trie.test.cpp
   - verify/string/aoj_alds1_14_b.test.cpp
   - verify/string/suffix_array.test.cpp
+  - verify/string/substring_search.test.cpp
   - verify/string/minimum_rotation.test.cpp
   - verify/string/suffix_tree.test.cpp
   - verify/string/longest_common_substring.test.cpp

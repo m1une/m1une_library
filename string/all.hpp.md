@@ -2,8 +2,14 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: ds/detail/wavelet_matrix_bit_vector.hpp
+    title: ds/detail/wavelet_matrix_bit_vector.hpp
+  - icon: ':heavy_check_mark:'
     path: ds/range_query/linear_rmq.hpp
     title: Linear RMQ
+  - icon: ':heavy_check_mark:'
+    path: ds/wavelet_matrix/wavelet_matrix.hpp
+    title: Wavelet Matrix
   - icon: ':heavy_check_mark:'
     path: math/fps/convolution.hpp
     title: Convolution
@@ -67,6 +73,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: string/string_hash.hpp
     title: String Hash
+  - icon: ':heavy_check_mark:'
+    path: string/substring_search.hpp
+    title: Substring Search in a Text Interval
   - icon: ':heavy_check_mark:'
     path: string/suffix_array.hpp
     title: Suffix Array and LCP Array
@@ -696,11 +705,42 @@ data:
     \ i, int j, int limit) const {\n        assert(0 <= limit);\n        return std::min(longest_common_extension(i,\
     \ j), limit);\n    }\n\n    int lcp(int i, int j) const {\n        return longest_common_extension(i,\
     \ j);\n    }\n\n    int operator()(int i, int j) const {\n        return longest_common_extension(i,\
-    \ j);\n    }\n\n    int compare_suffix(int i, int j) const {\n        int n =\
-    \ size();\n        assert(0 <= i && i <= n);\n        assert(0 <= j && j <= n);\n\
-    \        if (i == j) return 0;\n        if (i == n) return -1;\n        if (j\
-    \ == n) return 1;\n        return _rank[i] < _rank[j] ? -1 : 1;\n    }\n\n   \
-    \ int compare(int l1, int r1, int l2, int r2) const {\n        int n = size();\n\
+    \ j);\n    }\n\n    // Suffix-array ranks whose suffix starts with pattern. Reuse\
+    \ the best\n    // match so that at most |pattern| successful symbol comparisons\
+    \ are made.\n    template <class Pattern>\n    std::pair<int, int> equal_range(const\
+    \ Pattern& pattern) const {\n        const auto& key = detail::symbols(pattern);\n\
+    \        const int m = int(key.size()), n = size();\n        if (m == 0) return\
+    \ {0, n};\n        int l = 0, r = n, best = -1, matched = 0;\n        while (l\
+    \ < r) {\n            const int mid = l + (r - l) / 2;\n            const int\
+    \ pos = _suffix_array[mid];\n            if (matched && lcp(pos, _suffix_array[best])\
+    \ < matched) {\n                // The suffixes differ before the best match ends.\
+    \ Hence the\n                // order of these suffixes also orders mid relative\
+    \ to key.\n                if (mid < best) l = mid + 1;\n                else\
+    \ r = mid;\n                continue;\n            }\n            while (matched\
+    \ < m && matched < n - pos && _sequence[pos + matched] == key[matched]) {\n  \
+    \              ++matched;\n            }\n            best = mid;\n          \
+    \  if (matched == m) {\n                // Expand to the whole LCP interval without\
+    \ reading key again.\n                int hi = mid;\n                while (l\
+    \ < hi) {\n                    const int k = l + (hi - l) / 2;\n             \
+    \       if (lcp(pos, _suffix_array[k]) >= m) hi = k;\n                    else\
+    \ l = k + 1;\n                }\n                int lo = mid + 1;\n         \
+    \       while (lo < r) {\n                    const int k = lo + (r - lo) / 2;\n\
+    \                    if (lcp(pos, _suffix_array[k]) >= m) lo = k + 1;\n      \
+    \              else r = k;\n                }\n                return {l, r};\n\
+    \            }\n            auto less = [&] {\n                if constexpr (detail::is_byte_string<Sequence>)\
+    \ {\n                    return static_cast<unsigned char>(_sequence[pos + matched])\
+    \ <\n                           static_cast<unsigned char>(key[matched]);\n  \
+    \              } else {\n                    return _sequence[pos + matched] <\
+    \ key[matched];\n                }\n            };\n            if (matched ==\
+    \ n - pos || less()) l = mid + 1;\n            else r = mid;\n        }\n    \
+    \    return {l, l};\n    }\n\n    template <class Pattern>\n    int count_occurrences(const\
+    \ Pattern& pattern) const {\n        if (detail::symbols(pattern).size() == 0)\
+    \ return size() + 1;\n        auto [l, r] = equal_range(pattern);\n        return\
+    \ r - l;\n    }\n\n    int compare_suffix(int i, int j) const {\n        int n\
+    \ = size();\n        assert(0 <= i && i <= n);\n        assert(0 <= j && j <=\
+    \ n);\n        if (i == j) return 0;\n        if (i == n) return -1;\n       \
+    \ if (j == n) return 1;\n        return _rank[i] < _rank[j] ? -1 : 1;\n    }\n\
+    \n    int compare(int l1, int r1, int l2, int r2) const {\n        int n = size();\n\
     \        assert(0 <= l1 && l1 <= r1 && r1 <= n);\n        assert(0 <= l2 && l2\
     \ <= r2 && r2 <= n);\n        int len1 = r1 - l1;\n        int len2 = r2 - l2;\n\
     \        int common = longest_common_extension(l1, l2, std::min(len1, len2));\n\
@@ -1299,8 +1339,178 @@ data:
     \      combined ^= combined >> 30;\n        combined *= 0xbf58476d1ce4e5b9ULL;\n\
     \        combined ^= combined >> 27;\n        combined *= 0x94d049bb133111ebULL;\n\
     \        combined ^= combined >> 31;\n        return static_cast<std::size_t>(combined);\n\
-    \    }\n};\n\n}  // namespace string\n}  // namespace m1une\n\n\n#line 1 \"string/suffix_automaton.hpp\"\
-    \n\n\n\n#line 11 \"string/suffix_automaton.hpp\"\n\n#line 13 \"string/suffix_automaton.hpp\"\
+    \    }\n};\n\n}  // namespace string\n}  // namespace m1une\n\n\n#line 1 \"string/substring_search.hpp\"\
+    \n\n\n\n#line 7 \"string/substring_search.hpp\"\n\n#line 1 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\
+    \n\n\n\n#line 10 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n#include <optional>\n\
+    #line 14 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n\n#line 1 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\
+    \n\n\n\n#line 8 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n#if defined(__AVX2__)\
+    \ || defined(__BMI2__)\n#include <immintrin.h>\n#endif\n\nnamespace m1une {\n\
+    namespace ds {\nnamespace detail {\n\nstruct WaveletMatrixBitVector {\n    std::vector<std::uint64_t>\
+    \ bits;\n    std::vector<int> prefix;\n\n    WaveletMatrixBitVector() = default;\n\
+    \n    explicit WaveletMatrixBitVector(int n)\n        : bits(((std::size_t(n)\
+    \ + 63) >> 6) + 1, 0),\n          prefix(bits.size(), 0) {}\n\n    // Pack one\
+    \ bit from each of at most 64 keys, lowest index first.\n    template <class Word>\n\
+    \    static std::uint64_t extract_bits(\n        const Word* values,\n       \
+    \ int count,\n        int shift\n    ) {\n        std::uint64_t result = 0;\n\
+    \        int i = 0;\n#if defined(__AVX2__)\n        if constexpr (sizeof(Word)\
+    \ == 8) {\n            __m128i left = _mm_cvtsi32_si128(63 - shift);\n       \
+    \     for (; i + 4 <= count; i += 4) {\n                __m256i data = _mm256_loadu_si256(\n\
+    \                    reinterpret_cast<const __m256i*>(values + i)\n          \
+    \      );\n                data = _mm256_sll_epi64(data, left);\n            \
+    \    int mask = _mm256_movemask_pd(_mm256_castsi256_pd(data));\n             \
+    \   result |= std::uint64_t(mask) << i;\n            }\n        } else if constexpr\
+    \ (sizeof(Word) == 4) {\n            __m128i left = _mm_cvtsi32_si128(31 - shift);\n\
+    \            for (; i + 8 <= count; i += 8) {\n                __m256i data =\
+    \ _mm256_loadu_si256(\n                    reinterpret_cast<const __m256i*>(values\
+    \ + i)\n                );\n                data = _mm256_sll_epi32(data, left);\n\
+    \                int mask = _mm256_movemask_ps(_mm256_castsi256_ps(data));\n \
+    \               result |= std::uint64_t(mask) << i;\n            }\n        }\n\
+    #endif\n        for (; i < count; i++) {\n            result |= std::uint64_t((values[i]\
+    \ >> shift) & Word(1))\n                      << i;\n        }\n        return\
+    \ result;\n    }\n\n    void build() {\n        for (std::size_t i = 0; i + 1\
+    \ < bits.size(); i++) {\n            prefix[i + 1] = prefix[i] + std::popcount(bits[i]);\n\
+    \        }\n    }\n\n    bool get(int p) const {\n        return (bits[std::size_t(p)\
+    \ >> 6] >> (p & 63)) & 1;\n    }\n\n    int rank1(int r) const {\n        std::size_t\
+    \ word = std::size_t(r) >> 6;\n        int offset = r & 63;\n        int result\
+    \ = prefix[word];\n#if defined(__BMI2__)\n        result += std::popcount(\n \
+    \           _bzhi_u64(bits[word], static_cast<unsigned int>(offset))\n       \
+    \ );\n#else\n        if (offset != 0) {\n            result += std::popcount(\n\
+    \                bits[word] & ((std::uint64_t(1) << offset) - 1)\n           \
+    \ );\n        }\n#endif\n        return result;\n    }\n};\n\n}  // namespace\
+    \ detail\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 16 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\n// A static wavelet matrix for integral\
+    \ values.\ntemplate <std::integral T>\nrequires(!std::same_as<std::remove_cv_t<T>,\
+    \ bool>)\nstruct WaveletMatrix {\n    using value_type = T;\n    using unsigned_type\
+    \ = std::make_unsigned_t<T>;\n\n   private:\n    static constexpr int value_bit_width\
+    \ =\n        std::numeric_limits<unsigned_type>::digits;\n    static constexpr\
+    \ unsigned_type sign_mask = [] {\n        if constexpr (std::signed_integral<T>)\
+    \ {\n            return unsigned_type(1) << (value_bit_width - 1);\n        }\
+    \ else {\n            return unsigned_type(0);\n        }\n    }();\n\n    using\
+    \ BitVector = detail::WaveletMatrixBitVector;\n\n    int _n;\n    int _log;\n\
+    \    unsigned_type _key_prefix;\n    unsigned_type _min_key;\n    unsigned_type\
+    \ _max_key;\n    std::vector<BitVector> _matrix;\n    std::vector<int> _zero_count;\n\
+    \n    static unsigned_type encode(T value) {\n        unsigned_type bits;\n  \
+    \      if constexpr (std::signed_integral<T>) {\n            bits = std::bit_cast<unsigned_type>(value);\n\
+    \        } else {\n            bits = value;\n        }\n        return bits ^\
+    \ sign_mask;\n    }\n\n    static T decode(unsigned_type key) {\n        unsigned_type\
+    \ bits = key ^ sign_mask;\n        if constexpr (std::signed_integral<T>) {\n\
+    \            return std::bit_cast<T>(bits);\n        } else {\n            return\
+    \ bits;\n        }\n    }\n\n    bool bit(unsigned_type value, int level) const\
+    \ {\n        return (value >> (_log - 1 - level)) & unsigned_type(1);\n    }\n\
+    \n    int count_less_encoded(int l, int r, unsigned_type upper) const {\n    \
+    \    if (_n == 0 || upper <= _min_key) return 0;\n        if (upper > _max_key)\
+    \ return r - l;\n\n        int result = 0;\n        for (int level = 0; level\
+    \ < _log; level++) {\n            int l1 = _matrix[level].rank1(l);\n        \
+    \    int r1 = _matrix[level].rank1(r);\n            if (bit(upper, level)) {\n\
+    \                result += (r - l) - (r1 - l1);\n                l = _zero_count[level]\
+    \ + l1;\n                r = _zero_count[level] + r1;\n            } else {\n\
+    \                l -= l1;\n                r -= r1;\n            }\n        }\n\
+    \        return result;\n    }\n\n   public:\n    WaveletMatrix()\n        : _n(0),\n\
+    \          _log(0),\n          _key_prefix(0),\n          _min_key(0),\n     \
+    \     _max_key(0) {}\n\n    explicit WaveletMatrix(const std::vector<T>& values)\n\
+    \        : _n(int(values.size())),\n          _log(0),\n          _key_prefix(0),\n\
+    \          _min_key(0),\n          _max_key(0) {\n        std::vector<unsigned_type>\
+    \ current(_n);\n        std::vector<unsigned_type> next(_n);\n        for (int\
+    \ i = 0; i < _n; i++) current[i] = encode(values[i]);\n        if (_n == 0) return;\n\
+    \n        _min_key = current[0];\n        _max_key = current[0];\n        for\
+    \ (unsigned_type key : current) {\n            if (key < _min_key) _min_key =\
+    \ key;\n            if (_max_key < key) _max_key = key;\n        }\n        _log\
+    \ = int(std::bit_width(unsigned_type(_min_key ^ _max_key)));\n        if (_log\
+    \ != value_bit_width) {\n            _key_prefix = unsigned_type((_min_key >>\
+    \ _log) << _log);\n        }\n        _zero_count.assign(_log, 0);\n\n       \
+    \ _matrix.reserve(_log);\n        for (int level = 0; level < _log; level++) {\n\
+    \            _matrix.emplace_back(_n);\n            BitVector& bit_vector = _matrix.back();\n\
+    \            int shift = _log - 1 - level;\n            int zeros = 0;\n     \
+    \       for (int base = 0; base < _n; base += 64) {\n                int count\
+    \ = std::min(64, _n - base);\n                std::uint64_t word = BitVector::extract_bits(\n\
+    \                    current.data() + base,\n                    count,\n    \
+    \                shift\n                );\n                bit_vector.bits[std::size_t(base)\
+    \ >> 6] = word;\n                zeros += count - std::popcount(word);\n     \
+    \       }\n            bit_vector.build();\n\n            _zero_count[level] =\
+    \ zeros;\n            int zero_pos = 0;\n            int one_pos = zeros;\n  \
+    \          for (int base = 0; base < _n; base += 64) {\n                int count\
+    \ = std::min(64, _n - base);\n                std::uint64_t ones = bit_vector.bits[std::size_t(base)\
+    \ >> 6];\n                std::uint64_t valid = count == 64\n                \
+    \                          ? ~std::uint64_t(0)\n                             \
+    \             : (std::uint64_t(1) << count) - 1;\n                std::uint64_t\
+    \ zeroes = (~ones) & valid;\n                while (zeroes != 0) {\n         \
+    \           int offset = std::countr_zero(zeroes);\n                    next[zero_pos++]\
+    \ = current[base + offset];\n                    zeroes &= zeroes - 1;\n     \
+    \           }\n                while (ones != 0) {\n                    int offset\
+    \ = std::countr_zero(ones);\n                    next[one_pos++] = current[base\
+    \ + offset];\n                    ones &= ones - 1;\n                }\n     \
+    \       }\n            current.swap(next);\n        }\n    }\n\n    int size()\
+    \ const {\n        return _n;\n    }\n\n    bool empty() const {\n        return\
+    \ _n == 0;\n    }\n\n    T access(int p) const {\n        assert(0 <= p && p <\
+    \ _n);\n        unsigned_type key = _key_prefix;\n        for (int level = 0;\
+    \ level < _log; level++) {\n            int ones_before = _matrix[level].rank1(p);\n\
+    \            bool one = _matrix[level].get(p);\n            if (one) {\n     \
+    \           key |= unsigned_type(1) << (_log - 1 - level);\n                p\
+    \ = _zero_count[level] + ones_before;\n            } else {\n                p\
+    \ -= ones_before;\n            }\n        }\n        return decode(key);\n   \
+    \ }\n\n    T operator[](int p) const {\n        return access(p);\n    }\n\n \
+    \   int rank(T value, int r) const {\n        assert(0 <= r && r <= _n);\n   \
+    \     return rank(value, 0, r);\n    }\n\n    int rank(T value, int l, int r)\
+    \ const {\n        assert(0 <= l && l <= r && r <= _n);\n        unsigned_type\
+    \ key = encode(value);\n        if (_n == 0 || key < _min_key || _max_key < key)\
+    \ return 0;\n        for (int level = 0; level < _log; level++) {\n          \
+    \  int l1 = _matrix[level].rank1(l);\n            int r1 = _matrix[level].rank1(r);\n\
+    \            if (bit(key, level)) {\n                l = _zero_count[level] +\
+    \ l1;\n                r = _zero_count[level] + r1;\n            } else {\n  \
+    \              l -= l1;\n                r -= r1;\n            }\n        }\n\
+    \        return r - l;\n    }\n\n    T kth_smallest(int l, int r, int k) const\
+    \ {\n        assert(0 <= l && l <= r && r <= _n);\n        assert(0 <= k && k\
+    \ < r - l);\n        unsigned_type key = _key_prefix;\n        for (int level\
+    \ = 0; level < _log; level++) {\n            int l1 = _matrix[level].rank1(l);\n\
+    \            int r1 = _matrix[level].rank1(r);\n            int l0 = l - l1;\n\
+    \            int r0 = r - r1;\n            int zeros = r0 - l0;\n            if\
+    \ (k < zeros) {\n                l = l0;\n                r = r0;\n          \
+    \  } else {\n                k -= zeros;\n                key |= unsigned_type(1)\
+    \ << (_log - 1 - level);\n                l = _zero_count[level] + l1;\n     \
+    \           r = _zero_count[level] + r1;\n            }\n        }\n        return\
+    \ decode(key);\n    }\n\n    T kth_largest(int l, int r, int k) const {\n    \
+    \    assert(0 <= l && l <= r && r <= _n);\n        assert(0 <= k && k < r - l);\n\
+    \        return kth_smallest(l, r, r - l - 1 - k);\n    }\n\n    int range_freq(int\
+    \ l, int r, T upper) const {\n        assert(0 <= l && l <= r && r <= _n);\n \
+    \       return count_less_encoded(l, r, encode(upper));\n    }\n\n    int range_freq(int\
+    \ l, int r, T lower, T upper) const {\n        assert(0 <= l && l <= r && r <=\
+    \ _n);\n        if (upper <= lower) return 0;\n        return range_freq(l, r,\
+    \ upper) - range_freq(l, r, lower);\n    }\n\n    std::optional<T> prev_value(int\
+    \ l, int r, T upper) const {\n        assert(0 <= l && l <= r && r <= _n);\n \
+    \       int count = range_freq(l, r, upper);\n        if (count == 0) return std::nullopt;\n\
+    \        return kth_smallest(l, r, count - 1);\n    }\n\n    std::optional<T>\
+    \ next_value(int l, int r, T lower) const {\n        assert(0 <= l && l <= r &&\
+    \ r <= _n);\n        int count = range_freq(l, r, lower);\n        if (count ==\
+    \ r - l) return std::nullopt;\n        return kth_smallest(l, r, count);\n   \
+    \ }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 10 \"string/substring_search.hpp\"\
+    \n\nnamespace m1une::string {\n\n// Index the suffix starts by rank for occurrences\
+    \ fully contained in [l, r).\ntemplate <class Sequence = std::string>\nclass SubstringSearch\
+    \ {\n    LongestCommonExtension<Sequence> _lce;\n    m1une::ds::WaveletMatrix<int>\
+    \ _starts;\n\n   public:\n    explicit SubstringSearch(Sequence sequence)\n  \
+    \      : _lce(std::move(sequence)), _starts(_lce.suffix_array()) {}\n\n    int\
+    \ size() const { return _lce.size(); }\n    const LongestCommonExtension<Sequence>&\
+    \ lce() const { return _lce; }\n\n    template <class Pattern>\n    std::pair<int,\
+    \ int> equal_range(const Pattern& pattern) const {\n        return _lce.equal_range(pattern);\n\
+    \    }\n\n    template <class Pattern>\n    int count_occurrences(const Pattern&\
+    \ pattern) const {\n        return _lce.count_occurrences(pattern);\n    }\n\n\
+    \    template <class Pattern>\n    int count_occurrences(const Pattern& pattern,\
+    \ int l, int r) const {\n        assert(0 <= l && l <= r && r <= size());\n  \
+    \      const int m = int(detail::symbols(pattern).size());\n        if (!m) return\
+    \ r - l + 1;\n        if (m > r - l) return 0;\n        auto [a, b] = equal_range(pattern);\n\
+    \        return _starts.range_freq(a, b, l, r - m + 1);\n    }\n\n    // k is\
+    \ zero-based in text order, including overlapping matches.\n    template <class\
+    \ Pattern>\n    int kth_occurrence(const Pattern& pattern, int l, int r, int k)\
+    \ const {\n        assert(0 <= l && l <= r && r <= size() && k >= 0);\n      \
+    \  const int m = int(detail::symbols(pattern).size());\n        if (m > r - l\
+    \ || k > r - l - m) return -1;\n        if (!m) return l + k;\n        auto [a,\
+    \ b] = equal_range(pattern);\n        const int before = _starts.range_freq(a,\
+    \ b, l);\n        if (k >= b - a - before) return -1;\n        const int pos =\
+    \ _starts.kth_smallest(a, b, before + k);\n        return pos <= r - m ? pos :\
+    \ -1;\n    }\n\n    template <class Pattern>\n    int first_occurrence(const Pattern&\
+    \ pattern, int l, int r) const {\n        return kth_occurrence(pattern, l, r,\
+    \ 0);\n    }\n};\n\nSubstringSearch(const char*) -> SubstringSearch<std::string>;\n\
+    \n}  // namespace m1une::string\n\n\n#line 1 \"string/suffix_automaton.hpp\"\n\
+    \n\n\n#line 11 \"string/suffix_automaton.hpp\"\n\n#line 13 \"string/suffix_automaton.hpp\"\
     \n\nnamespace m1une {\nnamespace string {\n\ntemplate <int AlphabetSize = 26,\
     \ int FirstCharacter = 'a'>\nstruct SuffixAutomaton {\n    static_assert(0 < AlphabetSize);\n\
     \n    using state_id = int;\n    static constexpr state_id root_state = 0;\n \
@@ -2340,7 +2550,7 @@ data:
     \ + z[i] < n && sequence[z[i]] == sequence[i + z[i]]) {\n            z[i]++;\n\
     \        }\n        if (right < i + z[i]) {\n            left = i;\n         \
     \   right = i + z[i];\n        }\n    }\n    return z;\n}\n\n}  // namespace string\n\
-    }  // namespace m1une\n\n\n#line 27 \"string/all.hpp\"\n\n\n"
+    }  // namespace m1une\n\n\n#line 28 \"string/all.hpp\"\n\n\n"
   code: '#ifndef M1UNE_STRING_ALL_HPP
 
     #define M1UNE_STRING_ALL_HPP 1
@@ -2380,6 +2590,8 @@ data:
 
     #include "string_hash.hpp"
 
+    #include "substring_search.hpp"
+
     #include "suffix_automaton.hpp"
 
     #include "suffix_array.hpp"
@@ -2417,6 +2629,9 @@ data:
   - string/rolling_hash.hpp
   - string/runs.hpp
   - string/string_hash.hpp
+  - string/substring_search.hpp
+  - ds/wavelet_matrix/wavelet_matrix.hpp
+  - ds/detail/wavelet_matrix_bit_vector.hpp
   - string/suffix_automaton.hpp
   - string/suffix_tree.hpp
   - string/trie.hpp
@@ -2428,7 +2643,7 @@ data:
   isVerificationFile: false
   path: string/all.hpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp
@@ -2477,6 +2692,8 @@ even when matches overlap heavily.
 | Sort suffixes or obtain adjacent longest common prefix (LCP) lengths | [`suffix_array` and `lcp_array`](https://m1une.github.io/m1une_library/string/suffix_array.hpp) | $O(N)$ build for byte strings, $O(N\log N)$ for generic sequences, $O(N)$ space |
 | Compare arbitrary substrings or find their LCP exactly in one fixed text | [`LongestCommonExtension`](https://m1une.github.io/m1une_library/string/longest_common_extension.hpp) | $O(N)$ build for byte strings, $O(N\log N)$ for generic sequences, $O(N)$ space, $O(1)$ per query |
 | Obtain substring hashes or concatenate hashes | [`RollingHash`](https://m1une.github.io/m1une_library/string/rolling_hash.hpp) | $O(N)$ build and space, $O(1)$ per hash, $O(\log N)$ for LCP |
+| Count occurrences of a pattern or find its suffix ranks | [`LongestCommonExtension::equal_range`](https://m1une.github.io/m1une_library/string/longest_common_extension.hpp#pattern-search) | $O(M+\log N)$ per query |
+| Count matches or find the first or $k$-th match in a text interval | [`SubstringSearch`](https://m1une.github.io/m1une_library/string/substring_search.hpp) | $O(N\log N)$ build, $O(M+\log N)$ per query |
 | Append to the text and test whether it contains a pattern | [`SuffixAutomaton`](https://m1une.github.io/m1une_library/string/suffix_automaton.hpp) | Amortized $O(1)$ per append, $O(M)$ per lookup |
 
 Equal hashes can collide. Choose `LongestCommonExtension` when equality or
@@ -2522,6 +2739,7 @@ three distinct palindromes.
 | [`string/minimum_rotation.hpp`](https://m1une.github.io/m1une_library/string/minimum_rotation.hpp) | Earliest lexicographically minimum cyclic shift in linear time. |
 | [`string/palindrome_lexicographical_order.hpp`](https://m1une.github.io/m1une_library/string/palindrome_lexicographical_order.hpp) | Rank and select distinct palindromic substrings in lexicographic order. |
 | [`string/prefix_substring_lcs.hpp`](https://m1une.github.io/m1une_library/string/prefix_substring_lcs.hpp) | Offline LCS-length queries between prefixes and substrings. |
+| [`string/substring_search.hpp`](https://m1une.github.io/m1une_library/string/substring_search.hpp) | Suffix ranks and occurrence queries in a text interval. |
 | [`string/suffix_automaton.hpp`](https://m1une.github.io/m1une_library/string/suffix_automaton.hpp) | Online suffix automaton for substring queries and occurrence classes. |
 | [`string/suffix_array.hpp`](https://m1une.github.io/m1une_library/string/suffix_array.hpp) | Suffix array and LCP array. |
 | [`string/suffix_tree.hpp`](https://m1une.github.io/m1une_library/string/suffix_tree.hpp) | Ukkonen suffix tree with substring lookup and occurrence counts. |

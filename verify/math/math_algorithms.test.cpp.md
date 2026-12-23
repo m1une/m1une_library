@@ -1471,17 +1471,19 @@ data:
     \  // with Q(0) = 0 and Q(n) = sum_{i=0}^{n-1} P(i).\n    std::vector<Mint> polynomial_prefix_sum(\n\
     \        const std::vector<Mint>& coefficients\n    ) const {\n        if (coefficients.empty())\
     \ return std::vector<Mint>{Mint(0)};\n        int degree = int(coefficients.size())\
-    \ - 1;\n        assert(degree <= maximum());\n\n        std::vector<Mint> result(degree\
-    \ + 2);\n        for (int source_degree = 0;\n             source_degree <= degree;\n\
-    \             ++source_degree) {\n            Mint inverse = combinations_.inverse(source_degree\
-    \ + 1);\n            for (int index = 0; index <= source_degree; ++index) {\n\
-    \                result[source_degree + 1 - index] +=\n                    coefficients[source_degree]\
-    \ *\n                    combinations_.binom(source_degree + 1, index) *\n   \
-    \                 numbers_[index] * inverse;\n            }\n        }\n     \
-    \   return result;\n    }\n\n    // Returns sum_{i=left}^{right-1} P(i).\n   \
-    \ Mint polynomial_sum(\n        const std::vector<Mint>& coefficients,\n     \
-    \   Mint left,\n        Mint right\n    ) const {\n        std::vector<Mint> prefix\
-    \ = polynomial_prefix_sum(coefficients);\n        return bernoulli_detail::evaluate_polynomial(prefix,\
+    \ - 1;\n        assert(degree <= maximum());\n\n        // k! [x^k] Q = sum_{j\
+    \ >= k-1} j! P_j B_{j+1-k} / (j+1-k)!.\n        // Reverse the coefficient array\
+    \ to turn this correlation into a product.\n        std::vector<Mint> scaled(degree\
+    \ + 1), kernel(degree + 1);\n        for (int i = 0; i <= degree; ++i) {\n   \
+    \         scaled[degree - i] = coefficients[i] * combinations_.factorial(i);\n\
+    \            kernel[i] = numbers_[i] * combinations_.inverse_factorial(i);\n \
+    \       }\n        const auto product = fps::convolution(scaled, kernel);\n  \
+    \      std::vector<Mint> result(degree + 2);\n        for (int k = 1; k <= degree\
+    \ + 1; ++k) {\n            result[k] = product[degree + 1 - k] * combinations_.inverse_factorial(k);\n\
+    \        }\n        return result;\n    }\n\n    // Returns sum_{i=left}^{right-1}\
+    \ P(i).\n    Mint polynomial_sum(\n        const std::vector<Mint>& coefficients,\n\
+    \        Mint left,\n        Mint right\n    ) const {\n        std::vector<Mint>\
+    \ prefix = polynomial_prefix_sum(coefficients);\n        return bernoulli_detail::evaluate_polynomial(prefix,\
     \ right) -\n               bernoulli_detail::evaluate_polynomial(prefix, left);\n\
     \    }\n\n    // Returns sum_{i=0}^{count-1} (start + step*i)^degree.\n    Mint\
     \ arithmetic_progression_power_sum(\n        Mint start,\n        Mint step,\n\
@@ -3870,7 +3872,7 @@ data:
     \ 1));\n    };\n    return sparse_determinant_with_randomizer<T>(size, entries,\
     \ random_nonzero);\n}\n\n}  // namespace matrix\n}  // namespace m1une\n\n\n#line\
     \ 13 \"math/matrix/all.hpp\"\n\n\n#line 1 \"math/mod_of_linear.hpp\"\n\n\n\n#line\
-    \ 7 \"math/mod_of_linear.hpp\"\n\n#line 9 \"math/mod_of_linear.hpp\"\n\nnamespace\
+    \ 7 \"math/mod_of_linear.hpp\"\n\n#line 10 \"math/mod_of_linear.hpp\"\n\nnamespace\
     \ m1une::math {\n\nnamespace mod_of_linear_detail {\n\n// a and b are canonical\
     \ residues. For each positive quotient q, the first\n// term in its block has\
     \ remainder (b - q * m) mod a. Visit the quotients\n// in descending order to\
@@ -3935,26 +3937,51 @@ data:
     \  const long long mid = lo + (hi - lo) / 2;\n        const auto shift = static_cast<unsigned\
     \ long long>(b) + (m - 1 - mid);\n        const auto greater = internal::floor_sum_unsigned(n,\
     \ m, a, shift) - base;\n        if (greater < __uint128_t(n - k)) hi = mid;\n\
-    \        else lo = mid + 1;\n    }\n    return lo;\n}\n\n}  // namespace m1une::math\n\
-    \n\n#line 1 \"math/modular_kth_root.hpp\"\n\n\n\n#line 12 \"math/modular_kth_root.hpp\"\
-    \n\n#line 14 \"math/modular_kth_root.hpp\"\n\nnamespace m1une {\nnamespace math\
-    \ {\n\nnamespace modular_kth_root_detail {\n\ninline uint64_t multiply(uint64_t\
-    \ first, uint64_t second, uint64_t mod) {\n    return static_cast<uint64_t>(static_cast<__uint128_t>(first)\
-    \ * second % mod);\n}\n\ninline uint64_t power(uint64_t base, uint64_t exponent,\
-    \ uint64_t mod) {\n    uint64_t result = 1 % mod;\n    while (exponent != 0) {\n\
-    \        if (exponent & 1) result = multiply(result, base, mod);\n        base\
-    \ = multiply(base, base, mod);\n        exponent >>= 1;\n    }\n    return result;\n\
-    }\n\ninline uint64_t integer_power(uint64_t base, int exponent) {\n    uint64_t\
-    \ result = 1;\n    for (int i = 0; i < exponent; i++) result *= base;\n    return\
-    \ result;\n}\n\ninline uint64_t inverse(uint64_t value, uint64_t mod) {\n    if\
-    \ (mod == 1) return 0;\n    value %= mod;\n    uint64_t old_remainder = mod;\n\
-    \    uint64_t remainder = value;\n    __int128_t old_coefficient = 0;\n    __int128_t\
-    \ coefficient = 1;\n    while (remainder != 0) {\n        const uint64_t quotient\
-    \ = old_remainder / remainder;\n        const uint64_t next_remainder =\n    \
-    \        old_remainder - quotient * remainder;\n        old_remainder = remainder;\n\
-    \        remainder = next_remainder;\n\n        const __int128_t next_coefficient\
-    \ =\n            old_coefficient - static_cast<__int128_t>(quotient) * coefficient;\n\
-    \        old_coefficient = coefficient;\n        coefficient = next_coefficient;\n\
+    \        else lo = mid + 1;\n    }\n    return lo;\n}\n\n// Sum residues in the\
+    \ value interval [l, r), with multiplicity.\ninline __int128_t range_sum_mod_of_linear(long\
+    \ long n, long long m, long long a, long long b,\n                           \
+    \               long long l, long long r) {\n    assert(n >= 0 && m > 0 && 0 <=\
+    \ l && l <= r && r <= m);\n    if (!n || l == r) return 0;\n    if (l == 0 &&\
+    \ r == m) return sum_of_mod_of_linear(n, m, a, b);\n    a = internal::safe_mod(a,\
+    \ m);\n    b = internal::safe_mod(b, m);\n    // Write ai+b = mq+y. The two floors\
+    \ differ only for l <= y < r,\n    // where they are q and q-1. The difference\
+    \ of their squares is 2q-1.\n    using U = __uint128_t;\n    const auto left =\
+    \ generalized_floor_sum_table<U, 1, 2>(n, m, a, b - l);\n    const auto right\
+    \ = generalized_floor_sum_table<U, 1, 2>(n, m, a, b - r);\n    const U count =\
+    \ left[0][1] - right[0][1];\n    const U indices = left[1][1] - right[1][1];\n\
+    \    // Take differences modulo 2^128 before dividing. Since 0 <= q <= i,\n  \
+    \  // twice the selected quotient sum fits exactly, even if the moments wrap.\n\
+    \    const U quotients = (left[0][2] - right[0][2] + count) / 2;\n    return __int128_t(a\
+    \ * indices + b * count - m * quotients);\n}\n\ninline __int128_t sum_k_smallest_mod_of_linear(long\
+    \ long n, long long m, long long a,\n                                        \
+    \       long long b, long long k) {\n    assert(m > 0 && 0 <= k && k <= n);\n\
+    \    if (!k) return 0;\n    if (k == n) return sum_of_mod_of_linear(n, m, a, b);\n\
+    \    const long long x = kth_smallest_mod_of_linear(n, m, a, b, k - 1);\n    const\
+    \ long long below = count_mod_of_linear(n, m, a, b, 0, x);\n    return range_sum_mod_of_linear(n,\
+    \ m, a, b, 0, x) + __int128_t(x) * (k - below);\n}\n\ninline __int128_t sum_k_largest_mod_of_linear(long\
+    \ long n, long long m, long long a,\n                                        \
+    \      long long b, long long k) {\n    assert(m > 0 && 0 <= k && k <= n);\n \
+    \   if (!k) return 0;\n    return sum_of_mod_of_linear(n, m, a, b) - sum_k_smallest_mod_of_linear(n,\
+    \ m, a, b, n - k);\n}\n\n}  // namespace m1une::math\n\n\n#line 1 \"math/modular_kth_root.hpp\"\
+    \n\n\n\n#line 12 \"math/modular_kth_root.hpp\"\n\n#line 14 \"math/modular_kth_root.hpp\"\
+    \n\nnamespace m1une {\nnamespace math {\n\nnamespace modular_kth_root_detail {\n\
+    \ninline uint64_t multiply(uint64_t first, uint64_t second, uint64_t mod) {\n\
+    \    return static_cast<uint64_t>(static_cast<__uint128_t>(first) * second % mod);\n\
+    }\n\ninline uint64_t power(uint64_t base, uint64_t exponent, uint64_t mod) {\n\
+    \    uint64_t result = 1 % mod;\n    while (exponent != 0) {\n        if (exponent\
+    \ & 1) result = multiply(result, base, mod);\n        base = multiply(base, base,\
+    \ mod);\n        exponent >>= 1;\n    }\n    return result;\n}\n\ninline uint64_t\
+    \ integer_power(uint64_t base, int exponent) {\n    uint64_t result = 1;\n   \
+    \ for (int i = 0; i < exponent; i++) result *= base;\n    return result;\n}\n\n\
+    inline uint64_t inverse(uint64_t value, uint64_t mod) {\n    if (mod == 1) return\
+    \ 0;\n    value %= mod;\n    uint64_t old_remainder = mod;\n    uint64_t remainder\
+    \ = value;\n    __int128_t old_coefficient = 0;\n    __int128_t coefficient =\
+    \ 1;\n    while (remainder != 0) {\n        const uint64_t quotient = old_remainder\
+    \ / remainder;\n        const uint64_t next_remainder =\n            old_remainder\
+    \ - quotient * remainder;\n        old_remainder = remainder;\n        remainder\
+    \ = next_remainder;\n\n        const __int128_t next_coefficient =\n         \
+    \   old_coefficient - static_cast<__int128_t>(quotient) * coefficient;\n     \
+    \   old_coefficient = coefficient;\n        coefficient = next_coefficient;\n\
     \    }\n    assert(old_remainder == 1);\n    old_coefficient %= static_cast<__int128_t>(mod);\n\
     \    if (old_coefficient < 0) old_coefficient += mod;\n    return static_cast<uint64_t>(old_coefficient);\n\
     }\n\ninline uint64_t extract_prime_power_root(\n    uint64_t value,\n    uint64_t\
@@ -5672,7 +5699,7 @@ data:
   isVerificationFile: true
   path: verify/math/math_algorithms.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 15:15:07+09:00'
+  timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/math_algorithms.test.cpp

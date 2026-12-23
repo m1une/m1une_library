@@ -300,8 +300,8 @@ data:
     \ = _lca.lca(u, v);\n        const Cell common = prefix(w);\n        return T((prefix(u)\
     \ - common) + (prefix(v) - common) + _values[w]);\n    }\n};\n\n}  // namespace\
     \ m1une::tree\n\n\n#line 1 \"graph/tree/path_product.hpp\"\n\n\n\n#line 8 \"graph/tree/path_product.hpp\"\
-    \n\n#line 1 \"ds/segtree/segtree.hpp\"\n\n\n\n#line 6 \"ds/segtree/segtree.hpp\"\
-    \n#include <concepts>\n#line 9 \"ds/segtree/segtree.hpp\"\n\n#line 1 \"math/bit_ceil.hpp\"\
+    \n\n#line 1 \"ds/segtree/segtree.hpp\"\n\n\n\n#line 7 \"ds/segtree/segtree.hpp\"\
+    \n#include <concepts>\n#line 10 \"ds/segtree/segtree.hpp\"\n\n#line 1 \"math/bit_ceil.hpp\"\
     \n\n\n\n#line 6 \"math/bit_ceil.hpp\"\n\nnamespace m1une {\nnamespace math {\n\
     \ntemplate <typename T>\nconstexpr T bit_ceil(T n) {\n    if (n <= 1) return 1;\n\
     \    if constexpr (std::is_integral_v<T> && !std::is_same_v<T, bool>) {\n    \
@@ -324,13 +324,29 @@ data:
     \ M::value_type>;\n};\n\n// Concept for commutative groups. Commutativity is a\
     \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
     \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
-    \ namespace m1une\n\n\n#line 12 \"ds/segtree/segtree.hpp\"\n\nnamespace m1une\
+    \ namespace m1une\n\n\n#line 13 \"ds/segtree/segtree.hpp\"\n\nnamespace m1une\
     \ {\nnamespace ds {\n\n// A generic Segment Tree utilizing C++20 Concepts for\
     \ type safety.\n// It requires a Monoid struct that satisfies `m1une::monoid::IsMonoid`.\n\
     template <m1une::monoid::IsMonoid Monoid>\nstruct Segtree {\n    using T = typename\
     \ Monoid::value_type;\n\n   private:\n    int _n, _size, _log;\n    std::vector<T>\
     \ _d;\n\n    void update(int k) {\n        _d[k] = Monoid::op(_d[2 * k], _d[2\
-    \ * k + 1]);\n    }\n\n   public:\n    // Constructs an empty segment tree.\n\
+    \ * k + 1]);\n    }\n\n    // Visit the maximal aligned blocks inside [l, r) from\
+    \ the chosen end.\n    // Only the first failing block needs a descent.\n    template\
+    \ <bool Reverse, class F>\n    int bounded_search(int l, int r, F f) const {\n\
+    \        assert(0 <= l && l <= r && r <= _n);\n        T product = Monoid::id();\n\
+    \        assert(f(product));\n        auto accept = [&](int node) {\n        \
+    \    T next = Reverse ? Monoid::op(_d[node], product) : Monoid::op(product, _d[node]);\n\
+    \            if (!f(next)) return false;\n            product = std::move(next);\n\
+    \            return true;\n        };\n        l += _size;\n        r += _size;\n\
+    \        while (l < r) {\n            const unsigned end = Reverse ? r : l;\n\
+    \            const int height = std::min(std::countr_zero(end), int(std::bit_width(unsigned(r\
+    \ - l))) - 1);\n            int node = int(end >> height) - int(Reverse);\n  \
+    \          if (!accept(node)) {\n                while (node < _size) {\n    \
+    \                node = node * 2 + int(Reverse);\n                    if (accept(node))\
+    \ node += Reverse ? -1 : 1;\n                }\n                return node -\
+    \ _size + int(Reverse);\n            }\n            if constexpr (Reverse) r -=\
+    \ 1 << height;\n            else l += 1 << height;\n        }\n        return\
+    \ l - _size;\n    }\n\n   public:\n    // Constructs an empty segment tree.\n\
     \    Segtree() : Segtree(0) {}\n\n    // Constructs a segment tree of size `n`,\
     \ initialized with the identity element.\n    explicit Segtree(int n) : _n(n)\
     \ {\n        assert(0 <= n);\n        _size = m1une::math::bit_ceil(unsigned(n));\n\
@@ -378,46 +394,51 @@ data:
     \ the elements in the range [l, r) as a vector.\n    std::vector<T> to_vector(int\
     \ l, int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        std::vector<T>\
     \ res;\n        res.reserve(r - l);\n        for (int i = l; i < r; i++) res.push_back(_d[_size\
-    \ + i]);\n        return res;\n    }\n\n    // Finds the largest `r` such that\
-    \ `f(prod(l, r))` is true.\n    // Uses a custom functor or lambda `f`.\n    template\
-    \ <class F>\n    int max_right(int l, F f) const {\n        assert(0 <= l && l\
-    \ <= _n);\n        assert(f(Monoid::id()));\n        if (l == _n) return _n;\n\
-    \        l += _size;\n        T sm = Monoid::id();\n        do {\n           \
-    \ l >>= std::countr_zero(unsigned(l));\n            if (!f(Monoid::op(sm, _d[l])))\
-    \ {\n                while (l < _size) {\n                    l = (2 * l);\n \
-    \                   if (f(Monoid::op(sm, _d[l]))) {\n                        sm\
-    \ = Monoid::op(sm, _d[l]);\n                        l++;\n                   \
-    \ }\n                }\n                return l - _size;\n            }\n   \
-    \         sm = Monoid::op(sm, _d[l]);\n            l++;\n        } while ((l &\
-    \ -l) != l);\n        return _n;\n    }\n\n    // Finds the smallest `l` such\
-    \ that `f(prod(l, r))` is true.\n    template <class F>\n    int min_left(int\
-    \ r, F f) const {\n        assert(0 <= r && r <= _n);\n        assert(f(Monoid::id()));\n\
-    \        if (r == 0) return 0;\n        r += _size;\n        T sm = Monoid::id();\n\
-    \        do {\n            r--;\n            // An all-ones index climbs to the\
-    \ root, never past it.\n            r >>= std::countr_one(unsigned(r));\n    \
-    \        if (r == 0) r = 1;\n            if (!f(Monoid::op(_d[r], sm))) {\n  \
-    \              while (r < _size) {\n                    r = (2 * r + 1);\n   \
-    \                 if (f(Monoid::op(_d[r], sm))) {\n                        sm\
-    \ = Monoid::op(_d[r], sm);\n                        r--;\n                   \
-    \ }\n                }\n                return r + 1 - _size;\n            }\n\
-    \            sm = Monoid::op(_d[r], sm);\n        } while ((r & -r) != r);\n \
-    \       return 0;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n\
-    #line 1 \"monoid/bidirectional.hpp\"\n\n\n\n#line 5 \"monoid/bidirectional.hpp\"\
-    \n\nnamespace m1une::monoid {\n\ntemplate <IsMonoid Monoid>\nstruct Bidirectional\
-    \ {\n    using T = typename Monoid::value_type;\n    struct value_type {\n   \
-    \     T forward, backward;\n    };\n\n    static constexpr bool commutative =\
-    \ [] {\n        if constexpr (requires { Monoid::commutative; }) return Monoid::commutative;\n\
-    \        else return false;\n    }();\n\n    static constexpr value_type make(const\
-    \ T& x) { return {x, x}; }\n    static constexpr value_type id() { return make(Monoid::id());\
-    \ }\n\n    static constexpr value_type op(const value_type& left, const value_type&\
-    \ right) {\n        return {Monoid::op(left.forward, right.forward),\n       \
-    \         Monoid::op(right.backward, left.backward)};\n    }\n};\n\n}  // namespace\
-    \ m1une::monoid\n\n\n#line 1 \"graph/tree/heavy_light_decomposition.hpp\"\n\n\n\
-    \n#line 10 \"graph/tree/heavy_light_decomposition.hpp\"\n\n#line 13 \"graph/tree/heavy_light_decomposition.hpp\"\
-    \n\nnamespace m1une {\nnamespace tree {\n\nstruct HldPathSegment {\n    int l;\n\
-    \    int r;\n    bool reversed;\n};\n\ntemplate <class T = int>\nstruct HeavyLightDecomposition\
-    \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
-    \    int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
+    \ + i]);\n        return res;\n    }\n\n    // These overloads never call f on\
+    \ a product outside [l, r).\n    template <class F>\n    int max_right(int l,\
+    \ int r, F f) const {\n        return bounded_search<false>(l, r, std::move(f));\n\
+    \    }\n\n    template <class F>\n    int min_left(int l, int r, F f) const {\n\
+    \        return bounded_search<true>(l, r, std::move(f));\n    }\n\n    // Finds\
+    \ the largest `r` such that `f(prod(l, r))` is true.\n    // Uses a custom functor\
+    \ or lambda `f`.\n    template <class F>\n    int max_right(int l, F f) const\
+    \ {\n        assert(0 <= l && l <= _n);\n        assert(f(Monoid::id()));\n  \
+    \      if (l == _n) return _n;\n        l += _size;\n        T sm = Monoid::id();\n\
+    \        do {\n            l >>= std::countr_zero(unsigned(l));\n            if\
+    \ (!f(Monoid::op(sm, _d[l]))) {\n                while (l < _size) {\n       \
+    \             l = (2 * l);\n                    if (f(Monoid::op(sm, _d[l])))\
+    \ {\n                        sm = Monoid::op(sm, _d[l]);\n                   \
+    \     l++;\n                    }\n                }\n                return l\
+    \ - _size;\n            }\n            sm = Monoid::op(sm, _d[l]);\n         \
+    \   l++;\n        } while ((l & -l) != l);\n        return _n;\n    }\n\n    //\
+    \ Finds the smallest `l` such that `f(prod(l, r))` is true.\n    template <class\
+    \ F>\n    int min_left(int r, F f) const {\n        assert(0 <= r && r <= _n);\n\
+    \        assert(f(Monoid::id()));\n        if (r == 0) return 0;\n        r +=\
+    \ _size;\n        T sm = Monoid::id();\n        do {\n            r--;\n     \
+    \       // An all-ones index climbs to the root, never past it.\n            r\
+    \ >>= std::countr_one(unsigned(r));\n            if (r == 0) r = 1;\n        \
+    \    if (!f(Monoid::op(_d[r], sm))) {\n                while (r < _size) {\n \
+    \                   r = (2 * r + 1);\n                    if (f(Monoid::op(_d[r],\
+    \ sm))) {\n                        sm = Monoid::op(_d[r], sm);\n             \
+    \           r--;\n                    }\n                }\n                return\
+    \ r + 1 - _size;\n            }\n            sm = Monoid::op(_d[r], sm);\n   \
+    \     } while ((r & -r) != r);\n        return 0;\n    }\n};\n\n}  // namespace\
+    \ ds\n}  // namespace m1une\n\n\n#line 1 \"monoid/bidirectional.hpp\"\n\n\n\n\
+    #line 5 \"monoid/bidirectional.hpp\"\n\nnamespace m1une::monoid {\n\ntemplate\
+    \ <IsMonoid Monoid>\nstruct Bidirectional {\n    using T = typename Monoid::value_type;\n\
+    \    struct value_type {\n        T forward, backward;\n    };\n\n    static constexpr\
+    \ bool commutative = [] {\n        if constexpr (requires { Monoid::commutative;\
+    \ }) return Monoid::commutative;\n        else return false;\n    }();\n\n   \
+    \ static constexpr value_type make(const T& x) { return {x, x}; }\n    static\
+    \ constexpr value_type id() { return make(Monoid::id()); }\n\n    static constexpr\
+    \ value_type op(const value_type& left, const value_type& right) {\n        return\
+    \ {Monoid::op(left.forward, right.forward),\n                Monoid::op(right.backward,\
+    \ left.backward)};\n    }\n};\n\n}  // namespace m1une::monoid\n\n\n#line 1 \"\
+    graph/tree/heavy_light_decomposition.hpp\"\n\n\n\n#line 10 \"graph/tree/heavy_light_decomposition.hpp\"\
+    \n\n#line 13 \"graph/tree/heavy_light_decomposition.hpp\"\n\nnamespace m1une {\n\
+    namespace tree {\n\nstruct HldPathSegment {\n    int l;\n    int r;\n    bool\
+    \ reversed;\n};\n\ntemplate <class T = int>\nstruct HeavyLightDecomposition {\n\
+    \    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n  \
+    \  int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
     \    std::vector<int> depth;\n    std::vector<T> dist;\n    std::vector<int> subtree_size;\n\
     \    std::vector<int> heavy;\n    std::vector<int> head;\n    std::vector<int>\
     \ tin;\n    std::vector<int> tout;\n    std::vector<int> order;\n\n   private:\n\
@@ -508,10 +529,25 @@ data:
     \ return _edge_pos[i];\n        else return _hld.tin[i];\n    }\n\n    static\
     \ value_type read(Node node, bool reversed) {\n        if constexpr (Both::commutative)\
     \ return node;\n        else return reversed ? std::move(node.backward) : std::move(node.forward);\n\
-    \    }\n\n   public:\n    explicit TreePathProduct(const m1une::graph::Graph<EdgeCost>&\
-    \ graph,\n                             const std::vector<value_type>& values,\
-    \ int root = 0)\n        : _hld(graph, root) {\n        const int n = graph.size();\n\
-    \        assert(graph.edge_count() == (n ? n - 1 : 0));\n        assert(int(_hld.order.size())\
+    \    }\n\n    template <class F>\n    std::pair<int, int> search_path(int u, int\
+    \ v, F& f) const {\n        value_type prefix = Monoid::id();\n        assert(f(prefix));\n\
+    \        int length = 0, failure = -1;\n        _hld.for_each_path(u, v, [&](int\
+    \ l, int r, bool reversed) {\n            if (failure != -1) return;\n       \
+    \     auto next = Monoid::op(prefix, read(_tree.prod(l, r), reversed));\n    \
+    \        if (f(next)) {\n                prefix = std::move(next);\n         \
+    \       length += r - l;\n                return;\n            }\n           \
+    \ // The predicate is monotone only along this path. Restrict even\n         \
+    \   // speculative products to this chain segment.\n            auto fits = [&](const\
+    \ Node& node) {\n                return f(Monoid::op(prefix, read(node, reversed)));\n\
+    \            };\n            const int pos = reversed ? _tree.min_left(l, r, fits)\
+    \ - 1\n                                     : _tree.max_right(l, r, fits);\n \
+    \           length += reversed ? r - 1 - pos : pos - l;\n            failure =\
+    \ _hld.order[pos];\n            if constexpr (EdgeValues) failure = _hld.parent_edge[failure];\n\
+    \        }, EdgeValues);\n        return {length, failure};\n    }\n\n   public:\n\
+    \    explicit TreePathProduct(const m1une::graph::Graph<EdgeCost>& graph,\n  \
+    \                           const std::vector<value_type>& values, int root =\
+    \ 0)\n        : _hld(graph, root) {\n        const int n = graph.size();\n   \
+    \     assert(graph.edge_count() == (n ? n - 1 : 0));\n        assert(int(_hld.order.size())\
     \ == n);\n        if constexpr (EdgeValues) {\n            _edge_pos.resize(graph.edge_count());\n\
     \            for (int v : _hld.order) {\n                if (v != root) _edge_pos[_hld.parent_edge[v]]\
     \ = _hld.tin[v];\n            }\n        }\n        assert(int(values.size())\
@@ -526,8 +562,13 @@ data:
     \ const {\n        value_type result = Monoid::id();\n        _hld.for_each_path(u,\
     \ v, [&](int l, int r, bool reversed) {\n            result = Monoid::op(result,\
     \ read(_tree.prod(l, r), reversed));\n        }, EdgeValues);\n        return\
-    \ result;\n    }\n\n    value_type subtree_prod(int v) const {\n        const\
-    \ auto [l, r] = _hld.subtree_range(v, EdgeValues);\n        return read(_tree.prod(l,\
+    \ result;\n    }\n\n    // f must accept the identity and be monotone on prefixes\
+    \ from u to v.\n    template <class F>\n    int max_prefix(int u, int v, F f)\
+    \ const {\n        return search_path(u, v, f).first;\n    }\n\n    // Original\
+    \ vertex or edge ID, or -1 if the entire path is accepted.\n    template <class\
+    \ F>\n    int first_false(int u, int v, F f) const {\n        return search_path(u,\
+    \ v, f).second;\n    }\n\n    value_type subtree_prod(int v) const {\n       \
+    \ const auto [l, r] = _hld.subtree_range(v, EdgeValues);\n        return read(_tree.prod(l,\
     \ r), false);\n    }\n};\n\ntemplate <m1une::monoid::IsMonoid Monoid, class EdgeCost\
     \ = int>\nusing TreeEdgePathProduct = TreePathProduct<Monoid, EdgeCost, true>;\n\
     \n}  // namespace m1une::tree\n\n\n#line 1 \"graph/tree/rooted_tree.hpp\"\n\n\n\
@@ -888,16 +929,19 @@ data:
     \            assert(tree.sum(u, v) == path && prod.prod(u, v) == path);\n    \
     \        assert(tree.sum(v) == prefix && tree.sum(p, p) == a[p]);\n        }\n\
     \    }\n    m1une::graph::Graph<> g(3);\n    g.add_edge(0, 1);\n    g.add_edge(0,\
-    \ 2);\n    TreePathSum<ll> tree(g, {LLONG_MAX, 1, LLONG_MIN});\n    assert(tree.sum(1,\
-    \ 2) == 0 && tree.sum(1, 1) == 1);\n    tree.set(2, LLONG_MAX);\n    tree.add(0,\
-    \ LLONG_MIN);\n    assert(tree.sum(1, 2) == LLONG_MAX);\n}\n\nint main() {\n \
-    \   check_paths();\n    m1une::utilities::FastInput in;\n    m1une::utilities::FastOutput\
-    \ out;\n    int n, q;\n    in >> n >> q;\n    std::vector<ll> a(n);\n    in.read(a);\n\
-    \    m1une::graph::Graph<> graph(n);\n    for (int i = 1; i < n; ++i) {\n    \
-    \    int u, v;\n        in >> u >> v;\n        graph.add_edge(u, v);\n    }\n\
-    \    TreePathSum tree(graph, a);\n    while (q--) {\n        int t, u, x;\n  \
-    \      in >> t >> u >> x;\n        if (t == 0) tree.add(u, x);\n        else out\
-    \ << tree.sum(u, x) << '\\n';\n    }\n}\n"
+    \ 2);\n    m1une::tree::TreePathProduct<Add> prod(g, {2, 4, 6});\n    auto fits\
+    \ = [](ll s) { return s <= 6; };\n    assert(prod.max_prefix(1, 2, fits) == 2\
+    \ && prod.first_false(1, 2, fits) == 2);\n    assert(prod.max_prefix(2, 1, fits)\
+    \ == 1 && prod.first_false(2, 1, fits) == 0);\n    TreePathSum<ll> tree(g, {LLONG_MAX,\
+    \ 1, LLONG_MIN});\n    assert(tree.sum(1, 2) == 0 && tree.sum(1, 1) == 1);\n \
+    \   tree.set(2, LLONG_MAX);\n    tree.add(0, LLONG_MIN);\n    assert(tree.sum(1,\
+    \ 2) == LLONG_MAX);\n}\n\nint main() {\n    check_paths();\n    m1une::utilities::FastInput\
+    \ in;\n    m1une::utilities::FastOutput out;\n    int n, q;\n    in >> n >> q;\n\
+    \    std::vector<ll> a(n);\n    in.read(a);\n    m1une::graph::Graph<> graph(n);\n\
+    \    for (int i = 1; i < n; ++i) {\n        int u, v;\n        in >> u >> v;\n\
+    \        graph.add_edge(u, v);\n    }\n    TreePathSum tree(graph, a);\n    while\
+    \ (q--) {\n        int t, u, x;\n        in >> t >> u >> x;\n        if (t ==\
+    \ 0) tree.add(u, x);\n        else out << tree.sum(u, x) << '\\n';\n    }\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/vertex_add_path_sum\"\n\
     \n#include \"../../../graph/tree/path_sum.hpp\"\n#include \"../../../graph/tree/path_product.hpp\"\
     \n#include \"../../../graph/tree/rooted_tree.hpp\"\n#include \"../../../monoid/add.hpp\"\
@@ -921,16 +965,19 @@ data:
     \            assert(tree.sum(u, v) == path && prod.prod(u, v) == path);\n    \
     \        assert(tree.sum(v) == prefix && tree.sum(p, p) == a[p]);\n        }\n\
     \    }\n    m1une::graph::Graph<> g(3);\n    g.add_edge(0, 1);\n    g.add_edge(0,\
-    \ 2);\n    TreePathSum<ll> tree(g, {LLONG_MAX, 1, LLONG_MIN});\n    assert(tree.sum(1,\
-    \ 2) == 0 && tree.sum(1, 1) == 1);\n    tree.set(2, LLONG_MAX);\n    tree.add(0,\
-    \ LLONG_MIN);\n    assert(tree.sum(1, 2) == LLONG_MAX);\n}\n\nint main() {\n \
-    \   check_paths();\n    m1une::utilities::FastInput in;\n    m1une::utilities::FastOutput\
-    \ out;\n    int n, q;\n    in >> n >> q;\n    std::vector<ll> a(n);\n    in.read(a);\n\
-    \    m1une::graph::Graph<> graph(n);\n    for (int i = 1; i < n; ++i) {\n    \
-    \    int u, v;\n        in >> u >> v;\n        graph.add_edge(u, v);\n    }\n\
-    \    TreePathSum tree(graph, a);\n    while (q--) {\n        int t, u, x;\n  \
-    \      in >> t >> u >> x;\n        if (t == 0) tree.add(u, x);\n        else out\
-    \ << tree.sum(u, x) << '\\n';\n    }\n}\n"
+    \ 2);\n    m1une::tree::TreePathProduct<Add> prod(g, {2, 4, 6});\n    auto fits\
+    \ = [](ll s) { return s <= 6; };\n    assert(prod.max_prefix(1, 2, fits) == 2\
+    \ && prod.first_false(1, 2, fits) == 2);\n    assert(prod.max_prefix(2, 1, fits)\
+    \ == 1 && prod.first_false(2, 1, fits) == 0);\n    TreePathSum<ll> tree(g, {LLONG_MAX,\
+    \ 1, LLONG_MIN});\n    assert(tree.sum(1, 2) == 0 && tree.sum(1, 1) == 1);\n \
+    \   tree.set(2, LLONG_MAX);\n    tree.add(0, LLONG_MIN);\n    assert(tree.sum(1,\
+    \ 2) == LLONG_MAX);\n}\n\nint main() {\n    check_paths();\n    m1une::utilities::FastInput\
+    \ in;\n    m1une::utilities::FastOutput out;\n    int n, q;\n    in >> n >> q;\n\
+    \    std::vector<ll> a(n);\n    in.read(a);\n    m1une::graph::Graph<> graph(n);\n\
+    \    for (int i = 1; i < n; ++i) {\n        int u, v;\n        in >> u >> v;\n\
+    \        graph.add_edge(u, v);\n    }\n    TreePathSum tree(graph, a);\n    while\
+    \ (q--) {\n        int t, u, x;\n        in >> t >> u >> x;\n        if (t ==\
+    \ 0) tree.add(u, x);\n        else out << tree.sum(u, x) << '\\n';\n    }\n}\n"
   dependsOn:
   - graph/tree/path_sum.hpp
   - ds/range_query/fenwick_tree.hpp
@@ -952,7 +999,7 @@ data:
   isVerificationFile: true
   path: verify/graph/tree/vertex_add_path_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 15:15:07+09:00'
+  timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/tree/vertex_add_path_sum.test.cpp

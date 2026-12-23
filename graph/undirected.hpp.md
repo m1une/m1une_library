@@ -8,6 +8,9 @@ data:
     path: ds/dynamic_tree/path_link_cut_tree.hpp
     title: Path Link-Cut Tree
   - icon: ':heavy_check_mark:'
+    path: ds/range_query/linear_rmq.hpp
+    title: Linear RMQ
+  - icon: ':heavy_check_mark:'
     path: graph/bellman_ford.hpp
     title: Bellman-Ford
   - icon: ':heavy_check_mark:'
@@ -82,6 +85,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: graph/kruskal.hpp
     title: Kruskal
+  - icon: ':heavy_check_mark:'
+    path: graph/kruskal_reconstruction_tree.hpp
+    title: Kruskal Reconstruction Tree
   - icon: ':heavy_check_mark:'
     path: graph/lowlink.hpp
     title: LowLink
@@ -2329,9 +2335,106 @@ data:
     \ auto& e : edges) {\n        if (dsu.same(e.from, e.to)) continue;\n        dsu.merge(e.from,\
     \ e.to);\n        result.cost += e.cost;\n        result.edges.push_back(e);\n\
     \        result.components--;\n    }\n\n    return result;\n}\n\n}  // namespace\
-    \ graph\n}  // namespace m1une\n\n\n#line 1 \"graph/lowlink.hpp\"\n\n\n\n#line\
-    \ 6 \"graph/lowlink.hpp\"\n\n#line 8 \"graph/lowlink.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace graph {\n\ntemplate <class T>\nstruct LowLinkResult {\n    std::vector<int>\
+    \ graph\n}  // namespace m1une\n\n\n#line 1 \"graph/kruskal_reconstruction_tree.hpp\"\
+    \n\n\n\n#line 11 \"graph/kruskal_reconstruction_tree.hpp\"\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\
+    \n\n\n\n#line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\n\
+    template <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned>\
+    \ _mask;\n    std::vector<std::vector<int>> _table;\n    int _width = 1;\n\n \
+    \   // Candidates are passed in interval order. Keep the first on ties.\n    int\
+    \ better(int a, int b) const {\n        return _values[b] < _values[a] ? b : a;\n\
+    \    }\n\n    // The stack at r contains exactly the suffix minima of its block\
+    \ up to r.\n    int within(int base, int l, int r) const {\n        return base\
+    \ + std::countr_zero(_mask[r] & (~0u << (l - base)));\n    }\n\n   public:\n \
+    \   LinearRMQ() = default;\n\n    explicit LinearRMQ(std::vector<T> values) :\
+    \ _values(std::move(values)) {\n        assert(_values.size() <= std::numeric_limits<int>::max());\n\
+    \        if (empty()) return;\n        const int n = size();\n        _width =\
+    \ std::bit_width(unsigned(n));\n        _mask.resize(n);\n        const int blocks\
+    \ = (n - 1) / _width + 1;\n        const int levels = std::bit_width(unsigned(blocks));\n\
+    \        _table.reserve(levels);\n        auto& minima = _table.emplace_back();\n\
+    \        minima.reserve(blocks);\n        for (int base = 0; base < n; ) {\n \
+    \           unsigned stack = 0;\n            int i = base;\n            for (;\
+    \ i < n && i - base < _width; ++i) {\n                while (stack) {\n      \
+    \              const int top = int(std::bit_width(stack)) - 1;\n             \
+    \       if (!(_values[i] < _values[base + top])) break;\n                    stack\
+    \ ^= 1u << top;\n                }\n                stack |= 1u << (i - base);\n\
+    \                _mask[i] = stack;\n            }\n            minima.push_back(base\
+    \ + std::countr_zero(stack));\n            base = i;\n        }\n        // A\
+    \ sparse table over O(n / log n) block minima takes O(n) words.\n        for (int\
+    \ k = 1; k < levels; ++k) {\n            const int half = 1 << (k - 1);\n    \
+    \        const int count = blocks - (1 << k) + 1;\n            const auto& prev\
+    \ = _table[k - 1];\n            auto& row = _table.emplace_back();\n         \
+    \   row.reserve(count);\n            for (int i = 0; i < count; ++i) {\n     \
+    \           row.push_back(better(prev[i], prev[i + half]));\n            }\n \
+    \       }\n    }\n\n    int size() const { return int(_values.size()); }\n   \
+    \ bool empty() const { return _values.empty(); }\n\n    const std::vector<T>&\
+    \ values() const { return _values; }\n\n    int argmin(int l, int r) const {\n\
+    \        assert(0 <= l && l < r && r <= size());\n        const int a = l / _width,\
+    \ b = (r - 1) / _width;\n        if (a == b) return within(a * _width, l, r -\
+    \ 1);\n        int best = within(a * _width, l, (a + 1) * _width - 1);\n     \
+    \   if (a + 1 < b) {\n            const int k = int(std::bit_width(unsigned(b\
+    \ - a - 1))) - 1;\n            const auto& row = _table[k];\n            best\
+    \ = better(best, better(row[a + 1], row[b - (1 << k)]));\n        }\n        return\
+    \ better(best, within(b * _width, b * _width, r - 1));\n    }\n\n    T prod(int\
+    \ l, int r) const { return _values[argmin(l, r)]; }\n};\n\n}  // namespace m1une::ds\n\
+    \n\n#line 15 \"graph/kruskal_reconstruction_tree.hpp\"\n\nnamespace m1une::graph\
+    \ {\n\n// Leaves are original vertices. Merge i creates node n+i, even on ties.\n\
+    template <class T = int>\nclass KruskalReconstructionTree {\n   public:\n    struct\
+    \ Merge {\n        int left, right, edge_id;\n        T weight;\n    };\n\n  \
+    \ private:\n    std::vector<Merge> _merges;\n    std::vector<int> _order, _position;\n\
+    \    m1une::ds::LinearRMQ<int> _boundaries;\n\n    void build_order(const std::vector<int>&\
+    \ roots, const std::vector<int>& sizes) {\n        const int n = size();\n   \
+    \     const int nodes = n + int(_merges.size());\n        std::vector<int> start(nodes);\n\
+    \        int next = 0;\n        for (int root : roots) {\n            start[root]\
+    \ = next;\n            next += sizes[root];\n        }\n        // A split between\
+    \ consecutive leaves is labelled by their merge.\n        // Negate IDs for range\
+    \ minima. Separate roots have no finite merge.\n        std::vector<int> boundaries(n\
+    \ ? n - 1 : 0, -nodes);\n        for (int i = nodes - 1; i >= n; --i) {\n    \
+    \        const auto& merge = _merges[i - n];\n            start[merge.left] =\
+    \ start[i];\n            start[merge.right] = start[i] + sizes[merge.left];\n\
+    \            boundaries[start[merge.right] - 1] = -i;\n        }\n        for\
+    \ (int v = 0; v < n; ++v) {\n            _position[v] = start[v];\n          \
+    \  _order[start[v]] = v;\n        }\n        _boundaries = m1une::ds::LinearRMQ<int>(std::move(boundaries));\n\
+    \    }\n\n   public:\n    explicit KruskalReconstructionTree(const Graph<T>& graph)\n\
+    \        : _order(graph.size()), _position(graph.size()) {\n        const int\
+    \ n = size();\n        assert(n <= std::numeric_limits<int>::max() / 2);\n   \
+    \     std::vector<int> sizes(n, 1), roots;\n        sizes.reserve(2 * n);\n  \
+    \      {\n            auto edges = graph.edges();\n            std::sort(edges.begin(),\
+    \ edges.end(), [](const auto& a, const auto& b) {\n                return a.cost\
+    \ < b.cost;\n            });\n            m1une::ds::Dsu dsu(n);\n           \
+    \ std::vector<int> top(n);\n            std::iota(top.begin(), top.end(), 0);\n\
+    \            _merges.reserve(std::min(n, int(edges.size())));\n            for\
+    \ (const auto& e : edges) {\n                dsu.merge(e.from, e.to, [&](int u,\
+    \ int v) {\n                    _merges.push_back({top[u], top[v], e.id, e.cost});\n\
+    \                    sizes.push_back(sizes[top[u]] + sizes[top[v]]);\n       \
+    \             top[u] = int(sizes.size()) - 1;\n                });\n         \
+    \   }\n            for (int v = 0; v < n; ++v) {\n                if (dsu.leader(v)\
+    \ == v) roots.push_back(top[v]);\n            }\n        }\n        build_order(roots,\
+    \ sizes);\n    }\n\n    int size() const { return int(_order.size()); }\n    const\
+    \ std::vector<Merge>& merges() const { return _merges; }\n    const std::vector<int>&\
+    \ order() const { return _order; }\n\n    int position(int v) const {\n      \
+    \  assert(0 <= v && v < size());\n        return _position[v];\n    }\n\n    //\
+    \ The latest split between two leaves is their lowest common ancestor.\n    int\
+    \ connection_node(int u, int v) const {\n        int l = position(u), r = position(v);\n\
+    \        if (l == r) return u;\n        if (l > r) std::swap(l, r);\n        const\
+    \ int node = -_boundaries.prod(l, r);\n        return node == size() + int(_merges.size())\
+    \ ? -1 : node;\n    }\n\n    std::optional<T> connection_weight(int u, int v)\
+    \ const {\n        const int node = connection_node(u, v);\n        if (node <\
+    \ size()) return std::nullopt;\n        return _merges[node - size()].weight;\n\
+    \    }\n\n    bool connected(int u, int v, const T& limit) const {\n        const\
+    \ int node = connection_node(u, v);\n        return node >= 0 && (u == v || !(limit\
+    \ < _merges[node - size()].weight));\n    }\n\n    std::pair<int, int> component_range(int\
+    \ v, const T& limit) const {\n        const int p = position(v);\n        int\
+    \ l = 0, r = p;\n        while (l < r) {\n            const int mid = l + (r -\
+    \ l) / 2;\n            if (connected(v, _order[mid], limit)) r = mid;\n      \
+    \      else l = mid + 1;\n        }\n        const int first = l;\n        l =\
+    \ p + 1;\n        r = size();\n        while (l < r) {\n            const int\
+    \ mid = l + (r - l) / 2;\n            if (connected(v, _order[mid], limit)) l\
+    \ = mid + 1;\n            else r = mid;\n        }\n        return {first, l};\n\
+    \    }\n\n    int component_size(int v, const T& limit) const {\n        auto\
+    \ [l, r] = component_range(v, limit);\n        return r - l;\n    }\n};\n\n} \
+    \ // namespace m1une::graph\n\n\n#line 1 \"graph/lowlink.hpp\"\n\n\n\n#line 6\
+    \ \"graph/lowlink.hpp\"\n\n#line 8 \"graph/lowlink.hpp\"\n\nnamespace m1une {\n\
+    namespace graph {\n\ntemplate <class T>\nstruct LowLinkResult {\n    std::vector<int>\
     \ ord;\n    std::vector<int> low;\n    std::vector<int> articulation;\n    std::vector<Edge<T>>\
     \ bridges;\n    std::vector<int> bridge_ids;\n};\n\ntemplate <class T>\nLowLinkResult<T>\
     \ lowlink(const Graph<T>& g) {\n    int n = g.size();\n    LowLinkResult<T> result;\n\
@@ -3844,7 +3947,7 @@ data:
     \   assert(first_component != second_component);\n        result.bridge_forest_edges.push_back(\n\
     \            TwoEdgeConnectedBridge{first_component, second_component, edge_id});\n\
     \    }\n    return result;\n}\n\n}  // namespace graph\n}  // namespace m1une\n\
-    \n\n#line 33 \"graph/undirected.hpp\"\n\n\n"
+    \n\n#line 34 \"graph/undirected.hpp\"\n\n\n"
   code: '#ifndef M1UNE_GRAPH_UNDIRECTED_HPP
 
     #define M1UNE_GRAPH_UNDIRECTED_HPP 1
@@ -3887,6 +3990,8 @@ data:
     #include "incremental_minimum_spanning_forest.hpp"
 
     #include "kruskal.hpp"
+
+    #include "kruskal_reconstruction_tree.hpp"
 
     #include "lowlink.hpp"
 
@@ -3935,6 +4040,8 @@ data:
   - ds/dynamic_tree/path_link_cut_tree.hpp
   - monoid/concept.hpp
   - graph/kruskal.hpp
+  - graph/kruskal_reconstruction_tree.hpp
+  - ds/range_query/linear_rmq.hpp
   - graph/lowlink.hpp
   - graph/maximum_clique.hpp
   - graph/matrix_tree_theorem.hpp
@@ -3960,7 +4067,7 @@ data:
   path: graph/undirected.hpp
   requiredBy:
   - graph/all.hpp
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
@@ -3997,6 +4104,7 @@ where direction should not matter.
 | [`graph/complement_connected_components.hpp`](https://m1une.github.io/m1une_library/graph/complement_connected_components.hpp) | Direction ignored | Connected components of the complement without constructing its edges. |
 | [`graph/incremental_minimum_spanning_forest.hpp`](https://m1une.github.io/m1une_library/graph/incremental_minimum_spanning_forest.hpp) | Undirected only | Maintains a minimum spanning forest under edge insertions. |
 | [`graph/kruskal.hpp`](https://m1une.github.io/m1une_library/graph/kruskal.hpp) | Undirected only | Minimum spanning forest. |
+| [`graph/kruskal_reconstruction_tree.hpp`](https://m1une.github.io/m1une_library/graph/kruskal_reconstruction_tree.hpp) | Undirected only | First connection weights and component intervals at a threshold. |
 | [`graph/matrix_tree_theorem.hpp`](https://m1une.github.io/m1une_library/graph/matrix_tree_theorem.hpp) | Undirected or directed | Counts weighted spanning trees with a Laplacian cofactor. |
 | [`graph/bipartite.hpp`](https://m1une.github.io/m1une_library/graph/bipartite.hpp) | Direction ignored / explicit bipartite sides | Two-colorability, maximum matching, minimum vertex cover, maximum independent set, and minimum edge cover. |
 | [`graph/general_matching.hpp`](https://m1une.github.io/m1une_library/graph/general_matching.hpp) | Undirected only | Maximum-cardinality matching and minimum edge cover in general undirected graphs. |

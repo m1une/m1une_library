@@ -1220,17 +1220,19 @@ data:
     \  // with Q(0) = 0 and Q(n) = sum_{i=0}^{n-1} P(i).\n    std::vector<Mint> polynomial_prefix_sum(\n\
     \        const std::vector<Mint>& coefficients\n    ) const {\n        if (coefficients.empty())\
     \ return std::vector<Mint>{Mint(0)};\n        int degree = int(coefficients.size())\
-    \ - 1;\n        assert(degree <= maximum());\n\n        std::vector<Mint> result(degree\
-    \ + 2);\n        for (int source_degree = 0;\n             source_degree <= degree;\n\
-    \             ++source_degree) {\n            Mint inverse = combinations_.inverse(source_degree\
-    \ + 1);\n            for (int index = 0; index <= source_degree; ++index) {\n\
-    \                result[source_degree + 1 - index] +=\n                    coefficients[source_degree]\
-    \ *\n                    combinations_.binom(source_degree + 1, index) *\n   \
-    \                 numbers_[index] * inverse;\n            }\n        }\n     \
-    \   return result;\n    }\n\n    // Returns sum_{i=left}^{right-1} P(i).\n   \
-    \ Mint polynomial_sum(\n        const std::vector<Mint>& coefficients,\n     \
-    \   Mint left,\n        Mint right\n    ) const {\n        std::vector<Mint> prefix\
-    \ = polynomial_prefix_sum(coefficients);\n        return bernoulli_detail::evaluate_polynomial(prefix,\
+    \ - 1;\n        assert(degree <= maximum());\n\n        // k! [x^k] Q = sum_{j\
+    \ >= k-1} j! P_j B_{j+1-k} / (j+1-k)!.\n        // Reverse the coefficient array\
+    \ to turn this correlation into a product.\n        std::vector<Mint> scaled(degree\
+    \ + 1), kernel(degree + 1);\n        for (int i = 0; i <= degree; ++i) {\n   \
+    \         scaled[degree - i] = coefficients[i] * combinations_.factorial(i);\n\
+    \            kernel[i] = numbers_[i] * combinations_.inverse_factorial(i);\n \
+    \       }\n        const auto product = fps::convolution(scaled, kernel);\n  \
+    \      std::vector<Mint> result(degree + 2);\n        for (int k = 1; k <= degree\
+    \ + 1; ++k) {\n            result[k] = product[degree + 1 - k] * combinations_.inverse_factorial(k);\n\
+    \        }\n        return result;\n    }\n\n    // Returns sum_{i=left}^{right-1}\
+    \ P(i).\n    Mint polynomial_sum(\n        const std::vector<Mint>& coefficients,\n\
+    \        Mint left,\n        Mint right\n    ) const {\n        std::vector<Mint>\
+    \ prefix = polynomial_prefix_sum(coefficients);\n        return bernoulli_detail::evaluate_polynomial(prefix,\
     \ right) -\n               bernoulli_detail::evaluate_polynomial(prefix, left);\n\
     \    }\n\n    // Returns sum_{i=0}^{count-1} (start + step*i)^degree.\n    Mint\
     \ arithmetic_progression_power_sum(\n        Mint start,\n        Mint step,\n\
@@ -1274,7 +1276,7 @@ data:
   isVerificationFile: true
   path: verify/math/bernoulli_number.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/bernoulli_number.test.cpp

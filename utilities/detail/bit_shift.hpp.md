@@ -12,6 +12,9 @@ data:
     path: algo/dp/knapsack.hpp
     title: Knapsack Helpers
   - icon: ':heavy_check_mark:'
+    path: algo/dp/subset_sum.hpp
+    title: Integer Subset Sum
+  - icon: ':heavy_check_mark:'
     path: graph/all.hpp
     title: Graph All
   - icon: ':heavy_check_mark:'
@@ -34,6 +37,9 @@ data:
     path: verify/algo/dp/knapsack.test.cpp
     title: verify/algo/dp/knapsack.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/algo/dp/subset_sum.test.cpp
+    title: verify/algo/dp/subset_sum.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/algo/dp/zero_one_knapsack.test.cpp
     title: verify/algo/dp/zero_one_knapsack.test.cpp
   - icon: ':heavy_check_mark:'
@@ -54,35 +60,44 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"utilities/detail/bit_shift.hpp\"\n\n\n\n#include <algorithm>\n\
-    #include <cassert>\n#include <cstddef>\n#include <limits>\n#include <vector>\n\
-    \nnamespace m1une {\nnamespace utilities {\nnamespace detail {\n\n// Shift packed\
-    \ unsigned words in place. The caller masks the last word.\ntemplate <bool Merge,\
-    \ class Word>\nvoid shift_left_blocks(std::vector<Word>& blocks, int k) {\n  \
-    \  constexpr int width = std::numeric_limits<Word>::digits;\n    assert(k >= 0);\n\
-    \    const std::size_t offset = k / width;\n    const int shift = k % width;\n\
-    \    assert(offset <= blocks.size());\n    // Descending writes preserve every\
-    \ source, including when offset == 0.\n    for (std::size_t i = blocks.size();\
-    \ i > offset;) {\n        const std::size_t src = --i - offset;\n        Word\
-    \ value = blocks[src] << shift;\n        if (shift && src) value |= blocks[src\
-    \ - 1] >> (width - shift);\n        if constexpr (Merge) blocks[i] |= value;\n\
-    \        else blocks[i] = value;\n    }\n    if constexpr (!Merge) std::fill_n(blocks.begin(),\
-    \ offset, Word(0));\n}\n\n}  // namespace detail\n}  // namespace utilities\n\
-    }  // namespace m1une\n\n\n"
-  code: "#ifndef M1UNE_UTILITIES_DETAIL_BIT_SHIFT_HPP\n#define M1UNE_UTILITIES_DETAIL_BIT_SHIFT_HPP\
-    \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <cstddef>\n#include\
-    \ <limits>\n#include <vector>\n\nnamespace m1une {\nnamespace utilities {\nnamespace\
-    \ detail {\n\n// Shift packed unsigned words in place. The caller masks the last\
-    \ word.\ntemplate <bool Merge, class Word>\nvoid shift_left_blocks(std::vector<Word>&\
-    \ blocks, int k) {\n    constexpr int width = std::numeric_limits<Word>::digits;\n\
+    #include <cassert>\n#include <cstddef>\n#include <limits>\n#include <type_traits>\n\
+    #include <vector>\n\nnamespace m1une {\nnamespace utilities {\nnamespace detail\
+    \ {\n\n// Shift packed unsigned words in place. The caller masks the last word.\n\
+    // An optional callback observes only newly set bits of an OR shift.\ntemplate\
+    \ <bool Merge, class Word, class OnNew = std::nullptr_t>\nvoid shift_left_blocks(std::vector<Word>&\
+    \ blocks, int k, OnNew on_new = nullptr) {\n    constexpr int width = std::numeric_limits<Word>::digits;\n\
     \    assert(k >= 0);\n    const std::size_t offset = k / width;\n    const int\
     \ shift = k % width;\n    assert(offset <= blocks.size());\n    // Descending\
     \ writes preserve every source, including when offset == 0.\n    for (std::size_t\
     \ i = blocks.size(); i > offset;) {\n        const std::size_t src = --i - offset;\n\
     \        Word value = blocks[src] << shift;\n        if (shift && src) value |=\
-    \ blocks[src - 1] >> (width - shift);\n        if constexpr (Merge) blocks[i]\
-    \ |= value;\n        else blocks[i] = value;\n    }\n    if constexpr (!Merge)\
-    \ std::fill_n(blocks.begin(), offset, Word(0));\n}\n\n}  // namespace detail\n\
-    }  // namespace utilities\n}  // namespace m1une\n\n#endif  // M1UNE_UTILITIES_DETAIL_BIT_SHIFT_HPP\n"
+    \ blocks[src - 1] >> (width - shift);\n        if constexpr (Merge) {\n      \
+    \      if constexpr (!std::is_same_v<OnNew, std::nullptr_t>) {\n             \
+    \   const Word fresh = value & ~blocks[i];\n                if (fresh) on_new(i,\
+    \ fresh);\n            }\n            blocks[i] |= value;\n        } else {\n\
+    \            blocks[i] = value;\n        }\n    }\n    if constexpr (!Merge) std::fill_n(blocks.begin(),\
+    \ offset, Word(0));\n}\n\n}  // namespace detail\n}  // namespace utilities\n\
+    }  // namespace m1une\n\n\n"
+  code: "#ifndef M1UNE_UTILITIES_DETAIL_BIT_SHIFT_HPP\n#define M1UNE_UTILITIES_DETAIL_BIT_SHIFT_HPP\
+    \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <cstddef>\n#include\
+    \ <limits>\n#include <type_traits>\n#include <vector>\n\nnamespace m1une {\nnamespace\
+    \ utilities {\nnamespace detail {\n\n// Shift packed unsigned words in place.\
+    \ The caller masks the last word.\n// An optional callback observes only newly\
+    \ set bits of an OR shift.\ntemplate <bool Merge, class Word, class OnNew = std::nullptr_t>\n\
+    void shift_left_blocks(std::vector<Word>& blocks, int k, OnNew on_new = nullptr)\
+    \ {\n    constexpr int width = std::numeric_limits<Word>::digits;\n    assert(k\
+    \ >= 0);\n    const std::size_t offset = k / width;\n    const int shift = k %\
+    \ width;\n    assert(offset <= blocks.size());\n    // Descending writes preserve\
+    \ every source, including when offset == 0.\n    for (std::size_t i = blocks.size();\
+    \ i > offset;) {\n        const std::size_t src = --i - offset;\n        Word\
+    \ value = blocks[src] << shift;\n        if (shift && src) value |= blocks[src\
+    \ - 1] >> (width - shift);\n        if constexpr (Merge) {\n            if constexpr\
+    \ (!std::is_same_v<OnNew, std::nullptr_t>) {\n                const Word fresh\
+    \ = value & ~blocks[i];\n                if (fresh) on_new(i, fresh);\n      \
+    \      }\n            blocks[i] |= value;\n        } else {\n            blocks[i]\
+    \ = value;\n        }\n    }\n    if constexpr (!Merge) std::fill_n(blocks.begin(),\
+    \ offset, Word(0));\n}\n\n}  // namespace detail\n}  // namespace utilities\n\
+    }  // namespace m1une\n\n#endif  // M1UNE_UTILITIES_DETAIL_BIT_SHIFT_HPP\n"
   dependsOn: []
   isVerificationFile: false
   path: utilities/detail/bit_shift.hpp
@@ -90,16 +105,18 @@ data:
   - utilities/dynamic_bitset.hpp
   - algo/all.hpp
   - algo/dp/knapsack.hpp
+  - algo/dp/subset_sum.hpp
   - algo/dp/all.hpp
   - graph/dag.hpp
   - graph/dag_reachability.hpp
   - graph/all.hpp
   - graph/directed.hpp
-  timestamp: '2026-12-22 21:39:17+09:00'
+  timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/utilities/dynamic_bitset.test.cpp
   - verify/algo/dp/bounded_knapsack.test.cpp
+  - verify/algo/dp/subset_sum.test.cpp
   - verify/algo/dp/zero_one_knapsack.test.cpp
   - verify/algo/dp/knapsack.test.cpp
   - verify/graph/range_edge_graph.test.cpp

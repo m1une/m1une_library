@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: math/generalized_floor_sum.hpp
+    title: Generalized Floor Sum
+  - icon: ':heavy_check_mark:'
     path: math/mod_of_linear.hpp
     title: Mod of Linear
   - icon: ':heavy_check_mark:'
@@ -23,81 +26,213 @@ data:
   bundledCode: "#line 1 \"verify/math/mod_of_linear.test.cpp\"\n#define PROBLEM \"\
     https://judge.yosupo.jp/problem/min_of_mod_of_linear\"\n\n#line 1 \"math/mod_of_linear.hpp\"\
     \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n\n#line\
-    \ 1 \"math/number_theory.hpp\"\n\n\n\n#line 6 \"math/number_theory.hpp\"\n#include\
-    \ <limits>\n#include <tuple>\n#include <utility>\n#include <vector>\n\nnamespace\
-    \ m1une {\nnamespace math {\n\nnamespace internal {\n\ninline long long safe_mod(long\
-    \ long x, long long mod) {\n    x %= mod;\n    if (x < 0) x += mod;\n    return\
-    \ x;\n}\n\ninline unsigned __int128 floor_sum_unsigned(unsigned long long n, unsigned\
-    \ long long mod, unsigned long long a,\n                                     \
-    \       unsigned long long b) {\n    unsigned __int128 answer = 0;\n    while\
-    \ (true) {\n        if (a >= mod) {\n            answer += static_cast<unsigned\
-    \ __int128>(n) * (n - 1) / 2 * (a / mod);\n            a %= mod;\n        }\n\
-    \        if (b >= mod) {\n            answer += static_cast<unsigned __int128>(n)\
-    \ * (b / mod);\n            b %= mod;\n        }\n\n        const unsigned __int128\
-    \ y_max = static_cast<unsigned __int128>(a) * n + b;\n        if (y_max < mod)\
-    \ break;\n        n = static_cast<unsigned long long>(y_max / mod);\n        b\
-    \ = static_cast<unsigned long long>(y_max % mod);\n        unsigned long long\
-    \ tmp = mod;\n        mod = a;\n        a = tmp;\n    }\n    return answer;\n\
-    }\n\n}  // namespace internal\n\n// Returns (g, x, y), where g = gcd(a, b) is\
-    \ nonnegative and\n// a * x + b * y = g. Returns (0, 0, 0) when a = b = 0.\ninline\
-    \ std::tuple<long long, long long, long long> extended_gcd(long long a,\n    \
-    \                                                           long long b) {\n \
-    \   using i128 = __int128;\n    if (a == 0 && b == 0) return {0, 0, 0};\n\n  \
-    \  i128 old_remainder = a;\n    i128 remainder = b;\n    if (old_remainder < 0)\
-    \ old_remainder = -old_remainder;\n    if (remainder < 0) remainder = -remainder;\n\
-    \    i128 old_x = 1;\n    i128 x = 0;\n    i128 old_y = 0;\n    i128 y = 1;\n\n\
-    \    while (remainder != 0) {\n        i128 quotient = old_remainder / remainder;\n\
-    \n        i128 next = old_remainder - quotient * remainder;\n        old_remainder\
-    \ = remainder;\n        remainder = next;\n\n        next = old_x - quotient *\
-    \ x;\n        old_x = x;\n        x = next;\n\n        next = old_y - quotient\
-    \ * y;\n        old_y = y;\n        y = next;\n    }\n\n    if (a < 0) old_x =\
-    \ -old_x;\n    if (b < 0) old_y = -old_y;\n\n#ifndef NDEBUG\n    const i128 minimum\
-    \ = std::numeric_limits<long long>::min();\n    const i128 maximum = std::numeric_limits<long\
-    \ long>::max();\n    assert(old_remainder <= maximum);\n    assert(minimum <=\
-    \ old_x && old_x <= maximum);\n    assert(minimum <= old_y && old_y <= maximum);\n\
-    #endif\n    return {static_cast<long long>(old_remainder), static_cast<long long>(old_x),\n\
-    \            static_cast<long long>(old_y)};\n}\n\ninline long long pow_mod(long\
-    \ long x, unsigned long long exponent, long long mod) {\n    assert(mod >= 1);\n\
-    \    if (mod == 1) return 0;\n\n    unsigned long long base = static_cast<unsigned\
-    \ long long>(internal::safe_mod(x, mod));\n    unsigned long long result = 1;\n\
-    \    const unsigned long long unsigned_mod = static_cast<unsigned long long>(mod);\n\
-    \    while (exponent > 0) {\n        if (exponent & 1) {\n            result =\
-    \ static_cast<unsigned long long>(static_cast<unsigned __int128>(result) * base\
-    \ % unsigned_mod);\n        }\n        base = static_cast<unsigned long long>(static_cast<unsigned\
-    \ __int128>(base) * base % unsigned_mod);\n        exponent >>= 1;\n    }\n  \
-    \  return static_cast<long long>(result);\n}\n\n// Returns gcd(a, mod) and x such\
-    \ that a * x is congruent to gcd(a, mod)\n// modulo mod. The returned x is in\
-    \ [0, mod / gcd(a, mod)).\ninline std::pair<long long, long long> inv_gcd(long\
-    \ long a, long long mod) {\n    assert(mod >= 1);\n    a = internal::safe_mod(a,\
-    \ mod);\n    if (a == 0) return {mod, 0};\n\n    long long s = mod;\n    long\
-    \ long t = a;\n    long long m0 = 0;\n    long long m1 = 1;\n    while (t > 0)\
-    \ {\n        const long long quotient = s / t;\n        s -= t * quotient;\n \
-    \       m0 -= m1 * quotient;\n\n        long long tmp = s;\n        s = t;\n \
-    \       t = tmp;\n        tmp = m0;\n        m0 = m1;\n        m1 = tmp;\n   \
-    \ }\n    if (m0 < 0) m0 += mod / s;\n    return {s, m0};\n}\n\ninline long long\
-    \ inv_mod(long long x, long long mod) {\n    const auto result = inv_gcd(x, mod);\n\
-    \    assert(result.first == 1);\n    return result.second;\n}\n\n// Returns the\
-    \ smallest nonnegative solution and the least common multiple of\n// the moduli.\
-    \ Returns {0, 0} when the system is inconsistent.\ninline std::pair<long long,\
-    \ long long> crt(const std::vector<long long>& remainders,\n                 \
-    \                          const std::vector<long long>& moduli) {\n    assert(remainders.size()\
-    \ == moduli.size());\n\n    long long r0 = 0;\n    long long m0 = 1;\n    for\
-    \ (int i = 0; i < int(remainders.size()); i++) {\n        assert(moduli[i] >=\
-    \ 1);\n        long long r1 = internal::safe_mod(remainders[i], moduli[i]);\n\
-    \        long long m1 = moduli[i];\n\n        if (m0 < m1) {\n            long\
-    \ long tmp = r0;\n            r0 = r1;\n            r1 = tmp;\n            tmp\
-    \ = m0;\n            m0 = m1;\n            m1 = tmp;\n        }\n        if (m0\
-    \ % m1 == 0) {\n            if (r0 % m1 != r1) return {0, 0};\n            continue;\n\
-    \        }\n\n        const auto inverse = inv_gcd(m0, m1);\n        const long\
-    \ long gcd = inverse.first;\n        const long long reduced_modulus = m1 / gcd;\n\
-    \        const __int128 difference = static_cast<__int128>(r1) - r0;\n       \
-    \ if (difference % gcd != 0) return {0, 0};\n\n        __int128 multiplier = difference\
-    \ / gcd % reduced_modulus;\n        multiplier = multiplier * inverse.second %\
-    \ reduced_modulus;\n        if (multiplier < 0) multiplier += reduced_modulus;\n\
-    \n        const __int128 new_modulus = static_cast<__int128>(m0) * reduced_modulus;\n\
-    \        assert(new_modulus <= std::numeric_limits<long long>::max());\n     \
-    \   __int128 new_remainder = static_cast<__int128>(r0) + multiplier * m0;\n  \
-    \      new_remainder %= new_modulus;\n        if (new_remainder < 0) new_remainder\
+    \ 1 \"math/generalized_floor_sum.hpp\"\n\n\n\n#include <array>\n#line 7 \"math/generalized_floor_sum.hpp\"\
+    \n#include <type_traits>\n#include <utility>\n\nnamespace m1une {\nnamespace math\
+    \ {\n\ntemplate <class T, int MaxPower, int MaxFloorPower>\nusing GeneralizedFloorSumTable\
+    \ =\n    std::array<std::array<T, MaxFloorPower + 1>, MaxPower + 1>;\n\nnamespace\
+    \ generalized_floor_sum_detail {\n\nusing SignedWide = __int128_t;\nusing UnsignedWide\
+    \ = __uint128_t;\n\ntemplate <class T>\nT from_wide(SignedWide value) {\n    bool\
+    \ negative = value < 0;\n    UnsignedWide magnitude;\n    if (negative) {\n  \
+    \      magnitude = static_cast<UnsignedWide>(-(value + 1));\n        ++magnitude;\n\
+    \    } else {\n        magnitude = static_cast<UnsignedWide>(value);\n    }\n\n\
+    \    T result = T();\n    T binary_place = T(1);\n    while (magnitude > 0) {\n\
+    \        if ((magnitude & 1) != 0) result += binary_place;\n        magnitude\
+    \ >>= 1;\n        if (magnitude > 0) binary_place += binary_place;\n    }\n  \
+    \  return negative ? T() - result : result;\n}\n\ninline SignedWide floor_div(SignedWide\
+    \ numerator, SignedWide denominator) {\n    assert(denominator > 0);\n    SignedWide\
+    \ quotient = numerator / denominator;\n    if (numerator % denominator < 0) --quotient;\n\
+    \    return quotient;\n}\n\ntemplate <class T, int MaxPower, int MaxFloorPower>\n\
+    class MomentMonoid {\n   public:\n    using Table = GeneralizedFloorSumTable<T,\
+    \ MaxPower, MaxFloorPower>;\n\n    struct Data {\n        Table sums{};\n    \
+    \    T delta_x = T();\n        T delta_y = T();\n    };\n\n    static constexpr\
+    \ int MaximumDegree =\n        MaxPower > MaxFloorPower ? MaxPower : MaxFloorPower;\n\
+    \n    MomentMonoid() {\n        binomial_[0][0] = T(1);\n        for (int degree\
+    \ = 0; degree < MaximumDegree; ++degree) {\n            for (int index = 0; index\
+    \ <= degree; ++index) {\n                binomial_[degree + 1][index] += binomial_[degree][index];\n\
+    \                binomial_[degree + 1][index + 1] +=\n                    binomial_[degree][index];\n\
+    \            }\n        }\n    }\n\n    const T& binomial(int n, int k) const\
+    \ {\n        assert(0 <= k && k <= n && n <= MaximumDegree);\n        return binomial_[n][k];\n\
+    \    }\n\n    Data unit() const {\n        return Data();\n    }\n\n    Data x_step()\
+    \ const {\n        Data result;\n        result.sums[0][0] = T(1);\n        result.delta_x\
+    \ = T(1);\n        return result;\n    }\n\n    Data y_step() const {\n      \
+    \  Data result;\n        result.delta_y = T(1);\n        return result;\n    }\n\
+    \n    Data concatenate(Data left, Data right) const {\n        std::array<T, MaxPower\
+    \ + 1> x_powers{};\n        std::array<T, MaxFloorPower + 1> y_powers{};\n   \
+    \     x_powers[0] = T(1);\n        y_powers[0] = T(1);\n        for (int power\
+    \ = 0; power < MaxPower; ++power) {\n            x_powers[power + 1] = x_powers[power]\
+    \ * left.delta_x;\n        }\n        for (int power = 0; power < MaxFloorPower;\
+    \ ++power) {\n            y_powers[power + 1] = y_powers[power] * left.delta_y;\n\
+    \        }\n\n        // Shift the y-coordinate of every sampled x-step in the\
+    \ right path.\n        for (int x_power = 0; x_power <= MaxPower; ++x_power) {\n\
+    \            for (int old_power = MaxFloorPower; old_power >= 0; --old_power)\
+    \ {\n                T source = right.sums[x_power][old_power];\n            \
+    \    for (int new_power = old_power + 1;\n                     new_power <= MaxFloorPower;\n\
+    \                     ++new_power) {\n                    right.sums[x_power][new_power]\
+    \ +=\n                        binomial_[new_power][old_power] *\n            \
+    \            y_powers[new_power - old_power] * source;\n                }\n  \
+    \          }\n        }\n\n        // Shift x, then append all samples from the\
+    \ right path.\n        for (int y_power = 0; y_power <= MaxFloorPower; ++y_power)\
+    \ {\n            for (int old_power = 0; old_power <= MaxPower; ++old_power) {\n\
+    \                T source = right.sums[old_power][y_power];\n                for\
+    \ (int new_power = old_power;\n                     new_power <= MaxPower;\n \
+    \                    ++new_power) {\n                    left.sums[new_power][y_power]\
+    \ +=\n                        binomial_[new_power][old_power] *\n            \
+    \            x_powers[new_power - old_power] * source;\n                }\n  \
+    \          }\n        }\n\n        left.delta_x += right.delta_x;\n        left.delta_y\
+    \ += right.delta_y;\n        return left;\n    }\n\n   private:\n    std::array<std::array<T,\
+    \ MaximumDegree + 1>, MaximumDegree + 1>\n        binomial_{};\n};\n\ntemplate\
+    \ <class Monoid>\ntypename Monoid::Data monoid_power(\n    const Monoid& monoid,\n\
+    \    typename Monoid::Data base,\n    UnsignedWide exponent\n) {\n    typename\
+    \ Monoid::Data result = monoid.unit();\n    while (exponent > 0) {\n        if\
+    \ ((exponent & 1) != 0) {\n            result = monoid.concatenate(std::move(result),\
+    \ base);\n        }\n        exponent >>= 1;\n        if (exponent > 0) {\n  \
+    \          base = monoid.concatenate(base, base);\n        }\n    }\n    return\
+    \ result;\n}\n\ntemplate <class Monoid>\ntypename Monoid::Data floor_path_product(\n\
+    \    const Monoid& monoid,\n    UnsignedWide n,\n    UnsignedWide a,\n    UnsignedWide\
+    \ b,\n    UnsignedWide modulus\n) {\n    assert(modulus > 0);\n    UnsignedWide\
+    \ height = (a * n + b) / modulus;\n    typename Monoid::Data x = monoid.x_step();\n\
+    \    typename Monoid::Data y = monoid.y_step();\n    typename Monoid::Data prefix\
+    \ = monoid.unit();\n    typename Monoid::Data suffix = monoid.unit();\n\n    while\
+    \ (true) {\n        UnsignedWide slope_quotient = a / modulus;\n        UnsignedWide\
+    \ intercept_quotient = b / modulus;\n        a %= modulus;\n        b %= modulus;\n\
+    \n        x = monoid.concatenate(\n            std::move(x),\n            monoid_power(monoid,\
+    \ y, slope_quotient)\n        );\n        prefix = monoid.concatenate(\n     \
+    \       std::move(prefix),\n            monoid_power(monoid, y, intercept_quotient)\n\
+    \        );\n        height -= slope_quotient * n + intercept_quotient;\n    \
+    \    if (height == 0) break;\n\n        assert(a > 0);\n        UnsignedWide boundary\
+    \ =\n            (modulus * height - b - 1) / a + 1;\n        suffix = monoid.concatenate(\n\
+    \            y,\n            monoid.concatenate(\n                monoid_power(monoid,\
+    \ x, n - boundary),\n                std::move(suffix)\n            )\n      \
+    \  );\n        b = modulus - b - 1 + a;\n        n = height - 1;\n        height\
+    \ = boundary;\n        std::swap(modulus, a);\n        std::swap(x, y);\n    }\n\
+    \n    x = monoid_power(monoid, x, n);\n    return monoid.concatenate(\n      \
+    \  monoid.concatenate(std::move(prefix), std::move(x)),\n        std::move(suffix)\n\
+    \    );\n}\n\ntemplate <class T, int MaxPower, int MaxFloorPower>\nGeneralizedFloorSumTable<T,\
+    \ MaxPower, MaxFloorPower>\nnonnegative_slope_table(\n    const MomentMonoid<T,\
+    \ MaxPower, MaxFloorPower>& monoid,\n    SignedWide n,\n    SignedWide modulus,\n\
+    \    SignedWide a,\n    SignedWide b\n) {\n    assert(n >= 0 && modulus > 0 &&\
+    \ a >= 0);\n    SignedWide y_offset = floor_div(b, modulus);\n    SignedWide normalized_b\
+    \ = b - y_offset * modulus;\n\n    auto path = floor_path_product(\n        monoid,\n\
+    \        static_cast<UnsignedWide>(n),\n        static_cast<UnsignedWide>(a),\n\
+    \        static_cast<UnsignedWide>(normalized_b),\n        static_cast<UnsignedWide>(modulus)\n\
+    \    );\n\n    std::array<T, MaxFloorPower + 1> offset_powers{};\n    offset_powers[0]\
+    \ = T(1);\n    T offset = from_wide<T>(y_offset);\n    for (int power = 0; power\
+    \ < MaxFloorPower; ++power) {\n        offset_powers[power + 1] = offset_powers[power]\
+    \ * offset;\n    }\n\n    GeneralizedFloorSumTable<T, MaxPower, MaxFloorPower>\
+    \ result{};\n    for (int x_power = 0; x_power <= MaxPower; ++x_power) {\n   \
+    \     for (int y_power = 0; y_power <= MaxFloorPower; ++y_power) {\n         \
+    \   for (int inner_power = 0;\n                 inner_power <= y_power;\n    \
+    \             ++inner_power) {\n                result[x_power][y_power] +=\n\
+    \                    monoid.binomial(y_power, inner_power) *\n               \
+    \     offset_powers[y_power - inner_power] *\n                    path.sums[x_power][inner_power];\n\
+    \            }\n        }\n    }\n    return result;\n}\n\n}  // namespace generalized_floor_sum_detail\n\
+    \n// Returns every sum of x^p * floor((a*x+b)/mod)^q for 0 <= x < n,\n// 0 <=\
+    \ p <= MaxPower, and 0 <= q <= MaxFloorPower.\ntemplate <class T, int MaxPower,\
+    \ int MaxFloorPower, class I>\nGeneralizedFloorSumTable<T, MaxPower, MaxFloorPower>\n\
+    generalized_floor_sum_table(I n, I mod, I a, I b) {\n    static_assert(MaxPower\
+    \ >= 0 && MaxFloorPower >= 0);\n    static_assert(\n        std::is_integral_v<I>\
+    \ && std::is_signed_v<I> && sizeof(I) <= 8,\n        \"generalized_floor_sum_table\
+    \ requires signed integer arguments\"\n    );\n    assert(n >= 0);\n    assert(mod\
+    \ > 0);\n\n    namespace detail = generalized_floor_sum_detail;\n    using Monoid\
+    \ = detail::MomentMonoid<T, MaxPower, MaxFloorPower>;\n    static const Monoid\
+    \ monoid;\n\n    detail::SignedWide wide_n = n;\n    detail::SignedWide wide_mod\
+    \ = mod;\n    detail::SignedWide wide_a = a;\n    detail::SignedWide wide_b =\
+    \ b;\n    if (wide_n == 0) {\n        return GeneralizedFloorSumTable<T, MaxPower,\
+    \ MaxFloorPower>();\n    }\n    if (wide_a >= 0) {\n        return detail::nonnegative_slope_table(\n\
+    \            monoid,\n            wide_n,\n            wide_mod,\n           \
+    \ wide_a,\n            wide_b\n        );\n    }\n\n    // Substitute x = n -\
+    \ 1 - t to make the slope nonnegative.\n    auto reflected = detail::nonnegative_slope_table(\n\
+    \        monoid,\n        wide_n,\n        wide_mod,\n        -wide_a,\n     \
+    \   wide_a * (wide_n - 1) + wide_b\n    );\n    std::array<T, MaxPower + 1> offset_powers{};\n\
+    \    offset_powers[0] = T(1);\n    T offset = detail::from_wide<T>(wide_n - 1);\n\
+    \    for (int power = 0; power < MaxPower; ++power) {\n        offset_powers[power\
+    \ + 1] = offset_powers[power] * offset;\n    }\n\n    GeneralizedFloorSumTable<T,\
+    \ MaxPower, MaxFloorPower> result{};\n    for (int x_power = 0; x_power <= MaxPower;\
+    \ ++x_power) {\n        for (int y_power = 0; y_power <= MaxFloorPower; ++y_power)\
+    \ {\n            for (int inner_power = 0;\n                 inner_power <= x_power;\n\
+    \                 ++inner_power) {\n                T coefficient =\n        \
+    \            monoid.binomial(x_power, inner_power) *\n                    offset_powers[x_power\
+    \ - inner_power];\n                if ((inner_power & 1) != 0) coefficient = T()\
+    \ - coefficient;\n                result[x_power][y_power] +=\n              \
+    \      coefficient * reflected[inner_power][y_power];\n            }\n       \
+    \ }\n    }\n    return result;\n}\n\ntemplate <class T, int Power, int FloorPower,\
+    \ class I>\nT generalized_floor_sum(I n, I mod, I a, I b) {\n    return generalized_floor_sum_table<T,\
+    \ Power, FloorPower>(n, mod, a, b)\n        [Power][FloorPower];\n}\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 1 \"math/number_theory.hpp\"\n\n\n\n\
+    #line 6 \"math/number_theory.hpp\"\n#include <limits>\n#include <tuple>\n#line\
+    \ 9 \"math/number_theory.hpp\"\n#include <vector>\n\nnamespace m1une {\nnamespace\
+    \ math {\n\nnamespace internal {\n\ninline long long safe_mod(long long x, long\
+    \ long mod) {\n    x %= mod;\n    if (x < 0) x += mod;\n    return x;\n}\n\ninline\
+    \ unsigned __int128 floor_sum_unsigned(unsigned long long n, unsigned long long\
+    \ mod, unsigned long long a,\n                                            unsigned\
+    \ long long b) {\n    unsigned __int128 answer = 0;\n    while (true) {\n    \
+    \    if (a >= mod) {\n            answer += static_cast<unsigned __int128>(n)\
+    \ * (n - 1) / 2 * (a / mod);\n            a %= mod;\n        }\n        if (b\
+    \ >= mod) {\n            answer += static_cast<unsigned __int128>(n) * (b / mod);\n\
+    \            b %= mod;\n        }\n\n        const unsigned __int128 y_max = static_cast<unsigned\
+    \ __int128>(a) * n + b;\n        if (y_max < mod) break;\n        n = static_cast<unsigned\
+    \ long long>(y_max / mod);\n        b = static_cast<unsigned long long>(y_max\
+    \ % mod);\n        unsigned long long tmp = mod;\n        mod = a;\n        a\
+    \ = tmp;\n    }\n    return answer;\n}\n\n}  // namespace internal\n\n// Returns\
+    \ (g, x, y), where g = gcd(a, b) is nonnegative and\n// a * x + b * y = g. Returns\
+    \ (0, 0, 0) when a = b = 0.\ninline std::tuple<long long, long long, long long>\
+    \ extended_gcd(long long a,\n                                                \
+    \               long long b) {\n    using i128 = __int128;\n    if (a == 0 &&\
+    \ b == 0) return {0, 0, 0};\n\n    i128 old_remainder = a;\n    i128 remainder\
+    \ = b;\n    if (old_remainder < 0) old_remainder = -old_remainder;\n    if (remainder\
+    \ < 0) remainder = -remainder;\n    i128 old_x = 1;\n    i128 x = 0;\n    i128\
+    \ old_y = 0;\n    i128 y = 1;\n\n    while (remainder != 0) {\n        i128 quotient\
+    \ = old_remainder / remainder;\n\n        i128 next = old_remainder - quotient\
+    \ * remainder;\n        old_remainder = remainder;\n        remainder = next;\n\
+    \n        next = old_x - quotient * x;\n        old_x = x;\n        x = next;\n\
+    \n        next = old_y - quotient * y;\n        old_y = y;\n        y = next;\n\
+    \    }\n\n    if (a < 0) old_x = -old_x;\n    if (b < 0) old_y = -old_y;\n\n#ifndef\
+    \ NDEBUG\n    const i128 minimum = std::numeric_limits<long long>::min();\n  \
+    \  const i128 maximum = std::numeric_limits<long long>::max();\n    assert(old_remainder\
+    \ <= maximum);\n    assert(minimum <= old_x && old_x <= maximum);\n    assert(minimum\
+    \ <= old_y && old_y <= maximum);\n#endif\n    return {static_cast<long long>(old_remainder),\
+    \ static_cast<long long>(old_x),\n            static_cast<long long>(old_y)};\n\
+    }\n\ninline long long pow_mod(long long x, unsigned long long exponent, long long\
+    \ mod) {\n    assert(mod >= 1);\n    if (mod == 1) return 0;\n\n    unsigned long\
+    \ long base = static_cast<unsigned long long>(internal::safe_mod(x, mod));\n \
+    \   unsigned long long result = 1;\n    const unsigned long long unsigned_mod\
+    \ = static_cast<unsigned long long>(mod);\n    while (exponent > 0) {\n      \
+    \  if (exponent & 1) {\n            result = static_cast<unsigned long long>(static_cast<unsigned\
+    \ __int128>(result) * base % unsigned_mod);\n        }\n        base = static_cast<unsigned\
+    \ long long>(static_cast<unsigned __int128>(base) * base % unsigned_mod);\n  \
+    \      exponent >>= 1;\n    }\n    return static_cast<long long>(result);\n}\n\
+    \n// Returns gcd(a, mod) and x such that a * x is congruent to gcd(a, mod)\n//\
+    \ modulo mod. The returned x is in [0, mod / gcd(a, mod)).\ninline std::pair<long\
+    \ long, long long> inv_gcd(long long a, long long mod) {\n    assert(mod >= 1);\n\
+    \    a = internal::safe_mod(a, mod);\n    if (a == 0) return {mod, 0};\n\n   \
+    \ long long s = mod;\n    long long t = a;\n    long long m0 = 0;\n    long long\
+    \ m1 = 1;\n    while (t > 0) {\n        const long long quotient = s / t;\n  \
+    \      s -= t * quotient;\n        m0 -= m1 * quotient;\n\n        long long tmp\
+    \ = s;\n        s = t;\n        t = tmp;\n        tmp = m0;\n        m0 = m1;\n\
+    \        m1 = tmp;\n    }\n    if (m0 < 0) m0 += mod / s;\n    return {s, m0};\n\
+    }\n\ninline long long inv_mod(long long x, long long mod) {\n    const auto result\
+    \ = inv_gcd(x, mod);\n    assert(result.first == 1);\n    return result.second;\n\
+    }\n\n// Returns the smallest nonnegative solution and the least common multiple\
+    \ of\n// the moduli. Returns {0, 0} when the system is inconsistent.\ninline std::pair<long\
+    \ long, long long> crt(const std::vector<long long>& remainders,\n           \
+    \                                const std::vector<long long>& moduli) {\n   \
+    \ assert(remainders.size() == moduli.size());\n\n    long long r0 = 0;\n    long\
+    \ long m0 = 1;\n    for (int i = 0; i < int(remainders.size()); i++) {\n     \
+    \   assert(moduli[i] >= 1);\n        long long r1 = internal::safe_mod(remainders[i],\
+    \ moduli[i]);\n        long long m1 = moduli[i];\n\n        if (m0 < m1) {\n \
+    \           long long tmp = r0;\n            r0 = r1;\n            r1 = tmp;\n\
+    \            tmp = m0;\n            m0 = m1;\n            m1 = tmp;\n        }\n\
+    \        if (m0 % m1 == 0) {\n            if (r0 % m1 != r1) return {0, 0};\n\
+    \            continue;\n        }\n\n        const auto inverse = inv_gcd(m0,\
+    \ m1);\n        const long long gcd = inverse.first;\n        const long long\
+    \ reduced_modulus = m1 / gcd;\n        const __int128 difference = static_cast<__int128>(r1)\
+    \ - r0;\n        if (difference % gcd != 0) return {0, 0};\n\n        __int128\
+    \ multiplier = difference / gcd % reduced_modulus;\n        multiplier = multiplier\
+    \ * inverse.second % reduced_modulus;\n        if (multiplier < 0) multiplier\
+    \ += reduced_modulus;\n\n        const __int128 new_modulus = static_cast<__int128>(m0)\
+    \ * reduced_modulus;\n        assert(new_modulus <= std::numeric_limits<long long>::max());\n\
+    \        __int128 new_remainder = static_cast<__int128>(r0) + multiplier * m0;\n\
+    \        new_remainder %= new_modulus;\n        if (new_remainder < 0) new_remainder\
     \ += new_modulus;\n        r0 = static_cast<long long>(new_remainder);\n     \
     \   m0 = static_cast<long long>(new_modulus);\n    }\n    return {r0, m0};\n}\n\
     \n// Returns sum_{i=0}^{n-1} floor((a * i + b) / mod).\ninline long long floor_sum(long\
@@ -112,7 +247,7 @@ data:
     \ long long>(normalized_b));\n\n    assert(answer >= std::numeric_limits<long\
     \ long>::min());\n    assert(answer <= std::numeric_limits<long long>::max());\n\
     \    return static_cast<long long>(answer);\n}\n\n}  // namespace math\n}  //\
-    \ namespace m1une\n\n\n#line 9 \"math/mod_of_linear.hpp\"\n\nnamespace m1une::math\
+    \ namespace m1une\n\n\n#line 10 \"math/mod_of_linear.hpp\"\n\nnamespace m1une::math\
     \ {\n\nnamespace mod_of_linear_detail {\n\n// a and b are canonical residues.\
     \ For each positive quotient q, the first\n// term in its block has remainder\
     \ (b - q * m) mod a. Visit the quotients\n// in descending order to get step m\
@@ -177,20 +312,44 @@ data:
     \  const long long mid = lo + (hi - lo) / 2;\n        const auto shift = static_cast<unsigned\
     \ long long>(b) + (m - 1 - mid);\n        const auto greater = internal::floor_sum_unsigned(n,\
     \ m, a, shift) - base;\n        if (greater < __uint128_t(n - k)) hi = mid;\n\
-    \        else lo = mid + 1;\n    }\n    return lo;\n}\n\n}  // namespace m1une::math\n\
-    \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
-    \n#include <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n\
-    #include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include\
-    \ <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n#include\
-    \ <type_traits>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line\
-    \ 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\n\
-    struct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience helpers\
-    \ in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\n\
-    // Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
-    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
-    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
-    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
-    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \        else lo = mid + 1;\n    }\n    return lo;\n}\n\n// Sum residues in the\
+    \ value interval [l, r), with multiplicity.\ninline __int128_t range_sum_mod_of_linear(long\
+    \ long n, long long m, long long a, long long b,\n                           \
+    \               long long l, long long r) {\n    assert(n >= 0 && m > 0 && 0 <=\
+    \ l && l <= r && r <= m);\n    if (!n || l == r) return 0;\n    if (l == 0 &&\
+    \ r == m) return sum_of_mod_of_linear(n, m, a, b);\n    a = internal::safe_mod(a,\
+    \ m);\n    b = internal::safe_mod(b, m);\n    // Write ai+b = mq+y. The two floors\
+    \ differ only for l <= y < r,\n    // where they are q and q-1. The difference\
+    \ of their squares is 2q-1.\n    using U = __uint128_t;\n    const auto left =\
+    \ generalized_floor_sum_table<U, 1, 2>(n, m, a, b - l);\n    const auto right\
+    \ = generalized_floor_sum_table<U, 1, 2>(n, m, a, b - r);\n    const U count =\
+    \ left[0][1] - right[0][1];\n    const U indices = left[1][1] - right[1][1];\n\
+    \    // Take differences modulo 2^128 before dividing. Since 0 <= q <= i,\n  \
+    \  // twice the selected quotient sum fits exactly, even if the moments wrap.\n\
+    \    const U quotients = (left[0][2] - right[0][2] + count) / 2;\n    return __int128_t(a\
+    \ * indices + b * count - m * quotients);\n}\n\ninline __int128_t sum_k_smallest_mod_of_linear(long\
+    \ long n, long long m, long long a,\n                                        \
+    \       long long b, long long k) {\n    assert(m > 0 && 0 <= k && k <= n);\n\
+    \    if (!k) return 0;\n    if (k == n) return sum_of_mod_of_linear(n, m, a, b);\n\
+    \    const long long x = kth_smallest_mod_of_linear(n, m, a, b, k - 1);\n    const\
+    \ long long below = count_mod_of_linear(n, m, a, b, 0, x);\n    return range_sum_mod_of_linear(n,\
+    \ m, a, b, 0, x) + __int128_t(x) * (k - below);\n}\n\ninline __int128_t sum_k_largest_mod_of_linear(long\
+    \ long n, long long m, long long a,\n                                        \
+    \      long long b, long long k) {\n    assert(m > 0 && 0 <= k && k <= n);\n \
+    \   if (!k) return 0;\n    return sum_of_mod_of_linear(n, m, a, b) - sum_k_smallest_mod_of_linear(n,\
+    \ m, a, b, n - k);\n}\n\n}  // namespace m1une::math\n\n\n#line 1 \"utilities/fast_io.hpp\"\
+    \n\n\n\n#line 6 \"utilities/fast_io.hpp\"\n#include <cerrno>\n#include <charconv>\n\
+    #include <cstddef>\n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\
+    \n#include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
+    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
+    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
+    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
+    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
+    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
+    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -434,23 +593,29 @@ data:
     \n#include <climits>\n#include <random>\n#line 11 \"verify/math/mod_of_linear.test.cpp\"\
     \n\nusing namespace m1une::math;\nusing ll = long long;\n\nvoid check(int n, ll\
     \ m, ll a, ll b, ll l, ll r) {\n    std::vector<ll> values;\n    __int128_t sum\
-    \ = 0;\n    int count = 0, first = -1, last = -1;\n    for (int i = 0; i < n;\
-    \ ++i) {\n        ll x = (__int128_t(i) * a + b) % m;\n        if (x < 0) x +=\
-    \ m;\n        values.push_back(x);\n        sum += x;\n        if (l <= x && x\
-    \ < r) {\n            ++count;\n            if (first == -1) first = i;\n    \
-    \        last = i;\n        }\n    }\n    assert(sum_of_mod_of_linear(n, m, a,\
-    \ b) == sum);\n    assert(count_mod_of_linear(n, m, a, b, l, r) == count);\n \
-    \   assert(first_mod_of_linear(n, m, a, b, l, r) == first);\n    assert(last_mod_of_linear(n,\
-    \ m, a, b, l, r) == last);\n    if (!n) return;\n    auto lo = std::min_element(values.begin(),\
-    \ values.end());\n    auto hi = std::max_element(values.begin(), values.end());\n\
-    \    assert(min_of_mod_of_linear(n, m, a, b) == *lo);\n    assert(max_of_mod_of_linear(n,\
-    \ m, a, b) == *hi);\n    assert(argmin_of_mod_of_linear(n, m, a, b) == lo - values.begin());\n\
-    \    assert(argmax_of_mod_of_linear(n, m, a, b) == hi - values.begin());\n   \
-    \ std::sort(values.begin(), values.end());\n    for (int k = 0; k < n; ++k) {\n\
-    \        assert(kth_smallest_mod_of_linear(n, m, a, b, k) == values[k]);\n   \
-    \ }\n}\n\nvoid test_mod_of_linear() {\n    for (int m = 1; m <= 7; ++m) {\n  \
-    \      for (int a = 0; a < m; ++a) for (int b = 0; b < m; ++b) {\n           \
-    \ for (int n = 0; n <= m + 2; ++n) {\n                for (int l = 0; l <= m;\
+    \ = 0, selected = 0;\n    int count = 0, first = -1, last = -1;\n    for (int\
+    \ i = 0; i < n; ++i) {\n        ll x = (__int128_t(i) * a + b) % m;\n        if\
+    \ (x < 0) x += m;\n        values.push_back(x);\n        sum += x;\n        if\
+    \ (l <= x && x < r) {\n            ++count;\n            selected += x;\n    \
+    \        if (first == -1) first = i;\n            last = i;\n        }\n    }\n\
+    \    assert(sum_of_mod_of_linear(n, m, a, b) == sum);\n    assert(range_sum_mod_of_linear(n,\
+    \ m, a, b, l, r) == selected);\n    assert(count_mod_of_linear(n, m, a, b, l,\
+    \ r) == count);\n    assert(first_mod_of_linear(n, m, a, b, l, r) == first);\n\
+    \    assert(last_mod_of_linear(n, m, a, b, l, r) == last);\n    assert(sum_k_smallest_mod_of_linear(n,\
+    \ m, a, b, 0) == 0);\n    assert(sum_k_largest_mod_of_linear(n, m, a, b, n) ==\
+    \ sum);\n    if (!n) return;\n    auto lo = std::min_element(values.begin(), values.end());\n\
+    \    auto hi = std::max_element(values.begin(), values.end());\n    assert(min_of_mod_of_linear(n,\
+    \ m, a, b) == *lo);\n    assert(max_of_mod_of_linear(n, m, a, b) == *hi);\n  \
+    \  assert(argmin_of_mod_of_linear(n, m, a, b) == lo - values.begin());\n    assert(argmax_of_mod_of_linear(n,\
+    \ m, a, b) == hi - values.begin());\n    std::sort(values.begin(), values.end());\n\
+    \    __int128_t prefix = 0;\n    for (int k = 0; k < n; ++k) {\n        prefix\
+    \ += values[k];\n        if ((l == 0 && r == m) || k == n / 2) {\n           \
+    \ assert(sum_k_smallest_mod_of_linear(n, m, a, b, k + 1) == prefix);\n       \
+    \     assert(sum_k_largest_mod_of_linear(n, m, a, b, n - k - 1) == sum - prefix);\n\
+    \        }\n        assert(kth_smallest_mod_of_linear(n, m, a, b, k) == values[k]);\n\
+    \    }\n}\n\nvoid test_mod_of_linear() {\n    for (int m = 1; m <= 7; ++m) {\n\
+    \        for (int a = 0; a < m; ++a) for (int b = 0; b < m; ++b) {\n         \
+    \   for (int n = 0; n <= m + 2; ++n) {\n                for (int l = 0; l <= m;\
     \ ++l) for (int r = l; r <= m; ++r) {\n                    check(n, m, a, b, l,\
     \ r);\n                }\n            }\n        }\n    }\n    std::mt19937_64\
     \ rng(213);\n    for (int t = 0; t < 300; ++t) {\n        const ll m = t % 2 ?\
@@ -461,36 +626,45 @@ data:
     \ - 1, m);\n    check(30, m - 1, LLONG_MIN, LLONG_MAX, 1, m - 2);\n    // One\
     \ full descending period. The unreduced arithmetic sum exceeds 128 bits.\n   \
     \ assert(sum_of_mod_of_linear(m, m, -1, -1) == __int128_t(m) * (m - 1) / 2);\n\
-    \    assert(argmin_of_mod_of_linear(m, m, -1, -1) == m - 1);\n    assert(first_mod_of_linear(m,\
-    \ m, -1, -1, 0, 2) == m - 2);\n    assert(last_mod_of_linear(m, m, -1, -1, 0,\
-    \ 2) == m - 1);\n    assert(count_mod_of_linear(m, m, -1, -1, 1, m) == m - 1);\n\
-    \    assert(kth_smallest_mod_of_linear(m, m, -1, -1, m - 1) == m - 1);\n}\n\n\
-    int main() {\n    test_mod_of_linear();\n    m1une::utilities::FastInput in;\n\
-    \    m1une::utilities::FastOutput out;\n    int t;\n    in >> t;\n    while (t--)\
-    \ {\n        ll n, m, a, b;\n        in >> n >> m >> a >> b;\n        out << min_of_mod_of_linear(n,\
-    \ m, a, b) << '\\n';\n    }\n}\n"
+    \    const ll k = m / 2;\n    assert(range_sum_mod_of_linear(m, m, -1, -1, k,\
+    \ m) == __int128_t(m - k) * (m - 1 + __int128_t(k)) / 2);\n    assert(sum_k_smallest_mod_of_linear(m,\
+    \ m, -1, -1, k) == __int128_t(k) * (k - 1) / 2);\n    assert(sum_k_largest_mod_of_linear(m,\
+    \ m, 0, -1, k) == __int128_t(k) * (m - 1));\n    assert(argmin_of_mod_of_linear(m,\
+    \ m, -1, -1) == m - 1);\n    assert(first_mod_of_linear(m, m, -1, -1, 0, 2) ==\
+    \ m - 2);\n    assert(last_mod_of_linear(m, m, -1, -1, 0, 2) == m - 1);\n    assert(count_mod_of_linear(m,\
+    \ m, -1, -1, 1, m) == m - 1);\n    assert(kth_smallest_mod_of_linear(m, m, -1,\
+    \ -1, m - 1) == m - 1);\n}\n\nint main() {\n    test_mod_of_linear();\n    m1une::utilities::FastInput\
+    \ in;\n    m1une::utilities::FastOutput out;\n    int t;\n    in >> t;\n    while\
+    \ (t--) {\n        ll n, m, a, b;\n        in >> n >> m >> a >> b;\n        out\
+    \ << min_of_mod_of_linear(n, m, a, b) << '\\n';\n    }\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/min_of_mod_of_linear\"\n\
     \n#include \"../../math/mod_of_linear.hpp\"\n#include \"../../utilities/fast_io.hpp\"\
     \n\n#include <algorithm>\n#include <cassert>\n#include <climits>\n#include <random>\n\
     #include <vector>\n\nusing namespace m1une::math;\nusing ll = long long;\n\nvoid\
     \ check(int n, ll m, ll a, ll b, ll l, ll r) {\n    std::vector<ll> values;\n\
-    \    __int128_t sum = 0;\n    int count = 0, first = -1, last = -1;\n    for (int\
-    \ i = 0; i < n; ++i) {\n        ll x = (__int128_t(i) * a + b) % m;\n        if\
-    \ (x < 0) x += m;\n        values.push_back(x);\n        sum += x;\n        if\
-    \ (l <= x && x < r) {\n            ++count;\n            if (first == -1) first\
-    \ = i;\n            last = i;\n        }\n    }\n    assert(sum_of_mod_of_linear(n,\
-    \ m, a, b) == sum);\n    assert(count_mod_of_linear(n, m, a, b, l, r) == count);\n\
-    \    assert(first_mod_of_linear(n, m, a, b, l, r) == first);\n    assert(last_mod_of_linear(n,\
-    \ m, a, b, l, r) == last);\n    if (!n) return;\n    auto lo = std::min_element(values.begin(),\
-    \ values.end());\n    auto hi = std::max_element(values.begin(), values.end());\n\
-    \    assert(min_of_mod_of_linear(n, m, a, b) == *lo);\n    assert(max_of_mod_of_linear(n,\
-    \ m, a, b) == *hi);\n    assert(argmin_of_mod_of_linear(n, m, a, b) == lo - values.begin());\n\
-    \    assert(argmax_of_mod_of_linear(n, m, a, b) == hi - values.begin());\n   \
-    \ std::sort(values.begin(), values.end());\n    for (int k = 0; k < n; ++k) {\n\
-    \        assert(kth_smallest_mod_of_linear(n, m, a, b, k) == values[k]);\n   \
-    \ }\n}\n\nvoid test_mod_of_linear() {\n    for (int m = 1; m <= 7; ++m) {\n  \
-    \      for (int a = 0; a < m; ++a) for (int b = 0; b < m; ++b) {\n           \
-    \ for (int n = 0; n <= m + 2; ++n) {\n                for (int l = 0; l <= m;\
+    \    __int128_t sum = 0, selected = 0;\n    int count = 0, first = -1, last =\
+    \ -1;\n    for (int i = 0; i < n; ++i) {\n        ll x = (__int128_t(i) * a +\
+    \ b) % m;\n        if (x < 0) x += m;\n        values.push_back(x);\n        sum\
+    \ += x;\n        if (l <= x && x < r) {\n            ++count;\n            selected\
+    \ += x;\n            if (first == -1) first = i;\n            last = i;\n    \
+    \    }\n    }\n    assert(sum_of_mod_of_linear(n, m, a, b) == sum);\n    assert(range_sum_mod_of_linear(n,\
+    \ m, a, b, l, r) == selected);\n    assert(count_mod_of_linear(n, m, a, b, l,\
+    \ r) == count);\n    assert(first_mod_of_linear(n, m, a, b, l, r) == first);\n\
+    \    assert(last_mod_of_linear(n, m, a, b, l, r) == last);\n    assert(sum_k_smallest_mod_of_linear(n,\
+    \ m, a, b, 0) == 0);\n    assert(sum_k_largest_mod_of_linear(n, m, a, b, n) ==\
+    \ sum);\n    if (!n) return;\n    auto lo = std::min_element(values.begin(), values.end());\n\
+    \    auto hi = std::max_element(values.begin(), values.end());\n    assert(min_of_mod_of_linear(n,\
+    \ m, a, b) == *lo);\n    assert(max_of_mod_of_linear(n, m, a, b) == *hi);\n  \
+    \  assert(argmin_of_mod_of_linear(n, m, a, b) == lo - values.begin());\n    assert(argmax_of_mod_of_linear(n,\
+    \ m, a, b) == hi - values.begin());\n    std::sort(values.begin(), values.end());\n\
+    \    __int128_t prefix = 0;\n    for (int k = 0; k < n; ++k) {\n        prefix\
+    \ += values[k];\n        if ((l == 0 && r == m) || k == n / 2) {\n           \
+    \ assert(sum_k_smallest_mod_of_linear(n, m, a, b, k + 1) == prefix);\n       \
+    \     assert(sum_k_largest_mod_of_linear(n, m, a, b, n - k - 1) == sum - prefix);\n\
+    \        }\n        assert(kth_smallest_mod_of_linear(n, m, a, b, k) == values[k]);\n\
+    \    }\n}\n\nvoid test_mod_of_linear() {\n    for (int m = 1; m <= 7; ++m) {\n\
+    \        for (int a = 0; a < m; ++a) for (int b = 0; b < m; ++b) {\n         \
+    \   for (int n = 0; n <= m + 2; ++n) {\n                for (int l = 0; l <= m;\
     \ ++l) for (int r = l; r <= m; ++r) {\n                    check(n, m, a, b, l,\
     \ r);\n                }\n            }\n        }\n    }\n    std::mt19937_64\
     \ rng(213);\n    for (int t = 0; t < 300; ++t) {\n        const ll m = t % 2 ?\
@@ -501,22 +675,26 @@ data:
     \ - 1, m);\n    check(30, m - 1, LLONG_MIN, LLONG_MAX, 1, m - 2);\n    // One\
     \ full descending period. The unreduced arithmetic sum exceeds 128 bits.\n   \
     \ assert(sum_of_mod_of_linear(m, m, -1, -1) == __int128_t(m) * (m - 1) / 2);\n\
-    \    assert(argmin_of_mod_of_linear(m, m, -1, -1) == m - 1);\n    assert(first_mod_of_linear(m,\
-    \ m, -1, -1, 0, 2) == m - 2);\n    assert(last_mod_of_linear(m, m, -1, -1, 0,\
-    \ 2) == m - 1);\n    assert(count_mod_of_linear(m, m, -1, -1, 1, m) == m - 1);\n\
-    \    assert(kth_smallest_mod_of_linear(m, m, -1, -1, m - 1) == m - 1);\n}\n\n\
-    int main() {\n    test_mod_of_linear();\n    m1une::utilities::FastInput in;\n\
-    \    m1une::utilities::FastOutput out;\n    int t;\n    in >> t;\n    while (t--)\
-    \ {\n        ll n, m, a, b;\n        in >> n >> m >> a >> b;\n        out << min_of_mod_of_linear(n,\
-    \ m, a, b) << '\\n';\n    }\n}\n"
+    \    const ll k = m / 2;\n    assert(range_sum_mod_of_linear(m, m, -1, -1, k,\
+    \ m) == __int128_t(m - k) * (m - 1 + __int128_t(k)) / 2);\n    assert(sum_k_smallest_mod_of_linear(m,\
+    \ m, -1, -1, k) == __int128_t(k) * (k - 1) / 2);\n    assert(sum_k_largest_mod_of_linear(m,\
+    \ m, 0, -1, k) == __int128_t(k) * (m - 1));\n    assert(argmin_of_mod_of_linear(m,\
+    \ m, -1, -1) == m - 1);\n    assert(first_mod_of_linear(m, m, -1, -1, 0, 2) ==\
+    \ m - 2);\n    assert(last_mod_of_linear(m, m, -1, -1, 0, 2) == m - 1);\n    assert(count_mod_of_linear(m,\
+    \ m, -1, -1, 1, m) == m - 1);\n    assert(kth_smallest_mod_of_linear(m, m, -1,\
+    \ -1, m - 1) == m - 1);\n}\n\nint main() {\n    test_mod_of_linear();\n    m1une::utilities::FastInput\
+    \ in;\n    m1une::utilities::FastOutput out;\n    int t;\n    in >> t;\n    while\
+    \ (t--) {\n        ll n, m, a, b;\n        in >> n >> m >> a >> b;\n        out\
+    \ << min_of_mod_of_linear(n, m, a, b) << '\\n';\n    }\n}\n"
   dependsOn:
   - math/mod_of_linear.hpp
+  - math/generalized_floor_sum.hpp
   - math/number_theory.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/math/mod_of_linear.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 15:15:07+09:00'
+  timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/mod_of_linear.test.cpp

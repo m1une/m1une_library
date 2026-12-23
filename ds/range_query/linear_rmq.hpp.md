@@ -15,6 +15,12 @@ data:
     path: graph/all.hpp
     title: Graph All
   - icon: ':heavy_check_mark:'
+    path: graph/all.hpp
+    title: Graph All
+  - icon: ':heavy_check_mark:'
+    path: graph/kruskal_reconstruction_tree.hpp
+    title: Kruskal Reconstruction Tree
+  - icon: ':heavy_check_mark:'
     path: graph/tree/all.hpp
     title: Tree All
   - icon: ':heavy_check_mark:'
@@ -30,11 +36,17 @@ data:
     path: graph/tree/virtual_tree.hpp
     title: Virtual Tree
   - icon: ':heavy_check_mark:'
+    path: graph/undirected.hpp
+    title: Undirected Graph Algorithms
+  - icon: ':heavy_check_mark:'
     path: string/all.hpp
     title: String Algorithms Bundle
   - icon: ':heavy_check_mark:'
     path: string/longest_common_extension.hpp
     title: Longest Common Extension
+  - icon: ':heavy_check_mark:'
+    path: string/substring_search.hpp
+    title: Substring Search in a Text Interval
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/linear_rmq.test.cpp
@@ -42,6 +54,15 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/graph_algorithms.test.cpp
+    title: verify/graph/graph_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/kruskal_reconstruction_tree.test.cpp
+    title: verify/graph/kruskal_reconstruction_tree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/range_edge_graph.test.cpp
+    title: verify/graph/range_edge_graph.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
@@ -60,6 +81,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/string/string_algorithms.test.cpp
     title: verify/string/string_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/string/substring_search.test.cpp
+    title: verify/string/substring_search.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -154,12 +178,16 @@ data:
   - benchmarks/preprocessing.cpp
   - benchmarks/preprocessing.cpp
   - benchmarks/library.cpp
+  - graph/undirected.hpp
   - graph/tree/tree.hpp
   - graph/tree/all.hpp
   - graph/tree/virtual_tree.hpp
   - graph/tree/lca.hpp
   - graph/tree/path_sum.hpp
   - graph/all.hpp
+  - graph/all.hpp
+  - graph/kruskal_reconstruction_tree.hpp
+  - string/substring_search.hpp
   - string/all.hpp
   - string/longest_common_extension.hpp
   timestamp: '2026-12-22 21:01:00+09:00'
@@ -167,11 +195,15 @@ data:
   verifiedWith:
   - verify/ds/range_query/linear_rmq.test.cpp
   - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/tree/vertex_add_path_sum.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/lca.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/kruskal_reconstruction_tree.test.cpp
   - verify/string/string_algorithms.test.cpp
+  - verify/string/substring_search.test.cpp
   - verify/string/longest_common_extension.test.cpp
 documentation_of: ds/range_query/linear_rmq.hpp
 layout: document

@@ -20,6 +20,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: string/palindrome_lexicographical_order.hpp
     title: Palindrome Lexicographical Order
+  - icon: ':heavy_check_mark:'
+    path: string/substring_search.hpp
+    title: Substring Search in a Text Interval
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/string/longest_common_extension.test.cpp
@@ -33,6 +36,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/string/string_algorithms.test.cpp
     title: verify/string/string_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/string/substring_search.test.cpp
+    title: verify/string/substring_search.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/string/suffix_array.test.cpp
     title: verify/string/suffix_array.test.cpp
@@ -239,6 +245,7 @@ data:
   path: string/suffix_array.hpp
   requiredBy:
   - benchmarks/preprocessing.cpp
+  - string/substring_search.hpp
   - string/longest_common_substring.hpp
   - string/all.hpp
   - string/longest_common_extension.hpp
@@ -248,6 +255,7 @@ data:
   verifiedWith:
   - verify/string/string_algorithms.test.cpp
   - verify/string/suffix_array.test.cpp
+  - verify/string/substring_search.test.cpp
   - verify/string/longest_common_substring.test.cpp
   - verify/string/longest_common_extension.test.cpp
   - verify/string/palindrome_lexicographical_order.test.cpp

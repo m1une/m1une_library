@@ -19,36 +19,77 @@ data:
     - https://judge.yosupo.jp/problem/longest_increasing_subsequence
   bundledCode: "#line 1 \"verify/algo/sequence/longest_increasing_subsequence.test.cpp\"\
     \n#define PROBLEM \"https://judge.yosupo.jp/problem/longest_increasing_subsequence\"\
-    \n\n#line 1 \"algo/sequence/lis.hpp\"\n\n\n\n#include <algorithm>\n#include <iterator>\n\
-    #include <vector>\n\nnamespace m1une {\nnamespace algo {\n\n// Returns the zero-based\
-    \ indices of a longest increasing subsequence.\n// If `strict` is false, equal\
-    \ adjacent values are also allowed.\ntemplate <typename T>\nstd::vector<int> lis(const\
-    \ std::vector<T>& a, bool strict = true) {\n    const int n = int(a.size());\n\
-    \    std::vector<T> tails;\n    std::vector<int> tail_positions;\n    std::vector<int>\
-    \ predecessor(n, -1);\n    tails.reserve(n);\n    tail_positions.reserve(n);\n\
-    \n    for (int i = 0; i < n; ++i) {\n        auto it = strict ? std::lower_bound(tails.begin(),\
-    \ tails.end(), a[i])\n                         : std::upper_bound(tails.begin(),\
-    \ tails.end(), a[i]);\n        const int length = int(std::distance(tails.begin(),\
-    \ it));\n\n        if (it == tails.end()) {\n            tails.push_back(a[i]);\n\
-    \            tail_positions.push_back(i);\n        } else {\n            *it =\
-    \ a[i];\n            tail_positions[length] = i;\n        }\n\n        if (length\
-    \ > 0) {\n            predecessor[i] = tail_positions[length - 1];\n        }\n\
-    \    }\n\n    if (tail_positions.empty()) return {};\n\n    std::vector<int> result;\n\
-    \    result.reserve(tail_positions.size());\n    int current = tail_positions.back();\n\
-    \    while (current != -1) {\n        result.push_back(current);\n        current\
-    \ = predecessor[current];\n    }\n    std::reverse(result.begin(), result.end());\n\
+    \n\n#line 1 \"algo/sequence/lis.hpp\"\n\n\n\n#include <algorithm>\n#include <cassert>\n\
+    #include <vector>\n\nnamespace m1une {\nnamespace algo {\n\nnamespace lis_detail\
+    \ {\n\n// Traverse in either direction. Reversing both the order of indices and\n\
+    // the comparison yields lengths starting at each position without negation.\n\
+    template <bool Reverse, bool Restore, class T>\nstd::vector<int> scan(const std::vector<T>&\
+    \ a, bool strict) {\n    const int n = int(a.size());\n    std::vector<int> tails,\
+    \ data(n);\n    // In restoration mode tails becomes the output. Keep its capacity\n\
+    \    // proportional to the LIS length even for a long decreasing input.\n   \
+    \ if constexpr (!Restore) tails.reserve(n);\n    auto less = [&](int i, int j)\
+    \ {\n        if constexpr (Reverse) return a[j] < a[i];\n        else return a[i]\
+    \ < a[j];\n    };\n    for (int step = 0; step < n; ++step) {\n        const int\
+    \ i = Reverse ? n - 1 - step : step;\n        auto it = strict ? std::lower_bound(tails.begin(),\
+    \ tails.end(), i, less)\n                         : std::upper_bound(tails.begin(),\
+    \ tails.end(), i, less);\n        const int k = int(it - tails.begin());\n   \
+    \     if constexpr (Restore) data[i] = k ? tails[k - 1] : -1;\n        else data[i]\
+    \ = k + 1;\n        if (it == tails.end()) tails.push_back(i);\n        else *it\
+    \ = i;\n    }\n    if constexpr (!Restore) return data;\n    if (tails.empty())\
+    \ return {};\n    int i = tails.back();\n    for (int k = int(tails.size()) -\
+    \ 1; k >= 0; --k) {\n        tails[k] = i;\n        i = data[i];\n    }\n    return\
+    \ tails;\n}\n\n}  // namespace lis_detail\n\n// Returns zero-based indices. Set\
+    \ strict=false to allow equal neighbors.\ntemplate <class T>\nstd::vector<int>\
+    \ lis(const std::vector<T>& a, bool strict = true) {\n    return lis_detail::scan<false,\
+    \ true>(a, strict);\n}\n\ntemplate <class T>\nstd::vector<int> lis_dp(const std::vector<T>&\
+    \ a, bool strict = true) {\n    return lis_detail::scan<false, false>(a, strict);\n\
+    }\n\nstruct LisInfo {\n    int length = 0;\n    std::vector<int> ending, starting;\n\
+    \    std::vector<int> candidates, required;\n};\n\nnamespace lis_detail {\n\n\
+    template <class T>\nLisInfo classify(const std::vector<T>& a, bool strict) {\n\
+    \    LisInfo result;\n    result.ending = lis_dp(a, strict);\n    result.starting\
+    \ = scan<true, false>(a, strict);\n    for (int x : result.ending) result.length\
+    \ = std::max(result.length, x);\n    for (int i = 0; i < int(a.size()); ++i) {\n\
+    \        if (result.ending[i] + result.starting[i] == result.length + 1) {\n \
+    \           result.candidates.push_back(i);\n        }\n    }\n    return result;\n\
+    }\n\n}  // namespace lis_detail\n\ntemplate <class T>\nstd::vector<int> lis_candidates(const\
+    \ std::vector<T>& a, bool strict = true) {\n    return lis_detail::classify(a,\
+    \ strict).candidates;\n}\n\ntemplate <class T>\nLisInfo lis_info(const std::vector<T>&\
+    \ a, bool strict = true) {\n    LisInfo result = lis_detail::classify(a, strict);\n\
+    \    // Every LIS uses exactly one candidate at each length.\n    std::vector<int>\
+    \ count(result.length + 1);\n    for (int i : result.candidates) ++count[result.ending[i]];\n\
+    \    for (int i : result.candidates) {\n        if (count[result.ending[i]] ==\
+    \ 1) result.required.push_back(i);\n    }\n    return result;\n}\n\ntemplate <class\
+    \ Weight>\nstruct WeightedLisResult {\n    Weight weight{};\n    std::vector<int>\
+    \ indices;\n};\n\n// Fenwick prefix maxima store ending indices. Index -1 is the\
+    \ empty subsequence.\ntemplate <class T, class Weight>\nWeightedLisResult<Weight>\
+    \ weighted_lis(const std::vector<T>& a,\n                                    \
+    \   const std::vector<Weight>& weights,\n                                    \
+    \   bool strict = true) {\n    assert(a.size() == weights.size());\n    const\
+    \ int n = int(a.size());\n    std::vector<T> keys = a;\n    std::sort(keys.begin(),\
+    \ keys.end());\n    std::vector<int> best(n + 1, -1), parent(n);\n    std::vector<Weight>\
+    \ dp(n);\n    auto better = [&](int i, int j) {\n        if (j == -1) return i;\n\
+    \        if (i == -1) return Weight{} < dp[j] ? j : i;\n        return dp[i] <\
+    \ dp[j] ? j : i;\n    };\n    int last = -1;\n    for (int i = 0; i < n; ++i)\
+    \ {\n        const int rank = int(std::lower_bound(keys.begin(), keys.end(), a[i])\
+    \ - keys.begin()) + 1;\n        int prev = -1;\n        for (int j = rank - int(strict);\
+    \ j; j -= j & -j) prev = better(prev, best[j]);\n        parent[i] = prev;\n \
+    \       dp[i] = prev < 0 ? weights[i] : dp[prev] + weights[i];\n        for (int\
+    \ j = rank; j <= n; j += j & -j) best[j] = better(best[j], i);\n        last =\
+    \ better(last, i);\n    }\n    WeightedLisResult<Weight> result;\n    if (last\
+    \ != -1) result.weight = dp[last];\n    for (int i = last; i != -1; i = parent[i])\
+    \ result.indices.push_back(i);\n    std::reverse(result.indices.begin(), result.indices.end());\n\
     \    return result;\n}\n\n}  // namespace algo\n}  // namespace m1une\n\n\n#line\
     \ 4 \"verify/algo/sequence/longest_increasing_subsequence.test.cpp\"\n\n#line\
     \ 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
     \ <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include\
-    \ <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n#line\
-    \ 14 \"utilities/fast_io.hpp\"\n#include <string>\n#include <sys/stat.h>\n#include\
-    \ <type_traits>\n#include <utility>\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
-    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
-    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
-    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
-    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
-    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \ <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n#include\
+    \ <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
+    #include <utility>\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\n\
+    namespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace internal\
+    \ {\n\n// Shared with the convenience helpers in template.hpp.\ninline FastOutput*\
+    \ standard_output_instance = nullptr;\n\n// Detect std::begin(x), std::end(x).\n\
+    template <class T, class = void>\nstruct is_range : std::false_type {};\n\ntemplate\
+    \ <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
     \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
     \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
     \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
@@ -291,8 +332,42 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 7 \"verify/algo/sequence/longest_increasing_subsequence.test.cpp\"\
-    \n\nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ m1une\n\n\n#line 6 \"verify/algo/sequence/longest_increasing_subsequence.test.cpp\"\
+    \n#include <bit>\n#line 8 \"verify/algo/sequence/longest_increasing_subsequence.test.cpp\"\
+    \n#include <climits>\n#include <random>\n#line 11 \"verify/algo/sequence/longest_increasing_subsequence.test.cpp\"\
+    \n\nvoid check(const std::vector<int>& a, const std::vector<long long>& w, bool\
+    \ strict) {\n    using namespace m1une::algo;\n    const int n = int(a.size());\n\
+    \    auto ok = [&](int i, int j) { return strict ? a[i] < a[j] : a[i] <= a[j];\
+    \ };\n    std::vector<int> ending(n), starting(n);\n    int length = 0, some =\
+    \ 0, all = 0;\n    long long optimum = 0;\n    for (int mask = 1; mask < (1 <<\
+    \ n); ++mask) {\n        int first = -1, last = -1;\n        long long sum = 0;\n\
+    \        bool valid = true;\n        for (int i = 0; i < n; ++i) if (mask >> i\
+    \ & 1) {\n            if (last != -1 && !ok(last, i)) valid = false;\n       \
+    \     if (first == -1) first = i;\n            last = i;\n            sum += w[i];\n\
+    \        }\n        if (!valid) continue;\n        int len = std::popcount(unsigned(mask));\n\
+    \        optimum = std::max(optimum, sum);\n        ending[last] = std::max(ending[last],\
+    \ len);\n        starting[first] = std::max(starting[first], len);\n        if\
+    \ (len > length) {\n            length = len;\n            some = all = mask;\n\
+    \        } else if (len == length) {\n            some |= mask;\n            all\
+    \ &= mask;\n        }\n    }\n    auto indices = [&](int mask) {\n        std::vector<int>\
+    \ result;\n        for (int i = 0; i < n; ++i) if (mask >> i & 1) result.push_back(i);\n\
+    \        return result;\n    };\n    auto info = lis_info(a, strict);\n    assert(info.length\
+    \ == length && info.ending == ending && info.starting == starting);\n    assert(info.candidates\
+    \ == indices(some) && info.required == indices(all));\n    assert(lis_dp(a, strict)\
+    \ == ending && lis_candidates(a, strict) == indices(some));\n    auto validate\
+    \ = [&](const std::vector<int>& path) {\n        long long sum = 0;\n        int\
+    \ last = -1;\n        for (int i : path) {\n            assert(i > last && i <\
+    \ n && (last == -1 || ok(last, i)));\n            sum += w[i];\n            last\
+    \ = i;\n        }\n        return sum;\n    };\n    auto path = lis(a, strict);\n\
+    \    assert(int(path.size()) == length);\n    validate(path);\n    auto weighted\
+    \ = weighted_lis(a, w, strict);\n    assert(weighted.weight == optimum && validate(weighted.indices)\
+    \ == optimum);\n}\n\nint main() {\n    std::mt19937 rng(17);\n    for (bool strict\
+    \ : {true, false}) {\n        check({INT_MIN, 0, 0, INT_MAX}, {-1, -2, -3, -4},\
+    \ strict);\n        for (int t = 0; t < 300; ++t) {\n            std::vector<int>\
+    \ a(rng() % 11);\n            std::vector<long long> w(a.size());\n          \
+    \  for (auto& x : a) x = int(rng() % 6) - 3;\n            for (auto& x : w) x\
+    \ = int(rng() % 21) - 10;\n            check(a, w, strict);\n        }\n    }\n\
+    \    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
     \ fast_output;\n\n    int size;\n    fast_input >> size;\n    std::vector<int>\
     \ values(size);\n    for (int& value : values) fast_input >> value;\n\n    std::vector<int>\
     \ indices = m1une::algo::lis(values);\n    fast_output << indices.size() << '\\\
@@ -301,20 +376,53 @@ data:
     \ << '\\n';\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/longest_increasing_subsequence\"\
     \n\n#include \"../../../algo/sequence/lis.hpp\"\n\n#include \"../../../utilities/fast_io.hpp\"\
-    \n#include <vector>\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n\
-    \    m1une::utilities::FastOutput fast_output;\n\n    int size;\n    fast_input\
-    \ >> size;\n    std::vector<int> values(size);\n    for (int& value : values)\
-    \ fast_input >> value;\n\n    std::vector<int> indices = m1une::algo::lis(values);\n\
-    \    fast_output << indices.size() << '\\n';\n    for (int i = 0; i < int(indices.size());\
-    \ i++) {\n        if (i != 0) fast_output << ' ';\n        fast_output << indices[i];\n\
-    \    }\n    fast_output << '\\n';\n}\n"
+    \n#include <bit>\n#include <cassert>\n#include <climits>\n#include <random>\n\
+    #include <vector>\n\nvoid check(const std::vector<int>& a, const std::vector<long\
+    \ long>& w, bool strict) {\n    using namespace m1une::algo;\n    const int n\
+    \ = int(a.size());\n    auto ok = [&](int i, int j) { return strict ? a[i] < a[j]\
+    \ : a[i] <= a[j]; };\n    std::vector<int> ending(n), starting(n);\n    int length\
+    \ = 0, some = 0, all = 0;\n    long long optimum = 0;\n    for (int mask = 1;\
+    \ mask < (1 << n); ++mask) {\n        int first = -1, last = -1;\n        long\
+    \ long sum = 0;\n        bool valid = true;\n        for (int i = 0; i < n; ++i)\
+    \ if (mask >> i & 1) {\n            if (last != -1 && !ok(last, i)) valid = false;\n\
+    \            if (first == -1) first = i;\n            last = i;\n            sum\
+    \ += w[i];\n        }\n        if (!valid) continue;\n        int len = std::popcount(unsigned(mask));\n\
+    \        optimum = std::max(optimum, sum);\n        ending[last] = std::max(ending[last],\
+    \ len);\n        starting[first] = std::max(starting[first], len);\n        if\
+    \ (len > length) {\n            length = len;\n            some = all = mask;\n\
+    \        } else if (len == length) {\n            some |= mask;\n            all\
+    \ &= mask;\n        }\n    }\n    auto indices = [&](int mask) {\n        std::vector<int>\
+    \ result;\n        for (int i = 0; i < n; ++i) if (mask >> i & 1) result.push_back(i);\n\
+    \        return result;\n    };\n    auto info = lis_info(a, strict);\n    assert(info.length\
+    \ == length && info.ending == ending && info.starting == starting);\n    assert(info.candidates\
+    \ == indices(some) && info.required == indices(all));\n    assert(lis_dp(a, strict)\
+    \ == ending && lis_candidates(a, strict) == indices(some));\n    auto validate\
+    \ = [&](const std::vector<int>& path) {\n        long long sum = 0;\n        int\
+    \ last = -1;\n        for (int i : path) {\n            assert(i > last && i <\
+    \ n && (last == -1 || ok(last, i)));\n            sum += w[i];\n            last\
+    \ = i;\n        }\n        return sum;\n    };\n    auto path = lis(a, strict);\n\
+    \    assert(int(path.size()) == length);\n    validate(path);\n    auto weighted\
+    \ = weighted_lis(a, w, strict);\n    assert(weighted.weight == optimum && validate(weighted.indices)\
+    \ == optimum);\n}\n\nint main() {\n    std::mt19937 rng(17);\n    for (bool strict\
+    \ : {true, false}) {\n        check({INT_MIN, 0, 0, INT_MAX}, {-1, -2, -3, -4},\
+    \ strict);\n        for (int t = 0; t < 300; ++t) {\n            std::vector<int>\
+    \ a(rng() % 11);\n            std::vector<long long> w(a.size());\n          \
+    \  for (auto& x : a) x = int(rng() % 6) - 3;\n            for (auto& x : w) x\
+    \ = int(rng() % 21) - 10;\n            check(a, w, strict);\n        }\n    }\n\
+    \    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ fast_output;\n\n    int size;\n    fast_input >> size;\n    std::vector<int>\
+    \ values(size);\n    for (int& value : values) fast_input >> value;\n\n    std::vector<int>\
+    \ indices = m1une::algo::lis(values);\n    fast_output << indices.size() << '\\\
+    n';\n    for (int i = 0; i < int(indices.size()); i++) {\n        if (i != 0)\
+    \ fast_output << ' ';\n        fast_output << indices[i];\n    }\n    fast_output\
+    \ << '\\n';\n}\n"
   dependsOn:
   - algo/sequence/lis.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/algo/sequence/longest_increasing_subsequence.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/algo/sequence/longest_increasing_subsequence.test.cpp

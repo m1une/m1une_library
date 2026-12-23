@@ -30,6 +30,9 @@ data:
     path: graph/kruskal.hpp
     title: Kruskal
   - icon: ':heavy_check_mark:'
+    path: graph/kruskal_reconstruction_tree.hpp
+    title: Kruskal Reconstruction Tree
+  - icon: ':heavy_check_mark:'
     path: graph/undirected.hpp
     title: Undirected Graph Algorithms
   _extendedVerifiedWith:
@@ -81,6 +84,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/incremental_scc.test.cpp
     title: verify/graph/incremental_scc.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/kruskal_reconstruction_tree.test.cpp
+    title: verify/graph/kruskal_reconstruction_tree.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/minimum_spanning_tree.test.cpp
     title: verify/graph/minimum_spanning_tree.test.cpp
@@ -178,6 +184,7 @@ data:
   - graph/all.hpp
   - graph/kruskal.hpp
   - graph/complement_connected_components.hpp
+  - graph/kruskal_reconstruction_tree.hpp
   timestamp: '2026-07-13 06:09:24+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
@@ -198,6 +205,7 @@ data:
   - verify/graph/complement_connected_components.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/incremental_scc.test.cpp
+  - verify/graph/kruskal_reconstruction_tree.test.cpp
   - verify/graph/minimum_spanning_tree.test.cpp
 documentation_of: ds/dsu/dsu.hpp
 layout: document

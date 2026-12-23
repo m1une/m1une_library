@@ -26,22 +26,27 @@ data:
   bundledCode: "#line 1 \"algo/dp/all.hpp\"\n\n\n\n#line 1 \"algo/dp/knapsack.hpp\"\
     \n\n\n\n#include <algorithm>\n#include <bit>\n#include <cassert>\n#include <cstddef>\n\
     #include <deque>\n#include <limits>\n#include <type_traits>\n#include <utility>\n\
-    #include <vector>\n\n#line 1 \"utilities/detail/bit_shift.hpp\"\n\n\n\n#line 9\
+    #include <vector>\n\n#line 1 \"utilities/detail/bit_shift.hpp\"\n\n\n\n#line 10\
     \ \"utilities/detail/bit_shift.hpp\"\n\nnamespace m1une {\nnamespace utilities\
     \ {\nnamespace detail {\n\n// Shift packed unsigned words in place. The caller\
-    \ masks the last word.\ntemplate <bool Merge, class Word>\nvoid shift_left_blocks(std::vector<Word>&\
-    \ blocks, int k) {\n    constexpr int width = std::numeric_limits<Word>::digits;\n\
-    \    assert(k >= 0);\n    const std::size_t offset = k / width;\n    const int\
-    \ shift = k % width;\n    assert(offset <= blocks.size());\n    // Descending\
-    \ writes preserve every source, including when offset == 0.\n    for (std::size_t\
-    \ i = blocks.size(); i > offset;) {\n        const std::size_t src = --i - offset;\n\
-    \        Word value = blocks[src] << shift;\n        if (shift && src) value |=\
-    \ blocks[src - 1] >> (width - shift);\n        if constexpr (Merge) blocks[i]\
-    \ |= value;\n        else blocks[i] = value;\n    }\n    if constexpr (!Merge)\
-    \ std::fill_n(blocks.begin(), offset, Word(0));\n}\n\n}  // namespace detail\n\
-    }  // namespace utilities\n}  // namespace m1une\n\n\n#line 15 \"algo/dp/knapsack.hpp\"\
-    \n\nnamespace m1une {\nnamespace algo {\n\nnamespace internal {\n\nusing SubsetSumWord\
-    \ = unsigned long long;\n\ninline std::vector<SubsetSumWord> subset_sum_reachability_bits(\n\
+    \ masks the last word.\n// An optional callback observes only newly set bits of\
+    \ an OR shift.\ntemplate <bool Merge, class Word, class OnNew = std::nullptr_t>\n\
+    void shift_left_blocks(std::vector<Word>& blocks, int k, OnNew on_new = nullptr)\
+    \ {\n    constexpr int width = std::numeric_limits<Word>::digits;\n    assert(k\
+    \ >= 0);\n    const std::size_t offset = k / width;\n    const int shift = k %\
+    \ width;\n    assert(offset <= blocks.size());\n    // Descending writes preserve\
+    \ every source, including when offset == 0.\n    for (std::size_t i = blocks.size();\
+    \ i > offset;) {\n        const std::size_t src = --i - offset;\n        Word\
+    \ value = blocks[src] << shift;\n        if (shift && src) value |= blocks[src\
+    \ - 1] >> (width - shift);\n        if constexpr (Merge) {\n            if constexpr\
+    \ (!std::is_same_v<OnNew, std::nullptr_t>) {\n                const Word fresh\
+    \ = value & ~blocks[i];\n                if (fresh) on_new(i, fresh);\n      \
+    \      }\n            blocks[i] |= value;\n        } else {\n            blocks[i]\
+    \ = value;\n        }\n    }\n    if constexpr (!Merge) std::fill_n(blocks.begin(),\
+    \ offset, Word(0));\n}\n\n}  // namespace detail\n}  // namespace utilities\n\
+    }  // namespace m1une\n\n\n#line 15 \"algo/dp/knapsack.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace algo {\n\nnamespace internal {\n\nusing SubsetSumWord = unsigned\
+    \ long long;\n\ninline std::vector<SubsetSumWord> subset_sum_reachability_bits(\n\
     \    const std::vector<int>& weights,\n    int limit\n) {\n    assert(0 <= limit);\n\
     \    using Word = SubsetSumWord;\n    constexpr int word_bits = std::numeric_limits<Word>::digits;\n\
     \n    const std::size_t bit_count = std::size_t(limit) + 1;\n    std::vector<Word>\
@@ -182,7 +187,8 @@ data:
     \            result.value[left][right] = best_value + interval_cost(left, right);\n\
     \            result.split[left][right] = best;\n        }\n    }\n    return result;\n\
     }\n\n}  // namespace algo\n}  // namespace m1une\n\n\n#line 1 \"algo/dp/subset_sum.hpp\"\
-    \n\n\n\n#line 8 \"algo/dp/subset_sum.hpp\"\n#include <optional>\n#line 11 \"algo/dp/subset_sum.hpp\"\
+    \n\n\n\n#line 7 \"algo/dp/subset_sum.hpp\"\n#include <concepts>\n#line 10 \"algo/dp/subset_sum.hpp\"\
+    \n#include <optional>\n#line 14 \"algo/dp/subset_sum.hpp\"\n\n#line 16 \"algo/dp/subset_sum.hpp\"\
     \n\nnamespace m1une::algo {\n\n// 0/1 subset sums for all prefixes, in O(n + sum(weights))\
     \ time and space.\nclass SubsetSum {\n    std::vector<int> _weights;\n    std::vector<int>\
     \ _first;\n\n   public:\n    explicit SubsetSum(std::vector<int> weights) : _weights(std::move(weights))\
@@ -222,8 +228,39 @@ data:
     \ indices;\n        while (sum > 0) {\n            const int i = _first[sum] -\
     \ 1;\n            indices.push_back(i);\n            sum -= _weights[i];\n   \
     \     }\n        std::reverse(indices.begin(), indices.end());\n        return\
-    \ indices;\n    }\n};\n\n}  // namespace m1une::algo\n\n\n#line 7 \"algo/dp/all.hpp\"\
-    \n\n\n"
+    \ indices;\n    }\n};\n\n// Bounded target, still 0/1 items. Store two integers\
+    \ per sum and no input copy.\nclass BoundedSubsetSum {\n    int _n;\n    std::vector<int>\
+    \ _first, _previous;\n\n   public:\n    template <std::integral T = int>\n   \
+    \ BoundedSubsetSum(const std::vector<T>& weights, int limit) {\n        assert(limit\
+    \ >= 0 && weights.size() <= std::numeric_limits<int>::max());\n        _n = int(weights.size());\n\
+    \        _first.assign(std::size_t(limit) + 1, -1);\n        _previous.resize(_first.size());\n\
+    \        _first[0] = 0;\n        using Word = unsigned long long;\n        constexpr\
+    \ int width = std::numeric_limits<Word>::digits;\n        std::vector<Word> bits(limit\
+    \ / width + 1);\n        bits[0] = 1;\n        // Padding cannot shift back into\
+    \ the domain. Mark it as already seen.\n        const int used = int(_first.size()\
+    \ % width);\n        if (used) bits.back() |= ~Word(0) << used;\n        for (int\
+    \ i = 0; i < _n; ++i) {\n            assert(weights[i] >= 0);\n            if\
+    \ (!weights[i] || weights[i] > static_cast<std::common_type_t<T, int>>(limit))\
+    \ continue;\n            const int w = int(weights[i]);\n            utilities::detail::shift_left_blocks<true>(bits,\
+    \ w, [&](std::size_t block, Word fresh) {\n                while (fresh) {\n \
+    \                   const int s = int(block * width + std::countr_zero(fresh));\n\
+    \                    _first[s] = i + 1;\n                    _previous[s] = s\
+    \ - w;\n                    fresh &= fresh - 1;\n                }\n         \
+    \   });\n        }\n    }\n\n    int size() const { return _n; }\n    int limit()\
+    \ const { return int(_first.size() - 1); }\n    const std::vector<int>& first_prefixes()\
+    \ const { return _first; }\n    int first_prefix(int sum) const {\n        return\
+    \ 0 <= sum && sum <= limit() ? _first[sum] : -1;\n    }\n    bool reachable(int\
+    \ sum) const { return first_prefix(sum) != -1; }\n    bool reachable_prefix(int\
+    \ length, int sum) const {\n        assert(0 <= length && length <= size());\n\
+    \        const int first = first_prefix(sum);\n        return first != -1 && first\
+    \ <= length;\n    }\n    std::optional<std::vector<int>> restore(int sum) const\
+    \ {\n        if (!reachable(sum)) return std::nullopt;\n        std::vector<int>\
+    \ indices;\n        for (; sum > 0; sum = _previous[sum]) indices.push_back(_first[sum]\
+    \ - 1);\n        std::reverse(indices.begin(), indices.end());\n        return\
+    \ indices;\n    }\n};\n\ntemplate <std::integral T = int>\nBoundedSubsetSum subset_sum_with_restore(const\
+    \ std::vector<T>& weights, int limit) {\n    return BoundedSubsetSum(weights,\
+    \ limit);\n}\n\n}  // namespace m1une::algo\n\n\n#line 7 \"algo/dp/all.hpp\"\n\
+    \n\n"
   code: '#ifndef M1UNE_ALGO_DP_ALL_HPP
 
     #define M1UNE_ALGO_DP_ALL_HPP 1
@@ -248,7 +285,7 @@ data:
   path: algo/dp/all.hpp
   requiredBy:
   - algo/all.hpp
-  timestamp: '2026-12-23 14:24:04+09:00'
+  timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: algo/dp/all.hpp
@@ -311,4 +348,4 @@ see the [Monge guide](https://m1une.github.io/m1une_library/convex/monge/all.hpp
 | --- | --- |
 | [`algo/dp/knapsack.hpp`](https://m1une.github.io/m1une_library/algo/dp/knapsack.hpp) | Bitset subset sum up to a limit and knapsack DP routines. |
 | [`algo/dp/knuth_optimization.hpp`](https://m1une.github.io/m1une_library/algo/dp/knuth_optimization.hpp) | Interval DP with monotone optimal splits, including optimal BST / adjacent merging. |
-| [`algo/dp/subset_sum.hpp`](https://m1une.github.io/m1une_library/algo/dp/subset_sum.hpp) | Subset sum reachability for every prefix and recovery of a subset. |
+| [`algo/dp/subset_sum.hpp`](https://m1une.github.io/m1une_library/algo/dp/subset_sum.hpp) | Prefix reachability and recovery for all sums or a bounded target. |

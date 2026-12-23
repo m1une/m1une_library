@@ -108,6 +108,9 @@ data:
     path: graph/kruskal.hpp
     title: Kruskal
   - icon: ':heavy_check_mark:'
+    path: graph/kruskal_reconstruction_tree.hpp
+    title: Kruskal Reconstruction Tree
+  - icon: ':heavy_check_mark:'
     path: graph/lowlink.hpp
     title: LowLink
   - icon: ':heavy_check_mark:'
@@ -357,6 +360,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/k_shortest_walk.test.cpp
     title: verify/graph/k_shortest_walk.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/kruskal_reconstruction_tree.test.cpp
+    title: verify/graph/kruskal_reconstruction_tree.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/library_checker_general_matching.test.cpp
     title: verify/graph/library_checker_general_matching.test.cpp
@@ -694,6 +700,7 @@ data:
   - graph/range_edge_graph.hpp
   - graph/grid.hpp
   - graph/minimum_steiner_tree.hpp
+  - graph/kruskal_reconstruction_tree.hpp
   - graph/dominator_tree.hpp
   - graph/enumerate_triangles.hpp
   - graph/maximum_clique.hpp
@@ -766,6 +773,7 @@ data:
   - verify/graph/cycle_detection.test.cpp
   - verify/graph/chromatic_number.test.cpp
   - verify/graph/chromatic_number.test.cpp
+  - verify/graph/kruskal_reconstruction_tree.test.cpp
   - verify/graph/block_cut_tree.test.cpp
   - verify/graph/two_edge_connected_components.test.cpp
   - verify/graph/counting_spanning_tree_directed.test.cpp

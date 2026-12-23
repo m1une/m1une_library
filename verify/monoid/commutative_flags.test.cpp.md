@@ -271,15 +271,15 @@ data:
     - https://judge.yosupo.jp/problem/aplusb
   bundledCode: "#line 1 \"verify/monoid/commutative_flags.test.cpp\"\n#define PROBLEM\
     \ \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <algorithm>\n#include\
-    \ <limits>\n#line 1 \"ds/segtree/segtree.hpp\"\n\n\n\n#include <bit>\n#include\
-    \ <cassert>\n#include <concepts>\n#include <utility>\n#include <vector>\n\n#line\
-    \ 1 \"math/bit_ceil.hpp\"\n\n\n\n#line 5 \"math/bit_ceil.hpp\"\n#include <type_traits>\n\
-    \nnamespace m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T\
-    \ n) {\n    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T> &&\
-    \ !std::is_same_v<T, bool>) {\n        using U = std::make_unsigned_t<T>;\n  \
-    \      return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n    }\n    //\
-    \ Preserve support for integer-like types with custom shift operators.\n    T\
-    \ x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace math\n\
+    \ <limits>\n#line 1 \"ds/segtree/segtree.hpp\"\n\n\n\n#line 5 \"ds/segtree/segtree.hpp\"\
+    \n#include <bit>\n#include <cassert>\n#include <concepts>\n#include <utility>\n\
+    #include <vector>\n\n#line 1 \"math/bit_ceil.hpp\"\n\n\n\n#line 5 \"math/bit_ceil.hpp\"\
+    \n#include <type_traits>\n\nnamespace m1une {\nnamespace math {\n\ntemplate <typename\
+    \ T>\nconstexpr T bit_ceil(T n) {\n    if (n <= 1) return 1;\n    if constexpr\
+    \ (std::is_integral_v<T> && !std::is_same_v<T, bool>) {\n        using U = std::make_unsigned_t<T>;\n\
+    \        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n    }\n   \
+    \ // Preserve support for integer-like types with custom shift operators.\n  \
+    \  T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace math\n\
     }  // namespace m1une\n\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#line 5 \"monoid/concept.hpp\"\
     \n\nnamespace m1une {\nnamespace monoid {\n\n// Concept to check if a type satisfies\
     \ the requirements of a Monoid.\n// A Monoid must have a `value_type`, an identity\
@@ -296,13 +296,29 @@ data:
     \ M::value_type>;\n};\n\n// Concept for commutative groups. Commutativity is a\
     \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
     \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
-    \ namespace m1une\n\n\n#line 12 \"ds/segtree/segtree.hpp\"\n\nnamespace m1une\
+    \ namespace m1une\n\n\n#line 13 \"ds/segtree/segtree.hpp\"\n\nnamespace m1une\
     \ {\nnamespace ds {\n\n// A generic Segment Tree utilizing C++20 Concepts for\
     \ type safety.\n// It requires a Monoid struct that satisfies `m1une::monoid::IsMonoid`.\n\
     template <m1une::monoid::IsMonoid Monoid>\nstruct Segtree {\n    using T = typename\
     \ Monoid::value_type;\n\n   private:\n    int _n, _size, _log;\n    std::vector<T>\
     \ _d;\n\n    void update(int k) {\n        _d[k] = Monoid::op(_d[2 * k], _d[2\
-    \ * k + 1]);\n    }\n\n   public:\n    // Constructs an empty segment tree.\n\
+    \ * k + 1]);\n    }\n\n    // Visit the maximal aligned blocks inside [l, r) from\
+    \ the chosen end.\n    // Only the first failing block needs a descent.\n    template\
+    \ <bool Reverse, class F>\n    int bounded_search(int l, int r, F f) const {\n\
+    \        assert(0 <= l && l <= r && r <= _n);\n        T product = Monoid::id();\n\
+    \        assert(f(product));\n        auto accept = [&](int node) {\n        \
+    \    T next = Reverse ? Monoid::op(_d[node], product) : Monoid::op(product, _d[node]);\n\
+    \            if (!f(next)) return false;\n            product = std::move(next);\n\
+    \            return true;\n        };\n        l += _size;\n        r += _size;\n\
+    \        while (l < r) {\n            const unsigned end = Reverse ? r : l;\n\
+    \            const int height = std::min(std::countr_zero(end), int(std::bit_width(unsigned(r\
+    \ - l))) - 1);\n            int node = int(end >> height) - int(Reverse);\n  \
+    \          if (!accept(node)) {\n                while (node < _size) {\n    \
+    \                node = node * 2 + int(Reverse);\n                    if (accept(node))\
+    \ node += Reverse ? -1 : 1;\n                }\n                return node -\
+    \ _size + int(Reverse);\n            }\n            if constexpr (Reverse) r -=\
+    \ 1 << height;\n            else l += 1 << height;\n        }\n        return\
+    \ l - _size;\n    }\n\n   public:\n    // Constructs an empty segment tree.\n\
     \    Segtree() : Segtree(0) {}\n\n    // Constructs a segment tree of size `n`,\
     \ initialized with the identity element.\n    explicit Segtree(int n) : _n(n)\
     \ {\n        assert(0 <= n);\n        _size = m1une::math::bit_ceil(unsigned(n));\n\
@@ -350,175 +366,180 @@ data:
     \ the elements in the range [l, r) as a vector.\n    std::vector<T> to_vector(int\
     \ l, int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        std::vector<T>\
     \ res;\n        res.reserve(r - l);\n        for (int i = l; i < r; i++) res.push_back(_d[_size\
-    \ + i]);\n        return res;\n    }\n\n    // Finds the largest `r` such that\
-    \ `f(prod(l, r))` is true.\n    // Uses a custom functor or lambda `f`.\n    template\
-    \ <class F>\n    int max_right(int l, F f) const {\n        assert(0 <= l && l\
-    \ <= _n);\n        assert(f(Monoid::id()));\n        if (l == _n) return _n;\n\
-    \        l += _size;\n        T sm = Monoid::id();\n        do {\n           \
-    \ l >>= std::countr_zero(unsigned(l));\n            if (!f(Monoid::op(sm, _d[l])))\
-    \ {\n                while (l < _size) {\n                    l = (2 * l);\n \
-    \                   if (f(Monoid::op(sm, _d[l]))) {\n                        sm\
-    \ = Monoid::op(sm, _d[l]);\n                        l++;\n                   \
-    \ }\n                }\n                return l - _size;\n            }\n   \
-    \         sm = Monoid::op(sm, _d[l]);\n            l++;\n        } while ((l &\
-    \ -l) != l);\n        return _n;\n    }\n\n    // Finds the smallest `l` such\
-    \ that `f(prod(l, r))` is true.\n    template <class F>\n    int min_left(int\
-    \ r, F f) const {\n        assert(0 <= r && r <= _n);\n        assert(f(Monoid::id()));\n\
-    \        if (r == 0) return 0;\n        r += _size;\n        T sm = Monoid::id();\n\
-    \        do {\n            r--;\n            // An all-ones index climbs to the\
-    \ root, never past it.\n            r >>= std::countr_one(unsigned(r));\n    \
-    \        if (r == 0) r = 1;\n            if (!f(Monoid::op(_d[r], sm))) {\n  \
-    \              while (r < _size) {\n                    r = (2 * r + 1);\n   \
-    \                 if (f(Monoid::op(_d[r], sm))) {\n                        sm\
-    \ = Monoid::op(_d[r], sm);\n                        r--;\n                   \
-    \ }\n                }\n                return r + 1 - _size;\n            }\n\
-    \            sm = Monoid::op(_d[r], sm);\n        } while ((r & -r) != r);\n \
-    \       return 0;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n\
-    #line 1 \"ds/segtree/lazy_segtree.hpp\"\n\n\n\n#line 9 \"ds/segtree/lazy_segtree.hpp\"\
-    \n\n#line 1 \"acted_monoid/concept.hpp\"\n\n\n\n#line 5 \"acted_monoid/concept.hpp\"\
-    \n\nnamespace m1une {\nnamespace acted_monoid {\n\n// Concept defining the requirements\
-    \ for an Acted Monoid.\ntemplate <typename AM>\nconcept IsActedMonoid = requires(typename\
-    \ AM::value_type a, typename AM::value_type b, typename AM::operator_type f,\n\
-    \                                 typename AM::operator_type g) {\n    // 1. Value\
-    \ Monoid\n    typename AM::value_type;\n    { AM::id() } -> std::same_as<typename\
-    \ AM::value_type>;\n    { AM::op(a, b) } -> std::same_as<typename AM::value_type>;\n\
-    \n    // 2. Operator Monoid\n    typename AM::operator_type;\n    { AM::op_id()\
-    \ } -> std::same_as<typename AM::operator_type>;\n    { AM::op_comp(f, g) } ->\
-    \ std::same_as<typename AM::operator_type>;  // Composition order: f(g(x))\n\n\
-    \    // 3. Mapping: Operator x Value -> Value\n    { AM::mapping(f, a) } -> std::same_as<typename\
-    \ AM::value_type>;\n};\n\n// Concept for acted monoids whose value monoid is a\
-    \ commutative group.\n// The value operation must obey commutativity and inverse\
-    \ laws.\ntemplate <typename AM>\nconcept IsCommutativeActedGroup = IsActedMonoid<AM>\
-    \ && requires(typename AM::value_type a) {\n    { AM::inv(a) } -> std::same_as<typename\
-    \ AM::value_type>;\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\
-    \n\n#line 12 \"ds/segtree/lazy_segtree.hpp\"\n\nnamespace m1une {\nnamespace ds\
-    \ {\n\n// A highly generic Lazy Segment Tree utilizing C++20 Concepts for type\
-    \ safety.\n// It operates on any Acted Monoid structure satisfying the `m1une::acted_monoid::IsActedMonoid`\
-    \ concept.\ntemplate <m1une::acted_monoid::IsActedMonoid ActedMonoid>\nstruct\
-    \ LazySegtree {\n    using T = typename ActedMonoid::value_type;\n    using F\
-    \ = typename ActedMonoid::operator_type;\n\n   private:\n    int _n, _size, _log;\n\
-    \    std::vector<T> _d;\n    std::vector<F> _lz;\n    // Only internal nodes have\
-    \ pending updates. Tags need no equality test.\n    std::vector<unsigned char>\
-    \ _pending;\n\n    // Recalculates the value of the node k from its children.\n\
-    \    void update(int k) {\n        _d[k] = ActedMonoid::op(_d[2 * k], _d[2 * k\
-    \ + 1]);\n    }\n\n    static T mapping_at(const F& f, const T& value, long long\
-    \ ord) {\n        if constexpr (requires(F g, T x, long long i) { ActedMonoid::mapping(g,\
-    \ x, i); }) {\n            return ActedMonoid::mapping(f, value, ord);\n     \
-    \   } else {\n            return ActedMonoid::mapping(f, value);\n        }\n\
-    \    }\n\n    static F shift_operator(const F& f, long long ord) {\n        if\
-    \ constexpr (requires(F g, long long i) { ActedMonoid::op_shift(g, i); }) {\n\
-    \            return ActedMonoid::op_shift(f, ord);\n        } else {\n       \
-    \     return f;\n        }\n    }\n\n    int node_length(int k) const {\n    \
-    \    int level = std::bit_width((unsigned int)k) - 1;\n        return _size >>\
-    \ level;\n    }\n\n    int node_left(int k) const {\n        int level = std::bit_width((unsigned\
-    \ int)k) - 1;\n        int len = _size >> level;\n        return (k - (1 << level))\
-    \ * len;\n    }\n\n    // Applies the operator f to the node k and updates its\
-    \ lazy tag if it's an internal node.\n    void all_apply(int k, F f) {\n     \
-    \   _d[k] = mapping_at(f, _d[k], 0);\n        if (k < _size) {\n            _lz[k]\
-    \ = ActedMonoid::op_comp(f, _lz[k]);\n            _pending[k] = 1;\n        }\n\
-    \    }\n\n    // Propagates the lazy tag of the node k down to its children.\n\
-    \    void push(int k) {\n        if (!_pending[k]) return;\n        _pending[k]\
-    \ = 0;\n        all_apply(2 * k, _lz[k]);\n        all_apply(2 * k + 1, shift_operator(_lz[k],\
-    \ node_length(k) / 2));\n        _lz[k] = ActedMonoid::op_id();\n    }\n\n   public:\n\
-    \    // Constructs an empty lazy segment tree.\n    LazySegtree() : LazySegtree(0)\
-    \ {}\n\n    // Constructs a lazy segment tree of size `n`, initialized with the\
-    \ identity element.\n    explicit LazySegtree(int n) : _n(n) {\n        assert(n\
-    \ >= 0);\n        _size = m1une::math::bit_ceil((unsigned int)(_n));\n       \
-    \ _log = std::countr_zero(unsigned(_size));\n        _d.assign(2 * _size, ActedMonoid::id());\n\
-    \        _lz.assign(_size, ActedMonoid::op_id());\n        _pending.assign(_size,\
-    \ 0);\n    }\n\n    // Constructs a lazy segment tree from an existing vector.\n\
-    \    explicit LazySegtree(const std::vector<T>& v) : LazySegtree(int(v.size()))\
-    \ {\n        for (int i = 0; i < _n; i++) _d[_size + i] = v[i];\n        for (int\
-    \ i = _size - 1; i >= 1; i--) update(i);\n    }\n    explicit LazySegtree(std::vector<T>&&\
+    \ + i]);\n        return res;\n    }\n\n    // These overloads never call f on\
+    \ a product outside [l, r).\n    template <class F>\n    int max_right(int l,\
+    \ int r, F f) const {\n        return bounded_search<false>(l, r, std::move(f));\n\
+    \    }\n\n    template <class F>\n    int min_left(int l, int r, F f) const {\n\
+    \        return bounded_search<true>(l, r, std::move(f));\n    }\n\n    // Finds\
+    \ the largest `r` such that `f(prod(l, r))` is true.\n    // Uses a custom functor\
+    \ or lambda `f`.\n    template <class F>\n    int max_right(int l, F f) const\
+    \ {\n        assert(0 <= l && l <= _n);\n        assert(f(Monoid::id()));\n  \
+    \      if (l == _n) return _n;\n        l += _size;\n        T sm = Monoid::id();\n\
+    \        do {\n            l >>= std::countr_zero(unsigned(l));\n            if\
+    \ (!f(Monoid::op(sm, _d[l]))) {\n                while (l < _size) {\n       \
+    \             l = (2 * l);\n                    if (f(Monoid::op(sm, _d[l])))\
+    \ {\n                        sm = Monoid::op(sm, _d[l]);\n                   \
+    \     l++;\n                    }\n                }\n                return l\
+    \ - _size;\n            }\n            sm = Monoid::op(sm, _d[l]);\n         \
+    \   l++;\n        } while ((l & -l) != l);\n        return _n;\n    }\n\n    //\
+    \ Finds the smallest `l` such that `f(prod(l, r))` is true.\n    template <class\
+    \ F>\n    int min_left(int r, F f) const {\n        assert(0 <= r && r <= _n);\n\
+    \        assert(f(Monoid::id()));\n        if (r == 0) return 0;\n        r +=\
+    \ _size;\n        T sm = Monoid::id();\n        do {\n            r--;\n     \
+    \       // An all-ones index climbs to the root, never past it.\n            r\
+    \ >>= std::countr_one(unsigned(r));\n            if (r == 0) r = 1;\n        \
+    \    if (!f(Monoid::op(_d[r], sm))) {\n                while (r < _size) {\n \
+    \                   r = (2 * r + 1);\n                    if (f(Monoid::op(_d[r],\
+    \ sm))) {\n                        sm = Monoid::op(_d[r], sm);\n             \
+    \           r--;\n                    }\n                }\n                return\
+    \ r + 1 - _size;\n            }\n            sm = Monoid::op(_d[r], sm);\n   \
+    \     } while ((r & -r) != r);\n        return 0;\n    }\n};\n\n}  // namespace\
+    \ ds\n}  // namespace m1une\n\n\n#line 1 \"ds/segtree/lazy_segtree.hpp\"\n\n\n\
+    \n#line 9 \"ds/segtree/lazy_segtree.hpp\"\n\n#line 1 \"acted_monoid/concept.hpp\"\
+    \n\n\n\n#line 5 \"acted_monoid/concept.hpp\"\n\nnamespace m1une {\nnamespace acted_monoid\
+    \ {\n\n// Concept defining the requirements for an Acted Monoid.\ntemplate <typename\
+    \ AM>\nconcept IsActedMonoid = requires(typename AM::value_type a, typename AM::value_type\
+    \ b, typename AM::operator_type f,\n                                 typename\
+    \ AM::operator_type g) {\n    // 1. Value Monoid\n    typename AM::value_type;\n\
+    \    { AM::id() } -> std::same_as<typename AM::value_type>;\n    { AM::op(a, b)\
+    \ } -> std::same_as<typename AM::value_type>;\n\n    // 2. Operator Monoid\n \
+    \   typename AM::operator_type;\n    { AM::op_id() } -> std::same_as<typename\
+    \ AM::operator_type>;\n    { AM::op_comp(f, g) } -> std::same_as<typename AM::operator_type>;\
+    \  // Composition order: f(g(x))\n\n    // 3. Mapping: Operator x Value -> Value\n\
+    \    { AM::mapping(f, a) } -> std::same_as<typename AM::value_type>;\n};\n\n//\
+    \ Concept for acted monoids whose value monoid is a commutative group.\n// The\
+    \ value operation must obey commutativity and inverse laws.\ntemplate <typename\
+    \ AM>\nconcept IsCommutativeActedGroup = IsActedMonoid<AM> && requires(typename\
+    \ AM::value_type a) {\n    { AM::inv(a) } -> std::same_as<typename AM::value_type>;\n\
+    };\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\n\n#line 12 \"ds/segtree/lazy_segtree.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\n// A highly generic Lazy Segment Tree\
+    \ utilizing C++20 Concepts for type safety.\n// It operates on any Acted Monoid\
+    \ structure satisfying the `m1une::acted_monoid::IsActedMonoid` concept.\ntemplate\
+    \ <m1une::acted_monoid::IsActedMonoid ActedMonoid>\nstruct LazySegtree {\n   \
+    \ using T = typename ActedMonoid::value_type;\n    using F = typename ActedMonoid::operator_type;\n\
+    \n   private:\n    int _n, _size, _log;\n    std::vector<T> _d;\n    std::vector<F>\
+    \ _lz;\n    // Only internal nodes have pending updates. Tags need no equality\
+    \ test.\n    std::vector<unsigned char> _pending;\n\n    // Recalculates the value\
+    \ of the node k from its children.\n    void update(int k) {\n        _d[k] =\
+    \ ActedMonoid::op(_d[2 * k], _d[2 * k + 1]);\n    }\n\n    static T mapping_at(const\
+    \ F& f, const T& value, long long ord) {\n        if constexpr (requires(F g,\
+    \ T x, long long i) { ActedMonoid::mapping(g, x, i); }) {\n            return\
+    \ ActedMonoid::mapping(f, value, ord);\n        } else {\n            return ActedMonoid::mapping(f,\
+    \ value);\n        }\n    }\n\n    static F shift_operator(const F& f, long long\
+    \ ord) {\n        if constexpr (requires(F g, long long i) { ActedMonoid::op_shift(g,\
+    \ i); }) {\n            return ActedMonoid::op_shift(f, ord);\n        } else\
+    \ {\n            return f;\n        }\n    }\n\n    int node_length(int k) const\
+    \ {\n        int level = std::bit_width((unsigned int)k) - 1;\n        return\
+    \ _size >> level;\n    }\n\n    int node_left(int k) const {\n        int level\
+    \ = std::bit_width((unsigned int)k) - 1;\n        int len = _size >> level;\n\
+    \        return (k - (1 << level)) * len;\n    }\n\n    // Applies the operator\
+    \ f to the node k and updates its lazy tag if it's an internal node.\n    void\
+    \ all_apply(int k, F f) {\n        _d[k] = mapping_at(f, _d[k], 0);\n        if\
+    \ (k < _size) {\n            _lz[k] = ActedMonoid::op_comp(f, _lz[k]);\n     \
+    \       _pending[k] = 1;\n        }\n    }\n\n    // Propagates the lazy tag of\
+    \ the node k down to its children.\n    void push(int k) {\n        if (!_pending[k])\
+    \ return;\n        _pending[k] = 0;\n        all_apply(2 * k, _lz[k]);\n     \
+    \   all_apply(2 * k + 1, shift_operator(_lz[k], node_length(k) / 2));\n      \
+    \  _lz[k] = ActedMonoid::op_id();\n    }\n\n   public:\n    // Constructs an empty\
+    \ lazy segment tree.\n    LazySegtree() : LazySegtree(0) {}\n\n    // Constructs\
+    \ a lazy segment tree of size `n`, initialized with the identity element.\n  \
+    \  explicit LazySegtree(int n) : _n(n) {\n        assert(n >= 0);\n        _size\
+    \ = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
+    \        _d.assign(2 * _size, ActedMonoid::id());\n        _lz.assign(_size, ActedMonoid::op_id());\n\
+    \        _pending.assign(_size, 0);\n    }\n\n    // Constructs a lazy segment\
+    \ tree from an existing vector.\n    explicit LazySegtree(const std::vector<T>&\
     \ v) : LazySegtree(int(v.size())) {\n        for (int i = 0; i < _n; i++) _d[_size\
-    \ + i] = std::move(v[i]);\n        for (int i = _size - 1; i >= 1; i--) update(i);\n\
-    \    }\n\n    // Constructs a lazy segment tree from a vector of a different type\
-    \ U.\n    // It automatically adapts to the Monoid's initialization requirements:\n\
-    \    // 1. ActedMonoid::make(val) if it exists.\n    // 2. ActedMonoid::make(val,\
-    \ index) if the monoid requires global indices.\n    // 3. static_cast<T>(val)\
-    \ as a fallback for simple monoids.\n    template <typename U>\n    requires (!std::same_as<U,\
-    \ T>) && (\n        requires(U x) { ActedMonoid::make(x); } ||\n        requires(U\
-    \ x, int i) { ActedMonoid::make(x, i); } ||\n        std::convertible_to<U, T>\n\
-    \    )\n    explicit LazySegtree(const std::vector<U>& v) : LazySegtree(int(v.size()))\
-    \ {\n        for (int i = 0; i < _n; i++) {\n            if constexpr (requires(U\
-    \ x) { ActedMonoid::make(x); }) {\n                _d[_size + i] = ActedMonoid::make(v[i]);\n\
-    \            } else if constexpr (requires(U x, int idx) { ActedMonoid::make(x,\
-    \ idx); }) {\n                _d[_size + i] = ActedMonoid::make(v[i], i);\n  \
-    \          } else {\n                _d[_size + i] = static_cast<T>(v[i]);\n \
-    \           }\n        }\n        for (int i = _size - 1; i >= 1; i--) update(i);\n\
-    \    }\n\n    // Returns the number of elements.\n    int size() const {\n   \
-    \     return _n;\n    }\n\n    // Returns whether the tree is empty.\n    bool\
-    \ empty() const {\n        return _n == 0;\n    }\n\n    // Assigns x to the p-th\
-    \ element.\n    void set(int p, T x) {\n        assert(0 <= p && p < _n);\n  \
-    \      p += _size;\n        for (int i = _log; i >= 1; i--) push(p >> i);\n  \
-    \      _d[p] = x;\n        for (int i = 1; i <= _log; i++) update(p >> i);\n \
-    \   }\n\n    // Returns the value of the p-th element.\n    T get(int p) {\n \
-    \       assert(0 <= p && p < _n);\n        p += _size;\n        for (int i = _log;\
-    \ i >= 1; i--) push(p >> i);\n        return _d[p];\n    }\n\n    // Returns the\
-    \ value of the p-th element.\n    T operator[](int p) {\n        return get(p);\n\
-    \    }\n\n    // Returns the product (result of the monoid operation) in the range\
-    \ [l, r).\n    T prod(int l, int r) {\n        assert(0 <= l && l <= r && r <=\
-    \ _n);\n        if (l == r) return ActedMonoid::id();\n\n        l += _size;\n\
-    \        r += _size;\n\n        for (int i = _log; i >= 1; i--) {\n          \
-    \  if (((l >> i) << i) != l) push(l >> i);\n            if (((r >> i) << i) !=\
-    \ r) push((r - 1) >> i);\n        }\n\n        T sml = ActedMonoid::id(), smr\
-    \ = ActedMonoid::id();\n        while (l < r) {\n            if (l & 1) sml =\
-    \ ActedMonoid::op(sml, _d[l++]);\n            if (r & 1) smr = ActedMonoid::op(_d[--r],\
-    \ smr);\n            l >>= 1;\n            r >>= 1;\n        }\n\n        return\
-    \ ActedMonoid::op(sml, smr);\n    }\n\n    // Returns the product of the entire\
-    \ array.\n    T all_prod() const {\n        return _d[1];\n    }\n\n    // Returns\
-    \ all elements as a vector.\n    std::vector<T> to_vector() {\n        for (int\
-    \ k = 1; k < _size; k++) push(k);\n        std::vector<T> res;\n        res.reserve(_n);\n\
-    \        for (int i = 0; i < _n; i++) res.push_back(_d[_size + i]);\n        return\
-    \ res;\n    }\n\n    // Returns the elements in the range [l, r) as a vector.\n\
-    \    std::vector<T> to_vector(int l, int r) {\n        assert(0 <= l && l <= r\
-    \ && r <= _n);\n        std::vector<T> res;\n        res.reserve(r - l);\n   \
-    \     for (int i = l; i < r; i++) res.push_back(get(i));\n        return res;\n\
-    \    }\n\n    // Applies the operator f to the p-th element.\n    void apply(int\
-    \ p, F f) {\n        assert(0 <= p && p < _n);\n        p += _size;\n        for\
-    \ (int i = _log; i >= 1; i--) push(p >> i);\n        _d[p] = mapping_at(f, _d[p],\
-    \ 0);\n        for (int i = 1; i <= _log; i++) update(p >> i);\n    }\n\n    //\
-    \ Applies the operator f to all elements in the range [l, r).\n    void apply(int\
-    \ l, int r, F f) {\n        assert(0 <= l && l <= r && r <= _n);\n        if (l\
-    \ == r) return;\n\n        int base_l = l;\n        l += _size;\n        r +=\
-    \ _size;\n\n        for (int i = _log; i >= 1; i--) {\n            if (((l >>\
-    \ i) << i) != l) push(l >> i);\n            if (((r >> i) << i) != r) push((r\
-    \ - 1) >> i);\n        }\n\n        {\n            int l2 = l, r2 = r;\n     \
-    \       while (l < r) {\n                if (l & 1) {\n                    all_apply(l,\
-    \ shift_operator(f, node_left(l) - base_l));\n                    l++;\n     \
-    \           }\n                if (r & 1) {\n                    --r;\n      \
-    \              all_apply(r, shift_operator(f, node_left(r) - base_l));\n     \
-    \           }\n                l >>= 1;\n                r >>= 1;\n          \
-    \  }\n            l = l2;\n            r = r2;\n        }\n\n        for (int\
-    \ i = 1; i <= _log; i++) {\n            if (((l >> i) << i) != l) update(l >>\
-    \ i);\n            if (((r >> i) << i) != r) update((r - 1) >> i);\n        }\n\
-    \    }\n\n    // Finds the largest r such that g(prod(l, r)) is true.\n    template\
-    \ <class F_pred>\n    int max_right(int l, F_pred g) {\n        assert(0 <= l\
-    \ && l <= _n);\n        assert(g(ActedMonoid::id()));\n        if (l == _n) return\
-    \ _n;\n        l += _size;\n        for (int i = _log; i >= 1; i--) push(l >>\
-    \ i);\n        T sm = ActedMonoid::id();\n        do {\n            l >>= std::countr_zero(unsigned(l));\n\
-    \            if (!g(ActedMonoid::op(sm, _d[l]))) {\n                while (l <\
-    \ _size) {\n                    push(l);\n                    l = (2 * l);\n \
-    \                   if (g(ActedMonoid::op(sm, _d[l]))) {\n                   \
-    \     sm = ActedMonoid::op(sm, _d[l]);\n                        l++;\n       \
-    \             }\n                }\n                return l - _size;\n      \
-    \      }\n            sm = ActedMonoid::op(sm, _d[l]);\n            l++;\n   \
-    \     } while ((l & -l) != l);\n        return _n;\n    }\n\n    // Finds the\
-    \ smallest l such that g(prod(l, r)) is true.\n    template <class F_pred>\n \
-    \   int min_left(int r, F_pred g) {\n        assert(0 <= r && r <= _n);\n    \
-    \    assert(g(ActedMonoid::id()));\n        if (r == 0) return 0;\n        r +=\
-    \ _size;\n        for (int i = _log; i >= 1; i--) push((r - 1) >> i);\n      \
-    \  T sm = ActedMonoid::id();\n        do {\n            r--;\n            // An\
-    \ all-ones index climbs to the root, never past it.\n            r >>= std::countr_one(unsigned(r));\n\
-    \            if (r == 0) r = 1;\n            if (!g(ActedMonoid::op(_d[r], sm)))\
-    \ {\n                while (r < _size) {\n                    push(r);\n     \
-    \               r = (2 * r + 1);\n                    if (g(ActedMonoid::op(_d[r],\
-    \ sm))) {\n                        sm = ActedMonoid::op(_d[r], sm);\n        \
-    \                r--;\n                    }\n                }\n            \
-    \    return r + 1 - _size;\n            }\n            sm = ActedMonoid::op(_d[r],\
-    \ sm);\n        } while ((r & -r) != r);\n        return 0;\n    }\n};\n\n}  //\
-    \ namespace ds\n}  // namespace m1une\n\n\n#line 9 \"verify/monoid/commutative_flags.test.cpp\"\
-    \n#include <iostream>\n#include <random>\n#include <tuple>\n\n#line 1 \"ds/segtree/dynamic_lazy_segtree.hpp\"\
+    \ + i] = v[i];\n        for (int i = _size - 1; i >= 1; i--) update(i);\n    }\n\
+    \    explicit LazySegtree(std::vector<T>&& v) : LazySegtree(int(v.size())) {\n\
+    \        for (int i = 0; i < _n; i++) _d[_size + i] = std::move(v[i]);\n     \
+    \   for (int i = _size - 1; i >= 1; i--) update(i);\n    }\n\n    // Constructs\
+    \ a lazy segment tree from a vector of a different type U.\n    // It automatically\
+    \ adapts to the Monoid's initialization requirements:\n    // 1. ActedMonoid::make(val)\
+    \ if it exists.\n    // 2. ActedMonoid::make(val, index) if the monoid requires\
+    \ global indices.\n    // 3. static_cast<T>(val) as a fallback for simple monoids.\n\
+    \    template <typename U>\n    requires (!std::same_as<U, T>) && (\n        requires(U\
+    \ x) { ActedMonoid::make(x); } ||\n        requires(U x, int i) { ActedMonoid::make(x,\
+    \ i); } ||\n        std::convertible_to<U, T>\n    )\n    explicit LazySegtree(const\
+    \ std::vector<U>& v) : LazySegtree(int(v.size())) {\n        for (int i = 0; i\
+    \ < _n; i++) {\n            if constexpr (requires(U x) { ActedMonoid::make(x);\
+    \ }) {\n                _d[_size + i] = ActedMonoid::make(v[i]);\n           \
+    \ } else if constexpr (requires(U x, int idx) { ActedMonoid::make(x, idx); })\
+    \ {\n                _d[_size + i] = ActedMonoid::make(v[i], i);\n           \
+    \ } else {\n                _d[_size + i] = static_cast<T>(v[i]);\n          \
+    \  }\n        }\n        for (int i = _size - 1; i >= 1; i--) update(i);\n   \
+    \ }\n\n    // Returns the number of elements.\n    int size() const {\n      \
+    \  return _n;\n    }\n\n    // Returns whether the tree is empty.\n    bool empty()\
+    \ const {\n        return _n == 0;\n    }\n\n    // Assigns x to the p-th element.\n\
+    \    void set(int p, T x) {\n        assert(0 <= p && p < _n);\n        p += _size;\n\
+    \        for (int i = _log; i >= 1; i--) push(p >> i);\n        _d[p] = x;\n \
+    \       for (int i = 1; i <= _log; i++) update(p >> i);\n    }\n\n    // Returns\
+    \ the value of the p-th element.\n    T get(int p) {\n        assert(0 <= p &&\
+    \ p < _n);\n        p += _size;\n        for (int i = _log; i >= 1; i--) push(p\
+    \ >> i);\n        return _d[p];\n    }\n\n    // Returns the value of the p-th\
+    \ element.\n    T operator[](int p) {\n        return get(p);\n    }\n\n    //\
+    \ Returns the product (result of the monoid operation) in the range [l, r).\n\
+    \    T prod(int l, int r) {\n        assert(0 <= l && l <= r && r <= _n);\n  \
+    \      if (l == r) return ActedMonoid::id();\n\n        l += _size;\n        r\
+    \ += _size;\n\n        for (int i = _log; i >= 1; i--) {\n            if (((l\
+    \ >> i) << i) != l) push(l >> i);\n            if (((r >> i) << i) != r) push((r\
+    \ - 1) >> i);\n        }\n\n        T sml = ActedMonoid::id(), smr = ActedMonoid::id();\n\
+    \        while (l < r) {\n            if (l & 1) sml = ActedMonoid::op(sml, _d[l++]);\n\
+    \            if (r & 1) smr = ActedMonoid::op(_d[--r], smr);\n            l >>=\
+    \ 1;\n            r >>= 1;\n        }\n\n        return ActedMonoid::op(sml, smr);\n\
+    \    }\n\n    // Returns the product of the entire array.\n    T all_prod() const\
+    \ {\n        return _d[1];\n    }\n\n    // Returns all elements as a vector.\n\
+    \    std::vector<T> to_vector() {\n        for (int k = 1; k < _size; k++) push(k);\n\
+    \        std::vector<T> res;\n        res.reserve(_n);\n        for (int i = 0;\
+    \ i < _n; i++) res.push_back(_d[_size + i]);\n        return res;\n    }\n\n \
+    \   // Returns the elements in the range [l, r) as a vector.\n    std::vector<T>\
+    \ to_vector(int l, int r) {\n        assert(0 <= l && l <= r && r <= _n);\n  \
+    \      std::vector<T> res;\n        res.reserve(r - l);\n        for (int i =\
+    \ l; i < r; i++) res.push_back(get(i));\n        return res;\n    }\n\n    //\
+    \ Applies the operator f to the p-th element.\n    void apply(int p, F f) {\n\
+    \        assert(0 <= p && p < _n);\n        p += _size;\n        for (int i =\
+    \ _log; i >= 1; i--) push(p >> i);\n        _d[p] = mapping_at(f, _d[p], 0);\n\
+    \        for (int i = 1; i <= _log; i++) update(p >> i);\n    }\n\n    // Applies\
+    \ the operator f to all elements in the range [l, r).\n    void apply(int l, int\
+    \ r, F f) {\n        assert(0 <= l && l <= r && r <= _n);\n        if (l == r)\
+    \ return;\n\n        int base_l = l;\n        l += _size;\n        r += _size;\n\
+    \n        for (int i = _log; i >= 1; i--) {\n            if (((l >> i) << i) !=\
+    \ l) push(l >> i);\n            if (((r >> i) << i) != r) push((r - 1) >> i);\n\
+    \        }\n\n        {\n            int l2 = l, r2 = r;\n            while (l\
+    \ < r) {\n                if (l & 1) {\n                    all_apply(l, shift_operator(f,\
+    \ node_left(l) - base_l));\n                    l++;\n                }\n    \
+    \            if (r & 1) {\n                    --r;\n                    all_apply(r,\
+    \ shift_operator(f, node_left(r) - base_l));\n                }\n            \
+    \    l >>= 1;\n                r >>= 1;\n            }\n            l = l2;\n\
+    \            r = r2;\n        }\n\n        for (int i = 1; i <= _log; i++) {\n\
+    \            if (((l >> i) << i) != l) update(l >> i);\n            if (((r >>\
+    \ i) << i) != r) update((r - 1) >> i);\n        }\n    }\n\n    // Finds the largest\
+    \ r such that g(prod(l, r)) is true.\n    template <class F_pred>\n    int max_right(int\
+    \ l, F_pred g) {\n        assert(0 <= l && l <= _n);\n        assert(g(ActedMonoid::id()));\n\
+    \        if (l == _n) return _n;\n        l += _size;\n        for (int i = _log;\
+    \ i >= 1; i--) push(l >> i);\n        T sm = ActedMonoid::id();\n        do {\n\
+    \            l >>= std::countr_zero(unsigned(l));\n            if (!g(ActedMonoid::op(sm,\
+    \ _d[l]))) {\n                while (l < _size) {\n                    push(l);\n\
+    \                    l = (2 * l);\n                    if (g(ActedMonoid::op(sm,\
+    \ _d[l]))) {\n                        sm = ActedMonoid::op(sm, _d[l]);\n     \
+    \                   l++;\n                    }\n                }\n         \
+    \       return l - _size;\n            }\n            sm = ActedMonoid::op(sm,\
+    \ _d[l]);\n            l++;\n        } while ((l & -l) != l);\n        return\
+    \ _n;\n    }\n\n    // Finds the smallest l such that g(prod(l, r)) is true.\n\
+    \    template <class F_pred>\n    int min_left(int r, F_pred g) {\n        assert(0\
+    \ <= r && r <= _n);\n        assert(g(ActedMonoid::id()));\n        if (r == 0)\
+    \ return 0;\n        r += _size;\n        for (int i = _log; i >= 1; i--) push((r\
+    \ - 1) >> i);\n        T sm = ActedMonoid::id();\n        do {\n            r--;\n\
+    \            // An all-ones index climbs to the root, never past it.\n       \
+    \     r >>= std::countr_one(unsigned(r));\n            if (r == 0) r = 1;\n  \
+    \          if (!g(ActedMonoid::op(_d[r], sm))) {\n                while (r < _size)\
+    \ {\n                    push(r);\n                    r = (2 * r + 1);\n    \
+    \                if (g(ActedMonoid::op(_d[r], sm))) {\n                      \
+    \  sm = ActedMonoid::op(_d[r], sm);\n                        r--;\n          \
+    \          }\n                }\n                return r + 1 - _size;\n     \
+    \       }\n            sm = ActedMonoid::op(_d[r], sm);\n        } while ((r &\
+    \ -r) != r);\n        return 0;\n    }\n};\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n\n#line 9 \"verify/monoid/commutative_flags.test.cpp\"\n#include <iostream>\n\
+    #include <random>\n#include <tuple>\n\n#line 1 \"ds/segtree/dynamic_lazy_segtree.hpp\"\
     \n\n\n\n#line 6 \"ds/segtree/dynamic_lazy_segtree.hpp\"\n#include <cstddef>\n\
     #line 8 \"ds/segtree/dynamic_lazy_segtree.hpp\"\n#include <numeric>\n#line 11\
     \ \"ds/segtree/dynamic_lazy_segtree.hpp\"\n\n#line 1 \"ds/segtree/dynamic_segtree_common.hpp\"\
@@ -2368,7 +2389,7 @@ data:
   isVerificationFile: true
   path: verify/monoid/commutative_flags.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/monoid/commutative_flags.test.cpp

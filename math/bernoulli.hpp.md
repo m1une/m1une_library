@@ -984,17 +984,19 @@ data:
     \  // with Q(0) = 0 and Q(n) = sum_{i=0}^{n-1} P(i).\n    std::vector<Mint> polynomial_prefix_sum(\n\
     \        const std::vector<Mint>& coefficients\n    ) const {\n        if (coefficients.empty())\
     \ return std::vector<Mint>{Mint(0)};\n        int degree = int(coefficients.size())\
-    \ - 1;\n        assert(degree <= maximum());\n\n        std::vector<Mint> result(degree\
-    \ + 2);\n        for (int source_degree = 0;\n             source_degree <= degree;\n\
-    \             ++source_degree) {\n            Mint inverse = combinations_.inverse(source_degree\
-    \ + 1);\n            for (int index = 0; index <= source_degree; ++index) {\n\
-    \                result[source_degree + 1 - index] +=\n                    coefficients[source_degree]\
-    \ *\n                    combinations_.binom(source_degree + 1, index) *\n   \
-    \                 numbers_[index] * inverse;\n            }\n        }\n     \
-    \   return result;\n    }\n\n    // Returns sum_{i=left}^{right-1} P(i).\n   \
-    \ Mint polynomial_sum(\n        const std::vector<Mint>& coefficients,\n     \
-    \   Mint left,\n        Mint right\n    ) const {\n        std::vector<Mint> prefix\
-    \ = polynomial_prefix_sum(coefficients);\n        return bernoulli_detail::evaluate_polynomial(prefix,\
+    \ - 1;\n        assert(degree <= maximum());\n\n        // k! [x^k] Q = sum_{j\
+    \ >= k-1} j! P_j B_{j+1-k} / (j+1-k)!.\n        // Reverse the coefficient array\
+    \ to turn this correlation into a product.\n        std::vector<Mint> scaled(degree\
+    \ + 1), kernel(degree + 1);\n        for (int i = 0; i <= degree; ++i) {\n   \
+    \         scaled[degree - i] = coefficients[i] * combinations_.factorial(i);\n\
+    \            kernel[i] = numbers_[i] * combinations_.inverse_factorial(i);\n \
+    \       }\n        const auto product = fps::convolution(scaled, kernel);\n  \
+    \      std::vector<Mint> result(degree + 2);\n        for (int k = 1; k <= degree\
+    \ + 1; ++k) {\n            result[k] = product[degree + 1 - k] * combinations_.inverse_factorial(k);\n\
+    \        }\n        return result;\n    }\n\n    // Returns sum_{i=left}^{right-1}\
+    \ P(i).\n    Mint polynomial_sum(\n        const std::vector<Mint>& coefficients,\n\
+    \        Mint left,\n        Mint right\n    ) const {\n        std::vector<Mint>\
+    \ prefix = polynomial_prefix_sum(coefficients);\n        return bernoulli_detail::evaluate_polynomial(prefix,\
     \ right) -\n               bernoulli_detail::evaluate_polynomial(prefix, left);\n\
     \    }\n\n    // Returns sum_{i=0}^{count-1} (start + step*i)^degree.\n    Mint\
     \ arithmetic_progression_power_sum(\n        Mint start,\n        Mint step,\n\
@@ -1071,17 +1073,19 @@ data:
     \ and Q(n) = sum_{i=0}^{n-1} P(i).\n    std::vector<Mint> polynomial_prefix_sum(\n\
     \        const std::vector<Mint>& coefficients\n    ) const {\n        if (coefficients.empty())\
     \ return std::vector<Mint>{Mint(0)};\n        int degree = int(coefficients.size())\
-    \ - 1;\n        assert(degree <= maximum());\n\n        std::vector<Mint> result(degree\
-    \ + 2);\n        for (int source_degree = 0;\n             source_degree <= degree;\n\
-    \             ++source_degree) {\n            Mint inverse = combinations_.inverse(source_degree\
-    \ + 1);\n            for (int index = 0; index <= source_degree; ++index) {\n\
-    \                result[source_degree + 1 - index] +=\n                    coefficients[source_degree]\
-    \ *\n                    combinations_.binom(source_degree + 1, index) *\n   \
-    \                 numbers_[index] * inverse;\n            }\n        }\n     \
-    \   return result;\n    }\n\n    // Returns sum_{i=left}^{right-1} P(i).\n   \
-    \ Mint polynomial_sum(\n        const std::vector<Mint>& coefficients,\n     \
-    \   Mint left,\n        Mint right\n    ) const {\n        std::vector<Mint> prefix\
-    \ = polynomial_prefix_sum(coefficients);\n        return bernoulli_detail::evaluate_polynomial(prefix,\
+    \ - 1;\n        assert(degree <= maximum());\n\n        // k! [x^k] Q = sum_{j\
+    \ >= k-1} j! P_j B_{j+1-k} / (j+1-k)!.\n        // Reverse the coefficient array\
+    \ to turn this correlation into a product.\n        std::vector<Mint> scaled(degree\
+    \ + 1), kernel(degree + 1);\n        for (int i = 0; i <= degree; ++i) {\n   \
+    \         scaled[degree - i] = coefficients[i] * combinations_.factorial(i);\n\
+    \            kernel[i] = numbers_[i] * combinations_.inverse_factorial(i);\n \
+    \       }\n        const auto product = fps::convolution(scaled, kernel);\n  \
+    \      std::vector<Mint> result(degree + 2);\n        for (int k = 1; k <= degree\
+    \ + 1; ++k) {\n            result[k] = product[degree + 1 - k] * combinations_.inverse_factorial(k);\n\
+    \        }\n        return result;\n    }\n\n    // Returns sum_{i=left}^{right-1}\
+    \ P(i).\n    Mint polynomial_sum(\n        const std::vector<Mint>& coefficients,\n\
+    \        Mint left,\n        Mint right\n    ) const {\n        std::vector<Mint>\
+    \ prefix = polynomial_prefix_sum(coefficients);\n        return bernoulli_detail::evaluate_polynomial(prefix,\
     \ right) -\n               bernoulli_detail::evaluate_polynomial(prefix, left);\n\
     \    }\n\n    // Returns sum_{i=0}^{count-1} (start + step*i)^degree.\n    Mint\
     \ arithmetic_progression_power_sum(\n        Mint start,\n        Mint step,\n\
@@ -1111,7 +1115,7 @@ data:
   requiredBy:
   - math/all.hpp
   - math/combinatorial_sequences.hpp
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/stirling_number_of_the_second_kind.test.cpp
@@ -1241,6 +1245,14 @@ Q(0)=0,
 Q(n)=\sum_{i=0}^{n-1}P(i).
 $$
 
+For $1\le k\le d+1$, the coefficient of $x^k$ in $Q$ is
+$$
+\frac{1}{k!}\sum_{j=k-1}^d c_j j!\frac{B_{j+1-k}}{(j+1-k)!}.
+$$
+Reversing the scaled input coefficients turns all these sums into a single
+[convolution](https://m1une.github.io/m1une_library/math/fps/convolution.hpp).
+Empty input yields the single coefficient zero.
+
 `polynomial_sum(coefficients, left, right)` evaluates
 $Q(\text{right})-Q(\text{left})$ directly.
 
@@ -1267,8 +1279,8 @@ invertible.
 | `power_sum(n, degree)` | $\sum_{i=0}^{n-1}i^d$. | $O(d)$ time and memory |
 | `power_sum(left, right, degree)` | $\sum_{i=\text{left}}^{\text{right}-1}i^d$. | $O(d)$ time and memory |
 | `power_sum_polynomial(degree)` | Coefficients of the power-sum polynomial. | $O(d)$ time and memory |
-| `polynomial_prefix_sum(coefficients)` | Coefficients of the discrete integral of a degree-$d$ polynomial. | $O(d^2)$ time, $O(d)$ memory |
-| `polynomial_sum(coefficients, left, right)` | Sum of a polynomial over the half-open integer range. | $O(d^2)$ time, $O(d)$ memory |
+| `std::vector<Mint> polynomial_prefix_sum(const std::vector<Mint>& coefficients) const` | Coefficients of the discrete integral of a degree-$d$ polynomial. | $O(d\log d)$ time, $O(d)$ memory |
+| `Mint polynomial_sum(const std::vector<Mint>& coefficients, Mint left, Mint right) const` | Sum of a polynomial over the half-open integer range. | $O(d\log d)$ time, $O(d)$ memory |
 | `arithmetic_progression_power_sum(start, step, count, degree)` | Sum of `degree`-th powers over an arithmetic progression. | $O(d^2)$ time, $O(d)$ memory |
 
 Here $N=\text{maximum}+1$ and $d=\text{degree}$. Every requested degree, and

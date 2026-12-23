@@ -216,7 +216,7 @@ data:
     \  T result = Monoid::id();\n        for (const T& product : _block_product) {\n\
     \            result = Monoid::op(result, product);\n        }\n        return\
     \ result;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 1\
-    \ \"ds/segtree/segtree.hpp\"\n\n\n\n#line 9 \"ds/segtree/segtree.hpp\"\n\n#line\
+    \ \"ds/segtree/segtree.hpp\"\n\n\n\n#line 10 \"ds/segtree/segtree.hpp\"\n\n#line\
     \ 1 \"math/bit_ceil.hpp\"\n\n\n\n#line 5 \"math/bit_ceil.hpp\"\n#include <type_traits>\n\
     \nnamespace m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T\
     \ n) {\n    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T> &&\
@@ -224,13 +224,29 @@ data:
     \      return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n    }\n    //\
     \ Preserve support for integer-like types with custom shift operators.\n    T\
     \ x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace math\n\
-    }  // namespace m1une\n\n\n#line 12 \"ds/segtree/segtree.hpp\"\n\nnamespace m1une\
+    }  // namespace m1une\n\n\n#line 13 \"ds/segtree/segtree.hpp\"\n\nnamespace m1une\
     \ {\nnamespace ds {\n\n// A generic Segment Tree utilizing C++20 Concepts for\
     \ type safety.\n// It requires a Monoid struct that satisfies `m1une::monoid::IsMonoid`.\n\
     template <m1une::monoid::IsMonoid Monoid>\nstruct Segtree {\n    using T = typename\
     \ Monoid::value_type;\n\n   private:\n    int _n, _size, _log;\n    std::vector<T>\
     \ _d;\n\n    void update(int k) {\n        _d[k] = Monoid::op(_d[2 * k], _d[2\
-    \ * k + 1]);\n    }\n\n   public:\n    // Constructs an empty segment tree.\n\
+    \ * k + 1]);\n    }\n\n    // Visit the maximal aligned blocks inside [l, r) from\
+    \ the chosen end.\n    // Only the first failing block needs a descent.\n    template\
+    \ <bool Reverse, class F>\n    int bounded_search(int l, int r, F f) const {\n\
+    \        assert(0 <= l && l <= r && r <= _n);\n        T product = Monoid::id();\n\
+    \        assert(f(product));\n        auto accept = [&](int node) {\n        \
+    \    T next = Reverse ? Monoid::op(_d[node], product) : Monoid::op(product, _d[node]);\n\
+    \            if (!f(next)) return false;\n            product = std::move(next);\n\
+    \            return true;\n        };\n        l += _size;\n        r += _size;\n\
+    \        while (l < r) {\n            const unsigned end = Reverse ? r : l;\n\
+    \            const int height = std::min(std::countr_zero(end), int(std::bit_width(unsigned(r\
+    \ - l))) - 1);\n            int node = int(end >> height) - int(Reverse);\n  \
+    \          if (!accept(node)) {\n                while (node < _size) {\n    \
+    \                node = node * 2 + int(Reverse);\n                    if (accept(node))\
+    \ node += Reverse ? -1 : 1;\n                }\n                return node -\
+    \ _size + int(Reverse);\n            }\n            if constexpr (Reverse) r -=\
+    \ 1 << height;\n            else l += 1 << height;\n        }\n        return\
+    \ l - _size;\n    }\n\n   public:\n    // Constructs an empty segment tree.\n\
     \    Segtree() : Segtree(0) {}\n\n    // Constructs a segment tree of size `n`,\
     \ initialized with the identity element.\n    explicit Segtree(int n) : _n(n)\
     \ {\n        assert(0 <= n);\n        _size = m1une::math::bit_ceil(unsigned(n));\n\
@@ -278,73 +294,78 @@ data:
     \ the elements in the range [l, r) as a vector.\n    std::vector<T> to_vector(int\
     \ l, int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        std::vector<T>\
     \ res;\n        res.reserve(r - l);\n        for (int i = l; i < r; i++) res.push_back(_d[_size\
-    \ + i]);\n        return res;\n    }\n\n    // Finds the largest `r` such that\
-    \ `f(prod(l, r))` is true.\n    // Uses a custom functor or lambda `f`.\n    template\
-    \ <class F>\n    int max_right(int l, F f) const {\n        assert(0 <= l && l\
-    \ <= _n);\n        assert(f(Monoid::id()));\n        if (l == _n) return _n;\n\
-    \        l += _size;\n        T sm = Monoid::id();\n        do {\n           \
-    \ l >>= std::countr_zero(unsigned(l));\n            if (!f(Monoid::op(sm, _d[l])))\
-    \ {\n                while (l < _size) {\n                    l = (2 * l);\n \
-    \                   if (f(Monoid::op(sm, _d[l]))) {\n                        sm\
-    \ = Monoid::op(sm, _d[l]);\n                        l++;\n                   \
-    \ }\n                }\n                return l - _size;\n            }\n   \
-    \         sm = Monoid::op(sm, _d[l]);\n            l++;\n        } while ((l &\
-    \ -l) != l);\n        return _n;\n    }\n\n    // Finds the smallest `l` such\
-    \ that `f(prod(l, r))` is true.\n    template <class F>\n    int min_left(int\
-    \ r, F f) const {\n        assert(0 <= r && r <= _n);\n        assert(f(Monoid::id()));\n\
-    \        if (r == 0) return 0;\n        r += _size;\n        T sm = Monoid::id();\n\
-    \        do {\n            r--;\n            // An all-ones index climbs to the\
-    \ root, never past it.\n            r >>= std::countr_one(unsigned(r));\n    \
-    \        if (r == 0) r = 1;\n            if (!f(Monoid::op(_d[r], sm))) {\n  \
-    \              while (r < _size) {\n                    r = (2 * r + 1);\n   \
-    \                 if (f(Monoid::op(_d[r], sm))) {\n                        sm\
-    \ = Monoid::op(_d[r], sm);\n                        r--;\n                   \
-    \ }\n                }\n                return r + 1 - _size;\n            }\n\
-    \            sm = Monoid::op(_d[r], sm);\n        } while ((r & -r) != r);\n \
-    \       return 0;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n\
-    #line 1 \"monoid/gcd.hpp\"\n\n\n\n#line 5 \"monoid/gcd.hpp\"\n#include <limits>\n\
-    #include <numeric>\n#line 8 \"monoid/gcd.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ monoid {\n\n// Monoid for Greatest Common Divisor (Range GCD).\ntemplate <typename\
-    \ T>\nstruct Gcd {\n    static_assert(std::is_integral_v<T> && !std::is_same_v<T,\
-    \ bool>);\n    using value_type = T;\n    static constexpr bool commutative =\
-    \ true;\n\n    // The identity element for GCD is 0.\n    static constexpr T id()\
-    \ {\n        return T(0);\n    }\n\n    // Normalize signed inputs before storing\
-    \ them as monoid elements.\n    static constexpr T make(T value) {\n        if\
-    \ constexpr (std::is_signed_v<T>) {\n            assert(value != std::numeric_limits<T>::lowest());\n\
-    \            if (value < 0) return -value;\n        }\n        return value;\n\
-    \    }\n\n    // The monoid domain consists of nonnegative integers.\n    static\
-    \ constexpr T op(const T& a, const T& b) {\n        return std::gcd(a, b);\n \
-    \   }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/max.hpp\"\
-    \n\n\n\n#line 6 \"monoid/max.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n\
-    // Monoid for maximum (Range Maximum).\n// The identity element defaults to the\
-    \ lowest possible value of type T, but can be overridden.\ntemplate <typename\
-    \ T, T Id = std::numeric_limits<T>::lowest()>\nstruct Max {\n    using value_type\
-    \ = T;\n    static constexpr bool commutative = true;\n\n    // Returns the identity\
-    \ element for maximum.\n    static constexpr T id() {\n        return Id;\n  \
-    \  }\n\n    // Returns the maximum of a and b.\n    static constexpr T op(const\
-    \ T& a, const T& b) {\n        return std::max(a, b);\n    }\n};\n\n}  // namespace\
-    \ monoid\n}  // namespace m1une\n\n\n#line 1 \"monoid/min.hpp\"\n\n\n\n#line 6\
-    \ \"monoid/min.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid for\
-    \ minimum (Range Minimum).\n// The identity element defaults to the maximum possible\
-    \ value of type T, but can be overridden.\ntemplate <typename T, T Id = std::numeric_limits<T>::max()>\n\
-    struct Min {\n    using value_type = T;\n    static constexpr bool commutative\
-    \ = true;\n\n    // Returns the identity element for minimum.\n    static constexpr\
-    \ T id() {\n        return Id;\n    }\n\n    // Returns the minimum of a and b.\n\
-    \    static constexpr T op(const T& a, const T& b) {\n        return std::min(a,\
-    \ b);\n    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 10\
-    \ \"verify/ds/range_query/sparse_table.test.cpp\"\n\n#line 1 \"utilities/fast_io.hpp\"\
-    \n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include <array>\n#include <cerrno>\n\
-    #include <charconv>\n#include <cstddef>\n#include <cstdio>\n#include <cstdlib>\n\
-    #include <cstdint>\n#include <cstring>\n#include <iterator>\n#include <string>\n\
-    #include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n\
-    #line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
-    \nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
-    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
-    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
-    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
-    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
-    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
-    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \ + i]);\n        return res;\n    }\n\n    // These overloads never call f on\
+    \ a product outside [l, r).\n    template <class F>\n    int max_right(int l,\
+    \ int r, F f) const {\n        return bounded_search<false>(l, r, std::move(f));\n\
+    \    }\n\n    template <class F>\n    int min_left(int l, int r, F f) const {\n\
+    \        return bounded_search<true>(l, r, std::move(f));\n    }\n\n    // Finds\
+    \ the largest `r` such that `f(prod(l, r))` is true.\n    // Uses a custom functor\
+    \ or lambda `f`.\n    template <class F>\n    int max_right(int l, F f) const\
+    \ {\n        assert(0 <= l && l <= _n);\n        assert(f(Monoid::id()));\n  \
+    \      if (l == _n) return _n;\n        l += _size;\n        T sm = Monoid::id();\n\
+    \        do {\n            l >>= std::countr_zero(unsigned(l));\n            if\
+    \ (!f(Monoid::op(sm, _d[l]))) {\n                while (l < _size) {\n       \
+    \             l = (2 * l);\n                    if (f(Monoid::op(sm, _d[l])))\
+    \ {\n                        sm = Monoid::op(sm, _d[l]);\n                   \
+    \     l++;\n                    }\n                }\n                return l\
+    \ - _size;\n            }\n            sm = Monoid::op(sm, _d[l]);\n         \
+    \   l++;\n        } while ((l & -l) != l);\n        return _n;\n    }\n\n    //\
+    \ Finds the smallest `l` such that `f(prod(l, r))` is true.\n    template <class\
+    \ F>\n    int min_left(int r, F f) const {\n        assert(0 <= r && r <= _n);\n\
+    \        assert(f(Monoid::id()));\n        if (r == 0) return 0;\n        r +=\
+    \ _size;\n        T sm = Monoid::id();\n        do {\n            r--;\n     \
+    \       // An all-ones index climbs to the root, never past it.\n            r\
+    \ >>= std::countr_one(unsigned(r));\n            if (r == 0) r = 1;\n        \
+    \    if (!f(Monoid::op(_d[r], sm))) {\n                while (r < _size) {\n \
+    \                   r = (2 * r + 1);\n                    if (f(Monoid::op(_d[r],\
+    \ sm))) {\n                        sm = Monoid::op(_d[r], sm);\n             \
+    \           r--;\n                    }\n                }\n                return\
+    \ r + 1 - _size;\n            }\n            sm = Monoid::op(_d[r], sm);\n   \
+    \     } while ((r & -r) != r);\n        return 0;\n    }\n};\n\n}  // namespace\
+    \ ds\n}  // namespace m1une\n\n\n#line 1 \"monoid/gcd.hpp\"\n\n\n\n#line 5 \"\
+    monoid/gcd.hpp\"\n#include <limits>\n#include <numeric>\n#line 8 \"monoid/gcd.hpp\"\
+    \n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid for Greatest Common Divisor\
+    \ (Range GCD).\ntemplate <typename T>\nstruct Gcd {\n    static_assert(std::is_integral_v<T>\
+    \ && !std::is_same_v<T, bool>);\n    using value_type = T;\n    static constexpr\
+    \ bool commutative = true;\n\n    // The identity element for GCD is 0.\n    static\
+    \ constexpr T id() {\n        return T(0);\n    }\n\n    // Normalize signed inputs\
+    \ before storing them as monoid elements.\n    static constexpr T make(T value)\
+    \ {\n        if constexpr (std::is_signed_v<T>) {\n            assert(value !=\
+    \ std::numeric_limits<T>::lowest());\n            if (value < 0) return -value;\n\
+    \        }\n        return value;\n    }\n\n    // The monoid domain consists\
+    \ of nonnegative integers.\n    static constexpr T op(const T& a, const T& b)\
+    \ {\n        return std::gcd(a, b);\n    }\n};\n\n}  // namespace monoid\n}  //\
+    \ namespace m1une\n\n\n#line 1 \"monoid/max.hpp\"\n\n\n\n#line 6 \"monoid/max.hpp\"\
+    \n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid for maximum (Range Maximum).\n\
+    // The identity element defaults to the lowest possible value of type T, but can\
+    \ be overridden.\ntemplate <typename T, T Id = std::numeric_limits<T>::lowest()>\n\
+    struct Max {\n    using value_type = T;\n    static constexpr bool commutative\
+    \ = true;\n\n    // Returns the identity element for maximum.\n    static constexpr\
+    \ T id() {\n        return Id;\n    }\n\n    // Returns the maximum of a and b.\n\
+    \    static constexpr T op(const T& a, const T& b) {\n        return std::max(a,\
+    \ b);\n    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 1\
+    \ \"monoid/min.hpp\"\n\n\n\n#line 6 \"monoid/min.hpp\"\n\nnamespace m1une {\n\
+    namespace monoid {\n\n// Monoid for minimum (Range Minimum).\n// The identity\
+    \ element defaults to the maximum possible value of type T, but can be overridden.\n\
+    template <typename T, T Id = std::numeric_limits<T>::max()>\nstruct Min {\n  \
+    \  using value_type = T;\n    static constexpr bool commutative = true;\n\n  \
+    \  // Returns the identity element for minimum.\n    static constexpr T id() {\n\
+    \        return Id;\n    }\n\n    // Returns the minimum of a and b.\n    static\
+    \ constexpr T op(const T& a, const T& b) {\n        return std::min(a, b);\n \
+    \   }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 10 \"verify/ds/range_query/sparse_table.test.cpp\"\
+    \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
+    \n#include <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n\
+    #include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
+    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
+    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
+    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
+    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
+    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
+    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
+    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
+    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
+    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -704,7 +725,7 @@ data:
   isVerificationFile: true
   path: verify/ds/range_query/sparse_table.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/sparse_table.test.cpp

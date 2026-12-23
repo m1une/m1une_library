@@ -742,6 +742,9 @@ data:
     path: verify/graph/k_shortest_walk.test.cpp
     title: verify/graph/k_shortest_walk.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/kruskal_reconstruction_tree.test.cpp
+    title: verify/graph/kruskal_reconstruction_tree.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/library_checker_general_matching.test.cpp
     title: verify/graph/library_checker_general_matching.test.cpp
   - icon: ':heavy_check_mark:'
@@ -1221,6 +1224,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/string/string_hash.test.cpp
     title: verify/string/string_hash.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/string/substring_search.test.cpp
+    title: verify/string/substring_search.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/string/suffix_array.test.cpp
     title: verify/string/suffix_array.test.cpp
@@ -2200,6 +2206,7 @@ data:
   - verify/graph/chromatic_number.test.cpp
   - verify/graph/graph_counting.test.cpp
   - verify/graph/two_sat.test.cpp
+  - verify/graph/kruskal_reconstruction_tree.test.cpp
   - verify/graph/block_cut_tree.test.cpp
   - verify/graph/two_edge_connected_components.test.cpp
   - verify/graph/counting_spanning_tree_directed.test.cpp
@@ -2241,6 +2248,7 @@ data:
   - verify/string/map_trie.test.cpp
   - verify/string/aoj_alds1_14_b.test.cpp
   - verify/string/suffix_array.test.cpp
+  - verify/string/substring_search.test.cpp
   - verify/string/minimum_rotation.test.cpp
   - verify/string/suffix_tree.test.cpp
   - verify/string/longest_common_substring.test.cpp

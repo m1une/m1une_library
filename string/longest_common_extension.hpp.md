@@ -17,6 +17,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: string/all.hpp
     title: String Algorithms Bundle
+  - icon: ':heavy_check_mark:'
+    path: string/substring_search.hpp
+    title: Substring Search in a Text Interval
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/string/longest_common_extension.test.cpp
@@ -24,6 +27,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/string/string_algorithms.test.cpp
     title: verify/string/string_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/string/substring_search.test.cpp
+    title: verify/string/substring_search.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -200,11 +206,42 @@ data:
     \ i, int j, int limit) const {\n        assert(0 <= limit);\n        return std::min(longest_common_extension(i,\
     \ j), limit);\n    }\n\n    int lcp(int i, int j) const {\n        return longest_common_extension(i,\
     \ j);\n    }\n\n    int operator()(int i, int j) const {\n        return longest_common_extension(i,\
-    \ j);\n    }\n\n    int compare_suffix(int i, int j) const {\n        int n =\
-    \ size();\n        assert(0 <= i && i <= n);\n        assert(0 <= j && j <= n);\n\
-    \        if (i == j) return 0;\n        if (i == n) return -1;\n        if (j\
-    \ == n) return 1;\n        return _rank[i] < _rank[j] ? -1 : 1;\n    }\n\n   \
-    \ int compare(int l1, int r1, int l2, int r2) const {\n        int n = size();\n\
+    \ j);\n    }\n\n    // Suffix-array ranks whose suffix starts with pattern. Reuse\
+    \ the best\n    // match so that at most |pattern| successful symbol comparisons\
+    \ are made.\n    template <class Pattern>\n    std::pair<int, int> equal_range(const\
+    \ Pattern& pattern) const {\n        const auto& key = detail::symbols(pattern);\n\
+    \        const int m = int(key.size()), n = size();\n        if (m == 0) return\
+    \ {0, n};\n        int l = 0, r = n, best = -1, matched = 0;\n        while (l\
+    \ < r) {\n            const int mid = l + (r - l) / 2;\n            const int\
+    \ pos = _suffix_array[mid];\n            if (matched && lcp(pos, _suffix_array[best])\
+    \ < matched) {\n                // The suffixes differ before the best match ends.\
+    \ Hence the\n                // order of these suffixes also orders mid relative\
+    \ to key.\n                if (mid < best) l = mid + 1;\n                else\
+    \ r = mid;\n                continue;\n            }\n            while (matched\
+    \ < m && matched < n - pos && _sequence[pos + matched] == key[matched]) {\n  \
+    \              ++matched;\n            }\n            best = mid;\n          \
+    \  if (matched == m) {\n                // Expand to the whole LCP interval without\
+    \ reading key again.\n                int hi = mid;\n                while (l\
+    \ < hi) {\n                    const int k = l + (hi - l) / 2;\n             \
+    \       if (lcp(pos, _suffix_array[k]) >= m) hi = k;\n                    else\
+    \ l = k + 1;\n                }\n                int lo = mid + 1;\n         \
+    \       while (lo < r) {\n                    const int k = lo + (r - lo) / 2;\n\
+    \                    if (lcp(pos, _suffix_array[k]) >= m) lo = k + 1;\n      \
+    \              else r = k;\n                }\n                return {l, r};\n\
+    \            }\n            auto less = [&] {\n                if constexpr (detail::is_byte_string<Sequence>)\
+    \ {\n                    return static_cast<unsigned char>(_sequence[pos + matched])\
+    \ <\n                           static_cast<unsigned char>(key[matched]);\n  \
+    \              } else {\n                    return _sequence[pos + matched] <\
+    \ key[matched];\n                }\n            };\n            if (matched ==\
+    \ n - pos || less()) l = mid + 1;\n            else r = mid;\n        }\n    \
+    \    return {l, l};\n    }\n\n    template <class Pattern>\n    int count_occurrences(const\
+    \ Pattern& pattern) const {\n        if (detail::symbols(pattern).size() == 0)\
+    \ return size() + 1;\n        auto [l, r] = equal_range(pattern);\n        return\
+    \ r - l;\n    }\n\n    int compare_suffix(int i, int j) const {\n        int n\
+    \ = size();\n        assert(0 <= i && i <= n);\n        assert(0 <= j && j <=\
+    \ n);\n        if (i == j) return 0;\n        if (i == n) return -1;\n       \
+    \ if (j == n) return 1;\n        return _rank[i] < _rank[j] ? -1 : 1;\n    }\n\
+    \n    int compare(int l1, int r1, int l2, int r2) const {\n        int n = size();\n\
     \        assert(0 <= l1 && l1 <= r1 && r1 <= n);\n        assert(0 <= l2 && l2\
     \ <= r2 && r2 <= n);\n        int len1 = r1 - l1;\n        int len2 = r2 - l2;\n\
     \        int common = longest_common_extension(l1, l2, std::min(len1, len2));\n\
@@ -241,11 +278,42 @@ data:
     \ i, int j, int limit) const {\n        assert(0 <= limit);\n        return std::min(longest_common_extension(i,\
     \ j), limit);\n    }\n\n    int lcp(int i, int j) const {\n        return longest_common_extension(i,\
     \ j);\n    }\n\n    int operator()(int i, int j) const {\n        return longest_common_extension(i,\
-    \ j);\n    }\n\n    int compare_suffix(int i, int j) const {\n        int n =\
-    \ size();\n        assert(0 <= i && i <= n);\n        assert(0 <= j && j <= n);\n\
-    \        if (i == j) return 0;\n        if (i == n) return -1;\n        if (j\
-    \ == n) return 1;\n        return _rank[i] < _rank[j] ? -1 : 1;\n    }\n\n   \
-    \ int compare(int l1, int r1, int l2, int r2) const {\n        int n = size();\n\
+    \ j);\n    }\n\n    // Suffix-array ranks whose suffix starts with pattern. Reuse\
+    \ the best\n    // match so that at most |pattern| successful symbol comparisons\
+    \ are made.\n    template <class Pattern>\n    std::pair<int, int> equal_range(const\
+    \ Pattern& pattern) const {\n        const auto& key = detail::symbols(pattern);\n\
+    \        const int m = int(key.size()), n = size();\n        if (m == 0) return\
+    \ {0, n};\n        int l = 0, r = n, best = -1, matched = 0;\n        while (l\
+    \ < r) {\n            const int mid = l + (r - l) / 2;\n            const int\
+    \ pos = _suffix_array[mid];\n            if (matched && lcp(pos, _suffix_array[best])\
+    \ < matched) {\n                // The suffixes differ before the best match ends.\
+    \ Hence the\n                // order of these suffixes also orders mid relative\
+    \ to key.\n                if (mid < best) l = mid + 1;\n                else\
+    \ r = mid;\n                continue;\n            }\n            while (matched\
+    \ < m && matched < n - pos && _sequence[pos + matched] == key[matched]) {\n  \
+    \              ++matched;\n            }\n            best = mid;\n          \
+    \  if (matched == m) {\n                // Expand to the whole LCP interval without\
+    \ reading key again.\n                int hi = mid;\n                while (l\
+    \ < hi) {\n                    const int k = l + (hi - l) / 2;\n             \
+    \       if (lcp(pos, _suffix_array[k]) >= m) hi = k;\n                    else\
+    \ l = k + 1;\n                }\n                int lo = mid + 1;\n         \
+    \       while (lo < r) {\n                    const int k = lo + (r - lo) / 2;\n\
+    \                    if (lcp(pos, _suffix_array[k]) >= m) lo = k + 1;\n      \
+    \              else r = k;\n                }\n                return {l, r};\n\
+    \            }\n            auto less = [&] {\n                if constexpr (detail::is_byte_string<Sequence>)\
+    \ {\n                    return static_cast<unsigned char>(_sequence[pos + matched])\
+    \ <\n                           static_cast<unsigned char>(key[matched]);\n  \
+    \              } else {\n                    return _sequence[pos + matched] <\
+    \ key[matched];\n                }\n            };\n            if (matched ==\
+    \ n - pos || less()) l = mid + 1;\n            else r = mid;\n        }\n    \
+    \    return {l, l};\n    }\n\n    template <class Pattern>\n    int count_occurrences(const\
+    \ Pattern& pattern) const {\n        if (detail::symbols(pattern).size() == 0)\
+    \ return size() + 1;\n        auto [l, r] = equal_range(pattern);\n        return\
+    \ r - l;\n    }\n\n    int compare_suffix(int i, int j) const {\n        int n\
+    \ = size();\n        assert(0 <= i && i <= n);\n        assert(0 <= j && j <=\
+    \ n);\n        if (i == j) return 0;\n        if (i == n) return -1;\n       \
+    \ if (j == n) return 1;\n        return _rank[i] < _rank[j] ? -1 : 1;\n    }\n\
+    \n    int compare(int l1, int r1, int l2, int r2) const {\n        int n = size();\n\
     \        assert(0 <= l1 && l1 <= r1 && r1 <= n);\n        assert(0 <= l2 && l2\
     \ <= r2 && r2 <= n);\n        int len1 = r1 - l1;\n        int len2 = r2 - l2;\n\
     \        int common = longest_common_extension(l1, l2, std::min(len1, len2));\n\
@@ -262,11 +330,13 @@ data:
   path: string/longest_common_extension.hpp
   requiredBy:
   - benchmarks/preprocessing.cpp
+  - string/substring_search.hpp
   - string/all.hpp
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp
+  - verify/string/substring_search.test.cpp
   - verify/string/longest_common_extension.test.cpp
 documentation_of: string/longest_common_extension.hpp
 layout: document
@@ -290,7 +360,7 @@ same order as `suffix_array()`. In particular, `std::string` and
 
 ## Methods
 
-Let $N$ = `size()`.
+Let $N$ = `size()` and $M$ be the pattern length.
 
 | Method | Description | Complexity |
 | --- | --- | --- |
@@ -307,6 +377,8 @@ Let $N$ = `size()`.
 | `int longest_common_extension(int i, int j, int limit) const` | Returns `min(longest_common_extension(i, j), limit)`. | $O(1)$ |
 | `int lcp(int i, int j) const` | Alias of `longest_common_extension(i, j)`. | $O(1)$ |
 | `int operator()(int i, int j) const` | Alias of `longest_common_extension(i, j)`. | $O(1)$ |
+| `template <class Pattern> std::pair<int, int> equal_range(const Pattern& pattern) const` | Half-open range of suffix ranks beginning with the pattern. | $O(M+\log N)$ |
+| `template <class Pattern> int count_occurrences(const Pattern& pattern) const` | Number of matches, including overlaps. | $O(M+\log N)$ |
 | `int compare_suffix(int i, int j) const` | Lexicographically compares suffixes. | $O(1)$ |
 | `int compare(int l1, int r1, int l2, int r2) const` | Lexicographically compares two half-open substrings. | $O(1)$ |
 
@@ -316,6 +388,19 @@ $N$, representing the empty suffix. Other indices must be in `[0, N]`.
 `compare_suffix` and `compare` return `-1`, `0`, or `1`.
 
 The memory usage is $O(N)$.
+
+## Pattern search
+
+`equal_range` returns insertion ranks `[p, p)` on a miss. For an empty pattern
+it returns `[0, N)`, covering the stored suffixes. `count_occurrences` includes
+the extra boundary after the text, giving $N+1$ matches for an empty pattern.
+Use comparable symbols from the same alphabet as the text. Character-array
+patterns drop one trailing null and retain embedded nulls.
+
+The binary search remembers the longest matched prefix. A suffix LCP query
+either determines the next comparison or lets the scan resume at the first
+unmatched position. Searching uses constant additional space. For matches
+restricted to a text interval, use [SubstringSearch](https://m1une.github.io/m1une_library/string/substring_search.hpp).
 
 ## Example
 
@@ -329,6 +414,8 @@ int main() {
     std::string text = "banana";
     m1une::string::LongestCommonExtension<> extension(text);
 
+    auto [l, r] = extension.equal_range("ana");
+    std::cout << r - l << "\n"; // 2
     std::cout << extension.longest_common_extension(1, 3) << "\n"; // 3
     std::cout << extension.compare(1, 4, 3, 6) << "\n";            // 0
 }
