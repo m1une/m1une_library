@@ -18,6 +18,9 @@ data:
     path: ds/dynamic_array/rollback_dynamic_lazy_monoid_array.hpp
     title: Rollback Dynamic Lazy Monoid Array
   - icon: ':heavy_check_mark:'
+    path: ds/dynamic_tree/euler_tour_tree.hpp
+    title: Euler Tour Tree
+  - icon: ':heavy_check_mark:'
     path: ds/dynamic_tree/lazy_link_cut_tree.hpp
     title: Lazy Link-Cut Tree
   - icon: ':heavy_check_mark:'
@@ -84,6 +87,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_ap.test.cpp
     title: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_ap.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/dynamic_tree/euler_tour_tree.test.cpp
+    title: verify/ds/dynamic_tree/euler_tour_tree.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/dynamic_tree/lazy_link_cut_tree.test.cpp
     title: verify/ds/dynamic_tree/lazy_link_cut_tree.test.cpp
@@ -204,6 +210,7 @@ data:
   - ds/segtree/rollback_dynamic_lazy_segtree.hpp
   - ds/dynamic_tree/lazy_link_cut_tree.hpp
   - ds/dynamic_tree/lazy_path_link_cut_tree.hpp
+  - ds/dynamic_tree/euler_tour_tree.hpp
   - ds/dynamic_array/persistent_dynamic_lazy_monoid_array.hpp
   - ds/dynamic_array/dynamic_lazy_monoid_array.hpp
   - ds/dynamic_array/rollback_dynamic_lazy_monoid_array.hpp
@@ -226,6 +233,7 @@ data:
   - verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
   - verify/ds/segtree/range_add_range_min.test.cpp
   - verify/ds/dynamic_tree/lazy_link_cut_tree.test.cpp
+  - verify/ds/dynamic_tree/euler_tour_tree.test.cpp
   - verify/ds/dynamic_tree/lazy_path_link_cut_tree.test.cpp
   - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_ap.test.cpp
   - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array.test.cpp

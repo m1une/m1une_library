@@ -4,6 +4,9 @@ data:
   _extendedRequiredBy: []
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
+    path: verify/ds/dynamic_tree/euler_tour_tree.test.cpp
+    title: verify/ds/dynamic_tree/euler_tour_tree.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/range_add_range_min.test.cpp
     title: verify/ds/segtree/range_add_range_min.test.cpp
   - icon: ':heavy_check_mark:'
@@ -52,6 +55,7 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/segtree/range_add_range_min.test.cpp
+  - verify/ds/dynamic_tree/euler_tour_tree.test.cpp
   - verify/monoid/commutative_flags.test.cpp
 documentation_of: acted_monoid/range_add_range_min.hpp
 layout: document

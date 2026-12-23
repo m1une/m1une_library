@@ -241,6 +241,9 @@ data:
     path: verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
     title: verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/dynamic_tree/euler_tour_tree.test.cpp
+    title: verify/ds/dynamic_tree/euler_tour_tree.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/dynamic_tree/lazy_link_cut_tree.test.cpp
     title: verify/ds/dynamic_tree/lazy_link_cut_tree.test.cpp
   - icon: ':heavy_check_mark:'
@@ -1903,6 +1906,7 @@ data:
   - verify/ds/segtree/range_add_range_min.test.cpp
   - verify/ds/dynamic_tree/lazy_link_cut_tree.test.cpp
   - verify/ds/dynamic_tree/link_cut_tree.test.cpp
+  - verify/ds/dynamic_tree/euler_tour_tree.test.cpp
   - verify/ds/dynamic_tree/lazy_path_link_cut_tree.test.cpp
   - verify/ds/dynamic_tree/yosupo_point_set_tree_path_composite_sum.test.cpp
   - verify/ds/dynamic_tree/path_link_cut_tree.test.cpp

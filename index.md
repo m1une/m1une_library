@@ -423,6 +423,9 @@ data:
   - name: ds/dynamic_tree
     pages:
     - icon: ':heavy_check_mark:'
+      path: ds/dynamic_tree/euler_tour_tree.hpp
+      title: Euler Tour Tree
+    - icon: ':heavy_check_mark:'
       path: ds/dynamic_tree/lazy_link_cut_tree.hpp
       title: Lazy Link-Cut Tree
     - icon: ':heavy_check_mark:'
@@ -1872,6 +1875,9 @@ data:
       title: verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
   - name: verify/ds/dynamic_tree
     pages:
+    - icon: ':heavy_check_mark:'
+      path: verify/ds/dynamic_tree/euler_tour_tree.test.cpp
+      title: verify/ds/dynamic_tree/euler_tour_tree.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/ds/dynamic_tree/lazy_link_cut_tree.test.cpp
       title: verify/ds/dynamic_tree/lazy_link_cut_tree.test.cpp

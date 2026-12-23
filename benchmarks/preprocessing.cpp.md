@@ -108,18 +108,18 @@ data:
     \ == r) return Monoid::id();\n\n        r--;\n        if (l == r) return _st[0][l];\n\
     \n        int k = std::bit_width((unsigned int)(l ^ r)) - 1;\n        return Monoid::op(_st[k][l],\
     \ _st[k][r]);\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line\
-    \ 1 \"graph/tree/lca.hpp\"\n\n\n\n#line 6 \"graph/tree/lca.hpp\"\n#include <limits>\n\
-    #line 9 \"graph/tree/lca.hpp\"\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\n\n\
-    \n\n#line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\ntemplate\
-    \ <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned>\
-    \ _mask;\n    std::vector<std::vector<int>> _table;\n    int _width = 1;\n\n \
-    \   // Candidates are passed in interval order. Keep the first on ties.\n    int\
-    \ better(int a, int b) const {\n        return _values[b] < _values[a] ? b : a;\n\
-    \    }\n\n    // The stack at r contains exactly the suffix minima of its block\
-    \ up to r.\n    int within(int base, int l, int r) const {\n        return base\
-    \ + std::countr_zero(_mask[r] & (~0u << (l - base)));\n    }\n\n   public:\n \
-    \   LinearRMQ() = default;\n\n    explicit LinearRMQ(std::vector<T> values) :\
-    \ _values(std::move(values)) {\n        assert(_values.size() <= std::numeric_limits<int>::max());\n\
+    \ 1 \"graph/tree/lca.hpp\"\n\n\n\n#line 5 \"graph/tree/lca.hpp\"\n#include <array>\n\
+    #line 7 \"graph/tree/lca.hpp\"\n#include <limits>\n#line 10 \"graph/tree/lca.hpp\"\
+    \n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\n\n\n\n#line 9 \"ds/range_query/linear_rmq.hpp\"\
+    \n\nnamespace m1une::ds {\n\ntemplate <class T>\nclass LinearRMQ {\n    std::vector<T>\
+    \ _values;\n    std::vector<unsigned> _mask;\n    std::vector<std::vector<int>>\
+    \ _table;\n    int _width = 1;\n\n    // Candidates are passed in interval order.\
+    \ Keep the first on ties.\n    int better(int a, int b) const {\n        return\
+    \ _values[b] < _values[a] ? b : a;\n    }\n\n    // The stack at r contains exactly\
+    \ the suffix minima of its block up to r.\n    int within(int base, int l, int\
+    \ r) const {\n        return base + std::countr_zero(_mask[r] & (~0u << (l - base)));\n\
+    \    }\n\n   public:\n    LinearRMQ() = default;\n\n    explicit LinearRMQ(std::vector<T>\
+    \ values) : _values(std::move(values)) {\n        assert(_values.size() <= std::numeric_limits<int>::max());\n\
     \        if (empty()) return;\n        const int n = size();\n        _width =\
     \ std::bit_width(unsigned(n));\n        _mask.resize(n);\n        const int blocks\
     \ = (n - 1) / _width + 1;\n        const int levels = std::bit_width(unsigned(blocks));\n\
@@ -149,19 +149,19 @@ data:
     \ = better(best, better(row[a + 1], row[b - (1 << k)]));\n        }\n        return\
     \ better(best, within(b * _width, b * _width, r - 1));\n    }\n\n    T prod(int\
     \ l, int r) const { return _values[argmin(l, r)]; }\n};\n\n}  // namespace m1une::ds\n\
-    \n\n#line 1 \"graph/graph.hpp\"\n\n\n\n#line 5 \"graph/graph.hpp\"\n#include <array>\n\
-    #line 10 \"graph/graph.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\ntemplate\
-    \ <class T = int>\nstruct Edge {\n    using cost_type = T;\n\n    int from;\n\
-    \    int to;\n    T cost;\n    int id;\n    bool alive;\n\n    Edge() : from(-1),\
-    \ to(-1), cost(T()), id(-1), alive(true) {}\n    Edge(int from_, int to_, T cost_\
-    \ = T(1), int id_ = -1, bool alive_ = true)\n        : from(from_), to(to_), cost(cost_),\
-    \ id(id_), alive(alive_) {}\n\n    int other(int v) const {\n        assert(v\
-    \ == from || v == to);\n        return from ^ to ^ v;\n    }\n};\n\ntemplate <class\
-    \ T = int>\nstruct Graph {\n    using edge_type = Edge<T>;\n    using cost_type\
-    \ = T;\n\n   private:\n    struct EdgePositions {\n        std::array<std::pair<int,\
-    \ int>, 2> value{};\n        int size = 0;\n\n        void push_back(std::pair<int,\
-    \ int> position) {\n            assert(size < 2);\n            value[size++] =\
-    \ position;\n        }\n    };\n\n    int _n;\n    int _edge_count;\n    std::vector<std::vector<edge_type>>\
+    \n\n#line 1 \"graph/graph.hpp\"\n\n\n\n#line 10 \"graph/graph.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace graph {\n\ntemplate <class T = int>\nstruct Edge {\n    using\
+    \ cost_type = T;\n\n    int from;\n    int to;\n    T cost;\n    int id;\n   \
+    \ bool alive;\n\n    Edge() : from(-1), to(-1), cost(T()), id(-1), alive(true)\
+    \ {}\n    Edge(int from_, int to_, T cost_ = T(1), int id_ = -1, bool alive_ =\
+    \ true)\n        : from(from_), to(to_), cost(cost_), id(id_), alive(alive_) {}\n\
+    \n    int other(int v) const {\n        assert(v == from || v == to);\n      \
+    \  return from ^ to ^ v;\n    }\n};\n\ntemplate <class T = int>\nstruct Graph\
+    \ {\n    using edge_type = Edge<T>;\n    using cost_type = T;\n\n   private:\n\
+    \    struct EdgePositions {\n        std::array<std::pair<int, int>, 2> value{};\n\
+    \        int size = 0;\n\n        void push_back(std::pair<int, int> position)\
+    \ {\n            assert(size < 2);\n            value[size++] = position;\n  \
+    \      }\n    };\n\n    int _n;\n    int _edge_count;\n    std::vector<std::vector<edge_type>>\
     \ _g;\n    std::vector<EdgePositions> _edge_positions;\n\n   public:\n    Graph()\
     \ : _n(0), _edge_count(0) {}\n    explicit Graph(int n) : _n(n), _edge_count(0),\
     \ _g(n) {\n        assert(0 <= n);\n    }\n\n    int size() const {\n        return\
@@ -226,7 +226,7 @@ data:
     \      assert(std::numeric_limits<T>::lowest() <= sum && sum <= std::numeric_limits<T>::max());\n\
     \        return T(sum);\n    } else {\n        return (first - above_first) +\
     \ (second - above_second);\n    }\n}\n\n}  // namespace m1une::tree::internal\n\
-    \n\n#line 13 \"graph/tree/lca.hpp\"\n\nnamespace m1une {\nnamespace tree {\n\n\
+    \n\n#line 14 \"graph/tree/lca.hpp\"\n\nnamespace m1une {\nnamespace tree {\n\n\
     template <class T = int>\nstruct Lca {\n    using cost_type = T;\n    using edge_type\
     \ = m1une::graph::Edge<T>;\n\n    int root;\n    std::vector<int> parent;\n  \
     \  std::vector<int> parent_edge;\n    std::vector<int> depth;\n    std::vector<T>\
@@ -269,23 +269,41 @@ data:
     \ int u) const {\n        return is_ancestor(u, v);\n    }\n\n    int lca(int\
     \ u, int v) const {\n        check_vertex(u);\n        check_vertex(v);\n    \
     \    int l = first[u], r = first[v];\n        if (l > r) std::swap(l, r);\n  \
-    \      return euler[_rmq.argmin(l, r + 1)];\n    }\n\n    int dist_edges(int u,\
-    \ int v) const {\n        int w = lca(u, v);\n        return depth[u] + depth[v]\
-    \ - 2 * depth[w];\n    }\n\n    T dist_cost(int u, int v) const {\n        int\
-    \ w = lca(u, v);\n        return internal::path_sum(dist[u], dist[v], dist[w],\
-    \ dist[w]);\n    }\n\n    std::pair<int, int> subtree_range(int v) const {\n \
-    \       check_vertex(v);\n        return {tin[v], tout[v]};\n    }\n};\n\n}  //\
-    \ namespace tree\n}  // namespace m1une\n\n\n#line 1 \"monoid/add.hpp\"\n\n\n\n\
-    namespace m1une {\nnamespace monoid {\n\n// Monoid for addition (Range Sum).\n\
-    template <typename T>\nstruct Add {\n    using value_type = T;\n    static constexpr\
-    \ bool commutative = true;\n\n    // Returns the identity element for addition,\
-    \ which is 0.\n    static constexpr T id() {\n        return T(0);\n    }\n\n\
-    \    // Returns the sum of a and b.\n    static constexpr T op(const T& a, const\
-    \ T& b) {\n        return a + b;\n    }\n\n    static constexpr T inv(const T&\
-    \ x) {\n        return -x;\n    }\n};\n\n}  // namespace monoid\n}  // namespace\
-    \ m1une\n\n\n#line 1 \"string/longest_common_extension.hpp\"\n\n\n\n#line 9 \"\
-    string/longest_common_extension.hpp\"\n\n#line 1 \"string/suffix_array.hpp\"\n\
-    \n\n\n#line 7 \"string/suffix_array.hpp\"\n#include <numeric>\n#line 13 \"string/suffix_array.hpp\"\
+    \      return euler[_rmq.argmin(l, r + 1)];\n    }\n\n    int lca(int u, int v,\
+    \ int r) const {\n        const int x = lca(u, v);\n        if (!is_ancestor(x,\
+    \ r)) return x;\n        // Two pairwise LCAs coincide. The third is the median\
+    \ of u, v, r.\n        const int y = lca(u, r);\n        return x == y ? lca(v,\
+    \ r) : y;\n    }\n\n    bool is_ancestor(int u, int v, int r) const {\n      \
+    \  return lca(u, v, r) == u;\n    }\n\n    bool in_subtree(int v, int u, int r)\
+    \ const {\n        return is_ancestor(u, v, r);\n    }\n\n    int parent_with_root(int\
+    \ v, int r) const {\n        if (!is_ancestor(v, r)) return parent[v];\n     \
+    \   if (v == r) return -1;\n        // The first minimum is the first return to\
+    \ v after entering r.\n        // Its predecessor is the child of v on the path\
+    \ to r.\n        const int last = first[v] + 2 * (subtree_size[v] - 1);\n    \
+    \    return euler[_rmq.argmin(first[r], last + 1) - 1];\n    }\n\n    int subtree_size_with_root(int\
+    \ v, int r) const {\n        const int p = parent_with_root(v, r);\n        if\
+    \ (p == -1) return int(order.size());\n        if (p == parent[v]) return subtree_size[v];\n\
+    \        return int(order.size()) - subtree_size[p];\n    }\n\n    std::array<std::pair<int,\
+    \ int>, 2> subtree_ranges(int v, int r) const {\n        const int p = parent_with_root(v,\
+    \ r);\n        const int n = int(order.size());\n        if (p == -1) return {std::pair{0,\
+    \ n}, std::pair{n, n}};\n        if (p == parent[v]) return {subtree_range(v),\
+    \ std::pair{n, n}};\n        return {std::pair{0, tin[p]}, std::pair{tout[p],\
+    \ n}};\n    }\n\n    int dist_edges(int u, int v) const {\n        int w = lca(u,\
+    \ v);\n        return depth[u] + depth[v] - 2 * depth[w];\n    }\n\n    T dist_cost(int\
+    \ u, int v) const {\n        int w = lca(u, v);\n        return internal::path_sum(dist[u],\
+    \ dist[v], dist[w], dist[w]);\n    }\n\n    std::pair<int, int> subtree_range(int\
+    \ v) const {\n        check_vertex(v);\n        return {tin[v], tout[v]};\n  \
+    \  }\n};\n\n}  // namespace tree\n}  // namespace m1une\n\n\n#line 1 \"monoid/add.hpp\"\
+    \n\n\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid for addition (Range\
+    \ Sum).\ntemplate <typename T>\nstruct Add {\n    using value_type = T;\n    static\
+    \ constexpr bool commutative = true;\n\n    // Returns the identity element for\
+    \ addition, which is 0.\n    static constexpr T id() {\n        return T(0);\n\
+    \    }\n\n    // Returns the sum of a and b.\n    static constexpr T op(const\
+    \ T& a, const T& b) {\n        return a + b;\n    }\n\n    static constexpr T\
+    \ inv(const T& x) {\n        return -x;\n    }\n};\n\n}  // namespace monoid\n\
+    }  // namespace m1une\n\n\n#line 1 \"string/longest_common_extension.hpp\"\n\n\
+    \n\n#line 9 \"string/longest_common_extension.hpp\"\n\n#line 1 \"string/suffix_array.hpp\"\
+    \n\n\n\n#line 7 \"string/suffix_array.hpp\"\n#include <numeric>\n#line 13 \"string/suffix_array.hpp\"\
     \n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n#line 8 \"\
     string/detail/symbols.hpp\"\n\nnamespace m1une::string::detail {\n\ntemplate <class\
     \ Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence) {\n \
@@ -539,7 +557,7 @@ data:
   isVerificationFile: false
   path: benchmarks/preprocessing.cpp
   requiredBy: []
-  timestamp: '2026-12-23 16:23:01+09:00'
+  timestamp: '2026-12-24 01:05:35+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: benchmarks/preprocessing.cpp

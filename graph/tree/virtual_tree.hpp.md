@@ -107,7 +107,7 @@ data:
     \                if (0 <= e.id && e.id < _edge_count) result._edge_positions[e.id].push_back({e.to,\
     \ idx});\n            }\n        }\n        return result;\n    }\n};\n\n}  //\
     \ namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/lca.hpp\"\n\
-    \n\n\n#line 9 \"graph/tree/lca.hpp\"\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\
+    \n\n\n#line 10 \"graph/tree/lca.hpp\"\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\
     \n\n\n\n#include <bit>\n#line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace\
     \ m1une::ds {\n\ntemplate <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n\
     \    std::vector<unsigned> _mask;\n    std::vector<std::vector<int>> _table;\n\
@@ -158,7 +158,7 @@ data:
     \ + (Wide(second) - above_second);\n        assert(std::numeric_limits<T>::lowest()\
     \ <= sum && sum <= std::numeric_limits<T>::max());\n        return T(sum);\n \
     \   } else {\n        return (first - above_first) + (second - above_second);\n\
-    \    }\n}\n\n}  // namespace m1une::tree::internal\n\n\n#line 13 \"graph/tree/lca.hpp\"\
+    \    }\n}\n\n}  // namespace m1une::tree::internal\n\n\n#line 14 \"graph/tree/lca.hpp\"\
     \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct Lca\
     \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
     \    int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
@@ -201,13 +201,31 @@ data:
     \ int u) const {\n        return is_ancestor(u, v);\n    }\n\n    int lca(int\
     \ u, int v) const {\n        check_vertex(u);\n        check_vertex(v);\n    \
     \    int l = first[u], r = first[v];\n        if (l > r) std::swap(l, r);\n  \
-    \      return euler[_rmq.argmin(l, r + 1)];\n    }\n\n    int dist_edges(int u,\
-    \ int v) const {\n        int w = lca(u, v);\n        return depth[u] + depth[v]\
-    \ - 2 * depth[w];\n    }\n\n    T dist_cost(int u, int v) const {\n        int\
-    \ w = lca(u, v);\n        return internal::path_sum(dist[u], dist[v], dist[w],\
-    \ dist[w]);\n    }\n\n    std::pair<int, int> subtree_range(int v) const {\n \
-    \       check_vertex(v);\n        return {tin[v], tout[v]};\n    }\n};\n\n}  //\
-    \ namespace tree\n}  // namespace m1une\n\n\n#line 11 \"graph/tree/virtual_tree.hpp\"\
+    \      return euler[_rmq.argmin(l, r + 1)];\n    }\n\n    int lca(int u, int v,\
+    \ int r) const {\n        const int x = lca(u, v);\n        if (!is_ancestor(x,\
+    \ r)) return x;\n        // Two pairwise LCAs coincide. The third is the median\
+    \ of u, v, r.\n        const int y = lca(u, r);\n        return x == y ? lca(v,\
+    \ r) : y;\n    }\n\n    bool is_ancestor(int u, int v, int r) const {\n      \
+    \  return lca(u, v, r) == u;\n    }\n\n    bool in_subtree(int v, int u, int r)\
+    \ const {\n        return is_ancestor(u, v, r);\n    }\n\n    int parent_with_root(int\
+    \ v, int r) const {\n        if (!is_ancestor(v, r)) return parent[v];\n     \
+    \   if (v == r) return -1;\n        // The first minimum is the first return to\
+    \ v after entering r.\n        // Its predecessor is the child of v on the path\
+    \ to r.\n        const int last = first[v] + 2 * (subtree_size[v] - 1);\n    \
+    \    return euler[_rmq.argmin(first[r], last + 1) - 1];\n    }\n\n    int subtree_size_with_root(int\
+    \ v, int r) const {\n        const int p = parent_with_root(v, r);\n        if\
+    \ (p == -1) return int(order.size());\n        if (p == parent[v]) return subtree_size[v];\n\
+    \        return int(order.size()) - subtree_size[p];\n    }\n\n    std::array<std::pair<int,\
+    \ int>, 2> subtree_ranges(int v, int r) const {\n        const int p = parent_with_root(v,\
+    \ r);\n        const int n = int(order.size());\n        if (p == -1) return {std::pair{0,\
+    \ n}, std::pair{n, n}};\n        if (p == parent[v]) return {subtree_range(v),\
+    \ std::pair{n, n}};\n        return {std::pair{0, tin[p]}, std::pair{tout[p],\
+    \ n}};\n    }\n\n    int dist_edges(int u, int v) const {\n        int w = lca(u,\
+    \ v);\n        return depth[u] + depth[v] - 2 * depth[w];\n    }\n\n    T dist_cost(int\
+    \ u, int v) const {\n        int w = lca(u, v);\n        return internal::path_sum(dist[u],\
+    \ dist[v], dist[w], dist[w]);\n    }\n\n    std::pair<int, int> subtree_range(int\
+    \ v) const {\n        check_vertex(v);\n        return {tin[v], tout[v]};\n  \
+    \  }\n};\n\n}  // namespace tree\n}  // namespace m1une\n\n\n#line 11 \"graph/tree/virtual_tree.hpp\"\
     \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct VirtualTreeResult\
     \ {\n    std::vector<int> vertex;\n    std::vector<int> parent;\n    std::vector<int>\
     \ parent_edge_count;\n    std::vector<T> parent_cost;\n    std::vector<std::vector<int>>\
@@ -311,7 +329,7 @@ data:
   requiredBy:
   - graph/tree/all.hpp
   - graph/all.hpp
-  timestamp: '2026-12-23 14:15:54+09:00'
+  timestamp: '2026-12-24 01:05:35+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp

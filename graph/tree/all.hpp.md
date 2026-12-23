@@ -1351,7 +1351,7 @@ data:
     \        for_each_path(u, v, [&](int l, int r, bool reversed) {\n            result.push_back({l,\
     \ r, reversed});\n        }, edge);\n        return result;\n    }\n};\n\n}  //\
     \ namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/lca.hpp\"\n\n\
-    \n\n#line 9 \"graph/tree/lca.hpp\"\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\
+    \n\n#line 10 \"graph/tree/lca.hpp\"\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\
     \n\n\n\n#include <bit>\n#line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace\
     \ m1une::ds {\n\ntemplate <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n\
     \    std::vector<unsigned> _mask;\n    std::vector<std::vector<int>> _table;\n\
@@ -1391,7 +1391,7 @@ data:
     \ = better(best, better(row[a + 1], row[b - (1 << k)]));\n        }\n        return\
     \ better(best, within(b * _width, b * _width, r - 1));\n    }\n\n    T prod(int\
     \ l, int r) const { return _values[argmin(l, r)]; }\n};\n\n}  // namespace m1une::ds\n\
-    \n\n#line 13 \"graph/tree/lca.hpp\"\n\nnamespace m1une {\nnamespace tree {\n\n\
+    \n\n#line 14 \"graph/tree/lca.hpp\"\n\nnamespace m1une {\nnamespace tree {\n\n\
     template <class T = int>\nstruct Lca {\n    using cost_type = T;\n    using edge_type\
     \ = m1une::graph::Edge<T>;\n\n    int root;\n    std::vector<int> parent;\n  \
     \  std::vector<int> parent_edge;\n    std::vector<int> depth;\n    std::vector<T>\
@@ -1434,13 +1434,31 @@ data:
     \ int u) const {\n        return is_ancestor(u, v);\n    }\n\n    int lca(int\
     \ u, int v) const {\n        check_vertex(u);\n        check_vertex(v);\n    \
     \    int l = first[u], r = first[v];\n        if (l > r) std::swap(l, r);\n  \
-    \      return euler[_rmq.argmin(l, r + 1)];\n    }\n\n    int dist_edges(int u,\
-    \ int v) const {\n        int w = lca(u, v);\n        return depth[u] + depth[v]\
-    \ - 2 * depth[w];\n    }\n\n    T dist_cost(int u, int v) const {\n        int\
-    \ w = lca(u, v);\n        return internal::path_sum(dist[u], dist[v], dist[w],\
-    \ dist[w]);\n    }\n\n    std::pair<int, int> subtree_range(int v) const {\n \
-    \       check_vertex(v);\n        return {tin[v], tout[v]};\n    }\n};\n\n}  //\
-    \ namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/minimum_inversion_order.hpp\"\
+    \      return euler[_rmq.argmin(l, r + 1)];\n    }\n\n    int lca(int u, int v,\
+    \ int r) const {\n        const int x = lca(u, v);\n        if (!is_ancestor(x,\
+    \ r)) return x;\n        // Two pairwise LCAs coincide. The third is the median\
+    \ of u, v, r.\n        const int y = lca(u, r);\n        return x == y ? lca(v,\
+    \ r) : y;\n    }\n\n    bool is_ancestor(int u, int v, int r) const {\n      \
+    \  return lca(u, v, r) == u;\n    }\n\n    bool in_subtree(int v, int u, int r)\
+    \ const {\n        return is_ancestor(u, v, r);\n    }\n\n    int parent_with_root(int\
+    \ v, int r) const {\n        if (!is_ancestor(v, r)) return parent[v];\n     \
+    \   if (v == r) return -1;\n        // The first minimum is the first return to\
+    \ v after entering r.\n        // Its predecessor is the child of v on the path\
+    \ to r.\n        const int last = first[v] + 2 * (subtree_size[v] - 1);\n    \
+    \    return euler[_rmq.argmin(first[r], last + 1) - 1];\n    }\n\n    int subtree_size_with_root(int\
+    \ v, int r) const {\n        const int p = parent_with_root(v, r);\n        if\
+    \ (p == -1) return int(order.size());\n        if (p == parent[v]) return subtree_size[v];\n\
+    \        return int(order.size()) - subtree_size[p];\n    }\n\n    std::array<std::pair<int,\
+    \ int>, 2> subtree_ranges(int v, int r) const {\n        const int p = parent_with_root(v,\
+    \ r);\n        const int n = int(order.size());\n        if (p == -1) return {std::pair{0,\
+    \ n}, std::pair{n, n}};\n        if (p == parent[v]) return {subtree_range(v),\
+    \ std::pair{n, n}};\n        return {std::pair{0, tin[p]}, std::pair{tout[p],\
+    \ n}};\n    }\n\n    int dist_edges(int u, int v) const {\n        int w = lca(u,\
+    \ v);\n        return depth[u] + depth[v] - 2 * depth[w];\n    }\n\n    T dist_cost(int\
+    \ u, int v) const {\n        int w = lca(u, v);\n        return internal::path_sum(dist[u],\
+    \ dist[v], dist[w], dist[w]);\n    }\n\n    std::pair<int, int> subtree_range(int\
+    \ v) const {\n        check_vertex(v);\n        return {tin[v], tout[v]};\n  \
+    \  }\n};\n\n}  // namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/minimum_inversion_order.hpp\"\
     \n\n\n\n#line 7 \"graph/tree/minimum_inversion_order.hpp\"\n#include <numeric>\n\
     #include <set>\n#line 11 \"graph/tree/minimum_inversion_order.hpp\"\n\n#line 13\
     \ \"graph/tree/minimum_inversion_order.hpp\"\n\nnamespace m1une::tree {\n\nstruct\
@@ -2690,7 +2708,7 @@ data:
   path: graph/tree/all.hpp
   requiredBy:
   - graph/all.hpp
-  timestamp: '2026-12-23 16:23:01+09:00'
+  timestamp: '2026-12-24 01:05:35+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
@@ -2718,13 +2736,16 @@ The bounds assume constant-time operations on values and updates.
 | What do you need? | Structure | Build and space | Query |
 | --- | --- | --- | --- |
 | Parent, depth, ancestor tests or a subtree as one interval | [`EulerTour`](https://m1une.github.io/m1une_library/graph/tree/euler_tour.hpp) | $O(N)$ | $O(1)$ |
-| Lowest common ancestor (LCA) and distances | [`Lca`](https://m1une.github.io/m1une_library/graph/tree/lca.hpp) | $O(N)$ | $O(1)$ |
+| LCA, distances and subtree ranges with a per-query root | [`Lca`](https://m1une.github.io/m1une_library/graph/tree/lca.hpp) | $O(N)$ | $O(1)$ |
 | LCA, `kth_ancestor` or `jump` with linear space | [`HeavyLightDecomposition`](https://m1une.github.io/m1une_library/graph/tree/heavy_light_decomposition.hpp) | $O(N)$ | $O(\log N)$ |
 | Direct access to the binary lifting table `up` | [`RootedTree`](https://m1une.github.io/m1une_library/graph/tree/rooted_tree.hpp) | $O(N\log N)$ | $O(\log N)$ for LCA or jumps |
 
 For subtree queries alone, place each vertex value at `tin[v]` and query
-`subtree_range(v)` with a range data structure. If you also need arbitrary
-paths, heavy-light decomposition (HLD) supports both workloads in one array.
+`subtree_range(v)` with a range data structure. When the root changes to `r`,
+`Lca::subtree_ranges(v, r)` covers the subtree in at most two intervals of
+the same array. Heavy-light decomposition (HLD) supports both subtree and
+path queries. For edge insertions and deletions, see the
+[dynamic forest options](https://m1une.github.io/m1une_library/data-structures.html#tree-queries).
 
 ### Path aggregates
 

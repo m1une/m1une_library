@@ -33,38 +33,38 @@ data:
     links:
     - https://judge.yosupo.jp/problem/lca
   bundledCode: "#line 1 \"verify/graph/tree/lca.test.cpp\"\n#define PROBLEM \"https://judge.yosupo.jp/problem/lca\"\
-    \n\n#line 1 \"graph/tree/lca.hpp\"\n\n\n\n#include <algorithm>\n#include <cassert>\n\
-    #include <limits>\n#include <utility>\n#include <vector>\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\
-    \n\n\n\n#include <bit>\n#line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace\
-    \ m1une::ds {\n\ntemplate <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n\
-    \    std::vector<unsigned> _mask;\n    std::vector<std::vector<int>> _table;\n\
-    \    int _width = 1;\n\n    // Candidates are passed in interval order. Keep the\
-    \ first on ties.\n    int better(int a, int b) const {\n        return _values[b]\
-    \ < _values[a] ? b : a;\n    }\n\n    // The stack at r contains exactly the suffix\
-    \ minima of its block up to r.\n    int within(int base, int l, int r) const {\n\
-    \        return base + std::countr_zero(_mask[r] & (~0u << (l - base)));\n   \
-    \ }\n\n   public:\n    LinearRMQ() = default;\n\n    explicit LinearRMQ(std::vector<T>\
-    \ values) : _values(std::move(values)) {\n        assert(_values.size() <= std::numeric_limits<int>::max());\n\
-    \        if (empty()) return;\n        const int n = size();\n        _width =\
-    \ std::bit_width(unsigned(n));\n        _mask.resize(n);\n        const int blocks\
-    \ = (n - 1) / _width + 1;\n        const int levels = std::bit_width(unsigned(blocks));\n\
-    \        _table.reserve(levels);\n        auto& minima = _table.emplace_back();\n\
-    \        minima.reserve(blocks);\n        for (int base = 0; base < n; ) {\n \
-    \           unsigned stack = 0;\n            int i = base;\n            for (;\
-    \ i < n && i - base < _width; ++i) {\n                while (stack) {\n      \
-    \              const int top = int(std::bit_width(stack)) - 1;\n             \
-    \       if (!(_values[i] < _values[base + top])) break;\n                    stack\
-    \ ^= 1u << top;\n                }\n                stack |= 1u << (i - base);\n\
-    \                _mask[i] = stack;\n            }\n            minima.push_back(base\
-    \ + std::countr_zero(stack));\n            base = i;\n        }\n        // A\
-    \ sparse table over O(n / log n) block minima takes O(n) words.\n        for (int\
-    \ k = 1; k < levels; ++k) {\n            const int half = 1 << (k - 1);\n    \
-    \        const int count = blocks - (1 << k) + 1;\n            const auto& prev\
-    \ = _table[k - 1];\n            auto& row = _table.emplace_back();\n         \
-    \   row.reserve(count);\n            for (int i = 0; i < count; ++i) {\n     \
-    \           row.push_back(better(prev[i], prev[i + half]));\n            }\n \
-    \       }\n    }\n\n    int size() const { return int(_values.size()); }\n   \
-    \ bool empty() const { return _values.empty(); }\n\n    const std::vector<T>&\
+    \n\n#line 1 \"graph/tree/lca.hpp\"\n\n\n\n#include <algorithm>\n#include <array>\n\
+    #include <cassert>\n#include <limits>\n#include <utility>\n#include <vector>\n\
+    \n#line 1 \"ds/range_query/linear_rmq.hpp\"\n\n\n\n#include <bit>\n#line 9 \"\
+    ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\ntemplate <class T>\n\
+    class LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned> _mask;\n\
+    \    std::vector<std::vector<int>> _table;\n    int _width = 1;\n\n    // Candidates\
+    \ are passed in interval order. Keep the first on ties.\n    int better(int a,\
+    \ int b) const {\n        return _values[b] < _values[a] ? b : a;\n    }\n\n \
+    \   // The stack at r contains exactly the suffix minima of its block up to r.\n\
+    \    int within(int base, int l, int r) const {\n        return base + std::countr_zero(_mask[r]\
+    \ & (~0u << (l - base)));\n    }\n\n   public:\n    LinearRMQ() = default;\n\n\
+    \    explicit LinearRMQ(std::vector<T> values) : _values(std::move(values)) {\n\
+    \        assert(_values.size() <= std::numeric_limits<int>::max());\n        if\
+    \ (empty()) return;\n        const int n = size();\n        _width = std::bit_width(unsigned(n));\n\
+    \        _mask.resize(n);\n        const int blocks = (n - 1) / _width + 1;\n\
+    \        const int levels = std::bit_width(unsigned(blocks));\n        _table.reserve(levels);\n\
+    \        auto& minima = _table.emplace_back();\n        minima.reserve(blocks);\n\
+    \        for (int base = 0; base < n; ) {\n            unsigned stack = 0;\n \
+    \           int i = base;\n            for (; i < n && i - base < _width; ++i)\
+    \ {\n                while (stack) {\n                    const int top = int(std::bit_width(stack))\
+    \ - 1;\n                    if (!(_values[i] < _values[base + top])) break;\n\
+    \                    stack ^= 1u << top;\n                }\n                stack\
+    \ |= 1u << (i - base);\n                _mask[i] = stack;\n            }\n   \
+    \         minima.push_back(base + std::countr_zero(stack));\n            base\
+    \ = i;\n        }\n        // A sparse table over O(n / log n) block minima takes\
+    \ O(n) words.\n        for (int k = 1; k < levels; ++k) {\n            const int\
+    \ half = 1 << (k - 1);\n            const int count = blocks - (1 << k) + 1;\n\
+    \            const auto& prev = _table[k - 1];\n            auto& row = _table.emplace_back();\n\
+    \            row.reserve(count);\n            for (int i = 0; i < count; ++i)\
+    \ {\n                row.push_back(better(prev[i], prev[i + half]));\n       \
+    \     }\n        }\n    }\n\n    int size() const { return int(_values.size());\
+    \ }\n    bool empty() const { return _values.empty(); }\n\n    const std::vector<T>&\
     \ values() const { return _values; }\n\n    int argmin(int l, int r) const {\n\
     \        assert(0 <= l && l < r && r <= size());\n        const int a = l / _width,\
     \ b = (r - 1) / _width;\n        if (a == b) return within(a * _width, l, r -\
@@ -74,19 +74,19 @@ data:
     \ = better(best, better(row[a + 1], row[b - (1 << k)]));\n        }\n        return\
     \ better(best, within(b * _width, b * _width, r - 1));\n    }\n\n    T prod(int\
     \ l, int r) const { return _values[argmin(l, r)]; }\n};\n\n}  // namespace m1une::ds\n\
-    \n\n#line 1 \"graph/graph.hpp\"\n\n\n\n#line 5 \"graph/graph.hpp\"\n#include <array>\n\
-    #line 10 \"graph/graph.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\ntemplate\
-    \ <class T = int>\nstruct Edge {\n    using cost_type = T;\n\n    int from;\n\
-    \    int to;\n    T cost;\n    int id;\n    bool alive;\n\n    Edge() : from(-1),\
-    \ to(-1), cost(T()), id(-1), alive(true) {}\n    Edge(int from_, int to_, T cost_\
-    \ = T(1), int id_ = -1, bool alive_ = true)\n        : from(from_), to(to_), cost(cost_),\
-    \ id(id_), alive(alive_) {}\n\n    int other(int v) const {\n        assert(v\
-    \ == from || v == to);\n        return from ^ to ^ v;\n    }\n};\n\ntemplate <class\
-    \ T = int>\nstruct Graph {\n    using edge_type = Edge<T>;\n    using cost_type\
-    \ = T;\n\n   private:\n    struct EdgePositions {\n        std::array<std::pair<int,\
-    \ int>, 2> value{};\n        int size = 0;\n\n        void push_back(std::pair<int,\
-    \ int> position) {\n            assert(size < 2);\n            value[size++] =\
-    \ position;\n        }\n    };\n\n    int _n;\n    int _edge_count;\n    std::vector<std::vector<edge_type>>\
+    \n\n#line 1 \"graph/graph.hpp\"\n\n\n\n#line 10 \"graph/graph.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace graph {\n\ntemplate <class T = int>\nstruct Edge {\n    using\
+    \ cost_type = T;\n\n    int from;\n    int to;\n    T cost;\n    int id;\n   \
+    \ bool alive;\n\n    Edge() : from(-1), to(-1), cost(T()), id(-1), alive(true)\
+    \ {}\n    Edge(int from_, int to_, T cost_ = T(1), int id_ = -1, bool alive_ =\
+    \ true)\n        : from(from_), to(to_), cost(cost_), id(id_), alive(alive_) {}\n\
+    \n    int other(int v) const {\n        assert(v == from || v == to);\n      \
+    \  return from ^ to ^ v;\n    }\n};\n\ntemplate <class T = int>\nstruct Graph\
+    \ {\n    using edge_type = Edge<T>;\n    using cost_type = T;\n\n   private:\n\
+    \    struct EdgePositions {\n        std::array<std::pair<int, int>, 2> value{};\n\
+    \        int size = 0;\n\n        void push_back(std::pair<int, int> position)\
+    \ {\n            assert(size < 2);\n            value[size++] = position;\n  \
+    \      }\n    };\n\n    int _n;\n    int _edge_count;\n    std::vector<std::vector<edge_type>>\
     \ _g;\n    std::vector<EdgePositions> _edge_positions;\n\n   public:\n    Graph()\
     \ : _n(0), _edge_count(0) {}\n    explicit Graph(int n) : _n(n), _edge_count(0),\
     \ _g(n) {\n        assert(0 <= n);\n    }\n\n    int size() const {\n        return\
@@ -151,7 +151,7 @@ data:
     \      assert(std::numeric_limits<T>::lowest() <= sum && sum <= std::numeric_limits<T>::max());\n\
     \        return T(sum);\n    } else {\n        return (first - above_first) +\
     \ (second - above_second);\n    }\n}\n\n}  // namespace m1une::tree::internal\n\
-    \n\n#line 13 \"graph/tree/lca.hpp\"\n\nnamespace m1une {\nnamespace tree {\n\n\
+    \n\n#line 14 \"graph/tree/lca.hpp\"\n\nnamespace m1une {\nnamespace tree {\n\n\
     template <class T = int>\nstruct Lca {\n    using cost_type = T;\n    using edge_type\
     \ = m1une::graph::Edge<T>;\n\n    int root;\n    std::vector<int> parent;\n  \
     \  std::vector<int> parent_edge;\n    std::vector<int> depth;\n    std::vector<T>\
@@ -194,13 +194,31 @@ data:
     \ int u) const {\n        return is_ancestor(u, v);\n    }\n\n    int lca(int\
     \ u, int v) const {\n        check_vertex(u);\n        check_vertex(v);\n    \
     \    int l = first[u], r = first[v];\n        if (l > r) std::swap(l, r);\n  \
-    \      return euler[_rmq.argmin(l, r + 1)];\n    }\n\n    int dist_edges(int u,\
-    \ int v) const {\n        int w = lca(u, v);\n        return depth[u] + depth[v]\
-    \ - 2 * depth[w];\n    }\n\n    T dist_cost(int u, int v) const {\n        int\
-    \ w = lca(u, v);\n        return internal::path_sum(dist[u], dist[v], dist[w],\
-    \ dist[w]);\n    }\n\n    std::pair<int, int> subtree_range(int v) const {\n \
-    \       check_vertex(v);\n        return {tin[v], tout[v]};\n    }\n};\n\n}  //\
-    \ namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/virtual_tree.hpp\"\
+    \      return euler[_rmq.argmin(l, r + 1)];\n    }\n\n    int lca(int u, int v,\
+    \ int r) const {\n        const int x = lca(u, v);\n        if (!is_ancestor(x,\
+    \ r)) return x;\n        // Two pairwise LCAs coincide. The third is the median\
+    \ of u, v, r.\n        const int y = lca(u, r);\n        return x == y ? lca(v,\
+    \ r) : y;\n    }\n\n    bool is_ancestor(int u, int v, int r) const {\n      \
+    \  return lca(u, v, r) == u;\n    }\n\n    bool in_subtree(int v, int u, int r)\
+    \ const {\n        return is_ancestor(u, v, r);\n    }\n\n    int parent_with_root(int\
+    \ v, int r) const {\n        if (!is_ancestor(v, r)) return parent[v];\n     \
+    \   if (v == r) return -1;\n        // The first minimum is the first return to\
+    \ v after entering r.\n        // Its predecessor is the child of v on the path\
+    \ to r.\n        const int last = first[v] + 2 * (subtree_size[v] - 1);\n    \
+    \    return euler[_rmq.argmin(first[r], last + 1) - 1];\n    }\n\n    int subtree_size_with_root(int\
+    \ v, int r) const {\n        const int p = parent_with_root(v, r);\n        if\
+    \ (p == -1) return int(order.size());\n        if (p == parent[v]) return subtree_size[v];\n\
+    \        return int(order.size()) - subtree_size[p];\n    }\n\n    std::array<std::pair<int,\
+    \ int>, 2> subtree_ranges(int v, int r) const {\n        const int p = parent_with_root(v,\
+    \ r);\n        const int n = int(order.size());\n        if (p == -1) return {std::pair{0,\
+    \ n}, std::pair{n, n}};\n        if (p == parent[v]) return {subtree_range(v),\
+    \ std::pair{n, n}};\n        return {std::pair{0, tin[p]}, std::pair{tout[p],\
+    \ n}};\n    }\n\n    int dist_edges(int u, int v) const {\n        int w = lca(u,\
+    \ v);\n        return depth[u] + depth[v] - 2 * depth[w];\n    }\n\n    T dist_cost(int\
+    \ u, int v) const {\n        int w = lca(u, v);\n        return internal::path_sum(dist[u],\
+    \ dist[v], dist[w], dist[w]);\n    }\n\n    std::pair<int, int> subtree_range(int\
+    \ v) const {\n        check_vertex(v);\n        return {tin[v], tout[v]};\n  \
+    \  }\n};\n\n}  // namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/virtual_tree.hpp\"\
     \n\n\n\n#line 8 \"graph/tree/virtual_tree.hpp\"\n\n#line 11 \"graph/tree/virtual_tree.hpp\"\
     \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct VirtualTreeResult\
     \ {\n    std::vector<int> vertex;\n    std::vector<int> parent;\n    std::vector<int>\
@@ -500,18 +518,41 @@ data:
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
     \ m1une\n\n\n#line 6 \"verify/graph/tree/lca.test.cpp\"\n\n#line 8 \"verify/graph/tree/lca.test.cpp\"\
     \n#include <random>\n#line 10 \"verify/graph/tree/lca.test.cpp\"\n\nusing m1une::tree::Lca;\n\
-    \nvoid check() {\n    std::mt19937 rng(42);\n    Lca<> index;\n    assert(index.empty());\n\
+    \nvoid check_reroot(const m1une::graph::Graph<>& g, const Lca<>& index) {\n  \
+    \  const int n = int(index.order.size());\n    for (int r : index.order) {\n \
+    \       std::vector<int> parent(g.size(), -1), depth(g.size()), size(g.size(),\
+    \ 1);\n        std::vector<int> queue = {r};\n        for (int i = 0; i < int(queue.size());\
+    \ ++i) {\n            int v = queue[i];\n            for (const auto& e : g[v])\
+    \ {\n                if (!e.alive || e.to == parent[v]) continue;\n          \
+    \      parent[e.to] = v;\n                depth[e.to] = depth[v] + 1;\n      \
+    \          queue.push_back(e.to);\n            }\n        }\n        assert(int(queue.size())\
+    \ == n);\n        for (int i = n - 1; i > 0; --i) size[parent[queue[i]]] += size[queue[i]];\n\
+    \        for (int v : queue) {\n            assert(index.parent_with_root(v, r)\
+    \ == parent[v]);\n            assert(index.subtree_size_with_root(v, r) == size[v]);\n\
+    \            const auto [left, right] = index.subtree_ranges(v, r);\n        \
+    \    const auto [l1, r1] = left;\n            const auto [l2, r2] = right;\n \
+    \           assert(0 <= l1 && l1 <= r1 && r1 <= l2 && l2 <= r2 && r2 <= n);\n\
+    \            assert(r1 - l1 + r2 - l2 == size[v]);\n            for (int u : queue)\
+    \ {\n                int a = u, b = v;\n                while (a != b) {\n   \
+    \                 if (depth[a] >= depth[b]) a = parent[a];\n                 \
+    \   else b = parent[b];\n                }\n                assert(index.lca(u,\
+    \ v, r) == a);\n                assert(index.is_ancestor(v, u, r) == (a == v));\n\
+    \                assert(index.in_subtree(u, v, r) == (a == v));\n            \
+    \    const int t = index.tin[u];\n                assert(((l1 <= t && t < r1)\
+    \ || (l2 <= t && t < r2)) == (a == v));\n            }\n        }\n    }\n}\n\n\
+    void check() {\n    std::mt19937 rng(42);\n    Lca<> index;\n    assert(index.empty());\n\
     \    for (int n = 1; n <= 50; ++n) {\n        m1une::graph::Graph<> g(n);\n  \
     \      for (int i = 1; i < n; ++i) g.add_edge(i, rng() % i, int(rng() % 31) -\
     \ 15);\n        int root = rng() % n;\n        index.build(g, root);\n       \
-    \ std::vector<int> parent(n, -1), cost(n), depth(n), queue = {root};\n       \
-    \ for (int i = 0; i < n; ++i) {\n            int v = queue[i];\n            for\
-    \ (const auto& edge : g[v]) {\n                if (edge.to == parent[v]) continue;\n\
-    \                parent[edge.to] = v;\n                cost[edge.to] = cost[v]\
-    \ + edge.cost;\n                depth[edge.to] = depth[v] + 1;\n             \
-    \   queue.push_back(edge.to);\n            }\n        }\n        assert(index.parent\
-    \ == parent && index.dist == cost);\n        std::vector<int> keys;\n        std::vector<bool>\
-    \ is_key(n), keep(n);\n        for (int i = 0; i < n; ++i) {\n            keys.push_back(rng()\
+    \ if (n <= 18) check_reroot(g, index);\n        std::vector<int> parent(n, -1),\
+    \ cost(n), depth(n), queue = {root};\n        for (int i = 0; i < n; ++i) {\n\
+    \            int v = queue[i];\n            for (const auto& edge : g[v]) {\n\
+    \                if (edge.to == parent[v]) continue;\n                parent[edge.to]\
+    \ = v;\n                cost[edge.to] = cost[v] + edge.cost;\n               \
+    \ depth[edge.to] = depth[v] + 1;\n                queue.push_back(edge.to);\n\
+    \            }\n        }\n        assert(index.parent == parent && index.dist\
+    \ == cost);\n        std::vector<int> keys;\n        std::vector<bool> is_key(n),\
+    \ keep(n);\n        for (int i = 0; i < n; ++i) {\n            keys.push_back(rng()\
     \ % n);\n            is_key[keys.back()] = true;\n        }\n        for (int\
     \ u = 0; u < n; ++u) {\n            for (int v = 0; v < n; ++v) {\n          \
     \      int a = u, b = v;\n                while (a != b) {\n                 \
@@ -532,29 +573,56 @@ data:
     \ tree.parent[i] < i);\n                assert(tree.vertex[tree.parent[i]] ==\
     \ p);\n                assert(tree.parent_cost[i] == cost[v] - cost[p]);\n   \
     \             assert(tree.parent_edge_count[i] == depth[v] - depth[p]);\n    \
-    \        }\n        }\n    }\n    index.build(m1une::graph::Graph<>(0));\n   \
-    \ assert(index.empty() && index.root == -1 && index.euler.empty());\n}\n\nint\
-    \ main() {\n    check();\n    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput\
+    \        }\n        }\n    }\n    for (bool star : {false, true}) {\n        m1une::graph::Graph<>\
+    \ g(32);\n        for (int i = 1; i < 31; ++i) g.add_edge(star ? 0 : i - 1, i);\n\
+    \        g.erase_edge(g.add_edge(0, 31));\n        index.build(g, 0);\n      \
+    \  check_reroot(g, index);\n    }\n    index.build(m1une::graph::Graph<>(0));\n\
+    \    assert(index.empty() && index.root == -1 && index.euler.empty());\n}\n\n\
+    int main() {\n    check();\n    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput\
     \ output;\n    int n, q;\n    if (!input.read(n, q)) return 0;\n    m1une::graph::Graph<>\
     \ g(n);\n    for (int i = 1; i < n; ++i) {\n        int p;\n        input >> p;\n\
-    \        g.add_edge(p, i);\n    }\n    Lca index(g);\n    while (q--) {\n    \
-    \    int u, v;\n        input >> u >> v;\n        output.println(index.lca(u,\
-    \ v));\n    }\n}\n"
+    \        g.add_edge(p, i);\n    }\n    // Library Checker roots the tree at 0.\
+    \ Preprocess at another vertex.\n    Lca index(g, n - 1);\n    while (q--) {\n\
+    \        int u, v;\n        input >> u >> v;\n        output.println(index.lca(u,\
+    \ v, 0));\n    }\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/lca\"\n\n#include \"../../../graph/tree/lca.hpp\"\
     \n#include \"../../../graph/tree/virtual_tree.hpp\"\n#include \"../../../utilities/fast_io.hpp\"\
     \n\n#include <cassert>\n#include <random>\n#include <vector>\n\nusing m1une::tree::Lca;\n\
-    \nvoid check() {\n    std::mt19937 rng(42);\n    Lca<> index;\n    assert(index.empty());\n\
+    \nvoid check_reroot(const m1une::graph::Graph<>& g, const Lca<>& index) {\n  \
+    \  const int n = int(index.order.size());\n    for (int r : index.order) {\n \
+    \       std::vector<int> parent(g.size(), -1), depth(g.size()), size(g.size(),\
+    \ 1);\n        std::vector<int> queue = {r};\n        for (int i = 0; i < int(queue.size());\
+    \ ++i) {\n            int v = queue[i];\n            for (const auto& e : g[v])\
+    \ {\n                if (!e.alive || e.to == parent[v]) continue;\n          \
+    \      parent[e.to] = v;\n                depth[e.to] = depth[v] + 1;\n      \
+    \          queue.push_back(e.to);\n            }\n        }\n        assert(int(queue.size())\
+    \ == n);\n        for (int i = n - 1; i > 0; --i) size[parent[queue[i]]] += size[queue[i]];\n\
+    \        for (int v : queue) {\n            assert(index.parent_with_root(v, r)\
+    \ == parent[v]);\n            assert(index.subtree_size_with_root(v, r) == size[v]);\n\
+    \            const auto [left, right] = index.subtree_ranges(v, r);\n        \
+    \    const auto [l1, r1] = left;\n            const auto [l2, r2] = right;\n \
+    \           assert(0 <= l1 && l1 <= r1 && r1 <= l2 && l2 <= r2 && r2 <= n);\n\
+    \            assert(r1 - l1 + r2 - l2 == size[v]);\n            for (int u : queue)\
+    \ {\n                int a = u, b = v;\n                while (a != b) {\n   \
+    \                 if (depth[a] >= depth[b]) a = parent[a];\n                 \
+    \   else b = parent[b];\n                }\n                assert(index.lca(u,\
+    \ v, r) == a);\n                assert(index.is_ancestor(v, u, r) == (a == v));\n\
+    \                assert(index.in_subtree(u, v, r) == (a == v));\n            \
+    \    const int t = index.tin[u];\n                assert(((l1 <= t && t < r1)\
+    \ || (l2 <= t && t < r2)) == (a == v));\n            }\n        }\n    }\n}\n\n\
+    void check() {\n    std::mt19937 rng(42);\n    Lca<> index;\n    assert(index.empty());\n\
     \    for (int n = 1; n <= 50; ++n) {\n        m1une::graph::Graph<> g(n);\n  \
     \      for (int i = 1; i < n; ++i) g.add_edge(i, rng() % i, int(rng() % 31) -\
     \ 15);\n        int root = rng() % n;\n        index.build(g, root);\n       \
-    \ std::vector<int> parent(n, -1), cost(n), depth(n), queue = {root};\n       \
-    \ for (int i = 0; i < n; ++i) {\n            int v = queue[i];\n            for\
-    \ (const auto& edge : g[v]) {\n                if (edge.to == parent[v]) continue;\n\
-    \                parent[edge.to] = v;\n                cost[edge.to] = cost[v]\
-    \ + edge.cost;\n                depth[edge.to] = depth[v] + 1;\n             \
-    \   queue.push_back(edge.to);\n            }\n        }\n        assert(index.parent\
-    \ == parent && index.dist == cost);\n        std::vector<int> keys;\n        std::vector<bool>\
-    \ is_key(n), keep(n);\n        for (int i = 0; i < n; ++i) {\n            keys.push_back(rng()\
+    \ if (n <= 18) check_reroot(g, index);\n        std::vector<int> parent(n, -1),\
+    \ cost(n), depth(n), queue = {root};\n        for (int i = 0; i < n; ++i) {\n\
+    \            int v = queue[i];\n            for (const auto& edge : g[v]) {\n\
+    \                if (edge.to == parent[v]) continue;\n                parent[edge.to]\
+    \ = v;\n                cost[edge.to] = cost[v] + edge.cost;\n               \
+    \ depth[edge.to] = depth[v] + 1;\n                queue.push_back(edge.to);\n\
+    \            }\n        }\n        assert(index.parent == parent && index.dist\
+    \ == cost);\n        std::vector<int> keys;\n        std::vector<bool> is_key(n),\
+    \ keep(n);\n        for (int i = 0; i < n; ++i) {\n            keys.push_back(rng()\
     \ % n);\n            is_key[keys.back()] = true;\n        }\n        for (int\
     \ u = 0; u < n; ++u) {\n            for (int v = 0; v < n; ++v) {\n          \
     \      int a = u, b = v;\n                while (a != b) {\n                 \
@@ -575,14 +643,18 @@ data:
     \ tree.parent[i] < i);\n                assert(tree.vertex[tree.parent[i]] ==\
     \ p);\n                assert(tree.parent_cost[i] == cost[v] - cost[p]);\n   \
     \             assert(tree.parent_edge_count[i] == depth[v] - depth[p]);\n    \
-    \        }\n        }\n    }\n    index.build(m1une::graph::Graph<>(0));\n   \
-    \ assert(index.empty() && index.root == -1 && index.euler.empty());\n}\n\nint\
-    \ main() {\n    check();\n    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput\
+    \        }\n        }\n    }\n    for (bool star : {false, true}) {\n        m1une::graph::Graph<>\
+    \ g(32);\n        for (int i = 1; i < 31; ++i) g.add_edge(star ? 0 : i - 1, i);\n\
+    \        g.erase_edge(g.add_edge(0, 31));\n        index.build(g, 0);\n      \
+    \  check_reroot(g, index);\n    }\n    index.build(m1une::graph::Graph<>(0));\n\
+    \    assert(index.empty() && index.root == -1 && index.euler.empty());\n}\n\n\
+    int main() {\n    check();\n    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput\
     \ output;\n    int n, q;\n    if (!input.read(n, q)) return 0;\n    m1une::graph::Graph<>\
     \ g(n);\n    for (int i = 1; i < n; ++i) {\n        int p;\n        input >> p;\n\
-    \        g.add_edge(p, i);\n    }\n    Lca index(g);\n    while (q--) {\n    \
-    \    int u, v;\n        input >> u >> v;\n        output.println(index.lca(u,\
-    \ v));\n    }\n}\n"
+    \        g.add_edge(p, i);\n    }\n    // Library Checker roots the tree at 0.\
+    \ Preprocess at another vertex.\n    Lca index(g, n - 1);\n    while (q--) {\n\
+    \        int u, v;\n        input >> u >> v;\n        output.println(index.lca(u,\
+    \ v, 0));\n    }\n}\n"
   dependsOn:
   - graph/tree/lca.hpp
   - ds/range_query/linear_rmq.hpp
@@ -594,7 +666,7 @@ data:
   isVerificationFile: true
   path: verify/graph/tree/lca.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 14:15:54+09:00'
+  timestamp: '2026-12-24 01:05:35+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/tree/lca.test.cpp
