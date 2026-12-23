@@ -30,6 +30,7 @@ where direction should not matter.
 | [`graph/complement_connected_components.hpp`](https://m1une.github.io/m1une_library/graph/complement_connected_components.hpp) | Direction ignored | Connected components of the complement without constructing its edges. |
 | [`graph/incremental_minimum_spanning_forest.hpp`](https://m1une.github.io/m1une_library/graph/incremental_minimum_spanning_forest.hpp) | Undirected only | Maintains a minimum spanning forest under edge insertions. |
 | [`graph/kruskal.hpp`](https://m1une.github.io/m1une_library/graph/kruskal.hpp) | Undirected only | Minimum spanning forest. |
+| [`graph/kruskal_reconstruction_tree.hpp`](https://m1une.github.io/m1une_library/graph/kruskal_reconstruction_tree.hpp) | Undirected only | First connection weights and component intervals at a threshold. |
 | [`graph/matrix_tree_theorem.hpp`](https://m1une.github.io/m1une_library/graph/matrix_tree_theorem.hpp) | Undirected or directed | Counts weighted spanning trees with a Laplacian cofactor. |
 | [`graph/bipartite.hpp`](https://m1une.github.io/m1une_library/graph/bipartite.hpp) | Direction ignored / explicit bipartite sides | Two-colorability, maximum matching, minimum vertex cover, maximum independent set, and minimum edge cover. |
 | [`graph/general_matching.hpp`](https://m1une.github.io/m1une_library/graph/general_matching.hpp) | Undirected only | Maximum-cardinality matching and minimum edge cover in general undirected graphs. |

@@ -1,6 +1,7 @@
 #ifndef M1UNE_SEGTREE_HPP
 #define M1UNE_SEGTREE_HPP 1
 
+#include <algorithm>
 #include <bit>
 #include <cassert>
 #include <concepts>
@@ -25,6 +26,38 @@ struct Segtree {
 
     void update(int k) {
         _d[k] = Monoid::op(_d[2 * k], _d[2 * k + 1]);
+    }
+
+    // Visit the maximal aligned blocks inside [l, r) from the chosen end.
+    // Only the first failing block needs a descent.
+    template <bool Reverse, class F>
+    int bounded_search(int l, int r, F f) const {
+        assert(0 <= l && l <= r && r <= _n);
+        T product = Monoid::id();
+        assert(f(product));
+        auto accept = [&](int node) {
+            T next = Reverse ? Monoid::op(_d[node], product) : Monoid::op(product, _d[node]);
+            if (!f(next)) return false;
+            product = std::move(next);
+            return true;
+        };
+        l += _size;
+        r += _size;
+        while (l < r) {
+            const unsigned end = Reverse ? r : l;
+            const int height = std::min(std::countr_zero(end), int(std::bit_width(unsigned(r - l))) - 1);
+            int node = int(end >> height) - int(Reverse);
+            if (!accept(node)) {
+                while (node < _size) {
+                    node = node * 2 + int(Reverse);
+                    if (accept(node)) node += Reverse ? -1 : 1;
+                }
+                return node - _size + int(Reverse);
+            }
+            if constexpr (Reverse) r -= 1 << height;
+            else l += 1 << height;
+        }
+        return l - _size;
     }
 
    public:
@@ -137,6 +170,17 @@ struct Segtree {
         res.reserve(r - l);
         for (int i = l; i < r; i++) res.push_back(_d[_size + i]);
         return res;
+    }
+
+    // These overloads never call f on a product outside [l, r).
+    template <class F>
+    int max_right(int l, int r, F f) const {
+        return bounded_search<false>(l, r, std::move(f));
+    }
+
+    template <class F>
+    int min_left(int l, int r, F f) const {
+        return bounded_search<true>(l, r, std::move(f));
     }
 
     // Finds the largest `r` such that `f(prod(l, r))` is true.

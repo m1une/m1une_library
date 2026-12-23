@@ -2,12 +2,17 @@
 #define M1UNE_ALGO_DP_SUBSET_SUM_HPP 1
 
 #include <algorithm>
+#include <bit>
 #include <cassert>
+#include <concepts>
 #include <cstddef>
 #include <limits>
 #include <optional>
+#include <type_traits>
 #include <utility>
 #include <vector>
+
+#include "../../utilities/detail/bit_shift.hpp"
 
 namespace m1une::algo {
 
@@ -94,6 +99,67 @@ class SubsetSum {
         return indices;
     }
 };
+
+// Bounded target, still 0/1 items. Store two integers per sum and no input copy.
+class BoundedSubsetSum {
+    int _n;
+    std::vector<int> _first, _previous;
+
+   public:
+    template <std::integral T = int>
+    BoundedSubsetSum(const std::vector<T>& weights, int limit) {
+        assert(limit >= 0 && weights.size() <= std::numeric_limits<int>::max());
+        _n = int(weights.size());
+        _first.assign(std::size_t(limit) + 1, -1);
+        _previous.resize(_first.size());
+        _first[0] = 0;
+        using Word = unsigned long long;
+        constexpr int width = std::numeric_limits<Word>::digits;
+        std::vector<Word> bits(limit / width + 1);
+        bits[0] = 1;
+        // Padding cannot shift back into the domain. Mark it as already seen.
+        const int used = int(_first.size() % width);
+        if (used) bits.back() |= ~Word(0) << used;
+        for (int i = 0; i < _n; ++i) {
+            assert(weights[i] >= 0);
+            if (!weights[i] || weights[i] > static_cast<std::common_type_t<T, int>>(limit)) continue;
+            const int w = int(weights[i]);
+            utilities::detail::shift_left_blocks<true>(bits, w, [&](std::size_t block, Word fresh) {
+                while (fresh) {
+                    const int s = int(block * width + std::countr_zero(fresh));
+                    _first[s] = i + 1;
+                    _previous[s] = s - w;
+                    fresh &= fresh - 1;
+                }
+            });
+        }
+    }
+
+    int size() const { return _n; }
+    int limit() const { return int(_first.size() - 1); }
+    const std::vector<int>& first_prefixes() const { return _first; }
+    int first_prefix(int sum) const {
+        return 0 <= sum && sum <= limit() ? _first[sum] : -1;
+    }
+    bool reachable(int sum) const { return first_prefix(sum) != -1; }
+    bool reachable_prefix(int length, int sum) const {
+        assert(0 <= length && length <= size());
+        const int first = first_prefix(sum);
+        return first != -1 && first <= length;
+    }
+    std::optional<std::vector<int>> restore(int sum) const {
+        if (!reachable(sum)) return std::nullopt;
+        std::vector<int> indices;
+        for (; sum > 0; sum = _previous[sum]) indices.push_back(_first[sum] - 1);
+        std::reverse(indices.begin(), indices.end());
+        return indices;
+    }
+};
+
+template <std::integral T = int>
+BoundedSubsetSum subset_sum_with_restore(const std::vector<T>& weights, int limit) {
+    return BoundedSubsetSum(weights, limit);
+}
 
 }  // namespace m1une::algo
 

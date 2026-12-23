@@ -143,17 +143,17 @@ class Bernoulli {
         int degree = int(coefficients.size()) - 1;
         assert(degree <= maximum());
 
+        // k! [x^k] Q = sum_{j >= k-1} j! P_j B_{j+1-k} / (j+1-k)!.
+        // Reverse the coefficient array to turn this correlation into a product.
+        std::vector<Mint> scaled(degree + 1), kernel(degree + 1);
+        for (int i = 0; i <= degree; ++i) {
+            scaled[degree - i] = coefficients[i] * combinations_.factorial(i);
+            kernel[i] = numbers_[i] * combinations_.inverse_factorial(i);
+        }
+        const auto product = fps::convolution(scaled, kernel);
         std::vector<Mint> result(degree + 2);
-        for (int source_degree = 0;
-             source_degree <= degree;
-             ++source_degree) {
-            Mint inverse = combinations_.inverse(source_degree + 1);
-            for (int index = 0; index <= source_degree; ++index) {
-                result[source_degree + 1 - index] +=
-                    coefficients[source_degree] *
-                    combinations_.binom(source_degree + 1, index) *
-                    numbers_[index] * inverse;
-            }
+        for (int k = 1; k <= degree + 1; ++k) {
+            result[k] = product[degree + 1 - k] * combinations_.inverse_factorial(k);
         }
         return result;
     }

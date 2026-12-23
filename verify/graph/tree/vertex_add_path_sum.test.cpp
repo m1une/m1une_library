@@ -50,6 +50,10 @@ void check_paths() {
     m1une::graph::Graph<> g(3);
     g.add_edge(0, 1);
     g.add_edge(0, 2);
+    m1une::tree::TreePathProduct<Add> prod(g, {2, 4, 6});
+    auto fits = [](ll s) { return s <= 6; };
+    assert(prod.max_prefix(1, 2, fits) == 2 && prod.first_false(1, 2, fits) == 2);
+    assert(prod.max_prefix(2, 1, fits) == 1 && prod.first_false(2, 1, fits) == 0);
     TreePathSum<ll> tree(g, {LLONG_MAX, 1, LLONG_MIN});
     assert(tree.sum(1, 2) == 0 && tree.sum(1, 1) == 1);
     tree.set(2, LLONG_MAX);

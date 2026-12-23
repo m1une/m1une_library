@@ -12,7 +12,7 @@ The public namespace is `m1une::algo`.
 
 | Header | Contents |
 | --- | --- |
-| [`algo/sequence/lis.hpp`](https://m1une.github.io/m1une_library/algo/sequence/lis.hpp) | Longest increasing subsequence indices. |
+| [`algo/sequence/lis.hpp`](https://m1une.github.io/m1une_library/algo/sequence/lis.hpp) | LIS indices, ending and starting lengths, mandatory positions and weighted LIS. |
 | [`algo/sequence/inversion_count.hpp`](https://m1une.github.io/m1une_library/algo/sequence/inversion_count.hpp) | Inversion count by merge sort. |
 | [`algo/sequence/merge_intervals.hpp`](https://m1une.github.io/m1une_library/algo/sequence/merge_intervals.hpp) | Union of half-open intervals. |
 | [`algo/sequence/mex.hpp`](https://m1une.github.io/m1une_library/algo/sequence/mex.hpp) | Smallest nonnegative integer missing from a sequence. |

@@ -20,6 +20,7 @@
 #include "grid.hpp"
 #include "incremental_minimum_spanning_forest.hpp"
 #include "kruskal.hpp"
+#include "kruskal_reconstruction_tree.hpp"
 #include "lowlink.hpp"
 #include "maximum_clique.hpp"
 #include "matrix_tree_theorem.hpp"

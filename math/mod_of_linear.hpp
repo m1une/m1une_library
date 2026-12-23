@@ -5,6 +5,7 @@
 #include <cassert>
 #include <cstdint>
 
+#include "generalized_floor_sum.hpp"
 #include "number_theory.hpp"
 
 namespace m1une::math {
@@ -122,6 +123,44 @@ inline long long kth_smallest_mod_of_linear(long long n, long long m, long long 
         else lo = mid + 1;
     }
     return lo;
+}
+
+// Sum residues in the value interval [l, r), with multiplicity.
+inline __int128_t range_sum_mod_of_linear(long long n, long long m, long long a, long long b,
+                                          long long l, long long r) {
+    assert(n >= 0 && m > 0 && 0 <= l && l <= r && r <= m);
+    if (!n || l == r) return 0;
+    if (l == 0 && r == m) return sum_of_mod_of_linear(n, m, a, b);
+    a = internal::safe_mod(a, m);
+    b = internal::safe_mod(b, m);
+    // Write ai+b = mq+y. The two floors differ only for l <= y < r,
+    // where they are q and q-1. The difference of their squares is 2q-1.
+    using U = __uint128_t;
+    const auto left = generalized_floor_sum_table<U, 1, 2>(n, m, a, b - l);
+    const auto right = generalized_floor_sum_table<U, 1, 2>(n, m, a, b - r);
+    const U count = left[0][1] - right[0][1];
+    const U indices = left[1][1] - right[1][1];
+    // Take differences modulo 2^128 before dividing. Since 0 <= q <= i,
+    // twice the selected quotient sum fits exactly, even if the moments wrap.
+    const U quotients = (left[0][2] - right[0][2] + count) / 2;
+    return __int128_t(a * indices + b * count - m * quotients);
+}
+
+inline __int128_t sum_k_smallest_mod_of_linear(long long n, long long m, long long a,
+                                               long long b, long long k) {
+    assert(m > 0 && 0 <= k && k <= n);
+    if (!k) return 0;
+    if (k == n) return sum_of_mod_of_linear(n, m, a, b);
+    const long long x = kth_smallest_mod_of_linear(n, m, a, b, k - 1);
+    const long long below = count_mod_of_linear(n, m, a, b, 0, x);
+    return range_sum_mod_of_linear(n, m, a, b, 0, x) + __int128_t(x) * (k - below);
+}
+
+inline __int128_t sum_k_largest_mod_of_linear(long long n, long long m, long long a,
+                                              long long b, long long k) {
+    assert(m > 0 && 0 <= k && k <= n);
+    if (!k) return 0;
+    return sum_of_mod_of_linear(n, m, a, b) - sum_k_smallest_mod_of_linear(n, m, a, b, n - k);
 }
 
 }  // namespace m1une::math

@@ -58,4 +58,4 @@ see the [Monge guide](https://m1une.github.io/m1une_library/convex/monge/all.hpp
 | --- | --- |
 | [`algo/dp/knapsack.hpp`](https://m1une.github.io/m1une_library/algo/dp/knapsack.hpp) | Bitset subset sum up to a limit and knapsack DP routines. |
 | [`algo/dp/knuth_optimization.hpp`](https://m1une.github.io/m1une_library/algo/dp/knuth_optimization.hpp) | Interval DP with monotone optimal splits, including optimal BST / adjacent merging. |
-| [`algo/dp/subset_sum.hpp`](https://m1une.github.io/m1une_library/algo/dp/subset_sum.hpp) | Subset sum reachability for every prefix and recovery of a subset. |
+| [`algo/dp/subset_sum.hpp`](https://m1une.github.io/m1une_library/algo/dp/subset_sum.hpp) | Prefix reachability and recovery for all sums or a bounded target. |

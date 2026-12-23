@@ -14,7 +14,7 @@ using ll = long long;
 
 void check(int n, ll m, ll a, ll b, ll l, ll r) {
     std::vector<ll> values;
-    __int128_t sum = 0;
+    __int128_t sum = 0, selected = 0;
     int count = 0, first = -1, last = -1;
     for (int i = 0; i < n; ++i) {
         ll x = (__int128_t(i) * a + b) % m;
@@ -23,14 +23,18 @@ void check(int n, ll m, ll a, ll b, ll l, ll r) {
         sum += x;
         if (l <= x && x < r) {
             ++count;
+            selected += x;
             if (first == -1) first = i;
             last = i;
         }
     }
     assert(sum_of_mod_of_linear(n, m, a, b) == sum);
+    assert(range_sum_mod_of_linear(n, m, a, b, l, r) == selected);
     assert(count_mod_of_linear(n, m, a, b, l, r) == count);
     assert(first_mod_of_linear(n, m, a, b, l, r) == first);
     assert(last_mod_of_linear(n, m, a, b, l, r) == last);
+    assert(sum_k_smallest_mod_of_linear(n, m, a, b, 0) == 0);
+    assert(sum_k_largest_mod_of_linear(n, m, a, b, n) == sum);
     if (!n) return;
     auto lo = std::min_element(values.begin(), values.end());
     auto hi = std::max_element(values.begin(), values.end());
@@ -39,7 +43,13 @@ void check(int n, ll m, ll a, ll b, ll l, ll r) {
     assert(argmin_of_mod_of_linear(n, m, a, b) == lo - values.begin());
     assert(argmax_of_mod_of_linear(n, m, a, b) == hi - values.begin());
     std::sort(values.begin(), values.end());
+    __int128_t prefix = 0;
     for (int k = 0; k < n; ++k) {
+        prefix += values[k];
+        if ((l == 0 && r == m) || k == n / 2) {
+            assert(sum_k_smallest_mod_of_linear(n, m, a, b, k + 1) == prefix);
+            assert(sum_k_largest_mod_of_linear(n, m, a, b, n - k - 1) == sum - prefix);
+        }
         assert(kth_smallest_mod_of_linear(n, m, a, b, k) == values[k]);
     }
 }
@@ -67,6 +77,10 @@ void test_mod_of_linear() {
     check(30, m - 1, LLONG_MIN, LLONG_MAX, 1, m - 2);
     // One full descending period. The unreduced arithmetic sum exceeds 128 bits.
     assert(sum_of_mod_of_linear(m, m, -1, -1) == __int128_t(m) * (m - 1) / 2);
+    const ll k = m / 2;
+    assert(range_sum_mod_of_linear(m, m, -1, -1, k, m) == __int128_t(m - k) * (m - 1 + __int128_t(k)) / 2);
+    assert(sum_k_smallest_mod_of_linear(m, m, -1, -1, k) == __int128_t(k) * (k - 1) / 2);
+    assert(sum_k_largest_mod_of_linear(m, m, 0, -1, k) == __int128_t(k) * (m - 1));
     assert(argmin_of_mod_of_linear(m, m, -1, -1) == m - 1);
     assert(first_mod_of_linear(m, m, -1, -1, 0, 2) == m - 2);
     assert(last_mod_of_linear(m, m, -1, -1, 0, 2) == m - 1);

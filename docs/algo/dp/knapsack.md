@@ -13,6 +13,8 @@ capacity, or value depending on the function.
 
 For prefix reachability or recovering a subset when the total weight is
 manageable, use [`SubsetSum`](https://m1une.github.io/m1une_library/algo/dp/subset_sum.hpp).
+For recovery with a small target limit and large weights, use
+[`subset_sum_with_restore`](https://m1une.github.io/m1une_library/algo/dp/subset_sum.hpp#bounded-targets).
 For a small number of items and a large sum limit, see
 [Choosing a subset sum algorithm](https://m1une.github.io/m1une_library/algo/sequence/subset_sum.hpp#choosing-a-subset-sum-algorithm).
 

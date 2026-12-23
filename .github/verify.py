@@ -9,6 +9,9 @@ import sys
 import tempfile
 
 
+# A shared header can invalidate every test. Leave time after a full run
+# for saving partial results and publishing the documentation.
+VERIFY_TIMEOUT = 4 * 60 * 60
 TIMESTAMPS = Path(".verify-helper/timestamps.remote.json")
 CONFIG = ".verify-helper/config.toml"
 WORKFLOW = (".github/workflows/verify.yml", ".github/verify.py")
@@ -169,9 +172,15 @@ def main():
         env.pop("GITHUB_TOKEN", None)
         if token:
             env["YUKICODER_TOKEN"] = token
-        status = subprocess.run(["oj-verify", "run", "-j", "2", "--timeout", "7200"], env=env)
+        status = subprocess.run(
+            ["oj-verify", "run", "-j", "2", "--timeout", str(VERIFY_TIMEOUT)], env=env
+        )
         results = json.loads(TIMESTAMPS.read_text())
         complete = status.returncode == 0 and results.keys() == expected
+        # oj-verify can report success after reaching its time budget.
+        if status.returncode == 0 and expected - results.keys():
+            print(f"oj-verify stopped with {len(expected - results.keys())} targets remaining "
+                  f"(time budget {VERIFY_TIMEOUT}s). Completed checks will be cached.")
 
     # oj-verify also records individual successes on failure or timeout.
     state = dict(commit=git("rev-parse", "HEAD"), timestamps=results, complete=complete)

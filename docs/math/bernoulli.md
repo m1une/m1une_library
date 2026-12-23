@@ -118,6 +118,14 @@ Q(0)=0,
 Q(n)=\sum_{i=0}^{n-1}P(i).
 $$
 
+For $1\le k\le d+1$, the coefficient of $x^k$ in $Q$ is
+$$
+\frac{1}{k!}\sum_{j=k-1}^d c_j j!\frac{B_{j+1-k}}{(j+1-k)!}.
+$$
+Reversing the scaled input coefficients turns all these sums into a single
+[convolution](https://m1une.github.io/m1une_library/math/fps/convolution.hpp).
+Empty input yields the single coefficient zero.
+
 `polynomial_sum(coefficients, left, right)` evaluates
 $Q(\text{right})-Q(\text{left})$ directly.
 
@@ -144,8 +152,8 @@ invertible.
 | `power_sum(n, degree)` | $\sum_{i=0}^{n-1}i^d$. | $O(d)$ time and memory |
 | `power_sum(left, right, degree)` | $\sum_{i=\text{left}}^{\text{right}-1}i^d$. | $O(d)$ time and memory |
 | `power_sum_polynomial(degree)` | Coefficients of the power-sum polynomial. | $O(d)$ time and memory |
-| `polynomial_prefix_sum(coefficients)` | Coefficients of the discrete integral of a degree-$d$ polynomial. | $O(d^2)$ time, $O(d)$ memory |
-| `polynomial_sum(coefficients, left, right)` | Sum of a polynomial over the half-open integer range. | $O(d^2)$ time, $O(d)$ memory |
+| `std::vector<Mint> polynomial_prefix_sum(const std::vector<Mint>& coefficients) const` | Coefficients of the discrete integral of a degree-$d$ polynomial. | $O(d\log d)$ time, $O(d)$ memory |
+| `Mint polynomial_sum(const std::vector<Mint>& coefficients, Mint left, Mint right) const` | Sum of a polynomial over the half-open integer range. | $O(d\log d)$ time, $O(d)$ memory |
 | `arithmetic_progression_power_sum(start, step, count, degree)` | Sum of `degree`-th powers over an arithmetic progression. | $O(d^2)$ time, $O(d)$ memory |
 
 Here $N=\text{maximum}+1$ and $d=\text{degree}$. Every requested degree, and

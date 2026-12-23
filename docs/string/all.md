@@ -43,6 +43,8 @@ even when matches overlap heavily.
 | Sort suffixes or obtain adjacent longest common prefix (LCP) lengths | [`suffix_array` and `lcp_array`](https://m1une.github.io/m1une_library/string/suffix_array.hpp) | $O(N)$ build for byte strings, $O(N\log N)$ for generic sequences, $O(N)$ space |
 | Compare arbitrary substrings or find their LCP exactly in one fixed text | [`LongestCommonExtension`](https://m1une.github.io/m1une_library/string/longest_common_extension.hpp) | $O(N)$ build for byte strings, $O(N\log N)$ for generic sequences, $O(N)$ space, $O(1)$ per query |
 | Obtain substring hashes or concatenate hashes | [`RollingHash`](https://m1une.github.io/m1une_library/string/rolling_hash.hpp) | $O(N)$ build and space, $O(1)$ per hash, $O(\log N)$ for LCP |
+| Count occurrences of a pattern or find its suffix ranks | [`LongestCommonExtension::equal_range`](https://m1une.github.io/m1une_library/string/longest_common_extension.hpp#pattern-search) | $O(M+\log N)$ per query |
+| Count matches or find the first or $k$-th match in a text interval | [`SubstringSearch`](https://m1une.github.io/m1une_library/string/substring_search.hpp) | $O(N\log N)$ build, $O(M+\log N)$ per query |
 | Append to the text and test whether it contains a pattern | [`SuffixAutomaton`](https://m1une.github.io/m1une_library/string/suffix_automaton.hpp) | Amortized $O(1)$ per append, $O(M)$ per lookup |
 
 Equal hashes can collide. Choose `LongestCommonExtension` when equality or
@@ -88,6 +90,7 @@ three distinct palindromes.
 | [`string/minimum_rotation.hpp`](https://m1une.github.io/m1une_library/string/minimum_rotation.hpp) | Earliest lexicographically minimum cyclic shift in linear time. |
 | [`string/palindrome_lexicographical_order.hpp`](https://m1une.github.io/m1une_library/string/palindrome_lexicographical_order.hpp) | Rank and select distinct palindromic substrings in lexicographic order. |
 | [`string/prefix_substring_lcs.hpp`](https://m1une.github.io/m1une_library/string/prefix_substring_lcs.hpp) | Offline LCS-length queries between prefixes and substrings. |
+| [`string/substring_search.hpp`](https://m1une.github.io/m1une_library/string/substring_search.hpp) | Suffix ranks and occurrence queries in a text interval. |
 | [`string/suffix_automaton.hpp`](https://m1une.github.io/m1une_library/string/suffix_automaton.hpp) | Online suffix automaton for substring queries and occurrence classes. |
 | [`string/suffix_array.hpp`](https://m1une.github.io/m1une_library/string/suffix_array.hpp) | Suffix array and LCP array. |
 | [`string/suffix_tree.hpp`](https://m1une.github.io/m1une_library/string/suffix_tree.hpp) | Ukkonen suffix tree with substring lookup and occurrence counts. |

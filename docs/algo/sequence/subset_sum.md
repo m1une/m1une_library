@@ -23,6 +23,7 @@ bitset helpers only need to track sums through $L$.
 | --- | --- | --- |
 | Count subsets for every sum modulo a prime $p$ | Nonnegative weights and $L<p$ | [`subset_sum_counts`](https://m1une.github.io/m1une_library/math/combinatorial_sequences.hpp#counting-subsets-by-sum) |
 | Check any prefix or recover a subset | Nonnegative weights and a manageable $S$ | [`SubsetSum`](https://m1une.github.io/m1une_library/algo/dp/subset_sum.hpp) |
+| Recover a subset up to $L$ | Nonnegative weights, large $S$ and a manageable $L$ | [`subset_sum_with_restore`](https://m1une.github.io/m1une_library/algo/dp/subset_sum.hpp#bounded-targets) |
 | Check every sum from $0$ to $L$ | Nonnegative weights and a manageable $L$ | [`subset_sum_reachable`](https://m1une.github.io/m1une_library/algo/dp/knapsack.hpp) |
 | Maximize the sum up to $L$ | Nonnegative weights and a manageable $L$ | [`subset_sum_max_value`](https://m1une.github.io/m1une_library/algo/dp/knapsack.hpp) |
 | Maximize the sum up to $L$ | Small $N$, especially with large or negative weights | `maximum_subset_sum` on this page |

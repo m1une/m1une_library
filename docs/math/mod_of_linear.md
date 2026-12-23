@@ -21,6 +21,9 @@ The common arguments satisfy `n >= 0` and `m > 0`. Extrema and their
 positions require `n > 0`. Bounds `0 <= l <= r <= m` refer to **residues**.
 The count includes every occurrence. Both position searches return `-1`
 if no index matches. An empty sequence has count and sum zero.
+In the two sums of `k` terms, `0 <= k <= n` is a count. Equal residues are
+taken as many times as needed. All sums are exact. Let $C=2+n+m$ in the
+complexity bounds for the conditional and ranked sums.
 
 | Function | Result | Time |
 | --- | --- | --- |
@@ -30,6 +33,9 @@ if no index matches. An empty sequence has count and sum zero.
 | `long long argmax_of_mod_of_linear(long long n, long long m, long long a, long long b)` | First index of the maximum. | $O(\log m)$ |
 | `__int128_t sum_of_mod_of_linear(long long n, long long m, long long a, long long b)` | Exact sum of the residues. | $O(\log m)$ |
 | `long long count_mod_of_linear(long long n, long long m, long long a, long long b, long long l, long long r)` | Number of indices with $l\le y_i<r$. | $O(\log m)$ |
+| `__int128_t range_sum_mod_of_linear(long long n, long long m, long long a, long long b, long long l, long long r)` | Sum of all residues in `[l, r)`. | $O(\log C)$ |
+| `__int128_t sum_k_smallest_mod_of_linear(long long n, long long m, long long a, long long b, long long k)` | Sum of the smallest `k` residues. | $O(\log^2 m + \log C)$ |
+| `__int128_t sum_k_largest_mod_of_linear(long long n, long long m, long long a, long long b, long long k)` | Sum of the largest `k` residues. | $O(\log^2 m + \log C)$ |
 | `long long first_mod_of_linear(long long n, long long m, long long a, long long b, long long l, long long r)` | First matching index. | $O(\log m)$ |
 | `long long last_mod_of_linear(long long n, long long m, long long a, long long b, long long l, long long r)` | Last matching index. | $O(\log m)$ |
 | `long long kth_smallest_mod_of_linear(long long n, long long m, long long a, long long b, long long k)` | Value at zero-based rank `k` after sorting with duplicates. Requires `0 <= k < n`. | $O(\log^2 m)$ |
@@ -52,6 +58,9 @@ int main() {
     assert(argmax_of_mod_of_linear(7, 10, -3, 4) == 5);
     assert(sum_of_mod_of_linear(7, 10, -3, 4) == 35);
     assert(count_mod_of_linear(7, 10, -3, 4, 2, 6) == 3);
+    assert(range_sum_mod_of_linear(7, 10, -3, 4, 2, 6) == 11);
+    assert(sum_k_smallest_mod_of_linear(7, 10, -3, 4, 3) == 7);
+    assert(sum_k_largest_mod_of_linear(7, 10, -3, 4, 2) == 17);
     assert(first_mod_of_linear(7, 10, -3, 4, 2, 6) == 0);
     assert(last_mod_of_linear(7, 10, -3, 4, 2, 6) == 4);
     assert(kth_smallest_mod_of_linear(7, 10, -3, 4, 2) == 4);
@@ -77,3 +86,12 @@ when $y_i\ge x$. Two
 give an interval count. Binary search on the residue gives the requested
 rank. The sum uses unsigned 128-bit arithmetic for cancellation and fits
 in signed 128 bits because it is at most $n(m-1)$.
+
+For conditional sums, write $ai+b=mq_i+y_i$ and let
+$h_i(x)=\lfloor(ai+b-x)/m\rfloor$. The difference $h_i(l)-h_i(r)$
+is the indicator of $l\le y_i<r$. On that interval the two terms are
+$q_i$ and $q_i-1$, so the difference of their squares is $2q_i-1$.
+Two [floor moment tables](https://m1une.github.io/m1une_library/math/generalized_floor_sum.hpp)
+therefore give the selected count, index sum and quotient sum. A rank query
+finds the cutoff for the smallest `k` terms. Sum strictly smaller values,
+then fill any remaining places with the cutoff itself.

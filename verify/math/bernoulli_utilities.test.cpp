@@ -1,4 +1,4 @@
-#define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
+#define PROBLEM "https://judge.yosupo.jp/problem/prefix_sum_of_polynomial"
 
 #include "../../math/bernoulli.hpp"
 #include "../../math/modint.hpp"
@@ -148,7 +148,14 @@ int main() {
     test_polynomial_sums_randomized();
     test_arithmetic_progressions();
 
-    long long a, b;
-    fast_input >> a >> b;
-    fast_output << a + b << '\n';
+    int n;
+    fast_input >> n;
+    std::vector<Mint> coefficients(n);
+    fast_input.read(coefficients);
+    auto prefix = m1une::math::Bernoulli<Mint>(n - 1).polynomial_prefix_sum(coefficients);
+    for (int i = 0; i <= n; ++i) {
+        if (i) fast_output << ' ';
+        fast_output << prefix[i];
+    }
+    fast_output << '\n';
 }

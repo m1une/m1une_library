@@ -53,7 +53,8 @@ and must be monotone as the range grows: once it becomes `false`, it must stay
 false. It must return the same result each time for the same value. For
 example, `sum <= limit` works with nonnegative array values and `limit >= 0`;
 negative elements can violate this requirement. Searches return $N$ or `0`
-when the whole available range satisfies the predicate.
+when the whole available range satisfies the predicate. The bounded overloads
+test only subranges of `[l, r)` and return `r` or `l` on full success.
 
 ## Methods
 
@@ -68,6 +69,8 @@ when the whole available range satisfies the predicate.
 | `T all_prod() const` | Returns the product of the entire array. | $O(1)$ |
 | `std::vector<T> to_vector() const` | Returns all elements as a vector. | $O(N)$ |
 | `std::vector<T> to_vector(int l, int r) const` | Returns the elements in `[l, r)`. | $O(r - l)$ |
+| `template <class F> int max_right(int l, int r, F f) const` | Largest `x` in `[l, r]` satisfying `f(prod(l, x))`. | $O(\log N)$ |
+| `template <class F> int min_left(int l, int r, F f) const` | Smallest `x` in `[l, r]` satisfying `f(prod(x, r))`. | $O(\log N)$ |
 | `template <class F> int max_right(int l, F f) const` | Returns the largest `r` such that `f(prod(l, r))` is `true`. Requires `f(Monoid::id())`. | $O(\log N)$ |
 | `template <class F> int min_left(int r, F f) const` | Returns the smallest `l` such that `f(prod(l, r))` is `true`. Requires `f(Monoid::id())`. | $O(\log N)$ |
 

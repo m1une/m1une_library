@@ -5,48 +5,55 @@ documentation_of: ../../../algo/sequence/lis.hpp
 
 ## Overview
 
-Returns the zero-based indices of a longest increasing subsequence. The indices
-can be used to recover the values or to align the result with parallel arrays.
+Use `m1une::algo::lis` for one longest increasing subsequence or `lis_dp`
+for the best length ending at each position. `lis_info` also classifies
+which positions can or must occur in an optimal solution. `weighted_lis`
+maximizes total weight and reconstructs one solution.
 
-The implementation uses a tails array and predecessor links. It uses
-`std::lower_bound` for a strict subsequence and `std::upper_bound` for a
-non-decreasing subsequence.
+## Requirements and behavior
 
-## Template Parameters
-
-* `T`: Element type. Values must be comparable using `<`.
+All indices are zero-based. All functions use `<` on `T` and take `strict = false`
+to allow equal adjacent values. For the weighted version, both arrays
+must have equal length. `Weight{}` is zero. Comparison, addition and every
+intermediate sum must be supported by `Weight`. The empty subsequence is
+allowed and is returned when the best weight is zero.
 
 ## Functions
 
-| Function | Description | Complexity |
+Each call uses $O(N)$ space. No reverse pass is needed for `lis` or `lis_dp`.
+
+| Function | Result | Time |
 | --- | --- | --- |
-| `std::vector<int> lis(const std::vector<T>& a, bool strict = true)` | Returns the indices of the LIS. If `strict` is `true`, finds a strictly increasing sequence. If `false`, allows adjacent elements in the sequence to be equal (non-decreasing). | $O(N \log N)$ time, $O(N)$ space |
+| `std::vector<int> lis(const std::vector<T>& a, bool strict = true)` | Indices of one longest subsequence. | $O(N\log N)$ |
+| `std::vector<int> lis_dp(const std::vector<T>& a, bool strict = true)` | Length of the longest subsequence ending at each index, including that index. | $O(N\log N)$ |
+| `LisInfo lis_info(const std::vector<T>& a, bool strict = true)` | Length, both DP arrays and both index lists. | $O(N\log N)$ |
+| `std::vector<int> lis_candidates(const std::vector<T>& a, bool strict = true)` | Indices belonging to at least one LIS, in increasing order. | $O(N\log N)$ |
+| `WeightedLisResult<Weight> weighted_lis(const std::vector<T>& a, const std::vector<Weight>& weights, bool strict = true)` | Maximum `weight` and increasing `indices`. | $O(N\log N)$ |
+
+`LisInfo` stores `int length` and four `std::vector<int>` fields.
+`ending[i]` and `starting[i]` include `i`. Index `i` belongs to `candidates`
+exactly when `ending[i] + starting[i] == length + 1`. Each LIS picks exactly
+one candidate at each ending length. A candidate is in `required` if it is
+the only choice at its length. Both lists contain original indices in
+increasing order. Empty input yields length zero and empty lists.
 
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "algo/sequence/lis.hpp"
-#include <iostream>
+#include <cassert>
 #include <vector>
 
 int main() {
-    std::vector<int> a = {3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5};
-
-    const std::vector<int> lis_indices = m1une::algo::lis(a);
-
-    std::cout << "LIS length: " << lis_indices.size() << "\n"; // Output: 4
-
-    std::cout << "Indices: ";
-    for (int idx : lis_indices) std::cout << idx << " ";
-    std::cout << "\n";
-
-    std::cout << "Values: ";
-    for (int idx : lis_indices) std::cout << a[idx] << " ";
-    std::cout << "\n";
-
-    const std::vector<int> non_decreasing = m1une::algo::lis(a, false);
-    std::cout << "Non-decreasing length: " << non_decreasing.size() << "\n";
-
-    return 0;
+    using namespace m1une::algo;
+    std::vector<int> a = {1, 3, 2, 4};
+    auto info = lis_info(a);
+    assert(info.ending == std::vector<int>({1, 2, 2, 3}));
+    assert(info.length == 3 && info.candidates.size() == 4);
+    assert(info.required == std::vector<int>({0, 3}));
+    std::vector<long long> weights = {2, 5, 8, -4};
+    auto best = weighted_lis(a, weights);
+    assert(best.weight == 10 && best.indices == std::vector<int>({0, 2}));
 }
 ```

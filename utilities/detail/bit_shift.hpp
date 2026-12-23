@@ -5,6 +5,7 @@
 #include <cassert>
 #include <cstddef>
 #include <limits>
+#include <type_traits>
 #include <vector>
 
 namespace m1une {
@@ -12,8 +13,9 @@ namespace utilities {
 namespace detail {
 
 // Shift packed unsigned words in place. The caller masks the last word.
-template <bool Merge, class Word>
-void shift_left_blocks(std::vector<Word>& blocks, int k) {
+// An optional callback observes only newly set bits of an OR shift.
+template <bool Merge, class Word, class OnNew = std::nullptr_t>
+void shift_left_blocks(std::vector<Word>& blocks, int k, OnNew on_new = nullptr) {
     constexpr int width = std::numeric_limits<Word>::digits;
     assert(k >= 0);
     const std::size_t offset = k / width;
@@ -24,8 +26,15 @@ void shift_left_blocks(std::vector<Word>& blocks, int k) {
         const std::size_t src = --i - offset;
         Word value = blocks[src] << shift;
         if (shift && src) value |= blocks[src - 1] >> (width - shift);
-        if constexpr (Merge) blocks[i] |= value;
-        else blocks[i] = value;
+        if constexpr (Merge) {
+            if constexpr (!std::is_same_v<OnNew, std::nullptr_t>) {
+                const Word fresh = value & ~blocks[i];
+                if (fresh) on_new(i, fresh);
+            }
+            blocks[i] |= value;
+        } else {
+            blocks[i] = value;
+        }
     }
     if constexpr (!Merge) std::fill_n(blocks.begin(), offset, Word(0));
 }

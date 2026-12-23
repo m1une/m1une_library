@@ -18,6 +18,7 @@
 #include "rolling_hash.hpp"
 #include "runs.hpp"
 #include "string_hash.hpp"
+#include "substring_search.hpp"
 #include "suffix_automaton.hpp"
 #include "suffix_array.hpp"
 #include "suffix_tree.hpp"

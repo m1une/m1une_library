@@ -11,7 +11,8 @@ prefix and can recover one subset of the original indices.
 
 Let $N$ be the number of weights and $S$ their **total sum**. Construction
 takes $O(N+S)$ time and space, or $O(S)$ for positive weights. If only sums
-up to a small limit $L$ matter and $S$ is large, use the
+up to a small limit $L$ matter and $S$ is large, use `subset_sum_with_restore`
+for reconstruction or the lightweight
 [bitset helpers](https://m1une.github.io/m1une_library/algo/dp/knapsack.hpp).
 For other constraints, see the
 [subset sum guide](https://m1une.github.io/m1une_library/algo/sequence/subset_sum.hpp#choosing-a-subset-sum-algorithm).
@@ -44,6 +45,32 @@ the entire prefix DP. Query methods leave it unchanged. Targets outside
 If `reachable_prefix(i, s)` is true, all indices returned by `restore(s)`
 are less than `i`. For zero, the optional contains an empty vector.
 
+## Bounded targets
+
+`m1une::algo::subset_sum_with_restore(weights, limit)` creates a
+`BoundedSubsetSum`. Items are still used at most once. Only sums from zero
+through `limit` are recorded. Individual weights can exceed the limit, and
+the total need not fit in any integer type. `T` is an integral type, defaulting
+to `int`. Weights must be nonnegative and `limit` must be a nonnegative `int`.
+
+Let $B=\lceil(L+1)/64\rceil$. A packed shift records the predecessor only
+when a sum becomes reachable for the first time. The result stores two
+integer arrays of length $L+1$ and keeps no reference or copy of the input.
+Queries use the same prefix convention as `SubsetSum`. A target outside
+`[0, limit]` is treated as unreachable.
+
+| Method or function | Result | Time |
+| --- | --- | --- |
+| `BoundedSubsetSum(const std::vector<T>& weights, int limit)` | Builds the bounded tables. | $O(NB+L+1)$ |
+| `BoundedSubsetSum subset_sum_with_restore(const std::vector<T>& weights, int limit)` | Returns the same index by value. | $O(NB+L+1)$ |
+| `int size() const` | Original number of items. | $O(1)$ |
+| `int limit() const` | Largest tracked target. | $O(1)$ |
+| `const std::vector<int>& first_prefixes() const` | Earliest prefix lengths by reference. | $O(1)$ |
+| `int first_prefix(int sum) const` | Earliest length or `-1`. | $O(1)$ |
+| `bool reachable(int sum) const` | Whether a tracked subset exists. | $O(1)$ |
+| `bool reachable_prefix(int length, int sum) const` | Whether the first `length` items suffice. Requires `0 <= length <= size()`. | $O(1)$ |
+| `std::optional<std::vector<int>> restore(int sum) const` | Increasing original indices, or `std::nullopt`. | $O(1+K)$ for $K$ indices |
+
 ## Example
 
 <!-- verify-run -->
@@ -60,6 +87,11 @@ int main() {
     auto indices = sums.restore(7);
     assert(indices && *indices == std::vector<int>({1, 2}));
     assert(!sums.restore(6));
+
+    std::vector<long long> weights = {5, 1000000000000LL, 2, 9};
+    auto small = m1une::algo::subset_sum_with_restore(weights, 7);
+    assert(small.restore(7).value() == std::vector<int>({0, 2}));
+    assert(!small.reachable(9)); // Above the tracked limit.
 }
 ```
 

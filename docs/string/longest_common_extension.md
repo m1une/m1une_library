@@ -20,7 +20,7 @@ same order as `suffix_array()`. In particular, `std::string` and
 
 ## Methods
 
-Let $N$ = `size()`.
+Let $N$ = `size()` and $M$ be the pattern length.
 
 | Method | Description | Complexity |
 | --- | --- | --- |
@@ -37,6 +37,8 @@ Let $N$ = `size()`.
 | `int longest_common_extension(int i, int j, int limit) const` | Returns `min(longest_common_extension(i, j), limit)`. | $O(1)$ |
 | `int lcp(int i, int j) const` | Alias of `longest_common_extension(i, j)`. | $O(1)$ |
 | `int operator()(int i, int j) const` | Alias of `longest_common_extension(i, j)`. | $O(1)$ |
+| `template <class Pattern> std::pair<int, int> equal_range(const Pattern& pattern) const` | Half-open range of suffix ranks beginning with the pattern. | $O(M+\log N)$ |
+| `template <class Pattern> int count_occurrences(const Pattern& pattern) const` | Number of matches, including overlaps. | $O(M+\log N)$ |
 | `int compare_suffix(int i, int j) const` | Lexicographically compares suffixes. | $O(1)$ |
 | `int compare(int l1, int r1, int l2, int r2) const` | Lexicographically compares two half-open substrings. | $O(1)$ |
 
@@ -46,6 +48,19 @@ $N$, representing the empty suffix. Other indices must be in `[0, N]`.
 `compare_suffix` and `compare` return `-1`, `0`, or `1`.
 
 The memory usage is $O(N)$.
+
+## Pattern search
+
+`equal_range` returns insertion ranks `[p, p)` on a miss. For an empty pattern
+it returns `[0, N)`, covering the stored suffixes. `count_occurrences` includes
+the extra boundary after the text, giving $N+1$ matches for an empty pattern.
+Use comparable symbols from the same alphabet as the text. Character-array
+patterns drop one trailing null and retain embedded nulls.
+
+The binary search remembers the longest matched prefix. A suffix LCP query
+either determines the next comparison or lets the scan resume at the first
+unmatched position. Searching uses constant additional space. For matches
+restricted to a text interval, use [SubstringSearch](https://m1une.github.io/m1une_library/string/substring_search.hpp).
 
 ## Example
 
@@ -59,6 +74,8 @@ int main() {
     std::string text = "banana";
     m1une::string::LongestCommonExtension<> extension(text);
 
+    auto [l, r] = extension.equal_range("ana");
+    std::cout << r - l << "\n"; // 2
     std::cout << extension.longest_common_extension(1, 3) << "\n"; // 3
     std::cout << extension.compare(1, 4, 3, 6) << "\n";            // 0
 }

@@ -17,6 +17,18 @@ struct Concat {
     static value_type op(const value_type& a, const value_type& b) { return a + b; }
 };
 
+template <class Tree>
+void check_search(const Tree& tree, int u, int v, const std::vector<int>& ids, const std::string& path) {
+    for (int k = 0; k <= int(path.size()); ++k) {
+        auto accept = [&](const std::string& s) {
+            assert(path.starts_with(s));
+            return int(s.size()) <= k;
+        };
+        assert(tree.max_prefix(u, v, accept) == k);
+        assert(tree.first_false(u, v, accept) == (k == int(ids.size()) ? -1 : ids[k]));
+    }
+}
+
 void check_paths() {
     using namespace m1une::tree;
     using Both = m1une::monoid::Bidirectional<Concat>;
@@ -53,6 +65,8 @@ void check_paths() {
                 if (u != x) d += edges[ref.parent_edge[x]];
             }
             assert(vertices.prod(u, v) == a && links.prod(u, v) == b);
+            check_search(vertices, u, v, ref.path(u, v), a);
+            check_search(links, u, v, ref.path_edges(u, v), b);
             assert(vertices.subtree_prod(u) == c && links.subtree_prod(u) == d);
         }
     }

@@ -93,6 +93,65 @@ struct LongestCommonExtension {
         return longest_common_extension(i, j);
     }
 
+    // Suffix-array ranks whose suffix starts with pattern. Reuse the best
+    // match so that at most |pattern| successful symbol comparisons are made.
+    template <class Pattern>
+    std::pair<int, int> equal_range(const Pattern& pattern) const {
+        const auto& key = detail::symbols(pattern);
+        const int m = int(key.size()), n = size();
+        if (m == 0) return {0, n};
+        int l = 0, r = n, best = -1, matched = 0;
+        while (l < r) {
+            const int mid = l + (r - l) / 2;
+            const int pos = _suffix_array[mid];
+            if (matched && lcp(pos, _suffix_array[best]) < matched) {
+                // The suffixes differ before the best match ends. Hence the
+                // order of these suffixes also orders mid relative to key.
+                if (mid < best) l = mid + 1;
+                else r = mid;
+                continue;
+            }
+            while (matched < m && matched < n - pos && _sequence[pos + matched] == key[matched]) {
+                ++matched;
+            }
+            best = mid;
+            if (matched == m) {
+                // Expand to the whole LCP interval without reading key again.
+                int hi = mid;
+                while (l < hi) {
+                    const int k = l + (hi - l) / 2;
+                    if (lcp(pos, _suffix_array[k]) >= m) hi = k;
+                    else l = k + 1;
+                }
+                int lo = mid + 1;
+                while (lo < r) {
+                    const int k = lo + (r - lo) / 2;
+                    if (lcp(pos, _suffix_array[k]) >= m) lo = k + 1;
+                    else r = k;
+                }
+                return {l, r};
+            }
+            auto less = [&] {
+                if constexpr (detail::is_byte_string<Sequence>) {
+                    return static_cast<unsigned char>(_sequence[pos + matched]) <
+                           static_cast<unsigned char>(key[matched]);
+                } else {
+                    return _sequence[pos + matched] < key[matched];
+                }
+            };
+            if (matched == n - pos || less()) l = mid + 1;
+            else r = mid;
+        }
+        return {l, l};
+    }
+
+    template <class Pattern>
+    int count_occurrences(const Pattern& pattern) const {
+        if (detail::symbols(pattern).size() == 0) return size() + 1;
+        auto [l, r] = equal_range(pattern);
+        return r - l;
+    }
+
     int compare_suffix(int i, int j) const {
         int n = size();
         assert(0 <= i && i <= n);

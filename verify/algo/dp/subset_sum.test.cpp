@@ -30,10 +30,19 @@ void check(const std::vector<int>& weights) {
         }
     }
     assert(ss.first_prefixes() == first);
+    const int limit = total * 2 / 3;
+    const auto bounded = m1une::algo::subset_sum_with_restore(weights, limit);
+    assert(bounded.size() == n && bounded.limit() == limit);
+    assert(bounded.first_prefixes() == std::vector<int>(first.begin(), first.begin() + limit + 1));
+    assert(!bounded.reachable(limit + 1) && !bounded.restore(-1));
     for (int s = 0; s <= total; ++s) {
         assert(ss.first_prefix(s) == first[s]);
         assert(ss.reachable(s) == bool(dp[s]));
         const auto indices = ss.restore(s);
+        if (s <= limit) {
+            assert(bounded.restore(s) == indices);
+            assert(bounded.reachable_prefix(n / 2, s) == ss.reachable_prefix(n / 2, s));
+        }
         assert(indices.has_value() == bool(dp[s]));
         if (!indices) continue;
         int previous = -1, sum = 0;
@@ -64,6 +73,12 @@ void test_subset_sum() {
         for (int& w : weights) w = rng() % 13;
         check(weights);
     }
+    for (int limit : {0, 1, 62, 63, 64, 65, 127, 128, 129, 200}) {
+        std::vector<long long> w = {LLONG_MAX, 64, 0, 63, 1, 1, LLONG_MAX};
+        const auto bounded = m1une::algo::subset_sum_with_restore(w, limit);
+        const SubsetSum ref({0, 64, 0, 63, 1, 1, 0});
+        for (int s = 0; s <= limit; ++s) assert(bounded.restore(s) == ref.restore(s));
+    }
     const int n = 20000;
     const SubsetSum ones(std::vector<int>(n, 1));
     assert(ones.first_prefix(n) == n);
@@ -78,12 +93,18 @@ int main() {
     if (!input.read(n)) return 0;
     std::vector<int> weights(n);
     for (int& w : weights) input >> w;
-    const SubsetSum ss(weights);
     int q;
     input >> q;
-    while (q--) {
-        int target;
+    std::vector<int> targets(q);
+    int limit = 0;
+    for (int& target : targets) {
         input >> target;
+        limit = std::max(limit, target);
+    }
+    const auto ss = m1une::algo::subset_sum_with_restore(weights, limit);
+    const SubsetSum all(weights);
+    for (int target : targets) {
+        assert(ss.restore(target) == all.restore(target));
         output << (ss.reachable(target) ? "yes" : "no") << '\n';
     }
 }

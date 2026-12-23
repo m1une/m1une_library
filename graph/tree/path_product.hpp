@@ -42,6 +42,33 @@ class TreePathProduct {
         else return reversed ? std::move(node.backward) : std::move(node.forward);
     }
 
+    template <class F>
+    std::pair<int, int> search_path(int u, int v, F& f) const {
+        value_type prefix = Monoid::id();
+        assert(f(prefix));
+        int length = 0, failure = -1;
+        _hld.for_each_path(u, v, [&](int l, int r, bool reversed) {
+            if (failure != -1) return;
+            auto next = Monoid::op(prefix, read(_tree.prod(l, r), reversed));
+            if (f(next)) {
+                prefix = std::move(next);
+                length += r - l;
+                return;
+            }
+            // The predicate is monotone only along this path. Restrict even
+            // speculative products to this chain segment.
+            auto fits = [&](const Node& node) {
+                return f(Monoid::op(prefix, read(node, reversed)));
+            };
+            const int pos = reversed ? _tree.min_left(l, r, fits) - 1
+                                     : _tree.max_right(l, r, fits);
+            length += reversed ? r - 1 - pos : pos - l;
+            failure = _hld.order[pos];
+            if constexpr (EdgeValues) failure = _hld.parent_edge[failure];
+        }, EdgeValues);
+        return {length, failure};
+    }
+
    public:
     explicit TreePathProduct(const m1une::graph::Graph<EdgeCost>& graph,
                              const std::vector<value_type>& values, int root = 0)
@@ -73,6 +100,18 @@ class TreePathProduct {
             result = Monoid::op(result, read(_tree.prod(l, r), reversed));
         }, EdgeValues);
         return result;
+    }
+
+    // f must accept the identity and be monotone on prefixes from u to v.
+    template <class F>
+    int max_prefix(int u, int v, F f) const {
+        return search_path(u, v, f).first;
+    }
+
+    // Original vertex or edge ID, or -1 if the entire path is accepted.
+    template <class F>
+    int first_false(int u, int v, F f) const {
+        return search_path(u, v, f).second;
     }
 
     value_type subtree_prod(int v) const {

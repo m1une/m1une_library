@@ -10,11 +10,12 @@ case "${1:-sanitize}" in
         compiler+=(-O2 -ftrapv)
         for char_flag in -fsigned-char -funsigned-char; do
             for name in utilities/template_fast_io utilities/fast_io string/aoj_alds1_14_b string/string_algorithms \
-                        string/longest_common_subsequence string/longest_common_substring; do
+                        string/longest_common_subsequence string/longest_common_substring string/substring_search; do
                 echo "Checking $name ($char_flag)"
                 "${compiler[@]}" "$char_flag" "verify/$name.test.cpp" -o "$work/test"
                 case "$name" in
                     utilities/fast_io) "$work/test" <<< '1 1 2' ;;
+                    string/substring_search) "$work/test" <<< 'banana 1 ana' ;;
                     string/longest_common_subsequence) "$work/test" <<< '1 abc bac' ;;
                     *) "$work/test" <<< '1 2' ;;
                 esac
@@ -33,6 +34,11 @@ case "${1:-sanitize}" in
         check_case monoid/commutative_flags '1 2'
         check_case graph/cow_game '2 1 0 1 0 1 7'
         check_case graph/graph_algorithms '1 2'
+        check_case graph/kruskal_reconstruction_tree '2 1 0 1 7'
+        check_case algo/sequence/longest_increasing_subsequence '4 1 3 2 4'
+        check_case math/bernoulli_utilities '3 1 2 3'
+        check_case ds/segtree/segtree '2 1 5 6 1 0 2'
+        check_case string/substring_search 'banana 1 ana'
         check_case graph/tree/tree_algorithms '1 2'
         check_case graph/tree/minimum_inversion_order '3 0 0 0 1 2 0 2 1'
         check_case graph/tree/vertex_set_path_composite '2 1 2 1 3 0 0 1 1 0 1 7'

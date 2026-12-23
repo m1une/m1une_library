@@ -23,6 +23,14 @@ void test_search_boundaries() {
                 auto fits = [limit](int sum) { return sum <= limit; };
                 assert(seg.max_right(i, fits) == std::min(n, i + limit));
                 assert(seg.min_left(i, fits) == std::max(0, i - limit));
+                for (int r = i; r <= n; ++r) {
+                    auto bounded = [&](int sum) {
+                        assert(0 <= sum && sum <= r - i);
+                        return fits(sum);
+                    };
+                    assert(seg.max_right(i, r, bounded) == std::min(r, i + limit));
+                    assert(seg.min_left(i, r, bounded) == std::max(i, r - limit));
+                }
             }
         }
     }
