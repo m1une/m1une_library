@@ -104,6 +104,8 @@ on:
       - 'ds/segtree/persistent_frequency_segtree.hpp'
       - 'ds/segtree/segment_tree_over_time.hpp'
       - 'ds/dynamic_connectivity/**'
+      - 'ds/dynamic_tree/euler_tour_tree.hpp'
+      - 'verify/ds/dynamic_tree/euler_tour_tree.test.cpp'
       - 'graph/tree/lca.hpp'
       - 'graph/tree/virtual_tree.hpp'
       - 'string/suffix_array.hpp'

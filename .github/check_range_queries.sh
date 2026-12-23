@@ -84,7 +84,8 @@ case "${1:-sanitize}" in
         check_case ds/segtree/segment_tree_over_time '1 0 0'
         check_case ds/dynamic_connectivity/offline_dynamic_bipartiteness '1 0'
         check_case ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum '1 0 0'
-        check_case graph/tree/lca '1 0'
+        check_case ds/dynamic_tree/euler_tour_tree '2 2 1 2 0 1 1 1 0 3 2 1 0'
+        check_case graph/tree/lca '2 1 0 0 1'
         check_case string/suffix_array 'banana'
         check_case string/longest_common_extension 'banana ananas'
         ;;

@@ -20,13 +20,16 @@ The bounds assume constant-time operations on values and updates.
 | What do you need? | Structure | Build and space | Query |
 | --- | --- | --- | --- |
 | Parent, depth, ancestor tests or a subtree as one interval | [`EulerTour`](https://m1une.github.io/m1une_library/graph/tree/euler_tour.hpp) | $O(N)$ | $O(1)$ |
-| Lowest common ancestor (LCA) and distances | [`Lca`](https://m1une.github.io/m1une_library/graph/tree/lca.hpp) | $O(N)$ | $O(1)$ |
+| LCA, distances and subtree ranges with a per-query root | [`Lca`](https://m1une.github.io/m1une_library/graph/tree/lca.hpp) | $O(N)$ | $O(1)$ |
 | LCA, `kth_ancestor` or `jump` with linear space | [`HeavyLightDecomposition`](https://m1une.github.io/m1une_library/graph/tree/heavy_light_decomposition.hpp) | $O(N)$ | $O(\log N)$ |
 | Direct access to the binary lifting table `up` | [`RootedTree`](https://m1une.github.io/m1une_library/graph/tree/rooted_tree.hpp) | $O(N\log N)$ | $O(\log N)$ for LCA or jumps |
 
 For subtree queries alone, place each vertex value at `tin[v]` and query
-`subtree_range(v)` with a range data structure. If you also need arbitrary
-paths, heavy-light decomposition (HLD) supports both workloads in one array.
+`subtree_range(v)` with a range data structure. When the root changes to `r`,
+`Lca::subtree_ranges(v, r)` covers the subtree in at most two intervals of
+the same array. Heavy-light decomposition (HLD) supports both subtree and
+path queries. For edge insertions and deletions, see the
+[dynamic forest options](https://m1une.github.io/m1une_library/data-structures.html#tree-queries).
 
 ### Path aggregates
 

@@ -10,6 +10,46 @@
 
 using m1une::tree::Lca;
 
+void check_reroot(const m1une::graph::Graph<>& g, const Lca<>& index) {
+    const int n = int(index.order.size());
+    for (int r : index.order) {
+        std::vector<int> parent(g.size(), -1), depth(g.size()), size(g.size(), 1);
+        std::vector<int> queue = {r};
+        for (int i = 0; i < int(queue.size()); ++i) {
+            int v = queue[i];
+            for (const auto& e : g[v]) {
+                if (!e.alive || e.to == parent[v]) continue;
+                parent[e.to] = v;
+                depth[e.to] = depth[v] + 1;
+                queue.push_back(e.to);
+            }
+        }
+        assert(int(queue.size()) == n);
+        for (int i = n - 1; i > 0; --i) size[parent[queue[i]]] += size[queue[i]];
+        for (int v : queue) {
+            assert(index.parent_with_root(v, r) == parent[v]);
+            assert(index.subtree_size_with_root(v, r) == size[v]);
+            const auto [left, right] = index.subtree_ranges(v, r);
+            const auto [l1, r1] = left;
+            const auto [l2, r2] = right;
+            assert(0 <= l1 && l1 <= r1 && r1 <= l2 && l2 <= r2 && r2 <= n);
+            assert(r1 - l1 + r2 - l2 == size[v]);
+            for (int u : queue) {
+                int a = u, b = v;
+                while (a != b) {
+                    if (depth[a] >= depth[b]) a = parent[a];
+                    else b = parent[b];
+                }
+                assert(index.lca(u, v, r) == a);
+                assert(index.is_ancestor(v, u, r) == (a == v));
+                assert(index.in_subtree(u, v, r) == (a == v));
+                const int t = index.tin[u];
+                assert(((l1 <= t && t < r1) || (l2 <= t && t < r2)) == (a == v));
+            }
+        }
+    }
+}
+
 void check() {
     std::mt19937 rng(42);
     Lca<> index;
@@ -19,6 +59,7 @@ void check() {
         for (int i = 1; i < n; ++i) g.add_edge(i, rng() % i, int(rng() % 31) - 15);
         int root = rng() % n;
         index.build(g, root);
+        if (n <= 18) check_reroot(g, index);
         std::vector<int> parent(n, -1), cost(n), depth(n), queue = {root};
         for (int i = 0; i < n; ++i) {
             int v = queue[i];
@@ -73,6 +114,13 @@ void check() {
             }
         }
     }
+    for (bool star : {false, true}) {
+        m1une::graph::Graph<> g(32);
+        for (int i = 1; i < 31; ++i) g.add_edge(star ? 0 : i - 1, i);
+        g.erase_edge(g.add_edge(0, 31));
+        index.build(g, 0);
+        check_reroot(g, index);
+    }
     index.build(m1une::graph::Graph<>(0));
     assert(index.empty() && index.root == -1 && index.euler.empty());
 }
@@ -89,10 +137,11 @@ int main() {
         input >> p;
         g.add_edge(p, i);
     }
-    Lca index(g);
+    // Library Checker roots the tree at 0. Preprocess at another vertex.
+    Lca index(g, n - 1);
     while (q--) {
         int u, v;
         input >> u >> v;
-        output.println(index.lca(u, v));
+        output.println(index.lca(u, v, 0));
     }
 }

@@ -6,7 +6,8 @@ documentation_of: ../../../graph/tree/lca.hpp
 ## Overview
 
 `m1une::tree::Lca<T>` answers lowest common ancestor and distance
-queries on a fixed rooted tree. An iterative DFS records an Euler tour.
+queries on a fixed tree. Each query may choose its own root.
+An iterative DFS records an Euler tour.
 [Linear RMQ](https://m1une.github.io/m1une_library/ds/range_query/linear_rmq.hpp)
 selects the position of the shallowest vertex between two first occurrences.
 Preprocessing takes $O(N)$ time and space. All queries take $O(1)$ time.
@@ -28,7 +29,8 @@ path costs fit. For integer types up to 64 bits, `dist_cost` uses widened
 arithmetic for intermediate results.
 
 Queries leave the index unchanged. Treat the public arrays as read-only.
-Rebuild with `build` after changing the tree or the root.
+Use `build` after changing the tree or to recompute the public arrays for
+a different root. Passing a query root `r` leaves those arrays unchanged.
 
 ## Public Members
 
@@ -64,6 +66,25 @@ in `euler`. Both `tin[v]` and `first[v]` are `-1` for unreachable vertices.
 | `int dist_edges(int u, int v) const` | Counts edges on the path. | $O(1)$ |
 | `T dist_cost(int u, int v) const` | Sums edge costs on the path. | $O(1)$ |
 | `std::pair<int, int> subtree_range(int v) const` | Returns `[tin[v], tout[v])` in preorder. | $O(1)$ |
+| `int lca(int u, int v, int r) const` | Returns the LCA when rooted at `r`. | $O(1)$ |
+| `bool is_ancestor(int u, int v, int r) const` | Tests whether `u` lies on the path from `r` to `v`. | $O(1)$ |
+| `bool in_subtree(int v, int u, int r) const` | Equivalent to `is_ancestor(u, v, r)`. | $O(1)$ |
+| `int parent_with_root(int v, int r) const` | Returns the neighbor of `v` toward `r`, or `-1` if `v == r`. | $O(1)$ |
+| `int subtree_size_with_root(int v, int r) const` | Counts vertices in the subtree of `v` under root `r`. | $O(1)$ |
+| `std::array<std::pair<int, int>, 2> subtree_ranges(int v, int r) const` | Returns two disjoint half-open intervals in the original `order`, sorted by position. Either may be empty. | $O(1)$ |
+
+## Changing the root
+
+The LCA under `r` is the common intersection of the three paths connecting
+`u`, `v` and `r`. It is the deepest of their three pairwise LCAs under the
+original root. The new depth of `v` is `dist_edges(r, v)`.
+
+Use both intervals from `subtree_ranges(v, r)` with a segment tree or
+Fenwick tree built over `order`. If `v == r`, the subtree contains every
+reachable vertex. If `r` is outside the original subtree, the interval stays
+the same. Otherwise exclude the subtree of the child toward `r`. The Euler
+tour enters `v` from that child on its first return to `v` after visiting
+`r`, which a single leftmost-minimum query finds.
 
 ## Example
 
@@ -83,5 +104,15 @@ int main() {
     assert(index.dist_cost(2, 3) == 12);
     auto [l, r] = index.subtree_range(1);
     assert(r - l == 3);
+
+    assert(index.lca(0, 3, 2) == 1);
+    assert(index.parent_with_root(1, 2) == 2);
+    // Rooting at 2 puts vertices 0, 1 and 3 below or at 1.
+    int sum = 0;
+    for (auto [begin, end] : index.subtree_ranges(1, 2)) {
+        for (int i = begin; i < end; ++i) sum += index.order[i];
+    }
+    assert(sum == 4 && index.subtree_size_with_root(1, 2) == 3);
+    assert(index.lca(0, 3) == 0);
 }
 ```

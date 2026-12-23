@@ -2,6 +2,7 @@
 #define M1UNE_TREE_LCA_HPP 1
 
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <limits>
 #include <utility>
@@ -134,6 +135,46 @@ struct Lca {
         int l = first[u], r = first[v];
         if (l > r) std::swap(l, r);
         return euler[_rmq.argmin(l, r + 1)];
+    }
+
+    int lca(int u, int v, int r) const {
+        const int x = lca(u, v);
+        if (!is_ancestor(x, r)) return x;
+        // Two pairwise LCAs coincide. The third is the median of u, v, r.
+        const int y = lca(u, r);
+        return x == y ? lca(v, r) : y;
+    }
+
+    bool is_ancestor(int u, int v, int r) const {
+        return lca(u, v, r) == u;
+    }
+
+    bool in_subtree(int v, int u, int r) const {
+        return is_ancestor(u, v, r);
+    }
+
+    int parent_with_root(int v, int r) const {
+        if (!is_ancestor(v, r)) return parent[v];
+        if (v == r) return -1;
+        // The first minimum is the first return to v after entering r.
+        // Its predecessor is the child of v on the path to r.
+        const int last = first[v] + 2 * (subtree_size[v] - 1);
+        return euler[_rmq.argmin(first[r], last + 1) - 1];
+    }
+
+    int subtree_size_with_root(int v, int r) const {
+        const int p = parent_with_root(v, r);
+        if (p == -1) return int(order.size());
+        if (p == parent[v]) return subtree_size[v];
+        return int(order.size()) - subtree_size[p];
+    }
+
+    std::array<std::pair<int, int>, 2> subtree_ranges(int v, int r) const {
+        const int p = parent_with_root(v, r);
+        const int n = int(order.size());
+        if (p == -1) return {std::pair{0, n}, std::pair{n, n}};
+        if (p == parent[v]) return {subtree_range(v), std::pair{n, n}};
+        return {std::pair{0, tin[p]}, std::pair{tout[p], n}};
     }
 
     int dist_edges(int u, int v) const {

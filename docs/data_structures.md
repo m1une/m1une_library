@@ -19,6 +19,15 @@ For historical queries, check the [version and rollback rules](https://m1une.git
 For changing graphs, the [connectivity guide](https://m1une.github.io/m1une_library/ds/dynamic_connectivity/all.hpp#choosing-a-connectivity-algorithm)
 compares insertions, undo operations and arbitrary deletions.
 
+### Tree queries
+
+| What changes? | Structure |
+| --- | --- |
+| The root changes on a fixed tree | [Lca](https://m1une.github.io/m1une_library/graph/tree/lca.hpp#changing-the-root) for LCA, parents and subtree ranges |
+| Edges change and updates affect a whole component or one side of an edge | [EulerTourTree](https://m1une.github.io/m1une_library/ds/dynamic_tree/euler_tour_tree.hpp) |
+| Edges change and updates affect paths | [LazyPathLinkCutTree](https://m1une.github.io/m1une_library/ds/dynamic_tree/lazy_path_link_cut_tree.hpp) |
+| Edges change and both path updates and rooted subtree queries are needed with a commutative group | [LazyLinkCutTree](https://m1une.github.io/m1une_library/ds/dynamic_tree/lazy_link_cut_tree.hpp) |
+
 ### Range queries and versions
 
 | Use case | Structure |
