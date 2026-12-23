@@ -20,8 +20,8 @@ The bounds assume constant-time operations on values and updates.
 | What do you need? | Structure | Build and space | Query |
 | --- | --- | --- | --- |
 | Parent, depth, ancestor tests or a subtree as one interval | [`EulerTour`](https://m1une.github.io/m1une_library/graph/tree/euler_tour.hpp) | $O(N)$ | $O(1)$ |
-| LCA, distances and subtree ranges with a per-query root | [`Lca`](https://m1une.github.io/m1une_library/graph/tree/lca.hpp) | $O(N)$ | $O(1)$ |
-| LCA, `kth_ancestor` or `jump` with linear space | [`HeavyLightDecomposition`](https://m1une.github.io/m1une_library/graph/tree/heavy_light_decomposition.hpp) | $O(N)$ | $O(\log N)$ |
+| Path intersection, projection, LCA and subtree ranges with a per-query root | [`Lca`](https://m1une.github.io/m1une_library/graph/tree/lca.hpp) | $O(N)$ | $O(1)$ |
+| Rerooted subtree ranges in HLD order, `kth_ancestor` or `jump` | [`HeavyLightDecomposition`](https://m1une.github.io/m1une_library/graph/tree/heavy_light_decomposition.hpp) | $O(N)$ | $O(\log N)$ |
 | Direct access to the binary lifting table `up` | [`RootedTree`](https://m1une.github.io/m1une_library/graph/tree/rooted_tree.hpp) | $O(N\log N)$ | $O(\log N)$ for LCA or jumps |
 
 For subtree queries alone, place each vertex value at `tin[v]` and query
@@ -42,18 +42,20 @@ to changes in values on a fixed tree.
 | Static product in a commutative group, such as XOR | [`TreeCumulativeProduct` or `TreeEdgeCumulativeProduct`](https://m1une.github.io/m1une_library/graph/tree/cumulative_sum.hpp) | Static | $O(\log N)$ |
 | Point addition or assignment and vertex path sum | [`TreePathSum`](https://m1une.github.io/m1une_library/graph/tree/path_sum.hpp) | $O(\log N)$ | $O(\log N)$ |
 | Point assignment and an ordered vertex or edge product | [`TreePathProduct` or `TreeEdgePathProduct`](https://m1une.github.io/m1une_library/graph/tree/path_product.hpp) | $O(\log N)$ | $O(\log^2 N)$ |
-| Path updates compatible with the aggregate | HLD + [`LazySegtree`](https://m1une.github.io/m1une_library/ds/segtree/lazy_segtree.hpp) | $O(\log^2 N)$ | $O(\log^2 N)$ |
+| Path updates compatible with the aggregate | [`LazyTreePathProduct` or `LazyTreeEdgePathProduct`](https://m1une.github.io/m1une_library/graph/tree/lazy_path_product.hpp) | $O(\log^2 N)$ | $O(\log^2 N)$ |
 
 The cumulative structures answer root-to-vertex queries in $O(1)$.
 `TreePathSum` maintains root paths using a Fenwick tree and LCA.
 `TreePathProduct` splits a path into HLD intervals and keeps both directions
-when order matters. For custom path updates, combine HLD with a lazy segment
-tree. Store each edge at its deeper endpoint and pass `edge=true` to HLD.
+when order matters. Its lazy variant handles subtree updates and products
+in $O(\log N)$ even with a per-query root. Both edge variants accept values
+in the original edge ID order.
 
 ## Included Headers
 
 | Header | Contents |
 | --- | --- |
+| [`graph/tree/common_interval_decomposition_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/common_interval_decomposition_tree.hpp) | Inclusion tree of strong common intervals in a permutation. |
 | [`graph/tree/cartesian_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/cartesian_tree.hpp) | Cartesian tree construction from an array. |
 | [`graph/tree/tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/tree.hpp) | Core rooted tree and diameter bundle. |
 | [`graph/tree/cumulative_sum.hpp`](https://m1une.github.io/m1une_library/graph/tree/cumulative_sum.hpp) | Static commutative-group products and additive sums on vertex- or edge-weighted tree paths. |
@@ -61,6 +63,7 @@ tree. Store each edge at its deeper endpoint and pass `edge=true` to HLD.
 | [`graph/tree/rooted_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/rooted_tree.hpp) | Rooted metadata, Euler intervals, LCA, jumps, paths, and distances. |
 | [`graph/tree/lca.hpp`](https://m1une.github.io/m1une_library/graph/tree/lca.hpp) | Euler-tour LCA with linear construction and constant-time queries. |
 | [`graph/tree/heavy_light_decomposition.hpp`](https://m1une.github.io/m1une_library/graph/tree/heavy_light_decomposition.hpp) | HLD order, path segments, subtree ranges, LCA, and jumps. |
+| [`graph/tree/lazy_path_product.hpp`](https://m1une.github.io/m1une_library/graph/tree/lazy_path_product.hpp) | Lazy path and rerooted subtree updates on vertex or edge values. |
 | [`graph/tree/path_product.hpp`](https://m1une.github.io/m1une_library/graph/tree/path_product.hpp) | Ordered vertex or edge products, point assignments and prefix searches. |
 | [`graph/tree/path_sum.hpp`](https://m1une.github.io/m1une_library/graph/tree/path_sum.hpp) | Vertex additions, assignments and path sums in logarithmic time. |
 | [`graph/tree/mo_on_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/mo_on_tree.hpp) | Offline Mo ordering for static vertex-path or edge-path queries. |

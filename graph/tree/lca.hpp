@@ -5,6 +5,7 @@
 #include <array>
 #include <cassert>
 #include <limits>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -143,6 +144,30 @@ struct Lca {
         // Two pairwise LCAs coincide. The third is the median of u, v, r.
         const int y = lca(u, r);
         return x == y ? lca(v, r) : y;
+    }
+
+    // Unique vertex common to the three pairwise paths.
+    int median(int u, int v, int w) const {
+        return lca(u, v, w);
+    }
+
+    int project(int u, int v, int x) const {
+        return median(u, v, x);
+    }
+
+    bool on_path(int u, int v, int x) const {
+        return project(u, v, x) == x;
+    }
+
+    int dist_to_path(int u, int v, int x) const {
+        return dist_edges(x, project(u, v, x));
+    }
+
+    // Project the first path onto the second, in traversal order from a.
+    std::optional<std::pair<int, int>> path_intersection(int a, int b, int c, int d) const {
+        const int u = project(c, d, a), v = project(c, d, b);
+        if (u == v && !on_path(a, b, u)) return std::nullopt;
+        return std::pair{u, v};
     }
 
     bool is_ancestor(int u, int v, int r) const {

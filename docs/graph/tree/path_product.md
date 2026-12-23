@@ -8,7 +8,9 @@ documentation_of: ../../../graph/tree/path_product.hpp
 `m1une::tree::TreePathProduct<Monoid, EdgeCost>` supports point assignments
 and ordered products on paths of a fixed tree. Use
 `TreeEdgePathProduct<Monoid, EdgeCost>` for values indexed by **edge id**.
-Both variants also support subtree products in heavy-light order.
+Both variants also support subtree products in heavy-light order, including
+a per-query root. For whole-path updates see
+[`LazyTreePathProduct`](https://m1une.github.io/m1une_library/graph/tree/lazy_path_product.hpp).
 
 [Heavy-light decomposition](https://m1une.github.io/m1une_library/graph/tree/heavy_light_decomposition.hpp)
 splits the path into ordered intervals. A segment tree stores
@@ -40,6 +42,7 @@ value per vertex or per edge, in id order. The structure uses $O(N)$ space.
 | `value_type get(int i) const` | Returns the value of vertex or edge `i`. | $O(1)$ |
 | `value_type prod(int u, int v) const` | Folds in order from `u` to `v`. Vertex mode includes both endpoints. Edge mode returns the identity for `u == v`. | $O(\log^2 N)$ |
 | `value_type subtree_prod(int v) const` | Folds in increasing HLD position. Edge mode includes only edges inside the subtree. | $O(\log N)$ |
+| `value_type subtree_prod(int v, int root) const` | Folds the subtree under the given root in increasing original HLD position. Edge mode includes only internal edges. | $O(\log N)$ |
 | `template <class F> int max_prefix(int u, int v, F f) const` | Number of vertices or edges in the longest accepted prefix from `u`. | $O(\log^2 N)$ |
 | `template <class F> int first_false(int u, int v, F f) const` | Original vertex or edge ID that first causes failure, or `-1` if the whole path passes. | $O(\log^2 N)$ |
 
@@ -61,6 +64,7 @@ int main() {
     g.add_edge(0, 1);
     g.add_edge(0, 2);
     m1une::tree::TreePathProduct<m1une::monoid::Add<int>> tree(g, {2, 4, 6});
+    assert(tree.subtree_prod(0, 1) == 8);
     auto fits = [](int sum) { return sum <= 6; };
     assert(tree.max_prefix(1, 2, fits) == 2);
     assert(tree.first_false(1, 2, fits) == 2);

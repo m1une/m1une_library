@@ -23,6 +23,7 @@ compares insertions, undo operations and arbitrary deletions.
 
 | What changes? | Structure |
 | --- | --- |
+| Path and subtree updates on a fixed tree, including per-query roots | [LazyTreePathProduct](https://m1une.github.io/m1une_library/graph/tree/lazy_path_product.hpp) |
 | The root changes on a fixed tree | [Lca](https://m1une.github.io/m1une_library/graph/tree/lca.hpp#changing-the-root) for LCA, parents and subtree ranges |
 | Edges change and updates affect a whole component or one side of an edge | [EulerTourTree](https://m1une.github.io/m1une_library/ds/dynamic_tree/euler_tour_tree.hpp) |
 | Edges change and updates affect paths | [LazyPathLinkCutTree](https://m1une.github.io/m1une_library/ds/dynamic_tree/lazy_path_link_cut_tree.hpp) |
@@ -42,6 +43,8 @@ compares insertions, undo operations and arbitrary deletions.
 
 | Use case | Structure |
 | --- | --- |
+| Add `a*i + b` on an interval and find its minimum or leftmost minimizer | [RangeLinearAddRangeMin](https://m1une.github.io/m1une_library/ds/range_query/range_linear_add_range_min.hpp) |
+| Activate known coordinates online and apply rectangle updates or aggregates | [LazyKdTree](https://m1une.github.io/m1une_library/ds/range_query/lazy_kd_tree.hpp) |
 | Every update can be applied directly to a node's aggregate | [Lazy segment tree](https://m1une.github.io/m1une_library/ds/segtree/lazy_segtree.hpp) |
 | An update may require descending to child nodes | [Segment tree Beats](https://m1une.github.io/m1une_library/ds/segtree/segtree_beats.hpp) |
 | Keep old versions after Beats updates | [Persistent segment tree Beats](https://m1une.github.io/m1une_library/ds/segtree/persistent_segtree_beats.hpp) |

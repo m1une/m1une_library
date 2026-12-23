@@ -143,6 +143,26 @@ struct HeavyLightDecomposition {
         return depth[u] < depth[v] ? u : v;
     }
 
+    int lca(int u, int v, int r) const {
+        const int x = lca(u, v);
+        if (!is_ancestor(x, r)) return x;
+        const int y = lca(u, r);
+        return x == y ? lca(v, r) : y;
+    }
+
+    int parent_with_root(int v, int r) const {
+        if (!is_ancestor(v, r)) return parent[v];
+        if (v == r) return -1;
+        return kth_ancestor(r, depth[r] - depth[v] - 1);
+    }
+
+    int subtree_size_with_root(int v, int r) const {
+        const int p = parent_with_root(v, r);
+        if (p == -1) return int(order.size());
+        if (p == parent[v]) return subtree_size[v];
+        return int(order.size()) - subtree_size[p];
+    }
+
     int dist_edges(int u, int v) const {
         int w = lca(u, v);
         return depth[u] + depth[v] - 2 * depth[w];
@@ -181,6 +201,15 @@ struct HeavyLightDecomposition {
     std::pair<int, int> subtree_range(int v, bool edge = false) const {
         check_vertex(v);
         return {tin[v] + (edge ? 1 : 0), tout[v]};
+    }
+
+    std::array<std::pair<int, int>, 2> subtree_ranges(int v, int r, bool edge = false) const {
+        const int p = parent_with_root(v, r);
+        const int n = int(order.size());
+        if (p == -1) return {std::pair{int(edge), n}, std::pair{n, n}};
+        if (p == parent[v]) return {subtree_range(v, edge), std::pair{n, n}};
+        // In edge mode position 0 is unused and tin[p] is the boundary edge.
+        return {std::pair{int(edge), tin[p]}, std::pair{tout[p], n}};
     }
 
     template <class F>

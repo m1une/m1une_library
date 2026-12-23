@@ -1,6 +1,8 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/lca"
 
 #include "../../../graph/tree/lca.hpp"
+#include "../../../graph/tree/heavy_light_decomposition.hpp"
+#include "../../../graph/tree/rooted_tree.hpp"
 #include "../../../graph/tree/virtual_tree.hpp"
 #include "../../../utilities/fast_io.hpp"
 
@@ -12,6 +14,7 @@ using m1une::tree::Lca;
 
 void check_reroot(const m1une::graph::Graph<>& g, const Lca<>& index) {
     const int n = int(index.order.size());
+    const m1une::tree::HeavyLightDecomposition hld(g, index.root);
     for (int r : index.order) {
         std::vector<int> parent(g.size(), -1), depth(g.size()), size(g.size(), 1);
         std::vector<int> queue = {r};
@@ -28,12 +31,25 @@ void check_reroot(const m1une::graph::Graph<>& g, const Lca<>& index) {
         for (int i = n - 1; i > 0; --i) size[parent[queue[i]]] += size[queue[i]];
         for (int v : queue) {
             assert(index.parent_with_root(v, r) == parent[v]);
+            assert(hld.parent_with_root(v, r) == parent[v]);
+            assert(hld.subtree_size_with_root(v, r) == size[v]);
+            for (bool edge : {false, true}) {
+                int last = int(edge), count = 0;
+                for (auto [l, end] : hld.subtree_ranges(v, r, edge)) {
+                    assert(last <= l && l <= end && end <= n);
+                    count += end - l;
+                    last = end;
+                }
+                assert(count == size[v] - int(edge));
+            }
             assert(index.subtree_size_with_root(v, r) == size[v]);
             const auto [left, right] = index.subtree_ranges(v, r);
             const auto [l1, r1] = left;
             const auto [l2, r2] = right;
             assert(0 <= l1 && l1 <= r1 && r1 <= l2 && l2 <= r2 && r2 <= n);
             assert(r1 - l1 + r2 - l2 == size[v]);
+            std::vector<int> inside(g.size());
+            for (int u : queue) inside[u] = u == v || (u != r && inside[parent[u]]);
             for (int u : queue) {
                 int a = u, b = v;
                 while (a != b) {
@@ -41,10 +57,46 @@ void check_reroot(const m1une::graph::Graph<>& g, const Lca<>& index) {
                     else b = parent[b];
                 }
                 assert(index.lca(u, v, r) == a);
+                assert(hld.lca(u, v, r) == a);
+                for (bool edge : {false, true}) {
+                    bool found = false;
+                    for (auto [l, end] : hld.subtree_ranges(v, r, edge)) {
+                        found |= l <= hld.tin[u] && hld.tin[u] < end;
+                    }
+                    const bool internal = u != index.root && inside[hld.parent[u]];
+                    assert(found == (inside[u] && (!edge || internal)));
+                }
                 assert(index.is_ancestor(v, u, r) == (a == v));
                 assert(index.in_subtree(u, v, r) == (a == v));
                 const int t = index.tin[u];
                 assert(((l1 <= t && t < r1) || (l2 <= t && t < r2)) == (a == v));
+            }
+        }
+    }
+}
+
+void check_paths(const m1une::graph::Graph<>& g, const Lca<>& index) {
+    const m1une::tree::RootedTree ref(g, index.root);
+    const int n = g.size();
+    for (int a = 0; a < n; ++a) for (int b = 0; b < n; ++b) {
+        const auto path = ref.path(a, b);
+        for (int c = 0; c < n; ++c) {
+            int best = n, closest = -1;
+            for (int x : path) {
+                int dist = ref.dist_edges(c, x);
+                if (dist < best) best = dist, closest = x;
+            }
+            assert(index.median(a, b, c) == closest);
+            assert(index.project(a, b, c) == closest);
+            assert(index.on_path(a, b, c) == (best == 0));
+            assert(index.dist_to_path(a, b, c) == best);
+            for (int d = 0; d < n; ++d) {
+                std::vector<int> inside(n), common;
+                for (int x : ref.path(c, d)) inside[x] = 1;
+                for (int x : path) if (inside[x]) common.push_back(x);
+                const auto segment = index.path_intersection(a, b, c, d);
+                assert(bool(segment) == !common.empty());
+                if (segment) assert(ref.path(segment->first, segment->second) == common);
             }
         }
     }
@@ -60,6 +112,7 @@ void check() {
         int root = rng() % n;
         index.build(g, root);
         if (n <= 18) check_reroot(g, index);
+        if (n <= 9) check_paths(g, index);
         std::vector<int> parent(n, -1), cost(n), depth(n), queue = {root};
         for (int i = 0; i < n; ++i) {
             int v = queue[i];

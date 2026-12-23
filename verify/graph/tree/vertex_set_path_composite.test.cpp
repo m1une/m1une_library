@@ -68,6 +68,15 @@ void check_paths() {
             check_search(vertices, u, v, ref.path(u, v), a);
             check_search(links, u, v, ref.path_edges(u, v), b);
             assert(vertices.subtree_prod(u) == c && links.subtree_prod(u) == d);
+            RootedTree rerooted(graph, v);
+            c.clear();
+            d.clear();
+            for (int x : vertices.hld().order) {
+                if (!rerooted.is_ancestor(u, x)) continue;
+                c += values[x];
+                if (x != root && rerooted.is_ancestor(u, ref.parent[x])) d += edges[ref.parent_edge[x]];
+            }
+            assert(vertices.subtree_prod(u, v) == c && links.subtree_prod(u, v) == d);
         }
     }
 }

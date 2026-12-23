@@ -118,6 +118,13 @@ class TreePathProduct {
         const auto [l, r] = _hld.subtree_range(v, EdgeValues);
         return read(_tree.prod(l, r), false);
     }
+
+    value_type subtree_prod(int v, int root) const {
+        auto [a, b] = _hld.subtree_ranges(v, root, EdgeValues);
+        auto result = read(_tree.prod(a.first, a.second), false);
+        if (b.first == b.second) return result;
+        return Monoid::op(result, read(_tree.prod(b.first, b.second), false));
+    }
 };
 
 template <m1une::monoid::IsMonoid Monoid, class EdgeCost = int>

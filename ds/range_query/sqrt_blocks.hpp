@@ -72,7 +72,7 @@ struct SqrtBlocks {
     std::pair<int, int> block_range(int block_index) const {
         assert(0 <= block_index && block_index < _block_count);
         int left = block_index * _block_size;
-        return {left, std::min(_n, left + _block_size)};
+        return {left, left + std::min(_n - left, _block_size)};
     }
 
     const std::vector<T>& values() const {

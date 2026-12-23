@@ -73,6 +73,23 @@ in `euler`. Both `tin[v]` and `first[v]` are `-1` for unreachable vertices.
 | `int subtree_size_with_root(int v, int r) const` | Counts vertices in the subtree of `v` under root `r`. | $O(1)$ |
 | `std::array<std::pair<int, int>, 2> subtree_ranges(int v, int r) const` | Returns two disjoint half-open intervals in the original `order`, sorted by position. Either may be empty. | $O(1)$ |
 
+## Path queries
+
+Every method below uses the original undirected paths, independent of the
+root. Distances for projection count edges even if the tree has edge costs.
+
+| Method | Description | Time |
+| --- | --- | --- |
+| `bool on_path(int u, int v, int x) const` | Tests membership of `x` on the path from `u` to `v`, including both endpoints. | $O(1)$ |
+| `int median(int u, int v, int w) const` | Unique vertex common to all three pairwise paths. | $O(1)$ |
+| `int project(int u, int v, int x) const` | Closest vertex on the path from `u` to `v` to `x`. Equivalent to `median(u, v, x)`. | $O(1)$ |
+| `int dist_to_path(int u, int v, int x) const` | Number of edges from `x` to its projection. | $O(1)$ |
+| `std::optional<std::pair<int, int>> path_intersection(int a, int b, int c, int d) const` | Endpoints of the common path, in order from `a` to `b`. Returns `std::nullopt` if disjoint. | $O(1)$ |
+
+Projecting `a` and `b` onto the second path gives the entry and exit
+vertices if the paths meet. If both projections equal `x`, the intersection
+is the single vertex `(x, x)` precisely when `x` lies on the first path.
+
 ## Changing the root
 
 The LCA under `r` is the common intersection of the three paths connecting
@@ -102,6 +119,9 @@ int main() {
     m1une::tree::Lca index(g);
     assert(index.lca(2, 3) == 1);
     assert(index.dist_cost(2, 3) == 12);
+    assert(index.project(0, 2, 3) == 1 && index.dist_to_path(0, 2, 3) == 1);
+    auto segment = index.path_intersection(2, 0, 3, 2);
+    assert(segment && segment->first == 2 && segment->second == 1);
     auto [l, r] = index.subtree_range(1);
     assert(r - l == 3);
 
