@@ -36,6 +36,9 @@ data:
     path: math/combinatorial_sequences.hpp
     title: Combinatorial Sequences
   - icon: ':heavy_check_mark:'
+    path: math/exponential_polynomial_sum.hpp
+    title: Exponential Polynomial Sums
+  - icon: ':heavy_check_mark:'
     path: math/fps/all.hpp
     title: Formal Power Series All
   - icon: ':heavy_check_mark:'
@@ -102,6 +105,12 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/math/bernoulli_utilities.test.cpp
     title: verify/math/bernoulli_utilities.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/exponential_polynomial_sum.test.cpp
+    title: verify/math/exponential_polynomial_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/exponential_polynomial_sum_limit.test.cpp
+    title: verify/math/exponential_polynomial_sum_limit.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/composition.test.cpp
     title: verify/math/fps/composition.test.cpp
@@ -178,6 +187,9 @@ data:
     path: verify/math/fps/power_projection.test.cpp
     title: verify/math/fps/power_projection.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/fps/product_of_polynomials.test.cpp
+    title: verify/math/fps/product_of_polynomials.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/fps/sqrt_of_formal_power_series.test.cpp
     title: verify/math/fps/sqrt_of_formal_power_series.test.cpp
   - icon: ':heavy_check_mark:'
@@ -205,8 +217,14 @@ data:
     path: verify/math/stirling_number_of_the_first_kind.test.cpp
     title: verify/math/stirling_number_of_the_first_kind.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
+    title: verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/stirling_number_of_the_second_kind.test.cpp
     title: verify/math/stirling_number_of_the_second_kind.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
+    title: verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -1222,6 +1240,7 @@ data:
   - math/partition_function.hpp
   - math/bernoulli.hpp
   - math/combinatorial_sequences.hpp
+  - math/exponential_polynomial_sum.hpp
   - math/newton_method.hpp
   - graph/counting.hpp
   - graph/all.hpp
@@ -1229,6 +1248,7 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/stirling_number_of_the_second_kind.test.cpp
+  - verify/math/fps/product_of_polynomials.test.cpp
   - verify/math/fps/compositional_inverse.test.cpp
   - verify/math/fps/log_of_formal_power_series_sparse.test.cpp
   - verify/math/fps/consecutive_terms_of_linear_recurrent_sequence.test.cpp
@@ -1256,16 +1276,20 @@ data:
   - verify/math/fps/polynomial_taylor_shift.test.cpp
   - verify/math/fps/pow_of_formal_power_series.test.cpp
   - verify/math/fps/exp_of_formal_power_series.test.cpp
+  - verify/math/exponential_polynomial_sum.test.cpp
   - verify/math/sharp_p_subset_sum.test.cpp
   - verify/math/stirling_number_of_the_first_kind.test.cpp
   - verify/math/bernoulli_utilities.test.cpp
+  - verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
   - verify/math/newton_method.test.cpp
   - verify/math/bell_number.test.cpp
   - verify/math/math_algorithms.test.cpp
   - verify/math/math_algorithms.test.cpp
   - verify/math/math_algorithms.test.cpp
   - verify/math/bernoulli_number.test.cpp
+  - verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
   - verify/math/partition_function.test.cpp
+  - verify/math/exponential_polynomial_sum_limit.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_counting.test.cpp

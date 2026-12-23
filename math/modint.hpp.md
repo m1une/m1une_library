@@ -45,6 +45,9 @@ data:
     path: math/combinatorial_sequences.hpp
     title: Combinatorial Sequences
   - icon: ':heavy_check_mark:'
+    path: math/exponential_polynomial_sum.hpp
+    title: Exponential Polynomial Sums
+  - icon: ':heavy_check_mark:'
     path: math/fps/all.hpp
     title: Formal Power Series All
   - icon: ':heavy_check_mark:'
@@ -86,6 +89,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: math/fps/power_projection.hpp
     title: Power Projection
+  - icon: ':heavy_check_mark:'
+    path: math/fps/product_of_polynomials.hpp
+    title: Product of Polynomial Sequence
   - icon: ':heavy_check_mark:'
     path: math/fps/shift_sampling_points.hpp
     title: Shift of Sampling Points of a Polynomial
@@ -286,6 +292,18 @@ data:
     path: verify/math/divisor_convolution.test.cpp
     title: verify/math/divisor_convolution.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/exponential_polynomial_sum.test.cpp
+    title: verify/math/exponential_polynomial_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/exponential_polynomial_sum.test.cpp
+    title: verify/math/exponential_polynomial_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/exponential_polynomial_sum_limit.test.cpp
+    title: verify/math/exponential_polynomial_sum_limit.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/exponential_polynomial_sum_limit.test.cpp
+    title: verify/math/exponential_polynomial_sum_limit.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/fps/composition.test.cpp
     title: verify/math/fps/composition.test.cpp
   - icon: ':heavy_check_mark:'
@@ -451,6 +469,12 @@ data:
     path: verify/math/fps/power_projection.test.cpp
     title: verify/math/fps/power_projection.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/fps/product_of_polynomials.test.cpp
+    title: verify/math/fps/product_of_polynomials.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/fps/product_of_polynomials.test.cpp
+    title: verify/math/fps/product_of_polynomials.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
     title: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
   - icon: ':heavy_check_mark:'
@@ -580,11 +604,23 @@ data:
     path: verify/math/stirling_number_of_the_first_kind.test.cpp
     title: verify/math/stirling_number_of_the_first_kind.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
+    title: verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
+    title: verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/stirling_number_of_the_second_kind.test.cpp
     title: verify/math/stirling_number_of_the_second_kind.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/stirling_number_of_the_second_kind.test.cpp
     title: verify/math/stirling_number_of_the_second_kind.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
+    title: verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
+    title: verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/subset_convolution.test.cpp
     title: verify/math/subset_convolution.test.cpp
@@ -868,6 +904,7 @@ data:
   requiredBy:
   - benchmarks/library.cpp
   - utilities/bigint.hpp
+  - math/fps/product_of_polynomials.hpp
   - math/fps/power_projection.hpp
   - math/fps/composition.hpp
   - math/fps/polynomial_roots.hpp
@@ -890,6 +927,7 @@ data:
   - math/partition_function.hpp
   - math/bernoulli.hpp
   - math/combinatorial_sequences.hpp
+  - math/exponential_polynomial_sum.hpp
   - math/multivariate_convolution.hpp
   - math/newton_method.hpp
   - geometry/all.hpp
@@ -951,6 +989,8 @@ data:
   - verify/math/multivariate_convolution_truncated.test.cpp
   - verify/math/stirling_number_of_the_second_kind.test.cpp
   - verify/math/stirling_number_of_the_second_kind.test.cpp
+  - verify/math/fps/product_of_polynomials.test.cpp
+  - verify/math/fps/product_of_polynomials.test.cpp
   - verify/math/fps/compositional_inverse.test.cpp
   - verify/math/fps/compositional_inverse.test.cpp
   - verify/math/fps/log_of_formal_power_series_sparse.test.cpp
@@ -1013,6 +1053,8 @@ data:
   - verify/math/fps/exp_of_formal_power_series.test.cpp
   - verify/math/fps/exp_of_formal_power_series.test.cpp
   - verify/math/modular_square_root.test.cpp
+  - verify/math/exponential_polynomial_sum.test.cpp
+  - verify/math/exponential_polynomial_sum.test.cpp
   - verify/math/sum_of_multiplicative_function.test.cpp
   - verify/math/set_power_series_log.test.cpp
   - verify/math/bitwise_and_convolution.test.cpp
@@ -1027,6 +1069,8 @@ data:
   - verify/math/bernoulli_utilities.test.cpp
   - verify/math/bernoulli_utilities.test.cpp
   - verify/math/lcm_convolution.test.cpp
+  - verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
+  - verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
   - verify/math/newton_method.test.cpp
   - verify/math/newton_method.test.cpp
   - verify/math/lucas.test.cpp
@@ -1041,11 +1085,15 @@ data:
   - verify/math/subset_convolution.test.cpp
   - verify/math/bernoulli_number.test.cpp
   - verify/math/bernoulli_number.test.cpp
+  - verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
+  - verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
   - verify/math/partition_function.test.cpp
   - verify/math/partition_function.test.cpp
   - verify/math/multivariate_convolution_cyclic.test.cpp
   - verify/math/multivariate_convolution_cyclic.test.cpp
   - verify/math/rational.test.cpp
+  - verify/math/exponential_polynomial_sum_limit.test.cpp
+  - verify/math/exponential_polynomial_sum_limit.test.cpp
   - verify/matroid/linear_matroid_intersection.test.cpp
   - verify/matroid/matroids.test.cpp
   - verify/geometry/point_data.test.cpp

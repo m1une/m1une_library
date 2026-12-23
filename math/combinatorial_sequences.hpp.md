@@ -43,8 +43,14 @@ data:
     path: verify/math/stirling_number_of_the_first_kind.test.cpp
     title: verify/math/stirling_number_of_the_first_kind.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
+    title: verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/stirling_number_of_the_second_kind.test.cpp
     title: verify/math/stirling_number_of_the_second_kind.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
+    title: verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -1070,12 +1076,31 @@ data:
     \ * combinations.inverse_factorial(i);\n        signs[i] = combinations.inverse_factorial(i);\n\
     \        if (i & 1) signs[i] = Mint(0) - signs[i];\n    }\n\n    std::vector<Mint>\
     \ result = fps::convolution(powers, signs);\n    result.resize(n + 1);\n    return\
-    \ result;\n}\n\ntemplate <class Mint>\nstd::vector<Mint> derangement_numbers(int\
-    \ maximum) {\n    assert(maximum >= 0);\n\n    std::vector<Mint> result(maximum\
-    \ + 1);\n    result[0] = 1;\n    if (maximum >= 1) result[1] = 0;\n    for (int\
-    \ n = 2; n <= maximum; n++) {\n        result[n] = Mint(n - 1) * (result[n - 1]\
-    \ + result[n - 2]);\n    }\n    return result;\n}\n\n}  // namespace math\n} \
-    \ // namespace m1une\n\n\n"
+    \ result;\n}\n\nnamespace detail {\n\n// Extract x^k before powering. Only N-k+1\
+    \ coefficients of the unit\n// series are needed, even when the requested column\
+    \ starts near N.\ntemplate <bool FirstKind, class Mint>\nstd::vector<Mint> stirling_column(int\
+    \ maximum, int k) {\n    assert(0 <= maximum && maximum < std::numeric_limits<int>::max());\n\
+    \    assert(k >= 0 && static_cast<uint64_t>(maximum) < Mint::mod());\n    std::vector<Mint>\
+    \ result(maximum + 1);\n    if (k > maximum) return result;\n    if (k == 0 ||\
+    \ k == maximum) {\n        result[k] = 1;\n        return result;\n    }\n\n \
+    \   const int length = maximum - k + 1;\n    Combinatorics<Mint> comb(length);\n\
+    \    fps::FormalPowerSeries<Mint> series(length);\n    for (int i = 0; i < length;\
+    \ ++i) {\n        if constexpr (FirstKind) {\n            series[i] = comb.inverse(i\
+    \ + 1);\n            if (i & 1) series[i] = -series[i];\n        } else {\n  \
+    \          series[i] = comb.inverse_factorial(i + 1);\n        }\n    }\n    if\
+    \ (k > 1) series = series.pow(k, length);\n    Mint scale = 1;\n    for (int n\
+    \ = k; n <= maximum; ++n) {\n        if (n > k) scale *= Mint(n);\n        result[n]\
+    \ = scale * series[n - k];  // n! / k!\n    }\n    return result;\n}\n\n}  //\
+    \ namespace detail\n\ntemplate <class Mint>\nstd::vector<Mint> stirling_numbers_first_kind_fixed_k(int\
+    \ maximum, int k) {\n    return detail::stirling_column<true, Mint>(maximum, k);\n\
+    }\n\ntemplate <class Mint>\nstd::vector<Mint> stirling_numbers_second_kind_fixed_k(int\
+    \ maximum, int k) {\n    return detail::stirling_column<false, Mint>(maximum,\
+    \ k);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> derangement_numbers(int maximum)\
+    \ {\n    assert(maximum >= 0);\n\n    std::vector<Mint> result(maximum + 1);\n\
+    \    result[0] = 1;\n    if (maximum >= 1) result[1] = 0;\n    for (int n = 2;\
+    \ n <= maximum; n++) {\n        result[n] = Mint(n - 1) * (result[n - 1] + result[n\
+    \ - 2]);\n    }\n    return result;\n}\n\n}  // namespace math\n}  // namespace\
+    \ m1une\n\n\n"
   code: "#ifndef M1UNE_MATH_COMBINATORIAL_SEQUENCES_HPP\n#define M1UNE_MATH_COMBINATORIAL_SEQUENCES_HPP\
     \ 1\n\n#include <cassert>\n#include <cstdint>\n#include <limits>\n#include <vector>\n\
     \n#include \"fps/formal_power_series.hpp\"\n#include \"bernoulli.hpp\"\n#include\
@@ -1125,12 +1150,31 @@ data:
     \ * combinations.inverse_factorial(i);\n        signs[i] = combinations.inverse_factorial(i);\n\
     \        if (i & 1) signs[i] = Mint(0) - signs[i];\n    }\n\n    std::vector<Mint>\
     \ result = fps::convolution(powers, signs);\n    result.resize(n + 1);\n    return\
-    \ result;\n}\n\ntemplate <class Mint>\nstd::vector<Mint> derangement_numbers(int\
-    \ maximum) {\n    assert(maximum >= 0);\n\n    std::vector<Mint> result(maximum\
-    \ + 1);\n    result[0] = 1;\n    if (maximum >= 1) result[1] = 0;\n    for (int\
-    \ n = 2; n <= maximum; n++) {\n        result[n] = Mint(n - 1) * (result[n - 1]\
-    \ + result[n - 2]);\n    }\n    return result;\n}\n\n}  // namespace math\n} \
-    \ // namespace m1une\n\n#endif  // M1UNE_MATH_COMBINATORIAL_SEQUENCES_HPP\n"
+    \ result;\n}\n\nnamespace detail {\n\n// Extract x^k before powering. Only N-k+1\
+    \ coefficients of the unit\n// series are needed, even when the requested column\
+    \ starts near N.\ntemplate <bool FirstKind, class Mint>\nstd::vector<Mint> stirling_column(int\
+    \ maximum, int k) {\n    assert(0 <= maximum && maximum < std::numeric_limits<int>::max());\n\
+    \    assert(k >= 0 && static_cast<uint64_t>(maximum) < Mint::mod());\n    std::vector<Mint>\
+    \ result(maximum + 1);\n    if (k > maximum) return result;\n    if (k == 0 ||\
+    \ k == maximum) {\n        result[k] = 1;\n        return result;\n    }\n\n \
+    \   const int length = maximum - k + 1;\n    Combinatorics<Mint> comb(length);\n\
+    \    fps::FormalPowerSeries<Mint> series(length);\n    for (int i = 0; i < length;\
+    \ ++i) {\n        if constexpr (FirstKind) {\n            series[i] = comb.inverse(i\
+    \ + 1);\n            if (i & 1) series[i] = -series[i];\n        } else {\n  \
+    \          series[i] = comb.inverse_factorial(i + 1);\n        }\n    }\n    if\
+    \ (k > 1) series = series.pow(k, length);\n    Mint scale = 1;\n    for (int n\
+    \ = k; n <= maximum; ++n) {\n        if (n > k) scale *= Mint(n);\n        result[n]\
+    \ = scale * series[n - k];  // n! / k!\n    }\n    return result;\n}\n\n}  //\
+    \ namespace detail\n\ntemplate <class Mint>\nstd::vector<Mint> stirling_numbers_first_kind_fixed_k(int\
+    \ maximum, int k) {\n    return detail::stirling_column<true, Mint>(maximum, k);\n\
+    }\n\ntemplate <class Mint>\nstd::vector<Mint> stirling_numbers_second_kind_fixed_k(int\
+    \ maximum, int k) {\n    return detail::stirling_column<false, Mint>(maximum,\
+    \ k);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> derangement_numbers(int maximum)\
+    \ {\n    assert(maximum >= 0);\n\n    std::vector<Mint> result(maximum + 1);\n\
+    \    result[0] = 1;\n    if (maximum >= 1) result[1] = 0;\n    for (int n = 2;\
+    \ n <= maximum; n++) {\n        result[n] = Mint(n - 1) * (result[n - 1] + result[n\
+    \ - 2]);\n    }\n    return result;\n}\n\n}  // namespace math\n}  // namespace\
+    \ m1une\n\n#endif  // M1UNE_MATH_COMBINATORIAL_SEQUENCES_HPP\n"
   dependsOn:
   - math/fps/formal_power_series.hpp
   - math/modular_square_root.hpp
@@ -1144,14 +1188,16 @@ data:
   path: math/combinatorial_sequences.hpp
   requiredBy:
   - math/all.hpp
-  timestamp: '2026-12-23 16:23:01+09:00'
+  timestamp: '2026-12-24 00:55:11+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/stirling_number_of_the_second_kind.test.cpp
   - verify/math/sharp_p_subset_sum.test.cpp
   - verify/math/stirling_number_of_the_first_kind.test.cpp
+  - verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
   - verify/math/bell_number.test.cpp
   - verify/math/math_algorithms.test.cpp
+  - verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
 documentation_of: math/combinatorial_sequences.hpp
 layout: document
 title: Combinatorial Sequences
@@ -1160,7 +1206,7 @@ title: Combinatorial Sequences
 ## Overview
 
 Use `m1une::math` to generate a whole prefix of a counting sequence
-or one row of Stirling numbers. You can also count subsets by their sum.
+or one row or column of Stirling numbers. You can also count subsets by their sum.
 A sequence or row with argument $n$ returns $n+1$
 entries indexed from $0$ through $n$.
 
@@ -1172,6 +1218,7 @@ entries indexed from $0$ through $n$.
 | Subsets of $N$ items with sum $t$ up to a limit $T$ | `subset_sum_counts<Mint>(weights, T)[t]` | $O(N+T\log T)$ |
 | Signed coefficient of $x^k$ in $x(x-1)\cdots(x-n+1)$ | `stirling_numbers_first_kind<Mint>(n)[k]` | $O(n\log n)$ |
 | Split $n$ distinct objects into exactly $k$ nonempty unlabeled groups | `stirling_numbers_second_kind<Mint>(n)[k]` | $O(n\log n)$ |
+| Signed first-kind or second-kind Stirling numbers for a fixed $k$ and all $i\le n$ | [Fixed columns](https://m1une.github.io/m1une_library/math/combinatorial_sequences.hpp#fixed-columns) | $O(n\log(n+1))$ |
 | Split $n$ distinct objects into any number of unlabeled groups | `bell_numbers<Mint>(n)[n]` | $O(n\log n)$ |
 | Write $n$ as an unordered sum of positive integers | `partition_function<Mint>(n)[n]` | $O(n\log n)$ |
 | Permutations of $n$ elements without fixed points | `derangement_numbers<Mint>(n)[n]` | $O(n)$ |
@@ -1180,8 +1227,8 @@ entries indexed from $0$ through $n$.
 
 **Which partition?** With five distinct objects there are $S(5,2)=15$
 splits into exactly two groups and $52$ splits in total. If only the group
-sizes matter, there are $7$ integer partitions of $5$. The Stirling call
-fixes $n$ and varies $k$. All other calls vary the input size.
+sizes matter, there are $7$ integer partitions of $5$. The standard Stirling
+functions fix $n$ and vary $k$. The `_fixed_k` variants fix $k$ and vary $n$.
 
 For many queries, save the vector once and read each entry in $O(1)$.
 The bounds assume fast convolution and a fixed prime modulus. Check the
@@ -1355,6 +1402,21 @@ $$
 
 and runs in $O(n \log n)$ time.
 
+## Fixed columns
+
+Use `stirling_numbers_first_kind_fixed_k<Mint>(maximum, k)` to get
+$s(i,k)$ or `stirling_numbers_second_kind_fixed_k<Mint>(maximum, k)` to
+get $S(i,k)$ for every $0\le i\le N$ with $N=$ `maximum`. Both arrays
+are indexed directly by $i$, including zeros for $i<k$. Require $k\ge 0$.
+If $k>N$, all entries are zero. At $k=0$, only entry zero is one.
+The first kind uses the same signs as the falling-factorial row.
+
+The exponential generating functions are $(\log(1+x))^k/k!$ and
+$(\exp(x)-1)^k/k!$. Factoring out $x^k$ before taking the power leaves
+$L=\max(0,N-k+1)$ coefficients to compute. With fast convolution, the
+running time is $O(N+1+L\log(L+1))$ and working space beyond the returned
+array is $O(L+1)$.
+
 ## Bell Numbers
 
 The Bell number counts ways to divide a set of $n$ distinct elements into any
@@ -1456,6 +1518,8 @@ For other functions, $n$ is the nonnegative argument `maximum` or the row index.
 | `std::vector<Mint> subset_sum_counts(const std::vector<int>& weights, int limit)` | $a_i$ | $O(N+T\log T)$ |
 | `std::vector<Mint> stirling_numbers_first_kind(int n)` | $s(n,i)$ | $O(n\log n)$ |
 | `std::vector<Mint> stirling_numbers_second_kind(int n)` | $S(n,i)$ | $O(n\log n)$ |
+| `std::vector<Mint> stirling_numbers_first_kind_fixed_k(int maximum, int k)` | $s(i,k)$ | $O(n+1+L\log(L+1))$ |
+| `std::vector<Mint> stirling_numbers_second_kind_fixed_k(int maximum, int k)` | $S(i,k)$ | $O(n+1+L\log(L+1))$ |
 | `std::vector<Mint> partition_function(int maximum)` | $p(i)$ | $O(n\log n)$ |
 | `std::vector<Mint> partition_numbers(int maximum)` | $p(i)$, alias of `partition_function` | $O(n\log n)$ |
 | `std::vector<Mint> derangement_numbers(int maximum)` | $D_i$ | $O(n)$ |
@@ -1489,6 +1553,10 @@ int main() {
     assert(counts[0] == 1 && counts[4] == 2);
     auto signed_row = stirling_numbers_first_kind<Mint>(3);
     assert(signed_row[2] == Mint(-3));
+
+    auto first = stirling_numbers_first_kind_fixed_k<Mint>(5, 2);
+    auto second = stirling_numbers_second_kind_fixed_k<Mint>(5, 2);
+    assert(first[3] == signed_row[2] && second[3] == 3 && second[5] == 15);
 
     auto row = stirling_numbers_second_kind<Mint>(5);
     auto bell = bell_numbers<Mint>(5);

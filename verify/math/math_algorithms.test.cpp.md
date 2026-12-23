@@ -38,6 +38,9 @@ data:
     path: math/divisor_convolution.hpp
     title: Divisor Convolution
   - icon: ':heavy_check_mark:'
+    path: math/exponential_polynomial_sum.hpp
+    title: Exponential Polynomial Sums
+  - icon: ':heavy_check_mark:'
     path: math/fps/all.hpp
     title: Formal Power Series All
   - icon: ':heavy_check_mark:'
@@ -94,6 +97,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: math/fps/power_projection.hpp
     title: Power Projection
+  - icon: ':heavy_check_mark:'
+    path: math/fps/product_of_polynomials.hpp
+    title: Product of Polynomial Sequence
   - icon: ':heavy_check_mark:'
     path: math/fps/shift_sampling_points.hpp
     title: Shift of Sampling Points of a Polynomial
@@ -1814,22 +1820,40 @@ data:
     \ * combinations.inverse_factorial(i);\n        signs[i] = combinations.inverse_factorial(i);\n\
     \        if (i & 1) signs[i] = Mint(0) - signs[i];\n    }\n\n    std::vector<Mint>\
     \ result = fps::convolution(powers, signs);\n    result.resize(n + 1);\n    return\
-    \ result;\n}\n\ntemplate <class Mint>\nstd::vector<Mint> derangement_numbers(int\
-    \ maximum) {\n    assert(maximum >= 0);\n\n    std::vector<Mint> result(maximum\
-    \ + 1);\n    result[0] = 1;\n    if (maximum >= 1) result[1] = 0;\n    for (int\
-    \ n = 2; n <= maximum; n++) {\n        result[n] = Mint(n - 1) * (result[n - 1]\
-    \ + result[n - 2]);\n    }\n    return result;\n}\n\n}  // namespace math\n} \
-    \ // namespace m1une\n\n\n#line 1 \"math/cyclotomic_polynomial.hpp\"\n\n\n\n#line\
-    \ 9 \"math/cyclotomic_polynomial.hpp\"\n\n#line 1 \"math/prime_factorization.hpp\"\
-    \n\n\n\n#line 11 \"math/prime_factorization.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ math {\n\nnamespace internal {\n\ninline uint64_t multiply_mod(uint64_t a, uint64_t\
-    \ b, uint64_t mod) {\n    return static_cast<uint64_t>(static_cast<unsigned __int128>(a)\
-    \ * b % mod);\n}\n\ninline uint64_t power_mod(uint64_t base, uint64_t exponent,\
-    \ uint64_t mod) {\n    uint64_t result = 1;\n    while (exponent > 0) {\n    \
-    \    if (exponent & 1) result = multiply_mod(result, base, mod);\n        base\
-    \ = multiply_mod(base, base, mod);\n        exponent >>= 1;\n    }\n    return\
-    \ result;\n}\n\ninline uint64_t pollard_random() {\n    static uint64_t state\
-    \ = 0x123456789abcdef0ULL;\n    state += 0x9e3779b97f4a7c15ULL;\n    uint64_t\
+    \ result;\n}\n\nnamespace detail {\n\n// Extract x^k before powering. Only N-k+1\
+    \ coefficients of the unit\n// series are needed, even when the requested column\
+    \ starts near N.\ntemplate <bool FirstKind, class Mint>\nstd::vector<Mint> stirling_column(int\
+    \ maximum, int k) {\n    assert(0 <= maximum && maximum < std::numeric_limits<int>::max());\n\
+    \    assert(k >= 0 && static_cast<uint64_t>(maximum) < Mint::mod());\n    std::vector<Mint>\
+    \ result(maximum + 1);\n    if (k > maximum) return result;\n    if (k == 0 ||\
+    \ k == maximum) {\n        result[k] = 1;\n        return result;\n    }\n\n \
+    \   const int length = maximum - k + 1;\n    Combinatorics<Mint> comb(length);\n\
+    \    fps::FormalPowerSeries<Mint> series(length);\n    for (int i = 0; i < length;\
+    \ ++i) {\n        if constexpr (FirstKind) {\n            series[i] = comb.inverse(i\
+    \ + 1);\n            if (i & 1) series[i] = -series[i];\n        } else {\n  \
+    \          series[i] = comb.inverse_factorial(i + 1);\n        }\n    }\n    if\
+    \ (k > 1) series = series.pow(k, length);\n    Mint scale = 1;\n    for (int n\
+    \ = k; n <= maximum; ++n) {\n        if (n > k) scale *= Mint(n);\n        result[n]\
+    \ = scale * series[n - k];  // n! / k!\n    }\n    return result;\n}\n\n}  //\
+    \ namespace detail\n\ntemplate <class Mint>\nstd::vector<Mint> stirling_numbers_first_kind_fixed_k(int\
+    \ maximum, int k) {\n    return detail::stirling_column<true, Mint>(maximum, k);\n\
+    }\n\ntemplate <class Mint>\nstd::vector<Mint> stirling_numbers_second_kind_fixed_k(int\
+    \ maximum, int k) {\n    return detail::stirling_column<false, Mint>(maximum,\
+    \ k);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> derangement_numbers(int maximum)\
+    \ {\n    assert(maximum >= 0);\n\n    std::vector<Mint> result(maximum + 1);\n\
+    \    result[0] = 1;\n    if (maximum >= 1) result[1] = 0;\n    for (int n = 2;\
+    \ n <= maximum; n++) {\n        result[n] = Mint(n - 1) * (result[n - 1] + result[n\
+    \ - 2]);\n    }\n    return result;\n}\n\n}  // namespace math\n}  // namespace\
+    \ m1une\n\n\n#line 1 \"math/cyclotomic_polynomial.hpp\"\n\n\n\n#line 9 \"math/cyclotomic_polynomial.hpp\"\
+    \n\n#line 1 \"math/prime_factorization.hpp\"\n\n\n\n#line 11 \"math/prime_factorization.hpp\"\
+    \n\nnamespace m1une {\nnamespace math {\n\nnamespace internal {\n\ninline uint64_t\
+    \ multiply_mod(uint64_t a, uint64_t b, uint64_t mod) {\n    return static_cast<uint64_t>(static_cast<unsigned\
+    \ __int128>(a) * b % mod);\n}\n\ninline uint64_t power_mod(uint64_t base, uint64_t\
+    \ exponent, uint64_t mod) {\n    uint64_t result = 1;\n    while (exponent > 0)\
+    \ {\n        if (exponent & 1) result = multiply_mod(result, base, mod);\n   \
+    \     base = multiply_mod(base, base, mod);\n        exponent >>= 1;\n    }\n\
+    \    return result;\n}\n\ninline uint64_t pollard_random() {\n    static uint64_t\
+    \ state = 0x123456789abcdef0ULL;\n    state += 0x9e3779b97f4a7c15ULL;\n    uint64_t\
     \ value = state;\n    value = (value ^ (value >> 30)) * 0xbf58476d1ce4e5b9ULL;\n\
     \    value = (value ^ (value >> 27)) * 0x94d049bb133111ebULL;\n    return value\
     \ ^ (value >> 31);\n}\n\n}  // namespace internal\n\ninline bool is_prime(uint64_t\
@@ -1981,33 +2005,162 @@ data:
     \    divisor_zeta_transform(second);\n    for (std::size_t index = 1; index <\
     \ size; ++index) {\n        first[index] *= second[index];\n    }\n    divisor_mobius_transform(first);\n\
     \    return first;\n}\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line\
-    \ 1 \"math/gaussian_integer.hpp\"\n\n\n\n#line 10 \"math/gaussian_integer.hpp\"\
-    \n\nnamespace m1une {\nnamespace math {\n\ntemplate <std::signed_integral T =\
-    \ long long>\nstruct GaussianInteger {\n    static_assert(sizeof(T) <= sizeof(long\
-    \ long));\n\n    using value_type = T;\n    using norm_type = __uint128_t;\n\n\
-    \    T real;\n    T imag;\n\n   private:\n    using wide_type = __int128_t;\n\n\
-    \    struct SignedMagnitude {\n        norm_type magnitude;\n        bool negative;\n\
-    \    };\n\n    static constexpr norm_type magnitude(T value) {\n        const\
-    \ wide_type wide = value;\n        if (wide < 0) {\n            return static_cast<norm_type>(-(wide\
-    \ + 1)) + 1;\n        }\n        return static_cast<norm_type>(wide);\n    }\n\
-    \n    static constexpr SignedMagnitude signed_value(T value) {\n        return\
-    \ SignedMagnitude{magnitude(value), value < 0};\n    }\n\n    static constexpr\
-    \ SignedMagnitude negate(SignedMagnitude value) {\n        if (value.magnitude\
-    \ != 0) value.negative = !value.negative;\n        return value;\n    }\n\n  \
-    \  static constexpr SignedMagnitude add_signed(\n        SignedMagnitude first,\n\
-    \        SignedMagnitude second\n    ) {\n        if (first.negative == second.negative)\
-    \ {\n            return SignedMagnitude{\n                first.magnitude + second.magnitude,\n\
-    \                first.negative\n            };\n        }\n        if (first.magnitude\
-    \ < second.magnitude) {\n            return SignedMagnitude{\n               \
-    \ second.magnitude - first.magnitude,\n                second.negative\n     \
-    \       };\n        }\n        return SignedMagnitude{\n            first.magnitude\
-    \ - second.magnitude,\n            first.magnitude == second.magnitude ? false\
-    \ : first.negative\n        };\n    }\n\n    static constexpr SignedMagnitude\
-    \ product(T first, T second) {\n        const norm_type result = magnitude(first)\
-    \ * magnitude(second);\n        return SignedMagnitude{\n            result,\n\
-    \            result != 0 && ((first < 0) != (second < 0))\n        };\n    }\n\
-    \n    static constexpr T narrow(SignedMagnitude value) {\n        const norm_type\
-    \ maximum =\n            static_cast<norm_type>(std::numeric_limits<T>::max());\n\
+    \ 1 \"math/exponential_polynomial_sum.hpp\"\n\n\n\n#line 8 \"math/exponential_polynomial_sum.hpp\"\
+    \n\n#line 1 \"math/prime_sieve.hpp\"\n\n\n\n#line 8 \"math/prime_sieve.hpp\"\n\
+    \nnamespace m1une {\nnamespace math {\n\nstruct PrimeSieve {\n   private:\n  \
+    \  int _limit;\n    std::vector<int> _min_prime_factor;\n    std::vector<int>\
+    \ _primes;\n\n   public:\n    explicit PrimeSieve(int limit = 0) : _limit(0) {\n\
+    \        assert(limit >= 0);\n        _limit = limit;\n        _min_prime_factor.assign(limit\
+    \ + 1, 0);\n        if (limit >= 1) _min_prime_factor[1] = 1;\n        for (int\
+    \ value = 2; value <= limit; value++) {\n            if (_min_prime_factor[value]\
+    \ == 0) {\n                _min_prime_factor[value] = value;\n               \
+    \ _primes.push_back(value);\n            }\n            for (int prime : _primes)\
+    \ {\n                if (prime > _min_prime_factor[value] || value > limit / prime)\
+    \ break;\n                _min_prime_factor[value * prime] = prime;\n        \
+    \    }\n        }\n    }\n\n    int limit() const {\n        return _limit;\n\
+    \    }\n\n    const std::vector<int>& primes() const {\n        return _primes;\n\
+    \    }\n\n    const std::vector<int>& min_prime_factors() const {\n        return\
+    \ _min_prime_factor;\n    }\n\n    bool is_prime(int value) const {\n        assert(0\
+    \ <= value && value <= _limit);\n        return value >= 2 && _min_prime_factor[value]\
+    \ == value;\n    }\n\n    int min_prime_factor(int value) const {\n        assert(2\
+    \ <= value && value <= _limit);\n        return _min_prime_factor[value];\n  \
+    \  }\n\n    std::vector<std::pair<int, int>> factorize(int value) const {\n  \
+    \      assert(1 <= value && value <= _limit);\n        std::vector<std::pair<int,\
+    \ int>> result;\n        while (value > 1) {\n            const int prime = _min_prime_factor[value];\n\
+    \            int exponent = 0;\n            do {\n                value /= prime;\n\
+    \                exponent++;\n            } while (value > 1 && _min_prime_factor[value]\
+    \ == prime);\n            result.emplace_back(prime, exponent);\n        }\n \
+    \       return result;\n    }\n\n    std::vector<int> divisors(int value) const\
+    \ {\n        std::vector<int> result = {1};\n        for (const auto& factor :\
+    \ factorize(value)) {\n            const int current_size = int(result.size());\n\
+    \            int power = 1;\n            for (int exponent = 1; exponent <= factor.second;\
+    \ exponent++) {\n                power *= factor.first;\n                for (int\
+    \ i = 0; i < current_size; i++) {\n                    result.push_back(result[i]\
+    \ * power);\n                }\n            }\n        }\n        std::sort(result.begin(),\
+    \ result.end());\n        return result;\n    }\n\n    int totient(int value)\
+    \ const {\n        assert(1 <= value && value <= _limit);\n        int result\
+    \ = value;\n        for (const auto& factor : factorize(value)) {\n          \
+    \  result = result / factor.first * (factor.first - 1);\n        }\n        return\
+    \ result;\n    }\n\n    int mobius(int value) const {\n        assert(1 <= value\
+    \ && value <= _limit);\n        int result = 1;\n        for (const auto& factor\
+    \ : factorize(value)) {\n            if (factor.second >= 2) return 0;\n     \
+    \       result = -result;\n        }\n        return result;\n    }\n\n    std::vector<int>\
+    \ totient_table() const {\n        std::vector<int> result(_limit + 1);\n    \
+    \    if (_limit >= 1) result[1] = 1;\n        for (int value = 2; value <= _limit;\
+    \ value++) {\n            const int prime = _min_prime_factor[value];\n      \
+    \      const int reduced = value / prime;\n            result[value] = reduced\
+    \ % prime == 0 ? result[reduced] * prime : result[reduced] * (prime - 1);\n  \
+    \      }\n        return result;\n    }\n\n    std::vector<int> mobius_table()\
+    \ const {\n        std::vector<int> result(_limit + 1);\n        if (_limit >=\
+    \ 1) result[1] = 1;\n        for (int value = 2; value <= _limit; value++) {\n\
+    \            const int prime = _min_prime_factor[value];\n            const int\
+    \ reduced = value / prime;\n            result[value] = reduced % prime == 0 ?\
+    \ 0 : -result[reduced];\n        }\n        return result;\n    }\n};\n\n}  //\
+    \ namespace math\n}  // namespace m1une\n\n\n#line 12 \"math/exponential_polynomial_sum.hpp\"\
+    \n\nnamespace m1une::math {\n\nnamespace exponential_sum_detail {\n\ntemplate\
+    \ <class Mint>\nvoid check_degree(int degree) {\n    assert(0 <= degree && degree\
+    \ <= std::numeric_limits<int>::max() - 2);\n    assert(std::uint64_t(degree) +\
+    \ 1 < Mint::mod());\n}\n\n// Sample S(t) = sum_{i<t} r^i i^degree. Only primes\
+    \ need exponentiation.\n// The sieve is gone before the factorial tables are allocated.\n\
+    template <class Mint>\nstd::vector<Mint> samples(Mint r, int degree, int count)\
+    \ {\n    std::vector<Mint> values(count + 1);\n    PrimeSieve sieve(count - 1);\n\
+    \    values[1] = 1;\n    for (int i = 2; i < count; ++i) {\n        const int\
+    \ p = sieve.min_prime_factor(i);\n        values[i] = i == p ? Mint(i).pow(degree)\
+    \ : values[p] * values[i / p];\n    }\n    Mint sum = 0, power = 1;\n    for (int\
+    \ i = 0; i < count; ++i) {\n        const Mint term = power * values[i];\n   \
+    \     values[i] = sum;\n        sum += term;\n        power *= r;\n    }\n   \
+    \ values[count] = sum;\n    return values;\n}\n\n// S(t) = C + r^t Q(t), deg Q\
+    \ <= d. Applying (shift - r)^(d+1)\n// kills the second term and multiplies C\
+    \ by (1-r)^(d+1).\ntemplate <class Mint>\nMint constant(Mint r, const std::vector<Mint>&\
+    \ sums, const Combinatorics<Mint>& comb) {\n    const int order = int(sums.size())\
+    \ - 1;\n    Mint result = 0, factor = 1;\n    for (int i = 0; i < order; ++i)\
+    \ {\n        result += factor * comb.binom(order, i) * sums[order - i];\n    \
+    \    factor *= -r;\n    }\n    return result / (Mint(1) - r).pow(order);\n}\n\n\
+    // Lagrange interpolation at consecutive nodes, consuming the samples.\ntemplate\
+    \ <class Mint>\nMint evaluate(std::vector<Mint>& values, Mint x, const Combinatorics<Mint>&\
+    \ comb) {\n    const int d = int(values.size()) - 1;\n    if (x.val() <= static_cast<std::uint32_t>(d))\
+    \ return values[x.val()];\n    Mint prefix = 1;\n    for (int i = 0; i <= d; ++i)\
+    \ {\n        values[i] *= prefix * comb.inverse_factorial(i) * comb.inverse_factorial(d\
+    \ - i);\n        prefix *= x - Mint(i);\n    }\n    Mint result = 0, suffix =\
+    \ 1;\n    for (int i = d; i >= 0; --i) {\n        result += suffix * values[i];\n\
+    \        suffix *= Mint(i) - x;  // Incorporate (-1)^(d-i) in the next weight.\n\
+    \    }\n    return result;\n}\n\n// The exponential generating function is (1-r^n\
+    \ exp(nx))/(1-r exp(x)).\n// At r=1 remove the common factor -x. The infinite\
+    \ sum uses numerator 1.\ntemplate <class Mint>\nstd::vector<Mint> moments(Mint\
+    \ r, int maximum, long long n, bool infinite) {\n    check_degree<Mint>(maximum);\n\
+    \    assert(n >= 0 && (!infinite || r != Mint(1)));\n    const int len = maximum\
+    \ + 1;\n    if (!infinite && !n) return std::vector<Mint>(len);\n    if (r ==\
+    \ Mint(0)) {\n        std::vector<Mint> result(len);\n        result[0] = 1;\n\
+    \        return result;\n    }\n    const bool ordinary = r == Mint(1);\n    Combinatorics<Mint>\
+    \ comb(len);\n    fps::FormalPowerSeries<Mint> denominator(len);\n    for (int\
+    \ i = 0; i < len; ++i) {\n        denominator[i] = ordinary ? comb.inverse_factorial(i\
+    \ + 1) : -r * comb.inverse_factorial(i);\n    }\n    if (!ordinary) denominator[0]\
+    \ += Mint(1);\n    auto result = denominator.inv(len);\n    if (!infinite) {\n\
+    \        Mint power = ordinary ? Mint(n) : -r.pow(n);\n        // Reuse the denominator\
+    \ buffer for the numerator.\n        for (int i = 0; i < len; ++i) {\n       \
+    \     denominator[i] = power * comb.inverse_factorial(i + int(ordinary));\n  \
+    \          power *= Mint(n);\n        }\n        if (!ordinary) denominator[0]\
+    \ += Mint(1);\n        result *= denominator;\n        result.resize(len);\n \
+    \   }\n    for (int i = 0; i < len; ++i) result[i] *= comb.factorial(i);\n   \
+    \ return result;\n}\n\ntemplate <class Mint>\nMint combine(Mint r, const std::vector<Mint>&\
+    \ coefficients, long long n, bool infinite) {\n    assert(n >= 0 && (!infinite\
+    \ || r != Mint(1)));\n    if (coefficients.empty() || (!infinite && !n)) return\
+    \ 0;\n    if (r == Mint(0)) return coefficients[0];\n    assert(coefficients.size()\
+    \ < std::numeric_limits<int>::max());\n    const auto sums = moments(r, int(coefficients.size())\
+    \ - 1, n, infinite);\n    Mint answer = 0;\n    for (std::size_t i = 0; i < sums.size();\
+    \ ++i) answer += coefficients[i] * sums[i];\n    return answer;\n}\n\n}  // namespace\
+    \ exponential_sum_detail\n\ntemplate <class Mint>\nMint exponential_power_sum(Mint\
+    \ r, int degree, long long n) {\n    exponential_sum_detail::check_degree<Mint>(degree);\n\
+    \    assert(n >= 0);\n    if (!n) return 0;\n    if (!degree) return r == Mint(1)\
+    \ ? Mint(n) : (Mint(1) - r.pow(n)) / (Mint(1) - r);\n    if (r == Mint(0)) return\
+    \ 0;\n    const int count = n <= degree + 1 ? int(n) : degree + 1;\n    auto sums\
+    \ = exponential_sum_detail::samples(r, degree, count);\n    if (n == count) return\
+    \ sums.back();\n    Combinatorics<Mint> comb(degree + 1);\n    if (r == Mint(1))\
+    \ return exponential_sum_detail::evaluate(sums, Mint(n), comb);\n\n    const Mint\
+    \ c = exponential_sum_detail::constant(r, sums, comb);\n    sums.pop_back();\n\
+    \    const Mint inverse = r.inv();\n    Mint power = 1;\n    for (auto& s : sums)\
+    \ {\n        s = (s - c) * power;\n        power *= inverse;\n    }\n    return\
+    \ c + r.pow(n) * exponential_sum_detail::evaluate(sums, Mint(n), comb);\n}\n\n\
+    template <class Mint>\nMint exponential_power_sum_limit(Mint r, int degree) {\n\
+    \    exponential_sum_detail::check_degree<Mint>(degree);\n    assert(r != Mint(1));\n\
+    \    if (!degree) return (Mint(1) - r).inv();\n    if (r == Mint(0)) return 0;\n\
+    \    auto sums = exponential_sum_detail::samples(r, degree, degree + 1);\n   \
+    \ return exponential_sum_detail::constant(r, sums, Combinatorics<Mint>(degree\
+    \ + 1));\n}\n\ntemplate <class Mint>\nstd::vector<Mint> exponential_power_sums(Mint\
+    \ r, int maximum, long long n) {\n    return exponential_sum_detail::moments(r,\
+    \ maximum, n, false);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> exponential_power_sums_limit(Mint\
+    \ r, int maximum) {\n    return exponential_sum_detail::moments(r, maximum, 0,\
+    \ true);\n}\n\ntemplate <class Mint>\nMint exponential_polynomial_sum(Mint r,\
+    \ const std::vector<Mint>& coefficients, long long n) {\n    return exponential_sum_detail::combine(r,\
+    \ coefficients, n, false);\n}\n\ntemplate <class Mint>\nMint exponential_polynomial_sum_limit(Mint\
+    \ r, const std::vector<Mint>& coefficients) {\n    return exponential_sum_detail::combine(r,\
+    \ coefficients, 0, true);\n}\n\n}  // namespace m1une::math\n\n\n#line 1 \"math/gaussian_integer.hpp\"\
+    \n\n\n\n#line 10 \"math/gaussian_integer.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ math {\n\ntemplate <std::signed_integral T = long long>\nstruct GaussianInteger\
+    \ {\n    static_assert(sizeof(T) <= sizeof(long long));\n\n    using value_type\
+    \ = T;\n    using norm_type = __uint128_t;\n\n    T real;\n    T imag;\n\n   private:\n\
+    \    using wide_type = __int128_t;\n\n    struct SignedMagnitude {\n        norm_type\
+    \ magnitude;\n        bool negative;\n    };\n\n    static constexpr norm_type\
+    \ magnitude(T value) {\n        const wide_type wide = value;\n        if (wide\
+    \ < 0) {\n            return static_cast<norm_type>(-(wide + 1)) + 1;\n      \
+    \  }\n        return static_cast<norm_type>(wide);\n    }\n\n    static constexpr\
+    \ SignedMagnitude signed_value(T value) {\n        return SignedMagnitude{magnitude(value),\
+    \ value < 0};\n    }\n\n    static constexpr SignedMagnitude negate(SignedMagnitude\
+    \ value) {\n        if (value.magnitude != 0) value.negative = !value.negative;\n\
+    \        return value;\n    }\n\n    static constexpr SignedMagnitude add_signed(\n\
+    \        SignedMagnitude first,\n        SignedMagnitude second\n    ) {\n   \
+    \     if (first.negative == second.negative) {\n            return SignedMagnitude{\n\
+    \                first.magnitude + second.magnitude,\n                first.negative\n\
+    \            };\n        }\n        if (first.magnitude < second.magnitude) {\n\
+    \            return SignedMagnitude{\n                second.magnitude - first.magnitude,\n\
+    \                second.negative\n            };\n        }\n        return SignedMagnitude{\n\
+    \            first.magnitude - second.magnitude,\n            first.magnitude\
+    \ == second.magnitude ? false : first.negative\n        };\n    }\n\n    static\
+    \ constexpr SignedMagnitude product(T first, T second) {\n        const norm_type\
+    \ result = magnitude(first) * magnitude(second);\n        return SignedMagnitude{\n\
+    \            result,\n            result != 0 && ((first < 0) != (second < 0))\n\
+    \        };\n    }\n\n    static constexpr T narrow(SignedMagnitude value) {\n\
+    \        const norm_type maximum =\n            static_cast<norm_type>(std::numeric_limits<T>::max());\n\
     \        if (!value.negative) {\n            assert(value.magnitude <= maximum);\n\
     \            return static_cast<T>(value.magnitude);\n        }\n\n        assert(value.magnitude\
     \ <= maximum + 1);\n        if (value.magnitude == maximum + 1) {\n          \
@@ -3067,11 +3220,34 @@ data:
     \n    std::sort(result.begin(), result.end(), [](Mint lhs, Mint rhs) {\n     \
     \   return lhs.val() < rhs.val();\n    });\n    result.erase(std::unique(result.begin(),\
     \ result.end()), result.end());\n    return result;\n}\n\n}  // namespace fps\n\
-    }  // namespace m1une\n\n\n#line 1 \"math/fps/shift_sampling_points.hpp\"\n\n\n\
-    \n#line 8 \"math/fps/shift_sampling_points.hpp\"\n\n#line 11 \"math/fps/shift_sampling_points.hpp\"\
-    \n\nnamespace m1une {\nnamespace fps {\n\n// Given f(0), ..., f(n-1), return f(start),\
-    \ ..., f(start+count-1).\ntemplate <class Mint>\nstd::vector<Mint> shift_sampling_points(const\
-    \ std::vector<Mint>& values,\n                                        std::type_identity_t<Mint>\
+    }  // namespace m1une\n\n\n#line 1 \"math/fps/product_of_polynomials.hpp\"\n\n\
+    \n\n#line 6 \"math/fps/product_of_polynomials.hpp\"\n#include <queue>\n#line 9\
+    \ \"math/fps/product_of_polynomials.hpp\"\n\n#line 11 \"math/fps/product_of_polynomials.hpp\"\
+    \n\nnamespace m1une::fps {\n\n// Multiply shortest factors first. A nonnegative\
+    \ limit includes that degree.\n// Pass std::move(polys) to consume the input buffers.\n\
+    template <class Polynomial>\nPolynomial product_of_polynomials(std::vector<Polynomial>\
+    \ polys, int degree_limit = -1) {\n    assert(degree_limit >= -1);\n    using\
+    \ Mint = typename Polynomial::value_type;\n    const auto truncate = [&](Polynomial&\
+    \ poly) {\n        if (degree_limit >= 0 && poly.size() > std::size_t(degree_limit)\
+    \ + 1) {\n            poly.resize(std::size_t(degree_limit) + 1);\n        }\n\
+    \    };\n    Mint scalar = 1;\n    std::vector<std::size_t> indices;\n    indices.reserve(polys.size());\n\
+    \    for (std::size_t i = 0; i < polys.size(); ++i) {\n        if (polys[i].empty())\
+    \ return {};\n        truncate(polys[i]);\n        if (polys[i].size() == 1) scalar\
+    \ *= polys[i][0];\n        else indices.push_back(i);\n    }\n    if (indices.empty())\
+    \ return Polynomial{scalar};\n\n    auto longer = [&](std::size_t i, std::size_t\
+    \ j) { return polys[i].size() > polys[j].size(); };\n    std::priority_queue<std::size_t,\
+    \ std::vector<std::size_t>, decltype(longer)>\n        queue(longer, std::move(indices));\n\
+    \    while (queue.size() > 1) {\n        const auto i = queue.top();\n       \
+    \ queue.pop();\n        const auto j = queue.top();\n        queue.pop();\n  \
+    \      polys[i] = convolution(polys[i], polys[j]);\n        polys[j] = Polynomial();\n\
+    \        truncate(polys[i]);\n        queue.push(i);\n    }\n    auto& result\
+    \ = polys[queue.top()];\n    if (scalar != Mint(1)) for (auto& x : result) x *=\
+    \ scalar;\n    return std::move(result);\n}\n\n}  // namespace m1une::fps\n\n\n\
+    #line 1 \"math/fps/shift_sampling_points.hpp\"\n\n\n\n#line 8 \"math/fps/shift_sampling_points.hpp\"\
+    \n\n#line 11 \"math/fps/shift_sampling_points.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ fps {\n\n// Given f(0), ..., f(n-1), return f(start), ..., f(start+count-1).\n\
+    template <class Mint>\nstd::vector<Mint> shift_sampling_points(const std::vector<Mint>&\
+    \ values,\n                                        std::type_identity_t<Mint>\
     \ start, int count) {\n    assert(!values.empty() && values.size() <= Mint::mod());\n\
     \    assert(count >= 0 && values.size() <= std::size_t(std::numeric_limits<int>::max()\
     \ - count));\n    const int n = int(values.size());\n    if (!count) return {};\n\
@@ -3235,7 +3411,7 @@ data:
     \n    FormalPowerSeries<Mint> result(degree);\n    const int offset = leading_degree\
     \ / 2;\n    for (int i = 0; i < normalized_degree; i++) {\n        result[offset\
     \ + i] = unit[i] * *leading_root;\n    }\n    return result;\n}\n\n}  // namespace\
-    \ fps\n}  // namespace m1une\n\n\n#line 21 \"math/fps/all.hpp\"\n\n\n#line 1 \"\
+    \ fps\n}  // namespace m1une\n\n\n#line 22 \"math/fps/all.hpp\"\n\n\n#line 1 \"\
     math/matrix/all.hpp\"\n\n\n\n#line 1 \"math/matrix/adjugate.hpp\"\n\n\n\n#line\
     \ 6 \"math/matrix/adjugate.hpp\"\n\n#line 1 \"math/matrix/matrix.hpp\"\n\n\n\n\
     #line 10 \"math/matrix/matrix.hpp\"\n\nnamespace m1une {\nnamespace matrix {\n\
@@ -4591,114 +4767,63 @@ data:
     \ (m < next_m) answer += combinations.binom(n, m++);\n            while (m > next_m)\
     \ answer -= combinations.binom(n, --m);\n            answers[id] = answer;\n \
     \       }\n        return answers;\n    }\n};\n\n}  // namespace math\n}  // namespace\
-    \ m1une\n\n\n#line 1 \"math/prime_sieve.hpp\"\n\n\n\n#line 8 \"math/prime_sieve.hpp\"\
-    \n\nnamespace m1une {\nnamespace math {\n\nstruct PrimeSieve {\n   private:\n\
-    \    int _limit;\n    std::vector<int> _min_prime_factor;\n    std::vector<int>\
-    \ _primes;\n\n   public:\n    explicit PrimeSieve(int limit = 0) : _limit(0) {\n\
-    \        assert(limit >= 0);\n        _limit = limit;\n        _min_prime_factor.assign(limit\
-    \ + 1, 0);\n        if (limit >= 1) _min_prime_factor[1] = 1;\n        for (int\
-    \ value = 2; value <= limit; value++) {\n            if (_min_prime_factor[value]\
-    \ == 0) {\n                _min_prime_factor[value] = value;\n               \
-    \ _primes.push_back(value);\n            }\n            for (int prime : _primes)\
-    \ {\n                if (prime > _min_prime_factor[value] || value > limit / prime)\
-    \ break;\n                _min_prime_factor[value * prime] = prime;\n        \
-    \    }\n        }\n    }\n\n    int limit() const {\n        return _limit;\n\
-    \    }\n\n    const std::vector<int>& primes() const {\n        return _primes;\n\
-    \    }\n\n    const std::vector<int>& min_prime_factors() const {\n        return\
-    \ _min_prime_factor;\n    }\n\n    bool is_prime(int value) const {\n        assert(0\
-    \ <= value && value <= _limit);\n        return value >= 2 && _min_prime_factor[value]\
-    \ == value;\n    }\n\n    int min_prime_factor(int value) const {\n        assert(2\
-    \ <= value && value <= _limit);\n        return _min_prime_factor[value];\n  \
-    \  }\n\n    std::vector<std::pair<int, int>> factorize(int value) const {\n  \
-    \      assert(1 <= value && value <= _limit);\n        std::vector<std::pair<int,\
-    \ int>> result;\n        while (value > 1) {\n            const int prime = _min_prime_factor[value];\n\
-    \            int exponent = 0;\n            do {\n                value /= prime;\n\
-    \                exponent++;\n            } while (value > 1 && _min_prime_factor[value]\
-    \ == prime);\n            result.emplace_back(prime, exponent);\n        }\n \
-    \       return result;\n    }\n\n    std::vector<int> divisors(int value) const\
-    \ {\n        std::vector<int> result = {1};\n        for (const auto& factor :\
-    \ factorize(value)) {\n            const int current_size = int(result.size());\n\
-    \            int power = 1;\n            for (int exponent = 1; exponent <= factor.second;\
-    \ exponent++) {\n                power *= factor.first;\n                for (int\
-    \ i = 0; i < current_size; i++) {\n                    result.push_back(result[i]\
-    \ * power);\n                }\n            }\n        }\n        std::sort(result.begin(),\
-    \ result.end());\n        return result;\n    }\n\n    int totient(int value)\
-    \ const {\n        assert(1 <= value && value <= _limit);\n        int result\
-    \ = value;\n        for (const auto& factor : factorize(value)) {\n          \
-    \  result = result / factor.first * (factor.first - 1);\n        }\n        return\
-    \ result;\n    }\n\n    int mobius(int value) const {\n        assert(1 <= value\
-    \ && value <= _limit);\n        int result = 1;\n        for (const auto& factor\
-    \ : factorize(value)) {\n            if (factor.second >= 2) return 0;\n     \
-    \       result = -result;\n        }\n        return result;\n    }\n\n    std::vector<int>\
-    \ totient_table() const {\n        std::vector<int> result(_limit + 1);\n    \
-    \    if (_limit >= 1) result[1] = 1;\n        for (int value = 2; value <= _limit;\
-    \ value++) {\n            const int prime = _min_prime_factor[value];\n      \
-    \      const int reduced = value / prime;\n            result[value] = reduced\
-    \ % prime == 0 ? result[reduced] * prime : result[reduced] * (prime - 1);\n  \
-    \      }\n        return result;\n    }\n\n    std::vector<int> mobius_table()\
-    \ const {\n        std::vector<int> result(_limit + 1);\n        if (_limit >=\
-    \ 1) result[1] = 1;\n        for (int value = 2; value <= _limit; value++) {\n\
-    \            const int prime = _min_prime_factor[value];\n            const int\
-    \ reduced = value / prime;\n            result[value] = reduced % prime == 0 ?\
-    \ 0 : -result[reduced];\n        }\n        return result;\n    }\n};\n\n}  //\
-    \ namespace math\n}  // namespace m1une\n\n\n#line 1 \"math/rational.hpp\"\n\n\
-    \n\n#line 7 \"math/rational.hpp\"\n#include <compare>\n#line 11 \"math/rational.hpp\"\
-    \n#include <sstream>\n#line 15 \"math/rational.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ math {\n\nnamespace rational_detail {\n\ntemplate <class T>\nconcept IntegerLike\
-    \ =\n    std::signed_integral<T> ||\n    (!std::integral<T> && std::copyable<T>\
-    \ && requires(T first, T second) {\n        T(0);\n        T(1);\n        { -first\
-    \ } -> std::same_as<T>;\n        { first + second } -> std::same_as<T>;\n    \
-    \    { first - second } -> std::same_as<T>;\n        { first * second } -> std::same_as<T>;\n\
-    \        { first / second } -> std::same_as<T>;\n        { first % second } ->\
-    \ std::same_as<T>;\n        { first += second } -> std::same_as<T&>;\n       \
-    \ { first -= second } -> std::same_as<T&>;\n        { first /= second } -> std::same_as<T&>;\n\
-    \        { first == second } -> std::convertible_to<bool>;\n        { first <\
-    \ second } -> std::convertible_to<bool>;\n    });\n\n}  // namespace rational_detail\n\
-    \ntemplate <rational_detail::IntegerLike T = long long>\nstruct Rational {\n \
-    \   static_assert(!std::signed_integral<T> || sizeof(T) <= sizeof(long long));\n\
-    \n   private:\n    static constexpr bool BUILTIN_INTEGER = std::signed_integral<T>;\n\
-    \    using Wide = std::conditional_t<BUILTIN_INTEGER, __int128_t, T>;\n    using\
-    \ Magnitude = std::conditional_t<BUILTIN_INTEGER, __uint128_t, T>;\n\n    T _numerator;\n\
-    \    T _denominator;\n\n    static constexpr Magnitude magnitude(Wide value) {\n\
-    \        if constexpr (BUILTIN_INTEGER) {\n            if (value < 0) {\n    \
-    \            return static_cast<Magnitude>(-(value + 1)) + 1;\n            }\n\
-    \            return static_cast<Magnitude>(value);\n        } else {\n       \
-    \     return value < 0 ? -value : value;\n        }\n    }\n\n    static constexpr\
-    \ Magnitude gcd(Magnitude first, Magnitude second) {\n        while (second !=\
-    \ 0) {\n            Magnitude remainder = first % second;\n            first =\
-    \ second;\n            second = remainder;\n        }\n        return first;\n\
-    \    }\n\n    static constexpr T narrow(Wide value) {\n        if constexpr (BUILTIN_INTEGER)\
-    \ {\n            assert(Wide(std::numeric_limits<T>::min()) <= value);\n     \
-    \       assert(value <= Wide(std::numeric_limits<T>::max()));\n            return\
-    \ static_cast<T>(value);\n        } else {\n            return value;\n      \
-    \  }\n    }\n\n    constexpr void assign_normalized(Wide numerator, Wide denominator)\
-    \ {\n        assert(denominator != 0);\n        if (numerator == 0) {\n      \
-    \      _numerator = 0;\n            _denominator = 1;\n            return;\n \
-    \       }\n\n        Magnitude divisor = gcd(magnitude(numerator), magnitude(denominator));\n\
-    \        numerator /= static_cast<Wide>(divisor);\n        denominator /= static_cast<Wide>(divisor);\n\
-    \        if (denominator < 0) {\n            numerator = -numerator;\n       \
-    \     denominator = -denominator;\n        }\n        _numerator = narrow(numerator);\n\
-    \        _denominator = narrow(denominator);\n    }\n\n    static constexpr Rational\
-    \ from_wide(Wide numerator, Wide denominator) {\n        Rational result;\n  \
-    \      result.assign_normalized(numerator, denominator);\n        return result;\n\
-    \    }\n\n    static std::pair<long double, long long> decimal_scientific(const\
-    \ T& value) {\n        std::ostringstream output;\n        output << value;\n\
-    \        const std::string text = output.str();\n        std::size_t begin = 0;\n\
-    \        int sign = 1;\n        if (!text.empty() && (text[0] == '-' || text[0]\
-    \ == '+')) {\n            if (text[0] == '-') sign = -1;\n            begin =\
-    \ 1;\n        }\n        while (begin < text.size() && text[begin] == '0') ++begin;\n\
-    \        if (begin == text.size()) return std::make_pair(0.0L, 0LL);\n\n     \
-    \   constexpr int DIGITS = std::numeric_limits<long double>::digits10 + 1;\n \
-    \       const std::size_t used = std::min<std::size_t>(DIGITS, text.size() - begin);\n\
-    \        long double significand = 0;\n        for (std::size_t i = 0; i < used;\
-    \ ++i) {\n            assert('0' <= text[begin + i] && text[begin + i] <= '9');\n\
-    \            significand = significand * 10 + (text[begin + i] - '0');\n     \
-    \   }\n        for (std::size_t i = 1; i < used; ++i) significand /= 10;\n   \
-    \     const long long exponent = static_cast<long long>(text.size() - begin -\
-    \ 1);\n        return std::make_pair(sign * significand, exponent);\n    }\n\n\
-    \   public:\n    constexpr Rational() : _numerator(0), _denominator(1) {}\n\n\
-    \    constexpr Rational(T integer) : _numerator(integer), _denominator(1) {}\n\
-    \n    template <std::integral U>\n        requires std::constructible_from<T,\
+    \ m1une\n\n\n#line 1 \"math/rational.hpp\"\n\n\n\n#line 7 \"math/rational.hpp\"\
+    \n#include <compare>\n#line 11 \"math/rational.hpp\"\n#include <sstream>\n#line\
+    \ 15 \"math/rational.hpp\"\n\nnamespace m1une {\nnamespace math {\n\nnamespace\
+    \ rational_detail {\n\ntemplate <class T>\nconcept IntegerLike =\n    std::signed_integral<T>\
+    \ ||\n    (!std::integral<T> && std::copyable<T> && requires(T first, T second)\
+    \ {\n        T(0);\n        T(1);\n        { -first } -> std::same_as<T>;\n  \
+    \      { first + second } -> std::same_as<T>;\n        { first - second } -> std::same_as<T>;\n\
+    \        { first * second } -> std::same_as<T>;\n        { first / second } ->\
+    \ std::same_as<T>;\n        { first % second } -> std::same_as<T>;\n        {\
+    \ first += second } -> std::same_as<T&>;\n        { first -= second } -> std::same_as<T&>;\n\
+    \        { first /= second } -> std::same_as<T&>;\n        { first == second }\
+    \ -> std::convertible_to<bool>;\n        { first < second } -> std::convertible_to<bool>;\n\
+    \    });\n\n}  // namespace rational_detail\n\ntemplate <rational_detail::IntegerLike\
+    \ T = long long>\nstruct Rational {\n    static_assert(!std::signed_integral<T>\
+    \ || sizeof(T) <= sizeof(long long));\n\n   private:\n    static constexpr bool\
+    \ BUILTIN_INTEGER = std::signed_integral<T>;\n    using Wide = std::conditional_t<BUILTIN_INTEGER,\
+    \ __int128_t, T>;\n    using Magnitude = std::conditional_t<BUILTIN_INTEGER, __uint128_t,\
+    \ T>;\n\n    T _numerator;\n    T _denominator;\n\n    static constexpr Magnitude\
+    \ magnitude(Wide value) {\n        if constexpr (BUILTIN_INTEGER) {\n        \
+    \    if (value < 0) {\n                return static_cast<Magnitude>(-(value +\
+    \ 1)) + 1;\n            }\n            return static_cast<Magnitude>(value);\n\
+    \        } else {\n            return value < 0 ? -value : value;\n        }\n\
+    \    }\n\n    static constexpr Magnitude gcd(Magnitude first, Magnitude second)\
+    \ {\n        while (second != 0) {\n            Magnitude remainder = first %\
+    \ second;\n            first = second;\n            second = remainder;\n    \
+    \    }\n        return first;\n    }\n\n    static constexpr T narrow(Wide value)\
+    \ {\n        if constexpr (BUILTIN_INTEGER) {\n            assert(Wide(std::numeric_limits<T>::min())\
+    \ <= value);\n            assert(value <= Wide(std::numeric_limits<T>::max()));\n\
+    \            return static_cast<T>(value);\n        } else {\n            return\
+    \ value;\n        }\n    }\n\n    constexpr void assign_normalized(Wide numerator,\
+    \ Wide denominator) {\n        assert(denominator != 0);\n        if (numerator\
+    \ == 0) {\n            _numerator = 0;\n            _denominator = 1;\n      \
+    \      return;\n        }\n\n        Magnitude divisor = gcd(magnitude(numerator),\
+    \ magnitude(denominator));\n        numerator /= static_cast<Wide>(divisor);\n\
+    \        denominator /= static_cast<Wide>(divisor);\n        if (denominator <\
+    \ 0) {\n            numerator = -numerator;\n            denominator = -denominator;\n\
+    \        }\n        _numerator = narrow(numerator);\n        _denominator = narrow(denominator);\n\
+    \    }\n\n    static constexpr Rational from_wide(Wide numerator, Wide denominator)\
+    \ {\n        Rational result;\n        result.assign_normalized(numerator, denominator);\n\
+    \        return result;\n    }\n\n    static std::pair<long double, long long>\
+    \ decimal_scientific(const T& value) {\n        std::ostringstream output;\n \
+    \       output << value;\n        const std::string text = output.str();\n   \
+    \     std::size_t begin = 0;\n        int sign = 1;\n        if (!text.empty()\
+    \ && (text[0] == '-' || text[0] == '+')) {\n            if (text[0] == '-') sign\
+    \ = -1;\n            begin = 1;\n        }\n        while (begin < text.size()\
+    \ && text[begin] == '0') ++begin;\n        if (begin == text.size()) return std::make_pair(0.0L,\
+    \ 0LL);\n\n        constexpr int DIGITS = std::numeric_limits<long double>::digits10\
+    \ + 1;\n        const std::size_t used = std::min<std::size_t>(DIGITS, text.size()\
+    \ - begin);\n        long double significand = 0;\n        for (std::size_t i\
+    \ = 0; i < used; ++i) {\n            assert('0' <= text[begin + i] && text[begin\
+    \ + i] <= '9');\n            significand = significand * 10 + (text[begin + i]\
+    \ - '0');\n        }\n        for (std::size_t i = 1; i < used; ++i) significand\
+    \ /= 10;\n        const long long exponent = static_cast<long long>(text.size()\
+    \ - begin - 1);\n        return std::make_pair(sign * significand, exponent);\n\
+    \    }\n\n   public:\n    constexpr Rational() : _numerator(0), _denominator(1)\
+    \ {}\n\n    constexpr Rational(T integer) : _numerator(integer), _denominator(1)\
+    \ {}\n\n    template <std::integral U>\n        requires std::constructible_from<T,\
     \ U> &&\n                 (!std::same_as<std::remove_cv_t<U>, T>)\n    constexpr\
     \ Rational(U integer) : Rational(T(integer)) {}\n\n    constexpr Rational(T numerator,\
     \ T denominator) {\n        assign_normalized(Wide(numerator), Wide(denominator));\n\
@@ -5401,7 +5526,7 @@ data:
     \        result.reserve(rank_);\n        for (UInt value : basis_) {\n       \
     \     if (value != 0) result.push_back(value);\n        }\n        return result;\n\
     \    }\n\nprivate:\n    std::array<UInt, bit_width> basis_{};\n    int rank_ =\
-    \ 0;\n};\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line 45 \"math/all.hpp\"\
+    \ 0;\n};\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line 46 \"math/all.hpp\"\
     \n\n\n#line 12 \"verify/math/math_algorithms.test.cpp\"\n\nlong long floor_div(long\
     \ long numerator, long long denominator) {\n    long long quotient = numerator\
     \ / denominator;\n    if (numerator % denominator < 0) quotient--;\n    return\
@@ -5776,6 +5901,8 @@ data:
   - math/prime_factorization.hpp
   - math/discrete_logarithm.hpp
   - math/divisor_convolution.hpp
+  - math/exponential_polynomial_sum.hpp
+  - math/prime_sieve.hpp
   - math/gaussian_integer.hpp
   - math/generalized_floor_sum.hpp
   - math/integer_arithmetic.hpp
@@ -5795,6 +5922,7 @@ data:
   - math/fps/multipoint_evaluation.hpp
   - math/fps/polynomial_factorization.hpp
   - math/fps/polynomial_roots.hpp
+  - math/fps/product_of_polynomials.hpp
   - math/fps/shift_sampling_points.hpp
   - math/combinatorics.hpp
   - math/fps/solve_fps_equation.hpp
@@ -5821,7 +5949,6 @@ data:
   - math/multiplicative_function_prefix_sum.hpp
   - math/newton_method.hpp
   - math/prefix_sum_of_binom.hpp
-  - math/prime_sieve.hpp
   - math/rational.hpp
   - math/rational_approximation.hpp
   - math/repunit.hpp
@@ -5836,7 +5963,7 @@ data:
   isVerificationFile: true
   path: verify/math/math_algorithms.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 00:40:15+09:00'
+  timestamp: '2026-12-24 00:55:11+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/math_algorithms.test.cpp

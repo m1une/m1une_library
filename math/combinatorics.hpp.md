@@ -21,6 +21,9 @@ data:
     path: math/combinatorial_sequences.hpp
     title: Combinatorial Sequences
   - icon: ':heavy_check_mark:'
+    path: math/exponential_polynomial_sum.hpp
+    title: Exponential Polynomial Sums
+  - icon: ':heavy_check_mark:'
     path: math/fps/all.hpp
     title: Formal Power Series All
   - icon: ':heavy_check_mark:'
@@ -49,6 +52,12 @@ data:
     path: verify/math/bernoulli_utilities.test.cpp
     title: verify/math/bernoulli_utilities.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/exponential_polynomial_sum.test.cpp
+    title: verify/math/exponential_polynomial_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/exponential_polynomial_sum_limit.test.cpp
+    title: verify/math/exponential_polynomial_sum_limit.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/fps/fps_algorithms.test.cpp
     title: verify/math/fps/fps_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
@@ -76,8 +85,14 @@ data:
     path: verify/math/stirling_number_of_the_first_kind.test.cpp
     title: verify/math/stirling_number_of_the_first_kind.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
+    title: verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/stirling_number_of_the_second_kind.test.cpp
     title: verify/math/stirling_number_of_the_second_kind.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
+    title: verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -163,6 +178,7 @@ data:
   - math/all.hpp
   - math/bernoulli.hpp
   - math/combinatorial_sequences.hpp
+  - math/exponential_polynomial_sum.hpp
   - graph/counting.hpp
   - graph/all.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
@@ -172,15 +188,19 @@ data:
   - verify/math/stirling_number_of_the_second_kind.test.cpp
   - verify/math/fps/fps_algorithms.test.cpp
   - verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
+  - verify/math/exponential_polynomial_sum.test.cpp
   - verify/math/sharp_p_subset_sum.test.cpp
   - verify/math/stirling_number_of_the_first_kind.test.cpp
   - verify/math/prefix_sum_of_binom_randomized.test.cpp
   - verify/math/prefix_sum_of_binom_randomized.test.cpp
   - verify/math/bernoulli_utilities.test.cpp
+  - verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
   - verify/math/bell_number.test.cpp
   - verify/math/math_algorithms.test.cpp
   - verify/math/math_algorithms.test.cpp
   - verify/math/bernoulli_number.test.cpp
+  - verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
+  - verify/math/exponential_polynomial_sum_limit.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_counting.test.cpp

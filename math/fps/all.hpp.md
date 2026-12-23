@@ -53,6 +53,9 @@ data:
     path: math/fps/power_projection.hpp
     title: Power Projection
   - icon: ':heavy_check_mark:'
+    path: math/fps/product_of_polynomials.hpp
+    title: Product of Polynomial Sequence
+  - icon: ':heavy_check_mark:'
     path: math/fps/shift_sampling_points.hpp
     title: Shift of Sampling Points of a Polynomial
   - icon: ':heavy_check_mark:'
@@ -1621,15 +1624,37 @@ data:
     \n    std::sort(result.begin(), result.end(), [](Mint lhs, Mint rhs) {\n     \
     \   return lhs.val() < rhs.val();\n    });\n    result.erase(std::unique(result.begin(),\
     \ result.end()), result.end());\n    return result;\n}\n\n}  // namespace fps\n\
-    }  // namespace m1une\n\n\n#line 1 \"math/fps/shift_sampling_points.hpp\"\n\n\n\
-    \n#line 8 \"math/fps/shift_sampling_points.hpp\"\n\n#line 1 \"math/combinatorics.hpp\"\
-    \n\n\n\n#line 7 \"math/combinatorics.hpp\"\n\nnamespace m1une {\nnamespace math\
-    \ {\n\ntemplate <class Mint>\nstruct Combinatorics {\n   private:\n    std::vector<Mint>\
-    \ _factorial;\n    std::vector<Mint> _inverse_factorial;\n\n   public:\n    explicit\
-    \ Combinatorics(int maximum = 0) : _factorial(1, Mint(1)), _inverse_factorial(1,\
-    \ Mint(1)) {\n        ensure(maximum);\n    }\n\n    int maximum() const {\n \
-    \       return int(_factorial.size()) - 1;\n    }\n\n    void ensure(int maximum)\
-    \ {\n        assert(maximum >= 0);\n        assert(static_cast<uint64_t>(maximum)\
+    }  // namespace m1une\n\n\n#line 1 \"math/fps/product_of_polynomials.hpp\"\n\n\
+    \n\n#line 6 \"math/fps/product_of_polynomials.hpp\"\n#include <queue>\n#line 9\
+    \ \"math/fps/product_of_polynomials.hpp\"\n\n#line 11 \"math/fps/product_of_polynomials.hpp\"\
+    \n\nnamespace m1une::fps {\n\n// Multiply shortest factors first. A nonnegative\
+    \ limit includes that degree.\n// Pass std::move(polys) to consume the input buffers.\n\
+    template <class Polynomial>\nPolynomial product_of_polynomials(std::vector<Polynomial>\
+    \ polys, int degree_limit = -1) {\n    assert(degree_limit >= -1);\n    using\
+    \ Mint = typename Polynomial::value_type;\n    const auto truncate = [&](Polynomial&\
+    \ poly) {\n        if (degree_limit >= 0 && poly.size() > std::size_t(degree_limit)\
+    \ + 1) {\n            poly.resize(std::size_t(degree_limit) + 1);\n        }\n\
+    \    };\n    Mint scalar = 1;\n    std::vector<std::size_t> indices;\n    indices.reserve(polys.size());\n\
+    \    for (std::size_t i = 0; i < polys.size(); ++i) {\n        if (polys[i].empty())\
+    \ return {};\n        truncate(polys[i]);\n        if (polys[i].size() == 1) scalar\
+    \ *= polys[i][0];\n        else indices.push_back(i);\n    }\n    if (indices.empty())\
+    \ return Polynomial{scalar};\n\n    auto longer = [&](std::size_t i, std::size_t\
+    \ j) { return polys[i].size() > polys[j].size(); };\n    std::priority_queue<std::size_t,\
+    \ std::vector<std::size_t>, decltype(longer)>\n        queue(longer, std::move(indices));\n\
+    \    while (queue.size() > 1) {\n        const auto i = queue.top();\n       \
+    \ queue.pop();\n        const auto j = queue.top();\n        queue.pop();\n  \
+    \      polys[i] = convolution(polys[i], polys[j]);\n        polys[j] = Polynomial();\n\
+    \        truncate(polys[i]);\n        queue.push(i);\n    }\n    auto& result\
+    \ = polys[queue.top()];\n    if (scalar != Mint(1)) for (auto& x : result) x *=\
+    \ scalar;\n    return std::move(result);\n}\n\n}  // namespace m1une::fps\n\n\n\
+    #line 1 \"math/fps/shift_sampling_points.hpp\"\n\n\n\n#line 8 \"math/fps/shift_sampling_points.hpp\"\
+    \n\n#line 1 \"math/combinatorics.hpp\"\n\n\n\n#line 7 \"math/combinatorics.hpp\"\
+    \n\nnamespace m1une {\nnamespace math {\n\ntemplate <class Mint>\nstruct Combinatorics\
+    \ {\n   private:\n    std::vector<Mint> _factorial;\n    std::vector<Mint> _inverse_factorial;\n\
+    \n   public:\n    explicit Combinatorics(int maximum = 0) : _factorial(1, Mint(1)),\
+    \ _inverse_factorial(1, Mint(1)) {\n        ensure(maximum);\n    }\n\n    int\
+    \ maximum() const {\n        return int(_factorial.size()) - 1;\n    }\n\n   \
+    \ void ensure(int maximum) {\n        assert(maximum >= 0);\n        assert(static_cast<uint64_t>(maximum)\
     \ < Mint::mod());\n        if (maximum <= this->maximum()) return;\n\n       \
     \ const int old_maximum = this->maximum();\n        _factorial.resize(maximum\
     \ + 1);\n        _inverse_factorial.resize(maximum + 1);\n        for (int i =\
@@ -1823,7 +1848,7 @@ data:
     \n    FormalPowerSeries<Mint> result(degree);\n    const int offset = leading_degree\
     \ / 2;\n    for (int i = 0; i < normalized_degree; i++) {\n        result[offset\
     \ + i] = unit[i] * *leading_root;\n    }\n    return result;\n}\n\n}  // namespace\
-    \ fps\n}  // namespace m1une\n\n\n#line 21 \"math/fps/all.hpp\"\n\n\n"
+    \ fps\n}  // namespace m1une\n\n\n#line 22 \"math/fps/all.hpp\"\n\n\n"
   code: '#ifndef M1UNE_FPS_ALL_HPP
 
     #define M1UNE_FPS_ALL_HPP 1
@@ -1857,6 +1882,8 @@ data:
 
     #include "power_projection.hpp"
 
+    #include "product_of_polynomials.hpp"
+
     #include "shift_sampling_points.hpp"
 
     #include "solve_fps_equation.hpp"
@@ -1885,6 +1912,7 @@ data:
   - math/fps/multipoint_evaluation.hpp
   - math/fps/polynomial_factorization.hpp
   - math/fps/polynomial_roots.hpp
+  - math/fps/product_of_polynomials.hpp
   - math/fps/shift_sampling_points.hpp
   - math/combinatorics.hpp
   - math/fps/solve_fps_equation.hpp
@@ -1895,7 +1923,7 @@ data:
   path: math/fps/all.hpp
   requiredBy:
   - math/all.hpp
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 00:55:11+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/fps/fps_algorithms.test.cpp
@@ -1918,6 +1946,7 @@ and let $L$ be the smallest power of two at least $R$.
 | Desired result | Use | Check before calling |
 | --- | --- | --- |
 | Coefficients modulo a prime, e.g. $998244353$ or $10^9+7$ | [`convolution`](https://m1une.github.io/m1une_library/math/fps/convolution.hpp) | Use modular integers. The modulus and $L$ determine the algorithm. |
+| Product of many polynomials, optionally through degree $D$ | [`product_of_polynomials`](https://m1une.github.io/m1une_library/math/fps/product_of_polynomials.hpp) | The degree bound is inclusive. |
 | Exact signed integer coefficients | [`convolution_ll`](https://m1une.github.io/m1une_library/math/fps/convolution_ll.hpp) | Every output must fit in `long long` and $L\le 2^{24}$. |
 | Approximate real or complex coefficients | [`convolution_fft`](https://m1une.github.io/m1une_library/math/fps/floating_point_convolution.hpp) | Choose `float`, `double`, `long double` or the corresponding `std::complex` type. |
 | Integer coefficients obtained by rounding an FFT | [`convolution_round`](https://m1une.github.io/m1une_library/math/fps/floating_point_convolution.hpp) | Every output must fit the input type and the absolute error must stay below $1/2$. |
@@ -2067,6 +2096,7 @@ polynomial quotient. For a series quotient with $g_0\ne 0$, use
 | [`math/fps/polynomial_factorization.hpp`](https://m1une.github.io/m1une_library/math/fps/polynomial_factorization.hpp) | Factorization into monic irreducible polynomials over a prime field. |
 | [`math/fps/polynomial_roots.hpp`](https://m1une.github.io/m1une_library/math/fps/polynomial_roots.hpp) | Distinct roots of a polynomial over a finite prime field. |
 | [`math/fps/power_projection.hpp`](https://m1une.github.io/m1une_library/math/fps/power_projection.hpp) | Extract a fixed coefficient from successive powers of a series. |
+| [`math/fps/product_of_polynomials.hpp`](https://m1une.github.io/m1une_library/math/fps/product_of_polynomials.hpp) | Product of many polynomials with an optional degree limit. |
 | [`math/fps/shift_sampling_points.hpp`](https://m1une.github.io/m1une_library/math/fps/shift_sampling_points.hpp) | Evaluate a polynomial at a shifted sequence of consecutive points from sample values. |
 | [`math/fps/solve_fps_equation.hpp`](https://m1une.github.io/m1une_library/math/fps/solve_fps_equation.hpp) | Newton lifting for equations over formal power series. |
 | [`math/fps/sparse_formal_power_series.hpp`](https://m1une.github.io/m1une_library/math/fps/sparse_formal_power_series.hpp) | Sparse inverse, logarithm, exponential, power, and square root. |

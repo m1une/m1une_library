@@ -1119,6 +1119,9 @@ data:
       path: math/divisor_convolution.hpp
       title: Divisor Convolution
     - icon: ':heavy_check_mark:'
+      path: math/exponential_polynomial_sum.hpp
+      title: Exponential Polynomial Sums
+    - icon: ':heavy_check_mark:'
       path: math/gaussian_integer.hpp
       title: Gaussian Integer
     - icon: ':heavy_check_mark:'
@@ -1255,6 +1258,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: math/fps/power_projection.hpp
       title: Power Projection
+    - icon: ':heavy_check_mark:'
+      path: math/fps/product_of_polynomials.hpp
+      title: Product of Polynomial Sequence
     - icon: ':heavy_check_mark:'
       path: math/fps/shift_sampling_points.hpp
       title: Shift of Sampling Points of a Polynomial
@@ -2559,6 +2565,12 @@ data:
       path: verify/math/enumerate_quotients.test.cpp
       title: verify/math/enumerate_quotients.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/math/exponential_polynomial_sum.test.cpp
+      title: verify/math/exponential_polynomial_sum.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/math/exponential_polynomial_sum_limit.test.cpp
+      title: verify/math/exponential_polynomial_sum_limit.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/math/extended_gcd.test.cpp
       title: verify/math/extended_gcd.test.cpp
     - icon: ':heavy_check_mark:'
@@ -2649,8 +2661,14 @@ data:
       path: verify/math/stirling_number_of_the_first_kind.test.cpp
       title: verify/math/stirling_number_of_the_first_kind.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
+      title: verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/math/stirling_number_of_the_second_kind.test.cpp
       title: verify/math/stirling_number_of_the_second_kind.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
+      title: verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/math/subset_convolution.test.cpp
       title: verify/math/subset_convolution.test.cpp
@@ -2770,6 +2788,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/math/fps/power_projection.test.cpp
       title: verify/math/fps/power_projection.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/math/fps/product_of_polynomials.test.cpp
+      title: verify/math/fps/product_of_polynomials.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
       title: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp

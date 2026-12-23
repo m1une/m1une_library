@@ -5,10 +5,19 @@ data:
   - icon: ':heavy_check_mark:'
     path: math/all.hpp
     title: Math All
+  - icon: ':heavy_check_mark:'
+    path: math/exponential_polynomial_sum.hpp
+    title: Exponential Polynomial Sums
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/math/enumerate_primes.test.cpp
     title: verify/math/enumerate_primes.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/exponential_polynomial_sum.test.cpp
+    title: verify/math/exponential_polynomial_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/exponential_polynomial_sum_limit.test.cpp
+    title: verify/math/exponential_polynomial_sum_limit.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/math_algorithms.test.cpp
     title: verify/math/math_algorithms.test.cpp
@@ -126,11 +135,14 @@ data:
   path: math/prime_sieve.hpp
   requiredBy:
   - math/all.hpp
+  - math/exponential_polynomial_sum.hpp
   timestamp: '2026-06-20 09:18:49+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/math/exponential_polynomial_sum.test.cpp
   - verify/math/math_algorithms.test.cpp
   - verify/math/enumerate_primes.test.cpp
+  - verify/math/exponential_polynomial_sum_limit.test.cpp
 documentation_of: math/prime_sieve.hpp
 layout: document
 title: Prime Sieve

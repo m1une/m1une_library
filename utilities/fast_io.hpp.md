@@ -874,6 +874,12 @@ data:
     path: verify/math/enumerate_quotients.test.cpp
     title: verify/math/enumerate_quotients.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/exponential_polynomial_sum.test.cpp
+    title: verify/math/exponential_polynomial_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/exponential_polynomial_sum_limit.test.cpp
+    title: verify/math/exponential_polynomial_sum_limit.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/extended_gcd.test.cpp
     title: verify/math/extended_gcd.test.cpp
   - icon: ':heavy_check_mark:'
@@ -969,6 +975,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/power_projection.test.cpp
     title: verify/math/fps/power_projection.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/fps/product_of_polynomials.test.cpp
+    title: verify/math/fps/product_of_polynomials.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
     title: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
@@ -1111,8 +1120,14 @@ data:
     path: verify/math/stirling_number_of_the_first_kind.test.cpp
     title: verify/math/stirling_number_of_the_first_kind.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
+    title: verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/stirling_number_of_the_second_kind.test.cpp
     title: verify/math/stirling_number_of_the_second_kind.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
+    title: verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/subset_convolution.test.cpp
     title: verify/math/subset_convolution.test.cpp
@@ -1996,6 +2011,7 @@ data:
   - verify/math/stirling_number_of_the_second_kind.test.cpp
   - verify/math/binomial_coefficient_mod.test.cpp
   - verify/math/floor_sum.test.cpp
+  - verify/math/fps/product_of_polynomials.test.cpp
   - verify/math/fps/compositional_inverse.test.cpp
   - verify/math/fps/log_of_formal_power_series_sparse.test.cpp
   - verify/math/fps/consecutive_terms_of_linear_recurrent_sequence.test.cpp
@@ -2032,6 +2048,7 @@ data:
   - verify/math/integer_arithmetic.test.cpp
   - verify/math/modular_square_root.test.cpp
   - verify/math/squarefree_count.test.cpp
+  - verify/math/exponential_polynomial_sum.test.cpp
   - verify/math/enumerate_quotients.test.cpp
   - verify/math/sum_of_totient_function.test.cpp
   - verify/math/primality_test.test.cpp
@@ -2050,6 +2067,7 @@ data:
   - verify/math/prefix_sum_of_binom_randomized.test.cpp
   - verify/math/bernoulli_utilities.test.cpp
   - verify/math/lcm_convolution.test.cpp
+  - verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
   - verify/math/yosupo_factorize.test.cpp
   - verify/math/stern_brocot_tree.test.cpp
   - verify/math/newton_method.test.cpp
@@ -2070,10 +2088,12 @@ data:
   - verify/math/subset_convolution.test.cpp
   - verify/math/enumerate_primes.test.cpp
   - verify/math/bernoulli_number.test.cpp
+  - verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
   - verify/math/discrete_logarithm.test.cpp
   - verify/math/partition_function.test.cpp
   - verify/math/multivariate_convolution_cyclic.test.cpp
   - verify/math/rational.test.cpp
+  - verify/math/exponential_polynomial_sum_limit.test.cpp
   - verify/beats_acted_monoid/range_chmin_chmax_add_range_sum.test.cpp
   - verify/matroid/matroid_intersection.test.cpp
   - verify/matroid/linear_matroid_intersection.test.cpp

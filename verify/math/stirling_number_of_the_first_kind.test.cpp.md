@@ -1067,16 +1067,35 @@ data:
     \ * combinations.inverse_factorial(i);\n        signs[i] = combinations.inverse_factorial(i);\n\
     \        if (i & 1) signs[i] = Mint(0) - signs[i];\n    }\n\n    std::vector<Mint>\
     \ result = fps::convolution(powers, signs);\n    result.resize(n + 1);\n    return\
-    \ result;\n}\n\ntemplate <class Mint>\nstd::vector<Mint> derangement_numbers(int\
-    \ maximum) {\n    assert(maximum >= 0);\n\n    std::vector<Mint> result(maximum\
-    \ + 1);\n    result[0] = 1;\n    if (maximum >= 1) result[1] = 0;\n    for (int\
-    \ n = 2; n <= maximum; n++) {\n        result[n] = Mint(n - 1) * (result[n - 1]\
-    \ + result[n - 2]);\n    }\n    return result;\n}\n\n}  // namespace math\n} \
-    \ // namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"\
-    utilities/fast_io.hpp\"\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n\
-    #include <cstdio>\n#include <cstdlib>\n#line 13 \"utilities/fast_io.hpp\"\n#include\
-    \ <iterator>\n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
-    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
+    \ result;\n}\n\nnamespace detail {\n\n// Extract x^k before powering. Only N-k+1\
+    \ coefficients of the unit\n// series are needed, even when the requested column\
+    \ starts near N.\ntemplate <bool FirstKind, class Mint>\nstd::vector<Mint> stirling_column(int\
+    \ maximum, int k) {\n    assert(0 <= maximum && maximum < std::numeric_limits<int>::max());\n\
+    \    assert(k >= 0 && static_cast<uint64_t>(maximum) < Mint::mod());\n    std::vector<Mint>\
+    \ result(maximum + 1);\n    if (k > maximum) return result;\n    if (k == 0 ||\
+    \ k == maximum) {\n        result[k] = 1;\n        return result;\n    }\n\n \
+    \   const int length = maximum - k + 1;\n    Combinatorics<Mint> comb(length);\n\
+    \    fps::FormalPowerSeries<Mint> series(length);\n    for (int i = 0; i < length;\
+    \ ++i) {\n        if constexpr (FirstKind) {\n            series[i] = comb.inverse(i\
+    \ + 1);\n            if (i & 1) series[i] = -series[i];\n        } else {\n  \
+    \          series[i] = comb.inverse_factorial(i + 1);\n        }\n    }\n    if\
+    \ (k > 1) series = series.pow(k, length);\n    Mint scale = 1;\n    for (int n\
+    \ = k; n <= maximum; ++n) {\n        if (n > k) scale *= Mint(n);\n        result[n]\
+    \ = scale * series[n - k];  // n! / k!\n    }\n    return result;\n}\n\n}  //\
+    \ namespace detail\n\ntemplate <class Mint>\nstd::vector<Mint> stirling_numbers_first_kind_fixed_k(int\
+    \ maximum, int k) {\n    return detail::stirling_column<true, Mint>(maximum, k);\n\
+    }\n\ntemplate <class Mint>\nstd::vector<Mint> stirling_numbers_second_kind_fixed_k(int\
+    \ maximum, int k) {\n    return detail::stirling_column<false, Mint>(maximum,\
+    \ k);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> derangement_numbers(int maximum)\
+    \ {\n    assert(maximum >= 0);\n\n    std::vector<Mint> result(maximum + 1);\n\
+    \    result[0] = 1;\n    if (maximum >= 1) result[1] = 0;\n    for (int n = 2;\
+    \ n <= maximum; n++) {\n        result[n] = Mint(n - 1) * (result[n - 1] + result[n\
+    \ - 2]);\n    }\n    return result;\n}\n\n}  // namespace math\n}  // namespace\
+    \ m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\
+    \n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include <cstdio>\n\
+    #include <cstdlib>\n#line 13 \"utilities/fast_io.hpp\"\n#include <iterator>\n\
+    #include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\n\
+    #include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
     namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
     \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
     \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
@@ -1358,7 +1377,7 @@ data:
   isVerificationFile: true
   path: verify/math/stirling_number_of_the_first_kind.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 16:23:01+09:00'
+  timestamp: '2026-12-24 00:55:11+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/stirling_number_of_the_first_kind.test.cpp

@@ -56,6 +56,9 @@ data:
     path: math/fps/power_projection.hpp
     title: Power Projection
   - icon: ':heavy_check_mark:'
+    path: math/fps/product_of_polynomials.hpp
+    title: Product of Polynomial Sequence
+  - icon: ':heavy_check_mark:'
     path: math/fps/shift_sampling_points.hpp
     title: Shift of Sampling Points of a Polynomial
   - icon: ':heavy_check_mark:'
@@ -1878,15 +1881,37 @@ data:
     \n    std::sort(result.begin(), result.end(), [](Mint lhs, Mint rhs) {\n     \
     \   return lhs.val() < rhs.val();\n    });\n    result.erase(std::unique(result.begin(),\
     \ result.end()), result.end());\n    return result;\n}\n\n}  // namespace fps\n\
-    }  // namespace m1une\n\n\n#line 1 \"math/fps/shift_sampling_points.hpp\"\n\n\n\
-    \n#line 8 \"math/fps/shift_sampling_points.hpp\"\n\n#line 1 \"math/combinatorics.hpp\"\
-    \n\n\n\n#line 7 \"math/combinatorics.hpp\"\n\nnamespace m1une {\nnamespace math\
-    \ {\n\ntemplate <class Mint>\nstruct Combinatorics {\n   private:\n    std::vector<Mint>\
-    \ _factorial;\n    std::vector<Mint> _inverse_factorial;\n\n   public:\n    explicit\
-    \ Combinatorics(int maximum = 0) : _factorial(1, Mint(1)), _inverse_factorial(1,\
-    \ Mint(1)) {\n        ensure(maximum);\n    }\n\n    int maximum() const {\n \
-    \       return int(_factorial.size()) - 1;\n    }\n\n    void ensure(int maximum)\
-    \ {\n        assert(maximum >= 0);\n        assert(static_cast<uint64_t>(maximum)\
+    }  // namespace m1une\n\n\n#line 1 \"math/fps/product_of_polynomials.hpp\"\n\n\
+    \n\n#line 6 \"math/fps/product_of_polynomials.hpp\"\n#include <queue>\n#line 9\
+    \ \"math/fps/product_of_polynomials.hpp\"\n\n#line 11 \"math/fps/product_of_polynomials.hpp\"\
+    \n\nnamespace m1une::fps {\n\n// Multiply shortest factors first. A nonnegative\
+    \ limit includes that degree.\n// Pass std::move(polys) to consume the input buffers.\n\
+    template <class Polynomial>\nPolynomial product_of_polynomials(std::vector<Polynomial>\
+    \ polys, int degree_limit = -1) {\n    assert(degree_limit >= -1);\n    using\
+    \ Mint = typename Polynomial::value_type;\n    const auto truncate = [&](Polynomial&\
+    \ poly) {\n        if (degree_limit >= 0 && poly.size() > std::size_t(degree_limit)\
+    \ + 1) {\n            poly.resize(std::size_t(degree_limit) + 1);\n        }\n\
+    \    };\n    Mint scalar = 1;\n    std::vector<std::size_t> indices;\n    indices.reserve(polys.size());\n\
+    \    for (std::size_t i = 0; i < polys.size(); ++i) {\n        if (polys[i].empty())\
+    \ return {};\n        truncate(polys[i]);\n        if (polys[i].size() == 1) scalar\
+    \ *= polys[i][0];\n        else indices.push_back(i);\n    }\n    if (indices.empty())\
+    \ return Polynomial{scalar};\n\n    auto longer = [&](std::size_t i, std::size_t\
+    \ j) { return polys[i].size() > polys[j].size(); };\n    std::priority_queue<std::size_t,\
+    \ std::vector<std::size_t>, decltype(longer)>\n        queue(longer, std::move(indices));\n\
+    \    while (queue.size() > 1) {\n        const auto i = queue.top();\n       \
+    \ queue.pop();\n        const auto j = queue.top();\n        queue.pop();\n  \
+    \      polys[i] = convolution(polys[i], polys[j]);\n        polys[j] = Polynomial();\n\
+    \        truncate(polys[i]);\n        queue.push(i);\n    }\n    auto& result\
+    \ = polys[queue.top()];\n    if (scalar != Mint(1)) for (auto& x : result) x *=\
+    \ scalar;\n    return std::move(result);\n}\n\n}  // namespace m1une::fps\n\n\n\
+    #line 1 \"math/fps/shift_sampling_points.hpp\"\n\n\n\n#line 8 \"math/fps/shift_sampling_points.hpp\"\
+    \n\n#line 1 \"math/combinatorics.hpp\"\n\n\n\n#line 7 \"math/combinatorics.hpp\"\
+    \n\nnamespace m1une {\nnamespace math {\n\ntemplate <class Mint>\nstruct Combinatorics\
+    \ {\n   private:\n    std::vector<Mint> _factorial;\n    std::vector<Mint> _inverse_factorial;\n\
+    \n   public:\n    explicit Combinatorics(int maximum = 0) : _factorial(1, Mint(1)),\
+    \ _inverse_factorial(1, Mint(1)) {\n        ensure(maximum);\n    }\n\n    int\
+    \ maximum() const {\n        return int(_factorial.size()) - 1;\n    }\n\n   \
+    \ void ensure(int maximum) {\n        assert(maximum >= 0);\n        assert(static_cast<uint64_t>(maximum)\
     \ < Mint::mod());\n        if (maximum <= this->maximum()) return;\n\n       \
     \ const int old_maximum = this->maximum();\n        _factorial.resize(maximum\
     \ + 1);\n        _inverse_factorial.resize(maximum + 1);\n        for (int i =\
@@ -2080,7 +2105,7 @@ data:
     \n    FormalPowerSeries<Mint> result(degree);\n    const int offset = leading_degree\
     \ / 2;\n    for (int i = 0; i < normalized_degree; i++) {\n        result[offset\
     \ + i] = unit[i] * *leading_root;\n    }\n    return result;\n}\n\n}  // namespace\
-    \ fps\n}  // namespace m1une\n\n\n#line 21 \"math/fps/all.hpp\"\n\n\n#line 12\
+    \ fps\n}  // namespace m1une\n\n\n#line 22 \"math/fps/all.hpp\"\n\n\n#line 12\
     \ \"verify/math/fps/fps_algorithms.test.cpp\"\n\nusing mint = m1une::math::modint998244353;\n\
     using mint1e9 = m1une::math::modint1000000007;\nusing Fps = m1une::fps::FormalPowerSeries<mint>;\n\
     \ntemplate <class Mint>\nvoid assert_equal(const std::vector<Mint>& lhs, const\
@@ -2320,6 +2345,7 @@ data:
   - math/fps/multipoint_evaluation.hpp
   - math/fps/polynomial_factorization.hpp
   - math/fps/polynomial_roots.hpp
+  - math/fps/product_of_polynomials.hpp
   - math/fps/shift_sampling_points.hpp
   - math/combinatorics.hpp
   - math/fps/solve_fps_equation.hpp
@@ -2330,7 +2356,7 @@ data:
   isVerificationFile: true
   path: verify/math/fps/fps_algorithms.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 00:55:11+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/fps/fps_algorithms.test.cpp
