@@ -18,11 +18,17 @@ data:
     path: graph/tree/all.hpp
     title: Tree All
   - icon: ':heavy_check_mark:'
-    path: graph/tree/linear_lca.hpp
-    title: Linear LCA
+    path: graph/tree/lca.hpp
+    title: Lowest Common Ancestor (LCA)
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/path_sum.hpp
+    title: Vertex Add Path Sum
   - icon: ':heavy_check_mark:'
     path: graph/tree/tree.hpp
     title: Tree
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/virtual_tree.hpp
+    title: Virtual Tree
   - icon: ':heavy_check_mark:'
     path: string/all.hpp
     title: String Algorithms Bundle
@@ -40,11 +46,14 @@ data:
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/graph/tree/linear_lca.test.cpp
-    title: verify/graph/tree/linear_lca.test.cpp
+    path: verify/graph/tree/lca.test.cpp
+    title: verify/graph/tree/lca.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/tree_algorithms.test.cpp
     title: verify/graph/tree/tree_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/vertex_add_path_sum.test.cpp
+    title: verify/graph/tree/vertex_add_path_sum.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/string/longest_common_extension.test.cpp
     title: verify/string/longest_common_extension.test.cpp
@@ -147,7 +156,9 @@ data:
   - benchmarks/library.cpp
   - graph/tree/tree.hpp
   - graph/tree/all.hpp
-  - graph/tree/linear_lca.hpp
+  - graph/tree/virtual_tree.hpp
+  - graph/tree/lca.hpp
+  - graph/tree/path_sum.hpp
   - graph/all.hpp
   - string/all.hpp
   - string/longest_common_extension.hpp
@@ -156,8 +167,9 @@ data:
   verifiedWith:
   - verify/ds/range_query/linear_rmq.test.cpp
   - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/tree/vertex_add_path_sum.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/tree/linear_lca.test.cpp
+  - verify/graph/tree/lca.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/string/string_algorithms.test.cpp
   - verify/string/longest_common_extension.test.cpp

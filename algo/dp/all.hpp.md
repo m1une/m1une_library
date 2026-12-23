@@ -8,6 +8,9 @@ data:
     path: algo/dp/knuth_optimization.hpp
     title: Knuth Optimization
   - icon: ':heavy_check_mark:'
+    path: algo/dp/subset_sum.hpp
+    title: Integer Subset Sum
+  - icon: ':heavy_check_mark:'
     path: utilities/detail/bit_shift.hpp
     title: utilities/detail/bit_shift.hpp
   _extendedRequiredBy:
@@ -61,30 +64,38 @@ data:
     \ bits =\n        internal::subset_sum_reachability_bits(weights, limit);\n\n\
     \    for (std::size_t i = bits.size(); i-- > 0;) {\n        if (bits[i] != Word(0))\
     \ {\n            return int(i * word_bits + std::bit_width(bits[i]) - 1);\n  \
-    \      }\n    }\n    return 0;\n}\n\ntemplate <typename Value = long long>\nstd::vector<Value>\
-    \ zero_one_knapsack_max_value(\n    const std::vector<int>& weights,\n    const\
-    \ std::vector<Value>& values,\n    int capacity,\n    [[maybe_unused]] Value neg_inf\
-    \ = std::numeric_limits<Value>::lowest() / Value(4)\n) {\n    assert(weights.size()\
+    \      }\n    }\n    return 0;\n}\n\nnamespace internal {\n\n// The ordinary APIs\
+    \ keep one row. The table APIs save each item prefix,\n// including repeated rows\
+    \ for items that cannot improve the answer.\ntemplate <bool KeepRows, class T,\
+    \ class Update>\nauto knapsack_rows(std::size_t count, std::vector<T> dp, Update\
+    \ update) {\n    if constexpr (KeepRows) {\n        std::vector<std::vector<T>>\
+    \ rows;\n        rows.reserve(count + 1);\n        for (std::size_t item = 0;\
+    \ item < count; ++item) {\n            rows.push_back(dp);\n            update(item,\
+    \ dp);\n        }\n        rows.push_back(std::move(dp));\n        return rows;\n\
+    \    } else {\n        for (std::size_t item = 0; item < count; ++item) update(item,\
+    \ dp);\n        return dp;\n    }\n}\n\ntemplate <bool KeepRows, typename Value>\n\
+    auto zero_one_knapsack_max_value_impl(\n    const std::vector<int>& weights,\n\
+    \    const std::vector<Value>& values,\n    int capacity\n) {\n    assert(weights.size()\
     \ == values.size());\n    assert(0 <= capacity);\n\n    // Every capacity admits\
-    \ the empty subset. No sentinel is needed.\n    std::vector<Value> dp(std::size_t(capacity)\
-    \ + 1, Value{});\n    for (std::size_t item = 0; item < weights.size(); ++item)\
-    \ {\n        const int weight = weights[item];\n        assert(0 <= weight);\n\
-    \        if (!(Value{} < values[item])) continue;\n        for (int current =\
-    \ capacity; weight <= current; --current) {\n            dp[current] = std::max(dp[current],\
-    \ Value(dp[current - weight] + values[item]));\n        }\n    }\n    return dp;\n\
-    }\n\ntemplate <typename Value = long long>\nstd::vector<Value> bounded_knapsack_max_value(\n\
+    \ the empty subset. No sentinel is needed.\n    std::vector<Value> initial(std::size_t(capacity)\
+    \ + 1, Value{});\n    auto update = [&](std::size_t item, std::vector<Value>&\
+    \ dp) {\n        const int weight = weights[item];\n        assert(0 <= weight);\n\
+    \        if (!(Value{} < values[item])) return;\n        for (int current = capacity;\
+    \ weight <= current; --current) {\n            dp[current] = std::max(dp[current],\
+    \ Value(dp[current - weight] + values[item]));\n        }\n    };\n    return\
+    \ knapsack_rows<KeepRows>(weights.size(), std::move(initial), update);\n}\n\n\
+    template <bool KeepRows, typename Value>\nauto bounded_knapsack_max_value_impl(\n\
     \    const std::vector<int>& weights,\n    const std::vector<Value>& values,\n\
-    \    const std::vector<int>& counts,\n    int capacity,\n    [[maybe_unused]]\
-    \ Value neg_inf = std::numeric_limits<Value>::lowest() / Value(4)\n) {\n    assert(weights.size()\
+    \    const std::vector<int>& counts,\n    int capacity\n) {\n    assert(weights.size()\
     \ == values.size());\n    assert(weights.size() == counts.size());\n    assert(0\
-    \ <= capacity);\n\n    std::vector<Value> dp(std::size_t(capacity) + 1, Value{});\n\
-    \    std::deque<std::pair<int, Value>> candidates;\n    for (std::size_t item\
-    \ = 0; item < weights.size(); ++item) {\n        const int weight = weights[item],\
-    \ count = counts[item];\n        const Value value = values[item];\n        assert(0\
+    \ <= capacity);\n\n    std::vector<Value> initial(std::size_t(capacity) + 1, Value{});\n\
+    \    std::deque<std::pair<int, Value>> candidates;\n    auto update = [&](std::size_t\
+    \ item, std::vector<Value>& dp) {\n        const int weight = weights[item], count\
+    \ = counts[item];\n        const Value value = values[item];\n        assert(0\
     \ <= weight && 0 <= count);\n        if (count == 0 || capacity < weight || !(Value{}\
-    \ < value)) continue;\n\n        if (weight == 0) {\n            const Value gain\
+    \ < value)) return;\n\n        if (weight == 0) {\n            const Value gain\
     \ = value * Value(count);\n            for (Value& current : dp) current += gain;\n\
-    \            continue;\n        }\n\n        for (int residue = 0; residue < weight;\
+    \            return;\n        }\n\n        for (int residue = 0; residue < weight;\
     \ ++residue) {\n            candidates.clear();\n            for (int current\
     \ = residue, k = 0;; current += weight, ++k) {\n                // Keep old dp\
     \ entries in decreasing order of dp[j] - j * value.\n                // Evaluate\
@@ -96,15 +107,15 @@ data:
     \ <= dp[current]) {\n                    candidates.pop_back();\n            \
     \    }\n                candidates.emplace_back(k, dp[current]);\n           \
     \     dp[current] = score(candidates.front());\n                if (capacity -\
-    \ current < weight) break;\n            }\n        }\n    }\n    return dp;\n\
-    }\n\ntemplate <typename Weight = long long>\nstd::vector<Weight> zero_one_knapsack_min_weight_for_value(\n\
-    \    const std::vector<Weight>& weights,\n    const std::vector<int>& values,\n\
-    \    int value_limit,\n    Weight inf = std::numeric_limits<Weight>::max() / Weight(4)\n\
-    ) {\n    assert(weights.size() == values.size());\n    assert(0 <= value_limit);\n\
-    \n    std::vector<Weight> dp(std::size_t(value_limit) + 1, inf);\n    // A valid\
-    \ cost can equal or exceed the caller's unreachable marker.\n    std::vector<char>\
-    \ reachable(dp.size());\n    reachable[0] = 1;\n    dp[0] = Weight{};\n    for\
-    \ (std::size_t item = 0; item < weights.size(); ++item) {\n        assert(Weight{}\
+    \ current < weight) break;\n            }\n        }\n    };\n    return knapsack_rows<KeepRows>(weights.size(),\
+    \ std::move(initial), update);\n}\n\ntemplate <bool KeepRows, typename Weight>\n\
+    auto zero_one_knapsack_min_weight_for_value_impl(\n    const std::vector<Weight>&\
+    \ weights,\n    const std::vector<int>& values,\n    int value_limit,\n    Weight\
+    \ inf\n) {\n    assert(weights.size() == values.size());\n    assert(0 <= value_limit);\n\
+    \n    std::vector<Weight> initial(std::size_t(value_limit) + 1, inf);\n    //\
+    \ A valid cost can equal or exceed the caller's unreachable marker.\n    std::vector<char>\
+    \ reachable(initial.size());\n    reachable[0] = 1;\n    initial[0] = Weight{};\n\
+    \    auto update = [&](std::size_t item, std::vector<Weight>& dp) {\n        assert(Weight{}\
     \ <= weights[item]);\n        assert(0 <= values[item]);\n        for (int value\
     \ = value_limit; values[item] <= value; --value) {\n            const int from\
     \ = value - values[item];\n            if (!reachable[from]) continue;\n     \
@@ -112,14 +123,46 @@ data:
     \ - dp[from] < weights[item]) continue;\n            }\n            const Weight\
     \ cost = dp[from] + weights[item];\n            if (!reachable[value] || cost\
     \ < dp[value]) {\n                dp[value] = cost;\n                reachable[value]\
-    \ = 1;\n            }\n        }\n    }\n    return dp;\n}\n\n}  // namespace\
-    \ algo\n}  // namespace m1une\n\n\n#line 1 \"algo/dp/knuth_optimization.hpp\"\n\
-    \n\n\n#line 8 \"algo/dp/knuth_optimization.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ algo {\n\ntemplate <class T>\nstruct KnuthOptimizationResult {\n    std::vector<std::vector<T>>\
-    \ value;\n    std::vector<std::vector<int>> split;\n\n    T optimum() const {\n\
-    \        return value[0].back();\n    }\n};\n\ntemplate <class IntervalCost>\n\
-    auto knuth_optimization(int element_count, IntervalCost interval_cost)\n    ->\
-    \ KnuthOptimizationResult<\n        std::decay_t<std::invoke_result_t<IntervalCost,\
+    \ = 1;\n            }\n        }\n    };\n    return knapsack_rows<KeepRows>(weights.size(),\
+    \ std::move(initial), update);\n}\n\n}  // namespace internal\n\n// Row i uses\
+    \ only weights[0, i). Column s denotes the exact sum.\ninline std::vector<std::vector<char>>\
+    \ subset_sum_reachable_dp(\n    const std::vector<int>& weights,\n    int limit\n\
+    ) {\n    assert(0 <= limit);\n    std::vector<char> initial(std::size_t(limit)\
+    \ + 1);\n    initial[0] = 1;\n    return internal::knapsack_rows<true>(weights.size(),\
+    \ std::move(initial),\n        [&](std::size_t item, std::vector<char>& dp) {\n\
+    \            const int weight = weights[item];\n            assert(0 <= weight);\n\
+    \            for (int s = limit; s >= weight; --s) dp[s] |= dp[s - weight];\n\
+    \        });\n}\n\ntemplate <typename Value = long long>\nstd::vector<Value> zero_one_knapsack_max_value(\n\
+    \    const std::vector<int>& weights,\n    const std::vector<Value>& values,\n\
+    \    int capacity,\n    [[maybe_unused]] Value neg_inf = std::numeric_limits<Value>::lowest()\
+    \ / Value(4)\n) {\n    return internal::zero_one_knapsack_max_value_impl<false>(weights,\
+    \ values, capacity);\n}\n\ntemplate <typename Value = long long>\nstd::vector<std::vector<Value>>\
+    \ zero_one_knapsack_max_value_dp(\n    const std::vector<int>& weights,\n    const\
+    \ std::vector<Value>& values,\n    int capacity\n) {\n    return internal::zero_one_knapsack_max_value_impl<true>(weights,\
+    \ values, capacity);\n}\n\ntemplate <typename Value = long long>\nstd::vector<Value>\
+    \ bounded_knapsack_max_value(\n    const std::vector<int>& weights,\n    const\
+    \ std::vector<Value>& values,\n    const std::vector<int>& counts,\n    int capacity,\n\
+    \    [[maybe_unused]] Value neg_inf = std::numeric_limits<Value>::lowest() / Value(4)\n\
+    ) {\n    return internal::bounded_knapsack_max_value_impl<false>(weights, values,\
+    \ counts, capacity);\n}\n\ntemplate <typename Value = long long>\nstd::vector<std::vector<Value>>\
+    \ bounded_knapsack_max_value_dp(\n    const std::vector<int>& weights,\n    const\
+    \ std::vector<Value>& values,\n    const std::vector<int>& counts,\n    int capacity\n\
+    ) {\n    return internal::bounded_knapsack_max_value_impl<true>(weights, values,\
+    \ counts, capacity);\n}\n\ntemplate <typename Weight = long long>\nstd::vector<Weight>\
+    \ zero_one_knapsack_min_weight_for_value(\n    const std::vector<Weight>& weights,\n\
+    \    const std::vector<int>& values,\n    int value_limit,\n    Weight inf = std::numeric_limits<Weight>::max()\
+    \ / Weight(4)\n) {\n    return internal::zero_one_knapsack_min_weight_for_value_impl<false>(weights,\
+    \ values, value_limit, inf);\n}\n\ntemplate <typename Weight = long long>\nstd::vector<std::vector<Weight>>\
+    \ zero_one_knapsack_min_weight_for_value_dp(\n    const std::vector<Weight>& weights,\n\
+    \    const std::vector<int>& values,\n    int value_limit,\n    Weight inf = std::numeric_limits<Weight>::max()\
+    \ / Weight(4)\n) {\n    return internal::zero_one_knapsack_min_weight_for_value_impl<true>(weights,\
+    \ values, value_limit, inf);\n}\n\n}  // namespace algo\n}  // namespace m1une\n\
+    \n\n#line 1 \"algo/dp/knuth_optimization.hpp\"\n\n\n\n#line 8 \"algo/dp/knuth_optimization.hpp\"\
+    \n\nnamespace m1une {\nnamespace algo {\n\ntemplate <class T>\nstruct KnuthOptimizationResult\
+    \ {\n    std::vector<std::vector<T>> value;\n    std::vector<std::vector<int>>\
+    \ split;\n\n    T optimum() const {\n        return value[0].back();\n    }\n\
+    };\n\ntemplate <class IntervalCost>\nauto knuth_optimization(int element_count,\
+    \ IntervalCost interval_cost)\n    -> KnuthOptimizationResult<\n        std::decay_t<std::invoke_result_t<IntervalCost,\
     \ int, int>>> {\n    assert(element_count >= 0);\n    using T = std::decay_t<std::invoke_result_t<IntervalCost,\
     \ int, int>>;\n\n    KnuthOptimizationResult<T> result;\n    result.value.assign(element_count\
     \ + 1, std::vector<T>(element_count + 1, T()));\n    result.split.assign(element_count\
@@ -138,7 +181,48 @@ data:
     \                    best_value = candidate;\n                }\n            }\n\
     \            result.value[left][right] = best_value + interval_cost(left, right);\n\
     \            result.split[left][right] = best;\n        }\n    }\n    return result;\n\
-    }\n\n}  // namespace algo\n}  // namespace m1une\n\n\n#line 6 \"algo/dp/all.hpp\"\
+    }\n\n}  // namespace algo\n}  // namespace m1une\n\n\n#line 1 \"algo/dp/subset_sum.hpp\"\
+    \n\n\n\n#line 8 \"algo/dp/subset_sum.hpp\"\n#include <optional>\n#line 11 \"algo/dp/subset_sum.hpp\"\
+    \n\nnamespace m1une::algo {\n\n// 0/1 subset sums for all prefixes, in O(n + sum(weights))\
+    \ time and space.\nclass SubsetSum {\n    std::vector<int> _weights;\n    std::vector<int>\
+    \ _first;\n\n   public:\n    explicit SubsetSum(std::vector<int> weights) : _weights(std::move(weights))\
+    \ {\n        assert(_weights.size() <= std::numeric_limits<int>::max());\n   \
+    \     int total = 0;\n        for (int w : _weights) {\n            assert(0 <=\
+    \ w && w <= std::numeric_limits<int>::max() - total);\n            total += w;\n\
+    \        }\n        _first.assign(std::size_t(total) + 1, -1);\n        _first[0]\
+    \ = 0;\n\n        // A zero changes no sums. Keep the last positive step and its\
+    \ new sums.\n        int step = 0, prefix_sum = 0;\n        std::vector<int> previous,\
+    \ current;\n        for (int i = 0; i < size(); ++i) {\n            const int\
+    \ w = _weights[i];\n            if (w == 0) continue;\n            prefix_sum\
+    \ += w;\n            if (step == 0) {\n                _first[w] = i + 1;\n  \
+    \              previous.push_back(w);\n                step = w;\n           \
+    \     continue;\n            }\n\n            current.clear();\n            //\
+    \ Walk one run of new sums. The predecessor must predate this item.\n        \
+    \    auto extend = [&](long long x) {\n                while (x >= w && x <= prefix_sum\
+    \ && _first[x] == -1) {\n                    const int from = _first[x - w];\n\
+    \                    if (from == -1 || from == i + 1) break;\n               \
+    \     _first[x] = i + 1;\n                    current.push_back(int(x));\n   \
+    \                 x += step;\n                }\n            };\n            //\
+    \ Each run starts one step past a previous new sum, or at its\n            //\
+    \ complement in the current prefix. Candidates may exceed INT_MAX.\n         \
+    \   for (int p : previous) {\n                extend(static_cast<long long>(p)\
+    \ + step);\n                extend(prefix_sum - p);\n            }\n         \
+    \   previous.swap(current);\n            step = w;\n        }\n    }\n\n    int\
+    \ size() const { return int(_weights.size()); }\n    int total_sum() const { return\
+    \ int(_first.size() - 1); }\n\n    // Minimum prefix length that reaches each\
+    \ sum, or -1 if unreachable.\n    const std::vector<int>& first_prefixes() const\
+    \ { return _first; }\n\n    int first_prefix(int sum) const {\n        return\
+    \ 0 <= sum && sum <= total_sum() ? _first[sum] : -1;\n    }\n\n    bool reachable(int\
+    \ sum) const { return first_prefix(sum) != -1; }\n\n    bool reachable_prefix(int\
+    \ length, int sum) const {\n        assert(0 <= length && length <= size());\n\
+    \        const int first = first_prefix(sum);\n        return first != -1 && first\
+    \ <= length;\n    }\n\n    // The earliest prefix forces its last item, so indices\
+    \ strictly decrease.\n    std::optional<std::vector<int>> restore(int sum) const\
+    \ {\n        if (!reachable(sum)) return std::nullopt;\n        std::vector<int>\
+    \ indices;\n        while (sum > 0) {\n            const int i = _first[sum] -\
+    \ 1;\n            indices.push_back(i);\n            sum -= _weights[i];\n   \
+    \     }\n        std::reverse(indices.begin(), indices.end());\n        return\
+    \ indices;\n    }\n};\n\n}  // namespace m1une::algo\n\n\n#line 7 \"algo/dp/all.hpp\"\
     \n\n\n"
   code: '#ifndef M1UNE_ALGO_DP_ALL_HPP
 
@@ -149,6 +233,8 @@ data:
 
     #include "knuth_optimization.hpp"
 
+    #include "subset_sum.hpp"
+
 
     #endif  // M1UNE_ALGO_DP_ALL_HPP
 
@@ -157,11 +243,12 @@ data:
   - algo/dp/knapsack.hpp
   - utilities/detail/bit_shift.hpp
   - algo/dp/knuth_optimization.hpp
+  - algo/dp/subset_sum.hpp
   isVerificationFile: false
   path: algo/dp/all.hpp
   requiredBy:
   - algo/all.hpp
-  timestamp: '2026-12-22 21:39:17+09:00'
+  timestamp: '2026-12-23 14:24:04+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: algo/dp/all.hpp
@@ -222,5 +309,6 @@ see the [Monge guide](https://m1une.github.io/m1une_library/convex/monge/all.hpp
 
 | Header | Contents |
 | --- | --- |
-| [`algo/dp/knapsack.hpp`](https://m1une.github.io/m1une_library/algo/dp/knapsack.hpp) | Subset-sum and knapsack helper routines. |
+| [`algo/dp/knapsack.hpp`](https://m1une.github.io/m1une_library/algo/dp/knapsack.hpp) | Bitset subset sum up to a limit and knapsack DP routines. |
 | [`algo/dp/knuth_optimization.hpp`](https://m1une.github.io/m1une_library/algo/dp/knuth_optimization.hpp) | Interval DP with monotone optimal splits, including optimal BST / adjacent merging. |
+| [`algo/dp/subset_sum.hpp`](https://m1une.github.io/m1une_library/algo/dp/subset_sum.hpp) | Subset sum reachability for every prefix and recovery of a subset. |

@@ -40,15 +40,16 @@ data:
     \ M::value_type>;\n};\n\n// Concept for commutative groups. Commutativity is a\
     \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
     \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
-    \ namespace m1une\n\n\n#line 1 \"monoid/power.hpp\"\n\n\n\n#line 5 \"monoid/power.hpp\"\
-    \n\nnamespace m1une {\nnamespace monoid {\n\n// Computes a^n (a * a * ... * a,\
-    \ n times) for an element 'a' in Monoid 'M'.\n// Uses binary exponentiation to\
-    \ achieve O(log n) time complexity.\n// The template parameter 'M' is constrained\
-    \ by the 'IsMonoid' concept.\ntemplate <IsMonoid M>\nconstexpr typename M::value_type\
-    \ power(typename M::value_type a, long long n) {\n    typename M::value_type res\
-    \ = M::id();\n    while (n > 0) {\n        if (n & 1) {\n            res = M::op(res,\
-    \ a);\n        }\n        a = M::op(a, a);\n        n >>= 1;\n    }\n    return\
-    \ res;\n}\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 8 \"acted_monoid/range_update_range_product.hpp\"\
+    \ namespace m1une\n\n\n#line 1 \"monoid/power.hpp\"\n\n\n\n#include <cassert>\n\
+    \n#line 7 \"monoid/power.hpp\"\n\nnamespace m1une {\nnamespace monoid {\n\n//\
+    \ Computes a^n (a * a * ... * a, n times) for an element 'a' in Monoid 'M'.\n\
+    // Uses binary exponentiation to achieve O(log n) time complexity.\n// The template\
+    \ parameter 'M' is constrained by the 'IsMonoid' concept.\ntemplate <IsMonoid\
+    \ M>\nconstexpr typename M::value_type power(typename M::value_type a, long long\
+    \ n) {\n    assert(n >= 0);\n    typename M::value_type res = M::id();\n    while\
+    \ (n > 0) {\n        if (n & 1) {\n            res = M::op(res, a);\n        }\n\
+    \        n >>= 1;\n        if (n) a = M::op(a, a);\n    }\n    return res;\n}\n\
+    \n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 8 \"acted_monoid/range_update_range_product.hpp\"\
     \n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate <m1une::monoid::IsMonoid\
     \ Monoid>\nstruct RangeUpdateRangeProductNode {\n    using base_type = typename\
     \ Monoid::value_type;\n\n    base_type product;\n    long long size;\n};\n\n//\
@@ -102,7 +103,7 @@ data:
   isVerificationFile: false
   path: acted_monoid/range_update_range_product.hpp
   requiredBy: []
-  timestamp: '2026-07-21 20:17:47+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/segtree/range_update_range_product.test.cpp

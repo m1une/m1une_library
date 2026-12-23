@@ -15,11 +15,23 @@ data:
     path: ds/range_query/offline_rectangle_add_rectangle_sum.hpp
     title: Offline Rectangle Add Rectangle Sum
   - icon: ':heavy_check_mark:'
+    path: ds/range_query/range_add_fenwick_tree.hpp
+    title: Range Add Range Sum Fenwick Tree
+  - icon: ':heavy_check_mark:'
     path: geometry/all.hpp
     title: Geometry Bundle
   - icon: ':heavy_check_mark:'
     path: geometry/manhattan_segment_intersections.hpp
     title: Manhattan Segment Intersections
+  - icon: ':heavy_check_mark:'
+    path: graph/all.hpp
+    title: Graph All
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/all.hpp
+    title: Tree All
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/path_sum.hpp
+    title: Vertex Add Path Sum
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/algo/offline/mo.test.cpp
@@ -36,6 +48,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
     title: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/range_add_fenwick_tree.test.cpp
+    title: verify/ds/range_query/range_add_fenwick_tree.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/segment_tree_over_time.test.cpp
     title: verify/ds/segtree/segment_tree_over_time.test.cpp
@@ -55,8 +70,20 @@ data:
     path: verify/geometry/rational.test.cpp
     title: verify/geometry/rational.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/graph_algorithms.test.cpp
+    title: verify/graph/graph_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/range_edge_graph.test.cpp
+    title: verify/graph/range_edge_graph.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/tree/dsu_on_tree.test.cpp
     title: verify/graph/tree/dsu_on_tree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/tree_algorithms.test.cpp
+    title: verify/graph/tree/tree_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/vertex_add_path_sum.test.cpp
+    title: verify/graph/tree/vertex_add_path_sum.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/vertex_add_subtree_sum.test.cpp
     title: verify/graph/tree/vertex_add_subtree_sum.test.cpp
@@ -84,17 +111,22 @@ data:
   isVerificationFile: false
   path: ds/detail/fenwick_value.hpp
   requiredBy:
+  - ds/range_query/range_add_fenwick_tree.hpp
   - ds/range_query/fenwick_tree.hpp
   - ds/range_query/offline_rectangle_add_rectangle_sum.hpp
   - ds/range_query/fenwick_tree_2d.hpp
   - benchmarks/library.cpp
   - geometry/all.hpp
   - geometry/manhattan_segment_intersections.hpp
+  - graph/tree/all.hpp
+  - graph/tree/path_sum.hpp
+  - graph/all.hpp
   timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/segtree/segment_tree_over_time.test.cpp
   - verify/ds/range_query/fenwick_tree_2d.test.cpp
+  - verify/ds/range_query/range_add_fenwick_tree.test.cpp
   - verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
   - verify/ds/range_query/fenwick_tree.test.cpp
   - verify/geometry/point_data.test.cpp
@@ -104,8 +136,12 @@ data:
   - verify/geometry/rational.test.cpp
   - verify/algo/offline/mo.test.cpp
   - verify/algo/offline/parallel_binary_search.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/tree/vertex_add_path_sum.test.cpp
   - verify/graph/tree/dsu_on_tree.test.cpp
   - verify/graph/tree/vertex_add_subtree_sum.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
 documentation_of: ds/detail/fenwick_value.hpp
 layout: document
 redirect_from:

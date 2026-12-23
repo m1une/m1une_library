@@ -58,21 +58,20 @@ data:
     \ _d;\n\n    void update(int k) {\n        _d[k] = Monoid::op(_d[2 * k], _d[2\
     \ * k + 1]);\n    }\n\n   public:\n    // Constructs an empty segment tree.\n\
     \    Segtree() : Segtree(0) {}\n\n    // Constructs a segment tree of size `n`,\
-    \ initialized with the identity element.\n    explicit Segtree(int n) : Segtree(std::vector<T>(n,\
-    \ Monoid::id())) {}\n\n    // Constructs a segment tree from an existing vector.\n\
-    \    explicit Segtree(const std::vector<T>& v) : _n(int(v.size())) {\n       \
-    \ _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
-    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
-    \ i++) _d[_size + i] = v[i];\n        for (int i = _size - 1; i >= 1; i--) update(i);\n\
-    \    }\n    explicit Segtree(std::vector<T>&& v) : _n(int(v.size())) {\n     \
-    \   _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
-    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
-    \ i++) _d[_size + i] = std::move(v[i]);\n        for (int i = _size - 1; i >=\
-    \ 1; i--) update(i);\n    }\n\n    // Constructs a segment tree from a vector\
-    \ of a different type U.\n    // It automatically adapts to the Monoid's initialization\
-    \ requirements:\n    // 1. Monoid::make(val) if it exists.\n    // 2. Monoid::make(val,\
-    \ index) if the monoid requires global indices.\n    // 3. static_cast<T>(val)\
-    \ as a fallback for simple monoids.\n    template <typename U>\n    requires (!std::same_as<U,\
+    \ initialized with the identity element.\n    explicit Segtree(int n) : _n(n)\
+    \ {\n        assert(0 <= n);\n        _size = m1une::math::bit_ceil(unsigned(n));\n\
+    \        _log = std::countr_zero(unsigned(_size));\n        _d.assign(2 * _size,\
+    \ Monoid::id());\n    }\n\n    // Constructs a segment tree from an existing vector.\n\
+    \    explicit Segtree(const std::vector<T>& v) : Segtree(int(v.size())) {\n  \
+    \      for (int i = 0; i < _n; i++) _d[_size + i] = v[i];\n        for (int i\
+    \ = _size - 1; i >= 1; i--) update(i);\n    }\n    explicit Segtree(std::vector<T>&&\
+    \ v) : Segtree(int(v.size())) {\n        for (int i = 0; i < _n; i++) _d[_size\
+    \ + i] = std::move(v[i]);\n        for (int i = _size - 1; i >= 1; i--) update(i);\n\
+    \    }\n\n    // Constructs a segment tree from a vector of a different type U.\n\
+    \    // It automatically adapts to the Monoid's initialization requirements:\n\
+    \    // 1. Monoid::make(val) if it exists.\n    // 2. Monoid::make(val, index)\
+    \ if the monoid requires global indices.\n    // 3. static_cast<T>(val) as a fallback\
+    \ for simple monoids.\n    template <typename U>\n    requires (!std::same_as<U,\
     \ T>) && (\n        requires(U x) { Monoid::make(x); } ||\n        requires(U\
     \ x, int i) { Monoid::make(x, i); } ||\n        std::convertible_to<U, T>\n  \
     \  )\n    explicit Segtree(const std::vector<U>& v) : _n(int(v.size())) {\n  \
@@ -519,7 +518,7 @@ data:
   isVerificationFile: false
   path: ds/range_query/range_sort_range_composite.hpp
   requiredBy: []
-  timestamp: '2026-12-19 02:03:40+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/range_query/range_sort_range_composite.test.cpp

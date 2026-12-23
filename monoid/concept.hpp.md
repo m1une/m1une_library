@@ -17,9 +17,6 @@ data:
   - icon: ':warning:'
     path: benchmarks/preprocessing.cpp
     title: benchmarks/preprocessing.cpp
-  - icon: ':warning:'
-    path: benchmarks/preprocessing.cpp
-    title: benchmarks/preprocessing.cpp
   - icon: ':heavy_check_mark:'
     path: ds/binary_trie/binary_trie_monoid.hpp
     title: Binary Trie with Monoid
@@ -138,8 +135,20 @@ data:
     path: graph/all.hpp
     title: Graph All
   - icon: ':heavy_check_mark:'
+    path: graph/all.hpp
+    title: Graph All
+  - icon: ':heavy_check_mark:'
+    path: graph/all.hpp
+    title: Graph All
+  - icon: ':heavy_check_mark:'
     path: graph/doubling.hpp
     title: Doubling with Monoid Aggregates
+  - icon: ':heavy_check_mark:'
+    path: graph/incremental_minimum_spanning_forest.hpp
+    title: Incremental Minimum Spanning Forest
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/all.hpp
+    title: Tree All
   - icon: ':heavy_check_mark:'
     path: graph/tree/all.hpp
     title: Tree All
@@ -150,20 +159,23 @@ data:
     path: graph/tree/cumulative_sum.hpp
     title: Tree Cumulative Sum
   - icon: ':heavy_check_mark:'
+    path: graph/tree/path_product.hpp
+    title: Tree Path Product
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/path_product.hpp
+    title: Tree Path Product
+  - icon: ':heavy_check_mark:'
     path: graph/tree/range_contour_query.hpp
     title: Range Contour Query on Tree
   - icon: ':heavy_check_mark:'
-    path: graph/tree/sparse_table_lca.hpp
-    title: Sparse Table LCA
-  - icon: ':heavy_check_mark:'
     path: graph/tree/tree.hpp
     title: Tree
   - icon: ':heavy_check_mark:'
-    path: graph/tree/tree.hpp
-    title: Tree
+    path: graph/undirected.hpp
+    title: Undirected Graph Algorithms
   - icon: ':heavy_check_mark:'
-    path: graph/tree/virtual_tree.hpp
-    title: Virtual Tree
+    path: monoid/bidirectional.hpp
+    title: Bidirectional Monoid
   - icon: ':heavy_check_mark:'
     path: monoid/power.hpp
     title: Monoid Power
@@ -183,6 +195,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/dsu/rollback_potentialized_dsu.test.cpp
     title: verify/ds/dsu/rollback_potentialized_dsu.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/dsu/unionfind_with_potential.test.cpp
+    title: verify/ds/dsu/unionfind_with_potential.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/dsu/unionfind_with_potential_non_commutative_group.test.cpp
     title: verify/ds/dsu/unionfind_with_potential_non_commutative_group.test.cpp
@@ -289,6 +304,9 @@ data:
     path: verify/ds/segtree/persistent_segtree.test.cpp
     title: verify/ds/segtree/persistent_segtree.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/segtree/point_set_range_composite_large_array.test.cpp
+    title: verify/ds/segtree/point_set_range_composite_large_array.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/range_update_range_product.test.cpp
     title: verify/ds/segtree/range_update_range_product.test.cpp
   - icon: ':heavy_check_mark:'
@@ -316,8 +334,14 @@ data:
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/graph/library_checker_lowest_common_ancestor.test.cpp
-    title: verify/graph/library_checker_lowest_common_ancestor.test.cpp
+    path: verify/graph/graph_algorithms.test.cpp
+    title: verify/graph/graph_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/graph_algorithms.test.cpp
+    title: verify/graph/graph_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/incremental_minimum_spanning_forest.test.cpp
+    title: verify/graph/incremental_minimum_spanning_forest.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
@@ -328,8 +352,14 @@ data:
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/graph/tree/linear_lca.test.cpp
-    title: verify/graph/tree/linear_lca.test.cpp
+    path: verify/graph/range_edge_graph.test.cpp
+    title: verify/graph/range_edge_graph.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/range_edge_graph.test.cpp
+    title: verify/graph/range_edge_graph.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/tree_algorithms.test.cpp
+    title: verify/graph/tree/tree_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/tree_algorithms.test.cpp
     title: verify/graph/tree/tree_algorithms.test.cpp
@@ -340,11 +370,26 @@ data:
     path: verify/graph/tree/tree_cumulative_sum.test.cpp
     title: verify/graph/tree/tree_cumulative_sum.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/vertex_add_path_sum.test.cpp
+    title: verify/graph/tree/vertex_add_path_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/vertex_add_path_sum.test.cpp
+    title: verify/graph/tree/vertex_add_path_sum.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
     title: verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
     title: verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/vertex_set_path_composite.test.cpp
+    title: verify/graph/tree/vertex_set_path_composite.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/vertex_set_path_composite.test.cpp
+    title: verify/graph/tree/vertex_set_path_composite.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/monoid/commutative_flags.test.cpp
+    title: verify/monoid/commutative_flags.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/monoid/commutative_flags.test.cpp
     title: verify/monoid/commutative_flags.test.cpp
@@ -434,21 +479,25 @@ data:
   - ds/dynamic_array/dynamic_monoid_array.hpp
   - ds/dynamic_array/rollback_dynamic_monoid_array.hpp
   - monoid/power.hpp
-  - benchmarks/preprocessing.cpp
+  - monoid/bidirectional.hpp
   - benchmarks/preprocessing.cpp
   - benchmarks/library.cpp
   - benchmarks/library.cpp
   - acted_monoid/range_update_range_product.hpp
   - acted_monoid/range_update_range_product.hpp
+  - graph/undirected.hpp
   - graph/doubling.hpp
   - graph/tree/cumulative_sum.hpp
   - graph/tree/tree.hpp
-  - graph/tree/tree.hpp
   - graph/tree/all.hpp
   - graph/tree/all.hpp
-  - graph/tree/sparse_table_lca.hpp
-  - graph/tree/virtual_tree.hpp
+  - graph/tree/all.hpp
+  - graph/tree/path_product.hpp
+  - graph/tree/path_product.hpp
   - graph/tree/range_contour_query.hpp
+  - graph/incremental_minimum_spanning_forest.hpp
+  - graph/all.hpp
+  - graph/all.hpp
   - graph/all.hpp
   - graph/all.hpp
   - graph/all.hpp
@@ -463,6 +512,7 @@ data:
   - verify/ds/rollback_counterparts.test.cpp
   - verify/ds/binary_trie/binary_trie_monoid.test.cpp
   - verify/ds/dsu/persistent_potentialized_dsu.test.cpp
+  - verify/ds/dsu/unionfind_with_potential.test.cpp
   - verify/ds/dsu/unionfind_with_potential_non_commutative_group.test.cpp
   - verify/ds/dsu/rollback_potentialized_dsu.test.cpp
   - verify/ds/dsu/potentialized_dsu.test.cpp
@@ -477,6 +527,7 @@ data:
   - verify/ds/segtree/dual_segtree_2d.test.cpp
   - verify/ds/segtree/persistent_dual_segtree.test.cpp
   - verify/ds/segtree/persistent_dynamic_segtree.test.cpp
+  - verify/ds/segtree/point_set_range_composite_large_array.test.cpp
   - verify/ds/segtree/persistent_segtree.test.cpp
   - verify/ds/segtree/dual_segtree.test.cpp
   - verify/ds/dynamic_tree/link_cut_tree.test.cpp
@@ -502,21 +553,30 @@ data:
   - verify/monoid/commutative_flags.test.cpp
   - verify/monoid/commutative_flags.test.cpp
   - verify/monoid/commutative_flags.test.cpp
+  - verify/monoid/commutative_flags.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/library_checker_lowest_common_ancestor.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/tree/vertex_add_path_sum.test.cpp
+  - verify/graph/tree/vertex_add_path_sum.test.cpp
   - verify/graph/tree/tree_cumulative_sum.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
-  - verify/graph/tree/linear_lca.test.cpp
+  - verify/graph/tree/vertex_set_path_composite.test.cpp
+  - verify/graph/tree/vertex_set_path_composite.test.cpp
   - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/doubling_jump_on_tree.test.cpp
   - verify/graph/doubling.test.cpp
+  - verify/graph/incremental_minimum_spanning_forest.test.cpp
 documentation_of: monoid/concept.hpp
 layout: document
 title: Monoid Concept
@@ -567,6 +627,7 @@ The strict variants return their sentinel for a missing second value.
 | Pairs $i<j$ with $a_i=1,a_j=0$ | [`BinaryInversion<>`](https://m1une.github.io/m1une_library/monoid/binary_inversion.hpp) | `q.inversions` |
 | Longest balanced parenthesis subsequence | [`Bracket`](https://m1une.github.io/m1une_library/monoid/bracket.hpp) | `2 * q.matched` |
 | Concatenated string hash | [`RollingHash<>`](https://m1une.github.io/m1une_library/monoid/rolling_hash.hpp) | `q.first` |
+| Products in both interval directions | [`Bidirectional<M>`](https://m1une.github.io/m1une_library/monoid/bidirectional.hpp) | `q.forward`, `q.backward` |
 | Affine composition $f_l\circ\cdots\circ f_{r-1}$ | [`Affine<T>`](https://m1une.github.io/m1une_library/monoid/affine.hpp) | `q.first * x + q.second` |
 | Permutations applied from left to right | [`Permutation<N>`](https://m1une.github.io/m1une_library/monoid/permutation.hpp) | `q[i]` |
 | Matrix product from left to right | [`Matrix<T, N>`](https://m1une.github.io/m1une_library/monoid/matrix.hpp) | `q[i][j]` |

@@ -75,7 +75,8 @@ data:
     \            } else if constexpr (requires(U x, int idx) { Monoid::make(x, idx);\
     \ }) {\n                leaves.push_back(Monoid::make(v[i], i));\n           \
     \ } else {\n                leaves.emplace_back(v[i]);\n            }\n      \
-    \  }\n        build(std::move(leaves));\n    }\n\n    // Returns the product (result\
+    \  }\n        build(std::move(leaves));\n    }\n\n    const std::vector<std::vector<T>>&\
+    \ table() const {\n        return _st;\n    }\n\n    // Returns the product (result\
     \ of the monoid operation) in the range [l, r) in O(1) time.\n    T prod(int l,\
     \ int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        if (l\
     \ == r) return Monoid::id();\n\n        r--;\n        if (l == r) return _st[0][l];\n\
@@ -120,7 +121,8 @@ data:
     \            } else if constexpr (requires(U x, int idx) { Monoid::make(x, idx);\
     \ }) {\n                leaves.push_back(Monoid::make(v[i], i));\n           \
     \ } else {\n                leaves.emplace_back(v[i]);\n            }\n      \
-    \  }\n        build(std::move(leaves));\n    }\n\n    // Returns the product (result\
+    \  }\n        build(std::move(leaves));\n    }\n\n    const std::vector<std::vector<T>>&\
+    \ table() const {\n        return _st;\n    }\n\n    // Returns the product (result\
     \ of the monoid operation) in the range [l, r) in O(1) time.\n    T prod(int l,\
     \ int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        if (l\
     \ == r) return Monoid::id();\n\n        r--;\n        if (l == r) return _st[0][l];\n\
@@ -133,7 +135,7 @@ data:
   path: ds/range_query/disjoint_sparse_table.hpp
   requiredBy:
   - benchmarks/preprocessing.cpp
-  timestamp: '2026-12-22 21:01:00+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/range_query/sparse_table.test.cpp
@@ -173,6 +175,7 @@ half. For $N>1$ there are exactly $\lceil\log_2 N\rceil$ rows.
 | `explicit DisjointSparseTable(const std::vector<T>& v)` | Builds from `v`. | $O(N \log N)$ |
 | `explicit DisjointSparseTable(std::vector<T>&& v)` | Builds from moved values. | $O(N \log N)$ |
 | `template <typename U> explicit DisjointSparseTable(const std::vector<U>& v)` | Converts leaves using `Monoid::make(value)`, then `make(value, index)`, then conversion to `T`, in that priority order. | $O(N \log N)$ |
+| `const std::vector<std::vector<T>>& table() const` | Borrows the precomputed rows. Row zero stores leaves. At level $k>0$ each block of length $2^{k+1}$ stores suffixes of its left half and prefixes of its right half. A trailing unpaired left half is omitted. | $O(1)$ |
 | `T prod(int l, int r) const` | Returns the monoid product over `[l, r)`. | $O(1)$ |
 
 ## Example

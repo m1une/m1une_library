@@ -29,12 +29,17 @@ data:
     \ sequence) {\n    return sequence;\n}\n\n// A literal includes a trailing null\
     \ in its array extent. Keep embedded nulls\n// and all characters in non-terminated\
     \ buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view symbols(const\
-    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n//\
+    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\ntemplate\
+    \ <int FirstCharacter, class Symbol>\nconstexpr int symbol_code(const Symbol&\
+    \ symbol) {\n    if constexpr (FirstCharacter >= 0 && std::is_same_v<Symbol, char>)\
+    \ {\n        return static_cast<unsigned char>(symbol);\n    } else {\n      \
+    \  return int(symbol);\n    }\n}\n\ntemplate <class Sequence>\ninline constexpr\
+    \ bool is_byte_string = std::is_same_v<Sequence, std::string> ||\n           \
+    \                            std::is_same_v<Sequence, std::string_view>;\n\n//\
     \ Match std::string and suffix_array for byte strings. Generic sequences\n// retain\
     \ their element ordering, including vectors of signed characters.\ntemplate <class\
     \ Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t\
-    \ j) {\n    if constexpr (std::is_same_v<Sequence, std::string> ||\n         \
-    \         std::is_same_v<Sequence, std::string_view>) {\n        return static_cast<unsigned\
+    \ j) {\n    if constexpr (is_byte_string<Sequence>) {\n        return static_cast<unsigned\
     \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
     \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
     \n\n#line 9 \"string/levenshtein_distance.hpp\"\n\nnamespace m1une {\nnamespace\
@@ -74,9 +79,19 @@ data:
     \            }\n            current[column - current_left] = std::min(best, infinity);\n\
     \        }\n\n        previous.swap(current);\n        previous_left = current_left;\n\
     \        previous_right = current_right;\n    }\n    return previous[column_count\
-    \ - previous_left];\n}\n\n}  // namespace levenshtein_distance_detail\n\n// Returns\
-    \ the minimum number of insertions, deletions, and substitutions\n// needed to\
-    \ transform first into second.\ntemplate <class Sequence1, class Sequence2>\n\
+    \ - previous_left];\n}\n\n}  // namespace levenshtein_distance_detail\n\n// Entry\
+    \ [i][j] compares the first i symbols of a with the first j of b.\ntemplate <class\
+    \ Sequence1, class Sequence2>\nstd::vector<std::vector<int>> levenshtein_distance_dp(const\
+    \ Sequence1& a, const Sequence2& b) {\n    const auto& first = detail::symbols(a);\n\
+    \    const auto& second = detail::symbols(b);\n    const int n = int(first.size()),\
+    \ m = int(second.size());\n    std::vector<std::vector<int>> dp(n + 1, std::vector<int>(m\
+    \ + 1));\n    for (int j = 0; j <= m; j++) dp[0][j] = j;\n    for (int i = 1;\
+    \ i <= n; i++) {\n        dp[i][0] = i;\n        for (int j = 1; j <= m; j++)\
+    \ {\n            const int substitution = dp[i - 1][j - 1] + (first[i - 1] ==\
+    \ second[j - 1] ? 0 : 1);\n            dp[i][j] = std::min({dp[i - 1][j] + 1,\
+    \ dp[i][j - 1] + 1, substitution});\n        }\n    }\n    return dp;\n}\n\n//\
+    \ Returns the minimum number of insertions, deletions, and substitutions\n// needed\
+    \ to transform first into second.\ntemplate <class Sequence1, class Sequence2>\n\
     int levenshtein_distance(const Sequence1& a, const Sequence2& b) {\n    const\
     \ auto& first = detail::symbols(a);\n    const auto& second = detail::symbols(b);\n\
     \    if (first.size() < second.size()) {\n        return levenshtein_distance_detail::solve(second,\
@@ -146,79 +161,50 @@ data:
     \            if (length <= 0) {\n                _length = 0;\n              \
     \  return false;\n            }\n            _length = int(length);\n        }\
     \ else {\n            _length = int(std::fread(_buffer, 1, buffer_size, _stream));\n\
-    \        }\n        return _length != 0;\n    }\n\n    template <class T>\n  \
-    \  bool read_integer_from_stream(T& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        int c = read_char_raw();\n\n        bool negative = false;\n\
-    \        if (c == '-') {\n            negative = true;\n            c = read_char_raw();\n\
-    \        }\n\n        if constexpr (internal::is_signed_v<T>) {\n            T\
-    \ result = 0;\n            while ('0' <= c && c <= '9') {\n                result\
-    \ = negative ? result * 10 - (c - '0')\n                                  : result\
-    \ * 10 + (c - '0');\n                c = read_char_raw();\n            }\n   \
-    \         value = result;\n        } else {\n            T result = 0;\n     \
-    \       while ('0' <= c && c <= '9') {\n                result = result * 10 +\
-    \ T(c - '0');\n                c = read_char_raw();\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        return true;\n\
-    \    }\n\n    bool prepare_number() {\n        if (_length - _position >= 64)\
-    \ return true;\n        const int remaining = _length - _position;\n        if\
-    \ (remaining > 0) std::memmove(_buffer, _buffer + _position, remaining);\n   \
-    \     const int added = int(std::fread(_buffer + remaining, 1, buffer_size - remaining,\
-    \ _stream));\n        _position = 0;\n        _length = remaining + added;\n \
-    \       if (_length < buffer_size) _buffer[_length] = '\\0';\n        return _length\
-    \ != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE* stream = stdin)\n\
-    \        : _stream(stream),\n          _position(0),\n          _length(0),\n\
-    \          _file_descriptor(::fileno(stream)),\n          _streaming([&] {\n \
-    \             struct stat status;\n              return _file_descriptor >= 0\n\
-    \                     && ::fstat(_file_descriptor, &status) == 0\n           \
-    \          && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
+    \        }\n        return _length != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE*\
+    \ stream = stdin)\n        : _stream(stream),\n          _position(0),\n     \
+    \     _length(0),\n          _file_descriptor(::fileno(stream)),\n          _streaming([&]\
+    \ {\n              struct stat status;\n              return _file_descriptor\
+    \ >= 0\n                     && ::fstat(_file_descriptor, &status) == 0\n    \
+    \                 && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
     \ FastInput&) = delete;\n    FastInput& operator=(const FastInput&) = delete;\n\
     \n    int read_char_raw() {\n        if (_position == _length && !refill()) return\
-    \ EOF;\n        return _buffer[_position++];\n    }\n\n    bool skip_spaces()\
-    \ {\n        int c = read_char_raw();\n        while (c != EOF && c <= ' ') c\
-    \ = read_char_raw();\n        if (c == EOF) return false;\n        --_position;\n\
-    \        return true;\n    }\n\n    bool read(char& value) {\n        if (!skip_spaces())\
-    \ return false;\n        value = char(read_char_raw());\n        return true;\n\
-    \    }\n\n    bool read(std::string& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        value.clear();\n        while (true) {\n            const int\
-    \ begin = _position;\n            while (_position < _length &&\n            \
-    \       static_cast<unsigned char>(_buffer[_position]) > ' ') {\n            \
-    \    ++_position;\n            }\n            value.append(_buffer + begin, _position\
-    \ - begin);\n            if (_position < _length) {\n                ++_position;\n\
-    \                return true;\n            }\n            if (!refill()) return\
-    \ true;\n        }\n    }\n\n    bool read(bool& value) {\n        int x;\n  \
-    \      if (!read(x)) return false;\n        value = x != 0;\n        return true;\n\
-    \    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::is_integral_v<T>\n\
-    \            && !std::is_same_v<std::remove_cv_t<T>, bool>\n            && !std::is_same_v<std::remove_cv_t<T>,\
-    \ char>,\n        bool\n    >\n    read(T& value) {\n        if (_streaming) return\
-    \ read_integer_from_stream(value);\n        if (!prepare_number()) return false;\n\
-    \        int c = static_cast<unsigned char>(_buffer[_position++]);\n        while\
-    \ (c <= ' ') c = static_cast<unsigned char>(_buffer[_position++]);\n\n       \
-    \ bool negative = false;\n        if (c == '-') {\n            negative = true;\n\
-    \            c = static_cast<unsigned char>(_buffer[_position++]);\n        }\n\
-    \n        if constexpr (internal::is_signed_v<T>) {\n            T result = 0;\n\
-    \            while ('0' <= c && c <= '9') {\n                const int first =\
-    \ c - '0';\n                const int second = static_cast<unsigned char>(_buffer[_position])\
-    \ - '0';\n                if (0 <= second && second <= 9) {\n                \
-    \    result = negative ? result * 100 - (first * 10 + second)\n              \
-    \                        : result * 100 + (first * 10 + second);\n           \
-    \         ++_position;\n                } else {\n                    result =\
-    \ negative ? result * 10 - first : result * 10 + first;\n                }\n \
-    \               c = static_cast<unsigned char>(_buffer[_position++]);\n      \
-    \      }\n            value = result;\n        } else {\n            T result\
-    \ = 0;\n            while ('0' <= c && c <= '9') {\n                const unsigned\
-    \ first = unsigned(c - '0');\n                const int second = static_cast<unsigned\
-    \ char>(_buffer[_position]) - '0';\n                if (0 <= second && second\
-    \ <= 9) {\n                    result = result * 100 + T(first * 10 + unsigned(second));\n\
-    \                    ++_position;\n                } else {\n                \
-    \    result = result * 10 + T(first);\n                }\n                c =\
-    \ static_cast<unsigned char>(_buffer[_position++]);\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        if (_position\
-    \ > _length) _position = _length;\n        return true;\n    }\n\n    template\
-    \ <class T>\n    std::enable_if_t<std::is_floating_point_v<T>, bool>\n    read(T&\
-    \ value) {\n        if (!skip_spaces()) return false;\n        int c = read_char_raw();\n\
-    \        bool negative = false;\n        if (c == '-' || c == '+') {\n       \
-    \     negative = c == '-';\n            c = read_char_raw();\n        }\n\n  \
-    \      long double result = 0;\n        while ('0' <= c && c <= '9') {\n     \
-    \       result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
+    \ EOF;\n        return static_cast<unsigned char>(_buffer[_position++]);\n   \
+    \ }\n\n    bool skip_spaces() {\n        int c = read_char_raw();\n        while\
+    \ (c != EOF && c <= ' ') c = read_char_raw();\n        if (c == EOF) return false;\n\
+    \        --_position;\n        return true;\n    }\n\n    bool read(char& value)\
+    \ {\n        if (!skip_spaces()) return false;\n        value = char(read_char_raw());\n\
+    \        return true;\n    }\n\n    bool read(std::string& value) {\n        if\
+    \ (!skip_spaces()) return false;\n        value.clear();\n        while (true)\
+    \ {\n            const int begin = _position;\n            while (_position <\
+    \ _length &&\n                   static_cast<unsigned char>(_buffer[_position])\
+    \ > ' ') {\n                ++_position;\n            }\n            value.append(_buffer\
+    \ + begin, _position - begin);\n            if (_position < _length) {\n     \
+    \           ++_position;\n                return true;\n            }\n      \
+    \      if (!refill()) return true;\n        }\n    }\n\n    bool read(bool& value)\
+    \ {\n        int x;\n        if (!read(x)) return false;\n        value = x !=\
+    \ 0;\n        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n\
+    \        internal::is_integral_v<T>\n            && !std::is_same_v<std::remove_cv_t<T>,\
+    \ bool>\n            && !std::is_same_v<std::remove_cv_t<T>, char>,\n        bool\n\
+    \    >\n    read(T& value) {\n        if (!skip_spaces()) return false;\n    \
+    \    int c = read_char_raw();\n        const bool negative = c == '-';\n     \
+    \   if (negative || c == '+') c = read_char_raw();\n\n        // Accumulate the\
+    \ magnitude unsigned so the signed minimum fits too.\n        using U = internal::make_unsigned_t<T>;\n\
+    \        U result = 0;\n        const bool has_digits = '0' <= c && c <= '9';\n\
+    \        while ('0' <= c && c <= '9') {\n            const int first = c - '0';\n\
+    \            if (_position < _length && '0' <= _buffer[_position] && _buffer[_position]\
+    \ <= '9') {\n                const int second = _buffer[_position++] - '0';\n\
+    \                result = result * 100 + (first * 10 + second);\n            }\
+    \ else {\n                result = result * 10 + first;\n            }\n     \
+    \       c = read_char_raw();\n        }\n        if (!has_digits || c > ' ') {\n\
+    \            while (c > ' ') c = read_char_raw();\n            return false;\n\
+    \        }\n        value = static_cast<T>(negative ? U(0) - result : result);\n\
+    \        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<std::is_floating_point_v<T>,\
+    \ bool>\n    read(T& value) {\n        if (!skip_spaces()) return false;\n   \
+    \     int c = read_char_raw();\n        bool negative = false;\n        if (c\
+    \ == '-' || c == '+') {\n            negative = c == '-';\n            c = read_char_raw();\n\
+    \        }\n\n        long double result = 0;\n        while ('0' <= c && c <=\
+    \ '9') {\n            result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
     \        }\n        if (c == '.') {\n            long double place = 0.1L;\n \
     \           c = read_char_raw();\n            while ('0' <= c && c <= '9') {\n\
     \                result += (c - '0') * place;\n                place *= 0.1L;\n\
@@ -392,8 +378,12 @@ data:
     same\"), std::string(\"same\"), 0) == 0);\n    assert(levenshtein_distance(std::string(\"\
     a\"), std::string(\"bbbb\"), 1) == 2);\n\n    std::vector<int> first = {1, 2,\
     \ 3};\n    std::vector<int> second = {1, 3, 4};\n    assert(levenshtein_distance(first,\
-    \ second) == 2);\n\n    std::string long_first(100000, 'a');\n    std::string\
-    \ long_second = long_first;\n    long_second.back() = 'b';\n    assert(levenshtein_distance(long_first,\
+    \ second) == 2);\n    const auto dp = m1une::string::levenshtein_distance_dp(first,\
+    \ second);\n    assert(dp[1][1] == 0 && dp[2][1] == 1 && dp[3][3] == 2);\n   \
+    \ const auto literals = m1une::string::levenshtein_distance_dp(\"a\\0\", \"\"\
+    );\n    assert(literals.size() == 3 && literals.back().size() == 1 && literals.back()[0]\
+    \ == 2);\n\n    std::string long_first(100000, 'a');\n    std::string long_second\
+    \ = long_first;\n    long_second.back() = 'b';\n    assert(levenshtein_distance(long_first,\
     \ long_second, 1) == 1);\n}\n\nvoid test_randomized() {\n    std::uint64_t state\
     \ = 123456789;\n    auto random = [&]() {\n        state ^= state << 7;\n    \
     \    state ^= state >> 9;\n        return state;\n    };\n\n    for (int trial\
@@ -401,19 +391,24 @@ data:
     \ int m = int(random() % 16);\n        std::string first(n, 'a');\n        std::string\
     \ second(m, 'a');\n        for (char& value : first) value = char('a' + random()\
     \ % 4);\n        for (char& value : second) value = char('a' + random() % 4);\n\
-    \n        [[maybe_unused]] int expected = naive_distance(first, second);\n   \
-    \     assert(m1une::string::levenshtein_distance(first, second) == expected);\n\
-    \        assert(m1une::string::levenshtein_distance(second, first) == expected);\n\
-    \        for (int max_distance = 0; max_distance <= 8; max_distance++) {\n   \
-    \         [[maybe_unused]] int bounded_expected = std::min(expected, max_distance\
-    \ + 1);\n            assert(m1une::string::levenshtein_distance(first, second,\
-    \ max_distance) ==\n                   bounded_expected);\n            assert(m1une::string::levenshtein_distance(second,\
-    \ first, max_distance) ==\n                   bounded_expected);\n        }\n\
-    \    }\n}\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_edge_cases();\n\
-    \    test_randomized();\n\n    std::string first, second;\n    fast_input >> first\
-    \ >> second;\n    fast_output << m1une::string::levenshtein_distance(first, second)\
-    \ << '\\n';\n}\n"
+    \n        const auto dp = m1une::string::levenshtein_distance_dp(first, second);\n\
+    \        assert(int(dp.size()) == n + 1);\n        for (int i = 0; i <= n; i++)\
+    \ {\n            assert(int(dp[i].size()) == m + 1);\n            for (int j =\
+    \ 0; j <= m; j++) {\n                assert(dp[i][j] == m1une::string::levenshtein_distance(\n\
+    \                    first.substr(0, i), second.substr(0, j)));\n            }\n\
+    \        }\n        [[maybe_unused]] int expected = naive_distance(first, second);\n\
+    \        assert(dp.back().back() == expected);\n        assert(m1une::string::levenshtein_distance(first,\
+    \ second) == expected);\n        assert(m1une::string::levenshtein_distance(second,\
+    \ first) == expected);\n        for (int max_distance = 0; max_distance <= 8;\
+    \ max_distance++) {\n            [[maybe_unused]] int bounded_expected = std::min(expected,\
+    \ max_distance + 1);\n            assert(m1une::string::levenshtein_distance(first,\
+    \ second, max_distance) ==\n                   bounded_expected);\n          \
+    \  assert(m1une::string::levenshtein_distance(second, first, max_distance) ==\n\
+    \                   bounded_expected);\n        }\n    }\n}\n\n}  // namespace\n\
+    \nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ fast_output;\n\n    test_edge_cases();\n    test_randomized();\n\n    std::string\
+    \ first, second;\n    fast_input >> first >> second;\n    fast_output << m1une::string::levenshtein_distance(first,\
+    \ second) << '\\n';\n}\n"
   code: "#define PROBLEM \"https://onlinejudge.u-aizu.ac.jp/problems/DPL_1_E\"\n\n\
     #include \"../../string/levenshtein_distance.hpp\"\n\n#include <algorithm>\n#include\
     \ <cassert>\n#include <cstdint>\n#include \"../../utilities/fast_io.hpp\"\n#include\
@@ -436,8 +431,12 @@ data:
     same\"), std::string(\"same\"), 0) == 0);\n    assert(levenshtein_distance(std::string(\"\
     a\"), std::string(\"bbbb\"), 1) == 2);\n\n    std::vector<int> first = {1, 2,\
     \ 3};\n    std::vector<int> second = {1, 3, 4};\n    assert(levenshtein_distance(first,\
-    \ second) == 2);\n\n    std::string long_first(100000, 'a');\n    std::string\
-    \ long_second = long_first;\n    long_second.back() = 'b';\n    assert(levenshtein_distance(long_first,\
+    \ second) == 2);\n    const auto dp = m1une::string::levenshtein_distance_dp(first,\
+    \ second);\n    assert(dp[1][1] == 0 && dp[2][1] == 1 && dp[3][3] == 2);\n   \
+    \ const auto literals = m1une::string::levenshtein_distance_dp(\"a\\0\", \"\"\
+    );\n    assert(literals.size() == 3 && literals.back().size() == 1 && literals.back()[0]\
+    \ == 2);\n\n    std::string long_first(100000, 'a');\n    std::string long_second\
+    \ = long_first;\n    long_second.back() = 'b';\n    assert(levenshtein_distance(long_first,\
     \ long_second, 1) == 1);\n}\n\nvoid test_randomized() {\n    std::uint64_t state\
     \ = 123456789;\n    auto random = [&]() {\n        state ^= state << 7;\n    \
     \    state ^= state >> 9;\n        return state;\n    };\n\n    for (int trial\
@@ -445,19 +444,24 @@ data:
     \ int m = int(random() % 16);\n        std::string first(n, 'a');\n        std::string\
     \ second(m, 'a');\n        for (char& value : first) value = char('a' + random()\
     \ % 4);\n        for (char& value : second) value = char('a' + random() % 4);\n\
-    \n        [[maybe_unused]] int expected = naive_distance(first, second);\n   \
-    \     assert(m1une::string::levenshtein_distance(first, second) == expected);\n\
-    \        assert(m1une::string::levenshtein_distance(second, first) == expected);\n\
-    \        for (int max_distance = 0; max_distance <= 8; max_distance++) {\n   \
-    \         [[maybe_unused]] int bounded_expected = std::min(expected, max_distance\
-    \ + 1);\n            assert(m1une::string::levenshtein_distance(first, second,\
-    \ max_distance) ==\n                   bounded_expected);\n            assert(m1une::string::levenshtein_distance(second,\
-    \ first, max_distance) ==\n                   bounded_expected);\n        }\n\
-    \    }\n}\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_edge_cases();\n\
-    \    test_randomized();\n\n    std::string first, second;\n    fast_input >> first\
-    \ >> second;\n    fast_output << m1une::string::levenshtein_distance(first, second)\
-    \ << '\\n';\n}\n"
+    \n        const auto dp = m1une::string::levenshtein_distance_dp(first, second);\n\
+    \        assert(int(dp.size()) == n + 1);\n        for (int i = 0; i <= n; i++)\
+    \ {\n            assert(int(dp[i].size()) == m + 1);\n            for (int j =\
+    \ 0; j <= m; j++) {\n                assert(dp[i][j] == m1une::string::levenshtein_distance(\n\
+    \                    first.substr(0, i), second.substr(0, j)));\n            }\n\
+    \        }\n        [[maybe_unused]] int expected = naive_distance(first, second);\n\
+    \        assert(dp.back().back() == expected);\n        assert(m1une::string::levenshtein_distance(first,\
+    \ second) == expected);\n        assert(m1une::string::levenshtein_distance(second,\
+    \ first) == expected);\n        for (int max_distance = 0; max_distance <= 8;\
+    \ max_distance++) {\n            [[maybe_unused]] int bounded_expected = std::min(expected,\
+    \ max_distance + 1);\n            assert(m1une::string::levenshtein_distance(first,\
+    \ second, max_distance) ==\n                   bounded_expected);\n          \
+    \  assert(m1une::string::levenshtein_distance(second, first, max_distance) ==\n\
+    \                   bounded_expected);\n        }\n    }\n}\n\n}  // namespace\n\
+    \nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ fast_output;\n\n    test_edge_cases();\n    test_randomized();\n\n    std::string\
+    \ first, second;\n    fast_input >> first >> second;\n    fast_output << m1une::string::levenshtein_distance(first,\
+    \ second) << '\\n';\n}\n"
   dependsOn:
   - string/levenshtein_distance.hpp
   - string/detail/symbols.hpp
@@ -465,7 +469,7 @@ data:
   isVerificationFile: true
   path: verify/string/levenshtein_distance.test.cpp
   requiredBy: []
-  timestamp: '2026-12-22 22:26:03+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/levenshtein_distance.test.cpp

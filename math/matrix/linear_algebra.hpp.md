@@ -9,6 +9,9 @@ data:
     path: graph/all.hpp
     title: Graph All
   - icon: ':heavy_check_mark:'
+    path: graph/counting_eulerian_circuits.hpp
+    title: Counting Eulerian Circuits
+  - icon: ':heavy_check_mark:'
     path: graph/directed.hpp
     title: Directed Graph Algorithms
   - icon: ':heavy_check_mark:'
@@ -27,6 +30,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/geometry/rational.test.cpp
     title: verify/geometry/rational.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/counting_eulerian_circuits.test.cpp
+    title: verify/graph/counting_eulerian_circuits.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/counting_spanning_tree_directed.test.cpp
     title: verify/graph/counting_spanning_tree_directed.test.cpp
@@ -375,6 +381,7 @@ data:
   - math/all.hpp
   - graph/undirected.hpp
   - graph/all.hpp
+  - graph/counting_eulerian_circuits.hpp
   - graph/directed.hpp
   - graph/matrix_tree_theorem.hpp
   timestamp: '2026-12-22 21:39:17+09:00'
@@ -394,6 +401,7 @@ data:
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/counting_spanning_tree_undirected.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/counting_eulerian_circuits.test.cpp
   - verify/graph/counting_spanning_tree_directed.test.cpp
 documentation_of: math/matrix/linear_algebra.hpp
 layout: document

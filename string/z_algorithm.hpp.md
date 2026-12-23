@@ -28,23 +28,28 @@ data:
     \ includes a trailing null in its array extent. Keep embedded nulls\n// and all\
     \ characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view\
     \ symbols(const char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\\
-    0')};\n}\n\n// Match std::string and suffix_array for byte strings. Generic sequences\n\
-    // retain their element ordering, including vectors of signed characters.\ntemplate\
-    \ <class Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t\
-    \ i, std::size_t j) {\n    if constexpr (std::is_same_v<Sequence, std::string>\
-    \ ||\n                  std::is_same_v<Sequence, std::string_view>) {\n      \
-    \  return static_cast<unsigned char>(text[i]) < static_cast<unsigned char>(text[j]);\n\
-    \    } else {\n        return text[i] < text[j];\n    }\n}\n\n}  // namespace\
-    \ m1une::string::detail\n\n\n#line 8 \"string/z_algorithm.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace string {\n\n// Returns z[i] = LCP(sequence, sequence[i..]).\ntemplate\
-    \ <class Sequence>\nstd::vector<int> z_algorithm(const Sequence& sequence) {\n\
-    \    int n = int(detail::symbols(sequence).size());\n    if (n == 0) return {};\n\
-    \n    std::vector<int> z(n);\n    z[0] = n;\n    int left = 0;\n    int right\
-    \ = 0;\n    for (int i = 1; i < n; i++) {\n        if (i < right) z[i] = std::min(right\
-    \ - i, z[i - left]);\n        while (i + z[i] < n && sequence[z[i]] == sequence[i\
-    \ + z[i]]) {\n            z[i]++;\n        }\n        if (right < i + z[i]) {\n\
-    \            left = i;\n            right = i + z[i];\n        }\n    }\n    return\
-    \ z;\n}\n\n}  // namespace string\n}  // namespace m1une\n\n\n"
+    0')};\n}\n\ntemplate <int FirstCharacter, class Symbol>\nconstexpr int symbol_code(const\
+    \ Symbol& symbol) {\n    if constexpr (FirstCharacter >= 0 && std::is_same_v<Symbol,\
+    \ char>) {\n        return static_cast<unsigned char>(symbol);\n    } else {\n\
+    \        return int(symbol);\n    }\n}\n\ntemplate <class Sequence>\ninline constexpr\
+    \ bool is_byte_string = std::is_same_v<Sequence, std::string> ||\n           \
+    \                            std::is_same_v<Sequence, std::string_view>;\n\n//\
+    \ Match std::string and suffix_array for byte strings. Generic sequences\n// retain\
+    \ their element ordering, including vectors of signed characters.\ntemplate <class\
+    \ Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t\
+    \ j) {\n    if constexpr (is_byte_string<Sequence>) {\n        return static_cast<unsigned\
+    \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
+    \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 8 \"string/z_algorithm.hpp\"\n\nnamespace m1une {\nnamespace string\
+    \ {\n\n// Returns z[i] = LCP(sequence, sequence[i..]).\ntemplate <class Sequence>\n\
+    std::vector<int> z_algorithm(const Sequence& sequence) {\n    int n = int(detail::symbols(sequence).size());\n\
+    \    if (n == 0) return {};\n\n    std::vector<int> z(n);\n    z[0] = n;\n   \
+    \ int left = 0;\n    int right = 0;\n    for (int i = 1; i < n; i++) {\n     \
+    \   if (i < right) z[i] = std::min(right - i, z[i - left]);\n        while (i\
+    \ + z[i] < n && sequence[z[i]] == sequence[i + z[i]]) {\n            z[i]++;\n\
+    \        }\n        if (right < i + z[i]) {\n            left = i;\n         \
+    \   right = i + z[i];\n        }\n    }\n    return z;\n}\n\n}  // namespace string\n\
+    }  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_STRING_Z_ALGORITHM_HPP\n#define M1UNE_STRING_Z_ALGORITHM_HPP\
     \ 1\n\n#include <algorithm>\n#include <vector>\n\n#include \"detail/symbols.hpp\"\
     \n\nnamespace m1une {\nnamespace string {\n\n// Returns z[i] = LCP(sequence, sequence[i..]).\n\
@@ -63,7 +68,7 @@ data:
   path: string/z_algorithm.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-12-22 22:26:03+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp

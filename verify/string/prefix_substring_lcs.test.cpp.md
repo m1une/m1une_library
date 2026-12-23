@@ -2,6 +2,12 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: string/detail/symbols.hpp
+    title: string/detail/symbols.hpp
+  - icon: ':heavy_check_mark:'
+    path: string/longest_common_subsequence.hpp
+    title: Longest Common Subsequence
+  - icon: ':heavy_check_mark:'
     path: string/prefix_substring_lcs.hpp
     title: Prefix-Substring LCS
   - icon: ':heavy_check_mark:'
@@ -85,20 +91,121 @@ data:
     \ <class FirstSequence, class SecondSequence>\nPrefixSubstringLcs(FirstSequence&&,\
     \ SecondSequence&&)\n    -> PrefixSubstringLcs<\n        std::decay_t<FirstSequence>,\n\
     \        std::decay_t<SecondSequence>\n    >;\n\n}  // namespace string\n}  //\
-    \ namespace m1une\n\n\n#line 4 \"verify/string/prefix_substring_lcs.test.cpp\"\
-    \n\n#line 7 \"verify/string/prefix_substring_lcs.test.cpp\"\n#include <cstdint>\n\
-    #include <string>\n#line 10 \"verify/string/prefix_substring_lcs.test.cpp\"\n\n\
-    #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
-    \ <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include\
-    \ <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n\
-    #include <iterator>\n#line 15 \"utilities/fast_io.hpp\"\n#include <sys/stat.h>\n\
-    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
-    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
-    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
-    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
-    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
-    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
-    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ namespace m1une\n\n\n#line 1 \"string/longest_common_subsequence.hpp\"\n\n\n\
+    \n#line 5 \"string/longest_common_subsequence.hpp\"\n#include <array>\n#include\
+    \ <bit>\n#line 8 \"string/longest_common_subsequence.hpp\"\n#include <cstdint>\n\
+    #include <string_view>\n#line 13 \"string/longest_common_subsequence.hpp\"\n\n\
+    #line 1 \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n#include <string>\n\
+    #line 8 \"string/detail/symbols.hpp\"\n\nnamespace m1une::string::detail {\n\n\
+    template <class Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence)\
+    \ {\n    return sequence;\n}\n\n// A literal includes a trailing null in its array\
+    \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
+    template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
+    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\ntemplate <int FirstCharacter,\
+    \ class Symbol>\nconstexpr int symbol_code(const Symbol& symbol) {\n    if constexpr\
+    \ (FirstCharacter >= 0 && std::is_same_v<Symbol, char>) {\n        return static_cast<unsigned\
+    \ char>(symbol);\n    } else {\n        return int(symbol);\n    }\n}\n\ntemplate\
+    \ <class Sequence>\ninline constexpr bool is_byte_string = std::is_same_v<Sequence,\
+    \ std::string> ||\n                                       std::is_same_v<Sequence,\
+    \ std::string_view>;\n\n// Match std::string and suffix_array for byte strings.\
+    \ Generic sequences\n// retain their element ordering, including vectors of signed\
+    \ characters.\ntemplate <class Sequence>\nconstexpr bool symbol_less(const Sequence&\
+    \ text, std::size_t i, std::size_t j) {\n    if constexpr (is_byte_string<Sequence>)\
+    \ {\n        return static_cast<unsigned char>(text[i]) < static_cast<unsigned\
+    \ char>(text[j]);\n    } else {\n        return text[i] < text[j];\n    }\n}\n\
+    \n}  // namespace m1une::string::detail\n\n\n#line 15 \"string/longest_common_subsequence.hpp\"\
+    \n\nnamespace m1une {\nnamespace string {\n\nstruct LongestCommonSubsequence {\n\
+    \    std::vector<std::pair<int, int>> matches;\n\n    int length() const {\n \
+    \       return int(matches.size());\n    }\n\n    bool empty() const {\n     \
+    \   return matches.empty();\n    }\n\n    std::vector<int> first_indices() const\
+    \ {\n        std::vector<int> result;\n        result.reserve(matches.size());\n\
+    \        for (auto [i, j] : matches) {\n            (void)j;\n            result.push_back(i);\n\
+    \        }\n        return result;\n    }\n\n    std::vector<int> second_indices()\
+    \ const {\n        std::vector<int> result;\n        result.reserve(matches.size());\n\
+    \        for (auto [i, j] : matches) {\n            (void)i;\n            result.push_back(j);\n\
+    \        }\n        return result;\n    }\n\n    template <class Sequence>\n \
+    \   std::vector<std::remove_cv_t<std::remove_reference_t<decltype(std::declval<const\
+    \ Sequence&>()[0])>>>\n    values_from_first(const Sequence& first) const {\n\
+    \        using Value = std::remove_cv_t<std::remove_reference_t<decltype(std::declval<const\
+    \ Sequence&>()[0])>>;\n        std::vector<Value> result;\n        result.reserve(matches.size());\n\
+    \        for (auto [i, j] : matches) {\n            (void)j;\n            result.push_back(first[i]);\n\
+    \        }\n        return result;\n    }\n\n    template <class Sequence>\n \
+    \   std::vector<std::remove_cv_t<std::remove_reference_t<decltype(std::declval<const\
+    \ Sequence&>()[0])>>>\n    values_from_second(const Sequence& second) const {\n\
+    \        using Value = std::remove_cv_t<std::remove_reference_t<decltype(std::declval<const\
+    \ Sequence&>()[0])>>;\n        std::vector<Value> result;\n        result.reserve(matches.size());\n\
+    \        for (auto [i, j] : matches) {\n            (void)i;\n            result.push_back(second[j]);\n\
+    \        }\n        return result;\n    }\n};\n\nnamespace detail {\n\n// Bit\
+    \ i records whether extending the prefix to i + 1 raises the DP value.\ninline\
+    \ int byte_lcs_length(std::string_view a, std::string_view b) {\n    if (a.size()\
+    \ > b.size()) std::swap(a, b);\n    using Word = std::uint64_t;\n    const std::size_t\
+    \ words = (a.size() + 63) / 64;\n    std::array<int, 256> row;\n    row.fill(-1);\n\
+    \    int alphabet = 0;\n    for (unsigned char c : a) {\n        if (row[c] ==\
+    \ -1) row[c] = alphabet++;\n    }\n    std::vector<Word> matches(alphabet * words),\
+    \ dp(words);\n    for (std::size_t i = 0; i < a.size(); i++) {\n        int r\
+    \ = row[static_cast<unsigned char>(a[i])];\n        matches[r * words + i / 64]\
+    \ |= Word(1) << (i % 64);\n    }\n    for (unsigned char c : b) {\n        if\
+    \ (row[c] == -1) continue;\n        const Word* mask = matches.data() + row[c]\
+    \ * words;\n        // x & ~(x - ((dp << 1) | 1)), with carry and borrow across\
+    \ words.\n        Word carry = 1, borrow = 0;\n        for (std::size_t i = 0;\
+    \ i < words; i++) {\n            const Word x = dp[i] | mask[i];\n           \
+    \ const Word y = (dp[i] << 1) | carry;\n            carry = dp[i] >> 63;\n   \
+    \         const Word diff = x - y - borrow;\n            borrow = x < y || (x\
+    \ == y && borrow);\n            dp[i] = x & ~diff;\n        }\n    }\n    int\
+    \ length = 0;\n    for (Word word : dp) length += std::popcount(word);\n    return\
+    \ length;\n}\n\n}  // namespace detail\n\ntemplate <class FirstSequence, class\
+    \ SecondSequence>\nint longest_common_subsequence_length(const FirstSequence&\
+    \ first, const SecondSequence& second) {\n    const auto& a = detail::symbols(first);\n\
+    \    const auto& b = detail::symbols(second);\n    const int n = int(a.size());\n\
+    \    const int m = int(b.size());\n    if (n == 0 || m == 0) return 0;\n    if\
+    \ constexpr (detail::is_byte_string<std::remove_cvref_t<decltype(a)>> &&\n   \
+    \               detail::is_byte_string<std::remove_cvref_t<decltype(b)>>) {\n\
+    \        if (std::min(n, m) >= 64) {\n            return detail::byte_lcs_length(a,\
+    \ b);\n        }\n    }\n    if (m <= n) {\n        std::vector<int> dp(m + 1,\
+    \ 0);\n        for (int i = 0; i < n; i++) {\n            int diagonal = 0;\n\
+    \            for (int j = 0; j < m; j++) {\n                int up = dp[j + 1];\n\
+    \                if (first[i] == second[j]) {\n                    dp[j + 1] =\
+    \ diagonal + 1;\n                } else {\n                    dp[j + 1] = std::max(dp[j\
+    \ + 1], dp[j]);\n                }\n                diagonal = up;\n         \
+    \   }\n        }\n        return dp[m];\n    } else {\n        std::vector<int>\
+    \ dp(n + 1, 0);\n        for (int j = 0; j < m; j++) {\n            int diagonal\
+    \ = 0;\n            for (int i = 0; i < n; i++) {\n                int up = dp[i\
+    \ + 1];\n                if (first[i] == second[j]) {\n                    dp[i\
+    \ + 1] = diagonal + 1;\n                } else {\n                    dp[i + 1]\
+    \ = std::max(dp[i + 1], dp[i]);\n                }\n                diagonal =\
+    \ up;\n            }\n        }\n        return dp[n];\n    }\n}\n\n// dp[i][j]\
+    \ is the LCS length of first[0, i) and second[0, j).\ntemplate <class FirstSequence,\
+    \ class SecondSequence>\nstd::vector<std::vector<int>> longest_common_subsequence_dp(\n\
+    \    const FirstSequence& first,\n    const SecondSequence& second\n) {\n    int\
+    \ n = int(detail::symbols(first).size());\n    int m = int(detail::symbols(second).size());\n\
+    \    std::vector<std::vector<int>> dp(n + 1, std::vector<int>(m + 1, 0));\n  \
+    \  for (int i = 0; i < n; i++) {\n        for (int j = 0; j < m; j++) {\n    \
+    \        if (first[i] == second[j]) {\n                dp[i + 1][j + 1] = dp[i][j]\
+    \ + 1;\n            } else {\n                dp[i + 1][j + 1] = std::max(dp[i][j\
+    \ + 1], dp[i + 1][j]);\n            }\n        }\n    }\n    return dp;\n}\n\n\
+    template <class FirstSequence, class SecondSequence>\nLongestCommonSubsequence\
+    \ longest_common_subsequence(\n    const FirstSequence& first,\n    const SecondSequence&\
+    \ second\n) {\n    const auto dp = longest_common_subsequence_dp(first, second);\n\
+    \    int i = int(dp.size()) - 1;\n    int j = int(dp.front().size()) - 1;\n  \
+    \  LongestCommonSubsequence result;\n    result.matches.reserve(dp[i][j]);\n \
+    \   while (i > 0 && j > 0) {\n        if (first[i - 1] == second[j - 1]) {\n \
+    \           result.matches.emplace_back(i - 1, j - 1);\n            i--;\n   \
+    \         j--;\n        } else if (dp[i - 1][j] >= dp[i][j - 1]) {\n         \
+    \   i--;\n        } else {\n            j--;\n        }\n    }\n    std::reverse(result.matches.begin(),\
+    \ result.matches.end());\n    return result;\n}\n\n}  // namespace string\n} \
+    \ // namespace m1une\n\n\n#line 5 \"verify/string/prefix_substring_lcs.test.cpp\"\
+    \n\n#line 11 \"verify/string/prefix_substring_lcs.test.cpp\"\n\n#line 1 \"utilities/fast_io.hpp\"\
+    \n\n\n\n#line 6 \"utilities/fast_io.hpp\"\n#include <cerrno>\n#include <charconv>\n\
+    #line 9 \"utilities/fast_io.hpp\"\n#include <cstdio>\n#include <cstdlib>\n#line\
+    \ 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#include <iterator>\n#line\
+    \ 15 \"utilities/fast_io.hpp\"\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
+    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
+    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
+    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
+    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
+    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
+    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
+    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
     \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
     \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
@@ -143,79 +250,50 @@ data:
     \            if (length <= 0) {\n                _length = 0;\n              \
     \  return false;\n            }\n            _length = int(length);\n        }\
     \ else {\n            _length = int(std::fread(_buffer, 1, buffer_size, _stream));\n\
-    \        }\n        return _length != 0;\n    }\n\n    template <class T>\n  \
-    \  bool read_integer_from_stream(T& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        int c = read_char_raw();\n\n        bool negative = false;\n\
-    \        if (c == '-') {\n            negative = true;\n            c = read_char_raw();\n\
-    \        }\n\n        if constexpr (internal::is_signed_v<T>) {\n            T\
-    \ result = 0;\n            while ('0' <= c && c <= '9') {\n                result\
-    \ = negative ? result * 10 - (c - '0')\n                                  : result\
-    \ * 10 + (c - '0');\n                c = read_char_raw();\n            }\n   \
-    \         value = result;\n        } else {\n            T result = 0;\n     \
-    \       while ('0' <= c && c <= '9') {\n                result = result * 10 +\
-    \ T(c - '0');\n                c = read_char_raw();\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        return true;\n\
-    \    }\n\n    bool prepare_number() {\n        if (_length - _position >= 64)\
-    \ return true;\n        const int remaining = _length - _position;\n        if\
-    \ (remaining > 0) std::memmove(_buffer, _buffer + _position, remaining);\n   \
-    \     const int added = int(std::fread(_buffer + remaining, 1, buffer_size - remaining,\
-    \ _stream));\n        _position = 0;\n        _length = remaining + added;\n \
-    \       if (_length < buffer_size) _buffer[_length] = '\\0';\n        return _length\
-    \ != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE* stream = stdin)\n\
-    \        : _stream(stream),\n          _position(0),\n          _length(0),\n\
-    \          _file_descriptor(::fileno(stream)),\n          _streaming([&] {\n \
-    \             struct stat status;\n              return _file_descriptor >= 0\n\
-    \                     && ::fstat(_file_descriptor, &status) == 0\n           \
-    \          && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
+    \        }\n        return _length != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE*\
+    \ stream = stdin)\n        : _stream(stream),\n          _position(0),\n     \
+    \     _length(0),\n          _file_descriptor(::fileno(stream)),\n          _streaming([&]\
+    \ {\n              struct stat status;\n              return _file_descriptor\
+    \ >= 0\n                     && ::fstat(_file_descriptor, &status) == 0\n    \
+    \                 && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
     \ FastInput&) = delete;\n    FastInput& operator=(const FastInput&) = delete;\n\
     \n    int read_char_raw() {\n        if (_position == _length && !refill()) return\
-    \ EOF;\n        return _buffer[_position++];\n    }\n\n    bool skip_spaces()\
-    \ {\n        int c = read_char_raw();\n        while (c != EOF && c <= ' ') c\
-    \ = read_char_raw();\n        if (c == EOF) return false;\n        --_position;\n\
-    \        return true;\n    }\n\n    bool read(char& value) {\n        if (!skip_spaces())\
-    \ return false;\n        value = char(read_char_raw());\n        return true;\n\
-    \    }\n\n    bool read(std::string& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        value.clear();\n        while (true) {\n            const int\
-    \ begin = _position;\n            while (_position < _length &&\n            \
-    \       static_cast<unsigned char>(_buffer[_position]) > ' ') {\n            \
-    \    ++_position;\n            }\n            value.append(_buffer + begin, _position\
-    \ - begin);\n            if (_position < _length) {\n                ++_position;\n\
-    \                return true;\n            }\n            if (!refill()) return\
-    \ true;\n        }\n    }\n\n    bool read(bool& value) {\n        int x;\n  \
-    \      if (!read(x)) return false;\n        value = x != 0;\n        return true;\n\
-    \    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::is_integral_v<T>\n\
-    \            && !std::is_same_v<std::remove_cv_t<T>, bool>\n            && !std::is_same_v<std::remove_cv_t<T>,\
-    \ char>,\n        bool\n    >\n    read(T& value) {\n        if (_streaming) return\
-    \ read_integer_from_stream(value);\n        if (!prepare_number()) return false;\n\
-    \        int c = static_cast<unsigned char>(_buffer[_position++]);\n        while\
-    \ (c <= ' ') c = static_cast<unsigned char>(_buffer[_position++]);\n\n       \
-    \ bool negative = false;\n        if (c == '-') {\n            negative = true;\n\
-    \            c = static_cast<unsigned char>(_buffer[_position++]);\n        }\n\
-    \n        if constexpr (internal::is_signed_v<T>) {\n            T result = 0;\n\
-    \            while ('0' <= c && c <= '9') {\n                const int first =\
-    \ c - '0';\n                const int second = static_cast<unsigned char>(_buffer[_position])\
-    \ - '0';\n                if (0 <= second && second <= 9) {\n                \
-    \    result = negative ? result * 100 - (first * 10 + second)\n              \
-    \                        : result * 100 + (first * 10 + second);\n           \
-    \         ++_position;\n                } else {\n                    result =\
-    \ negative ? result * 10 - first : result * 10 + first;\n                }\n \
-    \               c = static_cast<unsigned char>(_buffer[_position++]);\n      \
-    \      }\n            value = result;\n        } else {\n            T result\
-    \ = 0;\n            while ('0' <= c && c <= '9') {\n                const unsigned\
-    \ first = unsigned(c - '0');\n                const int second = static_cast<unsigned\
-    \ char>(_buffer[_position]) - '0';\n                if (0 <= second && second\
-    \ <= 9) {\n                    result = result * 100 + T(first * 10 + unsigned(second));\n\
-    \                    ++_position;\n                } else {\n                \
-    \    result = result * 10 + T(first);\n                }\n                c =\
-    \ static_cast<unsigned char>(_buffer[_position++]);\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        if (_position\
-    \ > _length) _position = _length;\n        return true;\n    }\n\n    template\
-    \ <class T>\n    std::enable_if_t<std::is_floating_point_v<T>, bool>\n    read(T&\
-    \ value) {\n        if (!skip_spaces()) return false;\n        int c = read_char_raw();\n\
-    \        bool negative = false;\n        if (c == '-' || c == '+') {\n       \
-    \     negative = c == '-';\n            c = read_char_raw();\n        }\n\n  \
-    \      long double result = 0;\n        while ('0' <= c && c <= '9') {\n     \
-    \       result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
+    \ EOF;\n        return static_cast<unsigned char>(_buffer[_position++]);\n   \
+    \ }\n\n    bool skip_spaces() {\n        int c = read_char_raw();\n        while\
+    \ (c != EOF && c <= ' ') c = read_char_raw();\n        if (c == EOF) return false;\n\
+    \        --_position;\n        return true;\n    }\n\n    bool read(char& value)\
+    \ {\n        if (!skip_spaces()) return false;\n        value = char(read_char_raw());\n\
+    \        return true;\n    }\n\n    bool read(std::string& value) {\n        if\
+    \ (!skip_spaces()) return false;\n        value.clear();\n        while (true)\
+    \ {\n            const int begin = _position;\n            while (_position <\
+    \ _length &&\n                   static_cast<unsigned char>(_buffer[_position])\
+    \ > ' ') {\n                ++_position;\n            }\n            value.append(_buffer\
+    \ + begin, _position - begin);\n            if (_position < _length) {\n     \
+    \           ++_position;\n                return true;\n            }\n      \
+    \      if (!refill()) return true;\n        }\n    }\n\n    bool read(bool& value)\
+    \ {\n        int x;\n        if (!read(x)) return false;\n        value = x !=\
+    \ 0;\n        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n\
+    \        internal::is_integral_v<T>\n            && !std::is_same_v<std::remove_cv_t<T>,\
+    \ bool>\n            && !std::is_same_v<std::remove_cv_t<T>, char>,\n        bool\n\
+    \    >\n    read(T& value) {\n        if (!skip_spaces()) return false;\n    \
+    \    int c = read_char_raw();\n        const bool negative = c == '-';\n     \
+    \   if (negative || c == '+') c = read_char_raw();\n\n        // Accumulate the\
+    \ magnitude unsigned so the signed minimum fits too.\n        using U = internal::make_unsigned_t<T>;\n\
+    \        U result = 0;\n        const bool has_digits = '0' <= c && c <= '9';\n\
+    \        while ('0' <= c && c <= '9') {\n            const int first = c - '0';\n\
+    \            if (_position < _length && '0' <= _buffer[_position] && _buffer[_position]\
+    \ <= '9') {\n                const int second = _buffer[_position++] - '0';\n\
+    \                result = result * 100 + (first * 10 + second);\n            }\
+    \ else {\n                result = result * 10 + first;\n            }\n     \
+    \       c = read_char_raw();\n        }\n        if (!has_digits || c > ' ') {\n\
+    \            while (c > ' ') c = read_char_raw();\n            return false;\n\
+    \        }\n        value = static_cast<T>(negative ? U(0) - result : result);\n\
+    \        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<std::is_floating_point_v<T>,\
+    \ bool>\n    read(T& value) {\n        if (!skip_spaces()) return false;\n   \
+    \     int c = read_char_raw();\n        bool negative = false;\n        if (c\
+    \ == '-' || c == '+') {\n            negative = c == '-';\n            c = read_char_raw();\n\
+    \        }\n\n        long double result = 0;\n        while ('0' <= c && c <=\
+    \ '9') {\n            result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
     \        }\n        if (c == '.') {\n            long double place = 0.1L;\n \
     \           c = read_char_raw();\n            while ('0' <= c && c <= '9') {\n\
     \                result += (c - '0') * place;\n                place *= 0.1L;\n\
@@ -369,7 +447,7 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 12 \"verify/string/prefix_substring_lcs.test.cpp\"\n\nnamespace\
+    \ m1une\n\n\n#line 13 \"verify/string/prefix_substring_lcs.test.cpp\"\n\nnamespace\
     \ {\n\ntemplate <class FirstSequence, class SecondSequence>\nint naive_lcs(\n\
     \    const FirstSequence& first,\n    int first_prefix,\n    const SecondSequence&\
     \ second,\n    int second_left,\n    int second_right\n) {\n    std::vector<int>\
@@ -415,40 +493,43 @@ data:
     \ % 13);\n        std::string first(n, 'a');\n        std::string second(m, 'a');\n\
     \        for (char& value : first) value = char('a' + random() % 4);\n       \
     \ for (char& value : second) value = char('a' + random() % 4);\n\n        m1une::string::PrefixSubstringLcs\
-    \ solver(first, second);\n        const int query_count = 100;\n        solver.reserve(query_count);\n\
+    \ solver(first, second);\n        const auto dp = m1une::string::longest_common_subsequence_dp(first,\
+    \ second);\n        const int query_count = 100;\n        solver.reserve(query_count);\n\
     \        std::vector<int> expected;\n        expected.reserve(query_count);\n\
     \        for (int query = 0; query < query_count; query++) {\n            const\
     \ int prefix = int(random() % (n + 1));\n            int left = int(random() %\
     \ (m + 1));\n            int right = int(random() % (m + 1));\n            if\
     \ (left > right) std::swap(left, right);\n            assert(solver.add_query(prefix,\
     \ left, right) == query);\n            expected.push_back(\n                naive_lcs(first,\
-    \ prefix, second, left, right)\n            );\n        }\n        assert(solver.calculate()\
-    \ == expected);\n    }\n}\n\n}  // namespace\n\nint main() {\n    test_fixed();\n\
-    \    test_sparse_queries();\n    test_randomized();\n\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n    int query_count;\n\
-    \    fast_input >> query_count;\n    std::string first, second;\n    fast_input\
-    \ >> first >> second;\n\n    m1une::string::PrefixSubstringLcs solver(\n     \
-    \   std::move(first),\n        std::move(second)\n    );\n    solver.reserve(query_count);\n\
+    \ prefix, second, left, right)\n            );\n        }\n        for (int i\
+    \ = 0; i <= n; i++) {\n            for (int j = 0; j <= m; j++) {\n          \
+    \      solver.add_query(i, 0, j);\n                expected.push_back(dp[i][j]);\n\
+    \            }\n        }\n        assert(solver.calculate() == expected);\n \
+    \   }\n}\n\n}  // namespace\n\nint main() {\n    test_fixed();\n    test_sparse_queries();\n\
+    \    test_randomized();\n\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ fast_output;\n    int query_count;\n    fast_input >> query_count;\n    std::string\
+    \ first, second;\n    fast_input >> first >> second;\n\n    m1une::string::PrefixSubstringLcs\
+    \ solver(\n        std::move(first),\n        std::move(second)\n    );\n    solver.reserve(query_count);\n\
     \    while (query_count--) {\n        int prefix, left, right;\n        fast_input\
     \ >> prefix >> left >> right;\n        solver.add_query(prefix, left, right);\n\
     \    }\n    for (int answer : solver.calculate()) fast_output << answer << '\\\
     n';\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/prefix_substring_lcs\"\n\
-    \n#include \"../../string/prefix_substring_lcs.hpp\"\n\n#include <algorithm>\n\
-    #include <cassert>\n#include <cstdint>\n#include <string>\n#include <vector>\n\
-    \n#include \"../../utilities/fast_io.hpp\"\n\nnamespace {\n\ntemplate <class FirstSequence,\
-    \ class SecondSequence>\nint naive_lcs(\n    const FirstSequence& first,\n   \
-    \ int first_prefix,\n    const SecondSequence& second,\n    int second_left,\n\
-    \    int second_right\n) {\n    std::vector<int> dp(second_right - second_left\
-    \ + 1, 0);\n    for (int i = 0; i < first_prefix; i++) {\n        int diagonal\
-    \ = 0;\n        for (int j = second_left; j < second_right; j++) {\n         \
-    \   const int up = dp[j - second_left + 1];\n            if (first[i] == second[j])\
-    \ {\n                dp[j - second_left + 1] = diagonal + 1;\n            } else\
-    \ {\n                dp[j - second_left + 1] = std::max(\n                   \
-    \ dp[j - second_left + 1],\n                    dp[j - second_left]\n        \
-    \        );\n            }\n            diagonal = up;\n        }\n    }\n   \
-    \ return dp.back();\n}\n\nvoid test_fixed() {\n    std::string first = \"abac\"\
-    ;\n    std::string second = \"cababa\";\n    m1une::string::PrefixSubstringLcs\
+    \n#include \"../../string/prefix_substring_lcs.hpp\"\n#include \"../../string/longest_common_subsequence.hpp\"\
+    \n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n#include <string>\n\
+    #include <vector>\n\n#include \"../../utilities/fast_io.hpp\"\n\nnamespace {\n\
+    \ntemplate <class FirstSequence, class SecondSequence>\nint naive_lcs(\n    const\
+    \ FirstSequence& first,\n    int first_prefix,\n    const SecondSequence& second,\n\
+    \    int second_left,\n    int second_right\n) {\n    std::vector<int> dp(second_right\
+    \ - second_left + 1, 0);\n    for (int i = 0; i < first_prefix; i++) {\n     \
+    \   int diagonal = 0;\n        for (int j = second_left; j < second_right; j++)\
+    \ {\n            const int up = dp[j - second_left + 1];\n            if (first[i]\
+    \ == second[j]) {\n                dp[j - second_left + 1] = diagonal + 1;\n \
+    \           } else {\n                dp[j - second_left + 1] = std::max(\n  \
+    \                  dp[j - second_left + 1],\n                    dp[j - second_left]\n\
+    \                );\n            }\n            diagonal = up;\n        }\n  \
+    \  }\n    return dp.back();\n}\n\nvoid test_fixed() {\n    std::string first =\
+    \ \"abac\";\n    std::string second = \"cababa\";\n    m1une::string::PrefixSubstringLcs\
     \ solver(first, second);\n    assert(solver.first_size() == 4);\n    assert(solver.second_size()\
     \ == 6);\n    assert(solver.empty());\n    solver.reserve(8);\n\n    assert(solver.add_query(0,\
     \ 0, 6) == 0);\n    assert(solver.add_query(4, 3, 3) == 1);\n    assert(solver.add_query(3,\
@@ -482,31 +563,36 @@ data:
     \ % 13);\n        std::string first(n, 'a');\n        std::string second(m, 'a');\n\
     \        for (char& value : first) value = char('a' + random() % 4);\n       \
     \ for (char& value : second) value = char('a' + random() % 4);\n\n        m1une::string::PrefixSubstringLcs\
-    \ solver(first, second);\n        const int query_count = 100;\n        solver.reserve(query_count);\n\
+    \ solver(first, second);\n        const auto dp = m1une::string::longest_common_subsequence_dp(first,\
+    \ second);\n        const int query_count = 100;\n        solver.reserve(query_count);\n\
     \        std::vector<int> expected;\n        expected.reserve(query_count);\n\
     \        for (int query = 0; query < query_count; query++) {\n            const\
     \ int prefix = int(random() % (n + 1));\n            int left = int(random() %\
     \ (m + 1));\n            int right = int(random() % (m + 1));\n            if\
     \ (left > right) std::swap(left, right);\n            assert(solver.add_query(prefix,\
     \ left, right) == query);\n            expected.push_back(\n                naive_lcs(first,\
-    \ prefix, second, left, right)\n            );\n        }\n        assert(solver.calculate()\
-    \ == expected);\n    }\n}\n\n}  // namespace\n\nint main() {\n    test_fixed();\n\
-    \    test_sparse_queries();\n    test_randomized();\n\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n    int query_count;\n\
-    \    fast_input >> query_count;\n    std::string first, second;\n    fast_input\
-    \ >> first >> second;\n\n    m1une::string::PrefixSubstringLcs solver(\n     \
-    \   std::move(first),\n        std::move(second)\n    );\n    solver.reserve(query_count);\n\
+    \ prefix, second, left, right)\n            );\n        }\n        for (int i\
+    \ = 0; i <= n; i++) {\n            for (int j = 0; j <= m; j++) {\n          \
+    \      solver.add_query(i, 0, j);\n                expected.push_back(dp[i][j]);\n\
+    \            }\n        }\n        assert(solver.calculate() == expected);\n \
+    \   }\n}\n\n}  // namespace\n\nint main() {\n    test_fixed();\n    test_sparse_queries();\n\
+    \    test_randomized();\n\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ fast_output;\n    int query_count;\n    fast_input >> query_count;\n    std::string\
+    \ first, second;\n    fast_input >> first >> second;\n\n    m1une::string::PrefixSubstringLcs\
+    \ solver(\n        std::move(first),\n        std::move(second)\n    );\n    solver.reserve(query_count);\n\
     \    while (query_count--) {\n        int prefix, left, right;\n        fast_input\
     \ >> prefix >> left >> right;\n        solver.add_query(prefix, left, right);\n\
     \    }\n    for (int answer : solver.calculate()) fast_output << answer << '\\\
     n';\n}\n"
   dependsOn:
   - string/prefix_substring_lcs.hpp
+  - string/longest_common_subsequence.hpp
+  - string/detail/symbols.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/string/prefix_substring_lcs.test.cpp
   requiredBy: []
-  timestamp: '2026-12-22 22:26:03+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/prefix_substring_lcs.test.cpp

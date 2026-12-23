@@ -1636,28 +1636,30 @@ data:
     \ old_maximum + 1; i <= maximum; i++) {\n            _factorial[i] = _factorial[i\
     \ - 1] * Mint(i);\n        }\n        _inverse_factorial[maximum] = _factorial[maximum].inv();\n\
     \        for (int i = maximum; i > old_maximum; i--) {\n            _inverse_factorial[i\
-    \ - 1] = _inverse_factorial[i] * Mint(i);\n        }\n    }\n\n    Mint factorial(int\
-    \ n) const {\n        assert(0 <= n && n <= maximum());\n        return _factorial[n];\n\
-    \    }\n\n    Mint inverse_factorial(int n) const {\n        assert(0 <= n &&\
-    \ n <= maximum());\n        return _inverse_factorial[n];\n    }\n\n    Mint inverse(int\
-    \ n) const {\n        assert(1 <= n && n <= maximum());\n        return _factorial[n\
-    \ - 1] * _inverse_factorial[n];\n    }\n\n    Mint binom(int n, int k) const {\n\
+    \ - 1] = _inverse_factorial[i] * Mint(i);\n        }\n    }\n\n    const std::vector<Mint>&\
+    \ factorials() const {\n        return _factorial;\n    }\n\n    const std::vector<Mint>&\
+    \ inverse_factorials() const {\n        return _inverse_factorial;\n    }\n\n\
+    \    Mint factorial(int n) const {\n        assert(0 <= n && n <= maximum());\n\
+    \        return _factorial[n];\n    }\n\n    Mint inverse_factorial(int n) const\
+    \ {\n        assert(0 <= n && n <= maximum());\n        return _inverse_factorial[n];\n\
+    \    }\n\n    Mint inverse(int n) const {\n        assert(1 <= n && n <= maximum());\n\
+    \        return _factorial[n - 1] * _inverse_factorial[n];\n    }\n\n    Mint\
+    \ binom(int n, int k) const {\n        if (k < 0 || k > n) return Mint(0);\n \
+    \       assert(n <= maximum());\n        return _factorial[n] * _inverse_factorial[k]\
+    \ * _inverse_factorial[n - k];\n    }\n\n    Mint perm(int n, int k) const {\n\
     \        if (k < 0 || k > n) return Mint(0);\n        assert(n <= maximum());\n\
-    \        return _factorial[n] * _inverse_factorial[k] * _inverse_factorial[n -\
-    \ k];\n    }\n\n    Mint perm(int n, int k) const {\n        if (k < 0 || k >\
-    \ n) return Mint(0);\n        assert(n <= maximum());\n        return _factorial[n]\
-    \ * _inverse_factorial[n - k];\n    }\n\n    Mint multiset(int types, int count)\
-    \ const {\n        if (types < 0 || count < 0) return Mint(0);\n        if (types\
-    \ == 0) return Mint(count == 0);\n        const long long total = static_cast<long\
-    \ long>(types) + count - 1;\n        assert(total <= maximum());\n        return\
-    \ binom(static_cast<int>(total), count);\n    }\n\n    Mint catalan(int n) const\
-    \ {\n        assert(n >= 0);\n        const long long doubled = 2LL * n;\n   \
-    \     assert(doubled <= maximum());\n        return binom(int(doubled), n) - binom(int(doubled),\
-    \ n + 1);\n    }\n};\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line\
-    \ 11 \"math/fps/shift_sampling_points.hpp\"\n\nnamespace m1une {\nnamespace fps\
-    \ {\n\n// Given f(0), ..., f(n-1), return f(start), ..., f(start+count-1).\ntemplate\
-    \ <class Mint>\nstd::vector<Mint> shift_sampling_points(const std::vector<Mint>&\
-    \ values,\n                                        std::type_identity_t<Mint>\
+    \        return _factorial[n] * _inverse_factorial[n - k];\n    }\n\n    Mint\
+    \ multiset(int types, int count) const {\n        if (types < 0 || count < 0)\
+    \ return Mint(0);\n        if (types == 0) return Mint(count == 0);\n        const\
+    \ long long total = static_cast<long long>(types) + count - 1;\n        assert(total\
+    \ <= maximum());\n        return binom(static_cast<int>(total), count);\n    }\n\
+    \n    Mint catalan(int n) const {\n        assert(n >= 0);\n        const long\
+    \ long doubled = 2LL * n;\n        assert(doubled <= maximum());\n        return\
+    \ binom(int(doubled), n) - binom(int(doubled), n + 1);\n    }\n};\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 11 \"math/fps/shift_sampling_points.hpp\"\
+    \n\nnamespace m1une {\nnamespace fps {\n\n// Given f(0), ..., f(n-1), return f(start),\
+    \ ..., f(start+count-1).\ntemplate <class Mint>\nstd::vector<Mint> shift_sampling_points(const\
+    \ std::vector<Mint>& values,\n                                        std::type_identity_t<Mint>\
     \ start, int count) {\n    assert(!values.empty() && values.size() <= Mint::mod());\n\
     \    assert(count >= 0 && values.size() <= std::size_t(std::numeric_limits<int>::max()\
     \ - count));\n    const int n = int(values.size());\n    if (!count) return {};\n\
@@ -1893,7 +1895,7 @@ data:
   path: math/fps/all.hpp
   requiredBy:
   - math/all.hpp
-  timestamp: '2026-12-20 17:36:51+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/fps/fps_algorithms.test.cpp

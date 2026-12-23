@@ -26,15 +26,16 @@ data:
   bundledCode: "#line 1 \"verify/graph/doubling_jump_on_tree.test.cpp\"\n#define PROBLEM\
     \ \"https://judge.yosupo.jp/problem/jump_on_tree\"\n\n#line 1 \"graph/doubling.hpp\"\
     \n\n\n\n#include <algorithm>\n#include <bit>\n#include <cassert>\n#include <cstddef>\n\
-    #include <cstdint>\n#include <limits>\n#include <vector>\n\n#line 1 \"monoid/concept.hpp\"\
-    \n\n\n\n#include <concepts>\n\nnamespace m1une {\nnamespace monoid {\n\n// Concept\
-    \ to check if a type satisfies the requirements of a Monoid.\n// A Monoid must\
-    \ have a `value_type`, an identity element `id()`, and an associative binary operation\
-    \ `op()`.\ntemplate <typename M>\nconcept IsMonoid = requires(typename M::value_type\
-    \ a, typename M::value_type b) {\n    // 1. Must define `value_type`\n    typename\
-    \ M::value_type;\n\n    // 2. Must have a static method `id()` returning `value_type`\n\
-    \    { M::id() } -> std::same_as<typename M::value_type>;\n\n    // 3. Must have\
-    \ a static method `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
+    #include <cstdint>\n#include <limits>\n#include <span>\n#include <vector>\n\n\
+    #line 1 \"monoid/concept.hpp\"\n\n\n\n#include <concepts>\n\nnamespace m1une {\n\
+    namespace monoid {\n\n// Concept to check if a type satisfies the requirements\
+    \ of a Monoid.\n// A Monoid must have a `value_type`, an identity element `id()`,\
+    \ and an associative binary operation `op()`.\ntemplate <typename M>\nconcept\
+    \ IsMonoid = requires(typename M::value_type a, typename M::value_type b) {\n\
+    \    // 1. Must define `value_type`\n    typename M::value_type;\n\n    // 2.\
+    \ Must have a static method `id()` returning `value_type`\n    { M::id() } ->\
+    \ std::same_as<typename M::value_type>;\n\n    // 3. Must have a static method\
+    \ `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
     \ M::value_type>;\n};\n\n// Concept for groups. A type satisfying this concept\
     \ must also obey the group\n// laws; concepts can check the interface but not\
     \ the algebraic properties.\ntemplate <typename M>\nconcept IsGroup = IsMonoid<M>\
@@ -42,7 +43,7 @@ data:
     \ M::value_type>;\n};\n\n// Concept for commutative groups. Commutativity is a\
     \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
     \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
-    \ namespace m1une\n\n\n#line 13 \"graph/doubling.hpp\"\n\nnamespace m1une {\n\
+    \ namespace m1une\n\n\n#line 14 \"graph/doubling.hpp\"\n\nnamespace m1une {\n\
     namespace graph {\n\n// Static binary lifting with ordered aggregates. A step\
     \ collects values[v]\n// before moving to successor[v]. State -1 stays at -1 and\
     \ contributes id().\ntemplate <m1une::monoid::IsMonoid Monoid>\nclass Doubling\
@@ -80,20 +81,25 @@ data:
     \                }\n            }\n        }\n    }\n\n    int size() const {\
     \ return _n; }\n\n    bool empty() const { return _n == 0; }\n\n    int levels()\
     \ const { return _levels; }\n\n    std::uint64_t max_steps() const { return _max_steps;\
-    \ }\n\n    int jump(int vertex, std::uint64_t steps) const {\n        check_query(vertex,\
-    \ steps);\n        while (steps != 0 && vertex != -1) {\n            const int\
-    \ bit = std::countr_zero(steps);\n            vertex = _next[std::size_t(bit)\
-    \ * std::size_t(_n) + vertex];\n            steps &= steps - 1;\n        }\n \
-    \       return vertex;\n    }\n\n    Result walk(int vertex, std::uint64_t steps)\
-    \ const {\n        check_query(vertex, steps);\n        Result result{vertex,\
-    \ Monoid::id()};\n        while (steps != 0 && result.vertex != -1) {\n      \
-    \      const int bit = std::countr_zero(steps);\n            const std::size_t\
-    \ index = std::size_t(bit) * std::size_t(_n) + result.vertex;\n            result.product\
-    \ = Monoid::op(result.product, _products[index]);\n            result.vertex =\
-    \ _next[index];\n            steps &= steps - 1;\n        }\n        return result;\n\
-    \    }\n\n    value_type prod(int vertex, std::uint64_t steps) const {\n     \
-    \   return walk(vertex, steps).product;\n    }\n};\n\n}  // namespace graph\n\
-    }  // namespace m1une\n\n\n#line 4 \"verify/graph/doubling_jump_on_tree.test.cpp\"\
+    \ }\n\n    // Both rows describe exactly 2^level steps, stopping at -1.\n    std::span<const\
+    \ int> jump_row(int level) const {\n        assert(0 <= level && level < _levels);\n\
+    \        return std::span<const int>(_next).subspan(std::size_t(level) * _n, _n);\n\
+    \    }\n\n    std::span<const value_type> product_row(int level) const {\n   \
+    \     assert(0 <= level && level < _levels);\n        return std::span<const value_type>(_products).subspan(std::size_t(level)\
+    \ * _n, _n);\n    }\n\n    int jump(int vertex, std::uint64_t steps) const {\n\
+    \        check_query(vertex, steps);\n        while (steps != 0 && vertex != -1)\
+    \ {\n            const int bit = std::countr_zero(steps);\n            vertex\
+    \ = _next[std::size_t(bit) * std::size_t(_n) + vertex];\n            steps &=\
+    \ steps - 1;\n        }\n        return vertex;\n    }\n\n    Result walk(int\
+    \ vertex, std::uint64_t steps) const {\n        check_query(vertex, steps);\n\
+    \        Result result{vertex, Monoid::id()};\n        while (steps != 0 && result.vertex\
+    \ != -1) {\n            const int bit = std::countr_zero(steps);\n           \
+    \ const std::size_t index = std::size_t(bit) * std::size_t(_n) + result.vertex;\n\
+    \            result.product = Monoid::op(result.product, _products[index]);\n\
+    \            result.vertex = _next[index];\n            steps &= steps - 1;\n\
+    \        }\n        return result;\n    }\n\n    value_type prod(int vertex, std::uint64_t\
+    \ steps) const {\n        return walk(vertex, steps).product;\n    }\n};\n\n}\
+    \  // namespace graph\n}  // namespace m1une\n\n\n#line 4 \"verify/graph/doubling_jump_on_tree.test.cpp\"\
     \n\n#line 9 \"verify/graph/doubling_jump_on_tree.test.cpp\"\n\n#line 1 \"monoid/add.hpp\"\
     \n\n\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid for addition (Range\
     \ Sum).\ntemplate <typename T>\nstruct Add {\n    using value_type = T;\n    static\
@@ -158,79 +164,50 @@ data:
     \            if (length <= 0) {\n                _length = 0;\n              \
     \  return false;\n            }\n            _length = int(length);\n        }\
     \ else {\n            _length = int(std::fread(_buffer, 1, buffer_size, _stream));\n\
-    \        }\n        return _length != 0;\n    }\n\n    template <class T>\n  \
-    \  bool read_integer_from_stream(T& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        int c = read_char_raw();\n\n        bool negative = false;\n\
-    \        if (c == '-') {\n            negative = true;\n            c = read_char_raw();\n\
-    \        }\n\n        if constexpr (internal::is_signed_v<T>) {\n            T\
-    \ result = 0;\n            while ('0' <= c && c <= '9') {\n                result\
-    \ = negative ? result * 10 - (c - '0')\n                                  : result\
-    \ * 10 + (c - '0');\n                c = read_char_raw();\n            }\n   \
-    \         value = result;\n        } else {\n            T result = 0;\n     \
-    \       while ('0' <= c && c <= '9') {\n                result = result * 10 +\
-    \ T(c - '0');\n                c = read_char_raw();\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        return true;\n\
-    \    }\n\n    bool prepare_number() {\n        if (_length - _position >= 64)\
-    \ return true;\n        const int remaining = _length - _position;\n        if\
-    \ (remaining > 0) std::memmove(_buffer, _buffer + _position, remaining);\n   \
-    \     const int added = int(std::fread(_buffer + remaining, 1, buffer_size - remaining,\
-    \ _stream));\n        _position = 0;\n        _length = remaining + added;\n \
-    \       if (_length < buffer_size) _buffer[_length] = '\\0';\n        return _length\
-    \ != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE* stream = stdin)\n\
-    \        : _stream(stream),\n          _position(0),\n          _length(0),\n\
-    \          _file_descriptor(::fileno(stream)),\n          _streaming([&] {\n \
-    \             struct stat status;\n              return _file_descriptor >= 0\n\
-    \                     && ::fstat(_file_descriptor, &status) == 0\n           \
-    \          && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
+    \        }\n        return _length != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE*\
+    \ stream = stdin)\n        : _stream(stream),\n          _position(0),\n     \
+    \     _length(0),\n          _file_descriptor(::fileno(stream)),\n          _streaming([&]\
+    \ {\n              struct stat status;\n              return _file_descriptor\
+    \ >= 0\n                     && ::fstat(_file_descriptor, &status) == 0\n    \
+    \                 && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
     \ FastInput&) = delete;\n    FastInput& operator=(const FastInput&) = delete;\n\
     \n    int read_char_raw() {\n        if (_position == _length && !refill()) return\
-    \ EOF;\n        return _buffer[_position++];\n    }\n\n    bool skip_spaces()\
-    \ {\n        int c = read_char_raw();\n        while (c != EOF && c <= ' ') c\
-    \ = read_char_raw();\n        if (c == EOF) return false;\n        --_position;\n\
-    \        return true;\n    }\n\n    bool read(char& value) {\n        if (!skip_spaces())\
-    \ return false;\n        value = char(read_char_raw());\n        return true;\n\
-    \    }\n\n    bool read(std::string& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        value.clear();\n        while (true) {\n            const int\
-    \ begin = _position;\n            while (_position < _length &&\n            \
-    \       static_cast<unsigned char>(_buffer[_position]) > ' ') {\n            \
-    \    ++_position;\n            }\n            value.append(_buffer + begin, _position\
-    \ - begin);\n            if (_position < _length) {\n                ++_position;\n\
-    \                return true;\n            }\n            if (!refill()) return\
-    \ true;\n        }\n    }\n\n    bool read(bool& value) {\n        int x;\n  \
-    \      if (!read(x)) return false;\n        value = x != 0;\n        return true;\n\
-    \    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::is_integral_v<T>\n\
-    \            && !std::is_same_v<std::remove_cv_t<T>, bool>\n            && !std::is_same_v<std::remove_cv_t<T>,\
-    \ char>,\n        bool\n    >\n    read(T& value) {\n        if (_streaming) return\
-    \ read_integer_from_stream(value);\n        if (!prepare_number()) return false;\n\
-    \        int c = static_cast<unsigned char>(_buffer[_position++]);\n        while\
-    \ (c <= ' ') c = static_cast<unsigned char>(_buffer[_position++]);\n\n       \
-    \ bool negative = false;\n        if (c == '-') {\n            negative = true;\n\
-    \            c = static_cast<unsigned char>(_buffer[_position++]);\n        }\n\
-    \n        if constexpr (internal::is_signed_v<T>) {\n            T result = 0;\n\
-    \            while ('0' <= c && c <= '9') {\n                const int first =\
-    \ c - '0';\n                const int second = static_cast<unsigned char>(_buffer[_position])\
-    \ - '0';\n                if (0 <= second && second <= 9) {\n                \
-    \    result = negative ? result * 100 - (first * 10 + second)\n              \
-    \                        : result * 100 + (first * 10 + second);\n           \
-    \         ++_position;\n                } else {\n                    result =\
-    \ negative ? result * 10 - first : result * 10 + first;\n                }\n \
-    \               c = static_cast<unsigned char>(_buffer[_position++]);\n      \
-    \      }\n            value = result;\n        } else {\n            T result\
-    \ = 0;\n            while ('0' <= c && c <= '9') {\n                const unsigned\
-    \ first = unsigned(c - '0');\n                const int second = static_cast<unsigned\
-    \ char>(_buffer[_position]) - '0';\n                if (0 <= second && second\
-    \ <= 9) {\n                    result = result * 100 + T(first * 10 + unsigned(second));\n\
-    \                    ++_position;\n                } else {\n                \
-    \    result = result * 10 + T(first);\n                }\n                c =\
-    \ static_cast<unsigned char>(_buffer[_position++]);\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        if (_position\
-    \ > _length) _position = _length;\n        return true;\n    }\n\n    template\
-    \ <class T>\n    std::enable_if_t<std::is_floating_point_v<T>, bool>\n    read(T&\
-    \ value) {\n        if (!skip_spaces()) return false;\n        int c = read_char_raw();\n\
-    \        bool negative = false;\n        if (c == '-' || c == '+') {\n       \
-    \     negative = c == '-';\n            c = read_char_raw();\n        }\n\n  \
-    \      long double result = 0;\n        while ('0' <= c && c <= '9') {\n     \
-    \       result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
+    \ EOF;\n        return static_cast<unsigned char>(_buffer[_position++]);\n   \
+    \ }\n\n    bool skip_spaces() {\n        int c = read_char_raw();\n        while\
+    \ (c != EOF && c <= ' ') c = read_char_raw();\n        if (c == EOF) return false;\n\
+    \        --_position;\n        return true;\n    }\n\n    bool read(char& value)\
+    \ {\n        if (!skip_spaces()) return false;\n        value = char(read_char_raw());\n\
+    \        return true;\n    }\n\n    bool read(std::string& value) {\n        if\
+    \ (!skip_spaces()) return false;\n        value.clear();\n        while (true)\
+    \ {\n            const int begin = _position;\n            while (_position <\
+    \ _length &&\n                   static_cast<unsigned char>(_buffer[_position])\
+    \ > ' ') {\n                ++_position;\n            }\n            value.append(_buffer\
+    \ + begin, _position - begin);\n            if (_position < _length) {\n     \
+    \           ++_position;\n                return true;\n            }\n      \
+    \      if (!refill()) return true;\n        }\n    }\n\n    bool read(bool& value)\
+    \ {\n        int x;\n        if (!read(x)) return false;\n        value = x !=\
+    \ 0;\n        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n\
+    \        internal::is_integral_v<T>\n            && !std::is_same_v<std::remove_cv_t<T>,\
+    \ bool>\n            && !std::is_same_v<std::remove_cv_t<T>, char>,\n        bool\n\
+    \    >\n    read(T& value) {\n        if (!skip_spaces()) return false;\n    \
+    \    int c = read_char_raw();\n        const bool negative = c == '-';\n     \
+    \   if (negative || c == '+') c = read_char_raw();\n\n        // Accumulate the\
+    \ magnitude unsigned so the signed minimum fits too.\n        using U = internal::make_unsigned_t<T>;\n\
+    \        U result = 0;\n        const bool has_digits = '0' <= c && c <= '9';\n\
+    \        while ('0' <= c && c <= '9') {\n            const int first = c - '0';\n\
+    \            if (_position < _length && '0' <= _buffer[_position] && _buffer[_position]\
+    \ <= '9') {\n                const int second = _buffer[_position++] - '0';\n\
+    \                result = result * 100 + (first * 10 + second);\n            }\
+    \ else {\n                result = result * 10 + first;\n            }\n     \
+    \       c = read_char_raw();\n        }\n        if (!has_digits || c > ' ') {\n\
+    \            while (c > ' ') c = read_char_raw();\n            return false;\n\
+    \        }\n        value = static_cast<T>(negative ? U(0) - result : result);\n\
+    \        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<std::is_floating_point_v<T>,\
+    \ bool>\n    read(T& value) {\n        if (!skip_spaces()) return false;\n   \
+    \     int c = read_char_raw();\n        bool negative = false;\n        if (c\
+    \ == '-' || c == '+') {\n            negative = c == '-';\n            c = read_char_raw();\n\
+    \        }\n\n        long double result = 0;\n        while ('0' <= c && c <=\
+    \ '9') {\n            result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
     \        }\n        if (c == '.') {\n            long double place = 0.1L;\n \
     \           c = read_char_raw();\n            while ('0' <= c && c <= '9') {\n\
     \                result += (c - '0') * place;\n                place *= 0.1L;\n\
@@ -450,7 +427,7 @@ data:
   isVerificationFile: true
   path: verify/graph/doubling_jump_on_tree.test.cpp
   requiredBy: []
-  timestamp: '2026-11-17 03:42:34+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/doubling_jump_on_tree.test.cpp

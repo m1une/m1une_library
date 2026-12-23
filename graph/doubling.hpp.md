@@ -28,15 +28,15 @@ data:
     links: []
   bundledCode: "#line 1 \"graph/doubling.hpp\"\n\n\n\n#include <algorithm>\n#include\
     \ <bit>\n#include <cassert>\n#include <cstddef>\n#include <cstdint>\n#include\
-    \ <limits>\n#include <vector>\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#include\
-    \ <concepts>\n\nnamespace m1une {\nnamespace monoid {\n\n// Concept to check if\
-    \ a type satisfies the requirements of a Monoid.\n// A Monoid must have a `value_type`,\
-    \ an identity element `id()`, and an associative binary operation `op()`.\ntemplate\
-    \ <typename M>\nconcept IsMonoid = requires(typename M::value_type a, typename\
-    \ M::value_type b) {\n    // 1. Must define `value_type`\n    typename M::value_type;\n\
-    \n    // 2. Must have a static method `id()` returning `value_type`\n    { M::id()\
-    \ } -> std::same_as<typename M::value_type>;\n\n    // 3. Must have a static method\
-    \ `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
+    \ <limits>\n#include <span>\n#include <vector>\n\n#line 1 \"monoid/concept.hpp\"\
+    \n\n\n\n#include <concepts>\n\nnamespace m1une {\nnamespace monoid {\n\n// Concept\
+    \ to check if a type satisfies the requirements of a Monoid.\n// A Monoid must\
+    \ have a `value_type`, an identity element `id()`, and an associative binary operation\
+    \ `op()`.\ntemplate <typename M>\nconcept IsMonoid = requires(typename M::value_type\
+    \ a, typename M::value_type b) {\n    // 1. Must define `value_type`\n    typename\
+    \ M::value_type;\n\n    // 2. Must have a static method `id()` returning `value_type`\n\
+    \    { M::id() } -> std::same_as<typename M::value_type>;\n\n    // 3. Must have\
+    \ a static method `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
     \ M::value_type>;\n};\n\n// Concept for groups. A type satisfying this concept\
     \ must also obey the group\n// laws; concepts can check the interface but not\
     \ the algebraic properties.\ntemplate <typename M>\nconcept IsGroup = IsMonoid<M>\
@@ -44,7 +44,7 @@ data:
     \ M::value_type>;\n};\n\n// Concept for commutative groups. Commutativity is a\
     \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
     \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
-    \ namespace m1une\n\n\n#line 13 \"graph/doubling.hpp\"\n\nnamespace m1une {\n\
+    \ namespace m1une\n\n\n#line 14 \"graph/doubling.hpp\"\n\nnamespace m1une {\n\
     namespace graph {\n\n// Static binary lifting with ordered aggregates. A step\
     \ collects values[v]\n// before moving to successor[v]. State -1 stays at -1 and\
     \ contributes id().\ntemplate <m1une::monoid::IsMonoid Monoid>\nclass Doubling\
@@ -82,39 +82,45 @@ data:
     \                }\n            }\n        }\n    }\n\n    int size() const {\
     \ return _n; }\n\n    bool empty() const { return _n == 0; }\n\n    int levels()\
     \ const { return _levels; }\n\n    std::uint64_t max_steps() const { return _max_steps;\
-    \ }\n\n    int jump(int vertex, std::uint64_t steps) const {\n        check_query(vertex,\
-    \ steps);\n        while (steps != 0 && vertex != -1) {\n            const int\
-    \ bit = std::countr_zero(steps);\n            vertex = _next[std::size_t(bit)\
-    \ * std::size_t(_n) + vertex];\n            steps &= steps - 1;\n        }\n \
-    \       return vertex;\n    }\n\n    Result walk(int vertex, std::uint64_t steps)\
-    \ const {\n        check_query(vertex, steps);\n        Result result{vertex,\
-    \ Monoid::id()};\n        while (steps != 0 && result.vertex != -1) {\n      \
-    \      const int bit = std::countr_zero(steps);\n            const std::size_t\
-    \ index = std::size_t(bit) * std::size_t(_n) + result.vertex;\n            result.product\
-    \ = Monoid::op(result.product, _products[index]);\n            result.vertex =\
-    \ _next[index];\n            steps &= steps - 1;\n        }\n        return result;\n\
-    \    }\n\n    value_type prod(int vertex, std::uint64_t steps) const {\n     \
-    \   return walk(vertex, steps).product;\n    }\n};\n\n}  // namespace graph\n\
-    }  // namespace m1une\n\n\n"
+    \ }\n\n    // Both rows describe exactly 2^level steps, stopping at -1.\n    std::span<const\
+    \ int> jump_row(int level) const {\n        assert(0 <= level && level < _levels);\n\
+    \        return std::span<const int>(_next).subspan(std::size_t(level) * _n, _n);\n\
+    \    }\n\n    std::span<const value_type> product_row(int level) const {\n   \
+    \     assert(0 <= level && level < _levels);\n        return std::span<const value_type>(_products).subspan(std::size_t(level)\
+    \ * _n, _n);\n    }\n\n    int jump(int vertex, std::uint64_t steps) const {\n\
+    \        check_query(vertex, steps);\n        while (steps != 0 && vertex != -1)\
+    \ {\n            const int bit = std::countr_zero(steps);\n            vertex\
+    \ = _next[std::size_t(bit) * std::size_t(_n) + vertex];\n            steps &=\
+    \ steps - 1;\n        }\n        return vertex;\n    }\n\n    Result walk(int\
+    \ vertex, std::uint64_t steps) const {\n        check_query(vertex, steps);\n\
+    \        Result result{vertex, Monoid::id()};\n        while (steps != 0 && result.vertex\
+    \ != -1) {\n            const int bit = std::countr_zero(steps);\n           \
+    \ const std::size_t index = std::size_t(bit) * std::size_t(_n) + result.vertex;\n\
+    \            result.product = Monoid::op(result.product, _products[index]);\n\
+    \            result.vertex = _next[index];\n            steps &= steps - 1;\n\
+    \        }\n        return result;\n    }\n\n    value_type prod(int vertex, std::uint64_t\
+    \ steps) const {\n        return walk(vertex, steps).product;\n    }\n};\n\n}\
+    \  // namespace graph\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_GRAPH_DOUBLING_HPP\n#define M1UNE_GRAPH_DOUBLING_HPP 1\n\n\
     #include <algorithm>\n#include <bit>\n#include <cassert>\n#include <cstddef>\n\
-    #include <cstdint>\n#include <limits>\n#include <vector>\n\n#include \"../monoid/concept.hpp\"\
-    \n\nnamespace m1une {\nnamespace graph {\n\n// Static binary lifting with ordered\
-    \ aggregates. A step collects values[v]\n// before moving to successor[v]. State\
-    \ -1 stays at -1 and contributes id().\ntemplate <m1une::monoid::IsMonoid Monoid>\n\
-    class Doubling {\n   public:\n    using value_type = typename Monoid::value_type;\n\
-    \n    struct Result {\n        int vertex;\n        value_type product;\n    };\n\
-    \n   private:\n    int _n = 0;\n    int _levels = 0;\n    std::uint64_t _max_steps\
-    \ = 0;\n    // Level-major flat tables: the entry at (bit, v) describes 2^bit\
-    \ steps.\n    std::vector<int> _next;\n    std::vector<value_type> _products;\n\
-    \n    void check_query(int vertex, std::uint64_t steps) const {\n        assert(-1\
-    \ <= vertex && vertex < _n);\n        assert(steps <= _max_steps);\n        (void)vertex;\n\
-    \        (void)steps;\n    }\n\n   public:\n    Doubling() = default;\n\n    Doubling(const\
+    #include <cstdint>\n#include <limits>\n#include <span>\n#include <vector>\n\n\
+    #include \"../monoid/concept.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\n\
+    // Static binary lifting with ordered aggregates. A step collects values[v]\n\
+    // before moving to successor[v]. State -1 stays at -1 and contributes id().\n\
+    template <m1une::monoid::IsMonoid Monoid>\nclass Doubling {\n   public:\n    using\
+    \ value_type = typename Monoid::value_type;\n\n    struct Result {\n        int\
+    \ vertex;\n        value_type product;\n    };\n\n   private:\n    int _n = 0;\n\
+    \    int _levels = 0;\n    std::uint64_t _max_steps = 0;\n    // Level-major flat\
+    \ tables: the entry at (bit, v) describes 2^bit steps.\n    std::vector<int> _next;\n\
+    \    std::vector<value_type> _products;\n\n    void check_query(int vertex, std::uint64_t\
+    \ steps) const {\n        assert(-1 <= vertex && vertex < _n);\n        assert(steps\
+    \ <= _max_steps);\n        (void)vertex;\n        (void)steps;\n    }\n\n   public:\n\
+    \    Doubling() = default;\n\n    Doubling(const std::vector<int>& successor,\
+    \ const std::vector<value_type>& values,\n             std::uint64_t max_steps)\
+    \ {\n        build(successor, values, max_steps);\n    }\n\n    void build(const\
     \ std::vector<int>& successor, const std::vector<value_type>& values,\n      \
-    \       std::uint64_t max_steps) {\n        build(successor, values, max_steps);\n\
-    \    }\n\n    void build(const std::vector<int>& successor, const std::vector<value_type>&\
-    \ values,\n               std::uint64_t max_steps) {\n        assert(successor.size()\
-    \ == values.size());\n        assert(successor.size() <= std::size_t(std::numeric_limits<int>::max()));\n\
+    \         std::uint64_t max_steps) {\n        assert(successor.size() == values.size());\n\
+    \        assert(successor.size() <= std::size_t(std::numeric_limits<int>::max()));\n\
     \        const int n = int(successor.size());\n        for (int to : successor)\
     \ {\n            assert(-1 <= to && to < n);\n            (void)to;\n        }\n\
     \        _n = n;\n        _levels = std::bit_width(max_steps);\n        _max_steps\
@@ -136,27 +142,32 @@ data:
     \                }\n            }\n        }\n    }\n\n    int size() const {\
     \ return _n; }\n\n    bool empty() const { return _n == 0; }\n\n    int levels()\
     \ const { return _levels; }\n\n    std::uint64_t max_steps() const { return _max_steps;\
-    \ }\n\n    int jump(int vertex, std::uint64_t steps) const {\n        check_query(vertex,\
-    \ steps);\n        while (steps != 0 && vertex != -1) {\n            const int\
-    \ bit = std::countr_zero(steps);\n            vertex = _next[std::size_t(bit)\
-    \ * std::size_t(_n) + vertex];\n            steps &= steps - 1;\n        }\n \
-    \       return vertex;\n    }\n\n    Result walk(int vertex, std::uint64_t steps)\
-    \ const {\n        check_query(vertex, steps);\n        Result result{vertex,\
-    \ Monoid::id()};\n        while (steps != 0 && result.vertex != -1) {\n      \
-    \      const int bit = std::countr_zero(steps);\n            const std::size_t\
-    \ index = std::size_t(bit) * std::size_t(_n) + result.vertex;\n            result.product\
-    \ = Monoid::op(result.product, _products[index]);\n            result.vertex =\
-    \ _next[index];\n            steps &= steps - 1;\n        }\n        return result;\n\
-    \    }\n\n    value_type prod(int vertex, std::uint64_t steps) const {\n     \
-    \   return walk(vertex, steps).product;\n    }\n};\n\n}  // namespace graph\n\
-    }  // namespace m1une\n\n#endif  // M1UNE_GRAPH_DOUBLING_HPP\n"
+    \ }\n\n    // Both rows describe exactly 2^level steps, stopping at -1.\n    std::span<const\
+    \ int> jump_row(int level) const {\n        assert(0 <= level && level < _levels);\n\
+    \        return std::span<const int>(_next).subspan(std::size_t(level) * _n, _n);\n\
+    \    }\n\n    std::span<const value_type> product_row(int level) const {\n   \
+    \     assert(0 <= level && level < _levels);\n        return std::span<const value_type>(_products).subspan(std::size_t(level)\
+    \ * _n, _n);\n    }\n\n    int jump(int vertex, std::uint64_t steps) const {\n\
+    \        check_query(vertex, steps);\n        while (steps != 0 && vertex != -1)\
+    \ {\n            const int bit = std::countr_zero(steps);\n            vertex\
+    \ = _next[std::size_t(bit) * std::size_t(_n) + vertex];\n            steps &=\
+    \ steps - 1;\n        }\n        return vertex;\n    }\n\n    Result walk(int\
+    \ vertex, std::uint64_t steps) const {\n        check_query(vertex, steps);\n\
+    \        Result result{vertex, Monoid::id()};\n        while (steps != 0 && result.vertex\
+    \ != -1) {\n            const int bit = std::countr_zero(steps);\n           \
+    \ const std::size_t index = std::size_t(bit) * std::size_t(_n) + result.vertex;\n\
+    \            result.product = Monoid::op(result.product, _products[index]);\n\
+    \            result.vertex = _next[index];\n            steps &= steps - 1;\n\
+    \        }\n        return result;\n    }\n\n    value_type prod(int vertex, std::uint64_t\
+    \ steps) const {\n        return walk(vertex, steps).product;\n    }\n};\n\n}\
+    \  // namespace graph\n}  // namespace m1une\n\n#endif  // M1UNE_GRAPH_DOUBLING_HPP\n"
   dependsOn:
   - monoid/concept.hpp
   isVerificationFile: false
   path: graph/doubling.hpp
   requiredBy:
   - graph/all.hpp
-  timestamp: '2026-11-17 03:42:34+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
@@ -276,6 +287,8 @@ constant time. The tables store $NB$ integers and $NB$ aggregate values.
 | `void build(const std::vector<int>& successor, const std::vector<value_type>& values, std::uint64_t max_steps)` | Replaces all transitions, values, and the query bound; releases the old tables. | $O(S_{old} + N + NB)$ time |
 | `int size() const` | Returns the number of ordinary states, excluding `-1`. | $O(1)$ |
 | `bool empty() const` | Returns whether there are no ordinary states. | $O(1)$ |
+| `std::span<const int> jump_row(int level) const` | Borrows the destinations after $2^{level}$ steps, indexed by starting vertex. | $O(1)$ |
+| `std::span<const value_type> product_row(int level) const` | Borrows the ordered products for the same walks, stopping at `-1`. Requires contiguous element storage. | $O(1)$ |
 | `int levels() const` | Returns $B$, the table height. | $O(1)$ |
 | `std::uint64_t max_steps() const` | Returns the inclusive query bound. | $O(1)$ |
 | `int jump(int vertex, std::uint64_t steps) const` | Returns the destination only; performs no monoid operations. | $O(P)$ |
@@ -291,6 +304,9 @@ transfers vector storage in $O(1)$; do not query a moved-from object until it
 has been rebuilt or assigned. Assignment and destruction also account for
 releasing the destination's previous aggregate values. During a rebuild, old
 and new table storage can temporarily coexist.
+
+Use `0 <= level < levels()`. Both spans have `size()` entries and refer
+to the current tables. Rebuilding or destroying the object invalidates them.
 
 ## Example
 

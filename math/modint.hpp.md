@@ -121,6 +121,9 @@ data:
     path: verify/ds/dsu/range_parallel_dsu.test.cpp
     title: verify/ds/dsu/range_parallel_dsu.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/dsu/unionfind_with_potential.test.cpp
+    title: verify/ds/dsu/unionfind_with_potential.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/dsu/unionfind_with_potential_non_commutative_group.test.cpp
     title: verify/ds/dsu/unionfind_with_potential_non_commutative_group.test.cpp
   - icon: ':heavy_check_mark:'
@@ -141,6 +144,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
     title: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/range_add_fenwick_tree.test.cpp
+    title: verify/ds/range_query/range_add_fenwick_tree.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/range_sort_range_composite.test.cpp
     title: verify/ds/range_query/range_sort_range_composite.test.cpp
@@ -169,6 +175,9 @@ data:
     path: verify/ds/segtree/persistent_segtree_beats.test.cpp
     title: verify/ds/segtree/persistent_segtree_beats.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/segtree/point_set_range_composite_large_array.test.cpp
+    title: verify/ds/segtree/point_set_range_composite_large_array.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/range_update_range_product.test.cpp
     title: verify/ds/segtree/range_update_range_product.test.cpp
   - icon: ':heavy_check_mark:'
@@ -192,6 +201,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/geometry/rational.test.cpp
     title: verify/geometry/rational.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/counting_eulerian_circuits.test.cpp
+    title: verify/graph/counting_eulerian_circuits.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/counting_spanning_tree_directed.test.cpp
     title: verify/graph/counting_spanning_tree_directed.test.cpp
@@ -229,11 +241,20 @@ data:
     path: verify/graph/tree/distance_frequency.test.cpp
     title: verify/graph/tree/distance_frequency.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
+    title: verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/tree/tree_algorithms.test.cpp
     title: verify/graph/tree/tree_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/tree_algorithms.test.cpp
     title: verify/graph/tree/tree_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/tree_path_composite_sum.test.cpp
+    title: verify/graph/tree/tree_path_composite_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/vertex_set_path_composite.test.cpp
+    title: verify/graph/tree/vertex_set_path_composite.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/bell_number.test.cpp
     title: verify/math/bell_number.test.cpp
@@ -291,6 +312,12 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/convolution_mod.test.cpp
     title: verify/math/fps/convolution_mod.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/fps/convolution_mod_1000000007.test.cpp
+    title: verify/math/fps/convolution_mod_1000000007.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/fps/convolution_mod_1000000007.test.cpp
+    title: verify/math/fps/convolution_mod_1000000007.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/convolution_mod_large.test.cpp
     title: verify/math/fps/convolution_mod_large.test.cpp
@@ -879,6 +906,7 @@ data:
   timestamp: '2026-12-20 13:42:25+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/ds/dsu/unionfind_with_potential.test.cpp
   - verify/ds/dsu/unionfind_with_potential_non_commutative_group.test.cpp
   - verify/ds/dsu/range_parallel_dsu.test.cpp
   - verify/ds/segtree/persistent_segtree_beats.test.cpp
@@ -890,11 +918,13 @@ data:
   - verify/ds/segtree/lazy_segtree.test.cpp
   - verify/ds/segtree/segtree_beats.test.cpp
   - verify/ds/segtree/persistent_lazy_segtree.test.cpp
+  - verify/ds/segtree/point_set_range_composite_large_array.test.cpp
   - verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
   - verify/ds/segtree/dual_segtree.test.cpp
   - verify/ds/dynamic_tree/yosupo_point_set_tree_path_composite_sum.test.cpp
   - verify/ds/dynamic_tree/rake_compress_link_cut_tree.test.cpp
   - verify/ds/range_query/range_sort_range_composite.test.cpp
+  - verify/ds/range_query/range_add_fenwick_tree.test.cpp
   - verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
   - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array.test.cpp
   - verify/ds/dynamic_array/dynamic_lazy_monoid_array.test.cpp
@@ -976,6 +1006,8 @@ data:
   - verify/math/fps/polynomial_taylor_shift.test.cpp
   - verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
   - verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
+  - verify/math/fps/convolution_mod_1000000007.test.cpp
+  - verify/math/fps/convolution_mod_1000000007.test.cpp
   - verify/math/fps/pow_of_formal_power_series.test.cpp
   - verify/math/fps/pow_of_formal_power_series.test.cpp
   - verify/math/fps/exp_of_formal_power_series.test.cpp
@@ -1028,10 +1060,14 @@ data:
   - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/distance_frequency.test.cpp
   - verify/graph/tree/distance_frequency.test.cpp
+  - verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
+  - verify/graph/tree/vertex_set_path_composite.test.cpp
+  - verify/graph/tree/tree_path_composite_sum.test.cpp
   - verify/graph/counting_spanning_tree_undirected.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/doubling.test.cpp
+  - verify/graph/counting_eulerian_circuits.test.cpp
   - verify/graph/incremental_scc.test.cpp
   - verify/graph/graph_counting.test.cpp
   - verify/graph/graph_counting.test.cpp

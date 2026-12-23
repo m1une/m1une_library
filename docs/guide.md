@@ -190,6 +190,7 @@ containers, browse the [data structure index](https://m1une.github.io/m1une_libr
 | Workload | Start with | Requirement |
 | --- | --- | --- |
 | Point addition and range sum | [Fenwick tree](https://m1une.github.io/m1une_library/ds/range_query/fenwick_tree.hpp) | Addition and subtraction. |
+| Range addition and range sum | [Range-add Fenwick tree](https://m1une.github.io/m1une_library/ds/range_query/range_add_fenwick_tree.hpp) | Addition, subtraction and multiplication by an index. |
 | Point assignment and range aggregate | [Segment tree](https://m1une.github.io/m1une_library/ds/segtree/segtree.hpp) | A monoid. |
 | Range update and range aggregate | [Lazy segment tree](https://m1une.github.io/m1une_library/ds/segtree/lazy_segtree.hpp) | An acted monoid whose updates apply to each aggregate. |
 | Range update and point query | [Dual segment tree](https://m1une.github.io/m1une_library/ds/segtree/dual_segtree.hpp) | A monoid that composes the updates. |
@@ -388,15 +389,23 @@ queries and includes coordinate compression.
 ### Preprocessing benchmarks
 
 Compare [revision 55d05d66](https://github.com/m1une/m1une_library/commit/55d05d66a95e652de3049d17000510a338124101)
-with the current headers by compiling the same driver twice. Use a separate
-include directory for the earlier revision. The `linear` mode requires the
-new headers. Run each mode five times and compare the median and checksum.
+with the current headers. Use the earlier benchmark driver for the baseline
+because the LCA header changed. Compare the checksums and take the median of
+five runs per mode.
 
 ```sh
-g++ -std=gnu++20 -O2 -I. benchmarks/preprocessing.cpp -o /tmp/pre
-for mode in sa lce dst lca linear
+base=$(mktemp -d)
+git archive 55d05d66 -- graph string ds monoid | tar -xf - -C "$base"
+git show 48b5d83a:benchmarks/preprocessing.cpp > "$base/pre.cpp"
+g++ -std=gnu++20 -O2 -I"$base" "$base/pre.cpp" -o "$base/old"
+g++ -std=gnu++20 -O2 -I. benchmarks/preprocessing.cpp -o "$base/new"
+for mode in sa lce dst lca
 do
-    /tmp/pre "$mode"
+    for run in 1 2 3 4 5
+    do
+        "$base/old" "$mode"
+        "$base/new" "$mode"
+    done
 done
 ```
 
@@ -416,8 +425,8 @@ the result for a checksum after construction.
 | `lce` | Linear RMQ and SA-IS | 26.96 | 5.15 | 27.14 |
 | `dst` | Earlier disjoint sparse table | 9.58 | 2.81 | 59.36 |
 | `dst` | Compact disjoint sparse table | 7.18 | 2.53 | 55.36 |
-| `lca` | SparseTableLca | 140.92 | 10.65 | 233.98 |
-| `linear` | LinearLca | 98.77 | 10.66 | 99.56 |
+| `lca` | Earlier Euler tour with a sparse table | 143.89 | 11.44 | 234.70 |
+| `lca` | `Lca` with linear RMQ | 98.84 | 14.03 | 99.42 |
 
 ### Documentation builds
 

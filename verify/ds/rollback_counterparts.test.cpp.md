@@ -593,35 +593,38 @@ data:
     \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <class T>\nstruct RollbackDeque\
     \ {\n   private:\n    enum class Kind { push_front, push_back, pop_front, pop_back,\
     \ clear };\n    struct Entry {\n        Kind kind;\n        std::optional<T> value;\n\
-    \        std::deque<T> values;\n    };\n\n    std::deque<T> _values;\n    std::vector<Entry>\
-    \ _history;\n    std::vector<std::size_t> _checkpoints;\n    std::size_t _stored_values\
-    \ = 0;\n\n    void record_push(Kind kind) {\n        if (!_checkpoints.empty())\
-    \ _history.push_back(Entry{kind, std::nullopt, {}});\n        ++_stored_values;\n\
-    \    }\n\n   public:\n    RollbackDeque() = default;\n\n    int size() const {\
-    \ return int(_values.size()); }\n    bool empty() const { return _values.empty();\
-    \ }\n    std::size_t node_count() const { return _stored_values; }\n\n    const\
-    \ T& front() const {\n        assert(!empty());\n        return _values.front();\n\
-    \    }\n\n    const T& back() const {\n        assert(!empty());\n        return\
-    \ _values.back();\n    }\n\n    void push_front(T value) {\n        record_push(Kind::push_front);\n\
-    \        _values.push_front(std::move(value));\n    }\n\n    template <class...\
-    \ Args>\n    void emplace_front(Args&&... args) {\n        record_push(Kind::push_front);\n\
-    \        _values.emplace_front(std::forward<Args>(args)...);\n    }\n\n    void\
-    \ push_back(T value) {\n        record_push(Kind::push_back);\n        _values.push_back(std::move(value));\n\
-    \    }\n\n    template <class... Args>\n    void emplace_back(Args&&... args)\
-    \ {\n        record_push(Kind::push_back);\n        _values.emplace_back(std::forward<Args>(args)...);\n\
-    \    }\n\n    void pop_front() {\n        assert(!empty());\n        if (_checkpoints.empty())\
+    \    };\n\n    std::deque<T> _values;\n    // Only clear needs to retain a whole\
+    \ deque. Restore them in LIFO order.\n    std::deque<std::deque<T>> _cleared;\n\
+    \    std::vector<Entry> _history;\n    std::vector<std::size_t> _checkpoints;\n\
+    \    std::size_t _stored_values = 0;\n\n    void record_push(Kind kind) {\n  \
+    \      if (!_checkpoints.empty()) _history.push_back(Entry{kind, std::nullopt});\n\
+    \        ++_stored_values;\n    }\n\n   public:\n    RollbackDeque() = default;\n\
+    \n    int size() const { return int(_values.size()); }\n    bool empty() const\
+    \ { return _values.empty(); }\n    std::size_t node_count() const { return _stored_values;\
+    \ }\n\n    const T& operator[](int i) const {\n        assert(0 <= i && i < size());\n\
+    \        return _values[i];\n    }\n\n    const T& front() const {\n        assert(!empty());\n\
+    \        return _values.front();\n    }\n\n    const T& back() const {\n     \
+    \   assert(!empty());\n        return _values.back();\n    }\n\n    void push_front(T\
+    \ value) {\n        record_push(Kind::push_front);\n        _values.push_front(std::move(value));\n\
+    \    }\n\n    template <class... Args>\n    void emplace_front(Args&&... args)\
+    \ {\n        record_push(Kind::push_front);\n        _values.emplace_front(std::forward<Args>(args)...);\n\
+    \    }\n\n    void push_back(T value) {\n        record_push(Kind::push_back);\n\
+    \        _values.push_back(std::move(value));\n    }\n\n    template <class...\
+    \ Args>\n    void emplace_back(Args&&... args) {\n        record_push(Kind::push_back);\n\
+    \        _values.emplace_back(std::forward<Args>(args)...);\n    }\n\n    void\
+    \ pop_front() {\n        assert(!empty());\n        if (_checkpoints.empty())\
     \ {\n            _values.pop_front();\n            --_stored_values;\n       \
-    \ } else {\n            Entry entry{Kind::pop_front, std::nullopt, {}};\n    \
-    \        entry.value.emplace(std::move(_values.front()));\n            _values.pop_front();\n\
+    \ } else {\n            Entry entry{Kind::pop_front, std::nullopt};\n        \
+    \    entry.value.emplace(std::move(_values.front()));\n            _values.pop_front();\n\
     \            _history.push_back(std::move(entry));\n        }\n    }\n\n    void\
     \ pop_back() {\n        assert(!empty());\n        if (_checkpoints.empty()) {\n\
     \            _values.pop_back();\n            --_stored_values;\n        } else\
-    \ {\n            Entry entry{Kind::pop_back, std::nullopt, {}};\n            entry.value.emplace(std::move(_values.back()));\n\
+    \ {\n            Entry entry{Kind::pop_back, std::nullopt};\n            entry.value.emplace(std::move(_values.back()));\n\
     \            _values.pop_back();\n            _history.push_back(std::move(entry));\n\
     \        }\n    }\n\n    void clear() {\n        if (_checkpoints.empty()) {\n\
     \            _stored_values -= _values.size();\n            _values.clear();\n\
-    \        } else {\n            Entry entry{Kind::clear, std::nullopt, {}};\n \
-    \           entry.values = std::move(_values);\n            _values.clear();\n\
+    \        } else {\n            Entry entry{Kind::clear, std::nullopt};\n     \
+    \       _cleared.emplace_back();\n            _cleared.back().swap(_values);\n\
     \            _history.push_back(std::move(entry));\n        }\n    }\n\n    int\
     \ snapshot() {\n        _checkpoints.push_back(_history.size());\n        return\
     \ int(_checkpoints.size());\n    }\n    int snapshot_count() const { return int(_checkpoints.size());\
@@ -633,16 +636,14 @@ data:
     \ {\n            _values.pop_back();\n            --_stored_values;\n        }\
     \ else if (entry.kind == Kind::pop_front) {\n            _values.push_front(std::move(*entry.value));\n\
     \        } else if (entry.kind == Kind::pop_back) {\n            _values.push_back(std::move(*entry.value));\n\
-    \        } else {\n            _values = std::move(entry.values);\n        }\n\
-    \    }\n\n   public:\n    void rollback(int state) {\n        assert(1 <= state\
-    \ && state <= snapshot_count());\n        while (_history.size() > _checkpoints[state\
+    \        } else {\n            _values.swap(_cleared.back());\n            _cleared.pop_back();\n\
+    \        }\n    }\n\n   public:\n    void rollback(int state) {\n        assert(1\
+    \ <= state && state <= snapshot_count());\n        while (_history.size() > _checkpoints[state\
     \ - 1]) restore_one();\n        _checkpoints.resize(state);\n    }\n\n    void\
-    \ clear_history() {\n        for (const Entry& entry : _history) {\n         \
-    \   if (entry.value) --_stored_values;\n            _stored_values -= entry.values.size();\n\
-    \        }\n        _history.clear();\n        _checkpoints.clear();\n    }\n\n\
-    \    void release() {\n        _values.clear();\n        _history.clear();\n \
-    \       _checkpoints.clear();\n        _stored_values = 0;\n    }\n};\n\n}  //\
-    \ namespace ds\n}  // namespace m1une\n\n\n#line 1 \"ds/dsu/rollback_potentialized_dsu.hpp\"\
+    \ clear_history() {\n        _cleared.clear();\n        _history.clear();\n  \
+    \      _checkpoints.clear();\n        _stored_values = _values.size();\n    }\n\
+    \n    void release() {\n        _values.clear();\n        clear_history();\n \
+    \   }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 1 \"ds/dsu/rollback_potentialized_dsu.hpp\"\
     \n\n\n\n#include <algorithm>\n#line 6 \"ds/dsu/rollback_potentialized_dsu.hpp\"\
     \n#include <concepts>\n#include <cstddef>\n#line 10 \"ds/dsu/rollback_potentialized_dsu.hpp\"\
     \n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#line 5 \"monoid/concept.hpp\"\n\nnamespace\
@@ -1663,44 +1664,43 @@ data:
     \n\n\n\n#line 9 \"ds/queue/rollback_queue.hpp\"\n\nnamespace m1une {\nnamespace\
     \ ds {\n\ntemplate <class T>\nstruct RollbackQueue {\n   private:\n    enum class\
     \ Kind { push, pop, clear };\n    struct Entry {\n        Kind kind;\n       \
-    \ std::optional<T> value;\n        std::deque<T> values;\n    };\n\n    std::deque<T>\
-    \ _values;\n    std::vector<Entry> _history;\n    std::vector<std::size_t> _checkpoints;\n\
+    \ std::optional<T> value;\n    };\n\n    std::deque<T> _values;\n    // Only clear\
+    \ needs to retain a whole deque. Restore them in LIFO order.\n    std::deque<std::deque<T>>\
+    \ _cleared;\n    std::vector<Entry> _history;\n    std::vector<std::size_t> _checkpoints;\n\
     \    std::size_t _stored_values = 0;\n\n   public:\n    RollbackQueue() = default;\n\
     \n    int size() const { return int(_values.size()); }\n    bool empty() const\
     \ { return _values.empty(); }\n    std::size_t node_count() const { return _stored_values;\
     \ }\n\n    const T& front() const {\n        assert(!empty());\n        return\
     \ _values.front();\n    }\n\n    const T& back() const {\n        assert(!empty());\n\
     \        return _values.back();\n    }\n\n    void push(T value) {\n        if\
-    \ (!_checkpoints.empty()) _history.push_back(Entry{Kind::push, std::nullopt, {}});\n\
+    \ (!_checkpoints.empty()) _history.push_back(Entry{Kind::push, std::nullopt});\n\
     \        _values.push_back(std::move(value));\n        ++_stored_values;\n   \
     \ }\n\n    void push_back(T value) { push(std::move(value)); }\n\n    void pop()\
     \ {\n        assert(!empty());\n        if (_checkpoints.empty()) {\n        \
     \    _values.pop_front();\n            --_stored_values;\n        } else {\n \
-    \           Entry entry{Kind::pop, std::nullopt, {}};\n            entry.value.emplace(std::move(_values.front()));\n\
+    \           Entry entry{Kind::pop, std::nullopt};\n            entry.value.emplace(std::move(_values.front()));\n\
     \            _values.pop_front();\n            _history.push_back(std::move(entry));\n\
     \        }\n    }\n\n    void pop_front() { pop(); }\n\n    void clear() {\n \
     \       if (_checkpoints.empty()) {\n            _stored_values -= _values.size();\n\
     \            _values.clear();\n        } else {\n            Entry entry{Kind::clear,\
-    \ std::nullopt, {}};\n            entry.values = std::move(_values);\n       \
-    \     _values.clear();\n            _history.push_back(std::move(entry));\n  \
-    \      }\n    }\n\n    int snapshot() {\n        _checkpoints.push_back(_history.size());\n\
-    \        return int(_checkpoints.size());\n    }\n    int snapshot_count() const\
-    \ { return int(_checkpoints.size()); }\n\n    void reserve_snapshots(int count)\
-    \ {\n        assert(0 <= count);\n        _checkpoints.reserve(count);\n    }\n\
-    \n   private:\n    void restore_one() {\n        Entry entry = std::move(_history.back());\n\
-    \        _history.pop_back();\n        if (entry.kind == Kind::push) {\n     \
-    \       _values.pop_back();\n            --_stored_values;\n        } else if\
-    \ (entry.kind == Kind::pop) {\n            _values.push_front(std::move(*entry.value));\n\
-    \        } else {\n            _values = std::move(entry.values);\n        }\n\
-    \    }\n\n   public:\n    void rollback(int state) {\n        assert(1 <= state\
-    \ && state <= snapshot_count());\n        while (_history.size() > _checkpoints[state\
+    \ std::nullopt};\n            _cleared.emplace_back();\n            _cleared.back().swap(_values);\n\
+    \            _history.push_back(std::move(entry));\n        }\n    }\n\n    int\
+    \ snapshot() {\n        _checkpoints.push_back(_history.size());\n        return\
+    \ int(_checkpoints.size());\n    }\n    int snapshot_count() const { return int(_checkpoints.size());\
+    \ }\n\n    void reserve_snapshots(int count) {\n        assert(0 <= count);\n\
+    \        _checkpoints.reserve(count);\n    }\n\n   private:\n    void restore_one()\
+    \ {\n        Entry entry = std::move(_history.back());\n        _history.pop_back();\n\
+    \        if (entry.kind == Kind::push) {\n            _values.pop_back();\n  \
+    \          --_stored_values;\n        } else if (entry.kind == Kind::pop) {\n\
+    \            _values.push_front(std::move(*entry.value));\n        } else {\n\
+    \            _values.swap(_cleared.back());\n            _cleared.pop_back();\n\
+    \        }\n    }\n\n   public:\n    void rollback(int state) {\n        assert(1\
+    \ <= state && state <= snapshot_count());\n        while (_history.size() > _checkpoints[state\
     \ - 1]) restore_one();\n        _checkpoints.resize(state);\n    }\n\n    void\
-    \ clear_history() {\n        for (const Entry& entry : _history) {\n         \
-    \   if (entry.value) --_stored_values;\n            _stored_values -= entry.values.size();\n\
-    \        }\n        _history.clear();\n        _checkpoints.clear();\n    }\n\n\
-    \    void release() {\n        _values.clear();\n        _history.clear();\n \
-    \       _checkpoints.clear();\n        _stored_values = 0;\n    }\n};\n\n}  //\
-    \ namespace ds\n}  // namespace m1une\n\n\n#line 1 \"ds/segtree/rollback_dual_segtree.hpp\"\
+    \ clear_history() {\n        _cleared.clear();\n        _history.clear();\n  \
+    \      _checkpoints.clear();\n        _stored_values = _values.size();\n    }\n\
+    \n    void release() {\n        _values.clear();\n        clear_history();\n \
+    \   }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 1 \"ds/segtree/rollback_dual_segtree.hpp\"\
     \n\n\n\n#line 9 \"ds/segtree/rollback_dual_segtree.hpp\"\n\n#line 12 \"ds/segtree/rollback_dual_segtree.hpp\"\
     \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <m1une::monoid::IsMonoid Monoid>\n\
     struct RollbackDualSegtree {\n    using T = typename Monoid::value_type;\n\n \
@@ -2697,8 +2697,8 @@ data:
     \        _checkpoints.clear();\n    }\n\n    void release() {\n        _values.clear();\n\
     \        _history.clear();\n        _checkpoints.clear();\n        _stored_values\
     \ = 0;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 20 \"\
-    verify/ds/rollback_counterparts.test.cpp\"\n\n#line 23 \"verify/ds/rollback_counterparts.test.cpp\"\
-    \n#include <iostream>\n#include <random>\n#line 26 \"verify/ds/rollback_counterparts.test.cpp\"\
+    verify/ds/rollback_counterparts.test.cpp\"\n\n#line 24 \"verify/ds/rollback_counterparts.test.cpp\"\
+    \n#include <iostream>\n#include <random>\n#line 27 \"verify/ds/rollback_counterparts.test.cpp\"\
     \n\n#line 1 \"acted_monoid/range_add_range_sum.hpp\"\n\n\n\nnamespace m1une {\n\
     namespace acted_monoid {\n\ntemplate <typename T>\nstruct RangeAddRangeSumNode\
     \ {\n    T sum;\n    long long size;\n};\n\ntemplate <typename T>\nstruct RangeAddRangeSum\
@@ -2853,7 +2853,7 @@ data:
     \ {\n        return T(0);\n    }\n\n    // Returns the sum of a and b.\n    static\
     \ constexpr T op(const T& a, const T& b) {\n        return a + b;\n    }\n\n \
     \   static constexpr T inv(const T& x) {\n        return -x;\n    }\n};\n\n} \
-    \ // namespace monoid\n}  // namespace m1une\n\n\n#line 31 \"verify/ds/rollback_counterparts.test.cpp\"\
+    \ // namespace monoid\n}  // namespace m1une\n\n\n#line 32 \"verify/ds/rollback_counterparts.test.cpp\"\
     \n\nnamespace {\n\nusing Add = m1une::monoid::Add<long long>;\nusing RangeAddSum\
     \ = m1une::acted_monoid::RangeAddRangeSum<long long>;\n\nvoid assert_lazy_array(\n\
     \    m1une::ds::RollbackDynamicLazyMonoidArray<RangeAddSum>& array,\n    const\
@@ -2861,6 +2861,38 @@ data:
     \ values = array.to_vector();\n    assert(values.size() == expected.size());\n\
     \    for (int index = 0; index < int(values.size()); ++index) {\n        assert(values[index].sum\
     \ == expected[index]);\n        assert(values[index].size == 1);\n    }\n}\n\n\
+    template <class Container>\nvoid test_snapshots() {\n    Container actual;\n \
+    \   std::deque<int> values;\n    std::size_t stored = 0;\n    std::vector<std::pair<std::deque<int>,\
+    \ std::size_t>> history;\n    std::mt19937 rng(643);\n    for (int step = 0; step\
+    \ < 100000; step++) {\n        const int op = rng() % 32;\n        if (op < 12)\
+    \ {\n            if constexpr (requires { actual.push_front(step); }) {\n    \
+    \            if (op < 6) {\n                    actual.push_front(step);\n   \
+    \                 values.push_front(step);\n                } else {\n       \
+    \             actual.push_back(step);\n                    values.push_back(step);\n\
+    \                }\n            } else {\n                actual.push_back(step);\n\
+    \                values.push_back(step);\n            }\n            stored++;\n\
+    \        } else if (op < 20) {\n            if (values.empty()) continue;\n  \
+    \          if (history.empty()) stored--;\n            if constexpr (requires\
+    \ { actual.pop_back(); }) {\n                if (op < 16) {\n                \
+    \    actual.pop_back();\n                    values.pop_back();\n            \
+    \    } else {\n                    actual.pop_front();\n                    values.pop_front();\n\
+    \                }\n            } else {\n                actual.pop_front();\n\
+    \                values.pop_front();\n            }\n        } else if (op < 24)\
+    \ {\n            history.emplace_back(values, stored);\n            actual.snapshot();\n\
+    \        } else if (op < 27 && !history.empty()) {\n            int state = 1\
+    \ + rng() % history.size();\n            actual.rollback(state);\n           \
+    \ history.resize(state);\n            values = history.back().first;\n       \
+    \     stored = history.back().second;\n        } else if (op < 30) {\n       \
+    \     actual.clear();\n            values.clear();\n            if (history.empty())\
+    \ stored = 0;\n        } else {\n            if (op == 30) {\n               \
+    \ actual.clear_history();\n            } else {\n                actual.release();\n\
+    \                values.clear();\n            }\n            history.clear();\n\
+    \            stored = values.size();\n        }\n        assert(actual.node_count()\
+    \ == stored && actual.size() == int(values.size()));\n        assert(actual.snapshot_count()\
+    \ == int(history.size()));\n        if (!values.empty()) {\n            assert(actual.front()\
+    \ == values.front() && actual.back() == values.back());\n            if constexpr\
+    \ (requires { actual[0]; }) {\n                for (int i = 0; i < actual.size();\
+    \ i++) assert(actual[i] == values[i]);\n            }\n        }\n    }\n}\n\n\
     void test_sequence_containers() {\n    m1une::ds::RollbackStack<int> stack;\n\
     \    stack.push(1);\n    int outer = stack.snapshot();\n    stack.emplace(2);\n\
     \    int inner = stack.snapshot();\n    stack.push(3);\n    stack.rollback(inner);\n\
@@ -3051,11 +3083,11 @@ data:
     \ flags;\n    flags.push(true);\n    int state = flags.snapshot();\n    flags.pop();\n\
     \    flags.emplace(false);\n    assert(!flags.top());\n    flags.rollback(state);\n\
     \    assert(flags.top());\n    static_assert(std::is_same_v<decltype(m1une::ds::RollbackStack<int>().top()),\
-    \ const int&>);\n    test_sequence_containers();\n    test_ordered_containers();\n\
-    \    test_dynamic_arrays();\n    randomized_lazy_array_test();\n    test_segment_trees();\n\
-    \    randomized_segment_tree_test();\n    test_potentialized_dsu();\n\n    long\
-    \ long first, second;\n    std::cin >> first >> second;\n    std::cout << first\
-    \ + second << '\\n';\n}\n"
+    \ const int&>);\n    test_snapshots<m1une::ds::RollbackQueue<int>>();\n    test_snapshots<m1une::ds::RollbackDeque<int>>();\n\
+    \    test_sequence_containers();\n    test_ordered_containers();\n    test_dynamic_arrays();\n\
+    \    randomized_lazy_array_test();\n    test_segment_trees();\n    randomized_segment_tree_test();\n\
+    \    test_potentialized_dsu();\n\n    long long first, second;\n    std::cin >>\
+    \ first >> second;\n    std::cout << first + second << '\\n';\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <type_traits>\n\
     #include \"../../ds/bst/rollback_ordered_multiset.hpp\"\n#include \"../../ds/bst/rollback_ordered_set.hpp\"\
     \n#include \"../../ds/deque/rollback_deque.hpp\"\n#include \"../../ds/dsu/rollback_potentialized_dsu.hpp\"\
@@ -3066,9 +3098,9 @@ data:
     ../../ds/segtree/rollback_dynamic_lazy_segtree.hpp\"\n#include \"../../ds/segtree/rollback_dynamic_segtree.hpp\"\
     \n#include \"../../ds/segtree/rollback_lazy_segtree.hpp\"\n#include \"../../ds/segtree/rollback_segtree.hpp\"\
     \n#include \"../../ds/segtree/rollback_segtree_beats.hpp\"\n#include \"../../ds/stack/rollback_stack.hpp\"\
-    \n\n#include <algorithm>\n#include <cassert>\n#include <iostream>\n#include <random>\n\
-    #include <vector>\n\n#include \"../../acted_monoid/range_add_range_sum.hpp\"\n\
-    #include \"../../acted_monoid/range_ap_add_range_sum.hpp\"\n#include \"../../beats_acted_monoid/range_chmin_chmax_add_range_sum.hpp\"\
+    \n\n#include <algorithm>\n#include <cassert>\n#include <deque>\n#include <iostream>\n\
+    #include <random>\n#include <vector>\n\n#include \"../../acted_monoid/range_add_range_sum.hpp\"\
+    \n#include \"../../acted_monoid/range_ap_add_range_sum.hpp\"\n#include \"../../beats_acted_monoid/range_chmin_chmax_add_range_sum.hpp\"\
     \n#include \"../../monoid/add.hpp\"\n\nnamespace {\n\nusing Add = m1une::monoid::Add<long\
     \ long>;\nusing RangeAddSum = m1une::acted_monoid::RangeAddRangeSum<long long>;\n\
     \nvoid assert_lazy_array(\n    m1une::ds::RollbackDynamicLazyMonoidArray<RangeAddSum>&\
@@ -3076,6 +3108,38 @@ data:
     \ values = array.to_vector();\n    assert(values.size() == expected.size());\n\
     \    for (int index = 0; index < int(values.size()); ++index) {\n        assert(values[index].sum\
     \ == expected[index]);\n        assert(values[index].size == 1);\n    }\n}\n\n\
+    template <class Container>\nvoid test_snapshots() {\n    Container actual;\n \
+    \   std::deque<int> values;\n    std::size_t stored = 0;\n    std::vector<std::pair<std::deque<int>,\
+    \ std::size_t>> history;\n    std::mt19937 rng(643);\n    for (int step = 0; step\
+    \ < 100000; step++) {\n        const int op = rng() % 32;\n        if (op < 12)\
+    \ {\n            if constexpr (requires { actual.push_front(step); }) {\n    \
+    \            if (op < 6) {\n                    actual.push_front(step);\n   \
+    \                 values.push_front(step);\n                } else {\n       \
+    \             actual.push_back(step);\n                    values.push_back(step);\n\
+    \                }\n            } else {\n                actual.push_back(step);\n\
+    \                values.push_back(step);\n            }\n            stored++;\n\
+    \        } else if (op < 20) {\n            if (values.empty()) continue;\n  \
+    \          if (history.empty()) stored--;\n            if constexpr (requires\
+    \ { actual.pop_back(); }) {\n                if (op < 16) {\n                \
+    \    actual.pop_back();\n                    values.pop_back();\n            \
+    \    } else {\n                    actual.pop_front();\n                    values.pop_front();\n\
+    \                }\n            } else {\n                actual.pop_front();\n\
+    \                values.pop_front();\n            }\n        } else if (op < 24)\
+    \ {\n            history.emplace_back(values, stored);\n            actual.snapshot();\n\
+    \        } else if (op < 27 && !history.empty()) {\n            int state = 1\
+    \ + rng() % history.size();\n            actual.rollback(state);\n           \
+    \ history.resize(state);\n            values = history.back().first;\n       \
+    \     stored = history.back().second;\n        } else if (op < 30) {\n       \
+    \     actual.clear();\n            values.clear();\n            if (history.empty())\
+    \ stored = 0;\n        } else {\n            if (op == 30) {\n               \
+    \ actual.clear_history();\n            } else {\n                actual.release();\n\
+    \                values.clear();\n            }\n            history.clear();\n\
+    \            stored = values.size();\n        }\n        assert(actual.node_count()\
+    \ == stored && actual.size() == int(values.size()));\n        assert(actual.snapshot_count()\
+    \ == int(history.size()));\n        if (!values.empty()) {\n            assert(actual.front()\
+    \ == values.front() && actual.back() == values.back());\n            if constexpr\
+    \ (requires { actual[0]; }) {\n                for (int i = 0; i < actual.size();\
+    \ i++) assert(actual[i] == values[i]);\n            }\n        }\n    }\n}\n\n\
     void test_sequence_containers() {\n    m1une::ds::RollbackStack<int> stack;\n\
     \    stack.push(1);\n    int outer = stack.snapshot();\n    stack.emplace(2);\n\
     \    int inner = stack.snapshot();\n    stack.push(3);\n    stack.rollback(inner);\n\
@@ -3266,11 +3330,11 @@ data:
     \ flags;\n    flags.push(true);\n    int state = flags.snapshot();\n    flags.pop();\n\
     \    flags.emplace(false);\n    assert(!flags.top());\n    flags.rollback(state);\n\
     \    assert(flags.top());\n    static_assert(std::is_same_v<decltype(m1une::ds::RollbackStack<int>().top()),\
-    \ const int&>);\n    test_sequence_containers();\n    test_ordered_containers();\n\
-    \    test_dynamic_arrays();\n    randomized_lazy_array_test();\n    test_segment_trees();\n\
-    \    randomized_segment_tree_test();\n    test_potentialized_dsu();\n\n    long\
-    \ long first, second;\n    std::cin >> first >> second;\n    std::cout << first\
-    \ + second << '\\n';\n}\n"
+    \ const int&>);\n    test_snapshots<m1une::ds::RollbackQueue<int>>();\n    test_snapshots<m1une::ds::RollbackDeque<int>>();\n\
+    \    test_sequence_containers();\n    test_ordered_containers();\n    test_dynamic_arrays();\n\
+    \    randomized_lazy_array_test();\n    test_segment_trees();\n    randomized_segment_tree_test();\n\
+    \    test_potentialized_dsu();\n\n    long long first, second;\n    std::cin >>\
+    \ first >> second;\n    std::cout << first + second << '\\n';\n}\n"
   dependsOn:
   - ds/bst/rollback_ordered_multiset.hpp
   - ds/bst/ordered_multiset.hpp
@@ -3312,7 +3376,7 @@ data:
   isVerificationFile: true
   path: verify/ds/rollback_counterparts.test.cpp
   requiredBy: []
-  timestamp: '2026-12-22 21:39:17+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/rollback_counterparts.test.cpp

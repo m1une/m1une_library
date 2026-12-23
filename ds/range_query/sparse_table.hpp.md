@@ -8,43 +8,10 @@ data:
   - icon: ':warning:'
     path: benchmarks/library.cpp
     title: benchmarks/library.cpp
-  - icon: ':warning:'
-    path: benchmarks/preprocessing.cpp
-    title: benchmarks/preprocessing.cpp
-  - icon: ':heavy_check_mark:'
-    path: graph/all.hpp
-    title: Graph All
-  - icon: ':heavy_check_mark:'
-    path: graph/tree/all.hpp
-    title: Tree All
-  - icon: ':heavy_check_mark:'
-    path: graph/tree/sparse_table_lca.hpp
-    title: Sparse Table LCA
-  - icon: ':heavy_check_mark:'
-    path: graph/tree/tree.hpp
-    title: Tree
-  - icon: ':heavy_check_mark:'
-    path: graph/tree/virtual_tree.hpp
-    title: Virtual Tree
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/sparse_table.test.cpp
     title: verify/ds/range_query/sparse_table.test.cpp
-  - icon: ':heavy_check_mark:'
-    path: verify/graph/graph_algorithms.test.cpp
-    title: verify/graph/graph_algorithms.test.cpp
-  - icon: ':heavy_check_mark:'
-    path: verify/graph/library_checker_lowest_common_ancestor.test.cpp
-    title: verify/graph/library_checker_lowest_common_ancestor.test.cpp
-  - icon: ':heavy_check_mark:'
-    path: verify/graph/range_edge_graph.test.cpp
-    title: verify/graph/range_edge_graph.test.cpp
-  - icon: ':heavy_check_mark:'
-    path: verify/graph/tree/linear_lca.test.cpp
-    title: verify/graph/tree/linear_lca.test.cpp
-  - icon: ':heavy_check_mark:'
-    path: verify/graph/tree/tree_algorithms.test.cpp
-    title: verify/graph/tree/tree_algorithms.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -100,8 +67,9 @@ data:
     \ if constexpr (requires(U x, int idx) { Monoid::make(x, idx); }) {\n        \
     \        leaves.push_back(Monoid::make(v[i], i));\n            } else {\n    \
     \            leaves.emplace_back(v[i]);\n            }\n        }\n        build(std::move(leaves));\n\
-    \    }\n\n    // Returns the product (result of the monoid operation) in the range\
-    \ [l, r) in O(1) time.\n    // Requires the monoid operation to be idempotent.\n\
+    \    }\n\n    const std::vector<std::vector<T>>& table() const {\n        return\
+    \ _st;\n    }\n\n    // Returns the product (result of the monoid operation) in\
+    \ the range [l, r) in O(1) time.\n    // Requires the monoid operation to be idempotent.\n\
     \    T prod(int l, int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n\
     \        if (l == r) return Monoid::id();\n\n        // Calculate the largest\
     \ power of 2 less than or equal to the interval length\n        int k = std::bit_width((unsigned\
@@ -140,7 +108,8 @@ data:
     \            } else if constexpr (requires(U x, int idx) { Monoid::make(x, idx);\
     \ }) {\n                leaves.push_back(Monoid::make(v[i], i));\n           \
     \ } else {\n                leaves.emplace_back(v[i]);\n            }\n      \
-    \  }\n        build(std::move(leaves));\n    }\n\n    // Returns the product (result\
+    \  }\n        build(std::move(leaves));\n    }\n\n    const std::vector<std::vector<T>>&\
+    \ table() const {\n        return _st;\n    }\n\n    // Returns the product (result\
     \ of the monoid operation) in the range [l, r) in O(1) time.\n    // Requires\
     \ the monoid operation to be idempotent.\n    T prod(int l, int r) const {\n \
     \       assert(0 <= l && l <= r && r <= _n);\n        if (l == r) return Monoid::id();\n\
@@ -153,22 +122,11 @@ data:
   isVerificationFile: false
   path: ds/range_query/sparse_table.hpp
   requiredBy:
-  - benchmarks/preprocessing.cpp
   - benchmarks/library.cpp
-  - graph/tree/tree.hpp
-  - graph/tree/all.hpp
-  - graph/tree/sparse_table_lca.hpp
-  - graph/tree/virtual_tree.hpp
-  - graph/all.hpp
-  timestamp: '2026-12-22 20:41:11+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/range_query/sparse_table.test.cpp
-  - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/library_checker_lowest_common_ancestor.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/tree/linear_lca.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
 documentation_of: ds/range_query/sparse_table.hpp
 layout: document
 title: Sparse Table
@@ -210,6 +168,7 @@ returns the leftmost minimum position and uses $O(N)$ space.
 | `explicit SparseTable(const std::vector<T>& v)` | Builds from `v`. | $O(N \log N)$ |
 | `explicit SparseTable(std::vector<T>&& v)` | Builds from moved values. | $O(N \log N)$ |
 | `template <typename U> explicit SparseTable(const std::vector<U>& v)` | Converts leaves using `Monoid::make(value)`, then `make(value, index)`, then conversion to `T`, in that priority order. | $O(N \log N)$ |
+| `const std::vector<std::vector<T>>& table() const` | Borrows the precomputed rows. Entry `[k][i]` stores the product on $[i,i+2^k)$. | $O(1)$ |
 | `T prod(int l, int r) const` | Returns the monoid product over `[l, r)`. | $O(1)$ |
 
 ## Example

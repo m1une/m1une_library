@@ -35,9 +35,11 @@ data:
     \n\n#line 11 \"ds/dynamic_tree/lazy_path_link_cut_tree.hpp\"\n\nnamespace m1une\
     \ {\nnamespace ds {\n\ntemplate <m1une::acted_monoid::IsActedMonoid ActedMonoid>\n\
     struct LazyPathLinkCutTree {\n    using T = typename ActedMonoid::value_type;\n\
-    \    using F = typename ActedMonoid::operator_type;\n\n   private:\n    struct\
-    \ Node {\n        int left = -1;\n        int right = -1;\n        int parent\
-    \ = -1;\n        bool rev = false;\n        int size = 1;\n        T value = ActedMonoid::id();\n\
+    \    using F = typename ActedMonoid::operator_type;\n    static_assert(!requires(F\
+    \ f) { ActedMonoid::op_shift(f, 0LL); },\n                  \"LazyPathLinkCutTree\
+    \ requires position-independent actions\");\n\n   private:\n    struct Node {\n\
+    \        int left = -1;\n        int right = -1;\n        int parent = -1;\n \
+    \       bool rev = false;\n        int size = 1;\n        T value = ActedMonoid::id();\n\
     \        T prod = ActedMonoid::id();\n        T rev_prod = ActedMonoid::id();\n\
     \        F lazy = ActedMonoid::op_id();\n    };\n\n    struct EdgeInfo {\n   \
     \     int u = -1;\n        int v = -1;\n        int node = -1;\n        bool alive\
@@ -215,9 +217,11 @@ data:
     \ <utility>\n#include <vector>\n\n#include \"../../acted_monoid/concept.hpp\"\n\
     \nnamespace m1une {\nnamespace ds {\n\ntemplate <m1une::acted_monoid::IsActedMonoid\
     \ ActedMonoid>\nstruct LazyPathLinkCutTree {\n    using T = typename ActedMonoid::value_type;\n\
-    \    using F = typename ActedMonoid::operator_type;\n\n   private:\n    struct\
-    \ Node {\n        int left = -1;\n        int right = -1;\n        int parent\
-    \ = -1;\n        bool rev = false;\n        int size = 1;\n        T value = ActedMonoid::id();\n\
+    \    using F = typename ActedMonoid::operator_type;\n    static_assert(!requires(F\
+    \ f) { ActedMonoid::op_shift(f, 0LL); },\n                  \"LazyPathLinkCutTree\
+    \ requires position-independent actions\");\n\n   private:\n    struct Node {\n\
+    \        int left = -1;\n        int right = -1;\n        int parent = -1;\n \
+    \       bool rev = false;\n        int size = 1;\n        T value = ActedMonoid::id();\n\
     \        T prod = ActedMonoid::id();\n        T rev_prod = ActedMonoid::id();\n\
     \        F lazy = ActedMonoid::op_id();\n    };\n\n    struct EdgeInfo {\n   \
     \     int u = -1;\n        int v = -1;\n        int node = -1;\n        bool alive\
@@ -395,7 +399,7 @@ data:
   isVerificationFile: false
   path: ds/dynamic_tree/lazy_path_link_cut_tree.hpp
   requiredBy: []
-  timestamp: '2026-06-21 04:34:53+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/dynamic_tree/lazy_path_link_cut_tree.test.cpp
@@ -446,8 +450,8 @@ mapping(f, op(a, b)) == op(mapping(f, a), mapping(f, b))
 ```
 
 The implementation does not support position-dependent lazy operators such as
-arithmetic-progression updates. There is no `op_shift` hook here, because a
-link-cut tree reverses preferred paths dynamically.
+arithmetic-progression updates. Preferred paths can reverse dynamically.
+Types providing `ActedMonoid::op_shift(f, 0LL)` are rejected at compile time.
 
 ## Construction
 

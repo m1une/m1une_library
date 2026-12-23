@@ -50,35 +50,38 @@ data:
     \ old_maximum + 1; i <= maximum; i++) {\n            _factorial[i] = _factorial[i\
     \ - 1] * Mint(i);\n        }\n        _inverse_factorial[maximum] = _factorial[maximum].inv();\n\
     \        for (int i = maximum; i > old_maximum; i--) {\n            _inverse_factorial[i\
-    \ - 1] = _inverse_factorial[i] * Mint(i);\n        }\n    }\n\n    Mint factorial(int\
-    \ n) const {\n        assert(0 <= n && n <= maximum());\n        return _factorial[n];\n\
-    \    }\n\n    Mint inverse_factorial(int n) const {\n        assert(0 <= n &&\
-    \ n <= maximum());\n        return _inverse_factorial[n];\n    }\n\n    Mint inverse(int\
-    \ n) const {\n        assert(1 <= n && n <= maximum());\n        return _factorial[n\
-    \ - 1] * _inverse_factorial[n];\n    }\n\n    Mint binom(int n, int k) const {\n\
+    \ - 1] = _inverse_factorial[i] * Mint(i);\n        }\n    }\n\n    const std::vector<Mint>&\
+    \ factorials() const {\n        return _factorial;\n    }\n\n    const std::vector<Mint>&\
+    \ inverse_factorials() const {\n        return _inverse_factorial;\n    }\n\n\
+    \    Mint factorial(int n) const {\n        assert(0 <= n && n <= maximum());\n\
+    \        return _factorial[n];\n    }\n\n    Mint inverse_factorial(int n) const\
+    \ {\n        assert(0 <= n && n <= maximum());\n        return _inverse_factorial[n];\n\
+    \    }\n\n    Mint inverse(int n) const {\n        assert(1 <= n && n <= maximum());\n\
+    \        return _factorial[n - 1] * _inverse_factorial[n];\n    }\n\n    Mint\
+    \ binom(int n, int k) const {\n        if (k < 0 || k > n) return Mint(0);\n \
+    \       assert(n <= maximum());\n        return _factorial[n] * _inverse_factorial[k]\
+    \ * _inverse_factorial[n - k];\n    }\n\n    Mint perm(int n, int k) const {\n\
     \        if (k < 0 || k > n) return Mint(0);\n        assert(n <= maximum());\n\
-    \        return _factorial[n] * _inverse_factorial[k] * _inverse_factorial[n -\
-    \ k];\n    }\n\n    Mint perm(int n, int k) const {\n        if (k < 0 || k >\
-    \ n) return Mint(0);\n        assert(n <= maximum());\n        return _factorial[n]\
-    \ * _inverse_factorial[n - k];\n    }\n\n    Mint multiset(int types, int count)\
-    \ const {\n        if (types < 0 || count < 0) return Mint(0);\n        if (types\
-    \ == 0) return Mint(count == 0);\n        const long long total = static_cast<long\
-    \ long>(types) + count - 1;\n        assert(total <= maximum());\n        return\
-    \ binom(static_cast<int>(total), count);\n    }\n\n    Mint catalan(int n) const\
-    \ {\n        assert(n >= 0);\n        const long long doubled = 2LL * n;\n   \
-    \     assert(doubled <= maximum());\n        return binom(int(doubled), n) - binom(int(doubled),\
-    \ n + 1);\n    }\n};\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line\
-    \ 1 \"math/fps/convolution.hpp\"\n\n\n\n#include <algorithm>\n#include <array>\n\
-    #line 8 \"math/fps/convolution.hpp\"\n#include <cstring>\n#include <new>\n#line\
-    \ 11 \"math/fps/convolution.hpp\"\n#include <utility>\n#line 13 \"math/fps/convolution.hpp\"\
-    \n\n#if defined(__GNUC__) && !defined(__clang__) && \\\n    (defined(__x86_64__)\
-    \ || defined(__i386__)) && \\\n    !defined(M1UNE_FPS_DISABLE_X86_SIMD)\n#include\
-    \ <immintrin.h>\n#define M1UNE_FPS_HAS_X86_SIMD 1\n// Defer target selection until\
-    \ compilation. The documentation bundler uses\n// -fpreprocessed -dD, where a\
-    \ target pragma can inject extra macro lines.\n#pragma GCC push_options\n_Pragma(\"\
-    GCC target(\\\"avx2,bmi\\\")\")\n#endif\n\n#line 1 \"math/fps/internal/ntt998_faster.hpp\"\
-    \n\n\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\n#line 9 \"math/fps/internal/ntt998_faster.hpp\"\
-    \n\n#include <immintrin.h>\n\nnamespace m1une {\nnamespace fps {\nnamespace internal\
+    \        return _factorial[n] * _inverse_factorial[n - k];\n    }\n\n    Mint\
+    \ multiset(int types, int count) const {\n        if (types < 0 || count < 0)\
+    \ return Mint(0);\n        if (types == 0) return Mint(count == 0);\n        const\
+    \ long long total = static_cast<long long>(types) + count - 1;\n        assert(total\
+    \ <= maximum());\n        return binom(static_cast<int>(total), count);\n    }\n\
+    \n    Mint catalan(int n) const {\n        assert(n >= 0);\n        const long\
+    \ long doubled = 2LL * n;\n        assert(doubled <= maximum());\n        return\
+    \ binom(int(doubled), n) - binom(int(doubled), n + 1);\n    }\n};\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 1 \"math/fps/convolution.hpp\"\n\n\n\n\
+    #include <algorithm>\n#include <array>\n#line 8 \"math/fps/convolution.hpp\"\n\
+    #include <cstring>\n#include <new>\n#line 11 \"math/fps/convolution.hpp\"\n#include\
+    \ <utility>\n#line 13 \"math/fps/convolution.hpp\"\n\n#if defined(__GNUC__) &&\
+    \ !defined(__clang__) && \\\n    (defined(__x86_64__) || defined(__i386__)) &&\
+    \ \\\n    !defined(M1UNE_FPS_DISABLE_X86_SIMD)\n#include <immintrin.h>\n#define\
+    \ M1UNE_FPS_HAS_X86_SIMD 1\n// Defer target selection until compilation. The documentation\
+    \ bundler uses\n// -fpreprocessed -dD, where a target pragma can inject extra\
+    \ macro lines.\n#pragma GCC push_options\n_Pragma(\"GCC target(\\\"avx2,bmi\\\"\
+    )\")\n#endif\n\n#line 1 \"math/fps/internal/ntt998_faster.hpp\"\n\n\n\n#ifdef\
+    \ M1UNE_FPS_HAS_X86_SIMD\n\n#line 9 \"math/fps/internal/ntt998_faster.hpp\"\n\n\
+    #include <immintrin.h>\n\nnamespace m1une {\nnamespace fps {\nnamespace internal\
     \ {\nnamespace fast998_v2 {\n\n// Fixed-modulus AVX2 transform with an in-register\
     \ degree-8 residue product.\n\nusing u32=unsigned;\nusing u64=unsigned long long;\n\
     using idt=std::size_t;\nusing I256=__m256i;\ninline void store256(void*p,I256\
@@ -798,7 +801,7 @@ data:
   requiredBy:
   - math/fps/all.hpp
   - math/all.hpp
-  timestamp: '2026-12-20 17:36:51+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/fps/fps_algorithms.test.cpp

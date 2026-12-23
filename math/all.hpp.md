@@ -146,6 +146,9 @@ data:
     path: math/matrix/sparse_determinant.hpp
     title: Sparse Determinant
   - icon: ':heavy_check_mark:'
+    path: math/mod_of_linear.hpp
+    title: Mod of Linear
+  - icon: ':heavy_check_mark:'
     path: math/modint.hpp
     title: ModInt
   - icon: ':heavy_check_mark:'
@@ -1132,79 +1135,81 @@ data:
     \ old_maximum + 1; i <= maximum; i++) {\n            _factorial[i] = _factorial[i\
     \ - 1] * Mint(i);\n        }\n        _inverse_factorial[maximum] = _factorial[maximum].inv();\n\
     \        for (int i = maximum; i > old_maximum; i--) {\n            _inverse_factorial[i\
-    \ - 1] = _inverse_factorial[i] * Mint(i);\n        }\n    }\n\n    Mint factorial(int\
-    \ n) const {\n        assert(0 <= n && n <= maximum());\n        return _factorial[n];\n\
-    \    }\n\n    Mint inverse_factorial(int n) const {\n        assert(0 <= n &&\
-    \ n <= maximum());\n        return _inverse_factorial[n];\n    }\n\n    Mint inverse(int\
-    \ n) const {\n        assert(1 <= n && n <= maximum());\n        return _factorial[n\
-    \ - 1] * _inverse_factorial[n];\n    }\n\n    Mint binom(int n, int k) const {\n\
+    \ - 1] = _inverse_factorial[i] * Mint(i);\n        }\n    }\n\n    const std::vector<Mint>&\
+    \ factorials() const {\n        return _factorial;\n    }\n\n    const std::vector<Mint>&\
+    \ inverse_factorials() const {\n        return _inverse_factorial;\n    }\n\n\
+    \    Mint factorial(int n) const {\n        assert(0 <= n && n <= maximum());\n\
+    \        return _factorial[n];\n    }\n\n    Mint inverse_factorial(int n) const\
+    \ {\n        assert(0 <= n && n <= maximum());\n        return _inverse_factorial[n];\n\
+    \    }\n\n    Mint inverse(int n) const {\n        assert(1 <= n && n <= maximum());\n\
+    \        return _factorial[n - 1] * _inverse_factorial[n];\n    }\n\n    Mint\
+    \ binom(int n, int k) const {\n        if (k < 0 || k > n) return Mint(0);\n \
+    \       assert(n <= maximum());\n        return _factorial[n] * _inverse_factorial[k]\
+    \ * _inverse_factorial[n - k];\n    }\n\n    Mint perm(int n, int k) const {\n\
     \        if (k < 0 || k > n) return Mint(0);\n        assert(n <= maximum());\n\
-    \        return _factorial[n] * _inverse_factorial[k] * _inverse_factorial[n -\
-    \ k];\n    }\n\n    Mint perm(int n, int k) const {\n        if (k < 0 || k >\
-    \ n) return Mint(0);\n        assert(n <= maximum());\n        return _factorial[n]\
-    \ * _inverse_factorial[n - k];\n    }\n\n    Mint multiset(int types, int count)\
-    \ const {\n        if (types < 0 || count < 0) return Mint(0);\n        if (types\
-    \ == 0) return Mint(count == 0);\n        const long long total = static_cast<long\
-    \ long>(types) + count - 1;\n        assert(total <= maximum());\n        return\
-    \ binom(static_cast<int>(total), count);\n    }\n\n    Mint catalan(int n) const\
-    \ {\n        assert(n >= 0);\n        const long long doubled = 2LL * n;\n   \
-    \     assert(doubled <= maximum());\n        return binom(int(doubled), n) - binom(int(doubled),\
-    \ n + 1);\n    }\n};\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line\
-    \ 10 \"math/bernoulli.hpp\"\n\nnamespace m1une {\nnamespace math {\n\nnamespace\
-    \ bernoulli_detail {\n\ntemplate <class Mint>\nstd::vector<Mint> numbers(\n  \
-    \  int maximum,\n    const Combinatorics<Mint>& combinations\n) {\n    using Fps\
-    \ = fps::FormalPowerSeries<Mint>;\n    Fps denominator(maximum + 1);\n    for\
-    \ (int index = 0; index <= maximum; ++index) {\n        denominator[index] = combinations.inverse_factorial(index\
-    \ + 1);\n    }\n\n    Fps generating_function = denominator.inv(maximum + 1);\n\
-    \    std::vector<Mint> result(maximum + 1);\n    for (int index = 0; index <=\
-    \ maximum; ++index) {\n        result[index] =\n            generating_function[index]\
-    \ * combinations.factorial(index);\n    }\n    return result;\n}\n\ntemplate <class\
-    \ Mint>\nMint evaluate_polynomial(const std::vector<Mint>& coefficients, Mint\
-    \ x) {\n    Mint result = 0;\n    for (int index = int(coefficients.size()) -\
-    \ 1; index >= 0; --index) {\n        result = result * x + coefficients[index];\n\
-    \    }\n    return result;\n}\n\n}  // namespace bernoulli_detail\n\n// Uses x\
-    \ / (exp(x) - 1), so B_1 = -1/2.\ntemplate <class Mint>\nstd::vector<Mint> bernoulli_numbers(int\
-    \ maximum) {\n    assert(maximum >= 0);\n    assert(static_cast<uint64_t>(maximum)\
-    \ + 1 < Mint::mod());\n    Combinatorics<Mint> combinations(maximum + 1);\n  \
-    \  return bernoulli_detail::numbers(maximum, combinations);\n}\n\ntemplate <class\
-    \ Mint>\nclass Bernoulli {\n   public:\n    explicit Bernoulli(int maximum)\n\
-    \        : combinations_(checked_maximum(maximum) + 1),\n          numbers_(bernoulli_detail::numbers(maximum,\
-    \ combinations_)) {}\n\n    int maximum() const {\n        return int(numbers_.size())\
-    \ - 1;\n    }\n\n    const std::vector<Mint>& numbers() const {\n        return\
-    \ numbers_;\n    }\n\n    Mint number(int degree) const {\n        assert(0 <=\
-    \ degree && degree <= maximum());\n        return numbers_[degree];\n    }\n\n\
-    \    // Coefficients of B_degree(x), in increasing order of powers of x.\n   \
-    \ std::vector<Mint> polynomial_coefficients(int degree) const {\n        assert(0\
-    \ <= degree && degree <= maximum());\n        std::vector<Mint> result(degree\
-    \ + 1);\n        for (int power = 0; power <= degree; ++power) {\n           \
-    \ result[power] =\n                combinations_.binom(degree, power) *\n    \
-    \            numbers_[degree - power];\n        }\n        return result;\n  \
-    \  }\n\n    Mint polynomial(int degree, Mint x) const {\n        assert(0 <= degree\
-    \ && degree <= maximum());\n        std::vector<Mint> powers(degree + 1, Mint(1));\n\
-    \        for (int power = 0; power < degree; ++power) {\n            powers[power\
-    \ + 1] = powers[power] * x;\n        }\n\n        Mint result = 0;\n        for\
-    \ (int index = 0; index <= degree; ++index) {\n            result += combinations_.binom(degree,\
-    \ index) * numbers_[index] *\n                      powers[degree - index];\n\
-    \        }\n        return result;\n    }\n\n    // Returns sum_{i=0}^{n-1} i^degree,\
-    \ evaluated as a polynomial in n.\n    Mint power_sum(Mint n, int degree) const\
-    \ {\n        assert(0 <= degree && degree <= maximum());\n        std::vector<Mint>\
-    \ powers(degree + 2, Mint(1));\n        for (int power = 0; power <= degree; ++power)\
-    \ {\n            powers[power + 1] = powers[power] * n;\n        }\n\n       \
-    \ Mint result = 0;\n        for (int index = 0; index <= degree; ++index) {\n\
-    \            result += combinations_.binom(degree + 1, index) *\n            \
-    \          numbers_[index] * powers[degree + 1 - index];\n        }\n        return\
-    \ result * combinations_.inverse(degree + 1);\n    }\n\n    // Returns sum_{i=left}^{right-1}\
-    \ i^degree.\n    Mint power_sum(Mint left, Mint right, int degree) const {\n \
-    \       return power_sum(right, degree) - power_sum(left, degree);\n    }\n\n\
-    \    // Coefficients of sum_{i=0}^{n-1} i^degree as a polynomial in n.\n    std::vector<Mint>\
-    \ power_sum_polynomial(int degree) const {\n        assert(0 <= degree && degree\
-    \ <= maximum());\n        std::vector<Mint> result(degree + 2);\n        Mint\
-    \ inverse = combinations_.inverse(degree + 1);\n        for (int index = 0; index\
-    \ <= degree; ++index) {\n            result[degree + 1 - index] +=\n         \
-    \       combinations_.binom(degree + 1, index) * numbers_[index] *\n         \
-    \       inverse;\n        }\n        return result;\n    }\n\n    // If P is given\
-    \ by coefficients, returns coefficients of the unique Q\n    // with Q(0) = 0\
-    \ and Q(n) = sum_{i=0}^{n-1} P(i).\n    std::vector<Mint> polynomial_prefix_sum(\n\
+    \        return _factorial[n] * _inverse_factorial[n - k];\n    }\n\n    Mint\
+    \ multiset(int types, int count) const {\n        if (types < 0 || count < 0)\
+    \ return Mint(0);\n        if (types == 0) return Mint(count == 0);\n        const\
+    \ long long total = static_cast<long long>(types) + count - 1;\n        assert(total\
+    \ <= maximum());\n        return binom(static_cast<int>(total), count);\n    }\n\
+    \n    Mint catalan(int n) const {\n        assert(n >= 0);\n        const long\
+    \ long doubled = 2LL * n;\n        assert(doubled <= maximum());\n        return\
+    \ binom(int(doubled), n) - binom(int(doubled), n + 1);\n    }\n};\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 10 \"math/bernoulli.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace math {\n\nnamespace bernoulli_detail {\n\ntemplate <class\
+    \ Mint>\nstd::vector<Mint> numbers(\n    int maximum,\n    const Combinatorics<Mint>&\
+    \ combinations\n) {\n    using Fps = fps::FormalPowerSeries<Mint>;\n    Fps denominator(maximum\
+    \ + 1);\n    for (int index = 0; index <= maximum; ++index) {\n        denominator[index]\
+    \ = combinations.inverse_factorial(index + 1);\n    }\n\n    Fps generating_function\
+    \ = denominator.inv(maximum + 1);\n    std::vector<Mint> result(maximum + 1);\n\
+    \    for (int index = 0; index <= maximum; ++index) {\n        result[index] =\n\
+    \            generating_function[index] * combinations.factorial(index);\n   \
+    \ }\n    return result;\n}\n\ntemplate <class Mint>\nMint evaluate_polynomial(const\
+    \ std::vector<Mint>& coefficients, Mint x) {\n    Mint result = 0;\n    for (int\
+    \ index = int(coefficients.size()) - 1; index >= 0; --index) {\n        result\
+    \ = result * x + coefficients[index];\n    }\n    return result;\n}\n\n}  // namespace\
+    \ bernoulli_detail\n\n// Uses x / (exp(x) - 1), so B_1 = -1/2.\ntemplate <class\
+    \ Mint>\nstd::vector<Mint> bernoulli_numbers(int maximum) {\n    assert(maximum\
+    \ >= 0);\n    assert(static_cast<uint64_t>(maximum) + 1 < Mint::mod());\n    Combinatorics<Mint>\
+    \ combinations(maximum + 1);\n    return bernoulli_detail::numbers(maximum, combinations);\n\
+    }\n\ntemplate <class Mint>\nclass Bernoulli {\n   public:\n    explicit Bernoulli(int\
+    \ maximum)\n        : combinations_(checked_maximum(maximum) + 1),\n         \
+    \ numbers_(bernoulli_detail::numbers(maximum, combinations_)) {}\n\n    int maximum()\
+    \ const {\n        return int(numbers_.size()) - 1;\n    }\n\n    const std::vector<Mint>&\
+    \ numbers() const {\n        return numbers_;\n    }\n\n    Mint number(int degree)\
+    \ const {\n        assert(0 <= degree && degree <= maximum());\n        return\
+    \ numbers_[degree];\n    }\n\n    // Coefficients of B_degree(x), in increasing\
+    \ order of powers of x.\n    std::vector<Mint> polynomial_coefficients(int degree)\
+    \ const {\n        assert(0 <= degree && degree <= maximum());\n        std::vector<Mint>\
+    \ result(degree + 1);\n        for (int power = 0; power <= degree; ++power) {\n\
+    \            result[power] =\n                combinations_.binom(degree, power)\
+    \ *\n                numbers_[degree - power];\n        }\n        return result;\n\
+    \    }\n\n    Mint polynomial(int degree, Mint x) const {\n        assert(0 <=\
+    \ degree && degree <= maximum());\n        std::vector<Mint> powers(degree + 1,\
+    \ Mint(1));\n        for (int power = 0; power < degree; ++power) {\n        \
+    \    powers[power + 1] = powers[power] * x;\n        }\n\n        Mint result\
+    \ = 0;\n        for (int index = 0; index <= degree; ++index) {\n            result\
+    \ += combinations_.binom(degree, index) * numbers_[index] *\n                \
+    \      powers[degree - index];\n        }\n        return result;\n    }\n\n \
+    \   // Returns sum_{i=0}^{n-1} i^degree, evaluated as a polynomial in n.\n   \
+    \ Mint power_sum(Mint n, int degree) const {\n        assert(0 <= degree && degree\
+    \ <= maximum());\n        std::vector<Mint> powers(degree + 2, Mint(1));\n   \
+    \     for (int power = 0; power <= degree; ++power) {\n            powers[power\
+    \ + 1] = powers[power] * n;\n        }\n\n        Mint result = 0;\n        for\
+    \ (int index = 0; index <= degree; ++index) {\n            result += combinations_.binom(degree\
+    \ + 1, index) *\n                      numbers_[index] * powers[degree + 1 - index];\n\
+    \        }\n        return result * combinations_.inverse(degree + 1);\n    }\n\
+    \n    // Returns sum_{i=left}^{right-1} i^degree.\n    Mint power_sum(Mint left,\
+    \ Mint right, int degree) const {\n        return power_sum(right, degree) - power_sum(left,\
+    \ degree);\n    }\n\n    // Coefficients of sum_{i=0}^{n-1} i^degree as a polynomial\
+    \ in n.\n    std::vector<Mint> power_sum_polynomial(int degree) const {\n    \
+    \    assert(0 <= degree && degree <= maximum());\n        std::vector<Mint> result(degree\
+    \ + 2);\n        Mint inverse = combinations_.inverse(degree + 1);\n        for\
+    \ (int index = 0; index <= degree; ++index) {\n            result[degree + 1 -\
+    \ index] +=\n                combinations_.binom(degree + 1, index) * numbers_[index]\
+    \ *\n                inverse;\n        }\n        return result;\n    }\n\n  \
+    \  // If P is given by coefficients, returns coefficients of the unique Q\n  \
+    \  // with Q(0) = 0 and Q(n) = sum_{i=0}^{n-1} P(i).\n    std::vector<Mint> polynomial_prefix_sum(\n\
     \        const std::vector<Mint>& coefficients\n    ) const {\n        if (coefficients.empty())\
     \ return std::vector<Mint>{Mint(0)};\n        int degree = int(coefficients.size())\
     \ - 1;\n        assert(degree <= maximum());\n\n        std::vector<Mint> result(degree\
@@ -3607,26 +3612,92 @@ data:
     \    auto random_nonzero = [&]() {\n        return T(1 + random() % (modulus -\
     \ 1));\n    };\n    return sparse_determinant_with_randomizer<T>(size, entries,\
     \ random_nonzero);\n}\n\n}  // namespace matrix\n}  // namespace m1une\n\n\n#line\
-    \ 13 \"math/matrix/all.hpp\"\n\n\n#line 1 \"math/modular_kth_root.hpp\"\n\n\n\n\
-    #line 12 \"math/modular_kth_root.hpp\"\n\n#line 14 \"math/modular_kth_root.hpp\"\
-    \n\nnamespace m1une {\nnamespace math {\n\nnamespace modular_kth_root_detail {\n\
-    \ninline uint64_t multiply(uint64_t first, uint64_t second, uint64_t mod) {\n\
-    \    return static_cast<uint64_t>(static_cast<__uint128_t>(first) * second % mod);\n\
-    }\n\ninline uint64_t power(uint64_t base, uint64_t exponent, uint64_t mod) {\n\
-    \    uint64_t result = 1 % mod;\n    while (exponent != 0) {\n        if (exponent\
-    \ & 1) result = multiply(result, base, mod);\n        base = multiply(base, base,\
-    \ mod);\n        exponent >>= 1;\n    }\n    return result;\n}\n\ninline uint64_t\
-    \ integer_power(uint64_t base, int exponent) {\n    uint64_t result = 1;\n   \
-    \ for (int i = 0; i < exponent; i++) result *= base;\n    return result;\n}\n\n\
-    inline uint64_t inverse(uint64_t value, uint64_t mod) {\n    if (mod == 1) return\
-    \ 0;\n    value %= mod;\n    uint64_t old_remainder = mod;\n    uint64_t remainder\
-    \ = value;\n    __int128_t old_coefficient = 0;\n    __int128_t coefficient =\
-    \ 1;\n    while (remainder != 0) {\n        const uint64_t quotient = old_remainder\
-    \ / remainder;\n        const uint64_t next_remainder =\n            old_remainder\
-    \ - quotient * remainder;\n        old_remainder = remainder;\n        remainder\
-    \ = next_remainder;\n\n        const __int128_t next_coefficient =\n         \
-    \   old_coefficient - static_cast<__int128_t>(quotient) * coefficient;\n     \
-    \   old_coefficient = coefficient;\n        coefficient = next_coefficient;\n\
+    \ 13 \"math/matrix/all.hpp\"\n\n\n#line 1 \"math/mod_of_linear.hpp\"\n\n\n\n#line\
+    \ 7 \"math/mod_of_linear.hpp\"\n\n#line 9 \"math/mod_of_linear.hpp\"\n\nnamespace\
+    \ m1une::math {\n\nnamespace mod_of_linear_detail {\n\n// a and b are canonical\
+    \ residues. For each positive quotient q, the first\n// term in its block has\
+    \ remainder (b - q * m) mod a. Visit the quotients\n// in descending order to\
+    \ get step m mod a, as in Euclid's algorithm.\ninline long long minimum(long long\
+    \ n, long long m, long long a, long long b) {\n    long long best = b;\n    while\
+    \ (best && a) {\n        const __int128_t end = __int128_t(a) * (n - 1) + b;\n\
+    \        if (end < m) break;\n        n = static_cast<long long>(end / m);\n \
+    \       b = static_cast<long long>(end % m) % a;\n        best = std::min(best,\
+    \ b);\n        const long long next = m % a;\n        m = a;\n        a = next;\n\
+    \    }\n    return best;\n}\n\n// Reachable residues have the form b % g + j*g.\
+    \ Their earliest indices\n// form another modular progression, this time modulo\
+    \ the period m/g.\ninline long long first(long long n, long long m, long long\
+    \ a, long long b,\n                       long long l, long long r) {\n    if\
+    \ (n == 0 || l == r) return -1;\n    if (l <= b && b < r) return 0;\n    const\
+    \ auto [g, inv] = inv_gcd(a, m);\n    auto below = [&](long long x) { return x\
+    \ / g + (x % g > b % g); };\n    const long long lo = below(l), hi = below(r);\n\
+    \    if (lo == hi) return -1;\n    const long long period = m / g;\n    const\
+    \ auto start = static_cast<long long>(__int128_t(lo - b / g) * inv % period);\n\
+    \    const long long i = minimum(hi - lo, period, inv, internal::safe_mod(start,\
+    \ period));\n    return i < n ? i : -1;\n}\n\n}  // namespace mod_of_linear_detail\n\
+    \n// All functions use indices 0 <= i < n and least nonnegative residues.\ninline\
+    \ long long min_of_mod_of_linear(long long n, long long m, long long a, long long\
+    \ b) {\n    assert(n > 0 && m > 0);\n    return mod_of_linear_detail::minimum(n,\
+    \ m, internal::safe_mod(a, m), internal::safe_mod(b, m));\n}\n\ninline long long\
+    \ max_of_mod_of_linear(long long n, long long m, long long a, long long b) {\n\
+    \    assert(n > 0 && m > 0);\n    // Reflect each residue y to m-1-y without negating\
+    \ LLONG_MIN.\n    return m - 1 - mod_of_linear_detail::minimum(\n        n, m,\
+    \ internal::safe_mod(-(a % m), m), m - 1 - internal::safe_mod(b, m));\n}\n\ninline\
+    \ long long first_mod_of_linear(long long n, long long m, long long a, long long\
+    \ b,\n                                     long long l, long long r) {\n    assert(n\
+    \ >= 0 && m > 0 && 0 <= l && l <= r && r <= m);\n    return mod_of_linear_detail::first(n,\
+    \ m, internal::safe_mod(a, m), internal::safe_mod(b, m), l, r);\n}\n\ninline long\
+    \ long last_mod_of_linear(long long n, long long m, long long a, long long b,\n\
+    \                                    long long l, long long r) {\n    assert(n\
+    \ >= 0 && m > 0 && 0 <= l && l <= r && r <= m);\n    if (n == 0) return -1;\n\
+    \    const auto end = static_cast<long long>((__int128_t(a) * (n - 1) + b) % m);\n\
+    \    const long long i = first_mod_of_linear(n, m, -(a % m), end, l, r);\n   \
+    \ return i < 0 ? -1 : n - 1 - i;\n}\n\ninline long long argmin_of_mod_of_linear(long\
+    \ long n, long long m, long long a, long long b) {\n    const long long x = min_of_mod_of_linear(n,\
+    \ m, a, b);\n    return first_mod_of_linear(n, m, a, b, x, x + 1);\n}\n\ninline\
+    \ long long argmax_of_mod_of_linear(long long n, long long m, long long a, long\
+    \ long b) {\n    const long long x = max_of_mod_of_linear(n, m, a, b);\n    return\
+    \ first_mod_of_linear(n, m, a, b, x, x + 1);\n}\n\ninline __int128_t sum_of_mod_of_linear(long\
+    \ long n, long long m, long long a, long long b) {\n    assert(n >= 0 && m > 0);\n\
+    \    if (n == 0) return 0;\n    a = internal::safe_mod(a, m);\n    b = internal::safe_mod(b,\
+    \ m);\n    // Both terms may exceed 128 bits. Their difference lies in [0, n*m),\n\
+    \    // so computing modulo 2^128 recovers the exact sum.\n    const __uint128_t\
+    \ raw = __uint128_t(n) * (n - 1) / 2 * a + __uint128_t(n) * b;\n    return __int128_t(raw\
+    \ - internal::floor_sum_unsigned(n, m, a, b) * m);\n}\n\ninline long long count_mod_of_linear(long\
+    \ long n, long long m, long long a, long long b,\n                           \
+    \          long long l, long long r) {\n    assert(n >= 0 && m > 0 && 0 <= l &&\
+    \ l <= r && r <= m);\n    if (n == 0 || l == r) return 0;\n    a = internal::safe_mod(a,\
+    \ m);\n    const auto base = static_cast<unsigned long long>(internal::safe_mod(b,\
+    \ m)) + m;\n    // Shifting by m-x adds one to the quotient exactly for residues\
+    \ >= x.\n    return static_cast<long long>(internal::floor_sum_unsigned(n, m,\
+    \ a, base - l)\n                                - internal::floor_sum_unsigned(n,\
+    \ m, a, base - r));\n}\n\ninline long long kth_smallest_mod_of_linear(long long\
+    \ n, long long m, long long a, long long b,\n                                \
+    \            long long k) {\n    assert(m > 0 && 0 <= k && k < n);\n    a = internal::safe_mod(a,\
+    \ m);\n    b = internal::safe_mod(b, m);\n    const auto base = internal::floor_sum_unsigned(n,\
+    \ m, a, b);\n    long long lo = 0, hi = m - 1;\n    while (lo < hi) {\n      \
+    \  const long long mid = lo + (hi - lo) / 2;\n        const auto shift = static_cast<unsigned\
+    \ long long>(b) + (m - 1 - mid);\n        const auto greater = internal::floor_sum_unsigned(n,\
+    \ m, a, shift) - base;\n        if (greater < __uint128_t(n - k)) hi = mid;\n\
+    \        else lo = mid + 1;\n    }\n    return lo;\n}\n\n}  // namespace m1une::math\n\
+    \n\n#line 1 \"math/modular_kth_root.hpp\"\n\n\n\n#line 12 \"math/modular_kth_root.hpp\"\
+    \n\n#line 14 \"math/modular_kth_root.hpp\"\n\nnamespace m1une {\nnamespace math\
+    \ {\n\nnamespace modular_kth_root_detail {\n\ninline uint64_t multiply(uint64_t\
+    \ first, uint64_t second, uint64_t mod) {\n    return static_cast<uint64_t>(static_cast<__uint128_t>(first)\
+    \ * second % mod);\n}\n\ninline uint64_t power(uint64_t base, uint64_t exponent,\
+    \ uint64_t mod) {\n    uint64_t result = 1 % mod;\n    while (exponent != 0) {\n\
+    \        if (exponent & 1) result = multiply(result, base, mod);\n        base\
+    \ = multiply(base, base, mod);\n        exponent >>= 1;\n    }\n    return result;\n\
+    }\n\ninline uint64_t integer_power(uint64_t base, int exponent) {\n    uint64_t\
+    \ result = 1;\n    for (int i = 0; i < exponent; i++) result *= base;\n    return\
+    \ result;\n}\n\ninline uint64_t inverse(uint64_t value, uint64_t mod) {\n    if\
+    \ (mod == 1) return 0;\n    value %= mod;\n    uint64_t old_remainder = mod;\n\
+    \    uint64_t remainder = value;\n    __int128_t old_coefficient = 0;\n    __int128_t\
+    \ coefficient = 1;\n    while (remainder != 0) {\n        const uint64_t quotient\
+    \ = old_remainder / remainder;\n        const uint64_t next_remainder =\n    \
+    \        old_remainder - quotient * remainder;\n        old_remainder = remainder;\n\
+    \        remainder = next_remainder;\n\n        const __int128_t next_coefficient\
+    \ =\n            old_coefficient - static_cast<__int128_t>(quotient) * coefficient;\n\
+    \        old_coefficient = coefficient;\n        coefficient = next_coefficient;\n\
     \    }\n    assert(old_remainder == 1);\n    old_coefficient %= static_cast<__int128_t>(mod);\n\
     \    if (old_coefficient < 0) old_coefficient += mod;\n    return static_cast<uint64_t>(old_coefficient);\n\
     }\n\ninline uint64_t extract_prime_power_root(\n    uint64_t value,\n    uint64_t\
@@ -4884,22 +4955,34 @@ data:
     \ {\n        basis_.fill(UInt(0));\n        rank_ = 0;\n    }\n\n    int merge(const\
     \ XorBasis& other) {\n        const int old_rank = rank_;\n        for (UInt value\
     \ : other.basis_) {\n            if (value != 0) insert(value);\n        }\n \
-    \       return rank_ - old_rank;\n    }\n\n    UInt min_xor(UInt value = 0) const\
-    \ {\n        for (int bit = bit_width - 1; bit >= 0; bit--) {\n            if\
-    \ ((value ^ basis_[bit]) < value) value ^= basis_[bit];\n        }\n        return\
-    \ value;\n    }\n\n    UInt max_xor(UInt value = 0) const {\n        for (int\
-    \ bit = bit_width - 1; bit >= 0; bit--) {\n            if (value < (value ^ basis_[bit]))\
-    \ value ^= basis_[bit];\n        }\n        return value;\n    }\n\n    UInt kth_smallest(UInt\
-    \ index) const {\n        if (rank_ < bit_width) assert(index < (UInt(1) << rank_));\n\
-    \        UInt result = 0;\n        int coefficient = 0;\n        for (int bit\
-    \ = 0; bit < bit_width; bit++) {\n            if (basis_[bit] == 0) continue;\n\
-    \            if (((index >> coefficient) & UInt(1)) != 0) result ^= basis_[bit];\n\
-    \            coefficient++;\n        }\n        return result;\n    }\n\n    std::vector<UInt>\
-    \ vectors() const {\n        std::vector<UInt> result;\n        result.reserve(rank_);\n\
-    \        for (UInt value : basis_) {\n            if (value != 0) result.push_back(value);\n\
-    \        }\n        return result;\n    }\n\nprivate:\n    std::array<UInt, bit_width>\
-    \ basis_{};\n    int rank_ = 0;\n};\n\n}  // namespace math\n}  // namespace m1une\n\
-    \n\n#line 44 \"math/all.hpp\"\n\n\n"
+    \       return rank_ - old_rank;\n    }\n\n    XorBasis intersection(const XorBasis&\
+    \ other) const {\n        auto rows = basis_;\n        // Each row is a sum of\
+    \ a vector from each space. Track the first part.\n        auto first = basis_;\n\
+    \        XorBasis result;\n        for (UInt value : other.basis_) {\n       \
+    \     if (value == 0) continue;\n            UInt part = 0;\n            for (int\
+    \ bit = bit_width - 1; bit >= 0; bit--) {\n                if (((value >> bit)\
+    \ & UInt(1)) == 0) continue;\n                if (rows[bit] == 0) {\n        \
+    \            rows[bit] = value;\n                    first[bit] = part;\n    \
+    \                break;\n                }\n                value ^= rows[bit];\n\
+    \                part ^= first[bit];\n            }\n            // A dependency\
+    \ means the two parts coincide.\n            if (value == 0) result.insert(part);\n\
+    \        }\n        return result;\n    }\n\n    UInt min_xor(UInt value = 0)\
+    \ const {\n        for (int bit = bit_width - 1; bit >= 0; bit--) {\n        \
+    \    if ((value ^ basis_[bit]) < value) value ^= basis_[bit];\n        }\n   \
+    \     return value;\n    }\n\n    UInt max_xor(UInt value = 0) const {\n     \
+    \   for (int bit = bit_width - 1; bit >= 0; bit--) {\n            if (value <\
+    \ (value ^ basis_[bit])) value ^= basis_[bit];\n        }\n        return value;\n\
+    \    }\n\n    UInt kth_smallest(UInt index) const {\n        if (rank_ < bit_width)\
+    \ assert(index < (UInt(1) << rank_));\n        UInt result = 0;\n        int coefficient\
+    \ = 0;\n        for (int bit = 0; bit < bit_width; bit++) {\n            if (basis_[bit]\
+    \ == 0) continue;\n            if (((index >> coefficient) & UInt(1)) != 0) result\
+    \ ^= basis_[bit];\n            coefficient++;\n        }\n        return result;\n\
+    \    }\n\n    std::vector<UInt> vectors() const {\n        std::vector<UInt> result;\n\
+    \        result.reserve(rank_);\n        for (UInt value : basis_) {\n       \
+    \     if (value != 0) result.push_back(value);\n        }\n        return result;\n\
+    \    }\n\nprivate:\n    std::array<UInt, bit_width> basis_{};\n    int rank_ =\
+    \ 0;\n};\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line 45 \"math/all.hpp\"\
+    \n\n\n"
   code: '#ifndef M1UNE_MATH_ALL_HPP
 
     #define M1UNE_MATH_ALL_HPP 1
@@ -4936,6 +5019,8 @@ data:
     #include "fps/all.hpp"
 
     #include "matrix/all.hpp"
+
+    #include "mod_of_linear.hpp"
 
     #include "modint.hpp"
 
@@ -5044,6 +5129,7 @@ data:
   - math/matrix/linear_algebra.hpp
   - math/matrix/pfaffian.hpp
   - math/matrix/sparse_determinant.hpp
+  - math/mod_of_linear.hpp
   - math/modint.hpp
   - math/modular_kth_root.hpp
   - math/modular_square_root.hpp
@@ -5068,7 +5154,7 @@ data:
   isVerificationFile: false
   path: math/all.hpp
   requiredBy: []
-  timestamp: '2026-12-22 21:39:17+09:00'
+  timestamp: '2026-12-23 15:15:07+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/math_algorithms.test.cpp
@@ -5092,6 +5178,7 @@ includes all of them. The default namespace is `m1une::math`, with
 | Binomials and counting sequences | [Binomial coefficients](https://m1une.github.io/m1une_library/math/all.hpp#combinatorics) or [counting sequences](https://m1une.github.io/m1une_library/math/combinatorial_sequences.hpp#choosing-a-counting-sequence) |
 | Roots and powers | [Integers and digits](https://m1une.github.io/m1une_library/math/all.hpp#integers-and-digits) or [modular arithmetic](https://m1une.github.io/m1une_library/math/all.hpp#modular-arithmetic) |
 | Number theory | [Prime tests and factorization](https://m1une.github.io/m1une_library/math/all.hpp#choosing-a-prime-tool) or [arithmetic sums](https://m1une.github.io/m1une_library/math/all.hpp#primes-and-arithmetic-sums) |
+| Extrema, counts, sums and ranks of $(ai+b)\bmod m$ | [Mod of Linear](https://m1une.github.io/m1une_library/math/mod_of_linear.hpp) |
 | Congruences and floor sums | [Number theory functions](https://m1une.github.io/m1une_library/math/number_theory.hpp#choosing-a-number-theory-function) |
 | Convolution | [Polynomials](https://m1une.github.io/m1une_library/math/fps/all.hpp#choosing-a-convolution) or [masks, divisors and grids](https://m1une.github.io/m1une_library/math/all.hpp#convolutions-and-subsets) |
 | Generating functions | [FPS formulas](https://m1une.github.io/m1une_library/math/fps/all.hpp#choosing-an-fps-operation) or [Lagrange inversion](https://m1une.github.io/m1une_library/math/fps/all.hpp#lagrange-inversion) |
@@ -5133,6 +5220,7 @@ includes all of them. The default namespace is `m1une::math`, with
 | Header | Use for |
 | --- | --- |
 | [`math/modint.hpp`](https://m1une.github.io/m1une_library/math/modint.hpp) | Fixed or runtime modulus for arithmetic on residues. |
+| [`math/mod_of_linear.hpp`](https://m1une.github.io/m1une_library/math/mod_of_linear.hpp) | Extrema, positions, counts, sums and order statistics of modular progressions. |
 | [`math/number_theory.hpp`](https://m1une.github.io/m1une_library/math/number_theory.hpp) | Extended GCD, modular powers and inverses, CRT and floor sums. |
 | [`math/modular_square_root.hpp`](https://m1une.github.io/m1une_library/math/modular_square_root.hpp) | Solve $x^2\equiv a\pmod p$ for prime $p$. |
 | [`math/modular_kth_root.hpp`](https://m1une.github.io/m1une_library/math/modular_kth_root.hpp) | Solve $x^k\equiv a\pmod p$ for prime $p$. |
@@ -5182,7 +5270,7 @@ includes all of them. The default namespace is `m1une::math`, with
 | [`math/cyclotomic_polynomial.hpp`](https://m1une.github.io/m1une_library/math/cyclotomic_polynomial.hpp) | Integer coefficients of $\Phi_n(x)$. |
 | [`math/newton_method.hpp`](https://m1une.github.io/m1une_library/math/newton_method.hpp) | Fixed-count Newton iteration on numbers or formal power series. |
 | [`math/matrix/all.hpp`](https://m1une.github.io/m1une_library/math/matrix/all.hpp) | Linear systems, determinants, inverses, binary matrices, Pfaffians and hafnians. |
-| [`math/xor_basis.hpp`](https://m1une.github.io/m1une_library/math/xor_basis.hpp) | XOR span, membership, maximum XOR and ordered enumeration. |
+| [`math/xor_basis.hpp`](https://m1une.github.io/m1une_library/math/xor_basis.hpp) | XOR span, intersection, membership, maximum XOR and ordered enumeration. |
 {: .header-list}
 
 ## Choosing a Prime Tool

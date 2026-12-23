@@ -76,6 +76,9 @@ data:
     path: verify/ds/segtree/persistent_frequency_segtree.test.cpp
     title: verify/ds/segtree/persistent_frequency_segtree.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/segtree/point_set_range_composite_large_array.test.cpp
+    title: verify/ds/segtree/point_set_range_composite_large_array.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/monoid/commutative_flags.test.cpp
     title: verify/monoid/commutative_flags.test.cpp
   _isVerificationFailed: false
@@ -260,6 +263,7 @@ data:
   - verify/ds/segtree/dynamic_dual_segtree.test.cpp
   - verify/ds/segtree/dynamic_lazy_segtree.test.cpp
   - verify/ds/segtree/persistent_dynamic_segtree.test.cpp
+  - verify/ds/segtree/point_set_range_composite_large_array.test.cpp
   - verify/ds/segtree/persistent_frequency_segtree.test.cpp
   - verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
   - verify/ds/range_query/static_range_mex.test.cpp

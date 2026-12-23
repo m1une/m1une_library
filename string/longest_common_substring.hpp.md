@@ -33,12 +33,17 @@ data:
     \ sequence) {\n    return sequence;\n}\n\n// A literal includes a trailing null\
     \ in its array extent. Keep embedded nulls\n// and all characters in non-terminated\
     \ buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view symbols(const\
-    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n//\
+    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\ntemplate\
+    \ <int FirstCharacter, class Symbol>\nconstexpr int symbol_code(const Symbol&\
+    \ symbol) {\n    if constexpr (FirstCharacter >= 0 && std::is_same_v<Symbol, char>)\
+    \ {\n        return static_cast<unsigned char>(symbol);\n    } else {\n      \
+    \  return int(symbol);\n    }\n}\n\ntemplate <class Sequence>\ninline constexpr\
+    \ bool is_byte_string = std::is_same_v<Sequence, std::string> ||\n           \
+    \                            std::is_same_v<Sequence, std::string_view>;\n\n//\
     \ Match std::string and suffix_array for byte strings. Generic sequences\n// retain\
     \ their element ordering, including vectors of signed characters.\ntemplate <class\
     \ Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t\
-    \ j) {\n    if constexpr (std::is_same_v<Sequence, std::string> ||\n         \
-    \         std::is_same_v<Sequence, std::string_view>) {\n        return static_cast<unsigned\
+    \ j) {\n    if constexpr (is_byte_string<Sequence>) {\n        return static_cast<unsigned\
     \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
     \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
     \n\n#line 15 \"string/suffix_array.hpp\"\n\nnamespace m1une {\nnamespace string\
@@ -149,20 +154,26 @@ data:
     \ longest_common_substring(const First& a, const Second& b) {\n    const auto&\
     \ first = detail::symbols(a);\n    const auto& second = detail::symbols(b);\n\
     \    int n = int(first.size());\n    int m = int(second.size());\n    std::vector<int>\
-    \ joined = detail::compressed_join_with_separator(first, second);\n    std::vector<int>\
-    \ suffixes = suffix_array(joined, int(joined.size()));\n    std::vector<int> lcp\
-    \ = lcp_array(joined, suffixes);\n\n    LongestCommonSubstring result;\n    for\
-    \ (int i = 0; i + 1 < int(suffixes.size()); i++) {\n        int a = suffixes[i];\n\
-    \        int b = suffixes[i + 1];\n        if (a == n || b == n) continue;\n\n\
-    \        bool a_first = a < n;\n        bool b_first = b < n;\n        if (a_first\
-    \ == b_first) continue;\n\n        int first_left = a_first ? a : b;\n       \
-    \ int second_left = a_first ? b - n - 1 : a - n - 1;\n        int length = lcp[i];\n\
-    \        length = std::min(length, n - first_left);\n        length = std::min(length,\
-    \ m - second_left);\n        if (length > result.length()) {\n            result.first_left\
-    \ = first_left;\n            result.first_right = first_left + length;\n     \
-    \       result.second_left = second_left;\n            result.second_right = second_left\
-    \ + length;\n        }\n    }\n    return result;\n}\n\n}  // namespace string\n\
-    }  // namespace m1une\n\n\n"
+    \ joined;\n    int upper;\n    if constexpr (detail::is_byte_string<std::remove_cvref_t<decltype(first)>>\
+    \ &&\n                  detail::is_byte_string<std::remove_cvref_t<decltype(second)>>)\
+    \ {\n        joined.reserve(first.size() + second.size() + 1);\n        for (unsigned\
+    \ char c : first) joined.push_back(c + 1);\n        joined.push_back(0);\n   \
+    \     for (unsigned char c : second) joined.push_back(c + 1);\n        upper =\
+    \ 256;\n    } else {\n        joined = detail::compressed_join_with_separator(first,\
+    \ second);\n        upper = int(joined.size());\n    }\n    std::vector<int> suffixes\
+    \ = suffix_array(joined, upper);\n    std::vector<int> lcp = lcp_array(joined,\
+    \ suffixes);\n\n    LongestCommonSubstring result;\n    for (int i = 0; i + 1\
+    \ < int(suffixes.size()); i++) {\n        int a = suffixes[i];\n        int b\
+    \ = suffixes[i + 1];\n        if (a == n || b == n) continue;\n\n        bool\
+    \ a_first = a < n;\n        bool b_first = b < n;\n        if (a_first == b_first)\
+    \ continue;\n\n        int first_left = a_first ? a : b;\n        int second_left\
+    \ = a_first ? b - n - 1 : a - n - 1;\n        int length = lcp[i];\n        length\
+    \ = std::min(length, n - first_left);\n        length = std::min(length, m - second_left);\n\
+    \        if (length > result.length()) {\n            result.first_left = first_left;\n\
+    \            result.first_right = first_left + length;\n            result.second_left\
+    \ = second_left;\n            result.second_right = second_left + length;\n  \
+    \      }\n    }\n    return result;\n}\n\n}  // namespace string\n}  // namespace\
+    \ m1une\n\n\n"
   code: "#ifndef M1UNE_STRING_LONGEST_COMMON_SUBSTRING_HPP\n#define M1UNE_STRING_LONGEST_COMMON_SUBSTRING_HPP\
     \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <type_traits>\n#include\
     \ <utility>\n#include <vector>\n\n#include \"suffix_array.hpp\"\n\n#include \"\
@@ -190,20 +201,26 @@ data:
     \ longest_common_substring(const First& a, const Second& b) {\n    const auto&\
     \ first = detail::symbols(a);\n    const auto& second = detail::symbols(b);\n\
     \    int n = int(first.size());\n    int m = int(second.size());\n    std::vector<int>\
-    \ joined = detail::compressed_join_with_separator(first, second);\n    std::vector<int>\
-    \ suffixes = suffix_array(joined, int(joined.size()));\n    std::vector<int> lcp\
-    \ = lcp_array(joined, suffixes);\n\n    LongestCommonSubstring result;\n    for\
-    \ (int i = 0; i + 1 < int(suffixes.size()); i++) {\n        int a = suffixes[i];\n\
-    \        int b = suffixes[i + 1];\n        if (a == n || b == n) continue;\n\n\
-    \        bool a_first = a < n;\n        bool b_first = b < n;\n        if (a_first\
-    \ == b_first) continue;\n\n        int first_left = a_first ? a : b;\n       \
-    \ int second_left = a_first ? b - n - 1 : a - n - 1;\n        int length = lcp[i];\n\
-    \        length = std::min(length, n - first_left);\n        length = std::min(length,\
-    \ m - second_left);\n        if (length > result.length()) {\n            result.first_left\
-    \ = first_left;\n            result.first_right = first_left + length;\n     \
-    \       result.second_left = second_left;\n            result.second_right = second_left\
-    \ + length;\n        }\n    }\n    return result;\n}\n\n}  // namespace string\n\
-    }  // namespace m1une\n\n#endif  // M1UNE_STRING_LONGEST_COMMON_SUBSTRING_HPP\n"
+    \ joined;\n    int upper;\n    if constexpr (detail::is_byte_string<std::remove_cvref_t<decltype(first)>>\
+    \ &&\n                  detail::is_byte_string<std::remove_cvref_t<decltype(second)>>)\
+    \ {\n        joined.reserve(first.size() + second.size() + 1);\n        for (unsigned\
+    \ char c : first) joined.push_back(c + 1);\n        joined.push_back(0);\n   \
+    \     for (unsigned char c : second) joined.push_back(c + 1);\n        upper =\
+    \ 256;\n    } else {\n        joined = detail::compressed_join_with_separator(first,\
+    \ second);\n        upper = int(joined.size());\n    }\n    std::vector<int> suffixes\
+    \ = suffix_array(joined, upper);\n    std::vector<int> lcp = lcp_array(joined,\
+    \ suffixes);\n\n    LongestCommonSubstring result;\n    for (int i = 0; i + 1\
+    \ < int(suffixes.size()); i++) {\n        int a = suffixes[i];\n        int b\
+    \ = suffixes[i + 1];\n        if (a == n || b == n) continue;\n\n        bool\
+    \ a_first = a < n;\n        bool b_first = b < n;\n        if (a_first == b_first)\
+    \ continue;\n\n        int first_left = a_first ? a : b;\n        int second_left\
+    \ = a_first ? b - n - 1 : a - n - 1;\n        int length = lcp[i];\n        length\
+    \ = std::min(length, n - first_left);\n        length = std::min(length, m - second_left);\n\
+    \        if (length > result.length()) {\n            result.first_left = first_left;\n\
+    \            result.first_right = first_left + length;\n            result.second_left\
+    \ = second_left;\n            result.second_right = second_left + length;\n  \
+    \      }\n    }\n    return result;\n}\n\n}  // namespace string\n}  // namespace\
+    \ m1une\n\n#endif  // M1UNE_STRING_LONGEST_COMMON_SUBSTRING_HPP\n"
   dependsOn:
   - string/suffix_array.hpp
   - string/detail/symbols.hpp
@@ -211,7 +228,7 @@ data:
   path: string/longest_common_substring.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-12-22 22:26:03+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp
@@ -228,8 +245,7 @@ as a contiguous substring of both inputs. It returns the matching half-open
 interval in each input.
 
 The implementation builds a suffix array and adjacent LCP array over the two
-inputs joined by a unique separator. Input symbols are coordinate-compressed, so
-the separator cannot collide with a real symbol.
+inputs joined by a unique separator. The separator is distinct from every input symbol.
 
 The two inputs may be string literals of different lengths or containers
 with `size()`, `operator[]`, `begin()` and `end()`. Both must use the same
@@ -255,7 +271,10 @@ maximum substrings exist, any one of them may be returned.
 | --- | --- | --- |
 | `LongestCommonSubstring longest_common_substring(const First& first, const Second& second)` | Finds one longest common substring. | $O((N + M) \log(N + M))$ |
 
-The memory usage is $O(N + M)$.
+For two byte strings (`std::string`, `std::string_view` or character
+arrays), construction takes $O(N+M+256)$ time. Bytes map directly to
+symbols 1 through 256 and the separator is zero. Other sequences use
+coordinate compression. The memory usage is $O(N + M)$.
 
 ## Example
 

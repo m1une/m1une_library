@@ -236,79 +236,50 @@ data:
     \            if (length <= 0) {\n                _length = 0;\n              \
     \  return false;\n            }\n            _length = int(length);\n        }\
     \ else {\n            _length = int(std::fread(_buffer, 1, buffer_size, _stream));\n\
-    \        }\n        return _length != 0;\n    }\n\n    template <class T>\n  \
-    \  bool read_integer_from_stream(T& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        int c = read_char_raw();\n\n        bool negative = false;\n\
-    \        if (c == '-') {\n            negative = true;\n            c = read_char_raw();\n\
-    \        }\n\n        if constexpr (internal::is_signed_v<T>) {\n            T\
-    \ result = 0;\n            while ('0' <= c && c <= '9') {\n                result\
-    \ = negative ? result * 10 - (c - '0')\n                                  : result\
-    \ * 10 + (c - '0');\n                c = read_char_raw();\n            }\n   \
-    \         value = result;\n        } else {\n            T result = 0;\n     \
-    \       while ('0' <= c && c <= '9') {\n                result = result * 10 +\
-    \ T(c - '0');\n                c = read_char_raw();\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        return true;\n\
-    \    }\n\n    bool prepare_number() {\n        if (_length - _position >= 64)\
-    \ return true;\n        const int remaining = _length - _position;\n        if\
-    \ (remaining > 0) std::memmove(_buffer, _buffer + _position, remaining);\n   \
-    \     const int added = int(std::fread(_buffer + remaining, 1, buffer_size - remaining,\
-    \ _stream));\n        _position = 0;\n        _length = remaining + added;\n \
-    \       if (_length < buffer_size) _buffer[_length] = '\\0';\n        return _length\
-    \ != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE* stream = stdin)\n\
-    \        : _stream(stream),\n          _position(0),\n          _length(0),\n\
-    \          _file_descriptor(::fileno(stream)),\n          _streaming([&] {\n \
-    \             struct stat status;\n              return _file_descriptor >= 0\n\
-    \                     && ::fstat(_file_descriptor, &status) == 0\n           \
-    \          && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
+    \        }\n        return _length != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE*\
+    \ stream = stdin)\n        : _stream(stream),\n          _position(0),\n     \
+    \     _length(0),\n          _file_descriptor(::fileno(stream)),\n          _streaming([&]\
+    \ {\n              struct stat status;\n              return _file_descriptor\
+    \ >= 0\n                     && ::fstat(_file_descriptor, &status) == 0\n    \
+    \                 && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
     \ FastInput&) = delete;\n    FastInput& operator=(const FastInput&) = delete;\n\
     \n    int read_char_raw() {\n        if (_position == _length && !refill()) return\
-    \ EOF;\n        return _buffer[_position++];\n    }\n\n    bool skip_spaces()\
-    \ {\n        int c = read_char_raw();\n        while (c != EOF && c <= ' ') c\
-    \ = read_char_raw();\n        if (c == EOF) return false;\n        --_position;\n\
-    \        return true;\n    }\n\n    bool read(char& value) {\n        if (!skip_spaces())\
-    \ return false;\n        value = char(read_char_raw());\n        return true;\n\
-    \    }\n\n    bool read(std::string& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        value.clear();\n        while (true) {\n            const int\
-    \ begin = _position;\n            while (_position < _length &&\n            \
-    \       static_cast<unsigned char>(_buffer[_position]) > ' ') {\n            \
-    \    ++_position;\n            }\n            value.append(_buffer + begin, _position\
-    \ - begin);\n            if (_position < _length) {\n                ++_position;\n\
-    \                return true;\n            }\n            if (!refill()) return\
-    \ true;\n        }\n    }\n\n    bool read(bool& value) {\n        int x;\n  \
-    \      if (!read(x)) return false;\n        value = x != 0;\n        return true;\n\
-    \    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::is_integral_v<T>\n\
-    \            && !std::is_same_v<std::remove_cv_t<T>, bool>\n            && !std::is_same_v<std::remove_cv_t<T>,\
-    \ char>,\n        bool\n    >\n    read(T& value) {\n        if (_streaming) return\
-    \ read_integer_from_stream(value);\n        if (!prepare_number()) return false;\n\
-    \        int c = static_cast<unsigned char>(_buffer[_position++]);\n        while\
-    \ (c <= ' ') c = static_cast<unsigned char>(_buffer[_position++]);\n\n       \
-    \ bool negative = false;\n        if (c == '-') {\n            negative = true;\n\
-    \            c = static_cast<unsigned char>(_buffer[_position++]);\n        }\n\
-    \n        if constexpr (internal::is_signed_v<T>) {\n            T result = 0;\n\
-    \            while ('0' <= c && c <= '9') {\n                const int first =\
-    \ c - '0';\n                const int second = static_cast<unsigned char>(_buffer[_position])\
-    \ - '0';\n                if (0 <= second && second <= 9) {\n                \
-    \    result = negative ? result * 100 - (first * 10 + second)\n              \
-    \                        : result * 100 + (first * 10 + second);\n           \
-    \         ++_position;\n                } else {\n                    result =\
-    \ negative ? result * 10 - first : result * 10 + first;\n                }\n \
-    \               c = static_cast<unsigned char>(_buffer[_position++]);\n      \
-    \      }\n            value = result;\n        } else {\n            T result\
-    \ = 0;\n            while ('0' <= c && c <= '9') {\n                const unsigned\
-    \ first = unsigned(c - '0');\n                const int second = static_cast<unsigned\
-    \ char>(_buffer[_position]) - '0';\n                if (0 <= second && second\
-    \ <= 9) {\n                    result = result * 100 + T(first * 10 + unsigned(second));\n\
-    \                    ++_position;\n                } else {\n                \
-    \    result = result * 10 + T(first);\n                }\n                c =\
-    \ static_cast<unsigned char>(_buffer[_position++]);\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        if (_position\
-    \ > _length) _position = _length;\n        return true;\n    }\n\n    template\
-    \ <class T>\n    std::enable_if_t<std::is_floating_point_v<T>, bool>\n    read(T&\
-    \ value) {\n        if (!skip_spaces()) return false;\n        int c = read_char_raw();\n\
-    \        bool negative = false;\n        if (c == '-' || c == '+') {\n       \
-    \     negative = c == '-';\n            c = read_char_raw();\n        }\n\n  \
-    \      long double result = 0;\n        while ('0' <= c && c <= '9') {\n     \
-    \       result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
+    \ EOF;\n        return static_cast<unsigned char>(_buffer[_position++]);\n   \
+    \ }\n\n    bool skip_spaces() {\n        int c = read_char_raw();\n        while\
+    \ (c != EOF && c <= ' ') c = read_char_raw();\n        if (c == EOF) return false;\n\
+    \        --_position;\n        return true;\n    }\n\n    bool read(char& value)\
+    \ {\n        if (!skip_spaces()) return false;\n        value = char(read_char_raw());\n\
+    \        return true;\n    }\n\n    bool read(std::string& value) {\n        if\
+    \ (!skip_spaces()) return false;\n        value.clear();\n        while (true)\
+    \ {\n            const int begin = _position;\n            while (_position <\
+    \ _length &&\n                   static_cast<unsigned char>(_buffer[_position])\
+    \ > ' ') {\n                ++_position;\n            }\n            value.append(_buffer\
+    \ + begin, _position - begin);\n            if (_position < _length) {\n     \
+    \           ++_position;\n                return true;\n            }\n      \
+    \      if (!refill()) return true;\n        }\n    }\n\n    bool read(bool& value)\
+    \ {\n        int x;\n        if (!read(x)) return false;\n        value = x !=\
+    \ 0;\n        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n\
+    \        internal::is_integral_v<T>\n            && !std::is_same_v<std::remove_cv_t<T>,\
+    \ bool>\n            && !std::is_same_v<std::remove_cv_t<T>, char>,\n        bool\n\
+    \    >\n    read(T& value) {\n        if (!skip_spaces()) return false;\n    \
+    \    int c = read_char_raw();\n        const bool negative = c == '-';\n     \
+    \   if (negative || c == '+') c = read_char_raw();\n\n        // Accumulate the\
+    \ magnitude unsigned so the signed minimum fits too.\n        using U = internal::make_unsigned_t<T>;\n\
+    \        U result = 0;\n        const bool has_digits = '0' <= c && c <= '9';\n\
+    \        while ('0' <= c && c <= '9') {\n            const int first = c - '0';\n\
+    \            if (_position < _length && '0' <= _buffer[_position] && _buffer[_position]\
+    \ <= '9') {\n                const int second = _buffer[_position++] - '0';\n\
+    \                result = result * 100 + (first * 10 + second);\n            }\
+    \ else {\n                result = result * 10 + first;\n            }\n     \
+    \       c = read_char_raw();\n        }\n        if (!has_digits || c > ' ') {\n\
+    \            while (c > ' ') c = read_char_raw();\n            return false;\n\
+    \        }\n        value = static_cast<T>(negative ? U(0) - result : result);\n\
+    \        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<std::is_floating_point_v<T>,\
+    \ bool>\n    read(T& value) {\n        if (!skip_spaces()) return false;\n   \
+    \     int c = read_char_raw();\n        bool negative = false;\n        if (c\
+    \ == '-' || c == '+') {\n            negative = c == '-';\n            c = read_char_raw();\n\
+    \        }\n\n        long double result = 0;\n        while ('0' <= c && c <=\
+    \ '9') {\n            result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
     \        }\n        if (c == '.') {\n            long double place = 0.1L;\n \
     \           c = read_char_raw();\n            while ('0' <= c && c <= '9') {\n\
     \                result += (c - '0') * place;\n                place *= 0.1L;\n\
@@ -466,48 +437,50 @@ data:
     #include <numeric>\n#line 11 \"verify/ds/segtree/chmin_chmax_add_segtree.test.cpp\"\
     \n\nnamespace {\n\nvoid test_randomized() {\n    std::uint64_t state = 1201;\n\
     \    auto random = [&state]() {\n        state ^= state << 7;\n        state ^=\
-    \ state >> 9;\n        return state;\n    };\n\n    for (int trial = 0; trial\
-    \ < 1500; ++trial) {\n        int size = int(random() % 100);\n        std::vector<long\
-    \ long> values(size);\n        for (long long& value : values) {\n           \
-    \ value = static_cast<long long>(random() % 201) - 100;\n        }\n        m1une::ds::ChminChmaxAddSegtree<long\
-    \ long> seg(values);\n\n        for (int operation = 0; operation < 1000; ++operation)\
-    \ {\n            int left = int(random() % (size + 1));\n            int right\
-    \ = int(random() % (size + 1));\n            if (right < left) std::swap(left,\
-    \ right);\n            int type = int(random() % 8);\n            long long value\
-    \ =\n                static_cast<long long>(random() % 101) - 50;\n\n        \
-    \    if (type == 0) {\n                seg.chmin(left, right, value);\n      \
-    \          for (int index = left; index < right; ++index) {\n                \
-    \    values[index] = std::min(values[index], value);\n                }\n    \
-    \        } else if (type == 1) {\n                seg.chmax(left, right, value);\n\
-    \                for (int index = left; index < right; ++index) {\n          \
-    \          values[index] = std::max(values[index], value);\n                }\n\
-    \            } else if (type == 2) {\n                seg.add(left, right, value);\n\
-    \                for (int index = left; index < right; ++index) {\n          \
-    \          values[index] += value;\n                }\n            } else if (type\
-    \ == 3 && left < right) {\n                [[maybe_unused]] long long expected\
-    \ =\n                    *std::min_element(\n                        values.begin()\
+    \ state >> 9;\n        return state;\n    };\n\n#ifdef M1UNE_LONG_TESTS\n    constexpr\
+    \ int trials = 1500;\n#else\n    constexpr int trials = 20;\n#endif\n    for (int\
+    \ trial = 0; trial < trials; ++trial) {\n        int size = int(random() % 100);\n\
+    \        std::vector<long long> values(size);\n        for (long long& value :\
+    \ values) {\n            value = static_cast<long long>(random() % 201) - 100;\n\
+    \        }\n        m1une::ds::ChminChmaxAddSegtree<long long> seg(values);\n\n\
+    \        for (int operation = 0; operation < 1000; ++operation) {\n          \
+    \  int left = int(random() % (size + 1));\n            int right = int(random()\
+    \ % (size + 1));\n            if (right < left) std::swap(left, right);\n    \
+    \        int type = int(random() % 8);\n            long long value =\n      \
+    \          static_cast<long long>(random() % 101) - 50;\n\n            if (type\
+    \ == 0) {\n                seg.chmin(left, right, value);\n                for\
+    \ (int index = left; index < right; ++index) {\n                    values[index]\
+    \ = std::min(values[index], value);\n                }\n            } else if\
+    \ (type == 1) {\n                seg.chmax(left, right, value);\n            \
+    \    for (int index = left; index < right; ++index) {\n                    values[index]\
+    \ = std::max(values[index], value);\n                }\n            } else if\
+    \ (type == 2) {\n                seg.add(left, right, value);\n              \
+    \  for (int index = left; index < right; ++index) {\n                    values[index]\
+    \ += value;\n                }\n            } else if (type == 3 && left < right)\
+    \ {\n                [[maybe_unused]] long long expected =\n                 \
+    \   *std::min_element(\n                        values.begin() + left,\n     \
+    \                   values.begin() + right\n                    );\n         \
+    \       assert(seg.min(left, right) == expected);\n            } else if (type\
+    \ == 4 && left < right) {\n                [[maybe_unused]] long long expected\
+    \ =\n                    *std::max_element(\n                        values.begin()\
     \ + left,\n                        values.begin() + right\n                  \
-    \  );\n                assert(seg.min(left, right) == expected);\n           \
-    \ } else if (type == 4 && left < right) {\n                [[maybe_unused]] long\
-    \ long expected =\n                    *std::max_element(\n                  \
-    \      values.begin() + left,\n                        values.begin() + right\n\
-    \                    );\n                assert(seg.max(left, right) == expected);\n\
-    \            } else if (type == 5 && size != 0) {\n                int index =\
-    \ int(random() % size);\n                seg.set(index, value);\n            \
-    \    values[index] = value;\n            } else {\n                [[maybe_unused]]\
-    \ long long expected = std::accumulate(\n                    values.begin() +\
-    \ left,\n                    values.begin() + right,\n                    0LL\n\
-    \                );\n                assert(seg.sum(left, right) == expected);\n\
-    \            }\n\n            assert(seg.to_vector() == values);\n           \
-    \ assert(\n                seg.all_sum()\n                == std::accumulate(values.begin(),\
-    \ values.end(), 0LL)\n            );\n            if (!values.empty()) {\n   \
-    \             assert(\n                    seg.all_min()\n                   \
-    \ == *std::min_element(values.begin(), values.end())\n                );\n   \
-    \             assert(\n                    seg.all_max()\n                   \
-    \ == *std::max_element(values.begin(), values.end())\n                );\n   \
-    \         }\n        }\n    }\n}\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_randomized();\n\
-    \n    int n, q;\n    fast_input >> n >> q;\n    std::vector<long long> values(n);\n\
+    \  );\n                assert(seg.max(left, right) == expected);\n           \
+    \ } else if (type == 5 && size != 0) {\n                int index = int(random()\
+    \ % size);\n                seg.set(index, value);\n                values[index]\
+    \ = value;\n            } else {\n                [[maybe_unused]] long long expected\
+    \ = std::accumulate(\n                    values.begin() + left,\n           \
+    \         values.begin() + right,\n                    0LL\n                );\n\
+    \                assert(seg.sum(left, right) == expected);\n            }\n\n\
+    \            assert(seg.to_vector() == values);\n            assert(\n       \
+    \         seg.all_sum()\n                == std::accumulate(values.begin(), values.end(),\
+    \ 0LL)\n            );\n            if (!values.empty()) {\n                assert(\n\
+    \                    seg.all_min()\n                    == *std::min_element(values.begin(),\
+    \ values.end())\n                );\n                assert(\n               \
+    \     seg.all_max()\n                    == *std::max_element(values.begin(),\
+    \ values.end())\n                );\n            }\n        }\n    }\n}\n\n} \
+    \ // namespace\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n\
+    \    m1une::utilities::FastOutput fast_output;\n\n    test_randomized();\n\n \
+    \   int n, q;\n    fast_input >> n >> q;\n    std::vector<long long> values(n);\n\
     \    for (long long& value : values) fast_input >> value;\n    m1une::ds::ChminChmaxAddSegtree<long\
     \ long> seg(values);\n\n    while (q--) {\n        int type, left, right;\n  \
     \      fast_input >> type >> left >> right;\n        if (type == 0) {\n      \
@@ -523,11 +496,12 @@ data:
     \n#include <numeric>\n#include <vector>\n\nnamespace {\n\nvoid test_randomized()\
     \ {\n    std::uint64_t state = 1201;\n    auto random = [&state]() {\n       \
     \ state ^= state << 7;\n        state ^= state >> 9;\n        return state;\n\
-    \    };\n\n    for (int trial = 0; trial < 1500; ++trial) {\n        int size\
-    \ = int(random() % 100);\n        std::vector<long long> values(size);\n     \
-    \   for (long long& value : values) {\n            value = static_cast<long long>(random()\
-    \ % 201) - 100;\n        }\n        m1une::ds::ChminChmaxAddSegtree<long long>\
-    \ seg(values);\n\n        for (int operation = 0; operation < 1000; ++operation)\
+    \    };\n\n#ifdef M1UNE_LONG_TESTS\n    constexpr int trials = 1500;\n#else\n\
+    \    constexpr int trials = 20;\n#endif\n    for (int trial = 0; trial < trials;\
+    \ ++trial) {\n        int size = int(random() % 100);\n        std::vector<long\
+    \ long> values(size);\n        for (long long& value : values) {\n           \
+    \ value = static_cast<long long>(random() % 201) - 100;\n        }\n        m1une::ds::ChminChmaxAddSegtree<long\
+    \ long> seg(values);\n\n        for (int operation = 0; operation < 1000; ++operation)\
     \ {\n            int left = int(random() % (size + 1));\n            int right\
     \ = int(random() % (size + 1));\n            if (right < left) std::swap(left,\
     \ right);\n            int type = int(random() % 8);\n            long long value\
@@ -580,7 +554,7 @@ data:
   isVerificationFile: true
   path: verify/ds/segtree/chmin_chmax_add_segtree.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/segtree/chmin_chmax_add_segtree.test.cpp

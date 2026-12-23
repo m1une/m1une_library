@@ -12,6 +12,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/dynamic_segtree.test.cpp
     title: verify/ds/segtree/dynamic_segtree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/segtree/point_set_range_composite_large_array.test.cpp
+    title: verify/ds/segtree/point_set_range_composite_large_array.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -361,6 +364,7 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/segtree/dynamic_segtree.test.cpp
+  - verify/ds/segtree/point_set_range_composite_large_array.test.cpp
 documentation_of: ds/segtree/dynamic_segtree.hpp
 layout: document
 title: Dynamic Segment Tree

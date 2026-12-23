@@ -15,12 +15,13 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"monoid/bottom_k.hpp\"\n\n\n\n#include <functional>\n\n#line\
-    \ 1 \"monoid/top_k.hpp\"\n\n\n\n#include <algorithm>\n#line 6 \"monoid/top_k.hpp\"\
-    \n#include <vector>\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid for\
-    \ finding the top/bottom K elements in a range.\n// The elements must be stored\
-    \ in the order defined by the Compare functor.\n// Default Compare is std::greater<T>\
-    \ (i.e., descending order for Top K).\ntemplate <typename T, int K, typename Compare\
-    \ = std::greater<T>>\nstruct TopK {\n    using value_type = std::vector<T>;\n\
+    \ 1 \"monoid/top_k.hpp\"\n\n\n\n#include <algorithm>\n#include <array>\n#include\
+    \ <cassert>\n#line 8 \"monoid/top_k.hpp\"\n#include <vector>\n\nnamespace m1une\
+    \ {\nnamespace monoid {\n\n// Monoid for finding the top/bottom K elements in\
+    \ a range.\n// The elements must be stored in the order defined by the Compare\
+    \ functor.\n// Default Compare is std::greater<T> (i.e., descending order for\
+    \ Top K).\ntemplate <typename T, int K, typename Compare = std::greater<T>>\n\
+    struct TopK {\n    static_assert(K >= 1);\n    using value_type = std::vector<T>;\n\
     \    static constexpr bool commutative = true;\n\n    // The identity element\
     \ is an empty vector.\n    static constexpr value_type id() {\n        return\
     \ std::vector<T>();\n    }\n\n    // Merges two sorted vectors and keeps only\
@@ -34,12 +35,29 @@ data:
     \            } else {\n                res.push_back(b[j++]);\n            }\n\
     \        }\n        return res;\n    }\n\n    // Helper to securely create a leaf\
     \ node from a single value.\n    static constexpr value_type make(const T& val)\
-    \ {\n        return {val};\n    }\n};\n\n}  // namespace monoid\n}  // namespace\
-    \ m1une\n\n\n#line 7 \"monoid/bottom_k.hpp\"\n\nnamespace m1une {\nnamespace monoid\
-    \ {\n\n// Monoid for finding the bottom K (smallest) elements in a range.\n//\
-    \ Defined as a type alias of TopK using std::less.\ntemplate <typename T, int\
-    \ K>\nusing BottomK = TopK<T, K, std::less<T>>;\n\n}  // namespace monoid\n} \
-    \ // namespace m1une\n\n\n"
+    \ {\n        return {val};\n    }\n};\n\n// Inline storage for small K. Only the\
+    \ prefix [0, size()) is active.\ntemplate <typename T, int K, typename Compare\
+    \ = std::greater<T>>\nstruct StaticTopK {\n    static_assert(K >= 1);\n    static\
+    \ constexpr bool commutative = true;\n\n    struct value_type {\n        std::array<T,\
+    \ K> data{};\n        int count = 0;\n\n        constexpr int size() const { return\
+    \ count; }\n        constexpr bool empty() const { return count == 0; }\n    \
+    \    constexpr auto begin() const { return data.begin(); }\n        constexpr\
+    \ auto end() const { return data.begin() + count; }\n\n        constexpr const\
+    \ T& operator[](int i) const {\n            assert(0 <= i && i < count);\n   \
+    \         return data[i];\n        }\n    };\n\n    static constexpr value_type\
+    \ id() { return {}; }\n\n    static constexpr value_type make(const T& value)\
+    \ {\n        value_type result;\n        result.data[0] = value;\n        result.count\
+    \ = 1;\n        return result;\n    }\n\n    static constexpr value_type op(const\
+    \ value_type& a, const value_type& b) {\n        value_type result;\n        int\
+    \ i = 0, j = 0;\n        while (result.count < K && (i < a.size() || j < b.size()))\
+    \ {\n            const bool left = j == b.size() || (i < a.size() && Compare()(a[i],\
+    \ b[j]));\n            result.data[result.count++] = left ? a[i++] : b[j++];\n\
+    \        }\n        return result;\n    }\n};\n\n}  // namespace monoid\n}  //\
+    \ namespace m1une\n\n\n#line 7 \"monoid/bottom_k.hpp\"\n\nnamespace m1une {\n\
+    namespace monoid {\n\n// Monoid for finding the bottom K (smallest) elements in\
+    \ a range.\n// Defined as a type alias of TopK using std::less.\ntemplate <typename\
+    \ T, int K>\nusing BottomK = TopK<T, K, std::less<T>>;\n\n}  // namespace monoid\n\
+    }  // namespace m1une\n\n\n"
   code: '#ifndef M1UNE_MONOID_BOTTOM_K_HPP
 
     #define M1UNE_MONOID_BOTTOM_K_HPP 1
@@ -78,7 +96,7 @@ data:
   isVerificationFile: false
   path: monoid/bottom_k.hpp
   requiredBy: []
-  timestamp: '2026-07-21 20:17:47+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/monoid/commutative_flags.test.cpp

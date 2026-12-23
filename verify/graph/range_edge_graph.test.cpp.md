@@ -5,14 +5,23 @@ data:
     path: algo/offline/mo.hpp
     title: Mo's Algorithm
   - icon: ':heavy_check_mark:'
+    path: ds/detail/fenwick_value.hpp
+    title: ds/detail/fenwick_value.hpp
+  - icon: ':heavy_check_mark:'
     path: ds/dsu/dsu.hpp
     title: DSU (Disjoint Set Union)
+  - icon: ':heavy_check_mark:'
+    path: ds/dynamic_tree/path_link_cut_tree.hpp
+    title: Path Link-Cut Tree
+  - icon: ':heavy_check_mark:'
+    path: ds/range_query/fenwick_tree.hpp
+    title: Fenwick Tree (Binary Indexed Tree)
   - icon: ':heavy_check_mark:'
     path: ds/range_query/linear_rmq.hpp
     title: Linear RMQ
   - icon: ':heavy_check_mark:'
-    path: ds/range_query/sparse_table.hpp
-    title: Sparse Table
+    path: ds/segtree/segtree.hpp
+    title: Segment Tree
   - icon: ':heavy_check_mark:'
     path: graph/all.hpp
     title: Graph All
@@ -49,6 +58,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: graph/counting.hpp
     title: Graph Counting
+  - icon: ':heavy_check_mark:'
+    path: graph/counting_eulerian_circuits.hpp
+    title: Counting Eulerian Circuits
   - icon: ':heavy_check_mark:'
     path: graph/cow_game.hpp
     title: Cow Game (Difference Constraints)
@@ -134,11 +146,11 @@ data:
     path: graph/graph.hpp
     title: Graph
   - icon: ':heavy_check_mark:'
-    path: graph/graph.hpp
-    title: Graph
-  - icon: ':heavy_check_mark:'
     path: graph/grid.hpp
     title: Grid
+  - icon: ':heavy_check_mark:'
+    path: graph/incremental_minimum_spanning_forest.hpp
+    title: Incremental Minimum Spanning Forest
   - icon: ':heavy_check_mark:'
     path: graph/incremental_scc.hpp
     title: Incremental Strongly Connected Components
@@ -197,12 +209,6 @@ data:
     path: graph/tree/cumulative_sum.hpp
     title: Tree Cumulative Sum
   - icon: ':heavy_check_mark:'
-    path: graph/tree/detail/euler_lca.hpp
-    title: graph/tree/detail/euler_lca.hpp
-  - icon: ':heavy_check_mark:'
-    path: graph/tree/detail/path_sum.hpp
-    title: graph/tree/detail/path_sum.hpp
-  - icon: ':heavy_check_mark:'
     path: graph/tree/detail/path_sum.hpp
     title: graph/tree/detail/path_sum.hpp
   - icon: ':heavy_check_mark:'
@@ -221,11 +227,20 @@ data:
     path: graph/tree/heavy_light_decomposition.hpp
     title: Heavy Light Decomposition
   - icon: ':heavy_check_mark:'
-    path: graph/tree/linear_lca.hpp
-    title: Linear LCA
+    path: graph/tree/lca.hpp
+    title: Lowest Common Ancestor (LCA)
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/minimum_inversion_order.hpp
+    title: Minimum Weighted Inversions on a Rooted Tree
   - icon: ':heavy_check_mark:'
     path: graph/tree/mo_on_tree.hpp
     title: Mo on Tree
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/path_product.hpp
+    title: Tree Path Product
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/path_sum.hpp
+    title: Vertex Add Path Sum
   - icon: ':heavy_check_mark:'
     path: graph/tree/range_contour_query.hpp
     title: Range Contour Query on Tree
@@ -238,9 +253,6 @@ data:
   - icon: ':heavy_check_mark:'
     path: graph/tree/rooted_tree.hpp
     title: Rooted Tree
-  - icon: ':heavy_check_mark:'
-    path: graph/tree/sparse_table_lca.hpp
-    title: Sparse Table LCA
   - icon: ':heavy_check_mark:'
     path: graph/tree/static_top_tree.hpp
     title: Static Top Tree
@@ -271,6 +283,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: graph/zero_one_bfs.hpp
     title: 0-1 BFS
+  - icon: ':heavy_check_mark:'
+    path: math/bit_ceil.hpp
+    title: Bit Ceil
   - icon: ':heavy_check_mark:'
     path: math/combinatorics.hpp
     title: Combinatorics
@@ -307,6 +322,15 @@ data:
   - icon: ':heavy_check_mark:'
     path: monoid/add.hpp
     title: Add Monoid
+  - icon: ':heavy_check_mark:'
+    path: monoid/bidirectional.hpp
+    title: Bidirectional Monoid
+  - icon: ':heavy_check_mark:'
+    path: monoid/concept.hpp
+    title: Monoid Concept
+  - icon: ':heavy_check_mark:'
+    path: monoid/concept.hpp
+    title: Monoid Concept
   - icon: ':heavy_check_mark:'
     path: monoid/concept.hpp
     title: Monoid Concept
@@ -392,79 +416,50 @@ data:
     \            if (length <= 0) {\n                _length = 0;\n              \
     \  return false;\n            }\n            _length = int(length);\n        }\
     \ else {\n            _length = int(std::fread(_buffer, 1, buffer_size, _stream));\n\
-    \        }\n        return _length != 0;\n    }\n\n    template <class T>\n  \
-    \  bool read_integer_from_stream(T& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        int c = read_char_raw();\n\n        bool negative = false;\n\
-    \        if (c == '-') {\n            negative = true;\n            c = read_char_raw();\n\
-    \        }\n\n        if constexpr (internal::is_signed_v<T>) {\n            T\
-    \ result = 0;\n            while ('0' <= c && c <= '9') {\n                result\
-    \ = negative ? result * 10 - (c - '0')\n                                  : result\
-    \ * 10 + (c - '0');\n                c = read_char_raw();\n            }\n   \
-    \         value = result;\n        } else {\n            T result = 0;\n     \
-    \       while ('0' <= c && c <= '9') {\n                result = result * 10 +\
-    \ T(c - '0');\n                c = read_char_raw();\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        return true;\n\
-    \    }\n\n    bool prepare_number() {\n        if (_length - _position >= 64)\
-    \ return true;\n        const int remaining = _length - _position;\n        if\
-    \ (remaining > 0) std::memmove(_buffer, _buffer + _position, remaining);\n   \
-    \     const int added = int(std::fread(_buffer + remaining, 1, buffer_size - remaining,\
-    \ _stream));\n        _position = 0;\n        _length = remaining + added;\n \
-    \       if (_length < buffer_size) _buffer[_length] = '\\0';\n        return _length\
-    \ != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE* stream = stdin)\n\
-    \        : _stream(stream),\n          _position(0),\n          _length(0),\n\
-    \          _file_descriptor(::fileno(stream)),\n          _streaming([&] {\n \
-    \             struct stat status;\n              return _file_descriptor >= 0\n\
-    \                     && ::fstat(_file_descriptor, &status) == 0\n           \
-    \          && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
+    \        }\n        return _length != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE*\
+    \ stream = stdin)\n        : _stream(stream),\n          _position(0),\n     \
+    \     _length(0),\n          _file_descriptor(::fileno(stream)),\n          _streaming([&]\
+    \ {\n              struct stat status;\n              return _file_descriptor\
+    \ >= 0\n                     && ::fstat(_file_descriptor, &status) == 0\n    \
+    \                 && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
     \ FastInput&) = delete;\n    FastInput& operator=(const FastInput&) = delete;\n\
     \n    int read_char_raw() {\n        if (_position == _length && !refill()) return\
-    \ EOF;\n        return _buffer[_position++];\n    }\n\n    bool skip_spaces()\
-    \ {\n        int c = read_char_raw();\n        while (c != EOF && c <= ' ') c\
-    \ = read_char_raw();\n        if (c == EOF) return false;\n        --_position;\n\
-    \        return true;\n    }\n\n    bool read(char& value) {\n        if (!skip_spaces())\
-    \ return false;\n        value = char(read_char_raw());\n        return true;\n\
-    \    }\n\n    bool read(std::string& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        value.clear();\n        while (true) {\n            const int\
-    \ begin = _position;\n            while (_position < _length &&\n            \
-    \       static_cast<unsigned char>(_buffer[_position]) > ' ') {\n            \
-    \    ++_position;\n            }\n            value.append(_buffer + begin, _position\
-    \ - begin);\n            if (_position < _length) {\n                ++_position;\n\
-    \                return true;\n            }\n            if (!refill()) return\
-    \ true;\n        }\n    }\n\n    bool read(bool& value) {\n        int x;\n  \
-    \      if (!read(x)) return false;\n        value = x != 0;\n        return true;\n\
-    \    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::is_integral_v<T>\n\
-    \            && !std::is_same_v<std::remove_cv_t<T>, bool>\n            && !std::is_same_v<std::remove_cv_t<T>,\
-    \ char>,\n        bool\n    >\n    read(T& value) {\n        if (_streaming) return\
-    \ read_integer_from_stream(value);\n        if (!prepare_number()) return false;\n\
-    \        int c = static_cast<unsigned char>(_buffer[_position++]);\n        while\
-    \ (c <= ' ') c = static_cast<unsigned char>(_buffer[_position++]);\n\n       \
-    \ bool negative = false;\n        if (c == '-') {\n            negative = true;\n\
-    \            c = static_cast<unsigned char>(_buffer[_position++]);\n        }\n\
-    \n        if constexpr (internal::is_signed_v<T>) {\n            T result = 0;\n\
-    \            while ('0' <= c && c <= '9') {\n                const int first =\
-    \ c - '0';\n                const int second = static_cast<unsigned char>(_buffer[_position])\
-    \ - '0';\n                if (0 <= second && second <= 9) {\n                \
-    \    result = negative ? result * 100 - (first * 10 + second)\n              \
-    \                        : result * 100 + (first * 10 + second);\n           \
-    \         ++_position;\n                } else {\n                    result =\
-    \ negative ? result * 10 - first : result * 10 + first;\n                }\n \
-    \               c = static_cast<unsigned char>(_buffer[_position++]);\n      \
-    \      }\n            value = result;\n        } else {\n            T result\
-    \ = 0;\n            while ('0' <= c && c <= '9') {\n                const unsigned\
-    \ first = unsigned(c - '0');\n                const int second = static_cast<unsigned\
-    \ char>(_buffer[_position]) - '0';\n                if (0 <= second && second\
-    \ <= 9) {\n                    result = result * 100 + T(first * 10 + unsigned(second));\n\
-    \                    ++_position;\n                } else {\n                \
-    \    result = result * 10 + T(first);\n                }\n                c =\
-    \ static_cast<unsigned char>(_buffer[_position++]);\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        if (_position\
-    \ > _length) _position = _length;\n        return true;\n    }\n\n    template\
-    \ <class T>\n    std::enable_if_t<std::is_floating_point_v<T>, bool>\n    read(T&\
-    \ value) {\n        if (!skip_spaces()) return false;\n        int c = read_char_raw();\n\
-    \        bool negative = false;\n        if (c == '-' || c == '+') {\n       \
-    \     negative = c == '-';\n            c = read_char_raw();\n        }\n\n  \
-    \      long double result = 0;\n        while ('0' <= c && c <= '9') {\n     \
-    \       result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
+    \ EOF;\n        return static_cast<unsigned char>(_buffer[_position++]);\n   \
+    \ }\n\n    bool skip_spaces() {\n        int c = read_char_raw();\n        while\
+    \ (c != EOF && c <= ' ') c = read_char_raw();\n        if (c == EOF) return false;\n\
+    \        --_position;\n        return true;\n    }\n\n    bool read(char& value)\
+    \ {\n        if (!skip_spaces()) return false;\n        value = char(read_char_raw());\n\
+    \        return true;\n    }\n\n    bool read(std::string& value) {\n        if\
+    \ (!skip_spaces()) return false;\n        value.clear();\n        while (true)\
+    \ {\n            const int begin = _position;\n            while (_position <\
+    \ _length &&\n                   static_cast<unsigned char>(_buffer[_position])\
+    \ > ' ') {\n                ++_position;\n            }\n            value.append(_buffer\
+    \ + begin, _position - begin);\n            if (_position < _length) {\n     \
+    \           ++_position;\n                return true;\n            }\n      \
+    \      if (!refill()) return true;\n        }\n    }\n\n    bool read(bool& value)\
+    \ {\n        int x;\n        if (!read(x)) return false;\n        value = x !=\
+    \ 0;\n        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n\
+    \        internal::is_integral_v<T>\n            && !std::is_same_v<std::remove_cv_t<T>,\
+    \ bool>\n            && !std::is_same_v<std::remove_cv_t<T>, char>,\n        bool\n\
+    \    >\n    read(T& value) {\n        if (!skip_spaces()) return false;\n    \
+    \    int c = read_char_raw();\n        const bool negative = c == '-';\n     \
+    \   if (negative || c == '+') c = read_char_raw();\n\n        // Accumulate the\
+    \ magnitude unsigned so the signed minimum fits too.\n        using U = internal::make_unsigned_t<T>;\n\
+    \        U result = 0;\n        const bool has_digits = '0' <= c && c <= '9';\n\
+    \        while ('0' <= c && c <= '9') {\n            const int first = c - '0';\n\
+    \            if (_position < _length && '0' <= _buffer[_position] && _buffer[_position]\
+    \ <= '9') {\n                const int second = _buffer[_position++] - '0';\n\
+    \                result = result * 100 + (first * 10 + second);\n            }\
+    \ else {\n                result = result * 10 + first;\n            }\n     \
+    \       c = read_char_raw();\n        }\n        if (!has_digits || c > ' ') {\n\
+    \            while (c > ' ') c = read_char_raw();\n            return false;\n\
+    \        }\n        value = static_cast<T>(negative ? U(0) - result : result);\n\
+    \        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<std::is_floating_point_v<T>,\
+    \ bool>\n    read(T& value) {\n        if (!skip_spaces()) return false;\n   \
+    \     int c = read_char_raw();\n        bool negative = false;\n        if (c\
+    \ == '-' || c == '+') {\n            negative = c == '-';\n            c = read_char_raw();\n\
+    \        }\n\n        long double result = 0;\n        while ('0' <= c && c <=\
+    \ '9') {\n            result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
     \        }\n        if (c == '.') {\n            long double place = 0.1L;\n \
     \           c = read_char_raw();\n            while ('0' <= c && c <= '9') {\n\
     \                result += (c - '0') * place;\n                place *= 0.1L;\n\
@@ -1471,37 +1466,40 @@ data:
     \ old_maximum + 1; i <= maximum; i++) {\n            _factorial[i] = _factorial[i\
     \ - 1] * Mint(i);\n        }\n        _inverse_factorial[maximum] = _factorial[maximum].inv();\n\
     \        for (int i = maximum; i > old_maximum; i--) {\n            _inverse_factorial[i\
-    \ - 1] = _inverse_factorial[i] * Mint(i);\n        }\n    }\n\n    Mint factorial(int\
-    \ n) const {\n        assert(0 <= n && n <= maximum());\n        return _factorial[n];\n\
-    \    }\n\n    Mint inverse_factorial(int n) const {\n        assert(0 <= n &&\
-    \ n <= maximum());\n        return _inverse_factorial[n];\n    }\n\n    Mint inverse(int\
-    \ n) const {\n        assert(1 <= n && n <= maximum());\n        return _factorial[n\
-    \ - 1] * _inverse_factorial[n];\n    }\n\n    Mint binom(int n, int k) const {\n\
+    \ - 1] = _inverse_factorial[i] * Mint(i);\n        }\n    }\n\n    const std::vector<Mint>&\
+    \ factorials() const {\n        return _factorial;\n    }\n\n    const std::vector<Mint>&\
+    \ inverse_factorials() const {\n        return _inverse_factorial;\n    }\n\n\
+    \    Mint factorial(int n) const {\n        assert(0 <= n && n <= maximum());\n\
+    \        return _factorial[n];\n    }\n\n    Mint inverse_factorial(int n) const\
+    \ {\n        assert(0 <= n && n <= maximum());\n        return _inverse_factorial[n];\n\
+    \    }\n\n    Mint inverse(int n) const {\n        assert(1 <= n && n <= maximum());\n\
+    \        return _factorial[n - 1] * _inverse_factorial[n];\n    }\n\n    Mint\
+    \ binom(int n, int k) const {\n        if (k < 0 || k > n) return Mint(0);\n \
+    \       assert(n <= maximum());\n        return _factorial[n] * _inverse_factorial[k]\
+    \ * _inverse_factorial[n - k];\n    }\n\n    Mint perm(int n, int k) const {\n\
     \        if (k < 0 || k > n) return Mint(0);\n        assert(n <= maximum());\n\
-    \        return _factorial[n] * _inverse_factorial[k] * _inverse_factorial[n -\
-    \ k];\n    }\n\n    Mint perm(int n, int k) const {\n        if (k < 0 || k >\
-    \ n) return Mint(0);\n        assert(n <= maximum());\n        return _factorial[n]\
-    \ * _inverse_factorial[n - k];\n    }\n\n    Mint multiset(int types, int count)\
-    \ const {\n        if (types < 0 || count < 0) return Mint(0);\n        if (types\
-    \ == 0) return Mint(count == 0);\n        const long long total = static_cast<long\
-    \ long>(types) + count - 1;\n        assert(total <= maximum());\n        return\
-    \ binom(static_cast<int>(total), count);\n    }\n\n    Mint catalan(int n) const\
-    \ {\n        assert(n >= 0);\n        const long long doubled = 2LL * n;\n   \
-    \     assert(doubled <= maximum());\n        return binom(int(doubled), n) - binom(int(doubled),\
-    \ n + 1);\n    }\n};\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line\
-    \ 13 \"graph/counting.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\nnamespace\
-    \ graph_counting_detail {\n\ntemplate <class Mint>\nusing Fps = fps::FormalPowerSeries<Mint>;\n\
-    \ntemplate <class Mint>\nvoid assert_maximum(int maximum) {\n    assert(maximum\
-    \ >= 0);\n    assert(static_cast<uint64_t>(maximum) < Mint::mod());\n}\n\ntemplate\
-    \ <class Mint>\nMint inverse_two() {\n    assert(Mint::mod() != 2);\n    return\
-    \ Mint(2).inv();\n}\n\ntemplate <class Mint>\nstd::vector<Mint> to_egf(\n    std::vector<Mint>\
-    \ values,\n    const math::Combinatorics<Mint>& combinations\n) {\n    for (int\
-    \ i = 0; i < int(values.size()); i++) {\n        values[i] *= combinations.inverse_factorial(i);\n\
-    \    }\n    return values;\n}\n\ntemplate <class Mint>\nstd::vector<Mint> from_egf(\n\
-    \    std::vector<Mint> coefficients,\n    const math::Combinatorics<Mint>& combinations\n\
-    ) {\n    for (int i = 0; i < int(coefficients.size()); i++) {\n        coefficients[i]\
-    \ *= combinations.factorial(i);\n    }\n    return coefficients;\n}\n\ntemplate\
-    \ <class Mint>\nstd::vector<Mint> two_to_binom2(int maximum) {\n    std::vector<Mint>\
+    \        return _factorial[n] * _inverse_factorial[n - k];\n    }\n\n    Mint\
+    \ multiset(int types, int count) const {\n        if (types < 0 || count < 0)\
+    \ return Mint(0);\n        if (types == 0) return Mint(count == 0);\n        const\
+    \ long long total = static_cast<long long>(types) + count - 1;\n        assert(total\
+    \ <= maximum());\n        return binom(static_cast<int>(total), count);\n    }\n\
+    \n    Mint catalan(int n) const {\n        assert(n >= 0);\n        const long\
+    \ long doubled = 2LL * n;\n        assert(doubled <= maximum());\n        return\
+    \ binom(int(doubled), n) - binom(int(doubled), n + 1);\n    }\n};\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 13 \"graph/counting.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace graph {\n\nnamespace graph_counting_detail {\n\ntemplate\
+    \ <class Mint>\nusing Fps = fps::FormalPowerSeries<Mint>;\n\ntemplate <class Mint>\n\
+    void assert_maximum(int maximum) {\n    assert(maximum >= 0);\n    assert(static_cast<uint64_t>(maximum)\
+    \ < Mint::mod());\n}\n\ntemplate <class Mint>\nMint inverse_two() {\n    assert(Mint::mod()\
+    \ != 2);\n    return Mint(2).inv();\n}\n\ntemplate <class Mint>\nstd::vector<Mint>\
+    \ to_egf(\n    std::vector<Mint> values,\n    const math::Combinatorics<Mint>&\
+    \ combinations\n) {\n    for (int i = 0; i < int(values.size()); i++) {\n    \
+    \    values[i] *= combinations.inverse_factorial(i);\n    }\n    return values;\n\
+    }\n\ntemplate <class Mint>\nstd::vector<Mint> from_egf(\n    std::vector<Mint>\
+    \ coefficients,\n    const math::Combinatorics<Mint>& combinations\n) {\n    for\
+    \ (int i = 0; i < int(coefficients.size()); i++) {\n        coefficients[i] *=\
+    \ combinations.factorial(i);\n    }\n    return coefficients;\n}\n\ntemplate <class\
+    \ Mint>\nstd::vector<Mint> two_to_binom2(int maximum) {\n    std::vector<Mint>\
     \ result(maximum + 1);\n    result[0] = 1;\n    Mint multiplier = 1;\n    for\
     \ (int n = 1; n <= maximum; n++) {\n        result[n] = result[n - 1] * multiplier;\n\
     \        multiplier += multiplier;\n    }\n    return result;\n}\n\ntemplate <class\
@@ -1611,45 +1609,235 @@ data:
     \ + 1);\n    for (int n = 1; n <= maximum; n++) {\n        result[n] = rooted[n]\
     \ - rooted_square[n] * half;\n        if ((n & 1) == 0) result[n] += rooted[n\
     \ / 2] * half;\n    }\n    return result;\n}\n\n}  // namespace graph\n}  // namespace\
-    \ m1une\n\n\n#line 1 \"graph/directed.hpp\"\n\n\n\n#line 1 \"graph/cycle_detection.hpp\"\
-    \n\n\n\n#line 7 \"graph/cycle_detection.hpp\"\n\n#line 1 \"graph/graph.hpp\"\n\
-    \n\n\n#line 9 \"graph/graph.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\n\
-    template <class T = int>\nstruct Edge {\n    using cost_type = T;\n\n    int from;\n\
-    \    int to;\n    T cost;\n    int id;\n    bool alive;\n\n    Edge() : from(-1),\
-    \ to(-1), cost(T()), id(-1), alive(true) {}\n    Edge(int from_, int to_, T cost_\
-    \ = T(1), int id_ = -1, bool alive_ = true)\n        : from(from_), to(to_), cost(cost_),\
-    \ id(id_), alive(alive_) {}\n\n    int other(int v) const {\n        assert(v\
-    \ == from || v == to);\n        return from ^ to ^ v;\n    }\n};\n\ntemplate <class\
-    \ T = int>\nstruct Graph {\n    using edge_type = Edge<T>;\n    using cost_type\
-    \ = T;\n\n   private:\n    struct EdgePositions {\n        std::array<std::pair<int,\
-    \ int>, 2> value{};\n        int size = 0;\n\n        void push_back(std::pair<int,\
-    \ int> position) {\n            assert(size < 2);\n            value[size++] =\
-    \ position;\n        }\n    };\n\n    int _n;\n    int _edge_count;\n    std::vector<std::vector<edge_type>>\
-    \ _g;\n    std::vector<EdgePositions> _edge_positions;\n\n   public:\n    Graph()\
-    \ : _n(0), _edge_count(0) {}\n    explicit Graph(int n) : _n(n), _edge_count(0),\
-    \ _g(n) {\n        assert(0 <= n);\n    }\n\n    int size() const {\n        return\
-    \ _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n    }\n\n \
-    \   int edge_count() const {\n        return _edge_count;\n    }\n\n    int add_vertex()\
-    \ {\n        _g.emplace_back();\n        return _n++;\n    }\n\n    int add_directed_edge(int\
-    \ from, int to, T cost = T(1)) {\n        assert(0 <= from && from < _n);\n  \
-    \      assert(0 <= to && to < _n);\n        int id = _edge_count++;\n        int\
-    \ idx = int(_g[from].size());\n        _g[from].push_back(edge_type(from, to,\
-    \ cost, id));\n        _edge_positions.emplace_back();\n        _edge_positions.back().push_back({from,\
-    \ idx});\n        return id;\n    }\n\n    int add_edge(int u, int v, T cost =\
-    \ T(1)) {\n        assert(0 <= u && u < _n);\n        assert(0 <= v && v < _n);\n\
-    \        int id = _edge_count++;\n        int u_idx = int(_g[u].size());\n   \
-    \     _g[u].push_back(edge_type(u, v, cost, id));\n        int v_idx = int(_g[v].size());\n\
-    \        _g[v].push_back(edge_type(v, u, cost, id));\n        _edge_positions.emplace_back();\n\
-    \        _edge_positions.back().push_back({u, u_idx});\n        _edge_positions.back().push_back({v,\
-    \ v_idx});\n        return id;\n    }\n\n    // Rebuild the edge-id index after\
-    \ sorting, including both arcs of a loop.\n    template <class Compare>\n    void\
-    \ sort_adjacency(Compare comp) {\n        for (auto& arcs : _g) std::sort(arcs.begin(),\
-    \ arcs.end(), comp);\n        for (auto& positions : _edge_positions) positions.size\
-    \ = 0;\n        for (int v = 0; v < _n; ++v) {\n            for (int i = 0; i\
-    \ < int(_g[v].size()); ++i) {\n                _edge_positions[_g[v][i].id].push_back({v,\
-    \ i});\n            }\n        }\n    }\n\n    void set_edge_alive(int id, bool\
-    \ alive) {\n        assert(0 <= id && id < _edge_count);\n        for (int i =\
-    \ 0; i < _edge_positions[id].size; ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n\
+    \ m1une\n\n\n#line 1 \"graph/directed.hpp\"\n\n\n\n#line 1 \"graph/counting_eulerian_circuits.hpp\"\
+    \n\n\n\n#line 6 \"graph/counting_eulerian_circuits.hpp\"\n\n#line 1 \"graph/matrix_tree_theorem.hpp\"\
+    \n\n\n\n#line 7 \"graph/matrix_tree_theorem.hpp\"\n\n#line 1 \"math/matrix/linear_algebra.hpp\"\
+    \n\n\n\n#line 7 \"math/matrix/linear_algebra.hpp\"\n\n#line 1 \"math/matrix/matrix.hpp\"\
+    \n\n\n\n#line 10 \"math/matrix/matrix.hpp\"\n\nnamespace m1une {\nnamespace matrix\
+    \ {\n\ntemplate <class T>\nclass Matrix {\n   private:\n    static_assert(!std::is_same_v<T,\
+    \ bool>, \"Use BitMatrix for matrices over GF(2)\");\n    int _rows;\n    int\
+    \ _cols;\n    std::vector<T> _data;\n\n    static std::size_t storage_size(int\
+    \ rows, int cols) {\n        assert(rows >= 0);\n        assert(cols >= 0);\n\
+    \        return std::size_t(rows) * std::size_t(cols);\n    }\n\n   public:\n\
+    \    using value_type = T;\n\n    Matrix() : _rows(0), _cols(0) {}\n\n    Matrix(int\
+    \ rows, int cols, const T& value = T())\n        : _rows(rows), _cols(cols), _data(storage_size(rows,\
+    \ cols), value) {}\n\n    Matrix(int rows, int cols, std::vector<T> values)\n\
+    \        : _rows(rows), _cols(cols), _data(std::move(values)) {\n        assert(rows\
+    \ >= 0);\n        assert(cols >= 0);\n        assert(_data.size() == std::size_t(rows)\
+    \ * std::size_t(cols));\n    }\n\n    explicit Matrix(const std::vector<std::vector<T>>&\
+    \ values)\n        : _rows(int(values.size())), _cols(values.empty() ? 0 : int(values[0].size())),\n\
+    \          _data(storage_size(_rows, _cols)) {\n        for (int row = 0; row\
+    \ < _rows; row++) {\n            assert(int(values[std::size_t(row)].size()) ==\
+    \ _cols);\n            for (int col = 0; col < _cols; col++) {\n             \
+    \   (*this)[row][col] = values[std::size_t(row)][std::size_t(col)];\n        \
+    \    }\n        }\n    }\n\n    int rows() const {\n        return _rows;\n  \
+    \  }\n\n    int cols() const {\n        return _cols;\n    }\n\n    bool empty()\
+    \ const {\n        return _rows == 0 || _cols == 0;\n    }\n\n    std::vector<T>&\
+    \ data() {\n        return _data;\n    }\n\n    const std::vector<T>& data() const\
+    \ {\n        return _data;\n    }\n\n    T* operator[](int row) {\n        assert(0\
+    \ <= row && row < _rows);\n        return _data.data() + std::size_t(row) * std::size_t(_cols);\n\
+    \    }\n\n    const T* operator[](int row) const {\n        assert(0 <= row &&\
+    \ row < _rows);\n        return _data.data() + std::size_t(row) * std::size_t(_cols);\n\
+    \    }\n\n    T& operator()(int row, int col) {\n        assert(0 <= col && col\
+    \ < _cols);\n        return (*this)[row][col];\n    }\n\n    const T& operator()(int\
+    \ row, int col) const {\n        assert(0 <= col && col < _cols);\n        return\
+    \ (*this)[row][col];\n    }\n\n    static Matrix identity(int size) {\n      \
+    \  assert(size >= 0);\n        Matrix result(size, size);\n        for (int i\
+    \ = 0; i < size; i++) result[i][i] = T(1);\n        return result;\n    }\n\n\
+    \    Matrix transposed() const {\n        Matrix result(_cols, _rows);\n     \
+    \   for (int row = 0; row < _rows; row++) {\n            for (int col = 0; col\
+    \ < _cols; col++) {\n                result[col][row] = (*this)[row][col];\n \
+    \           }\n        }\n        return result;\n    }\n\n    void swap_rows(int\
+    \ first, int second) {\n        assert(0 <= first && first < _rows);\n       \
+    \ assert(0 <= second && second < _rows);\n        if (first == second) return;\n\
+    \        for (int col = 0; col < _cols; col++) {\n            std::swap((*this)[first][col],\
+    \ (*this)[second][col]);\n        }\n    }\n\n    Matrix& operator+=(const Matrix&\
+    \ rhs) {\n        assert(_rows == rhs._rows && _cols == rhs._cols);\n        for\
+    \ (std::size_t i = 0; i < _data.size(); i++) _data[i] += rhs._data[i];\n     \
+    \   return *this;\n    }\n\n    Matrix& operator-=(const Matrix& rhs) {\n    \
+    \    assert(_rows == rhs._rows && _cols == rhs._cols);\n        for (std::size_t\
+    \ i = 0; i < _data.size(); i++) _data[i] -= rhs._data[i];\n        return *this;\n\
+    \    }\n\n    Matrix& operator*=(const T& scalar) {\n        for (T& value : _data)\
+    \ value *= scalar;\n        return *this;\n    }\n\n    Matrix& operator/=(const\
+    \ T& scalar) {\n        for (T& value : _data) value /= scalar;\n        return\
+    \ *this;\n    }\n\n    Matrix& operator*=(const Matrix& rhs) {\n        return\
+    \ *this = *this * rhs;\n    }\n\n    Matrix operator+() const {\n        return\
+    \ *this;\n    }\n\n    Matrix operator-() const {\n        Matrix result = *this;\n\
+    \        for (T& value : result._data) value = T() - value;\n        return result;\n\
+    \    }\n\n    friend Matrix operator+(Matrix lhs, const Matrix& rhs) {\n     \
+    \   return lhs += rhs;\n    }\n\n    friend Matrix operator-(Matrix lhs, const\
+    \ Matrix& rhs) {\n        return lhs -= rhs;\n    }\n\n    friend Matrix operator*(Matrix\
+    \ lhs, const T& rhs) {\n        return lhs *= rhs;\n    }\n\n    friend Matrix\
+    \ operator*(const T& lhs, Matrix rhs) {\n        return rhs *= lhs;\n    }\n\n\
+    \    friend Matrix operator/(Matrix lhs, const T& rhs) {\n        return lhs /=\
+    \ rhs;\n    }\n\n    friend Matrix operator*(const Matrix& lhs, const Matrix&\
+    \ rhs) {\n        assert(lhs._cols == rhs._rows);\n        Matrix result(lhs._rows,\
+    \ rhs._cols);\n        for (int row = 0; row < lhs._rows; row++) {\n         \
+    \   T* output = result[row];\n            for (int middle = 0; middle < lhs._cols;\
+    \ middle++) {\n                const T coefficient = lhs[row][middle];\n     \
+    \           if (coefficient == T()) continue;\n                const T* input\
+    \ = rhs[middle];\n                for (int col = 0; col < rhs._cols; col++) {\n\
+    \                    output[col] += coefficient * input[col];\n              \
+    \  }\n            }\n        }\n        return result;\n    }\n\n    friend std::vector<T>\
+    \ operator*(const Matrix& lhs, const std::vector<T>& rhs) {\n        assert(lhs._cols\
+    \ == int(rhs.size()));\n        std::vector<T> result(std::size_t(lhs._rows));\n\
+    \        for (int row = 0; row < lhs._rows; row++) {\n            T value = T();\n\
+    \            for (int col = 0; col < lhs._cols; col++) {\n                value\
+    \ += lhs[row][col] * rhs[std::size_t(col)];\n            }\n            result[std::size_t(row)]\
+    \ = value;\n        }\n        return result;\n    }\n\n    friend std::vector<T>\
+    \ operator*(const std::vector<T>& lhs, const Matrix& rhs) {\n        assert(int(lhs.size())\
+    \ == rhs._rows);\n        std::vector<T> result(std::size_t(rhs._cols));\n   \
+    \     for (int row = 0; row < rhs._rows; row++) {\n            if (lhs[std::size_t(row)]\
+    \ == T()) continue;\n            for (int col = 0; col < rhs._cols; col++) {\n\
+    \                result[std::size_t(col)] += lhs[std::size_t(row)] * rhs[row][col];\n\
+    \            }\n        }\n        return result;\n    }\n\n    bool operator==(const\
+    \ Matrix& rhs) const {\n        return _rows == rhs._rows && _cols == rhs._cols\
+    \ && _data == rhs._data;\n    }\n\n    bool operator!=(const Matrix& rhs) const\
+    \ {\n        return !(*this == rhs);\n    }\n\n    Matrix pow(std::uint64_t exponent)\
+    \ const {\n        assert(_rows == _cols);\n        Matrix result = identity(_rows);\n\
+    \        Matrix base = *this;\n        while (exponent > 0) {\n            if\
+    \ (exponent & 1) result *= base;\n            exponent >>= 1;\n            if\
+    \ (exponent > 0) base *= base;\n        }\n        return result;\n    }\n};\n\
+    \n}  // namespace matrix\n}  // namespace m1une\n\n\n#line 9 \"math/matrix/linear_algebra.hpp\"\
+    \n\nnamespace m1une {\nnamespace matrix {\n\ntemplate <class T>\nconstexpr T default_epsilon()\
+    \ {\n    if constexpr (std::is_floating_point_v<T>) {\n        return T(1e-10);\n\
+    \    } else {\n        return T();\n    }\n}\n\nnamespace detail {\n\ntemplate\
+    \ <class T>\nT matrix_abs(T value) {\n    return value < T() ? T() - value : value;\n\
+    }\n\ntemplate <class T>\nbool is_zero(const T& value, const T& eps) {\n    if\
+    \ constexpr (std::is_floating_point_v<T>) {\n        return matrix_abs(value)\
+    \ <= eps;\n    } else {\n        (void)eps;\n        return value == T();\n  \
+    \  }\n}\n\ntemplate <class T>\nint choose_pivot(const Matrix<T>& matrix, int first_row,\
+    \ int col, const T& eps) {\n    int pivot = -1;\n    if constexpr (std::is_floating_point_v<T>)\
+    \ {\n        for (int row = first_row; row < matrix.rows(); row++) {\n       \
+    \     if (is_zero(matrix[row][col], eps)) continue;\n            if (pivot ==\
+    \ -1 || matrix_abs(matrix[pivot][col]) < matrix_abs(matrix[row][col])) {\n   \
+    \             pivot = row;\n            }\n        }\n    } else {\n        for\
+    \ (int row = first_row; row < matrix.rows(); row++) {\n            if (!is_zero(matrix[row][col],\
+    \ eps)) {\n                pivot = row;\n                break;\n            }\n\
+    \        }\n    }\n    return pivot;\n}\n\ntemplate <class T>\nstd::vector<int>\
+    \ row_reduce(Matrix<T>& matrix, int pivot_col_limit, const T& eps,\n         \
+    \                   bool reduced) {\n    std::vector<int> pivot_columns;\n   \
+    \ int pivot_row = 0;\n    for (int col = 0; col < pivot_col_limit && pivot_row\
+    \ < matrix.rows(); col++) {\n        int pivot = choose_pivot(matrix, pivot_row,\
+    \ col, eps);\n        if (pivot == -1) continue;\n        matrix.swap_rows(pivot_row,\
+    \ pivot);\n\n        const T pivot_value = matrix[pivot_row][col];\n        if\
+    \ (reduced) {\n            for (int j = col; j < matrix.cols(); j++) matrix[pivot_row][j]\
+    \ /= pivot_value;\n        }\n\n        const int first_row = reduced ? 0 : pivot_row\
+    \ + 1;\n        for (int row = first_row; row < matrix.rows(); row++) {\n    \
+    \        if (row == pivot_row || is_zero(matrix[row][col], eps)) continue;\n \
+    \           T factor = matrix[row][col];\n            if (!reduced) factor /=\
+    \ pivot_value;\n            matrix[row][col] = T();\n            for (int j =\
+    \ col + 1; j < matrix.cols(); j++) {\n                matrix[row][j] -= factor\
+    \ * matrix[pivot_row][j];\n            }\n        }\n\n        pivot_columns.push_back(col);\n\
+    \        pivot_row++;\n    }\n\n    if constexpr (std::is_floating_point_v<T>)\
+    \ {\n        for (T& value : matrix.data()) {\n            if (is_zero(value,\
+    \ eps)) value = T();\n        }\n    }\n    return pivot_columns;\n}\n\n}  //\
+    \ namespace detail\n\ntemplate <class T>\nstruct RowReduction {\n    Matrix<T>\
+    \ matrix;\n    std::vector<int> pivot_columns;\n\n    int rank() const {\n   \
+    \     return int(pivot_columns.size());\n    }\n};\n\ntemplate <class T>\nRowReduction<T>\
+    \ reduced_row_echelon_form(Matrix<T> matrix,\n                               \
+    \          T eps = default_epsilon<T>()) {\n    RowReduction<T> result;\n    result.pivot_columns\
+    \ = detail::row_reduce(matrix, matrix.cols(), eps, true);\n    result.matrix =\
+    \ std::move(matrix);\n    return result;\n}\n\ntemplate <class T>\nint matrix_rank(Matrix<T>\
+    \ matrix, T eps = default_epsilon<T>()) {\n    return int(detail::row_reduce(matrix,\
+    \ matrix.cols(), eps, false).size());\n}\n\ntemplate <class T>\nT determinant(Matrix<T>\
+    \ matrix, T eps = default_epsilon<T>()) {\n    assert(matrix.rows() == matrix.cols());\n\
+    \    const int size = matrix.rows();\n    T result = T(1);\n    bool negate =\
+    \ false;\n\n    for (int col = 0; col < size; col++) {\n        int pivot = detail::choose_pivot(matrix,\
+    \ col, col, eps);\n        if (pivot == -1) return T();\n        if (pivot !=\
+    \ col) {\n            matrix.swap_rows(pivot, col);\n            negate = !negate;\n\
+    \        }\n\n        const T pivot_value = matrix[col][col];\n        result\
+    \ *= pivot_value;\n        for (int row = col + 1; row < size; row++) {\n    \
+    \        if (detail::is_zero(matrix[row][col], eps)) continue;\n            const\
+    \ T factor = matrix[row][col] / pivot_value;\n            matrix[row][col] = T();\n\
+    \            for (int j = col + 1; j < size; j++) {\n                matrix[row][j]\
+    \ -= factor * matrix[col][j];\n            }\n        }\n    }\n    return negate\
+    \ ? T() - result : result;\n}\n\ntemplate <class T>\nstd::optional<Matrix<T>>\
+    \ inverse(const Matrix<T>& matrix,\n                                 T eps = default_epsilon<T>())\
+    \ {\n    assert(matrix.rows() == matrix.cols());\n    const int size = matrix.rows();\n\
+    \    Matrix<T> augmented(size, size * 2);\n    for (int row = 0; row < size; row++)\
+    \ {\n        for (int col = 0; col < size; col++) {\n            augmented[row][col]\
+    \ = matrix[row][col];\n        }\n        augmented[row][size + row] = T(1);\n\
+    \    }\n\n    const std::vector<int> pivots = detail::row_reduce(augmented, size,\
+    \ eps, true);\n    if (int(pivots.size()) != size) return std::nullopt;\n\n  \
+    \  Matrix<T> result(size, size);\n    for (int row = 0; row < size; row++) {\n\
+    \        for (int col = 0; col < size; col++) {\n            result[row][col]\
+    \ = augmented[row][size + col];\n        }\n    }\n    return result;\n}\n\ntemplate\
+    \ <class T>\nstruct LinearSystemResult {\n    bool consistent = false;\n    std::vector<T>\
+    \ particular_solution;\n    std::vector<std::vector<T>> nullspace_basis;\n   \
+    \ std::vector<int> pivot_columns;\n\n    int rank() const {\n        return int(pivot_columns.size());\n\
+    \    }\n\n    int nullity() const {\n        return consistent ? int(nullspace_basis.size())\
+    \ : 0;\n    }\n\n    bool has_unique_solution() const {\n        return consistent\
+    \ && nullspace_basis.empty();\n    }\n};\n\ntemplate <class T>\nLinearSystemResult<T>\
+    \ solve_linear_system(const Matrix<T>& coefficients,\n                       \
+    \                   const std::vector<T>& constants,\n                       \
+    \                   T eps = default_epsilon<T>()) {\n    assert(coefficients.rows()\
+    \ == int(constants.size()));\n    const int equation_count = coefficients.rows();\n\
+    \    const int variable_count = coefficients.cols();\n    Matrix<T> augmented(equation_count,\
+    \ variable_count + 1);\n    for (int row = 0; row < equation_count; row++) {\n\
+    \        for (int col = 0; col < variable_count; col++) {\n            augmented[row][col]\
+    \ = coefficients[row][col];\n        }\n        augmented[row][variable_count]\
+    \ = constants[std::size_t(row)];\n    }\n\n    LinearSystemResult<T> result;\n\
+    \    result.pivot_columns =\n        detail::row_reduce(augmented, variable_count,\
+    \ eps, true);\n\n    for (int row = result.rank(); row < equation_count; row++)\
+    \ {\n        bool zero_left = true;\n        for (int col = 0; col < variable_count;\
+    \ col++) {\n            if (!detail::is_zero(augmented[row][col], eps)) {\n  \
+    \              zero_left = false;\n                break;\n            }\n   \
+    \     }\n        if (zero_left && !detail::is_zero(augmented[row][variable_count],\
+    \ eps)) {\n            return result;\n        }\n    }\n\n    result.consistent\
+    \ = true;\n    result.particular_solution.assign(std::size_t(variable_count),\
+    \ T());\n    std::vector<bool> is_pivot(std::size_t(variable_count), false);\n\
+    \    for (int row = 0; row < result.rank(); row++) {\n        const int col =\
+    \ result.pivot_columns[std::size_t(row)];\n        is_pivot[std::size_t(col)]\
+    \ = true;\n        result.particular_solution[std::size_t(col)] = augmented[row][variable_count];\n\
+    \    }\n\n    for (int free_col = 0; free_col < variable_count; free_col++) {\n\
+    \        if (is_pivot[std::size_t(free_col)]) continue;\n        std::vector<T>\
+    \ direction(static_cast<std::size_t>(variable_count));\n        direction[std::size_t(free_col)]\
+    \ = T(1);\n        for (int row = 0; row < result.rank(); row++) {\n         \
+    \   const int pivot_col = result.pivot_columns[std::size_t(row)];\n          \
+    \  direction[std::size_t(pivot_col)] = T() - augmented[row][free_col];\n     \
+    \   }\n        result.nullspace_basis.push_back(std::move(direction));\n    }\n\
+    \    return result;\n}\n\n}  // namespace matrix\n}  // namespace m1une\n\n\n\
+    #line 1 \"graph/graph.hpp\"\n\n\n\n#line 10 \"graph/graph.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace graph {\n\ntemplate <class T = int>\nstruct Edge {\n    using cost_type\
+    \ = T;\n\n    int from;\n    int to;\n    T cost;\n    int id;\n    bool alive;\n\
+    \n    Edge() : from(-1), to(-1), cost(T()), id(-1), alive(true) {}\n    Edge(int\
+    \ from_, int to_, T cost_ = T(1), int id_ = -1, bool alive_ = true)\n        :\
+    \ from(from_), to(to_), cost(cost_), id(id_), alive(alive_) {}\n\n    int other(int\
+    \ v) const {\n        assert(v == from || v == to);\n        return from ^ to\
+    \ ^ v;\n    }\n};\n\ntemplate <class T = int>\nstruct Graph {\n    using edge_type\
+    \ = Edge<T>;\n    using cost_type = T;\n\n   private:\n    struct EdgePositions\
+    \ {\n        std::array<std::pair<int, int>, 2> value{};\n        int size = 0;\n\
+    \n        void push_back(std::pair<int, int> position) {\n            assert(size\
+    \ < 2);\n            value[size++] = position;\n        }\n    };\n\n    int _n;\n\
+    \    int _edge_count;\n    std::vector<std::vector<edge_type>> _g;\n    std::vector<EdgePositions>\
+    \ _edge_positions;\n\n   public:\n    Graph() : _n(0), _edge_count(0) {}\n   \
+    \ explicit Graph(int n) : _n(n), _edge_count(0), _g(n) {\n        assert(0 <=\
+    \ n);\n    }\n\n    int size() const {\n        return _n;\n    }\n\n    bool\
+    \ empty() const {\n        return _n == 0;\n    }\n\n    int edge_count() const\
+    \ {\n        return _edge_count;\n    }\n\n    int add_vertex() {\n        _g.emplace_back();\n\
+    \        return _n++;\n    }\n\n    int add_directed_edge(int from, int to, T\
+    \ cost = T(1)) {\n        assert(0 <= from && from < _n);\n        assert(0 <=\
+    \ to && to < _n);\n        assert(_edge_count < std::numeric_limits<int>::max());\n\
+    \        int id = _edge_count++;\n        int idx = int(_g[from].size());\n  \
+    \      _g[from].push_back(edge_type(from, to, cost, id));\n        _edge_positions.emplace_back();\n\
+    \        _edge_positions.back().push_back({from, idx});\n        return id;\n\
+    \    }\n\n    int add_edge(int u, int v, T cost = T(1)) {\n        assert(0 <=\
+    \ u && u < _n);\n        assert(0 <= v && v < _n);\n        assert(_edge_count\
+    \ < std::numeric_limits<int>::max());\n        int id = _edge_count++;\n     \
+    \   int u_idx = int(_g[u].size());\n        _g[u].push_back(edge_type(u, v, cost,\
+    \ id));\n        int v_idx = int(_g[v].size());\n        _g[v].push_back(edge_type(v,\
+    \ u, cost, id));\n        _edge_positions.emplace_back();\n        _edge_positions.back().push_back({u,\
+    \ u_idx});\n        _edge_positions.back().push_back({v, v_idx});\n        return\
+    \ id;\n    }\n\n    // Rebuild the edge-id index after sorting, including both\
+    \ arcs of a loop.\n    template <class Compare>\n    void sort_adjacency(Compare\
+    \ comp) {\n        for (auto& arcs : _g) std::sort(arcs.begin(), arcs.end(), comp);\n\
+    \        for (auto& positions : _edge_positions) positions.size = 0;\n       \
+    \ for (int v = 0; v < _n; ++v) {\n            for (int i = 0; i < int(_g[v].size());\
+    \ ++i) {\n                _edge_positions[_g[v][i].id].push_back({v, i});\n  \
+    \          }\n        }\n    }\n\n    void set_edge_alive(int id, bool alive)\
+    \ {\n        assert(0 <= id && id < _edge_count);\n        for (int i = 0; i <\
+    \ _edge_positions[id].size; ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n\
     \            _g[v][idx].alive = alive;\n        }\n    }\n\n    void erase_edge(int\
     \ id) {\n        set_edge_alive(id, false);\n    }\n\n    void revive_edge(int\
     \ id) {\n        set_edge_alive(id, true);\n    }\n\n    bool is_edge_alive(int\
@@ -1675,53 +1863,121 @@ data:
     \         result._g[e.to].push_back(edge_type(e.to, e.from, e.cost, e.id, e.alive));\n\
     \                if (0 <= e.id && e.id < _edge_count) result._edge_positions[e.id].push_back({e.to,\
     \ idx});\n            }\n        }\n        return result;\n    }\n};\n\n}  //\
-    \ namespace graph\n}  // namespace m1une\n\n\n#line 9 \"graph/cycle_detection.hpp\"\
-    \n\nnamespace m1une {\nnamespace graph {\n\nstruct Cycle {\n    std::vector<int>\
-    \ vertices;\n    std::vector<int> edge_ids;\n\n    bool empty() const {\n    \
-    \    return vertices.empty();\n    }\n};\n\ninline Cycle restore_cycle(int from,\
-    \ int to, int closing_edge, const std::vector<int>& parent,\n                \
-    \           const std::vector<int>& parent_edge) {\n    Cycle result;\n    result.vertices.push_back(to);\n\
-    \n    std::vector<int> middle_vertices;\n    std::vector<int> middle_edges;\n\
-    \    for (int v = from; v != to; v = parent[v]) {\n        middle_vertices.push_back(v);\n\
-    \        middle_edges.push_back(parent_edge[v]);\n    }\n    std::reverse(middle_vertices.begin(),\
-    \ middle_vertices.end());\n    std::reverse(middle_edges.begin(), middle_edges.end());\n\
-    \n    result.vertices.insert(result.vertices.end(), middle_vertices.begin(), middle_vertices.end());\n\
-    \    result.vertices.push_back(to);\n    result.edge_ids.insert(result.edge_ids.end(),\
-    \ middle_edges.begin(), middle_edges.end());\n    result.edge_ids.push_back(closing_edge);\n\
-    \    return result;\n}\n\ntemplate <class T>\nCycle find_directed_cycle(const\
-    \ Graph<T>& g) {\n    int n = g.size();\n    std::vector<int> color(n, 0), parent(n,\
-    \ -1), parent_edge(n, -1);\n    struct Frame {\n        int vertex;\n        std::size_t\
-    \ next_edge;\n    };\n\n    std::vector<Frame> stack;\n    stack.reserve(n);\n\
-    \    for (int start = 0; start < n; start++) {\n        if (color[start] != 0)\
-    \ continue;\n        color[start] = 1;\n        stack.push_back(Frame{start, 0});\n\
-    \        while (!stack.empty()) {\n            Frame& frame = stack.back();\n\
-    \            const int vertex = frame.vertex;\n            const auto& adjacency\
-    \ = g[vertex];\n            while (\n                frame.next_edge < adjacency.size()\
-    \ &&\n                !adjacency[frame.next_edge].alive\n            ) {\n   \
-    \             frame.next_edge++;\n            }\n            if (frame.next_edge\
-    \ == adjacency.size()) {\n                color[vertex] = 2;\n               \
-    \ stack.pop_back();\n                continue;\n            }\n\n            const\
-    \ auto& edge = adjacency[frame.next_edge++];\n            const int to = edge.to;\n\
-    \            const int edge_id = edge.id;\n            if (color[to] == 0) {\n\
-    \                parent[to] = vertex;\n                parent_edge[to] = edge_id;\n\
-    \                color[to] = 1;\n                stack.push_back(Frame{to, 0});\n\
-    \            } else if (color[to] == 1) {\n                return restore_cycle(vertex,\
-    \ to, edge_id, parent, parent_edge);\n            }\n        }\n    }\n    return\
-    \ Cycle();\n}\n\ntemplate <class T>\nCycle find_undirected_cycle(const Graph<T>&\
-    \ g) {\n    int n = g.size();\n    std::vector<int> color(n, 0), parent(n, -1),\
-    \ parent_edge(n, -1);\n    struct Frame {\n        int vertex;\n        std::size_t\
-    \ next_edge;\n    };\n\n    std::vector<Frame> stack;\n    stack.reserve(n);\n\
-    \    for (int start = 0; start < n; start++) {\n        if (color[start] != 0)\
-    \ continue;\n        color[start] = 1;\n        stack.push_back(Frame{start, 0});\n\
-    \        while (!stack.empty()) {\n            Frame& frame = stack.back();\n\
-    \            const int vertex = frame.vertex;\n            const auto& adjacency\
-    \ = g[vertex];\n            while (\n                frame.next_edge < adjacency.size()\
-    \ &&\n                (\n                    !adjacency[frame.next_edge].alive\
-    \ ||\n                    adjacency[frame.next_edge].id == parent_edge[vertex]\n\
-    \                )\n            ) {\n                frame.next_edge++;\n    \
-    \        }\n            if (frame.next_edge == adjacency.size()) {\n         \
-    \       color[vertex] = 2;\n                stack.pop_back();\n              \
-    \  continue;\n            }\n\n            const auto& edge = adjacency[frame.next_edge++];\n\
+    \ namespace graph\n}  // namespace m1une\n\n\n#line 10 \"graph/matrix_tree_theorem.hpp\"\
+    \n\nnamespace m1une {\nnamespace graph {\n\nnamespace matrix_tree_detail {\n\n\
+    inline int minor_index(int vertex, int removed) {\n    assert(vertex != removed);\n\
+    \    return vertex < removed ? vertex : vertex - 1;\n}\n\ntemplate <class Weight>\n\
+    void assert_edge_incidence(const Graph<Weight>& graph, int expected) {\n#ifndef\
+    \ NDEBUG\n    std::vector<int> incidence(graph.edge_count(), 0);\n    for (int\
+    \ vertex = 0; vertex < graph.size(); vertex++) {\n        for (const Edge<Weight>&\
+    \ edge : graph[vertex]) {\n            if (!edge.alive) continue;\n          \
+    \  assert(0 <= edge.id && edge.id < graph.edge_count());\n            incidence[edge.id]++;\n\
+    \        }\n    }\n    for (int count : incidence) {\n        if (count != 0)\
+    \ assert(count == expected);\n    }\n#else\n    (void)graph;\n    (void)expected;\n\
+    #endif\n}\n\ntemplate <class Field>\nvoid add_arc(matrix::Matrix<Field>& minor,\
+    \ int row, int col, int root, const Field& weight) {\n    if (row == root || row\
+    \ == col) return;\n    const int index = minor_index(row, root);\n    minor[index][index]\
+    \ += weight;\n    if (col != root) minor[index][minor_index(col, root)] -= weight;\n\
+    }\n\ntemplate <class Field, class Weight>\nField count_arborescences(\n    const\
+    \ Graph<Weight>& graph,\n    int root,\n    bool outward\n) {\n    const int n\
+    \ = graph.size();\n    assert(0 <= root && root < n);\n    assert_edge_incidence(graph,\
+    \ 1);\n\n    matrix::Matrix<Field> minor(n - 1, n - 1);\n    for (int vertex =\
+    \ 0; vertex < n; vertex++) {\n        for (const Edge<Weight>& edge : graph[vertex])\
+    \ {\n            if (!edge.alive || edge.from == edge.to) continue;\n        \
+    \    const int row = outward ? edge.to : edge.from;\n            const int col\
+    \ = outward ? edge.from : edge.to;\n            add_arc(minor, row, col, root,\
+    \ Field(edge.cost));\n        }\n    }\n    return matrix::determinant(std::move(minor));\n\
+    }\n\n}  // namespace matrix_tree_detail\n\n// Returns the total weight of all\
+    \ undirected spanning trees. The weight of a\n// tree is the product of its edge\
+    \ costs.\ntemplate <class Field, class Weight>\nField count_spanning_trees(const\
+    \ Graph<Weight>& graph) {\n    const int n = graph.size();\n    assert(n > 0);\n\
+    \    matrix_tree_detail::assert_edge_incidence(graph, 2);\n\n    const int removed\
+    \ = n - 1;\n    matrix::Matrix<Field> minor(n - 1, n - 1);\n    for (int vertex\
+    \ = 0; vertex < n; vertex++) {\n        for (const Edge<Weight>& edge : graph[vertex])\
+    \ {\n            if (!edge.alive || edge.from >= edge.to) continue;\n        \
+    \    const int from = edge.from;\n            const int to = edge.to;\n      \
+    \      const Field weight(edge.cost);\n\n            if (from != removed) {\n\
+    \                const int reduced_from = matrix_tree_detail::minor_index(from,\
+    \ removed);\n                minor[reduced_from][reduced_from] += weight;\n  \
+    \          }\n            if (to != removed) {\n                const int reduced_to\
+    \ = matrix_tree_detail::minor_index(to, removed);\n                minor[reduced_to][reduced_to]\
+    \ += weight;\n            }\n            if (from != removed && to != removed)\
+    \ {\n                const int reduced_from = matrix_tree_detail::minor_index(from,\
+    \ removed);\n                const int reduced_to = matrix_tree_detail::minor_index(to,\
+    \ removed);\n                minor[reduced_from][reduced_to] -= weight;\n    \
+    \            minor[reduced_to][reduced_from] -= weight;\n            }\n     \
+    \   }\n    }\n    return matrix::determinant(std::move(minor));\n}\n\n// Counts\
+    \ directed spanning trees whose edges point away from root, so every\n// vertex\
+    \ is reachable from root.\ntemplate <class Field, class Weight>\nField count_out_arborescences(const\
+    \ Graph<Weight>& graph, int root) {\n    return matrix_tree_detail::count_arborescences<Field>(graph,\
+    \ root, true);\n}\n\n// Counts directed spanning trees whose edges point toward\
+    \ root, so root is\n// reachable from every vertex.\ntemplate <class Field, class\
+    \ Weight>\nField count_in_arborescences(const Graph<Weight>& graph, int root)\
+    \ {\n    return matrix_tree_detail::count_arborescences<Field>(graph, root, false);\n\
+    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 8 \"graph/counting_eulerian_circuits.hpp\"\
+    \n\nnamespace m1une {\nnamespace graph {\n\n// Directed, edge-labelled circuits\
+    \ up to cyclic shift. Edge costs are ignored.\ntemplate <class Field, class Weight>\n\
+    Field count_eulerian_circuits(const Graph<Weight>& graph) {\n    matrix_tree_detail::assert_edge_incidence(graph,\
+    \ 1);\n    const int n = graph.size();\n    std::vector<int> in(n), out(n), index(n,\
+    \ -1);\n    for (int v = 0; v < n; v++) {\n        for (const auto& edge : graph[v])\
+    \ {\n            if (!edge.alive) continue;\n            out[v]++;\n         \
+    \   in[edge.to]++;\n        }\n    }\n\n    // BEST theorem. Only vertices incident\
+    \ to live edges belong in the minor.\n    int size = 0;\n    Field ways(1);\n\
+    \    for (int v = 0; v < n; v++) {\n        if (in[v] != out[v]) return Field(0);\n\
+    \        if (out[v] == 0) continue;\n        index[v] = size++;\n        for (int\
+    \ i = 2; i < out[v]; i++) ways *= Field(i);\n    }\n    if (size <= 1) return\
+    \ ways;\n\n    matrix::Matrix<Field> minor(size - 1, size - 1);\n    for (int\
+    \ v = 0; v < n; v++) {\n        for (const auto& edge : graph[v]) {\n        \
+    \    if (!edge.alive) continue;\n            matrix_tree_detail::add_arc(minor,\
+    \ index[v], index[edge.to], 0, Field(1));\n        }\n    }\n    return ways *\
+    \ matrix::determinant(std::move(minor));\n}\n\n}  // namespace graph\n}  // namespace\
+    \ m1une\n\n\n#line 1 \"graph/cycle_detection.hpp\"\n\n\n\n#line 7 \"graph/cycle_detection.hpp\"\
+    \n\n#line 9 \"graph/cycle_detection.hpp\"\n\nnamespace m1une {\nnamespace graph\
+    \ {\n\nstruct Cycle {\n    std::vector<int> vertices;\n    std::vector<int> edge_ids;\n\
+    \n    bool empty() const {\n        return vertices.empty();\n    }\n};\n\ninline\
+    \ Cycle restore_cycle(int from, int to, int closing_edge, const std::vector<int>&\
+    \ parent,\n                           const std::vector<int>& parent_edge) {\n\
+    \    Cycle result;\n    result.vertices.push_back(to);\n\n    std::vector<int>\
+    \ middle_vertices;\n    std::vector<int> middle_edges;\n    for (int v = from;\
+    \ v != to; v = parent[v]) {\n        middle_vertices.push_back(v);\n        middle_edges.push_back(parent_edge[v]);\n\
+    \    }\n    std::reverse(middle_vertices.begin(), middle_vertices.end());\n  \
+    \  std::reverse(middle_edges.begin(), middle_edges.end());\n\n    result.vertices.insert(result.vertices.end(),\
+    \ middle_vertices.begin(), middle_vertices.end());\n    result.vertices.push_back(to);\n\
+    \    result.edge_ids.insert(result.edge_ids.end(), middle_edges.begin(), middle_edges.end());\n\
+    \    result.edge_ids.push_back(closing_edge);\n    return result;\n}\n\ntemplate\
+    \ <class T>\nCycle find_directed_cycle(const Graph<T>& g) {\n    int n = g.size();\n\
+    \    std::vector<int> color(n, 0), parent(n, -1), parent_edge(n, -1);\n    struct\
+    \ Frame {\n        int vertex;\n        std::size_t next_edge;\n    };\n\n   \
+    \ std::vector<Frame> stack;\n    stack.reserve(n);\n    for (int start = 0; start\
+    \ < n; start++) {\n        if (color[start] != 0) continue;\n        color[start]\
+    \ = 1;\n        stack.push_back(Frame{start, 0});\n        while (!stack.empty())\
+    \ {\n            Frame& frame = stack.back();\n            const int vertex =\
+    \ frame.vertex;\n            const auto& adjacency = g[vertex];\n            while\
+    \ (\n                frame.next_edge < adjacency.size() &&\n                !adjacency[frame.next_edge].alive\n\
+    \            ) {\n                frame.next_edge++;\n            }\n        \
+    \    if (frame.next_edge == adjacency.size()) {\n                color[vertex]\
+    \ = 2;\n                stack.pop_back();\n                continue;\n       \
+    \     }\n\n            const auto& edge = adjacency[frame.next_edge++];\n    \
+    \        const int to = edge.to;\n            const int edge_id = edge.id;\n \
+    \           if (color[to] == 0) {\n                parent[to] = vertex;\n    \
+    \            parent_edge[to] = edge_id;\n                color[to] = 1;\n    \
+    \            stack.push_back(Frame{to, 0});\n            } else if (color[to]\
+    \ == 1) {\n                return restore_cycle(vertex, to, edge_id, parent, parent_edge);\n\
+    \            }\n        }\n    }\n    return Cycle();\n}\n\ntemplate <class T>\n\
+    Cycle find_undirected_cycle(const Graph<T>& g) {\n    int n = g.size();\n    std::vector<int>\
+    \ color(n, 0), parent(n, -1), parent_edge(n, -1);\n    struct Frame {\n      \
+    \  int vertex;\n        std::size_t next_edge;\n    };\n\n    std::vector<Frame>\
+    \ stack;\n    stack.reserve(n);\n    for (int start = 0; start < n; start++) {\n\
+    \        if (color[start] != 0) continue;\n        color[start] = 1;\n       \
+    \ stack.push_back(Frame{start, 0});\n        while (!stack.empty()) {\n      \
+    \      Frame& frame = stack.back();\n            const int vertex = frame.vertex;\n\
+    \            const auto& adjacency = g[vertex];\n            while (\n       \
+    \         frame.next_edge < adjacency.size() &&\n                (\n         \
+    \           !adjacency[frame.next_edge].alive ||\n                    adjacency[frame.next_edge].id\
+    \ == parent_edge[vertex]\n                )\n            ) {\n               \
+    \ frame.next_edge++;\n            }\n            if (frame.next_edge == adjacency.size())\
+    \ {\n                color[vertex] = 2;\n                stack.pop_back();\n \
+    \               continue;\n            }\n\n            const auto& edge = adjacency[frame.next_edge++];\n\
     \            const int to = edge.to;\n            const int edge_id = edge.id;\n\
     \            if (color[to] == 0) {\n                parent[to] = vertex;\n   \
     \             parent_edge[to] = edge_id;\n                color[to] = 1;\n   \
@@ -2676,7 +2932,9 @@ data:
     \ log++;\n        _up.assign(log, successor);\n        for (int bit = 1; bit <\
     \ log; bit++) {\n            for (int vertex = 0; vertex < n; vertex++) {\n  \
     \              _up[bit][vertex] = _up[bit - 1][_up[bit - 1][vertex]];\n      \
-    \      }\n        }\n    }\n\n    int size() const {\n        return int(successor.size());\n\
+    \      }\n        }\n    }\n\n    // Row k contains the successor after 2^k steps.\n\
+    \    const std::vector<std::vector<int>>& jump_table() const {\n        return\
+    \ _up;\n    }\n\n    int size() const {\n        return int(successor.size());\n\
     \    }\n\n    bool empty() const {\n        return successor.empty();\n    }\n\
     \n    bool same_component(int first, int second) const {\n        check_vertex(first);\n\
     \        check_vertex(second);\n        return component[first] == component[second];\n\
@@ -2827,243 +3085,6 @@ data:
     \ std::vector<EdgeEvent>().swap(current);\n        self(self, std::move(earlier),\
     \ left, middle);\n        self(self, std::move(later), middle, right);\n    };\n\
     \    divide(divide, std::move(events), 0, edge_count + 1);\n    return merge_time;\n\
-    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/matrix_tree_theorem.hpp\"\
-    \n\n\n\n#line 7 \"graph/matrix_tree_theorem.hpp\"\n\n#line 1 \"math/matrix/linear_algebra.hpp\"\
-    \n\n\n\n#line 7 \"math/matrix/linear_algebra.hpp\"\n\n#line 1 \"math/matrix/matrix.hpp\"\
-    \n\n\n\n#line 10 \"math/matrix/matrix.hpp\"\n\nnamespace m1une {\nnamespace matrix\
-    \ {\n\ntemplate <class T>\nclass Matrix {\n   private:\n    static_assert(!std::is_same_v<T,\
-    \ bool>, \"Use BitMatrix for matrices over GF(2)\");\n    int _rows;\n    int\
-    \ _cols;\n    std::vector<T> _data;\n\n    static std::size_t storage_size(int\
-    \ rows, int cols) {\n        assert(rows >= 0);\n        assert(cols >= 0);\n\
-    \        return std::size_t(rows) * std::size_t(cols);\n    }\n\n   public:\n\
-    \    using value_type = T;\n\n    Matrix() : _rows(0), _cols(0) {}\n\n    Matrix(int\
-    \ rows, int cols, const T& value = T())\n        : _rows(rows), _cols(cols), _data(storage_size(rows,\
-    \ cols), value) {}\n\n    Matrix(int rows, int cols, std::vector<T> values)\n\
-    \        : _rows(rows), _cols(cols), _data(std::move(values)) {\n        assert(rows\
-    \ >= 0);\n        assert(cols >= 0);\n        assert(_data.size() == std::size_t(rows)\
-    \ * std::size_t(cols));\n    }\n\n    explicit Matrix(const std::vector<std::vector<T>>&\
-    \ values)\n        : _rows(int(values.size())), _cols(values.empty() ? 0 : int(values[0].size())),\n\
-    \          _data(storage_size(_rows, _cols)) {\n        for (int row = 0; row\
-    \ < _rows; row++) {\n            assert(int(values[std::size_t(row)].size()) ==\
-    \ _cols);\n            for (int col = 0; col < _cols; col++) {\n             \
-    \   (*this)[row][col] = values[std::size_t(row)][std::size_t(col)];\n        \
-    \    }\n        }\n    }\n\n    int rows() const {\n        return _rows;\n  \
-    \  }\n\n    int cols() const {\n        return _cols;\n    }\n\n    bool empty()\
-    \ const {\n        return _rows == 0 || _cols == 0;\n    }\n\n    std::vector<T>&\
-    \ data() {\n        return _data;\n    }\n\n    const std::vector<T>& data() const\
-    \ {\n        return _data;\n    }\n\n    T* operator[](int row) {\n        assert(0\
-    \ <= row && row < _rows);\n        return _data.data() + std::size_t(row) * std::size_t(_cols);\n\
-    \    }\n\n    const T* operator[](int row) const {\n        assert(0 <= row &&\
-    \ row < _rows);\n        return _data.data() + std::size_t(row) * std::size_t(_cols);\n\
-    \    }\n\n    T& operator()(int row, int col) {\n        assert(0 <= col && col\
-    \ < _cols);\n        return (*this)[row][col];\n    }\n\n    const T& operator()(int\
-    \ row, int col) const {\n        assert(0 <= col && col < _cols);\n        return\
-    \ (*this)[row][col];\n    }\n\n    static Matrix identity(int size) {\n      \
-    \  assert(size >= 0);\n        Matrix result(size, size);\n        for (int i\
-    \ = 0; i < size; i++) result[i][i] = T(1);\n        return result;\n    }\n\n\
-    \    Matrix transposed() const {\n        Matrix result(_cols, _rows);\n     \
-    \   for (int row = 0; row < _rows; row++) {\n            for (int col = 0; col\
-    \ < _cols; col++) {\n                result[col][row] = (*this)[row][col];\n \
-    \           }\n        }\n        return result;\n    }\n\n    void swap_rows(int\
-    \ first, int second) {\n        assert(0 <= first && first < _rows);\n       \
-    \ assert(0 <= second && second < _rows);\n        if (first == second) return;\n\
-    \        for (int col = 0; col < _cols; col++) {\n            std::swap((*this)[first][col],\
-    \ (*this)[second][col]);\n        }\n    }\n\n    Matrix& operator+=(const Matrix&\
-    \ rhs) {\n        assert(_rows == rhs._rows && _cols == rhs._cols);\n        for\
-    \ (std::size_t i = 0; i < _data.size(); i++) _data[i] += rhs._data[i];\n     \
-    \   return *this;\n    }\n\n    Matrix& operator-=(const Matrix& rhs) {\n    \
-    \    assert(_rows == rhs._rows && _cols == rhs._cols);\n        for (std::size_t\
-    \ i = 0; i < _data.size(); i++) _data[i] -= rhs._data[i];\n        return *this;\n\
-    \    }\n\n    Matrix& operator*=(const T& scalar) {\n        for (T& value : _data)\
-    \ value *= scalar;\n        return *this;\n    }\n\n    Matrix& operator/=(const\
-    \ T& scalar) {\n        for (T& value : _data) value /= scalar;\n        return\
-    \ *this;\n    }\n\n    Matrix& operator*=(const Matrix& rhs) {\n        return\
-    \ *this = *this * rhs;\n    }\n\n    Matrix operator+() const {\n        return\
-    \ *this;\n    }\n\n    Matrix operator-() const {\n        Matrix result = *this;\n\
-    \        for (T& value : result._data) value = T() - value;\n        return result;\n\
-    \    }\n\n    friend Matrix operator+(Matrix lhs, const Matrix& rhs) {\n     \
-    \   return lhs += rhs;\n    }\n\n    friend Matrix operator-(Matrix lhs, const\
-    \ Matrix& rhs) {\n        return lhs -= rhs;\n    }\n\n    friend Matrix operator*(Matrix\
-    \ lhs, const T& rhs) {\n        return lhs *= rhs;\n    }\n\n    friend Matrix\
-    \ operator*(const T& lhs, Matrix rhs) {\n        return rhs *= lhs;\n    }\n\n\
-    \    friend Matrix operator/(Matrix lhs, const T& rhs) {\n        return lhs /=\
-    \ rhs;\n    }\n\n    friend Matrix operator*(const Matrix& lhs, const Matrix&\
-    \ rhs) {\n        assert(lhs._cols == rhs._rows);\n        Matrix result(lhs._rows,\
-    \ rhs._cols);\n        for (int row = 0; row < lhs._rows; row++) {\n         \
-    \   T* output = result[row];\n            for (int middle = 0; middle < lhs._cols;\
-    \ middle++) {\n                const T coefficient = lhs[row][middle];\n     \
-    \           if (coefficient == T()) continue;\n                const T* input\
-    \ = rhs[middle];\n                for (int col = 0; col < rhs._cols; col++) {\n\
-    \                    output[col] += coefficient * input[col];\n              \
-    \  }\n            }\n        }\n        return result;\n    }\n\n    friend std::vector<T>\
-    \ operator*(const Matrix& lhs, const std::vector<T>& rhs) {\n        assert(lhs._cols\
-    \ == int(rhs.size()));\n        std::vector<T> result(std::size_t(lhs._rows));\n\
-    \        for (int row = 0; row < lhs._rows; row++) {\n            T value = T();\n\
-    \            for (int col = 0; col < lhs._cols; col++) {\n                value\
-    \ += lhs[row][col] * rhs[std::size_t(col)];\n            }\n            result[std::size_t(row)]\
-    \ = value;\n        }\n        return result;\n    }\n\n    friend std::vector<T>\
-    \ operator*(const std::vector<T>& lhs, const Matrix& rhs) {\n        assert(int(lhs.size())\
-    \ == rhs._rows);\n        std::vector<T> result(std::size_t(rhs._cols));\n   \
-    \     for (int row = 0; row < rhs._rows; row++) {\n            if (lhs[std::size_t(row)]\
-    \ == T()) continue;\n            for (int col = 0; col < rhs._cols; col++) {\n\
-    \                result[std::size_t(col)] += lhs[std::size_t(row)] * rhs[row][col];\n\
-    \            }\n        }\n        return result;\n    }\n\n    bool operator==(const\
-    \ Matrix& rhs) const {\n        return _rows == rhs._rows && _cols == rhs._cols\
-    \ && _data == rhs._data;\n    }\n\n    bool operator!=(const Matrix& rhs) const\
-    \ {\n        return !(*this == rhs);\n    }\n\n    Matrix pow(std::uint64_t exponent)\
-    \ const {\n        assert(_rows == _cols);\n        Matrix result = identity(_rows);\n\
-    \        Matrix base = *this;\n        while (exponent > 0) {\n            if\
-    \ (exponent & 1) result *= base;\n            exponent >>= 1;\n            if\
-    \ (exponent > 0) base *= base;\n        }\n        return result;\n    }\n};\n\
-    \n}  // namespace matrix\n}  // namespace m1une\n\n\n#line 9 \"math/matrix/linear_algebra.hpp\"\
-    \n\nnamespace m1une {\nnamespace matrix {\n\ntemplate <class T>\nconstexpr T default_epsilon()\
-    \ {\n    if constexpr (std::is_floating_point_v<T>) {\n        return T(1e-10);\n\
-    \    } else {\n        return T();\n    }\n}\n\nnamespace detail {\n\ntemplate\
-    \ <class T>\nT matrix_abs(T value) {\n    return value < T() ? T() - value : value;\n\
-    }\n\ntemplate <class T>\nbool is_zero(const T& value, const T& eps) {\n    if\
-    \ constexpr (std::is_floating_point_v<T>) {\n        return matrix_abs(value)\
-    \ <= eps;\n    } else {\n        (void)eps;\n        return value == T();\n  \
-    \  }\n}\n\ntemplate <class T>\nint choose_pivot(const Matrix<T>& matrix, int first_row,\
-    \ int col, const T& eps) {\n    int pivot = -1;\n    if constexpr (std::is_floating_point_v<T>)\
-    \ {\n        for (int row = first_row; row < matrix.rows(); row++) {\n       \
-    \     if (is_zero(matrix[row][col], eps)) continue;\n            if (pivot ==\
-    \ -1 || matrix_abs(matrix[pivot][col]) < matrix_abs(matrix[row][col])) {\n   \
-    \             pivot = row;\n            }\n        }\n    } else {\n        for\
-    \ (int row = first_row; row < matrix.rows(); row++) {\n            if (!is_zero(matrix[row][col],\
-    \ eps)) {\n                pivot = row;\n                break;\n            }\n\
-    \        }\n    }\n    return pivot;\n}\n\ntemplate <class T>\nstd::vector<int>\
-    \ row_reduce(Matrix<T>& matrix, int pivot_col_limit, const T& eps,\n         \
-    \                   bool reduced) {\n    std::vector<int> pivot_columns;\n   \
-    \ int pivot_row = 0;\n    for (int col = 0; col < pivot_col_limit && pivot_row\
-    \ < matrix.rows(); col++) {\n        int pivot = choose_pivot(matrix, pivot_row,\
-    \ col, eps);\n        if (pivot == -1) continue;\n        matrix.swap_rows(pivot_row,\
-    \ pivot);\n\n        const T pivot_value = matrix[pivot_row][col];\n        if\
-    \ (reduced) {\n            for (int j = col; j < matrix.cols(); j++) matrix[pivot_row][j]\
-    \ /= pivot_value;\n        }\n\n        const int first_row = reduced ? 0 : pivot_row\
-    \ + 1;\n        for (int row = first_row; row < matrix.rows(); row++) {\n    \
-    \        if (row == pivot_row || is_zero(matrix[row][col], eps)) continue;\n \
-    \           T factor = matrix[row][col];\n            if (!reduced) factor /=\
-    \ pivot_value;\n            matrix[row][col] = T();\n            for (int j =\
-    \ col + 1; j < matrix.cols(); j++) {\n                matrix[row][j] -= factor\
-    \ * matrix[pivot_row][j];\n            }\n        }\n\n        pivot_columns.push_back(col);\n\
-    \        pivot_row++;\n    }\n\n    if constexpr (std::is_floating_point_v<T>)\
-    \ {\n        for (T& value : matrix.data()) {\n            if (is_zero(value,\
-    \ eps)) value = T();\n        }\n    }\n    return pivot_columns;\n}\n\n}  //\
-    \ namespace detail\n\ntemplate <class T>\nstruct RowReduction {\n    Matrix<T>\
-    \ matrix;\n    std::vector<int> pivot_columns;\n\n    int rank() const {\n   \
-    \     return int(pivot_columns.size());\n    }\n};\n\ntemplate <class T>\nRowReduction<T>\
-    \ reduced_row_echelon_form(Matrix<T> matrix,\n                               \
-    \          T eps = default_epsilon<T>()) {\n    RowReduction<T> result;\n    result.pivot_columns\
-    \ = detail::row_reduce(matrix, matrix.cols(), eps, true);\n    result.matrix =\
-    \ std::move(matrix);\n    return result;\n}\n\ntemplate <class T>\nint matrix_rank(Matrix<T>\
-    \ matrix, T eps = default_epsilon<T>()) {\n    return int(detail::row_reduce(matrix,\
-    \ matrix.cols(), eps, false).size());\n}\n\ntemplate <class T>\nT determinant(Matrix<T>\
-    \ matrix, T eps = default_epsilon<T>()) {\n    assert(matrix.rows() == matrix.cols());\n\
-    \    const int size = matrix.rows();\n    T result = T(1);\n    bool negate =\
-    \ false;\n\n    for (int col = 0; col < size; col++) {\n        int pivot = detail::choose_pivot(matrix,\
-    \ col, col, eps);\n        if (pivot == -1) return T();\n        if (pivot !=\
-    \ col) {\n            matrix.swap_rows(pivot, col);\n            negate = !negate;\n\
-    \        }\n\n        const T pivot_value = matrix[col][col];\n        result\
-    \ *= pivot_value;\n        for (int row = col + 1; row < size; row++) {\n    \
-    \        if (detail::is_zero(matrix[row][col], eps)) continue;\n            const\
-    \ T factor = matrix[row][col] / pivot_value;\n            matrix[row][col] = T();\n\
-    \            for (int j = col + 1; j < size; j++) {\n                matrix[row][j]\
-    \ -= factor * matrix[col][j];\n            }\n        }\n    }\n    return negate\
-    \ ? T() - result : result;\n}\n\ntemplate <class T>\nstd::optional<Matrix<T>>\
-    \ inverse(const Matrix<T>& matrix,\n                                 T eps = default_epsilon<T>())\
-    \ {\n    assert(matrix.rows() == matrix.cols());\n    const int size = matrix.rows();\n\
-    \    Matrix<T> augmented(size, size * 2);\n    for (int row = 0; row < size; row++)\
-    \ {\n        for (int col = 0; col < size; col++) {\n            augmented[row][col]\
-    \ = matrix[row][col];\n        }\n        augmented[row][size + row] = T(1);\n\
-    \    }\n\n    const std::vector<int> pivots = detail::row_reduce(augmented, size,\
-    \ eps, true);\n    if (int(pivots.size()) != size) return std::nullopt;\n\n  \
-    \  Matrix<T> result(size, size);\n    for (int row = 0; row < size; row++) {\n\
-    \        for (int col = 0; col < size; col++) {\n            result[row][col]\
-    \ = augmented[row][size + col];\n        }\n    }\n    return result;\n}\n\ntemplate\
-    \ <class T>\nstruct LinearSystemResult {\n    bool consistent = false;\n    std::vector<T>\
-    \ particular_solution;\n    std::vector<std::vector<T>> nullspace_basis;\n   \
-    \ std::vector<int> pivot_columns;\n\n    int rank() const {\n        return int(pivot_columns.size());\n\
-    \    }\n\n    int nullity() const {\n        return consistent ? int(nullspace_basis.size())\
-    \ : 0;\n    }\n\n    bool has_unique_solution() const {\n        return consistent\
-    \ && nullspace_basis.empty();\n    }\n};\n\ntemplate <class T>\nLinearSystemResult<T>\
-    \ solve_linear_system(const Matrix<T>& coefficients,\n                       \
-    \                   const std::vector<T>& constants,\n                       \
-    \                   T eps = default_epsilon<T>()) {\n    assert(coefficients.rows()\
-    \ == int(constants.size()));\n    const int equation_count = coefficients.rows();\n\
-    \    const int variable_count = coefficients.cols();\n    Matrix<T> augmented(equation_count,\
-    \ variable_count + 1);\n    for (int row = 0; row < equation_count; row++) {\n\
-    \        for (int col = 0; col < variable_count; col++) {\n            augmented[row][col]\
-    \ = coefficients[row][col];\n        }\n        augmented[row][variable_count]\
-    \ = constants[std::size_t(row)];\n    }\n\n    LinearSystemResult<T> result;\n\
-    \    result.pivot_columns =\n        detail::row_reduce(augmented, variable_count,\
-    \ eps, true);\n\n    for (int row = result.rank(); row < equation_count; row++)\
-    \ {\n        bool zero_left = true;\n        for (int col = 0; col < variable_count;\
-    \ col++) {\n            if (!detail::is_zero(augmented[row][col], eps)) {\n  \
-    \              zero_left = false;\n                break;\n            }\n   \
-    \     }\n        if (zero_left && !detail::is_zero(augmented[row][variable_count],\
-    \ eps)) {\n            return result;\n        }\n    }\n\n    result.consistent\
-    \ = true;\n    result.particular_solution.assign(std::size_t(variable_count),\
-    \ T());\n    std::vector<bool> is_pivot(std::size_t(variable_count), false);\n\
-    \    for (int row = 0; row < result.rank(); row++) {\n        const int col =\
-    \ result.pivot_columns[std::size_t(row)];\n        is_pivot[std::size_t(col)]\
-    \ = true;\n        result.particular_solution[std::size_t(col)] = augmented[row][variable_count];\n\
-    \    }\n\n    for (int free_col = 0; free_col < variable_count; free_col++) {\n\
-    \        if (is_pivot[std::size_t(free_col)]) continue;\n        std::vector<T>\
-    \ direction(static_cast<std::size_t>(variable_count));\n        direction[std::size_t(free_col)]\
-    \ = T(1);\n        for (int row = 0; row < result.rank(); row++) {\n         \
-    \   const int pivot_col = result.pivot_columns[std::size_t(row)];\n          \
-    \  direction[std::size_t(pivot_col)] = T() - augmented[row][free_col];\n     \
-    \   }\n        result.nullspace_basis.push_back(std::move(direction));\n    }\n\
-    \    return result;\n}\n\n}  // namespace matrix\n}  // namespace m1une\n\n\n\
-    #line 10 \"graph/matrix_tree_theorem.hpp\"\n\nnamespace m1une {\nnamespace graph\
-    \ {\n\nnamespace matrix_tree_detail {\n\ninline int minor_index(int vertex, int\
-    \ removed) {\n    assert(vertex != removed);\n    return vertex < removed ? vertex\
-    \ : vertex - 1;\n}\n\ntemplate <class Weight>\nvoid assert_edge_incidence(const\
-    \ Graph<Weight>& graph, int expected) {\n#ifndef NDEBUG\n    std::vector<int>\
-    \ incidence(graph.edge_count(), 0);\n    for (int vertex = 0; vertex < graph.size();\
-    \ vertex++) {\n        for (const Edge<Weight>& edge : graph[vertex]) {\n    \
-    \        if (!edge.alive) continue;\n            assert(0 <= edge.id && edge.id\
-    \ < graph.edge_count());\n            incidence[edge.id]++;\n        }\n    }\n\
-    \    for (int count : incidence) {\n        if (count != 0) assert(count == expected);\n\
-    \    }\n#else\n    (void)graph;\n    (void)expected;\n#endif\n}\n\ntemplate <class\
-    \ Field, class Weight>\nField count_arborescences(\n    const Graph<Weight>& graph,\n\
-    \    int root,\n    bool outward\n) {\n    const int n = graph.size();\n    assert(0\
-    \ <= root && root < n);\n    assert_edge_incidence(graph, 1);\n\n    matrix::Matrix<Field>\
-    \ minor(n - 1, n - 1);\n    for (int vertex = 0; vertex < n; vertex++) {\n   \
-    \     for (const Edge<Weight>& edge : graph[vertex]) {\n            if (!edge.alive\
-    \ || edge.from == edge.to) continue;\n            const int row = outward ? edge.to\
-    \ : edge.from;\n            const int col = outward ? edge.from : edge.to;\n \
-    \           if (row == root) continue;\n\n            const Field weight(edge.cost);\n\
-    \            const int reduced_row = minor_index(row, root);\n            minor[reduced_row][reduced_row]\
-    \ += weight;\n            if (col != root) {\n                minor[reduced_row][minor_index(col,\
-    \ root)] -= weight;\n            }\n        }\n    }\n    return matrix::determinant(std::move(minor));\n\
-    }\n\n}  // namespace matrix_tree_detail\n\n// Returns the total weight of all\
-    \ undirected spanning trees. The weight of a\n// tree is the product of its edge\
-    \ costs.\ntemplate <class Field, class Weight>\nField count_spanning_trees(const\
-    \ Graph<Weight>& graph) {\n    const int n = graph.size();\n    assert(n > 0);\n\
-    \    matrix_tree_detail::assert_edge_incidence(graph, 2);\n\n    const int removed\
-    \ = n - 1;\n    matrix::Matrix<Field> minor(n - 1, n - 1);\n    for (int vertex\
-    \ = 0; vertex < n; vertex++) {\n        for (const Edge<Weight>& edge : graph[vertex])\
-    \ {\n            if (!edge.alive || edge.from >= edge.to) continue;\n        \
-    \    const int from = edge.from;\n            const int to = edge.to;\n      \
-    \      const Field weight(edge.cost);\n\n            if (from != removed) {\n\
-    \                const int reduced_from = matrix_tree_detail::minor_index(from,\
-    \ removed);\n                minor[reduced_from][reduced_from] += weight;\n  \
-    \          }\n            if (to != removed) {\n                const int reduced_to\
-    \ = matrix_tree_detail::minor_index(to, removed);\n                minor[reduced_to][reduced_to]\
-    \ += weight;\n            }\n            if (from != removed && to != removed)\
-    \ {\n                const int reduced_from = matrix_tree_detail::minor_index(from,\
-    \ removed);\n                const int reduced_to = matrix_tree_detail::minor_index(to,\
-    \ removed);\n                minor[reduced_from][reduced_to] -= weight;\n    \
-    \            minor[reduced_to][reduced_from] -= weight;\n            }\n     \
-    \   }\n    }\n    return matrix::determinant(std::move(minor));\n}\n\n// Counts\
-    \ directed spanning trees whose edges point away from root, so every\n// vertex\
-    \ is reachable from root.\ntemplate <class Field, class Weight>\nField count_out_arborescences(const\
-    \ Graph<Weight>& graph, int root) {\n    return matrix_tree_detail::count_arborescences<Field>(graph,\
-    \ root, true);\n}\n\n// Counts directed spanning trees whose edges point toward\
-    \ root, so root is\n// reachable from every vertex.\ntemplate <class Field, class\
-    \ Weight>\nField count_in_arborescences(const Graph<Weight>& graph, int root)\
-    \ {\n    return matrix_tree_detail::count_arborescences<Field>(graph, root, false);\n\
     }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/scc.hpp\"\
     \n\n\n\n#line 9 \"graph/scc.hpp\"\n\n#line 11 \"graph/scc.hpp\"\n\nnamespace m1une\
     \ {\nnamespace graph {\n\nstruct SccResult {\n    int count;\n    std::vector<int>\
@@ -3574,7 +3595,7 @@ data:
     \    assert(_solved && _satisfiable);\n        return _answer;\n    }\n\n    bool\
     \ value(int variable) const {\n        assert(_solved && _satisfiable);\n    \
     \    assert(0 <= variable && variable < _n);\n        return _answer[variable];\n\
-    \    }\n};\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 16 \"graph/directed.hpp\"\
+    \    }\n};\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 17 \"graph/directed.hpp\"\
     \n\n\n#line 1 \"graph/dominator_tree.hpp\"\n\n\n\n#line 7 \"graph/dominator_tree.hpp\"\
     \n\n#line 9 \"graph/dominator_tree.hpp\"\n\nnamespace m1une {\nnamespace graph\
     \ {\n\nstruct DominatorTree {\n    int root;\n    std::vector<int> immediate_dominator;\n\
@@ -3644,34 +3665,34 @@ data:
     \       continue;\n        }\n        int child = result.children[current][child_index++];\n\
     \        result.tin[child] = timer++;\n        tree_stack.emplace_back(child,\
     \ 0);\n    }\n    return result;\n}\n\n}  // namespace graph\n}  // namespace\
-    \ m1une\n\n\n#line 1 \"graph/doubling.hpp\"\n\n\n\n#line 11 \"graph/doubling.hpp\"\
-    \n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#line 5 \"monoid/concept.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace monoid {\n\n// Concept to check if a type satisfies the requirements\
-    \ of a Monoid.\n// A Monoid must have a `value_type`, an identity element `id()`,\
-    \ and an associative binary operation `op()`.\ntemplate <typename M>\nconcept\
-    \ IsMonoid = requires(typename M::value_type a, typename M::value_type b) {\n\
-    \    // 1. Must define `value_type`\n    typename M::value_type;\n\n    // 2.\
-    \ Must have a static method `id()` returning `value_type`\n    { M::id() } ->\
-    \ std::same_as<typename M::value_type>;\n\n    // 3. Must have a static method\
-    \ `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
-    \ M::value_type>;\n};\n\n// Concept for groups. A type satisfying this concept\
-    \ must also obey the group\n// laws; concepts can check the interface but not\
-    \ the algebraic properties.\ntemplate <typename M>\nconcept IsGroup = IsMonoid<M>\
-    \ && requires(typename M::value_type a) {\n    { M::inv(a) } -> std::same_as<typename\
-    \ M::value_type>;\n};\n\n// Concept for commutative groups. Commutativity is a\
-    \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
-    \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
-    \ namespace m1une\n\n\n#line 13 \"graph/doubling.hpp\"\n\nnamespace m1une {\n\
-    namespace graph {\n\n// Static binary lifting with ordered aggregates. A step\
-    \ collects values[v]\n// before moving to successor[v]. State -1 stays at -1 and\
-    \ contributes id().\ntemplate <m1une::monoid::IsMonoid Monoid>\nclass Doubling\
-    \ {\n   public:\n    using value_type = typename Monoid::value_type;\n\n    struct\
-    \ Result {\n        int vertex;\n        value_type product;\n    };\n\n   private:\n\
-    \    int _n = 0;\n    int _levels = 0;\n    std::uint64_t _max_steps = 0;\n  \
-    \  // Level-major flat tables: the entry at (bit, v) describes 2^bit steps.\n\
-    \    std::vector<int> _next;\n    std::vector<value_type> _products;\n\n    void\
-    \ check_query(int vertex, std::uint64_t steps) const {\n        assert(-1 <= vertex\
-    \ && vertex < _n);\n        assert(steps <= _max_steps);\n        (void)vertex;\n\
+    \ m1une\n\n\n#line 1 \"graph/doubling.hpp\"\n\n\n\n#line 10 \"graph/doubling.hpp\"\
+    \n#include <span>\n#line 12 \"graph/doubling.hpp\"\n\n#line 1 \"monoid/concept.hpp\"\
+    \n\n\n\n#line 5 \"monoid/concept.hpp\"\n\nnamespace m1une {\nnamespace monoid\
+    \ {\n\n// Concept to check if a type satisfies the requirements of a Monoid.\n\
+    // A Monoid must have a `value_type`, an identity element `id()`, and an associative\
+    \ binary operation `op()`.\ntemplate <typename M>\nconcept IsMonoid = requires(typename\
+    \ M::value_type a, typename M::value_type b) {\n    // 1. Must define `value_type`\n\
+    \    typename M::value_type;\n\n    // 2. Must have a static method `id()` returning\
+    \ `value_type`\n    { M::id() } -> std::same_as<typename M::value_type>;\n\n \
+    \   // 3. Must have a static method `op(a, b)` returning `value_type`\n    { M::op(a,\
+    \ b) } -> std::same_as<typename M::value_type>;\n};\n\n// Concept for groups.\
+    \ A type satisfying this concept must also obey the group\n// laws; concepts can\
+    \ check the interface but not the algebraic properties.\ntemplate <typename M>\n\
+    concept IsGroup = IsMonoid<M> && requires(typename M::value_type a) {\n    { M::inv(a)\
+    \ } -> std::same_as<typename M::value_type>;\n};\n\n// Concept for commutative\
+    \ groups. Commutativity is a semantic requirement and\n// cannot be checked by\
+    \ a C++ concept.\ntemplate <typename M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\
+    \n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 14 \"graph/doubling.hpp\"\
+    \n\nnamespace m1une {\nnamespace graph {\n\n// Static binary lifting with ordered\
+    \ aggregates. A step collects values[v]\n// before moving to successor[v]. State\
+    \ -1 stays at -1 and contributes id().\ntemplate <m1une::monoid::IsMonoid Monoid>\n\
+    class Doubling {\n   public:\n    using value_type = typename Monoid::value_type;\n\
+    \n    struct Result {\n        int vertex;\n        value_type product;\n    };\n\
+    \n   private:\n    int _n = 0;\n    int _levels = 0;\n    std::uint64_t _max_steps\
+    \ = 0;\n    // Level-major flat tables: the entry at (bit, v) describes 2^bit\
+    \ steps.\n    std::vector<int> _next;\n    std::vector<value_type> _products;\n\
+    \n    void check_query(int vertex, std::uint64_t steps) const {\n        assert(-1\
+    \ <= vertex && vertex < _n);\n        assert(steps <= _max_steps);\n        (void)vertex;\n\
     \        (void)steps;\n    }\n\n   public:\n    Doubling() = default;\n\n    Doubling(const\
     \ std::vector<int>& successor, const std::vector<value_type>& values,\n      \
     \       std::uint64_t max_steps) {\n        build(successor, values, max_steps);\n\
@@ -3699,31 +3720,36 @@ data:
     \                }\n            }\n        }\n    }\n\n    int size() const {\
     \ return _n; }\n\n    bool empty() const { return _n == 0; }\n\n    int levels()\
     \ const { return _levels; }\n\n    std::uint64_t max_steps() const { return _max_steps;\
-    \ }\n\n    int jump(int vertex, std::uint64_t steps) const {\n        check_query(vertex,\
-    \ steps);\n        while (steps != 0 && vertex != -1) {\n            const int\
-    \ bit = std::countr_zero(steps);\n            vertex = _next[std::size_t(bit)\
-    \ * std::size_t(_n) + vertex];\n            steps &= steps - 1;\n        }\n \
-    \       return vertex;\n    }\n\n    Result walk(int vertex, std::uint64_t steps)\
-    \ const {\n        check_query(vertex, steps);\n        Result result{vertex,\
-    \ Monoid::id()};\n        while (steps != 0 && result.vertex != -1) {\n      \
-    \      const int bit = std::countr_zero(steps);\n            const std::size_t\
-    \ index = std::size_t(bit) * std::size_t(_n) + result.vertex;\n            result.product\
-    \ = Monoid::op(result.product, _products[index]);\n            result.vertex =\
-    \ _next[index];\n            steps &= steps - 1;\n        }\n        return result;\n\
-    \    }\n\n    value_type prod(int vertex, std::uint64_t steps) const {\n     \
-    \   return walk(vertex, steps).product;\n    }\n};\n\n}  // namespace graph\n\
-    }  // namespace m1une\n\n\n#line 1 \"graph/flow/flow.hpp\"\n\n\n\n#line 1 \"graph/flow/bounded_flow.hpp\"\
-    \n\n\n\n#line 7 \"graph/flow/bounded_flow.hpp\"\n\n#line 1 \"graph/flow/max_flow.hpp\"\
-    \n\n\n\n#line 11 \"graph/flow/max_flow.hpp\"\n\nnamespace m1une {\nnamespace flow\
-    \ {\n\ntemplate <class Cap>\nstruct MaxFlow {\n    struct Edge {\n        int\
-    \ from;\n        int to;\n        Cap cap;\n        Cap flow;\n    };\n\n   private:\n\
-    \    // A preflow can saturate every source edge even when the final flow is small.\n\
-    \    using Excess = std::conditional_t<\n        std::numeric_limits<Cap>::is_integer\
-    \ && sizeof(Cap) <= 8,\n        std::conditional_t<(sizeof(Cap) <= 4), long long,\
-    \ __int128_t>, Cap>;\n\n    struct InternalEdge {\n        int to;\n        int\
-    \ rev;\n        Cap cap;\n    };\n\n    struct Position {\n        int from;\n\
-    \        int edge;\n    };\n\n    int _n;\n    std::vector<Position> _pos;\n \
-    \   std::vector<std::vector<InternalEdge>> _g;\n\n    Cap highest_label_preflow_push(int\
+    \ }\n\n    // Both rows describe exactly 2^level steps, stopping at -1.\n    std::span<const\
+    \ int> jump_row(int level) const {\n        assert(0 <= level && level < _levels);\n\
+    \        return std::span<const int>(_next).subspan(std::size_t(level) * _n, _n);\n\
+    \    }\n\n    std::span<const value_type> product_row(int level) const {\n   \
+    \     assert(0 <= level && level < _levels);\n        return std::span<const value_type>(_products).subspan(std::size_t(level)\
+    \ * _n, _n);\n    }\n\n    int jump(int vertex, std::uint64_t steps) const {\n\
+    \        check_query(vertex, steps);\n        while (steps != 0 && vertex != -1)\
+    \ {\n            const int bit = std::countr_zero(steps);\n            vertex\
+    \ = _next[std::size_t(bit) * std::size_t(_n) + vertex];\n            steps &=\
+    \ steps - 1;\n        }\n        return vertex;\n    }\n\n    Result walk(int\
+    \ vertex, std::uint64_t steps) const {\n        check_query(vertex, steps);\n\
+    \        Result result{vertex, Monoid::id()};\n        while (steps != 0 && result.vertex\
+    \ != -1) {\n            const int bit = std::countr_zero(steps);\n           \
+    \ const std::size_t index = std::size_t(bit) * std::size_t(_n) + result.vertex;\n\
+    \            result.product = Monoid::op(result.product, _products[index]);\n\
+    \            result.vertex = _next[index];\n            steps &= steps - 1;\n\
+    \        }\n        return result;\n    }\n\n    value_type prod(int vertex, std::uint64_t\
+    \ steps) const {\n        return walk(vertex, steps).product;\n    }\n};\n\n}\
+    \  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/flow/flow.hpp\"\
+    \n\n\n\n#line 1 \"graph/flow/bounded_flow.hpp\"\n\n\n\n#line 7 \"graph/flow/bounded_flow.hpp\"\
+    \n\n#line 1 \"graph/flow/max_flow.hpp\"\n\n\n\n#line 11 \"graph/flow/max_flow.hpp\"\
+    \n\nnamespace m1une {\nnamespace flow {\n\ntemplate <class Cap>\nstruct MaxFlow\
+    \ {\n    struct Edge {\n        int from;\n        int to;\n        Cap cap;\n\
+    \        Cap flow;\n    };\n\n   private:\n    // A preflow can saturate every\
+    \ source edge even when the final flow is small.\n    using Excess = std::conditional_t<\n\
+    \        std::numeric_limits<Cap>::is_integer && sizeof(Cap) <= 8,\n        std::conditional_t<(sizeof(Cap)\
+    \ <= 4), long long, __int128_t>, Cap>;\n\n    struct InternalEdge {\n        int\
+    \ to;\n        int rev;\n        Cap cap;\n    };\n\n    struct Position {\n \
+    \       int from;\n        int edge;\n    };\n\n    int _n;\n    std::vector<Position>\
+    \ _pos;\n    std::vector<std::vector<InternalEdge>> _g;\n\n    Cap highest_label_preflow_push(int\
     \ s, int t) {\n        const int dead = 2 * _n;\n        const int unreachable\
     \ = _n + 1;\n        std::vector<Excess> excess(_n, Cap(0));\n        std::vector<int>\
     \ state(8 * std::size_t(_n) + 2);\n        int* height = state.data();\n     \
@@ -4712,55 +4738,64 @@ data:
     \        }\n\n        _has_flow = _has_flow || flow != Cap(0);\n        return\
     \ {flow, checked_cost(cost)};\n    }\n};\n\n}  // namespace flow\n}  // namespace\
     \ m1une\n\n\n#line 9 \"graph/flow/flow.hpp\"\n\n\n#line 1 \"graph/grid.hpp\"\n\
-    \n\n\n#line 8 \"graph/grid.hpp\"\n\n#line 10 \"graph/grid.hpp\"\n\nnamespace m1une\
+    \n\n\n#line 9 \"graph/grid.hpp\"\n\n#line 11 \"graph/grid.hpp\"\n\nnamespace m1une\
     \ {\nnamespace graph {\n\nstruct Grid {\n   private:\n    int _h;\n    int _w;\n\
     \n   public:\n    static constexpr std::array<int, 4> di4 = {-1, 0, 1, 0};\n \
     \   static constexpr std::array<int, 4> dj4 = {0, 1, 0, -1};\n    static constexpr\
     \ std::array<int, 8> di8 = {-1, -1, -1, 0, 0, 1, 1, 1};\n    static constexpr\
     \ std::array<int, 8> dj8 = {-1, 0, 1, -1, 1, -1, 0, 1};\n\n    Grid() : _h(0),\
     \ _w(0) {}\n    Grid(int h, int w) : _h(h), _w(w) {\n        assert(0 <= h);\n\
-    \        assert(0 <= w);\n    }\n\n    int height() const {\n        return _h;\n\
-    \    }\n\n    int width() const {\n        return _w;\n    }\n\n    int size()\
-    \ const {\n        return _h * _w;\n    }\n\n    bool empty() const {\n      \
-    \  return size() == 0;\n    }\n\n    bool inside(int i, int j) const {\n     \
-    \   return 0 <= i && i < _h && 0 <= j && j < _w;\n    }\n\n    int id(int i, int\
-    \ j) const {\n        assert(inside(i, j));\n        return i * _w + j;\n    }\n\
-    \n    std::pair<int, int> pos(int v) const {\n        assert(0 <= v && v < size());\n\
-    \        return {v / _w, v % _w};\n    }\n\n    std::vector<std::pair<int, int>>\
-    \ adj4(int i, int j) const {\n        assert(inside(i, j));\n        std::vector<std::pair<int,\
-    \ int>> result;\n        result.reserve(4);\n        for (int k = 0; k < 4; k++)\
-    \ {\n            int ni = i + di4[k], nj = j + dj4[k];\n            if (inside(ni,\
-    \ nj)) result.emplace_back(ni, nj);\n        }\n        return result;\n    }\n\
-    \n    std::vector<std::pair<int, int>> adj8(int i, int j) const {\n        assert(inside(i,\
-    \ j));\n        std::vector<std::pair<int, int>> result;\n        result.reserve(8);\n\
-    \        for (int k = 0; k < 8; k++) {\n            int ni = i + di8[k], nj =\
-    \ j + dj8[k];\n            if (inside(ni, nj)) result.emplace_back(ni, nj);\n\
-    \        }\n        return result;\n    }\n\n    std::vector<int> adj4_ids(int\
-    \ v) const {\n        auto [i, j] = pos(v);\n        std::vector<int> result;\n\
-    \        result.reserve(4);\n        for (auto [ni, nj] : adj4(i, j)) result.push_back(id(ni,\
-    \ nj));\n        return result;\n    }\n\n    std::vector<int> adj8_ids(int v)\
-    \ const {\n        auto [i, j] = pos(v);\n        std::vector<int> result;\n \
-    \       result.reserve(8);\n        for (auto [ni, nj] : adj8(i, j)) result.push_back(id(ni,\
-    \ nj));\n        return result;\n    }\n\n    Graph<int> graph4() const {\n  \
-    \      return graph4([](int, int) { return true; });\n    }\n\n    Graph<int>\
-    \ graph8() const {\n        return graph8([](int, int) { return true; });\n  \
-    \  }\n\n    template <class Passable>\n    Graph<int> graph4(Passable passable)\
-    \ const {\n        Graph<int> g(size());\n        for (int i = 0; i < _h; i++)\
-    \ {\n            for (int j = 0; j < _w; j++) {\n                if (!passable(i,\
-    \ j)) continue;\n                int v = id(i, j);\n                for (auto\
-    \ [ni, nj] : adj4(i, j)) {\n                    if (!passable(ni, nj)) continue;\n\
-    \                    int to = id(ni, nj);\n                    if (v < to) g.add_edge(v,\
-    \ to);\n                }\n            }\n        }\n        return g;\n    }\n\
-    \n    template <class Passable>\n    Graph<int> graph8(Passable passable) const\
-    \ {\n        Graph<int> g(size());\n        for (int i = 0; i < _h; i++) {\n \
-    \           for (int j = 0; j < _w; j++) {\n                if (!passable(i, j))\
-    \ continue;\n                int v = id(i, j);\n                for (auto [ni,\
-    \ nj] : adj8(i, j)) {\n                    if (!passable(ni, nj)) continue;\n\
-    \                    int to = id(ni, nj);\n                    if (v < to) g.add_edge(v,\
-    \ to);\n                }\n            }\n        }\n        return g;\n    }\n\
-    };\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/range_edge_graph.hpp\"\
-    \n\n\n\n#line 6 \"graph/range_edge_graph.hpp\"\n\n#line 8 \"graph/range_edge_graph.hpp\"\
-    \n\nnamespace m1une {\nnamespace graph {\n\nstruct RangeEdgeNode {\n    int vertex;\n\
+    \        assert(0 <= w);\n        assert(1LL * h * w <= std::numeric_limits<int>::max());\n\
+    \    }\n\n    int height() const {\n        return _h;\n    }\n\n    int width()\
+    \ const {\n        return _w;\n    }\n\n    int size() const {\n        return\
+    \ _h * _w;\n    }\n\n    bool empty() const {\n        return size() == 0;\n \
+    \   }\n\n    bool inside(int i, int j) const {\n        return 0 <= i && i < _h\
+    \ && 0 <= j && j < _w;\n    }\n\n    int id(int i, int j) const {\n        assert(inside(i,\
+    \ j));\n        return i * _w + j;\n    }\n\n    std::pair<int, int> pos(int v)\
+    \ const {\n        assert(0 <= v && v < size());\n        return {v / _w, v %\
+    \ _w};\n    }\n\n    template <class F>\n    void for_each_adj4(int i, int j,\
+    \ F&& f) const {\n        assert(inside(i, j));\n        for (int k = 0; k < 4;\
+    \ k++) {\n            int ni = i + di4[k], nj = j + dj4[k];\n            if (inside(ni,\
+    \ nj)) f(ni, nj);\n        }\n    }\n\n    template <class F>\n    void for_each_adj4_id(int\
+    \ v, F&& f) const {\n        auto [i, j] = pos(v);\n        for_each_adj4(i, j,\
+    \ [&](int ni, int nj) { f(id(ni, nj)); });\n    }\n\n    std::vector<std::pair<int,\
+    \ int>> adj4(int i, int j) const {\n        std::vector<std::pair<int, int>> result;\n\
+    \        result.reserve(4);\n        for_each_adj4(i, j, [&](int ni, int nj) {\
+    \ result.emplace_back(ni, nj); });\n        return result;\n    }\n\n    template\
+    \ <class F>\n    void for_each_adj8(int i, int j, F&& f) const {\n        assert(inside(i,\
+    \ j));\n        for (int k = 0; k < 8; k++) {\n            int ni = i + di8[k],\
+    \ nj = j + dj8[k];\n            if (inside(ni, nj)) f(ni, nj);\n        }\n  \
+    \  }\n\n    template <class F>\n    void for_each_adj8_id(int v, F&& f) const\
+    \ {\n        auto [i, j] = pos(v);\n        for_each_adj8(i, j, [&](int ni, int\
+    \ nj) { f(id(ni, nj)); });\n    }\n\n    std::vector<std::pair<int, int>> adj8(int\
+    \ i, int j) const {\n        std::vector<std::pair<int, int>> result;\n      \
+    \  result.reserve(8);\n        for_each_adj8(i, j, [&](int ni, int nj) { result.emplace_back(ni,\
+    \ nj); });\n        return result;\n    }\n\n    std::vector<int> adj4_ids(int\
+    \ v) const {\n        std::vector<int> result;\n        result.reserve(4);\n \
+    \       for_each_adj4_id(v, [&](int to) { result.push_back(to); });\n        return\
+    \ result;\n    }\n\n    std::vector<int> adj8_ids(int v) const {\n        std::vector<int>\
+    \ result;\n        result.reserve(8);\n        for_each_adj8_id(v, [&](int to)\
+    \ { result.push_back(to); });\n        return result;\n    }\n\n    Graph<int>\
+    \ graph4() const {\n        return graph4([](int, int) { return true; });\n  \
+    \  }\n\n    Graph<int> graph8() const {\n        return graph8([](int, int) {\
+    \ return true; });\n    }\n\n    template <class Passable>\n    Graph<int> graph4(Passable\
+    \ passable) const {\n        Graph<int> g(size());\n        for (int i = 0; i\
+    \ < _h; i++) {\n            for (int j = 0; j < _w; j++) {\n                if\
+    \ (!passable(i, j)) continue;\n                int v = id(i, j);\n           \
+    \     for_each_adj4(i, j, [&](int ni, int nj) {\n                    if (!passable(ni,\
+    \ nj)) return;\n                    int to = id(ni, nj);\n                   \
+    \ if (v < to) g.add_edge(v, to);\n                });\n            }\n       \
+    \ }\n        return g;\n    }\n\n    template <class Passable>\n    Graph<int>\
+    \ graph8(Passable passable) const {\n        Graph<int> g(size());\n        for\
+    \ (int i = 0; i < _h; i++) {\n            for (int j = 0; j < _w; j++) {\n   \
+    \             if (!passable(i, j)) continue;\n                int v = id(i, j);\n\
+    \                for_each_adj8(i, j, [&](int ni, int nj) {\n                 \
+    \   if (!passable(ni, nj)) return;\n                    int to = id(ni, nj);\n\
+    \                    if (v < to) g.add_edge(v, to);\n                });\n   \
+    \         }\n        }\n        return g;\n    }\n};\n\n}  // namespace graph\n\
+    }  // namespace m1une\n\n\n#line 1 \"graph/range_edge_graph.hpp\"\n\n\n\n#line\
+    \ 6 \"graph/range_edge_graph.hpp\"\n\n#line 8 \"graph/range_edge_graph.hpp\"\n\
+    \nnamespace m1une {\nnamespace graph {\n\nstruct RangeEdgeNode {\n    int vertex;\n\
     \    int left;\n    int right;\n};\n\ntemplate <class T>\nclass RangeEdgeGraph\
     \ {\n    struct SegmentNode {\n        int left = 0;\n        int right = 0;\n\
     \        int from_vertex = -1;\n        int to_vertex = -1;\n    };\n\n    int\
@@ -5371,7 +5406,7 @@ data:
     \ for_each_subtree(int v, F f) const {\n        auto [l, r] = subtree_range(v);\n\
     \        for (int i = l; i < r; ++i) f(order[i]);\n    }\n};\n\n}  // namespace\
     \ tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/heavy_light_decomposition.hpp\"\
-    \n\n\n\n#line 8 \"graph/tree/heavy_light_decomposition.hpp\"\n\n#line 11 \"graph/tree/heavy_light_decomposition.hpp\"\
+    \n\n\n\n#line 10 \"graph/tree/heavy_light_decomposition.hpp\"\n\n#line 13 \"graph/tree/heavy_light_decomposition.hpp\"\
     \n\nnamespace m1une {\nnamespace tree {\n\nstruct HldPathSegment {\n    int l;\n\
     \    int r;\n    bool reversed;\n};\n\ntemplate <class T = int>\nstruct HeavyLightDecomposition\
     \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
@@ -5380,10 +5415,8 @@ data:
     \    std::vector<int> heavy;\n    std::vector<int> head;\n    std::vector<int>\
     \ tin;\n    std::vector<int> tout;\n    std::vector<int> order;\n\n   private:\n\
     \    int _n;\n\n    void check_vertex(int v) const {\n        assert(0 <= v &&\
-    \ v < _n);\n        assert(tin[v] != -1);\n    }\n\n    static void add_segment(std::vector<HldPathSegment>&\
-    \ result, int l, int r, bool reversed) {\n        if (l < r) result.push_back({l,\
-    \ r, reversed});\n    }\n\n   public:\n    HeavyLightDecomposition() : root(-1),\
-    \ _n(0) {}\n    explicit HeavyLightDecomposition(const m1une::graph::Graph<T>&\
+    \ v < _n);\n        assert(tin[v] != -1);\n    }\n\n   public:\n    HeavyLightDecomposition()\
+    \ : root(-1), _n(0) {}\n    explicit HeavyLightDecomposition(const m1une::graph::Graph<T>&\
     \ g, int root_ = 0) {\n        build(g, root_);\n    }\n\n    void build(const\
     \ m1une::graph::Graph<T>& g, int root_ = 0) {\n        _n = g.size();\n      \
     \  root = _n == 0 ? -1 : root_;\n        parent.assign(_n, -2);\n        parent_edge.assign(_n,\
@@ -5437,38 +5470,187 @@ data:
     \ k) return -1;\n        if (k <= up_len) return kth_ancestor(from, k);\n    \
     \    return kth_ancestor(to, down_len - (k - up_len));\n    }\n\n    std::pair<int,\
     \ int> subtree_range(int v, bool edge = false) const {\n        check_vertex(v);\n\
-    \        return {tin[v] + (edge ? 1 : 0), tout[v]};\n    }\n\n    std::vector<HldPathSegment>\
-    \ path_segments(int u, int v, bool edge = false) const {\n        check_vertex(u);\n\
-    \        check_vertex(v);\n        std::vector<HldPathSegment> result, down;\n\
-    \        while (head[u] != head[v]) {\n            if (depth[head[u]] >= depth[head[v]])\
-    \ {\n                add_segment(result, tin[head[u]], tin[u] + 1, true);\n  \
-    \              u = parent[head[u]];\n            } else {\n                add_segment(down,\
-    \ tin[head[v]], tin[v] + 1, false);\n                v = parent[head[v]];\n  \
-    \          }\n        }\n\n        if (depth[u] >= depth[v]) {\n            add_segment(result,\
-    \ tin[v] + (edge ? 1 : 0), tin[u] + 1, true);\n        } else {\n            add_segment(down,\
-    \ tin[u] + (edge ? 1 : 0), tin[v] + 1, false);\n        }\n        std::reverse(down.begin(),\
-    \ down.end());\n        result.insert(result.end(), down.begin(), down.end());\n\
-    \        return result;\n    }\n\n    template <class F>\n    void for_each_path(int\
-    \ u, int v, F f, bool edge = false) const {\n        for (auto seg : path_segments(u,\
-    \ v, edge)) f(seg.l, seg.r, seg.reversed);\n    }\n};\n\n}  // namespace tree\n\
-    }  // namespace m1une\n\n\n#line 1 \"graph/tree/mo_on_tree.hpp\"\n\n\n\n#line\
-    \ 7 \"graph/tree/mo_on_tree.hpp\"\n\n#line 1 \"algo/offline/mo.hpp\"\n\n\n\n#line\
-    \ 7 \"algo/offline/mo.hpp\"\n#include <numeric>\n#line 9 \"algo/offline/mo.hpp\"\
-    \n\nnamespace m1une {\nnamespace algo {\n\n// Offline Mo's algorithm for half-open\
-    \ array ranges.\nstruct Mo {\n    struct Query {\n        int left;\n        int\
-    \ right;\n        int id;\n    };\n\n   private:\n    int _n;\n    std::vector<Query>\
-    \ _queries;\n\n   public:\n    Mo() : _n(0) {}\n\n    explicit Mo(int n) : _n(n)\
-    \ {\n        assert(0 <= n);\n    }\n\n    int size() const {\n        return\
-    \ _n;\n    }\n\n    int query_count() const {\n        return int(_queries.size());\n\
-    \    }\n\n    bool empty() const {\n        return _queries.empty();\n    }\n\n\
-    \    const std::vector<Query>& queries() const {\n        return _queries;\n \
-    \   }\n\n    void reserve(int query_capacity) {\n        assert(0 <= query_capacity);\n\
-    \        _queries.reserve(query_capacity);\n    }\n\n    void clear() {\n    \
-    \    _queries.clear();\n    }\n\n    // Adds [left, right) and returns its insertion-order\
-    \ ID.\n    int add_query(int left, int right) {\n        assert(0 <= left && left\
-    \ <= right && right <= _n);\n        int id = query_count();\n        _queries.push_back(Query{left,\
-    \ right, id});\n        return id;\n    }\n\n    // Returns query IDs in Mo order.\
-    \ A non-positive block size selects one\n    // automatically.\n    std::vector<int>\
+    \        return {tin[v] + (edge ? 1 : 0), tout[v]};\n    }\n\n    template <class\
+    \ F>\n    void for_each_path(int u, int v, F f, bool edge = false) const {\n \
+    \       check_vertex(u);\n        check_vertex(v);\n        // Every light edge\
+    \ at least doubles the subtree size on the way up.\n        std::array<HldPathSegment,\
+    \ std::numeric_limits<unsigned>::digits> down;\n        int count = 0;\n     \
+    \   while (head[u] != head[v]) {\n            if (depth[head[u]] >= depth[head[v]])\
+    \ {\n                f(tin[head[u]], tin[u] + 1, true);\n                u = parent[head[u]];\n\
+    \            } else {\n                down[count++] = {tin[head[v]], tin[v] +\
+    \ 1, false};\n                v = parent[head[v]];\n            }\n        }\n\
+    \n        if (depth[u] >= depth[v]) {\n            if (!edge || u != v) f(tin[v]\
+    \ + int(edge), tin[u] + 1, true);\n        } else {\n            f(tin[u] + int(edge),\
+    \ tin[v] + 1, false);\n        }\n        while (count > 0) {\n            const\
+    \ auto& segment = down[--count];\n            f(segment.l, segment.r, segment.reversed);\n\
+    \        }\n    }\n\n    std::vector<HldPathSegment> path_segments(int u, int\
+    \ v, bool edge = false) const {\n        std::vector<HldPathSegment> result;\n\
+    \        for_each_path(u, v, [&](int l, int r, bool reversed) {\n            result.push_back({l,\
+    \ r, reversed});\n        }, edge);\n        return result;\n    }\n};\n\n}  //\
+    \ namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/lca.hpp\"\n\n\
+    \n\n#line 9 \"graph/tree/lca.hpp\"\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\
+    \n\n\n\n#line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\n\
+    template <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned>\
+    \ _mask;\n    std::vector<std::vector<int>> _table;\n    int _width = 1;\n\n \
+    \   // Candidates are passed in interval order. Keep the first on ties.\n    int\
+    \ better(int a, int b) const {\n        return _values[b] < _values[a] ? b : a;\n\
+    \    }\n\n    // The stack at r contains exactly the suffix minima of its block\
+    \ up to r.\n    int within(int base, int l, int r) const {\n        return base\
+    \ + std::countr_zero(_mask[r] & (~0u << (l - base)));\n    }\n\n   public:\n \
+    \   LinearRMQ() = default;\n\n    explicit LinearRMQ(std::vector<T> values) :\
+    \ _values(std::move(values)) {\n        assert(_values.size() <= std::numeric_limits<int>::max());\n\
+    \        if (empty()) return;\n        const int n = size();\n        _width =\
+    \ std::bit_width(unsigned(n));\n        _mask.resize(n);\n        const int blocks\
+    \ = (n - 1) / _width + 1;\n        const int levels = std::bit_width(unsigned(blocks));\n\
+    \        _table.reserve(levels);\n        auto& minima = _table.emplace_back();\n\
+    \        minima.reserve(blocks);\n        for (int base = 0; base < n; ) {\n \
+    \           unsigned stack = 0;\n            int i = base;\n            for (;\
+    \ i < n && i - base < _width; ++i) {\n                while (stack) {\n      \
+    \              const int top = int(std::bit_width(stack)) - 1;\n             \
+    \       if (!(_values[i] < _values[base + top])) break;\n                    stack\
+    \ ^= 1u << top;\n                }\n                stack |= 1u << (i - base);\n\
+    \                _mask[i] = stack;\n            }\n            minima.push_back(base\
+    \ + std::countr_zero(stack));\n            base = i;\n        }\n        // A\
+    \ sparse table over O(n / log n) block minima takes O(n) words.\n        for (int\
+    \ k = 1; k < levels; ++k) {\n            const int half = 1 << (k - 1);\n    \
+    \        const int count = blocks - (1 << k) + 1;\n            const auto& prev\
+    \ = _table[k - 1];\n            auto& row = _table.emplace_back();\n         \
+    \   row.reserve(count);\n            for (int i = 0; i < count; ++i) {\n     \
+    \           row.push_back(better(prev[i], prev[i + half]));\n            }\n \
+    \       }\n    }\n\n    int size() const { return int(_values.size()); }\n   \
+    \ bool empty() const { return _values.empty(); }\n\n    const std::vector<T>&\
+    \ values() const { return _values; }\n\n    int argmin(int l, int r) const {\n\
+    \        assert(0 <= l && l < r && r <= size());\n        const int a = l / _width,\
+    \ b = (r - 1) / _width;\n        if (a == b) return within(a * _width, l, r -\
+    \ 1);\n        int best = within(a * _width, l, (a + 1) * _width - 1);\n     \
+    \   if (a + 1 < b) {\n            const int k = int(std::bit_width(unsigned(b\
+    \ - a - 1))) - 1;\n            const auto& row = _table[k];\n            best\
+    \ = better(best, better(row[a + 1], row[b - (1 << k)]));\n        }\n        return\
+    \ better(best, within(b * _width, b * _width, r - 1));\n    }\n\n    T prod(int\
+    \ l, int r) const { return _values[argmin(l, r)]; }\n};\n\n}  // namespace m1une::ds\n\
+    \n\n#line 13 \"graph/tree/lca.hpp\"\n\nnamespace m1une {\nnamespace tree {\n\n\
+    template <class T = int>\nstruct Lca {\n    using cost_type = T;\n    using edge_type\
+    \ = m1une::graph::Edge<T>;\n\n    int root;\n    std::vector<int> parent;\n  \
+    \  std::vector<int> parent_edge;\n    std::vector<int> depth;\n    std::vector<T>\
+    \ dist;\n    std::vector<int> subtree_size;\n    std::vector<int> tin;\n    std::vector<int>\
+    \ tout;\n    std::vector<int> order;\n    std::vector<int> first;\n    std::vector<int>\
+    \ euler;\n\n   private:\n    int _n;\n    m1une::ds::LinearRMQ<int> _rmq;\n\n\
+    \    void check_vertex(int v) const {\n        assert(0 <= v && v < _n);\n   \
+    \     assert(first[v] != -1);\n    }\n\n    void build_tour(const m1une::graph::Graph<T>&\
+    \ g) {\n        std::vector<int> it(_n, 0);\n        std::vector<int> stack =\
+    \ {root};\n        parent[root] = -1;\n\n        int timer = 0;\n        tin[root]\
+    \ = timer++;\n        order.push_back(root);\n        first[root] = 0;\n     \
+    \   euler.push_back(root);\n\n        while (!stack.empty()) {\n            int\
+    \ v = stack.back();\n            if (it[v] < int(g[v].size())) {\n           \
+    \     const auto& e = g[v][it[v]++];\n                if (!e.alive) continue;\n\
+    \                if (parent[e.to] != -2) continue;\n                parent[e.to]\
+    \ = v;\n                parent_edge[e.to] = e.id;\n                depth[e.to]\
+    \ = depth[v] + 1;\n                dist[e.to] = dist[v] + e.cost;\n          \
+    \      tin[e.to] = timer++;\n                order.push_back(e.to);\n        \
+    \        first[e.to] = int(euler.size());\n                euler.push_back(e.to);\n\
+    \                stack.push_back(e.to);\n            } else {\n              \
+    \  subtree_size[v]++;\n                if (parent[v] != -1) subtree_size[parent[v]]\
+    \ += subtree_size[v];\n                tout[v] = timer;\n                stack.pop_back();\n\
+    \                if (!stack.empty()) euler.push_back(stack.back());\n        \
+    \    }\n        }\n    }\n\n   public:\n    Lca() : root(-1), _n(0) {}\n    explicit\
+    \ Lca(const m1une::graph::Graph<T>& g, int root_ = 0) {\n        build(g, root_);\n\
+    \    }\n\n    void build(const m1une::graph::Graph<T>& g, int root_ = 0) {\n \
+    \       _n = g.size();\n        root = _n == 0 ? -1 : root_;\n        parent.assign(_n,\
+    \ -2);\n        parent_edge.assign(_n, -1);\n        depth.assign(_n, 0);\n  \
+    \      dist.assign(_n, T(0));\n        subtree_size.assign(_n, 0);\n        tin.assign(_n,\
+    \ -1);\n        tout.assign(_n, -1);\n        order.clear();\n        order.reserve(_n);\n\
+    \        first.assign(_n, -1);\n        euler.clear();\n        assert(_n <= std::numeric_limits<int>::max()\
+    \ / 2);\n        euler.reserve(std::max(0, 2 * _n - 1));\n        _rmq = {};\n\
+    \n        if (_n == 0) return;\n        assert(0 <= root && root < _n);\n\n  \
+    \      build_tour(g);\n        std::vector<int> depths;\n        depths.reserve(euler.size());\n\
+    \        for (int v : euler) depths.push_back(depth[v]);\n        _rmq = m1une::ds::LinearRMQ<int>(std::move(depths));\n\
+    \    }\n\n    int size() const {\n        return _n;\n    }\n\n    bool empty()\
+    \ const {\n        return _n == 0;\n    }\n\n    bool is_ancestor(int u, int v)\
+    \ const {\n        check_vertex(u);\n        check_vertex(v);\n        return\
+    \ tin[u] <= tin[v] && tout[v] <= tout[u];\n    }\n\n    bool in_subtree(int v,\
+    \ int u) const {\n        return is_ancestor(u, v);\n    }\n\n    int lca(int\
+    \ u, int v) const {\n        check_vertex(u);\n        check_vertex(v);\n    \
+    \    int l = first[u], r = first[v];\n        if (l > r) std::swap(l, r);\n  \
+    \      return euler[_rmq.argmin(l, r + 1)];\n    }\n\n    int dist_edges(int u,\
+    \ int v) const {\n        int w = lca(u, v);\n        return depth[u] + depth[v]\
+    \ - 2 * depth[w];\n    }\n\n    T dist_cost(int u, int v) const {\n        int\
+    \ w = lca(u, v);\n        return internal::path_sum(dist[u], dist[v], dist[w],\
+    \ dist[w]);\n    }\n\n    std::pair<int, int> subtree_range(int v) const {\n \
+    \       check_vertex(v);\n        return {tin[v], tout[v]};\n    }\n};\n\n}  //\
+    \ namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/minimum_inversion_order.hpp\"\
+    \n\n\n\n#line 7 \"graph/tree/minimum_inversion_order.hpp\"\n#include <numeric>\n\
+    #include <set>\n#line 11 \"graph/tree/minimum_inversion_order.hpp\"\n\n#line 13\
+    \ \"graph/tree/minimum_inversion_order.hpp\"\n\nnamespace m1une::tree {\n\nstruct\
+    \ MinimumInversionOrder {\n    __int128_t cost = 0;\n    std::vector<int> order;\n\
+    };\n\nnamespace internal {\n\n// Only the parent relation matters here. Do not\
+    \ accumulate edge costs.\ntemplate <class T>\nstd::vector<int> inversion_parents(const\
+    \ m1une::graph::Graph<T>& graph, int root) {\n    const int n = graph.size();\n\
+    \    if (n == 0) return {};\n    assert(0 <= root && root < n);\n    assert(int(graph.edges().size())\
+    \ == n - 1);\n    std::vector<int> parent(n, -2), stack = {root};\n    parent[root]\
+    \ = -1;\n    while (!stack.empty()) {\n        const int v = stack.back();\n \
+    \       stack.pop_back();\n        for (const auto& e : graph[v]) {\n        \
+    \    if (!e.alive || parent[e.to] != -2) continue;\n            parent[e.to] =\
+    \ v;\n            stack.push_back(e.to);\n        }\n    }\n    return parent;\n\
+    }\n\ntemplate <bool Restore, class Weights>\nMinimumInversionOrder merge_inversion_groups(const\
+    \ std::vector<int>& parent, Weights weights) {\n    assert(parent.size() <= std::numeric_limits<int>::max());\n\
+    \    const int n = int(parent.size());\n    if (n == 0) return {};\n    int root\
+    \ = -1;\n    std::vector<long long> c(n), d(n);\n    std::vector<int> leader(n),\
+    \ tail, next;\n    std::iota(leader.begin(), leader.end(), 0);\n    if constexpr\
+    \ (Restore) {\n        tail = leader;\n        next.assign(n, -1);\n    }\n\n\
+    \    // Put larger c/d first. All d=0 groups can go first, including (0,0).\n\
+    \    // Treating (0,0) as tied with every ratio would break strict ordering.\n\
+    \    auto before = [&](int u, int v) {\n        if ((d[u] == 0) != (d[v] == 0))\
+    \ return d[u] == 0;\n        const __int128_t lhs = __int128_t(c[u]) * d[v];\n\
+    \        const __int128_t rhs = __int128_t(c[v]) * d[u];\n        return lhs !=\
+    \ rhs ? lhs > rhs : u < v;\n    };\n    std::set<int, decltype(before)> groups(before);\n\
+    \    for (int v = 0; v < n; ++v) {\n        const auto [cv, dv] = weights(v);\n\
+    \        assert(0 <= cv && 0 <= dv);\n        assert(cv <= std::numeric_limits<long\
+    \ long>::max());\n        assert(dv <= std::numeric_limits<long long>::max());\n\
+    \        c[v] = cv;\n        d[v] = dv;\n        if (parent[v] == -1) {\n    \
+    \        assert(root == -1);\n            root = v;\n        } else {\n      \
+    \      assert(0 <= parent[v] && parent[v] < n && parent[v] != v);\n          \
+    \  groups.insert(v);\n        }\n    }\n    assert(root != -1);\n\n    auto find\
+    \ = [&](int v) {\n        while (leader[v] != v) {\n            leader[v] = leader[leader[v]];\n\
+    \            v = leader[v];\n        }\n        return v;\n    };\n    MinimumInversionOrder\
+    \ result;\n    while (!groups.empty()) {\n        const int v = *groups.begin();\n\
+    \        groups.erase(groups.begin());\n        const int p = find(parent[v]);\n\
+    \        assert(p != v);\n        // Remove p before changing the ratio used by\
+    \ the set comparator.\n        if (p != root) groups.erase(p);\n        result.cost\
+    \ += __int128_t(d[p]) * c[v];\n        assert(c[p] <= std::numeric_limits<long\
+    \ long>::max() - c[v]);\n        assert(d[p] <= std::numeric_limits<long long>::max()\
+    \ - d[v]);\n        c[p] += c[v];\n        d[p] += d[v];\n        leader[v] =\
+    \ p;\n        if constexpr (Restore) {\n            next[tail[p]] = v;\n     \
+    \       tail[p] = tail[v];\n        }\n        if (p != root) groups.insert(p);\n\
+    \    }\n    if constexpr (Restore) {\n        result.order.reserve(n);\n     \
+    \   for (int v = root; v != -1; v = next[v]) result.order.push_back(v);\n    }\n\
+    \    return result;\n}\n\n}  // namespace internal\n\n// Minimize sum_{i<j} d[order[i]]\
+    \ * c[order[j]] with parents before children.\ntemplate <class Weight = long long>\n\
+    MinimumInversionOrder minimum_inversion_order(\n    const std::vector<int>& parent,\
+    \ const std::vector<Weight>& c, const std::vector<Weight>& d\n) {\n    static_assert(std::numeric_limits<Weight>::is_integer);\n\
+    \    assert(c.size() == parent.size() && d.size() == parent.size());\n    return\
+    \ internal::merge_inversion_groups<true>(parent, [&](int v) {\n        return\
+    \ std::pair<Weight, Weight>{c[v], d[v]};\n    });\n}\n\ntemplate <class T, class\
+    \ Weight = long long>\nMinimumInversionOrder minimum_inversion_order(\n    const\
+    \ m1une::graph::Graph<T>& graph, const std::vector<Weight>& c,\n    const std::vector<Weight>&\
+    \ d, int root = 0\n) {\n    return minimum_inversion_order(internal::inversion_parents(graph,\
+    \ root), c, d);\n}\n\n}  // namespace m1une::tree\n\n\n#line 1 \"graph/tree/mo_on_tree.hpp\"\
+    \n\n\n\n#line 7 \"graph/tree/mo_on_tree.hpp\"\n\n#line 1 \"algo/offline/mo.hpp\"\
+    \n\n\n\n#line 9 \"algo/offline/mo.hpp\"\n\nnamespace m1une {\nnamespace algo {\n\
+    \n// Offline Mo's algorithm for half-open array ranges.\nstruct Mo {\n    struct\
+    \ Query {\n        int left;\n        int right;\n        int id;\n    };\n\n\
+    \   private:\n    int _n;\n    std::vector<Query> _queries;\n\n   public:\n  \
+    \  Mo() : _n(0) {}\n\n    explicit Mo(int n) : _n(n) {\n        assert(0 <= n);\n\
+    \    }\n\n    int size() const {\n        return _n;\n    }\n\n    int query_count()\
+    \ const {\n        return int(_queries.size());\n    }\n\n    bool empty() const\
+    \ {\n        return _queries.empty();\n    }\n\n    const std::vector<Query>&\
+    \ queries() const {\n        return _queries;\n    }\n\n    void reserve(int query_capacity)\
+    \ {\n        assert(0 <= query_capacity);\n        _queries.reserve(query_capacity);\n\
+    \    }\n\n    void clear() {\n        _queries.clear();\n    }\n\n    // Adds\
+    \ [left, right) and returns its insertion-order ID.\n    int add_query(int left,\
+    \ int right) {\n        assert(0 <= left && left <= right && right <= _n);\n \
+    \       int id = query_count();\n        _queries.push_back(Query{left, right,\
+    \ id});\n        return id;\n    }\n\n    // Returns query IDs in Mo order. A\
+    \ non-positive block size selects one\n    // automatically.\n    std::vector<int>\
     \ order(int block_size = 0) const {\n        int query_size = query_count();\n\
     \        std::vector<int> result(query_size);\n        std::iota(result.begin(),\
     \ result.end(), 0);\n        if (query_size == 0) return result;\n\n        if\
@@ -5574,35 +5756,236 @@ data:
     \                  add(extra);\n                }\n                answer(query_id);\n\
     \                if (extra != -1) remove(extra);\n            },\n           \
     \ block_size\n        );\n    }\n};\n\n}  // namespace tree\n}  // namespace m1une\n\
-    \n\n#line 1 \"graph/tree/range_contour_query.hpp\"\n\n\n\n#line 7 \"graph/tree/range_contour_query.hpp\"\
-    \n\n#line 1 \"graph/tree/rooted_tree.hpp\"\n\n\n\n#line 7 \"graph/tree/rooted_tree.hpp\"\
-    \n\n#line 10 \"graph/tree/rooted_tree.hpp\"\n\nnamespace m1une {\nnamespace tree\
-    \ {\n\ntemplate <class T = int>\nstruct RootedTree {\n    using cost_type = T;\n\
-    \    using edge_type = m1une::graph::Edge<T>;\n\n    int root;\n    std::vector<int>\
-    \ parent;\n    std::vector<int> parent_edge;\n    std::vector<int> depth;\n  \
-    \  std::vector<T> dist;\n    std::vector<int> subtree_size;\n    std::vector<int>\
-    \ tin;\n    std::vector<int> tout;\n    std::vector<int> order;\n    std::vector<std::vector<int>>\
-    \ up;\n\n   private:\n    int _n;\n    int _log;\n\n    void check_vertex(int\
-    \ v) const {\n        assert(0 <= v && v < _n);\n        assert(tin[v] != -1);\n\
-    \    }\n\n   public:\n    RootedTree() : root(-1), _n(0), _log(0) {}\n    explicit\
-    \ RootedTree(const m1une::graph::Graph<T>& g, int root_ = 0) {\n        build(g,\
-    \ root_);\n    }\n\n    void build(const m1une::graph::Graph<T>& g, int root_\
-    \ = 0) {\n        _n = g.size();\n        root = _n == 0 ? -1 : root_;\n     \
-    \   _log = 1;\n        while ((1U << _log) <= (unsigned int)(std::max(1, _n)))\
-    \ _log++;\n\n        parent.assign(_n, -1);\n        parent_edge.assign(_n, -1);\n\
-    \        depth.assign(_n, 0);\n        dist.assign(_n, T(0));\n        subtree_size.assign(_n,\
-    \ 0);\n        tin.assign(_n, -1);\n        tout.assign(_n, -1);\n        order.clear();\n\
-    \        order.reserve(_n);\n        up.assign(_log, std::vector<int>(_n, -1));\n\
-    \n        if (_n == 0) return;\n        assert(0 <= root && root < _n);\n\n  \
-    \      struct Frame {\n            int v;\n            int state;\n        };\n\
-    \n        std::vector<char> visited(_n, false);\n        std::vector<Frame> stack;\n\
-    \        stack.push_back({root, 0});\n        visited[root] = true;\n        int\
-    \ timer = 0;\n\n        while (!stack.empty()) {\n            Frame frame = stack.back();\n\
-    \            stack.pop_back();\n            int v = frame.v;\n            if (frame.state\
-    \ == 0) {\n                tin[v] = timer++;\n                order.push_back(v);\n\
-    \                up[0][v] = parent[v];\n                for (int k = 1; k < _log;\
-    \ k++) {\n                    int p = up[k - 1][v];\n                    up[k][v]\
-    \ = p == -1 ? -1 : up[k - 1][p];\n                }\n\n                stack.push_back({v,\
+    \n\n#line 1 \"graph/tree/path_product.hpp\"\n\n\n\n#line 8 \"graph/tree/path_product.hpp\"\
+    \n\n#line 1 \"ds/segtree/segtree.hpp\"\n\n\n\n#line 9 \"ds/segtree/segtree.hpp\"\
+    \n\n#line 1 \"math/bit_ceil.hpp\"\n\n\n\n#line 6 \"math/bit_ceil.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T n)\
+    \ {\n    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T> && !std::is_same_v<T,\
+    \ bool>) {\n        using U = std::make_unsigned_t<T>;\n        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n\
+    \    }\n    // Preserve support for integer-like types with custom shift operators.\n\
+    \    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 12 \"ds/segtree/segtree.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace ds {\n\n// A generic Segment Tree utilizing C++20 Concepts\
+    \ for type safety.\n// It requires a Monoid struct that satisfies `m1une::monoid::IsMonoid`.\n\
+    template <m1une::monoid::IsMonoid Monoid>\nstruct Segtree {\n    using T = typename\
+    \ Monoid::value_type;\n\n   private:\n    int _n, _size, _log;\n    std::vector<T>\
+    \ _d;\n\n    void update(int k) {\n        _d[k] = Monoid::op(_d[2 * k], _d[2\
+    \ * k + 1]);\n    }\n\n   public:\n    // Constructs an empty segment tree.\n\
+    \    Segtree() : Segtree(0) {}\n\n    // Constructs a segment tree of size `n`,\
+    \ initialized with the identity element.\n    explicit Segtree(int n) : _n(n)\
+    \ {\n        assert(0 <= n);\n        _size = m1une::math::bit_ceil(unsigned(n));\n\
+    \        _log = std::countr_zero(unsigned(_size));\n        _d.assign(2 * _size,\
+    \ Monoid::id());\n    }\n\n    // Constructs a segment tree from an existing vector.\n\
+    \    explicit Segtree(const std::vector<T>& v) : Segtree(int(v.size())) {\n  \
+    \      for (int i = 0; i < _n; i++) _d[_size + i] = v[i];\n        for (int i\
+    \ = _size - 1; i >= 1; i--) update(i);\n    }\n    explicit Segtree(std::vector<T>&&\
+    \ v) : Segtree(int(v.size())) {\n        for (int i = 0; i < _n; i++) _d[_size\
+    \ + i] = std::move(v[i]);\n        for (int i = _size - 1; i >= 1; i--) update(i);\n\
+    \    }\n\n    // Constructs a segment tree from a vector of a different type U.\n\
+    \    // It automatically adapts to the Monoid's initialization requirements:\n\
+    \    // 1. Monoid::make(val) if it exists.\n    // 2. Monoid::make(val, index)\
+    \ if the monoid requires global indices.\n    // 3. static_cast<T>(val) as a fallback\
+    \ for simple monoids.\n    template <typename U>\n    requires (!std::same_as<U,\
+    \ T>) && (\n        requires(U x) { Monoid::make(x); } ||\n        requires(U\
+    \ x, int i) { Monoid::make(x, i); } ||\n        std::convertible_to<U, T>\n  \
+    \  )\n    explicit Segtree(const std::vector<U>& v) : _n(int(v.size())) {\n  \
+    \      _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
+    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
+    \ i++) {\n            if constexpr (requires(U x) { Monoid::make(x); }) {\n  \
+    \              _d[_size + i] = Monoid::make(v[i]);\n            } else if constexpr\
+    \ (requires(U x, int idx) { Monoid::make(x, idx); }) {\n                _d[_size\
+    \ + i] = Monoid::make(v[i], i);\n            } else {\n                _d[_size\
+    \ + i] = static_cast<T>(v[i]);\n            }\n        }\n        for (int i =\
+    \ _size - 1; i >= 1; i--) update(i);\n    }\n\n    // Returns the number of elements.\n\
+    \    int size() const {\n        return _n;\n    }\n\n    // Returns whether the\
+    \ tree is empty.\n    bool empty() const {\n        return _n == 0;\n    }\n\n\
+    \    // Sets the value of the element at index `p` to `x`.\n    void set(int p,\
+    \ T x) {\n        assert(0 <= p && p < _n);\n        p += _size;\n        _d[p]\
+    \ = x;\n        for (int i = 1; i <= _log; i++) update(p >> i);\n    }\n\n   \
+    \ // Returns the value of the element at index `p`.\n    T get(int p) const {\n\
+    \        assert(0 <= p && p < _n);\n        return _d[p + _size];\n    }\n\n \
+    \   // Returns the value of the element at index `p`.\n    T operator[](int p)\
+    \ const {\n        return get(p);\n    }\n\n    // Returns the product (result\
+    \ of the monoid operation) in the range [l, r).\n    T prod(int l, int r) const\
+    \ {\n        assert(0 <= l && l <= r && r <= _n);\n        T sml = Monoid::id(),\
+    \ smr = Monoid::id();\n        l += _size;\n        r += _size;\n        while\
+    \ (l < r) {\n            if (l & 1) sml = Monoid::op(sml, _d[l++]);\n        \
+    \    if (r & 1) smr = Monoid::op(_d[--r], smr);\n            l >>= 1;\n      \
+    \      r >>= 1;\n        }\n        return Monoid::op(sml, smr);\n    }\n\n  \
+    \  // Returns the product of the entire array.\n    T all_prod() const {\n   \
+    \     return _d[1];\n    }\n\n    // Returns all elements as a vector.\n    std::vector<T>\
+    \ to_vector() const {\n        return to_vector(0, _n);\n    }\n\n    // Returns\
+    \ the elements in the range [l, r) as a vector.\n    std::vector<T> to_vector(int\
+    \ l, int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        std::vector<T>\
+    \ res;\n        res.reserve(r - l);\n        for (int i = l; i < r; i++) res.push_back(_d[_size\
+    \ + i]);\n        return res;\n    }\n\n    // Finds the largest `r` such that\
+    \ `f(prod(l, r))` is true.\n    // Uses a custom functor or lambda `f`.\n    template\
+    \ <class F>\n    int max_right(int l, F f) const {\n        assert(0 <= l && l\
+    \ <= _n);\n        assert(f(Monoid::id()));\n        if (l == _n) return _n;\n\
+    \        l += _size;\n        T sm = Monoid::id();\n        do {\n           \
+    \ l >>= std::countr_zero(unsigned(l));\n            if (!f(Monoid::op(sm, _d[l])))\
+    \ {\n                while (l < _size) {\n                    l = (2 * l);\n \
+    \                   if (f(Monoid::op(sm, _d[l]))) {\n                        sm\
+    \ = Monoid::op(sm, _d[l]);\n                        l++;\n                   \
+    \ }\n                }\n                return l - _size;\n            }\n   \
+    \         sm = Monoid::op(sm, _d[l]);\n            l++;\n        } while ((l &\
+    \ -l) != l);\n        return _n;\n    }\n\n    // Finds the smallest `l` such\
+    \ that `f(prod(l, r))` is true.\n    template <class F>\n    int min_left(int\
+    \ r, F f) const {\n        assert(0 <= r && r <= _n);\n        assert(f(Monoid::id()));\n\
+    \        if (r == 0) return 0;\n        r += _size;\n        T sm = Monoid::id();\n\
+    \        do {\n            r--;\n            // An all-ones index climbs to the\
+    \ root, never past it.\n            r >>= std::countr_one(unsigned(r));\n    \
+    \        if (r == 0) r = 1;\n            if (!f(Monoid::op(_d[r], sm))) {\n  \
+    \              while (r < _size) {\n                    r = (2 * r + 1);\n   \
+    \                 if (f(Monoid::op(_d[r], sm))) {\n                        sm\
+    \ = Monoid::op(_d[r], sm);\n                        r--;\n                   \
+    \ }\n                }\n                return r + 1 - _size;\n            }\n\
+    \            sm = Monoid::op(_d[r], sm);\n        } while ((r & -r) != r);\n \
+    \       return 0;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n\
+    #line 1 \"monoid/bidirectional.hpp\"\n\n\n\n#line 5 \"monoid/bidirectional.hpp\"\
+    \n\nnamespace m1une::monoid {\n\ntemplate <IsMonoid Monoid>\nstruct Bidirectional\
+    \ {\n    using T = typename Monoid::value_type;\n    struct value_type {\n   \
+    \     T forward, backward;\n    };\n\n    static constexpr bool commutative =\
+    \ [] {\n        if constexpr (requires { Monoid::commutative; }) return Monoid::commutative;\n\
+    \        else return false;\n    }();\n\n    static constexpr value_type make(const\
+    \ T& x) { return {x, x}; }\n    static constexpr value_type id() { return make(Monoid::id());\
+    \ }\n\n    static constexpr value_type op(const value_type& left, const value_type&\
+    \ right) {\n        return {Monoid::op(left.forward, right.forward),\n       \
+    \         Monoid::op(right.backward, left.backward)};\n    }\n};\n\n}  // namespace\
+    \ m1une::monoid\n\n\n#line 12 \"graph/tree/path_product.hpp\"\n\nnamespace m1une::tree\
+    \ {\n\ntemplate <m1une::monoid::IsMonoid Monoid, class EdgeCost = int, bool EdgeValues\
+    \ = false>\nclass TreePathProduct {\n   public:\n    using value_type = typename\
+    \ Monoid::value_type;\n\n   private:\n    using Both = m1une::monoid::Bidirectional<Monoid>;\n\
+    \    // No reverse aggregate is needed for a commutative monoid.\n    using Stored\
+    \ = std::conditional_t<Both::commutative, Monoid, Both>;\n    using Node = typename\
+    \ Stored::value_type;\n    HeavyLightDecomposition<EdgeCost> _hld;\n    std::vector<int>\
+    \ _edge_pos;\n    m1une::ds::Segtree<Stored> _tree;\n\n    static Node make(const\
+    \ value_type& value) {\n        if constexpr (Both::commutative) return value;\n\
+    \        else return Both::make(value);\n    }\n\n    int position(int i) const\
+    \ {\n        assert(0 <= i && i < size());\n        if constexpr (EdgeValues)\
+    \ return _edge_pos[i];\n        else return _hld.tin[i];\n    }\n\n    static\
+    \ value_type read(Node node, bool reversed) {\n        if constexpr (Both::commutative)\
+    \ return node;\n        else return reversed ? std::move(node.backward) : std::move(node.forward);\n\
+    \    }\n\n   public:\n    explicit TreePathProduct(const m1une::graph::Graph<EdgeCost>&\
+    \ graph,\n                             const std::vector<value_type>& values,\
+    \ int root = 0)\n        : _hld(graph, root) {\n        const int n = graph.size();\n\
+    \        assert(graph.edge_count() == (n ? n - 1 : 0));\n        assert(int(_hld.order.size())\
+    \ == n);\n        if constexpr (EdgeValues) {\n            _edge_pos.resize(graph.edge_count());\n\
+    \            for (int v : _hld.order) {\n                if (v != root) _edge_pos[_hld.parent_edge[v]]\
+    \ = _hld.tin[v];\n            }\n        }\n        assert(int(values.size())\
+    \ == size());\n        std::vector<Node> base(n, Stored::id());\n        for (int\
+    \ i = 0; i < size(); ++i) base[position(i)] = make(values[i]);\n        _tree\
+    \ = m1une::ds::Segtree<Stored>(std::move(base));\n    }\n\n    int size() const\
+    \ { return EdgeValues ? int(_edge_pos.size()) : _hld.size(); }\n    const HeavyLightDecomposition<EdgeCost>&\
+    \ hld() const { return _hld; }\n    void set(int i, const value_type& value) {\
+    \ _tree.set(position(i), make(value)); }\n    value_type get(int i) const { return\
+    \ read(_tree.get(position(i)), false); }\n\n    // Append segments in traversal\
+    \ order without allocating a segment list.\n    value_type prod(int u, int v)\
+    \ const {\n        value_type result = Monoid::id();\n        _hld.for_each_path(u,\
+    \ v, [&](int l, int r, bool reversed) {\n            result = Monoid::op(result,\
+    \ read(_tree.prod(l, r), reversed));\n        }, EdgeValues);\n        return\
+    \ result;\n    }\n\n    value_type subtree_prod(int v) const {\n        const\
+    \ auto [l, r] = _hld.subtree_range(v, EdgeValues);\n        return read(_tree.prod(l,\
+    \ r), false);\n    }\n};\n\ntemplate <m1une::monoid::IsMonoid Monoid, class EdgeCost\
+    \ = int>\nusing TreeEdgePathProduct = TreePathProduct<Monoid, EdgeCost, true>;\n\
+    \n}  // namespace m1une::tree\n\n\n#line 1 \"graph/tree/path_sum.hpp\"\n\n\n\n\
+    #line 6 \"graph/tree/path_sum.hpp\"\n\n#line 1 \"ds/range_query/fenwick_tree.hpp\"\
+    \n\n\n\n#line 9 \"ds/range_query/fenwick_tree.hpp\"\n\n#line 1 \"ds/detail/fenwick_value.hpp\"\
+    \n\n\n\n#line 5 \"ds/detail/fenwick_value.hpp\"\n\nnamespace m1une::ds::detail\
+    \ {\n\n// Signed Fenwick cells and partial sums can exceed T before cancellation.\n\
+    // Compute modulo 2^w and convert back to T only at the public boundary.\ntemplate\
+    \ <class T, bool = std::is_integral_v<T> && std::is_signed_v<T>>\nstruct FenwickValue\
+    \ {\n    using type = T;\n};\n\ntemplate <class T>\nstruct FenwickValue<T, true>\
+    \ {\n    using type = std::make_unsigned_t<T>;\n};\n\n}  // namespace m1une::ds::detail\n\
+    \n\n#line 11 \"ds/range_query/fenwick_tree.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ ds {\n\ntemplate <typename T>\nstruct FenwickTree {\n   private:\n    using\
+    \ Cell = typename detail::FenwickValue<T>::type;\n    // The unsuccessful lower_bound\
+    \ result n + 1 must fit in int.\n    static int checked_size(std::size_t n) {\n\
+    \        assert(n < std::numeric_limits<int>::max());\n        return int(n);\n\
+    \    }\n\n    int _n;\n    int _max_power;\n    std::vector<Cell> _data;\n\n \
+    \   Cell prefix_sum(int r) const {\n        Cell result{};\n        const Cell*\
+    \ data = _data.data();\n        while (r > 0) {\n            result += data[r];\n\
+    \            r -= r & -r;\n        }\n        return result;\n    }\n\n   public:\n\
+    \    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit FenwickTree(int n)\n\
+    \        : _n(checked_size(n)), _max_power(std::bit_floor(unsigned(_n))),\n  \
+    \        _data(_n + 1, Cell{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
+    \ a)\n        : _n(checked_size(a.size())),\n          _max_power(std::bit_floor(unsigned(_n))),\n\
+    \          _data(a.size() + 1, Cell{}) {\n        for (unsigned i = 1; i <= unsigned(_n);\
+    \ ++i) {\n            _data[i] += a[i - 1];\n            const unsigned p = i\
+    \ + (i & -i);\n            if (p <= unsigned(_n)) {\n                _data[p]\
+    \ += _data[i];\n            }\n        }\n    }\n\n    int size() const {\n  \
+    \      return _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n\
+    \    }\n\n    // Adds `x` to the element at zero-based index `p`.\n    void add(int\
+    \ p, const T& x) {\n        assert(0 <= p && p < _n);\n        unsigned i = unsigned(p)\
+    \ + 1;\n        Cell* data = _data.data();\n        while (i <= unsigned(_n))\
+    \ {\n            data[i] += x;\n            i += i & -i;\n        }\n    }\n\n\
+    \    // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
+    \ {\n        assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\
+    \n    // Returns the sum of elements in the range [l, r).\n    T sum(int l, int\
+    \ r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r)\
+    \ - prefix_sum(l);\n    }\n\n    // Returns the minimum index `r` such that the\
+    \ sum of [0, r) >= w.\n    // Requires all elements in the tree to be non-negative.\n\
+    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        Cell\
+    \ target = w;\n        int x = 0;\n        const Cell* data = _data.data();\n\
+    \        for (int k = _max_power; k > 0; k >>= 1) {\n            if (x + k <=\
+    \ _n && data[x + k] < target) {\n                target -= data[x + k];\n    \
+    \            x += k;\n            }\n        }\n        return x + 1;\n    }\n\
+    };\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 9 \"graph/tree/path_sum.hpp\"\
+    \n\nnamespace m1une::tree {\n\n// A vertex contributes to the root path of exactly\
+    \ its preorder subtree.\ntemplate <class T, class EdgeCost = int>\nclass TreePathSum\
+    \ {\n    using Cell = typename m1une::ds::detail::FenwickValue<T>::type;\n   \
+    \ Lca<EdgeCost> _lca;\n    std::vector<Cell> _values;\n    m1une::ds::FenwickTree<Cell>\
+    \ _diff;\n\n    Cell prefix(int v) const { return _diff.sum(_lca.tin[v] + 1);\
+    \ }\n\n    void update(int v, Cell delta) {\n        _values[v] += delta;\n  \
+    \      _diff.add(_lca.tin[v], delta);\n        if (_lca.tout[v] < size()) _diff.add(_lca.tout[v],\
+    \ Cell{} - delta);\n    }\n\n   public:\n    explicit TreePathSum(const m1une::graph::Graph<EdgeCost>&\
+    \ graph,\n                         const std::vector<T>& values, int root = 0)\n\
+    \        : _lca(graph, root), _values(values.begin(), values.end()) {\n      \
+    \  const int n = graph.size();\n        assert(graph.edge_count() == (n ? n -\
+    \ 1 : 0));\n        assert(int(_lca.order.size()) == n && int(values.size()) ==\
+    \ n);\n        std::vector<Cell> diff(n);\n        for (int v = 0; v < n; ++v)\
+    \ {\n            diff[_lca.tin[v]] += _values[v];\n            if (_lca.tout[v]\
+    \ < n) diff[_lca.tout[v]] -= _values[v];\n        }\n        _diff = m1une::ds::FenwickTree<Cell>(diff);\n\
+    \    }\n\n    int size() const { return _lca.size(); }\n    const Lca<EdgeCost>&\
+    \ lca_data() const { return _lca; }\n\n    T get(int v) const {\n        assert(0\
+    \ <= v && v < size());\n        return T(_values[v]);\n    }\n\n    void add(int\
+    \ v, const T& delta) {\n        assert(0 <= v && v < size());\n        update(v,\
+    \ Cell(delta));\n    }\n\n    void set(int v, const T& value) {\n        assert(0\
+    \ <= v && v < size());\n        update(v, Cell(value) - _values[v]);\n    }\n\n\
+    \    T sum(int v) const {\n        assert(0 <= v && v < size());\n        return\
+    \ T(prefix(v));\n    }\n\n    T sum(int u, int v) const {\n        const int w\
+    \ = _lca.lca(u, v);\n        const Cell common = prefix(w);\n        return T((prefix(u)\
+    \ - common) + (prefix(v) - common) + _values[w]);\n    }\n};\n\n}  // namespace\
+    \ m1une::tree\n\n\n#line 1 \"graph/tree/range_contour_query.hpp\"\n\n\n\n#line\
+    \ 7 \"graph/tree/range_contour_query.hpp\"\n\n#line 1 \"graph/tree/rooted_tree.hpp\"\
+    \n\n\n\n#line 7 \"graph/tree/rooted_tree.hpp\"\n\n#line 10 \"graph/tree/rooted_tree.hpp\"\
+    \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct RootedTree\
+    \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
+    \    int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
+    \    std::vector<int> depth;\n    std::vector<T> dist;\n    std::vector<int> subtree_size;\n\
+    \    std::vector<int> tin;\n    std::vector<int> tout;\n    std::vector<int> order;\n\
+    \    std::vector<std::vector<int>> up;\n\n   private:\n    int _n;\n    int _log;\n\
+    \n    void check_vertex(int v) const {\n        assert(0 <= v && v < _n);\n  \
+    \      assert(tin[v] != -1);\n    }\n\n   public:\n    RootedTree() : root(-1),\
+    \ _n(0), _log(0) {}\n    explicit RootedTree(const m1une::graph::Graph<T>& g,\
+    \ int root_ = 0) {\n        build(g, root_);\n    }\n\n    void build(const m1une::graph::Graph<T>&\
+    \ g, int root_ = 0) {\n        _n = g.size();\n        root = _n == 0 ? -1 : root_;\n\
+    \        _log = 1;\n        while ((1U << _log) <= (unsigned int)(std::max(1,\
+    \ _n))) _log++;\n\n        parent.assign(_n, -1);\n        parent_edge.assign(_n,\
+    \ -1);\n        depth.assign(_n, 0);\n        dist.assign(_n, T(0));\n       \
+    \ subtree_size.assign(_n, 0);\n        tin.assign(_n, -1);\n        tout.assign(_n,\
+    \ -1);\n        order.clear();\n        order.reserve(_n);\n        up.assign(_log,\
+    \ std::vector<int>(_n, -1));\n\n        if (_n == 0) return;\n        assert(0\
+    \ <= root && root < _n);\n\n        struct Frame {\n            int v;\n     \
+    \       int state;\n        };\n\n        std::vector<char> visited(_n, false);\n\
+    \        std::vector<Frame> stack;\n        stack.push_back({root, 0});\n    \
+    \    visited[root] = true;\n        int timer = 0;\n\n        while (!stack.empty())\
+    \ {\n            Frame frame = stack.back();\n            stack.pop_back();\n\
+    \            int v = frame.v;\n            if (frame.state == 0) {\n         \
+    \       tin[v] = timer++;\n                order.push_back(v);\n             \
+    \   up[0][v] = parent[v];\n                for (int k = 1; k < _log; k++) {\n\
+    \                    int p = up[k - 1][v];\n                    up[k][v] = p ==\
+    \ -1 ? -1 : up[k - 1][p];\n                }\n\n                stack.push_back({v,\
     \ 1});\n                const auto& adj = g[v];\n                for (int i =\
     \ int(adj.size()) - 1; i >= 0; i--) {\n                    const auto& e = adj[i];\n\
     \                    if (!e.alive) continue;\n                    if (visited[e.to])\
@@ -5789,39 +6172,49 @@ data:
     \    using Base = VertexGetRangeContourApply<m1une::monoid::Add<T>>;\n\n   public:\n\
     \    using Base::Base;\n\n    void add(int vertex, const T& delta) {\n       \
     \ Base::point_apply(vertex, delta);\n    }\n};\n\n}  // namespace tree\n}  //\
-    \ namespace m1une\n\n\n#line 1 \"graph/tree/rerooting_dp.hpp\"\n\n\n\n#line 5\
-    \ \"graph/tree/rerooting_dp.hpp\"\n\n#line 7 \"graph/tree/rerooting_dp.hpp\"\n\
-    \nnamespace m1une {\nnamespace tree {\n\ntemplate <class T, class DP, class Merge,\
-    \ class AddVertex, class AddEdge>\nstd::vector<DP> rerooting_dp(const m1une::graph::Graph<T>&\
-    \ g, DP id, Merge merge, AddVertex add_vertex,\n                             AddEdge\
-    \ add_edge) {\n    int n = g.size();\n    std::vector<int> parent(n, -2), parent_edge(n,\
-    \ -1), order;\n    order.reserve(n);\n    for (int root = 0; root < n; root++)\
-    \ {\n        if (parent[root] != -2) continue;\n        parent[root] = -1;\n \
-    \       std::vector<int> stack = {root};\n        while (!stack.empty()) {\n \
-    \           int v = stack.back();\n            stack.pop_back();\n           \
-    \ order.push_back(v);\n            for (const auto& e : g[v]) {\n            \
-    \    if (!e.alive) continue;\n                if (parent[e.to] != -2) continue;\n\
-    \                parent[e.to] = v;\n                parent_edge[e.to] = e.id;\n\
-    \                stack.push_back(e.to);\n            }\n        }\n    }\n\n \
-    \   std::vector<DP> down(n, id), outside(n, id), answer(n, id);\n    for (int\
-    \ i = n - 1; i >= 0; i--) {\n        int v = order[i];\n        DP acc = id;\n\
-    \        for (const auto& e : g[v]) {\n            if (!e.alive) continue;\n \
-    \           if (parent[e.to] != v) continue;\n            acc = merge(acc, add_edge(down[e.to],\
-    \ e));\n        }\n        down[v] = add_vertex(acc, v);\n    }\n\n    for (int\
-    \ v : order) {\n        int d = int(g[v].size());\n        std::vector<DP> contrib(d,\
-    \ id);\n        for (int i = 0; i < d; i++) {\n            const auto& e = g[v][i];\n\
-    \            if (!e.alive) continue;\n            if (parent[e.to] == v) {\n \
-    \               contrib[i] = add_edge(down[e.to], e);\n            } else if (parent[v]\
-    \ == e.to && parent_edge[v] == e.id) {\n                contrib[i] = add_edge(outside[v],\
-    \ e);\n            }\n        }\n\n        std::vector<DP> pref(d + 1, id), suff(d\
-    \ + 1, id);\n        for (int i = 0; i < d; i++) pref[i + 1] = merge(pref[i],\
-    \ contrib[i]);\n        for (int i = d - 1; i >= 0; i--) suff[i] = merge(contrib[i],\
-    \ suff[i + 1]);\n        answer[v] = add_vertex(pref[d], v);\n\n        for (int\
-    \ i = 0; i < d; i++) {\n            const auto& e = g[v][i];\n            if (!e.alive)\
-    \ continue;\n            if (parent[e.to] != v) continue;\n            outside[e.to]\
-    \ = add_vertex(merge(pref[i], suff[i + 1]), v);\n        }\n    }\n\n    return\
-    \ answer;\n}\n\n}  // namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/rerooting_static_top_tree.hpp\"\
-    \n\n\n\n#line 10 \"graph/tree/rerooting_static_top_tree.hpp\"\n\n#line 12 \"graph/tree/rerooting_static_top_tree.hpp\"\
+    \ namespace m1une\n\n\n#line 1 \"graph/tree/rerooting_dp.hpp\"\n\n\n\n#line 6\
+    \ \"graph/tree/rerooting_dp.hpp\"\n\n#line 8 \"graph/tree/rerooting_dp.hpp\"\n\
+    \nnamespace m1une {\nnamespace tree {\n\ntemplate <class DP>\nstruct RerootingDpTable\
+    \ {\n    std::vector<DP> answer;\n    std::vector<DP> down;\n    std::vector<DP>\
+    \ outside;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
+    };\n\n// down[v] and outside[v] describe the two sides before crossing the parent\
+    \ edge.\ntemplate <class T, class DP, class Merge, class AddVertex, class AddEdge>\n\
+    RerootingDpTable<DP> rerooting_dp_table(\n    const m1une::graph::Graph<T>& g,\
+    \ DP id, Merge merge, AddVertex add_vertex, AddEdge add_edge\n) {\n    int n =\
+    \ g.size();\n    std::vector<int> parent(n, -2), parent_edge(n, -1), order;\n\
+    \    order.reserve(n);\n    for (int root = 0; root < n; root++) {\n        if\
+    \ (parent[root] != -2) continue;\n        parent[root] = -1;\n        std::vector<int>\
+    \ stack = {root};\n        while (!stack.empty()) {\n            int v = stack.back();\n\
+    \            stack.pop_back();\n            order.push_back(v);\n            for\
+    \ (const auto& e : g[v]) {\n                if (!e.alive) continue;\n        \
+    \        if (parent[e.to] != -2) continue;\n                parent[e.to] = v;\n\
+    \                parent_edge[e.to] = e.id;\n                stack.push_back(e.to);\n\
+    \            }\n        }\n    }\n\n    std::vector<DP> down(n, id), outside(n,\
+    \ id), answer(n, id);\n    for (int i = n - 1; i >= 0; i--) {\n        int v =\
+    \ order[i];\n        DP acc = id;\n        for (const auto& e : g[v]) {\n    \
+    \        if (!e.alive) continue;\n            if (parent[e.to] != v) continue;\n\
+    \            acc = merge(acc, add_edge(down[e.to], e));\n        }\n        down[v]\
+    \ = add_vertex(acc, v);\n    }\n\n    for (int v : order) {\n        int d = int(g[v].size());\n\
+    \        std::vector<DP> contrib(d, id);\n        for (int i = 0; i < d; i++)\
+    \ {\n            const auto& e = g[v][i];\n            if (!e.alive) continue;\n\
+    \            if (parent[e.to] == v) {\n                contrib[i] = add_edge(down[e.to],\
+    \ e);\n            } else if (parent[v] == e.to && parent_edge[v] == e.id) {\n\
+    \                contrib[i] = add_edge(outside[v], e);\n            }\n      \
+    \  }\n\n        std::vector<DP> pref(d + 1, id), suff(d + 1, id);\n        for\
+    \ (int i = 0; i < d; i++) pref[i + 1] = merge(pref[i], contrib[i]);\n        for\
+    \ (int i = d - 1; i >= 0; i--) suff[i] = merge(contrib[i], suff[i + 1]);\n   \
+    \     answer[v] = add_vertex(pref[d], v);\n\n        for (int i = 0; i < d; i++)\
+    \ {\n            const auto& e = g[v][i];\n            if (!e.alive) continue;\n\
+    \            if (parent[e.to] != v) continue;\n            outside[e.to] = add_vertex(merge(pref[i],\
+    \ suff[i + 1]), v);\n        }\n    }\n\n    return {std::move(answer), std::move(down),\
+    \ std::move(outside),\n            std::move(parent), std::move(parent_edge)};\n\
+    }\n\ntemplate <class T, class DP, class Merge, class AddVertex, class AddEdge>\n\
+    std::vector<DP> rerooting_dp(const m1une::graph::Graph<T>& g, DP id, Merge merge,\
+    \ AddVertex add_vertex,\n                             AddEdge add_edge) {\n  \
+    \  return rerooting_dp_table<T, DP, Merge&, AddVertex&, AddEdge&>(\n        g,\
+    \ id, merge, add_vertex, add_edge).answer;\n}\n\n}  // namespace tree\n}  // namespace\
+    \ m1une\n\n\n#line 1 \"graph/tree/rerooting_static_top_tree.hpp\"\n\n\n\n#line\
+    \ 10 \"graph/tree/rerooting_static_top_tree.hpp\"\n\n#line 12 \"graph/tree/rerooting_static_top_tree.hpp\"\
     \n\nnamespace m1une {\nnamespace tree {\n\nnamespace internal {\n\nenum class\
     \ RerootingStaticTopTreeNodeType {\n    Compress,\n    Rake,\n    AddEdge,\n \
     \   AddVertex,\n};\n\nenum class RerootingStaticTopTreeStepType {\n    CompressLower,\n\
@@ -6036,162 +6429,7 @@ data:
     \          Rake, AddEdgeDown, AddEdgeUp, AddVertex)\n    -> RerootingStaticTopTree<T,\
     \ Vertex, std::invoke_result_t<AddVertex, Point, Vertex, int>, Point, CompressDown,\n\
     \                              CompressUp, Rake, AddEdgeDown, AddEdgeUp, AddVertex>;\n\
-    \n}  // namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/linear_lca.hpp\"\
-    \n\n\n\n#line 6 \"graph/tree/linear_lca.hpp\"\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\
-    \n\n\n\n#line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\n\
-    template <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned>\
-    \ _mask;\n    std::vector<std::vector<int>> _table;\n    int _width = 1;\n\n \
-    \   // Candidates are passed in interval order. Keep the first on ties.\n    int\
-    \ better(int a, int b) const {\n        return _values[b] < _values[a] ? b : a;\n\
-    \    }\n\n    // The stack at r contains exactly the suffix minima of its block\
-    \ up to r.\n    int within(int base, int l, int r) const {\n        return base\
-    \ + std::countr_zero(_mask[r] & (~0u << (l - base)));\n    }\n\n   public:\n \
-    \   LinearRMQ() = default;\n\n    explicit LinearRMQ(std::vector<T> values) :\
-    \ _values(std::move(values)) {\n        assert(_values.size() <= std::numeric_limits<int>::max());\n\
-    \        if (empty()) return;\n        const int n = size();\n        _width =\
-    \ std::bit_width(unsigned(n));\n        _mask.resize(n);\n        const int blocks\
-    \ = (n - 1) / _width + 1;\n        const int levels = std::bit_width(unsigned(blocks));\n\
-    \        _table.reserve(levels);\n        auto& minima = _table.emplace_back();\n\
-    \        minima.reserve(blocks);\n        for (int base = 0; base < n; ) {\n \
-    \           unsigned stack = 0;\n            int i = base;\n            for (;\
-    \ i < n && i - base < _width; ++i) {\n                while (stack) {\n      \
-    \              const int top = int(std::bit_width(stack)) - 1;\n             \
-    \       if (!(_values[i] < _values[base + top])) break;\n                    stack\
-    \ ^= 1u << top;\n                }\n                stack |= 1u << (i - base);\n\
-    \                _mask[i] = stack;\n            }\n            minima.push_back(base\
-    \ + std::countr_zero(stack));\n            base = i;\n        }\n        // A\
-    \ sparse table over O(n / log n) block minima takes O(n) words.\n        for (int\
-    \ k = 1; k < levels; ++k) {\n            const int half = 1 << (k - 1);\n    \
-    \        const int count = blocks - (1 << k) + 1;\n            const auto& prev\
-    \ = _table[k - 1];\n            auto& row = _table.emplace_back();\n         \
-    \   row.reserve(count);\n            for (int i = 0; i < count; ++i) {\n     \
-    \           row.push_back(better(prev[i], prev[i + half]));\n            }\n \
-    \       }\n    }\n\n    int size() const { return int(_values.size()); }\n   \
-    \ bool empty() const { return _values.empty(); }\n\n    const std::vector<T>&\
-    \ values() const { return _values; }\n\n    int argmin(int l, int r) const {\n\
-    \        assert(0 <= l && l < r && r <= size());\n        const int a = l / _width,\
-    \ b = (r - 1) / _width;\n        if (a == b) return within(a * _width, l, r -\
-    \ 1);\n        int best = within(a * _width, l, (a + 1) * _width - 1);\n     \
-    \   if (a + 1 < b) {\n            const int k = int(std::bit_width(unsigned(b\
-    \ - a - 1))) - 1;\n            const auto& row = _table[k];\n            best\
-    \ = better(best, better(row[a + 1], row[b - (1 << k)]));\n        }\n        return\
-    \ better(best, within(b * _width, b * _width, r - 1));\n    }\n\n    T prod(int\
-    \ l, int r) const { return _values[argmin(l, r)]; }\n};\n\n}  // namespace m1une::ds\n\
-    \n\n#line 1 \"graph/tree/detail/euler_lca.hpp\"\n\n\n\n#line 9 \"graph/tree/detail/euler_lca.hpp\"\
-    \n\n#line 12 \"graph/tree/detail/euler_lca.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ tree {\nnamespace internal {\n\ntemplate <class T, class Index>\nstruct EulerLca\
-    \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
-    \    int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
-    \    std::vector<int> depth;\n    std::vector<T> dist;\n    std::vector<int> subtree_size;\n\
-    \    std::vector<int> tin;\n    std::vector<int> tout;\n    std::vector<int> order;\n\
-    \    std::vector<int> first;\n    std::vector<int> euler;\n\n   private:\n   \
-    \ int _n;\n    Index _index;\n\n    void check_vertex(int v) const {\n       \
-    \ assert(0 <= v && v < _n);\n        assert(first[v] != -1);\n    }\n\n   public:\n\
-    \    EulerLca() : root(-1), _n(0) {}\n    explicit EulerLca(const m1une::graph::Graph<T>&\
-    \ g, int root_ = 0) {\n        build(g, root_);\n    }\n\n    void build(const\
-    \ m1une::graph::Graph<T>& g, int root_ = 0) {\n        _n = g.size();\n      \
-    \  root = _n == 0 ? -1 : root_;\n        parent.assign(_n, -2);\n        parent_edge.assign(_n,\
-    \ -1);\n        depth.assign(_n, 0);\n        dist.assign(_n, T(0));\n       \
-    \ subtree_size.assign(_n, 0);\n        tin.assign(_n, -1);\n        tout.assign(_n,\
-    \ -1);\n        order.clear();\n        order.reserve(_n);\n        first.assign(_n,\
-    \ -1);\n        euler.clear();\n        assert(_n <= std::numeric_limits<int>::max()\
-    \ / 2);\n        euler.reserve(std::max(0, 2 * _n - 1));\n        _index = Index();\n\
-    \n        if (_n == 0) return;\n        assert(0 <= root && root < _n);\n\n  \
-    \      std::vector<int> it(_n, 0);\n        std::vector<int> stack = {root};\n\
-    \        parent[root] = -1;\n\n        int timer = 0;\n        tin[root] = timer++;\n\
-    \        order.push_back(root);\n        first[root] = 0;\n        euler.push_back(root);\n\
-    \n        while (!stack.empty()) {\n            int v = stack.back();\n      \
-    \      if (it[v] < int(g[v].size())) {\n                const auto& e = g[v][it[v]++];\n\
-    \                if (!e.alive) continue;\n                if (parent[e.to] !=\
-    \ -2) continue;\n                parent[e.to] = v;\n                parent_edge[e.to]\
-    \ = e.id;\n                depth[e.to] = depth[v] + 1;\n                dist[e.to]\
-    \ = dist[v] + e.cost;\n                tin[e.to] = timer++;\n                order.push_back(e.to);\n\
-    \                first[e.to] = int(euler.size());\n                euler.push_back(e.to);\n\
-    \                stack.push_back(e.to);\n            } else {\n              \
-    \  subtree_size[v]++;\n                if (parent[v] != -1) subtree_size[parent[v]]\
-    \ += subtree_size[v];\n                tout[v] = timer;\n                stack.pop_back();\n\
-    \                if (!stack.empty()) euler.push_back(stack.back());\n        \
-    \    }\n        }\n\n        _index.build(euler, depth);\n    }\n\n    int size()\
-    \ const {\n        return _n;\n    }\n\n    bool empty() const {\n        return\
-    \ _n == 0;\n    }\n\n    bool is_ancestor(int u, int v) const {\n        check_vertex(u);\n\
-    \        check_vertex(v);\n        return tin[u] <= tin[v] && tout[v] <= tout[u];\n\
-    \    }\n\n    bool in_subtree(int v, int u) const {\n        return is_ancestor(u,\
-    \ v);\n    }\n\n    int lca(int u, int v) const {\n        check_vertex(u);\n\
-    \        check_vertex(v);\n        int l = first[u], r = first[v];\n        if\
-    \ (l > r) std::swap(l, r);\n        return _index.query(euler, l, r + 1);\n  \
-    \  }\n\n    int dist_edges(int u, int v) const {\n        int w = lca(u, v);\n\
-    \        return depth[u] + depth[v] - 2 * depth[w];\n    }\n\n    T dist_cost(int\
-    \ u, int v) const {\n        int w = lca(u, v);\n        return internal::path_sum(dist[u],\
-    \ dist[v], dist[w], dist[w]);\n    }\n\n    std::pair<int, int> subtree_range(int\
-    \ v) const {\n        check_vertex(v);\n        return {tin[v], tout[v]};\n  \
-    \  }\n};\n\n}  // namespace internal\n}  // namespace tree\n}  // namespace m1une\n\
-    \n\n#line 9 \"graph/tree/linear_lca.hpp\"\n\nnamespace m1une::tree {\n\nnamespace\
-    \ internal {\n\nstruct LinearEulerIndex {\n    m1une::ds::LinearRMQ<int> table;\n\
-    \n    void build(const std::vector<int>& euler, const std::vector<int>& depth)\
-    \ {\n        std::vector<int> depths;\n        depths.reserve(euler.size());\n\
-    \        for (int v : euler) depths.push_back(depth[v]);\n        table = m1une::ds::LinearRMQ<int>(std::move(depths));\n\
-    \    }\n\n    int query(const std::vector<int>& euler, int l, int r) const {\n\
-    \        return euler[table.argmin(l, r)];\n    }\n};\n\n}  // namespace internal\n\
-    \ntemplate <class T = int>\nstruct LinearLca : internal::EulerLca<T, internal::LinearEulerIndex>\
-    \ {\n    LinearLca() = default;\n    explicit LinearLca(const m1une::graph::Graph<T>&\
-    \ g, int root_ = 0)\n        : internal::EulerLca<T, internal::LinearEulerIndex>(g,\
-    \ root_) {}\n};\n\n}  // namespace m1une::tree\n\n\n#line 1 \"graph/tree/sparse_table_lca.hpp\"\
-    \n\n\n\n#line 7 \"graph/tree/sparse_table_lca.hpp\"\n\n#line 1 \"ds/range_query/sparse_table.hpp\"\
-    \n\n\n\n#line 9 \"ds/range_query/sparse_table.hpp\"\n\n#line 11 \"ds/range_query/sparse_table.hpp\"\
-    \n\nnamespace m1une {\nnamespace ds {\n\n// A Sparse Table utilizing C++20 Concepts\
-    \ for type safety.\n// It requires a Monoid struct that satisfies `m1une::monoid::IsMonoid`.\n\
-    // [IMPORTANT] For O(1) range queries to work correctly, the monoid operation\
-    \ MUST be idempotent.\n// i.e., Monoid::op(x, x) == x must hold (e.g., Min, Max,\
-    \ GCD, Bitwise AND/OR).\ntemplate <m1une::monoid::IsMonoid Monoid>\nstruct SparseTable\
-    \ {\n    using T = typename Monoid::value_type;\n\n   private:\n    int _n;\n\
-    \    std::vector<std::vector<T>> _st;\n\n    void build(std::vector<T> leaves)\
-    \ {\n        if (_n == 0) return;\n        const int levels = std::bit_width(unsigned(_n));\n\
-    \        _st.reserve(levels);\n        _st.push_back(std::move(leaves));\n   \
-    \     for (int k = 1; k < levels; ++k) {\n            const int half = 1 << (k\
-    \ - 1);\n            const int count = _n - (1 << k) + 1;\n            const auto&\
-    \ prev = _st[k - 1];\n            auto& row = _st.emplace_back();\n          \
-    \  row.reserve(count);\n            for (int i = 0; i < count; ++i) {\n      \
-    \          row.push_back(Monoid::op(prev[i], prev[i + half]));\n            }\n\
-    \        }\n    }\n\n   public:\n    SparseTable() : _n(0) {}\n\n    explicit\
-    \ SparseTable(const std::vector<T>& v) : _n(int(v.size())) {\n        build(v);\n\
-    \    }\n\n    explicit SparseTable(std::vector<T>&& v) : _n(int(v.size())) {\n\
-    \        build(std::move(v));\n    }\n\n    // Constructs a sparse table from\
-    \ a vector of a different type U.\n    // It automatically adapts to the Monoid's\
-    \ initialization requirements:\n    // 1. Monoid::make(val) if it exists.\n  \
-    \  // 2. Monoid::make(val, index) if the monoid requires global indices.\n   \
-    \ // 3. static_cast<T>(val) as a fallback for simple monoids.\n    template <typename\
-    \ U>\n    requires (!std::same_as<U, T>) && (\n        requires(U x) { Monoid::make(x);\
-    \ } ||\n        requires(U x, int i) { Monoid::make(x, i); } ||\n        std::convertible_to<U,\
-    \ T>\n    )\n    explicit SparseTable(const std::vector<U>& v) : _n(int(v.size()))\
-    \ {\n        std::vector<T> leaves;\n        leaves.reserve(_n);\n        for\
-    \ (int i = 0; i < _n; i++) {\n            if constexpr (requires(U x) { Monoid::make(x);\
-    \ }) {\n                leaves.push_back(Monoid::make(v[i]));\n            } else\
-    \ if constexpr (requires(U x, int idx) { Monoid::make(x, idx); }) {\n        \
-    \        leaves.push_back(Monoid::make(v[i], i));\n            } else {\n    \
-    \            leaves.emplace_back(v[i]);\n            }\n        }\n        build(std::move(leaves));\n\
-    \    }\n\n    // Returns the product (result of the monoid operation) in the range\
-    \ [l, r) in O(1) time.\n    // Requires the monoid operation to be idempotent.\n\
-    \    T prod(int l, int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n\
-    \        if (l == r) return Monoid::id();\n\n        // Calculate the largest\
-    \ power of 2 less than or equal to the interval length\n        int k = std::bit_width((unsigned\
-    \ int)(r - l)) - 1;\n        return Monoid::op(_st[k][l], _st[k][r - (1 << k)]);\n\
-    \    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 10 \"graph/tree/sparse_table_lca.hpp\"\
-    \n\nnamespace m1une::tree {\n\nnamespace internal {\n\nstruct SparseEulerIndex\
-    \ {\n    struct RmqNode {\n        int depth;\n        int vertex;\n    };\n\n\
-    \    struct RmqMonoid {\n        using value_type = RmqNode;\n\n        static\
-    \ value_type id() {\n            return {std::numeric_limits<int>::max(), -1};\n\
-    \        }\n\n        static value_type op(const value_type& a, const value_type&\
-    \ b) {\n            if (a.depth != b.depth) return a.depth < b.depth ? a : b;\n\
-    \            return a.vertex < b.vertex ? a : b;\n        }\n    };\n\n    m1une::ds::SparseTable<RmqMonoid>\
-    \ table;\n\n    void build(const std::vector<int>& euler, const std::vector<int>&\
-    \ depth) {\n        std::vector<RmqNode> rmq;\n        rmq.reserve(euler.size());\n\
-    \        for (int v : euler) rmq.push_back({depth[v], v});\n        table = m1une::ds::SparseTable<RmqMonoid>(std::move(rmq));\n\
-    \    }\n\n    int query(const std::vector<int>&, int l, int r) const {\n     \
-    \   return table.prod(l, r).vertex;\n    }\n};\n\n}  // namespace internal\n\n\
-    template <class T = int>\nstruct SparseTableLca : internal::EulerLca<T, internal::SparseEulerIndex>\
-    \ {\n    SparseTableLca() = default;\n    explicit SparseTableLca(const m1une::graph::Graph<T>&\
-    \ g, int root_ = 0)\n        : internal::EulerLca<T, internal::SparseEulerIndex>(g,\
-    \ root_) {}\n};\n\n}  // namespace m1une::tree\n\n\n#line 1 \"graph/tree/static_top_tree.hpp\"\
+    \n}  // namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/static_top_tree.hpp\"\
     \n\n\n\n#line 10 \"graph/tree/static_top_tree.hpp\"\n\n#line 12 \"graph/tree/static_top_tree.hpp\"\
     \n\nnamespace m1une {\nnamespace tree {\n\nnamespace internal {\n\nenum class\
     \ StaticTopTreeNodeType {\n    Compress,\n    Rake,\n    AddEdge,\n    AddVertex,\n\
@@ -6326,17 +6564,17 @@ data:
     \ std::vector<Vertex>&, Point, Compress, Rake, AddEdge, AddVertex)\n    -> StaticTopTree<T,\
     \ Vertex, std::invoke_result_t<AddVertex, Point, Vertex, int>, Point, Compress,\
     \ Rake,\n                     AddEdge, AddVertex>;\n\n}  // namespace tree\n}\
-    \  // namespace m1une\n\n\n#line 1 \"graph/tree/tree.hpp\"\n\n\n\n#line 10 \"\
-    graph/tree/tree.hpp\"\n\n\n#line 1 \"graph/tree/tree_hash.hpp\"\n\n\n\n#line 9\
-    \ \"graph/tree/tree_hash.hpp\"\n\n#line 11 \"graph/tree/tree_hash.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace tree {\n\nusing TreeHashValue = std::array<std::uint64_t,\
-    \ 2>;\n\nclass TreeHasher {\n   private:\n    static constexpr std::uint64_t mod\
-    \ = (std::uint64_t(1) << 61) - 1;\n    std::uint64_t _seed;\n\n    static std::uint64_t\
-    \ splitmix64(std::uint64_t x) {\n        x += 0x9e3779b97f4a7c15ULL;\n       \
-    \ x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;\n        x = (x ^ (x >> 27)) *\
-    \ 0x94d049bb133111ebULL;\n        return x ^ (x >> 31);\n    }\n\n    static std::uint64_t\
-    \ mul_mod(std::uint64_t a, std::uint64_t b) {\n        __uint128_t product = static_cast<__uint128_t>(a)\
-    \ * b;\n        std::uint64_t result = std::uint64_t(product & mod) + std::uint64_t(product\
+    \  // namespace m1une\n\n\n#line 1 \"graph/tree/tree.hpp\"\n\n\n\n#line 9 \"graph/tree/tree.hpp\"\
+    \n\n\n#line 1 \"graph/tree/tree_hash.hpp\"\n\n\n\n#line 9 \"graph/tree/tree_hash.hpp\"\
+    \n\n#line 11 \"graph/tree/tree_hash.hpp\"\n\nnamespace m1une {\nnamespace tree\
+    \ {\n\nusing TreeHashValue = std::array<std::uint64_t, 2>;\n\nclass TreeHasher\
+    \ {\n   private:\n    static constexpr std::uint64_t mod = (std::uint64_t(1) <<\
+    \ 61) - 1;\n    std::uint64_t _seed;\n\n    static std::uint64_t splitmix64(std::uint64_t\
+    \ x) {\n        x += 0x9e3779b97f4a7c15ULL;\n        x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;\n\
+    \        x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;\n        return x ^ (x >>\
+    \ 31);\n    }\n\n    static std::uint64_t mul_mod(std::uint64_t a, std::uint64_t\
+    \ b) {\n        __uint128_t product = static_cast<__uint128_t>(a) * b;\n     \
+    \   std::uint64_t result = std::uint64_t(product & mod) + std::uint64_t(product\
     \ >> 61);\n        if (mod <= result) result -= mod;\n        return result;\n\
     \    }\n\n    static std::uint64_t add_mod(std::uint64_t a, std::uint64_t b) {\n\
     \        std::uint64_t result = a + b;\n        if (mod <= result) result -= mod;\n\
@@ -6403,88 +6641,54 @@ data:
     \    int edge_count() const {\n        return vertex.empty() ? 0 : int(vertex.size())\
     \ - 1;\n    }\n\n    int root() const {\n        return vertex.empty() ? -1 :\
     \ 0;\n    }\n\n    int root_vertex() const {\n        return vertex.empty() ?\
-    \ -1 : vertex[0];\n    }\n};\n\ntemplate <class T = int, class Lca = SparseTableLca<T>>\n\
-    struct VirtualTree {\n    using cost_type = T;\n    using result_type = VirtualTreeResult<T>;\n\
-    \n   private:\n    Lca _lca;\n    std::vector<int> _key;\n    std::vector<int>\
+    \ -1 : vertex[0];\n    }\n};\n\ntemplate <class T = int>\nstruct VirtualTree {\n\
+    \    using cost_type = T;\n    using result_type = VirtualTreeResult<T>;\n\n \
+    \  private:\n    Lca<T> _lca;\n    std::vector<int> _key;\n    std::vector<int>\
     \ _vertices;\n    std::vector<int> _stack;\n\n   public:\n    VirtualTree() =\
     \ default;\n\n    explicit VirtualTree(const m1une::graph::Graph<T>& graph, int\
     \ root = 0) : _lca(graph, root) {}\n\n    void build_lca(const m1une::graph::Graph<T>&\
     \ graph, int root = 0) {\n        _lca.build(graph, root);\n    }\n\n    int original_size()\
-    \ const {\n        return _lca.size();\n    }\n\n    const Lca& lca_data() const\
-    \ {\n        return _lca;\n    }\n\n    result_type build(std::vector<int> key_vertices)\
-    \ {\n        result_type result;\n        if (key_vertices.empty()) return result;\n\
-    \n        auto by_tin = [&](int u, int v) { return _lca.tin[u] < _lca.tin[v];\
-    \ };\n        for (int v : key_vertices) {\n            assert(0 <= v && v < _lca.size());\n\
-    \            assert(_lca.tin[v] != -1);\n        }\n        std::sort(key_vertices.begin(),\
-    \ key_vertices.end(), by_tin);\n        key_vertices.erase(std::unique(key_vertices.begin(),\
-    \ key_vertices.end()), key_vertices.end());\n\n        _key = key_vertices;\n\
-    \        _vertices = key_vertices;\n        _vertices.reserve(2 * _key.size());\n\
-    \        for (int i = 1; i < int(_key.size()); i++) {\n            _vertices.push_back(_lca.lca(_key[i\
-    \ - 1], _key[i]));\n        }\n        std::sort(_vertices.begin(), _vertices.end(),\
-    \ by_tin);\n        _vertices.erase(std::unique(_vertices.begin(), _vertices.end()),\
-    \ _vertices.end());\n\n        int n = int(_vertices.size());\n        result.vertex\
-    \ = _vertices;\n        result.parent.assign(n, -1);\n        result.parent_edge_count.assign(n,\
-    \ 0);\n        result.parent_cost.assign(n, T(0));\n        result.children.assign(n,\
-    \ {});\n        result.is_key.assign(n, false);\n\n        int key_index = 0;\n\
-    \        for (int i = 0; i < n; i++) {\n            while (key_index < int(_key.size())\
-    \ && _lca.tin[_key[key_index]] < _lca.tin[_vertices[i]]) {\n                key_index++;\n\
-    \            }\n            if (key_index < int(_key.size()) && _key[key_index]\
-    \ == _vertices[i]) result.is_key[i] = true;\n        }\n\n        _stack.clear();\n\
-    \        _stack.reserve(n);\n        for (int i = 0; i < n; i++) {\n         \
-    \   while (!_stack.empty() && !_lca.is_ancestor(_vertices[_stack.back()], _vertices[i]))\
-    \ {\n                _stack.pop_back();\n            }\n            if (!_stack.empty())\
-    \ {\n                int p = _stack.back();\n                result.parent[i]\
-    \ = p;\n                result.parent_edge_count[i] = _lca.depth[_vertices[i]]\
-    \ - _lca.depth[_vertices[p]];\n                result.parent_cost[i] = _lca.dist[_vertices[i]]\
-    \ - _lca.dist[_vertices[p]];\n                result.children[p].push_back(i);\n\
-    \            }\n            _stack.push_back(i);\n        }\n        return result;\n\
-    \    }\n};\n\n}  // namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/zero_one_on_tree.hpp\"\
-    \n\n\n\n#line 5 \"graph/tree/zero_one_on_tree.hpp\"\n#include <set>\n#line 7 \"\
-    graph/tree/zero_one_on_tree.hpp\"\n\n#line 9 \"graph/tree/zero_one_on_tree.hpp\"\
-    \n\nnamespace m1une {\nnamespace tree {\n\ninline long long zero_one_on_tree(const\
-    \ std::vector<int>& parent,\n                                  const std::vector<int>&\
-    \ value) {\n    const int n = int(parent.size());\n    assert(int(value.size())\
-    \ == n);\n    if (n == 0) return 0;\n\n    int root = -1;\n    std::vector<std::vector<int>>\
-    \ children(n);\n    for (int v = 0; v < n; v++) {\n        assert(value[v] ==\
-    \ 0 || value[v] == 1);\n        if (parent[v] == -1) {\n            assert(root\
-    \ == -1);\n            root = v;\n        } else {\n            assert(0 <= parent[v]\
-    \ && parent[v] < n && parent[v] != v);\n            children[parent[v]].push_back(v);\n\
-    \        }\n    }\n    assert(root != -1);\n\n    std::vector<int> stack(1, root);\n\
-    \    std::vector<char> visited(n, false);\n    visited[root] = true;\n    int\
-    \ visited_count = 0;\n    while (!stack.empty()) {\n        const int v = stack.back();\n\
-    \        stack.pop_back();\n        visited_count++;\n        for (int child :\
-    \ children[v]) {\n            assert(!visited[child]);\n            visited[child]\
-    \ = true;\n            stack.push_back(child);\n        }\n    }\n    assert(visited_count\
-    \ == n);\n\n    struct Component {\n        long long zeros;\n        long long\
-    \ ones;\n        int vertex;\n    };\n    struct Compare {\n        bool operator()(const\
-    \ Component& lhs, const Component& rhs) const {\n            const long long lhs_product\
-    \ = lhs.zeros * rhs.ones;\n            const long long rhs_product = rhs.zeros\
-    \ * lhs.ones;\n            if (lhs_product != rhs_product) return lhs_product\
-    \ < rhs_product;\n            return lhs.vertex < rhs.vertex;\n        }\n   \
-    \ };\n\n    std::vector<long long> zeros(n), ones(n);\n    std::vector<int> dsu(n);\n\
-    \    std::set<Component, Compare> components;\n    for (int v = 0; v < n; v++)\
-    \ {\n        zeros[v] = value[v] == 0;\n        ones[v] = value[v] == 1;\n   \
-    \     dsu[v] = v;\n        if (v != root) components.insert(Component{zeros[v],\
-    \ ones[v], v});\n    }\n\n    auto leader = [&](int v) {\n        int result =\
-    \ v;\n        while (dsu[result] != result) result = dsu[result];\n        while\
-    \ (dsu[v] != v) {\n            const int next = dsu[v];\n            dsu[v] =\
-    \ result;\n            v = next;\n        }\n        return result;\n    };\n\n\
-    \    long long answer = 0;\n    while (!components.empty()) {\n        auto it\
-    \ = components.end();\n        --it;\n        const Component child = *it;\n \
-    \       components.erase(it);\n\n        const int p = leader(parent[child.vertex]);\n\
-    \        if (p != root) {\n            const int erased = int(components.erase(Component{zeros[p],\
-    \ ones[p], p}));\n            assert(erased == 1);\n        }\n\n        answer\
-    \ += ones[p] * zeros[child.vertex];\n        zeros[p] += zeros[child.vertex];\n\
-    \        ones[p] += ones[child.vertex];\n        dsu[child.vertex] = p;\n\n  \
-    \      if (p != root) components.insert(Component{zeros[p], ones[p], p});\n  \
-    \  }\n    return answer;\n}\n\ntemplate <class T>\nlong long zero_one_on_tree(const\
+    \ const {\n        return _lca.size();\n    }\n\n    const Lca<T>& lca_data()\
+    \ const {\n        return _lca;\n    }\n\n    result_type build(std::vector<int>\
+    \ key_vertices) {\n        result_type result;\n        if (key_vertices.empty())\
+    \ return result;\n\n        auto by_tin = [&](int u, int v) { return _lca.tin[u]\
+    \ < _lca.tin[v]; };\n        for (int v : key_vertices) {\n            assert(0\
+    \ <= v && v < _lca.size());\n            assert(_lca.tin[v] != -1);\n        }\n\
+    \        std::sort(key_vertices.begin(), key_vertices.end(), by_tin);\n      \
+    \  key_vertices.erase(std::unique(key_vertices.begin(), key_vertices.end()), key_vertices.end());\n\
+    \n        _key = key_vertices;\n        _vertices = key_vertices;\n        _vertices.reserve(2\
+    \ * _key.size());\n        for (int i = 1; i < int(_key.size()); i++) {\n    \
+    \        _vertices.push_back(_lca.lca(_key[i - 1], _key[i]));\n        }\n   \
+    \     std::sort(_vertices.begin(), _vertices.end(), by_tin);\n        _vertices.erase(std::unique(_vertices.begin(),\
+    \ _vertices.end()), _vertices.end());\n\n        int n = int(_vertices.size());\n\
+    \        result.vertex = _vertices;\n        result.parent.assign(n, -1);\n  \
+    \      result.parent_edge_count.assign(n, 0);\n        result.parent_cost.assign(n,\
+    \ T(0));\n        result.children.assign(n, {});\n        result.is_key.assign(n,\
+    \ false);\n\n        int key_index = 0;\n        for (int i = 0; i < n; i++) {\n\
+    \            while (key_index < int(_key.size()) && _lca.tin[_key[key_index]]\
+    \ < _lca.tin[_vertices[i]]) {\n                key_index++;\n            }\n \
+    \           if (key_index < int(_key.size()) && _key[key_index] == _vertices[i])\
+    \ result.is_key[i] = true;\n        }\n\n        _stack.clear();\n        _stack.reserve(n);\n\
+    \        for (int i = 0; i < n; i++) {\n            while (!_stack.empty() &&\
+    \ !_lca.is_ancestor(_vertices[_stack.back()], _vertices[i])) {\n             \
+    \   _stack.pop_back();\n            }\n            if (!_stack.empty()) {\n  \
+    \              int p = _stack.back();\n                result.parent[i] = p;\n\
+    \                result.parent_edge_count[i] = _lca.depth[_vertices[i]] - _lca.depth[_vertices[p]];\n\
+    \                result.parent_cost[i] = _lca.dist[_vertices[i]] - _lca.dist[_vertices[p]];\n\
+    \                result.children[p].push_back(i);\n            }\n           \
+    \ _stack.push_back(i);\n        }\n        return result;\n    }\n};\n\n}  //\
+    \ namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/zero_one_on_tree.hpp\"\
+    \n\n\n\n#line 7 \"graph/tree/zero_one_on_tree.hpp\"\n\n#line 9 \"graph/tree/zero_one_on_tree.hpp\"\
+    \n\nnamespace m1une::tree {\n\ninline long long zero_one_on_tree(const std::vector<int>&\
+    \ parent,\n                                  const std::vector<int>& value) {\n\
+    \    assert(value.size() == parent.size());\n    auto result = internal::merge_inversion_groups<false>(parent,\
+    \ [&](int v) {\n        assert(value[v] == 0 || value[v] == 1);\n        return\
+    \ std::pair<int, int>{1 - value[v], value[v]};\n    });\n    return static_cast<long\
+    \ long>(result.cost);\n}\n\ntemplate <class T>\nlong long zero_one_on_tree(const\
     \ m1une::graph::Graph<T>& graph,\n                           const std::vector<int>&\
-    \ value, int root = 0) {\n    const int n = graph.size();\n    assert(int(value.size())\
-    \ == n);\n    if (n == 0) return 0;\n    assert(0 <= root && root < n);\n    assert(int(graph.edges().size())\
-    \ == n - 1);\n\n    RootedTree<T> rooted_tree(graph, root);\n    assert(int(rooted_tree.order.size())\
-    \ == n);\n    return zero_one_on_tree(rooted_tree.parent, value);\n}\n\n}  //\
-    \ namespace tree\n}  // namespace m1une\n\n\n#line 24 \"graph/tree/all.hpp\"\n\
-    \n\n#line 1 \"graph/undirected.hpp\"\n\n\n\n#line 1 \"graph/biconnected_components.hpp\"\
+    \ value, int root = 0) {\n    return zero_one_on_tree(internal::inversion_parents(graph,\
+    \ root), value);\n}\n\n}  // namespace m1une::tree\n\n\n#line 26 \"graph/tree/all.hpp\"\
+    \n\n\n#line 1 \"graph/undirected.hpp\"\n\n\n\n#line 1 \"graph/biconnected_components.hpp\"\
     \n\n\n\n#line 6 \"graph/biconnected_components.hpp\"\n\n#line 8 \"graph/biconnected_components.hpp\"\
     \n\nnamespace m1une {\nnamespace graph {\n\nstruct BiconnectedComponentsResult\
     \ {\n    std::vector<std::vector<int>> components;\n    std::vector<std::vector<int>>\
@@ -7801,6 +8005,200 @@ data:
     \        if (int(result.original_edge_id.size()) <= id) {\n            result.original_edge_id.resize(id\
     \ + 1);\n        }\n        result.original_edge_id[id] = edge.id;\n    }\n  \
     \  return result;\n}\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line\
+    \ 1 \"graph/incremental_minimum_spanning_forest.hpp\"\n\n\n\n#line 9 \"graph/incremental_minimum_spanning_forest.hpp\"\
+    \n\n#line 1 \"ds/dynamic_tree/path_link_cut_tree.hpp\"\n\n\n\n#line 9 \"ds/dynamic_tree/path_link_cut_tree.hpp\"\
+    \n\n#line 11 \"ds/dynamic_tree/path_link_cut_tree.hpp\"\n\nnamespace m1une {\n\
+    namespace ds {\n\ntemplate <m1une::monoid::IsMonoid Monoid>\nstruct PathLinkCutTree\
+    \ {\n    using T = typename Monoid::value_type;\n\n   private:\n    struct Node\
+    \ {\n        int left = -1;\n        int right = -1;\n        int parent = -1;\n\
+    \        bool rev = false;\n        int size = 1;\n        T value = Monoid::id();\n\
+    \        T prod = Monoid::id();\n        T rev_prod = Monoid::id();\n    };\n\n\
+    \    struct EdgeInfo {\n        int u = -1;\n        int v = -1;\n        int\
+    \ node = -1;\n        bool alive = false;\n    };\n\n    std::vector<Node> _nodes;\n\
+    \    std::vector<EdgeInfo> _edges;\n    std::vector<int> _path_buffer;\n\n   \
+    \ static T make_node_value(const T& value, int) {\n        return value;\n   \
+    \ }\n\n    static T make_node_value(T&& value, int) {\n        return std::move(value);\n\
+    \    }\n\n    template <class U>\n    requires (!std::same_as<U, T>) && (\n  \
+    \      requires(U x) { Monoid::make(x); } ||\n        requires(U x, int i) { Monoid::make(x,\
+    \ i); } ||\n        std::convertible_to<U, T>\n    )\n    static T make_node_value(const\
+    \ U& value, int index) {\n        if constexpr (requires(U x) { Monoid::make(x);\
+    \ }) {\n            return Monoid::make(value);\n        } else if constexpr (requires(U\
+    \ x, int i) { Monoid::make(x, i); }) {\n            return Monoid::make(value,\
+    \ index);\n        } else {\n            return static_cast<T>(value);\n     \
+    \   }\n    }\n\n    int child_size(int node) const {\n        return node == -1\
+    \ ? 0 : _nodes[node].size;\n    }\n\n    bool is_splay_root(int node) const {\n\
+    \        int parent = _nodes[node].parent;\n        return parent == -1 || (_nodes[parent].left\
+    \ != node && _nodes[parent].right != node);\n    }\n\n    void update(int node)\
+    \ {\n        Node& x = _nodes[node];\n        x.size = 1 + child_size(x.left)\
+    \ + child_size(x.right);\n        T left_prod = x.left == -1 ? Monoid::id() :\
+    \ _nodes[x.left].prod;\n        T right_prod = x.right == -1 ? Monoid::id() :\
+    \ _nodes[x.right].prod;\n        T left_rev_prod = x.left == -1 ? Monoid::id()\
+    \ : _nodes[x.left].rev_prod;\n        T right_rev_prod = x.right == -1 ? Monoid::id()\
+    \ : _nodes[x.right].rev_prod;\n        x.prod = Monoid::op(Monoid::op(left_prod,\
+    \ x.value), right_prod);\n        x.rev_prod = Monoid::op(Monoid::op(right_rev_prod,\
+    \ x.value), left_rev_prod);\n    }\n\n    void apply_reverse(int node) {\n   \
+    \     if (node == -1) return;\n        Node& x = _nodes[node];\n        std::swap(x.left,\
+    \ x.right);\n        std::swap(x.prod, x.rev_prod);\n        x.rev = !x.rev;\n\
+    \    }\n\n    void push(int node) {\n        if (node == -1 || !_nodes[node].rev)\
+    \ return;\n        apply_reverse(_nodes[node].left);\n        apply_reverse(_nodes[node].right);\n\
+    \        _nodes[node].rev = false;\n    }\n\n    void push_to(int node) {\n  \
+    \      _path_buffer.clear();\n        int cur = node;\n        _path_buffer.push_back(cur);\n\
+    \        while (!is_splay_root(cur)) {\n            cur = _nodes[cur].parent;\n\
+    \            _path_buffer.push_back(cur);\n        }\n        for (int i = int(_path_buffer.size())\
+    \ - 1; i >= 0; i--) push(_path_buffer[i]);\n    }\n\n    void rotate(int node)\
+    \ {\n        int parent = _nodes[node].parent;\n        int grand = _nodes[parent].parent;\n\
+    \        bool is_right = _nodes[parent].right == node;\n        int middle = is_right\
+    \ ? _nodes[node].left : _nodes[node].right;\n\n        if (!is_splay_root(parent))\
+    \ {\n            if (_nodes[grand].left == parent) {\n                _nodes[grand].left\
+    \ = node;\n            } else {\n                _nodes[grand].right = node;\n\
+    \            }\n        }\n        _nodes[node].parent = grand;\n\n        if\
+    \ (is_right) {\n            _nodes[node].left = parent;\n            _nodes[parent].right\
+    \ = middle;\n        } else {\n            _nodes[node].right = parent;\n    \
+    \        _nodes[parent].left = middle;\n        }\n        if (middle != -1) _nodes[middle].parent\
+    \ = parent;\n        _nodes[parent].parent = node;\n\n        update(parent);\n\
+    \        update(node);\n    }\n\n    void splay(int node) {\n        push_to(node);\n\
+    \        while (!is_splay_root(node)) {\n            int parent = _nodes[node].parent;\n\
+    \            int grand = _nodes[parent].parent;\n            if (!is_splay_root(parent))\
+    \ {\n                bool zig_zig = (_nodes[parent].left == node) == (_nodes[grand].left\
+    \ == parent);\n                rotate(zig_zig ? parent : node);\n            }\n\
+    \            rotate(node);\n        }\n    }\n\n    int access(int node) {\n \
+    \       int last = -1;\n        for (int cur = node; cur != -1; cur = _nodes[cur].parent)\
+    \ {\n            splay(cur);\n            _nodes[cur].right = last;\n        \
+    \    if (last != -1) _nodes[last].parent = cur;\n            update(cur);\n  \
+    \          last = cur;\n        }\n        splay(node);\n        return last;\n\
+    \    }\n\n    void check_vertex(int v) const {\n        assert(0 <= v && v < int(_nodes.size()));\n\
+    \    }\n\n    void check_edge(int edge_id) const {\n        assert(0 <= edge_id\
+    \ && edge_id < int(_edges.size()));\n    }\n\n   public:\n    PathLinkCutTree()\
+    \ = default;\n\n    explicit PathLinkCutTree(int n) {\n        assert(0 <= n);\n\
+    \        _nodes.reserve(n);\n        for (int i = 0; i < n; i++) add_vertex();\n\
+    \    }\n\n    explicit PathLinkCutTree(const std::vector<T>& values) {\n     \
+    \   _nodes.reserve(values.size());\n        for (int i = 0; i < int(values.size());\
+    \ i++) add_vertex(values[i]);\n    }\n\n    explicit PathLinkCutTree(std::vector<T>&&\
+    \ values) {\n        _nodes.reserve(values.size());\n        for (int i = 0; i\
+    \ < int(values.size()); i++) add_vertex(std::move(values[i]));\n    }\n\n    template\
+    \ <class U>\n    requires (!std::same_as<U, T>) && (\n        requires(U x) {\
+    \ Monoid::make(x); } ||\n        requires(U x, int i) { Monoid::make(x, i); }\
+    \ ||\n        std::convertible_to<U, T>\n    )\n    explicit PathLinkCutTree(const\
+    \ std::vector<U>& values) {\n        _nodes.reserve(values.size());\n        for\
+    \ (int i = 0; i < int(values.size()); i++) add_vertex(make_node_value(values[i],\
+    \ i));\n    }\n\n    int size() const {\n        return int(_nodes.size());\n\
+    \    }\n\n    bool empty() const {\n        return _nodes.empty();\n    }\n\n\
+    \    int add_vertex(const T& value = Monoid::id()) {\n        Node node;\n   \
+    \     node.value = value;\n        node.prod = value;\n        node.rev_prod =\
+    \ value;\n        _nodes.push_back(std::move(node));\n        return int(_nodes.size())\
+    \ - 1;\n    }\n\n    int add_vertex(T&& value) {\n        Node node;\n       \
+    \ node.value = std::move(value);\n        node.prod = node.value;\n        node.rev_prod\
+    \ = node.value;\n        _nodes.push_back(std::move(node));\n        return int(_nodes.size())\
+    \ - 1;\n    }\n\n    template <class U>\n    requires (!std::same_as<std::remove_cvref_t<U>,\
+    \ T>) && (\n        requires(U x) { Monoid::make(x); } ||\n        requires(U\
+    \ x, int i) { Monoid::make(x, i); } ||\n        std::convertible_to<U, T>\n  \
+    \  )\n    int add_vertex(const U& value) {\n        return add_vertex(make_node_value(value,\
+    \ size()));\n    }\n\n    int edge_count() const {\n        return int(_edges.size());\n\
+    \    }\n\n    bool edge_alive(int edge_id) const {\n        check_edge(edge_id);\n\
+    \        return _edges[edge_id].alive;\n    }\n\n    int edge_node(int edge_id)\
+    \ const {\n        check_edge(edge_id);\n        return _edges[edge_id].node;\n\
+    \    }\n\n    std::pair<int, int> edge_endpoints(int edge_id) const {\n      \
+    \  check_edge(edge_id);\n        return {_edges[edge_id].u, _edges[edge_id].v};\n\
+    \    }\n\n    const T& get(int v) const {\n        check_vertex(v);\n        return\
+    \ _nodes[v].value;\n    }\n\n    const T& operator[](int v) const {\n        return\
+    \ get(v);\n    }\n\n    void set(int v, const T& value) {\n        check_vertex(v);\n\
+    \        access(v);\n        _nodes[v].value = value;\n        update(v);\n  \
+    \  }\n\n    void set(int v, T&& value) {\n        check_vertex(v);\n        access(v);\n\
+    \        _nodes[v].value = std::move(value);\n        update(v);\n    }\n\n  \
+    \  template <class U>\n    requires (!std::same_as<std::remove_cvref_t<U>, T>)\
+    \ && (\n        requires(U x) { Monoid::make(x); } ||\n        requires(U x, int\
+    \ i) { Monoid::make(x, i); } ||\n        std::convertible_to<U, T>\n    )\n  \
+    \  void set(int v, const U& value) {\n        set(v, make_node_value(value, v));\n\
+    \    }\n\n    void evert(int v) {\n        check_vertex(v);\n        access(v);\n\
+    \        apply_reverse(v);\n    }\n\n    int component_root(int v) {\n       \
+    \ check_vertex(v);\n        access(v);\n        int cur = v;\n        push(cur);\n\
+    \        while (_nodes[cur].left != -1) {\n            cur = _nodes[cur].left;\n\
+    \            push(cur);\n        }\n        splay(cur);\n        return cur;\n\
+    \    }\n\n    bool connected(int u, int v) {\n        check_vertex(u);\n     \
+    \   check_vertex(v);\n        if (u == v) return true;\n        return component_root(u)\
+    \ == component_root(v);\n    }\n\n    bool same(int u, int v) {\n        return\
+    \ connected(u, v);\n    }\n\n    bool link(int u, int v) {\n        check_vertex(u);\n\
+    \        check_vertex(v);\n        if (u == v) return false;\n        evert(u);\n\
+    \        if (component_root(v) == u) return false;\n        _nodes[u].parent =\
+    \ v;\n        return true;\n    }\n\n    int link_edge(int u, int v, const T&\
+    \ value = Monoid::id()) {\n        check_vertex(u);\n        check_vertex(v);\n\
+    \        if (u == v || connected(u, v)) return -1;\n        int edge_id = int(_edges.size());\n\
+    \        int node = add_vertex(value);\n        _edges.push_back(EdgeInfo{u, v,\
+    \ node, true});\n        bool ok1 = link(u, node);\n        bool ok2 = link(node,\
+    \ v);\n        assert(ok1 && ok2);\n        return edge_id;\n    }\n\n    int\
+    \ link_edge(int u, int v, T&& value) {\n        check_vertex(u);\n        check_vertex(v);\n\
+    \        if (u == v || connected(u, v)) return -1;\n        int edge_id = int(_edges.size());\n\
+    \        int node = add_vertex(std::move(value));\n        _edges.push_back(EdgeInfo{u,\
+    \ v, node, true});\n        bool ok1 = link(u, node);\n        bool ok2 = link(node,\
+    \ v);\n        assert(ok1 && ok2);\n        return edge_id;\n    }\n\n    template\
+    \ <class U>\n    requires (!std::same_as<std::remove_cvref_t<U>, T>) && (\n  \
+    \      requires(U x) { Monoid::make(x); } ||\n        requires(U x, int i) { Monoid::make(x,\
+    \ i); } ||\n        std::convertible_to<U, T>\n    )\n    int link_edge(int u,\
+    \ int v, const U& value) {\n        check_vertex(u);\n        check_vertex(v);\n\
+    \        if (u == v || connected(u, v)) return -1;\n        return link_edge(u,\
+    \ v, make_node_value(value, size()));\n    }\n\n    bool cut(int u, int v) {\n\
+    \        check_vertex(u);\n        check_vertex(v);\n        if (u == v) return\
+    \ false;\n        evert(u);\n        access(v);\n        if (_nodes[v].left !=\
+    \ u || _nodes[u].right != -1) return false;\n        _nodes[v].left = -1;\n  \
+    \      _nodes[u].parent = -1;\n        update(v);\n        return true;\n    }\n\
+    \n    bool cut_edge(int edge_id) {\n        check_edge(edge_id);\n        EdgeInfo&\
+    \ edge = _edges[edge_id];\n        if (!edge.alive) return false;\n        bool\
+    \ ok1 = cut(edge.u, edge.node);\n        bool ok2 = cut(edge.node, edge.v);\n\
+    \        if (ok1 && ok2) edge.alive = false;\n        return ok1 && ok2;\n   \
+    \ }\n\n    const T& get_edge(int edge_id) const {\n        return get(edge_node(edge_id));\n\
+    \    }\n\n    void set_edge(int edge_id, const T& value) {\n        set(edge_node(edge_id),\
+    \ value);\n    }\n\n    void set_edge(int edge_id, T&& value) {\n        set(edge_node(edge_id),\
+    \ std::move(value));\n    }\n\n    template <class U>\n    requires (!std::same_as<std::remove_cvref_t<U>,\
+    \ T>) && (\n        requires(U x) { Monoid::make(x); } ||\n        requires(U\
+    \ x, int i) { Monoid::make(x, i); } ||\n        std::convertible_to<U, T>\n  \
+    \  )\n    void set_edge(int edge_id, const U& value) {\n        set(edge_node(edge_id),\
+    \ make_node_value(value, edge_node(edge_id)));\n    }\n\n    T prod(int u, int\
+    \ v) {\n        check_vertex(u);\n        check_vertex(v);\n        assert(connected(u,\
+    \ v));\n        evert(u);\n        access(v);\n        return _nodes[v].prod;\n\
+    \    }\n\n    T path_prod(int u, int v) {\n        return prod(u, v);\n    }\n\
+    \n    int path_size(int u, int v) {\n        check_vertex(u);\n        check_vertex(v);\n\
+    \        assert(connected(u, v));\n        evert(u);\n        access(v);\n   \
+    \     return _nodes[v].size;\n    }\n\n    int kth_vertex(int u, int v, int k)\
+    \ {\n        check_vertex(u);\n        check_vertex(v);\n        assert(connected(u,\
+    \ v));\n        evert(u);\n        access(v);\n        assert(0 <= k && k < _nodes[v].size);\n\
+    \n        int cur = v;\n        while (true) {\n            push(cur);\n     \
+    \       int left_size = child_size(_nodes[cur].left);\n            if (k < left_size)\
+    \ {\n                cur = _nodes[cur].left;\n            } else if (k == left_size)\
+    \ {\n                splay(cur);\n                return cur;\n            } else\
+    \ {\n                k -= left_size + 1;\n                cur = _nodes[cur].right;\n\
+    \            }\n        }\n    }\n\n    int lca(int u, int v) {\n        check_vertex(u);\n\
+    \        check_vertex(v);\n        if (!connected(u, v)) return -1;\n        if\
+    \ (u == v) return u;\n        access(u);\n        return access(v);\n    }\n};\n\
+    \n}  // namespace ds\n}  // namespace m1une\n\n\n#line 11 \"graph/incremental_minimum_spanning_forest.hpp\"\
+    \n\nnamespace m1une {\nnamespace graph {\n\ntemplate <class T, class Sum = std::common_type_t<T,\
+    \ long long>>\nclass IncrementalMinimumSpanningForest {\n    struct MaxEdge {\n\
+    \        struct value_type {\n            T cost{};\n            int id = -1;\n\
+    \            int node = -1;\n        };\n\n        static value_type id() { return\
+    \ {}; }\n\n        static value_type op(const value_type& a, const value_type&\
+    \ b) {\n            if (a.id == -1) return b;\n            if (b.id == -1) return\
+    \ a;\n            if (a.cost < b.cost) return b;\n            if (b.cost < a.cost)\
+    \ return a;\n            return a.id < b.id ? b : a;\n        }\n    };\n\n  \
+    \  int _n;\n    int _edge_count = 0;\n    Sum _cost{};\n    ds::PathLinkCutTree<MaxEdge>\
+    \ _tree;\n    std::vector<std::pair<int, int>> _endpoints;\n\npublic:\n    explicit\
+    \ IncrementalMinimumSpanningForest(int n) : _n(n), _tree(n) {}\n\n    int size()\
+    \ const { return _n; }\n    int edge_count() const { return _edge_count; }\n \
+    \   int component_count() const { return _n - int(_endpoints.size()); }\n    Sum\
+    \ cost() const { return _cost; }\n\n    // Returns the discarded edge ID (possibly\
+    \ the new edge itself), or -1.\n    int add_edge(int u, int v, const T& cost)\
+    \ {\n        assert(0 <= u && u < _n && 0 <= v && v < _n);\n        assert(_edge_count\
+    \ < std::numeric_limits<int>::max());\n        const int id = _edge_count++;\n\
+    \        if (u == v) return id;\n\n        int removed = -1;\n        int node;\n\
+    \        if (_tree.connected(u, v)) {\n            const auto heaviest = _tree.prod(u,\
+    \ v);\n            if (!(cost < heaviest.cost)) return id;\n            // Reuse\
+    \ the removed edge node so space depends only on vertex count.\n            removed\
+    \ = heaviest.id;\n            node = heaviest.node;\n            const auto [a,\
+    \ b] = _endpoints[node - _n];\n            _tree.cut(a, node);\n            _tree.cut(b,\
+    \ node);\n            _tree.set(node, {cost, id, node});\n            _endpoints[node\
+    \ - _n] = {u, v};\n            _cost -= Sum(heaviest.cost);\n        } else {\n\
+    \            node = _tree.size();\n            _tree.add_vertex({cost, id, node});\n\
+    \            _endpoints.emplace_back(u, v);\n        }\n        _tree.link(u,\
+    \ node);\n        _tree.link(node, v);\n        _cost += Sum(cost);\n        return\
+    \ removed;\n    }\n};\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line\
     \ 1 \"graph/kruskal.hpp\"\n\n\n\n#line 6 \"graph/kruskal.hpp\"\n\n#line 9 \"graph/kruskal.hpp\"\
     \n\nnamespace m1une {\nnamespace graph {\n\ntemplate <class T>\nstruct MinimumSpanningForest\
     \ {\n    T cost;\n    std::vector<Edge<T>> edges;\n    int components;\n\n   \
@@ -7977,36 +8375,40 @@ data:
     \    }\n    return result;\n}\n\ntemplate <class T>\nint minimum_vertex_cover_size(const\
     \ Graph<T>& g) {\n    return minimum_vertex_cover(g).size();\n}\n\n}  // namespace\
     \ graph\n}  // namespace m1une\n\n\n#line 1 \"graph/minimum_steiner_tree.hpp\"\
-    \n\n\n\n#line 15 \"graph/minimum_steiner_tree.hpp\"\n\n#line 17 \"graph/minimum_steiner_tree.hpp\"\
+    \n\n\n\n#line 16 \"graph/minimum_steiner_tree.hpp\"\n\n#line 18 \"graph/minimum_steiner_tree.hpp\"\
     \n\nnamespace m1une {\nnamespace graph {\n\ntemplate <class Cost>\nstruct MinimumSteinerTreeResult\
     \ {\n    Cost cost;\n    std::vector<int> edge_ids;\n    std::vector<int> vertices;\n\
-    };\n\nnamespace internal {\n\ninline std::vector<int> steiner_terminals(int n,\
-    \ std::vector<int> terminals) {\n    for (int v : terminals) assert(0 <= v &&\
-    \ v < n);\n    std::sort(terminals.begin(), terminals.end());\n    terminals.erase(std::unique(terminals.begin(),\
-    \ terminals.end()), terminals.end());\n    assert(terminals.size() < std::numeric_limits<std::size_t>::digits);\n\
-    \    return terminals;\n}\n\ntemplate <class Cost>\nstruct MinimumSteinerTreeDp\
-    \ {\n    Cost cost;\n    Cost inf;\n    std::size_t states;\n    std::size_t width;\n\
-    \    std::vector<Cost> dp;\n    std::vector<int> terminals;\n};\n\ntemplate <class\
-    \ Cost, class GraphCost, class EdgeCost>\nstd::optional<MinimumSteinerTreeDp<Cost>>\
-    \ minimum_steiner_tree_dp(\n    const Graph<GraphCost>& g,\n    std::vector<int>\
+    };\n\ntemplate <class Cost>\nstruct MinimumSteinerTreeDp {\n    std::optional<Cost>\
+    \ cost;\n    Cost inf;\n    std::size_t states;\n    std::size_t width;\n    std::vector<Cost>\
+    \ dp;\n    std::vector<int> terminals;\n\n    // Row mask connects the selected\
+    \ terminals and an additional vertex v.\n    std::span<const Cost> operator[](std::size_t\
+    \ mask) const {\n        assert(mask < states);\n        return std::span<const\
+    \ Cost>(dp).subspan(mask * width, width);\n    }\n};\n\nnamespace internal {\n\
+    \ninline std::vector<int> steiner_terminals(int n, std::vector<int> terminals)\
+    \ {\n    for (int v : terminals) assert(0 <= v && v < n);\n    std::sort(terminals.begin(),\
+    \ terminals.end());\n    terminals.erase(std::unique(terminals.begin(), terminals.end()),\
+    \ terminals.end());\n    assert(terminals.size() < std::numeric_limits<std::size_t>::digits);\n\
+    \    return terminals;\n}\n\ntemplate <class Cost, class GraphCost, class EdgeCost>\n\
+    MinimumSteinerTreeDp<Cost> steiner_dp(\n    const Graph<GraphCost>& g,\n    std::vector<int>\
     \ terminals,\n    const std::vector<Cost>& vertex_cost,\n    EdgeCost edge_cost,\n\
     \    Cost inf\n) {\n    const int n = g.size();\n    assert(vertex_cost.size()\
     \ == std::size_t(n));\n    for (Cost cost : vertex_cost) assert(Cost(0) <= cost);\n\
     \    terminals = steiner_terminals(n, std::move(terminals));\n    const int k\
-    \ = int(terminals.size());\n    if (k == 0) return MinimumSteinerTreeDp<Cost>{Cost(0),\
-    \ inf, 1, std::size_t(n), {}, {}};\n\n    assert(Cost(0) < inf);\n    for (int\
-    \ v = 0; v < n; v++) {\n        for (const auto& edge : g[v]) {\n            if\
-    \ (edge.alive) assert(Cost(0) <= edge_cost(edge));\n        }\n    }\n\n    const\
-    \ std::size_t states = std::size_t(1) << k;\n    const std::size_t width = std::size_t(n);\n\
+    \ = int(terminals.size());\n\n    assert(Cost(0) < inf);\n    const std::size_t\
+    \ states = std::size_t(1) << k;\n    const std::size_t width = std::size_t(n);\n\
     \    assert(width <= std::numeric_limits<std::size_t>::max() / states);\n    std::vector<Cost>\
-    \ dp(states * width, inf);\n    for (int i = 0; i < k; i++) {\n        const int\
-    \ terminal = terminals[i];\n        if (vertex_cost[terminal] < inf) {\n     \
-    \       dp[(std::size_t(1) << i) * width + std::size_t(terminal)] = vertex_cost[terminal];\n\
-    \        }\n    }\n\n    using QueueEntry = std::pair<Cost, int>;\n    for (std::size_t\
-    \ mask = 1; mask < states; mask++) {\n        const std::size_t mask_offset =\
-    \ mask * width;\n        for (std::size_t sub = (mask - 1) & mask; sub != 0; sub\
-    \ = (sub - 1) & mask) {\n            const std::size_t other = mask ^ sub;\n \
-    \           if (sub > other) continue;\n            const std::size_t sub_offset\
+    \ dp(states * width, inf);\n    for (int v = 0; v < n; v++) dp[v] = std::min(vertex_cost[v],\
+    \ inf);\n    if (k == 0) return {Cost(0), inf, 1, width, std::move(dp), {}};\n\
+    \    for (int v = 0; v < n; v++) {\n        for (const auto& edge : g[v]) {\n\
+    \            if (edge.alive) assert(Cost(0) <= edge_cost(edge));\n        }\n\
+    \    }\n\n    for (int i = 0; i < k; i++) {\n        const int terminal = terminals[i];\n\
+    \        if (vertex_cost[terminal] < inf) {\n            dp[(std::size_t(1) <<\
+    \ i) * width + std::size_t(terminal)] = vertex_cost[terminal];\n        }\n  \
+    \  }\n\n    using QueueEntry = std::pair<Cost, int>;\n    for (std::size_t mask\
+    \ = 1; mask < states; mask++) {\n        const std::size_t mask_offset = mask\
+    \ * width;\n        for (std::size_t sub = (mask - 1) & mask; sub != 0; sub =\
+    \ (sub - 1) & mask) {\n            const std::size_t other = mask ^ sub;\n   \
+    \         if (sub > other) continue;\n            const std::size_t sub_offset\
     \ = sub * width;\n            const std::size_t other_offset = other * width;\n\
     \            for (int v = 0; v < n; v++) {\n                const std::size_t\
     \ vertex = std::size_t(v);\n                const Cost left = dp[sub_offset +\
@@ -8032,22 +8434,22 @@ data:
     \ = candidate;\n                queue.emplace(candidate, edge.to);\n         \
     \   }\n        }\n    }\n\n    const auto answer_begin = dp.begin() + (states\
     \ - 1) * width;\n    const Cost answer = *std::min_element(answer_begin, dp.end());\n\
-    \    if (answer == inf) return std::nullopt;\n    return MinimumSteinerTreeDp<Cost>{\n\
-    \        answer,\n        inf,\n        states,\n        width,\n        std::move(dp),\n\
-    \        std::move(terminals)\n    };\n}\n\ntemplate <class T>\nstd::optional<MinimumSteinerTreeDp<int>>\
-    \ minimum_steiner_tree_unweighted_dp(\n    const Graph<T>& g,\n    std::vector<int>\
-    \ terminals\n) {\n    const int n = g.size();\n    terminals = steiner_terminals(n,\
-    \ std::move(terminals));\n    const int k = int(terminals.size());\n    if (k\
-    \ == 0) return MinimumSteinerTreeDp<int>{0, n, 1, std::size_t(n), {}, {}};\n\n\
-    \    const std::size_t states = std::size_t(1) << k;\n    const std::size_t width\
+    \    return MinimumSteinerTreeDp<Cost>{\n        answer == inf ? std::nullopt\
+    \ : std::optional<Cost>(answer),\n        inf,\n        states,\n        width,\n\
+    \        std::move(dp),\n        std::move(terminals)\n    };\n}\n\ntemplate <class\
+    \ T>\nMinimumSteinerTreeDp<int> steiner_unit_dp(\n    const Graph<T>& g,\n   \
+    \ std::vector<int> terminals\n) {\n    const int n = g.size();\n    terminals\
+    \ = steiner_terminals(n, std::move(terminals));\n    const int k = int(terminals.size());\n\
+    \n    const std::size_t states = std::size_t(1) << k;\n    const std::size_t width\
     \ = std::size_t(n);\n    assert(width <= std::numeric_limits<std::size_t>::max()\
     \ / states);\n    const int inf = n;\n    std::vector<int> dp(states * width,\
-    \ inf);\n    for (int i = 0; i < k; i++) {\n        dp[(std::size_t(1) << i) *\
-    \ width + std::size_t(terminals[i])] = 0;\n    }\n\n    for (std::size_t mask\
-    \ = 1; mask < states; mask++) {\n        const std::size_t mask_offset = mask\
-    \ * width;\n        for (std::size_t sub = (mask - 1) & mask; sub != 0; sub =\
-    \ (sub - 1) & mask) {\n            const std::size_t other = mask ^ sub;\n   \
-    \         if (sub > other) continue;\n            const std::size_t sub_offset\
+    \ inf);\n    std::fill_n(dp.begin(), width, 0);\n    if (k == 0) return {0, inf,\
+    \ 1, width, std::move(dp), {}};\n    for (int i = 0; i < k; i++) {\n        dp[(std::size_t(1)\
+    \ << i) * width + std::size_t(terminals[i])] = 0;\n    }\n\n    for (std::size_t\
+    \ mask = 1; mask < states; mask++) {\n        const std::size_t mask_offset =\
+    \ mask * width;\n        for (std::size_t sub = (mask - 1) & mask; sub != 0; sub\
+    \ = (sub - 1) & mask) {\n            const std::size_t other = mask ^ sub;\n \
+    \           if (sub > other) continue;\n            const std::size_t sub_offset\
     \ = sub * width;\n            const std::size_t other_offset = other * width;\n\
     \            for (int v = 0; v < n; v++) {\n                const std::size_t\
     \ vertex = std::size_t(v);\n                const int candidate = dp[sub_offset\
@@ -8070,13 +8472,13 @@ data:
     \    current = distance + 1;\n                    push(current, edge.to);\n  \
     \              }\n            }\n        }\n    }\n\n    const auto answer_begin\
     \ = dp.begin() + (states - 1) * width;\n    const int answer = *std::min_element(answer_begin,\
-    \ dp.end());\n    if (answer == inf) return std::nullopt;\n    return MinimumSteinerTreeDp<int>{\n\
-    \        answer,\n        inf,\n        states,\n        width,\n        std::move(dp),\n\
-    \        std::move(terminals)\n    };\n}\n\ntemplate <class Cost, class GraphCost,\
-    \ class EdgeCost>\nMinimumSteinerTreeResult<Cost> restore_minimum_steiner_tree(\n\
+    \ dp.end());\n    return MinimumSteinerTreeDp<int>{\n        answer == inf ? std::nullopt\
+    \ : std::optional<int>(answer),\n        inf,\n        states,\n        width,\n\
+    \        std::move(dp),\n        std::move(terminals)\n    };\n}\n\ntemplate <class\
+    \ Cost, class GraphCost, class EdgeCost>\nMinimumSteinerTreeResult<Cost> restore_minimum_steiner_tree(\n\
     \    const Graph<GraphCost>& g,\n    const MinimumSteinerTreeDp<Cost>& data,\n\
     \    const std::vector<Cost>& vertex_cost,\n    EdgeCost edge_cost\n) {\n    MinimumSteinerTreeResult<Cost>\
-    \ result;\n    result.cost = data.cost;\n    if (data.terminals.empty()) return\
+    \ result;\n    result.cost = *data.cost;\n    if (data.terminals.empty()) return\
     \ result;\n\n    const int n = g.size();\n    const std::size_t cells = data.states\
     \ * data.width;\n    std::vector<char> state(cells, 0);\n    std::vector<char>\
     \ selected_edge(g.edge_count(), false);\n\n    std::function<bool(std::size_t,\
@@ -8125,7 +8527,7 @@ data:
     \            selected_edge[id] = true;\n        }\n        return true;\n    };\n\
     \n    int root = -1;\n    const std::size_t full_mask = data.states - 1;\n   \
     \ for (int v = 0; v < n; v++) {\n        if (data.dp[full_mask * data.width +\
-    \ std::size_t(v)] == data.cost) {\n            root = v;\n            break;\n\
+    \ std::size_t(v)] == *data.cost) {\n            root = v;\n            break;\n\
     \        }\n    }\n    assert(root != -1);\n    const bool restored = restore(full_mask,\
     \ root);\n    assert(restored);\n    (void)restored;\n\n    std::vector<Edge<GraphCost>>\
     \ edge_by_id(g.edge_count());\n    std::vector<char> has_edge(g.edge_count(),\
@@ -8164,28 +8566,38 @@ data:
     \ continue;\n        result.vertices.push_back(v);\n        restored_cost += vertex_cost[v];\n\
     \    }\n    if constexpr (std::is_integral_v<Cost>) assert(restored_cost == result.cost);\n\
     \    result.cost = restored_cost;\n    return result;\n}\n\n}  // namespace internal\n\
-    \ntemplate <class T>\nstd::optional<T> minimum_steiner_tree(\n    const Graph<T>&\
-    \ g,\n    std::vector<int> terminals,\n    const std::vector<T>& vertex_cost,\n\
-    \    T inf = std::numeric_limits<T>::max() / T(4)\n) {\n    auto result = internal::minimum_steiner_tree_dp(\n\
+    \ntemplate <class T>\nMinimumSteinerTreeDp<T> minimum_steiner_tree_dp(\n    const\
+    \ Graph<T>& g,\n    std::vector<int> terminals,\n    const std::vector<T>& vertex_cost,\n\
+    \    T inf = std::numeric_limits<T>::max() / T(4)\n) {\n    return internal::steiner_dp(\n\
     \        g,\n        std::move(terminals),\n        vertex_cost,\n        [](const\
-    \ Edge<T>& edge) { return edge.cost; },\n        inf\n    );\n    if (!result)\
-    \ return std::nullopt;\n    return result->cost;\n}\n\ntemplate <class T>\nstd::optional<T>\
-    \ minimum_steiner_tree(\n    const Graph<T>& g,\n    std::vector<int> terminals,\n\
-    \    T inf = std::numeric_limits<T>::max() / T(4)\n) {\n    return minimum_steiner_tree(g,\
-    \ std::move(terminals), std::vector<T>(g.size(), T(0)), inf);\n}\n\ntemplate <class\
-    \ GraphCost, class Cost>\nstd::optional<Cost> minimum_steiner_tree_unweighted(\n\
-    \    const Graph<GraphCost>& g,\n    std::vector<int> terminals,\n    const std::vector<Cost>&\
-    \ vertex_cost,\n    Cost inf = std::numeric_limits<Cost>::max() / Cost(4)\n) {\n\
-    \    auto result = internal::minimum_steiner_tree_dp(\n        g,\n        std::move(terminals),\n\
+    \ Edge<T>& edge) { return edge.cost; },\n        inf\n    );\n}\n\ntemplate <class\
+    \ T>\nMinimumSteinerTreeDp<T> minimum_steiner_tree_dp(\n    const Graph<T>& g,\n\
+    \    std::vector<int> terminals,\n    T inf = std::numeric_limits<T>::max() /\
+    \ T(4)\n) {\n    return minimum_steiner_tree_dp(g, std::move(terminals), std::vector<T>(g.size(),\
+    \ T(0)), inf);\n}\n\ntemplate <class GraphCost, class Cost>\nMinimumSteinerTreeDp<Cost>\
+    \ minimum_steiner_tree_unweighted_dp(\n    const Graph<GraphCost>& g,\n    std::vector<int>\
+    \ terminals,\n    const std::vector<Cost>& vertex_cost,\n    Cost inf = std::numeric_limits<Cost>::max()\
+    \ / Cost(4)\n) {\n    return internal::steiner_dp(\n        g,\n        std::move(terminals),\n\
     \        vertex_cost,\n        [](const Edge<GraphCost>&) { return Cost(1); },\n\
-    \        inf\n    );\n    if (!result) return std::nullopt;\n    return result->cost;\n\
-    }\n\ntemplate <class T>\nstd::optional<MinimumSteinerTreeResult<T>> build_minimum_steiner_tree(\n\
+    \        inf\n    );\n}\n\ntemplate <class T>\nMinimumSteinerTreeDp<int> minimum_steiner_tree_unweighted_dp(\n\
+    \    const Graph<T>& g,\n    std::vector<int> terminals\n) {\n    return internal::steiner_unit_dp(g,\
+    \ std::move(terminals));\n}\n\ntemplate <class T>\nstd::optional<T> minimum_steiner_tree(\n\
     \    const Graph<T>& g,\n    std::vector<int> terminals,\n    const std::vector<T>&\
-    \ vertex_cost,\n    T inf = std::numeric_limits<T>::max() / T(4)\n) {\n    auto\
-    \ data = internal::minimum_steiner_tree_dp(\n        g,\n        std::move(terminals),\n\
-    \        vertex_cost,\n        [](const Edge<T>& edge) { return edge.cost; },\n\
-    \        inf\n    );\n    if (!data) return std::nullopt;\n    return internal::restore_minimum_steiner_tree(\n\
-    \        g,\n        *data,\n        vertex_cost,\n        [](const Edge<T>& edge)\
+    \ vertex_cost,\n    T inf = std::numeric_limits<T>::max() / T(4)\n) {\n    return\
+    \ minimum_steiner_tree_dp(g, std::move(terminals), vertex_cost, inf).cost;\n}\n\
+    \ntemplate <class T>\nstd::optional<T> minimum_steiner_tree(\n    const Graph<T>&\
+    \ g,\n    std::vector<int> terminals,\n    T inf = std::numeric_limits<T>::max()\
+    \ / T(4)\n) {\n    return minimum_steiner_tree(g, std::move(terminals), std::vector<T>(g.size(),\
+    \ T(0)), inf);\n}\n\ntemplate <class GraphCost, class Cost>\nstd::optional<Cost>\
+    \ minimum_steiner_tree_unweighted(\n    const Graph<GraphCost>& g,\n    std::vector<int>\
+    \ terminals,\n    const std::vector<Cost>& vertex_cost,\n    Cost inf = std::numeric_limits<Cost>::max()\
+    \ / Cost(4)\n) {\n    return minimum_steiner_tree_unweighted_dp(g, std::move(terminals),\
+    \ vertex_cost, inf).cost;\n}\n\ntemplate <class T>\nstd::optional<MinimumSteinerTreeResult<T>>\
+    \ build_minimum_steiner_tree(\n    const Graph<T>& g,\n    std::vector<int> terminals,\n\
+    \    const std::vector<T>& vertex_cost,\n    T inf = std::numeric_limits<T>::max()\
+    \ / T(4)\n) {\n    auto data = minimum_steiner_tree_dp(g, std::move(terminals),\
+    \ vertex_cost, inf);\n    if (!data.cost) return std::nullopt;\n    return internal::restore_minimum_steiner_tree(\n\
+    \        g,\n        data,\n        vertex_cost,\n        [](const Edge<T>& edge)\
     \ { return edge.cost; }\n    );\n}\n\ntemplate <class T>\nstd::optional<MinimumSteinerTreeResult<T>>\
     \ build_minimum_steiner_tree(\n    const Graph<T>& g,\n    std::vector<int> terminals,\n\
     \    T inf = std::numeric_limits<T>::max() / T(4)\n) {\n    std::vector<T> vertex_cost(g.size(),\
@@ -8194,61 +8606,61 @@ data:
     \ build_minimum_steiner_tree_unweighted(\n    const Graph<GraphCost>& g,\n   \
     \ std::vector<int> terminals,\n    const std::vector<Cost>& vertex_cost,\n   \
     \ Cost inf = std::numeric_limits<Cost>::max() / Cost(4)\n) {\n    auto data =\
-    \ internal::minimum_steiner_tree_dp(\n        g,\n        std::move(terminals),\n\
-    \        vertex_cost,\n        [](const Edge<GraphCost>&) { return Cost(1); },\n\
-    \        inf\n    );\n    if (!data) return std::nullopt;\n    return internal::restore_minimum_steiner_tree(\n\
-    \        g,\n        *data,\n        vertex_cost,\n        [](const Edge<GraphCost>&)\
+    \ minimum_steiner_tree_unweighted_dp(g, std::move(terminals), vertex_cost, inf);\n\
+    \    if (!data.cost) return std::nullopt;\n    return internal::restore_minimum_steiner_tree(\n\
+    \        g,\n        data,\n        vertex_cost,\n        [](const Edge<GraphCost>&)\
     \ { return Cost(1); }\n    );\n}\n\ntemplate <class T>\nstd::optional<MinimumSteinerTreeResult<int>>\
     \ build_minimum_steiner_tree_unweighted(\n    const Graph<T>& g,\n    std::vector<int>\
-    \ terminals\n) {\n    auto data = internal::minimum_steiner_tree_unweighted_dp(g,\
-    \ std::move(terminals));\n    if (!data) return std::nullopt;\n    std::vector<int>\
-    \ vertex_cost(g.size(), 0);\n    return internal::restore_minimum_steiner_tree(\n\
-    \        g,\n        *data,\n        vertex_cost,\n        [](const Edge<T>&)\
-    \ { return 1; }\n    );\n}\n\ntemplate <class T>\nstd::optional<int> minimum_steiner_tree_unweighted(\n\
-    \    const Graph<T>& g,\n    std::vector<int> terminals\n) {\n    auto result\
-    \ = internal::minimum_steiner_tree_unweighted_dp(g, std::move(terminals));\n \
-    \   if (!result) return std::nullopt;\n    return result->cost;\n}\n\n}  // namespace\
-    \ graph\n}  // namespace m1une\n\n\n#line 1 \"graph/namori.hpp\"\n\n\n\n#line\
-    \ 9 \"graph/namori.hpp\"\n\n#line 11 \"graph/namori.hpp\"\n\nnamespace m1une {\n\
-    namespace graph {\n\ntemplate <class T>\nstruct NamoriDecomposition {\n    int\
-    \ component_count;\n    std::vector<std::vector<int>> cycles;\n    std::vector<std::vector<int>>\
-    \ cycle_edge_ids;\n    std::vector<std::vector<T>> cycle_edge_costs;\n\n    std::vector<bool>\
-    \ on_cycle;\n    std::vector<int> component;\n    std::vector<int> cycle_root;\n\
-    \    std::vector<int> cycle_position;\n    std::vector<int> parent;\n    std::vector<int>\
-    \ parent_edge;\n    std::vector<int> depth;\n    std::vector<T> dist_to_cycle;\n\
-    \    std::vector<std::vector<int>> children;\n\n    bool same_component(int u,\
-    \ int v) const {\n        assert(0 <= u && u < int(component.size()));\n     \
-    \   assert(0 <= v && v < int(component.size()));\n        return component[u]\
-    \ == component[v];\n    }\n\n    bool same_tree(int u, int v) const {\n      \
-    \  assert(0 <= u && u < int(cycle_root.size()));\n        assert(0 <= v && v <\
-    \ int(cycle_root.size()));\n        return cycle_root[u] == cycle_root[v];\n \
-    \   }\n};\n\ntemplate <class T>\nstd::optional<NamoriDecomposition<T>> namori_decomposition(const\
-    \ Graph<T>& graph) {\n    int n = graph.size();\n    NamoriDecomposition<T> result;\n\
-    \    result.component_count = 0;\n    result.on_cycle.assign(n, false);\n    result.component.assign(n,\
-    \ -1);\n    result.cycle_root.assign(n, -1);\n    result.cycle_position.assign(n,\
-    \ -1);\n    result.parent.assign(n, -1);\n    result.parent_edge.assign(n, -1);\n\
-    \    result.depth.assign(n, 0);\n    result.dist_to_cycle.assign(n, T(0));\n \
-    \   result.children.assign(n, {});\n    if (n == 0) return result;\n\n    std::vector<int>\
-    \ degree(n, 0);\n    for (int v = 0; v < n; v++) {\n        for (const auto& edge\
-    \ : graph[v]) {\n            if (edge.alive) degree[v]++;\n        }\n    }\n\n\
-    \    std::queue<int> queue;\n    std::vector<bool> removed(n, false);\n    for\
-    \ (int v = 0; v < n; v++) {\n        if (degree[v] <= 1) queue.push(v);\n    }\n\
-    \    while (!queue.empty()) {\n        int v = queue.front();\n        queue.pop();\n\
-    \        if (removed[v] || degree[v] > 1) continue;\n        removed[v] = true;\n\
-    \        for (const auto& edge : graph[v]) {\n            if (!edge.alive || removed[edge.to])\
-    \ continue;\n            degree[edge.to]--;\n            if (degree[edge.to] ==\
-    \ 1) queue.push(edge.to);\n        }\n    }\n\n    for (int v = 0; v < n; v++)\
-    \ {\n        result.on_cycle[v] = !removed[v];\n    }\n    for (int v = 0; v <\
-    \ n; v++) {\n        if (!result.on_cycle[v]) continue;\n        int cycle_degree\
-    \ = 0;\n        for (const auto& edge : graph[v]) {\n            if (edge.alive\
-    \ && result.on_cycle[edge.to]) cycle_degree++;\n        }\n        if (cycle_degree\
-    \ != 2) return std::nullopt;\n    }\n\n    std::vector<bool> cycle_visited(n,\
-    \ false);\n    for (int start = 0; start < n; start++) {\n        if (!result.on_cycle[start]\
-    \ || cycle_visited[start]) continue;\n        int component_id = int(result.cycles.size());\n\
-    \        std::vector<int> vertices;\n        std::vector<int> edge_ids;\n    \
-    \    std::vector<T> edge_costs;\n\n        int current = start;\n        int previous_edge\
-    \ = -1;\n        while (true) {\n            if (cycle_visited[current]) return\
-    \ std::nullopt;\n            cycle_visited[current] = true;\n            vertices.push_back(current);\n\
+    \ terminals\n) {\n    if (terminals.empty()) return MinimumSteinerTreeResult<int>{0,\
+    \ {}, {}};\n    auto data = minimum_steiner_tree_unweighted_dp(g, std::move(terminals));\n\
+    \    if (!data.cost) return std::nullopt;\n    std::vector<int> vertex_cost(g.size(),\
+    \ 0);\n    return internal::restore_minimum_steiner_tree(\n        g,\n      \
+    \  data,\n        vertex_cost,\n        [](const Edge<T>&) { return 1; }\n   \
+    \ );\n}\n\ntemplate <class T>\nstd::optional<int> minimum_steiner_tree_unweighted(\n\
+    \    const Graph<T>& g,\n    std::vector<int> terminals\n) {\n    if (terminals.empty())\
+    \ return 0;\n    return minimum_steiner_tree_unweighted_dp(g, std::move(terminals)).cost;\n\
+    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/namori.hpp\"\
+    \n\n\n\n#line 9 \"graph/namori.hpp\"\n\n#line 11 \"graph/namori.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace graph {\n\ntemplate <class T>\nstruct NamoriDecomposition\
+    \ {\n    int component_count;\n    std::vector<std::vector<int>> cycles;\n   \
+    \ std::vector<std::vector<int>> cycle_edge_ids;\n    std::vector<std::vector<T>>\
+    \ cycle_edge_costs;\n\n    std::vector<bool> on_cycle;\n    std::vector<int> component;\n\
+    \    std::vector<int> cycle_root;\n    std::vector<int> cycle_position;\n    std::vector<int>\
+    \ parent;\n    std::vector<int> parent_edge;\n    std::vector<int> depth;\n  \
+    \  std::vector<T> dist_to_cycle;\n    std::vector<std::vector<int>> children;\n\
+    \n    bool same_component(int u, int v) const {\n        assert(0 <= u && u <\
+    \ int(component.size()));\n        assert(0 <= v && v < int(component.size()));\n\
+    \        return component[u] == component[v];\n    }\n\n    bool same_tree(int\
+    \ u, int v) const {\n        assert(0 <= u && u < int(cycle_root.size()));\n \
+    \       assert(0 <= v && v < int(cycle_root.size()));\n        return cycle_root[u]\
+    \ == cycle_root[v];\n    }\n};\n\ntemplate <class T>\nstd::optional<NamoriDecomposition<T>>\
+    \ namori_decomposition(const Graph<T>& graph) {\n    int n = graph.size();\n \
+    \   NamoriDecomposition<T> result;\n    result.component_count = 0;\n    result.on_cycle.assign(n,\
+    \ false);\n    result.component.assign(n, -1);\n    result.cycle_root.assign(n,\
+    \ -1);\n    result.cycle_position.assign(n, -1);\n    result.parent.assign(n,\
+    \ -1);\n    result.parent_edge.assign(n, -1);\n    result.depth.assign(n, 0);\n\
+    \    result.dist_to_cycle.assign(n, T(0));\n    result.children.assign(n, {});\n\
+    \    if (n == 0) return result;\n\n    std::vector<int> degree(n, 0);\n    for\
+    \ (int v = 0; v < n; v++) {\n        for (const auto& edge : graph[v]) {\n   \
+    \         if (edge.alive) degree[v]++;\n        }\n    }\n\n    std::queue<int>\
+    \ queue;\n    std::vector<bool> removed(n, false);\n    for (int v = 0; v < n;\
+    \ v++) {\n        if (degree[v] <= 1) queue.push(v);\n    }\n    while (!queue.empty())\
+    \ {\n        int v = queue.front();\n        queue.pop();\n        if (removed[v]\
+    \ || degree[v] > 1) continue;\n        removed[v] = true;\n        for (const\
+    \ auto& edge : graph[v]) {\n            if (!edge.alive || removed[edge.to]) continue;\n\
+    \            degree[edge.to]--;\n            if (degree[edge.to] == 1) queue.push(edge.to);\n\
+    \        }\n    }\n\n    for (int v = 0; v < n; v++) {\n        result.on_cycle[v]\
+    \ = !removed[v];\n    }\n    for (int v = 0; v < n; v++) {\n        if (!result.on_cycle[v])\
+    \ continue;\n        int cycle_degree = 0;\n        for (const auto& edge : graph[v])\
+    \ {\n            if (edge.alive && result.on_cycle[edge.to]) cycle_degree++;\n\
+    \        }\n        if (cycle_degree != 2) return std::nullopt;\n    }\n\n   \
+    \ std::vector<bool> cycle_visited(n, false);\n    for (int start = 0; start <\
+    \ n; start++) {\n        if (!result.on_cycle[start] || cycle_visited[start])\
+    \ continue;\n        int component_id = int(result.cycles.size());\n        std::vector<int>\
+    \ vertices;\n        std::vector<int> edge_ids;\n        std::vector<T> edge_costs;\n\
+    \n        int current = start;\n        int previous_edge = -1;\n        while\
+    \ (true) {\n            if (cycle_visited[current]) return std::nullopt;\n   \
+    \         cycle_visited[current] = true;\n            vertices.push_back(current);\n\
     \n            int next_vertex = -1;\n            int next_edge = -1;\n       \
     \     T next_cost = T(0);\n            for (const auto& edge : graph[current])\
     \ {\n                if (!edge.alive || !result.on_cycle[edge.to] || edge.id ==\
@@ -8473,7 +8885,7 @@ data:
     \   assert(first_component != second_component);\n        result.bridge_forest_edges.push_back(\n\
     \            TwoEdgeConnectedBridge{first_component, second_component, edge_id});\n\
     \    }\n    return result;\n}\n\n}  // namespace graph\n}  // namespace m1une\n\
-    \n\n#line 32 \"graph/undirected.hpp\"\n\n\n#line 16 \"graph/all.hpp\"\n\n\n#line\
+    \n\n#line 33 \"graph/undirected.hpp\"\n\n\n#line 16 \"graph/all.hpp\"\n\n\n#line\
     \ 10 \"verify/graph/range_edge_graph.test.cpp\"\n\nusing RangeEdgeGraph = m1une::graph::RangeEdgeGraph<long\
     \ long>;\n\nvoid test_basic() {\n    RangeEdgeGraph range_graph(6);\n    assert(range_graph.size()\
     \ == 6);\n    for (int i = 0; i < 6; i++) assert(range_graph.point_vertex(i) ==\
@@ -8616,8 +9028,12 @@ data:
   - math/fps/convolution.hpp
   - math/combinatorics.hpp
   - graph/directed.hpp
-  - graph/cycle_detection.hpp
+  - graph/counting_eulerian_circuits.hpp
+  - graph/matrix_tree_theorem.hpp
+  - math/matrix/linear_algebra.hpp
+  - math/matrix/matrix.hpp
   - graph/graph.hpp
+  - graph/cycle_detection.hpp
   - graph/dag.hpp
   - graph/dag_longest_path.hpp
   - graph/topological_sort.hpp
@@ -8633,9 +9049,6 @@ data:
   - graph/eulerian_trail.hpp
   - graph/functional_graph.hpp
   - graph/incremental_scc.hpp
-  - graph/matrix_tree_theorem.hpp
-  - math/matrix/linear_algebra.hpp
-  - math/matrix/matrix.hpp
   - graph/scc.hpp
   - graph/shortest_path.hpp
   - graph/bellman_ford.hpp
@@ -8673,20 +9086,24 @@ data:
   - graph/tree/dsu_on_tree.hpp
   - graph/tree/euler_tour.hpp
   - graph/tree/heavy_light_decomposition.hpp
+  - graph/tree/lca.hpp
+  - ds/range_query/linear_rmq.hpp
+  - graph/tree/minimum_inversion_order.hpp
   - graph/tree/mo_on_tree.hpp
   - algo/offline/mo.hpp
+  - graph/tree/path_product.hpp
+  - ds/segtree/segtree.hpp
+  - math/bit_ceil.hpp
+  - monoid/concept.hpp
+  - monoid/bidirectional.hpp
+  - monoid/concept.hpp
+  - graph/tree/path_sum.hpp
+  - ds/range_query/fenwick_tree.hpp
+  - ds/detail/fenwick_value.hpp
   - graph/tree/range_contour_query.hpp
   - graph/tree/rooted_tree.hpp
   - graph/tree/rerooting_dp.hpp
   - graph/tree/rerooting_static_top_tree.hpp
-  - graph/tree/linear_lca.hpp
-  - ds/range_query/linear_rmq.hpp
-  - graph/tree/detail/euler_lca.hpp
-  - graph/graph.hpp
-  - graph/tree/detail/path_sum.hpp
-  - graph/tree/sparse_table_lca.hpp
-  - ds/range_query/sparse_table.hpp
-  - monoid/concept.hpp
   - graph/tree/static_top_tree.hpp
   - graph/tree/tree.hpp
   - graph/tree/tree_hash.hpp
@@ -8705,6 +9122,9 @@ data:
   - graph/enumerate_triangles.hpp
   - graph/general_matching.hpp
   - graph/general_weighted_matching.hpp
+  - graph/incremental_minimum_spanning_forest.hpp
+  - ds/dynamic_tree/path_link_cut_tree.hpp
+  - monoid/concept.hpp
   - graph/kruskal.hpp
   - graph/lowlink.hpp
   - graph/maximum_clique.hpp
@@ -8716,7 +9136,7 @@ data:
   isVerificationFile: true
   path: verify/graph/range_edge_graph.test.cpp
   requiredBy: []
-  timestamp: '2026-12-22 22:26:03+09:00'
+  timestamp: '2026-12-23 15:15:07+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/range_edge_graph.test.cpp

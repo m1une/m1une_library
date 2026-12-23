@@ -894,37 +894,40 @@ data:
     \ old_maximum + 1; i <= maximum; i++) {\n            _factorial[i] = _factorial[i\
     \ - 1] * Mint(i);\n        }\n        _inverse_factorial[maximum] = _factorial[maximum].inv();\n\
     \        for (int i = maximum; i > old_maximum; i--) {\n            _inverse_factorial[i\
-    \ - 1] = _inverse_factorial[i] * Mint(i);\n        }\n    }\n\n    Mint factorial(int\
-    \ n) const {\n        assert(0 <= n && n <= maximum());\n        return _factorial[n];\n\
-    \    }\n\n    Mint inverse_factorial(int n) const {\n        assert(0 <= n &&\
-    \ n <= maximum());\n        return _inverse_factorial[n];\n    }\n\n    Mint inverse(int\
-    \ n) const {\n        assert(1 <= n && n <= maximum());\n        return _factorial[n\
-    \ - 1] * _inverse_factorial[n];\n    }\n\n    Mint binom(int n, int k) const {\n\
+    \ - 1] = _inverse_factorial[i] * Mint(i);\n        }\n    }\n\n    const std::vector<Mint>&\
+    \ factorials() const {\n        return _factorial;\n    }\n\n    const std::vector<Mint>&\
+    \ inverse_factorials() const {\n        return _inverse_factorial;\n    }\n\n\
+    \    Mint factorial(int n) const {\n        assert(0 <= n && n <= maximum());\n\
+    \        return _factorial[n];\n    }\n\n    Mint inverse_factorial(int n) const\
+    \ {\n        assert(0 <= n && n <= maximum());\n        return _inverse_factorial[n];\n\
+    \    }\n\n    Mint inverse(int n) const {\n        assert(1 <= n && n <= maximum());\n\
+    \        return _factorial[n - 1] * _inverse_factorial[n];\n    }\n\n    Mint\
+    \ binom(int n, int k) const {\n        if (k < 0 || k > n) return Mint(0);\n \
+    \       assert(n <= maximum());\n        return _factorial[n] * _inverse_factorial[k]\
+    \ * _inverse_factorial[n - k];\n    }\n\n    Mint perm(int n, int k) const {\n\
     \        if (k < 0 || k > n) return Mint(0);\n        assert(n <= maximum());\n\
-    \        return _factorial[n] * _inverse_factorial[k] * _inverse_factorial[n -\
-    \ k];\n    }\n\n    Mint perm(int n, int k) const {\n        if (k < 0 || k >\
-    \ n) return Mint(0);\n        assert(n <= maximum());\n        return _factorial[n]\
-    \ * _inverse_factorial[n - k];\n    }\n\n    Mint multiset(int types, int count)\
-    \ const {\n        if (types < 0 || count < 0) return Mint(0);\n        if (types\
-    \ == 0) return Mint(count == 0);\n        const long long total = static_cast<long\
-    \ long>(types) + count - 1;\n        assert(total <= maximum());\n        return\
-    \ binom(static_cast<int>(total), count);\n    }\n\n    Mint catalan(int n) const\
-    \ {\n        assert(n >= 0);\n        const long long doubled = 2LL * n;\n   \
-    \     assert(doubled <= maximum());\n        return binom(int(doubled), n) - binom(int(doubled),\
-    \ n + 1);\n    }\n};\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line\
-    \ 13 \"graph/counting.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\nnamespace\
-    \ graph_counting_detail {\n\ntemplate <class Mint>\nusing Fps = fps::FormalPowerSeries<Mint>;\n\
-    \ntemplate <class Mint>\nvoid assert_maximum(int maximum) {\n    assert(maximum\
-    \ >= 0);\n    assert(static_cast<uint64_t>(maximum) < Mint::mod());\n}\n\ntemplate\
-    \ <class Mint>\nMint inverse_two() {\n    assert(Mint::mod() != 2);\n    return\
-    \ Mint(2).inv();\n}\n\ntemplate <class Mint>\nstd::vector<Mint> to_egf(\n    std::vector<Mint>\
-    \ values,\n    const math::Combinatorics<Mint>& combinations\n) {\n    for (int\
-    \ i = 0; i < int(values.size()); i++) {\n        values[i] *= combinations.inverse_factorial(i);\n\
-    \    }\n    return values;\n}\n\ntemplate <class Mint>\nstd::vector<Mint> from_egf(\n\
-    \    std::vector<Mint> coefficients,\n    const math::Combinatorics<Mint>& combinations\n\
-    ) {\n    for (int i = 0; i < int(coefficients.size()); i++) {\n        coefficients[i]\
-    \ *= combinations.factorial(i);\n    }\n    return coefficients;\n}\n\ntemplate\
-    \ <class Mint>\nstd::vector<Mint> two_to_binom2(int maximum) {\n    std::vector<Mint>\
+    \        return _factorial[n] * _inverse_factorial[n - k];\n    }\n\n    Mint\
+    \ multiset(int types, int count) const {\n        if (types < 0 || count < 0)\
+    \ return Mint(0);\n        if (types == 0) return Mint(count == 0);\n        const\
+    \ long long total = static_cast<long long>(types) + count - 1;\n        assert(total\
+    \ <= maximum());\n        return binom(static_cast<int>(total), count);\n    }\n\
+    \n    Mint catalan(int n) const {\n        assert(n >= 0);\n        const long\
+    \ long doubled = 2LL * n;\n        assert(doubled <= maximum());\n        return\
+    \ binom(int(doubled), n) - binom(int(doubled), n + 1);\n    }\n};\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 13 \"graph/counting.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace graph {\n\nnamespace graph_counting_detail {\n\ntemplate\
+    \ <class Mint>\nusing Fps = fps::FormalPowerSeries<Mint>;\n\ntemplate <class Mint>\n\
+    void assert_maximum(int maximum) {\n    assert(maximum >= 0);\n    assert(static_cast<uint64_t>(maximum)\
+    \ < Mint::mod());\n}\n\ntemplate <class Mint>\nMint inverse_two() {\n    assert(Mint::mod()\
+    \ != 2);\n    return Mint(2).inv();\n}\n\ntemplate <class Mint>\nstd::vector<Mint>\
+    \ to_egf(\n    std::vector<Mint> values,\n    const math::Combinatorics<Mint>&\
+    \ combinations\n) {\n    for (int i = 0; i < int(values.size()); i++) {\n    \
+    \    values[i] *= combinations.inverse_factorial(i);\n    }\n    return values;\n\
+    }\n\ntemplate <class Mint>\nstd::vector<Mint> from_egf(\n    std::vector<Mint>\
+    \ coefficients,\n    const math::Combinatorics<Mint>& combinations\n) {\n    for\
+    \ (int i = 0; i < int(coefficients.size()); i++) {\n        coefficients[i] *=\
+    \ combinations.factorial(i);\n    }\n    return coefficients;\n}\n\ntemplate <class\
+    \ Mint>\nstd::vector<Mint> two_to_binom2(int maximum) {\n    std::vector<Mint>\
     \ result(maximum + 1);\n    result[0] = 1;\n    Mint multiplier = 1;\n    for\
     \ (int n = 1; n <= maximum; n++) {\n        result[n] = result[n - 1] * multiplier;\n\
     \        multiplier += multiplier;\n    }\n    return result;\n}\n\ntemplate <class\
@@ -1174,7 +1177,7 @@ data:
   path: graph/counting.hpp
   requiredBy:
   - graph/all.hpp
-  timestamp: '2026-12-20 17:36:51+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp

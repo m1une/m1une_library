@@ -48,31 +48,33 @@ data:
     \ The query rectangle is [xl, xr) x [yl, yr).\n// All points that may be updated\
     \ must be registered before construction.\ntemplate <class Monoid, class X = int,\
     \ class Y = X>\nrequires m1une::monoid::IsMonoid<Monoid>\nstruct Segtree2D {\n\
-    \    using T = typename Monoid::value_type;\n    using point_type = std::pair<X,\
-    \ Y>;\n    using weighted_point_type = std::tuple<X, Y, T>;\n\nprivate:\n    int\
-    \ _n;\n    int _size;\n    int _point_count;\n    std::vector<X> _xs;\n    std::vector<std::vector<Y>>\
-    \ _ys;\n    std::vector<std::vector<T>> _d;\n\n    static std::vector<point_type>\
-    \ normalize_points(std::vector<point_type> points) {\n        std::sort(points.begin(),\
-    \ points.end());\n        points.erase(std::unique(points.begin(), points.end()),\
-    \ points.end());\n        return points;\n    }\n\n    int x_index(const X& x)\
-    \ const {\n        auto it = std::lower_bound(_xs.begin(), _xs.end(), x);\n  \
-    \      if (it == _xs.end() || *it != x) return -1;\n        return int(it - _xs.begin());\n\
-    \    }\n\n    int y_index(int k, const Y& y) const {\n        const auto& ys =\
-    \ _ys[k];\n        auto it = std::lower_bound(ys.begin(), ys.end(), y);\n    \
-    \    if (it == ys.end() || *it != y) return -1;\n        return int(it - ys.begin());\n\
-    \    }\n\n    T get_exact(int k, const Y& y) const {\n        int pos = y_index(k,\
-    \ y);\n        if (pos == -1) return Monoid::id();\n        int m = int(_ys[k].size());\n\
-    \        return _d[k][m + pos];\n    }\n\n    void set_exact(int k, const Y& y,\
-    \ T x) {\n        int pos = y_index(k, y);\n        assert(pos != -1);\n\n   \
-    \     int m = int(_ys[k].size());\n        int p = m + pos;\n\n        _d[k][p]\
-    \ = std::move(x);\n        while (1 < p) {\n            p >>= 1;\n           \
-    \ _d[k][p] = Monoid::op(_d[k][2 * p], _d[k][2 * p + 1]);\n        }\n    }\n\n\
-    \    T prod_y(int k, const Y& yl, const Y& yr) const {\n        assert(yl <= yr);\n\
-    \        if (yl == yr || _ys[k].empty()) return Monoid::id();\n\n        const\
-    \ auto& ys = _ys[k];\n        int l = int(std::lower_bound(ys.begin(), ys.end(),\
-    \ yl) - ys.begin());\n        int r = int(std::lower_bound(ys.begin(), ys.end(),\
-    \ yr) - ys.begin());\n\n        int m = int(ys.size());\n        l += m;\n   \
-    \     r += m;\n\n        T sml = Monoid::id();\n        T smr = Monoid::id();\n\
+    \    static_assert([] {\n        if constexpr (requires { Monoid::commutative;\
+    \ }) return bool(Monoid::commutative);\n        return true;\n    }(), \"Segtree2D\
+    \ requires a commutative monoid\");\n\n    using T = typename Monoid::value_type;\n\
+    \    using point_type = std::pair<X, Y>;\n    using weighted_point_type = std::tuple<X,\
+    \ Y, T>;\n\nprivate:\n    int _n;\n    int _size;\n    int _point_count;\n   \
+    \ std::vector<X> _xs;\n    std::vector<std::vector<Y>> _ys;\n    std::vector<std::vector<T>>\
+    \ _d;\n\n    static std::vector<point_type> normalize_points(std::vector<point_type>\
+    \ points) {\n        std::sort(points.begin(), points.end());\n        points.erase(std::unique(points.begin(),\
+    \ points.end()), points.end());\n        return points;\n    }\n\n    int x_index(const\
+    \ X& x) const {\n        auto it = std::lower_bound(_xs.begin(), _xs.end(), x);\n\
+    \        if (it == _xs.end() || *it != x) return -1;\n        return int(it -\
+    \ _xs.begin());\n    }\n\n    int y_index(int k, const Y& y) const {\n       \
+    \ const auto& ys = _ys[k];\n        auto it = std::lower_bound(ys.begin(), ys.end(),\
+    \ y);\n        if (it == ys.end() || *it != y) return -1;\n        return int(it\
+    \ - ys.begin());\n    }\n\n    T get_exact(int k, const Y& y) const {\n      \
+    \  int pos = y_index(k, y);\n        if (pos == -1) return Monoid::id();\n   \
+    \     int m = int(_ys[k].size());\n        return _d[k][m + pos];\n    }\n\n \
+    \   void set_exact(int k, const Y& y, T x) {\n        int pos = y_index(k, y);\n\
+    \        assert(pos != -1);\n\n        int m = int(_ys[k].size());\n        int\
+    \ p = m + pos;\n\n        _d[k][p] = std::move(x);\n        while (1 < p) {\n\
+    \            p >>= 1;\n            _d[k][p] = Monoid::op(_d[k][2 * p], _d[k][2\
+    \ * p + 1]);\n        }\n    }\n\n    T prod_y(int k, const Y& yl, const Y& yr)\
+    \ const {\n        assert(yl <= yr);\n        if (yl == yr || _ys[k].empty())\
+    \ return Monoid::id();\n\n        const auto& ys = _ys[k];\n        int l = int(std::lower_bound(ys.begin(),\
+    \ ys.end(), yl) - ys.begin());\n        int r = int(std::lower_bound(ys.begin(),\
+    \ ys.end(), yr) - ys.begin());\n\n        int m = int(ys.size());\n        l +=\
+    \ m;\n        r += m;\n\n        T sml = Monoid::id();\n        T smr = Monoid::id();\n\
     \n        while (l < r) {\n            if (l & 1) sml = Monoid::op(sml, _d[k][l++]);\n\
     \            if (r & 1) smr = Monoid::op(_d[k][--r], smr);\n            l >>=\
     \ 1;\n            r >>= 1;\n        }\n\n        return Monoid::op(sml, smr);\n\
@@ -137,31 +139,33 @@ data:
     //\n// The query rectangle is [xl, xr) x [yl, yr).\n// All points that may be\
     \ updated must be registered before construction.\ntemplate <class Monoid, class\
     \ X = int, class Y = X>\nrequires m1une::monoid::IsMonoid<Monoid>\nstruct Segtree2D\
-    \ {\n    using T = typename Monoid::value_type;\n    using point_type = std::pair<X,\
-    \ Y>;\n    using weighted_point_type = std::tuple<X, Y, T>;\n\nprivate:\n    int\
-    \ _n;\n    int _size;\n    int _point_count;\n    std::vector<X> _xs;\n    std::vector<std::vector<Y>>\
-    \ _ys;\n    std::vector<std::vector<T>> _d;\n\n    static std::vector<point_type>\
-    \ normalize_points(std::vector<point_type> points) {\n        std::sort(points.begin(),\
-    \ points.end());\n        points.erase(std::unique(points.begin(), points.end()),\
-    \ points.end());\n        return points;\n    }\n\n    int x_index(const X& x)\
-    \ const {\n        auto it = std::lower_bound(_xs.begin(), _xs.end(), x);\n  \
-    \      if (it == _xs.end() || *it != x) return -1;\n        return int(it - _xs.begin());\n\
-    \    }\n\n    int y_index(int k, const Y& y) const {\n        const auto& ys =\
-    \ _ys[k];\n        auto it = std::lower_bound(ys.begin(), ys.end(), y);\n    \
-    \    if (it == ys.end() || *it != y) return -1;\n        return int(it - ys.begin());\n\
-    \    }\n\n    T get_exact(int k, const Y& y) const {\n        int pos = y_index(k,\
-    \ y);\n        if (pos == -1) return Monoid::id();\n        int m = int(_ys[k].size());\n\
-    \        return _d[k][m + pos];\n    }\n\n    void set_exact(int k, const Y& y,\
-    \ T x) {\n        int pos = y_index(k, y);\n        assert(pos != -1);\n\n   \
-    \     int m = int(_ys[k].size());\n        int p = m + pos;\n\n        _d[k][p]\
-    \ = std::move(x);\n        while (1 < p) {\n            p >>= 1;\n           \
-    \ _d[k][p] = Monoid::op(_d[k][2 * p], _d[k][2 * p + 1]);\n        }\n    }\n\n\
-    \    T prod_y(int k, const Y& yl, const Y& yr) const {\n        assert(yl <= yr);\n\
-    \        if (yl == yr || _ys[k].empty()) return Monoid::id();\n\n        const\
-    \ auto& ys = _ys[k];\n        int l = int(std::lower_bound(ys.begin(), ys.end(),\
-    \ yl) - ys.begin());\n        int r = int(std::lower_bound(ys.begin(), ys.end(),\
-    \ yr) - ys.begin());\n\n        int m = int(ys.size());\n        l += m;\n   \
-    \     r += m;\n\n        T sml = Monoid::id();\n        T smr = Monoid::id();\n\
+    \ {\n    static_assert([] {\n        if constexpr (requires { Monoid::commutative;\
+    \ }) return bool(Monoid::commutative);\n        return true;\n    }(), \"Segtree2D\
+    \ requires a commutative monoid\");\n\n    using T = typename Monoid::value_type;\n\
+    \    using point_type = std::pair<X, Y>;\n    using weighted_point_type = std::tuple<X,\
+    \ Y, T>;\n\nprivate:\n    int _n;\n    int _size;\n    int _point_count;\n   \
+    \ std::vector<X> _xs;\n    std::vector<std::vector<Y>> _ys;\n    std::vector<std::vector<T>>\
+    \ _d;\n\n    static std::vector<point_type> normalize_points(std::vector<point_type>\
+    \ points) {\n        std::sort(points.begin(), points.end());\n        points.erase(std::unique(points.begin(),\
+    \ points.end()), points.end());\n        return points;\n    }\n\n    int x_index(const\
+    \ X& x) const {\n        auto it = std::lower_bound(_xs.begin(), _xs.end(), x);\n\
+    \        if (it == _xs.end() || *it != x) return -1;\n        return int(it -\
+    \ _xs.begin());\n    }\n\n    int y_index(int k, const Y& y) const {\n       \
+    \ const auto& ys = _ys[k];\n        auto it = std::lower_bound(ys.begin(), ys.end(),\
+    \ y);\n        if (it == ys.end() || *it != y) return -1;\n        return int(it\
+    \ - ys.begin());\n    }\n\n    T get_exact(int k, const Y& y) const {\n      \
+    \  int pos = y_index(k, y);\n        if (pos == -1) return Monoid::id();\n   \
+    \     int m = int(_ys[k].size());\n        return _d[k][m + pos];\n    }\n\n \
+    \   void set_exact(int k, const Y& y, T x) {\n        int pos = y_index(k, y);\n\
+    \        assert(pos != -1);\n\n        int m = int(_ys[k].size());\n        int\
+    \ p = m + pos;\n\n        _d[k][p] = std::move(x);\n        while (1 < p) {\n\
+    \            p >>= 1;\n            _d[k][p] = Monoid::op(_d[k][2 * p], _d[k][2\
+    \ * p + 1]);\n        }\n    }\n\n    T prod_y(int k, const Y& yl, const Y& yr)\
+    \ const {\n        assert(yl <= yr);\n        if (yl == yr || _ys[k].empty())\
+    \ return Monoid::id();\n\n        const auto& ys = _ys[k];\n        int l = int(std::lower_bound(ys.begin(),\
+    \ ys.end(), yl) - ys.begin());\n        int r = int(std::lower_bound(ys.begin(),\
+    \ ys.end(), yr) - ys.begin());\n\n        int m = int(ys.size());\n        l +=\
+    \ m;\n        r += m;\n\n        T sml = Monoid::id();\n        T smr = Monoid::id();\n\
     \n        while (l < r) {\n            if (l & 1) sml = Monoid::op(sml, _d[k][l++]);\n\
     \            if (r & 1) smr = Monoid::op(_d[k][--r], smr);\n            l >>=\
     \ 1;\n            r >>= 1;\n        }\n\n        return Monoid::op(sml, smr);\n\
@@ -224,7 +228,7 @@ data:
   isVerificationFile: false
   path: ds/segtree/segtree_2d.hpp
   requiredBy: []
-  timestamp: '2026-12-19 02:03:40+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/segtree/segtree_2d.test.cpp
@@ -236,6 +240,10 @@ title: Segtree 2D
 ## Overview
 
 `m1une::ds::Segtree2D` is a static compressed two-dimensional segment tree.
+
+Rectangle aggregation requires a **commutative** monoid. Types declaring
+`commutative == false` are rejected at compile time. If the flag is absent,
+the caller must ensure that merging values in any order gives the same result.
 
 It supports:
 
@@ -258,7 +266,7 @@ template <class Monoid, class X = int, class Y = X>
 struct Segtree2D;
 ```
 
-* `Monoid`: the monoid used for aggregation.
+* `Monoid`: the commutative monoid used for aggregation.
 * `X`: the type of x-coordinates.
 * `Y`: the type of y-coordinates.
 
@@ -458,6 +466,3 @@ seg.set(x, y, current + delta);
 
 For rectangle updates and point queries, use
 [`DualSegtree2D`](https://m1une.github.io/m1une_library/ds/segtree/dual_segtree_2d.hpp).
-
-Although the template only requires a monoid, rectangle aggregation is usually intended for commutative monoids such as sum, min, max, and gcd.
-For non-commutative monoids, the result follows the internal traversal order and may not match a natural geometric interpretation.

@@ -29,23 +29,28 @@ data:
     \ includes a trailing null in its array extent. Keep embedded nulls\n// and all\
     \ characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view\
     \ symbols(const char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\\
-    0')};\n}\n\n// Match std::string and suffix_array for byte strings. Generic sequences\n\
-    // retain their element ordering, including vectors of signed characters.\ntemplate\
-    \ <class Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t\
-    \ i, std::size_t j) {\n    if constexpr (std::is_same_v<Sequence, std::string>\
-    \ ||\n                  std::is_same_v<Sequence, std::string_view>) {\n      \
-    \  return static_cast<unsigned char>(text[i]) < static_cast<unsigned char>(text[j]);\n\
-    \    } else {\n        return text[i] < text[j];\n    }\n}\n\n}  // namespace\
-    \ m1une::string::detail\n\n\n#line 12 \"string/map_trie.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace string {\n\n// A multiset trie whose outgoing edges are stored\
-    \ in ordered maps.\ntemplate <class Symbol, class Compare = std::less<Symbol>,\
-    \ bool ReuseNodes = true>\nstruct MapTrie {\n    using node_id = int;\n    static\
-    \ constexpr node_id null_node = -1;\n\n    struct Node {\n        std::map<Symbol,\
-    \ node_id, Compare> child;\n        int subtree_count = 0;\n        int terminal_count\
-    \ = 0;\n    };\n\n   private:\n    std::vector<Node> _nodes;\n    int _distinct_size;\n\
-    \    node_id _free_head = null_node;\n\n    node_id new_node() {\n        if constexpr\
-    \ (ReuseNodes) {\n            if (_free_head != null_node) {\n               \
-    \ const node_id id = _free_head;\n                _free_head = _nodes[id].terminal_count;\n\
+    0')};\n}\n\ntemplate <int FirstCharacter, class Symbol>\nconstexpr int symbol_code(const\
+    \ Symbol& symbol) {\n    if constexpr (FirstCharacter >= 0 && std::is_same_v<Symbol,\
+    \ char>) {\n        return static_cast<unsigned char>(symbol);\n    } else {\n\
+    \        return int(symbol);\n    }\n}\n\ntemplate <class Sequence>\ninline constexpr\
+    \ bool is_byte_string = std::is_same_v<Sequence, std::string> ||\n           \
+    \                            std::is_same_v<Sequence, std::string_view>;\n\n//\
+    \ Match std::string and suffix_array for byte strings. Generic sequences\n// retain\
+    \ their element ordering, including vectors of signed characters.\ntemplate <class\
+    \ Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t\
+    \ j) {\n    if constexpr (is_byte_string<Sequence>) {\n        return static_cast<unsigned\
+    \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
+    \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 12 \"string/map_trie.hpp\"\n\nnamespace m1une {\nnamespace string {\n\
+    \n// A multiset trie whose outgoing edges are stored in ordered maps.\ntemplate\
+    \ <class Symbol, class Compare = std::less<Symbol>, bool ReuseNodes = true>\n\
+    struct MapTrie {\n    using node_id = int;\n    static constexpr node_id null_node\
+    \ = -1;\n\n    struct Node {\n        std::map<Symbol, node_id, Compare> child;\n\
+    \        int subtree_count = 0;\n        int terminal_count = 0;\n    };\n\n \
+    \  private:\n    std::vector<Node> _nodes;\n    int _distinct_size;\n    node_id\
+    \ _free_head = null_node;\n\n    node_id new_node() {\n        if constexpr (ReuseNodes)\
+    \ {\n            if (_free_head != null_node) {\n                const node_id\
+    \ id = _free_head;\n                _free_head = _nodes[id].terminal_count;\n\
     \                _nodes[id].terminal_count = 0;\n                return id;\n\
     \            }\n        }\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
     \        _nodes.emplace_back();\n        return int(_nodes.size()) - 1;\n    }\n\
@@ -218,7 +223,7 @@ data:
   path: string/map_trie.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-12-22 22:26:03+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp

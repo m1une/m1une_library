@@ -21,22 +21,25 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/tree_algorithms.test.cpp
     title: verify/graph/tree/tree_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/tree_path_composite_sum.test.cpp
+    title: verify/graph/tree/tree_path_composite_sum.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     links: []
-  bundledCode: "#line 1 \"graph/tree/rerooting_dp.hpp\"\n\n\n\n#include <vector>\n\
-    \n#line 1 \"graph/graph.hpp\"\n\n\n\n#include <algorithm>\n#include <array>\n\
-    #include <cassert>\n#include <utility>\n#line 9 \"graph/graph.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace graph {\n\ntemplate <class T = int>\nstruct Edge {\n    using\
-    \ cost_type = T;\n\n    int from;\n    int to;\n    T cost;\n    int id;\n   \
-    \ bool alive;\n\n    Edge() : from(-1), to(-1), cost(T()), id(-1), alive(true)\
-    \ {}\n    Edge(int from_, int to_, T cost_ = T(1), int id_ = -1, bool alive_ =\
-    \ true)\n        : from(from_), to(to_), cost(cost_), id(id_), alive(alive_) {}\n\
-    \n    int other(int v) const {\n        assert(v == from || v == to);\n      \
-    \  return from ^ to ^ v;\n    }\n};\n\ntemplate <class T = int>\nstruct Graph\
-    \ {\n    using edge_type = Edge<T>;\n    using cost_type = T;\n\n   private:\n\
+  bundledCode: "#line 1 \"graph/tree/rerooting_dp.hpp\"\n\n\n\n#include <utility>\n\
+    #include <vector>\n\n#line 1 \"graph/graph.hpp\"\n\n\n\n#include <algorithm>\n\
+    #include <array>\n#include <cassert>\n#include <limits>\n#line 10 \"graph/graph.hpp\"\
+    \n\nnamespace m1une {\nnamespace graph {\n\ntemplate <class T = int>\nstruct Edge\
+    \ {\n    using cost_type = T;\n\n    int from;\n    int to;\n    T cost;\n   \
+    \ int id;\n    bool alive;\n\n    Edge() : from(-1), to(-1), cost(T()), id(-1),\
+    \ alive(true) {}\n    Edge(int from_, int to_, T cost_ = T(1), int id_ = -1, bool\
+    \ alive_ = true)\n        : from(from_), to(to_), cost(cost_), id(id_), alive(alive_)\
+    \ {}\n\n    int other(int v) const {\n        assert(v == from || v == to);\n\
+    \        return from ^ to ^ v;\n    }\n};\n\ntemplate <class T = int>\nstruct\
+    \ Graph {\n    using edge_type = Edge<T>;\n    using cost_type = T;\n\n   private:\n\
     \    struct EdgePositions {\n        std::array<std::pair<int, int>, 2> value{};\n\
     \        int size = 0;\n\n        void push_back(std::pair<int, int> position)\
     \ {\n            assert(size < 2);\n            value[size++] = position;\n  \
@@ -48,24 +51,26 @@ data:
     \   int edge_count() const {\n        return _edge_count;\n    }\n\n    int add_vertex()\
     \ {\n        _g.emplace_back();\n        return _n++;\n    }\n\n    int add_directed_edge(int\
     \ from, int to, T cost = T(1)) {\n        assert(0 <= from && from < _n);\n  \
-    \      assert(0 <= to && to < _n);\n        int id = _edge_count++;\n        int\
-    \ idx = int(_g[from].size());\n        _g[from].push_back(edge_type(from, to,\
-    \ cost, id));\n        _edge_positions.emplace_back();\n        _edge_positions.back().push_back({from,\
-    \ idx});\n        return id;\n    }\n\n    int add_edge(int u, int v, T cost =\
-    \ T(1)) {\n        assert(0 <= u && u < _n);\n        assert(0 <= v && v < _n);\n\
-    \        int id = _edge_count++;\n        int u_idx = int(_g[u].size());\n   \
-    \     _g[u].push_back(edge_type(u, v, cost, id));\n        int v_idx = int(_g[v].size());\n\
-    \        _g[v].push_back(edge_type(v, u, cost, id));\n        _edge_positions.emplace_back();\n\
-    \        _edge_positions.back().push_back({u, u_idx});\n        _edge_positions.back().push_back({v,\
-    \ v_idx});\n        return id;\n    }\n\n    // Rebuild the edge-id index after\
-    \ sorting, including both arcs of a loop.\n    template <class Compare>\n    void\
-    \ sort_adjacency(Compare comp) {\n        for (auto& arcs : _g) std::sort(arcs.begin(),\
-    \ arcs.end(), comp);\n        for (auto& positions : _edge_positions) positions.size\
-    \ = 0;\n        for (int v = 0; v < _n; ++v) {\n            for (int i = 0; i\
-    \ < int(_g[v].size()); ++i) {\n                _edge_positions[_g[v][i].id].push_back({v,\
-    \ i});\n            }\n        }\n    }\n\n    void set_edge_alive(int id, bool\
-    \ alive) {\n        assert(0 <= id && id < _edge_count);\n        for (int i =\
-    \ 0; i < _edge_positions[id].size; ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n\
+    \      assert(0 <= to && to < _n);\n        assert(_edge_count < std::numeric_limits<int>::max());\n\
+    \        int id = _edge_count++;\n        int idx = int(_g[from].size());\n  \
+    \      _g[from].push_back(edge_type(from, to, cost, id));\n        _edge_positions.emplace_back();\n\
+    \        _edge_positions.back().push_back({from, idx});\n        return id;\n\
+    \    }\n\n    int add_edge(int u, int v, T cost = T(1)) {\n        assert(0 <=\
+    \ u && u < _n);\n        assert(0 <= v && v < _n);\n        assert(_edge_count\
+    \ < std::numeric_limits<int>::max());\n        int id = _edge_count++;\n     \
+    \   int u_idx = int(_g[u].size());\n        _g[u].push_back(edge_type(u, v, cost,\
+    \ id));\n        int v_idx = int(_g[v].size());\n        _g[v].push_back(edge_type(v,\
+    \ u, cost, id));\n        _edge_positions.emplace_back();\n        _edge_positions.back().push_back({u,\
+    \ u_idx});\n        _edge_positions.back().push_back({v, v_idx});\n        return\
+    \ id;\n    }\n\n    // Rebuild the edge-id index after sorting, including both\
+    \ arcs of a loop.\n    template <class Compare>\n    void sort_adjacency(Compare\
+    \ comp) {\n        for (auto& arcs : _g) std::sort(arcs.begin(), arcs.end(), comp);\n\
+    \        for (auto& positions : _edge_positions) positions.size = 0;\n       \
+    \ for (int v = 0; v < _n; ++v) {\n            for (int i = 0; i < int(_g[v].size());\
+    \ ++i) {\n                _edge_positions[_g[v][i].id].push_back({v, i});\n  \
+    \          }\n        }\n    }\n\n    void set_edge_alive(int id, bool alive)\
+    \ {\n        assert(0 <= id && id < _edge_count);\n        for (int i = 0; i <\
+    \ _edge_positions[id].size; ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n\
     \            _g[v][idx].alive = alive;\n        }\n    }\n\n    void erase_edge(int\
     \ id) {\n        set_edge_alive(id, false);\n    }\n\n    void revive_edge(int\
     \ id) {\n        set_edge_alive(id, true);\n    }\n\n    bool is_edge_alive(int\
@@ -91,50 +96,22 @@ data:
     \         result._g[e.to].push_back(edge_type(e.to, e.from, e.cost, e.id, e.alive));\n\
     \                if (0 <= e.id && e.id < _edge_count) result._edge_positions[e.id].push_back({e.to,\
     \ idx});\n            }\n        }\n        return result;\n    }\n};\n\n}  //\
-    \ namespace graph\n}  // namespace m1une\n\n\n#line 7 \"graph/tree/rerooting_dp.hpp\"\
-    \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T, class DP, class\
-    \ Merge, class AddVertex, class AddEdge>\nstd::vector<DP> rerooting_dp(const m1une::graph::Graph<T>&\
-    \ g, DP id, Merge merge, AddVertex add_vertex,\n                             AddEdge\
-    \ add_edge) {\n    int n = g.size();\n    std::vector<int> parent(n, -2), parent_edge(n,\
-    \ -1), order;\n    order.reserve(n);\n    for (int root = 0; root < n; root++)\
-    \ {\n        if (parent[root] != -2) continue;\n        parent[root] = -1;\n \
-    \       std::vector<int> stack = {root};\n        while (!stack.empty()) {\n \
-    \           int v = stack.back();\n            stack.pop_back();\n           \
-    \ order.push_back(v);\n            for (const auto& e : g[v]) {\n            \
-    \    if (!e.alive) continue;\n                if (parent[e.to] != -2) continue;\n\
-    \                parent[e.to] = v;\n                parent_edge[e.to] = e.id;\n\
-    \                stack.push_back(e.to);\n            }\n        }\n    }\n\n \
-    \   std::vector<DP> down(n, id), outside(n, id), answer(n, id);\n    for (int\
-    \ i = n - 1; i >= 0; i--) {\n        int v = order[i];\n        DP acc = id;\n\
-    \        for (const auto& e : g[v]) {\n            if (!e.alive) continue;\n \
-    \           if (parent[e.to] != v) continue;\n            acc = merge(acc, add_edge(down[e.to],\
-    \ e));\n        }\n        down[v] = add_vertex(acc, v);\n    }\n\n    for (int\
-    \ v : order) {\n        int d = int(g[v].size());\n        std::vector<DP> contrib(d,\
-    \ id);\n        for (int i = 0; i < d; i++) {\n            const auto& e = g[v][i];\n\
-    \            if (!e.alive) continue;\n            if (parent[e.to] == v) {\n \
-    \               contrib[i] = add_edge(down[e.to], e);\n            } else if (parent[v]\
-    \ == e.to && parent_edge[v] == e.id) {\n                contrib[i] = add_edge(outside[v],\
-    \ e);\n            }\n        }\n\n        std::vector<DP> pref(d + 1, id), suff(d\
-    \ + 1, id);\n        for (int i = 0; i < d; i++) pref[i + 1] = merge(pref[i],\
-    \ contrib[i]);\n        for (int i = d - 1; i >= 0; i--) suff[i] = merge(contrib[i],\
-    \ suff[i + 1]);\n        answer[v] = add_vertex(pref[d], v);\n\n        for (int\
-    \ i = 0; i < d; i++) {\n            const auto& e = g[v][i];\n            if (!e.alive)\
-    \ continue;\n            if (parent[e.to] != v) continue;\n            outside[e.to]\
-    \ = add_vertex(merge(pref[i], suff[i + 1]), v);\n        }\n    }\n\n    return\
-    \ answer;\n}\n\n}  // namespace tree\n}  // namespace m1une\n\n\n"
-  code: "#ifndef M1UNE_TREE_REROOTING_DP_HPP\n#define M1UNE_TREE_REROOTING_DP_HPP\
-    \ 1\n\n#include <vector>\n\n#include \"../graph.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ tree {\n\ntemplate <class T, class DP, class Merge, class AddVertex, class AddEdge>\n\
-    std::vector<DP> rerooting_dp(const m1une::graph::Graph<T>& g, DP id, Merge merge,\
-    \ AddVertex add_vertex,\n                             AddEdge add_edge) {\n  \
-    \  int n = g.size();\n    std::vector<int> parent(n, -2), parent_edge(n, -1),\
-    \ order;\n    order.reserve(n);\n    for (int root = 0; root < n; root++) {\n\
-    \        if (parent[root] != -2) continue;\n        parent[root] = -1;\n     \
-    \   std::vector<int> stack = {root};\n        while (!stack.empty()) {\n     \
-    \       int v = stack.back();\n            stack.pop_back();\n            order.push_back(v);\n\
-    \            for (const auto& e : g[v]) {\n                if (!e.alive) continue;\n\
-    \                if (parent[e.to] != -2) continue;\n                parent[e.to]\
-    \ = v;\n                parent_edge[e.to] = e.id;\n                stack.push_back(e.to);\n\
+    \ namespace graph\n}  // namespace m1une\n\n\n#line 8 \"graph/tree/rerooting_dp.hpp\"\
+    \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class DP>\nstruct RerootingDpTable\
+    \ {\n    std::vector<DP> answer;\n    std::vector<DP> down;\n    std::vector<DP>\
+    \ outside;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
+    };\n\n// down[v] and outside[v] describe the two sides before crossing the parent\
+    \ edge.\ntemplate <class T, class DP, class Merge, class AddVertex, class AddEdge>\n\
+    RerootingDpTable<DP> rerooting_dp_table(\n    const m1une::graph::Graph<T>& g,\
+    \ DP id, Merge merge, AddVertex add_vertex, AddEdge add_edge\n) {\n    int n =\
+    \ g.size();\n    std::vector<int> parent(n, -2), parent_edge(n, -1), order;\n\
+    \    order.reserve(n);\n    for (int root = 0; root < n; root++) {\n        if\
+    \ (parent[root] != -2) continue;\n        parent[root] = -1;\n        std::vector<int>\
+    \ stack = {root};\n        while (!stack.empty()) {\n            int v = stack.back();\n\
+    \            stack.pop_back();\n            order.push_back(v);\n            for\
+    \ (const auto& e : g[v]) {\n                if (!e.alive) continue;\n        \
+    \        if (parent[e.to] != -2) continue;\n                parent[e.to] = v;\n\
+    \                parent_edge[e.to] = e.id;\n                stack.push_back(e.to);\n\
     \            }\n        }\n    }\n\n    std::vector<DP> down(n, id), outside(n,\
     \ id), answer(n, id);\n    for (int i = n - 1; i >= 0; i--) {\n        int v =\
     \ order[i];\n        DP acc = id;\n        for (const auto& e : g[v]) {\n    \
@@ -152,8 +129,56 @@ data:
     \     answer[v] = add_vertex(pref[d], v);\n\n        for (int i = 0; i < d; i++)\
     \ {\n            const auto& e = g[v][i];\n            if (!e.alive) continue;\n\
     \            if (parent[e.to] != v) continue;\n            outside[e.to] = add_vertex(merge(pref[i],\
-    \ suff[i + 1]), v);\n        }\n    }\n\n    return answer;\n}\n\n}  // namespace\
-    \ tree\n}  // namespace m1une\n\n#endif  // M1UNE_TREE_REROOTING_DP_HPP\n"
+    \ suff[i + 1]), v);\n        }\n    }\n\n    return {std::move(answer), std::move(down),\
+    \ std::move(outside),\n            std::move(parent), std::move(parent_edge)};\n\
+    }\n\ntemplate <class T, class DP, class Merge, class AddVertex, class AddEdge>\n\
+    std::vector<DP> rerooting_dp(const m1une::graph::Graph<T>& g, DP id, Merge merge,\
+    \ AddVertex add_vertex,\n                             AddEdge add_edge) {\n  \
+    \  return rerooting_dp_table<T, DP, Merge&, AddVertex&, AddEdge&>(\n        g,\
+    \ id, merge, add_vertex, add_edge).answer;\n}\n\n}  // namespace tree\n}  // namespace\
+    \ m1une\n\n\n"
+  code: "#ifndef M1UNE_TREE_REROOTING_DP_HPP\n#define M1UNE_TREE_REROOTING_DP_HPP\
+    \ 1\n\n#include <utility>\n#include <vector>\n\n#include \"../graph.hpp\"\n\n\
+    namespace m1une {\nnamespace tree {\n\ntemplate <class DP>\nstruct RerootingDpTable\
+    \ {\n    std::vector<DP> answer;\n    std::vector<DP> down;\n    std::vector<DP>\
+    \ outside;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
+    };\n\n// down[v] and outside[v] describe the two sides before crossing the parent\
+    \ edge.\ntemplate <class T, class DP, class Merge, class AddVertex, class AddEdge>\n\
+    RerootingDpTable<DP> rerooting_dp_table(\n    const m1une::graph::Graph<T>& g,\
+    \ DP id, Merge merge, AddVertex add_vertex, AddEdge add_edge\n) {\n    int n =\
+    \ g.size();\n    std::vector<int> parent(n, -2), parent_edge(n, -1), order;\n\
+    \    order.reserve(n);\n    for (int root = 0; root < n; root++) {\n        if\
+    \ (parent[root] != -2) continue;\n        parent[root] = -1;\n        std::vector<int>\
+    \ stack = {root};\n        while (!stack.empty()) {\n            int v = stack.back();\n\
+    \            stack.pop_back();\n            order.push_back(v);\n            for\
+    \ (const auto& e : g[v]) {\n                if (!e.alive) continue;\n        \
+    \        if (parent[e.to] != -2) continue;\n                parent[e.to] = v;\n\
+    \                parent_edge[e.to] = e.id;\n                stack.push_back(e.to);\n\
+    \            }\n        }\n    }\n\n    std::vector<DP> down(n, id), outside(n,\
+    \ id), answer(n, id);\n    for (int i = n - 1; i >= 0; i--) {\n        int v =\
+    \ order[i];\n        DP acc = id;\n        for (const auto& e : g[v]) {\n    \
+    \        if (!e.alive) continue;\n            if (parent[e.to] != v) continue;\n\
+    \            acc = merge(acc, add_edge(down[e.to], e));\n        }\n        down[v]\
+    \ = add_vertex(acc, v);\n    }\n\n    for (int v : order) {\n        int d = int(g[v].size());\n\
+    \        std::vector<DP> contrib(d, id);\n        for (int i = 0; i < d; i++)\
+    \ {\n            const auto& e = g[v][i];\n            if (!e.alive) continue;\n\
+    \            if (parent[e.to] == v) {\n                contrib[i] = add_edge(down[e.to],\
+    \ e);\n            } else if (parent[v] == e.to && parent_edge[v] == e.id) {\n\
+    \                contrib[i] = add_edge(outside[v], e);\n            }\n      \
+    \  }\n\n        std::vector<DP> pref(d + 1, id), suff(d + 1, id);\n        for\
+    \ (int i = 0; i < d; i++) pref[i + 1] = merge(pref[i], contrib[i]);\n        for\
+    \ (int i = d - 1; i >= 0; i--) suff[i] = merge(contrib[i], suff[i + 1]);\n   \
+    \     answer[v] = add_vertex(pref[d], v);\n\n        for (int i = 0; i < d; i++)\
+    \ {\n            const auto& e = g[v][i];\n            if (!e.alive) continue;\n\
+    \            if (parent[e.to] != v) continue;\n            outside[e.to] = add_vertex(merge(pref[i],\
+    \ suff[i + 1]), v);\n        }\n    }\n\n    return {std::move(answer), std::move(down),\
+    \ std::move(outside),\n            std::move(parent), std::move(parent_edge)};\n\
+    }\n\ntemplate <class T, class DP, class Merge, class AddVertex, class AddEdge>\n\
+    std::vector<DP> rerooting_dp(const m1une::graph::Graph<T>& g, DP id, Merge merge,\
+    \ AddVertex add_vertex,\n                             AddEdge add_edge) {\n  \
+    \  return rerooting_dp_table<T, DP, Merge&, AddVertex&, AddEdge&>(\n        g,\
+    \ id, merge, add_vertex, add_edge).answer;\n}\n\n}  // namespace tree\n}  // namespace\
+    \ m1une\n\n#endif  // M1UNE_TREE_REROOTING_DP_HPP\n"
   dependsOn:
   - graph/graph.hpp
   isVerificationFile: false
@@ -161,11 +186,12 @@ data:
   requiredBy:
   - graph/tree/all.hpp
   - graph/all.hpp
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/tree_path_composite_sum.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/rerooting_dp.hpp
 layout: document
@@ -247,6 +273,43 @@ Use this checklist:
 
 If the final answer for root `v` is "the DP of the whole tree rooted at `v`",
 then it is exactly `result[v]`.
+
+## Intermediate tables
+
+| Function | Description | Complexity |
+| --- | --- | --- |
+| `RerootingDpTable<DP> rerooting_dp_table(const m1une::graph::Graph<T>& g, DP id, Merge merge, AddVertex add_vertex, AddEdge add_edge)` | Returns the final answers and both sides of each parent edge. | $O(N+M)$ calls and space including inactive adjacency entries |
+
+The function accepts the same template parameters and callbacks as
+`rerooting_dp`. It returns the arrays already computed by the two passes.
+Each component is rooted at its smallest vertex. Each field is a vector of
+length `g.size()`.
+
+| Field | Meaning at vertex `v` |
+| --- | --- |
+| `answer` | The component rooted at `v`, as returned by `rerooting_dp`. |
+| `parent`, `parent_edge` | The parent vertex and edge ID, both `-1` at roots. |
+| `down` | The subtree rooted at `v`. |
+| `outside` | The complementary side rooted at the parent, or `id` at a root. |
+
+Both sides are measured before applying `add_edge` across the cut.
+
+<!-- verify-run -->
+```cpp
+#include "graph/tree/rerooting_dp.hpp"
+#include <cassert>
+
+int main() {
+    m1une::graph::Graph<> g(3);
+    g.add_edge(0, 1);
+    g.add_edge(1, 2);
+    auto table = m1une::tree::rerooting_dp_table(
+        g, 0, [](int a, int b) { return a + b; },
+        [](int x, int) { return x + 1; }, [](int x, const auto&) { return x; });
+    assert(table.down[1] == 2 && table.outside[1] == 1);
+    assert(table.answer[1] == 3);
+}
+```
 
 ## Complexity
 

@@ -44,22 +44,33 @@ data:
     \ {\n        basis_.fill(UInt(0));\n        rank_ = 0;\n    }\n\n    int merge(const\
     \ XorBasis& other) {\n        const int old_rank = rank_;\n        for (UInt value\
     \ : other.basis_) {\n            if (value != 0) insert(value);\n        }\n \
-    \       return rank_ - old_rank;\n    }\n\n    UInt min_xor(UInt value = 0) const\
-    \ {\n        for (int bit = bit_width - 1; bit >= 0; bit--) {\n            if\
-    \ ((value ^ basis_[bit]) < value) value ^= basis_[bit];\n        }\n        return\
-    \ value;\n    }\n\n    UInt max_xor(UInt value = 0) const {\n        for (int\
-    \ bit = bit_width - 1; bit >= 0; bit--) {\n            if (value < (value ^ basis_[bit]))\
-    \ value ^= basis_[bit];\n        }\n        return value;\n    }\n\n    UInt kth_smallest(UInt\
-    \ index) const {\n        if (rank_ < bit_width) assert(index < (UInt(1) << rank_));\n\
-    \        UInt result = 0;\n        int coefficient = 0;\n        for (int bit\
-    \ = 0; bit < bit_width; bit++) {\n            if (basis_[bit] == 0) continue;\n\
-    \            if (((index >> coefficient) & UInt(1)) != 0) result ^= basis_[bit];\n\
-    \            coefficient++;\n        }\n        return result;\n    }\n\n    std::vector<UInt>\
-    \ vectors() const {\n        std::vector<UInt> result;\n        result.reserve(rank_);\n\
-    \        for (UInt value : basis_) {\n            if (value != 0) result.push_back(value);\n\
-    \        }\n        return result;\n    }\n\nprivate:\n    std::array<UInt, bit_width>\
-    \ basis_{};\n    int rank_ = 0;\n};\n\n}  // namespace math\n}  // namespace m1une\n\
-    \n\n"
+    \       return rank_ - old_rank;\n    }\n\n    XorBasis intersection(const XorBasis&\
+    \ other) const {\n        auto rows = basis_;\n        // Each row is a sum of\
+    \ a vector from each space. Track the first part.\n        auto first = basis_;\n\
+    \        XorBasis result;\n        for (UInt value : other.basis_) {\n       \
+    \     if (value == 0) continue;\n            UInt part = 0;\n            for (int\
+    \ bit = bit_width - 1; bit >= 0; bit--) {\n                if (((value >> bit)\
+    \ & UInt(1)) == 0) continue;\n                if (rows[bit] == 0) {\n        \
+    \            rows[bit] = value;\n                    first[bit] = part;\n    \
+    \                break;\n                }\n                value ^= rows[bit];\n\
+    \                part ^= first[bit];\n            }\n            // A dependency\
+    \ means the two parts coincide.\n            if (value == 0) result.insert(part);\n\
+    \        }\n        return result;\n    }\n\n    UInt min_xor(UInt value = 0)\
+    \ const {\n        for (int bit = bit_width - 1; bit >= 0; bit--) {\n        \
+    \    if ((value ^ basis_[bit]) < value) value ^= basis_[bit];\n        }\n   \
+    \     return value;\n    }\n\n    UInt max_xor(UInt value = 0) const {\n     \
+    \   for (int bit = bit_width - 1; bit >= 0; bit--) {\n            if (value <\
+    \ (value ^ basis_[bit])) value ^= basis_[bit];\n        }\n        return value;\n\
+    \    }\n\n    UInt kth_smallest(UInt index) const {\n        if (rank_ < bit_width)\
+    \ assert(index < (UInt(1) << rank_));\n        UInt result = 0;\n        int coefficient\
+    \ = 0;\n        for (int bit = 0; bit < bit_width; bit++) {\n            if (basis_[bit]\
+    \ == 0) continue;\n            if (((index >> coefficient) & UInt(1)) != 0) result\
+    \ ^= basis_[bit];\n            coefficient++;\n        }\n        return result;\n\
+    \    }\n\n    std::vector<UInt> vectors() const {\n        std::vector<UInt> result;\n\
+    \        result.reserve(rank_);\n        for (UInt value : basis_) {\n       \
+    \     if (value != 0) result.push_back(value);\n        }\n        return result;\n\
+    \    }\n\nprivate:\n    std::array<UInt, bit_width> basis_{};\n    int rank_ =\
+    \ 0;\n};\n\n}  // namespace math\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_MATH_XOR_BASIS_HPP\n#define M1UNE_MATH_XOR_BASIS_HPP 1\n\n\
     #include <array>\n#include <cassert>\n#include <concepts>\n#include <initializer_list>\n\
     #include <iterator>\n#include <limits>\n#include <vector>\n\nnamespace m1une {\n\
@@ -88,28 +99,39 @@ data:
     \ {\n        basis_.fill(UInt(0));\n        rank_ = 0;\n    }\n\n    int merge(const\
     \ XorBasis& other) {\n        const int old_rank = rank_;\n        for (UInt value\
     \ : other.basis_) {\n            if (value != 0) insert(value);\n        }\n \
-    \       return rank_ - old_rank;\n    }\n\n    UInt min_xor(UInt value = 0) const\
-    \ {\n        for (int bit = bit_width - 1; bit >= 0; bit--) {\n            if\
-    \ ((value ^ basis_[bit]) < value) value ^= basis_[bit];\n        }\n        return\
-    \ value;\n    }\n\n    UInt max_xor(UInt value = 0) const {\n        for (int\
-    \ bit = bit_width - 1; bit >= 0; bit--) {\n            if (value < (value ^ basis_[bit]))\
-    \ value ^= basis_[bit];\n        }\n        return value;\n    }\n\n    UInt kth_smallest(UInt\
-    \ index) const {\n        if (rank_ < bit_width) assert(index < (UInt(1) << rank_));\n\
-    \        UInt result = 0;\n        int coefficient = 0;\n        for (int bit\
-    \ = 0; bit < bit_width; bit++) {\n            if (basis_[bit] == 0) continue;\n\
-    \            if (((index >> coefficient) & UInt(1)) != 0) result ^= basis_[bit];\n\
-    \            coefficient++;\n        }\n        return result;\n    }\n\n    std::vector<UInt>\
-    \ vectors() const {\n        std::vector<UInt> result;\n        result.reserve(rank_);\n\
-    \        for (UInt value : basis_) {\n            if (value != 0) result.push_back(value);\n\
-    \        }\n        return result;\n    }\n\nprivate:\n    std::array<UInt, bit_width>\
-    \ basis_{};\n    int rank_ = 0;\n};\n\n}  // namespace math\n}  // namespace m1une\n\
-    \n#endif  // M1UNE_MATH_XOR_BASIS_HPP\n"
+    \       return rank_ - old_rank;\n    }\n\n    XorBasis intersection(const XorBasis&\
+    \ other) const {\n        auto rows = basis_;\n        // Each row is a sum of\
+    \ a vector from each space. Track the first part.\n        auto first = basis_;\n\
+    \        XorBasis result;\n        for (UInt value : other.basis_) {\n       \
+    \     if (value == 0) continue;\n            UInt part = 0;\n            for (int\
+    \ bit = bit_width - 1; bit >= 0; bit--) {\n                if (((value >> bit)\
+    \ & UInt(1)) == 0) continue;\n                if (rows[bit] == 0) {\n        \
+    \            rows[bit] = value;\n                    first[bit] = part;\n    \
+    \                break;\n                }\n                value ^= rows[bit];\n\
+    \                part ^= first[bit];\n            }\n            // A dependency\
+    \ means the two parts coincide.\n            if (value == 0) result.insert(part);\n\
+    \        }\n        return result;\n    }\n\n    UInt min_xor(UInt value = 0)\
+    \ const {\n        for (int bit = bit_width - 1; bit >= 0; bit--) {\n        \
+    \    if ((value ^ basis_[bit]) < value) value ^= basis_[bit];\n        }\n   \
+    \     return value;\n    }\n\n    UInt max_xor(UInt value = 0) const {\n     \
+    \   for (int bit = bit_width - 1; bit >= 0; bit--) {\n            if (value <\
+    \ (value ^ basis_[bit])) value ^= basis_[bit];\n        }\n        return value;\n\
+    \    }\n\n    UInt kth_smallest(UInt index) const {\n        if (rank_ < bit_width)\
+    \ assert(index < (UInt(1) << rank_));\n        UInt result = 0;\n        int coefficient\
+    \ = 0;\n        for (int bit = 0; bit < bit_width; bit++) {\n            if (basis_[bit]\
+    \ == 0) continue;\n            if (((index >> coefficient) & UInt(1)) != 0) result\
+    \ ^= basis_[bit];\n            coefficient++;\n        }\n        return result;\n\
+    \    }\n\n    std::vector<UInt> vectors() const {\n        std::vector<UInt> result;\n\
+    \        result.reserve(rank_);\n        for (UInt value : basis_) {\n       \
+    \     if (value != 0) result.push_back(value);\n        }\n        return result;\n\
+    \    }\n\nprivate:\n    std::array<UInt, bit_width> basis_{};\n    int rank_ =\
+    \ 0;\n};\n\n}  // namespace math\n}  // namespace m1une\n\n#endif  // M1UNE_MATH_XOR_BASIS_HPP\n"
   dependsOn: []
   isVerificationFile: false
   path: math/xor_basis.hpp
   requiredBy:
   - math/all.hpp
-  timestamp: '2026-07-13 05:12:04+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/math_algorithms.test.cpp
@@ -154,6 +176,7 @@ $B = std::numeric_limits<UInt>::digits$.
 | `int rank() const` | Returns the number of independent vectors. | $O(1)$ |
 | `bool empty() const` | Tests whether the rank is zero. | $O(1)$ |
 | `void clear()` | Removes all vectors. | $O(B)$ |
+| `XorBasis intersection(const XorBasis& other) const` | Returns a basis for the intersection of the two spans. Both inputs are unchanged. | $O(B^2)$ time, $O(B)$ auxiliary space |
 | `int merge(const XorBasis& other)` | Inserts another basis and returns the rank increase. | $O(B^2)$ |
 | `UInt min_xor(UInt value = 0) const` | Minimizes `value ^ x` over representable `x`. | $O(B)$ |
 | `UInt max_xor(UInt value = 0) const` | Maximizes `value ^ x` over representable `x`. | $O(B)$ |
@@ -169,8 +192,14 @@ There are exactly $2^{\text{rank}}$ distinct representable values.
 in `UInt`. At full rank, every `UInt` value is representable, so every possible
 `UInt` index is valid.
 
+The intersection includes all values representable in both spaces, even
+when they appear in neither input. During elimination each row tracks the
+contribution from the first basis. Whenever the row reduces to zero this
+contribution also has a representation in the second basis.
+
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "math/xor_basis.hpp"
 
@@ -184,5 +213,9 @@ int main() {
     assert(!basis.contains(1));
     assert(basis.max_xor() == 6);
     assert(basis.kth_smallest(2) == 5);
+
+    m1une::math::XorBasis<unsigned> other{1, 7};
+    auto common = basis.intersection(other);
+    assert(common.rank() == 1 && common.contains(6));
 }
 ```

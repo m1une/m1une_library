@@ -62,30 +62,38 @@ data:
     \ bits =\n        internal::subset_sum_reachability_bits(weights, limit);\n\n\
     \    for (std::size_t i = bits.size(); i-- > 0;) {\n        if (bits[i] != Word(0))\
     \ {\n            return int(i * word_bits + std::bit_width(bits[i]) - 1);\n  \
-    \      }\n    }\n    return 0;\n}\n\ntemplate <typename Value = long long>\nstd::vector<Value>\
-    \ zero_one_knapsack_max_value(\n    const std::vector<int>& weights,\n    const\
-    \ std::vector<Value>& values,\n    int capacity,\n    [[maybe_unused]] Value neg_inf\
-    \ = std::numeric_limits<Value>::lowest() / Value(4)\n) {\n    assert(weights.size()\
+    \      }\n    }\n    return 0;\n}\n\nnamespace internal {\n\n// The ordinary APIs\
+    \ keep one row. The table APIs save each item prefix,\n// including repeated rows\
+    \ for items that cannot improve the answer.\ntemplate <bool KeepRows, class T,\
+    \ class Update>\nauto knapsack_rows(std::size_t count, std::vector<T> dp, Update\
+    \ update) {\n    if constexpr (KeepRows) {\n        std::vector<std::vector<T>>\
+    \ rows;\n        rows.reserve(count + 1);\n        for (std::size_t item = 0;\
+    \ item < count; ++item) {\n            rows.push_back(dp);\n            update(item,\
+    \ dp);\n        }\n        rows.push_back(std::move(dp));\n        return rows;\n\
+    \    } else {\n        for (std::size_t item = 0; item < count; ++item) update(item,\
+    \ dp);\n        return dp;\n    }\n}\n\ntemplate <bool KeepRows, typename Value>\n\
+    auto zero_one_knapsack_max_value_impl(\n    const std::vector<int>& weights,\n\
+    \    const std::vector<Value>& values,\n    int capacity\n) {\n    assert(weights.size()\
     \ == values.size());\n    assert(0 <= capacity);\n\n    // Every capacity admits\
-    \ the empty subset. No sentinel is needed.\n    std::vector<Value> dp(std::size_t(capacity)\
-    \ + 1, Value{});\n    for (std::size_t item = 0; item < weights.size(); ++item)\
-    \ {\n        const int weight = weights[item];\n        assert(0 <= weight);\n\
-    \        if (!(Value{} < values[item])) continue;\n        for (int current =\
-    \ capacity; weight <= current; --current) {\n            dp[current] = std::max(dp[current],\
-    \ Value(dp[current - weight] + values[item]));\n        }\n    }\n    return dp;\n\
-    }\n\ntemplate <typename Value = long long>\nstd::vector<Value> bounded_knapsack_max_value(\n\
+    \ the empty subset. No sentinel is needed.\n    std::vector<Value> initial(std::size_t(capacity)\
+    \ + 1, Value{});\n    auto update = [&](std::size_t item, std::vector<Value>&\
+    \ dp) {\n        const int weight = weights[item];\n        assert(0 <= weight);\n\
+    \        if (!(Value{} < values[item])) return;\n        for (int current = capacity;\
+    \ weight <= current; --current) {\n            dp[current] = std::max(dp[current],\
+    \ Value(dp[current - weight] + values[item]));\n        }\n    };\n    return\
+    \ knapsack_rows<KeepRows>(weights.size(), std::move(initial), update);\n}\n\n\
+    template <bool KeepRows, typename Value>\nauto bounded_knapsack_max_value_impl(\n\
     \    const std::vector<int>& weights,\n    const std::vector<Value>& values,\n\
-    \    const std::vector<int>& counts,\n    int capacity,\n    [[maybe_unused]]\
-    \ Value neg_inf = std::numeric_limits<Value>::lowest() / Value(4)\n) {\n    assert(weights.size()\
+    \    const std::vector<int>& counts,\n    int capacity\n) {\n    assert(weights.size()\
     \ == values.size());\n    assert(weights.size() == counts.size());\n    assert(0\
-    \ <= capacity);\n\n    std::vector<Value> dp(std::size_t(capacity) + 1, Value{});\n\
-    \    std::deque<std::pair<int, Value>> candidates;\n    for (std::size_t item\
-    \ = 0; item < weights.size(); ++item) {\n        const int weight = weights[item],\
-    \ count = counts[item];\n        const Value value = values[item];\n        assert(0\
+    \ <= capacity);\n\n    std::vector<Value> initial(std::size_t(capacity) + 1, Value{});\n\
+    \    std::deque<std::pair<int, Value>> candidates;\n    auto update = [&](std::size_t\
+    \ item, std::vector<Value>& dp) {\n        const int weight = weights[item], count\
+    \ = counts[item];\n        const Value value = values[item];\n        assert(0\
     \ <= weight && 0 <= count);\n        if (count == 0 || capacity < weight || !(Value{}\
-    \ < value)) continue;\n\n        if (weight == 0) {\n            const Value gain\
+    \ < value)) return;\n\n        if (weight == 0) {\n            const Value gain\
     \ = value * Value(count);\n            for (Value& current : dp) current += gain;\n\
-    \            continue;\n        }\n\n        for (int residue = 0; residue < weight;\
+    \            return;\n        }\n\n        for (int residue = 0; residue < weight;\
     \ ++residue) {\n            candidates.clear();\n            for (int current\
     \ = residue, k = 0;; current += weight, ++k) {\n                // Keep old dp\
     \ entries in decreasing order of dp[j] - j * value.\n                // Evaluate\
@@ -97,15 +105,15 @@ data:
     \ <= dp[current]) {\n                    candidates.pop_back();\n            \
     \    }\n                candidates.emplace_back(k, dp[current]);\n           \
     \     dp[current] = score(candidates.front());\n                if (capacity -\
-    \ current < weight) break;\n            }\n        }\n    }\n    return dp;\n\
-    }\n\ntemplate <typename Weight = long long>\nstd::vector<Weight> zero_one_knapsack_min_weight_for_value(\n\
-    \    const std::vector<Weight>& weights,\n    const std::vector<int>& values,\n\
-    \    int value_limit,\n    Weight inf = std::numeric_limits<Weight>::max() / Weight(4)\n\
-    ) {\n    assert(weights.size() == values.size());\n    assert(0 <= value_limit);\n\
-    \n    std::vector<Weight> dp(std::size_t(value_limit) + 1, inf);\n    // A valid\
-    \ cost can equal or exceed the caller's unreachable marker.\n    std::vector<char>\
-    \ reachable(dp.size());\n    reachable[0] = 1;\n    dp[0] = Weight{};\n    for\
-    \ (std::size_t item = 0; item < weights.size(); ++item) {\n        assert(Weight{}\
+    \ current < weight) break;\n            }\n        }\n    };\n    return knapsack_rows<KeepRows>(weights.size(),\
+    \ std::move(initial), update);\n}\n\ntemplate <bool KeepRows, typename Weight>\n\
+    auto zero_one_knapsack_min_weight_for_value_impl(\n    const std::vector<Weight>&\
+    \ weights,\n    const std::vector<int>& values,\n    int value_limit,\n    Weight\
+    \ inf\n) {\n    assert(weights.size() == values.size());\n    assert(0 <= value_limit);\n\
+    \n    std::vector<Weight> initial(std::size_t(value_limit) + 1, inf);\n    //\
+    \ A valid cost can equal or exceed the caller's unreachable marker.\n    std::vector<char>\
+    \ reachable(initial.size());\n    reachable[0] = 1;\n    initial[0] = Weight{};\n\
+    \    auto update = [&](std::size_t item, std::vector<Weight>& dp) {\n        assert(Weight{}\
     \ <= weights[item]);\n        assert(0 <= values[item]);\n        for (int value\
     \ = value_limit; values[item] <= value; --value) {\n            const int from\
     \ = value - values[item];\n            if (!reachable[from]) continue;\n     \
@@ -113,20 +121,53 @@ data:
     \ - dp[from] < weights[item]) continue;\n            }\n            const Weight\
     \ cost = dp[from] + weights[item];\n            if (!reachable[value] || cost\
     \ < dp[value]) {\n                dp[value] = cost;\n                reachable[value]\
-    \ = 1;\n            }\n        }\n    }\n    return dp;\n}\n\n}  // namespace\
-    \ algo\n}  // namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line\
-    \ 5 \"utilities/fast_io.hpp\"\n#include <array>\n#include <cerrno>\n#include <charconv>\n\
-    #line 9 \"utilities/fast_io.hpp\"\n#include <cstdio>\n#include <cstdlib>\n#include\
-    \ <cstdint>\n#include <cstring>\n#include <iterator>\n#include <string>\n#include\
-    \ <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line\
-    \ 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\n\
-    struct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience helpers\
-    \ in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\n\
-    // Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
-    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
-    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
-    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
-    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \ = 1;\n            }\n        }\n    };\n    return knapsack_rows<KeepRows>(weights.size(),\
+    \ std::move(initial), update);\n}\n\n}  // namespace internal\n\n// Row i uses\
+    \ only weights[0, i). Column s denotes the exact sum.\ninline std::vector<std::vector<char>>\
+    \ subset_sum_reachable_dp(\n    const std::vector<int>& weights,\n    int limit\n\
+    ) {\n    assert(0 <= limit);\n    std::vector<char> initial(std::size_t(limit)\
+    \ + 1);\n    initial[0] = 1;\n    return internal::knapsack_rows<true>(weights.size(),\
+    \ std::move(initial),\n        [&](std::size_t item, std::vector<char>& dp) {\n\
+    \            const int weight = weights[item];\n            assert(0 <= weight);\n\
+    \            for (int s = limit; s >= weight; --s) dp[s] |= dp[s - weight];\n\
+    \        });\n}\n\ntemplate <typename Value = long long>\nstd::vector<Value> zero_one_knapsack_max_value(\n\
+    \    const std::vector<int>& weights,\n    const std::vector<Value>& values,\n\
+    \    int capacity,\n    [[maybe_unused]] Value neg_inf = std::numeric_limits<Value>::lowest()\
+    \ / Value(4)\n) {\n    return internal::zero_one_knapsack_max_value_impl<false>(weights,\
+    \ values, capacity);\n}\n\ntemplate <typename Value = long long>\nstd::vector<std::vector<Value>>\
+    \ zero_one_knapsack_max_value_dp(\n    const std::vector<int>& weights,\n    const\
+    \ std::vector<Value>& values,\n    int capacity\n) {\n    return internal::zero_one_knapsack_max_value_impl<true>(weights,\
+    \ values, capacity);\n}\n\ntemplate <typename Value = long long>\nstd::vector<Value>\
+    \ bounded_knapsack_max_value(\n    const std::vector<int>& weights,\n    const\
+    \ std::vector<Value>& values,\n    const std::vector<int>& counts,\n    int capacity,\n\
+    \    [[maybe_unused]] Value neg_inf = std::numeric_limits<Value>::lowest() / Value(4)\n\
+    ) {\n    return internal::bounded_knapsack_max_value_impl<false>(weights, values,\
+    \ counts, capacity);\n}\n\ntemplate <typename Value = long long>\nstd::vector<std::vector<Value>>\
+    \ bounded_knapsack_max_value_dp(\n    const std::vector<int>& weights,\n    const\
+    \ std::vector<Value>& values,\n    const std::vector<int>& counts,\n    int capacity\n\
+    ) {\n    return internal::bounded_knapsack_max_value_impl<true>(weights, values,\
+    \ counts, capacity);\n}\n\ntemplate <typename Weight = long long>\nstd::vector<Weight>\
+    \ zero_one_knapsack_min_weight_for_value(\n    const std::vector<Weight>& weights,\n\
+    \    const std::vector<int>& values,\n    int value_limit,\n    Weight inf = std::numeric_limits<Weight>::max()\
+    \ / Weight(4)\n) {\n    return internal::zero_one_knapsack_min_weight_for_value_impl<false>(weights,\
+    \ values, value_limit, inf);\n}\n\ntemplate <typename Weight = long long>\nstd::vector<std::vector<Weight>>\
+    \ zero_one_knapsack_min_weight_for_value_dp(\n    const std::vector<Weight>& weights,\n\
+    \    const std::vector<int>& values,\n    int value_limit,\n    Weight inf = std::numeric_limits<Weight>::max()\
+    \ / Weight(4)\n) {\n    return internal::zero_one_knapsack_min_weight_for_value_impl<true>(weights,\
+    \ values, value_limit, inf);\n}\n\n}  // namespace algo\n}  // namespace m1une\n\
+    \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
+    \n#include <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
+    \n#include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
+    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
+    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
+    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
+    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
+    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
+    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
+    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
+    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
+    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -169,79 +210,50 @@ data:
     \            if (length <= 0) {\n                _length = 0;\n              \
     \  return false;\n            }\n            _length = int(length);\n        }\
     \ else {\n            _length = int(std::fread(_buffer, 1, buffer_size, _stream));\n\
-    \        }\n        return _length != 0;\n    }\n\n    template <class T>\n  \
-    \  bool read_integer_from_stream(T& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        int c = read_char_raw();\n\n        bool negative = false;\n\
-    \        if (c == '-') {\n            negative = true;\n            c = read_char_raw();\n\
-    \        }\n\n        if constexpr (internal::is_signed_v<T>) {\n            T\
-    \ result = 0;\n            while ('0' <= c && c <= '9') {\n                result\
-    \ = negative ? result * 10 - (c - '0')\n                                  : result\
-    \ * 10 + (c - '0');\n                c = read_char_raw();\n            }\n   \
-    \         value = result;\n        } else {\n            T result = 0;\n     \
-    \       while ('0' <= c && c <= '9') {\n                result = result * 10 +\
-    \ T(c - '0');\n                c = read_char_raw();\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        return true;\n\
-    \    }\n\n    bool prepare_number() {\n        if (_length - _position >= 64)\
-    \ return true;\n        const int remaining = _length - _position;\n        if\
-    \ (remaining > 0) std::memmove(_buffer, _buffer + _position, remaining);\n   \
-    \     const int added = int(std::fread(_buffer + remaining, 1, buffer_size - remaining,\
-    \ _stream));\n        _position = 0;\n        _length = remaining + added;\n \
-    \       if (_length < buffer_size) _buffer[_length] = '\\0';\n        return _length\
-    \ != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE* stream = stdin)\n\
-    \        : _stream(stream),\n          _position(0),\n          _length(0),\n\
-    \          _file_descriptor(::fileno(stream)),\n          _streaming([&] {\n \
-    \             struct stat status;\n              return _file_descriptor >= 0\n\
-    \                     && ::fstat(_file_descriptor, &status) == 0\n           \
-    \          && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
+    \        }\n        return _length != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE*\
+    \ stream = stdin)\n        : _stream(stream),\n          _position(0),\n     \
+    \     _length(0),\n          _file_descriptor(::fileno(stream)),\n          _streaming([&]\
+    \ {\n              struct stat status;\n              return _file_descriptor\
+    \ >= 0\n                     && ::fstat(_file_descriptor, &status) == 0\n    \
+    \                 && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
     \ FastInput&) = delete;\n    FastInput& operator=(const FastInput&) = delete;\n\
     \n    int read_char_raw() {\n        if (_position == _length && !refill()) return\
-    \ EOF;\n        return _buffer[_position++];\n    }\n\n    bool skip_spaces()\
-    \ {\n        int c = read_char_raw();\n        while (c != EOF && c <= ' ') c\
-    \ = read_char_raw();\n        if (c == EOF) return false;\n        --_position;\n\
-    \        return true;\n    }\n\n    bool read(char& value) {\n        if (!skip_spaces())\
-    \ return false;\n        value = char(read_char_raw());\n        return true;\n\
-    \    }\n\n    bool read(std::string& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        value.clear();\n        while (true) {\n            const int\
-    \ begin = _position;\n            while (_position < _length &&\n            \
-    \       static_cast<unsigned char>(_buffer[_position]) > ' ') {\n            \
-    \    ++_position;\n            }\n            value.append(_buffer + begin, _position\
-    \ - begin);\n            if (_position < _length) {\n                ++_position;\n\
-    \                return true;\n            }\n            if (!refill()) return\
-    \ true;\n        }\n    }\n\n    bool read(bool& value) {\n        int x;\n  \
-    \      if (!read(x)) return false;\n        value = x != 0;\n        return true;\n\
-    \    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::is_integral_v<T>\n\
-    \            && !std::is_same_v<std::remove_cv_t<T>, bool>\n            && !std::is_same_v<std::remove_cv_t<T>,\
-    \ char>,\n        bool\n    >\n    read(T& value) {\n        if (_streaming) return\
-    \ read_integer_from_stream(value);\n        if (!prepare_number()) return false;\n\
-    \        int c = static_cast<unsigned char>(_buffer[_position++]);\n        while\
-    \ (c <= ' ') c = static_cast<unsigned char>(_buffer[_position++]);\n\n       \
-    \ bool negative = false;\n        if (c == '-') {\n            negative = true;\n\
-    \            c = static_cast<unsigned char>(_buffer[_position++]);\n        }\n\
-    \n        if constexpr (internal::is_signed_v<T>) {\n            T result = 0;\n\
-    \            while ('0' <= c && c <= '9') {\n                const int first =\
-    \ c - '0';\n                const int second = static_cast<unsigned char>(_buffer[_position])\
-    \ - '0';\n                if (0 <= second && second <= 9) {\n                \
-    \    result = negative ? result * 100 - (first * 10 + second)\n              \
-    \                        : result * 100 + (first * 10 + second);\n           \
-    \         ++_position;\n                } else {\n                    result =\
-    \ negative ? result * 10 - first : result * 10 + first;\n                }\n \
-    \               c = static_cast<unsigned char>(_buffer[_position++]);\n      \
-    \      }\n            value = result;\n        } else {\n            T result\
-    \ = 0;\n            while ('0' <= c && c <= '9') {\n                const unsigned\
-    \ first = unsigned(c - '0');\n                const int second = static_cast<unsigned\
-    \ char>(_buffer[_position]) - '0';\n                if (0 <= second && second\
-    \ <= 9) {\n                    result = result * 100 + T(first * 10 + unsigned(second));\n\
-    \                    ++_position;\n                } else {\n                \
-    \    result = result * 10 + T(first);\n                }\n                c =\
-    \ static_cast<unsigned char>(_buffer[_position++]);\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        if (_position\
-    \ > _length) _position = _length;\n        return true;\n    }\n\n    template\
-    \ <class T>\n    std::enable_if_t<std::is_floating_point_v<T>, bool>\n    read(T&\
-    \ value) {\n        if (!skip_spaces()) return false;\n        int c = read_char_raw();\n\
-    \        bool negative = false;\n        if (c == '-' || c == '+') {\n       \
-    \     negative = c == '-';\n            c = read_char_raw();\n        }\n\n  \
-    \      long double result = 0;\n        while ('0' <= c && c <= '9') {\n     \
-    \       result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
+    \ EOF;\n        return static_cast<unsigned char>(_buffer[_position++]);\n   \
+    \ }\n\n    bool skip_spaces() {\n        int c = read_char_raw();\n        while\
+    \ (c != EOF && c <= ' ') c = read_char_raw();\n        if (c == EOF) return false;\n\
+    \        --_position;\n        return true;\n    }\n\n    bool read(char& value)\
+    \ {\n        if (!skip_spaces()) return false;\n        value = char(read_char_raw());\n\
+    \        return true;\n    }\n\n    bool read(std::string& value) {\n        if\
+    \ (!skip_spaces()) return false;\n        value.clear();\n        while (true)\
+    \ {\n            const int begin = _position;\n            while (_position <\
+    \ _length &&\n                   static_cast<unsigned char>(_buffer[_position])\
+    \ > ' ') {\n                ++_position;\n            }\n            value.append(_buffer\
+    \ + begin, _position - begin);\n            if (_position < _length) {\n     \
+    \           ++_position;\n                return true;\n            }\n      \
+    \      if (!refill()) return true;\n        }\n    }\n\n    bool read(bool& value)\
+    \ {\n        int x;\n        if (!read(x)) return false;\n        value = x !=\
+    \ 0;\n        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n\
+    \        internal::is_integral_v<T>\n            && !std::is_same_v<std::remove_cv_t<T>,\
+    \ bool>\n            && !std::is_same_v<std::remove_cv_t<T>, char>,\n        bool\n\
+    \    >\n    read(T& value) {\n        if (!skip_spaces()) return false;\n    \
+    \    int c = read_char_raw();\n        const bool negative = c == '-';\n     \
+    \   if (negative || c == '+') c = read_char_raw();\n\n        // Accumulate the\
+    \ magnitude unsigned so the signed minimum fits too.\n        using U = internal::make_unsigned_t<T>;\n\
+    \        U result = 0;\n        const bool has_digits = '0' <= c && c <= '9';\n\
+    \        while ('0' <= c && c <= '9') {\n            const int first = c - '0';\n\
+    \            if (_position < _length && '0' <= _buffer[_position] && _buffer[_position]\
+    \ <= '9') {\n                const int second = _buffer[_position++] - '0';\n\
+    \                result = result * 100 + (first * 10 + second);\n            }\
+    \ else {\n                result = result * 10 + first;\n            }\n     \
+    \       c = read_char_raw();\n        }\n        if (!has_digits || c > ' ') {\n\
+    \            while (c > ' ') c = read_char_raw();\n            return false;\n\
+    \        }\n        value = static_cast<T>(negative ? U(0) - result : result);\n\
+    \        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<std::is_floating_point_v<T>,\
+    \ bool>\n    read(T& value) {\n        if (!skip_spaces()) return false;\n   \
+    \     int c = read_char_raw();\n        bool negative = false;\n        if (c\
+    \ == '-' || c == '+') {\n            negative = c == '-';\n            c = read_char_raw();\n\
+    \        }\n\n        long double result = 0;\n        while ('0' <= c && c <=\
+    \ '9') {\n            result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
     \        }\n        if (c == '.') {\n            long double place = 0.1L;\n \
     \           c = read_char_raw();\n            while ('0' <= c && c <= '9') {\n\
     \                result += (c - '0') * place;\n                place *= 0.1L;\n\
@@ -417,7 +429,7 @@ data:
   isVerificationFile: true
   path: verify/algo/dp/zero_one_knapsack.test.cpp
   requiredBy: []
-  timestamp: '2026-12-22 21:39:17+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/algo/dp/zero_one_knapsack.test.cpp

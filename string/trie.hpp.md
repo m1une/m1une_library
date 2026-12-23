@@ -10,6 +10,9 @@ data:
     title: String Algorithms Bundle
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
+    path: verify/string/aoj_alds1_14_b.test.cpp
+    title: verify/string/aoj_alds1_14_b.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/string/string_algorithms.test.cpp
     title: verify/string/string_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
@@ -28,26 +31,31 @@ data:
     \   return sequence;\n}\n\n// A literal includes a trailing null in its array\
     \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
     template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
-    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n// Match std::string\
-    \ and suffix_array for byte strings. Generic sequences\n// retain their element\
-    \ ordering, including vectors of signed characters.\ntemplate <class Sequence>\n\
-    constexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t j)\
-    \ {\n    if constexpr (std::is_same_v<Sequence, std::string> ||\n            \
-    \      std::is_same_v<Sequence, std::string_view>) {\n        return static_cast<unsigned\
-    \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
-    \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
-    \n\n#line 11 \"string/trie.hpp\"\n\nnamespace m1une {\nnamespace string {\n\n\
-    // A multiset trie for a contiguous character alphabet.\ntemplate <int AlphabetSize\
-    \ = 26, int FirstCharacter = 'a', bool ReuseNodes = true>\nstruct Trie {\n   \
-    \ static_assert(0 < AlphabetSize);\n\n    using node_id = int;\n    static constexpr\
-    \ node_id null_node = -1;\n\n    struct Node {\n        std::array<node_id, AlphabetSize>\
-    \ child;\n        int subtree_count;\n        int terminal_count;\n\n        Node()\
-    \ : subtree_count(0), terminal_count(0) {\n            child.fill(null_node);\n\
-    \        }\n    };\n\n   private:\n    std::vector<Node> _nodes;\n    int _distinct_size;\n\
-    \    node_id _free_head = null_node;\n\n    template <class Symbol>\n    static\
-    \ int symbol_index(const Symbol& symbol) {\n        int index = int(symbol) -\
-    \ FirstCharacter;\n        assert(0 <= index && index < AlphabetSize);\n     \
-    \   return index;\n    }\n\n    node_id new_node() {\n        if constexpr (ReuseNodes)\
+    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\ntemplate <int FirstCharacter,\
+    \ class Symbol>\nconstexpr int symbol_code(const Symbol& symbol) {\n    if constexpr\
+    \ (FirstCharacter >= 0 && std::is_same_v<Symbol, char>) {\n        return static_cast<unsigned\
+    \ char>(symbol);\n    } else {\n        return int(symbol);\n    }\n}\n\ntemplate\
+    \ <class Sequence>\ninline constexpr bool is_byte_string = std::is_same_v<Sequence,\
+    \ std::string> ||\n                                       std::is_same_v<Sequence,\
+    \ std::string_view>;\n\n// Match std::string and suffix_array for byte strings.\
+    \ Generic sequences\n// retain their element ordering, including vectors of signed\
+    \ characters.\ntemplate <class Sequence>\nconstexpr bool symbol_less(const Sequence&\
+    \ text, std::size_t i, std::size_t j) {\n    if constexpr (is_byte_string<Sequence>)\
+    \ {\n        return static_cast<unsigned char>(text[i]) < static_cast<unsigned\
+    \ char>(text[j]);\n    } else {\n        return text[i] < text[j];\n    }\n}\n\
+    \n}  // namespace m1une::string::detail\n\n\n#line 11 \"string/trie.hpp\"\n\n\
+    namespace m1une {\nnamespace string {\n\n// A multiset trie for a contiguous character\
+    \ alphabet.\ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a', bool ReuseNodes\
+    \ = true>\nstruct Trie {\n    static_assert(0 < AlphabetSize);\n\n    using node_id\
+    \ = int;\n    static constexpr node_id null_node = -1;\n\n    struct Node {\n\
+    \        std::array<node_id, AlphabetSize> child;\n        int subtree_count;\n\
+    \        int terminal_count;\n\n        Node() : subtree_count(0), terminal_count(0)\
+    \ {\n            child.fill(null_node);\n        }\n    };\n\n   private:\n  \
+    \  std::vector<Node> _nodes;\n    int _distinct_size;\n    node_id _free_head\
+    \ = null_node;\n\n    template <class Symbol>\n    static int symbol_index(const\
+    \ Symbol& symbol) {\n        int index = detail::symbol_code<FirstCharacter>(symbol)\
+    \ - FirstCharacter;\n        assert(0 <= index && index < AlphabetSize);\n   \
+    \     return index;\n    }\n\n    node_id new_node() {\n        if constexpr (ReuseNodes)\
     \ {\n            if (_free_head != null_node) {\n                const node_id\
     \ id = _free_head;\n                _free_head = _nodes[id].terminal_count;\n\
     \                _nodes[id].terminal_count = 0;\n                return id;\n\
@@ -137,9 +145,9 @@ data:
     \n        Node() : subtree_count(0), terminal_count(0) {\n            child.fill(null_node);\n\
     \        }\n    };\n\n   private:\n    std::vector<Node> _nodes;\n    int _distinct_size;\n\
     \    node_id _free_head = null_node;\n\n    template <class Symbol>\n    static\
-    \ int symbol_index(const Symbol& symbol) {\n        int index = int(symbol) -\
-    \ FirstCharacter;\n        assert(0 <= index && index < AlphabetSize);\n     \
-    \   return index;\n    }\n\n    node_id new_node() {\n        if constexpr (ReuseNodes)\
+    \ int symbol_index(const Symbol& symbol) {\n        int index = detail::symbol_code<FirstCharacter>(symbol)\
+    \ - FirstCharacter;\n        assert(0 <= index && index < AlphabetSize);\n   \
+    \     return index;\n    }\n\n    node_id new_node() {\n        if constexpr (ReuseNodes)\
     \ {\n            if (_free_head != null_node) {\n                const node_id\
     \ id = _free_head;\n                _free_head = _nodes[id].terminal_count;\n\
     \                _nodes[id].terminal_count = 0;\n                return id;\n\
@@ -224,10 +232,11 @@ data:
   path: string/trie.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-12-22 22:26:03+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp
+  - verify/string/aoj_alds1_14_b.test.cpp
   - verify/string/trie.test.cpp
 documentation_of: string/trie.hpp
 layout: document
@@ -243,6 +252,10 @@ a given prefix, and enumerating stored strings that are prefixes of a query.
 Nodes are stored in one contiguous vector. The alphabet must be a contiguous
 range of character codes, making transitions constant-time without maps or
 per-edge allocations.
+
+For byte strings, use `AlphabetSize = 256` and `FirstCharacter = 0`.
+When `FirstCharacter >= 0`, plain `char` symbols are converted to unsigned
+bytes. Explicitly signed integer symbols keep their numeric values.
 
 ## Template Parameters
 

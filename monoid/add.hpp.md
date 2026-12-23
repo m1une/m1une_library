@@ -46,6 +46,9 @@ data:
     path: verify/ds/dsu/rollback_potentialized_dsu.test.cpp
     title: verify/ds/dsu/rollback_potentialized_dsu.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/dsu/unionfind_with_potential.test.cpp
+    title: verify/ds/dsu/unionfind_with_potential.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/dynamic_array/dynamic_monoid_array.test.cpp
     title: verify/ds/dynamic_array/dynamic_monoid_array.test.cpp
   - icon: ':heavy_check_mark:'
@@ -121,6 +124,9 @@ data:
     path: verify/graph/tree/tree_cumulative_sum.test.cpp
     title: verify/graph/tree/tree_cumulative_sum.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/vertex_add_path_sum.test.cpp
+    title: verify/graph/tree/vertex_add_path_sum.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
     title: verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
   - icon: ':heavy_check_mark:'
@@ -171,6 +177,7 @@ data:
   - verify/ds/rollback_counterparts.test.cpp
   - verify/ds/binary_trie/binary_trie_monoid.test.cpp
   - verify/ds/dsu/persistent_potentialized_dsu.test.cpp
+  - verify/ds/dsu/unionfind_with_potential.test.cpp
   - verify/ds/dsu/rollback_potentialized_dsu.test.cpp
   - verify/ds/dsu/potentialized_dsu.test.cpp
   - verify/ds/dsu/dsu_monoid.test.cpp
@@ -193,6 +200,7 @@ data:
   - verify/ds/persistent_cow.test.cpp
   - verify/monoid/commutative_flags.test.cpp
   - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/tree/vertex_add_path_sum.test.cpp
   - verify/graph/tree/tree_cumulative_sum.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp

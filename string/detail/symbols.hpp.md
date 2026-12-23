@@ -70,6 +70,9 @@ data:
     path: verify/string/aho_corasick.test.cpp
     title: verify/string/aho_corasick.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/string/aoj_alds1_14_b.test.cpp
+    title: verify/string/aoj_alds1_14_b.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/string/deque_eertree.test.cpp
     title: verify/string/deque_eertree.test.cpp
   - icon: ':heavy_check_mark:'
@@ -106,6 +109,9 @@ data:
     path: verify/string/palindrome_lexicographical_order.test.cpp
     title: verify/string/palindrome_lexicographical_order.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/string/prefix_substring_lcs.test.cpp
+    title: verify/string/prefix_substring_lcs.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/string/runs.test.cpp
     title: verify/string/runs.test.cpp
   - icon: ':heavy_check_mark:'
@@ -138,14 +144,19 @@ data:
     \ includes a trailing null in its array extent. Keep embedded nulls\n// and all\
     \ characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view\
     \ symbols(const char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\\
-    0')};\n}\n\n// Match std::string and suffix_array for byte strings. Generic sequences\n\
-    // retain their element ordering, including vectors of signed characters.\ntemplate\
-    \ <class Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t\
-    \ i, std::size_t j) {\n    if constexpr (std::is_same_v<Sequence, std::string>\
-    \ ||\n                  std::is_same_v<Sequence, std::string_view>) {\n      \
-    \  return static_cast<unsigned char>(text[i]) < static_cast<unsigned char>(text[j]);\n\
-    \    } else {\n        return text[i] < text[j];\n    }\n}\n\n}  // namespace\
-    \ m1une::string::detail\n\n\n"
+    0')};\n}\n\ntemplate <int FirstCharacter, class Symbol>\nconstexpr int symbol_code(const\
+    \ Symbol& symbol) {\n    if constexpr (FirstCharacter >= 0 && std::is_same_v<Symbol,\
+    \ char>) {\n        return static_cast<unsigned char>(symbol);\n    } else {\n\
+    \        return int(symbol);\n    }\n}\n\ntemplate <class Sequence>\ninline constexpr\
+    \ bool is_byte_string = std::is_same_v<Sequence, std::string> ||\n           \
+    \                            std::is_same_v<Sequence, std::string_view>;\n\n//\
+    \ Match std::string and suffix_array for byte strings. Generic sequences\n// retain\
+    \ their element ordering, including vectors of signed characters.\ntemplate <class\
+    \ Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t\
+    \ j) {\n    if constexpr (is_byte_string<Sequence>) {\n        return static_cast<unsigned\
+    \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
+    \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n"
   code: "#ifndef M1UNE_STRING_DETAIL_SYMBOLS_HPP\n#define M1UNE_STRING_DETAIL_SYMBOLS_HPP\
     \ 1\n\n#include <cstddef>\n#include <string>\n#include <string_view>\n#include\
     \ <type_traits>\n\nnamespace m1une::string::detail {\n\ntemplate <class Sequence>\n\
@@ -153,11 +164,16 @@ data:
     }\n\n// A literal includes a trailing null in its array extent. Keep embedded\
     \ nulls\n// and all characters in non-terminated buffers.\ntemplate <std::size_t\
     \ N>\nconstexpr std::string_view symbols(const char (&text)[N]) {\n    return\
-    \ {text, N - (text[N - 1] == '\\0')};\n}\n\n// Match std::string and suffix_array\
-    \ for byte strings. Generic sequences\n// retain their element ordering, including\
-    \ vectors of signed characters.\ntemplate <class Sequence>\nconstexpr bool symbol_less(const\
-    \ Sequence& text, std::size_t i, std::size_t j) {\n    if constexpr (std::is_same_v<Sequence,\
-    \ std::string> ||\n                  std::is_same_v<Sequence, std::string_view>)\
+    \ {text, N - (text[N - 1] == '\\0')};\n}\n\ntemplate <int FirstCharacter, class\
+    \ Symbol>\nconstexpr int symbol_code(const Symbol& symbol) {\n    if constexpr\
+    \ (FirstCharacter >= 0 && std::is_same_v<Symbol, char>) {\n        return static_cast<unsigned\
+    \ char>(symbol);\n    } else {\n        return int(symbol);\n    }\n}\n\ntemplate\
+    \ <class Sequence>\ninline constexpr bool is_byte_string = std::is_same_v<Sequence,\
+    \ std::string> ||\n                                       std::is_same_v<Sequence,\
+    \ std::string_view>;\n\n// Match std::string and suffix_array for byte strings.\
+    \ Generic sequences\n// retain their element ordering, including vectors of signed\
+    \ characters.\ntemplate <class Sequence>\nconstexpr bool symbol_less(const Sequence&\
+    \ text, std::size_t i, std::size_t j) {\n    if constexpr (is_byte_string<Sequence>)\
     \ {\n        return static_cast<unsigned char>(text[i]) < static_cast<unsigned\
     \ char>(text[j]);\n    } else {\n        return text[i] < text[j];\n    }\n}\n\
     \n}  // namespace m1une::string::detail\n\n#endif  // M1UNE_STRING_DETAIL_SYMBOLS_HPP\n"
@@ -186,13 +202,14 @@ data:
   - string/suffix_automaton.hpp
   - string/deque_eertree.hpp
   - string/z_algorithm.hpp
-  timestamp: '2026-12-22 22:26:03+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/runs.test.cpp
   - verify/string/suffix_automaton.test.cpp
   - verify/string/string_algorithms.test.cpp
   - verify/string/map_trie.test.cpp
+  - verify/string/aoj_alds1_14_b.test.cpp
   - verify/string/suffix_array.test.cpp
   - verify/string/minimum_rotation.test.cpp
   - verify/string/suffix_tree.test.cpp
@@ -208,6 +225,7 @@ data:
   - verify/string/palindrome_lexicographical_order.test.cpp
   - verify/string/aho_corasick.test.cpp
   - verify/string/manacher.test.cpp
+  - verify/string/prefix_substring_lcs.test.cpp
   - verify/string/trie.test.cpp
 documentation_of: string/detail/symbols.hpp
 layout: document

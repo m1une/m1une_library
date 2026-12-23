@@ -12,9 +12,6 @@ data:
     path: graph/all.hpp
     title: Graph All
   - icon: ':heavy_check_mark:'
-    path: graph/all.hpp
-    title: Graph All
-  - icon: ':heavy_check_mark:'
     path: graph/bellman_ford.hpp
     title: Bellman-Ford
   - icon: ':heavy_check_mark:'
@@ -44,6 +41,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: graph/count_four_cycles.hpp
     title: Count Four Cycles
+  - icon: ':heavy_check_mark:'
+    path: graph/counting_eulerian_circuits.hpp
+    title: Counting Eulerian Circuits
   - icon: ':heavy_check_mark:'
     path: graph/cycle_detection.hpp
     title: Cycle Detection
@@ -147,9 +147,6 @@ data:
     path: graph/tree/all.hpp
     title: Tree All
   - icon: ':heavy_check_mark:'
-    path: graph/tree/all.hpp
-    title: Tree All
-  - icon: ':heavy_check_mark:'
     path: graph/tree/cartesian_tree.hpp
     title: Cartesian Tree
   - icon: ':heavy_check_mark:'
@@ -158,9 +155,6 @@ data:
   - icon: ':heavy_check_mark:'
     path: graph/tree/cumulative_sum.hpp
     title: Tree Cumulative Sum
-  - icon: ':heavy_check_mark:'
-    path: graph/tree/detail/euler_lca.hpp
-    title: graph/tree/detail/euler_lca.hpp
   - icon: ':heavy_check_mark:'
     path: graph/tree/diameter.hpp
     title: Tree Diameter
@@ -177,11 +171,20 @@ data:
     path: graph/tree/heavy_light_decomposition.hpp
     title: Heavy Light Decomposition
   - icon: ':heavy_check_mark:'
-    path: graph/tree/linear_lca.hpp
-    title: Linear LCA
+    path: graph/tree/lca.hpp
+    title: Lowest Common Ancestor (LCA)
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/minimum_inversion_order.hpp
+    title: Minimum Weighted Inversions on a Rooted Tree
   - icon: ':heavy_check_mark:'
     path: graph/tree/mo_on_tree.hpp
     title: Mo on Tree
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/path_product.hpp
+    title: Tree Path Product
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/path_sum.hpp
+    title: Vertex Add Path Sum
   - icon: ':heavy_check_mark:'
     path: graph/tree/range_contour_query.hpp
     title: Range Contour Query on Tree
@@ -195,23 +198,14 @@ data:
     path: graph/tree/rooted_tree.hpp
     title: Rooted Tree
   - icon: ':heavy_check_mark:'
-    path: graph/tree/sparse_table_lca.hpp
-    title: Sparse Table LCA
-  - icon: ':heavy_check_mark:'
     path: graph/tree/static_top_tree.hpp
     title: Static Top Tree
   - icon: ':heavy_check_mark:'
     path: graph/tree/tree.hpp
     title: Tree
   - icon: ':heavy_check_mark:'
-    path: graph/tree/tree.hpp
-    title: Tree
-  - icon: ':heavy_check_mark:'
     path: graph/tree/tree_hash.hpp
     title: Hash of Tree
-  - icon: ':heavy_check_mark:'
-    path: graph/tree/virtual_tree.hpp
-    title: Virtual Tree
   - icon: ':heavy_check_mark:'
     path: graph/tree/virtual_tree.hpp
     title: Virtual Tree
@@ -244,6 +238,9 @@ data:
     path: verify/graph/bipartite_edge_coloring.test.cpp
     title: verify/graph/bipartite_edge_coloring.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/bipartite_independent_set.test.cpp
+    title: verify/graph/bipartite_independent_set.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/bipartite_matching.test.cpp
     title: verify/graph/bipartite_matching.test.cpp
   - icon: ':heavy_check_mark:'
@@ -273,6 +270,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/count_four_cycles.test.cpp
     title: verify/graph/count_four_cycles.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/counting_eulerian_circuits.test.cpp
+    title: verify/graph/counting_eulerian_circuits.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/counting_spanning_tree_directed.test.cpp
     title: verify/graph/counting_spanning_tree_directed.test.cpp
@@ -352,9 +352,6 @@ data:
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/graph/graph_algorithms.test.cpp
-    title: verify/graph/graph_algorithms.test.cpp
-  - icon: ':heavy_check_mark:'
     path: verify/graph/incremental_scc.test.cpp
     title: verify/graph/incremental_scc.test.cpp
   - icon: ':heavy_check_mark:'
@@ -366,12 +363,6 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/library_checker_general_matching.test.cpp
     title: verify/graph/library_checker_general_matching.test.cpp
-  - icon: ':heavy_check_mark:'
-    path: verify/graph/library_checker_lowest_common_ancestor.test.cpp
-    title: verify/graph/library_checker_lowest_common_ancestor.test.cpp
-  - icon: ':heavy_check_mark:'
-    path: verify/graph/library_checker_lowest_common_ancestor.test.cpp
-    title: verify/graph/library_checker_lowest_common_ancestor.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/library_checker_maximum_independent_set.test.cpp
     title: verify/graph/library_checker_maximum_independent_set.test.cpp
@@ -390,9 +381,6 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/namori.test.cpp
     title: verify/graph/namori.test.cpp
-  - icon: ':heavy_check_mark:'
-    path: verify/graph/range_edge_graph.test.cpp
-    title: verify/graph/range_edge_graph.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
@@ -442,23 +430,23 @@ data:
     path: verify/graph/tree/jump_on_tree.test.cpp
     title: verify/graph/tree/jump_on_tree.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/graph/tree/linear_lca.test.cpp
-    title: verify/graph/tree/linear_lca.test.cpp
+    path: verify/graph/tree/lca.test.cpp
+    title: verify/graph/tree/lca.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/graph/tree/linear_lca.test.cpp
-    title: verify/graph/tree/linear_lca.test.cpp
+    path: verify/graph/tree/minimum_inversion_order.test.cpp
+    title: verify/graph/tree/minimum_inversion_order.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/mo_on_tree.test.cpp
     title: verify/graph/tree/mo_on_tree.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
-    title: verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
+    path: verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
+    title: verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
     title: verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/graph/tree/tree_algorithms.test.cpp
-    title: verify/graph/tree/tree_algorithms.test.cpp
+    path: verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
+    title: verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/tree_algorithms.test.cpp
     title: verify/graph/tree/tree_algorithms.test.cpp
@@ -477,6 +465,12 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/tree_diameter.test.cpp
     title: verify/graph/tree/tree_diameter.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/tree_path_composite_sum.test.cpp
+    title: verify/graph/tree/tree_path_composite_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/vertex_add_path_sum.test.cpp
+    title: verify/graph/tree/vertex_add_path_sum.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
     title: verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
@@ -490,11 +484,8 @@ data:
     path: verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
     title: verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/graph/tree/zero_one_on_tree.test.cpp
-    title: verify/graph/tree/zero_one_on_tree.test.cpp
-  - icon: ':heavy_check_mark:'
-    path: verify/graph/tree/zero_one_on_tree.test.cpp
-    title: verify/graph/tree/zero_one_on_tree.test.cpp
+    path: verify/graph/tree/vertex_set_path_composite.test.cpp
+    title: verify/graph/tree/vertex_set_path_composite.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/two_edge_connected_components.test.cpp
     title: verify/graph/two_edge_connected_components.test.cpp
@@ -504,15 +495,15 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"graph/graph.hpp\"\n\n\n\n#include <algorithm>\n#include\
-    \ <array>\n#include <cassert>\n#include <utility>\n#include <vector>\n\nnamespace\
-    \ m1une {\nnamespace graph {\n\ntemplate <class T = int>\nstruct Edge {\n    using\
-    \ cost_type = T;\n\n    int from;\n    int to;\n    T cost;\n    int id;\n   \
-    \ bool alive;\n\n    Edge() : from(-1), to(-1), cost(T()), id(-1), alive(true)\
-    \ {}\n    Edge(int from_, int to_, T cost_ = T(1), int id_ = -1, bool alive_ =\
-    \ true)\n        : from(from_), to(to_), cost(cost_), id(id_), alive(alive_) {}\n\
-    \n    int other(int v) const {\n        assert(v == from || v == to);\n      \
-    \  return from ^ to ^ v;\n    }\n};\n\ntemplate <class T = int>\nstruct Graph\
-    \ {\n    using edge_type = Edge<T>;\n    using cost_type = T;\n\n   private:\n\
+    \ <array>\n#include <cassert>\n#include <limits>\n#include <utility>\n#include\
+    \ <vector>\n\nnamespace m1une {\nnamespace graph {\n\ntemplate <class T = int>\n\
+    struct Edge {\n    using cost_type = T;\n\n    int from;\n    int to;\n    T cost;\n\
+    \    int id;\n    bool alive;\n\n    Edge() : from(-1), to(-1), cost(T()), id(-1),\
+    \ alive(true) {}\n    Edge(int from_, int to_, T cost_ = T(1), int id_ = -1, bool\
+    \ alive_ = true)\n        : from(from_), to(to_), cost(cost_), id(id_), alive(alive_)\
+    \ {}\n\n    int other(int v) const {\n        assert(v == from || v == to);\n\
+    \        return from ^ to ^ v;\n    }\n};\n\ntemplate <class T = int>\nstruct\
+    \ Graph {\n    using edge_type = Edge<T>;\n    using cost_type = T;\n\n   private:\n\
     \    struct EdgePositions {\n        std::array<std::pair<int, int>, 2> value{};\n\
     \        int size = 0;\n\n        void push_back(std::pair<int, int> position)\
     \ {\n            assert(size < 2);\n            value[size++] = position;\n  \
@@ -524,24 +515,26 @@ data:
     \   int edge_count() const {\n        return _edge_count;\n    }\n\n    int add_vertex()\
     \ {\n        _g.emplace_back();\n        return _n++;\n    }\n\n    int add_directed_edge(int\
     \ from, int to, T cost = T(1)) {\n        assert(0 <= from && from < _n);\n  \
-    \      assert(0 <= to && to < _n);\n        int id = _edge_count++;\n        int\
-    \ idx = int(_g[from].size());\n        _g[from].push_back(edge_type(from, to,\
-    \ cost, id));\n        _edge_positions.emplace_back();\n        _edge_positions.back().push_back({from,\
-    \ idx});\n        return id;\n    }\n\n    int add_edge(int u, int v, T cost =\
-    \ T(1)) {\n        assert(0 <= u && u < _n);\n        assert(0 <= v && v < _n);\n\
-    \        int id = _edge_count++;\n        int u_idx = int(_g[u].size());\n   \
-    \     _g[u].push_back(edge_type(u, v, cost, id));\n        int v_idx = int(_g[v].size());\n\
-    \        _g[v].push_back(edge_type(v, u, cost, id));\n        _edge_positions.emplace_back();\n\
-    \        _edge_positions.back().push_back({u, u_idx});\n        _edge_positions.back().push_back({v,\
-    \ v_idx});\n        return id;\n    }\n\n    // Rebuild the edge-id index after\
-    \ sorting, including both arcs of a loop.\n    template <class Compare>\n    void\
-    \ sort_adjacency(Compare comp) {\n        for (auto& arcs : _g) std::sort(arcs.begin(),\
-    \ arcs.end(), comp);\n        for (auto& positions : _edge_positions) positions.size\
-    \ = 0;\n        for (int v = 0; v < _n; ++v) {\n            for (int i = 0; i\
-    \ < int(_g[v].size()); ++i) {\n                _edge_positions[_g[v][i].id].push_back({v,\
-    \ i});\n            }\n        }\n    }\n\n    void set_edge_alive(int id, bool\
-    \ alive) {\n        assert(0 <= id && id < _edge_count);\n        for (int i =\
-    \ 0; i < _edge_positions[id].size; ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n\
+    \      assert(0 <= to && to < _n);\n        assert(_edge_count < std::numeric_limits<int>::max());\n\
+    \        int id = _edge_count++;\n        int idx = int(_g[from].size());\n  \
+    \      _g[from].push_back(edge_type(from, to, cost, id));\n        _edge_positions.emplace_back();\n\
+    \        _edge_positions.back().push_back({from, idx});\n        return id;\n\
+    \    }\n\n    int add_edge(int u, int v, T cost = T(1)) {\n        assert(0 <=\
+    \ u && u < _n);\n        assert(0 <= v && v < _n);\n        assert(_edge_count\
+    \ < std::numeric_limits<int>::max());\n        int id = _edge_count++;\n     \
+    \   int u_idx = int(_g[u].size());\n        _g[u].push_back(edge_type(u, v, cost,\
+    \ id));\n        int v_idx = int(_g[v].size());\n        _g[v].push_back(edge_type(v,\
+    \ u, cost, id));\n        _edge_positions.emplace_back();\n        _edge_positions.back().push_back({u,\
+    \ u_idx});\n        _edge_positions.back().push_back({v, v_idx});\n        return\
+    \ id;\n    }\n\n    // Rebuild the edge-id index after sorting, including both\
+    \ arcs of a loop.\n    template <class Compare>\n    void sort_adjacency(Compare\
+    \ comp) {\n        for (auto& arcs : _g) std::sort(arcs.begin(), arcs.end(), comp);\n\
+    \        for (auto& positions : _edge_positions) positions.size = 0;\n       \
+    \ for (int v = 0; v < _n; ++v) {\n            for (int i = 0; i < int(_g[v].size());\
+    \ ++i) {\n                _edge_positions[_g[v][i].id].push_back({v, i});\n  \
+    \          }\n        }\n    }\n\n    void set_edge_alive(int id, bool alive)\
+    \ {\n        assert(0 <= id && id < _edge_count);\n        for (int i = 0; i <\
+    \ _edge_positions[id].size; ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n\
     \            _g[v][idx].alive = alive;\n        }\n    }\n\n    void erase_edge(int\
     \ id) {\n        set_edge_alive(id, false);\n    }\n\n    void revive_edge(int\
     \ id) {\n        set_edge_alive(id, true);\n    }\n\n    bool is_edge_alive(int\
@@ -569,19 +562,19 @@ data:
     \ idx});\n            }\n        }\n        return result;\n    }\n};\n\n}  //\
     \ namespace graph\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_GRAPH_GRAPH_HPP\n#define M1UNE_GRAPH_GRAPH_HPP 1\n\n#include\
-    \ <algorithm>\n#include <array>\n#include <cassert>\n#include <utility>\n#include\
-    \ <vector>\n\nnamespace m1une {\nnamespace graph {\n\ntemplate <class T = int>\n\
-    struct Edge {\n    using cost_type = T;\n\n    int from;\n    int to;\n    T cost;\n\
-    \    int id;\n    bool alive;\n\n    Edge() : from(-1), to(-1), cost(T()), id(-1),\
-    \ alive(true) {}\n    Edge(int from_, int to_, T cost_ = T(1), int id_ = -1, bool\
-    \ alive_ = true)\n        : from(from_), to(to_), cost(cost_), id(id_), alive(alive_)\
-    \ {}\n\n    int other(int v) const {\n        assert(v == from || v == to);\n\
-    \        return from ^ to ^ v;\n    }\n};\n\ntemplate <class T = int>\nstruct\
-    \ Graph {\n    using edge_type = Edge<T>;\n    using cost_type = T;\n\n   private:\n\
-    \    struct EdgePositions {\n        std::array<std::pair<int, int>, 2> value{};\n\
-    \        int size = 0;\n\n        void push_back(std::pair<int, int> position)\
-    \ {\n            assert(size < 2);\n            value[size++] = position;\n  \
-    \      }\n    };\n\n    int _n;\n    int _edge_count;\n    std::vector<std::vector<edge_type>>\
+    \ <algorithm>\n#include <array>\n#include <cassert>\n#include <limits>\n#include\
+    \ <utility>\n#include <vector>\n\nnamespace m1une {\nnamespace graph {\n\ntemplate\
+    \ <class T = int>\nstruct Edge {\n    using cost_type = T;\n\n    int from;\n\
+    \    int to;\n    T cost;\n    int id;\n    bool alive;\n\n    Edge() : from(-1),\
+    \ to(-1), cost(T()), id(-1), alive(true) {}\n    Edge(int from_, int to_, T cost_\
+    \ = T(1), int id_ = -1, bool alive_ = true)\n        : from(from_), to(to_), cost(cost_),\
+    \ id(id_), alive(alive_) {}\n\n    int other(int v) const {\n        assert(v\
+    \ == from || v == to);\n        return from ^ to ^ v;\n    }\n};\n\ntemplate <class\
+    \ T = int>\nstruct Graph {\n    using edge_type = Edge<T>;\n    using cost_type\
+    \ = T;\n\n   private:\n    struct EdgePositions {\n        std::array<std::pair<int,\
+    \ int>, 2> value{};\n        int size = 0;\n\n        void push_back(std::pair<int,\
+    \ int> position) {\n            assert(size < 2);\n            value[size++] =\
+    \ position;\n        }\n    };\n\n    int _n;\n    int _edge_count;\n    std::vector<std::vector<edge_type>>\
     \ _g;\n    std::vector<EdgePositions> _edge_positions;\n\n   public:\n    Graph()\
     \ : _n(0), _edge_count(0) {}\n    explicit Graph(int n) : _n(n), _edge_count(0),\
     \ _g(n) {\n        assert(0 <= n);\n    }\n\n    int size() const {\n        return\
@@ -589,24 +582,26 @@ data:
     \   int edge_count() const {\n        return _edge_count;\n    }\n\n    int add_vertex()\
     \ {\n        _g.emplace_back();\n        return _n++;\n    }\n\n    int add_directed_edge(int\
     \ from, int to, T cost = T(1)) {\n        assert(0 <= from && from < _n);\n  \
-    \      assert(0 <= to && to < _n);\n        int id = _edge_count++;\n        int\
-    \ idx = int(_g[from].size());\n        _g[from].push_back(edge_type(from, to,\
-    \ cost, id));\n        _edge_positions.emplace_back();\n        _edge_positions.back().push_back({from,\
-    \ idx});\n        return id;\n    }\n\n    int add_edge(int u, int v, T cost =\
-    \ T(1)) {\n        assert(0 <= u && u < _n);\n        assert(0 <= v && v < _n);\n\
-    \        int id = _edge_count++;\n        int u_idx = int(_g[u].size());\n   \
-    \     _g[u].push_back(edge_type(u, v, cost, id));\n        int v_idx = int(_g[v].size());\n\
-    \        _g[v].push_back(edge_type(v, u, cost, id));\n        _edge_positions.emplace_back();\n\
-    \        _edge_positions.back().push_back({u, u_idx});\n        _edge_positions.back().push_back({v,\
-    \ v_idx});\n        return id;\n    }\n\n    // Rebuild the edge-id index after\
-    \ sorting, including both arcs of a loop.\n    template <class Compare>\n    void\
-    \ sort_adjacency(Compare comp) {\n        for (auto& arcs : _g) std::sort(arcs.begin(),\
-    \ arcs.end(), comp);\n        for (auto& positions : _edge_positions) positions.size\
-    \ = 0;\n        for (int v = 0; v < _n; ++v) {\n            for (int i = 0; i\
-    \ < int(_g[v].size()); ++i) {\n                _edge_positions[_g[v][i].id].push_back({v,\
-    \ i});\n            }\n        }\n    }\n\n    void set_edge_alive(int id, bool\
-    \ alive) {\n        assert(0 <= id && id < _edge_count);\n        for (int i =\
-    \ 0; i < _edge_positions[id].size; ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n\
+    \      assert(0 <= to && to < _n);\n        assert(_edge_count < std::numeric_limits<int>::max());\n\
+    \        int id = _edge_count++;\n        int idx = int(_g[from].size());\n  \
+    \      _g[from].push_back(edge_type(from, to, cost, id));\n        _edge_positions.emplace_back();\n\
+    \        _edge_positions.back().push_back({from, idx});\n        return id;\n\
+    \    }\n\n    int add_edge(int u, int v, T cost = T(1)) {\n        assert(0 <=\
+    \ u && u < _n);\n        assert(0 <= v && v < _n);\n        assert(_edge_count\
+    \ < std::numeric_limits<int>::max());\n        int id = _edge_count++;\n     \
+    \   int u_idx = int(_g[u].size());\n        _g[u].push_back(edge_type(u, v, cost,\
+    \ id));\n        int v_idx = int(_g[v].size());\n        _g[v].push_back(edge_type(v,\
+    \ u, cost, id));\n        _edge_positions.emplace_back();\n        _edge_positions.back().push_back({u,\
+    \ u_idx});\n        _edge_positions.back().push_back({v, v_idx});\n        return\
+    \ id;\n    }\n\n    // Rebuild the edge-id index after sorting, including both\
+    \ arcs of a loop.\n    template <class Compare>\n    void sort_adjacency(Compare\
+    \ comp) {\n        for (auto& arcs : _g) std::sort(arcs.begin(), arcs.end(), comp);\n\
+    \        for (auto& positions : _edge_positions) positions.size = 0;\n       \
+    \ for (int v = 0; v < _n; ++v) {\n            for (int i = 0; i < int(_g[v].size());\
+    \ ++i) {\n                _edge_positions[_g[v][i].id].push_back({v, i});\n  \
+    \          }\n        }\n    }\n\n    void set_edge_alive(int id, bool alive)\
+    \ {\n        assert(0 <= id && id < _edge_count);\n        for (int i = 0; i <\
+    \ _edge_positions[id].size; ++i) {\n            auto [v, idx] = _edge_positions[id].value[i];\n\
     \            _g[v][idx].alive = alive;\n        }\n    }\n\n    void erase_edge(int\
     \ id) {\n        set_edge_alive(id, false);\n    }\n\n    void revive_edge(int\
     \ id) {\n        set_edge_alive(id, true);\n    }\n\n    bool is_edge_alive(int\
@@ -648,30 +643,28 @@ data:
   - graph/chordal_graph_recognition.hpp
   - graph/enumerate_cliques.hpp
   - graph/tree/rooted_tree.hpp
-  - graph/tree/detail/euler_lca.hpp
   - graph/tree/tree_hash.hpp
   - graph/tree/cumulative_sum.hpp
   - graph/tree/cartesian_tree.hpp
   - graph/tree/heavy_light_decomposition.hpp
   - graph/tree/tree.hpp
-  - graph/tree/tree.hpp
   - graph/tree/euler_tour.hpp
   - graph/tree/mo_on_tree.hpp
   - graph/tree/all.hpp
-  - graph/tree/all.hpp
   - graph/tree/centroid_decomposition.hpp
-  - graph/tree/sparse_table_lca.hpp
   - graph/tree/rerooting_static_top_tree.hpp
   - graph/tree/rerooting_dp.hpp
+  - graph/tree/path_product.hpp
   - graph/tree/dsu_on_tree.hpp
   - graph/tree/static_top_tree.hpp
   - graph/tree/zero_one_on_tree.hpp
   - graph/tree/virtual_tree.hpp
-  - graph/tree/virtual_tree.hpp
+  - graph/tree/lca.hpp
   - graph/tree/diameter.hpp
-  - graph/tree/linear_lca.hpp
+  - graph/tree/minimum_inversion_order.hpp
   - graph/tree/distance_frequency.hpp
   - graph/tree/range_contour_query.hpp
+  - graph/tree/path_sum.hpp
   - graph/three_edge_connected_components.hpp
   - graph/connected_components.hpp
   - graph/incremental_scc.hpp
@@ -680,13 +673,13 @@ data:
   - graph/shortest_path.hpp
   - graph/all.hpp
   - graph/all.hpp
-  - graph/all.hpp
   - graph/chromatic_number.hpp
   - graph/dag_shortest_path.hpp
   - graph/count_four_cycles.hpp
   - graph/general_matching.hpp
   - graph/st_numbering.hpp
   - graph/replacement_paths.hpp
+  - graph/counting_eulerian_circuits.hpp
   - graph/kruskal.hpp
   - graph/dijkstra.hpp
   - graph/dfs.hpp
@@ -713,10 +706,9 @@ data:
   - graph/matrix_tree_theorem.hpp
   - graph/bellman_ford.hpp
   - graph/two_edge_connected_components.hpp
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/library_checker_general_matching.test.cpp
@@ -728,12 +720,12 @@ data:
   - verify/graph/three_edge_connected_components.test.cpp
   - verify/graph/library_checker_maximum_independent_set.test.cpp
   - verify/graph/library_checker_maximum_independent_set.test.cpp
-  - verify/graph/library_checker_lowest_common_ancestor.test.cpp
-  - verify/graph/library_checker_lowest_common_ancestor.test.cpp
   - verify/graph/namori.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/enumerate_cliques.test.cpp
   - verify/graph/enumerate_cliques.test.cpp
+  - verify/graph/tree/minimum_inversion_order.test.cpp
+  - verify/graph/tree/vertex_add_path_sum.test.cpp
   - verify/graph/tree/tree_diameter.test.cpp
   - verify/graph/tree/tree_diameter.test.cpp
   - verify/graph/tree/tree_cumulative_sum.test.cpp
@@ -745,30 +737,30 @@ data:
   - verify/graph/tree/vertex_add_subtree_sum.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
   - verify/graph/tree/distance_frequency.test.cpp
   - verify/graph/tree/distance_frequency.test.cpp
   - verify/graph/tree/cartesian_tree.test.cpp
+  - verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
+  - verify/graph/tree/lca.test.cpp
   - verify/graph/tree/jump_on_tree.test.cpp
   - verify/graph/tree/jump_on_tree.test.cpp
-  - verify/graph/tree/zero_one_on_tree.test.cpp
-  - verify/graph/tree/zero_one_on_tree.test.cpp
+  - verify/graph/tree/vertex_set_path_composite.test.cpp
   - verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
   - verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
-  - verify/graph/tree/linear_lca.test.cpp
-  - verify/graph/tree/linear_lca.test.cpp
   - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
+  - verify/graph/tree/tree_path_composite_sum.test.cpp
   - verify/graph/minimum_steiner_tree.test.cpp
   - verify/graph/general_weighted_matching.test.cpp
   - verify/graph/counting_spanning_tree_undirected.test.cpp
   - verify/graph/complement_connected_components.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
   - verify/graph/st_numbering.test.cpp
+  - verify/graph/bipartite_independent_set.test.cpp
   - verify/graph/bfs.test.cpp
   - verify/graph/bfs.test.cpp
+  - verify/graph/counting_eulerian_circuits.test.cpp
   - verify/graph/incremental_scc.test.cpp
   - verify/graph/cycle_detection.test.cpp
   - verify/graph/cycle_detection.test.cpp

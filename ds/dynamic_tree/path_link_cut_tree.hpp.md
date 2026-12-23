@@ -4,11 +4,29 @@ data:
   - icon: ':heavy_check_mark:'
     path: monoid/concept.hpp
     title: Monoid Concept
-  _extendedRequiredBy: []
+  _extendedRequiredBy:
+  - icon: ':heavy_check_mark:'
+    path: graph/all.hpp
+    title: Graph All
+  - icon: ':heavy_check_mark:'
+    path: graph/incremental_minimum_spanning_forest.hpp
+    title: Incremental Minimum Spanning Forest
+  - icon: ':heavy_check_mark:'
+    path: graph/undirected.hpp
+    title: Undirected Graph Algorithms
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/ds/dynamic_tree/path_link_cut_tree.test.cpp
     title: verify/ds/dynamic_tree/path_link_cut_tree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/graph_algorithms.test.cpp
+    title: verify/graph/graph_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/incremental_minimum_spanning_forest.test.cpp
+    title: verify/graph/incremental_minimum_spanning_forest.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/range_edge_graph.test.cpp
+    title: verify/graph/range_edge_graph.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -364,11 +382,17 @@ data:
   - monoid/concept.hpp
   isVerificationFile: false
   path: ds/dynamic_tree/path_link_cut_tree.hpp
-  requiredBy: []
+  requiredBy:
+  - graph/undirected.hpp
+  - graph/incremental_minimum_spanning_forest.hpp
+  - graph/all.hpp
   timestamp: '2026-07-16 20:44:42+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/dynamic_tree/path_link_cut_tree.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/incremental_minimum_spanning_forest.test.cpp
 documentation_of: ds/dynamic_tree/path_link_cut_tree.hpp
 layout: document
 title: Path Link-Cut Tree

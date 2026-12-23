@@ -2,8 +2,20 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: monoid/rolling_hash.hpp
+    title: Rolling Hash Monoid
+  - icon: ':heavy_check_mark:'
+    path: string/detail/symbols.hpp
+    title: string/detail/symbols.hpp
+  - icon: ':heavy_check_mark:'
     path: string/rolling_hash.hpp
     title: Static Rolling Hash
+  - icon: ':heavy_check_mark:'
+    path: string/rolling_hash.hpp
+    title: Static Rolling Hash
+  - icon: ':heavy_check_mark:'
+    path: string/trie.hpp
+    title: Trie
   - icon: ':heavy_check_mark:'
     path: utilities/fast_io.hpp
     title: Fast IO
@@ -19,63 +31,68 @@ data:
     - https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=ALDS1_14_B
   bundledCode: "#line 1 \"verify/string/aoj_alds1_14_b.test.cpp\"\n#define PROBLEM\
     \ \"https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=ALDS1_14_B\"\n\n\
-    #line 1 \"string/rolling_hash.hpp\"\n\n\n\n#include <algorithm>\n#include <string>\n\
-    #include <utility>\n#include <vector>\n\nnamespace m1une {\nnamespace string {\n\
-    \n// Standard Rolling Hash for static strings.\n// Precomputes hashes to answer\
-    \ substring queries in O(1).\n// Provides advanced operations like LCP, lexicographical\
-    \ comparison, and string repetition in O(log N).\ntemplate <long long Base = 10007,\
-    \ long long Mod = (1LL << 61) - 1>\nstruct RollingHash {\n    std::string s;\n\
-    \    std::vector<long long> hash;\n    std::vector<long long> power;\n\n    RollingHash()\
-    \ = default;\n\n    // Constructs the rolling hash table for the given string.\n\
-    \    explicit RollingHash(const std::string& str) : s(str) {\n        int n =\
-    \ s.size();\n        hash.assign(n + 1, 0);\n        power.assign(n + 1, 1);\n\
-    \        for (int i = 0; i < n; ++i) {\n            // Use __int128_t to prevent\
-    \ overflow during multiplication\n            hash[i + 1] = (static_cast<__int128_t>(hash[i])\
-    \ * Base + s[i]) % Mod;\n            power[i + 1] = (static_cast<__int128_t>(power[i])\
-    \ * Base) % Mod;\n        }\n    }\n\n    // Returns the hash of the substring\
-    \ S[l..r) in O(1).\n    long long get(int l, int r) const {\n        long long\
-    \ res = hash[r] - (static_cast<__int128_t>(hash[l]) * power[r - l]) % Mod;\n \
-    \       if (res < 0) res += Mod;\n        return res;\n    }\n\n    // Returns\
-    \ the hash of the concatenated substrings S[l1..r1) and S[l2..r2).\n    long long\
-    \ concat(int l1, int r1, int l2, int r2) const {\n        long long h1 = get(l1,\
-    \ r1);\n        long long h2 = get(l2, r2);\n        return combine(h1, h2, power[r2\
-    \ - l2]);\n    }\n\n    // Calculates the Longest Common Prefix (LCP) length of\
-    \ S[l1..r1) and S[l2..r2) in O(log N).\n    int lcp(int l1, int r1, int l2, int\
-    \ r2) const {\n        int len = std::min(r1 - l1, r2 - l2);\n        int low\
-    \ = 0, high = len + 1;\n        while (high - low > 1) {\n            int mid\
-    \ = low + (high - low) / 2;\n            if (get(l1, l1 + mid) == get(l2, l2 +\
-    \ mid)) {\n                low = mid;\n            } else {\n                high\
-    \ = mid;\n            }\n        }\n        return low;\n    }\n\n    // Lexicographically\
-    \ compares S[l1..r1) and S[l2..r2) in O(log N).\n    // Returns -1 if S[l1..r1)\
-    \ < S[l2..r2), 0 if equal, and 1 if S[l1..r1) > S[l2..r2).\n    int compare(int\
-    \ l1, int r1, int l2, int r2) const {\n        int l = lcp(l1, r1, l2, r2);\n\
-    \        bool end1 = (l1 + l == r1);\n        bool end2 = (l2 + l == r2);\n  \
-    \      if (end1 && end2) return 0;\n        if (end1) return -1;\n        if (end2)\
-    \ return 1;\n        return s[l1 + l] < s[l2 + l] ? -1 : 1;\n    }\n\n    // Returns\
-    \ the hash of the substring S[l..r) repeated 'k' times.\n    long long repeat(int\
-    \ l, int r, long long k) const {\n        long long h = get(l, r);\n        long\
-    \ long p = power[r - l];\n        return repeat_hash(h, p, k);\n    }\n\n    //\
-    \ --- Static Helpers for dynamic processing and Monoid integration ---\n\n   \
-    \ // Computes the hash of a single string in O(N) time and O(1) space.\n    static\
-    \ long long compute_hash(const std::string& str) {\n        long long h = 0;\n\
-    \        for (char c : str) {\n            h = (static_cast<__int128_t>(h) * Base\
-    \ + c) % Mod;\n        }\n        return h;\n    }\n\n    // Combines two hashes.\
-    \ Equivalent to concatenating string 'b' to the right of string 'a'.\n    static\
-    \ constexpr long long combine(long long h1, long long h2, long long base_power2)\
-    \ {\n        return (static_cast<__int128_t>(h1) * base_power2 + h2) % Mod;\n\
-    \    }\n\n    // Returns the hash of a string (with hash 'h' and base_power 'p')\
-    \ repeated 'k' times.\n    static constexpr long long repeat_hash(long long h,\
-    \ long long p, long long k) {\n        long long res_h = 0;\n        long long\
-    \ res_p = 1;\n        long long cur_h = h;\n        long long cur_p = p;\n   \
-    \     while (k > 0) {\n            if (k & 1) {\n                res_h = combine(res_h,\
-    \ cur_h, cur_p);\n                res_p = (static_cast<__int128_t>(res_p) * cur_p)\
-    \ % Mod;\n            }\n            cur_h = combine(cur_h, cur_h, cur_p);\n \
-    \           cur_p = (static_cast<__int128_t>(cur_p) * cur_p) % Mod;\n        \
-    \    k >>= 1;\n        }\n        return res_h;\n    }\n\n    // Creates the state\
+    #line 1 \"string/rolling_hash.hpp\"\n\n\n\n#include <algorithm>\n#include <cassert>\n\
+    #include <concepts>\n#include <string>\n#include <utility>\n#include <vector>\n\
+    \nnamespace m1une {\nnamespace string {\n\n// Standard Rolling Hash for static\
+    \ strings.\n// Precomputes hashes to answer substring queries in O(1).\n// Provides\
+    \ advanced operations like LCP, lexicographical comparison, and string repetition\
+    \ in O(log N).\ntemplate <long long Base = 10007, long long Mod = (1LL << 61)\
+    \ - 1>\nstruct RollingHash {\n    std::string s;\n    std::vector<long long> hash;\n\
+    \    std::vector<long long> power;\n\n    RollingHash() : RollingHash(std::string())\
+    \ {}\n\n    // Constructs the rolling hash table for the given string.\n    explicit\
+    \ RollingHash(const std::string& str) : s(str) {\n        int n = s.size();\n\
+    \        hash.assign(n + 1, 0);\n        power.assign(n + 1, 1);\n        for\
+    \ (int i = 0; i < n; ++i) {\n            // Use __int128_t to prevent overflow\
+    \ during multiplication\n            hash[i + 1] = (static_cast<__int128_t>(hash[i])\
+    \ * Base + static_cast<unsigned char>(s[i])) % Mod;\n            power[i + 1]\
+    \ = (static_cast<__int128_t>(power[i]) * Base) % Mod;\n        }\n    }\n\n  \
+    \  // Returns the hash of the substring S[l..r) in O(1).\n    long long get(int\
+    \ l, int r) const {\n        assert(0 <= l && l <= r && r <= int(s.size()));\n\
+    \        long long res = hash[r] - (static_cast<__int128_t>(hash[l]) * power[r\
+    \ - l]) % Mod;\n        if (res < 0) res += Mod;\n        return res;\n    }\n\
+    \n    // Returns the hash of the concatenated substrings S[l1..r1) and S[l2..r2).\n\
+    \    long long concat(int l1, int r1, int l2, int r2) const {\n        long long\
+    \ h1 = get(l1, r1);\n        long long h2 = get(l2, r2);\n        return combine(h1,\
+    \ h2, power[r2 - l2]);\n    }\n\n    // Calculates the Longest Common Prefix (LCP)\
+    \ length of S[l1..r1) and S[l2..r2) in O(log N).\n    int lcp(int l1, int r1,\
+    \ int l2, int r2) const {\n        int len = std::min(r1 - l1, r2 - l2);\n   \
+    \     int low = 0, high = len + 1;\n        while (high - low > 1) {\n       \
+    \     int mid = low + (high - low) / 2;\n            if (get(l1, l1 + mid) ==\
+    \ get(l2, l2 + mid)) {\n                low = mid;\n            } else {\n   \
+    \             high = mid;\n            }\n        }\n        return low;\n   \
+    \ }\n\n    // Lexicographically compares S[l1..r1) and S[l2..r2) in O(log N).\n\
+    \    // Returns -1 if S[l1..r1) < S[l2..r2), 0 if equal, and 1 if S[l1..r1) >\
+    \ S[l2..r2).\n    int compare(int l1, int r1, int l2, int r2) const {\n      \
+    \  int l = lcp(l1, r1, l2, r2);\n        bool end1 = (l1 + l == r1);\n       \
+    \ bool end2 = (l2 + l == r2);\n        if (end1 && end2) return 0;\n        if\
+    \ (end1) return -1;\n        if (end2) return 1;\n        return std::char_traits<char>::lt(s[l1\
+    \ + l], s[l2 + l]) ? -1 : 1;\n    }\n\n    // Returns the hash of the substring\
+    \ S[l..r) repeated 'k' times.\n    long long repeat(int l, int r, long long k)\
+    \ const {\n        long long h = get(l, r);\n        long long p = power[r - l];\n\
+    \        return repeat_hash(h, p, k);\n    }\n\n    // --- Static Helpers for\
+    \ dynamic processing and Monoid integration ---\n\n    // Computes the hash of\
+    \ a single string in O(N) time and O(1) space.\n    static long long compute_hash(const\
+    \ std::string& str) {\n        long long h = 0;\n        for (unsigned char c\
+    \ : str) {\n            h = (static_cast<__int128_t>(h) * Base + c) % Mod;\n \
+    \       }\n        return h;\n    }\n\n    // Combines two hashes. Equivalent\
+    \ to concatenating string 'b' to the right of string 'a'.\n    static constexpr\
+    \ long long combine(long long h1, long long h2, long long base_power2) {\n   \
+    \     return (static_cast<__int128_t>(h1) * base_power2 + h2) % Mod;\n    }\n\n\
+    \    // Returns the hash of a string (with hash 'h' and base_power 'p') repeated\
+    \ 'k' times.\n    static constexpr long long repeat_hash(long long h, long long\
+    \ p, long long k) {\n        long long res_h = 0;\n        long long res_p = 1;\n\
+    \        long long cur_h = h;\n        long long cur_p = p;\n        while (k\
+    \ > 0) {\n            if (k & 1) {\n                res_h = combine(res_h, cur_h,\
+    \ cur_p);\n                res_p = (static_cast<__int128_t>(res_p) * cur_p) %\
+    \ Mod;\n            }\n            cur_h = combine(cur_h, cur_h, cur_p);\n   \
+    \         cur_p = (static_cast<__int128_t>(cur_p) * cur_p) % Mod;\n          \
+    \  k >>= 1;\n        }\n        return res_h;\n    }\n\n    // Creates the state\
     \ pair {hash_value, base_power} for a single character.\n    static constexpr\
-    \ std::pair<long long, long long> make_single(long long c) {\n        return {c\
-    \ % Mod, Base % Mod};\n    }\n};\n\n}  // namespace string\n}  // namespace m1une\n\
-    \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
+    \ std::pair<long long, long long> make_single(std::same_as<char> auto c) {\n \
+    \       return make_single(static_cast<unsigned char>(c));\n    }\n\n    static\
+    \ constexpr std::pair<long long, long long> make_single(long long c) {\n     \
+    \   return {c % Mod, Base % Mod};\n    }\n};\n\n}  // namespace string\n}  //\
+    \ namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
     \n#include <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n\
     #include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
     #include <iterator>\n#line 15 \"utilities/fast_io.hpp\"\n#include <sys/stat.h>\n\
@@ -130,79 +147,50 @@ data:
     \            if (length <= 0) {\n                _length = 0;\n              \
     \  return false;\n            }\n            _length = int(length);\n        }\
     \ else {\n            _length = int(std::fread(_buffer, 1, buffer_size, _stream));\n\
-    \        }\n        return _length != 0;\n    }\n\n    template <class T>\n  \
-    \  bool read_integer_from_stream(T& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        int c = read_char_raw();\n\n        bool negative = false;\n\
-    \        if (c == '-') {\n            negative = true;\n            c = read_char_raw();\n\
-    \        }\n\n        if constexpr (internal::is_signed_v<T>) {\n            T\
-    \ result = 0;\n            while ('0' <= c && c <= '9') {\n                result\
-    \ = negative ? result * 10 - (c - '0')\n                                  : result\
-    \ * 10 + (c - '0');\n                c = read_char_raw();\n            }\n   \
-    \         value = result;\n        } else {\n            T result = 0;\n     \
-    \       while ('0' <= c && c <= '9') {\n                result = result * 10 +\
-    \ T(c - '0');\n                c = read_char_raw();\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        return true;\n\
-    \    }\n\n    bool prepare_number() {\n        if (_length - _position >= 64)\
-    \ return true;\n        const int remaining = _length - _position;\n        if\
-    \ (remaining > 0) std::memmove(_buffer, _buffer + _position, remaining);\n   \
-    \     const int added = int(std::fread(_buffer + remaining, 1, buffer_size - remaining,\
-    \ _stream));\n        _position = 0;\n        _length = remaining + added;\n \
-    \       if (_length < buffer_size) _buffer[_length] = '\\0';\n        return _length\
-    \ != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE* stream = stdin)\n\
-    \        : _stream(stream),\n          _position(0),\n          _length(0),\n\
-    \          _file_descriptor(::fileno(stream)),\n          _streaming([&] {\n \
-    \             struct stat status;\n              return _file_descriptor >= 0\n\
-    \                     && ::fstat(_file_descriptor, &status) == 0\n           \
-    \          && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
+    \        }\n        return _length != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE*\
+    \ stream = stdin)\n        : _stream(stream),\n          _position(0),\n     \
+    \     _length(0),\n          _file_descriptor(::fileno(stream)),\n          _streaming([&]\
+    \ {\n              struct stat status;\n              return _file_descriptor\
+    \ >= 0\n                     && ::fstat(_file_descriptor, &status) == 0\n    \
+    \                 && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
     \ FastInput&) = delete;\n    FastInput& operator=(const FastInput&) = delete;\n\
     \n    int read_char_raw() {\n        if (_position == _length && !refill()) return\
-    \ EOF;\n        return _buffer[_position++];\n    }\n\n    bool skip_spaces()\
-    \ {\n        int c = read_char_raw();\n        while (c != EOF && c <= ' ') c\
-    \ = read_char_raw();\n        if (c == EOF) return false;\n        --_position;\n\
-    \        return true;\n    }\n\n    bool read(char& value) {\n        if (!skip_spaces())\
-    \ return false;\n        value = char(read_char_raw());\n        return true;\n\
-    \    }\n\n    bool read(std::string& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        value.clear();\n        while (true) {\n            const int\
-    \ begin = _position;\n            while (_position < _length &&\n            \
-    \       static_cast<unsigned char>(_buffer[_position]) > ' ') {\n            \
-    \    ++_position;\n            }\n            value.append(_buffer + begin, _position\
-    \ - begin);\n            if (_position < _length) {\n                ++_position;\n\
-    \                return true;\n            }\n            if (!refill()) return\
-    \ true;\n        }\n    }\n\n    bool read(bool& value) {\n        int x;\n  \
-    \      if (!read(x)) return false;\n        value = x != 0;\n        return true;\n\
-    \    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::is_integral_v<T>\n\
-    \            && !std::is_same_v<std::remove_cv_t<T>, bool>\n            && !std::is_same_v<std::remove_cv_t<T>,\
-    \ char>,\n        bool\n    >\n    read(T& value) {\n        if (_streaming) return\
-    \ read_integer_from_stream(value);\n        if (!prepare_number()) return false;\n\
-    \        int c = static_cast<unsigned char>(_buffer[_position++]);\n        while\
-    \ (c <= ' ') c = static_cast<unsigned char>(_buffer[_position++]);\n\n       \
-    \ bool negative = false;\n        if (c == '-') {\n            negative = true;\n\
-    \            c = static_cast<unsigned char>(_buffer[_position++]);\n        }\n\
-    \n        if constexpr (internal::is_signed_v<T>) {\n            T result = 0;\n\
-    \            while ('0' <= c && c <= '9') {\n                const int first =\
-    \ c - '0';\n                const int second = static_cast<unsigned char>(_buffer[_position])\
-    \ - '0';\n                if (0 <= second && second <= 9) {\n                \
-    \    result = negative ? result * 100 - (first * 10 + second)\n              \
-    \                        : result * 100 + (first * 10 + second);\n           \
-    \         ++_position;\n                } else {\n                    result =\
-    \ negative ? result * 10 - first : result * 10 + first;\n                }\n \
-    \               c = static_cast<unsigned char>(_buffer[_position++]);\n      \
-    \      }\n            value = result;\n        } else {\n            T result\
-    \ = 0;\n            while ('0' <= c && c <= '9') {\n                const unsigned\
-    \ first = unsigned(c - '0');\n                const int second = static_cast<unsigned\
-    \ char>(_buffer[_position]) - '0';\n                if (0 <= second && second\
-    \ <= 9) {\n                    result = result * 100 + T(first * 10 + unsigned(second));\n\
-    \                    ++_position;\n                } else {\n                \
-    \    result = result * 10 + T(first);\n                }\n                c =\
-    \ static_cast<unsigned char>(_buffer[_position++]);\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        if (_position\
-    \ > _length) _position = _length;\n        return true;\n    }\n\n    template\
-    \ <class T>\n    std::enable_if_t<std::is_floating_point_v<T>, bool>\n    read(T&\
-    \ value) {\n        if (!skip_spaces()) return false;\n        int c = read_char_raw();\n\
-    \        bool negative = false;\n        if (c == '-' || c == '+') {\n       \
-    \     negative = c == '-';\n            c = read_char_raw();\n        }\n\n  \
-    \      long double result = 0;\n        while ('0' <= c && c <= '9') {\n     \
-    \       result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
+    \ EOF;\n        return static_cast<unsigned char>(_buffer[_position++]);\n   \
+    \ }\n\n    bool skip_spaces() {\n        int c = read_char_raw();\n        while\
+    \ (c != EOF && c <= ' ') c = read_char_raw();\n        if (c == EOF) return false;\n\
+    \        --_position;\n        return true;\n    }\n\n    bool read(char& value)\
+    \ {\n        if (!skip_spaces()) return false;\n        value = char(read_char_raw());\n\
+    \        return true;\n    }\n\n    bool read(std::string& value) {\n        if\
+    \ (!skip_spaces()) return false;\n        value.clear();\n        while (true)\
+    \ {\n            const int begin = _position;\n            while (_position <\
+    \ _length &&\n                   static_cast<unsigned char>(_buffer[_position])\
+    \ > ' ') {\n                ++_position;\n            }\n            value.append(_buffer\
+    \ + begin, _position - begin);\n            if (_position < _length) {\n     \
+    \           ++_position;\n                return true;\n            }\n      \
+    \      if (!refill()) return true;\n        }\n    }\n\n    bool read(bool& value)\
+    \ {\n        int x;\n        if (!read(x)) return false;\n        value = x !=\
+    \ 0;\n        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n\
+    \        internal::is_integral_v<T>\n            && !std::is_same_v<std::remove_cv_t<T>,\
+    \ bool>\n            && !std::is_same_v<std::remove_cv_t<T>, char>,\n        bool\n\
+    \    >\n    read(T& value) {\n        if (!skip_spaces()) return false;\n    \
+    \    int c = read_char_raw();\n        const bool negative = c == '-';\n     \
+    \   if (negative || c == '+') c = read_char_raw();\n\n        // Accumulate the\
+    \ magnitude unsigned so the signed minimum fits too.\n        using U = internal::make_unsigned_t<T>;\n\
+    \        U result = 0;\n        const bool has_digits = '0' <= c && c <= '9';\n\
+    \        while ('0' <= c && c <= '9') {\n            const int first = c - '0';\n\
+    \            if (_position < _length && '0' <= _buffer[_position] && _buffer[_position]\
+    \ <= '9') {\n                const int second = _buffer[_position++] - '0';\n\
+    \                result = result * 100 + (first * 10 + second);\n            }\
+    \ else {\n                result = result * 10 + first;\n            }\n     \
+    \       c = read_char_raw();\n        }\n        if (!has_digits || c > ' ') {\n\
+    \            while (c > ' ') c = read_char_raw();\n            return false;\n\
+    \        }\n        value = static_cast<T>(negative ? U(0) - result : result);\n\
+    \        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<std::is_floating_point_v<T>,\
+    \ bool>\n    read(T& value) {\n        if (!skip_spaces()) return false;\n   \
+    \     int c = read_char_raw();\n        bool negative = false;\n        if (c\
+    \ == '-' || c == '+') {\n            negative = c == '-';\n            c = read_char_raw();\n\
+    \        }\n\n        long double result = 0;\n        while ('0' <= c && c <=\
+    \ '9') {\n            result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
     \        }\n        if (c == '.') {\n            long double place = 0.1L;\n \
     \           c = read_char_raw();\n            while ('0' <= c && c <= '9') {\n\
     \                result += (c - '0') * place;\n                place *= 0.1L;\n\
@@ -356,30 +344,190 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 6 \"verify/string/aoj_alds1_14_b.test.cpp\"\n\nusing RH = m1une::string::RollingHash<10007,\
-    \ 2305843009213693951LL>;\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n\
-    \    m1une::utilities::FastOutput fast_output;\n\n    std::string T, P;\n    fast_input\
-    \ >> T >> P;\n\n    if (T.size() < P.size()) return 0;\n\n    RH rh(T);\n\n  \
-    \  long long p_hash = RH::compute_hash(P);\n\n    int n = T.size(), m = P.size();\n\
-    \    for (int i = 0; i <= n - m; ++i) {\n        if (rh.get(i, i + m) == p_hash)\
-    \ {\n            fast_output << i << \"\\n\";\n        }\n    }\n\n    return\
-    \ 0;\n}\n"
+    \ m1une\n\n\n#line 1 \"monoid/rolling_hash.hpp\"\n\n\n\n#line 6 \"monoid/rolling_hash.hpp\"\
+    \n\n#line 8 \"monoid/rolling_hash.hpp\"\n\nnamespace m1une {\nnamespace monoid\
+    \ {\n\n// Monoid for Dynamic Rolling Hash (String Concatenation).\n// Acts as\
+    \ a clean wrapper around the mathematical logic defined in string::RollingHash.\n\
+    //\n// [Important Usage Note for Contests]\n// To initialize a leaf node for a\
+    \ single character S[i], use the `make` method:\n//\n// Example:\n//   std::vector<RH::value_type>\
+    \ init_data(N);\n//   for (int i = 0; i < N; ++i) {\n//       init_data[i] = RH::make(S[i]);\n\
+    //   }\n//   Segtree<RH> seg(init_data);\ntemplate <long long Base = 10007, long\
+    \ long Mod = (1LL << 61) - 1>\nstruct RollingHash {\n    using StringRH = m1une::string::RollingHash<Base,\
+    \ Mod>;\n    using value_type = std::pair<long long, long long>;\n    static constexpr\
+    \ bool commutative = false;\n\n    // The identity element represents an empty\
+    \ string.\n    static constexpr value_type id() {\n        return {0LL, 1LL};\n\
+    \    }\n\n    // Combines two hashes by delegating to string::RollingHash.\n \
+    \   static constexpr value_type op(const value_type& a, const value_type& b) {\n\
+    \        return {StringRH::combine(a.first, b.first, b.second), (static_cast<__int128_t>(a.second)\
+    \ * b.second) % Mod};\n    }\n\n    // Helper to securely create a monoid element\
+    \ from a single character (or integer).\n    // Delegates to string::RollingHash\
+    \ to hide the base/mod mechanics.\n    static constexpr value_type make(std::same_as<char>\
+    \ auto c) {\n        return StringRH::make_single(c);\n    }\n\n    static constexpr\
+    \ value_type make(long long c) {\n        return StringRH::make_single(c);\n \
+    \   }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 1 \"string/trie.hpp\"\
+    \n\n\n\n#line 7 \"string/trie.hpp\"\n#include <limits>\n#line 9 \"string/trie.hpp\"\
+    \n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#line 6 \"string/detail/symbols.hpp\"\
+    \n#include <string_view>\n#line 8 \"string/detail/symbols.hpp\"\n\nnamespace m1une::string::detail\
+    \ {\n\ntemplate <class Sequence>\nconstexpr const Sequence& symbols(const Sequence&\
+    \ sequence) {\n    return sequence;\n}\n\n// A literal includes a trailing null\
+    \ in its array extent. Keep embedded nulls\n// and all characters in non-terminated\
+    \ buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view symbols(const\
+    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\ntemplate\
+    \ <int FirstCharacter, class Symbol>\nconstexpr int symbol_code(const Symbol&\
+    \ symbol) {\n    if constexpr (FirstCharacter >= 0 && std::is_same_v<Symbol, char>)\
+    \ {\n        return static_cast<unsigned char>(symbol);\n    } else {\n      \
+    \  return int(symbol);\n    }\n}\n\ntemplate <class Sequence>\ninline constexpr\
+    \ bool is_byte_string = std::is_same_v<Sequence, std::string> ||\n           \
+    \                            std::is_same_v<Sequence, std::string_view>;\n\n//\
+    \ Match std::string and suffix_array for byte strings. Generic sequences\n// retain\
+    \ their element ordering, including vectors of signed characters.\ntemplate <class\
+    \ Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t\
+    \ j) {\n    if constexpr (is_byte_string<Sequence>) {\n        return static_cast<unsigned\
+    \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
+    \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 11 \"string/trie.hpp\"\n\nnamespace m1une {\nnamespace string {\n\n\
+    // A multiset trie for a contiguous character alphabet.\ntemplate <int AlphabetSize\
+    \ = 26, int FirstCharacter = 'a', bool ReuseNodes = true>\nstruct Trie {\n   \
+    \ static_assert(0 < AlphabetSize);\n\n    using node_id = int;\n    static constexpr\
+    \ node_id null_node = -1;\n\n    struct Node {\n        std::array<node_id, AlphabetSize>\
+    \ child;\n        int subtree_count;\n        int terminal_count;\n\n        Node()\
+    \ : subtree_count(0), terminal_count(0) {\n            child.fill(null_node);\n\
+    \        }\n    };\n\n   private:\n    std::vector<Node> _nodes;\n    int _distinct_size;\n\
+    \    node_id _free_head = null_node;\n\n    template <class Symbol>\n    static\
+    \ int symbol_index(const Symbol& symbol) {\n        int index = detail::symbol_code<FirstCharacter>(symbol)\
+    \ - FirstCharacter;\n        assert(0 <= index && index < AlphabetSize);\n   \
+    \     return index;\n    }\n\n    node_id new_node() {\n        if constexpr (ReuseNodes)\
+    \ {\n            if (_free_head != null_node) {\n                const node_id\
+    \ id = _free_head;\n                _free_head = _nodes[id].terminal_count;\n\
+    \                _nodes[id].terminal_count = 0;\n                return id;\n\
+    \            }\n        }\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
+    \        _nodes.emplace_back();\n        return int(_nodes.size()) - 1;\n    }\n\
+    \n    template <class Sequence>\n    node_id find_node(const Sequence& sequence)\
+    \ const {\n        node_id node = 0;\n        for (const auto& symbol : detail::symbols(sequence))\
+    \ {\n            node = _nodes[node].child[symbol_index(symbol)];\n          \
+    \  if (node == null_node || _nodes[node].subtree_count == 0) {\n             \
+    \   return null_node;\n            }\n        }\n        return node;\n    }\n\
+    \n    template <class Sequence>\n    int erase_impl(const Sequence& sequence,\
+    \ bool all) {\n        const node_id end = find_node(sequence);\n        if (end\
+    \ == null_node || _nodes[end].terminal_count == 0) return 0;\n        const int\
+    \ removed = all ? _nodes[end].terminal_count : 1;\n        _nodes[end].terminal_count\
+    \ -= removed;\n        if (_nodes[end].terminal_count == 0) --_distinct_size;\n\
+    \n        // Empty nodes form a suffix of this path. Detach them in one pass,\n\
+    \        // using the unused terminal counts as links until the next insertion.\n\
+    \        node_id node = root();\n        _nodes[node].subtree_count -= removed;\n\
+    \        for (const auto& symbol : detail::symbols(sequence)) {\n            const\
+    \ int index = symbol_index(symbol);\n            const node_id child = _nodes[node].child[index];\n\
+    \            _nodes[child].subtree_count -= removed;\n            if constexpr\
+    \ (ReuseNodes) {\n                if (_nodes[child].subtree_count == 0) {\n  \
+    \                  _nodes[node].child[index] = null_node;\n                  \
+    \  _nodes[child].terminal_count = _free_head;\n                    _free_head\
+    \ = child;\n                }\n            }\n            node = child;\n    \
+    \    }\n        return removed;\n    }\n\n   public:\n    Trie() : _nodes(1),\
+    \ _distinct_size(0) {}\n\n    int size() const {\n        return _nodes[0].subtree_count;\n\
+    \    }\n\n    int distinct_size() const {\n        return _distinct_size;\n  \
+    \  }\n\n    bool empty() const {\n        return size() == 0;\n    }\n\n    node_id\
+    \ root() const {\n        return 0;\n    }\n\n    const Node& node(node_id id)\
+    \ const {\n        assert(0 <= id && std::size_t(id) < _nodes.size());\n     \
+    \   if constexpr (ReuseNodes) assert(id == root() || _nodes[id].subtree_count\
+    \ > 0);\n        return _nodes[id];\n    }\n\n    template <class Sequence>\n\
+    \    node_id find(const Sequence& sequence) const {\n        return find_node(sequence);\n\
+    \    }\n\n    std::size_t node_count() const {\n        return _nodes.size();\n\
+    \    }\n\n    void reserve(std::size_t node_capacity) {\n        _nodes.reserve(node_capacity);\n\
+    \    }\n\n    void clear() {\n        _nodes.clear();\n        _nodes.emplace_back();\n\
+    \        _distinct_size = 0;\n        _free_head = null_node;\n    }\n\n    template\
+    \ <class Sequence>\n    node_id insert(const Sequence& sequence, int multiplicity\
+    \ = 1) {\n        assert(0 < multiplicity);\n        node_id node = 0;\n     \
+    \   _nodes[node].subtree_count += multiplicity;\n        for (const auto& symbol\
+    \ : detail::symbols(sequence)) {\n            int index = symbol_index(symbol);\n\
+    \            node_id child = _nodes[node].child[index];\n            if (child\
+    \ == null_node) {\n                child = new_node();\n                _nodes[node].child[index]\
+    \ = child;\n            }\n            node = child;\n            _nodes[node].subtree_count\
+    \ += multiplicity;\n        }\n        if (_nodes[node].terminal_count == 0) _distinct_size++;\n\
+    \        _nodes[node].terminal_count += multiplicity;\n        return node;\n\
+    \    }\n\n    template <class Sequence>\n    int count(const Sequence& sequence)\
+    \ const {\n        node_id node = find_node(sequence);\n        return node ==\
+    \ null_node ? 0 : _nodes[node].terminal_count;\n    }\n\n    template <class Sequence>\n\
+    \    bool contains(const Sequence& sequence) const {\n        return count(sequence)\
+    \ != 0;\n    }\n\n    // Returns the number of stored strings beginning with prefix.\n\
+    \    template <class Sequence>\n    int prefix_count(const Sequence& prefix) const\
+    \ {\n        node_id node = find_node(prefix);\n        return node == null_node\
+    \ ? 0 : _nodes[node].subtree_count;\n    }\n\n    template <class Sequence>\n\
+    \    bool starts_with(const Sequence& prefix) const {\n        return prefix_count(prefix)\
+    \ != 0;\n    }\n\n    template <class Sequence>\n    bool erase_one(const Sequence&\
+    \ sequence) {\n        return erase_impl(sequence, false) != 0;\n    }\n\n   \
+    \ template <class Sequence>\n    bool erase(const Sequence& sequence) {\n    \
+    \    return erase_one(sequence);\n    }\n\n    template <class Sequence>\n   \
+    \ int erase_all(const Sequence& sequence) {\n        return erase_impl(sequence,\
+    \ true);\n    }\n\n    // Calls callback(length, multiplicity) for every stored\
+    \ prefix.\n    // The empty prefix is reported with length 0 when it is stored.\n\
+    \    template <class Sequence, class Callback>\n    void for_each_prefix(const\
+    \ Sequence& sequence, Callback callback) const {\n        int node = 0;\n    \
+    \    if (_nodes[node].terminal_count != 0) {\n            callback(0, _nodes[node].terminal_count);\n\
+    \        }\n\n        int length = 0;\n        for (const auto& symbol : detail::symbols(sequence))\
+    \ {\n            node = _nodes[node].child[symbol_index(symbol)];\n          \
+    \  if (node == null_node || _nodes[node].subtree_count == 0) return;\n       \
+    \     length++;\n            if (_nodes[node].terminal_count != 0) {\n       \
+    \         callback(length, _nodes[node].terminal_count);\n            }\n    \
+    \    }\n    }\n\n    // Returns the length of the longest stored string that is\
+    \ a prefix.\n    // Returns -1 when no stored prefix exists.\n    template <class\
+    \ Sequence>\n    int longest_prefix(const Sequence& sequence) const {\n      \
+    \  int result = _nodes[0].terminal_count == 0 ? -1 : 0;\n        for_each_prefix(sequence,\
+    \ [&result](int length, int) {\n            result = length;\n        });\n  \
+    \      return result;\n    }\n};\n\n}  // namespace string\n}  // namespace m1une\n\
+    \n\n#line 10 \"verify/string/aoj_alds1_14_b.test.cpp\"\n\nusing RH = m1une::string::RollingHash<10007,\
+    \ 2305843009213693951LL>;\n\nvoid test_bytes() {\n    using M = m1une::monoid::RollingHash<>;\n\
+    \    assert(RH().get(0, 0) == 0);\n    std::string bytes;\n    for (int i = 0;\
+    \ i < 256; ++i) bytes += char(i);\n    RH rh(bytes);\n    auto state = M::id();\n\
+    \    for (int i = 0; i < 256; ++i) {\n        const auto one = M::make(bytes[i]);\n\
+    \        assert(one.first == i && rh.get(i, i + 1) == i);\n        assert(RH::compute_hash(bytes.substr(i,\
+    \ 1)) == i);\n        state = M::op(state, one);\n        assert(state.first ==\
+    \ rh.get(0, i + 1));\n        assert(rh.concat(0, i, i, i + 1) == state.first);\n\
+    \        if (i) assert(rh.compare(i - 1, i, i, i + 1) < 0);\n    }\n    assert(RH::compute_hash(bytes)\
+    \ == state.first);\n    assert(M::make(-1).first == -1);\n    m1une::string::Trie<256,\
+    \ 0> trie;\n    trie.insert(bytes);\n    assert(trie.count(std::vector<unsigned\
+    \ char>(bytes.begin(), bytes.end())) == 1);\n    m1une::string::Trie<3, -1> signed_trie;\n\
+    \    signed_trie.insert(std::vector<int>{-1, 0, 1});\n    assert(signed_trie.count(std::vector<signed\
+    \ char>{-1, 0, 1}) == 1);\n}\n\nint main() {\n    test_bytes();\n    m1une::utilities::FastInput\
+    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    std::string\
+    \ T, P;\n    fast_input >> T >> P;\n\n    if (T.size() < P.size()) return 0;\n\
+    \n    RH rh(T);\n\n    long long p_hash = RH::compute_hash(P);\n\n    int n =\
+    \ T.size(), m = P.size();\n    for (int i = 0; i <= n - m; ++i) {\n        if\
+    \ (rh.get(i, i + m) == p_hash) {\n            fast_output << i << \"\\n\";\n \
+    \       }\n    }\n\n    return 0;\n}\n"
   code: "#define PROBLEM \"https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=ALDS1_14_B\"\
     \n\n#include \"../../string/rolling_hash.hpp\"\n#include \"../../utilities/fast_io.hpp\"\
-    \n#include <string>\n\nusing RH = m1une::string::RollingHash<10007, 2305843009213693951LL>;\n\
-    \nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
-    \ fast_output;\n\n    std::string T, P;\n    fast_input >> T >> P;\n\n    if (T.size()\
-    \ < P.size()) return 0;\n\n    RH rh(T);\n\n    long long p_hash = RH::compute_hash(P);\n\
-    \n    int n = T.size(), m = P.size();\n    for (int i = 0; i <= n - m; ++i) {\n\
-    \        if (rh.get(i, i + m) == p_hash) {\n            fast_output << i << \"\
-    \\n\";\n        }\n    }\n\n    return 0;\n}\n"
+    \n#include \"../../monoid/rolling_hash.hpp\"\n#include \"../../string/trie.hpp\"\
+    \n#include <cassert>\n#include <string>\n#include <vector>\n\nusing RH = m1une::string::RollingHash<10007,\
+    \ 2305843009213693951LL>;\n\nvoid test_bytes() {\n    using M = m1une::monoid::RollingHash<>;\n\
+    \    assert(RH().get(0, 0) == 0);\n    std::string bytes;\n    for (int i = 0;\
+    \ i < 256; ++i) bytes += char(i);\n    RH rh(bytes);\n    auto state = M::id();\n\
+    \    for (int i = 0; i < 256; ++i) {\n        const auto one = M::make(bytes[i]);\n\
+    \        assert(one.first == i && rh.get(i, i + 1) == i);\n        assert(RH::compute_hash(bytes.substr(i,\
+    \ 1)) == i);\n        state = M::op(state, one);\n        assert(state.first ==\
+    \ rh.get(0, i + 1));\n        assert(rh.concat(0, i, i, i + 1) == state.first);\n\
+    \        if (i) assert(rh.compare(i - 1, i, i, i + 1) < 0);\n    }\n    assert(RH::compute_hash(bytes)\
+    \ == state.first);\n    assert(M::make(-1).first == -1);\n    m1une::string::Trie<256,\
+    \ 0> trie;\n    trie.insert(bytes);\n    assert(trie.count(std::vector<unsigned\
+    \ char>(bytes.begin(), bytes.end())) == 1);\n    m1une::string::Trie<3, -1> signed_trie;\n\
+    \    signed_trie.insert(std::vector<int>{-1, 0, 1});\n    assert(signed_trie.count(std::vector<signed\
+    \ char>{-1, 0, 1}) == 1);\n}\n\nint main() {\n    test_bytes();\n    m1une::utilities::FastInput\
+    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    std::string\
+    \ T, P;\n    fast_input >> T >> P;\n\n    if (T.size() < P.size()) return 0;\n\
+    \n    RH rh(T);\n\n    long long p_hash = RH::compute_hash(P);\n\n    int n =\
+    \ T.size(), m = P.size();\n    for (int i = 0; i <= n - m; ++i) {\n        if\
+    \ (rh.get(i, i + m) == p_hash) {\n            fast_output << i << \"\\n\";\n \
+    \       }\n    }\n\n    return 0;\n}\n"
   dependsOn:
   - string/rolling_hash.hpp
   - utilities/fast_io.hpp
+  - monoid/rolling_hash.hpp
+  - string/rolling_hash.hpp
+  - string/trie.hpp
+  - string/detail/symbols.hpp
   isVerificationFile: true
   path: verify/string/aoj_alds1_14_b.test.cpp
   requiredBy: []
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/aoj_alds1_14_b.test.cpp

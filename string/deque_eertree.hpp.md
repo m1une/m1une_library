@@ -29,41 +29,46 @@ data:
     \ includes a trailing null in its array extent. Keep embedded nulls\n// and all\
     \ characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view\
     \ symbols(const char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\\
-    0')};\n}\n\n// Match std::string and suffix_array for byte strings. Generic sequences\n\
-    // retain their element ordering, including vectors of signed characters.\ntemplate\
-    \ <class Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t\
-    \ i, std::size_t j) {\n    if constexpr (std::is_same_v<Sequence, std::string>\
-    \ ||\n                  std::is_same_v<Sequence, std::string_view>) {\n      \
-    \  return static_cast<unsigned char>(text[i]) < static_cast<unsigned char>(text[j]);\n\
-    \    } else {\n        return text[i] < text[j];\n    }\n}\n\n}  // namespace\
-    \ m1une::string::detail\n\n\n#line 12 \"string/deque_eertree.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace string {\n\ntemplate <int AlphabetSize = 26, int FirstCharacter\
-    \ = 'a'>\nstruct DequeEertree {\n    static_assert(0 < AlphabetSize);\n\n    using\
-    \ node_id = int;\n    static constexpr node_id odd_root = 0;\n    static constexpr\
-    \ node_id even_root = 1;\n    static constexpr node_id null_node = -1;\n\n   private:\n\
-    \    struct Node {\n        std::array<node_id, AlphabetSize> next;\n        node_id\
-    \ parent;\n        node_id suffix_link;\n        node_id quick_link;\n       \
-    \ int length;\n        int surface_count;\n        int suffix_link_children;\n\
-    \        bool active;\n\n        Node(\n            int length_value = 0,\n  \
-    \          node_id parent_value = null_node,\n            node_id suffix_link_value\
-    \ = null_node,\n            node_id quick_link_value = null_node\n        )\n\
-    \            : parent(parent_value),\n              suffix_link(suffix_link_value),\n\
-    \              quick_link(quick_link_value),\n              length(length_value),\n\
-    \              surface_count(0),\n              suffix_link_children(0),\n   \
-    \           active(true) {\n            next.fill(null_node);\n        }\n   \
-    \ };\n\n    struct Position {\n        int symbol;\n        node_id prefix_surface;\n\
-    \        node_id suffix_surface;\n    };\n\n    std::vector<Node> _nodes;\n  \
-    \  std::deque<Position> _text;\n    int _distinct_palindromes;\n\n    template\
-    \ <class Symbol>\n    static int symbol_index(const Symbol& value) {\n       \
-    \ int symbol = int(value) - FirstCharacter;\n        assert(0 <= symbol && symbol\
-    \ < AlphabetSize);\n        return symbol;\n    }\n\n    node_id new_node(node_id\
-    \ parent, node_id suffix_link, int length, int symbol) {\n        assert(_nodes.size()\
-    \ < std::size_t(std::numeric_limits<int>::max()));\n        node_id id = int(_nodes.size());\n\
-    \        _nodes.emplace_back(length, parent, suffix_link, odd_root);\n       \
-    \ _nodes[parent].next[symbol] = id;\n        _nodes[suffix_link].suffix_link_children++;\n\
-    \        _distinct_palindromes++;\n        return id;\n    }\n\n    void remove_node(node_id\
-    \ id, int symbol) {\n        Node& removed = _nodes[id];\n        assert(removed.active);\n\
-    \        assert(removed.surface_count == 0);\n        assert(removed.suffix_link_children\
+    0')};\n}\n\ntemplate <int FirstCharacter, class Symbol>\nconstexpr int symbol_code(const\
+    \ Symbol& symbol) {\n    if constexpr (FirstCharacter >= 0 && std::is_same_v<Symbol,\
+    \ char>) {\n        return static_cast<unsigned char>(symbol);\n    } else {\n\
+    \        return int(symbol);\n    }\n}\n\ntemplate <class Sequence>\ninline constexpr\
+    \ bool is_byte_string = std::is_same_v<Sequence, std::string> ||\n           \
+    \                            std::is_same_v<Sequence, std::string_view>;\n\n//\
+    \ Match std::string and suffix_array for byte strings. Generic sequences\n// retain\
+    \ their element ordering, including vectors of signed characters.\ntemplate <class\
+    \ Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t\
+    \ j) {\n    if constexpr (is_byte_string<Sequence>) {\n        return static_cast<unsigned\
+    \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
+    \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 12 \"string/deque_eertree.hpp\"\n\nnamespace m1une {\nnamespace string\
+    \ {\n\ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\nstruct DequeEertree\
+    \ {\n    static_assert(0 < AlphabetSize);\n\n    using node_id = int;\n    static\
+    \ constexpr node_id odd_root = 0;\n    static constexpr node_id even_root = 1;\n\
+    \    static constexpr node_id null_node = -1;\n\n   private:\n    struct Node\
+    \ {\n        std::array<node_id, AlphabetSize> next;\n        node_id parent;\n\
+    \        node_id suffix_link;\n        node_id quick_link;\n        int length;\n\
+    \        int surface_count;\n        int suffix_link_children;\n        bool active;\n\
+    \n        Node(\n            int length_value = 0,\n            node_id parent_value\
+    \ = null_node,\n            node_id suffix_link_value = null_node,\n         \
+    \   node_id quick_link_value = null_node\n        )\n            : parent(parent_value),\n\
+    \              suffix_link(suffix_link_value),\n              quick_link(quick_link_value),\n\
+    \              length(length_value),\n              surface_count(0),\n      \
+    \        suffix_link_children(0),\n              active(true) {\n            next.fill(null_node);\n\
+    \        }\n    };\n\n    struct Position {\n        int symbol;\n        node_id\
+    \ prefix_surface;\n        node_id suffix_surface;\n    };\n\n    std::vector<Node>\
+    \ _nodes;\n    std::deque<Position> _text;\n    int _distinct_palindromes;\n\n\
+    \    template <class Symbol>\n    static int symbol_index(const Symbol& value)\
+    \ {\n        int symbol = detail::symbol_code<FirstCharacter>(value) - FirstCharacter;\n\
+    \        assert(0 <= symbol && symbol < AlphabetSize);\n        return symbol;\n\
+    \    }\n\n    node_id new_node(node_id parent, node_id suffix_link, int length,\
+    \ int symbol) {\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
+    \        node_id id = int(_nodes.size());\n        _nodes.emplace_back(length,\
+    \ parent, suffix_link, odd_root);\n        _nodes[parent].next[symbol] = id;\n\
+    \        _nodes[suffix_link].suffix_link_children++;\n        _distinct_palindromes++;\n\
+    \        return id;\n    }\n\n    void remove_node(node_id id, int symbol) {\n\
+    \        Node& removed = _nodes[id];\n        assert(removed.active);\n      \
+    \  assert(removed.surface_count == 0);\n        assert(removed.suffix_link_children\
     \ == 0);\n        assert(_nodes[removed.parent].next[symbol] == id);\n       \
     \ _nodes[removed.parent].next[symbol] = null_node;\n        _nodes[removed.suffix_link].suffix_link_children--;\n\
     \        removed.active = false;\n        _distinct_palindromes--;\n    }\n\n\
@@ -193,15 +198,16 @@ data:
     \        node_id suffix_surface;\n    };\n\n    std::vector<Node> _nodes;\n  \
     \  std::deque<Position> _text;\n    int _distinct_palindromes;\n\n    template\
     \ <class Symbol>\n    static int symbol_index(const Symbol& value) {\n       \
-    \ int symbol = int(value) - FirstCharacter;\n        assert(0 <= symbol && symbol\
-    \ < AlphabetSize);\n        return symbol;\n    }\n\n    node_id new_node(node_id\
-    \ parent, node_id suffix_link, int length, int symbol) {\n        assert(_nodes.size()\
-    \ < std::size_t(std::numeric_limits<int>::max()));\n        node_id id = int(_nodes.size());\n\
-    \        _nodes.emplace_back(length, parent, suffix_link, odd_root);\n       \
-    \ _nodes[parent].next[symbol] = id;\n        _nodes[suffix_link].suffix_link_children++;\n\
-    \        _distinct_palindromes++;\n        return id;\n    }\n\n    void remove_node(node_id\
-    \ id, int symbol) {\n        Node& removed = _nodes[id];\n        assert(removed.active);\n\
-    \        assert(removed.surface_count == 0);\n        assert(removed.suffix_link_children\
+    \ int symbol = detail::symbol_code<FirstCharacter>(value) - FirstCharacter;\n\
+    \        assert(0 <= symbol && symbol < AlphabetSize);\n        return symbol;\n\
+    \    }\n\n    node_id new_node(node_id parent, node_id suffix_link, int length,\
+    \ int symbol) {\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
+    \        node_id id = int(_nodes.size());\n        _nodes.emplace_back(length,\
+    \ parent, suffix_link, odd_root);\n        _nodes[parent].next[symbol] = id;\n\
+    \        _nodes[suffix_link].suffix_link_children++;\n        _distinct_palindromes++;\n\
+    \        return id;\n    }\n\n    void remove_node(node_id id, int symbol) {\n\
+    \        Node& removed = _nodes[id];\n        assert(removed.active);\n      \
+    \  assert(removed.surface_count == 0);\n        assert(removed.suffix_link_children\
     \ == 0);\n        assert(_nodes[removed.parent].next[symbol] == id);\n       \
     \ _nodes[removed.parent].next[symbol] = null_node;\n        _nodes[removed.suffix_link].suffix_link_children--;\n\
     \        removed.active = false;\n        _distinct_palindromes--;\n    }\n\n\
@@ -316,7 +322,7 @@ data:
   path: string/deque_eertree.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-12-22 22:26:03+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp
@@ -339,6 +345,10 @@ alphabet is the lowercase English letters.
 
 `DoubleEndedEertree` and `DequePalindromicTree` are aliases for
 `DequeEertree`.
+
+For byte strings, use `AlphabetSize = 256` and `FirstCharacter = 0`.
+When `FirstCharacter >= 0`, plain `char` symbols are converted to unsigned
+bytes. Explicitly signed integer symbols keep their numeric values.
 
 ## Template Parameters
 

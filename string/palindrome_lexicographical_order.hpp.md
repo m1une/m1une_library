@@ -35,48 +35,53 @@ data:
     \ A literal includes a trailing null in its array extent. Keep embedded nulls\n\
     // and all characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr\
     \ std::string_view symbols(const char (&text)[N]) {\n    return {text, N - (text[N\
-    \ - 1] == '\\0')};\n}\n\n// Match std::string and suffix_array for byte strings.\
-    \ Generic sequences\n// retain their element ordering, including vectors of signed\
-    \ characters.\ntemplate <class Sequence>\nconstexpr bool symbol_less(const Sequence&\
-    \ text, std::size_t i, std::size_t j) {\n    if constexpr (std::is_same_v<Sequence,\
-    \ std::string> ||\n                  std::is_same_v<Sequence, std::string_view>)\
-    \ {\n        return static_cast<unsigned char>(text[i]) < static_cast<unsigned\
-    \ char>(text[j]);\n    } else {\n        return text[i] < text[j];\n    }\n}\n\
-    \n}  // namespace m1une::string::detail\n\n\n#line 1 \"string/eertree.hpp\"\n\n\
-    \n\n#include <array>\n#line 7 \"string/eertree.hpp\"\n#include <limits>\n#line\
-    \ 10 \"string/eertree.hpp\"\n\n#line 12 \"string/eertree.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace string {\n\ntemplate <int AlphabetSize = 26, int FirstCharacter\
-    \ = 'a'>\nstruct Eertree {\n    static_assert(0 < AlphabetSize);\n\n    using\
-    \ node_id = int;\n    static constexpr node_id even_root = 0;\n    static constexpr\
-    \ node_id odd_root = 1;\n    static constexpr node_id null_node = -1;\n\n    struct\
-    \ Node {\n        std::array<node_id, AlphabetSize> next;\n        node_id suffix_link;\n\
-    \        node_id series_link;\n        int length;\n        int diff;\n      \
-    \  int suffix_count;\n        int first_end;\n        long long suffix_occurrences;\n\
-    \n        Node(int length_value = 0, node_id suffix_link_value = even_root, node_id\
-    \ series_link_value = even_root)\n            : suffix_link(suffix_link_value),\n\
-    \              series_link(series_link_value),\n              length(length_value),\n\
-    \              diff(0),\n              suffix_count(0),\n              first_end(0),\n\
-    \              suffix_occurrences(0) {\n            next.fill(null_node);\n  \
-    \      }\n    };\n\n   private:\n    std::vector<Node> _nodes;\n    std::vector<int>\
-    \ _text;\n    std::vector<node_id> _longest_suffix;\n    node_id _last;\n\n  \
-    \  template <class Symbol>\n    static int symbol_index(const Symbol& symbol)\
-    \ {\n        int index = int(symbol) - FirstCharacter;\n        assert(0 <= index\
-    \ && index < AlphabetSize);\n        return index;\n    }\n\n    node_id find_extendable(node_id\
-    \ node, int position, int symbol) const {\n        while (true) {\n          \
-    \  int length = _nodes[node].length;\n            int left = position - length\
-    \ - 1;\n            if (0 <= left && _text[left] == symbol) return node;\n   \
-    \         node = _nodes[node].suffix_link;\n        }\n    }\n\n    node_id new_node(int\
-    \ length) {\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
-    \        _nodes.emplace_back(length);\n        return int(_nodes.size()) - 1;\n\
-    \    }\n\n   public:\n    Eertree() {\n        clear();\n    }\n\n    template\
-    \ <class Sequence>\n    explicit Eertree(const Sequence& sequence) {\n       \
-    \ clear();\n        build(sequence);\n    }\n\n    int size() const {\n      \
-    \  return int(_nodes.size()) - 2;\n    }\n\n    bool empty() const {\n       \
-    \ return size() == 0;\n    }\n\n    int node_count() const {\n        return int(_nodes.size());\n\
-    \    }\n\n    int text_length() const {\n        return int(_text.size());\n \
-    \   }\n\n    node_id last() const {\n        return _last;\n    }\n\n    int longest_suffix_length()\
-    \ const {\n        return _nodes[_last].length;\n    }\n\n    const Node& node(node_id\
-    \ id) const {\n        assert(0 <= id && id < node_count());\n        return _nodes[id];\n\
+    \ - 1] == '\\0')};\n}\n\ntemplate <int FirstCharacter, class Symbol>\nconstexpr\
+    \ int symbol_code(const Symbol& symbol) {\n    if constexpr (FirstCharacter >=\
+    \ 0 && std::is_same_v<Symbol, char>) {\n        return static_cast<unsigned char>(symbol);\n\
+    \    } else {\n        return int(symbol);\n    }\n}\n\ntemplate <class Sequence>\n\
+    inline constexpr bool is_byte_string = std::is_same_v<Sequence, std::string> ||\n\
+    \                                       std::is_same_v<Sequence, std::string_view>;\n\
+    \n// Match std::string and suffix_array for byte strings. Generic sequences\n\
+    // retain their element ordering, including vectors of signed characters.\ntemplate\
+    \ <class Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t\
+    \ i, std::size_t j) {\n    if constexpr (is_byte_string<Sequence>) {\n       \
+    \ return static_cast<unsigned char>(text[i]) < static_cast<unsigned char>(text[j]);\n\
+    \    } else {\n        return text[i] < text[j];\n    }\n}\n\n}  // namespace\
+    \ m1une::string::detail\n\n\n#line 1 \"string/eertree.hpp\"\n\n\n\n#include <array>\n\
+    #line 7 \"string/eertree.hpp\"\n#include <limits>\n#line 10 \"string/eertree.hpp\"\
+    \n\n#line 12 \"string/eertree.hpp\"\n\nnamespace m1une {\nnamespace string {\n\
+    \ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\nstruct Eertree {\n\
+    \    static_assert(0 < AlphabetSize);\n\n    using node_id = int;\n    static\
+    \ constexpr node_id even_root = 0;\n    static constexpr node_id odd_root = 1;\n\
+    \    static constexpr node_id null_node = -1;\n\n    struct Node {\n        std::array<node_id,\
+    \ AlphabetSize> next;\n        node_id suffix_link;\n        node_id series_link;\n\
+    \        int length;\n        int diff;\n        int suffix_count;\n        int\
+    \ first_end;\n        long long suffix_occurrences;\n\n        Node(int length_value\
+    \ = 0, node_id suffix_link_value = even_root, node_id series_link_value = even_root)\n\
+    \            : suffix_link(suffix_link_value),\n              series_link(series_link_value),\n\
+    \              length(length_value),\n              diff(0),\n              suffix_count(0),\n\
+    \              first_end(0),\n              suffix_occurrences(0) {\n        \
+    \    next.fill(null_node);\n        }\n    };\n\n   private:\n    std::vector<Node>\
+    \ _nodes;\n    std::vector<int> _text;\n    std::vector<node_id> _longest_suffix;\n\
+    \    node_id _last;\n\n    template <class Symbol>\n    static int symbol_index(const\
+    \ Symbol& symbol) {\n        int index = detail::symbol_code<FirstCharacter>(symbol)\
+    \ - FirstCharacter;\n        assert(0 <= index && index < AlphabetSize);\n   \
+    \     return index;\n    }\n\n    node_id find_extendable(node_id node, int position,\
+    \ int symbol) const {\n        while (true) {\n            int length = _nodes[node].length;\n\
+    \            int left = position - length - 1;\n            if (0 <= left && _text[left]\
+    \ == symbol) return node;\n            node = _nodes[node].suffix_link;\n    \
+    \    }\n    }\n\n    node_id new_node(int length) {\n        assert(_nodes.size()\
+    \ < std::size_t(std::numeric_limits<int>::max()));\n        _nodes.emplace_back(length);\n\
+    \        return int(_nodes.size()) - 1;\n    }\n\n   public:\n    Eertree() {\n\
+    \        clear();\n    }\n\n    template <class Sequence>\n    explicit Eertree(const\
+    \ Sequence& sequence) {\n        clear();\n        build(sequence);\n    }\n\n\
+    \    int size() const {\n        return int(_nodes.size()) - 2;\n    }\n\n   \
+    \ bool empty() const {\n        return size() == 0;\n    }\n\n    int node_count()\
+    \ const {\n        return int(_nodes.size());\n    }\n\n    int text_length()\
+    \ const {\n        return int(_text.size());\n    }\n\n    node_id last() const\
+    \ {\n        return _last;\n    }\n\n    int longest_suffix_length() const {\n\
+    \        return _nodes[_last].length;\n    }\n\n    const Node& node(node_id id)\
+    \ const {\n        assert(0 <= id && id < node_count());\n        return _nodes[id];\n\
     \    }\n\n    const std::vector<Node>& nodes() const {\n        return _nodes;\n\
     \    }\n\n    node_id longest_suffix_node(int prefix_length) const {\n       \
     \ assert(1 <= prefix_length && prefix_length <= text_length());\n        return\
@@ -214,11 +219,12 @@ data:
     \ private:\n    Sequence _sequence;\n    eertree_type _eertree;\n    std::vector<node_id>\
     \ _nodes_in_order;\n    std::vector<int> _order_of_node;\n\n    template <class\
     \ Symbol>\n    static int symbol_index(const Symbol& symbol) {\n        int index\
-    \ = int(symbol) - FirstCharacter;\n        assert(0 <= index && index < AlphabetSize);\n\
-    \        return index;\n    }\n\n    void build_order() {\n        const int node_count\
-    \ = _eertree.node_count();\n        std::vector<std::vector<node_id>> suffix_children(node_count);\n\
-    \        for (node_id id = 0; id < node_count; id++) {\n            if (id ==\
-    \ eertree_type::odd_root) continue;\n            suffix_children[_eertree.node(id).suffix_link].push_back(id);\n\
+    \ = detail::symbol_code<FirstCharacter>(symbol) - FirstCharacter;\n        assert(0\
+    \ <= index && index < AlphabetSize);\n        return index;\n    }\n\n    void\
+    \ build_order() {\n        const int node_count = _eertree.node_count();\n   \
+    \     std::vector<std::vector<node_id>> suffix_children(node_count);\n       \
+    \ for (node_id id = 0; id < node_count; id++) {\n            if (id == eertree_type::odd_root)\
+    \ continue;\n            suffix_children[_eertree.node(id).suffix_link].push_back(id);\n\
     \        }\n\n        std::vector<int> enter(node_count);\n        std::vector<int>\
     \ leave(node_count);\n        std::vector<std::pair<node_id, bool>> stack;\n \
     \       stack.reserve(2 * node_count);\n        stack.emplace_back(eertree_type::odd_root,\
@@ -295,12 +301,12 @@ data:
     \ = typename eertree_type::node_id;\n\n   private:\n    Sequence _sequence;\n\
     \    eertree_type _eertree;\n    std::vector<node_id> _nodes_in_order;\n    std::vector<int>\
     \ _order_of_node;\n\n    template <class Symbol>\n    static int symbol_index(const\
-    \ Symbol& symbol) {\n        int index = int(symbol) - FirstCharacter;\n     \
-    \   assert(0 <= index && index < AlphabetSize);\n        return index;\n    }\n\
-    \n    void build_order() {\n        const int node_count = _eertree.node_count();\n\
-    \        std::vector<std::vector<node_id>> suffix_children(node_count);\n    \
-    \    for (node_id id = 0; id < node_count; id++) {\n            if (id == eertree_type::odd_root)\
-    \ continue;\n            suffix_children[_eertree.node(id).suffix_link].push_back(id);\n\
+    \ Symbol& symbol) {\n        int index = detail::symbol_code<FirstCharacter>(symbol)\
+    \ - FirstCharacter;\n        assert(0 <= index && index < AlphabetSize);\n   \
+    \     return index;\n    }\n\n    void build_order() {\n        const int node_count\
+    \ = _eertree.node_count();\n        std::vector<std::vector<node_id>> suffix_children(node_count);\n\
+    \        for (node_id id = 0; id < node_count; id++) {\n            if (id ==\
+    \ eertree_type::odd_root) continue;\n            suffix_children[_eertree.node(id).suffix_link].push_back(id);\n\
     \        }\n\n        std::vector<int> enter(node_count);\n        std::vector<int>\
     \ leave(node_count);\n        std::vector<std::pair<node_id, bool>> stack;\n \
     \       stack.reserve(2 * node_count);\n        stack.emplace_back(eertree_type::odd_root,\
@@ -374,7 +380,7 @@ data:
   path: string/palindrome_lexicographical_order.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-12-22 22:26:03+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp
@@ -400,6 +406,10 @@ occurrences separately.
 ```cpp
 #include "string/palindrome_lexicographical_order.hpp"
 ```
+
+For byte strings, use `AlphabetSize = 256` and `FirstCharacter = 0`.
+When `FirstCharacter >= 0`, plain `char` symbols are converted to unsigned
+bytes. Explicitly signed integer symbols keep their numeric values.
 
 ## Template Parameters
 

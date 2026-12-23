@@ -40,6 +40,9 @@ data:
     path: verify/algo/dp/knapsack.test.cpp
     title: verify/algo/dp/knapsack.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/algo/dp/subset_sum.test.cpp
+    title: verify/algo/dp/subset_sum.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/algo/dp/zero_one_knapsack.test.cpp
     title: verify/algo/dp/zero_one_knapsack.test.cpp
   - icon: ':heavy_check_mark:'
@@ -169,6 +172,9 @@ data:
     path: verify/ds/deque/persistent_deque.test.cpp
     title: verify/ds/deque/persistent_deque.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/deque/rollback_deque.test.cpp
+    title: verify/ds/deque/rollback_deque.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/dsu/dsu.test.cpp
     title: verify/ds/dsu/dsu.test.cpp
   - icon: ':heavy_check_mark:'
@@ -195,6 +201,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/dsu/rollback_dsu.test.cpp
     title: verify/ds/dsu/rollback_dsu.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/dsu/unionfind_with_potential.test.cpp
+    title: verify/ds/dsu/unionfind_with_potential.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/dsu/unionfind_with_potential_non_commutative_group.test.cpp
     title: verify/ds/dsu/unionfind_with_potential_non_commutative_group.test.cpp
@@ -307,6 +316,9 @@ data:
     path: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
     title: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/range_add_fenwick_tree.test.cpp
+    title: verify/ds/range_query/range_add_fenwick_tree.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/range_inversion_count.test.cpp
     title: verify/ds/range_query/range_inversion_count.test.cpp
   - icon: ':heavy_check_mark:'
@@ -396,6 +408,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/persistent_segtree_beats.test.cpp
     title: verify/ds/segtree/persistent_segtree_beats.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/segtree/point_set_range_composite_large_array.test.cpp
+    title: verify/ds/segtree/point_set_range_composite_large_array.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/range_add_range_min.test.cpp
     title: verify/ds/segtree/range_add_range_min.test.cpp
@@ -616,6 +631,9 @@ data:
     path: verify/graph/bipartite_edge_coloring.test.cpp
     title: verify/graph/bipartite_edge_coloring.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/bipartite_independent_set.test.cpp
+    title: verify/graph/bipartite_independent_set.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/bipartite_matching.test.cpp
     title: verify/graph/bipartite_matching.test.cpp
   - icon: ':heavy_check_mark:'
@@ -636,6 +654,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/count_four_cycles.test.cpp
     title: verify/graph/count_four_cycles.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/counting_eulerian_circuits.test.cpp
+    title: verify/graph/counting_eulerian_circuits.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/counting_spanning_tree_directed.test.cpp
     title: verify/graph/counting_spanning_tree_directed.test.cpp
@@ -712,6 +733,9 @@ data:
     path: verify/graph/graph_counting.test.cpp
     title: verify/graph/graph_counting.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/incremental_minimum_spanning_forest.test.cpp
+    title: verify/graph/incremental_minimum_spanning_forest.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/incremental_scc.test.cpp
     title: verify/graph/incremental_scc.test.cpp
   - icon: ':heavy_check_mark:'
@@ -720,9 +744,6 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/library_checker_general_matching.test.cpp
     title: verify/graph/library_checker_general_matching.test.cpp
-  - icon: ':heavy_check_mark:'
-    path: verify/graph/library_checker_lowest_common_ancestor.test.cpp
-    title: verify/graph/library_checker_lowest_common_ancestor.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/library_checker_maximum_independent_set.test.cpp
     title: verify/graph/library_checker_maximum_independent_set.test.cpp
@@ -766,8 +787,14 @@ data:
     path: verify/graph/tree/jump_on_tree.test.cpp
     title: verify/graph/tree/jump_on_tree.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/graph/tree/linear_lca.test.cpp
-    title: verify/graph/tree/linear_lca.test.cpp
+    path: verify/graph/tree/lca.test.cpp
+    title: verify/graph/tree/lca.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/minimum_inversion_order.test.cpp
+    title: verify/graph/tree/minimum_inversion_order.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
+    title: verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
     title: verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
@@ -781,6 +808,12 @@ data:
     path: verify/graph/tree/tree_diameter.test.cpp
     title: verify/graph/tree/tree_diameter.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/tree_path_composite_sum.test.cpp
+    title: verify/graph/tree/tree_path_composite_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/vertex_add_path_sum.test.cpp
+    title: verify/graph/tree/vertex_add_path_sum.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
     title: verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
   - icon: ':heavy_check_mark:'
@@ -790,8 +823,8 @@ data:
     path: verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
     title: verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/graph/tree/zero_one_on_tree.test.cpp
-    title: verify/graph/tree/zero_one_on_tree.test.cpp
+    path: verify/graph/tree/vertex_set_path_composite.test.cpp
+    title: verify/graph/tree/vertex_set_path_composite.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/two_edge_connected_components.test.cpp
     title: verify/graph/two_edge_connected_components.test.cpp
@@ -861,6 +894,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/convolution_mod.test.cpp
     title: verify/math/fps/convolution_mod.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/fps/convolution_mod_1000000007.test.cpp
+    title: verify/math/fps/convolution_mod_1000000007.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/convolution_mod_large.test.cpp
     title: verify/math/fps/convolution_mod_large.test.cpp
@@ -961,6 +997,9 @@ data:
     path: verify/math/matrix/adjugate.test.cpp
     title: verify/math/matrix/adjugate.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/matrix/bit_matrix_determinant.test.cpp
+    title: verify/math/matrix/bit_matrix_determinant.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/matrix/bit_matrix_inverse.test.cpp
     title: verify/math/matrix/bit_matrix_inverse.test.cpp
   - icon: ':heavy_check_mark:'
@@ -1005,6 +1044,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/math/matrix/system_of_linear_equations.test.cpp
     title: verify/math/matrix/system_of_linear_equations.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/mod_of_linear.test.cpp
+    title: verify/math/mod_of_linear.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/modint.test.cpp
     title: verify/math/modint.test.cpp
@@ -1323,79 +1365,50 @@ data:
     \            if (length <= 0) {\n                _length = 0;\n              \
     \  return false;\n            }\n            _length = int(length);\n        }\
     \ else {\n            _length = int(std::fread(_buffer, 1, buffer_size, _stream));\n\
-    \        }\n        return _length != 0;\n    }\n\n    template <class T>\n  \
-    \  bool read_integer_from_stream(T& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        int c = read_char_raw();\n\n        bool negative = false;\n\
-    \        if (c == '-') {\n            negative = true;\n            c = read_char_raw();\n\
-    \        }\n\n        if constexpr (internal::is_signed_v<T>) {\n            T\
-    \ result = 0;\n            while ('0' <= c && c <= '9') {\n                result\
-    \ = negative ? result * 10 - (c - '0')\n                                  : result\
-    \ * 10 + (c - '0');\n                c = read_char_raw();\n            }\n   \
-    \         value = result;\n        } else {\n            T result = 0;\n     \
-    \       while ('0' <= c && c <= '9') {\n                result = result * 10 +\
-    \ T(c - '0');\n                c = read_char_raw();\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        return true;\n\
-    \    }\n\n    bool prepare_number() {\n        if (_length - _position >= 64)\
-    \ return true;\n        const int remaining = _length - _position;\n        if\
-    \ (remaining > 0) std::memmove(_buffer, _buffer + _position, remaining);\n   \
-    \     const int added = int(std::fread(_buffer + remaining, 1, buffer_size - remaining,\
-    \ _stream));\n        _position = 0;\n        _length = remaining + added;\n \
-    \       if (_length < buffer_size) _buffer[_length] = '\\0';\n        return _length\
-    \ != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE* stream = stdin)\n\
-    \        : _stream(stream),\n          _position(0),\n          _length(0),\n\
-    \          _file_descriptor(::fileno(stream)),\n          _streaming([&] {\n \
-    \             struct stat status;\n              return _file_descriptor >= 0\n\
-    \                     && ::fstat(_file_descriptor, &status) == 0\n           \
-    \          && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
+    \        }\n        return _length != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE*\
+    \ stream = stdin)\n        : _stream(stream),\n          _position(0),\n     \
+    \     _length(0),\n          _file_descriptor(::fileno(stream)),\n          _streaming([&]\
+    \ {\n              struct stat status;\n              return _file_descriptor\
+    \ >= 0\n                     && ::fstat(_file_descriptor, &status) == 0\n    \
+    \                 && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
     \ FastInput&) = delete;\n    FastInput& operator=(const FastInput&) = delete;\n\
     \n    int read_char_raw() {\n        if (_position == _length && !refill()) return\
-    \ EOF;\n        return _buffer[_position++];\n    }\n\n    bool skip_spaces()\
-    \ {\n        int c = read_char_raw();\n        while (c != EOF && c <= ' ') c\
-    \ = read_char_raw();\n        if (c == EOF) return false;\n        --_position;\n\
-    \        return true;\n    }\n\n    bool read(char& value) {\n        if (!skip_spaces())\
-    \ return false;\n        value = char(read_char_raw());\n        return true;\n\
-    \    }\n\n    bool read(std::string& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        value.clear();\n        while (true) {\n            const int\
-    \ begin = _position;\n            while (_position < _length &&\n            \
-    \       static_cast<unsigned char>(_buffer[_position]) > ' ') {\n            \
-    \    ++_position;\n            }\n            value.append(_buffer + begin, _position\
-    \ - begin);\n            if (_position < _length) {\n                ++_position;\n\
-    \                return true;\n            }\n            if (!refill()) return\
-    \ true;\n        }\n    }\n\n    bool read(bool& value) {\n        int x;\n  \
-    \      if (!read(x)) return false;\n        value = x != 0;\n        return true;\n\
-    \    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::is_integral_v<T>\n\
-    \            && !std::is_same_v<std::remove_cv_t<T>, bool>\n            && !std::is_same_v<std::remove_cv_t<T>,\
-    \ char>,\n        bool\n    >\n    read(T& value) {\n        if (_streaming) return\
-    \ read_integer_from_stream(value);\n        if (!prepare_number()) return false;\n\
-    \        int c = static_cast<unsigned char>(_buffer[_position++]);\n        while\
-    \ (c <= ' ') c = static_cast<unsigned char>(_buffer[_position++]);\n\n       \
-    \ bool negative = false;\n        if (c == '-') {\n            negative = true;\n\
-    \            c = static_cast<unsigned char>(_buffer[_position++]);\n        }\n\
-    \n        if constexpr (internal::is_signed_v<T>) {\n            T result = 0;\n\
-    \            while ('0' <= c && c <= '9') {\n                const int first =\
-    \ c - '0';\n                const int second = static_cast<unsigned char>(_buffer[_position])\
-    \ - '0';\n                if (0 <= second && second <= 9) {\n                \
-    \    result = negative ? result * 100 - (first * 10 + second)\n              \
-    \                        : result * 100 + (first * 10 + second);\n           \
-    \         ++_position;\n                } else {\n                    result =\
-    \ negative ? result * 10 - first : result * 10 + first;\n                }\n \
-    \               c = static_cast<unsigned char>(_buffer[_position++]);\n      \
-    \      }\n            value = result;\n        } else {\n            T result\
-    \ = 0;\n            while ('0' <= c && c <= '9') {\n                const unsigned\
-    \ first = unsigned(c - '0');\n                const int second = static_cast<unsigned\
-    \ char>(_buffer[_position]) - '0';\n                if (0 <= second && second\
-    \ <= 9) {\n                    result = result * 100 + T(first * 10 + unsigned(second));\n\
-    \                    ++_position;\n                } else {\n                \
-    \    result = result * 10 + T(first);\n                }\n                c =\
-    \ static_cast<unsigned char>(_buffer[_position++]);\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        if (_position\
-    \ > _length) _position = _length;\n        return true;\n    }\n\n    template\
-    \ <class T>\n    std::enable_if_t<std::is_floating_point_v<T>, bool>\n    read(T&\
-    \ value) {\n        if (!skip_spaces()) return false;\n        int c = read_char_raw();\n\
-    \        bool negative = false;\n        if (c == '-' || c == '+') {\n       \
-    \     negative = c == '-';\n            c = read_char_raw();\n        }\n\n  \
-    \      long double result = 0;\n        while ('0' <= c && c <= '9') {\n     \
-    \       result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
+    \ EOF;\n        return static_cast<unsigned char>(_buffer[_position++]);\n   \
+    \ }\n\n    bool skip_spaces() {\n        int c = read_char_raw();\n        while\
+    \ (c != EOF && c <= ' ') c = read_char_raw();\n        if (c == EOF) return false;\n\
+    \        --_position;\n        return true;\n    }\n\n    bool read(char& value)\
+    \ {\n        if (!skip_spaces()) return false;\n        value = char(read_char_raw());\n\
+    \        return true;\n    }\n\n    bool read(std::string& value) {\n        if\
+    \ (!skip_spaces()) return false;\n        value.clear();\n        while (true)\
+    \ {\n            const int begin = _position;\n            while (_position <\
+    \ _length &&\n                   static_cast<unsigned char>(_buffer[_position])\
+    \ > ' ') {\n                ++_position;\n            }\n            value.append(_buffer\
+    \ + begin, _position - begin);\n            if (_position < _length) {\n     \
+    \           ++_position;\n                return true;\n            }\n      \
+    \      if (!refill()) return true;\n        }\n    }\n\n    bool read(bool& value)\
+    \ {\n        int x;\n        if (!read(x)) return false;\n        value = x !=\
+    \ 0;\n        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n\
+    \        internal::is_integral_v<T>\n            && !std::is_same_v<std::remove_cv_t<T>,\
+    \ bool>\n            && !std::is_same_v<std::remove_cv_t<T>, char>,\n        bool\n\
+    \    >\n    read(T& value) {\n        if (!skip_spaces()) return false;\n    \
+    \    int c = read_char_raw();\n        const bool negative = c == '-';\n     \
+    \   if (negative || c == '+') c = read_char_raw();\n\n        // Accumulate the\
+    \ magnitude unsigned so the signed minimum fits too.\n        using U = internal::make_unsigned_t<T>;\n\
+    \        U result = 0;\n        const bool has_digits = '0' <= c && c <= '9';\n\
+    \        while ('0' <= c && c <= '9') {\n            const int first = c - '0';\n\
+    \            if (_position < _length && '0' <= _buffer[_position] && _buffer[_position]\
+    \ <= '9') {\n                const int second = _buffer[_position++] - '0';\n\
+    \                result = result * 100 + (first * 10 + second);\n            }\
+    \ else {\n                result = result * 10 + first;\n            }\n     \
+    \       c = read_char_raw();\n        }\n        if (!has_digits || c > ' ') {\n\
+    \            while (c > ' ') c = read_char_raw();\n            return false;\n\
+    \        }\n        value = static_cast<T>(negative ? U(0) - result : result);\n\
+    \        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<std::is_floating_point_v<T>,\
+    \ bool>\n    read(T& value) {\n        if (!skip_spaces()) return false;\n   \
+    \     int c = read_char_raw();\n        bool negative = false;\n        if (c\
+    \ == '-' || c == '+') {\n            negative = c == '-';\n            c = read_char_raw();\n\
+    \        }\n\n        long double result = 0;\n        while ('0' <= c && c <=\
+    \ '9') {\n            result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
     \        }\n        if (c == '.') {\n            long double place = 0.1L;\n \
     \           c = read_char_raw();\n            while ('0' <= c && c <= '9') {\n\
     \                result += (c - '0') * place;\n                place *= 0.1L;\n\
@@ -1605,79 +1618,50 @@ data:
     \            if (length <= 0) {\n                _length = 0;\n              \
     \  return false;\n            }\n            _length = int(length);\n        }\
     \ else {\n            _length = int(std::fread(_buffer, 1, buffer_size, _stream));\n\
-    \        }\n        return _length != 0;\n    }\n\n    template <class T>\n  \
-    \  bool read_integer_from_stream(T& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        int c = read_char_raw();\n\n        bool negative = false;\n\
-    \        if (c == '-') {\n            negative = true;\n            c = read_char_raw();\n\
-    \        }\n\n        if constexpr (internal::is_signed_v<T>) {\n            T\
-    \ result = 0;\n            while ('0' <= c && c <= '9') {\n                result\
-    \ = negative ? result * 10 - (c - '0')\n                                  : result\
-    \ * 10 + (c - '0');\n                c = read_char_raw();\n            }\n   \
-    \         value = result;\n        } else {\n            T result = 0;\n     \
-    \       while ('0' <= c && c <= '9') {\n                result = result * 10 +\
-    \ T(c - '0');\n                c = read_char_raw();\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        return true;\n\
-    \    }\n\n    bool prepare_number() {\n        if (_length - _position >= 64)\
-    \ return true;\n        const int remaining = _length - _position;\n        if\
-    \ (remaining > 0) std::memmove(_buffer, _buffer + _position, remaining);\n   \
-    \     const int added = int(std::fread(_buffer + remaining, 1, buffer_size - remaining,\
-    \ _stream));\n        _position = 0;\n        _length = remaining + added;\n \
-    \       if (_length < buffer_size) _buffer[_length] = '\\0';\n        return _length\
-    \ != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE* stream = stdin)\n\
-    \        : _stream(stream),\n          _position(0),\n          _length(0),\n\
-    \          _file_descriptor(::fileno(stream)),\n          _streaming([&] {\n \
-    \             struct stat status;\n              return _file_descriptor >= 0\n\
-    \                     && ::fstat(_file_descriptor, &status) == 0\n           \
-    \          && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
+    \        }\n        return _length != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE*\
+    \ stream = stdin)\n        : _stream(stream),\n          _position(0),\n     \
+    \     _length(0),\n          _file_descriptor(::fileno(stream)),\n          _streaming([&]\
+    \ {\n              struct stat status;\n              return _file_descriptor\
+    \ >= 0\n                     && ::fstat(_file_descriptor, &status) == 0\n    \
+    \                 && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
     \ FastInput&) = delete;\n    FastInput& operator=(const FastInput&) = delete;\n\
     \n    int read_char_raw() {\n        if (_position == _length && !refill()) return\
-    \ EOF;\n        return _buffer[_position++];\n    }\n\n    bool skip_spaces()\
-    \ {\n        int c = read_char_raw();\n        while (c != EOF && c <= ' ') c\
-    \ = read_char_raw();\n        if (c == EOF) return false;\n        --_position;\n\
-    \        return true;\n    }\n\n    bool read(char& value) {\n        if (!skip_spaces())\
-    \ return false;\n        value = char(read_char_raw());\n        return true;\n\
-    \    }\n\n    bool read(std::string& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        value.clear();\n        while (true) {\n            const int\
-    \ begin = _position;\n            while (_position < _length &&\n            \
-    \       static_cast<unsigned char>(_buffer[_position]) > ' ') {\n            \
-    \    ++_position;\n            }\n            value.append(_buffer + begin, _position\
-    \ - begin);\n            if (_position < _length) {\n                ++_position;\n\
-    \                return true;\n            }\n            if (!refill()) return\
-    \ true;\n        }\n    }\n\n    bool read(bool& value) {\n        int x;\n  \
-    \      if (!read(x)) return false;\n        value = x != 0;\n        return true;\n\
-    \    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::is_integral_v<T>\n\
-    \            && !std::is_same_v<std::remove_cv_t<T>, bool>\n            && !std::is_same_v<std::remove_cv_t<T>,\
-    \ char>,\n        bool\n    >\n    read(T& value) {\n        if (_streaming) return\
-    \ read_integer_from_stream(value);\n        if (!prepare_number()) return false;\n\
-    \        int c = static_cast<unsigned char>(_buffer[_position++]);\n        while\
-    \ (c <= ' ') c = static_cast<unsigned char>(_buffer[_position++]);\n\n       \
-    \ bool negative = false;\n        if (c == '-') {\n            negative = true;\n\
-    \            c = static_cast<unsigned char>(_buffer[_position++]);\n        }\n\
-    \n        if constexpr (internal::is_signed_v<T>) {\n            T result = 0;\n\
-    \            while ('0' <= c && c <= '9') {\n                const int first =\
-    \ c - '0';\n                const int second = static_cast<unsigned char>(_buffer[_position])\
-    \ - '0';\n                if (0 <= second && second <= 9) {\n                \
-    \    result = negative ? result * 100 - (first * 10 + second)\n              \
-    \                        : result * 100 + (first * 10 + second);\n           \
-    \         ++_position;\n                } else {\n                    result =\
-    \ negative ? result * 10 - first : result * 10 + first;\n                }\n \
-    \               c = static_cast<unsigned char>(_buffer[_position++]);\n      \
-    \      }\n            value = result;\n        } else {\n            T result\
-    \ = 0;\n            while ('0' <= c && c <= '9') {\n                const unsigned\
-    \ first = unsigned(c - '0');\n                const int second = static_cast<unsigned\
-    \ char>(_buffer[_position]) - '0';\n                if (0 <= second && second\
-    \ <= 9) {\n                    result = result * 100 + T(first * 10 + unsigned(second));\n\
-    \                    ++_position;\n                } else {\n                \
-    \    result = result * 10 + T(first);\n                }\n                c =\
-    \ static_cast<unsigned char>(_buffer[_position++]);\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        if (_position\
-    \ > _length) _position = _length;\n        return true;\n    }\n\n    template\
-    \ <class T>\n    std::enable_if_t<std::is_floating_point_v<T>, bool>\n    read(T&\
-    \ value) {\n        if (!skip_spaces()) return false;\n        int c = read_char_raw();\n\
-    \        bool negative = false;\n        if (c == '-' || c == '+') {\n       \
-    \     negative = c == '-';\n            c = read_char_raw();\n        }\n\n  \
-    \      long double result = 0;\n        while ('0' <= c && c <= '9') {\n     \
-    \       result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
+    \ EOF;\n        return static_cast<unsigned char>(_buffer[_position++]);\n   \
+    \ }\n\n    bool skip_spaces() {\n        int c = read_char_raw();\n        while\
+    \ (c != EOF && c <= ' ') c = read_char_raw();\n        if (c == EOF) return false;\n\
+    \        --_position;\n        return true;\n    }\n\n    bool read(char& value)\
+    \ {\n        if (!skip_spaces()) return false;\n        value = char(read_char_raw());\n\
+    \        return true;\n    }\n\n    bool read(std::string& value) {\n        if\
+    \ (!skip_spaces()) return false;\n        value.clear();\n        while (true)\
+    \ {\n            const int begin = _position;\n            while (_position <\
+    \ _length &&\n                   static_cast<unsigned char>(_buffer[_position])\
+    \ > ' ') {\n                ++_position;\n            }\n            value.append(_buffer\
+    \ + begin, _position - begin);\n            if (_position < _length) {\n     \
+    \           ++_position;\n                return true;\n            }\n      \
+    \      if (!refill()) return true;\n        }\n    }\n\n    bool read(bool& value)\
+    \ {\n        int x;\n        if (!read(x)) return false;\n        value = x !=\
+    \ 0;\n        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n\
+    \        internal::is_integral_v<T>\n            && !std::is_same_v<std::remove_cv_t<T>,\
+    \ bool>\n            && !std::is_same_v<std::remove_cv_t<T>, char>,\n        bool\n\
+    \    >\n    read(T& value) {\n        if (!skip_spaces()) return false;\n    \
+    \    int c = read_char_raw();\n        const bool negative = c == '-';\n     \
+    \   if (negative || c == '+') c = read_char_raw();\n\n        // Accumulate the\
+    \ magnitude unsigned so the signed minimum fits too.\n        using U = internal::make_unsigned_t<T>;\n\
+    \        U result = 0;\n        const bool has_digits = '0' <= c && c <= '9';\n\
+    \        while ('0' <= c && c <= '9') {\n            const int first = c - '0';\n\
+    \            if (_position < _length && '0' <= _buffer[_position] && _buffer[_position]\
+    \ <= '9') {\n                const int second = _buffer[_position++] - '0';\n\
+    \                result = result * 100 + (first * 10 + second);\n            }\
+    \ else {\n                result = result * 10 + first;\n            }\n     \
+    \       c = read_char_raw();\n        }\n        if (!has_digits || c > ' ') {\n\
+    \            while (c > ' ') c = read_char_raw();\n            return false;\n\
+    \        }\n        value = static_cast<T>(negative ? U(0) - result : result);\n\
+    \        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<std::is_floating_point_v<T>,\
+    \ bool>\n    read(T& value) {\n        if (!skip_spaces()) return false;\n   \
+    \     int c = read_char_raw();\n        bool negative = false;\n        if (c\
+    \ == '-' || c == '+') {\n            negative = c == '-';\n            c = read_char_raw();\n\
+    \        }\n\n        long double result = 0;\n        while ('0' <= c && c <=\
+    \ '9') {\n            result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
     \        }\n        if (c == '.') {\n            long double place = 0.1L;\n \
     \           c = read_char_raw();\n            while ('0' <= c && c <= '9') {\n\
     \                result += (c - '0') * place;\n                place *= 0.1L;\n\
@@ -1844,7 +1828,7 @@ data:
   - examples/stress/brute.cpp
   - examples/stress/gen.cpp
   - pch.hpp
-  timestamp: '2026-10-06 01:57:24+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/queue/persistent_queue.test.cpp
@@ -1863,6 +1847,7 @@ data:
   - verify/ds/binary_trie/binary_trie.test.cpp
   - verify/ds/binary_trie/binary_trie_monoid.test.cpp
   - verify/ds/dsu/persistent_potentialized_dsu.test.cpp
+  - verify/ds/dsu/unionfind_with_potential.test.cpp
   - verify/ds/dsu/unionfind_with_potential_non_commutative_group.test.cpp
   - verify/ds/dsu/range_parallel_dsu.test.cpp
   - verify/ds/dsu/potentialized_dsu.test.cpp
@@ -1889,6 +1874,7 @@ data:
   - verify/ds/segtree/segtree_beats.test.cpp
   - verify/ds/segtree/persistent_lazy_segtree.test.cpp
   - verify/ds/segtree/persistent_dynamic_segtree.test.cpp
+  - verify/ds/segtree/point_set_range_composite_large_array.test.cpp
   - verify/ds/segtree/persistent_frequency_segtree.test.cpp
   - verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
   - verify/ds/segtree/persistent_segtree.test.cpp
@@ -1900,6 +1886,7 @@ data:
   - verify/ds/dynamic_tree/yosupo_point_set_tree_path_composite_sum.test.cpp
   - verify/ds/dynamic_tree/path_link_cut_tree.test.cpp
   - verify/ds/dynamic_tree/rake_compress_link_cut_tree.test.cpp
+  - verify/ds/deque/rollback_deque.test.cpp
   - verify/ds/deque/persistent_deque.test.cpp
   - verify/ds/stack/persistent_stack.test.cpp
   - verify/ds/range_query/fenwick_tree_2d.test.cpp
@@ -1907,6 +1894,7 @@ data:
   - verify/ds/range_query/range_sort_range_composite.test.cpp
   - verify/ds/range_query/merge_sort_tree_sum.test.cpp
   - verify/ds/range_query/sqrt_blocks.test.cpp
+  - verify/ds/range_query/range_add_fenwick_tree.test.cpp
   - verify/ds/range_query/sparse_table.test.cpp
   - verify/ds/range_query/range_majority.test.cpp
   - verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
@@ -1993,6 +1981,7 @@ data:
   - verify/math/matrix/matrix_det_arbitrary_mod.test.cpp
   - verify/math/matrix/matrix_product.test.cpp
   - verify/math/matrix/bit_matrix_inverse.test.cpp
+  - verify/math/matrix/bit_matrix_determinant.test.cpp
   - verify/math/matrix/hafnian.test.cpp
   - verify/math/matrix/inverse_matrix.test.cpp
   - verify/math/matrix/bit_matrix_product.test.cpp
@@ -2029,6 +2018,7 @@ data:
   - verify/math/fps/multipoint_evaluation.test.cpp
   - verify/math/fps/polynomial_taylor_shift.test.cpp
   - verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
+  - verify/math/fps/convolution_mod_1000000007.test.cpp
   - verify/math/fps/floating_point_convolution.test.cpp
   - verify/math/fps/pow_of_formal_power_series.test.cpp
   - verify/math/fps/exp_of_formal_power_series.test.cpp
@@ -2048,6 +2038,7 @@ data:
   - verify/math/divisor_convolution.test.cpp
   - verify/math/sharp_p_subset_sum.test.cpp
   - verify/math/primitive_root.test.cpp
+  - verify/math/mod_of_linear.test.cpp
   - verify/math/stirling_number_of_the_first_kind.test.cpp
   - verify/math/generalized_floor_sum.test.cpp
   - verify/math/prefix_sum_of_binom_randomized.test.cpp
@@ -2137,6 +2128,7 @@ data:
   - verify/acted_monoid/range_add_range_max_count.test.cpp
   - verify/acted_monoid/range_add_range_gcd.test.cpp
   - verify/algo/dp/bounded_knapsack.test.cpp
+  - verify/algo/dp/subset_sum.test.cpp
   - verify/algo/dp/zero_one_knapsack.test.cpp
   - verify/algo/dp/knapsack.test.cpp
   - verify/algo/enumeration/submask.test.cpp
@@ -2164,10 +2156,11 @@ data:
   - verify/graph/directed_mst.test.cpp
   - verify/graph/three_edge_connected_components.test.cpp
   - verify/graph/library_checker_maximum_independent_set.test.cpp
-  - verify/graph/library_checker_lowest_common_ancestor.test.cpp
   - verify/graph/namori.test.cpp
   - verify/graph/cow_game.test.cpp
   - verify/graph/enumerate_cliques.test.cpp
+  - verify/graph/tree/minimum_inversion_order.test.cpp
+  - verify/graph/tree/vertex_add_path_sum.test.cpp
   - verify/graph/tree/tree_diameter.test.cpp
   - verify/graph/tree/tree_cumulative_sum.test.cpp
   - verify/graph/tree/dsu_on_tree.test.cpp
@@ -2176,20 +2169,24 @@ data:
   - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
   - verify/graph/tree/distance_frequency.test.cpp
   - verify/graph/tree/cartesian_tree.test.cpp
+  - verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
+  - verify/graph/tree/lca.test.cpp
   - verify/graph/tree/jump_on_tree.test.cpp
-  - verify/graph/tree/zero_one_on_tree.test.cpp
+  - verify/graph/tree/vertex_set_path_composite.test.cpp
   - verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
-  - verify/graph/tree/linear_lca.test.cpp
   - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
+  - verify/graph/tree/tree_path_composite_sum.test.cpp
   - verify/graph/minimum_steiner_tree.test.cpp
   - verify/graph/general_weighted_matching.test.cpp
   - verify/graph/counting_spanning_tree_undirected.test.cpp
   - verify/graph/complement_connected_components.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/st_numbering.test.cpp
+  - verify/graph/bipartite_independent_set.test.cpp
   - verify/graph/doubling_jump_on_tree.test.cpp
   - verify/graph/doubling.test.cpp
   - verify/graph/bfs.test.cpp
+  - verify/graph/counting_eulerian_circuits.test.cpp
   - verify/graph/flow/max_flow_minimum_cut.test.cpp
   - verify/graph/flow/max_flow_dinic.test.cpp
   - verify/graph/flow/max_flow.test.cpp
@@ -2197,6 +2194,7 @@ data:
   - verify/graph/flow/min_cost_b_flow.test.cpp
   - verify/graph/flow/flow_algorithms.test.cpp
   - verify/graph/flow/max_flow_push_relabel.test.cpp
+  - verify/graph/incremental_minimum_spanning_forest.test.cpp
   - verify/graph/incremental_scc.test.cpp
   - verify/graph/cycle_detection.test.cpp
   - verify/graph/chromatic_number.test.cpp
@@ -2409,16 +2407,24 @@ $O(R + N + B + P)$ time and $O(R + N + B + C)$ additional memory.
 | --- | --- | --- |
 | `FastInput(std::FILE* stream = stdin)` | Creates an input buffer for `stream`. | $O(1)$ |
 | `FastInput& operator>>(T& value)` | Reads one value or a pre-sized range and returns `*this`. | Linear in consumed input |
-| `bool read(T& value)` | Reads one value and reports whether input was available. | Linear in consumed input |
+| `bool read(T& value)` | Reports success for one value according to the rules below. | Linear in consumed input |
 | `bool read(a, b, ...)` | Reads several values and returns `false` if any read fails. | Linear in consumed input |
-| `int read_char_raw()` | Reads the next byte without skipping whitespace, or returns `EOF`. | Amortized $O(1)$ |
+| `int read_char_raw()` | Returns a byte in `[0, 255]`, including whitespace, or `EOF`. | Amortized $O(1)$ |
 | `bool skip_spaces()` | Skips whitespace and reports whether a token remains. | Linear in skipped input |
 
-`operator>>` is intended for valid contest input and aborts if an expected token
-is missing. Use `read(...)` when EOF or malformed/missing input must be
-detected.
+`operator>>` aborts if `read` fails. Use `read(...)` to check for missing
+input. Both regular files and pipes treat bytes up to and including ASCII
+space as separators. Higher bytes, including UTF-8 and `0xff`, are data.
 
-### `FastOutput`
+For integers, `read` accepts one optional `+` or `-` and at least one
+decimal digit. A missing or malformed token such as `+`, `x` or `12x`
+returns `false` and leaves that integer unchanged. The entire bad token
+is consumed. Earlier successful reads in a multi-value call remain in effect.
+The caller must ensure the number fits the target type. There is no overflow
+check. For unsigned targets a negative sign applies unsigned negation.
+Floating-point input assumes a valid numeric token.
+
+### `FastOutput`### `FastOutput`
 
 | Method | Description | Complexity |
 | --- | --- | --- |

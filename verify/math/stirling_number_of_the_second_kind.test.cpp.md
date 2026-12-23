@@ -100,79 +100,50 @@ data:
     \            if (length <= 0) {\n                _length = 0;\n              \
     \  return false;\n            }\n            _length = int(length);\n        }\
     \ else {\n            _length = int(std::fread(_buffer, 1, buffer_size, _stream));\n\
-    \        }\n        return _length != 0;\n    }\n\n    template <class T>\n  \
-    \  bool read_integer_from_stream(T& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        int c = read_char_raw();\n\n        bool negative = false;\n\
-    \        if (c == '-') {\n            negative = true;\n            c = read_char_raw();\n\
-    \        }\n\n        if constexpr (internal::is_signed_v<T>) {\n            T\
-    \ result = 0;\n            while ('0' <= c && c <= '9') {\n                result\
-    \ = negative ? result * 10 - (c - '0')\n                                  : result\
-    \ * 10 + (c - '0');\n                c = read_char_raw();\n            }\n   \
-    \         value = result;\n        } else {\n            T result = 0;\n     \
-    \       while ('0' <= c && c <= '9') {\n                result = result * 10 +\
-    \ T(c - '0');\n                c = read_char_raw();\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        return true;\n\
-    \    }\n\n    bool prepare_number() {\n        if (_length - _position >= 64)\
-    \ return true;\n        const int remaining = _length - _position;\n        if\
-    \ (remaining > 0) std::memmove(_buffer, _buffer + _position, remaining);\n   \
-    \     const int added = int(std::fread(_buffer + remaining, 1, buffer_size - remaining,\
-    \ _stream));\n        _position = 0;\n        _length = remaining + added;\n \
-    \       if (_length < buffer_size) _buffer[_length] = '\\0';\n        return _length\
-    \ != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE* stream = stdin)\n\
-    \        : _stream(stream),\n          _position(0),\n          _length(0),\n\
-    \          _file_descriptor(::fileno(stream)),\n          _streaming([&] {\n \
-    \             struct stat status;\n              return _file_descriptor >= 0\n\
-    \                     && ::fstat(_file_descriptor, &status) == 0\n           \
-    \          && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
+    \        }\n        return _length != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE*\
+    \ stream = stdin)\n        : _stream(stream),\n          _position(0),\n     \
+    \     _length(0),\n          _file_descriptor(::fileno(stream)),\n          _streaming([&]\
+    \ {\n              struct stat status;\n              return _file_descriptor\
+    \ >= 0\n                     && ::fstat(_file_descriptor, &status) == 0\n    \
+    \                 && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
     \ FastInput&) = delete;\n    FastInput& operator=(const FastInput&) = delete;\n\
     \n    int read_char_raw() {\n        if (_position == _length && !refill()) return\
-    \ EOF;\n        return _buffer[_position++];\n    }\n\n    bool skip_spaces()\
-    \ {\n        int c = read_char_raw();\n        while (c != EOF && c <= ' ') c\
-    \ = read_char_raw();\n        if (c == EOF) return false;\n        --_position;\n\
-    \        return true;\n    }\n\n    bool read(char& value) {\n        if (!skip_spaces())\
-    \ return false;\n        value = char(read_char_raw());\n        return true;\n\
-    \    }\n\n    bool read(std::string& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        value.clear();\n        while (true) {\n            const int\
-    \ begin = _position;\n            while (_position < _length &&\n            \
-    \       static_cast<unsigned char>(_buffer[_position]) > ' ') {\n            \
-    \    ++_position;\n            }\n            value.append(_buffer + begin, _position\
-    \ - begin);\n            if (_position < _length) {\n                ++_position;\n\
-    \                return true;\n            }\n            if (!refill()) return\
-    \ true;\n        }\n    }\n\n    bool read(bool& value) {\n        int x;\n  \
-    \      if (!read(x)) return false;\n        value = x != 0;\n        return true;\n\
-    \    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::is_integral_v<T>\n\
-    \            && !std::is_same_v<std::remove_cv_t<T>, bool>\n            && !std::is_same_v<std::remove_cv_t<T>,\
-    \ char>,\n        bool\n    >\n    read(T& value) {\n        if (_streaming) return\
-    \ read_integer_from_stream(value);\n        if (!prepare_number()) return false;\n\
-    \        int c = static_cast<unsigned char>(_buffer[_position++]);\n        while\
-    \ (c <= ' ') c = static_cast<unsigned char>(_buffer[_position++]);\n\n       \
-    \ bool negative = false;\n        if (c == '-') {\n            negative = true;\n\
-    \            c = static_cast<unsigned char>(_buffer[_position++]);\n        }\n\
-    \n        if constexpr (internal::is_signed_v<T>) {\n            T result = 0;\n\
-    \            while ('0' <= c && c <= '9') {\n                const int first =\
-    \ c - '0';\n                const int second = static_cast<unsigned char>(_buffer[_position])\
-    \ - '0';\n                if (0 <= second && second <= 9) {\n                \
-    \    result = negative ? result * 100 - (first * 10 + second)\n              \
-    \                        : result * 100 + (first * 10 + second);\n           \
-    \         ++_position;\n                } else {\n                    result =\
-    \ negative ? result * 10 - first : result * 10 + first;\n                }\n \
-    \               c = static_cast<unsigned char>(_buffer[_position++]);\n      \
-    \      }\n            value = result;\n        } else {\n            T result\
-    \ = 0;\n            while ('0' <= c && c <= '9') {\n                const unsigned\
-    \ first = unsigned(c - '0');\n                const int second = static_cast<unsigned\
-    \ char>(_buffer[_position]) - '0';\n                if (0 <= second && second\
-    \ <= 9) {\n                    result = result * 100 + T(first * 10 + unsigned(second));\n\
-    \                    ++_position;\n                } else {\n                \
-    \    result = result * 10 + T(first);\n                }\n                c =\
-    \ static_cast<unsigned char>(_buffer[_position++]);\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        if (_position\
-    \ > _length) _position = _length;\n        return true;\n    }\n\n    template\
-    \ <class T>\n    std::enable_if_t<std::is_floating_point_v<T>, bool>\n    read(T&\
-    \ value) {\n        if (!skip_spaces()) return false;\n        int c = read_char_raw();\n\
-    \        bool negative = false;\n        if (c == '-' || c == '+') {\n       \
-    \     negative = c == '-';\n            c = read_char_raw();\n        }\n\n  \
-    \      long double result = 0;\n        while ('0' <= c && c <= '9') {\n     \
-    \       result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
+    \ EOF;\n        return static_cast<unsigned char>(_buffer[_position++]);\n   \
+    \ }\n\n    bool skip_spaces() {\n        int c = read_char_raw();\n        while\
+    \ (c != EOF && c <= ' ') c = read_char_raw();\n        if (c == EOF) return false;\n\
+    \        --_position;\n        return true;\n    }\n\n    bool read(char& value)\
+    \ {\n        if (!skip_spaces()) return false;\n        value = char(read_char_raw());\n\
+    \        return true;\n    }\n\n    bool read(std::string& value) {\n        if\
+    \ (!skip_spaces()) return false;\n        value.clear();\n        while (true)\
+    \ {\n            const int begin = _position;\n            while (_position <\
+    \ _length &&\n                   static_cast<unsigned char>(_buffer[_position])\
+    \ > ' ') {\n                ++_position;\n            }\n            value.append(_buffer\
+    \ + begin, _position - begin);\n            if (_position < _length) {\n     \
+    \           ++_position;\n                return true;\n            }\n      \
+    \      if (!refill()) return true;\n        }\n    }\n\n    bool read(bool& value)\
+    \ {\n        int x;\n        if (!read(x)) return false;\n        value = x !=\
+    \ 0;\n        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n\
+    \        internal::is_integral_v<T>\n            && !std::is_same_v<std::remove_cv_t<T>,\
+    \ bool>\n            && !std::is_same_v<std::remove_cv_t<T>, char>,\n        bool\n\
+    \    >\n    read(T& value) {\n        if (!skip_spaces()) return false;\n    \
+    \    int c = read_char_raw();\n        const bool negative = c == '-';\n     \
+    \   if (negative || c == '+') c = read_char_raw();\n\n        // Accumulate the\
+    \ magnitude unsigned so the signed minimum fits too.\n        using U = internal::make_unsigned_t<T>;\n\
+    \        U result = 0;\n        const bool has_digits = '0' <= c && c <= '9';\n\
+    \        while ('0' <= c && c <= '9') {\n            const int first = c - '0';\n\
+    \            if (_position < _length && '0' <= _buffer[_position] && _buffer[_position]\
+    \ <= '9') {\n                const int second = _buffer[_position++] - '0';\n\
+    \                result = result * 100 + (first * 10 + second);\n            }\
+    \ else {\n                result = result * 10 + first;\n            }\n     \
+    \       c = read_char_raw();\n        }\n        if (!has_digits || c > ' ') {\n\
+    \            while (c > ' ') c = read_char_raw();\n            return false;\n\
+    \        }\n        value = static_cast<T>(negative ? U(0) - result : result);\n\
+    \        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<std::is_floating_point_v<T>,\
+    \ bool>\n    read(T& value) {\n        if (!skip_spaces()) return false;\n   \
+    \     int c = read_char_raw();\n        bool negative = false;\n        if (c\
+    \ == '-' || c == '+') {\n            negative = c == '-';\n            c = read_char_raw();\n\
+    \        }\n\n        long double result = 0;\n        while ('0' <= c && c <=\
+    \ '9') {\n            result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
     \        }\n        if (c == '.') {\n            long double place = 0.1L;\n \
     \           c = read_char_raw();\n            while ('0' <= c && c <= '9') {\n\
     \                result += (c - '0') * place;\n                place *= 0.1L;\n\
@@ -1181,79 +1152,81 @@ data:
     \ old_maximum + 1; i <= maximum; i++) {\n            _factorial[i] = _factorial[i\
     \ - 1] * Mint(i);\n        }\n        _inverse_factorial[maximum] = _factorial[maximum].inv();\n\
     \        for (int i = maximum; i > old_maximum; i--) {\n            _inverse_factorial[i\
-    \ - 1] = _inverse_factorial[i] * Mint(i);\n        }\n    }\n\n    Mint factorial(int\
-    \ n) const {\n        assert(0 <= n && n <= maximum());\n        return _factorial[n];\n\
-    \    }\n\n    Mint inverse_factorial(int n) const {\n        assert(0 <= n &&\
-    \ n <= maximum());\n        return _inverse_factorial[n];\n    }\n\n    Mint inverse(int\
-    \ n) const {\n        assert(1 <= n && n <= maximum());\n        return _factorial[n\
-    \ - 1] * _inverse_factorial[n];\n    }\n\n    Mint binom(int n, int k) const {\n\
+    \ - 1] = _inverse_factorial[i] * Mint(i);\n        }\n    }\n\n    const std::vector<Mint>&\
+    \ factorials() const {\n        return _factorial;\n    }\n\n    const std::vector<Mint>&\
+    \ inverse_factorials() const {\n        return _inverse_factorial;\n    }\n\n\
+    \    Mint factorial(int n) const {\n        assert(0 <= n && n <= maximum());\n\
+    \        return _factorial[n];\n    }\n\n    Mint inverse_factorial(int n) const\
+    \ {\n        assert(0 <= n && n <= maximum());\n        return _inverse_factorial[n];\n\
+    \    }\n\n    Mint inverse(int n) const {\n        assert(1 <= n && n <= maximum());\n\
+    \        return _factorial[n - 1] * _inverse_factorial[n];\n    }\n\n    Mint\
+    \ binom(int n, int k) const {\n        if (k < 0 || k > n) return Mint(0);\n \
+    \       assert(n <= maximum());\n        return _factorial[n] * _inverse_factorial[k]\
+    \ * _inverse_factorial[n - k];\n    }\n\n    Mint perm(int n, int k) const {\n\
     \        if (k < 0 || k > n) return Mint(0);\n        assert(n <= maximum());\n\
-    \        return _factorial[n] * _inverse_factorial[k] * _inverse_factorial[n -\
-    \ k];\n    }\n\n    Mint perm(int n, int k) const {\n        if (k < 0 || k >\
-    \ n) return Mint(0);\n        assert(n <= maximum());\n        return _factorial[n]\
-    \ * _inverse_factorial[n - k];\n    }\n\n    Mint multiset(int types, int count)\
-    \ const {\n        if (types < 0 || count < 0) return Mint(0);\n        if (types\
-    \ == 0) return Mint(count == 0);\n        const long long total = static_cast<long\
-    \ long>(types) + count - 1;\n        assert(total <= maximum());\n        return\
-    \ binom(static_cast<int>(total), count);\n    }\n\n    Mint catalan(int n) const\
-    \ {\n        assert(n >= 0);\n        const long long doubled = 2LL * n;\n   \
-    \     assert(doubled <= maximum());\n        return binom(int(doubled), n) - binom(int(doubled),\
-    \ n + 1);\n    }\n};\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line\
-    \ 10 \"math/bernoulli.hpp\"\n\nnamespace m1une {\nnamespace math {\n\nnamespace\
-    \ bernoulli_detail {\n\ntemplate <class Mint>\nstd::vector<Mint> numbers(\n  \
-    \  int maximum,\n    const Combinatorics<Mint>& combinations\n) {\n    using Fps\
-    \ = fps::FormalPowerSeries<Mint>;\n    Fps denominator(maximum + 1);\n    for\
-    \ (int index = 0; index <= maximum; ++index) {\n        denominator[index] = combinations.inverse_factorial(index\
-    \ + 1);\n    }\n\n    Fps generating_function = denominator.inv(maximum + 1);\n\
-    \    std::vector<Mint> result(maximum + 1);\n    for (int index = 0; index <=\
-    \ maximum; ++index) {\n        result[index] =\n            generating_function[index]\
-    \ * combinations.factorial(index);\n    }\n    return result;\n}\n\ntemplate <class\
-    \ Mint>\nMint evaluate_polynomial(const std::vector<Mint>& coefficients, Mint\
-    \ x) {\n    Mint result = 0;\n    for (int index = int(coefficients.size()) -\
-    \ 1; index >= 0; --index) {\n        result = result * x + coefficients[index];\n\
-    \    }\n    return result;\n}\n\n}  // namespace bernoulli_detail\n\n// Uses x\
-    \ / (exp(x) - 1), so B_1 = -1/2.\ntemplate <class Mint>\nstd::vector<Mint> bernoulli_numbers(int\
-    \ maximum) {\n    assert(maximum >= 0);\n    assert(static_cast<uint64_t>(maximum)\
-    \ + 1 < Mint::mod());\n    Combinatorics<Mint> combinations(maximum + 1);\n  \
-    \  return bernoulli_detail::numbers(maximum, combinations);\n}\n\ntemplate <class\
-    \ Mint>\nclass Bernoulli {\n   public:\n    explicit Bernoulli(int maximum)\n\
-    \        : combinations_(checked_maximum(maximum) + 1),\n          numbers_(bernoulli_detail::numbers(maximum,\
-    \ combinations_)) {}\n\n    int maximum() const {\n        return int(numbers_.size())\
-    \ - 1;\n    }\n\n    const std::vector<Mint>& numbers() const {\n        return\
-    \ numbers_;\n    }\n\n    Mint number(int degree) const {\n        assert(0 <=\
-    \ degree && degree <= maximum());\n        return numbers_[degree];\n    }\n\n\
-    \    // Coefficients of B_degree(x), in increasing order of powers of x.\n   \
-    \ std::vector<Mint> polynomial_coefficients(int degree) const {\n        assert(0\
-    \ <= degree && degree <= maximum());\n        std::vector<Mint> result(degree\
-    \ + 1);\n        for (int power = 0; power <= degree; ++power) {\n           \
-    \ result[power] =\n                combinations_.binom(degree, power) *\n    \
-    \            numbers_[degree - power];\n        }\n        return result;\n  \
-    \  }\n\n    Mint polynomial(int degree, Mint x) const {\n        assert(0 <= degree\
-    \ && degree <= maximum());\n        std::vector<Mint> powers(degree + 1, Mint(1));\n\
-    \        for (int power = 0; power < degree; ++power) {\n            powers[power\
-    \ + 1] = powers[power] * x;\n        }\n\n        Mint result = 0;\n        for\
-    \ (int index = 0; index <= degree; ++index) {\n            result += combinations_.binom(degree,\
-    \ index) * numbers_[index] *\n                      powers[degree - index];\n\
-    \        }\n        return result;\n    }\n\n    // Returns sum_{i=0}^{n-1} i^degree,\
-    \ evaluated as a polynomial in n.\n    Mint power_sum(Mint n, int degree) const\
-    \ {\n        assert(0 <= degree && degree <= maximum());\n        std::vector<Mint>\
-    \ powers(degree + 2, Mint(1));\n        for (int power = 0; power <= degree; ++power)\
-    \ {\n            powers[power + 1] = powers[power] * n;\n        }\n\n       \
-    \ Mint result = 0;\n        for (int index = 0; index <= degree; ++index) {\n\
-    \            result += combinations_.binom(degree + 1, index) *\n            \
-    \          numbers_[index] * powers[degree + 1 - index];\n        }\n        return\
-    \ result * combinations_.inverse(degree + 1);\n    }\n\n    // Returns sum_{i=left}^{right-1}\
-    \ i^degree.\n    Mint power_sum(Mint left, Mint right, int degree) const {\n \
-    \       return power_sum(right, degree) - power_sum(left, degree);\n    }\n\n\
-    \    // Coefficients of sum_{i=0}^{n-1} i^degree as a polynomial in n.\n    std::vector<Mint>\
-    \ power_sum_polynomial(int degree) const {\n        assert(0 <= degree && degree\
-    \ <= maximum());\n        std::vector<Mint> result(degree + 2);\n        Mint\
-    \ inverse = combinations_.inverse(degree + 1);\n        for (int index = 0; index\
-    \ <= degree; ++index) {\n            result[degree + 1 - index] +=\n         \
-    \       combinations_.binom(degree + 1, index) * numbers_[index] *\n         \
-    \       inverse;\n        }\n        return result;\n    }\n\n    // If P is given\
-    \ by coefficients, returns coefficients of the unique Q\n    // with Q(0) = 0\
-    \ and Q(n) = sum_{i=0}^{n-1} P(i).\n    std::vector<Mint> polynomial_prefix_sum(\n\
+    \        return _factorial[n] * _inverse_factorial[n - k];\n    }\n\n    Mint\
+    \ multiset(int types, int count) const {\n        if (types < 0 || count < 0)\
+    \ return Mint(0);\n        if (types == 0) return Mint(count == 0);\n        const\
+    \ long long total = static_cast<long long>(types) + count - 1;\n        assert(total\
+    \ <= maximum());\n        return binom(static_cast<int>(total), count);\n    }\n\
+    \n    Mint catalan(int n) const {\n        assert(n >= 0);\n        const long\
+    \ long doubled = 2LL * n;\n        assert(doubled <= maximum());\n        return\
+    \ binom(int(doubled), n) - binom(int(doubled), n + 1);\n    }\n};\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 10 \"math/bernoulli.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace math {\n\nnamespace bernoulli_detail {\n\ntemplate <class\
+    \ Mint>\nstd::vector<Mint> numbers(\n    int maximum,\n    const Combinatorics<Mint>&\
+    \ combinations\n) {\n    using Fps = fps::FormalPowerSeries<Mint>;\n    Fps denominator(maximum\
+    \ + 1);\n    for (int index = 0; index <= maximum; ++index) {\n        denominator[index]\
+    \ = combinations.inverse_factorial(index + 1);\n    }\n\n    Fps generating_function\
+    \ = denominator.inv(maximum + 1);\n    std::vector<Mint> result(maximum + 1);\n\
+    \    for (int index = 0; index <= maximum; ++index) {\n        result[index] =\n\
+    \            generating_function[index] * combinations.factorial(index);\n   \
+    \ }\n    return result;\n}\n\ntemplate <class Mint>\nMint evaluate_polynomial(const\
+    \ std::vector<Mint>& coefficients, Mint x) {\n    Mint result = 0;\n    for (int\
+    \ index = int(coefficients.size()) - 1; index >= 0; --index) {\n        result\
+    \ = result * x + coefficients[index];\n    }\n    return result;\n}\n\n}  // namespace\
+    \ bernoulli_detail\n\n// Uses x / (exp(x) - 1), so B_1 = -1/2.\ntemplate <class\
+    \ Mint>\nstd::vector<Mint> bernoulli_numbers(int maximum) {\n    assert(maximum\
+    \ >= 0);\n    assert(static_cast<uint64_t>(maximum) + 1 < Mint::mod());\n    Combinatorics<Mint>\
+    \ combinations(maximum + 1);\n    return bernoulli_detail::numbers(maximum, combinations);\n\
+    }\n\ntemplate <class Mint>\nclass Bernoulli {\n   public:\n    explicit Bernoulli(int\
+    \ maximum)\n        : combinations_(checked_maximum(maximum) + 1),\n         \
+    \ numbers_(bernoulli_detail::numbers(maximum, combinations_)) {}\n\n    int maximum()\
+    \ const {\n        return int(numbers_.size()) - 1;\n    }\n\n    const std::vector<Mint>&\
+    \ numbers() const {\n        return numbers_;\n    }\n\n    Mint number(int degree)\
+    \ const {\n        assert(0 <= degree && degree <= maximum());\n        return\
+    \ numbers_[degree];\n    }\n\n    // Coefficients of B_degree(x), in increasing\
+    \ order of powers of x.\n    std::vector<Mint> polynomial_coefficients(int degree)\
+    \ const {\n        assert(0 <= degree && degree <= maximum());\n        std::vector<Mint>\
+    \ result(degree + 1);\n        for (int power = 0; power <= degree; ++power) {\n\
+    \            result[power] =\n                combinations_.binom(degree, power)\
+    \ *\n                numbers_[degree - power];\n        }\n        return result;\n\
+    \    }\n\n    Mint polynomial(int degree, Mint x) const {\n        assert(0 <=\
+    \ degree && degree <= maximum());\n        std::vector<Mint> powers(degree + 1,\
+    \ Mint(1));\n        for (int power = 0; power < degree; ++power) {\n        \
+    \    powers[power + 1] = powers[power] * x;\n        }\n\n        Mint result\
+    \ = 0;\n        for (int index = 0; index <= degree; ++index) {\n            result\
+    \ += combinations_.binom(degree, index) * numbers_[index] *\n                \
+    \      powers[degree - index];\n        }\n        return result;\n    }\n\n \
+    \   // Returns sum_{i=0}^{n-1} i^degree, evaluated as a polynomial in n.\n   \
+    \ Mint power_sum(Mint n, int degree) const {\n        assert(0 <= degree && degree\
+    \ <= maximum());\n        std::vector<Mint> powers(degree + 2, Mint(1));\n   \
+    \     for (int power = 0; power <= degree; ++power) {\n            powers[power\
+    \ + 1] = powers[power] * n;\n        }\n\n        Mint result = 0;\n        for\
+    \ (int index = 0; index <= degree; ++index) {\n            result += combinations_.binom(degree\
+    \ + 1, index) *\n                      numbers_[index] * powers[degree + 1 - index];\n\
+    \        }\n        return result * combinations_.inverse(degree + 1);\n    }\n\
+    \n    // Returns sum_{i=left}^{right-1} i^degree.\n    Mint power_sum(Mint left,\
+    \ Mint right, int degree) const {\n        return power_sum(right, degree) - power_sum(left,\
+    \ degree);\n    }\n\n    // Coefficients of sum_{i=0}^{n-1} i^degree as a polynomial\
+    \ in n.\n    std::vector<Mint> power_sum_polynomial(int degree) const {\n    \
+    \    assert(0 <= degree && degree <= maximum());\n        std::vector<Mint> result(degree\
+    \ + 2);\n        Mint inverse = combinations_.inverse(degree + 1);\n        for\
+    \ (int index = 0; index <= degree; ++index) {\n            result[degree + 1 -\
+    \ index] +=\n                combinations_.binom(degree + 1, index) * numbers_[index]\
+    \ *\n                inverse;\n        }\n        return result;\n    }\n\n  \
+    \  // If P is given by coefficients, returns coefficients of the unique Q\n  \
+    \  // with Q(0) = 0 and Q(n) = sum_{i=0}^{n-1} P(i).\n    std::vector<Mint> polynomial_prefix_sum(\n\
     \        const std::vector<Mint>& coefficients\n    ) const {\n        if (coefficients.empty())\
     \ return std::vector<Mint>{Mint(0)};\n        int degree = int(coefficients.size())\
     \ - 1;\n        assert(degree <= maximum());\n\n        std::vector<Mint> result(degree\
@@ -1376,7 +1349,7 @@ data:
   isVerificationFile: true
   path: verify/math/stirling_number_of_the_second_kind.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 17:36:51+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/stirling_number_of_the_second_kind.test.cpp

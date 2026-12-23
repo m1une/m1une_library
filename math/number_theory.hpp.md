@@ -8,6 +8,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: math/binomial_coefficient_mod.hpp
     title: Binomial Coefficient Modulo an Arbitrary Modulus
+  - icon: ':heavy_check_mark:'
+    path: math/mod_of_linear.hpp
+    title: Mod of Linear
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/math/binomial_coefficient_mod.test.cpp
@@ -24,6 +27,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/math/math_algorithms.test.cpp
     title: verify/math/math_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/mod_of_linear.test.cpp
+    title: verify/math/mod_of_linear.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -213,6 +219,7 @@ data:
   isVerificationFile: false
   path: math/number_theory.hpp
   requiredBy:
+  - math/mod_of_linear.hpp
   - math/all.hpp
   - math/binomial_coefficient_mod.hpp
   timestamp: '2026-07-01 22:14:13+09:00'
@@ -220,6 +227,7 @@ data:
   verifiedWith:
   - verify/math/binomial_coefficient_mod.test.cpp
   - verify/math/floor_sum.test.cpp
+  - verify/math/mod_of_linear.test.cpp
   - verify/math/generalized_floor_sum.test.cpp
   - verify/math/extended_gcd.test.cpp
   - verify/math/math_algorithms.test.cpp
@@ -242,6 +250,7 @@ For a simultaneous system, each modulus $m_i$ must be positive.
 | $ax\equiv 1\pmod m$ | `inv_mod(a, m)` | $x$ in $[0,m)$, requires $\gcd(a,m)=1$ |
 | $ax\equiv b\pmod m$ | `inv_gcd(a, m)` | $(g,u)$, then check $g\mid b$ and scale $u$ as below |
 | $x\equiv r_i\pmod{m_i}$ for every $i$ | `crt(remainders, moduli)` | $(r,L)$ for $x=r+Lt$, or `(0, 0)` if inconsistent |
+| $(ai+b)\bmod m$ for $0\le i<n$ | [Mod of Linear](https://m1une.github.io/m1une_library/math/mod_of_linear.hpp) | Extrema and indices, sum, range counts and selection |
 | $\sum_{i=0}^{n-1}\lfloor(ai+b)/m\rfloor$ | `floor_sum(n, m, a, b)` | Signed sum for $n\ge 0$ |
 {: .choice-list}
 

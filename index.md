@@ -106,6 +106,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: algo/dp/knuth_optimization.hpp
       title: Knuth Optimization
+    - icon: ':heavy_check_mark:'
+      path: algo/dp/subset_sum.hpp
+      title: Integer Subset Sum
   - name: algo/enumeration
     pages:
     - icon: ':warning:'
@@ -496,6 +499,9 @@ data:
       path: ds/range_query/offline_rectangle_add_rectangle_sum.hpp
       title: Offline Rectangle Add Rectangle Sum
     - icon: ':heavy_check_mark:'
+      path: ds/range_query/range_add_fenwick_tree.hpp
+      title: Range Add Range Sum Fenwick Tree
+    - icon: ':heavy_check_mark:'
       path: ds/range_query/range_inversion_count.hpp
       title: Static Range Inversion Count
     - icon: ':heavy_check_mark:'
@@ -830,6 +836,9 @@ data:
       path: graph/counting.hpp
       title: Graph Counting
     - icon: ':heavy_check_mark:'
+      path: graph/counting_eulerian_circuits.hpp
+      title: Counting Eulerian Circuits
+    - icon: ':heavy_check_mark:'
       path: graph/cow_game.hpp
       title: Cow Game (Difference Constraints)
     - icon: ':heavy_check_mark:'
@@ -895,6 +904,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: graph/grid.hpp
       title: Grid
+    - icon: ':heavy_check_mark:'
+      path: graph/incremental_minimum_spanning_forest.hpp
+      title: Incremental Minimum Spanning Forest
     - icon: ':heavy_check_mark:'
       path: graph/incremental_scc.hpp
       title: Incremental Strongly Connected Components
@@ -1005,11 +1017,20 @@ data:
       path: graph/tree/heavy_light_decomposition.hpp
       title: Heavy Light Decomposition
     - icon: ':heavy_check_mark:'
-      path: graph/tree/linear_lca.hpp
-      title: Linear LCA
+      path: graph/tree/lca.hpp
+      title: Lowest Common Ancestor (LCA)
+    - icon: ':heavy_check_mark:'
+      path: graph/tree/minimum_inversion_order.hpp
+      title: Minimum Weighted Inversions on a Rooted Tree
     - icon: ':heavy_check_mark:'
       path: graph/tree/mo_on_tree.hpp
       title: Mo on Tree
+    - icon: ':heavy_check_mark:'
+      path: graph/tree/path_product.hpp
+      title: Tree Path Product
+    - icon: ':heavy_check_mark:'
+      path: graph/tree/path_sum.hpp
+      title: Vertex Add Path Sum
     - icon: ':heavy_check_mark:'
       path: graph/tree/range_contour_query.hpp
       title: Range Contour Query on Tree
@@ -1022,9 +1043,6 @@ data:
     - icon: ':heavy_check_mark:'
       path: graph/tree/rooted_tree.hpp
       title: Rooted Tree
-    - icon: ':heavy_check_mark:'
-      path: graph/tree/sparse_table_lca.hpp
-      title: Sparse Table LCA
     - icon: ':heavy_check_mark:'
       path: graph/tree/static_top_tree.hpp
       title: Static Top Tree
@@ -1042,9 +1060,6 @@ data:
       title: 01 on Tree
   - name: graph/tree/detail
     pages:
-    - icon: ':heavy_check_mark:'
-      path: graph/tree/detail/euler_lca.hpp
-      title: graph/tree/detail/euler_lca.hpp
     - icon: ':heavy_check_mark:'
       path: graph/tree/detail/path_sum.hpp
       title: graph/tree/detail/path_sum.hpp
@@ -1115,6 +1130,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: math/lucas.hpp
       title: Lucas's Theorem
+    - icon: ':heavy_check_mark:'
+      path: math/mod_of_linear.hpp
+      title: Mod of Linear
     - icon: ':heavy_check_mark:'
       path: math/modint.hpp
       title: ModInt
@@ -1323,6 +1341,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: monoid/arg_min.hpp
       title: ArgMin Monoid
+    - icon: ':heavy_check_mark:'
+      path: monoid/bidirectional.hpp
+      title: Bidirectional Monoid
     - icon: ':heavy_check_mark:'
       path: monoid/binary_inversion.hpp
       title: Binary Inversion Monoid
@@ -1605,6 +1626,9 @@ data:
       path: verify/algo/dp/knuth_optimization.test.cpp
       title: verify/algo/dp/knuth_optimization.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/algo/dp/subset_sum.test.cpp
+      title: verify/algo/dp/subset_sum.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/algo/dp/zero_one_knapsack.test.cpp
       title: verify/algo/dp/zero_one_knapsack.test.cpp
   - name: verify/algo/enumeration
@@ -1756,6 +1780,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/ds/deque/persistent_deque.test.cpp
       title: verify/ds/deque/persistent_deque.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/ds/deque/rollback_deque.test.cpp
+      title: verify/ds/deque/rollback_deque.test.cpp
   - name: verify/ds/dsu
     pages:
     - icon: ':heavy_check_mark:'
@@ -1788,6 +1815,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/ds/dsu/rollback_potentialized_dsu.test.cpp
       title: verify/ds/dsu/rollback_potentialized_dsu.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/ds/dsu/unionfind_with_potential.test.cpp
+      title: verify/ds/dsu/unionfind_with_potential.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/ds/dsu/unionfind_with_potential_non_commutative_group.test.cpp
       title: verify/ds/dsu/unionfind_with_potential_non_commutative_group.test.cpp
@@ -1921,6 +1951,9 @@ data:
       path: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
       title: verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/ds/range_query/range_add_fenwick_tree.test.cpp
+      title: verify/ds/range_query/range_add_fenwick_tree.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/ds/range_query/range_inversion_count.test.cpp
       title: verify/ds/range_query/range_inversion_count.test.cpp
     - icon: ':heavy_check_mark:'
@@ -2012,6 +2045,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/ds/segtree/persistent_segtree_beats.test.cpp
       title: verify/ds/segtree/persistent_segtree_beats.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/ds/segtree/point_set_range_composite_large_array.test.cpp
+      title: verify/ds/segtree/point_set_range_composite_large_array.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/ds/segtree/range_add_range_min.test.cpp
       title: verify/ds/segtree/range_add_range_min.test.cpp
@@ -2248,6 +2284,9 @@ data:
       path: verify/graph/bipartite_edge_coloring.test.cpp
       title: verify/graph/bipartite_edge_coloring.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/graph/bipartite_independent_set.test.cpp
+      title: verify/graph/bipartite_independent_set.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/graph/bipartite_matching.test.cpp
       title: verify/graph/bipartite_matching.test.cpp
     - icon: ':heavy_check_mark:'
@@ -2268,6 +2307,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/graph/count_four_cycles.test.cpp
       title: verify/graph/count_four_cycles.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/graph/counting_eulerian_circuits.test.cpp
+      title: verify/graph/counting_eulerian_circuits.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/graph/counting_spanning_tree_directed.test.cpp
       title: verify/graph/counting_spanning_tree_directed.test.cpp
@@ -2329,6 +2371,9 @@ data:
       path: verify/graph/graph_counting.test.cpp
       title: verify/graph/graph_counting.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/graph/incremental_minimum_spanning_forest.test.cpp
+      title: verify/graph/incremental_minimum_spanning_forest.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/graph/incremental_scc.test.cpp
       title: verify/graph/incremental_scc.test.cpp
     - icon: ':heavy_check_mark:'
@@ -2337,9 +2382,6 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/graph/library_checker_general_matching.test.cpp
       title: verify/graph/library_checker_general_matching.test.cpp
-    - icon: ':heavy_check_mark:'
-      path: verify/graph/library_checker_lowest_common_ancestor.test.cpp
-      title: verify/graph/library_checker_lowest_common_ancestor.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/graph/library_checker_maximum_independent_set.test.cpp
       title: verify/graph/library_checker_maximum_independent_set.test.cpp
@@ -2414,11 +2456,17 @@ data:
       path: verify/graph/tree/jump_on_tree.test.cpp
       title: verify/graph/tree/jump_on_tree.test.cpp
     - icon: ':heavy_check_mark:'
-      path: verify/graph/tree/linear_lca.test.cpp
-      title: verify/graph/tree/linear_lca.test.cpp
+      path: verify/graph/tree/lca.test.cpp
+      title: verify/graph/tree/lca.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/graph/tree/minimum_inversion_order.test.cpp
+      title: verify/graph/tree/minimum_inversion_order.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/graph/tree/mo_on_tree.test.cpp
       title: verify/graph/tree/mo_on_tree.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
+      title: verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
       title: verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
@@ -2432,6 +2480,12 @@ data:
       path: verify/graph/tree/tree_diameter.test.cpp
       title: verify/graph/tree/tree_diameter.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/graph/tree/tree_path_composite_sum.test.cpp
+      title: verify/graph/tree/tree_path_composite_sum.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/graph/tree/vertex_add_path_sum.test.cpp
+      title: verify/graph/tree/vertex_add_path_sum.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
       title: verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
     - icon: ':heavy_check_mark:'
@@ -2441,8 +2495,8 @@ data:
       path: verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
       title: verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
     - icon: ':heavy_check_mark:'
-      path: verify/graph/tree/zero_one_on_tree.test.cpp
-      title: verify/graph/tree/zero_one_on_tree.test.cpp
+      path: verify/graph/tree/vertex_set_path_composite.test.cpp
+      title: verify/graph/tree/vertex_set_path_composite.test.cpp
   - name: verify/heuristic
     pages:
     - icon: ':heavy_check_mark:'
@@ -2522,6 +2576,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/math/math_algorithms.test.cpp
       title: verify/math/math_algorithms.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/math/mod_of_linear.test.cpp
+      title: verify/math/mod_of_linear.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/math/modint.test.cpp
       title: verify/math/modint.test.cpp
@@ -2633,6 +2690,9 @@ data:
       path: verify/math/fps/convolution_mod.test.cpp
       title: verify/math/fps/convolution_mod.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/math/fps/convolution_mod_1000000007.test.cpp
+      title: verify/math/fps/convolution_mod_1000000007.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/math/fps/convolution_mod_large.test.cpp
       title: verify/math/fps/convolution_mod_large.test.cpp
     - icon: ':heavy_check_mark:'
@@ -2715,6 +2775,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/math/matrix/adjugate.test.cpp
       title: verify/math/matrix/adjugate.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/math/matrix/bit_matrix_determinant.test.cpp
+      title: verify/math/matrix/bit_matrix_determinant.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/math/matrix/bit_matrix_inverse.test.cpp
       title: verify/math/matrix/bit_matrix_inverse.test.cpp
@@ -2970,7 +3033,7 @@ button to copy the `#include` line.
 | Segment tree operations | [Monoids for point updates](https://m1une.github.io/m1une_library/monoid/concept.hpp#choosing-a-monoid) and [acted monoids for range updates](https://m1une.github.io/m1une_library/acted_monoid/concept.hpp#choosing-an-acted-monoid) |
 | Graphs and trees | [Graph algorithms](https://m1une.github.io/m1une_library/graph/all.hpp), [shortest paths](https://m1une.github.io/m1une_library/graph/shortest_path.hpp#choosing-a-shortest-path-algorithm), and [tree queries](https://m1une.github.io/m1une_library/graph/tree/all.hpp#choosing-a-tree-algorithm) |
 | Network optimization | [Flow and cuts](https://m1une.github.io/m1une_library/graph/flow/flow.hpp#choosing-a-flow-algorithm) and [matching and assignment](https://m1une.github.io/m1une_library/graph/all.hpp#choosing-a-matching-algorithm) |
-| Strings | [Pattern matching, substring queries, and palindromes](https://m1une.github.io/m1une_library/string/all.hpp#choosing-a-string-algorithm) |
+| Strings | [Pattern matching, substring queries and palindromes](https://m1une.github.io/m1une_library/string/all.hpp#choosing-a-string-algorithm), [LCS and longest common substring](https://m1une.github.io/m1une_library/string/all.hpp#common-subsequences-and-substrings) |
 | Convex optimization | [Convex tools](https://m1une.github.io/m1une_library/convex/all.hpp) and [Monge selection guide](https://m1une.github.io/m1une_library/convex/monge/all.hpp) |
 | Mathematics | [Math index](https://m1une.github.io/m1une_library/math/all.hpp#choosing-a-math-header), [primes and factorization](https://m1une.github.io/m1une_library/math/all.hpp#choosing-a-prime-tool), and [matrices](https://m1une.github.io/m1une_library/math/matrix/all.hpp#choosing-a-matrix-algorithm) |
 | Number theory and counting | [Congruences and floor sums](https://m1une.github.io/m1une_library/math/number_theory.hpp#choosing-a-number-theory-function) and [counting sequences](https://m1une.github.io/m1une_library/math/combinatorial_sequences.hpp#choosing-a-counting-sequence) |

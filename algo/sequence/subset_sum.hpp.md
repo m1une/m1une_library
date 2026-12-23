@@ -107,11 +107,14 @@ algorithms. Every subset sum of the original array can be written as
 
 ### Choosing a subset sum algorithm
 
-Let $N$ be the number of items and $L$ the sum limit. Each item can be used once.
+Let $N$ be the number of items, $S$ their total weight and $L$ the sum
+limit. Each item can be used once. When $L$ is much smaller than $S$, the
+bitset helpers only need to track sums through $L$.
 
-| Goal | When to use it | Function |
+| Goal | When to use it | API |
 | --- | --- | --- |
 | Count subsets for every sum modulo a prime $p$ | Nonnegative weights and $L<p$ | [`subset_sum_counts`](https://m1une.github.io/m1une_library/math/combinatorial_sequences.hpp#counting-subsets-by-sum) |
+| Check any prefix or recover a subset | Nonnegative weights and a manageable $S$ | [`SubsetSum`](https://m1une.github.io/m1une_library/algo/dp/subset_sum.hpp) |
 | Check every sum from $0$ to $L$ | Nonnegative weights and a manageable $L$ | [`subset_sum_reachable`](https://m1une.github.io/m1une_library/algo/dp/knapsack.hpp) |
 | Maximize the sum up to $L$ | Nonnegative weights and a manageable $L$ | [`subset_sum_max_value`](https://m1une.github.io/m1une_library/algo/dp/knapsack.hpp) |
 | Maximize the sum up to $L$ | Small $N$, especially with large or negative weights | `maximum_subset_sum` on this page |

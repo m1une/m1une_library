@@ -80,17 +80,22 @@ data:
     \ includes a trailing null in its array extent. Keep embedded nulls\n// and all\
     \ characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view\
     \ symbols(const char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\\
-    0')};\n}\n\n// Match std::string and suffix_array for byte strings. Generic sequences\n\
-    // retain their element ordering, including vectors of signed characters.\ntemplate\
-    \ <class Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t\
-    \ i, std::size_t j) {\n    if constexpr (std::is_same_v<Sequence, std::string>\
-    \ ||\n                  std::is_same_v<Sequence, std::string_view>) {\n      \
-    \  return static_cast<unsigned char>(text[i]) < static_cast<unsigned char>(text[j]);\n\
-    \    } else {\n        return text[i] < text[j];\n    }\n}\n\n}  // namespace\
-    \ m1une::string::detail\n\n\n#line 15 \"string/suffix_array.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace string {\nnamespace detail {\n\n// Input ends in a unique\
-    \ 0. All other symbols lie in [1, alphabet).\ninline std::vector<int> induced_suffix_array(const\
-    \ std::vector<int>& s, int alphabet) {\n    assert(s.size() <= std::numeric_limits<int>::max());\n\
+    0')};\n}\n\ntemplate <int FirstCharacter, class Symbol>\nconstexpr int symbol_code(const\
+    \ Symbol& symbol) {\n    if constexpr (FirstCharacter >= 0 && std::is_same_v<Symbol,\
+    \ char>) {\n        return static_cast<unsigned char>(symbol);\n    } else {\n\
+    \        return int(symbol);\n    }\n}\n\ntemplate <class Sequence>\ninline constexpr\
+    \ bool is_byte_string = std::is_same_v<Sequence, std::string> ||\n           \
+    \                            std::is_same_v<Sequence, std::string_view>;\n\n//\
+    \ Match std::string and suffix_array for byte strings. Generic sequences\n// retain\
+    \ their element ordering, including vectors of signed characters.\ntemplate <class\
+    \ Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t\
+    \ j) {\n    if constexpr (is_byte_string<Sequence>) {\n        return static_cast<unsigned\
+    \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
+    \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 15 \"string/suffix_array.hpp\"\n\nnamespace m1une {\nnamespace string\
+    \ {\nnamespace detail {\n\n// Input ends in a unique 0. All other symbols lie\
+    \ in [1, alphabet).\ninline std::vector<int> induced_suffix_array(const std::vector<int>&\
+    \ s, int alphabet) {\n    assert(s.size() <= std::numeric_limits<int>::max());\n\
     \    const int n = int(s.size());\n    std::vector<int> sa(n);\n    if (n <= 40)\
     \ {\n        std::iota(sa.begin(), sa.end(), 0);\n        if (n <= 10) {\n   \
     \         std::sort(sa.begin(), sa.end(), [&](int a, int b) {\n              \
@@ -258,7 +263,7 @@ data:
   requiredBy:
   - benchmarks/preprocessing.cpp
   - string/all.hpp
-  timestamp: '2026-12-22 22:26:03+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp

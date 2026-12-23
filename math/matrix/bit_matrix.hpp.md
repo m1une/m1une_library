@@ -13,6 +13,9 @@ data:
     path: verify/math/math_algorithms.test.cpp
     title: verify/math/math_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/matrix/bit_matrix_determinant.test.cpp
+    title: verify/math/matrix/bit_matrix_determinant.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/matrix/bit_matrix_inverse.test.cpp
     title: verify/math/matrix/bit_matrix_inverse.test.cpp
   - icon: ':heavy_check_mark:'
@@ -438,6 +441,7 @@ data:
   - verify/math/matrix/bit_matrix_rank.test.cpp
   - verify/math/matrix/matrix.test.cpp
   - verify/math/matrix/bit_matrix_inverse.test.cpp
+  - verify/math/matrix/bit_matrix_determinant.test.cpp
   - verify/math/matrix/bit_matrix_product.test.cpp
   - verify/math/math_algorithms.test.cpp
 documentation_of: math/matrix/bit_matrix.hpp

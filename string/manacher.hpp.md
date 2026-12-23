@@ -28,30 +28,35 @@ data:
     \ A literal includes a trailing null in its array extent. Keep embedded nulls\n\
     // and all characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr\
     \ std::string_view symbols(const char (&text)[N]) {\n    return {text, N - (text[N\
-    \ - 1] == '\\0')};\n}\n\n// Match std::string and suffix_array for byte strings.\
-    \ Generic sequences\n// retain their element ordering, including vectors of signed\
-    \ characters.\ntemplate <class Sequence>\nconstexpr bool symbol_less(const Sequence&\
-    \ text, std::size_t i, std::size_t j) {\n    if constexpr (std::is_same_v<Sequence,\
-    \ std::string> ||\n                  std::is_same_v<Sequence, std::string_view>)\
-    \ {\n        return static_cast<unsigned char>(text[i]) < static_cast<unsigned\
-    \ char>(text[j]);\n    } else {\n        return text[i] < text[j];\n    }\n}\n\
-    \n}  // namespace m1une::string::detail\n\n\n#line 9 \"string/manacher.hpp\"\n\
-    \nnamespace m1une {\nnamespace string {\n\nstruct ManacherResult {\n    // odd[i]\
-    \ is the radius including center i.\n    // The palindrome is [i - odd[i] + 1,\
-    \ i + odd[i]).\n    std::vector<int> odd;\n\n    // even[i] is the radius centered\
-    \ between i - 1 and i.\n    // The palindrome is [i - even[i], i + even[i]).\n\
-    \    std::vector<int> even;\n\n    int size() const {\n        return int(odd.size());\n\
-    \    }\n\n    bool empty() const {\n        return odd.empty();\n    }\n\n   \
-    \ bool is_palindrome(int left, int right) const {\n        int n = size();\n \
-    \       assert(0 <= left && left <= right && right <= n);\n        int length\
-    \ = right - left;\n        if (length == 0) return true;\n        if (length &\
-    \ 1) {\n            int center = (left + right) / 2;\n            return length\
-    \ / 2 + 1 <= odd[center];\n        }\n        int center = (left + right) / 2;\n\
-    \        return length / 2 <= even[center];\n    }\n\n    int longest_length()\
-    \ const {\n        int result = 0;\n        for (int radius : odd) result = std::max(result,\
-    \ 2 * radius - 1);\n        for (int radius : even) result = std::max(result,\
-    \ 2 * radius);\n        return result;\n    }\n};\n\ntemplate <class Sequence>\n\
-    ManacherResult manacher(const Sequence& sequence) {\n    int n = int(detail::symbols(sequence).size());\n\
+    \ - 1] == '\\0')};\n}\n\ntemplate <int FirstCharacter, class Symbol>\nconstexpr\
+    \ int symbol_code(const Symbol& symbol) {\n    if constexpr (FirstCharacter >=\
+    \ 0 && std::is_same_v<Symbol, char>) {\n        return static_cast<unsigned char>(symbol);\n\
+    \    } else {\n        return int(symbol);\n    }\n}\n\ntemplate <class Sequence>\n\
+    inline constexpr bool is_byte_string = std::is_same_v<Sequence, std::string> ||\n\
+    \                                       std::is_same_v<Sequence, std::string_view>;\n\
+    \n// Match std::string and suffix_array for byte strings. Generic sequences\n\
+    // retain their element ordering, including vectors of signed characters.\ntemplate\
+    \ <class Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t\
+    \ i, std::size_t j) {\n    if constexpr (is_byte_string<Sequence>) {\n       \
+    \ return static_cast<unsigned char>(text[i]) < static_cast<unsigned char>(text[j]);\n\
+    \    } else {\n        return text[i] < text[j];\n    }\n}\n\n}  // namespace\
+    \ m1une::string::detail\n\n\n#line 9 \"string/manacher.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace string {\n\nstruct ManacherResult {\n    // odd[i] is the radius\
+    \ including center i.\n    // The palindrome is [i - odd[i] + 1, i + odd[i]).\n\
+    \    std::vector<int> odd;\n\n    // even[i] is the radius centered between i\
+    \ - 1 and i.\n    // The palindrome is [i - even[i], i + even[i]).\n    std::vector<int>\
+    \ even;\n\n    int size() const {\n        return int(odd.size());\n    }\n\n\
+    \    bool empty() const {\n        return odd.empty();\n    }\n\n    bool is_palindrome(int\
+    \ left, int right) const {\n        int n = size();\n        assert(0 <= left\
+    \ && left <= right && right <= n);\n        int length = right - left;\n     \
+    \   if (length == 0) return true;\n        if (length & 1) {\n            int\
+    \ center = (left + right) / 2;\n            return length / 2 + 1 <= odd[center];\n\
+    \        }\n        int center = (left + right) / 2;\n        return length /\
+    \ 2 <= even[center];\n    }\n\n    int longest_length() const {\n        int result\
+    \ = 0;\n        for (int radius : odd) result = std::max(result, 2 * radius -\
+    \ 1);\n        for (int radius : even) result = std::max(result, 2 * radius);\n\
+    \        return result;\n    }\n};\n\ntemplate <class Sequence>\nManacherResult\
+    \ manacher(const Sequence& sequence) {\n    int n = int(detail::symbols(sequence).size());\n\
     \    ManacherResult result;\n    result.odd.assign(n, 0);\n    result.even.assign(n,\
     \ 0);\n\n    int left = 0;\n    int right = -1;\n    for (int i = 0; i < n; i++)\
     \ {\n        int radius = i > right ? 1 : std::min(result.odd[left + right - i],\
@@ -108,7 +113,7 @@ data:
   path: string/manacher.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-12-22 22:26:03+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp

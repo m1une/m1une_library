@@ -73,33 +73,35 @@ data:
     \ = 0) const {\n        run(add, add, remove, remove, answer, block_size);\n \
     \   }\n};\n\n}  // namespace algo\n}  // namespace m1une\n\n\n#line 1 \"graph/graph.hpp\"\
     \n\n\n\n#line 5 \"graph/graph.hpp\"\n#include <array>\n#line 7 \"graph/graph.hpp\"\
-    \n#include <utility>\n#line 9 \"graph/graph.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ graph {\n\ntemplate <class T = int>\nstruct Edge {\n    using cost_type = T;\n\
-    \n    int from;\n    int to;\n    T cost;\n    int id;\n    bool alive;\n\n  \
-    \  Edge() : from(-1), to(-1), cost(T()), id(-1), alive(true) {}\n    Edge(int\
-    \ from_, int to_, T cost_ = T(1), int id_ = -1, bool alive_ = true)\n        :\
-    \ from(from_), to(to_), cost(cost_), id(id_), alive(alive_) {}\n\n    int other(int\
-    \ v) const {\n        assert(v == from || v == to);\n        return from ^ to\
-    \ ^ v;\n    }\n};\n\ntemplate <class T = int>\nstruct Graph {\n    using edge_type\
-    \ = Edge<T>;\n    using cost_type = T;\n\n   private:\n    struct EdgePositions\
-    \ {\n        std::array<std::pair<int, int>, 2> value{};\n        int size = 0;\n\
-    \n        void push_back(std::pair<int, int> position) {\n            assert(size\
-    \ < 2);\n            value[size++] = position;\n        }\n    };\n\n    int _n;\n\
-    \    int _edge_count;\n    std::vector<std::vector<edge_type>> _g;\n    std::vector<EdgePositions>\
-    \ _edge_positions;\n\n   public:\n    Graph() : _n(0), _edge_count(0) {}\n   \
-    \ explicit Graph(int n) : _n(n), _edge_count(0), _g(n) {\n        assert(0 <=\
-    \ n);\n    }\n\n    int size() const {\n        return _n;\n    }\n\n    bool\
-    \ empty() const {\n        return _n == 0;\n    }\n\n    int edge_count() const\
-    \ {\n        return _edge_count;\n    }\n\n    int add_vertex() {\n        _g.emplace_back();\n\
-    \        return _n++;\n    }\n\n    int add_directed_edge(int from, int to, T\
-    \ cost = T(1)) {\n        assert(0 <= from && from < _n);\n        assert(0 <=\
-    \ to && to < _n);\n        int id = _edge_count++;\n        int idx = int(_g[from].size());\n\
-    \        _g[from].push_back(edge_type(from, to, cost, id));\n        _edge_positions.emplace_back();\n\
+    \n#include <limits>\n#include <utility>\n#line 10 \"graph/graph.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace graph {\n\ntemplate <class T = int>\nstruct Edge {\n    using\
+    \ cost_type = T;\n\n    int from;\n    int to;\n    T cost;\n    int id;\n   \
+    \ bool alive;\n\n    Edge() : from(-1), to(-1), cost(T()), id(-1), alive(true)\
+    \ {}\n    Edge(int from_, int to_, T cost_ = T(1), int id_ = -1, bool alive_ =\
+    \ true)\n        : from(from_), to(to_), cost(cost_), id(id_), alive(alive_) {}\n\
+    \n    int other(int v) const {\n        assert(v == from || v == to);\n      \
+    \  return from ^ to ^ v;\n    }\n};\n\ntemplate <class T = int>\nstruct Graph\
+    \ {\n    using edge_type = Edge<T>;\n    using cost_type = T;\n\n   private:\n\
+    \    struct EdgePositions {\n        std::array<std::pair<int, int>, 2> value{};\n\
+    \        int size = 0;\n\n        void push_back(std::pair<int, int> position)\
+    \ {\n            assert(size < 2);\n            value[size++] = position;\n  \
+    \      }\n    };\n\n    int _n;\n    int _edge_count;\n    std::vector<std::vector<edge_type>>\
+    \ _g;\n    std::vector<EdgePositions> _edge_positions;\n\n   public:\n    Graph()\
+    \ : _n(0), _edge_count(0) {}\n    explicit Graph(int n) : _n(n), _edge_count(0),\
+    \ _g(n) {\n        assert(0 <= n);\n    }\n\n    int size() const {\n        return\
+    \ _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n    }\n\n \
+    \   int edge_count() const {\n        return _edge_count;\n    }\n\n    int add_vertex()\
+    \ {\n        _g.emplace_back();\n        return _n++;\n    }\n\n    int add_directed_edge(int\
+    \ from, int to, T cost = T(1)) {\n        assert(0 <= from && from < _n);\n  \
+    \      assert(0 <= to && to < _n);\n        assert(_edge_count < std::numeric_limits<int>::max());\n\
+    \        int id = _edge_count++;\n        int idx = int(_g[from].size());\n  \
+    \      _g[from].push_back(edge_type(from, to, cost, id));\n        _edge_positions.emplace_back();\n\
     \        _edge_positions.back().push_back({from, idx});\n        return id;\n\
     \    }\n\n    int add_edge(int u, int v, T cost = T(1)) {\n        assert(0 <=\
-    \ u && u < _n);\n        assert(0 <= v && v < _n);\n        int id = _edge_count++;\n\
-    \        int u_idx = int(_g[u].size());\n        _g[u].push_back(edge_type(u,\
-    \ v, cost, id));\n        int v_idx = int(_g[v].size());\n        _g[v].push_back(edge_type(v,\
+    \ u && u < _n);\n        assert(0 <= v && v < _n);\n        assert(_edge_count\
+    \ < std::numeric_limits<int>::max());\n        int id = _edge_count++;\n     \
+    \   int u_idx = int(_g[u].size());\n        _g[u].push_back(edge_type(u, v, cost,\
+    \ id));\n        int v_idx = int(_g[v].size());\n        _g[v].push_back(edge_type(v,\
     \ u, cost, id));\n        _edge_positions.emplace_back();\n        _edge_positions.back().push_back({u,\
     \ u_idx});\n        _edge_positions.back().push_back({v, v_idx});\n        return\
     \ id;\n    }\n\n    // Rebuild the edge-id index after sorting, including both\
@@ -137,19 +139,19 @@ data:
     \                if (0 <= e.id && e.id < _edge_count) result._edge_positions[e.id].push_back({e.to,\
     \ idx});\n            }\n        }\n        return result;\n    }\n};\n\n}  //\
     \ namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/heavy_light_decomposition.hpp\"\
-    \n\n\n\n#line 8 \"graph/tree/heavy_light_decomposition.hpp\"\n\n#line 1 \"graph/tree/detail/path_sum.hpp\"\
-    \n\n\n\n#line 5 \"graph/tree/detail/path_sum.hpp\"\n#include <limits>\n#include\
-    \ <type_traits>\n\nnamespace m1une::tree::internal {\n\n// Cancel each branch's\
-    \ shared prefix before adding the two contributions.\n// With signed weights even\
-    \ a single branch may exceed T before cancellation.\ntemplate <class T>\nT path_sum(const\
-    \ T& first, const T& second, const T& above_first, const T& above_second) {\n\
-    \    if constexpr (std::numeric_limits<T>::is_integer && sizeof(T) <= 8) {\n \
-    \       using Wide = std::conditional_t<(sizeof(T) <= 4), long long, __int128_t>;\n\
-    \        const Wide sum = (Wide(first) - above_first) + (Wide(second) - above_second);\n\
-    \        assert(std::numeric_limits<T>::lowest() <= sum && sum <= std::numeric_limits<T>::max());\n\
+    \n\n\n\n#line 10 \"graph/tree/heavy_light_decomposition.hpp\"\n\n#line 1 \"graph/tree/detail/path_sum.hpp\"\
+    \n\n\n\n#line 6 \"graph/tree/detail/path_sum.hpp\"\n#include <type_traits>\n\n\
+    namespace m1une::tree::internal {\n\n// Cancel each branch's shared prefix before\
+    \ adding the two contributions.\n// With signed weights even a single branch may\
+    \ exceed T before cancellation.\ntemplate <class T>\nT path_sum(const T& first,\
+    \ const T& second, const T& above_first, const T& above_second) {\n    if constexpr\
+    \ (std::numeric_limits<T>::is_integer && sizeof(T) <= 8) {\n        using Wide\
+    \ = std::conditional_t<(sizeof(T) <= 4), long long, __int128_t>;\n        const\
+    \ Wide sum = (Wide(first) - above_first) + (Wide(second) - above_second);\n  \
+    \      assert(std::numeric_limits<T>::lowest() <= sum && sum <= std::numeric_limits<T>::max());\n\
     \        return T(sum);\n    } else {\n        return (first - above_first) +\
     \ (second - above_second);\n    }\n}\n\n}  // namespace m1une::tree::internal\n\
-    \n\n#line 11 \"graph/tree/heavy_light_decomposition.hpp\"\n\nnamespace m1une {\n\
+    \n\n#line 13 \"graph/tree/heavy_light_decomposition.hpp\"\n\nnamespace m1une {\n\
     namespace tree {\n\nstruct HldPathSegment {\n    int l;\n    int r;\n    bool\
     \ reversed;\n};\n\ntemplate <class T = int>\nstruct HeavyLightDecomposition {\n\
     \    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n  \
@@ -158,10 +160,8 @@ data:
     \    std::vector<int> heavy;\n    std::vector<int> head;\n    std::vector<int>\
     \ tin;\n    std::vector<int> tout;\n    std::vector<int> order;\n\n   private:\n\
     \    int _n;\n\n    void check_vertex(int v) const {\n        assert(0 <= v &&\
-    \ v < _n);\n        assert(tin[v] != -1);\n    }\n\n    static void add_segment(std::vector<HldPathSegment>&\
-    \ result, int l, int r, bool reversed) {\n        if (l < r) result.push_back({l,\
-    \ r, reversed});\n    }\n\n   public:\n    HeavyLightDecomposition() : root(-1),\
-    \ _n(0) {}\n    explicit HeavyLightDecomposition(const m1une::graph::Graph<T>&\
+    \ v < _n);\n        assert(tin[v] != -1);\n    }\n\n   public:\n    HeavyLightDecomposition()\
+    \ : root(-1), _n(0) {}\n    explicit HeavyLightDecomposition(const m1une::graph::Graph<T>&\
     \ g, int root_ = 0) {\n        build(g, root_);\n    }\n\n    void build(const\
     \ m1une::graph::Graph<T>& g, int root_ = 0) {\n        _n = g.size();\n      \
     \  root = _n == 0 ? -1 : root_;\n        parent.assign(_n, -2);\n        parent_edge.assign(_n,\
@@ -215,25 +215,28 @@ data:
     \ k) return -1;\n        if (k <= up_len) return kth_ancestor(from, k);\n    \
     \    return kth_ancestor(to, down_len - (k - up_len));\n    }\n\n    std::pair<int,\
     \ int> subtree_range(int v, bool edge = false) const {\n        check_vertex(v);\n\
-    \        return {tin[v] + (edge ? 1 : 0), tout[v]};\n    }\n\n    std::vector<HldPathSegment>\
-    \ path_segments(int u, int v, bool edge = false) const {\n        check_vertex(u);\n\
-    \        check_vertex(v);\n        std::vector<HldPathSegment> result, down;\n\
-    \        while (head[u] != head[v]) {\n            if (depth[head[u]] >= depth[head[v]])\
-    \ {\n                add_segment(result, tin[head[u]], tin[u] + 1, true);\n  \
-    \              u = parent[head[u]];\n            } else {\n                add_segment(down,\
-    \ tin[head[v]], tin[v] + 1, false);\n                v = parent[head[v]];\n  \
-    \          }\n        }\n\n        if (depth[u] >= depth[v]) {\n            add_segment(result,\
-    \ tin[v] + (edge ? 1 : 0), tin[u] + 1, true);\n        } else {\n            add_segment(down,\
-    \ tin[u] + (edge ? 1 : 0), tin[v] + 1, false);\n        }\n        std::reverse(down.begin(),\
-    \ down.end());\n        result.insert(result.end(), down.begin(), down.end());\n\
-    \        return result;\n    }\n\n    template <class F>\n    void for_each_path(int\
-    \ u, int v, F f, bool edge = false) const {\n        for (auto seg : path_segments(u,\
-    \ v, edge)) f(seg.l, seg.r, seg.reversed);\n    }\n};\n\n}  // namespace tree\n\
-    }  // namespace m1une\n\n\n#line 11 \"graph/tree/mo_on_tree.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace tree {\n\n// Offline Mo's algorithm for static paths in a\
-    \ tree.\ntemplate <class T = int>\nstruct MoOnTree {\n    struct Query {\n   \
-    \     int from;\n        int to;\n        int left;\n        int right;\n    \
-    \    int extra;\n        int id;\n        bool edge;\n    };\n\n    int root;\n\
+    \        return {tin[v] + (edge ? 1 : 0), tout[v]};\n    }\n\n    template <class\
+    \ F>\n    void for_each_path(int u, int v, F f, bool edge = false) const {\n \
+    \       check_vertex(u);\n        check_vertex(v);\n        // Every light edge\
+    \ at least doubles the subtree size on the way up.\n        std::array<HldPathSegment,\
+    \ std::numeric_limits<unsigned>::digits> down;\n        int count = 0;\n     \
+    \   while (head[u] != head[v]) {\n            if (depth[head[u]] >= depth[head[v]])\
+    \ {\n                f(tin[head[u]], tin[u] + 1, true);\n                u = parent[head[u]];\n\
+    \            } else {\n                down[count++] = {tin[head[v]], tin[v] +\
+    \ 1, false};\n                v = parent[head[v]];\n            }\n        }\n\
+    \n        if (depth[u] >= depth[v]) {\n            if (!edge || u != v) f(tin[v]\
+    \ + int(edge), tin[u] + 1, true);\n        } else {\n            f(tin[u] + int(edge),\
+    \ tin[v] + 1, false);\n        }\n        while (count > 0) {\n            const\
+    \ auto& segment = down[--count];\n            f(segment.l, segment.r, segment.reversed);\n\
+    \        }\n    }\n\n    std::vector<HldPathSegment> path_segments(int u, int\
+    \ v, bool edge = false) const {\n        std::vector<HldPathSegment> result;\n\
+    \        for_each_path(u, v, [&](int l, int r, bool reversed) {\n            result.push_back({l,\
+    \ r, reversed});\n        }, edge);\n        return result;\n    }\n};\n\n}  //\
+    \ namespace tree\n}  // namespace m1une\n\n\n#line 11 \"graph/tree/mo_on_tree.hpp\"\
+    \n\nnamespace m1une {\nnamespace tree {\n\n// Offline Mo's algorithm for static\
+    \ paths in a tree.\ntemplate <class T = int>\nstruct MoOnTree {\n    struct Query\
+    \ {\n        int from;\n        int to;\n        int left;\n        int right;\n\
+    \        int extra;\n        int id;\n        bool edge;\n    };\n\n    int root;\n\
     \    std::vector<int> entry;\n    std::vector<int> exit;\n    std::vector<int>\
     \ tour;\n\n   private:\n    int _n;\n    HeavyLightDecomposition<T> _hld;\n  \
     \  m1une::algo::Mo _mo;\n    std::vector<Query> _queries;\n\n    void check_vertex(int\
@@ -511,7 +514,7 @@ data:
   isVerificationFile: true
   path: verify/graph/tree/mo_on_tree.test.cpp
   requiredBy: []
-  timestamp: '2026-12-20 20:52:56+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/tree/mo_on_tree.test.cpp

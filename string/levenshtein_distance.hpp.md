@@ -28,11 +28,16 @@ data:
     }\n\n// A literal includes a trailing null in its array extent. Keep embedded\
     \ nulls\n// and all characters in non-terminated buffers.\ntemplate <std::size_t\
     \ N>\nconstexpr std::string_view symbols(const char (&text)[N]) {\n    return\
-    \ {text, N - (text[N - 1] == '\\0')};\n}\n\n// Match std::string and suffix_array\
-    \ for byte strings. Generic sequences\n// retain their element ordering, including\
-    \ vectors of signed characters.\ntemplate <class Sequence>\nconstexpr bool symbol_less(const\
-    \ Sequence& text, std::size_t i, std::size_t j) {\n    if constexpr (std::is_same_v<Sequence,\
-    \ std::string> ||\n                  std::is_same_v<Sequence, std::string_view>)\
+    \ {text, N - (text[N - 1] == '\\0')};\n}\n\ntemplate <int FirstCharacter, class\
+    \ Symbol>\nconstexpr int symbol_code(const Symbol& symbol) {\n    if constexpr\
+    \ (FirstCharacter >= 0 && std::is_same_v<Symbol, char>) {\n        return static_cast<unsigned\
+    \ char>(symbol);\n    } else {\n        return int(symbol);\n    }\n}\n\ntemplate\
+    \ <class Sequence>\ninline constexpr bool is_byte_string = std::is_same_v<Sequence,\
+    \ std::string> ||\n                                       std::is_same_v<Sequence,\
+    \ std::string_view>;\n\n// Match std::string and suffix_array for byte strings.\
+    \ Generic sequences\n// retain their element ordering, including vectors of signed\
+    \ characters.\ntemplate <class Sequence>\nconstexpr bool symbol_less(const Sequence&\
+    \ text, std::size_t i, std::size_t j) {\n    if constexpr (is_byte_string<Sequence>)\
     \ {\n        return static_cast<unsigned char>(text[i]) < static_cast<unsigned\
     \ char>(text[j]);\n    } else {\n        return text[i] < text[j];\n    }\n}\n\
     \n}  // namespace m1une::string::detail\n\n\n#line 9 \"string/levenshtein_distance.hpp\"\
@@ -73,9 +78,19 @@ data:
     \            }\n            current[column - current_left] = std::min(best, infinity);\n\
     \        }\n\n        previous.swap(current);\n        previous_left = current_left;\n\
     \        previous_right = current_right;\n    }\n    return previous[column_count\
-    \ - previous_left];\n}\n\n}  // namespace levenshtein_distance_detail\n\n// Returns\
-    \ the minimum number of insertions, deletions, and substitutions\n// needed to\
-    \ transform first into second.\ntemplate <class Sequence1, class Sequence2>\n\
+    \ - previous_left];\n}\n\n}  // namespace levenshtein_distance_detail\n\n// Entry\
+    \ [i][j] compares the first i symbols of a with the first j of b.\ntemplate <class\
+    \ Sequence1, class Sequence2>\nstd::vector<std::vector<int>> levenshtein_distance_dp(const\
+    \ Sequence1& a, const Sequence2& b) {\n    const auto& first = detail::symbols(a);\n\
+    \    const auto& second = detail::symbols(b);\n    const int n = int(first.size()),\
+    \ m = int(second.size());\n    std::vector<std::vector<int>> dp(n + 1, std::vector<int>(m\
+    \ + 1));\n    for (int j = 0; j <= m; j++) dp[0][j] = j;\n    for (int i = 1;\
+    \ i <= n; i++) {\n        dp[i][0] = i;\n        for (int j = 1; j <= m; j++)\
+    \ {\n            const int substitution = dp[i - 1][j - 1] + (first[i - 1] ==\
+    \ second[j - 1] ? 0 : 1);\n            dp[i][j] = std::min({dp[i - 1][j] + 1,\
+    \ dp[i][j - 1] + 1, substitution});\n        }\n    }\n    return dp;\n}\n\n//\
+    \ Returns the minimum number of insertions, deletions, and substitutions\n// needed\
+    \ to transform first into second.\ntemplate <class Sequence1, class Sequence2>\n\
     int levenshtein_distance(const Sequence1& a, const Sequence2& b) {\n    const\
     \ auto& first = detail::symbols(a);\n    const auto& second = detail::symbols(b);\n\
     \    if (first.size() < second.size()) {\n        return levenshtein_distance_detail::solve(second,\
@@ -128,9 +143,19 @@ data:
     \            }\n            current[column - current_left] = std::min(best, infinity);\n\
     \        }\n\n        previous.swap(current);\n        previous_left = current_left;\n\
     \        previous_right = current_right;\n    }\n    return previous[column_count\
-    \ - previous_left];\n}\n\n}  // namespace levenshtein_distance_detail\n\n// Returns\
-    \ the minimum number of insertions, deletions, and substitutions\n// needed to\
-    \ transform first into second.\ntemplate <class Sequence1, class Sequence2>\n\
+    \ - previous_left];\n}\n\n}  // namespace levenshtein_distance_detail\n\n// Entry\
+    \ [i][j] compares the first i symbols of a with the first j of b.\ntemplate <class\
+    \ Sequence1, class Sequence2>\nstd::vector<std::vector<int>> levenshtein_distance_dp(const\
+    \ Sequence1& a, const Sequence2& b) {\n    const auto& first = detail::symbols(a);\n\
+    \    const auto& second = detail::symbols(b);\n    const int n = int(first.size()),\
+    \ m = int(second.size());\n    std::vector<std::vector<int>> dp(n + 1, std::vector<int>(m\
+    \ + 1));\n    for (int j = 0; j <= m; j++) dp[0][j] = j;\n    for (int i = 1;\
+    \ i <= n; i++) {\n        dp[i][0] = i;\n        for (int j = 1; j <= m; j++)\
+    \ {\n            const int substitution = dp[i - 1][j - 1] + (first[i - 1] ==\
+    \ second[j - 1] ? 0 : 1);\n            dp[i][j] = std::min({dp[i - 1][j] + 1,\
+    \ dp[i][j - 1] + 1, substitution});\n        }\n    }\n    return dp;\n}\n\n//\
+    \ Returns the minimum number of insertions, deletions, and substitutions\n// needed\
+    \ to transform first into second.\ntemplate <class Sequence1, class Sequence2>\n\
     int levenshtein_distance(const Sequence1& a, const Sequence2& b) {\n    const\
     \ auto& first = detail::symbols(a);\n    const auto& second = detail::symbols(b);\n\
     \    if (first.size() < second.size()) {\n        return levenshtein_distance_detail::solve(second,\
@@ -150,7 +175,7 @@ data:
   path: string/levenshtein_distance.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-12-22 22:26:03+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp
@@ -187,6 +212,7 @@ int levenshtein_distance(
 
 | Function | Description | Complexity |
 | --- | --- | --- |
+| `template <class Sequence1, class Sequence2> std::vector<std::vector<int>> levenshtein_distance_dp(const Sequence1& a, const Sequence2& b)` | Returns edit distances for all prefix pairs. | $O((N+1)(M+1))$ time and memory. |
 | `levenshtein_distance(first, second)` | Returns the unit-cost edit distance. | $O(NM)$ time and $O(\min(N,M))$ memory. |
 | `levenshtein_distance(first, second, max_distance)` | Returns the distance if it is at most $K$; otherwise returns $K+1$. | $O(K(N+M))$ time for $K>0$ and $O(\min(N,M,K))$ memory. |
 
@@ -198,6 +224,23 @@ when the distance is known to be at most that value. It evaluates only the
 width-$2K+1$ diagonal band that can contain an edit sequence of at most $K$
 operations. `max_distance` must be nonnegative. For $K=0$, the algorithm
 checks equality in $O(N+M)$ time and $O(1)$ space.
+
+## Prefix queries
+
+The full table is available on request. Entry `dp[i][j]` compares `a[0,i)`
+and `b[0,j)`. Row zero contains the insertion costs and column zero the
+deletion costs. The distance-only overloads keep their compact working rows.
+
+<!-- verify-run -->
+```cpp
+#include "string/levenshtein_distance.hpp"
+#include <cassert>
+
+int main() {
+    auto dp = m1une::string::levenshtein_distance_dp("kitten", "sitting");
+    assert(dp[0][3] == 3 && dp[3][3] == 1 && dp[6][7] == 3);
+}
+```
 
 ## Example
 

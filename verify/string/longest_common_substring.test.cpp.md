@@ -35,12 +35,17 @@ data:
     \ sequence) {\n    return sequence;\n}\n\n// A literal includes a trailing null\
     \ in its array extent. Keep embedded nulls\n// and all characters in non-terminated\
     \ buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view symbols(const\
-    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\n//\
+    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\ntemplate\
+    \ <int FirstCharacter, class Symbol>\nconstexpr int symbol_code(const Symbol&\
+    \ symbol) {\n    if constexpr (FirstCharacter >= 0 && std::is_same_v<Symbol, char>)\
+    \ {\n        return static_cast<unsigned char>(symbol);\n    } else {\n      \
+    \  return int(symbol);\n    }\n}\n\ntemplate <class Sequence>\ninline constexpr\
+    \ bool is_byte_string = std::is_same_v<Sequence, std::string> ||\n           \
+    \                            std::is_same_v<Sequence, std::string_view>;\n\n//\
     \ Match std::string and suffix_array for byte strings. Generic sequences\n// retain\
     \ their element ordering, including vectors of signed characters.\ntemplate <class\
     \ Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t\
-    \ j) {\n    if constexpr (std::is_same_v<Sequence, std::string> ||\n         \
-    \         std::is_same_v<Sequence, std::string_view>) {\n        return static_cast<unsigned\
+    \ j) {\n    if constexpr (is_byte_string<Sequence>) {\n        return static_cast<unsigned\
     \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
     \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
     \n\n#line 15 \"string/suffix_array.hpp\"\n\nnamespace m1une {\nnamespace string\
@@ -151,21 +156,27 @@ data:
     \ longest_common_substring(const First& a, const Second& b) {\n    const auto&\
     \ first = detail::symbols(a);\n    const auto& second = detail::symbols(b);\n\
     \    int n = int(first.size());\n    int m = int(second.size());\n    std::vector<int>\
-    \ joined = detail::compressed_join_with_separator(first, second);\n    std::vector<int>\
-    \ suffixes = suffix_array(joined, int(joined.size()));\n    std::vector<int> lcp\
-    \ = lcp_array(joined, suffixes);\n\n    LongestCommonSubstring result;\n    for\
-    \ (int i = 0; i + 1 < int(suffixes.size()); i++) {\n        int a = suffixes[i];\n\
-    \        int b = suffixes[i + 1];\n        if (a == n || b == n) continue;\n\n\
-    \        bool a_first = a < n;\n        bool b_first = b < n;\n        if (a_first\
-    \ == b_first) continue;\n\n        int first_left = a_first ? a : b;\n       \
-    \ int second_left = a_first ? b - n - 1 : a - n - 1;\n        int length = lcp[i];\n\
-    \        length = std::min(length, n - first_left);\n        length = std::min(length,\
-    \ m - second_left);\n        if (length > result.length()) {\n            result.first_left\
-    \ = first_left;\n            result.first_right = first_left + length;\n     \
-    \       result.second_left = second_left;\n            result.second_right = second_left\
-    \ + length;\n        }\n    }\n    return result;\n}\n\n}  // namespace string\n\
-    }  // namespace m1une\n\n\n#line 4 \"verify/string/longest_common_substring.test.cpp\"\
-    \n\n#line 7 \"verify/string/longest_common_substring.test.cpp\"\n#include <cstdint>\n\
+    \ joined;\n    int upper;\n    if constexpr (detail::is_byte_string<std::remove_cvref_t<decltype(first)>>\
+    \ &&\n                  detail::is_byte_string<std::remove_cvref_t<decltype(second)>>)\
+    \ {\n        joined.reserve(first.size() + second.size() + 1);\n        for (unsigned\
+    \ char c : first) joined.push_back(c + 1);\n        joined.push_back(0);\n   \
+    \     for (unsigned char c : second) joined.push_back(c + 1);\n        upper =\
+    \ 256;\n    } else {\n        joined = detail::compressed_join_with_separator(first,\
+    \ second);\n        upper = int(joined.size());\n    }\n    std::vector<int> suffixes\
+    \ = suffix_array(joined, upper);\n    std::vector<int> lcp = lcp_array(joined,\
+    \ suffixes);\n\n    LongestCommonSubstring result;\n    for (int i = 0; i + 1\
+    \ < int(suffixes.size()); i++) {\n        int a = suffixes[i];\n        int b\
+    \ = suffixes[i + 1];\n        if (a == n || b == n) continue;\n\n        bool\
+    \ a_first = a < n;\n        bool b_first = b < n;\n        if (a_first == b_first)\
+    \ continue;\n\n        int first_left = a_first ? a : b;\n        int second_left\
+    \ = a_first ? b - n - 1 : a - n - 1;\n        int length = lcp[i];\n        length\
+    \ = std::min(length, n - first_left);\n        length = std::min(length, m - second_left);\n\
+    \        if (length > result.length()) {\n            result.first_left = first_left;\n\
+    \            result.first_right = first_left + length;\n            result.second_left\
+    \ = second_left;\n            result.second_right = second_left + length;\n  \
+    \      }\n    }\n    return result;\n}\n\n}  // namespace string\n}  // namespace\
+    \ m1une\n\n\n#line 4 \"verify/string/longest_common_substring.test.cpp\"\n\n#line\
+    \ 7 \"verify/string/longest_common_substring.test.cpp\"\n#include <cstdint>\n\
     #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
     \ <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
     \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
@@ -221,79 +232,50 @@ data:
     \            if (length <= 0) {\n                _length = 0;\n              \
     \  return false;\n            }\n            _length = int(length);\n        }\
     \ else {\n            _length = int(std::fread(_buffer, 1, buffer_size, _stream));\n\
-    \        }\n        return _length != 0;\n    }\n\n    template <class T>\n  \
-    \  bool read_integer_from_stream(T& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        int c = read_char_raw();\n\n        bool negative = false;\n\
-    \        if (c == '-') {\n            negative = true;\n            c = read_char_raw();\n\
-    \        }\n\n        if constexpr (internal::is_signed_v<T>) {\n            T\
-    \ result = 0;\n            while ('0' <= c && c <= '9') {\n                result\
-    \ = negative ? result * 10 - (c - '0')\n                                  : result\
-    \ * 10 + (c - '0');\n                c = read_char_raw();\n            }\n   \
-    \         value = result;\n        } else {\n            T result = 0;\n     \
-    \       while ('0' <= c && c <= '9') {\n                result = result * 10 +\
-    \ T(c - '0');\n                c = read_char_raw();\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        return true;\n\
-    \    }\n\n    bool prepare_number() {\n        if (_length - _position >= 64)\
-    \ return true;\n        const int remaining = _length - _position;\n        if\
-    \ (remaining > 0) std::memmove(_buffer, _buffer + _position, remaining);\n   \
-    \     const int added = int(std::fread(_buffer + remaining, 1, buffer_size - remaining,\
-    \ _stream));\n        _position = 0;\n        _length = remaining + added;\n \
-    \       if (_length < buffer_size) _buffer[_length] = '\\0';\n        return _length\
-    \ != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE* stream = stdin)\n\
-    \        : _stream(stream),\n          _position(0),\n          _length(0),\n\
-    \          _file_descriptor(::fileno(stream)),\n          _streaming([&] {\n \
-    \             struct stat status;\n              return _file_descriptor >= 0\n\
-    \                     && ::fstat(_file_descriptor, &status) == 0\n           \
-    \          && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
+    \        }\n        return _length != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE*\
+    \ stream = stdin)\n        : _stream(stream),\n          _position(0),\n     \
+    \     _length(0),\n          _file_descriptor(::fileno(stream)),\n          _streaming([&]\
+    \ {\n              struct stat status;\n              return _file_descriptor\
+    \ >= 0\n                     && ::fstat(_file_descriptor, &status) == 0\n    \
+    \                 && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
     \ FastInput&) = delete;\n    FastInput& operator=(const FastInput&) = delete;\n\
     \n    int read_char_raw() {\n        if (_position == _length && !refill()) return\
-    \ EOF;\n        return _buffer[_position++];\n    }\n\n    bool skip_spaces()\
-    \ {\n        int c = read_char_raw();\n        while (c != EOF && c <= ' ') c\
-    \ = read_char_raw();\n        if (c == EOF) return false;\n        --_position;\n\
-    \        return true;\n    }\n\n    bool read(char& value) {\n        if (!skip_spaces())\
-    \ return false;\n        value = char(read_char_raw());\n        return true;\n\
-    \    }\n\n    bool read(std::string& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        value.clear();\n        while (true) {\n            const int\
-    \ begin = _position;\n            while (_position < _length &&\n            \
-    \       static_cast<unsigned char>(_buffer[_position]) > ' ') {\n            \
-    \    ++_position;\n            }\n            value.append(_buffer + begin, _position\
-    \ - begin);\n            if (_position < _length) {\n                ++_position;\n\
-    \                return true;\n            }\n            if (!refill()) return\
-    \ true;\n        }\n    }\n\n    bool read(bool& value) {\n        int x;\n  \
-    \      if (!read(x)) return false;\n        value = x != 0;\n        return true;\n\
-    \    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::is_integral_v<T>\n\
-    \            && !std::is_same_v<std::remove_cv_t<T>, bool>\n            && !std::is_same_v<std::remove_cv_t<T>,\
-    \ char>,\n        bool\n    >\n    read(T& value) {\n        if (_streaming) return\
-    \ read_integer_from_stream(value);\n        if (!prepare_number()) return false;\n\
-    \        int c = static_cast<unsigned char>(_buffer[_position++]);\n        while\
-    \ (c <= ' ') c = static_cast<unsigned char>(_buffer[_position++]);\n\n       \
-    \ bool negative = false;\n        if (c == '-') {\n            negative = true;\n\
-    \            c = static_cast<unsigned char>(_buffer[_position++]);\n        }\n\
-    \n        if constexpr (internal::is_signed_v<T>) {\n            T result = 0;\n\
-    \            while ('0' <= c && c <= '9') {\n                const int first =\
-    \ c - '0';\n                const int second = static_cast<unsigned char>(_buffer[_position])\
-    \ - '0';\n                if (0 <= second && second <= 9) {\n                \
-    \    result = negative ? result * 100 - (first * 10 + second)\n              \
-    \                        : result * 100 + (first * 10 + second);\n           \
-    \         ++_position;\n                } else {\n                    result =\
-    \ negative ? result * 10 - first : result * 10 + first;\n                }\n \
-    \               c = static_cast<unsigned char>(_buffer[_position++]);\n      \
-    \      }\n            value = result;\n        } else {\n            T result\
-    \ = 0;\n            while ('0' <= c && c <= '9') {\n                const unsigned\
-    \ first = unsigned(c - '0');\n                const int second = static_cast<unsigned\
-    \ char>(_buffer[_position]) - '0';\n                if (0 <= second && second\
-    \ <= 9) {\n                    result = result * 100 + T(first * 10 + unsigned(second));\n\
-    \                    ++_position;\n                } else {\n                \
-    \    result = result * 10 + T(first);\n                }\n                c =\
-    \ static_cast<unsigned char>(_buffer[_position++]);\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        if (_position\
-    \ > _length) _position = _length;\n        return true;\n    }\n\n    template\
-    \ <class T>\n    std::enable_if_t<std::is_floating_point_v<T>, bool>\n    read(T&\
-    \ value) {\n        if (!skip_spaces()) return false;\n        int c = read_char_raw();\n\
-    \        bool negative = false;\n        if (c == '-' || c == '+') {\n       \
-    \     negative = c == '-';\n            c = read_char_raw();\n        }\n\n  \
-    \      long double result = 0;\n        while ('0' <= c && c <= '9') {\n     \
-    \       result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
+    \ EOF;\n        return static_cast<unsigned char>(_buffer[_position++]);\n   \
+    \ }\n\n    bool skip_spaces() {\n        int c = read_char_raw();\n        while\
+    \ (c != EOF && c <= ' ') c = read_char_raw();\n        if (c == EOF) return false;\n\
+    \        --_position;\n        return true;\n    }\n\n    bool read(char& value)\
+    \ {\n        if (!skip_spaces()) return false;\n        value = char(read_char_raw());\n\
+    \        return true;\n    }\n\n    bool read(std::string& value) {\n        if\
+    \ (!skip_spaces()) return false;\n        value.clear();\n        while (true)\
+    \ {\n            const int begin = _position;\n            while (_position <\
+    \ _length &&\n                   static_cast<unsigned char>(_buffer[_position])\
+    \ > ' ') {\n                ++_position;\n            }\n            value.append(_buffer\
+    \ + begin, _position - begin);\n            if (_position < _length) {\n     \
+    \           ++_position;\n                return true;\n            }\n      \
+    \      if (!refill()) return true;\n        }\n    }\n\n    bool read(bool& value)\
+    \ {\n        int x;\n        if (!read(x)) return false;\n        value = x !=\
+    \ 0;\n        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n\
+    \        internal::is_integral_v<T>\n            && !std::is_same_v<std::remove_cv_t<T>,\
+    \ bool>\n            && !std::is_same_v<std::remove_cv_t<T>, char>,\n        bool\n\
+    \    >\n    read(T& value) {\n        if (!skip_spaces()) return false;\n    \
+    \    int c = read_char_raw();\n        const bool negative = c == '-';\n     \
+    \   if (negative || c == '+') c = read_char_raw();\n\n        // Accumulate the\
+    \ magnitude unsigned so the signed minimum fits too.\n        using U = internal::make_unsigned_t<T>;\n\
+    \        U result = 0;\n        const bool has_digits = '0' <= c && c <= '9';\n\
+    \        while ('0' <= c && c <= '9') {\n            const int first = c - '0';\n\
+    \            if (_position < _length && '0' <= _buffer[_position] && _buffer[_position]\
+    \ <= '9') {\n                const int second = _buffer[_position++] - '0';\n\
+    \                result = result * 100 + (first * 10 + second);\n            }\
+    \ else {\n                result = result * 10 + first;\n            }\n     \
+    \       c = read_char_raw();\n        }\n        if (!has_digits || c > ' ') {\n\
+    \            while (c > ' ') c = read_char_raw();\n            return false;\n\
+    \        }\n        value = static_cast<T>(negative ? U(0) - result : result);\n\
+    \        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<std::is_floating_point_v<T>,\
+    \ bool>\n    read(T& value) {\n        if (!skip_spaces()) return false;\n   \
+    \     int c = read_char_raw();\n        bool negative = false;\n        if (c\
+    \ == '-' || c == '+') {\n            negative = c == '-';\n            c = read_char_raw();\n\
+    \        }\n\n        long double result = 0;\n        while ('0' <= c && c <=\
+    \ '9') {\n            result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
     \        }\n        if (c == '.') {\n            long double place = 0.1L;\n \
     \           c = read_char_raw();\n            while ('0' <= c && c <= '9') {\n\
     \                result += (c - '0') * place;\n                place *= 0.1L;\n\
@@ -447,8 +429,74 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 11 \"verify/string/longest_common_substring.test.cpp\"\n\n\
-    namespace {\n\ntemplate <class Sequence>\nbool equal_substring(\n    const Sequence&\
+    \ m1une\n\n\n#line 9 \"verify/string/longest_common_substring.test.cpp\"\n#include\
+    \ <random>\n#line 13 \"verify/string/longest_common_substring.test.cpp\"\n\nnamespace\
+    \ {\n\ntemplate <class Sequence>\nbool equal_substring(\n    const Sequence& first,\n\
+    \    int first_left,\n    const Sequence& second,\n    int second_left,\n    int\
+    \ length\n) {\n    for (int i = 0; i < length; i++) {\n        if (first[first_left\
+    \ + i] != second[second_left + i]) return false;\n    }\n    return true;\n}\n\
+    \ntemplate <class Sequence>\nint naive_length(const Sequence& first, const Sequence&\
+    \ second) {\n    int n = int(first.size());\n    int m = int(second.size());\n\
+    \    int result = 0;\n    for (int i = 0; i < n; i++) {\n        for (int j =\
+    \ 0; j < m; j++) {\n            int length = 0;\n            while (\n       \
+    \         i + length < n &&\n                j + length < m &&\n             \
+    \   first[i + length] == second[j + length]\n            ) {\n               \
+    \ length++;\n            }\n            result = std::max(result, length);\n \
+    \       }\n    }\n    return result;\n}\n\ntemplate <class Sequence>\nvoid check_result(const\
+    \ Sequence& first, const Sequence& second) {\n    auto result = m1une::string::longest_common_substring(first,\
+    \ second);\n    int n = int(first.size());\n    int m = int(second.size());\n\
+    \    int length = result.length();\n    assert(0 <= result.first_left && result.first_left\
+    \ <= result.first_right && result.first_right <= n);\n    assert(0 <= result.second_left\
+    \ && result.second_left <= result.second_right && result.second_right <= m);\n\
+    \    assert(result.second_right - result.second_left == length);\n    assert(equal_substring(first,\
+    \ result.first_left, second, result.second_left, length));\n    assert(length\
+    \ == naive_length(first, second));\n    if (length == 0) {\n        assert(result.first_left\
+    \ == 0);\n        assert(result.first_right == 0);\n        assert(result.second_left\
+    \ == 0);\n        assert(result.second_right == 0);\n        assert(result.empty());\n\
+    \    }\n}\n\nvoid test_bytes() {\n    std::mt19937 rng(701);\n    for (int length\
+    \ : {63, 64, 65, 127, 128, 129, 257}) {\n        for (int alphabet : {1, 2, 5,\
+    \ 256}) {\n            std::string a(length, '\\0'), b(length + 61, '\\0');\n\
+    \            for (char& c : a) c = char(255 - rng() % alphabet);\n           \
+    \ for (char& c : b) c = char(255 - rng() % alphabet);\n            a[length /\
+    \ 2] = b[64] = '\\0';\n            check_result(a, b);\n            check_result(std::string_view(b),\
+    \ std::string_view(a));\n        }\n    }\n}\n\nvoid test_fixed() {\n    check_result(std::string(),\
+    \ std::string());\n    check_result(std::string(\"abc\"), std::string());\n  \
+    \  check_result(std::string(), std::string(\"abc\"));\n    check_result(std::string(\"\
+    abc\"), std::string(\"def\"));\n    check_result(std::string(\"xabxac\"), std::string(\"\
+    abcabxabcd\"));\n    check_result(std::string(\"banana\"), std::string(\"ananas\"\
+    ));\n\n    auto result = m1une::string::longest_common_substring(\n        std::string(\"\
+    xabxac\"),\n        std::string(\"abcabxabcd\")\n    );\n    assert(result.length()\
+    \ == 4);\n    assert((result.first_interval() == std::make_pair(result.first_left,\
+    \ result.first_right)));\n    assert((result.second_interval() == std::make_pair(result.second_left,\
+    \ result.second_right)));\n\n    std::vector<int> first;\n    first.push_back(3);\n\
+    \    first.push_back(-1);\n    first.push_back(4);\n    first.push_back(-1);\n\
+    \    first.push_back(5);\n    std::vector<int> second;\n    second.push_back(9);\n\
+    \    second.push_back(4);\n    second.push_back(-1);\n    second.push_back(5);\n\
+    \    second.push_back(9);\n    check_result(first, second);\n    auto vector_result\
+    \ = m1une::string::longest_common_substring(first, second);\n    assert(vector_result.length()\
+    \ == 3);\n}\n\nvoid test_randomized() {\n    std::uint64_t state = 20260709;\n\
+    \    auto random = [&state]() {\n        state ^= state << 7;\n        state ^=\
+    \ state >> 9;\n        return state;\n    };\n\n    for (int trial = 0; trial\
+    \ < 2000; trial++) {\n        int n = int(random() % 35);\n        int m = int(random()\
+    \ % 35);\n        std::string first(n, 'a');\n        std::string second(m, 'a');\n\
+    \        for (char& character : first) character = char('a' + random() % 5);\n\
+    \        for (char& character : second) character = char('a' + random() % 5);\n\
+    \        check_result(first, second);\n\n        std::vector<int> first_values(n);\n\
+    \        std::vector<int> second_values(m);\n        for (int& value : first_values)\
+    \ value = int(random() % 7) - 3;\n        for (int& value : second_values) value\
+    \ = int(random() % 7) - 3;\n        check_result(first_values, second_values);\n\
+    \    }\n}\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
+    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_fixed();\n\
+    \    test_bytes();\n    test_randomized();\n    std::string first, second;\n \
+    \   fast_input >> first >> second;\n\n    auto result = m1une::string::longest_common_substring(first,\
+    \ second);\n    fast_output << result.first_left << ' ' << result.first_right\
+    \ << ' '\n              << result.second_left << ' ' << result.second_right <<\
+    \ '\\n';\n}\n"
+  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/longest_common_substring\"\
+    \n\n#include \"../../string/longest_common_substring.hpp\"\n\n#include <algorithm>\n\
+    #include <cassert>\n#include <cstdint>\n#include \"../../utilities/fast_io.hpp\"\
+    \n#include <random>\n#include <string>\n#include <string_view>\n#include <vector>\n\
+    \nnamespace {\n\ntemplate <class Sequence>\nbool equal_substring(\n    const Sequence&\
     \ first,\n    int first_left,\n    const Sequence& second,\n    int second_left,\n\
     \    int length\n) {\n    for (int i = 0; i < length; i++) {\n        if (first[first_left\
     \ + i] != second[second_left + i]) return false;\n    }\n    return true;\n}\n\
@@ -470,12 +518,18 @@ data:
     \ == naive_length(first, second));\n    if (length == 0) {\n        assert(result.first_left\
     \ == 0);\n        assert(result.first_right == 0);\n        assert(result.second_left\
     \ == 0);\n        assert(result.second_right == 0);\n        assert(result.empty());\n\
-    \    }\n}\n\nvoid test_fixed() {\n    check_result(std::string(), std::string());\n\
-    \    check_result(std::string(\"abc\"), std::string());\n    check_result(std::string(),\
-    \ std::string(\"abc\"));\n    check_result(std::string(\"abc\"), std::string(\"\
-    def\"));\n    check_result(std::string(\"xabxac\"), std::string(\"abcabxabcd\"\
-    ));\n    check_result(std::string(\"banana\"), std::string(\"ananas\"));\n\n \
-    \   auto result = m1une::string::longest_common_substring(\n        std::string(\"\
+    \    }\n}\n\nvoid test_bytes() {\n    std::mt19937 rng(701);\n    for (int length\
+    \ : {63, 64, 65, 127, 128, 129, 257}) {\n        for (int alphabet : {1, 2, 5,\
+    \ 256}) {\n            std::string a(length, '\\0'), b(length + 61, '\\0');\n\
+    \            for (char& c : a) c = char(255 - rng() % alphabet);\n           \
+    \ for (char& c : b) c = char(255 - rng() % alphabet);\n            a[length /\
+    \ 2] = b[64] = '\\0';\n            check_result(a, b);\n            check_result(std::string_view(b),\
+    \ std::string_view(a));\n        }\n    }\n}\n\nvoid test_fixed() {\n    check_result(std::string(),\
+    \ std::string());\n    check_result(std::string(\"abc\"), std::string());\n  \
+    \  check_result(std::string(), std::string(\"abc\"));\n    check_result(std::string(\"\
+    abc\"), std::string(\"def\"));\n    check_result(std::string(\"xabxac\"), std::string(\"\
+    abcabxabcd\"));\n    check_result(std::string(\"banana\"), std::string(\"ananas\"\
+    ));\n\n    auto result = m1une::string::longest_common_substring(\n        std::string(\"\
     xabxac\"),\n        std::string(\"abcabxabcd\")\n    );\n    assert(result.length()\
     \ == 4);\n    assert((result.first_interval() == std::make_pair(result.first_left,\
     \ result.first_right)));\n    assert((result.second_interval() == std::make_pair(result.second_left,\
@@ -498,67 +552,8 @@ data:
     \ = int(random() % 7) - 3;\n        check_result(first_values, second_values);\n\
     \    }\n}\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
     \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_fixed();\n\
-    \    test_randomized();\n    std::string first, second;\n    fast_input >> first\
-    \ >> second;\n\n    auto result = m1une::string::longest_common_substring(first,\
-    \ second);\n    fast_output << result.first_left << ' ' << result.first_right\
-    \ << ' '\n              << result.second_left << ' ' << result.second_right <<\
-    \ '\\n';\n}\n"
-  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/longest_common_substring\"\
-    \n\n#include \"../../string/longest_common_substring.hpp\"\n\n#include <algorithm>\n\
-    #include <cassert>\n#include <cstdint>\n#include \"../../utilities/fast_io.hpp\"\
-    \n#include <string>\n#include <vector>\n\nnamespace {\n\ntemplate <class Sequence>\n\
-    bool equal_substring(\n    const Sequence& first,\n    int first_left,\n    const\
-    \ Sequence& second,\n    int second_left,\n    int length\n) {\n    for (int i\
-    \ = 0; i < length; i++) {\n        if (first[first_left + i] != second[second_left\
-    \ + i]) return false;\n    }\n    return true;\n}\n\ntemplate <class Sequence>\n\
-    int naive_length(const Sequence& first, const Sequence& second) {\n    int n =\
-    \ int(first.size());\n    int m = int(second.size());\n    int result = 0;\n \
-    \   for (int i = 0; i < n; i++) {\n        for (int j = 0; j < m; j++) {\n   \
-    \         int length = 0;\n            while (\n                i + length < n\
-    \ &&\n                j + length < m &&\n                first[i + length] ==\
-    \ second[j + length]\n            ) {\n                length++;\n           \
-    \ }\n            result = std::max(result, length);\n        }\n    }\n    return\
-    \ result;\n}\n\ntemplate <class Sequence>\nvoid check_result(const Sequence& first,\
-    \ const Sequence& second) {\n    auto result = m1une::string::longest_common_substring(first,\
-    \ second);\n    int n = int(first.size());\n    int m = int(second.size());\n\
-    \    int length = result.length();\n    assert(0 <= result.first_left && result.first_left\
-    \ <= result.first_right && result.first_right <= n);\n    assert(0 <= result.second_left\
-    \ && result.second_left <= result.second_right && result.second_right <= m);\n\
-    \    assert(result.second_right - result.second_left == length);\n    assert(equal_substring(first,\
-    \ result.first_left, second, result.second_left, length));\n    assert(length\
-    \ == naive_length(first, second));\n    if (length == 0) {\n        assert(result.first_left\
-    \ == 0);\n        assert(result.first_right == 0);\n        assert(result.second_left\
-    \ == 0);\n        assert(result.second_right == 0);\n        assert(result.empty());\n\
-    \    }\n}\n\nvoid test_fixed() {\n    check_result(std::string(), std::string());\n\
-    \    check_result(std::string(\"abc\"), std::string());\n    check_result(std::string(),\
-    \ std::string(\"abc\"));\n    check_result(std::string(\"abc\"), std::string(\"\
-    def\"));\n    check_result(std::string(\"xabxac\"), std::string(\"abcabxabcd\"\
-    ));\n    check_result(std::string(\"banana\"), std::string(\"ananas\"));\n\n \
-    \   auto result = m1une::string::longest_common_substring(\n        std::string(\"\
-    xabxac\"),\n        std::string(\"abcabxabcd\")\n    );\n    assert(result.length()\
-    \ == 4);\n    assert((result.first_interval() == std::make_pair(result.first_left,\
-    \ result.first_right)));\n    assert((result.second_interval() == std::make_pair(result.second_left,\
-    \ result.second_right)));\n\n    std::vector<int> first;\n    first.push_back(3);\n\
-    \    first.push_back(-1);\n    first.push_back(4);\n    first.push_back(-1);\n\
-    \    first.push_back(5);\n    std::vector<int> second;\n    second.push_back(9);\n\
-    \    second.push_back(4);\n    second.push_back(-1);\n    second.push_back(5);\n\
-    \    second.push_back(9);\n    check_result(first, second);\n    auto vector_result\
-    \ = m1une::string::longest_common_substring(first, second);\n    assert(vector_result.length()\
-    \ == 3);\n}\n\nvoid test_randomized() {\n    std::uint64_t state = 20260709;\n\
-    \    auto random = [&state]() {\n        state ^= state << 7;\n        state ^=\
-    \ state >> 9;\n        return state;\n    };\n\n    for (int trial = 0; trial\
-    \ < 2000; trial++) {\n        int n = int(random() % 35);\n        int m = int(random()\
-    \ % 35);\n        std::string first(n, 'a');\n        std::string second(m, 'a');\n\
-    \        for (char& character : first) character = char('a' + random() % 5);\n\
-    \        for (char& character : second) character = char('a' + random() % 5);\n\
-    \        check_result(first, second);\n\n        std::vector<int> first_values(n);\n\
-    \        std::vector<int> second_values(m);\n        for (int& value : first_values)\
-    \ value = int(random() % 7) - 3;\n        for (int& value : second_values) value\
-    \ = int(random() % 7) - 3;\n        check_result(first_values, second_values);\n\
-    \    }\n}\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_fixed();\n\
-    \    test_randomized();\n    std::string first, second;\n    fast_input >> first\
-    \ >> second;\n\n    auto result = m1une::string::longest_common_substring(first,\
+    \    test_bytes();\n    test_randomized();\n    std::string first, second;\n \
+    \   fast_input >> first >> second;\n\n    auto result = m1une::string::longest_common_substring(first,\
     \ second);\n    fast_output << result.first_left << ' ' << result.first_right\
     \ << ' '\n              << result.second_left << ' ' << result.second_right <<\
     \ '\\n';\n}\n"
@@ -570,7 +565,7 @@ data:
   isVerificationFile: true
   path: verify/string/longest_common_substring.test.cpp
   requiredBy: []
-  timestamp: '2026-12-22 22:26:03+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/longest_common_substring.test.cpp

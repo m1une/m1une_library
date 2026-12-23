@@ -35,7 +35,7 @@ data:
   bundledCode: "#line 1 \"graph/k_shortest_walk.hpp\"\n\n\n\n#include <cassert>\n\
     #include <functional>\n#include <limits>\n#include <queue>\n#include <utility>\n\
     #include <vector>\n\n#line 1 \"graph/graph.hpp\"\n\n\n\n#include <algorithm>\n\
-    #include <array>\n#line 9 \"graph/graph.hpp\"\n\nnamespace m1une {\nnamespace\
+    #include <array>\n#line 10 \"graph/graph.hpp\"\n\nnamespace m1une {\nnamespace\
     \ graph {\n\ntemplate <class T = int>\nstruct Edge {\n    using cost_type = T;\n\
     \n    int from;\n    int to;\n    T cost;\n    int id;\n    bool alive;\n\n  \
     \  Edge() : from(-1), to(-1), cost(T()), id(-1), alive(true) {}\n    Edge(int\
@@ -55,13 +55,15 @@ data:
     \ {\n        return _edge_count;\n    }\n\n    int add_vertex() {\n        _g.emplace_back();\n\
     \        return _n++;\n    }\n\n    int add_directed_edge(int from, int to, T\
     \ cost = T(1)) {\n        assert(0 <= from && from < _n);\n        assert(0 <=\
-    \ to && to < _n);\n        int id = _edge_count++;\n        int idx = int(_g[from].size());\n\
-    \        _g[from].push_back(edge_type(from, to, cost, id));\n        _edge_positions.emplace_back();\n\
+    \ to && to < _n);\n        assert(_edge_count < std::numeric_limits<int>::max());\n\
+    \        int id = _edge_count++;\n        int idx = int(_g[from].size());\n  \
+    \      _g[from].push_back(edge_type(from, to, cost, id));\n        _edge_positions.emplace_back();\n\
     \        _edge_positions.back().push_back({from, idx});\n        return id;\n\
     \    }\n\n    int add_edge(int u, int v, T cost = T(1)) {\n        assert(0 <=\
-    \ u && u < _n);\n        assert(0 <= v && v < _n);\n        int id = _edge_count++;\n\
-    \        int u_idx = int(_g[u].size());\n        _g[u].push_back(edge_type(u,\
-    \ v, cost, id));\n        int v_idx = int(_g[v].size());\n        _g[v].push_back(edge_type(v,\
+    \ u && u < _n);\n        assert(0 <= v && v < _n);\n        assert(_edge_count\
+    \ < std::numeric_limits<int>::max());\n        int id = _edge_count++;\n     \
+    \   int u_idx = int(_g[u].size());\n        _g[u].push_back(edge_type(u, v, cost,\
+    \ id));\n        int v_idx = int(_g[v].size());\n        _g[v].push_back(edge_type(v,\
     \ u, cost, id));\n        _edge_positions.emplace_back();\n        _edge_positions.back().push_back({u,\
     \ u_idx});\n        _edge_positions.back().push_back({v, v_idx});\n        return\
     \ id;\n    }\n\n    // Rebuild the edge-id index after sorting, including both\
@@ -243,7 +245,7 @@ data:
   - graph/shortest_path.hpp
   - graph/all.hpp
   - graph/directed.hpp
-  timestamp: '2026-12-20 13:42:25+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp

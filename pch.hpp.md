@@ -119,79 +119,50 @@ data:
     \            if (length <= 0) {\n                _length = 0;\n              \
     \  return false;\n            }\n            _length = int(length);\n        }\
     \ else {\n            _length = int(std::fread(_buffer, 1, buffer_size, _stream));\n\
-    \        }\n        return _length != 0;\n    }\n\n    template <class T>\n  \
-    \  bool read_integer_from_stream(T& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        int c = read_char_raw();\n\n        bool negative = false;\n\
-    \        if (c == '-') {\n            negative = true;\n            c = read_char_raw();\n\
-    \        }\n\n        if constexpr (internal::is_signed_v<T>) {\n            T\
-    \ result = 0;\n            while ('0' <= c && c <= '9') {\n                result\
-    \ = negative ? result * 10 - (c - '0')\n                                  : result\
-    \ * 10 + (c - '0');\n                c = read_char_raw();\n            }\n   \
-    \         value = result;\n        } else {\n            T result = 0;\n     \
-    \       while ('0' <= c && c <= '9') {\n                result = result * 10 +\
-    \ T(c - '0');\n                c = read_char_raw();\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        return true;\n\
-    \    }\n\n    bool prepare_number() {\n        if (_length - _position >= 64)\
-    \ return true;\n        const int remaining = _length - _position;\n        if\
-    \ (remaining > 0) std::memmove(_buffer, _buffer + _position, remaining);\n   \
-    \     const int added = int(std::fread(_buffer + remaining, 1, buffer_size - remaining,\
-    \ _stream));\n        _position = 0;\n        _length = remaining + added;\n \
-    \       if (_length < buffer_size) _buffer[_length] = '\\0';\n        return _length\
-    \ != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE* stream = stdin)\n\
-    \        : _stream(stream),\n          _position(0),\n          _length(0),\n\
-    \          _file_descriptor(::fileno(stream)),\n          _streaming([&] {\n \
-    \             struct stat status;\n              return _file_descriptor >= 0\n\
-    \                     && ::fstat(_file_descriptor, &status) == 0\n           \
-    \          && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
+    \        }\n        return _length != 0;\n    }\n\n   public:\n    explicit FastInput(std::FILE*\
+    \ stream = stdin)\n        : _stream(stream),\n          _position(0),\n     \
+    \     _length(0),\n          _file_descriptor(::fileno(stream)),\n          _streaming([&]\
+    \ {\n              struct stat status;\n              return _file_descriptor\
+    \ >= 0\n                     && ::fstat(_file_descriptor, &status) == 0\n    \
+    \                 && !S_ISREG(status.st_mode);\n          }()) {}\n\n    FastInput(const\
     \ FastInput&) = delete;\n    FastInput& operator=(const FastInput&) = delete;\n\
     \n    int read_char_raw() {\n        if (_position == _length && !refill()) return\
-    \ EOF;\n        return _buffer[_position++];\n    }\n\n    bool skip_spaces()\
-    \ {\n        int c = read_char_raw();\n        while (c != EOF && c <= ' ') c\
-    \ = read_char_raw();\n        if (c == EOF) return false;\n        --_position;\n\
-    \        return true;\n    }\n\n    bool read(char& value) {\n        if (!skip_spaces())\
-    \ return false;\n        value = char(read_char_raw());\n        return true;\n\
-    \    }\n\n    bool read(std::string& value) {\n        if (!skip_spaces()) return\
-    \ false;\n        value.clear();\n        while (true) {\n            const int\
-    \ begin = _position;\n            while (_position < _length &&\n            \
-    \       static_cast<unsigned char>(_buffer[_position]) > ' ') {\n            \
-    \    ++_position;\n            }\n            value.append(_buffer + begin, _position\
-    \ - begin);\n            if (_position < _length) {\n                ++_position;\n\
-    \                return true;\n            }\n            if (!refill()) return\
-    \ true;\n        }\n    }\n\n    bool read(bool& value) {\n        int x;\n  \
-    \      if (!read(x)) return false;\n        value = x != 0;\n        return true;\n\
-    \    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::is_integral_v<T>\n\
-    \            && !std::is_same_v<std::remove_cv_t<T>, bool>\n            && !std::is_same_v<std::remove_cv_t<T>,\
-    \ char>,\n        bool\n    >\n    read(T& value) {\n        if (_streaming) return\
-    \ read_integer_from_stream(value);\n        if (!prepare_number()) return false;\n\
-    \        int c = static_cast<unsigned char>(_buffer[_position++]);\n        while\
-    \ (c <= ' ') c = static_cast<unsigned char>(_buffer[_position++]);\n\n       \
-    \ bool negative = false;\n        if (c == '-') {\n            negative = true;\n\
-    \            c = static_cast<unsigned char>(_buffer[_position++]);\n        }\n\
-    \n        if constexpr (internal::is_signed_v<T>) {\n            T result = 0;\n\
-    \            while ('0' <= c && c <= '9') {\n                const int first =\
-    \ c - '0';\n                const int second = static_cast<unsigned char>(_buffer[_position])\
-    \ - '0';\n                if (0 <= second && second <= 9) {\n                \
-    \    result = negative ? result * 100 - (first * 10 + second)\n              \
-    \                        : result * 100 + (first * 10 + second);\n           \
-    \         ++_position;\n                } else {\n                    result =\
-    \ negative ? result * 10 - first : result * 10 + first;\n                }\n \
-    \               c = static_cast<unsigned char>(_buffer[_position++]);\n      \
-    \      }\n            value = result;\n        } else {\n            T result\
-    \ = 0;\n            while ('0' <= c && c <= '9') {\n                const unsigned\
-    \ first = unsigned(c - '0');\n                const int second = static_cast<unsigned\
-    \ char>(_buffer[_position]) - '0';\n                if (0 <= second && second\
-    \ <= 9) {\n                    result = result * 100 + T(first * 10 + unsigned(second));\n\
-    \                    ++_position;\n                } else {\n                \
-    \    result = result * 10 + T(first);\n                }\n                c =\
-    \ static_cast<unsigned char>(_buffer[_position++]);\n            }\n         \
-    \   value = negative ? T(0) - result : result;\n        }\n        if (_position\
-    \ > _length) _position = _length;\n        return true;\n    }\n\n    template\
-    \ <class T>\n    std::enable_if_t<std::is_floating_point_v<T>, bool>\n    read(T&\
-    \ value) {\n        if (!skip_spaces()) return false;\n        int c = read_char_raw();\n\
-    \        bool negative = false;\n        if (c == '-' || c == '+') {\n       \
-    \     negative = c == '-';\n            c = read_char_raw();\n        }\n\n  \
-    \      long double result = 0;\n        while ('0' <= c && c <= '9') {\n     \
-    \       result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
+    \ EOF;\n        return static_cast<unsigned char>(_buffer[_position++]);\n   \
+    \ }\n\n    bool skip_spaces() {\n        int c = read_char_raw();\n        while\
+    \ (c != EOF && c <= ' ') c = read_char_raw();\n        if (c == EOF) return false;\n\
+    \        --_position;\n        return true;\n    }\n\n    bool read(char& value)\
+    \ {\n        if (!skip_spaces()) return false;\n        value = char(read_char_raw());\n\
+    \        return true;\n    }\n\n    bool read(std::string& value) {\n        if\
+    \ (!skip_spaces()) return false;\n        value.clear();\n        while (true)\
+    \ {\n            const int begin = _position;\n            while (_position <\
+    \ _length &&\n                   static_cast<unsigned char>(_buffer[_position])\
+    \ > ' ') {\n                ++_position;\n            }\n            value.append(_buffer\
+    \ + begin, _position - begin);\n            if (_position < _length) {\n     \
+    \           ++_position;\n                return true;\n            }\n      \
+    \      if (!refill()) return true;\n        }\n    }\n\n    bool read(bool& value)\
+    \ {\n        int x;\n        if (!read(x)) return false;\n        value = x !=\
+    \ 0;\n        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n\
+    \        internal::is_integral_v<T>\n            && !std::is_same_v<std::remove_cv_t<T>,\
+    \ bool>\n            && !std::is_same_v<std::remove_cv_t<T>, char>,\n        bool\n\
+    \    >\n    read(T& value) {\n        if (!skip_spaces()) return false;\n    \
+    \    int c = read_char_raw();\n        const bool negative = c == '-';\n     \
+    \   if (negative || c == '+') c = read_char_raw();\n\n        // Accumulate the\
+    \ magnitude unsigned so the signed minimum fits too.\n        using U = internal::make_unsigned_t<T>;\n\
+    \        U result = 0;\n        const bool has_digits = '0' <= c && c <= '9';\n\
+    \        while ('0' <= c && c <= '9') {\n            const int first = c - '0';\n\
+    \            if (_position < _length && '0' <= _buffer[_position] && _buffer[_position]\
+    \ <= '9') {\n                const int second = _buffer[_position++] - '0';\n\
+    \                result = result * 100 + (first * 10 + second);\n            }\
+    \ else {\n                result = result * 10 + first;\n            }\n     \
+    \       c = read_char_raw();\n        }\n        if (!has_digits || c > ' ') {\n\
+    \            while (c > ' ') c = read_char_raw();\n            return false;\n\
+    \        }\n        value = static_cast<T>(negative ? U(0) - result : result);\n\
+    \        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<std::is_floating_point_v<T>,\
+    \ bool>\n    read(T& value) {\n        if (!skip_spaces()) return false;\n   \
+    \     int c = read_char_raw();\n        bool negative = false;\n        if (c\
+    \ == '-' || c == '+') {\n            negative = c == '-';\n            c = read_char_raw();\n\
+    \        }\n\n        long double result = 0;\n        while ('0' <= c && c <=\
+    \ '9') {\n            result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
     \        }\n        if (c == '.') {\n            long double place = 0.1L;\n \
     \           c = read_char_raw();\n            while ('0' <= c && c <= '9') {\n\
     \                result += (c - '0') * place;\n                place *= 0.1L;\n\
@@ -375,33 +346,34 @@ data:
     \ a, b, c, ...)         \\\n    vector<vector<vector<vector<type>>>> name( \\\n\
     \        a, vector<vector<vector<type>>>(b, vector<vector<type>>(c, vector<type>(__VA_ARGS__))))\n\
     \n#define overload4(a, b, c, d, e, ...) e\n#define overload3(a, b, c, d, ...)\
-    \ d\n\n// FOR(a) :=  for (ll _ = 0; _ < (ll)a; ++_)\n// FOR(i, a) := for (ll i\
-    \ = 0; i < (ll)a; ++i)\n// FOR(i, a, b) := for (ll i = a; i < (ll)b; ++i)\n//\
-    \ FOR(i, a, b, c) := for (ll i = a; i < (ll)b; i += (c))\n// FOR_R(a) := for (ll\
-    \ i = (a) - 1; i >= 0; --i)\n// FOR_R(i, a) := for (ll i = (a) - 1; i >= 0; --i)\n\
-    // FOR_R(i, a, b) := for (ll i = (b) - 1; i >= (ll)a; --i)\n#define FOR1(a) for\
-    \ (ll _ = 0; _ < (ll)a; ++_)\n#define FOR2(i, a) for (ll i = 0; i < (ll)a; ++i)\n\
-    #define FOR3(i, a, b) for (ll i = a; i < (ll)b; ++i)\n#define FOR4(i, a, b, c)\
-    \ for (ll i = a; i < (ll)b; i += (c))\n#define FOR1_R(a) for (ll i = (a) - 1;\
-    \ i >= 0; --i)\n#define FOR2_R(i, a) for (ll i = (a) - 1; i >= 0; --i)\n#define\
-    \ FOR3_R(i, a, b) for (ll i = (b) - 1; i >= (ll)a; --i)\n#define FOR(...) overload4(__VA_ARGS__,\
-    \ FOR4, FOR3, FOR2, FOR1)(__VA_ARGS__)\n#define FOR_R(...) overload3(__VA_ARGS__,\
-    \ FOR3_R, FOR2_R, FOR1_R)(__VA_ARGS__)\n\n#define FORI1(a) for (int _ = 0; _ <\
-    \ (int)a; ++_)\n#define FORI2(i, a) for (int i = 0; i < (int)a; ++i)\n#define\
-    \ FORI3(i, a, b) for (int i = a; i < (int)b; ++i)\n#define FORI4(i, a, b, c) for\
-    \ (int i = a; i < (int)b; i += (c))\n#define FORI1_R(a) for (int i = (a) - 1;\
-    \ i >= 0; --i)\n#define FORI2_R(i, a) for (int i = (a) - 1; i >= 0; --i)\n#define\
-    \ FORI3_R(i, a, b) for (int i = (b) - 1; i >= (int)a; --i)\n#define FORI(...)\
-    \ overload4(__VA_ARGS__, FORI4, FORI3, FORI2, FORI1)(__VA_ARGS__)\n#define FORI_R(...)\
-    \ overload3(__VA_ARGS__, FORI3_R, FORI2_R, FORI1_R)(__VA_ARGS__)\n\n#define FOR_subset(t,\
-    \ s) for (int t = (s); t >= 0; t = (t == 0 ? -1 : (t - 1) & (s)))\n#define all(x)\
-    \ x.begin(), x.end()\n#define rall(x) x.rbegin(), x.rend()\n\nint popcnt(int x)\
-    \ {\n    return __builtin_popcount(x);\n}\nint popcnt(u32 x) {\n    return __builtin_popcount(x);\n\
-    }\nint popcnt(ll x) {\n    return __builtin_popcountll(x);\n}\nint popcnt(u64\
-    \ x) {\n    return __builtin_popcountll(x);\n}\nint popcnt_mod_2(int x) {\n  \
-    \  return __builtin_parity(x);\n}\nint popcnt_mod_2(u32 x) {\n    return __builtin_parity(x);\n\
-    }\nint popcnt_mod_2(ll x) {\n    return __builtin_parityll(x);\n}\nint popcnt_mod_2(u64\
-    \ x) {\n    return __builtin_parityll(x);\n}\nusing m1une::utilities::to_bitstring;\n\
+    \ d\n\n// FOR(a) :=  for (ll _ = 0; _ < (ll)(a); ++_)\n// FOR(i, a) := for (ll\
+    \ i = 0; i < (ll)(a); ++i)\n// FOR(i, a, b) := for (ll i = (a); i < (ll)(b); ++i)\n\
+    // FOR(i, a, b, c) := for (ll i = (a); i < (ll)(b); i += (c))\n// FOR_R(a) :=\
+    \ for (ll i = (ll)(a) - 1; i >= 0; --i)\n// FOR_R(i, a) := for (ll i = (ll)(a)\
+    \ - 1; i >= 0; --i)\n// FOR_R(i, a, b) := for (ll i = (ll)(b) - 1; i >= (ll)(a);\
+    \ --i)\n#define FOR1(a) for (ll _ = 0; _ < (ll)(a); ++_)\n#define FOR2(i, a) for\
+    \ (ll i = 0; i < (ll)(a); ++i)\n#define FOR3(i, a, b) for (ll i = (a); i < (ll)(b);\
+    \ ++i)\n#define FOR4(i, a, b, c) for (ll i = (a); i < (ll)(b); i += (c))\n#define\
+    \ FOR1_R(a) for (ll i = (ll)(a) - 1; i >= 0; --i)\n#define FOR2_R(i, a) for (ll\
+    \ i = (ll)(a) - 1; i >= 0; --i)\n#define FOR3_R(i, a, b) for (ll i = (ll)(b) -\
+    \ 1; i >= (ll)(a); --i)\n#define FOR(...) overload4(__VA_ARGS__, FOR4, FOR3, FOR2,\
+    \ FOR1)(__VA_ARGS__)\n#define FOR_R(...) overload3(__VA_ARGS__, FOR3_R, FOR2_R,\
+    \ FOR1_R)(__VA_ARGS__)\n\n#define FORI1(a) for (int _ = 0; _ < (int)(a); ++_)\n\
+    #define FORI2(i, a) for (int i = 0; i < (int)(a); ++i)\n#define FORI3(i, a, b)\
+    \ for (int i = (a); i < (int)(b); ++i)\n#define FORI4(i, a, b, c) for (int i =\
+    \ (a); i < (int)(b); i += (c))\n#define FORI1_R(a) for (int i = (int)(a) - 1;\
+    \ i >= 0; --i)\n#define FORI2_R(i, a) for (int i = (int)(a) - 1; i >= 0; --i)\n\
+    #define FORI3_R(i, a, b) for (int i = (int)(b) - 1; i >= (int)(a); --i)\n#define\
+    \ FORI(...) overload4(__VA_ARGS__, FORI4, FORI3, FORI2, FORI1)(__VA_ARGS__)\n\
+    #define FORI_R(...) overload3(__VA_ARGS__, FORI3_R, FORI2_R, FORI1_R)(__VA_ARGS__)\n\
+    \n#define FOR_subset(t, s) for (int t = (s); t >= 0; t = (t == 0 ? -1 : (t - 1)\
+    \ & (s)))\n#define all(x) x.begin(), x.end()\n#define rall(x) x.rbegin(), x.rend()\n\
+    \nint popcnt(int x) {\n    return __builtin_popcount(x);\n}\nint popcnt(u32 x)\
+    \ {\n    return __builtin_popcount(x);\n}\nint popcnt(ll x) {\n    return __builtin_popcountll(x);\n\
+    }\nint popcnt(u64 x) {\n    return __builtin_popcountll(x);\n}\nint popcnt_mod_2(int\
+    \ x) {\n    return __builtin_parity(x);\n}\nint popcnt_mod_2(u32 x) {\n    return\
+    \ __builtin_parity(x);\n}\nint popcnt_mod_2(ll x) {\n    return __builtin_parityll(x);\n\
+    }\nint popcnt_mod_2(u64 x) {\n    return __builtin_parityll(x);\n}\nusing m1une::utilities::to_bitstring;\n\
     \n// (0, 1, 2, 3, 4) -> (-1, 0, 1, 1, 2)\nint topbit(int x) {\n    return (x ==\
     \ 0 ? -1 : 31 - __builtin_clz(x));\n}\nint topbit(u32 x) {\n    return (x == 0\
     \ ? -1 : 31 - __builtin_clz(x));\n}\nint topbit(ll x) {\n    return (x == 0 ?\
@@ -415,29 +387,39 @@ data:
     T ceil(T x, T y) {\n    return m1une::math::ceil_div(x, y);\n}\ntemplate <typename\
     \ T>\nT bmod(T x, T y) {\n    return m1une::math::floor_divmod(x, y).second;\n\
     }\ntemplate <typename T>\npair<T, T> divmod(T x, T y) {\n    return m1une::math::floor_divmod(x,\
-    \ y);\n}\n\ntemplate <typename T, typename U>\nT POW(U x_, int n) {\n    T x =\
-    \ x_;\n    T ret = 1;\n    while (n > 0) {\n        if (n & 1) ret *= x;\n   \
-    \     x *= x;\n        n >>= 1;\n    }\n    return ret;\n}\n\ntemplate <typename\
-    \ T, typename U>\nT SUM(const vector<U>& A) {\n    T sm = 0;\n    for (auto&&\
-    \ a : A) sm += a;\n    return sm;\n}\n\n#define LB(c, x) distance((c).begin(),\
-    \ lower_bound(all(c), (x)))\n#define UB(c, x) distance((c).begin(), upper_bound(all(c),\
-    \ (x)))\n#define UNIQUE(x) sort(all(x)), x.erase(unique(all(x)), x.end()), x.shrink_to_fit()\n\
-    \ntemplate <class T, class S>\ninline bool chmax(T& a, const S& b) {\n    return\
-    \ (a < b ? a = b, 1 : 0);\n}\ntemplate <class T, class S>\ninline bool chmin(T&\
-    \ a, const S& b) {\n    return (a > b ? a = b, 1 : 0);\n}\n\n// ? \u306F -1\n\
-    vc<int> s_to_vi(const string& S, char first_char) {\n    vc<int> A(S.size());\n\
-    \    FOR(i, S.size()) {\n        A[i] = (S[i] != '?' ? S[i] - first_char : -1);\n\
-    \    }\n    return A;\n}\n\ntemplate <typename T, typename U>\nvector<T> cumsum(vector<U>&\
-    \ A, int off = 1) {\n    int N = A.size();\n    vector<T> B(N + 1);\n    FOR(i,\
-    \ N) {\n        B[i + 1] = B[i] + A[i];\n    }\n    if (off == 0) B.erase(B.begin());\n\
-    \    return B;\n}\n\ntemplate <typename T>\nvector<int> argsort(const vector<T>&\
-    \ A) {\n    vector<int> ids(A.size());\n    iota(all(ids), 0);\n    sort(all(ids),\
-    \ [&](int i, int j) { return (A[i] == A[j] ? i < j : A[i] < A[j]); });\n    return\
-    \ ids;\n}\n\n// A[I[0]], A[I[1]], ...\ntemplate <typename T>\nvc<T> rearrange(const\
-    \ vc<T>& A, const vc<int>& I) {\n    vc<T> B(I.size());\n    FOR(i, I.size())\
-    \ B[i] = A[I[i]];\n    return B;\n}\n\ntemplate <class... T>\nconstexpr auto min(T...\
-    \ a) {\n    return min(initializer_list<common_type_t<T...>>{a...});\n}\ntemplate\
-    \ <class... T>\nconstexpr auto max(T... a) {\n    return max(initializer_list<common_type_t<T...>>{a...});\n\
+    \ y);\n}\n\ntemplate <typename T, typename U>\nT POW(U x_, int n) {\n    assert(n\
+    \ >= 0);\n    T x = x_;\n    T ret = 1;\n    while (n > 0) {\n        if (n &\
+    \ 1) ret *= x;\n        n >>= 1;\n        if (n) x *= x;\n    }\n    return ret;\n\
+    }\n\ntemplate <typename T, typename U>\nT SUM(const vector<U>& A) {\n    T sm\
+    \ = 0;\n    for (auto&& a : A) sm += a;\n    return sm;\n}\n\n#define LB(c, x)\
+    \ distance((c).begin(), lower_bound(all(c), (x)))\n#define UB(c, x) distance((c).begin(),\
+    \ upper_bound(all(c), (x)))\n#define UNIQUE(x) sort(all(x)), x.erase(unique(all(x)),\
+    \ x.end()), x.shrink_to_fit()\n\ntemplate <class T, class S>\ninline bool chmax(T&\
+    \ a, const S& b) {\n    return (a < b ? a = b, 1 : 0);\n}\ntemplate <class T,\
+    \ class S>\ninline bool chmin(T& a, const S& b) {\n    return (a > b ? a = b,\
+    \ 1 : 0);\n}\n\n// ? \u306F -1\nvc<int> s_to_vi(const string& S, char first_char)\
+    \ {\n    vc<int> A(S.size());\n    FOR(i, S.size()) {\n        A[i] = (S[i] !=\
+    \ '?' ? S[i] - first_char : -1);\n    }\n    return A;\n}\n\ntemplate <typename\
+    \ T, typename U>\nvector<T> cumsum(vector<U>& A, int off = 1) {\n    int N = A.size();\n\
+    \    vector<T> B(N + 1);\n    FOR(i, N) {\n        B[i + 1] = B[i] + A[i];\n \
+    \   }\n    if (off == 0) B.erase(B.begin());\n    return B;\n}\n\ntemplate <typename\
+    \ T>\nvector<int> argsort(const vector<T>& A) {\n    vector<int> ids(A.size());\n\
+    \    iota(all(ids), 0);\n    sort(all(ids), [&](int i, int j) { return (A[i] ==\
+    \ A[j] ? i < j : A[i] < A[j]); });\n    return ids;\n}\n\n// A[I[0]], A[I[1]],\
+    \ ...\ntemplate <typename T>\nvc<T> rearrange(const vc<T>& A, const vc<int>& I)\
+    \ {\n    vc<T> B(I.size());\n    FOR(i, I.size()) B[i] = A[I[i]];\n    return\
+    \ B;\n}\n\n// Prefer this overload to std::min(a, b, comp) only for a third value.\n\
+    template <class T, class U>\n    requires (!invocable<U&, const T&, const T&>\
+    \ && requires { typename common_type_t<T, U>; })\nconstexpr auto min(const T&\
+    \ a, const T& b, U c) {\n    using R = common_type_t<T, U>;\n    return std::min({R(a),\
+    \ R(b), R(c)});\n}\n\ntemplate <class... T>\nconstexpr auto min(T... a) {\n  \
+    \  using R = common_type_t<T...>;\n    return std::min(initializer_list<R>{R(a)...});\n\
+    }\n\n// Prefer this overload to std::max(a, b, comp) only for a third value.\n\
+    template <class T, class U>\n    requires (!invocable<U&, const T&, const T&>\
+    \ && requires { typename common_type_t<T, U>; })\nconstexpr auto max(const T&\
+    \ a, const T& b, U c) {\n    using R = common_type_t<T, U>;\n    return std::max({R(a),\
+    \ R(b), R(c)});\n}\n\ntemplate <class... T>\nconstexpr auto max(T... a) {\n  \
+    \  using R = common_type_t<T...>;\n    return std::max(initializer_list<R>{R(a)...});\n\
     }\n\ntemplate <class... Ts>\nbool scan(Ts&... values) {\n    return m1une::template_io::input().read(values...);\n\
     }\n\ntemplate <class... Ts>\nvoid print(const Ts&... values) {\n    m1une::template_io::output().println(values...);\n\
     }\ntemplate <class Matrix>\nvoid print_aligned(const Matrix& matrix) {\n    m1une::template_io::output().println_aligned(matrix);\n\
@@ -523,7 +505,7 @@ data:
   - main.cpp
   - examples/stress/main.cpp
   - examples/stress/brute.cpp
-  timestamp: '2026-12-22 22:26:03+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: pch.hpp

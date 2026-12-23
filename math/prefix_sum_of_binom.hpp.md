@@ -39,34 +39,36 @@ data:
     \ old_maximum + 1; i <= maximum; i++) {\n            _factorial[i] = _factorial[i\
     \ - 1] * Mint(i);\n        }\n        _inverse_factorial[maximum] = _factorial[maximum].inv();\n\
     \        for (int i = maximum; i > old_maximum; i--) {\n            _inverse_factorial[i\
-    \ - 1] = _inverse_factorial[i] * Mint(i);\n        }\n    }\n\n    Mint factorial(int\
-    \ n) const {\n        assert(0 <= n && n <= maximum());\n        return _factorial[n];\n\
-    \    }\n\n    Mint inverse_factorial(int n) const {\n        assert(0 <= n &&\
-    \ n <= maximum());\n        return _inverse_factorial[n];\n    }\n\n    Mint inverse(int\
-    \ n) const {\n        assert(1 <= n && n <= maximum());\n        return _factorial[n\
-    \ - 1] * _inverse_factorial[n];\n    }\n\n    Mint binom(int n, int k) const {\n\
+    \ - 1] = _inverse_factorial[i] * Mint(i);\n        }\n    }\n\n    const std::vector<Mint>&\
+    \ factorials() const {\n        return _factorial;\n    }\n\n    const std::vector<Mint>&\
+    \ inverse_factorials() const {\n        return _inverse_factorial;\n    }\n\n\
+    \    Mint factorial(int n) const {\n        assert(0 <= n && n <= maximum());\n\
+    \        return _factorial[n];\n    }\n\n    Mint inverse_factorial(int n) const\
+    \ {\n        assert(0 <= n && n <= maximum());\n        return _inverse_factorial[n];\n\
+    \    }\n\n    Mint inverse(int n) const {\n        assert(1 <= n && n <= maximum());\n\
+    \        return _factorial[n - 1] * _inverse_factorial[n];\n    }\n\n    Mint\
+    \ binom(int n, int k) const {\n        if (k < 0 || k > n) return Mint(0);\n \
+    \       assert(n <= maximum());\n        return _factorial[n] * _inverse_factorial[k]\
+    \ * _inverse_factorial[n - k];\n    }\n\n    Mint perm(int n, int k) const {\n\
     \        if (k < 0 || k > n) return Mint(0);\n        assert(n <= maximum());\n\
-    \        return _factorial[n] * _inverse_factorial[k] * _inverse_factorial[n -\
-    \ k];\n    }\n\n    Mint perm(int n, int k) const {\n        if (k < 0 || k >\
-    \ n) return Mint(0);\n        assert(n <= maximum());\n        return _factorial[n]\
-    \ * _inverse_factorial[n - k];\n    }\n\n    Mint multiset(int types, int count)\
-    \ const {\n        if (types < 0 || count < 0) return Mint(0);\n        if (types\
-    \ == 0) return Mint(count == 0);\n        const long long total = static_cast<long\
-    \ long>(types) + count - 1;\n        assert(total <= maximum());\n        return\
-    \ binom(static_cast<int>(total), count);\n    }\n\n    Mint catalan(int n) const\
-    \ {\n        assert(n >= 0);\n        const long long doubled = 2LL * n;\n   \
-    \     assert(doubled <= maximum());\n        return binom(int(doubled), n) - binom(int(doubled),\
-    \ n + 1);\n    }\n};\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line\
-    \ 13 \"math/prefix_sum_of_binom.hpp\"\n\nnamespace m1une {\nnamespace math {\n\
-    \n// Answers sum_{k=0}^{m-1} binom(n, k) after square-root decomposition.\ntemplate\
-    \ <class Mint>\nstruct PrefixSumOfBinom {\n   private:\n    int _maximum;\n  \
-    \  int _block_size;\n    Combinatorics<Mint> _combinations;\n    std::vector<Mint>\
-    \ _powers_of_two;\n    std::vector<std::vector<Mint>> _data;\n\n    Mint _block_prefix(int\
-    \ n, int block) const {\n        const int endpoint = block * _block_size;\n \
-    \       if (n <= endpoint) return _powers_of_two[n];\n        return _data[block][n\
-    \ - endpoint] * _combinations.inverse_factorial(endpoint);\n    }\n\n    Mint\
-    \ _binom_sum(int n, int left, int right) const {\n        __uint128_t sum = 0;\n\
-    \        for (int k = left; k < right; k++) {\n            sum += static_cast<__uint128_t>(_combinations.inverse_factorial(k).val())\
+    \        return _factorial[n] * _inverse_factorial[n - k];\n    }\n\n    Mint\
+    \ multiset(int types, int count) const {\n        if (types < 0 || count < 0)\
+    \ return Mint(0);\n        if (types == 0) return Mint(count == 0);\n        const\
+    \ long long total = static_cast<long long>(types) + count - 1;\n        assert(total\
+    \ <= maximum());\n        return binom(static_cast<int>(total), count);\n    }\n\
+    \n    Mint catalan(int n) const {\n        assert(n >= 0);\n        const long\
+    \ long doubled = 2LL * n;\n        assert(doubled <= maximum());\n        return\
+    \ binom(int(doubled), n) - binom(int(doubled), n + 1);\n    }\n};\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 13 \"math/prefix_sum_of_binom.hpp\"\n\
+    \nnamespace m1une {\nnamespace math {\n\n// Answers sum_{k=0}^{m-1} binom(n, k)\
+    \ after square-root decomposition.\ntemplate <class Mint>\nstruct PrefixSumOfBinom\
+    \ {\n   private:\n    int _maximum;\n    int _block_size;\n    Combinatorics<Mint>\
+    \ _combinations;\n    std::vector<Mint> _powers_of_two;\n    std::vector<std::vector<Mint>>\
+    \ _data;\n\n    Mint _block_prefix(int n, int block) const {\n        const int\
+    \ endpoint = block * _block_size;\n        if (n <= endpoint) return _powers_of_two[n];\n\
+    \        return _data[block][n - endpoint] * _combinations.inverse_factorial(endpoint);\n\
+    \    }\n\n    Mint _binom_sum(int n, int left, int right) const {\n        __uint128_t\
+    \ sum = 0;\n        for (int k = left; k < right; k++) {\n            sum += static_cast<__uint128_t>(_combinations.inverse_factorial(k).val())\
     \ *\n                   _combinations.inverse_factorial(n - k).val();\n      \
     \  }\n        const uint32_t reduced = static_cast<uint32_t>(sum % Mint::mod());\n\
     \        return Mint::raw(reduced) * _combinations.factorial(n);\n    }\n\n  \
@@ -215,7 +217,7 @@ data:
   path: math/prefix_sum_of_binom.hpp
   requiredBy:
   - math/all.hpp
-  timestamp: '2026-07-13 03:08:36+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/prefix_sum_of_binom.test.cpp

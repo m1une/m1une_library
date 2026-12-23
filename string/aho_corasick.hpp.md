@@ -30,42 +30,47 @@ data:
     \ includes a trailing null in its array extent. Keep embedded nulls\n// and all\
     \ characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view\
     \ symbols(const char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\\
-    0')};\n}\n\n// Match std::string and suffix_array for byte strings. Generic sequences\n\
-    // retain their element ordering, including vectors of signed characters.\ntemplate\
-    \ <class Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t\
-    \ i, std::size_t j) {\n    if constexpr (std::is_same_v<Sequence, std::string>\
-    \ ||\n                  std::is_same_v<Sequence, std::string_view>) {\n      \
-    \  return static_cast<unsigned char>(text[i]) < static_cast<unsigned char>(text[j]);\n\
-    \    } else {\n        return text[i] < text[j];\n    }\n}\n\n}  // namespace\
-    \ m1une::string::detail\n\n\n#line 15 \"string/aho_corasick.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace string {\n\n// Aho-Corasick automaton for a contiguous character\
-    \ alphabet.\ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\nstruct\
-    \ AhoCorasick {\n    static_assert(0 < AlphabetSize);\n\n    using node_id = int;\n\
-    \    static constexpr node_id null_node = -1;\n\n    struct Node {\n        //\
-    \ Completed automaton transitions. Valid after build().\n        std::array<node_id,\
-    \ AlphabetSize> next;\n        node_id failure;\n        node_id output_link;\n\
-    \        node_id parent;\n        int parent_symbol;\n        int depth;\n   \
-    \     // Read-only lists packed into a single allocation by build().\n       \
-    \ std::span<const node_id> children;\n        std::span<const node_id> failure_children;\n\
-    \        std::span<const int> pattern_ids;\n\n        Node(\n            node_id\
-    \ parent_value = null_node,\n            int parent_symbol_value = -1,\n     \
-    \       int depth_value = 0\n        ) : failure(0),\n            output_link(null_node),\n\
-    \            parent(parent_value),\n            parent_symbol(parent_symbol_value),\n\
-    \            depth(depth_value) {\n            next.fill(null_node);\n       \
-    \ }\n    };\n\n   private:\n    std::vector<Node> _nodes;\n    std::vector<int>\
-    \ _pattern_length;\n    std::vector<node_id> _pattern_node;\n    std::vector<node_id>\
-    \ _bfs_order;\n    // Copies of a built automaton share only this immutable backing\
-    \ array.\n    std::shared_ptr<int[]> _links;\n    bool _built;\n\n    template\
-    \ <class Parent, class Item>\n    void pack_lists(std::span<const int> Node::*field,\
-    \ int count,\n                    Parent parent, Item item, std::vector<int>&\
-    \ offsets,\n                    int* data) {\n        std::fill(offsets.begin(),\
-    \ offsets.end(), 0);\n        for (int i = 0; i < count; ++i) ++offsets[parent(i)];\n\
-    \        int offset = 0;\n        for (std::size_t v = 0; v < _nodes.size(); ++v)\
-    \ {\n            const int length = offsets[v];\n            _nodes[v].*field\
-    \ = std::span<const int>(data + offset, length);\n            offsets[v] = offset;\n\
-    \            offset += length;\n        }\n        for (int i = 0; i < count;\
-    \ ++i) data[offsets[parent(i)]++] = item(i);\n    }\n\n    template <class Symbol>\n\
-    \    static int symbol_index(const Symbol& symbol) {\n        int index = int(symbol)\
+    0')};\n}\n\ntemplate <int FirstCharacter, class Symbol>\nconstexpr int symbol_code(const\
+    \ Symbol& symbol) {\n    if constexpr (FirstCharacter >= 0 && std::is_same_v<Symbol,\
+    \ char>) {\n        return static_cast<unsigned char>(symbol);\n    } else {\n\
+    \        return int(symbol);\n    }\n}\n\ntemplate <class Sequence>\ninline constexpr\
+    \ bool is_byte_string = std::is_same_v<Sequence, std::string> ||\n           \
+    \                            std::is_same_v<Sequence, std::string_view>;\n\n//\
+    \ Match std::string and suffix_array for byte strings. Generic sequences\n// retain\
+    \ their element ordering, including vectors of signed characters.\ntemplate <class\
+    \ Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t\
+    \ j) {\n    if constexpr (is_byte_string<Sequence>) {\n        return static_cast<unsigned\
+    \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
+    \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 15 \"string/aho_corasick.hpp\"\n\nnamespace m1une {\nnamespace string\
+    \ {\n\n// Aho-Corasick automaton for a contiguous character alphabet.\ntemplate\
+    \ <int AlphabetSize = 26, int FirstCharacter = 'a'>\nstruct AhoCorasick {\n  \
+    \  static_assert(0 < AlphabetSize);\n\n    using node_id = int;\n    static constexpr\
+    \ node_id null_node = -1;\n\n    struct Node {\n        // Completed automaton\
+    \ transitions. Valid after build().\n        std::array<node_id, AlphabetSize>\
+    \ next;\n        node_id failure;\n        node_id output_link;\n        node_id\
+    \ parent;\n        int parent_symbol;\n        int depth;\n        // Read-only\
+    \ lists packed into a single allocation by build().\n        std::span<const node_id>\
+    \ children;\n        std::span<const node_id> failure_children;\n        std::span<const\
+    \ int> pattern_ids;\n\n        Node(\n            node_id parent_value = null_node,\n\
+    \            int parent_symbol_value = -1,\n            int depth_value = 0\n\
+    \        ) : failure(0),\n            output_link(null_node),\n            parent(parent_value),\n\
+    \            parent_symbol(parent_symbol_value),\n            depth(depth_value)\
+    \ {\n            next.fill(null_node);\n        }\n    };\n\n   private:\n   \
+    \ std::vector<Node> _nodes;\n    std::vector<int> _pattern_length;\n    std::vector<node_id>\
+    \ _pattern_node;\n    std::vector<node_id> _bfs_order;\n    // Copies of a built\
+    \ automaton share only this immutable backing array.\n    std::shared_ptr<int[]>\
+    \ _links;\n    bool _built;\n\n    template <class Parent, class Item>\n    void\
+    \ pack_lists(std::span<const int> Node::*field, int count,\n                 \
+    \   Parent parent, Item item, std::vector<int>& offsets,\n                   \
+    \ int* data) {\n        std::fill(offsets.begin(), offsets.end(), 0);\n      \
+    \  for (int i = 0; i < count; ++i) ++offsets[parent(i)];\n        int offset =\
+    \ 0;\n        for (std::size_t v = 0; v < _nodes.size(); ++v) {\n            const\
+    \ int length = offsets[v];\n            _nodes[v].*field = std::span<const int>(data\
+    \ + offset, length);\n            offsets[v] = offset;\n            offset +=\
+    \ length;\n        }\n        for (int i = 0; i < count; ++i) data[offsets[parent(i)]++]\
+    \ = item(i);\n    }\n\n    template <class Symbol>\n    static int symbol_index(const\
+    \ Symbol& symbol) {\n        int index = detail::symbol_code<FirstCharacter>(symbol)\
     \ - FirstCharacter;\n        assert(0 <= index && index < AlphabetSize);\n   \
     \     return index;\n    }\n\n    node_id new_node(node_id parent, int parent_symbol)\
     \ {\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
@@ -199,17 +204,18 @@ data:
     \ + offset, length);\n            offsets[v] = offset;\n            offset +=\
     \ length;\n        }\n        for (int i = 0; i < count; ++i) data[offsets[parent(i)]++]\
     \ = item(i);\n    }\n\n    template <class Symbol>\n    static int symbol_index(const\
-    \ Symbol& symbol) {\n        int index = int(symbol) - FirstCharacter;\n     \
-    \   assert(0 <= index && index < AlphabetSize);\n        return index;\n    }\n\
-    \n    node_id new_node(node_id parent, int parent_symbol) {\n        assert(_nodes.size()\
-    \ < std::size_t(std::numeric_limits<int>::max()));\n        assert(_nodes[parent].depth\
-    \ < std::numeric_limits<int>::max());\n        _nodes.emplace_back(parent, parent_symbol,\
-    \ _nodes[parent].depth + 1);\n        return int(_nodes.size()) - 1;\n    }\n\n\
-    \   public:\n    AhoCorasick() : _nodes(1), _built(false) {}\n\n    node_id root()\
-    \ const {\n        return 0;\n    }\n\n    bool built() const {\n        return\
-    \ _built;\n    }\n\n    int pattern_count() const {\n        return int(_pattern_length.size());\n\
-    \    }\n\n    int pattern_length(int pattern_id) const {\n        assert(0 <=\
-    \ pattern_id && pattern_id < pattern_count());\n        return _pattern_length[pattern_id];\n\
+    \ Symbol& symbol) {\n        int index = detail::symbol_code<FirstCharacter>(symbol)\
+    \ - FirstCharacter;\n        assert(0 <= index && index < AlphabetSize);\n   \
+    \     return index;\n    }\n\n    node_id new_node(node_id parent, int parent_symbol)\
+    \ {\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
+    \        assert(_nodes[parent].depth < std::numeric_limits<int>::max());\n   \
+    \     _nodes.emplace_back(parent, parent_symbol, _nodes[parent].depth + 1);\n\
+    \        return int(_nodes.size()) - 1;\n    }\n\n   public:\n    AhoCorasick()\
+    \ : _nodes(1), _built(false) {}\n\n    node_id root() const {\n        return\
+    \ 0;\n    }\n\n    bool built() const {\n        return _built;\n    }\n\n   \
+    \ int pattern_count() const {\n        return int(_pattern_length.size());\n \
+    \   }\n\n    int pattern_length(int pattern_id) const {\n        assert(0 <= pattern_id\
+    \ && pattern_id < pattern_count());\n        return _pattern_length[pattern_id];\n\
     \    }\n\n    node_id pattern_node(int pattern_id) const {\n        assert(0 <=\
     \ pattern_id && pattern_id < pattern_count());\n        return _pattern_node[pattern_id];\n\
     \    }\n\n    std::size_t node_count() const {\n        return _nodes.size();\n\
@@ -307,7 +313,7 @@ data:
   path: string/aho_corasick.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-12-22 22:26:03+09:00'
+  timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp
@@ -326,6 +332,10 @@ linear time plus the number of reported matches.
 The alphabet must be a contiguous range of character codes. The default
 `AhoCorasick<>` accepts lowercase English letters. For decimal digits, use
 `AhoCorasick<10, '0'>`.
+
+For byte strings, use `AlphabetSize = 256` and `FirstCharacter = 0`.
+When `FirstCharacter >= 0`, plain `char` symbols are converted to unsigned
+bytes. Explicitly signed integer symbols keep their numeric values.
 
 ## Construction
 
