@@ -50,6 +50,7 @@ case "${1:-sanitize}" in
         check_case string/prefix_substring_lcs '1 abc bca 2 0 2'
         check_case utilities/bitstring '13'
         check_case algo/dp/knapsack '1 7 1 7'
+        check_case algo/dp/subset_sum '3 2 3 4 2 5 10'
         check_case algo/dp/zero_one_knapsack '1 1 7 1'
         check_case algo/dp/bounded_knapsack '1 1 7 1 1'
         check_case utilities/dynamic_bitset '1 7 1 7'

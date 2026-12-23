@@ -39,6 +39,8 @@ for (const [query, expected] of Object.entries({
     "二分探索": "algo/search/bisect.hpp",
     "二分法": "algo/search/bisect.hpp",
     "黄金分割探索": "algo/search/golden_section_search.hpp",
+    "SubsetSum": "algo/dp/subset_sum.hpp",
+    "部分和の復元": "algo/dp/subset_sum.hpp",
     "半分全列挙": "algo/sequence/subset_sum.hpp",
     "部分和": "algo/sequence/subset_sum.hpp",
     "母関数": "math/fps/all.hpp",
@@ -133,6 +135,7 @@ for (const page of pages) {
     }
 }
 assert(paths("部分和").includes("algo/dp/knapsack.hpp"));
+assert(paths("部分和").includes("algo/dp/subset_sum.hpp"));
 assert(paths("等差数列").includes("acted_monoid/range_ap_update_range_sum.hpp"));
 assert(search(index, "expander")[0].guide);
 const boundary = search(index, "max_right");

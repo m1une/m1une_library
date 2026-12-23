@@ -8,6 +8,7 @@
   "algo/dp/all.hpp#choosing-a-dp-optimization": ["DP Optimization", "DP高速化", "動的計画法"],
   "algo/dp/knapsack.hpp": ["ナップサック", "部分和問題"],
   "algo/dp/knuth_optimization.hpp": ["Knuth DP", "クヌース最適化"],
+  "algo/dp/subset_sum.hpp": ["Integer Subset Sum", "線形部分和", "部分和の復元"],
   "algo/search/bisect.hpp": ["二分探索", "二分法"],
   "algo/search/golden_section_search.hpp": ["黄金分割探索"],
   "algo/search/ternary_search.hpp": ["三分探索"],
