@@ -13,10 +13,7 @@
 #endif
 
 #include "ds/range_query/disjoint_sparse_table.hpp"
-#include "graph/tree/sparse_table_lca.hpp"
-#if __has_include("graph/tree/linear_lca.hpp")
-#include "graph/tree/linear_lca.hpp"
-#endif
+#include "graph/tree/lca.hpp"
 #include "monoid/add.hpp"
 #include "string/longest_common_extension.hpp"
 
@@ -53,21 +50,14 @@ int main(int argc, char** argv) {
     }
     Hash hash = 0;
     auto take = [&](int x) { hash = hash * 1000003 + x; };
-    if (mode == "lca" || mode == "linear") {
+    if (mode == "lca") {
         m1une::graph::Graph<> graph(n);
         for (int i = 1; i < n; ++i) graph.add_edge(i, rng() % i);
         auto start = Clock::now();
-        auto run = [&](const auto& index) {
-            auto built = Clock::now();
-            for (auto [u, v] : queries) take(index.lca(u, v));
-            report(start, built, hash);
-        };
-        if (mode == "lca") run(m1une::tree::SparseTableLca<>(graph));
-#if __has_include("graph/tree/linear_lca.hpp")
-        else run(m1une::tree::LinearLca<>(graph));
-#else
-        else return 1;
-#endif
+        m1une::tree::Lca index(graph);
+        auto built = Clock::now();
+        for (auto [u, v] : queries) take(index.lca(u, v));
+        report(start, built, hash);
     } else if (mode == "dst") {
         std::vector<int> a(n);
         for (int& x : a) x = rng() % 100;

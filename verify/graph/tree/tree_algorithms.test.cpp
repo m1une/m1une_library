@@ -112,10 +112,10 @@ void test_euler_tour() {
     assert(subtree == expected_subtree);
 }
 
-void test_sparse_table_lca() {
+void test_lca() {
     auto g = sample_tree();
     m1une::tree::RootedTree<long long> tree(g, 0);
-    m1une::tree::SparseTableLca<long long> lca(g, 0);
+    m1une::tree::Lca<long long> lca(g, 0);
 
     assert(lca.size() == 7);
     assert(!lca.empty());
@@ -174,6 +174,13 @@ void test_virtual_tree() {
     assert(empty.root() == -1);
     assert(empty.root_vertex() == -1);
     assert(empty.edge_count() == 0);
+
+    builder.build_lca(graph, 3);
+    assert(builder.lca_data().root == 3);
+    auto rerooted = builder.build({0, 3});
+    assert(rerooted.root_vertex() == 3);
+    assert(rerooted.parent_edge_count[1] == 2);
+    assert(rerooted.parent_cost[1] == 7);
 
     std::mt19937 random(123456789);
     for (int test = 0; test < 100; test++) {
@@ -274,7 +281,7 @@ void test_shared_prefix(T prefix, T last) {
     g.add_edge(1, 2, last);
     assert(m1une::tree::RootedTree<T>(g).dist_cost(1, 2) == last);
     assert(m1une::tree::HeavyLightDecomposition<T>(g).dist_cost(1, 2) == last);
-    assert(m1une::tree::SparseTableLca<T>(g).dist_cost(1, 2) == last);
+    assert(m1une::tree::Lca<T>(g).dist_cost(1, 2) == last);
 }
 
 void test_diameter() {
@@ -810,7 +817,7 @@ int main() {
 
     test_rooted_tree();
     test_euler_tour();
-    test_sparse_table_lca();
+    test_lca();
     test_virtual_tree();
     test_hld();
     test_diameter();

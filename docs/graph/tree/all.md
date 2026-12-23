@@ -20,8 +20,7 @@ The bounds assume constant-time operations on values and updates.
 | What do you need? | Structure | Build and space | Query |
 | --- | --- | --- | --- |
 | Parent, depth, ancestor tests or a subtree as one interval | [`EulerTour`](https://m1une.github.io/m1une_library/graph/tree/euler_tour.hpp) | $O(N)$ | $O(1)$ |
-| Lowest common ancestor (LCA) and distances in linear space | [`LinearLca`](https://m1une.github.io/m1une_library/graph/tree/linear_lca.hpp) | $O(N)$ | $O(1)$ |
-| LCA with a sparse table | [`SparseTableLca`](https://m1une.github.io/m1une_library/graph/tree/sparse_table_lca.hpp) | $O(N\log N)$ | $O(1)$ |
+| Lowest common ancestor (LCA) and distances | [`Lca`](https://m1une.github.io/m1une_library/graph/tree/lca.hpp) | $O(N)$ | $O(1)$ |
 | LCA, `kth_ancestor` or `jump` with linear space | [`HeavyLightDecomposition`](https://m1une.github.io/m1une_library/graph/tree/heavy_light_decomposition.hpp) | $O(N)$ | $O(\log N)$ |
 | Direct access to the binary lifting table `up` | [`RootedTree`](https://m1une.github.io/m1une_library/graph/tree/rooted_tree.hpp) | $O(N\log N)$ | $O(\log N)$ for LCA or jumps |
 
@@ -56,8 +55,7 @@ directions and honor each segment's `reversed` flag.
 | [`graph/tree/cumulative_sum.hpp`](https://m1une.github.io/m1une_library/graph/tree/cumulative_sum.hpp) | Static commutative-group products and additive sums on vertex- or edge-weighted tree paths. |
 | [`graph/tree/euler_tour.hpp`](https://m1une.github.io/m1une_library/graph/tree/euler_tour.hpp) | Lightweight rooted-tree preorder, subtree ranges, and parent/depth metadata. |
 | [`graph/tree/rooted_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/rooted_tree.hpp) | Rooted metadata, Euler intervals, LCA, jumps, paths, and distances. |
-| [`graph/tree/linear_lca.hpp`](https://m1une.github.io/m1une_library/graph/tree/linear_lca.hpp) | Euler-tour LCA with linear construction and constant-time queries. |
-| [`graph/tree/sparse_table_lca.hpp`](https://m1une.github.io/m1une_library/graph/tree/sparse_table_lca.hpp) | Euler-tour sparse-table LCA with $O(1)$ queries. |
+| [`graph/tree/lca.hpp`](https://m1une.github.io/m1une_library/graph/tree/lca.hpp) | Euler-tour LCA with linear construction and constant-time queries. |
 | [`graph/tree/heavy_light_decomposition.hpp`](https://m1une.github.io/m1une_library/graph/tree/heavy_light_decomposition.hpp) | HLD order, path segments, subtree ranges, LCA, and jumps. |
 | [`graph/tree/mo_on_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/mo_on_tree.hpp) | Offline Mo ordering for static vertex-path or edge-path queries. |
 | [`graph/tree/range_contour_query.hpp`](https://m1une.github.io/m1une_library/graph/tree/range_contour_query.hpp) | Commutative-group contour products and applications by unweighted tree distance, with additive wrappers. |

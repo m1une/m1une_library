@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "../graph.hpp"
-#include "sparse_table_lca.hpp"
+#include "lca.hpp"
 
 namespace m1une {
 namespace tree {
@@ -42,13 +42,13 @@ struct VirtualTreeResult {
     }
 };
 
-template <class T = int, class Lca = SparseTableLca<T>>
+template <class T = int>
 struct VirtualTree {
     using cost_type = T;
     using result_type = VirtualTreeResult<T>;
 
    private:
-    Lca _lca;
+    Lca<T> _lca;
     std::vector<int> _key;
     std::vector<int> _vertices;
     std::vector<int> _stack;
@@ -66,7 +66,7 @@ struct VirtualTree {
         return _lca.size();
     }
 
-    const Lca& lca_data() const {
+    const Lca<T>& lca_data() const {
         return _lca;
     }
 

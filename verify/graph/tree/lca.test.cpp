@@ -1,6 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/lca"
 
-#include "../../../graph/tree/linear_lca.hpp"
+#include "../../../graph/tree/lca.hpp"
 #include "../../../graph/tree/virtual_tree.hpp"
 #include "../../../utilities/fast_io.hpp"
 
@@ -8,11 +8,11 @@
 #include <random>
 #include <vector>
 
-using Lca = m1une::tree::LinearLca<int>;
+using m1une::tree::Lca;
 
 void check() {
     std::mt19937 rng(42);
-    Lca index;
+    Lca<> index;
     assert(index.empty());
     for (int n = 1; n <= 50; ++n) {
         m1une::graph::Graph<> g(n);
@@ -31,6 +31,12 @@ void check() {
             }
         }
         assert(index.parent == parent && index.dist == cost);
+        std::vector<int> keys;
+        std::vector<bool> is_key(n), keep(n);
+        for (int i = 0; i < n; ++i) {
+            keys.push_back(rng() % n);
+            is_key[keys.back()] = true;
+        }
         for (int u = 0; u < n; ++u) {
             for (int v = 0; v < n; ++v) {
                 int a = u, b = v;
@@ -39,17 +45,33 @@ void check() {
                     else b = parent[b];
                 }
                 assert(index.lca(u, v) == a);
+                if (is_key[u] && is_key[v]) keep[a] = true;
                 assert(index.is_ancestor(u, v) == (a == u));
                 assert(index.dist_edges(u, v) == depth[u] + depth[v] - 2 * depth[a]);
                 assert(index.dist_cost(u, v) == cost[u] + cost[v] - 2 * cost[a]);
             }
         }
-        m1une::tree::VirtualTree<int, Lca> linear(g, root);
-        m1une::tree::VirtualTree<> sparse(g, root);
-        std::vector<int> keys;
-        for (int i = 0; i < n; ++i) keys.push_back(rng() % n);
-        auto x = linear.build(keys), y = sparse.build(keys);
-        assert(x.vertex == y.vertex && x.parent == y.parent && x.parent_cost == y.parent_cost);
+        // The virtual tree contains the keys and all their pairwise LCAs.
+        m1une::tree::VirtualTree<> builder(g, root);
+        auto tree = builder.build(keys);
+        std::vector<int> expected;
+        for (int v : index.order) {
+            if (keep[v]) expected.push_back(v);
+        }
+        assert(tree.vertex == expected);
+        for (int i = 0; i < tree.size(); ++i) {
+            int v = tree.vertex[i], p = parent[v];
+            while (p != -1 && !keep[p]) p = parent[p];
+            assert(tree.is_key[i] == is_key[v]);
+            if (p == -1) {
+                assert(tree.parent[i] == -1);
+            } else {
+                assert(0 <= tree.parent[i] && tree.parent[i] < i);
+                assert(tree.vertex[tree.parent[i]] == p);
+                assert(tree.parent_cost[i] == cost[v] - cost[p]);
+                assert(tree.parent_edge_count[i] == depth[v] - depth[p]);
+            }
+        }
     }
     index.build(m1une::graph::Graph<>(0));
     assert(index.empty() && index.root == -1 && index.euler.empty());

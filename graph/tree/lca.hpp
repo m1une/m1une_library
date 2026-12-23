@@ -1,5 +1,5 @@
-#ifndef M1UNE_TREE_DETAIL_EULER_LCA_HPP
-#define M1UNE_TREE_DETAIL_EULER_LCA_HPP 1
+#ifndef M1UNE_TREE_LCA_HPP
+#define M1UNE_TREE_LCA_HPP 1
 
 #include <algorithm>
 #include <cassert>
@@ -7,15 +7,15 @@
 #include <utility>
 #include <vector>
 
-#include "../../graph.hpp"
-#include "path_sum.hpp"
+#include "../../ds/range_query/linear_rmq.hpp"
+#include "../graph.hpp"
+#include "detail/path_sum.hpp"
 
 namespace m1une {
 namespace tree {
-namespace internal {
 
-template <class T, class Index>
-struct EulerLca {
+template <class T = int>
+struct Lca {
     using cost_type = T;
     using edge_type = m1une::graph::Edge<T>;
 
@@ -33,40 +33,14 @@ struct EulerLca {
 
    private:
     int _n;
-    Index _index;
+    m1une::ds::LinearRMQ<int> _rmq;
 
     void check_vertex(int v) const {
         assert(0 <= v && v < _n);
         assert(first[v] != -1);
     }
 
-   public:
-    EulerLca() : root(-1), _n(0) {}
-    explicit EulerLca(const m1une::graph::Graph<T>& g, int root_ = 0) {
-        build(g, root_);
-    }
-
-    void build(const m1une::graph::Graph<T>& g, int root_ = 0) {
-        _n = g.size();
-        root = _n == 0 ? -1 : root_;
-        parent.assign(_n, -2);
-        parent_edge.assign(_n, -1);
-        depth.assign(_n, 0);
-        dist.assign(_n, T(0));
-        subtree_size.assign(_n, 0);
-        tin.assign(_n, -1);
-        tout.assign(_n, -1);
-        order.clear();
-        order.reserve(_n);
-        first.assign(_n, -1);
-        euler.clear();
-        assert(_n <= std::numeric_limits<int>::max() / 2);
-        euler.reserve(std::max(0, 2 * _n - 1));
-        _index = Index();
-
-        if (_n == 0) return;
-        assert(0 <= root && root < _n);
-
+    void build_tour(const m1une::graph::Graph<T>& g) {
         std::vector<int> it(_n, 0);
         std::vector<int> stack = {root};
         parent[root] = -1;
@@ -100,8 +74,40 @@ struct EulerLca {
                 if (!stack.empty()) euler.push_back(stack.back());
             }
         }
+    }
 
-        _index.build(euler, depth);
+   public:
+    Lca() : root(-1), _n(0) {}
+    explicit Lca(const m1une::graph::Graph<T>& g, int root_ = 0) {
+        build(g, root_);
+    }
+
+    void build(const m1une::graph::Graph<T>& g, int root_ = 0) {
+        _n = g.size();
+        root = _n == 0 ? -1 : root_;
+        parent.assign(_n, -2);
+        parent_edge.assign(_n, -1);
+        depth.assign(_n, 0);
+        dist.assign(_n, T(0));
+        subtree_size.assign(_n, 0);
+        tin.assign(_n, -1);
+        tout.assign(_n, -1);
+        order.clear();
+        order.reserve(_n);
+        first.assign(_n, -1);
+        euler.clear();
+        assert(_n <= std::numeric_limits<int>::max() / 2);
+        euler.reserve(std::max(0, 2 * _n - 1));
+        _rmq = {};
+
+        if (_n == 0) return;
+        assert(0 <= root && root < _n);
+
+        build_tour(g);
+        std::vector<int> depths;
+        depths.reserve(euler.size());
+        for (int v : euler) depths.push_back(depth[v]);
+        _rmq = m1une::ds::LinearRMQ<int>(std::move(depths));
     }
 
     int size() const {
@@ -127,7 +133,7 @@ struct EulerLca {
         check_vertex(v);
         int l = first[u], r = first[v];
         if (l > r) std::swap(l, r);
-        return _index.query(euler, l, r + 1);
+        return euler[_rmq.argmin(l, r + 1)];
     }
 
     int dist_edges(int u, int v) const {
@@ -146,8 +152,7 @@ struct EulerLca {
     }
 };
 
-}  // namespace internal
 }  // namespace tree
 }  // namespace m1une
 
-#endif  // M1UNE_TREE_DETAIL_EULER_LCA_HPP
+#endif  // M1UNE_TREE_LCA_HPP

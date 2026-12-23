@@ -1,0 +1,87 @@
+---
+title: Lowest Common Ancestor (LCA)
+documentation_of: ../../../graph/tree/lca.hpp
+---
+
+## Overview
+
+`m1une::tree::Lca<T>` answers lowest common ancestor and distance
+queries on a fixed rooted tree. An iterative DFS records an Euler tour.
+[Linear RMQ](https://m1une.github.io/m1une_library/ds/range_query/linear_rmq.hpp)
+selects the position of the shallowest vertex between two first occurrences.
+Preprocessing takes $O(N)$ time and space. All queries take $O(1)$ time.
+
+For `kth_ancestor` or `jump`, see the
+[tree algorithm guide](https://m1une.github.io/m1une_library/graph/tree/all.hpp#choosing-a-tree-algorithm).
+
+## Requirements and behavior
+
+`T` defaults to `int`. Use an undirected tree with `N` vertices built with
+`add_edge`. Inactive edges are ignored. Only vertices reachable from the root
+can be queried. For a graph with inactive edges, add the cost of scanning
+their adjacency entries to construction time. The vertex count must be at
+most `INT_MAX / 2`.
+
+`T` must support construction from zero and addition. For `dist_cost` it
+must also support subtraction. Choose `T` so all root distances and requested
+path costs fit. For integer types up to 64 bits, `dist_cost` uses widened
+arithmetic for intermediate results.
+
+Queries leave the index unchanged. Treat the public arrays as read-only.
+Rebuild with `build` after changing the tree or the root.
+
+## Public Members
+
+| Member | Type | What is stored |
+| --- | --- | --- |
+| `root` | `int` | The root used for the DFS, or `-1` for an empty graph. |
+| `parent[v]` | `int` | Parent of `v` in the rooted tree. `parent[root] == -1`. |
+| `parent_edge[v]` | `int` | Edge id connecting `parent[v]` to `v`, or `-1` at the root. |
+| `depth[v]` | `int` | Number of edges from `root` to `v`. |
+| `dist[v]` | `T` | Sum of edge costs from `root` to `v`. |
+| `subtree_size[v]` | `int` | Number of vertices in the rooted subtree of `v`. |
+| `tin[v]`, `tout[v]` | `int` | DFS preorder subtree interval `[tin[v], tout[v])`. |
+| `order[i]` | `int` | Vertex at preorder index `i`. |
+| `first[v]` | `int` | First position of `v` in the Euler tour used for RMQ. |
+| `euler[i]` | `int` | Vertex recorded at Euler-tour position `i`. |
+
+The interval `[tin[v], tout[v])` in `order` contains the subtree of `v`.
+Each reachable vertex appears once in `order` and can appear several times
+in `euler`. Both `tin[v]` and `first[v]` are `-1` for unreachable vertices.
+
+## Methods
+
+| Method | Description | Complexity |
+| --- | --- | --- |
+| `Lca()` | Creates an empty index. | $O(1)$ |
+| `explicit Lca(const m1une::graph::Graph<T>& g, int root_ = 0)` | Builds from the chosen root. | $O(N)$ |
+| `void build(const m1une::graph::Graph<T>& g, int root_ = 0)` | Replaces the tour and index. | $O(N)$ |
+| `int size() const` | Returns the original vertex count. | $O(1)$ |
+| `bool empty() const` | Tests whether the graph has no vertices. | $O(1)$ |
+| `bool is_ancestor(int u, int v) const` | Tests whether `u` is an ancestor of `v`, including equality. | $O(1)$ |
+| `bool in_subtree(int v, int u) const` | Equivalent to `is_ancestor(u, v)`. | $O(1)$ |
+| `int lca(int u, int v) const` | Returns the lowest common ancestor. | $O(1)$ |
+| `int dist_edges(int u, int v) const` | Counts edges on the path. | $O(1)$ |
+| `T dist_cost(int u, int v) const` | Sums edge costs on the path. | $O(1)$ |
+| `std::pair<int, int> subtree_range(int v) const` | Returns `[tin[v], tout[v])` in preorder. | $O(1)$ |
+
+## Example
+
+<!-- verify-run -->
+```cpp
+#include "graph/tree/lca.hpp"
+#include <cassert>
+
+int main() {
+    m1une::graph::Graph<> g(4);
+    g.add_edge(0, 1, 3);
+    g.add_edge(1, 2, 5);
+    g.add_edge(1, 3, 7);
+
+    m1une::tree::Lca index(g);
+    assert(index.lca(2, 3) == 1);
+    assert(index.dist_cost(2, 3) == 12);
+    auto [l, r] = index.subtree_range(1);
+    assert(r - l == 3);
+}
+```
