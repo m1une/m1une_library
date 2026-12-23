@@ -16,6 +16,7 @@ and let $L$ be the smallest power of two at least $R$.
 | Desired result | Use | Check before calling |
 | --- | --- | --- |
 | Coefficients modulo a prime, e.g. $998244353$ or $10^9+7$ | [`convolution`](https://m1une.github.io/m1une_library/math/fps/convolution.hpp) | Use modular integers. The modulus and $L$ determine the algorithm. |
+| Product of many polynomials, optionally through degree $D$ | [`product_of_polynomials`](https://m1une.github.io/m1une_library/math/fps/product_of_polynomials.hpp) | The degree bound is inclusive. |
 | Exact signed integer coefficients | [`convolution_ll`](https://m1une.github.io/m1une_library/math/fps/convolution_ll.hpp) | Every output must fit in `long long` and $L\le 2^{24}$. |
 | Approximate real or complex coefficients | [`convolution_fft`](https://m1une.github.io/m1une_library/math/fps/floating_point_convolution.hpp) | Choose `float`, `double`, `long double` or the corresponding `std::complex` type. |
 | Integer coefficients obtained by rounding an FFT | [`convolution_round`](https://m1une.github.io/m1une_library/math/fps/floating_point_convolution.hpp) | Every output must fit the input type and the absolute error must stay below $1/2$. |
@@ -165,6 +166,7 @@ polynomial quotient. For a series quotient with $g_0\ne 0$, use
 | [`math/fps/polynomial_factorization.hpp`](https://m1une.github.io/m1une_library/math/fps/polynomial_factorization.hpp) | Factorization into monic irreducible polynomials over a prime field. |
 | [`math/fps/polynomial_roots.hpp`](https://m1une.github.io/m1une_library/math/fps/polynomial_roots.hpp) | Distinct roots of a polynomial over a finite prime field. |
 | [`math/fps/power_projection.hpp`](https://m1une.github.io/m1une_library/math/fps/power_projection.hpp) | Extract a fixed coefficient from successive powers of a series. |
+| [`math/fps/product_of_polynomials.hpp`](https://m1une.github.io/m1une_library/math/fps/product_of_polynomials.hpp) | Product of many polynomials with an optional degree limit. |
 | [`math/fps/shift_sampling_points.hpp`](https://m1une.github.io/m1une_library/math/fps/shift_sampling_points.hpp) | Evaluate a polynomial at a shifted sequence of consecutive points from sample values. |
 | [`math/fps/solve_fps_equation.hpp`](https://m1une.github.io/m1une_library/math/fps/solve_fps_equation.hpp) | Newton lifting for equations over formal power series. |
 | [`math/fps/sparse_formal_power_series.hpp`](https://m1une.github.io/m1une_library/math/fps/sparse_formal_power_series.hpp) | Sparse inverse, logarithm, exponential, power, and square root. |

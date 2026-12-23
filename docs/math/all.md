@@ -16,6 +16,7 @@ includes all of them. The default namespace is `m1une::math`, with
 | Task | Jump to |
 | --- | --- |
 | Binomials and counting sequences | [Binomial coefficients](https://m1une.github.io/m1une_library/math/all.hpp#combinatorics) or [counting sequences](https://m1une.github.io/m1une_library/math/combinatorial_sequences.hpp#choosing-a-counting-sequence) |
+| Weighted sums $\sum_{i<n} r^iP(i)$ and rational limits | [Exponential polynomial sums](https://m1une.github.io/m1une_library/math/exponential_polynomial_sum.hpp) |
 | Roots and powers | [Integers and digits](https://m1une.github.io/m1une_library/math/all.hpp#integers-and-digits) or [modular arithmetic](https://m1une.github.io/m1une_library/math/all.hpp#modular-arithmetic) |
 | Number theory | [Prime tests and factorization](https://m1une.github.io/m1une_library/math/all.hpp#choosing-a-prime-tool) or [arithmetic sums](https://m1une.github.io/m1une_library/math/all.hpp#primes-and-arithmetic-sums) |
 | Ranks, inversions, conditional sums and prefix records of $(ai+b)\bmod m$ | [Mod of Linear](https://m1une.github.io/m1une_library/math/mod_of_linear.hpp) |
@@ -37,8 +38,9 @@ includes all of them. The default namespace is `m1une::math`, with
 | [`math/lucas.hpp`](https://m1une.github.io/m1une_library/math/lucas.hpp) | $\binom{n}{k}$ for large $n$ and a small prime $p$. The tables need $O(p)$ space. |
 | [`math/binomial_coefficient_mod.hpp`](https://m1une.github.io/m1une_library/math/binomial_coefficient_mod.hpp) | $\binom{n}{k}$ for a fixed composite modulus. Tables must fit for each prime power. |
 | [`math/prefix_sum_of_binom.hpp`](https://m1une.github.io/m1une_library/math/prefix_sum_of_binom.hpp) | Online or offline queries for $\sum_{k=0}^{m-1}\binom{n}{k}$. |
-| [`math/combinatorial_sequences.hpp`](https://m1une.github.io/m1une_library/math/combinatorial_sequences.hpp) | Subset counts, both kinds of Stirling numbers, Catalan, Bell, partition and derangement numbers. |
+| [`math/combinatorial_sequences.hpp`](https://m1une.github.io/m1une_library/math/combinatorial_sequences.hpp) | Subset counts, Stirling rows and columns, Catalan, Bell, partition and derangement numbers. |
 | [`math/partition_function.hpp`](https://m1une.github.io/m1une_library/math/partition_function.hpp) | Integer partition numbers alone. |
+| [`math/exponential_polynomial_sum.hpp`](https://m1une.github.io/m1une_library/math/exponential_polynomial_sum.hpp) | Geometrically weighted sums of powers and polynomials, including rational limits. |
 | [`math/bernoulli.hpp`](https://m1une.github.io/m1une_library/math/bernoulli.hpp) | Bernoulli numbers and polynomials, sums of powers and discrete integration. |
 {: .header-list}
 

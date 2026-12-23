@@ -56,6 +56,6 @@ see the [Monge guide](https://m1une.github.io/m1une_library/convex/monge/all.hpp
 
 | Header | Contents |
 | --- | --- |
-| [`algo/dp/knapsack.hpp`](https://m1une.github.io/m1une_library/algo/dp/knapsack.hpp) | Bitset subset sum up to a limit and knapsack DP routines. |
+| [`algo/dp/knapsack.hpp`](https://m1une.github.io/m1une_library/algo/dp/knapsack.hpp) | Bitset subset sum, knapsack DP tables and 0/1 reconstruction by weight or value. |
 | [`algo/dp/knuth_optimization.hpp`](https://m1une.github.io/m1une_library/algo/dp/knuth_optimization.hpp) | Interval DP with monotone optimal splits, including optimal BST / adjacent merging. |
 | [`algo/dp/subset_sum.hpp`](https://m1une.github.io/m1une_library/algo/dp/subset_sum.hpp) | Prefix reachability and recovery for all sums or a bounded target. |

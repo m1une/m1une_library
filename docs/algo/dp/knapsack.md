@@ -53,6 +53,59 @@ For incremental updates, see
 Each weight can be selected at most once. Unlike `subset_sum_reachable`, it does
 not materialize all `limit + 1` answers, so its total memory remains packed.
 
+## Recovering a 0/1 selection
+
+Use a weight-indexed DP for small capacity $C$, or a value-indexed DP for
+small total value $V$. To request a minimum-weight subset of **exact** value
+$T$, only columns through $T$ are needed.
+
+`KnapsackResult<Value, Weight = int>` contains `Value value`, `Weight weight`
+and `std::vector<int> indices`. The indices are strictly increasing and
+zero-based. Each function returns one optimum. Ties may produce different
+subsets. No input is changed. The original value-only functions keep one
+DP row and do no reconstruction work.
+
+| Function | Result | Time | Auxiliary space |
+| --- | --- | --- | --- |
+| `KnapsackResult<Value> zero_one_knapsack_with_restore(const std::vector<int>& weights, const std::vector<Value>& values, int capacity)` | Maximum value at weight at most `capacity`. | $O(N(C+1))$ | $O(C+1+\log(N+1))$ |
+| `KnapsackResult<int, Weight> zero_one_knapsack_by_value_with_restore(const std::vector<Weight>& weights, const std::vector<int>& values, std::type_identity_t<Weight> capacity)` | Maximum value under the weight limit, breaking ties by smaller weight. | $O((N+1)(V+1))$ | $O(V+1+\log(N+1))$ |
+| `std::optional<KnapsackResult<int, Weight>> zero_one_knapsack_min_weight_for_value_with_restore(const std::vector<Weight>& weights, const std::vector<int>& values, int target)` | Minimum weight for exact `target`, or `std::nullopt` when no representable solution exists. | $O(N(T+1))$ | $O(T+1+\log(N+1))$ |
+
+The space bounds exclude the output. Require equal lengths fitting in
+`int` and nonnegative weights, capacity and target. The weight-indexed
+version supports negative values and profitable zero-weight items. The
+optimum must fit in `Value`. Both value-indexed versions require nonnegative
+integer values. For the budget query, $V$ must fit in `int`. Integral
+weight sums that overflow are skipped. Zero is attainable by the empty set.
+
+To reconstruct the selection, split the items into halves and compute
+a DP row for each. Find an optimal division of the budget or target, release
+both rows, then recurse on the two halves. The subproblems split the budget
+while the number of items per subproblem halves at each level.
+
+<!-- verify-run -->
+```cpp
+#include "algo/dp/knapsack.hpp"
+#include <cassert>
+#include <vector>
+
+int main() {
+    using namespace m1une::algo;
+    std::vector<int> weights = {0, 3, 4, 5};
+    std::vector<int> values = {2, 4, 5, 6};
+    auto best = zero_one_knapsack_with_restore(weights, values, 7);
+    assert(best.value == 11 && best.weight == 7);
+    assert(best.indices == std::vector<int>({0, 1, 2}));
+
+    std::vector<long long> large = {0, 3000000000LL, 4000000000LL, 5000000000LL};
+    auto other = zero_one_knapsack_by_value_with_restore(large, values, 7000000000LL);
+    assert(other.value == 11 && other.indices == best.indices);
+    auto exact = zero_one_knapsack_min_weight_for_value_with_restore(large, values, 6);
+    assert(exact && exact->weight == 3000000000LL);
+    assert(!zero_one_knapsack_min_weight_for_value_with_restore(large, values, 1));
+}
+```
+
 ## Item prefix tables
 
 Call these functions when intermediate rows are needed. Row `i` uses items

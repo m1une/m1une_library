@@ -120,6 +120,53 @@ std::vector<Mint> stirling_numbers_second_kind(int n) {
     return result;
 }
 
+namespace detail {
+
+// Extract x^k before powering. Only N-k+1 coefficients of the unit
+// series are needed, even when the requested column starts near N.
+template <bool FirstKind, class Mint>
+std::vector<Mint> stirling_column(int maximum, int k) {
+    assert(0 <= maximum && maximum < std::numeric_limits<int>::max());
+    assert(k >= 0 && static_cast<uint64_t>(maximum) < Mint::mod());
+    std::vector<Mint> result(maximum + 1);
+    if (k > maximum) return result;
+    if (k == 0 || k == maximum) {
+        result[k] = 1;
+        return result;
+    }
+
+    const int length = maximum - k + 1;
+    Combinatorics<Mint> comb(length);
+    fps::FormalPowerSeries<Mint> series(length);
+    for (int i = 0; i < length; ++i) {
+        if constexpr (FirstKind) {
+            series[i] = comb.inverse(i + 1);
+            if (i & 1) series[i] = -series[i];
+        } else {
+            series[i] = comb.inverse_factorial(i + 1);
+        }
+    }
+    if (k > 1) series = series.pow(k, length);
+    Mint scale = 1;
+    for (int n = k; n <= maximum; ++n) {
+        if (n > k) scale *= Mint(n);
+        result[n] = scale * series[n - k];  // n! / k!
+    }
+    return result;
+}
+
+}  // namespace detail
+
+template <class Mint>
+std::vector<Mint> stirling_numbers_first_kind_fixed_k(int maximum, int k) {
+    return detail::stirling_column<true, Mint>(maximum, k);
+}
+
+template <class Mint>
+std::vector<Mint> stirling_numbers_second_kind_fixed_k(int maximum, int k) {
+    return detail::stirling_column<false, Mint>(maximum, k);
+}
+
 template <class Mint>
 std::vector<Mint> derangement_numbers(int maximum) {
     assert(maximum >= 0);
