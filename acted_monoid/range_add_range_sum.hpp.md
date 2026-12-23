@@ -34,6 +34,9 @@ data:
     path: verify/ds/segtree/persistent_lazy_segtree.test.cpp
     title: verify/ds/segtree/persistent_lazy_segtree.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/lazy_path_product.test.cpp
+    title: verify/graph/tree/lazy_path_product.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/monoid/commutative_flags.test.cpp
     title: verify/monoid/commutative_flags.test.cpp
   _isVerificationFailed: false
@@ -95,6 +98,7 @@ data:
   - verify/ds/persistent_release.test.cpp
   - verify/ds/persistent_cow.test.cpp
   - verify/monoid/commutative_flags.test.cpp
+  - verify/graph/tree/lazy_path_product.test.cpp
 documentation_of: acted_monoid/range_add_range_sum.hpp
 layout: document
 title: Range Add Range Sum

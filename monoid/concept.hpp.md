@@ -159,6 +159,9 @@ data:
     path: graph/tree/cumulative_sum.hpp
     title: Tree Cumulative Sum
   - icon: ':heavy_check_mark:'
+    path: graph/tree/lazy_path_product.hpp
+    title: Lazy Tree Path Product
+  - icon: ':heavy_check_mark:'
     path: graph/tree/path_product.hpp
     title: Tree Path Product
   - icon: ':heavy_check_mark:'
@@ -358,6 +361,9 @@ data:
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/lazy_path_product.test.cpp
+    title: verify/graph/tree/lazy_path_product.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/tree/tree_algorithms.test.cpp
     title: verify/graph/tree/tree_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
@@ -487,6 +493,7 @@ data:
   - acted_monoid/range_update_range_product.hpp
   - graph/undirected.hpp
   - graph/doubling.hpp
+  - graph/tree/lazy_path_product.hpp
   - graph/tree/cumulative_sum.hpp
   - graph/tree/tree.hpp
   - graph/tree/all.hpp
@@ -568,6 +575,7 @@ data:
   - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
   - verify/graph/tree/vertex_set_path_composite.test.cpp
   - verify/graph/tree/vertex_set_path_composite.test.cpp
+  - verify/graph/tree/lazy_path_product.test.cpp
   - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp

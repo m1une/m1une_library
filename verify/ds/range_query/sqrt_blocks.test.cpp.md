@@ -41,8 +41,8 @@ data:
     \ <= index && index < _n);\n        return index / _block_size;\n    }\n\n   \
     \ std::pair<int, int> block_range(int block_index) const {\n        assert(0 <=\
     \ block_index && block_index < _block_count);\n        int left = block_index\
-    \ * _block_size;\n        return {left, std::min(_n, left + _block_size)};\n \
-    \   }\n\n    const std::vector<T>& values() const {\n        return _values;\n\
+    \ * _block_size;\n        return {left, left + std::min(_n - left, _block_size)};\n\
+    \    }\n\n    const std::vector<T>& values() const {\n        return _values;\n\
     \    }\n\n    const Block& block(int block_index) const {\n        assert(0 <=\
     \ block_index && block_index < _block_count);\n        return _blocks[block_index];\n\
     \    }\n\n    Block& block(int block_index) {\n        assert(0 <= block_index\
@@ -580,7 +580,7 @@ data:
   isVerificationFile: true
   path: verify/ds/range_query/sqrt_blocks.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 01:33:37+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/sqrt_blocks.test.cpp

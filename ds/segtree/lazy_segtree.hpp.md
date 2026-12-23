@@ -11,6 +11,18 @@ data:
   - icon: ':warning:'
     path: benchmarks/library.cpp
     title: benchmarks/library.cpp
+  - icon: ':heavy_check_mark:'
+    path: graph/all.hpp
+    title: Graph All
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/all.hpp
+    title: Tree All
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/common_interval_decomposition_tree.hpp
+    title: Common Interval Decomposition Tree
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/lazy_path_product.hpp
+    title: Lazy Tree Path Product
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/acted_monoid/range_add_range_gcd.test.cpp
@@ -30,6 +42,21 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/range_update_range_product.test.cpp
     title: verify/ds/segtree/range_update_range_product.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/graph_algorithms.test.cpp
+    title: verify/graph/graph_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/range_edge_graph.test.cpp
+    title: verify/graph/range_edge_graph.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/common_interval_decomposition_tree.test.cpp
+    title: verify/graph/tree/common_interval_decomposition_tree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/lazy_path_product.test.cpp
+    title: verify/graph/tree/lazy_path_product.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/tree_algorithms.test.cpp
+    title: verify/graph/tree/tree_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/monoid/commutative_flags.test.cpp
     title: verify/monoid/commutative_flags.test.cpp
@@ -327,6 +354,10 @@ data:
   path: ds/segtree/lazy_segtree.hpp
   requiredBy:
   - benchmarks/library.cpp
+  - graph/tree/lazy_path_product.hpp
+  - graph/tree/all.hpp
+  - graph/tree/common_interval_decomposition_tree.hpp
+  - graph/all.hpp
   timestamp: '2026-12-21 03:00:37+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
@@ -337,6 +368,11 @@ data:
   - verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
   - verify/acted_monoid/range_add_range_max_count.test.cpp
   - verify/acted_monoid/range_add_range_gcd.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/common_interval_decomposition_tree.test.cpp
+  - verify/graph/tree/lazy_path_product.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
 documentation_of: ds/segtree/lazy_segtree.hpp
 layout: document
 title: Lazy Segment Tree

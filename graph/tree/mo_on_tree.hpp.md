@@ -211,12 +211,20 @@ data:
     \ const {\n        check_vertex(u);\n        check_vertex(v);\n        while (head[u]\
     \ != head[v]) {\n            if (depth[head[u]] < depth[head[v]]) std::swap(u,\
     \ v);\n            u = parent[head[u]];\n        }\n        return depth[u] <\
-    \ depth[v] ? u : v;\n    }\n\n    int dist_edges(int u, int v) const {\n     \
-    \   int w = lca(u, v);\n        return depth[u] + depth[v] - 2 * depth[w];\n \
-    \   }\n\n    T dist_cost(int u, int v) const {\n        int w = lca(u, v);\n \
-    \       return internal::path_sum(dist[u], dist[v], dist[w], dist[w]);\n    }\n\
-    \n    int kth_ancestor(int v, int k) const {\n        check_vertex(v);\n     \
-    \   assert(0 <= k);\n        while (v != -1) {\n            int h = head[v];\n\
+    \ depth[v] ? u : v;\n    }\n\n    int lca(int u, int v, int r) const {\n     \
+    \   const int x = lca(u, v);\n        if (!is_ancestor(x, r)) return x;\n    \
+    \    const int y = lca(u, r);\n        return x == y ? lca(v, r) : y;\n    }\n\
+    \n    int parent_with_root(int v, int r) const {\n        if (!is_ancestor(v,\
+    \ r)) return parent[v];\n        if (v == r) return -1;\n        return kth_ancestor(r,\
+    \ depth[r] - depth[v] - 1);\n    }\n\n    int subtree_size_with_root(int v, int\
+    \ r) const {\n        const int p = parent_with_root(v, r);\n        if (p ==\
+    \ -1) return int(order.size());\n        if (p == parent[v]) return subtree_size[v];\n\
+    \        return int(order.size()) - subtree_size[p];\n    }\n\n    int dist_edges(int\
+    \ u, int v) const {\n        int w = lca(u, v);\n        return depth[u] + depth[v]\
+    \ - 2 * depth[w];\n    }\n\n    T dist_cost(int u, int v) const {\n        int\
+    \ w = lca(u, v);\n        return internal::path_sum(dist[u], dist[v], dist[w],\
+    \ dist[w]);\n    }\n\n    int kth_ancestor(int v, int k) const {\n        check_vertex(v);\n\
+    \        assert(0 <= k);\n        while (v != -1) {\n            int h = head[v];\n\
     \            int len = depth[v] - depth[h];\n            if (k <= len) return\
     \ order[tin[v] - k];\n            k -= len + 1;\n            v = parent[h];\n\
     \        }\n        return -1;\n    }\n\n    int jump(int from, int to, int k)\
@@ -226,22 +234,29 @@ data:
     \ k) return -1;\n        if (k <= up_len) return kth_ancestor(from, k);\n    \
     \    return kth_ancestor(to, down_len - (k - up_len));\n    }\n\n    std::pair<int,\
     \ int> subtree_range(int v, bool edge = false) const {\n        check_vertex(v);\n\
-    \        return {tin[v] + (edge ? 1 : 0), tout[v]};\n    }\n\n    template <class\
-    \ F>\n    void for_each_path(int u, int v, F f, bool edge = false) const {\n \
-    \       check_vertex(u);\n        check_vertex(v);\n        // Every light edge\
-    \ at least doubles the subtree size on the way up.\n        std::array<HldPathSegment,\
-    \ std::numeric_limits<unsigned>::digits> down;\n        int count = 0;\n     \
-    \   while (head[u] != head[v]) {\n            if (depth[head[u]] >= depth[head[v]])\
-    \ {\n                f(tin[head[u]], tin[u] + 1, true);\n                u = parent[head[u]];\n\
-    \            } else {\n                down[count++] = {tin[head[v]], tin[v] +\
-    \ 1, false};\n                v = parent[head[v]];\n            }\n        }\n\
-    \n        if (depth[u] >= depth[v]) {\n            if (!edge || u != v) f(tin[v]\
-    \ + int(edge), tin[u] + 1, true);\n        } else {\n            f(tin[u] + int(edge),\
-    \ tin[v] + 1, false);\n        }\n        while (count > 0) {\n            const\
-    \ auto& segment = down[--count];\n            f(segment.l, segment.r, segment.reversed);\n\
-    \        }\n    }\n\n    std::vector<HldPathSegment> path_segments(int u, int\
-    \ v, bool edge = false) const {\n        std::vector<HldPathSegment> result;\n\
-    \        for_each_path(u, v, [&](int l, int r, bool reversed) {\n            result.push_back({l,\
+    \        return {tin[v] + (edge ? 1 : 0), tout[v]};\n    }\n\n    std::array<std::pair<int,\
+    \ int>, 2> subtree_ranges(int v, int r, bool edge = false) const {\n        const\
+    \ int p = parent_with_root(v, r);\n        const int n = int(order.size());\n\
+    \        if (p == -1) return {std::pair{int(edge), n}, std::pair{n, n}};\n   \
+    \     if (p == parent[v]) return {subtree_range(v, edge), std::pair{n, n}};\n\
+    \        // In edge mode position 0 is unused and tin[p] is the boundary edge.\n\
+    \        return {std::pair{int(edge), tin[p]}, std::pair{tout[p], n}};\n    }\n\
+    \n    template <class F>\n    void for_each_path(int u, int v, F f, bool edge\
+    \ = false) const {\n        check_vertex(u);\n        check_vertex(v);\n     \
+    \   // Every light edge at least doubles the subtree size on the way up.\n   \
+    \     std::array<HldPathSegment, std::numeric_limits<unsigned>::digits> down;\n\
+    \        int count = 0;\n        while (head[u] != head[v]) {\n            if\
+    \ (depth[head[u]] >= depth[head[v]]) {\n                f(tin[head[u]], tin[u]\
+    \ + 1, true);\n                u = parent[head[u]];\n            } else {\n  \
+    \              down[count++] = {tin[head[v]], tin[v] + 1, false};\n          \
+    \      v = parent[head[v]];\n            }\n        }\n\n        if (depth[u]\
+    \ >= depth[v]) {\n            if (!edge || u != v) f(tin[v] + int(edge), tin[u]\
+    \ + 1, true);\n        } else {\n            f(tin[u] + int(edge), tin[v] + 1,\
+    \ false);\n        }\n        while (count > 0) {\n            const auto& segment\
+    \ = down[--count];\n            f(segment.l, segment.r, segment.reversed);\n \
+    \       }\n    }\n\n    std::vector<HldPathSegment> path_segments(int u, int v,\
+    \ bool edge = false) const {\n        std::vector<HldPathSegment> result;\n  \
+    \      for_each_path(u, v, [&](int l, int r, bool reversed) {\n            result.push_back({l,\
     \ r, reversed});\n        }, edge);\n        return result;\n    }\n};\n\n}  //\
     \ namespace tree\n}  // namespace m1une\n\n\n#line 11 \"graph/tree/mo_on_tree.hpp\"\
     \n\nnamespace m1une {\nnamespace tree {\n\n// Offline Mo's algorithm for static\
@@ -417,7 +432,7 @@ data:
   requiredBy:
   - graph/tree/all.hpp
   - graph/all.hpp
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 01:33:37+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp

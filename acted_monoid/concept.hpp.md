@@ -27,6 +27,9 @@ data:
     path: ds/dynamic_tree/lazy_path_link_cut_tree.hpp
     title: Lazy Path Link-Cut Tree
   - icon: ':heavy_check_mark:'
+    path: ds/range_query/lazy_kd_tree.hpp
+    title: Lazy K-d Tree
+  - icon: ':heavy_check_mark:'
     path: ds/segtree/dynamic_lazy_segtree.hpp
     title: Dynamic Lazy Segment Tree
   - icon: ':heavy_check_mark:'
@@ -53,6 +56,18 @@ data:
   - icon: ':heavy_check_mark:'
     path: ds/segtree/segtree_beats.hpp
     title: Generic Segment Tree Beats!
+  - icon: ':heavy_check_mark:'
+    path: graph/all.hpp
+    title: Graph All
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/all.hpp
+    title: Tree All
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/common_interval_decomposition_tree.hpp
+    title: Common Interval Decomposition Tree
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/lazy_path_product.hpp
+    title: Lazy Tree Path Product
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/acted_monoid/range_add_range_gcd.test.cpp
@@ -109,6 +124,9 @@ data:
     path: verify/ds/persistent_release.test.cpp
     title: verify/ds/persistent_release.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/lazy_kd_tree.test.cpp
+    title: verify/ds/range_query/lazy_kd_tree.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/rollback_counterparts.test.cpp
     title: verify/ds/rollback_counterparts.test.cpp
   - icon: ':heavy_check_mark:'
@@ -147,6 +165,21 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/segtree_beats.test.cpp
     title: verify/ds/segtree/segtree_beats.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/graph_algorithms.test.cpp
+    title: verify/graph/graph_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/range_edge_graph.test.cpp
+    title: verify/graph/range_edge_graph.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/common_interval_decomposition_tree.test.cpp
+    title: verify/graph/tree/common_interval_decomposition_tree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/lazy_path_product.test.cpp
+    title: verify/graph/tree/lazy_path_product.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/tree_algorithms.test.cpp
+    title: verify/graph/tree/tree_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/monoid/commutative_flags.test.cpp
     title: verify/monoid/commutative_flags.test.cpp
@@ -211,11 +244,16 @@ data:
   - ds/dynamic_tree/lazy_link_cut_tree.hpp
   - ds/dynamic_tree/lazy_path_link_cut_tree.hpp
   - ds/dynamic_tree/euler_tour_tree.hpp
+  - ds/range_query/lazy_kd_tree.hpp
   - ds/dynamic_array/persistent_dynamic_lazy_monoid_array.hpp
   - ds/dynamic_array/dynamic_lazy_monoid_array.hpp
   - ds/dynamic_array/rollback_dynamic_lazy_monoid_array.hpp
   - benchmarks/library.cpp
   - beats_acted_monoid/concept.hpp
+  - graph/tree/lazy_path_product.hpp
+  - graph/tree/all.hpp
+  - graph/tree/common_interval_decomposition_tree.hpp
+  - graph/all.hpp
   timestamp: '2026-06-17 21:06:48+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
@@ -235,6 +273,7 @@ data:
   - verify/ds/dynamic_tree/lazy_link_cut_tree.test.cpp
   - verify/ds/dynamic_tree/euler_tour_tree.test.cpp
   - verify/ds/dynamic_tree/lazy_path_link_cut_tree.test.cpp
+  - verify/ds/range_query/lazy_kd_tree.test.cpp
   - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_ap.test.cpp
   - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array.test.cpp
   - verify/ds/dynamic_array/dynamic_lazy_monoid_array.test.cpp
@@ -253,6 +292,11 @@ data:
   - verify/acted_monoid/range_add_range_max_count.test.cpp
   - verify/acted_monoid/range_add_range_gcd.test.cpp
   - verify/acted_monoid/range_add_range_gcd.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/common_interval_decomposition_tree.test.cpp
+  - verify/graph/tree/lazy_path_product.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
 documentation_of: acted_monoid/concept.hpp
 layout: document
 title: Acted Monoid Concept

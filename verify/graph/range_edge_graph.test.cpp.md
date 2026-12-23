@@ -2,6 +2,12 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: acted_monoid/concept.hpp
+    title: Acted Monoid Concept
+  - icon: ':heavy_check_mark:'
+    path: acted_monoid/range_add_range_min.hpp
+    title: Range Add Range Min
+  - icon: ':heavy_check_mark:'
     path: algo/offline/mo.hpp
     title: Mo's Algorithm
   - icon: ':heavy_check_mark:'
@@ -22,6 +28,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: ds/range_query/linear_rmq.hpp
     title: Linear RMQ
+  - icon: ':heavy_check_mark:'
+    path: ds/segtree/lazy_segtree.hpp
+    title: Lazy Segment Tree
   - icon: ':heavy_check_mark:'
     path: ds/segtree/segtree.hpp
     title: Segment Tree
@@ -212,6 +221,9 @@ data:
     path: graph/tree/centroid_decomposition.hpp
     title: Centroid Decomposition
   - icon: ':heavy_check_mark:'
+    path: graph/tree/common_interval_decomposition_tree.hpp
+    title: Common Interval Decomposition Tree
+  - icon: ':heavy_check_mark:'
     path: graph/tree/cumulative_sum.hpp
     title: Tree Cumulative Sum
   - icon: ':heavy_check_mark:'
@@ -232,6 +244,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: graph/tree/heavy_light_decomposition.hpp
     title: Heavy Light Decomposition
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/lazy_path_product.hpp
+    title: Lazy Tree Path Product
   - icon: ':heavy_check_mark:'
     path: graph/tree/lca.hpp
     title: Lowest Common Ancestor (LCA)
@@ -5105,37 +5120,264 @@ data:
     \ v, -1, 0);\n        }\n    }\n\n    int size() const {\n        return n;\n\
     \    }\n\n    bool empty() const {\n        return n == 0;\n    }\n\n    int root()\
     \ const {\n        return roots.empty() ? -1 : roots[0];\n    }\n};\n\n}  // namespace\
-    \ tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/cumulative_sum.hpp\"\n\
-    \n\n\n#line 9 \"graph/tree/cumulative_sum.hpp\"\n\n#line 1 \"monoid/add.hpp\"\n\
-    \n\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid for addition (Range Sum).\n\
-    template <typename T>\nstruct Add {\n    using value_type = T;\n    static constexpr\
-    \ bool commutative = true;\n\n    // Returns the identity element for addition,\
-    \ which is 0.\n    static constexpr T id() {\n        return T(0);\n    }\n\n\
-    \    // Returns the sum of a and b.\n    static constexpr T op(const T& a, const\
-    \ T& b) {\n        return a + b;\n    }\n\n    static constexpr T inv(const T&\
-    \ x) {\n        return -x;\n    }\n};\n\n}  // namespace monoid\n}  // namespace\
-    \ m1une\n\n\n#line 1 \"graph/tree/detail/path_sum.hpp\"\n\n\n\n#line 7 \"graph/tree/detail/path_sum.hpp\"\
-    \n\nnamespace m1une::tree::internal {\n\n// Cancel each branch's shared prefix\
-    \ before adding the two contributions.\n// With signed weights even a single branch\
-    \ may exceed T before cancellation.\ntemplate <class T>\nT path_sum(const T& first,\
-    \ const T& second, const T& above_first, const T& above_second) {\n    if constexpr\
-    \ (std::numeric_limits<T>::is_integer && sizeof(T) <= 8) {\n        using Wide\
-    \ = std::conditional_t<(sizeof(T) <= 4), long long, __int128_t>;\n        const\
-    \ Wide sum = (Wide(first) - above_first) + (Wide(second) - above_second);\n  \
-    \      assert(std::numeric_limits<T>::lowest() <= sum && sum <= std::numeric_limits<T>::max());\n\
-    \        return T(sum);\n    } else {\n        return (first - above_first) +\
-    \ (second - above_second);\n    }\n}\n\n}  // namespace m1une::tree::internal\n\
-    \n\n#line 14 \"graph/tree/cumulative_sum.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ tree {\n\n// Static cumulative products on root paths. Values are attached to\
-    \ vertices by\n// default; set EdgeValues to true to index them by graph edge\
-    \ id instead.\ntemplate <m1une::monoid::IsCommutativeGroup Group, bool EdgeValues\
-    \ = false>\nclass TreeCumulativeProduct {\n   public:\n    using value_type =\
-    \ typename Group::value_type;\n\n   private:\n    int _n = 0;\n    int _root =\
-    \ -1;\n    std::vector<int> _parent;\n    std::vector<int> _depth;\n    std::vector<int>\
-    \ _head;\n    std::vector<value_type> _prefix;\n\n    void check_vertex(int vertex)\
-    \ const {\n        assert(0 <= vertex && vertex < _n);\n    }\n\n   public:\n\
-    \    TreeCumulativeProduct() = default;\n\n    template <class EdgeCost>\n   \
-    \ explicit TreeCumulativeProduct(\n        const m1une::graph::Graph<EdgeCost>&\
+    \ tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/common_interval_decomposition_tree.hpp\"\
+    \n\n\n\n#line 6 \"graph/tree/common_interval_decomposition_tree.hpp\"\n#include\
+    \ <numeric>\n#line 9 \"graph/tree/common_interval_decomposition_tree.hpp\"\n\n\
+    #line 1 \"acted_monoid/range_add_range_min.hpp\"\n\n\n\n#line 6 \"acted_monoid/range_add_range_min.hpp\"\
+    \n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate <typename T, T Id\
+    \ = std::numeric_limits<T>::max()>\nstruct RangeAddRangeMin {\n    using value_type\
+    \ = T;\n    using operator_type = T;\n    static constexpr bool commutative =\
+    \ true;\n    static constexpr bool operator_commutative = true;\n\n    // Value\
+    \ Monoid (Min)\n    static constexpr value_type id() {\n        return Id;\n \
+    \   }\n    static constexpr value_type op(const value_type& a, const value_type&\
+    \ b) {\n        return std::min(a, b);\n    }\n\n    // Operator Monoid (Add)\n\
+    \    static constexpr operator_type op_id() {\n        return 0;\n    }\n    static\
+    \ constexpr operator_type op_comp(const operator_type& f, const operator_type&\
+    \ g) {\n        return f + g;\n    }\n\n    // Mapping\n    static constexpr value_type\
+    \ mapping(const operator_type& f, const value_type& x) {\n        if (x == id())\
+    \ return x;  // Do not apply the operator to the identity element\n        return\
+    \ x + f;\n    }\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\n\
+    \n#line 1 \"ds/segtree/lazy_segtree.hpp\"\n\n\n\n#line 9 \"ds/segtree/lazy_segtree.hpp\"\
+    \n\n#line 1 \"acted_monoid/concept.hpp\"\n\n\n\n#line 5 \"acted_monoid/concept.hpp\"\
+    \n\nnamespace m1une {\nnamespace acted_monoid {\n\n// Concept defining the requirements\
+    \ for an Acted Monoid.\ntemplate <typename AM>\nconcept IsActedMonoid = requires(typename\
+    \ AM::value_type a, typename AM::value_type b, typename AM::operator_type f,\n\
+    \                                 typename AM::operator_type g) {\n    // 1. Value\
+    \ Monoid\n    typename AM::value_type;\n    { AM::id() } -> std::same_as<typename\
+    \ AM::value_type>;\n    { AM::op(a, b) } -> std::same_as<typename AM::value_type>;\n\
+    \n    // 2. Operator Monoid\n    typename AM::operator_type;\n    { AM::op_id()\
+    \ } -> std::same_as<typename AM::operator_type>;\n    { AM::op_comp(f, g) } ->\
+    \ std::same_as<typename AM::operator_type>;  // Composition order: f(g(x))\n\n\
+    \    // 3. Mapping: Operator x Value -> Value\n    { AM::mapping(f, a) } -> std::same_as<typename\
+    \ AM::value_type>;\n};\n\n// Concept for acted monoids whose value monoid is a\
+    \ commutative group.\n// The value operation must obey commutativity and inverse\
+    \ laws.\ntemplate <typename AM>\nconcept IsCommutativeActedGroup = IsActedMonoid<AM>\
+    \ && requires(typename AM::value_type a) {\n    { AM::inv(a) } -> std::same_as<typename\
+    \ AM::value_type>;\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\
+    \n\n#line 1 \"math/bit_ceil.hpp\"\n\n\n\n#line 6 \"math/bit_ceil.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T n)\
+    \ {\n    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T> && !std::is_same_v<T,\
+    \ bool>) {\n        using U = std::make_unsigned_t<T>;\n        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n\
+    \    }\n    // Preserve support for integer-like types with custom shift operators.\n\
+    \    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 12 \"ds/segtree/lazy_segtree.hpp\"\n\n\
+    namespace m1une {\nnamespace ds {\n\n// A highly generic Lazy Segment Tree utilizing\
+    \ C++20 Concepts for type safety.\n// It operates on any Acted Monoid structure\
+    \ satisfying the `m1une::acted_monoid::IsActedMonoid` concept.\ntemplate <m1une::acted_monoid::IsActedMonoid\
+    \ ActedMonoid>\nstruct LazySegtree {\n    using T = typename ActedMonoid::value_type;\n\
+    \    using F = typename ActedMonoid::operator_type;\n\n   private:\n    int _n,\
+    \ _size, _log;\n    std::vector<T> _d;\n    std::vector<F> _lz;\n    // Only internal\
+    \ nodes have pending updates. Tags need no equality test.\n    std::vector<unsigned\
+    \ char> _pending;\n\n    // Recalculates the value of the node k from its children.\n\
+    \    void update(int k) {\n        _d[k] = ActedMonoid::op(_d[2 * k], _d[2 * k\
+    \ + 1]);\n    }\n\n    static T mapping_at(const F& f, const T& value, long long\
+    \ ord) {\n        if constexpr (requires(F g, T x, long long i) { ActedMonoid::mapping(g,\
+    \ x, i); }) {\n            return ActedMonoid::mapping(f, value, ord);\n     \
+    \   } else {\n            return ActedMonoid::mapping(f, value);\n        }\n\
+    \    }\n\n    static F shift_operator(const F& f, long long ord) {\n        if\
+    \ constexpr (requires(F g, long long i) { ActedMonoid::op_shift(g, i); }) {\n\
+    \            return ActedMonoid::op_shift(f, ord);\n        } else {\n       \
+    \     return f;\n        }\n    }\n\n    int node_length(int k) const {\n    \
+    \    int level = std::bit_width((unsigned int)k) - 1;\n        return _size >>\
+    \ level;\n    }\n\n    int node_left(int k) const {\n        int level = std::bit_width((unsigned\
+    \ int)k) - 1;\n        int len = _size >> level;\n        return (k - (1 << level))\
+    \ * len;\n    }\n\n    // Applies the operator f to the node k and updates its\
+    \ lazy tag if it's an internal node.\n    void all_apply(int k, F f) {\n     \
+    \   _d[k] = mapping_at(f, _d[k], 0);\n        if (k < _size) {\n            _lz[k]\
+    \ = ActedMonoid::op_comp(f, _lz[k]);\n            _pending[k] = 1;\n        }\n\
+    \    }\n\n    // Propagates the lazy tag of the node k down to its children.\n\
+    \    void push(int k) {\n        if (!_pending[k]) return;\n        _pending[k]\
+    \ = 0;\n        all_apply(2 * k, _lz[k]);\n        all_apply(2 * k + 1, shift_operator(_lz[k],\
+    \ node_length(k) / 2));\n        _lz[k] = ActedMonoid::op_id();\n    }\n\n   public:\n\
+    \    // Constructs an empty lazy segment tree.\n    LazySegtree() : LazySegtree(0)\
+    \ {}\n\n    // Constructs a lazy segment tree of size `n`, initialized with the\
+    \ identity element.\n    explicit LazySegtree(int n) : _n(n) {\n        assert(n\
+    \ >= 0);\n        _size = m1une::math::bit_ceil((unsigned int)(_n));\n       \
+    \ _log = std::countr_zero(unsigned(_size));\n        _d.assign(2 * _size, ActedMonoid::id());\n\
+    \        _lz.assign(_size, ActedMonoid::op_id());\n        _pending.assign(_size,\
+    \ 0);\n    }\n\n    // Constructs a lazy segment tree from an existing vector.\n\
+    \    explicit LazySegtree(const std::vector<T>& v) : LazySegtree(int(v.size()))\
+    \ {\n        for (int i = 0; i < _n; i++) _d[_size + i] = v[i];\n        for (int\
+    \ i = _size - 1; i >= 1; i--) update(i);\n    }\n    explicit LazySegtree(std::vector<T>&&\
+    \ v) : LazySegtree(int(v.size())) {\n        for (int i = 0; i < _n; i++) _d[_size\
+    \ + i] = std::move(v[i]);\n        for (int i = _size - 1; i >= 1; i--) update(i);\n\
+    \    }\n\n    // Constructs a lazy segment tree from a vector of a different type\
+    \ U.\n    // It automatically adapts to the Monoid's initialization requirements:\n\
+    \    // 1. ActedMonoid::make(val) if it exists.\n    // 2. ActedMonoid::make(val,\
+    \ index) if the monoid requires global indices.\n    // 3. static_cast<T>(val)\
+    \ as a fallback for simple monoids.\n    template <typename U>\n    requires (!std::same_as<U,\
+    \ T>) && (\n        requires(U x) { ActedMonoid::make(x); } ||\n        requires(U\
+    \ x, int i) { ActedMonoid::make(x, i); } ||\n        std::convertible_to<U, T>\n\
+    \    )\n    explicit LazySegtree(const std::vector<U>& v) : LazySegtree(int(v.size()))\
+    \ {\n        for (int i = 0; i < _n; i++) {\n            if constexpr (requires(U\
+    \ x) { ActedMonoid::make(x); }) {\n                _d[_size + i] = ActedMonoid::make(v[i]);\n\
+    \            } else if constexpr (requires(U x, int idx) { ActedMonoid::make(x,\
+    \ idx); }) {\n                _d[_size + i] = ActedMonoid::make(v[i], i);\n  \
+    \          } else {\n                _d[_size + i] = static_cast<T>(v[i]);\n \
+    \           }\n        }\n        for (int i = _size - 1; i >= 1; i--) update(i);\n\
+    \    }\n\n    // Returns the number of elements.\n    int size() const {\n   \
+    \     return _n;\n    }\n\n    // Returns whether the tree is empty.\n    bool\
+    \ empty() const {\n        return _n == 0;\n    }\n\n    // Assigns x to the p-th\
+    \ element.\n    void set(int p, T x) {\n        assert(0 <= p && p < _n);\n  \
+    \      p += _size;\n        for (int i = _log; i >= 1; i--) push(p >> i);\n  \
+    \      _d[p] = x;\n        for (int i = 1; i <= _log; i++) update(p >> i);\n \
+    \   }\n\n    // Returns the value of the p-th element.\n    T get(int p) {\n \
+    \       assert(0 <= p && p < _n);\n        p += _size;\n        for (int i = _log;\
+    \ i >= 1; i--) push(p >> i);\n        return _d[p];\n    }\n\n    // Returns the\
+    \ value of the p-th element.\n    T operator[](int p) {\n        return get(p);\n\
+    \    }\n\n    // Returns the product (result of the monoid operation) in the range\
+    \ [l, r).\n    T prod(int l, int r) {\n        assert(0 <= l && l <= r && r <=\
+    \ _n);\n        if (l == r) return ActedMonoid::id();\n\n        l += _size;\n\
+    \        r += _size;\n\n        for (int i = _log; i >= 1; i--) {\n          \
+    \  if (((l >> i) << i) != l) push(l >> i);\n            if (((r >> i) << i) !=\
+    \ r) push((r - 1) >> i);\n        }\n\n        T sml = ActedMonoid::id(), smr\
+    \ = ActedMonoid::id();\n        while (l < r) {\n            if (l & 1) sml =\
+    \ ActedMonoid::op(sml, _d[l++]);\n            if (r & 1) smr = ActedMonoid::op(_d[--r],\
+    \ smr);\n            l >>= 1;\n            r >>= 1;\n        }\n\n        return\
+    \ ActedMonoid::op(sml, smr);\n    }\n\n    // Returns the product of the entire\
+    \ array.\n    T all_prod() const {\n        return _d[1];\n    }\n\n    // Returns\
+    \ all elements as a vector.\n    std::vector<T> to_vector() {\n        for (int\
+    \ k = 1; k < _size; k++) push(k);\n        std::vector<T> res;\n        res.reserve(_n);\n\
+    \        for (int i = 0; i < _n; i++) res.push_back(_d[_size + i]);\n        return\
+    \ res;\n    }\n\n    // Returns the elements in the range [l, r) as a vector.\n\
+    \    std::vector<T> to_vector(int l, int r) {\n        assert(0 <= l && l <= r\
+    \ && r <= _n);\n        std::vector<T> res;\n        res.reserve(r - l);\n   \
+    \     for (int i = l; i < r; i++) res.push_back(get(i));\n        return res;\n\
+    \    }\n\n    // Applies the operator f to the p-th element.\n    void apply(int\
+    \ p, F f) {\n        assert(0 <= p && p < _n);\n        p += _size;\n        for\
+    \ (int i = _log; i >= 1; i--) push(p >> i);\n        _d[p] = mapping_at(f, _d[p],\
+    \ 0);\n        for (int i = 1; i <= _log; i++) update(p >> i);\n    }\n\n    //\
+    \ Applies the operator f to all elements in the range [l, r).\n    void apply(int\
+    \ l, int r, F f) {\n        assert(0 <= l && l <= r && r <= _n);\n        if (l\
+    \ == r) return;\n\n        int base_l = l;\n        l += _size;\n        r +=\
+    \ _size;\n\n        for (int i = _log; i >= 1; i--) {\n            if (((l >>\
+    \ i) << i) != l) push(l >> i);\n            if (((r >> i) << i) != r) push((r\
+    \ - 1) >> i);\n        }\n\n        {\n            int l2 = l, r2 = r;\n     \
+    \       while (l < r) {\n                if (l & 1) {\n                    all_apply(l,\
+    \ shift_operator(f, node_left(l) - base_l));\n                    l++;\n     \
+    \           }\n                if (r & 1) {\n                    --r;\n      \
+    \              all_apply(r, shift_operator(f, node_left(r) - base_l));\n     \
+    \           }\n                l >>= 1;\n                r >>= 1;\n          \
+    \  }\n            l = l2;\n            r = r2;\n        }\n\n        for (int\
+    \ i = 1; i <= _log; i++) {\n            if (((l >> i) << i) != l) update(l >>\
+    \ i);\n            if (((r >> i) << i) != r) update((r - 1) >> i);\n        }\n\
+    \    }\n\n    // Finds the largest r such that g(prod(l, r)) is true.\n    template\
+    \ <class F_pred>\n    int max_right(int l, F_pred g) {\n        assert(0 <= l\
+    \ && l <= _n);\n        assert(g(ActedMonoid::id()));\n        if (l == _n) return\
+    \ _n;\n        l += _size;\n        for (int i = _log; i >= 1; i--) push(l >>\
+    \ i);\n        T sm = ActedMonoid::id();\n        do {\n            l >>= std::countr_zero(unsigned(l));\n\
+    \            if (!g(ActedMonoid::op(sm, _d[l]))) {\n                while (l <\
+    \ _size) {\n                    push(l);\n                    l = (2 * l);\n \
+    \                   if (g(ActedMonoid::op(sm, _d[l]))) {\n                   \
+    \     sm = ActedMonoid::op(sm, _d[l]);\n                        l++;\n       \
+    \             }\n                }\n                return l - _size;\n      \
+    \      }\n            sm = ActedMonoid::op(sm, _d[l]);\n            l++;\n   \
+    \     } while ((l & -l) != l);\n        return _n;\n    }\n\n    // Finds the\
+    \ smallest l such that g(prod(l, r)) is true.\n    template <class F_pred>\n \
+    \   int min_left(int r, F_pred g) {\n        assert(0 <= r && r <= _n);\n    \
+    \    assert(g(ActedMonoid::id()));\n        if (r == 0) return 0;\n        r +=\
+    \ _size;\n        for (int i = _log; i >= 1; i--) push((r - 1) >> i);\n      \
+    \  T sm = ActedMonoid::id();\n        do {\n            r--;\n            // An\
+    \ all-ones index climbs to the root, never past it.\n            r >>= std::countr_one(unsigned(r));\n\
+    \            if (r == 0) r = 1;\n            if (!g(ActedMonoid::op(_d[r], sm)))\
+    \ {\n                while (r < _size) {\n                    push(r);\n     \
+    \               r = (2 * r + 1);\n                    if (g(ActedMonoid::op(_d[r],\
+    \ sm))) {\n                        sm = ActedMonoid::op(_d[r], sm);\n        \
+    \                r--;\n                    }\n                }\n            \
+    \    return r + 1 - _size;\n            }\n            sm = ActedMonoid::op(_d[r],\
+    \ sm);\n        } while ((r & -r) != r);\n        return 0;\n    }\n};\n\n}  //\
+    \ namespace ds\n}  // namespace m1une\n\n\n#line 12 \"graph/tree/common_interval_decomposition_tree.hpp\"\
+    \n\nnamespace m1une::tree {\n\n// Strong intervals of a permutation, ordered by\
+    \ inclusion.\nstruct CommonIntervalDecompositionTree {\n    enum class Kind {\
+    \ Leaf, Increasing, Decreasing, Prime };\n\n    struct Node {\n        int l,\
+    \ r;    // Positions [l, r).\n        int lo, hi;  // Values [lo, hi).\n     \
+    \   Kind kind;\n        int parent = -1;\n        std::vector<int> children =\
+    \ {};\n\n        bool is_linear() const { return kind != Kind::Prime; }\n    };\n\
+    \n    int root = -1;\n    std::vector<Node> nodes;\n    std::vector<int> leaf;\n\
+    \n    CommonIntervalDecompositionTree() = default;\n    explicit CommonIntervalDecompositionTree(const\
+    \ std::vector<int>& p) {\n        build(p);\n    }\n\n    int size() const { return\
+    \ int(nodes.size()); }\n    bool empty() const { return nodes.empty(); }\n\n \
+    \   void build(const std::vector<int>& p) {\n        assert(p.size() <= (1u <<\
+    \ 29));\n        const int n = int(p.size());\n        root = -1;\n        nodes.clear();\n\
+    \        leaf.resize(n);\n        if (n == 0) return;\n        nodes.reserve(2\
+    \ * n - 1);\n        std::vector<int> starts(n);\n        for (int x : p) {\n\
+    \            assert(0 <= x && x < n && !starts[x]);\n            starts[x] = 1;\n\
+    \        }\n        std::iota(starts.begin(), starts.end(), 0);\n        using\
+    \ AddMin = m1une::acted_monoid::RangeAddRangeMin<int>;\n        m1une::ds::LazySegtree<AddMin>\
+    \ score(std::move(starts));\n        std::vector<int> maxima, minima, forest;\n\
+    \        for (int i = 0; i < n; ++i) {\n            // For l <= i, score[l] =\
+    \ l + max(p[l..i]) - min(p[l..i]).\n            // This is at least i, with equality\
+    \ exactly for common intervals.\n            auto update = [&](std::vector<int>&\
+    \ stack, bool maximum) {\n                while (!stack.empty() && (p[stack.back()]\
+    \ < p[i]) == maximum) {\n                    const int j = stack.back();\n   \
+    \                 stack.pop_back();\n                    const int l = stack.empty()\
+    \ ? 0 : stack.back() + 1;\n                    score.apply(l, j + 1, maximum ?\
+    \ p[i] - p[j] : p[j] - p[i]);\n                }\n                stack.push_back(i);\n\
+    \            };\n            update(maxima, true);\n            update(minima,\
+    \ false);\n            int cur = leaf[i] = size();\n            nodes.push_back({i,\
+    \ i + 1, p[i], p[i] + 1, Kind::Leaf});\n            while (!forest.empty()) {\n\
+    \                const int prev = forest.back();\n                Node& a = nodes[prev];\n\
+    \                const Node& b = nodes[cur];\n                if (a.hi == b.lo\
+    \ || b.hi == a.lo) {\n                    // Flatten consecutive joins of the\
+    \ same direction.\n                    const Kind kind = a.hi == b.lo ? Kind::Increasing\
+    \ : Kind::Decreasing;\n                    forest.pop_back();\n              \
+    \      const int lo = std::min(a.lo, b.lo), hi = std::max(a.hi, b.hi);\n     \
+    \               if (a.kind == kind) {\n                        a.r = b.r;\n  \
+    \                      a.lo = lo;\n                        a.hi = hi;\n      \
+    \                  a.children.push_back(cur);\n                        nodes[cur].parent\
+    \ = prev;\n                        cur = prev;\n                    } else {\n\
+    \                        const int id = size();\n                        nodes.push_back({a.l,\
+    \ b.r, lo, hi, kind, -1, {prev, cur}});\n                        nodes[prev].parent\
+    \ = nodes[cur].parent = id;\n                        cur = id;\n             \
+    \       }\n                    continue;\n                }\n\n              \
+    \  // The shortest longer common suffix must take whole blocks.\n            \
+    \    // A cut inside a block would give a shorter common suffix.\n           \
+    \     const int l = score.min_left(b.l, [i](int x) { return x > i; }) - 1;\n \
+    \               if (l < 0) break;\n                int first = int(forest.size());\n\
+    \                int lo = b.lo, hi = b.hi;\n                while (first > 0 &&\
+    \ nodes[forest[first - 1]].l >= l) {\n                    const auto& child =\
+    \ nodes[forest[--first]];\n                    lo = std::min(lo, child.lo);\n\
+    \                    hi = std::max(hi, child.hi);\n                }\n       \
+    \         assert(first < int(forest.size()) && nodes[forest[first]].l == l);\n\
+    \                const int id = size();\n                nodes.push_back({l, i\
+    \ + 1, lo, hi, Kind::Prime});\n                auto& children = nodes[id].children;\n\
+    \                children.reserve(forest.size() - first + 1);\n              \
+    \  children.insert(children.end(), forest.begin() + first, forest.end());\n  \
+    \              children.push_back(cur);\n                for (int x : children)\
+    \ nodes[x].parent = id;\n                forest.resize(first);\n             \
+    \   cur = id;\n            }\n            forest.push_back(cur);\n        }\n\
+    \        assert(forest.size() == 1);\n        root = forest.front();\n    }\n\
+    };\n\n}  // namespace m1une::tree\n\n\n#line 1 \"graph/tree/cumulative_sum.hpp\"\
+    \n\n\n\n#line 9 \"graph/tree/cumulative_sum.hpp\"\n\n#line 1 \"monoid/add.hpp\"\
+    \n\n\n\nnamespace m1une {\nnamespace monoid {\n\n// Monoid for addition (Range\
+    \ Sum).\ntemplate <typename T>\nstruct Add {\n    using value_type = T;\n    static\
+    \ constexpr bool commutative = true;\n\n    // Returns the identity element for\
+    \ addition, which is 0.\n    static constexpr T id() {\n        return T(0);\n\
+    \    }\n\n    // Returns the sum of a and b.\n    static constexpr T op(const\
+    \ T& a, const T& b) {\n        return a + b;\n    }\n\n    static constexpr T\
+    \ inv(const T& x) {\n        return -x;\n    }\n};\n\n}  // namespace monoid\n\
+    }  // namespace m1une\n\n\n#line 1 \"graph/tree/detail/path_sum.hpp\"\n\n\n\n\
+    #line 7 \"graph/tree/detail/path_sum.hpp\"\n\nnamespace m1une::tree::internal\
+    \ {\n\n// Cancel each branch's shared prefix before adding the two contributions.\n\
+    // With signed weights even a single branch may exceed T before cancellation.\n\
+    template <class T>\nT path_sum(const T& first, const T& second, const T& above_first,\
+    \ const T& above_second) {\n    if constexpr (std::numeric_limits<T>::is_integer\
+    \ && sizeof(T) <= 8) {\n        using Wide = std::conditional_t<(sizeof(T) <=\
+    \ 4), long long, __int128_t>;\n        const Wide sum = (Wide(first) - above_first)\
+    \ + (Wide(second) - above_second);\n        assert(std::numeric_limits<T>::lowest()\
+    \ <= sum && sum <= std::numeric_limits<T>::max());\n        return T(sum);\n \
+    \   } else {\n        return (first - above_first) + (second - above_second);\n\
+    \    }\n}\n\n}  // namespace m1une::tree::internal\n\n\n#line 14 \"graph/tree/cumulative_sum.hpp\"\
+    \n\nnamespace m1une {\nnamespace tree {\n\n// Static cumulative products on root\
+    \ paths. Values are attached to vertices by\n// default; set EdgeValues to true\
+    \ to index them by graph edge id instead.\ntemplate <m1une::monoid::IsCommutativeGroup\
+    \ Group, bool EdgeValues = false>\nclass TreeCumulativeProduct {\n   public:\n\
+    \    using value_type = typename Group::value_type;\n\n   private:\n    int _n\
+    \ = 0;\n    int _root = -1;\n    std::vector<int> _parent;\n    std::vector<int>\
+    \ _depth;\n    std::vector<int> _head;\n    std::vector<value_type> _prefix;\n\
+    \n    void check_vertex(int vertex) const {\n        assert(0 <= vertex && vertex\
+    \ < _n);\n    }\n\n   public:\n    TreeCumulativeProduct() = default;\n\n    template\
+    \ <class EdgeCost>\n    explicit TreeCumulativeProduct(\n        const m1une::graph::Graph<EdgeCost>&\
     \ graph,\n        const std::vector<value_type>& values,\n        int root = 0\n\
     \    ) {\n        build(graph, values, root);\n    }\n\n    template <class EdgeCost>\n\
     \    void build(\n        const m1une::graph::Graph<EdgeCost>& graph,\n      \
@@ -5466,12 +5708,20 @@ data:
     \ const {\n        check_vertex(u);\n        check_vertex(v);\n        while (head[u]\
     \ != head[v]) {\n            if (depth[head[u]] < depth[head[v]]) std::swap(u,\
     \ v);\n            u = parent[head[u]];\n        }\n        return depth[u] <\
-    \ depth[v] ? u : v;\n    }\n\n    int dist_edges(int u, int v) const {\n     \
-    \   int w = lca(u, v);\n        return depth[u] + depth[v] - 2 * depth[w];\n \
-    \   }\n\n    T dist_cost(int u, int v) const {\n        int w = lca(u, v);\n \
-    \       return internal::path_sum(dist[u], dist[v], dist[w], dist[w]);\n    }\n\
-    \n    int kth_ancestor(int v, int k) const {\n        check_vertex(v);\n     \
-    \   assert(0 <= k);\n        while (v != -1) {\n            int h = head[v];\n\
+    \ depth[v] ? u : v;\n    }\n\n    int lca(int u, int v, int r) const {\n     \
+    \   const int x = lca(u, v);\n        if (!is_ancestor(x, r)) return x;\n    \
+    \    const int y = lca(u, r);\n        return x == y ? lca(v, r) : y;\n    }\n\
+    \n    int parent_with_root(int v, int r) const {\n        if (!is_ancestor(v,\
+    \ r)) return parent[v];\n        if (v == r) return -1;\n        return kth_ancestor(r,\
+    \ depth[r] - depth[v] - 1);\n    }\n\n    int subtree_size_with_root(int v, int\
+    \ r) const {\n        const int p = parent_with_root(v, r);\n        if (p ==\
+    \ -1) return int(order.size());\n        if (p == parent[v]) return subtree_size[v];\n\
+    \        return int(order.size()) - subtree_size[p];\n    }\n\n    int dist_edges(int\
+    \ u, int v) const {\n        int w = lca(u, v);\n        return depth[u] + depth[v]\
+    \ - 2 * depth[w];\n    }\n\n    T dist_cost(int u, int v) const {\n        int\
+    \ w = lca(u, v);\n        return internal::path_sum(dist[u], dist[v], dist[w],\
+    \ dist[w]);\n    }\n\n    int kth_ancestor(int v, int k) const {\n        check_vertex(v);\n\
+    \        assert(0 <= k);\n        while (v != -1) {\n            int h = head[v];\n\
     \            int len = depth[v] - depth[h];\n            if (k <= len) return\
     \ order[tin[v] - k];\n            k -= len + 1;\n            v = parent[h];\n\
     \        }\n        return -1;\n    }\n\n    int jump(int from, int to, int k)\
@@ -5481,27 +5731,119 @@ data:
     \ k) return -1;\n        if (k <= up_len) return kth_ancestor(from, k);\n    \
     \    return kth_ancestor(to, down_len - (k - up_len));\n    }\n\n    std::pair<int,\
     \ int> subtree_range(int v, bool edge = false) const {\n        check_vertex(v);\n\
-    \        return {tin[v] + (edge ? 1 : 0), tout[v]};\n    }\n\n    template <class\
-    \ F>\n    void for_each_path(int u, int v, F f, bool edge = false) const {\n \
-    \       check_vertex(u);\n        check_vertex(v);\n        // Every light edge\
-    \ at least doubles the subtree size on the way up.\n        std::array<HldPathSegment,\
-    \ std::numeric_limits<unsigned>::digits> down;\n        int count = 0;\n     \
-    \   while (head[u] != head[v]) {\n            if (depth[head[u]] >= depth[head[v]])\
-    \ {\n                f(tin[head[u]], tin[u] + 1, true);\n                u = parent[head[u]];\n\
-    \            } else {\n                down[count++] = {tin[head[v]], tin[v] +\
-    \ 1, false};\n                v = parent[head[v]];\n            }\n        }\n\
-    \n        if (depth[u] >= depth[v]) {\n            if (!edge || u != v) f(tin[v]\
-    \ + int(edge), tin[u] + 1, true);\n        } else {\n            f(tin[u] + int(edge),\
-    \ tin[v] + 1, false);\n        }\n        while (count > 0) {\n            const\
-    \ auto& segment = down[--count];\n            f(segment.l, segment.r, segment.reversed);\n\
-    \        }\n    }\n\n    std::vector<HldPathSegment> path_segments(int u, int\
-    \ v, bool edge = false) const {\n        std::vector<HldPathSegment> result;\n\
-    \        for_each_path(u, v, [&](int l, int r, bool reversed) {\n            result.push_back({l,\
+    \        return {tin[v] + (edge ? 1 : 0), tout[v]};\n    }\n\n    std::array<std::pair<int,\
+    \ int>, 2> subtree_ranges(int v, int r, bool edge = false) const {\n        const\
+    \ int p = parent_with_root(v, r);\n        const int n = int(order.size());\n\
+    \        if (p == -1) return {std::pair{int(edge), n}, std::pair{n, n}};\n   \
+    \     if (p == parent[v]) return {subtree_range(v, edge), std::pair{n, n}};\n\
+    \        // In edge mode position 0 is unused and tin[p] is the boundary edge.\n\
+    \        return {std::pair{int(edge), tin[p]}, std::pair{tout[p], n}};\n    }\n\
+    \n    template <class F>\n    void for_each_path(int u, int v, F f, bool edge\
+    \ = false) const {\n        check_vertex(u);\n        check_vertex(v);\n     \
+    \   // Every light edge at least doubles the subtree size on the way up.\n   \
+    \     std::array<HldPathSegment, std::numeric_limits<unsigned>::digits> down;\n\
+    \        int count = 0;\n        while (head[u] != head[v]) {\n            if\
+    \ (depth[head[u]] >= depth[head[v]]) {\n                f(tin[head[u]], tin[u]\
+    \ + 1, true);\n                u = parent[head[u]];\n            } else {\n  \
+    \              down[count++] = {tin[head[v]], tin[v] + 1, false};\n          \
+    \      v = parent[head[v]];\n            }\n        }\n\n        if (depth[u]\
+    \ >= depth[v]) {\n            if (!edge || u != v) f(tin[v] + int(edge), tin[u]\
+    \ + 1, true);\n        } else {\n            f(tin[u] + int(edge), tin[v] + 1,\
+    \ false);\n        }\n        while (count > 0) {\n            const auto& segment\
+    \ = down[--count];\n            f(segment.l, segment.r, segment.reversed);\n \
+    \       }\n    }\n\n    std::vector<HldPathSegment> path_segments(int u, int v,\
+    \ bool edge = false) const {\n        std::vector<HldPathSegment> result;\n  \
+    \      for_each_path(u, v, [&](int l, int r, bool reversed) {\n            result.push_back({l,\
     \ r, reversed});\n        }, edge);\n        return result;\n    }\n};\n\n}  //\
-    \ namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/lca.hpp\"\n\n\
-    \n\n#line 10 \"graph/tree/lca.hpp\"\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\
-    \n\n\n\n#line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\n\
-    template <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned>\
+    \ namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/lazy_path_product.hpp\"\
+    \n\n\n\n#line 9 \"graph/tree/lazy_path_product.hpp\"\n\n#line 1 \"monoid/bidirectional.hpp\"\
+    \n\n\n\n#line 5 \"monoid/bidirectional.hpp\"\n\nnamespace m1une::monoid {\n\n\
+    template <IsMonoid Monoid>\nstruct Bidirectional {\n    using T = typename Monoid::value_type;\n\
+    \    struct value_type {\n        T forward, backward;\n    };\n\n    static constexpr\
+    \ bool commutative = [] {\n        if constexpr (requires { Monoid::commutative;\
+    \ }) return Monoid::commutative;\n        else return false;\n    }();\n\n   \
+    \ static constexpr value_type make(const T& x) { return {x, x}; }\n    static\
+    \ constexpr value_type id() { return make(Monoid::id()); }\n\n    static constexpr\
+    \ value_type op(const value_type& left, const value_type& right) {\n        return\
+    \ {Monoid::op(left.forward, right.forward),\n                Monoid::op(right.backward,\
+    \ left.backward)};\n    }\n};\n\n}  // namespace m1une::monoid\n\n\n#line 13 \"\
+    graph/tree/lazy_path_product.hpp\"\n\nnamespace m1une::tree {\n\ntemplate <m1une::acted_monoid::IsActedMonoid\
+    \ AM, class EdgeCost = int, bool EdgeValues = false>\nclass LazyTreePathProduct\
+    \ {\n   public:\n    using value_type = typename AM::value_type;\n    using operator_type\
+    \ = typename AM::operator_type;\n\n   private:\n    using F = operator_type;\n\
+    \    static constexpr bool shifted = requires(F f) { AM::op_shift(f, 0LL); };\n\
+    \    static_assert(!shifted || requires(F f) { AM::op_reverse(f, 1LL); },\n  \
+    \                \"position-dependent path actions require op_reverse\");\n\n\
+    \    struct Both : m1une::monoid::Bidirectional<AM> {\n        using value_type\
+    \ = typename m1une::monoid::Bidirectional<AM>::value_type;\n        using operator_type\
+    \ = F;\n        static F op_id() { return AM::op_id(); }\n        static F op_comp(const\
+    \ F& f, const F& g) { return AM::op_comp(f, g); }\n        static F op_shift(const\
+    \ F& f, long long i) requires shifted {\n            return AM::op_shift(f, i);\n\
+    \        }\n        static value_type mapping(const F& f, const value_type& x)\
+    \ {\n            if constexpr (shifted) {\n                const auto len = [&]\
+    \ {\n                    if constexpr (requires { AM::size(x.forward); }) return\
+    \ AM::size(x.forward);\n                    else return x.forward.size;\n    \
+    \            }();\n                return {AM::mapping(f, x.forward), AM::mapping(AM::op_reverse(f,\
+    \ len), x.backward)};\n            } else {\n                return {AM::mapping(f,\
+    \ x.forward), AM::mapping(f, x.backward)};\n            }\n        }\n    };\n\
+    \n    using Stored = std::conditional_t<Both::commutative, AM, Both>;\n    using\
+    \ Node = typename Stored::value_type;\n    HeavyLightDecomposition<EdgeCost> _hld;\n\
+    \    std::vector<int> _edge_pos;\n    m1une::ds::LazySegtree<Stored> _tree;\n\n\
+    \    int position(int i) const {\n        assert(0 <= i && i < size());\n    \
+    \    if constexpr (EdgeValues) return _edge_pos[i];\n        else return _hld.tin[i];\n\
+    \    }\n\n    template <class U>\n    static Node make(const U& x, int i) {\n\
+    \        value_type value = [&]() -> value_type {\n            if constexpr (std::same_as<U,\
+    \ value_type>) return x;\n            else if constexpr (requires { AM::make(x);\
+    \ }) return AM::make(x);\n            else if constexpr (requires { AM::make(x,\
+    \ i); }) return AM::make(x, i);\n            else return static_cast<value_type>(x);\n\
+    \        }();\n        if constexpr (Both::commutative) return value;\n      \
+    \  else return Both::make(value);\n    }\n\n    static value_type read(Node node,\
+    \ bool reversed = false) {\n        if constexpr (Both::commutative) return node;\n\
+    \        else return reversed ? std::move(node.backward) : std::move(node.forward);\n\
+    \    }\n\n    // Offsets follow the requested traversal, even across chain boundaries.\n\
+    \    void apply_segment(int l, int r, bool reversed, const F& f, int offset) {\n\
+    \        if (l == r) return;\n        if constexpr (shifted) {\n            F\
+    \ tag = AM::op_shift(f, offset);\n            if (reversed) tag = AM::op_reverse(tag,\
+    \ r - l);\n            _tree.apply(l, r, tag);\n        } else {\n           \
+    \ _tree.apply(l, r, f);\n        }\n    }\n\n   public:\n    template <class U\
+    \ = value_type>\n    explicit LazyTreePathProduct(const m1une::graph::Graph<EdgeCost>&\
+    \ graph,\n                                 const std::vector<U>& values, int root\
+    \ = 0)\n        : _hld(graph, root) {\n        const int n = graph.size();\n \
+    \       assert(graph.edge_count() == (n ? n - 1 : 0));\n        assert(int(_hld.order.size())\
+    \ == n);\n        if constexpr (EdgeValues) {\n            _edge_pos.resize(graph.edge_count());\n\
+    \            for (int v : _hld.order) {\n                if (v != root) _edge_pos[_hld.parent_edge[v]]\
+    \ = _hld.tin[v];\n            }\n        }\n        assert(int(values.size())\
+    \ == size());\n        std::vector<Node> base(n, Stored::id());\n        for (int\
+    \ i = 0; i < size(); ++i) base[position(i)] = make(values[i], i);\n        _tree\
+    \ = m1une::ds::LazySegtree<Stored>(std::move(base));\n    }\n\n    int size()\
+    \ const { return EdgeValues ? int(_edge_pos.size()) : _hld.size(); }\n    const\
+    \ HeavyLightDecomposition<EdgeCost>& hld() const { return _hld; }\n\n    template\
+    \ <class U = value_type>\n    void set(int i, const U& value) {\n        _tree.set(position(i),\
+    \ make(value, i));\n    }\n\n    value_type get(int i) { return read(_tree.get(position(i)));\
+    \ }\n    void apply(int i, const F& f) { _tree.apply(position(i), f); }\n\n  \
+    \  void apply(int u, int v, const F& f) {\n        int offset = 0;\n        _hld.for_each_path(u,\
+    \ v, [&](int l, int r, bool reversed) {\n            apply_segment(l, r, reversed,\
+    \ f, offset);\n            offset += r - l;\n        }, EdgeValues);\n    }\n\n\
+    \    value_type prod(int u, int v) {\n        value_type result = AM::id();\n\
+    \        _hld.for_each_path(u, v, [&](int l, int r, bool reversed) {\n       \
+    \     result = AM::op(result, read(_tree.prod(l, r), reversed));\n        }, EdgeValues);\n\
+    \        return result;\n    }\n\n    void subtree_apply(int v, const F& f) {\n\
+    \        auto [l, r] = _hld.subtree_range(v, EdgeValues);\n        apply_segment(l,\
+    \ r, false, f, 0);\n    }\n\n    void subtree_apply(int v, int root, const F&\
+    \ f) {\n        int offset = 0;\n        for (auto [l, r] : _hld.subtree_ranges(v,\
+    \ root, EdgeValues)) {\n            apply_segment(l, r, false, f, offset);\n \
+    \           offset += r - l;\n        }\n    }\n\n    value_type subtree_prod(int\
+    \ v) {\n        auto [l, r] = _hld.subtree_range(v, EdgeValues);\n        return\
+    \ read(_tree.prod(l, r));\n    }\n\n    value_type subtree_prod(int v, int root)\
+    \ {\n        auto [a, b] = _hld.subtree_ranges(v, root, EdgeValues);\n       \
+    \ auto result = read(_tree.prod(a.first, a.second));\n        if (b.first == b.second)\
+    \ return result;\n        return AM::op(result, read(_tree.prod(b.first, b.second)));\n\
+    \    }\n};\n\ntemplate <m1une::acted_monoid::IsActedMonoid AM, class EdgeCost\
+    \ = int>\nusing LazyTreeEdgePathProduct = LazyTreePathProduct<AM, EdgeCost, true>;\n\
+    \n}  // namespace m1une::tree\n\n\n#line 1 \"graph/tree/lca.hpp\"\n\n\n\n#line\
+    \ 11 \"graph/tree/lca.hpp\"\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\n\n\n\
+    \n#line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\ntemplate\
+    \ <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned>\
     \ _mask;\n    std::vector<std::vector<int>> _table;\n    int _width = 1;\n\n \
     \   // Candidates are passed in interval order. Keep the first on ties.\n    int\
     \ better(int a, int b) const {\n        return _values[b] < _values[a] ? b : a;\n\
@@ -5539,7 +5881,7 @@ data:
     \ = better(best, better(row[a + 1], row[b - (1 << k)]));\n        }\n        return\
     \ better(best, within(b * _width, b * _width, r - 1));\n    }\n\n    T prod(int\
     \ l, int r) const { return _values[argmin(l, r)]; }\n};\n\n}  // namespace m1une::ds\n\
-    \n\n#line 14 \"graph/tree/lca.hpp\"\n\nnamespace m1une {\nnamespace tree {\n\n\
+    \n\n#line 15 \"graph/tree/lca.hpp\"\n\nnamespace m1une {\nnamespace tree {\n\n\
     template <class T = int>\nstruct Lca {\n    using cost_type = T;\n    using edge_type\
     \ = m1une::graph::Edge<T>;\n\n    int root;\n    std::vector<int> parent;\n  \
     \  std::vector<int> parent_edge;\n    std::vector<int> depth;\n    std::vector<T>\
@@ -5586,17 +5928,27 @@ data:
     \ int r) const {\n        const int x = lca(u, v);\n        if (!is_ancestor(x,\
     \ r)) return x;\n        // Two pairwise LCAs coincide. The third is the median\
     \ of u, v, r.\n        const int y = lca(u, r);\n        return x == y ? lca(v,\
-    \ r) : y;\n    }\n\n    bool is_ancestor(int u, int v, int r) const {\n      \
-    \  return lca(u, v, r) == u;\n    }\n\n    bool in_subtree(int v, int u, int r)\
-    \ const {\n        return is_ancestor(u, v, r);\n    }\n\n    int parent_with_root(int\
-    \ v, int r) const {\n        if (!is_ancestor(v, r)) return parent[v];\n     \
-    \   if (v == r) return -1;\n        // The first minimum is the first return to\
-    \ v after entering r.\n        // Its predecessor is the child of v on the path\
-    \ to r.\n        const int last = first[v] + 2 * (subtree_size[v] - 1);\n    \
-    \    return euler[_rmq.argmin(first[r], last + 1) - 1];\n    }\n\n    int subtree_size_with_root(int\
-    \ v, int r) const {\n        const int p = parent_with_root(v, r);\n        if\
-    \ (p == -1) return int(order.size());\n        if (p == parent[v]) return subtree_size[v];\n\
-    \        return int(order.size()) - subtree_size[p];\n    }\n\n    std::array<std::pair<int,\
+    \ r) : y;\n    }\n\n    // Unique vertex common to the three pairwise paths.\n\
+    \    int median(int u, int v, int w) const {\n        return lca(u, v, w);\n \
+    \   }\n\n    int project(int u, int v, int x) const {\n        return median(u,\
+    \ v, x);\n    }\n\n    bool on_path(int u, int v, int x) const {\n        return\
+    \ project(u, v, x) == x;\n    }\n\n    int dist_to_path(int u, int v, int x) const\
+    \ {\n        return dist_edges(x, project(u, v, x));\n    }\n\n    // Project\
+    \ the first path onto the second, in traversal order from a.\n    std::optional<std::pair<int,\
+    \ int>> path_intersection(int a, int b, int c, int d) const {\n        const int\
+    \ u = project(c, d, a), v = project(c, d, b);\n        if (u == v && !on_path(a,\
+    \ b, u)) return std::nullopt;\n        return std::pair{u, v};\n    }\n\n    bool\
+    \ is_ancestor(int u, int v, int r) const {\n        return lca(u, v, r) == u;\n\
+    \    }\n\n    bool in_subtree(int v, int u, int r) const {\n        return is_ancestor(u,\
+    \ v, r);\n    }\n\n    int parent_with_root(int v, int r) const {\n        if\
+    \ (!is_ancestor(v, r)) return parent[v];\n        if (v == r) return -1;\n   \
+    \     // The first minimum is the first return to v after entering r.\n      \
+    \  // Its predecessor is the child of v on the path to r.\n        const int last\
+    \ = first[v] + 2 * (subtree_size[v] - 1);\n        return euler[_rmq.argmin(first[r],\
+    \ last + 1) - 1];\n    }\n\n    int subtree_size_with_root(int v, int r) const\
+    \ {\n        const int p = parent_with_root(v, r);\n        if (p == -1) return\
+    \ int(order.size());\n        if (p == parent[v]) return subtree_size[v];\n  \
+    \      return int(order.size()) - subtree_size[p];\n    }\n\n    std::array<std::pair<int,\
     \ int>, 2> subtree_ranges(int v, int r) const {\n        const int p = parent_with_root(v,\
     \ r);\n        const int n = int(order.size());\n        if (p == -1) return {std::pair{0,\
     \ n}, std::pair{n, n}};\n        if (p == parent[v]) return {subtree_range(v),\
@@ -5607,15 +5959,15 @@ data:
     \ dist[v], dist[w], dist[w]);\n    }\n\n    std::pair<int, int> subtree_range(int\
     \ v) const {\n        check_vertex(v);\n        return {tin[v], tout[v]};\n  \
     \  }\n};\n\n}  // namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/minimum_inversion_order.hpp\"\
-    \n\n\n\n#line 7 \"graph/tree/minimum_inversion_order.hpp\"\n#include <numeric>\n\
-    #include <set>\n#line 11 \"graph/tree/minimum_inversion_order.hpp\"\n\n#line 13\
-    \ \"graph/tree/minimum_inversion_order.hpp\"\n\nnamespace m1une::tree {\n\nstruct\
-    \ MinimumInversionOrder {\n    __int128_t cost = 0;\n    std::vector<int> order;\n\
-    };\n\nnamespace internal {\n\n// Only the parent relation matters here. Do not\
-    \ accumulate edge costs.\ntemplate <class T>\nstd::vector<int> inversion_parents(const\
-    \ m1une::graph::Graph<T>& graph, int root) {\n    const int n = graph.size();\n\
-    \    if (n == 0) return {};\n    assert(0 <= root && root < n);\n    assert(int(graph.edges().size())\
-    \ == n - 1);\n    std::vector<int> parent(n, -2), stack = {root};\n    parent[root]\
+    \n\n\n\n#line 8 \"graph/tree/minimum_inversion_order.hpp\"\n#include <set>\n#line\
+    \ 11 \"graph/tree/minimum_inversion_order.hpp\"\n\n#line 13 \"graph/tree/minimum_inversion_order.hpp\"\
+    \n\nnamespace m1une::tree {\n\nstruct MinimumInversionOrder {\n    __int128_t\
+    \ cost = 0;\n    std::vector<int> order;\n};\n\nnamespace internal {\n\n// Only\
+    \ the parent relation matters here. Do not accumulate edge costs.\ntemplate <class\
+    \ T>\nstd::vector<int> inversion_parents(const m1une::graph::Graph<T>& graph,\
+    \ int root) {\n    const int n = graph.size();\n    if (n == 0) return {};\n \
+    \   assert(0 <= root && root < n);\n    assert(int(graph.edges().size()) == n\
+    \ - 1);\n    std::vector<int> parent(n, -2), stack = {root};\n    parent[root]\
     \ = -1;\n    while (!stack.empty()) {\n        const int v = stack.back();\n \
     \       stack.pop_back();\n        for (const auto& e : graph[v]) {\n        \
     \    if (!e.alive || parent[e.to] != -2) continue;\n            parent[e.to] =\
@@ -5787,91 +6139,84 @@ data:
     \ block_size\n        );\n    }\n};\n\n}  // namespace tree\n}  // namespace m1une\n\
     \n\n#line 1 \"graph/tree/path_product.hpp\"\n\n\n\n#line 8 \"graph/tree/path_product.hpp\"\
     \n\n#line 1 \"ds/segtree/segtree.hpp\"\n\n\n\n#line 10 \"ds/segtree/segtree.hpp\"\
-    \n\n#line 1 \"math/bit_ceil.hpp\"\n\n\n\n#line 6 \"math/bit_ceil.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T n)\
-    \ {\n    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T> && !std::is_same_v<T,\
-    \ bool>) {\n        using U = std::make_unsigned_t<T>;\n        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n\
-    \    }\n    // Preserve support for integer-like types with custom shift operators.\n\
-    \    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace\
-    \ math\n}  // namespace m1une\n\n\n#line 13 \"ds/segtree/segtree.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace ds {\n\n// A generic Segment Tree utilizing C++20 Concepts\
-    \ for type safety.\n// It requires a Monoid struct that satisfies `m1une::monoid::IsMonoid`.\n\
-    template <m1une::monoid::IsMonoid Monoid>\nstruct Segtree {\n    using T = typename\
-    \ Monoid::value_type;\n\n   private:\n    int _n, _size, _log;\n    std::vector<T>\
-    \ _d;\n\n    void update(int k) {\n        _d[k] = Monoid::op(_d[2 * k], _d[2\
-    \ * k + 1]);\n    }\n\n    // Visit the maximal aligned blocks inside [l, r) from\
-    \ the chosen end.\n    // Only the first failing block needs a descent.\n    template\
-    \ <bool Reverse, class F>\n    int bounded_search(int l, int r, F f) const {\n\
-    \        assert(0 <= l && l <= r && r <= _n);\n        T product = Monoid::id();\n\
-    \        assert(f(product));\n        auto accept = [&](int node) {\n        \
-    \    T next = Reverse ? Monoid::op(_d[node], product) : Monoid::op(product, _d[node]);\n\
-    \            if (!f(next)) return false;\n            product = std::move(next);\n\
-    \            return true;\n        };\n        l += _size;\n        r += _size;\n\
-    \        while (l < r) {\n            const unsigned end = Reverse ? r : l;\n\
-    \            const int height = std::min(std::countr_zero(end), int(std::bit_width(unsigned(r\
-    \ - l))) - 1);\n            int node = int(end >> height) - int(Reverse);\n  \
-    \          if (!accept(node)) {\n                while (node < _size) {\n    \
-    \                node = node * 2 + int(Reverse);\n                    if (accept(node))\
-    \ node += Reverse ? -1 : 1;\n                }\n                return node -\
-    \ _size + int(Reverse);\n            }\n            if constexpr (Reverse) r -=\
-    \ 1 << height;\n            else l += 1 << height;\n        }\n        return\
-    \ l - _size;\n    }\n\n   public:\n    // Constructs an empty segment tree.\n\
-    \    Segtree() : Segtree(0) {}\n\n    // Constructs a segment tree of size `n`,\
-    \ initialized with the identity element.\n    explicit Segtree(int n) : _n(n)\
-    \ {\n        assert(0 <= n);\n        _size = m1une::math::bit_ceil(unsigned(n));\n\
+    \n\n#line 13 \"ds/segtree/segtree.hpp\"\n\nnamespace m1une {\nnamespace ds {\n\
+    \n// A generic Segment Tree utilizing C++20 Concepts for type safety.\n// It requires\
+    \ a Monoid struct that satisfies `m1une::monoid::IsMonoid`.\ntemplate <m1une::monoid::IsMonoid\
+    \ Monoid>\nstruct Segtree {\n    using T = typename Monoid::value_type;\n\n  \
+    \ private:\n    int _n, _size, _log;\n    std::vector<T> _d;\n\n    void update(int\
+    \ k) {\n        _d[k] = Monoid::op(_d[2 * k], _d[2 * k + 1]);\n    }\n\n    //\
+    \ Visit the maximal aligned blocks inside [l, r) from the chosen end.\n    //\
+    \ Only the first failing block needs a descent.\n    template <bool Reverse, class\
+    \ F>\n    int bounded_search(int l, int r, F f) const {\n        assert(0 <= l\
+    \ && l <= r && r <= _n);\n        T product = Monoid::id();\n        assert(f(product));\n\
+    \        auto accept = [&](int node) {\n            T next = Reverse ? Monoid::op(_d[node],\
+    \ product) : Monoid::op(product, _d[node]);\n            if (!f(next)) return\
+    \ false;\n            product = std::move(next);\n            return true;\n \
+    \       };\n        l += _size;\n        r += _size;\n        while (l < r) {\n\
+    \            const unsigned end = Reverse ? r : l;\n            const int height\
+    \ = std::min(std::countr_zero(end), int(std::bit_width(unsigned(r - l))) - 1);\n\
+    \            int node = int(end >> height) - int(Reverse);\n            if (!accept(node))\
+    \ {\n                while (node < _size) {\n                    node = node *\
+    \ 2 + int(Reverse);\n                    if (accept(node)) node += Reverse ? -1\
+    \ : 1;\n                }\n                return node - _size + int(Reverse);\n\
+    \            }\n            if constexpr (Reverse) r -= 1 << height;\n       \
+    \     else l += 1 << height;\n        }\n        return l - _size;\n    }\n\n\
+    \   public:\n    // Constructs an empty segment tree.\n    Segtree() : Segtree(0)\
+    \ {}\n\n    // Constructs a segment tree of size `n`, initialized with the identity\
+    \ element.\n    explicit Segtree(int n) : _n(n) {\n        assert(0 <= n);\n \
+    \       _size = m1une::math::bit_ceil(unsigned(n));\n        _log = std::countr_zero(unsigned(_size));\n\
+    \        _d.assign(2 * _size, Monoid::id());\n    }\n\n    // Constructs a segment\
+    \ tree from an existing vector.\n    explicit Segtree(const std::vector<T>& v)\
+    \ : Segtree(int(v.size())) {\n        for (int i = 0; i < _n; i++) _d[_size +\
+    \ i] = v[i];\n        for (int i = _size - 1; i >= 1; i--) update(i);\n    }\n\
+    \    explicit Segtree(std::vector<T>&& v) : Segtree(int(v.size())) {\n       \
+    \ for (int i = 0; i < _n; i++) _d[_size + i] = std::move(v[i]);\n        for (int\
+    \ i = _size - 1; i >= 1; i--) update(i);\n    }\n\n    // Constructs a segment\
+    \ tree from a vector of a different type U.\n    // It automatically adapts to\
+    \ the Monoid's initialization requirements:\n    // 1. Monoid::make(val) if it\
+    \ exists.\n    // 2. Monoid::make(val, index) if the monoid requires global indices.\n\
+    \    // 3. static_cast<T>(val) as a fallback for simple monoids.\n    template\
+    \ <typename U>\n    requires (!std::same_as<U, T>) && (\n        requires(U x)\
+    \ { Monoid::make(x); } ||\n        requires(U x, int i) { Monoid::make(x, i);\
+    \ } ||\n        std::convertible_to<U, T>\n    )\n    explicit Segtree(const std::vector<U>&\
+    \ v) : _n(int(v.size())) {\n        _size = m1une::math::bit_ceil((unsigned int)(_n));\n\
     \        _log = std::countr_zero(unsigned(_size));\n        _d.assign(2 * _size,\
-    \ Monoid::id());\n    }\n\n    // Constructs a segment tree from an existing vector.\n\
-    \    explicit Segtree(const std::vector<T>& v) : Segtree(int(v.size())) {\n  \
-    \      for (int i = 0; i < _n; i++) _d[_size + i] = v[i];\n        for (int i\
-    \ = _size - 1; i >= 1; i--) update(i);\n    }\n    explicit Segtree(std::vector<T>&&\
-    \ v) : Segtree(int(v.size())) {\n        for (int i = 0; i < _n; i++) _d[_size\
-    \ + i] = std::move(v[i]);\n        for (int i = _size - 1; i >= 1; i--) update(i);\n\
-    \    }\n\n    // Constructs a segment tree from a vector of a different type U.\n\
-    \    // It automatically adapts to the Monoid's initialization requirements:\n\
-    \    // 1. Monoid::make(val) if it exists.\n    // 2. Monoid::make(val, index)\
-    \ if the monoid requires global indices.\n    // 3. static_cast<T>(val) as a fallback\
-    \ for simple monoids.\n    template <typename U>\n    requires (!std::same_as<U,\
-    \ T>) && (\n        requires(U x) { Monoid::make(x); } ||\n        requires(U\
-    \ x, int i) { Monoid::make(x, i); } ||\n        std::convertible_to<U, T>\n  \
-    \  )\n    explicit Segtree(const std::vector<U>& v) : _n(int(v.size())) {\n  \
-    \      _size = m1une::math::bit_ceil((unsigned int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n\
-    \        _d.assign(2 * _size, Monoid::id());\n        for (int i = 0; i < _n;\
-    \ i++) {\n            if constexpr (requires(U x) { Monoid::make(x); }) {\n  \
-    \              _d[_size + i] = Monoid::make(v[i]);\n            } else if constexpr\
-    \ (requires(U x, int idx) { Monoid::make(x, idx); }) {\n                _d[_size\
-    \ + i] = Monoid::make(v[i], i);\n            } else {\n                _d[_size\
-    \ + i] = static_cast<T>(v[i]);\n            }\n        }\n        for (int i =\
-    \ _size - 1; i >= 1; i--) update(i);\n    }\n\n    // Returns the number of elements.\n\
-    \    int size() const {\n        return _n;\n    }\n\n    // Returns whether the\
-    \ tree is empty.\n    bool empty() const {\n        return _n == 0;\n    }\n\n\
-    \    // Sets the value of the element at index `p` to `x`.\n    void set(int p,\
-    \ T x) {\n        assert(0 <= p && p < _n);\n        p += _size;\n        _d[p]\
-    \ = x;\n        for (int i = 1; i <= _log; i++) update(p >> i);\n    }\n\n   \
-    \ // Returns the value of the element at index `p`.\n    T get(int p) const {\n\
-    \        assert(0 <= p && p < _n);\n        return _d[p + _size];\n    }\n\n \
-    \   // Returns the value of the element at index `p`.\n    T operator[](int p)\
-    \ const {\n        return get(p);\n    }\n\n    // Returns the product (result\
-    \ of the monoid operation) in the range [l, r).\n    T prod(int l, int r) const\
-    \ {\n        assert(0 <= l && l <= r && r <= _n);\n        T sml = Monoid::id(),\
-    \ smr = Monoid::id();\n        l += _size;\n        r += _size;\n        while\
-    \ (l < r) {\n            if (l & 1) sml = Monoid::op(sml, _d[l++]);\n        \
-    \    if (r & 1) smr = Monoid::op(_d[--r], smr);\n            l >>= 1;\n      \
-    \      r >>= 1;\n        }\n        return Monoid::op(sml, smr);\n    }\n\n  \
-    \  // Returns the product of the entire array.\n    T all_prod() const {\n   \
-    \     return _d[1];\n    }\n\n    // Returns all elements as a vector.\n    std::vector<T>\
-    \ to_vector() const {\n        return to_vector(0, _n);\n    }\n\n    // Returns\
-    \ the elements in the range [l, r) as a vector.\n    std::vector<T> to_vector(int\
-    \ l, int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        std::vector<T>\
-    \ res;\n        res.reserve(r - l);\n        for (int i = l; i < r; i++) res.push_back(_d[_size\
-    \ + i]);\n        return res;\n    }\n\n    // These overloads never call f on\
-    \ a product outside [l, r).\n    template <class F>\n    int max_right(int l,\
-    \ int r, F f) const {\n        return bounded_search<false>(l, r, std::move(f));\n\
-    \    }\n\n    template <class F>\n    int min_left(int l, int r, F f) const {\n\
-    \        return bounded_search<true>(l, r, std::move(f));\n    }\n\n    // Finds\
-    \ the largest `r` such that `f(prod(l, r))` is true.\n    // Uses a custom functor\
-    \ or lambda `f`.\n    template <class F>\n    int max_right(int l, F f) const\
-    \ {\n        assert(0 <= l && l <= _n);\n        assert(f(Monoid::id()));\n  \
-    \      if (l == _n) return _n;\n        l += _size;\n        T sm = Monoid::id();\n\
+    \ Monoid::id());\n        for (int i = 0; i < _n; i++) {\n            if constexpr\
+    \ (requires(U x) { Monoid::make(x); }) {\n                _d[_size + i] = Monoid::make(v[i]);\n\
+    \            } else if constexpr (requires(U x, int idx) { Monoid::make(x, idx);\
+    \ }) {\n                _d[_size + i] = Monoid::make(v[i], i);\n            }\
+    \ else {\n                _d[_size + i] = static_cast<T>(v[i]);\n            }\n\
+    \        }\n        for (int i = _size - 1; i >= 1; i--) update(i);\n    }\n\n\
+    \    // Returns the number of elements.\n    int size() const {\n        return\
+    \ _n;\n    }\n\n    // Returns whether the tree is empty.\n    bool empty() const\
+    \ {\n        return _n == 0;\n    }\n\n    // Sets the value of the element at\
+    \ index `p` to `x`.\n    void set(int p, T x) {\n        assert(0 <= p && p <\
+    \ _n);\n        p += _size;\n        _d[p] = x;\n        for (int i = 1; i <=\
+    \ _log; i++) update(p >> i);\n    }\n\n    // Returns the value of the element\
+    \ at index `p`.\n    T get(int p) const {\n        assert(0 <= p && p < _n);\n\
+    \        return _d[p + _size];\n    }\n\n    // Returns the value of the element\
+    \ at index `p`.\n    T operator[](int p) const {\n        return get(p);\n   \
+    \ }\n\n    // Returns the product (result of the monoid operation) in the range\
+    \ [l, r).\n    T prod(int l, int r) const {\n        assert(0 <= l && l <= r &&\
+    \ r <= _n);\n        T sml = Monoid::id(), smr = Monoid::id();\n        l += _size;\n\
+    \        r += _size;\n        while (l < r) {\n            if (l & 1) sml = Monoid::op(sml,\
+    \ _d[l++]);\n            if (r & 1) smr = Monoid::op(_d[--r], smr);\n        \
+    \    l >>= 1;\n            r >>= 1;\n        }\n        return Monoid::op(sml,\
+    \ smr);\n    }\n\n    // Returns the product of the entire array.\n    T all_prod()\
+    \ const {\n        return _d[1];\n    }\n\n    // Returns all elements as a vector.\n\
+    \    std::vector<T> to_vector() const {\n        return to_vector(0, _n);\n  \
+    \  }\n\n    // Returns the elements in the range [l, r) as a vector.\n    std::vector<T>\
+    \ to_vector(int l, int r) const {\n        assert(0 <= l && l <= r && r <= _n);\n\
+    \        std::vector<T> res;\n        res.reserve(r - l);\n        for (int i\
+    \ = l; i < r; i++) res.push_back(_d[_size + i]);\n        return res;\n    }\n\
+    \n    // These overloads never call f on a product outside [l, r).\n    template\
+    \ <class F>\n    int max_right(int l, int r, F f) const {\n        return bounded_search<false>(l,\
+    \ r, std::move(f));\n    }\n\n    template <class F>\n    int min_left(int l,\
+    \ int r, F f) const {\n        return bounded_search<true>(l, r, std::move(f));\n\
+    \    }\n\n    // Finds the largest `r` such that `f(prod(l, r))` is true.\n  \
+    \  // Uses a custom functor or lambda `f`.\n    template <class F>\n    int max_right(int\
+    \ l, F f) const {\n        assert(0 <= l && l <= _n);\n        assert(f(Monoid::id()));\n\
+    \        if (l == _n) return _n;\n        l += _size;\n        T sm = Monoid::id();\n\
     \        do {\n            l >>= std::countr_zero(unsigned(l));\n            if\
     \ (!f(Monoid::op(sm, _d[l]))) {\n                while (l < _size) {\n       \
     \             l = (2 * l);\n                    if (f(Monoid::op(sm, _d[l])))\
@@ -5891,27 +6236,17 @@ data:
     \           r--;\n                    }\n                }\n                return\
     \ r + 1 - _size;\n            }\n            sm = Monoid::op(_d[r], sm);\n   \
     \     } while ((r & -r) != r);\n        return 0;\n    }\n};\n\n}  // namespace\
-    \ ds\n}  // namespace m1une\n\n\n#line 1 \"monoid/bidirectional.hpp\"\n\n\n\n\
-    #line 5 \"monoid/bidirectional.hpp\"\n\nnamespace m1une::monoid {\n\ntemplate\
-    \ <IsMonoid Monoid>\nstruct Bidirectional {\n    using T = typename Monoid::value_type;\n\
-    \    struct value_type {\n        T forward, backward;\n    };\n\n    static constexpr\
-    \ bool commutative = [] {\n        if constexpr (requires { Monoid::commutative;\
-    \ }) return Monoid::commutative;\n        else return false;\n    }();\n\n   \
-    \ static constexpr value_type make(const T& x) { return {x, x}; }\n    static\
-    \ constexpr value_type id() { return make(Monoid::id()); }\n\n    static constexpr\
-    \ value_type op(const value_type& left, const value_type& right) {\n        return\
-    \ {Monoid::op(left.forward, right.forward),\n                Monoid::op(right.backward,\
-    \ left.backward)};\n    }\n};\n\n}  // namespace m1une::monoid\n\n\n#line 12 \"\
-    graph/tree/path_product.hpp\"\n\nnamespace m1une::tree {\n\ntemplate <m1une::monoid::IsMonoid\
-    \ Monoid, class EdgeCost = int, bool EdgeValues = false>\nclass TreePathProduct\
-    \ {\n   public:\n    using value_type = typename Monoid::value_type;\n\n   private:\n\
-    \    using Both = m1une::monoid::Bidirectional<Monoid>;\n    // No reverse aggregate\
-    \ is needed for a commutative monoid.\n    using Stored = std::conditional_t<Both::commutative,\
-    \ Monoid, Both>;\n    using Node = typename Stored::value_type;\n    HeavyLightDecomposition<EdgeCost>\
-    \ _hld;\n    std::vector<int> _edge_pos;\n    m1une::ds::Segtree<Stored> _tree;\n\
-    \n    static Node make(const value_type& value) {\n        if constexpr (Both::commutative)\
-    \ return value;\n        else return Both::make(value);\n    }\n\n    int position(int\
-    \ i) const {\n        assert(0 <= i && i < size());\n        if constexpr (EdgeValues)\
+    \ ds\n}  // namespace m1une\n\n\n#line 12 \"graph/tree/path_product.hpp\"\n\n\
+    namespace m1une::tree {\n\ntemplate <m1une::monoid::IsMonoid Monoid, class EdgeCost\
+    \ = int, bool EdgeValues = false>\nclass TreePathProduct {\n   public:\n    using\
+    \ value_type = typename Monoid::value_type;\n\n   private:\n    using Both = m1une::monoid::Bidirectional<Monoid>;\n\
+    \    // No reverse aggregate is needed for a commutative monoid.\n    using Stored\
+    \ = std::conditional_t<Both::commutative, Monoid, Both>;\n    using Node = typename\
+    \ Stored::value_type;\n    HeavyLightDecomposition<EdgeCost> _hld;\n    std::vector<int>\
+    \ _edge_pos;\n    m1une::ds::Segtree<Stored> _tree;\n\n    static Node make(const\
+    \ value_type& value) {\n        if constexpr (Both::commutative) return value;\n\
+    \        else return Both::make(value);\n    }\n\n    int position(int i) const\
+    \ {\n        assert(0 <= i && i < size());\n        if constexpr (EdgeValues)\
     \ return _edge_pos[i];\n        else return _hld.tin[i];\n    }\n\n    static\
     \ value_type read(Node node, bool reversed) {\n        if constexpr (Both::commutative)\
     \ return node;\n        else return reversed ? std::move(node.backward) : std::move(node.forward);\n\
@@ -5955,10 +6290,14 @@ data:
     \ F>\n    int first_false(int u, int v, F f) const {\n        return search_path(u,\
     \ v, f).second;\n    }\n\n    value_type subtree_prod(int v) const {\n       \
     \ const auto [l, r] = _hld.subtree_range(v, EdgeValues);\n        return read(_tree.prod(l,\
-    \ r), false);\n    }\n};\n\ntemplate <m1une::monoid::IsMonoid Monoid, class EdgeCost\
-    \ = int>\nusing TreeEdgePathProduct = TreePathProduct<Monoid, EdgeCost, true>;\n\
-    \n}  // namespace m1une::tree\n\n\n#line 1 \"graph/tree/path_sum.hpp\"\n\n\n\n\
-    #line 6 \"graph/tree/path_sum.hpp\"\n\n#line 1 \"ds/range_query/fenwick_tree.hpp\"\
+    \ r), false);\n    }\n\n    value_type subtree_prod(int v, int root) const {\n\
+    \        auto [a, b] = _hld.subtree_ranges(v, root, EdgeValues);\n        auto\
+    \ result = read(_tree.prod(a.first, a.second), false);\n        if (b.first ==\
+    \ b.second) return result;\n        return Monoid::op(result, read(_tree.prod(b.first,\
+    \ b.second), false));\n    }\n};\n\ntemplate <m1une::monoid::IsMonoid Monoid,\
+    \ class EdgeCost = int>\nusing TreeEdgePathProduct = TreePathProduct<Monoid, EdgeCost,\
+    \ true>;\n\n}  // namespace m1une::tree\n\n\n#line 1 \"graph/tree/path_sum.hpp\"\
+    \n\n\n\n#line 6 \"graph/tree/path_sum.hpp\"\n\n#line 1 \"ds/range_query/fenwick_tree.hpp\"\
     \n\n\n\n#line 9 \"ds/range_query/fenwick_tree.hpp\"\n\n#line 1 \"ds/detail/fenwick_value.hpp\"\
     \n\n\n\n#line 5 \"ds/detail/fenwick_value.hpp\"\n\nnamespace m1une::ds::detail\
     \ {\n\n// Signed Fenwick cells and partial sums can exceed T before cancellation.\n\
@@ -6756,7 +7095,7 @@ data:
     \ long>(result.cost);\n}\n\ntemplate <class T>\nlong long zero_one_on_tree(const\
     \ m1une::graph::Graph<T>& graph,\n                           const std::vector<int>&\
     \ value, int root = 0) {\n    return zero_one_on_tree(internal::inversion_parents(graph,\
-    \ root), value);\n}\n\n}  // namespace m1une::tree\n\n\n#line 26 \"graph/tree/all.hpp\"\
+    \ root), value);\n}\n\n}  // namespace m1une::tree\n\n\n#line 28 \"graph/tree/all.hpp\"\
     \n\n\n#line 1 \"graph/undirected.hpp\"\n\n\n\n#line 1 \"graph/biconnected_components.hpp\"\
     \n\n\n\n#line 6 \"graph/biconnected_components.hpp\"\n\n#line 8 \"graph/biconnected_components.hpp\"\
     \n\nnamespace m1une {\nnamespace graph {\n\nstruct BiconnectedComponentsResult\
@@ -9201,6 +9540,11 @@ data:
   - graph/tree/cartesian_tree.hpp
   - graph/graph.hpp
   - graph/tree/centroid_decomposition.hpp
+  - graph/tree/common_interval_decomposition_tree.hpp
+  - acted_monoid/range_add_range_min.hpp
+  - ds/segtree/lazy_segtree.hpp
+  - acted_monoid/concept.hpp
+  - math/bit_ceil.hpp
   - graph/tree/cumulative_sum.hpp
   - monoid/add.hpp
   - monoid/concept.hpp
@@ -9212,6 +9556,9 @@ data:
   - graph/tree/dsu_on_tree.hpp
   - graph/tree/euler_tour.hpp
   - graph/tree/heavy_light_decomposition.hpp
+  - graph/tree/lazy_path_product.hpp
+  - monoid/bidirectional.hpp
+  - monoid/concept.hpp
   - graph/tree/lca.hpp
   - ds/range_query/linear_rmq.hpp
   - graph/tree/minimum_inversion_order.hpp
@@ -9219,9 +9566,6 @@ data:
   - algo/offline/mo.hpp
   - graph/tree/path_product.hpp
   - ds/segtree/segtree.hpp
-  - math/bit_ceil.hpp
-  - monoid/concept.hpp
-  - monoid/bidirectional.hpp
   - monoid/concept.hpp
   - graph/tree/path_sum.hpp
   - ds/range_query/fenwick_tree.hpp
@@ -9264,7 +9608,7 @@ data:
   isVerificationFile: true
   path: verify/graph/range_edge_graph.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 01:05:35+09:00'
+  timestamp: '2026-12-24 01:33:37+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/range_edge_graph.test.cpp

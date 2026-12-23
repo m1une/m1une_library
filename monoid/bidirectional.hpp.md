@@ -12,6 +12,9 @@ data:
     path: graph/tree/all.hpp
     title: Tree All
   - icon: ':heavy_check_mark:'
+    path: graph/tree/lazy_path_product.hpp
+    title: Lazy Tree Path Product
+  - icon: ':heavy_check_mark:'
     path: graph/tree/path_product.hpp
     title: Tree Path Product
   _extendedVerifiedWith:
@@ -21,6 +24,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/lazy_path_product.test.cpp
+    title: verify/graph/tree/lazy_path_product.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/tree_algorithms.test.cpp
     title: verify/graph/tree/tree_algorithms.test.cpp
@@ -78,6 +84,7 @@ data:
   isVerificationFile: false
   path: monoid/bidirectional.hpp
   requiredBy:
+  - graph/tree/lazy_path_product.hpp
   - graph/tree/all.hpp
   - graph/tree/path_product.hpp
   - graph/all.hpp
@@ -88,6 +95,7 @@ data:
   - verify/graph/tree/vertex_add_path_sum.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/vertex_set_path_composite.test.cpp
+  - verify/graph/tree/lazy_path_product.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: monoid/bidirectional.hpp
 layout: document

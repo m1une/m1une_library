@@ -28,6 +28,9 @@ data:
     path: verify/ds/segtree/rollback_lazy_segtree.test.cpp
     title: verify/ds/segtree/rollback_lazy_segtree.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/lazy_path_product.test.cpp
+    title: verify/graph/tree/lazy_path_product.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/monoid/commutative_flags.test.cpp
     title: verify/monoid/commutative_flags.test.cpp
   _isVerificationFailed: false
@@ -101,6 +104,7 @@ data:
   - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_ap.test.cpp
   - verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp
   - verify/monoid/commutative_flags.test.cpp
+  - verify/graph/tree/lazy_path_product.test.cpp
 documentation_of: acted_monoid/range_ap_add_range_sum.hpp
 layout: document
 title: Range AP Add Range Sum

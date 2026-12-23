@@ -1,8 +1,14 @@
 ---
 data:
   _extendedDependsOn: []
-  _extendedRequiredBy: []
+  _extendedRequiredBy:
+  - icon: ':heavy_check_mark:'
+    path: ds/range_query/range_linear_add_range_min.hpp
+    title: Range Linear Add Range Min
   _extendedVerifiedWith:
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/range_linear_add_range_min.test.cpp
+    title: verify/ds/range_query/range_linear_add_range_min.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/sqrt_blocks.test.cpp
     title: verify/ds/range_query/sqrt_blocks.test.cpp
@@ -34,8 +40,8 @@ data:
     \ <= index && index < _n);\n        return index / _block_size;\n    }\n\n   \
     \ std::pair<int, int> block_range(int block_index) const {\n        assert(0 <=\
     \ block_index && block_index < _block_count);\n        int left = block_index\
-    \ * _block_size;\n        return {left, std::min(_n, left + _block_size)};\n \
-    \   }\n\n    const std::vector<T>& values() const {\n        return _values;\n\
+    \ * _block_size;\n        return {left, left + std::min(_n - left, _block_size)};\n\
+    \    }\n\n    const std::vector<T>& values() const {\n        return _values;\n\
     \    }\n\n    const Block& block(int block_index) const {\n        assert(0 <=\
     \ block_index && block_index < _block_count);\n        return _blocks[block_index];\n\
     \    }\n\n    Block& block(int block_index) {\n        assert(0 <= block_index\
@@ -108,8 +114,8 @@ data:
     \ <= index && index < _n);\n        return index / _block_size;\n    }\n\n   \
     \ std::pair<int, int> block_range(int block_index) const {\n        assert(0 <=\
     \ block_index && block_index < _block_count);\n        int left = block_index\
-    \ * _block_size;\n        return {left, std::min(_n, left + _block_size)};\n \
-    \   }\n\n    const std::vector<T>& values() const {\n        return _values;\n\
+    \ * _block_size;\n        return {left, left + std::min(_n - left, _block_size)};\n\
+    \    }\n\n    const std::vector<T>& values() const {\n        return _values;\n\
     \    }\n\n    const Block& block(int block_index) const {\n        assert(0 <=\
     \ block_index && block_index < _block_count);\n        return _blocks[block_index];\n\
     \    }\n\n    Block& block(int block_index) {\n        assert(0 <= block_index\
@@ -162,11 +168,13 @@ data:
   dependsOn: []
   isVerificationFile: false
   path: ds/range_query/sqrt_blocks.hpp
-  requiredBy: []
-  timestamp: '2026-06-27 19:54:19+09:00'
+  requiredBy:
+  - ds/range_query/range_linear_add_range_min.hpp
+  timestamp: '2026-12-24 01:33:37+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/range_query/sqrt_blocks.test.cpp
+  - verify/ds/range_query/range_linear_add_range_min.test.cpp
 documentation_of: ds/range_query/sqrt_blocks.hpp
 layout: document
 title: Custom Square-Root Blocks

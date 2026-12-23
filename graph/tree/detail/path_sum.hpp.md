@@ -18,6 +18,9 @@ data:
     path: graph/tree/heavy_light_decomposition.hpp
     title: Heavy Light Decomposition
   - icon: ':heavy_check_mark:'
+    path: graph/tree/lazy_path_product.hpp
+    title: Lazy Tree Path Product
+  - icon: ':heavy_check_mark:'
     path: graph/tree/lca.hpp
     title: Lowest Common Ancestor (LCA)
   - icon: ':heavy_check_mark:'
@@ -51,6 +54,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/jump_on_tree.test.cpp
     title: verify/graph/tree/jump_on_tree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/lazy_path_product.test.cpp
+    title: verify/graph/tree/lazy_path_product.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/lca.test.cpp
     title: verify/graph/tree/lca.test.cpp
@@ -110,6 +116,7 @@ data:
   path: graph/tree/detail/path_sum.hpp
   requiredBy:
   - benchmarks/preprocessing.cpp
+  - graph/tree/lazy_path_product.hpp
   - graph/tree/rooted_tree.hpp
   - graph/tree/cumulative_sum.hpp
   - graph/tree/heavy_light_decomposition.hpp
@@ -134,6 +141,7 @@ data:
   - verify/graph/tree/lca.test.cpp
   - verify/graph/tree/jump_on_tree.test.cpp
   - verify/graph/tree/vertex_set_path_composite.test.cpp
+  - verify/graph/tree/lazy_path_product.test.cpp
   - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/detail/path_sum.hpp

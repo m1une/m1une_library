@@ -7,6 +7,9 @@ data:
     title: Range Flip Range Binary Inversion
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/lazy_path_product.test.cpp
+    title: verify/graph/tree/lazy_path_product.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/monoid/commutative_flags.test.cpp
     title: verify/monoid/commutative_flags.test.cpp
   - icon: ':heavy_check_mark:'
@@ -59,6 +62,7 @@ data:
   verifiedWith:
   - verify/monoid/commutative_flags.test.cpp
   - verify/monoid/commutative_flags.test.cpp
+  - verify/graph/tree/lazy_path_product.test.cpp
 documentation_of: monoid/binary_inversion.hpp
 layout: document
 title: Binary Inversion Monoid

@@ -316,12 +316,20 @@ data:
     \ const {\n        check_vertex(u);\n        check_vertex(v);\n        while (head[u]\
     \ != head[v]) {\n            if (depth[head[u]] < depth[head[v]]) std::swap(u,\
     \ v);\n            u = parent[head[u]];\n        }\n        return depth[u] <\
-    \ depth[v] ? u : v;\n    }\n\n    int dist_edges(int u, int v) const {\n     \
-    \   int w = lca(u, v);\n        return depth[u] + depth[v] - 2 * depth[w];\n \
-    \   }\n\n    T dist_cost(int u, int v) const {\n        int w = lca(u, v);\n \
-    \       return internal::path_sum(dist[u], dist[v], dist[w], dist[w]);\n    }\n\
-    \n    int kth_ancestor(int v, int k) const {\n        check_vertex(v);\n     \
-    \   assert(0 <= k);\n        while (v != -1) {\n            int h = head[v];\n\
+    \ depth[v] ? u : v;\n    }\n\n    int lca(int u, int v, int r) const {\n     \
+    \   const int x = lca(u, v);\n        if (!is_ancestor(x, r)) return x;\n    \
+    \    const int y = lca(u, r);\n        return x == y ? lca(v, r) : y;\n    }\n\
+    \n    int parent_with_root(int v, int r) const {\n        if (!is_ancestor(v,\
+    \ r)) return parent[v];\n        if (v == r) return -1;\n        return kth_ancestor(r,\
+    \ depth[r] - depth[v] - 1);\n    }\n\n    int subtree_size_with_root(int v, int\
+    \ r) const {\n        const int p = parent_with_root(v, r);\n        if (p ==\
+    \ -1) return int(order.size());\n        if (p == parent[v]) return subtree_size[v];\n\
+    \        return int(order.size()) - subtree_size[p];\n    }\n\n    int dist_edges(int\
+    \ u, int v) const {\n        int w = lca(u, v);\n        return depth[u] + depth[v]\
+    \ - 2 * depth[w];\n    }\n\n    T dist_cost(int u, int v) const {\n        int\
+    \ w = lca(u, v);\n        return internal::path_sum(dist[u], dist[v], dist[w],\
+    \ dist[w]);\n    }\n\n    int kth_ancestor(int v, int k) const {\n        check_vertex(v);\n\
+    \        assert(0 <= k);\n        while (v != -1) {\n            int h = head[v];\n\
     \            int len = depth[v] - depth[h];\n            if (k <= len) return\
     \ order[tin[v] - k];\n            k -= len + 1;\n            v = parent[h];\n\
     \        }\n        return -1;\n    }\n\n    int jump(int from, int to, int k)\
@@ -331,22 +339,29 @@ data:
     \ k) return -1;\n        if (k <= up_len) return kth_ancestor(from, k);\n    \
     \    return kth_ancestor(to, down_len - (k - up_len));\n    }\n\n    std::pair<int,\
     \ int> subtree_range(int v, bool edge = false) const {\n        check_vertex(v);\n\
-    \        return {tin[v] + (edge ? 1 : 0), tout[v]};\n    }\n\n    template <class\
-    \ F>\n    void for_each_path(int u, int v, F f, bool edge = false) const {\n \
-    \       check_vertex(u);\n        check_vertex(v);\n        // Every light edge\
-    \ at least doubles the subtree size on the way up.\n        std::array<HldPathSegment,\
-    \ std::numeric_limits<unsigned>::digits> down;\n        int count = 0;\n     \
-    \   while (head[u] != head[v]) {\n            if (depth[head[u]] >= depth[head[v]])\
-    \ {\n                f(tin[head[u]], tin[u] + 1, true);\n                u = parent[head[u]];\n\
-    \            } else {\n                down[count++] = {tin[head[v]], tin[v] +\
-    \ 1, false};\n                v = parent[head[v]];\n            }\n        }\n\
-    \n        if (depth[u] >= depth[v]) {\n            if (!edge || u != v) f(tin[v]\
-    \ + int(edge), tin[u] + 1, true);\n        } else {\n            f(tin[u] + int(edge),\
-    \ tin[v] + 1, false);\n        }\n        while (count > 0) {\n            const\
-    \ auto& segment = down[--count];\n            f(segment.l, segment.r, segment.reversed);\n\
-    \        }\n    }\n\n    std::vector<HldPathSegment> path_segments(int u, int\
-    \ v, bool edge = false) const {\n        std::vector<HldPathSegment> result;\n\
-    \        for_each_path(u, v, [&](int l, int r, bool reversed) {\n            result.push_back({l,\
+    \        return {tin[v] + (edge ? 1 : 0), tout[v]};\n    }\n\n    std::array<std::pair<int,\
+    \ int>, 2> subtree_ranges(int v, int r, bool edge = false) const {\n        const\
+    \ int p = parent_with_root(v, r);\n        const int n = int(order.size());\n\
+    \        if (p == -1) return {std::pair{int(edge), n}, std::pair{n, n}};\n   \
+    \     if (p == parent[v]) return {subtree_range(v, edge), std::pair{n, n}};\n\
+    \        // In edge mode position 0 is unused and tin[p] is the boundary edge.\n\
+    \        return {std::pair{int(edge), tin[p]}, std::pair{tout[p], n}};\n    }\n\
+    \n    template <class F>\n    void for_each_path(int u, int v, F f, bool edge\
+    \ = false) const {\n        check_vertex(u);\n        check_vertex(v);\n     \
+    \   // Every light edge at least doubles the subtree size on the way up.\n   \
+    \     std::array<HldPathSegment, std::numeric_limits<unsigned>::digits> down;\n\
+    \        int count = 0;\n        while (head[u] != head[v]) {\n            if\
+    \ (depth[head[u]] >= depth[head[v]]) {\n                f(tin[head[u]], tin[u]\
+    \ + 1, true);\n                u = parent[head[u]];\n            } else {\n  \
+    \              down[count++] = {tin[head[v]], tin[v] + 1, false};\n          \
+    \      v = parent[head[v]];\n            }\n        }\n\n        if (depth[u]\
+    \ >= depth[v]) {\n            if (!edge || u != v) f(tin[v] + int(edge), tin[u]\
+    \ + 1, true);\n        } else {\n            f(tin[u] + int(edge), tin[v] + 1,\
+    \ false);\n        }\n        while (count > 0) {\n            const auto& segment\
+    \ = down[--count];\n            f(segment.l, segment.r, segment.reversed);\n \
+    \       }\n    }\n\n    std::vector<HldPathSegment> path_segments(int u, int v,\
+    \ bool edge = false) const {\n        std::vector<HldPathSegment> result;\n  \
+    \      for_each_path(u, v, [&](int l, int r, bool reversed) {\n            result.push_back({l,\
     \ r, reversed});\n        }, edge);\n        return result;\n    }\n};\n\n}  //\
     \ namespace tree\n}  // namespace m1une\n\n\n#line 12 \"graph/tree/path_product.hpp\"\
     \n\nnamespace m1une::tree {\n\ntemplate <m1une::monoid::IsMonoid Monoid, class\
@@ -402,9 +417,13 @@ data:
     \ F>\n    int first_false(int u, int v, F f) const {\n        return search_path(u,\
     \ v, f).second;\n    }\n\n    value_type subtree_prod(int v) const {\n       \
     \ const auto [l, r] = _hld.subtree_range(v, EdgeValues);\n        return read(_tree.prod(l,\
-    \ r), false);\n    }\n};\n\ntemplate <m1une::monoid::IsMonoid Monoid, class EdgeCost\
-    \ = int>\nusing TreeEdgePathProduct = TreePathProduct<Monoid, EdgeCost, true>;\n\
-    \n}  // namespace m1une::tree\n\n\n"
+    \ r), false);\n    }\n\n    value_type subtree_prod(int v, int root) const {\n\
+    \        auto [a, b] = _hld.subtree_ranges(v, root, EdgeValues);\n        auto\
+    \ result = read(_tree.prod(a.first, a.second), false);\n        if (b.first ==\
+    \ b.second) return result;\n        return Monoid::op(result, read(_tree.prod(b.first,\
+    \ b.second), false));\n    }\n};\n\ntemplate <m1une::monoid::IsMonoid Monoid,\
+    \ class EdgeCost = int>\nusing TreeEdgePathProduct = TreePathProduct<Monoid, EdgeCost,\
+    \ true>;\n\n}  // namespace m1une::tree\n\n\n"
   code: "#ifndef M1UNE_TREE_PATH_PRODUCT_HPP\n#define M1UNE_TREE_PATH_PRODUCT_HPP\
     \ 1\n\n#include <cassert>\n#include <type_traits>\n#include <utility>\n#include\
     \ <vector>\n\n#include \"../../ds/segtree/segtree.hpp\"\n#include \"../../monoid/bidirectional.hpp\"\
@@ -462,9 +481,13 @@ data:
     \ F>\n    int first_false(int u, int v, F f) const {\n        return search_path(u,\
     \ v, f).second;\n    }\n\n    value_type subtree_prod(int v) const {\n       \
     \ const auto [l, r] = _hld.subtree_range(v, EdgeValues);\n        return read(_tree.prod(l,\
-    \ r), false);\n    }\n};\n\ntemplate <m1une::monoid::IsMonoid Monoid, class EdgeCost\
-    \ = int>\nusing TreeEdgePathProduct = TreePathProduct<Monoid, EdgeCost, true>;\n\
-    \n}  // namespace m1une::tree\n\n#endif  // M1UNE_TREE_PATH_PRODUCT_HPP\n"
+    \ r), false);\n    }\n\n    value_type subtree_prod(int v, int root) const {\n\
+    \        auto [a, b] = _hld.subtree_ranges(v, root, EdgeValues);\n        auto\
+    \ result = read(_tree.prod(a.first, a.second), false);\n        if (b.first ==\
+    \ b.second) return result;\n        return Monoid::op(result, read(_tree.prod(b.first,\
+    \ b.second), false));\n    }\n};\n\ntemplate <m1une::monoid::IsMonoid Monoid,\
+    \ class EdgeCost = int>\nusing TreeEdgePathProduct = TreePathProduct<Monoid, EdgeCost,\
+    \ true>;\n\n}  // namespace m1une::tree\n\n#endif  // M1UNE_TREE_PATH_PRODUCT_HPP\n"
   dependsOn:
   - ds/segtree/segtree.hpp
   - math/bit_ceil.hpp
@@ -479,7 +502,7 @@ data:
   requiredBy:
   - graph/tree/all.hpp
   - graph/all.hpp
-  timestamp: '2026-12-23 16:23:01+09:00'
+  timestamp: '2026-12-24 01:33:37+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
@@ -497,7 +520,9 @@ title: Tree Path Product
 `m1une::tree::TreePathProduct<Monoid, EdgeCost>` supports point assignments
 and ordered products on paths of a fixed tree. Use
 `TreeEdgePathProduct<Monoid, EdgeCost>` for values indexed by **edge id**.
-Both variants also support subtree products in heavy-light order.
+Both variants also support subtree products in heavy-light order, including
+a per-query root. For whole-path updates see
+[`LazyTreePathProduct`](https://m1une.github.io/m1une_library/graph/tree/lazy_path_product.hpp).
 
 [Heavy-light decomposition](https://m1une.github.io/m1une_library/graph/tree/heavy_light_decomposition.hpp)
 splits the path into ordered intervals. A segment tree stores
@@ -529,6 +554,7 @@ value per vertex or per edge, in id order. The structure uses $O(N)$ space.
 | `value_type get(int i) const` | Returns the value of vertex or edge `i`. | $O(1)$ |
 | `value_type prod(int u, int v) const` | Folds in order from `u` to `v`. Vertex mode includes both endpoints. Edge mode returns the identity for `u == v`. | $O(\log^2 N)$ |
 | `value_type subtree_prod(int v) const` | Folds in increasing HLD position. Edge mode includes only edges inside the subtree. | $O(\log N)$ |
+| `value_type subtree_prod(int v, int root) const` | Folds the subtree under the given root in increasing original HLD position. Edge mode includes only internal edges. | $O(\log N)$ |
 | `template <class F> int max_prefix(int u, int v, F f) const` | Number of vertices or edges in the longest accepted prefix from `u`. | $O(\log^2 N)$ |
 | `template <class F> int first_false(int u, int v, F f) const` | Original vertex or edge ID that first causes failure, or `-1` if the whole path passes. | $O(\log^2 N)$ |
 
@@ -550,6 +576,7 @@ int main() {
     g.add_edge(0, 1);
     g.add_edge(0, 2);
     m1une::tree::TreePathProduct<m1une::monoid::Add<int>> tree(g, {2, 4, 6});
+    assert(tree.subtree_prod(0, 1) == 8);
     auto fits = [](int sum) { return sum <= 6; };
     assert(tree.max_prefix(1, 2, fits) == 2);
     assert(tree.first_false(1, 2, fits) == 2);

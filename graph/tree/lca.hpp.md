@@ -54,18 +54,18 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"graph/tree/lca.hpp\"\n\n\n\n#include <algorithm>\n#include\
-    \ <array>\n#include <cassert>\n#include <limits>\n#include <utility>\n#include\
-    \ <vector>\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\n\n\n\n#include <bit>\n\
-    #line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\ntemplate\
-    \ <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned>\
-    \ _mask;\n    std::vector<std::vector<int>> _table;\n    int _width = 1;\n\n \
-    \   // Candidates are passed in interval order. Keep the first on ties.\n    int\
-    \ better(int a, int b) const {\n        return _values[b] < _values[a] ? b : a;\n\
-    \    }\n\n    // The stack at r contains exactly the suffix minima of its block\
-    \ up to r.\n    int within(int base, int l, int r) const {\n        return base\
-    \ + std::countr_zero(_mask[r] & (~0u << (l - base)));\n    }\n\n   public:\n \
-    \   LinearRMQ() = default;\n\n    explicit LinearRMQ(std::vector<T> values) :\
-    \ _values(std::move(values)) {\n        assert(_values.size() <= std::numeric_limits<int>::max());\n\
+    \ <array>\n#include <cassert>\n#include <limits>\n#include <optional>\n#include\
+    \ <utility>\n#include <vector>\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\n\n\
+    \n\n#include <bit>\n#line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds\
+    \ {\n\ntemplate <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n  \
+    \  std::vector<unsigned> _mask;\n    std::vector<std::vector<int>> _table;\n \
+    \   int _width = 1;\n\n    // Candidates are passed in interval order. Keep the\
+    \ first on ties.\n    int better(int a, int b) const {\n        return _values[b]\
+    \ < _values[a] ? b : a;\n    }\n\n    // The stack at r contains exactly the suffix\
+    \ minima of its block up to r.\n    int within(int base, int l, int r) const {\n\
+    \        return base + std::countr_zero(_mask[r] & (~0u << (l - base)));\n   \
+    \ }\n\n   public:\n    LinearRMQ() = default;\n\n    explicit LinearRMQ(std::vector<T>\
+    \ values) : _values(std::move(values)) {\n        assert(_values.size() <= std::numeric_limits<int>::max());\n\
     \        if (empty()) return;\n        const int n = size();\n        _width =\
     \ std::bit_width(unsigned(n));\n        _mask.resize(n);\n        const int blocks\
     \ = (n - 1) / _width + 1;\n        const int levels = std::bit_width(unsigned(blocks));\n\
@@ -172,7 +172,7 @@ data:
     \      assert(std::numeric_limits<T>::lowest() <= sum && sum <= std::numeric_limits<T>::max());\n\
     \        return T(sum);\n    } else {\n        return (first - above_first) +\
     \ (second - above_second);\n    }\n}\n\n}  // namespace m1une::tree::internal\n\
-    \n\n#line 14 \"graph/tree/lca.hpp\"\n\nnamespace m1une {\nnamespace tree {\n\n\
+    \n\n#line 15 \"graph/tree/lca.hpp\"\n\nnamespace m1une {\nnamespace tree {\n\n\
     template <class T = int>\nstruct Lca {\n    using cost_type = T;\n    using edge_type\
     \ = m1une::graph::Edge<T>;\n\n    int root;\n    std::vector<int> parent;\n  \
     \  std::vector<int> parent_edge;\n    std::vector<int> depth;\n    std::vector<T>\
@@ -219,17 +219,27 @@ data:
     \ int r) const {\n        const int x = lca(u, v);\n        if (!is_ancestor(x,\
     \ r)) return x;\n        // Two pairwise LCAs coincide. The third is the median\
     \ of u, v, r.\n        const int y = lca(u, r);\n        return x == y ? lca(v,\
-    \ r) : y;\n    }\n\n    bool is_ancestor(int u, int v, int r) const {\n      \
-    \  return lca(u, v, r) == u;\n    }\n\n    bool in_subtree(int v, int u, int r)\
-    \ const {\n        return is_ancestor(u, v, r);\n    }\n\n    int parent_with_root(int\
-    \ v, int r) const {\n        if (!is_ancestor(v, r)) return parent[v];\n     \
-    \   if (v == r) return -1;\n        // The first minimum is the first return to\
-    \ v after entering r.\n        // Its predecessor is the child of v on the path\
-    \ to r.\n        const int last = first[v] + 2 * (subtree_size[v] - 1);\n    \
-    \    return euler[_rmq.argmin(first[r], last + 1) - 1];\n    }\n\n    int subtree_size_with_root(int\
-    \ v, int r) const {\n        const int p = parent_with_root(v, r);\n        if\
-    \ (p == -1) return int(order.size());\n        if (p == parent[v]) return subtree_size[v];\n\
-    \        return int(order.size()) - subtree_size[p];\n    }\n\n    std::array<std::pair<int,\
+    \ r) : y;\n    }\n\n    // Unique vertex common to the three pairwise paths.\n\
+    \    int median(int u, int v, int w) const {\n        return lca(u, v, w);\n \
+    \   }\n\n    int project(int u, int v, int x) const {\n        return median(u,\
+    \ v, x);\n    }\n\n    bool on_path(int u, int v, int x) const {\n        return\
+    \ project(u, v, x) == x;\n    }\n\n    int dist_to_path(int u, int v, int x) const\
+    \ {\n        return dist_edges(x, project(u, v, x));\n    }\n\n    // Project\
+    \ the first path onto the second, in traversal order from a.\n    std::optional<std::pair<int,\
+    \ int>> path_intersection(int a, int b, int c, int d) const {\n        const int\
+    \ u = project(c, d, a), v = project(c, d, b);\n        if (u == v && !on_path(a,\
+    \ b, u)) return std::nullopt;\n        return std::pair{u, v};\n    }\n\n    bool\
+    \ is_ancestor(int u, int v, int r) const {\n        return lca(u, v, r) == u;\n\
+    \    }\n\n    bool in_subtree(int v, int u, int r) const {\n        return is_ancestor(u,\
+    \ v, r);\n    }\n\n    int parent_with_root(int v, int r) const {\n        if\
+    \ (!is_ancestor(v, r)) return parent[v];\n        if (v == r) return -1;\n   \
+    \     // The first minimum is the first return to v after entering r.\n      \
+    \  // Its predecessor is the child of v on the path to r.\n        const int last\
+    \ = first[v] + 2 * (subtree_size[v] - 1);\n        return euler[_rmq.argmin(first[r],\
+    \ last + 1) - 1];\n    }\n\n    int subtree_size_with_root(int v, int r) const\
+    \ {\n        const int p = parent_with_root(v, r);\n        if (p == -1) return\
+    \ int(order.size());\n        if (p == parent[v]) return subtree_size[v];\n  \
+    \      return int(order.size()) - subtree_size[p];\n    }\n\n    std::array<std::pair<int,\
     \ int>, 2> subtree_ranges(int v, int r) const {\n        const int p = parent_with_root(v,\
     \ r);\n        const int n = int(order.size());\n        if (p == -1) return {std::pair{0,\
     \ n}, std::pair{n, n}};\n        if (p == parent[v]) return {subtree_range(v),\
@@ -241,11 +251,11 @@ data:
     \ v) const {\n        check_vertex(v);\n        return {tin[v], tout[v]};\n  \
     \  }\n};\n\n}  // namespace tree\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_TREE_LCA_HPP\n#define M1UNE_TREE_LCA_HPP 1\n\n#include <algorithm>\n\
-    #include <array>\n#include <cassert>\n#include <limits>\n#include <utility>\n\
-    #include <vector>\n\n#include \"../../ds/range_query/linear_rmq.hpp\"\n#include\
-    \ \"../graph.hpp\"\n#include \"detail/path_sum.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ tree {\n\ntemplate <class T = int>\nstruct Lca {\n    using cost_type = T;\n\
-    \    using edge_type = m1une::graph::Edge<T>;\n\n    int root;\n    std::vector<int>\
+    #include <array>\n#include <cassert>\n#include <limits>\n#include <optional>\n\
+    #include <utility>\n#include <vector>\n\n#include \"../../ds/range_query/linear_rmq.hpp\"\
+    \n#include \"../graph.hpp\"\n#include \"detail/path_sum.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace tree {\n\ntemplate <class T = int>\nstruct Lca {\n    using cost_type\
+    \ = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n    int root;\n    std::vector<int>\
     \ parent;\n    std::vector<int> parent_edge;\n    std::vector<int> depth;\n  \
     \  std::vector<T> dist;\n    std::vector<int> subtree_size;\n    std::vector<int>\
     \ tin;\n    std::vector<int> tout;\n    std::vector<int> order;\n    std::vector<int>\
@@ -290,17 +300,27 @@ data:
     \ int r) const {\n        const int x = lca(u, v);\n        if (!is_ancestor(x,\
     \ r)) return x;\n        // Two pairwise LCAs coincide. The third is the median\
     \ of u, v, r.\n        const int y = lca(u, r);\n        return x == y ? lca(v,\
-    \ r) : y;\n    }\n\n    bool is_ancestor(int u, int v, int r) const {\n      \
-    \  return lca(u, v, r) == u;\n    }\n\n    bool in_subtree(int v, int u, int r)\
-    \ const {\n        return is_ancestor(u, v, r);\n    }\n\n    int parent_with_root(int\
-    \ v, int r) const {\n        if (!is_ancestor(v, r)) return parent[v];\n     \
-    \   if (v == r) return -1;\n        // The first minimum is the first return to\
-    \ v after entering r.\n        // Its predecessor is the child of v on the path\
-    \ to r.\n        const int last = first[v] + 2 * (subtree_size[v] - 1);\n    \
-    \    return euler[_rmq.argmin(first[r], last + 1) - 1];\n    }\n\n    int subtree_size_with_root(int\
-    \ v, int r) const {\n        const int p = parent_with_root(v, r);\n        if\
-    \ (p == -1) return int(order.size());\n        if (p == parent[v]) return subtree_size[v];\n\
-    \        return int(order.size()) - subtree_size[p];\n    }\n\n    std::array<std::pair<int,\
+    \ r) : y;\n    }\n\n    // Unique vertex common to the three pairwise paths.\n\
+    \    int median(int u, int v, int w) const {\n        return lca(u, v, w);\n \
+    \   }\n\n    int project(int u, int v, int x) const {\n        return median(u,\
+    \ v, x);\n    }\n\n    bool on_path(int u, int v, int x) const {\n        return\
+    \ project(u, v, x) == x;\n    }\n\n    int dist_to_path(int u, int v, int x) const\
+    \ {\n        return dist_edges(x, project(u, v, x));\n    }\n\n    // Project\
+    \ the first path onto the second, in traversal order from a.\n    std::optional<std::pair<int,\
+    \ int>> path_intersection(int a, int b, int c, int d) const {\n        const int\
+    \ u = project(c, d, a), v = project(c, d, b);\n        if (u == v && !on_path(a,\
+    \ b, u)) return std::nullopt;\n        return std::pair{u, v};\n    }\n\n    bool\
+    \ is_ancestor(int u, int v, int r) const {\n        return lca(u, v, r) == u;\n\
+    \    }\n\n    bool in_subtree(int v, int u, int r) const {\n        return is_ancestor(u,\
+    \ v, r);\n    }\n\n    int parent_with_root(int v, int r) const {\n        if\
+    \ (!is_ancestor(v, r)) return parent[v];\n        if (v == r) return -1;\n   \
+    \     // The first minimum is the first return to v after entering r.\n      \
+    \  // Its predecessor is the child of v on the path to r.\n        const int last\
+    \ = first[v] + 2 * (subtree_size[v] - 1);\n        return euler[_rmq.argmin(first[r],\
+    \ last + 1) - 1];\n    }\n\n    int subtree_size_with_root(int v, int r) const\
+    \ {\n        const int p = parent_with_root(v, r);\n        if (p == -1) return\
+    \ int(order.size());\n        if (p == parent[v]) return subtree_size[v];\n  \
+    \      return int(order.size()) - subtree_size[p];\n    }\n\n    std::array<std::pair<int,\
     \ int>, 2> subtree_ranges(int v, int r) const {\n        const int p = parent_with_root(v,\
     \ r);\n        const int n = int(order.size());\n        if (p == -1) return {std::pair{0,\
     \ n}, std::pair{n, n}};\n        if (p == parent[v]) return {subtree_range(v),\
@@ -324,7 +344,7 @@ data:
   - graph/tree/virtual_tree.hpp
   - graph/tree/path_sum.hpp
   - graph/all.hpp
-  timestamp: '2026-12-24 01:05:35+09:00'
+  timestamp: '2026-12-24 01:33:37+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
@@ -408,6 +428,23 @@ in `euler`. Both `tin[v]` and `first[v]` are `-1` for unreachable vertices.
 | `int subtree_size_with_root(int v, int r) const` | Counts vertices in the subtree of `v` under root `r`. | $O(1)$ |
 | `std::array<std::pair<int, int>, 2> subtree_ranges(int v, int r) const` | Returns two disjoint half-open intervals in the original `order`, sorted by position. Either may be empty. | $O(1)$ |
 
+## Path queries
+
+Every method below uses the original undirected paths, independent of the
+root. Distances for projection count edges even if the tree has edge costs.
+
+| Method | Description | Time |
+| --- | --- | --- |
+| `bool on_path(int u, int v, int x) const` | Tests membership of `x` on the path from `u` to `v`, including both endpoints. | $O(1)$ |
+| `int median(int u, int v, int w) const` | Unique vertex common to all three pairwise paths. | $O(1)$ |
+| `int project(int u, int v, int x) const` | Closest vertex on the path from `u` to `v` to `x`. Equivalent to `median(u, v, x)`. | $O(1)$ |
+| `int dist_to_path(int u, int v, int x) const` | Number of edges from `x` to its projection. | $O(1)$ |
+| `std::optional<std::pair<int, int>> path_intersection(int a, int b, int c, int d) const` | Endpoints of the common path, in order from `a` to `b`. Returns `std::nullopt` if disjoint. | $O(1)$ |
+
+Projecting `a` and `b` onto the second path gives the entry and exit
+vertices if the paths meet. If both projections equal `x`, the intersection
+is the single vertex `(x, x)` precisely when `x` lies on the first path.
+
 ## Changing the root
 
 The LCA under `r` is the common intersection of the three paths connecting
@@ -437,6 +474,9 @@ int main() {
     m1une::tree::Lca index(g);
     assert(index.lca(2, 3) == 1);
     assert(index.dist_cost(2, 3) == 12);
+    assert(index.project(0, 2, 3) == 1 && index.dist_to_path(0, 2, 3) == 1);
+    auto segment = index.path_intersection(2, 0, 3, 2);
+    assert(segment && segment->first == 2 && segment->second == 1);
     auto [l, r] = index.subtree_range(1);
     assert(r - l == 3);
 

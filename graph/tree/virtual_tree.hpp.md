@@ -107,37 +107,37 @@ data:
     \                if (0 <= e.id && e.id < _edge_count) result._edge_positions[e.id].push_back({e.to,\
     \ idx});\n            }\n        }\n        return result;\n    }\n};\n\n}  //\
     \ namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/lca.hpp\"\n\
-    \n\n\n#line 10 \"graph/tree/lca.hpp\"\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\
-    \n\n\n\n#include <bit>\n#line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace\
-    \ m1une::ds {\n\ntemplate <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n\
-    \    std::vector<unsigned> _mask;\n    std::vector<std::vector<int>> _table;\n\
-    \    int _width = 1;\n\n    // Candidates are passed in interval order. Keep the\
-    \ first on ties.\n    int better(int a, int b) const {\n        return _values[b]\
-    \ < _values[a] ? b : a;\n    }\n\n    // The stack at r contains exactly the suffix\
-    \ minima of its block up to r.\n    int within(int base, int l, int r) const {\n\
-    \        return base + std::countr_zero(_mask[r] & (~0u << (l - base)));\n   \
-    \ }\n\n   public:\n    LinearRMQ() = default;\n\n    explicit LinearRMQ(std::vector<T>\
-    \ values) : _values(std::move(values)) {\n        assert(_values.size() <= std::numeric_limits<int>::max());\n\
-    \        if (empty()) return;\n        const int n = size();\n        _width =\
-    \ std::bit_width(unsigned(n));\n        _mask.resize(n);\n        const int blocks\
-    \ = (n - 1) / _width + 1;\n        const int levels = std::bit_width(unsigned(blocks));\n\
-    \        _table.reserve(levels);\n        auto& minima = _table.emplace_back();\n\
-    \        minima.reserve(blocks);\n        for (int base = 0; base < n; ) {\n \
-    \           unsigned stack = 0;\n            int i = base;\n            for (;\
-    \ i < n && i - base < _width; ++i) {\n                while (stack) {\n      \
-    \              const int top = int(std::bit_width(stack)) - 1;\n             \
-    \       if (!(_values[i] < _values[base + top])) break;\n                    stack\
-    \ ^= 1u << top;\n                }\n                stack |= 1u << (i - base);\n\
-    \                _mask[i] = stack;\n            }\n            minima.push_back(base\
-    \ + std::countr_zero(stack));\n            base = i;\n        }\n        // A\
-    \ sparse table over O(n / log n) block minima takes O(n) words.\n        for (int\
-    \ k = 1; k < levels; ++k) {\n            const int half = 1 << (k - 1);\n    \
-    \        const int count = blocks - (1 << k) + 1;\n            const auto& prev\
-    \ = _table[k - 1];\n            auto& row = _table.emplace_back();\n         \
-    \   row.reserve(count);\n            for (int i = 0; i < count; ++i) {\n     \
-    \           row.push_back(better(prev[i], prev[i + half]));\n            }\n \
-    \       }\n    }\n\n    int size() const { return int(_values.size()); }\n   \
-    \ bool empty() const { return _values.empty(); }\n\n    const std::vector<T>&\
+    \n\n\n#line 8 \"graph/tree/lca.hpp\"\n#include <optional>\n#line 11 \"graph/tree/lca.hpp\"\
+    \n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\n\n\n\n#include <bit>\n#line 9 \"\
+    ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\ntemplate <class T>\n\
+    class LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned> _mask;\n\
+    \    std::vector<std::vector<int>> _table;\n    int _width = 1;\n\n    // Candidates\
+    \ are passed in interval order. Keep the first on ties.\n    int better(int a,\
+    \ int b) const {\n        return _values[b] < _values[a] ? b : a;\n    }\n\n \
+    \   // The stack at r contains exactly the suffix minima of its block up to r.\n\
+    \    int within(int base, int l, int r) const {\n        return base + std::countr_zero(_mask[r]\
+    \ & (~0u << (l - base)));\n    }\n\n   public:\n    LinearRMQ() = default;\n\n\
+    \    explicit LinearRMQ(std::vector<T> values) : _values(std::move(values)) {\n\
+    \        assert(_values.size() <= std::numeric_limits<int>::max());\n        if\
+    \ (empty()) return;\n        const int n = size();\n        _width = std::bit_width(unsigned(n));\n\
+    \        _mask.resize(n);\n        const int blocks = (n - 1) / _width + 1;\n\
+    \        const int levels = std::bit_width(unsigned(blocks));\n        _table.reserve(levels);\n\
+    \        auto& minima = _table.emplace_back();\n        minima.reserve(blocks);\n\
+    \        for (int base = 0; base < n; ) {\n            unsigned stack = 0;\n \
+    \           int i = base;\n            for (; i < n && i - base < _width; ++i)\
+    \ {\n                while (stack) {\n                    const int top = int(std::bit_width(stack))\
+    \ - 1;\n                    if (!(_values[i] < _values[base + top])) break;\n\
+    \                    stack ^= 1u << top;\n                }\n                stack\
+    \ |= 1u << (i - base);\n                _mask[i] = stack;\n            }\n   \
+    \         minima.push_back(base + std::countr_zero(stack));\n            base\
+    \ = i;\n        }\n        // A sparse table over O(n / log n) block minima takes\
+    \ O(n) words.\n        for (int k = 1; k < levels; ++k) {\n            const int\
+    \ half = 1 << (k - 1);\n            const int count = blocks - (1 << k) + 1;\n\
+    \            const auto& prev = _table[k - 1];\n            auto& row = _table.emplace_back();\n\
+    \            row.reserve(count);\n            for (int i = 0; i < count; ++i)\
+    \ {\n                row.push_back(better(prev[i], prev[i + half]));\n       \
+    \     }\n        }\n    }\n\n    int size() const { return int(_values.size());\
+    \ }\n    bool empty() const { return _values.empty(); }\n\n    const std::vector<T>&\
     \ values() const { return _values; }\n\n    int argmin(int l, int r) const {\n\
     \        assert(0 <= l && l < r && r <= size());\n        const int a = l / _width,\
     \ b = (r - 1) / _width;\n        if (a == b) return within(a * _width, l, r -\
@@ -158,7 +158,7 @@ data:
     \ + (Wide(second) - above_second);\n        assert(std::numeric_limits<T>::lowest()\
     \ <= sum && sum <= std::numeric_limits<T>::max());\n        return T(sum);\n \
     \   } else {\n        return (first - above_first) + (second - above_second);\n\
-    \    }\n}\n\n}  // namespace m1une::tree::internal\n\n\n#line 14 \"graph/tree/lca.hpp\"\
+    \    }\n}\n\n}  // namespace m1une::tree::internal\n\n\n#line 15 \"graph/tree/lca.hpp\"\
     \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct Lca\
     \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
     \    int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
@@ -205,17 +205,27 @@ data:
     \ int r) const {\n        const int x = lca(u, v);\n        if (!is_ancestor(x,\
     \ r)) return x;\n        // Two pairwise LCAs coincide. The third is the median\
     \ of u, v, r.\n        const int y = lca(u, r);\n        return x == y ? lca(v,\
-    \ r) : y;\n    }\n\n    bool is_ancestor(int u, int v, int r) const {\n      \
-    \  return lca(u, v, r) == u;\n    }\n\n    bool in_subtree(int v, int u, int r)\
-    \ const {\n        return is_ancestor(u, v, r);\n    }\n\n    int parent_with_root(int\
-    \ v, int r) const {\n        if (!is_ancestor(v, r)) return parent[v];\n     \
-    \   if (v == r) return -1;\n        // The first minimum is the first return to\
-    \ v after entering r.\n        // Its predecessor is the child of v on the path\
-    \ to r.\n        const int last = first[v] + 2 * (subtree_size[v] - 1);\n    \
-    \    return euler[_rmq.argmin(first[r], last + 1) - 1];\n    }\n\n    int subtree_size_with_root(int\
-    \ v, int r) const {\n        const int p = parent_with_root(v, r);\n        if\
-    \ (p == -1) return int(order.size());\n        if (p == parent[v]) return subtree_size[v];\n\
-    \        return int(order.size()) - subtree_size[p];\n    }\n\n    std::array<std::pair<int,\
+    \ r) : y;\n    }\n\n    // Unique vertex common to the three pairwise paths.\n\
+    \    int median(int u, int v, int w) const {\n        return lca(u, v, w);\n \
+    \   }\n\n    int project(int u, int v, int x) const {\n        return median(u,\
+    \ v, x);\n    }\n\n    bool on_path(int u, int v, int x) const {\n        return\
+    \ project(u, v, x) == x;\n    }\n\n    int dist_to_path(int u, int v, int x) const\
+    \ {\n        return dist_edges(x, project(u, v, x));\n    }\n\n    // Project\
+    \ the first path onto the second, in traversal order from a.\n    std::optional<std::pair<int,\
+    \ int>> path_intersection(int a, int b, int c, int d) const {\n        const int\
+    \ u = project(c, d, a), v = project(c, d, b);\n        if (u == v && !on_path(a,\
+    \ b, u)) return std::nullopt;\n        return std::pair{u, v};\n    }\n\n    bool\
+    \ is_ancestor(int u, int v, int r) const {\n        return lca(u, v, r) == u;\n\
+    \    }\n\n    bool in_subtree(int v, int u, int r) const {\n        return is_ancestor(u,\
+    \ v, r);\n    }\n\n    int parent_with_root(int v, int r) const {\n        if\
+    \ (!is_ancestor(v, r)) return parent[v];\n        if (v == r) return -1;\n   \
+    \     // The first minimum is the first return to v after entering r.\n      \
+    \  // Its predecessor is the child of v on the path to r.\n        const int last\
+    \ = first[v] + 2 * (subtree_size[v] - 1);\n        return euler[_rmq.argmin(first[r],\
+    \ last + 1) - 1];\n    }\n\n    int subtree_size_with_root(int v, int r) const\
+    \ {\n        const int p = parent_with_root(v, r);\n        if (p == -1) return\
+    \ int(order.size());\n        if (p == parent[v]) return subtree_size[v];\n  \
+    \      return int(order.size()) - subtree_size[p];\n    }\n\n    std::array<std::pair<int,\
     \ int>, 2> subtree_ranges(int v, int r) const {\n        const int p = parent_with_root(v,\
     \ r);\n        const int n = int(order.size());\n        if (p == -1) return {std::pair{0,\
     \ n}, std::pair{n, n}};\n        if (p == parent[v]) return {subtree_range(v),\
@@ -329,7 +339,7 @@ data:
   requiredBy:
   - graph/tree/all.hpp
   - graph/all.hpp
-  timestamp: '2026-12-24 01:05:35+09:00'
+  timestamp: '2026-12-24 01:33:37+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp

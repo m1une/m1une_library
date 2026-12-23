@@ -307,6 +307,9 @@ data:
     path: verify/ds/range_query/kd_tree.test.cpp
     title: verify/ds/range_query/kd_tree.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/lazy_kd_tree.test.cpp
+    title: verify/ds/range_query/lazy_kd_tree.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/linear_rmq.test.cpp
     title: verify/ds/range_query/linear_rmq.test.cpp
   - icon: ':heavy_check_mark:'
@@ -324,6 +327,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/range_inversion_count.test.cpp
     title: verify/ds/range_query/range_inversion_count.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/range_linear_add_range_min.test.cpp
+    title: verify/ds/range_query/range_linear_add_range_min.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/range_lis_query.test.cpp
     title: verify/ds/range_query/range_lis_query.test.cpp
@@ -784,6 +790,9 @@ data:
     path: verify/graph/tree/cartesian_tree.test.cpp
     title: verify/graph/tree/cartesian_tree.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/common_interval_decomposition_tree.test.cpp
+    title: verify/graph/tree/common_interval_decomposition_tree.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/tree/distance_frequency.test.cpp
     title: verify/graph/tree/distance_frequency.test.cpp
   - icon: ':heavy_check_mark:'
@@ -792,6 +801,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/jump_on_tree.test.cpp
     title: verify/graph/tree/jump_on_tree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/lazy_path_product.test.cpp
+    title: verify/graph/tree/lazy_path_product.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/lca.test.cpp
     title: verify/graph/tree/lca.test.cpp
@@ -1915,6 +1927,7 @@ data:
   - verify/ds/deque/persistent_deque.test.cpp
   - verify/ds/stack/persistent_stack.test.cpp
   - verify/ds/range_query/fenwick_tree_2d.test.cpp
+  - verify/ds/range_query/lazy_kd_tree.test.cpp
   - verify/ds/range_query/linear_rmq.test.cpp
   - verify/ds/range_query/range_sort_range_composite.test.cpp
   - verify/ds/range_query/merge_sort_tree_sum.test.cpp
@@ -1939,6 +1952,7 @@ data:
   - verify/ds/range_query/static_range_count_distinct.test.cpp
   - verify/ds/range_query/static_rectangle_sum.test.cpp
   - verify/ds/range_query/range_lis_query.test.cpp
+  - verify/ds/range_query/range_linear_add_range_min.test.cpp
   - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_ap.test.cpp
   - verify/ds/dynamic_array/dynamic_array.test.cpp
   - verify/ds/dynamic_array/persistent_dynamic_array.test.cpp
@@ -2202,7 +2216,9 @@ data:
   - verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
   - verify/graph/tree/lca.test.cpp
   - verify/graph/tree/jump_on_tree.test.cpp
+  - verify/graph/tree/common_interval_decomposition_tree.test.cpp
   - verify/graph/tree/vertex_set_path_composite.test.cpp
+  - verify/graph/tree/lazy_path_product.test.cpp
   - verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
   - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
   - verify/graph/tree/tree_path_composite_sum.test.cpp

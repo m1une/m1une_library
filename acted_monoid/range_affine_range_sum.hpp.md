@@ -16,6 +16,9 @@ data:
     path: verify/ds/dynamic_tree/euler_tour_tree.test.cpp
     title: verify/ds/dynamic_tree/euler_tour_tree.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/lazy_kd_tree.test.cpp
+    title: verify/ds/range_query/lazy_kd_tree.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/dynamic_lazy_segtree.test.cpp
     title: verify/ds/segtree/dynamic_lazy_segtree.test.cpp
   - icon: ':heavy_check_mark:'
@@ -36,6 +39,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/segtree_beats.test.cpp
     title: verify/ds/segtree/segtree_beats.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/lazy_path_product.test.cpp
+    title: verify/graph/tree/lazy_path_product.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/monoid/commutative_flags.test.cpp
     title: verify/monoid/commutative_flags.test.cpp
@@ -105,9 +111,11 @@ data:
   - verify/ds/segtree/persistent_lazy_segtree.test.cpp
   - verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
   - verify/ds/dynamic_tree/euler_tour_tree.test.cpp
+  - verify/ds/range_query/lazy_kd_tree.test.cpp
   - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array.test.cpp
   - verify/ds/dynamic_array/dynamic_lazy_monoid_array.test.cpp
   - verify/monoid/commutative_flags.test.cpp
+  - verify/graph/tree/lazy_path_product.test.cpp
 documentation_of: acted_monoid/range_affine_range_sum.hpp
 layout: document
 title: Range Affine Range Sum

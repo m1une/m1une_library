@@ -493,6 +493,9 @@ data:
       path: ds/range_query/kd_tree.hpp
       title: K-d Tree
     - icon: ':heavy_check_mark:'
+      path: ds/range_query/lazy_kd_tree.hpp
+      title: Lazy K-d Tree
+    - icon: ':heavy_check_mark:'
       path: ds/range_query/linear_rmq.hpp
       title: Linear RMQ
     - icon: ':heavy_check_mark:'
@@ -507,6 +510,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: ds/range_query/range_inversion_count.hpp
       title: Static Range Inversion Count
+    - icon: ':heavy_check_mark:'
+      path: ds/range_query/range_linear_add_range_min.hpp
+      title: Range Linear Add Range Min
     - icon: ':heavy_check_mark:'
       path: ds/range_query/range_lis_query.hpp
       title: Static Range LIS Query
@@ -1005,6 +1011,9 @@ data:
       path: graph/tree/centroid_decomposition.hpp
       title: Centroid Decomposition
     - icon: ':heavy_check_mark:'
+      path: graph/tree/common_interval_decomposition_tree.hpp
+      title: Common Interval Decomposition Tree
+    - icon: ':heavy_check_mark:'
       path: graph/tree/cumulative_sum.hpp
       title: Tree Cumulative Sum
     - icon: ':heavy_check_mark:'
@@ -1022,6 +1031,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: graph/tree/heavy_light_decomposition.hpp
       title: Heavy Light Decomposition
+    - icon: ':heavy_check_mark:'
+      path: graph/tree/lazy_path_product.hpp
+      title: Lazy Tree Path Product
     - icon: ':heavy_check_mark:'
       path: graph/tree/lca.hpp
       title: Lowest Common Ancestor (LCA)
@@ -1957,6 +1969,9 @@ data:
       path: verify/ds/range_query/kd_tree.test.cpp
       title: verify/ds/range_query/kd_tree.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/ds/range_query/lazy_kd_tree.test.cpp
+      title: verify/ds/range_query/lazy_kd_tree.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/ds/range_query/linear_rmq.test.cpp
       title: verify/ds/range_query/linear_rmq.test.cpp
     - icon: ':heavy_check_mark:'
@@ -1974,6 +1989,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/ds/range_query/range_inversion_count.test.cpp
       title: verify/ds/range_query/range_inversion_count.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/ds/range_query/range_linear_add_range_min.test.cpp
+      title: verify/ds/range_query/range_linear_add_range_min.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/ds/range_query/range_lis_query.test.cpp
       title: verify/ds/range_query/range_lis_query.test.cpp
@@ -2468,6 +2486,9 @@ data:
       path: verify/graph/tree/cartesian_tree.test.cpp
       title: verify/graph/tree/cartesian_tree.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/graph/tree/common_interval_decomposition_tree.test.cpp
+      title: verify/graph/tree/common_interval_decomposition_tree.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/graph/tree/distance_frequency.test.cpp
       title: verify/graph/tree/distance_frequency.test.cpp
     - icon: ':heavy_check_mark:'
@@ -2476,6 +2497,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/graph/tree/jump_on_tree.test.cpp
       title: verify/graph/tree/jump_on_tree.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/graph/tree/lazy_path_product.test.cpp
+      title: verify/graph/tree/lazy_path_product.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/graph/tree/lca.test.cpp
       title: verify/graph/tree/lca.test.cpp
