@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: convex/monge/smawk.hpp
+    title: SMAWK
+  - icon: ':heavy_check_mark:'
     path: ds/detail/fenwick_value.hpp
     title: ds/detail/fenwick_value.hpp
   - icon: ':heavy_check_mark:'
@@ -13,6 +16,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: geometry/all.hpp
     title: Geometry Bundle
+  - icon: ':heavy_check_mark:'
+    path: geometry/all_furthest_neighbors.hpp
+    title: All Furthest Neighbors of a Convex Polygon
   - icon: ':heavy_check_mark:'
     path: geometry/angle_sort.hpp
     title: Angle Sort
@@ -149,32 +155,109 @@ data:
   bundledCode: "#line 1 \"verify/geometry/rational.test.cpp\"\n#define PROBLEM \"\
     https://judge.yosupo.jp/problem/static_convex_hull\"\n\n// Include geometry first\
     \ to check that support does not depend on include order.\n#line 1 \"geometry/all.hpp\"\
-    \n\n\n\n#line 1 \"geometry/angle_sort.hpp\"\n\n\n\n#include <algorithm>\n#include\
-    \ <vector>\n\n#line 1 \"geometry/point.hpp\"\n\n\n\n#include <cmath>\n#include\
-    \ <concepts>\n#include <cassert>\n#include <type_traits>\n#include <utility>\n\
-    #line 10 \"geometry/point.hpp\"\n\n#line 1 \"geometry/detail/floating_predicate.hpp\"\
-    \n\n\n\nnamespace m1une {\nnamespace geometry {\nnamespace predicate_detail {\n\
-    \ntemplate <typename T>\nconstexpr T absolute(T value) {\n    return value < T(0)\
-    \ ? -value : value;\n}\n\ntemplate <typename T>\nconstexpr T max_value(T first,\
-    \ T second) {\n    return first < second ? second : first;\n}\n\ntemplate <typename\
-    \ T>\nconstexpr T vector_scale(T x, T y) {\n    return max_value(absolute(x),\
-    \ absolute(y));\n}\n\ntemplate <bool Exact, typename T>\nconstexpr int scaled_sign(T\
-    \ value, T scale, long double eps) {\n    if constexpr (Exact) {\n        return\
-    \ (value > T(0)) - (value < T(0));\n    } else {\n        const T tolerance =\
-    \ T(eps) * scale;\n        return (value > tolerance) - (value < -tolerance);\n\
-    \    }\n}\n\ntemplate <bool Exact, typename T>\nconstexpr T determinant_scale(T\
-    \ ax, T ay, T bx, T by) {\n    if constexpr (Exact) {\n        return T(0);\n\
-    \    } else {\n        return vector_scale(ax, ay) * vector_scale(bx, by);\n \
-    \   }\n}\n\ntemplate <bool Exact, typename T>\nconstexpr int determinant_sign(\n\
-    \    T ax,\n    T ay,\n    T bx,\n    T by,\n    long double eps\n) {\n    const\
-    \ T determinant = ax * by - ay * bx;\n    return scaled_sign<Exact>(\n       \
-    \ determinant,\n        determinant_scale<Exact>(ax, ay, bx, by),\n        eps\n\
-    \    );\n}\n\ntemplate <bool Exact, typename T>\nconstexpr int orientation_sign(\n\
-    \    T direction_x,\n    T direction_y,\n    T offset_x,\n    T offset_y,\n  \
-    \  long double eps\n) {\n    const T determinant =\n        direction_x * offset_y\
-    \ - direction_y * offset_x;\n    T scale = T(0);\n    if constexpr (!Exact) {\n\
-    \        const T direction_scale =\n            vector_scale(direction_x, direction_y);\n\
-    \        scale = direction_scale * max_value(\n            direction_scale,\n\
+    \n\n\n\n#line 1 \"geometry/all_furthest_neighbors.hpp\"\n\n\n\n#include <cassert>\n\
+    #include <limits>\n#include <vector>\n\n#line 1 \"convex/monge/smawk.hpp\"\n\n\
+    \n\n#line 5 \"convex/monge/smawk.hpp\"\n#include <functional>\n#include <numeric>\n\
+    #include <span>\n#line 9 \"convex/monge/smawk.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ convex {\n\nnamespace smawk_detail {\n\ntemplate <class Select>\nvoid solve(const\
+    \ std::vector<int>& rows, const std::vector<int>& columns,\n           const Select&\
+    \ select, std::vector<int>& answer) {\n    if (rows.empty()) return;\n\n    std::vector<int>\
+    \ reduced;\n    reduced.reserve(columns.size());\n    for (int column : columns)\
+    \ {\n        while (!reduced.empty()) {\n            int row = rows[int(reduced.size())\
+    \ - 1];\n            if (!select(row, reduced.back(), column)) break;\n      \
+    \      reduced.pop_back();\n        }\n        if (reduced.size() < rows.size())\
+    \ reduced.push_back(column);\n    }\n\n    std::vector<int> odd_rows;\n    odd_rows.reserve(rows.size()\
+    \ / 2);\n    for (int i = 1; i < int(rows.size()); i += 2) odd_rows.push_back(rows[i]);\n\
+    \    solve(odd_rows, reduced, select, answer);\n\n    int left = 0;\n    int right\
+    \ = 0;\n    for (int i = 0; i < int(rows.size()); i += 2) {\n        if (i + 1\
+    \ < int(rows.size())) {\n            while (reduced[right] != answer[rows[i +\
+    \ 1]]) right++;\n        } else {\n            right = int(reduced.size()) - 1;\n\
+    \        }\n\n        int best = left;\n        for (int j = left + 1; j <= right;\
+    \ j++) {\n            if (select(rows[i], reduced[best], reduced[j])) {\n    \
+    \            best = j;\n            }\n        }\n        answer[rows[i]] = reduced[best];\n\
+    \        left = right;\n    }\n}\n\ntemplate <class Select>\nstd::vector<int>\
+    \ row_optima(int row_count, int column_count, const Select& select) {\n    std::vector<int>\
+    \ answer(row_count, -1);\n    if (row_count == 0 || column_count == 0) return\
+    \ answer;\n\n    std::vector<int> rows(row_count), columns(column_count);\n  \
+    \  std::iota(rows.begin(), rows.end(), 0);\n    std::iota(columns.begin(), columns.end(),\
+    \ 0);\n    solve(rows, columns, select, answer);\n    return answer;\n}\n\n} \
+    \ // namespace smawk_detail\n\n// Comparison-oracle SMAWK. prefer(row, current,\
+    \ candidate) says whether to\n// replace current. The induced ordered matrix must\
+    \ be totally monotone with\n// this tie rule. This also permits symbolic invalid\
+    \ entries without sentinels.\n// O(H + W) oracle calls and memory. Entries must\
+    \ be fixed (offline search).\ntemplate <class Prefer>\nstd::vector<int> smawk_row_select(int\
+    \ row_count, int column_count, Prefer prefer) {\n    assert(row_count >= 0);\n\
+    \    assert(column_count >= 0);\n    return smawk_detail::row_optima(row_count,\
+    \ column_count, prefer);\n}\n\n// Search value(rows[r], columns[c]); answers are\
+    \ original column IDs, in row\n// list order. Lists contain distinct nonnegative\
+    \ IDs; prefer defines the tie\n// rule with respect to the supplied order.\ntemplate\
+    \ <class Prefer>\nstd::vector<int> smawk_row_select(std::span<const int> rows,\n\
+    \                                  std::span<const int> columns, Prefer prefer)\
+    \ {\n    auto answer = smawk_row_select(int(rows.size()), int(columns.size()),\n\
+    \        [&](int row, int current, int candidate) {\n            return prefer(rows[row],\
+    \ columns[current], columns[candidate]);\n        });\n    for (int& column :\
+    \ answer) if (column != -1) column = columns[column];\n    return answer;\n}\n\
+    \n// Fixed rectangle, leftmost on ties. Requires total monotonicity for leftmost\n\
+    // optima under Compare (Monge suffices for minima). O(H + W) time and memory.\n\
+    // Callback evaluations may be out of row order; this is not an online DP.\ntemplate\
+    \ <class Value, class Compare = std::less<>>\nstd::vector<int> smawk_row_optima(int\
+    \ row_count, int column_count, Value value,\n                                \
+    \  Compare compare = Compare()) {\n    assert(row_count >= 0);\n    assert(column_count\
+    \ >= 0);\n    return smawk_row_select(\n        row_count, column_count,\n   \
+    \     [&](int row, int current, int candidate) {\n            return compare(value(row,\
+    \ candidate), value(row, current));\n        });\n}\n\ntemplate <class Value>\n\
+    std::vector<int> smawk_row_argmin(int row_count, int column_count, Value value)\
+    \ {\n    return smawk_row_optima(row_count, column_count, value, std::less<>());\n\
+    }\n\ntemplate <class Value>\nstd::vector<int> smawk_row_argmax(int row_count,\
+    \ int column_count, Value value) {\n    return smawk_row_optima(row_count, column_count,\
+    \ value, std::greater<>());\n}\n\n// Ordered variants use supplied positions for\
+    \ total monotonicity and ties.\ntemplate <class Value, class Compare = std::less<>>\n\
+    std::vector<int> smawk_row_optima(std::span<const int> rows,\n               \
+    \                   std::span<const int> columns, Value value,\n             \
+    \                     Compare compare = Compare()) {\n    return smawk_row_select(rows,\
+    \ columns,\n        [&](int row, int current, int candidate) {\n            return\
+    \ compare(value(row, candidate), value(row, current));\n        });\n}\n\ntemplate\
+    \ <class Value>\nstd::vector<int> smawk_row_argmin(std::span<const int> rows,\n\
+    \                                  std::span<const int> columns, Value value)\
+    \ {\n    return smawk_row_optima(rows, columns, value, std::less<>());\n}\n\n\
+    template <class Value>\nstd::vector<int> smawk_row_argmax(std::span<const int>\
+    \ rows,\n                                  std::span<const int> columns, Value\
+    \ value) {\n    return smawk_row_optima(rows, columns, value, std::greater<>());\n\
+    }\n\ntemplate <class T>\nstd::vector<int> smawk_row_argmin(const std::vector<std::vector<T>>&\
+    \ matrix) {\n    int row_count = int(matrix.size());\n    int column_count = row_count\
+    \ == 0 ? 0 : int(matrix[0].size());\n    for (const auto& row : matrix) assert(int(row.size())\
+    \ == column_count);\n    return smawk_row_argmin(\n        row_count, column_count,\n\
+    \        [&](int row, int column) -> const T& { return matrix[row][column]; });\n\
+    }\n\ntemplate <class T>\nstd::vector<int> smawk_row_argmax(const std::vector<std::vector<T>>&\
+    \ matrix) {\n    int row_count = int(matrix.size());\n    int column_count = row_count\
+    \ == 0 ? 0 : int(matrix[0].size());\n    for (const auto& row : matrix) assert(int(row.size())\
+    \ == column_count);\n    return smawk_row_argmax(\n        row_count, column_count,\n\
+    \        [&](int row, int column) -> const T& { return matrix[row][column]; });\n\
+    }\n\n}  // namespace convex\n}  // namespace m1une\n\n\n#line 1 \"geometry/point.hpp\"\
+    \n\n\n\n#include <cmath>\n#include <concepts>\n#line 7 \"geometry/point.hpp\"\n\
+    #include <type_traits>\n#include <utility>\n#line 10 \"geometry/point.hpp\"\n\n\
+    #line 1 \"geometry/detail/floating_predicate.hpp\"\n\n\n\nnamespace m1une {\n\
+    namespace geometry {\nnamespace predicate_detail {\n\ntemplate <typename T>\n\
+    constexpr T absolute(T value) {\n    return value < T(0) ? -value : value;\n}\n\
+    \ntemplate <typename T>\nconstexpr T max_value(T first, T second) {\n    return\
+    \ first < second ? second : first;\n}\n\ntemplate <typename T>\nconstexpr T vector_scale(T\
+    \ x, T y) {\n    return max_value(absolute(x), absolute(y));\n}\n\ntemplate <bool\
+    \ Exact, typename T>\nconstexpr int scaled_sign(T value, T scale, long double\
+    \ eps) {\n    if constexpr (Exact) {\n        return (value > T(0)) - (value <\
+    \ T(0));\n    } else {\n        const T tolerance = T(eps) * scale;\n        return\
+    \ (value > tolerance) - (value < -tolerance);\n    }\n}\n\ntemplate <bool Exact,\
+    \ typename T>\nconstexpr T determinant_scale(T ax, T ay, T bx, T by) {\n    if\
+    \ constexpr (Exact) {\n        return T(0);\n    } else {\n        return vector_scale(ax,\
+    \ ay) * vector_scale(bx, by);\n    }\n}\n\ntemplate <bool Exact, typename T>\n\
+    constexpr int determinant_sign(\n    T ax,\n    T ay,\n    T bx,\n    T by,\n\
+    \    long double eps\n) {\n    const T determinant = ax * by - ay * bx;\n    return\
+    \ scaled_sign<Exact>(\n        determinant,\n        determinant_scale<Exact>(ax,\
+    \ ay, bx, by),\n        eps\n    );\n}\n\ntemplate <bool Exact, typename T>\n\
+    constexpr int orientation_sign(\n    T direction_x,\n    T direction_y,\n    T\
+    \ offset_x,\n    T offset_y,\n    long double eps\n) {\n    const T determinant\
+    \ =\n        direction_x * offset_y - direction_y * offset_x;\n    T scale = T(0);\n\
+    \    if constexpr (!Exact) {\n        const T direction_scale =\n            vector_scale(direction_x,\
+    \ direction_y);\n        scale = direction_scale * max_value(\n            direction_scale,\n\
     \            vector_scale(offset_x, offset_y)\n        );\n    }\n    return scaled_sign<Exact>(determinant,\
     \ scale, eps);\n}\n\ntemplate <bool Exact, typename T>\nconstexpr int dot_sign(\n\
     \    T ax,\n    T ay,\n    T bx,\n    T by,\n    long double eps\n) {\n    const\
@@ -295,15 +378,33 @@ data:
     \ double> normalized(const Point<T>& point) {\n    long double length = norm(point);\n\
     \    assert(length != 0);\n    return Point<long double>(\n        static_cast<long\
     \ double>(point.x) / length,\n        static_cast<long double>(point.y) / length\n\
-    \    );\n}\n\n}  // namespace geometry\n}  // namespace m1une\n\n\n#line 8 \"\
-    geometry/angle_sort.hpp\"\n\nnamespace m1une {\nnamespace geometry {\n\nenum class\
-    \ AngleSortStart {\n    NegativeXAxis,\n    PositiveXAxis,\n};\n\ntemplate <Coordinate\
-    \ T>\nstruct AngleLess {\n    Point<T> origin;\n    AngleSortStart start;\n\n\
-    \    constexpr explicit AngleLess(\n        Point<T> origin_value = Point<T>(),\n\
-    \        AngleSortStart start_value = AngleSortStart::NegativeXAxis\n    ) : origin(origin_value),\
-    \ start(start_value) {}\n\n    constexpr bool operator()(\n        const Point<T>&\
-    \ first,\n        const Point<T>& second\n    ) const {\n        using W = wide_type<T>;\n\
-    \        W first_x = W(first.x) - W(origin.x);\n        W first_y = W(first.y)\
+    \    );\n}\n\n}  // namespace geometry\n}  // namespace m1une\n\n\n#line 10 \"\
+    geometry/all_furthest_neighbors.hpp\"\n\nnamespace m1une::geometry {\n\n// Strictly\
+    \ convex polygon in cyclic order. Break ties by the first index\n// encountered\
+    \ when walking forward from each vertex, wrapping around once.\ntemplate <PointRecord\
+    \ P>\nstd::vector<int> all_furthest_neighbors(const std::vector<P>& polygon) {\n\
+    \    assert(polygon.size() <= std::numeric_limits<int>::max() / 2);\n    const\
+    \ int n = int(polygon.size());\n    if (n == 0) return {};\n    if (n == 1) return\
+    \ {0};\n\n    // Unroll the polygon. Row i can choose only columns i < j < i+n.\n\
+    \    // For common valid columns j < k and rows i < h, the diagonals\n    // (i,j),(h,k)\
+    \ cross. Thus a preference for k persists in later rows.\n    auto prefer = [&](int\
+    \ i, int j, int k) {\n        if (k >= i + n) return false;\n        if (j <=\
+    \ i) return true;\n        return distance2(polygon[i], polygon[j < n ? j : j\
+    \ - n]) <\n               distance2(polygon[i], polygon[k < n ? k : k - n]);\n\
+    \    };\n    auto result = m1une::convex::smawk_row_select(n, 2 * n - 1, prefer);\n\
+    \    for (int& j : result) if (j >= n) j -= n;\n    return result;\n}\n\ntemplate\
+    \ <Coordinate T>\nstd::vector<int> all_furthest_neighbors(const std::vector<Point<T>>&\
+    \ polygon) {\n    return all_furthest_neighbors<Point<T>>(polygon);\n}\n\n}  //\
+    \ namespace m1une::geometry\n\n\n#line 1 \"geometry/angle_sort.hpp\"\n\n\n\n#include\
+    \ <algorithm>\n#line 6 \"geometry/angle_sort.hpp\"\n\n#line 8 \"geometry/angle_sort.hpp\"\
+    \n\nnamespace m1une {\nnamespace geometry {\n\nenum class AngleSortStart {\n \
+    \   NegativeXAxis,\n    PositiveXAxis,\n};\n\ntemplate <Coordinate T>\nstruct\
+    \ AngleLess {\n    Point<T> origin;\n    AngleSortStart start;\n\n    constexpr\
+    \ explicit AngleLess(\n        Point<T> origin_value = Point<T>(),\n        AngleSortStart\
+    \ start_value = AngleSortStart::NegativeXAxis\n    ) : origin(origin_value), start(start_value)\
+    \ {}\n\n    constexpr bool operator()(\n        const Point<T>& first,\n     \
+    \   const Point<T>& second\n    ) const {\n        using W = wide_type<T>;\n \
+    \       W first_x = W(first.x) - W(origin.x);\n        W first_y = W(first.y)\
     \ - W(origin.y);\n        W second_x = W(second.x) - W(origin.x);\n        W second_y\
     \ = W(second.y) - W(origin.y);\n        W first_distance = first_x * first_x +\
     \ first_y * first_y;\n        W second_distance = second_x * second_x + second_y\
@@ -1642,10 +1743,11 @@ data:
     \  const std::vector<Point<T>>& points\n) {\n    return closest_pair<Point<T>>(points);\n\
     }\n\n}  // namespace geometry\n}  // namespace m1une\n\n\n#line 1 \"geometry/convex_decomposition.hpp\"\
     \n\n\n\n#line 8 \"geometry/convex_decomposition.hpp\"\n#include <cstdint>\n#include\
-    \ <deque>\n#include <limits>\n#include <map>\n#include <memory>\n#line 17 \"geometry/convex_decomposition.hpp\"\
-    \n\n#line 1 \"utilities/int256.hpp\"\n\n\n\n#include <string>\n#include <string_view>\n\
-    \n#line 1 \"utilities/detail/fixed_int.hpp\"\n\n\n\n#line 9 \"utilities/detail/fixed_int.hpp\"\
-    \n#include <istream>\n#include <ostream>\n#include <stdexcept>\n#line 16 \"utilities/detail/fixed_int.hpp\"\
+    \ <deque>\n#line 11 \"geometry/convex_decomposition.hpp\"\n#include <map>\n#include\
+    \ <memory>\n#line 17 \"geometry/convex_decomposition.hpp\"\n\n#line 1 \"utilities/int256.hpp\"\
+    \n\n\n\n#include <string>\n#include <string_view>\n\n#line 1 \"utilities/detail/fixed_int.hpp\"\
+    \n\n\n\n#line 9 \"utilities/detail/fixed_int.hpp\"\n#include <istream>\n#include\
+    \ <ostream>\n#include <stdexcept>\n#line 16 \"utilities/detail/fixed_int.hpp\"\
     \n\nnamespace m1une {\nnamespace utilities {\nnamespace detail {\n\n// A signed\
     \ two's-complement integer whose arithmetic wraps modulo 2^Bits.\n// Public aliases\
     \ select contest-friendly fixed widths in int*.hpp.\ntemplate <std::size_t Bits>\n\
@@ -4066,10 +4168,9 @@ data:
     \                    difference[(index + 1) % difference.size()]\n           \
     \     },\n                origin\n            )\n        );\n    }\n    return\
     \ result;\n}\n\n}  // namespace geometry\n}  // namespace m1une\n\n\n#line 1 \"\
-    geometry/count_points_in_triangle.hpp\"\n\n\n\n#line 9 \"geometry/count_points_in_triangle.hpp\"\
-    \n#include <numeric>\n#line 12 \"geometry/count_points_in_triangle.hpp\"\n\n#line\
-    \ 14 \"geometry/count_points_in_triangle.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ geometry {\n\nnamespace count_points_in_triangle_detail {\n\nclass FenwickTree\
+    geometry/count_points_in_triangle.hpp\"\n\n\n\n#line 12 \"geometry/count_points_in_triangle.hpp\"\
+    \n\n#line 14 \"geometry/count_points_in_triangle.hpp\"\n\nnamespace m1une {\n\
+    namespace geometry {\n\nnamespace count_points_in_triangle_detail {\n\nclass FenwickTree\
     \ {\n   private:\n    std::vector<int> values;\n\n   public:\n    explicit FenwickTree(std::size_t\
     \ size) : values(size, 0) {}\n\n    void add(std::size_t position) {\n       \
     \ for (\n            ++position;\n            position <= values.size();\n   \
@@ -6880,7 +6981,7 @@ data:
     \ sites,\n                    site,\n                    first_other,\n      \
     \              second_other\n                );\n            }\n        );\n \
     \   }\n    return result;\n}\n\n}  // namespace geometry\n}  // namespace m1une\n\
-    \n\n#line 30 \"geometry/all.hpp\"\n\n\n#line 1 \"math/rational.hpp\"\n\n\n\n#line\
+    \n\n#line 31 \"geometry/all.hpp\"\n\n\n#line 1 \"math/rational.hpp\"\n\n\n\n#line\
     \ 7 \"math/rational.hpp\"\n#include <compare>\n#line 11 \"math/rational.hpp\"\n\
     #include <sstream>\n#line 15 \"math/rational.hpp\"\n\nnamespace m1une {\nnamespace\
     \ math {\n\nnamespace rational_detail {\n\ntemplate <class T>\nconcept IntegerLike\
@@ -7759,9 +7860,11 @@ data:
     \ << '\\n';\n        }\n    }\n}\n"
   dependsOn:
   - geometry/all.hpp
-  - geometry/angle_sort.hpp
+  - geometry/all_furthest_neighbors.hpp
+  - convex/monge/smawk.hpp
   - geometry/point.hpp
   - geometry/detail/floating_predicate.hpp
+  - geometry/angle_sort.hpp
   - geometry/circle.hpp
   - geometry/linear.hpp
   - geometry/circle_coverage_areas.hpp
@@ -7806,7 +7909,7 @@ data:
   isVerificationFile: true
   path: verify/geometry/rational.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 02:09:52+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/geometry/rational.test.cpp

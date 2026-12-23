@@ -17,6 +17,9 @@ data:
     path: graph/graph.hpp
     title: Graph
   - icon: ':heavy_check_mark:'
+    path: graph/tree/detail/path_search.hpp
+    title: graph/tree/detail/path_search.hpp
+  - icon: ':heavy_check_mark:'
     path: graph/tree/detail/path_sum.hpp
     title: graph/tree/detail/path_sum.hpp
   - icon: ':heavy_check_mark:'
@@ -461,12 +464,29 @@ data:
     \ value_type op(const value_type& left, const value_type& right) {\n        return\
     \ {Monoid::op(left.forward, right.forward),\n                Monoid::op(right.backward,\
     \ left.backward)};\n    }\n};\n\n}  // namespace m1une::monoid\n\n\n#line 1 \"\
-    graph/tree/heavy_light_decomposition.hpp\"\n\n\n\n#line 10 \"graph/tree/heavy_light_decomposition.hpp\"\
-    \n\n#line 13 \"graph/tree/heavy_light_decomposition.hpp\"\n\nnamespace m1une {\n\
-    namespace tree {\n\nstruct HldPathSegment {\n    int l;\n    int r;\n    bool\
-    \ reversed;\n};\n\ntemplate <class T = int>\nstruct HeavyLightDecomposition {\n\
-    \    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n  \
-    \  int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
+    graph/tree/detail/path_search.hpp\"\n\n\n\n#line 6 \"graph/tree/detail/path_search.hpp\"\
+    \n\nnamespace m1une::tree::internal {\n\n// Both segment tree variants search\
+    \ whole chains, then descend in one chain.\ntemplate <bool EdgeValues, class Monoid,\
+    \ class Hld, class Tree, class F, class Read>\nstd::pair<int, int> search_path(const\
+    \ Hld& hld, Tree& tree, int u, int v, F& f, Read read) {\n    auto prefix = Monoid::id();\n\
+    \    assert(f(prefix));\n    int length = 0, failure = -1;\n    hld.for_each_path(u,\
+    \ v, [&](int l, int r, bool reversed) {\n        if (failure != -1) return;\n\
+    \        auto next = Monoid::op(prefix, read(tree.prod(l, r), reversed));\n  \
+    \      if (f(next)) {\n            prefix = std::move(next);\n            length\
+    \ += r - l;\n            return;\n        }\n        // The predicate is monotone\
+    \ only along this path. Restrict even\n        // speculative products to this\
+    \ chain segment.\n        auto fits = [&](const auto& node) {\n            return\
+    \ f(Monoid::op(prefix, read(node, reversed)));\n        };\n        const int\
+    \ pos = reversed ? tree.min_left(l, r, fits) - 1\n                           \
+    \      : tree.max_right(l, r, fits);\n        length += reversed ? r - 1 - pos\
+    \ : pos - l;\n        failure = hld.order[pos];\n        if constexpr (EdgeValues)\
+    \ failure = hld.parent_edge[failure];\n    }, EdgeValues);\n    return {length,\
+    \ failure};\n}\n\n}  // namespace m1une::tree::internal\n\n\n#line 1 \"graph/tree/heavy_light_decomposition.hpp\"\
+    \n\n\n\n#line 10 \"graph/tree/heavy_light_decomposition.hpp\"\n\n#line 13 \"graph/tree/heavy_light_decomposition.hpp\"\
+    \n\nnamespace m1une {\nnamespace tree {\n\nstruct HldPathSegment {\n    int l;\n\
+    \    int r;\n    bool reversed;\n};\n\ntemplate <class T = int>\nstruct HeavyLightDecomposition\
+    \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
+    \    int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
     \    std::vector<int> depth;\n    std::vector<T> dist;\n    std::vector<int> subtree_size;\n\
     \    std::vector<int> heavy;\n    std::vector<int> head;\n    std::vector<int>\
     \ tin;\n    std::vector<int> tout;\n    std::vector<int> order;\n\n   private:\n\
@@ -558,7 +578,7 @@ data:
     \ bool edge = false) const {\n        std::vector<HldPathSegment> result;\n  \
     \      for_each_path(u, v, [&](int l, int r, bool reversed) {\n            result.push_back({l,\
     \ r, reversed});\n        }, edge);\n        return result;\n    }\n};\n\n}  //\
-    \ namespace tree\n}  // namespace m1une\n\n\n#line 12 \"graph/tree/path_product.hpp\"\
+    \ namespace tree\n}  // namespace m1une\n\n\n#line 13 \"graph/tree/path_product.hpp\"\
     \n\nnamespace m1une::tree {\n\ntemplate <m1une::monoid::IsMonoid Monoid, class\
     \ EdgeCost = int, bool EdgeValues = false>\nclass TreePathProduct {\n   public:\n\
     \    using value_type = typename Monoid::value_type;\n\n   private:\n    using\
@@ -572,25 +592,10 @@ data:
     \ return _edge_pos[i];\n        else return _hld.tin[i];\n    }\n\n    static\
     \ value_type read(Node node, bool reversed) {\n        if constexpr (Both::commutative)\
     \ return node;\n        else return reversed ? std::move(node.backward) : std::move(node.forward);\n\
-    \    }\n\n    template <class F>\n    std::pair<int, int> search_path(int u, int\
-    \ v, F& f) const {\n        value_type prefix = Monoid::id();\n        assert(f(prefix));\n\
-    \        int length = 0, failure = -1;\n        _hld.for_each_path(u, v, [&](int\
-    \ l, int r, bool reversed) {\n            if (failure != -1) return;\n       \
-    \     auto next = Monoid::op(prefix, read(_tree.prod(l, r), reversed));\n    \
-    \        if (f(next)) {\n                prefix = std::move(next);\n         \
-    \       length += r - l;\n                return;\n            }\n           \
-    \ // The predicate is monotone only along this path. Restrict even\n         \
-    \   // speculative products to this chain segment.\n            auto fits = [&](const\
-    \ Node& node) {\n                return f(Monoid::op(prefix, read(node, reversed)));\n\
-    \            };\n            const int pos = reversed ? _tree.min_left(l, r, fits)\
-    \ - 1\n                                     : _tree.max_right(l, r, fits);\n \
-    \           length += reversed ? r - 1 - pos : pos - l;\n            failure =\
-    \ _hld.order[pos];\n            if constexpr (EdgeValues) failure = _hld.parent_edge[failure];\n\
-    \        }, EdgeValues);\n        return {length, failure};\n    }\n\n   public:\n\
-    \    explicit TreePathProduct(const m1une::graph::Graph<EdgeCost>& graph,\n  \
-    \                           const std::vector<value_type>& values, int root =\
-    \ 0)\n        : _hld(graph, root) {\n        const int n = graph.size();\n   \
-    \     assert(graph.edge_count() == (n ? n - 1 : 0));\n        assert(int(_hld.order.size())\
+    \    }\n\n   public:\n    explicit TreePathProduct(const m1une::graph::Graph<EdgeCost>&\
+    \ graph,\n                             const std::vector<value_type>& values,\
+    \ int root = 0)\n        : _hld(graph, root) {\n        const int n = graph.size();\n\
+    \        assert(graph.edge_count() == (n ? n - 1 : 0));\n        assert(int(_hld.order.size())\
     \ == n);\n        if constexpr (EdgeValues) {\n            _edge_pos.resize(graph.edge_count());\n\
     \            for (int v : _hld.order) {\n                if (v != root) _edge_pos[_hld.parent_edge[v]]\
     \ = _hld.tin[v];\n            }\n        }\n        assert(int(values.size())\
@@ -607,15 +612,16 @@ data:
     \ read(_tree.prod(l, r), reversed));\n        }, EdgeValues);\n        return\
     \ result;\n    }\n\n    // f must accept the identity and be monotone on prefixes\
     \ from u to v.\n    template <class F>\n    int max_prefix(int u, int v, F f)\
-    \ const {\n        return search_path(u, v, f).first;\n    }\n\n    // Original\
-    \ vertex or edge ID, or -1 if the entire path is accepted.\n    template <class\
-    \ F>\n    int first_false(int u, int v, F f) const {\n        return search_path(u,\
-    \ v, f).second;\n    }\n\n    value_type subtree_prod(int v) const {\n       \
-    \ const auto [l, r] = _hld.subtree_range(v, EdgeValues);\n        return read(_tree.prod(l,\
-    \ r), false);\n    }\n\n    value_type subtree_prod(int v, int root) const {\n\
-    \        auto [a, b] = _hld.subtree_ranges(v, root, EdgeValues);\n        auto\
-    \ result = read(_tree.prod(a.first, a.second), false);\n        if (b.first ==\
-    \ b.second) return result;\n        return Monoid::op(result, read(_tree.prod(b.first,\
+    \ const {\n        return internal::search_path<EdgeValues, Monoid>(_hld, _tree,\
+    \ u, v, f, read).first;\n    }\n\n    // Original vertex or edge ID, or -1 if\
+    \ the entire path is accepted.\n    template <class F>\n    int first_false(int\
+    \ u, int v, F f) const {\n        return internal::search_path<EdgeValues, Monoid>(_hld,\
+    \ _tree, u, v, f, read).second;\n    }\n\n    value_type subtree_prod(int v) const\
+    \ {\n        const auto [l, r] = _hld.subtree_range(v, EdgeValues);\n        return\
+    \ read(_tree.prod(l, r), false);\n    }\n\n    value_type subtree_prod(int v,\
+    \ int root) const {\n        auto [a, b] = _hld.subtree_ranges(v, root, EdgeValues);\n\
+    \        auto result = read(_tree.prod(a.first, a.second), false);\n        if\
+    \ (b.first == b.second) return result;\n        return Monoid::op(result, read(_tree.prod(b.first,\
     \ b.second), false));\n    }\n};\n\ntemplate <m1une::monoid::IsMonoid Monoid,\
     \ class EdgeCost = int>\nusing TreeEdgePathProduct = TreePathProduct<Monoid, EdgeCost,\
     \ true>;\n\n}  // namespace m1une::tree\n\n\n#line 1 \"graph/tree/rooted_tree.hpp\"\
@@ -1039,6 +1045,7 @@ data:
   - monoid/concept.hpp
   - monoid/bidirectional.hpp
   - monoid/concept.hpp
+  - graph/tree/detail/path_search.hpp
   - graph/tree/heavy_light_decomposition.hpp
   - graph/tree/rooted_tree.hpp
   - monoid/add.hpp
@@ -1046,7 +1053,7 @@ data:
   isVerificationFile: true
   path: verify/graph/tree/vertex_add_path_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 01:33:37+09:00'
+  timestamp: '2026-12-24 02:09:52+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/tree/vertex_add_path_sum.test.cpp

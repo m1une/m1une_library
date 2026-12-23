@@ -19,6 +19,9 @@ data:
     title: Farthest Pair of Points
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
+    path: verify/geometry/all_furthest_neighbors.test.cpp
+    title: verify/geometry/all_furthest_neighbors.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/geometry/centroid.test.cpp
     title: verify/geometry/centroid.test.cpp
   - icon: ':heavy_check_mark:'
@@ -301,6 +304,7 @@ data:
   - verify/geometry/polygon_operations.test.cpp
   - verify/geometry/convex_diameter.test.cpp
   - verify/geometry/is_convex_polygon.test.cpp
+  - verify/geometry/all_furthest_neighbors.test.cpp
   - verify/geometry/centroid.test.cpp
   - verify/geometry/rational.test.cpp
   - verify/geometry/farthest_pair.test.cpp

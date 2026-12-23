@@ -10,6 +10,9 @@ data:
     path: verify/math/lucas.test.cpp
     title: verify/math/lucas.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/many_factorials.test.cpp
+    title: verify/math/many_factorials.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/math_algorithms.test.cpp
     title: verify/math/math_algorithms.test.cpp
   _isVerificationFailed: false
@@ -73,6 +76,7 @@ data:
   verifiedWith:
   - verify/math/lucas.test.cpp
   - verify/math/math_algorithms.test.cpp
+  - verify/math/many_factorials.test.cpp
 documentation_of: math/lucas.hpp
 layout: document
 title: Lucas's Theorem

@@ -219,6 +219,9 @@ data:
     path: graph/tree/zero_one_on_tree.hpp
     title: 01 on Tree
   - icon: ':heavy_check_mark:'
+    path: graph/tree_decomposition_width_2.hpp
+    title: Tree Decomposition of Width at Most Two
+  - icon: ':heavy_check_mark:'
     path: graph/two_edge_connected_components.hpp
     title: Two-Edge-Connected Components
   - icon: ':heavy_check_mark:'
@@ -499,6 +502,9 @@ data:
     path: verify/graph/tree/vertex_set_path_composite.test.cpp
     title: verify/graph/tree/vertex_set_path_composite.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree_decomposition_width_2.test.cpp
+    title: verify/graph/tree_decomposition_width_2.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/two_edge_connected_components.test.cpp
     title: verify/graph/two_edge_connected_components.test.cpp
   _isVerificationFailed: false
@@ -680,6 +686,7 @@ data:
   - graph/tree/path_sum.hpp
   - graph/three_edge_connected_components.hpp
   - graph/connected_components.hpp
+  - graph/tree_decomposition_width_2.hpp
   - graph/incremental_scc.hpp
   - graph/dag_path_cover.hpp
   - graph/zero_one_bfs.hpp
@@ -723,6 +730,7 @@ data:
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/graph/tree_decomposition_width_2.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/library_checker_general_matching.test.cpp

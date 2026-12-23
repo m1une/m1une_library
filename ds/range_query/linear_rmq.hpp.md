@@ -24,6 +24,9 @@ data:
     path: graph/tree/all.hpp
     title: Tree All
   - icon: ':heavy_check_mark:'
+    path: graph/tree/common_interval_decomposition_tree.hpp
+    title: Common Interval Decomposition Tree
+  - icon: ':heavy_check_mark:'
     path: graph/tree/lca.hpp
     title: Lowest Common Ancestor (LCA)
   - icon: ':heavy_check_mark:'
@@ -66,6 +69,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/common_interval_decomposition_tree.test.cpp
+    title: verify/graph/tree/common_interval_decomposition_tree.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/lca.test.cpp
     title: verify/graph/tree/lca.test.cpp
@@ -183,6 +189,7 @@ data:
   - graph/tree/all.hpp
   - graph/tree/virtual_tree.hpp
   - graph/tree/lca.hpp
+  - graph/tree/common_interval_decomposition_tree.hpp
   - graph/tree/path_sum.hpp
   - graph/all.hpp
   - graph/all.hpp
@@ -199,6 +206,7 @@ data:
   - verify/graph/tree/vertex_add_path_sum.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/lca.test.cpp
+  - verify/graph/tree/common_interval_decomposition_tree.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/kruskal_reconstruction_tree.test.cpp

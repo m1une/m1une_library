@@ -119,6 +119,9 @@ data:
     path: graph/topological_sort.hpp
     title: Topological Sort
   - icon: ':heavy_check_mark:'
+    path: graph/tree_decomposition_width_2.hpp
+    title: Tree Decomposition of Width at Most Two
+  - icon: ':heavy_check_mark:'
     path: graph/two_edge_connected_components.hpp
     title: Two-Edge-Connected Components
   - icon: ':heavy_check_mark:'
@@ -3882,12 +3885,52 @@ data:
     \ = timer;\n            dfs_stack.pop_back();\n            if (parent[vertex]\
     \ != -1) process_child(parent[vertex], vertex);\n        }\n    }\n\n    return\
     \ component_cycles.build_result();\n}\n\n}  // namespace graph\n}  // namespace\
-    \ m1une\n\n\n#line 1 \"graph/two_edge_connected_components.hpp\"\n\n\n\n#line\
-    \ 6 \"graph/two_edge_connected_components.hpp\"\n\n#line 8 \"graph/two_edge_connected_components.hpp\"\
-    \n\nnamespace m1une {\nnamespace graph {\n\nstruct TwoEdgeConnectedBridge {\n\
-    \    int from;\n    int to;\n    int edge_id;\n};\n\nstruct TwoEdgeConnectedComponentsResult\
-    \ {\n    std::vector<std::vector<int>> components;\n    std::vector<int> component_of_vertex;\n\
-    \    std::vector<int> bridge_ids;\n    std::vector<char> bridge;\n    std::vector<TwoEdgeConnectedBridge>\
+    \ m1une\n\n\n#line 1 \"graph/tree_decomposition_width_2.hpp\"\n\n\n\n#line 6 \"\
+    graph/tree_decomposition_width_2.hpp\"\n#include <set>\n#line 8 \"graph/tree_decomposition_width_2.hpp\"\
+    \n\n#line 10 \"graph/tree_decomposition_width_2.hpp\"\n\nnamespace m1une::graph\
+    \ {\n\nstruct TreeDecompositionWidth2 {\n    int width = -1;\n    int root = -1;\n\
+    \    std::vector<std::vector<int>> bags;\n    std::vector<int> parent;\n    std::vector<int>\
+    \ elimination_order;\n\n    Graph<> tree() const {\n        Graph<> result(int(bags.size()));\n\
+    \        for (int v : elimination_order) {\n            if (parent[v] != -1) result.add_edge(v,\
+    \ parent[v]);\n        }\n        return result;\n    }\n};\n\n// Each bag is\
+    \ indexed by the original vertex eliminated at that step.\ntemplate <class T>\n\
+    std::optional<TreeDecompositionWidth2> tree_decomposition_width_2(const Graph<T>&\
+    \ g) {\n    const int n = g.size();\n    std::vector<std::set<int>> adj(n);\n\
+    \    std::vector<int> leaves, pairs;\n    for (int v = 0; v < n; ++v) {\n    \
+    \    for (const auto& e : g[v]) {\n            if (e.alive && e.to != v) adj[v].insert(e.to);\n\
+    \        }\n        if (adj[v].size() < 2) leaves.push_back(v);\n        else\
+    \ if (adj[v].size() == 2) pairs.push_back(v);\n    }\n    TreeDecompositionWidth2\
+    \ result;\n    result.bags.resize(n);\n    result.elimination_order.reserve(n);\n\
+    \    std::vector<int> rank(n);\n    // Peel leaves first so a forest gets its\
+    \ optimal width of at most one.\n    while (!leaves.empty() || !pairs.empty())\
+    \ {\n        auto& ready = leaves.empty() ? pairs : leaves;\n        const int\
+    \ v = ready.back();\n        ready.pop_back();\n        if (!result.bags[v].empty())\
+    \ continue;  // A queued pair became a leaf.\n        rank[v] = int(result.elimination_order.size());\n\
+    \        result.elimination_order.push_back(v);\n        auto& bag = result.bags[v];\n\
+    \        bag.reserve(adj[v].size() + 1);\n        bag.push_back(v);\n        bag.insert(bag.end(),\
+    \ adj[v].begin(), adj[v].end());\n        result.width = std::max(result.width,\
+    \ int(adj[v].size()));\n\n        // Suppressing a degree-two vertex is an edge\
+    \ contraction. A new\n        // edge offsets both degree decreases, so no new\
+    \ vertex is ready.\n        bool added = false;\n        if (bag.size() == 3)\
+    \ {\n            added = adj[bag[1]].insert(bag[2]).second;\n            if (added)\
+    \ adj[bag[2]].insert(bag[1]);\n        }\n        for (int u : adj[v]) {\n   \
+    \         adj[u].erase(v);\n            if (!added) {\n                if (adj[u].size()\
+    \ == 2) pairs.push_back(u);\n                else if (adj[u].size() == 1) leaves.push_back(u);\n\
+    \            }\n        }\n        adj[v].clear();\n    }\n    if (int(result.elimination_order.size())\
+    \ != n) return std::nullopt;\n    if (!n) return result;\n\n    // Remaining neighbors\
+    \ form a clique. The first of them eliminated\n    // later has a bag containing\
+    \ the entire separator.\n    result.root = result.elimination_order.back();\n\
+    \    result.parent.resize(n, -1);\n    for (int v : result.elimination_order)\
+    \ {\n        if (v == result.root) continue;\n        int p = result.root;  //\
+    \ Connect roots of disjoint components.\n        for (int u : result.bags[v])\
+    \ {\n            if (u != v && rank[u] < rank[p]) p = u;\n        }\n        result.parent[v]\
+    \ = p;\n    }\n    return result;\n}\n\n}  // namespace m1une::graph\n\n\n#line\
+    \ 1 \"graph/two_edge_connected_components.hpp\"\n\n\n\n#line 6 \"graph/two_edge_connected_components.hpp\"\
+    \n\n#line 8 \"graph/two_edge_connected_components.hpp\"\n\nnamespace m1une {\n\
+    namespace graph {\n\nstruct TwoEdgeConnectedBridge {\n    int from;\n    int to;\n\
+    \    int edge_id;\n};\n\nstruct TwoEdgeConnectedComponentsResult {\n    std::vector<std::vector<int>>\
+    \ components;\n    std::vector<int> component_of_vertex;\n    std::vector<int>\
+    \ bridge_ids;\n    std::vector<char> bridge;\n    std::vector<TwoEdgeConnectedBridge>\
     \ bridge_forest_edges;\n    std::vector<int> ord;\n    std::vector<int> low;\n\
     \n    int component_count() const {\n        return int(components.size());\n\
     \    }\n\n    bool same(int first, int second) const {\n        assert(0 <= first\
@@ -3947,7 +3990,7 @@ data:
     \   assert(first_component != second_component);\n        result.bridge_forest_edges.push_back(\n\
     \            TwoEdgeConnectedBridge{first_component, second_component, edge_id});\n\
     \    }\n    return result;\n}\n\n}  // namespace graph\n}  // namespace m1une\n\
-    \n\n#line 34 \"graph/undirected.hpp\"\n\n\n"
+    \n\n#line 35 \"graph/undirected.hpp\"\n\n\n"
   code: '#ifndef M1UNE_GRAPH_UNDIRECTED_HPP
 
     #define M1UNE_GRAPH_UNDIRECTED_HPP 1
@@ -4011,6 +4054,8 @@ data:
 
     #include "three_edge_connected_components.hpp"
 
+    #include "tree_decomposition_width_2.hpp"
+
     #include "two_edge_connected_components.hpp"
 
 
@@ -4062,12 +4107,13 @@ data:
   - graph/zero_one_bfs.hpp
   - graph/st_numbering.hpp
   - graph/three_edge_connected_components.hpp
+  - graph/tree_decomposition_width_2.hpp
   - graph/two_edge_connected_components.hpp
   isVerificationFile: false
   path: graph/undirected.hpp
   requiredBy:
   - graph/all.hpp
-  timestamp: '2026-12-23 16:23:01+09:00'
+  timestamp: '2026-12-24 02:09:52+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
@@ -4100,6 +4146,7 @@ where direction should not matter.
 | [`graph/two_edge_connected_components.hpp`](https://m1une.github.io/m1une_library/graph/two_edge_connected_components.hpp) | Undirected only | Two-edge-connected components, bridges, and the contracted bridge forest. |
 | [`graph/three_edge_connected_components.hpp`](https://m1une.github.io/m1une_library/graph/three_edge_connected_components.hpp) | Undirected only | Linear-time three-edge-connected vertex decomposition. |
 | [`graph/st_numbering.hpp`](https://m1une.github.io/m1une_library/graph/st_numbering.hpp) | Undirected only | Bipolar numbering between specified source and sink vertices. |
+| [`graph/tree_decomposition_width_2.hpp`](https://m1une.github.io/m1une_library/graph/tree_decomposition_width_2.hpp) | Undirected only | Treewidth at most two, with optimal bags, a decomposition tree and an elimination order. |
 | [`graph/chordal_graph_recognition.hpp`](https://m1une.github.io/m1une_library/graph/chordal_graph_recognition.hpp) | Direction ignored | Chordality test with a perfect elimination ordering or an induced cycle as a certificate. |
 | [`graph/complement_connected_components.hpp`](https://m1une.github.io/m1une_library/graph/complement_connected_components.hpp) | Direction ignored | Connected components of the complement without constructing its edges. |
 | [`graph/incremental_minimum_spanning_forest.hpp`](https://m1une.github.io/m1une_library/graph/incremental_minimum_spanning_forest.hpp) | Undirected only | Maintains a minimum spanning forest under edge insertions. |

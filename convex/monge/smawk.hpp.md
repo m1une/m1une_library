@@ -20,6 +20,12 @@ data:
   - icon: ':heavy_check_mark:'
     path: convex/monge_transition.hpp
     title: Finalized-Layer Matrix Transitions
+  - icon: ':heavy_check_mark:'
+    path: geometry/all.hpp
+    title: Geometry Bundle
+  - icon: ':heavy_check_mark:'
+    path: geometry/all_furthest_neighbors.hpp
+    title: All Furthest Neighbors of a Convex Polygon
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/convex/max_plus_convolution_concave_arbitrary.test.cpp
@@ -57,6 +63,21 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/convex/monge/ordered_matrix.test.cpp
     title: verify/convex/monge/ordered_matrix.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/geometry/all_furthest_neighbors.test.cpp
+    title: verify/geometry/all_furthest_neighbors.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/geometry/centroid.test.cpp
+    title: verify/geometry/centroid.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/geometry/geometry_algorithms.test.cpp
+    title: verify/geometry/geometry_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/geometry/point_data.test.cpp
+    title: verify/geometry/point_data.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/geometry/rational.test.cpp
+    title: verify/geometry/rational.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -222,6 +243,8 @@ data:
   isVerificationFile: false
   path: convex/monge/smawk.hpp
   requiredBy:
+  - geometry/all.hpp
+  - geometry/all_furthest_neighbors.hpp
   - convex/monge_shortest_path.hpp
   - convex/all.hpp
   - convex/all.hpp
@@ -231,6 +254,11 @@ data:
   timestamp: '2026-10-30 15:56:19+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/geometry/point_data.test.cpp
+  - verify/geometry/geometry_algorithms.test.cpp
+  - verify/geometry/all_furthest_neighbors.test.cpp
+  - verify/geometry/centroid.test.cpp
+  - verify/geometry/rational.test.cpp
   - verify/convex/min_plus_convolution_convex_convex.test.cpp
   - verify/convex/max_plus_convolution_concave_concave.test.cpp
   - verify/convex/max_plus_convolution_concave_arbitrary.test.cpp

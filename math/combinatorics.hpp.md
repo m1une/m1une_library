@@ -24,6 +24,9 @@ data:
     path: math/exponential_polynomial_sum.hpp
     title: Exponential Polynomial Sums
   - icon: ':heavy_check_mark:'
+    path: math/factorial_large.hpp
+    title: Large Factorials and Binomial Coefficients
+  - icon: ':heavy_check_mark:'
     path: math/fps/all.hpp
     title: Formal Power Series All
   - icon: ':heavy_check_mark:'
@@ -58,11 +61,17 @@ data:
     path: verify/math/exponential_polynomial_sum_limit.test.cpp
     title: verify/math/exponential_polynomial_sum_limit.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/factorial_large.test.cpp
+    title: verify/math/factorial_large.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/fps/fps_algorithms.test.cpp
     title: verify/math/fps/fps_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
     title: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/many_factorials.test.cpp
+    title: verify/math/many_factorials.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/math_algorithms.test.cpp
     title: verify/math/math_algorithms.test.cpp
@@ -178,6 +187,7 @@ data:
   - math/all.hpp
   - math/bernoulli.hpp
   - math/combinatorial_sequences.hpp
+  - math/factorial_large.hpp
   - math/exponential_polynomial_sum.hpp
   - graph/counting.hpp
   - graph/all.hpp
@@ -200,6 +210,8 @@ data:
   - verify/math/math_algorithms.test.cpp
   - verify/math/bernoulli_number.test.cpp
   - verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
+  - verify/math/factorial_large.test.cpp
+  - verify/math/many_factorials.test.cpp
   - verify/math/exponential_polynomial_sum_limit.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp

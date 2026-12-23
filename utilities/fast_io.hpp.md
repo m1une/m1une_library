@@ -475,6 +475,9 @@ data:
     path: verify/game/partisan_minimax.test.cpp
     title: verify/game/partisan_minimax.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/geometry/all_furthest_neighbors.test.cpp
+    title: verify/geometry/all_furthest_neighbors.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/geometry/angle_sort.test.cpp
     title: verify/geometry/angle_sort.test.cpp
   - icon: ':heavy_check_mark:'
@@ -844,6 +847,9 @@ data:
     path: verify/graph/tree/vertex_set_path_composite.test.cpp
     title: verify/graph/tree/vertex_set_path_composite.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree_decomposition_width_2.test.cpp
+    title: verify/graph/tree_decomposition_width_2.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/two_edge_connected_components.test.cpp
     title: verify/graph/two_edge_connected_components.test.cpp
   - icon: ':heavy_check_mark:'
@@ -897,6 +903,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/math/extended_gcd.test.cpp
     title: verify/math/extended_gcd.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/factorial_large.test.cpp
+    title: verify/math/factorial_large.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/factorize.test.cpp
     title: verify/math/factorize.test.cpp
@@ -1017,6 +1026,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/math/lucas.test.cpp
     title: verify/math/lucas.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/many_factorials.test.cpp
+    title: verify/math/many_factorials.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/math_algorithms.test.cpp
     title: verify/math/math_algorithms.test.cpp
@@ -2110,7 +2122,9 @@ data:
   - verify/math/discrete_logarithm.test.cpp
   - verify/math/partition_function.test.cpp
   - verify/math/multivariate_convolution_cyclic.test.cpp
+  - verify/math/factorial_large.test.cpp
   - verify/math/rational.test.cpp
+  - verify/math/many_factorials.test.cpp
   - verify/math/exponential_polynomial_sum_limit.test.cpp
   - verify/beats_acted_monoid/range_chmin_chmax_add_range_sum.test.cpp
   - verify/matroid/matroid_intersection.test.cpp
@@ -2157,6 +2171,7 @@ data:
   - verify/geometry/convex_diameter.test.cpp
   - verify/geometry/perpendicular_bisector.test.cpp
   - verify/geometry/is_convex_polygon.test.cpp
+  - verify/geometry/all_furthest_neighbors.test.cpp
   - verify/geometry/polygon_area.test.cpp
   - verify/geometry/centroid.test.cpp
   - verify/geometry/point_in_polygon.test.cpp
@@ -2193,6 +2208,7 @@ data:
   - verify/algo/search/bisect.test.cpp
   - verify/algo/search/golden_section_search.test.cpp
   - verify/algo/search/ternary_search.test.cpp
+  - verify/graph/tree_decomposition_width_2.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/library_checker_general_matching.test.cpp
   - verify/graph/dfs.test.cpp

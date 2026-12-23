@@ -11,6 +11,9 @@ data:
     path: graph/graph.hpp
     title: Graph
   - icon: ':heavy_check_mark:'
+    path: graph/tree/detail/path_search.hpp
+    title: graph/tree/detail/path_search.hpp
+  - icon: ':heavy_check_mark:'
     path: graph/tree/detail/path_sum.hpp
     title: graph/tree/detail/path_sum.hpp
   - icon: ':heavy_check_mark:'
@@ -52,30 +55,31 @@ data:
     links: []
   bundledCode: "#line 1 \"graph/tree/lazy_path_product.hpp\"\n\n\n\n#include <cassert>\n\
     #include <concepts>\n#include <type_traits>\n#include <utility>\n#include <vector>\n\
-    \n#line 1 \"ds/segtree/lazy_segtree.hpp\"\n\n\n\n#include <bit>\n#line 9 \"ds/segtree/lazy_segtree.hpp\"\
-    \n\n#line 1 \"acted_monoid/concept.hpp\"\n\n\n\n#line 5 \"acted_monoid/concept.hpp\"\
-    \n\nnamespace m1une {\nnamespace acted_monoid {\n\n// Concept defining the requirements\
-    \ for an Acted Monoid.\ntemplate <typename AM>\nconcept IsActedMonoid = requires(typename\
-    \ AM::value_type a, typename AM::value_type b, typename AM::operator_type f,\n\
-    \                                 typename AM::operator_type g) {\n    // 1. Value\
-    \ Monoid\n    typename AM::value_type;\n    { AM::id() } -> std::same_as<typename\
-    \ AM::value_type>;\n    { AM::op(a, b) } -> std::same_as<typename AM::value_type>;\n\
-    \n    // 2. Operator Monoid\n    typename AM::operator_type;\n    { AM::op_id()\
-    \ } -> std::same_as<typename AM::operator_type>;\n    { AM::op_comp(f, g) } ->\
-    \ std::same_as<typename AM::operator_type>;  // Composition order: f(g(x))\n\n\
-    \    // 3. Mapping: Operator x Value -> Value\n    { AM::mapping(f, a) } -> std::same_as<typename\
-    \ AM::value_type>;\n};\n\n// Concept for acted monoids whose value monoid is a\
-    \ commutative group.\n// The value operation must obey commutativity and inverse\
-    \ laws.\ntemplate <typename AM>\nconcept IsCommutativeActedGroup = IsActedMonoid<AM>\
-    \ && requires(typename AM::value_type a) {\n    { AM::inv(a) } -> std::same_as<typename\
-    \ AM::value_type>;\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\
-    \n\n#line 1 \"math/bit_ceil.hpp\"\n\n\n\n#line 6 \"math/bit_ceil.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T n)\
-    \ {\n    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T> && !std::is_same_v<T,\
-    \ bool>) {\n        using U = std::make_unsigned_t<T>;\n        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n\
+    \n#line 1 \"ds/segtree/lazy_segtree.hpp\"\n\n\n\n#include <algorithm>\n#include\
+    \ <bit>\n#line 10 \"ds/segtree/lazy_segtree.hpp\"\n\n#line 1 \"acted_monoid/concept.hpp\"\
+    \n\n\n\n#line 5 \"acted_monoid/concept.hpp\"\n\nnamespace m1une {\nnamespace acted_monoid\
+    \ {\n\n// Concept defining the requirements for an Acted Monoid.\ntemplate <typename\
+    \ AM>\nconcept IsActedMonoid = requires(typename AM::value_type a, typename AM::value_type\
+    \ b, typename AM::operator_type f,\n                                 typename\
+    \ AM::operator_type g) {\n    // 1. Value Monoid\n    typename AM::value_type;\n\
+    \    { AM::id() } -> std::same_as<typename AM::value_type>;\n    { AM::op(a, b)\
+    \ } -> std::same_as<typename AM::value_type>;\n\n    // 2. Operator Monoid\n \
+    \   typename AM::operator_type;\n    { AM::op_id() } -> std::same_as<typename\
+    \ AM::operator_type>;\n    { AM::op_comp(f, g) } -> std::same_as<typename AM::operator_type>;\
+    \  // Composition order: f(g(x))\n\n    // 3. Mapping: Operator x Value -> Value\n\
+    \    { AM::mapping(f, a) } -> std::same_as<typename AM::value_type>;\n};\n\n//\
+    \ Concept for acted monoids whose value monoid is a commutative group.\n// The\
+    \ value operation must obey commutativity and inverse laws.\ntemplate <typename\
+    \ AM>\nconcept IsCommutativeActedGroup = IsActedMonoid<AM> && requires(typename\
+    \ AM::value_type a) {\n    { AM::inv(a) } -> std::same_as<typename AM::value_type>;\n\
+    };\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1 \"math/bit_ceil.hpp\"\
+    \n\n\n\n#line 6 \"math/bit_ceil.hpp\"\n\nnamespace m1une {\nnamespace math {\n\
+    \ntemplate <typename T>\nconstexpr T bit_ceil(T n) {\n    if (n <= 1) return 1;\n\
+    \    if constexpr (std::is_integral_v<T> && !std::is_same_v<T, bool>) {\n    \
+    \    using U = std::make_unsigned_t<T>;\n        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n\
     \    }\n    // Preserve support for integer-like types with custom shift operators.\n\
     \    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace\
-    \ math\n}  // namespace m1une\n\n\n#line 12 \"ds/segtree/lazy_segtree.hpp\"\n\n\
+    \ math\n}  // namespace m1une\n\n\n#line 13 \"ds/segtree/lazy_segtree.hpp\"\n\n\
     namespace m1une {\nnamespace ds {\n\n// A highly generic Lazy Segment Tree utilizing\
     \ C++20 Concepts for type safety.\n// It operates on any Acted Monoid structure\
     \ satisfying the `m1une::acted_monoid::IsActedMonoid` concept.\ntemplate <m1une::acted_monoid::IsActedMonoid\
@@ -103,79 +107,103 @@ data:
     \    }\n\n    // Propagates the lazy tag of the node k down to its children.\n\
     \    void push(int k) {\n        if (!_pending[k]) return;\n        _pending[k]\
     \ = 0;\n        all_apply(2 * k, _lz[k]);\n        all_apply(2 * k + 1, shift_operator(_lz[k],\
-    \ node_length(k) / 2));\n        _lz[k] = ActedMonoid::op_id();\n    }\n\n   public:\n\
-    \    // Constructs an empty lazy segment tree.\n    LazySegtree() : LazySegtree(0)\
-    \ {}\n\n    // Constructs a lazy segment tree of size `n`, initialized with the\
-    \ identity element.\n    explicit LazySegtree(int n) : _n(n) {\n        assert(n\
-    \ >= 0);\n        _size = m1une::math::bit_ceil((unsigned int)(_n));\n       \
-    \ _log = std::countr_zero(unsigned(_size));\n        _d.assign(2 * _size, ActedMonoid::id());\n\
-    \        _lz.assign(_size, ActedMonoid::op_id());\n        _pending.assign(_size,\
-    \ 0);\n    }\n\n    // Constructs a lazy segment tree from an existing vector.\n\
-    \    explicit LazySegtree(const std::vector<T>& v) : LazySegtree(int(v.size()))\
-    \ {\n        for (int i = 0; i < _n; i++) _d[_size + i] = v[i];\n        for (int\
-    \ i = _size - 1; i >= 1; i--) update(i);\n    }\n    explicit LazySegtree(std::vector<T>&&\
+    \ node_length(k) / 2));\n        _lz[k] = ActedMonoid::op_id();\n    }\n\n   \
+    \ // Visit the maximal aligned blocks inside [l, r) from the chosen end.\n   \
+    \ // Only the first failing block needs a descent.\n    template <bool Reverse,\
+    \ class Pred>\n    int bounded_search(int l, int r, Pred f) {\n        assert(0\
+    \ <= l && l <= r && r <= _n);\n        T product = ActedMonoid::id();\n      \
+    \  assert(f(product));\n        auto accept = [&](int node) {\n            T next\
+    \ = Reverse ? ActedMonoid::op(_d[node], product) : ActedMonoid::op(product, _d[node]);\n\
+    \            if (!f(next)) return false;\n            product = std::move(next);\n\
+    \            return true;\n        };\n        l += _size;\n        r += _size;\n\
+    \        if (l == r) return l - _size;\n        // Fully covered nodes are current\
+    \ once both boundary paths are pushed.\n        for (int i = _log; i >= 1; --i)\
+    \ {\n            if (((l >> i) << i) != l) push(l >> i);\n            if (((r\
+    \ >> i) << i) != r) push((r - 1) >> i);\n        }\n        while (l < r) {\n\
+    \            const unsigned end = Reverse ? r : l;\n            const int height\
+    \ = std::min(std::countr_zero(end), int(std::bit_width(unsigned(r - l))) - 1);\n\
+    \            int node = int(end >> height) - int(Reverse);\n            if (!accept(node))\
+    \ {\n                while (node < _size) {\n                    push(node);\n\
+    \                    node = node * 2 + int(Reverse);\n                    if (accept(node))\
+    \ node += Reverse ? -1 : 1;\n                }\n                return node -\
+    \ _size + int(Reverse);\n            }\n            if constexpr (Reverse) r -=\
+    \ 1 << height;\n            else l += 1 << height;\n        }\n        return\
+    \ l - _size;\n    }\n\n   public:\n    // Constructs an empty lazy segment tree.\n\
+    \    LazySegtree() : LazySegtree(0) {}\n\n    // Constructs a lazy segment tree\
+    \ of size `n`, initialized with the identity element.\n    explicit LazySegtree(int\
+    \ n) : _n(n) {\n        assert(n >= 0);\n        _size = m1une::math::bit_ceil((unsigned\
+    \ int)(_n));\n        _log = std::countr_zero(unsigned(_size));\n        _d.assign(2\
+    \ * _size, ActedMonoid::id());\n        _lz.assign(_size, ActedMonoid::op_id());\n\
+    \        _pending.assign(_size, 0);\n    }\n\n    // Constructs a lazy segment\
+    \ tree from an existing vector.\n    explicit LazySegtree(const std::vector<T>&\
     \ v) : LazySegtree(int(v.size())) {\n        for (int i = 0; i < _n; i++) _d[_size\
-    \ + i] = std::move(v[i]);\n        for (int i = _size - 1; i >= 1; i--) update(i);\n\
-    \    }\n\n    // Constructs a lazy segment tree from a vector of a different type\
-    \ U.\n    // It automatically adapts to the Monoid's initialization requirements:\n\
-    \    // 1. ActedMonoid::make(val) if it exists.\n    // 2. ActedMonoid::make(val,\
-    \ index) if the monoid requires global indices.\n    // 3. static_cast<T>(val)\
-    \ as a fallback for simple monoids.\n    template <typename U>\n    requires (!std::same_as<U,\
-    \ T>) && (\n        requires(U x) { ActedMonoid::make(x); } ||\n        requires(U\
-    \ x, int i) { ActedMonoid::make(x, i); } ||\n        std::convertible_to<U, T>\n\
-    \    )\n    explicit LazySegtree(const std::vector<U>& v) : LazySegtree(int(v.size()))\
-    \ {\n        for (int i = 0; i < _n; i++) {\n            if constexpr (requires(U\
-    \ x) { ActedMonoid::make(x); }) {\n                _d[_size + i] = ActedMonoid::make(v[i]);\n\
-    \            } else if constexpr (requires(U x, int idx) { ActedMonoid::make(x,\
-    \ idx); }) {\n                _d[_size + i] = ActedMonoid::make(v[i], i);\n  \
-    \          } else {\n                _d[_size + i] = static_cast<T>(v[i]);\n \
-    \           }\n        }\n        for (int i = _size - 1; i >= 1; i--) update(i);\n\
-    \    }\n\n    // Returns the number of elements.\n    int size() const {\n   \
-    \     return _n;\n    }\n\n    // Returns whether the tree is empty.\n    bool\
-    \ empty() const {\n        return _n == 0;\n    }\n\n    // Assigns x to the p-th\
-    \ element.\n    void set(int p, T x) {\n        assert(0 <= p && p < _n);\n  \
-    \      p += _size;\n        for (int i = _log; i >= 1; i--) push(p >> i);\n  \
-    \      _d[p] = x;\n        for (int i = 1; i <= _log; i++) update(p >> i);\n \
-    \   }\n\n    // Returns the value of the p-th element.\n    T get(int p) {\n \
-    \       assert(0 <= p && p < _n);\n        p += _size;\n        for (int i = _log;\
-    \ i >= 1; i--) push(p >> i);\n        return _d[p];\n    }\n\n    // Returns the\
-    \ value of the p-th element.\n    T operator[](int p) {\n        return get(p);\n\
-    \    }\n\n    // Returns the product (result of the monoid operation) in the range\
-    \ [l, r).\n    T prod(int l, int r) {\n        assert(0 <= l && l <= r && r <=\
-    \ _n);\n        if (l == r) return ActedMonoid::id();\n\n        l += _size;\n\
-    \        r += _size;\n\n        for (int i = _log; i >= 1; i--) {\n          \
-    \  if (((l >> i) << i) != l) push(l >> i);\n            if (((r >> i) << i) !=\
-    \ r) push((r - 1) >> i);\n        }\n\n        T sml = ActedMonoid::id(), smr\
-    \ = ActedMonoid::id();\n        while (l < r) {\n            if (l & 1) sml =\
-    \ ActedMonoid::op(sml, _d[l++]);\n            if (r & 1) smr = ActedMonoid::op(_d[--r],\
-    \ smr);\n            l >>= 1;\n            r >>= 1;\n        }\n\n        return\
-    \ ActedMonoid::op(sml, smr);\n    }\n\n    // Returns the product of the entire\
-    \ array.\n    T all_prod() const {\n        return _d[1];\n    }\n\n    // Returns\
-    \ all elements as a vector.\n    std::vector<T> to_vector() {\n        for (int\
-    \ k = 1; k < _size; k++) push(k);\n        std::vector<T> res;\n        res.reserve(_n);\n\
-    \        for (int i = 0; i < _n; i++) res.push_back(_d[_size + i]);\n        return\
-    \ res;\n    }\n\n    // Returns the elements in the range [l, r) as a vector.\n\
-    \    std::vector<T> to_vector(int l, int r) {\n        assert(0 <= l && l <= r\
-    \ && r <= _n);\n        std::vector<T> res;\n        res.reserve(r - l);\n   \
-    \     for (int i = l; i < r; i++) res.push_back(get(i));\n        return res;\n\
-    \    }\n\n    // Applies the operator f to the p-th element.\n    void apply(int\
-    \ p, F f) {\n        assert(0 <= p && p < _n);\n        p += _size;\n        for\
-    \ (int i = _log; i >= 1; i--) push(p >> i);\n        _d[p] = mapping_at(f, _d[p],\
-    \ 0);\n        for (int i = 1; i <= _log; i++) update(p >> i);\n    }\n\n    //\
-    \ Applies the operator f to all elements in the range [l, r).\n    void apply(int\
-    \ l, int r, F f) {\n        assert(0 <= l && l <= r && r <= _n);\n        if (l\
-    \ == r) return;\n\n        int base_l = l;\n        l += _size;\n        r +=\
-    \ _size;\n\n        for (int i = _log; i >= 1; i--) {\n            if (((l >>\
-    \ i) << i) != l) push(l >> i);\n            if (((r >> i) << i) != r) push((r\
-    \ - 1) >> i);\n        }\n\n        {\n            int l2 = l, r2 = r;\n     \
-    \       while (l < r) {\n                if (l & 1) {\n                    all_apply(l,\
-    \ shift_operator(f, node_left(l) - base_l));\n                    l++;\n     \
-    \           }\n                if (r & 1) {\n                    --r;\n      \
-    \              all_apply(r, shift_operator(f, node_left(r) - base_l));\n     \
-    \           }\n                l >>= 1;\n                r >>= 1;\n          \
-    \  }\n            l = l2;\n            r = r2;\n        }\n\n        for (int\
-    \ i = 1; i <= _log; i++) {\n            if (((l >> i) << i) != l) update(l >>\
-    \ i);\n            if (((r >> i) << i) != r) update((r - 1) >> i);\n        }\n\
+    \ + i] = v[i];\n        for (int i = _size - 1; i >= 1; i--) update(i);\n    }\n\
+    \    explicit LazySegtree(std::vector<T>&& v) : LazySegtree(int(v.size())) {\n\
+    \        for (int i = 0; i < _n; i++) _d[_size + i] = std::move(v[i]);\n     \
+    \   for (int i = _size - 1; i >= 1; i--) update(i);\n    }\n\n    // Constructs\
+    \ a lazy segment tree from a vector of a different type U.\n    // It automatically\
+    \ adapts to the Monoid's initialization requirements:\n    // 1. ActedMonoid::make(val)\
+    \ if it exists.\n    // 2. ActedMonoid::make(val, index) if the monoid requires\
+    \ global indices.\n    // 3. static_cast<T>(val) as a fallback for simple monoids.\n\
+    \    template <typename U>\n    requires (!std::same_as<U, T>) && (\n        requires(U\
+    \ x) { ActedMonoid::make(x); } ||\n        requires(U x, int i) { ActedMonoid::make(x,\
+    \ i); } ||\n        std::convertible_to<U, T>\n    )\n    explicit LazySegtree(const\
+    \ std::vector<U>& v) : LazySegtree(int(v.size())) {\n        for (int i = 0; i\
+    \ < _n; i++) {\n            if constexpr (requires(U x) { ActedMonoid::make(x);\
+    \ }) {\n                _d[_size + i] = ActedMonoid::make(v[i]);\n           \
+    \ } else if constexpr (requires(U x, int idx) { ActedMonoid::make(x, idx); })\
+    \ {\n                _d[_size + i] = ActedMonoid::make(v[i], i);\n           \
+    \ } else {\n                _d[_size + i] = static_cast<T>(v[i]);\n          \
+    \  }\n        }\n        for (int i = _size - 1; i >= 1; i--) update(i);\n   \
+    \ }\n\n    // Returns the number of elements.\n    int size() const {\n      \
+    \  return _n;\n    }\n\n    // Returns whether the tree is empty.\n    bool empty()\
+    \ const {\n        return _n == 0;\n    }\n\n    // Assigns x to the p-th element.\n\
+    \    void set(int p, T x) {\n        assert(0 <= p && p < _n);\n        p += _size;\n\
+    \        for (int i = _log; i >= 1; i--) push(p >> i);\n        _d[p] = x;\n \
+    \       for (int i = 1; i <= _log; i++) update(p >> i);\n    }\n\n    // Returns\
+    \ the value of the p-th element.\n    T get(int p) {\n        assert(0 <= p &&\
+    \ p < _n);\n        p += _size;\n        for (int i = _log; i >= 1; i--) push(p\
+    \ >> i);\n        return _d[p];\n    }\n\n    // Returns the value of the p-th\
+    \ element.\n    T operator[](int p) {\n        return get(p);\n    }\n\n    //\
+    \ Returns the product (result of the monoid operation) in the range [l, r).\n\
+    \    T prod(int l, int r) {\n        assert(0 <= l && l <= r && r <= _n);\n  \
+    \      if (l == r) return ActedMonoid::id();\n\n        l += _size;\n        r\
+    \ += _size;\n\n        for (int i = _log; i >= 1; i--) {\n            if (((l\
+    \ >> i) << i) != l) push(l >> i);\n            if (((r >> i) << i) != r) push((r\
+    \ - 1) >> i);\n        }\n\n        T sml = ActedMonoid::id(), smr = ActedMonoid::id();\n\
+    \        while (l < r) {\n            if (l & 1) sml = ActedMonoid::op(sml, _d[l++]);\n\
+    \            if (r & 1) smr = ActedMonoid::op(_d[--r], smr);\n            l >>=\
+    \ 1;\n            r >>= 1;\n        }\n\n        return ActedMonoid::op(sml, smr);\n\
+    \    }\n\n    // Returns the product of the entire array.\n    T all_prod() const\
+    \ {\n        return _d[1];\n    }\n\n    // Returns all elements as a vector.\n\
+    \    std::vector<T> to_vector() {\n        for (int k = 1; k < _size; k++) push(k);\n\
+    \        std::vector<T> res;\n        res.reserve(_n);\n        for (int i = 0;\
+    \ i < _n; i++) res.push_back(_d[_size + i]);\n        return res;\n    }\n\n \
+    \   // Returns the elements in the range [l, r) as a vector.\n    std::vector<T>\
+    \ to_vector(int l, int r) {\n        assert(0 <= l && l <= r && r <= _n);\n  \
+    \      std::vector<T> res;\n        res.reserve(r - l);\n        for (int i =\
+    \ l; i < r; i++) res.push_back(get(i));\n        return res;\n    }\n\n    //\
+    \ Applies the operator f to the p-th element.\n    void apply(int p, F f) {\n\
+    \        assert(0 <= p && p < _n);\n        p += _size;\n        for (int i =\
+    \ _log; i >= 1; i--) push(p >> i);\n        _d[p] = mapping_at(f, _d[p], 0);\n\
+    \        for (int i = 1; i <= _log; i++) update(p >> i);\n    }\n\n    // Applies\
+    \ the operator f to all elements in the range [l, r).\n    void apply(int l, int\
+    \ r, F f) {\n        assert(0 <= l && l <= r && r <= _n);\n        if (l == r)\
+    \ return;\n\n        int base_l = l;\n        l += _size;\n        r += _size;\n\
+    \n        for (int i = _log; i >= 1; i--) {\n            if (((l >> i) << i) !=\
+    \ l) push(l >> i);\n            if (((r >> i) << i) != r) push((r - 1) >> i);\n\
+    \        }\n\n        {\n            int l2 = l, r2 = r;\n            while (l\
+    \ < r) {\n                if (l & 1) {\n                    all_apply(l, shift_operator(f,\
+    \ node_left(l) - base_l));\n                    l++;\n                }\n    \
+    \            if (r & 1) {\n                    --r;\n                    all_apply(r,\
+    \ shift_operator(f, node_left(r) - base_l));\n                }\n            \
+    \    l >>= 1;\n                r >>= 1;\n            }\n            l = l2;\n\
+    \            r = r2;\n        }\n\n        for (int i = 1; i <= _log; i++) {\n\
+    \            if (((l >> i) << i) != l) update(l >> i);\n            if (((r >>\
+    \ i) << i) != r) update((r - 1) >> i);\n        }\n    }\n\n    template <class\
+    \ Pred>\n    int max_right(int l, int r, Pred f) {\n        return bounded_search<false>(l,\
+    \ r, std::move(f));\n    }\n\n    template <class Pred>\n    int min_left(int\
+    \ l, int r, Pred f) {\n        return bounded_search<true>(l, r, std::move(f));\n\
     \    }\n\n    // Finds the largest r such that g(prod(l, r)) is true.\n    template\
     \ <class F_pred>\n    int max_right(int l, F_pred g) {\n        assert(0 <= l\
     \ && l <= _n);\n        assert(g(ActedMonoid::id()));\n        if (l == _n) return\
@@ -228,13 +256,31 @@ data:
     \ }\n\n    static constexpr value_type op(const value_type& left, const value_type&\
     \ right) {\n        return {Monoid::op(left.forward, right.forward),\n       \
     \         Monoid::op(right.backward, left.backward)};\n    }\n};\n\n}  // namespace\
-    \ m1une::monoid\n\n\n#line 1 \"graph/tree/heavy_light_decomposition.hpp\"\n\n\n\
-    \n#include <algorithm>\n#include <array>\n#line 7 \"graph/tree/heavy_light_decomposition.hpp\"\
-    \n#include <limits>\n#line 10 \"graph/tree/heavy_light_decomposition.hpp\"\n\n\
-    #line 1 \"graph/graph.hpp\"\n\n\n\n#line 10 \"graph/graph.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace graph {\n\ntemplate <class T = int>\nstruct Edge {\n    using cost_type\
-    \ = T;\n\n    int from;\n    int to;\n    T cost;\n    int id;\n    bool alive;\n\
-    \n    Edge() : from(-1), to(-1), cost(T()), id(-1), alive(true) {}\n    Edge(int\
+    \ m1une::monoid\n\n\n#line 1 \"graph/tree/detail/path_search.hpp\"\n\n\n\n#line\
+    \ 6 \"graph/tree/detail/path_search.hpp\"\n\nnamespace m1une::tree::internal {\n\
+    \n// Both segment tree variants search whole chains, then descend in one chain.\n\
+    template <bool EdgeValues, class Monoid, class Hld, class Tree, class F, class\
+    \ Read>\nstd::pair<int, int> search_path(const Hld& hld, Tree& tree, int u, int\
+    \ v, F& f, Read read) {\n    auto prefix = Monoid::id();\n    assert(f(prefix));\n\
+    \    int length = 0, failure = -1;\n    hld.for_each_path(u, v, [&](int l, int\
+    \ r, bool reversed) {\n        if (failure != -1) return;\n        auto next =\
+    \ Monoid::op(prefix, read(tree.prod(l, r), reversed));\n        if (f(next)) {\n\
+    \            prefix = std::move(next);\n            length += r - l;\n       \
+    \     return;\n        }\n        // The predicate is monotone only along this\
+    \ path. Restrict even\n        // speculative products to this chain segment.\n\
+    \        auto fits = [&](const auto& node) {\n            return f(Monoid::op(prefix,\
+    \ read(node, reversed)));\n        };\n        const int pos = reversed ? tree.min_left(l,\
+    \ r, fits) - 1\n                                 : tree.max_right(l, r, fits);\n\
+    \        length += reversed ? r - 1 - pos : pos - l;\n        failure = hld.order[pos];\n\
+    \        if constexpr (EdgeValues) failure = hld.parent_edge[failure];\n    },\
+    \ EdgeValues);\n    return {length, failure};\n}\n\n}  // namespace m1une::tree::internal\n\
+    \n\n#line 1 \"graph/tree/heavy_light_decomposition.hpp\"\n\n\n\n#line 5 \"graph/tree/heavy_light_decomposition.hpp\"\
+    \n#include <array>\n#line 7 \"graph/tree/heavy_light_decomposition.hpp\"\n#include\
+    \ <limits>\n#line 10 \"graph/tree/heavy_light_decomposition.hpp\"\n\n#line 1 \"\
+    graph/graph.hpp\"\n\n\n\n#line 10 \"graph/graph.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ graph {\n\ntemplate <class T = int>\nstruct Edge {\n    using cost_type = T;\n\
+    \n    int from;\n    int to;\n    T cost;\n    int id;\n    bool alive;\n\n  \
+    \  Edge() : from(-1), to(-1), cost(T()), id(-1), alive(true) {}\n    Edge(int\
     \ from_, int to_, T cost_ = T(1), int id_ = -1, bool alive_ = true)\n        :\
     \ from(from_), to(to_), cost(cost_), id(id_), alive(alive_) {}\n\n    int other(int\
     \ v) const {\n        assert(v == from || v == to);\n        return from ^ to\
@@ -403,7 +449,7 @@ data:
     \ bool edge = false) const {\n        std::vector<HldPathSegment> result;\n  \
     \      for_each_path(u, v, [&](int l, int r, bool reversed) {\n            result.push_back({l,\
     \ r, reversed});\n        }, edge);\n        return result;\n    }\n};\n\n}  //\
-    \ namespace tree\n}  // namespace m1une\n\n\n#line 13 \"graph/tree/lazy_path_product.hpp\"\
+    \ namespace tree\n}  // namespace m1une\n\n\n#line 14 \"graph/tree/lazy_path_product.hpp\"\
     \n\nnamespace m1une::tree {\n\ntemplate <m1une::acted_monoid::IsActedMonoid AM,\
     \ class EdgeCost = int, bool EdgeValues = false>\nclass LazyTreePathProduct {\n\
     \   public:\n    using value_type = typename AM::value_type;\n    using operator_type\
@@ -464,8 +510,12 @@ data:
     \    value_type prod(int u, int v) {\n        value_type result = AM::id();\n\
     \        _hld.for_each_path(u, v, [&](int l, int r, bool reversed) {\n       \
     \     result = AM::op(result, read(_tree.prod(l, r), reversed));\n        }, EdgeValues);\n\
-    \        return result;\n    }\n\n    void subtree_apply(int v, const F& f) {\n\
-    \        auto [l, r] = _hld.subtree_range(v, EdgeValues);\n        apply_segment(l,\
+    \        return result;\n    }\n\n    template <class Pred>\n    int max_prefix(int\
+    \ u, int v, Pred f) {\n        return internal::search_path<EdgeValues, AM>(_hld,\
+    \ _tree, u, v, f, read).first;\n    }\n\n    template <class Pred>\n    int first_false(int\
+    \ u, int v, Pred f) {\n        return internal::search_path<EdgeValues, AM>(_hld,\
+    \ _tree, u, v, f, read).second;\n    }\n\n    void subtree_apply(int v, const\
+    \ F& f) {\n        auto [l, r] = _hld.subtree_range(v, EdgeValues);\n        apply_segment(l,\
     \ r, false, f, 0);\n    }\n\n    void subtree_apply(int v, int root, const F&\
     \ f) {\n        int offset = 0;\n        for (auto [l, r] : _hld.subtree_ranges(v,\
     \ root, EdgeValues)) {\n            apply_segment(l, r, false, f, offset);\n \
@@ -481,31 +531,31 @@ data:
   code: "#ifndef M1UNE_TREE_LAZY_PATH_PRODUCT_HPP\n#define M1UNE_TREE_LAZY_PATH_PRODUCT_HPP\
     \ 1\n\n#include <cassert>\n#include <concepts>\n#include <type_traits>\n#include\
     \ <utility>\n#include <vector>\n\n#include \"../../ds/segtree/lazy_segtree.hpp\"\
-    \n#include \"../../monoid/bidirectional.hpp\"\n#include \"heavy_light_decomposition.hpp\"\
-    \n\nnamespace m1une::tree {\n\ntemplate <m1une::acted_monoid::IsActedMonoid AM,\
-    \ class EdgeCost = int, bool EdgeValues = false>\nclass LazyTreePathProduct {\n\
-    \   public:\n    using value_type = typename AM::value_type;\n    using operator_type\
-    \ = typename AM::operator_type;\n\n   private:\n    using F = operator_type;\n\
-    \    static constexpr bool shifted = requires(F f) { AM::op_shift(f, 0LL); };\n\
-    \    static_assert(!shifted || requires(F f) { AM::op_reverse(f, 1LL); },\n  \
-    \                \"position-dependent path actions require op_reverse\");\n\n\
-    \    struct Both : m1une::monoid::Bidirectional<AM> {\n        using value_type\
-    \ = typename m1une::monoid::Bidirectional<AM>::value_type;\n        using operator_type\
-    \ = F;\n        static F op_id() { return AM::op_id(); }\n        static F op_comp(const\
-    \ F& f, const F& g) { return AM::op_comp(f, g); }\n        static F op_shift(const\
-    \ F& f, long long i) requires shifted {\n            return AM::op_shift(f, i);\n\
-    \        }\n        static value_type mapping(const F& f, const value_type& x)\
-    \ {\n            if constexpr (shifted) {\n                const auto len = [&]\
-    \ {\n                    if constexpr (requires { AM::size(x.forward); }) return\
-    \ AM::size(x.forward);\n                    else return x.forward.size;\n    \
-    \            }();\n                return {AM::mapping(f, x.forward), AM::mapping(AM::op_reverse(f,\
-    \ len), x.backward)};\n            } else {\n                return {AM::mapping(f,\
-    \ x.forward), AM::mapping(f, x.backward)};\n            }\n        }\n    };\n\
-    \n    using Stored = std::conditional_t<Both::commutative, AM, Both>;\n    using\
-    \ Node = typename Stored::value_type;\n    HeavyLightDecomposition<EdgeCost> _hld;\n\
-    \    std::vector<int> _edge_pos;\n    m1une::ds::LazySegtree<Stored> _tree;\n\n\
-    \    int position(int i) const {\n        assert(0 <= i && i < size());\n    \
-    \    if constexpr (EdgeValues) return _edge_pos[i];\n        else return _hld.tin[i];\n\
+    \n#include \"../../monoid/bidirectional.hpp\"\n#include \"detail/path_search.hpp\"\
+    \n#include \"heavy_light_decomposition.hpp\"\n\nnamespace m1une::tree {\n\ntemplate\
+    \ <m1une::acted_monoid::IsActedMonoid AM, class EdgeCost = int, bool EdgeValues\
+    \ = false>\nclass LazyTreePathProduct {\n   public:\n    using value_type = typename\
+    \ AM::value_type;\n    using operator_type = typename AM::operator_type;\n\n \
+    \  private:\n    using F = operator_type;\n    static constexpr bool shifted =\
+    \ requires(F f) { AM::op_shift(f, 0LL); };\n    static_assert(!shifted || requires(F\
+    \ f) { AM::op_reverse(f, 1LL); },\n                  \"position-dependent path\
+    \ actions require op_reverse\");\n\n    struct Both : m1une::monoid::Bidirectional<AM>\
+    \ {\n        using value_type = typename m1une::monoid::Bidirectional<AM>::value_type;\n\
+    \        using operator_type = F;\n        static F op_id() { return AM::op_id();\
+    \ }\n        static F op_comp(const F& f, const F& g) { return AM::op_comp(f,\
+    \ g); }\n        static F op_shift(const F& f, long long i) requires shifted {\n\
+    \            return AM::op_shift(f, i);\n        }\n        static value_type\
+    \ mapping(const F& f, const value_type& x) {\n            if constexpr (shifted)\
+    \ {\n                const auto len = [&] {\n                    if constexpr\
+    \ (requires { AM::size(x.forward); }) return AM::size(x.forward);\n          \
+    \          else return x.forward.size;\n                }();\n               \
+    \ return {AM::mapping(f, x.forward), AM::mapping(AM::op_reverse(f, len), x.backward)};\n\
+    \            } else {\n                return {AM::mapping(f, x.forward), AM::mapping(f,\
+    \ x.backward)};\n            }\n        }\n    };\n\n    using Stored = std::conditional_t<Both::commutative,\
+    \ AM, Both>;\n    using Node = typename Stored::value_type;\n    HeavyLightDecomposition<EdgeCost>\
+    \ _hld;\n    std::vector<int> _edge_pos;\n    m1une::ds::LazySegtree<Stored> _tree;\n\
+    \n    int position(int i) const {\n        assert(0 <= i && i < size());\n   \
+    \     if constexpr (EdgeValues) return _edge_pos[i];\n        else return _hld.tin[i];\n\
     \    }\n\n    template <class U>\n    static Node make(const U& x, int i) {\n\
     \        value_type value = [&]() -> value_type {\n            if constexpr (std::same_as<U,\
     \ value_type>) return x;\n            else if constexpr (requires { AM::make(x);\
@@ -542,8 +592,12 @@ data:
     \    value_type prod(int u, int v) {\n        value_type result = AM::id();\n\
     \        _hld.for_each_path(u, v, [&](int l, int r, bool reversed) {\n       \
     \     result = AM::op(result, read(_tree.prod(l, r), reversed));\n        }, EdgeValues);\n\
-    \        return result;\n    }\n\n    void subtree_apply(int v, const F& f) {\n\
-    \        auto [l, r] = _hld.subtree_range(v, EdgeValues);\n        apply_segment(l,\
+    \        return result;\n    }\n\n    template <class Pred>\n    int max_prefix(int\
+    \ u, int v, Pred f) {\n        return internal::search_path<EdgeValues, AM>(_hld,\
+    \ _tree, u, v, f, read).first;\n    }\n\n    template <class Pred>\n    int first_false(int\
+    \ u, int v, Pred f) {\n        return internal::search_path<EdgeValues, AM>(_hld,\
+    \ _tree, u, v, f, read).second;\n    }\n\n    void subtree_apply(int v, const\
+    \ F& f) {\n        auto [l, r] = _hld.subtree_range(v, EdgeValues);\n        apply_segment(l,\
     \ r, false, f, 0);\n    }\n\n    void subtree_apply(int v, int root, const F&\
     \ f) {\n        int offset = 0;\n        for (auto [l, r] : _hld.subtree_ranges(v,\
     \ root, EdgeValues)) {\n            apply_segment(l, r, false, f, offset);\n \
@@ -562,6 +616,7 @@ data:
   - math/bit_ceil.hpp
   - monoid/bidirectional.hpp
   - monoid/concept.hpp
+  - graph/tree/detail/path_search.hpp
   - graph/tree/heavy_light_decomposition.hpp
   - graph/graph.hpp
   - graph/tree/detail/path_sum.hpp
@@ -570,7 +625,7 @@ data:
   requiredBy:
   - graph/tree/all.hpp
   - graph/all.hpp
-  timestamp: '2026-12-24 01:33:37+09:00'
+  timestamp: '2026-12-24 02:09:52+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
@@ -648,6 +703,17 @@ The non-`const` queries may push pending actions to child nodes.
 | `void subtree_apply(int v, int root, const F& f)` | Updates the subtree of `v` under `root`. | $O(\log N)$ |
 | `value_type subtree_prod(int v)` | Folds the original subtree of `v`. | $O(\log N)$ |
 | `value_type subtree_prod(int v, int root)` | Folds the subtree of `v` under `root`. | $O(\log N)$ |
+| `template <class Pred> int max_prefix(int u, int v, Pred f)` | Returns the length of the longest accepted prefix starting at `u`. | $O(\log^2 N)$ |
+| `template <class Pred> int first_false(int u, int v, Pred f)` | Returns the first failing vertex or edge ID, or `-1` if all prefixes pass. | $O(\log^2 N)$ |
+
+## Searching after updates
+
+The predicate must accept `AM::id()` and stay false once it fails along
+the requested path. For instance, `sum <= limit` works when the values and
+limit are nonnegative. The search tests only prefixes in traversal order,
+even when a chain runs backward. In edge mode the result of `first_false`
+is the original edge ID. For an empty edge path, the two methods return
+`0` and `-1` respectively.
 
 ## Example
 
@@ -667,6 +733,9 @@ int main() {
     m1une::tree::LazyTreePathProduct<Sum> t(g, std::vector<int>{1, 2, 3, 4});
     t.apply(2, 3, 10);
     assert(t.prod(2, 3).sum == 39);
+    auto fits = [](const auto& x) { return x.sum <= 25; };
+    assert(t.max_prefix(2, 3, fits) == 2);   // 13 + 12 fits.
+    assert(t.first_false(2, 3, fits) == 3);  // Adding vertex 3 exceeds 25.
     t.subtree_apply(1, 2, 5);  // Root 2 selects vertices 0, 1 and 3.
     assert(t.subtree_prod(1, 2).sum == 42);
     assert(t.get(2).sum == 13);

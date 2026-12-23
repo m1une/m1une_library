@@ -41,6 +41,9 @@ data:
     path: math/exponential_polynomial_sum.hpp
     title: Exponential Polynomial Sums
   - icon: ':heavy_check_mark:'
+    path: math/factorial_large.hpp
+    title: Large Factorials and Binomial Coefficients
+  - icon: ':heavy_check_mark:'
     path: math/fps/all.hpp
     title: Formal Power Series All
   - icon: ':heavy_check_mark:'
@@ -100,6 +103,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: math/fps/product_of_polynomials.hpp
     title: Product of Polynomial Sequence
+  - icon: ':heavy_check_mark:'
+    path: math/fps/shift_sampling_points.hpp
+    title: Shift of Sampling Points of a Polynomial
   - icon: ':heavy_check_mark:'
     path: math/fps/shift_sampling_points.hpp
     title: Shift of Sampling Points of a Polynomial
@@ -2134,33 +2140,115 @@ data:
     \ const std::vector<Mint>& coefficients, long long n) {\n    return exponential_sum_detail::combine(r,\
     \ coefficients, n, false);\n}\n\ntemplate <class Mint>\nMint exponential_polynomial_sum_limit(Mint\
     \ r, const std::vector<Mint>& coefficients) {\n    return exponential_sum_detail::combine(r,\
-    \ coefficients, 0, true);\n}\n\n}  // namespace m1une::math\n\n\n#line 1 \"math/gaussian_integer.hpp\"\
-    \n\n\n\n#line 10 \"math/gaussian_integer.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ math {\n\ntemplate <std::signed_integral T = long long>\nstruct GaussianInteger\
-    \ {\n    static_assert(sizeof(T) <= sizeof(long long));\n\n    using value_type\
-    \ = T;\n    using norm_type = __uint128_t;\n\n    T real;\n    T imag;\n\n   private:\n\
-    \    using wide_type = __int128_t;\n\n    struct SignedMagnitude {\n        norm_type\
-    \ magnitude;\n        bool negative;\n    };\n\n    static constexpr norm_type\
-    \ magnitude(T value) {\n        const wide_type wide = value;\n        if (wide\
-    \ < 0) {\n            return static_cast<norm_type>(-(wide + 1)) + 1;\n      \
-    \  }\n        return static_cast<norm_type>(wide);\n    }\n\n    static constexpr\
-    \ SignedMagnitude signed_value(T value) {\n        return SignedMagnitude{magnitude(value),\
-    \ value < 0};\n    }\n\n    static constexpr SignedMagnitude negate(SignedMagnitude\
-    \ value) {\n        if (value.magnitude != 0) value.negative = !value.negative;\n\
-    \        return value;\n    }\n\n    static constexpr SignedMagnitude add_signed(\n\
-    \        SignedMagnitude first,\n        SignedMagnitude second\n    ) {\n   \
-    \     if (first.negative == second.negative) {\n            return SignedMagnitude{\n\
-    \                first.magnitude + second.magnitude,\n                first.negative\n\
-    \            };\n        }\n        if (first.magnitude < second.magnitude) {\n\
-    \            return SignedMagnitude{\n                second.magnitude - first.magnitude,\n\
-    \                second.negative\n            };\n        }\n        return SignedMagnitude{\n\
-    \            first.magnitude - second.magnitude,\n            first.magnitude\
-    \ == second.magnitude ? false : first.negative\n        };\n    }\n\n    static\
-    \ constexpr SignedMagnitude product(T first, T second) {\n        const norm_type\
-    \ result = magnitude(first) * magnitude(second);\n        return SignedMagnitude{\n\
-    \            result,\n            result != 0 && ((first < 0) != (second < 0))\n\
-    \        };\n    }\n\n    static constexpr T narrow(SignedMagnitude value) {\n\
-    \        const norm_type maximum =\n            static_cast<norm_type>(std::numeric_limits<T>::max());\n\
+    \ coefficients, 0, true);\n}\n\n}  // namespace m1une::math\n\n\n#line 1 \"math/factorial_large.hpp\"\
+    \n\n\n\n#line 8 \"math/factorial_large.hpp\"\n\n#line 1 \"math/fps/shift_sampling_points.hpp\"\
+    \n\n\n\n#line 8 \"math/fps/shift_sampling_points.hpp\"\n\n#line 11 \"math/fps/shift_sampling_points.hpp\"\
+    \n\nnamespace m1une {\nnamespace fps {\n\n// Given f(0), ..., f(n-1), return f(start),\
+    \ ..., f(start+count-1).\ntemplate <class Mint>\nstd::vector<Mint> shift_sampling_points(const\
+    \ std::vector<Mint>& values,\n                                        std::type_identity_t<Mint>\
+    \ start, int count) {\n    assert(!values.empty() && values.size() <= Mint::mod());\n\
+    \    assert(count >= 0 && values.size() <= std::size_t(std::numeric_limits<int>::max()\
+    \ - count));\n    const int n = int(values.size());\n    if (!count) return {};\n\
+    \    if (n == 1) return std::vector<Mint>(count, values[0]);\n    if (start.val()\
+    \ < values.size() && count <= n - int(start.val())) {\n        auto first = values.begin()\
+    \ + start.val();\n        return std::vector<Mint>(first, first + count);\n  \
+    \  }\n\n    math::Combinatorics<Mint> comb(n - 1);\n    std::vector<Mint> weighted(n);\n\
+    \    for (int j = 0; j < n; ++j) {\n        Mint w = values[j] * comb.inverse_factorial(j)\
+    \ * comb.inverse_factorial(n - 1 - j);\n        weighted[j] = (n - 1 - j) & 1\
+    \ ? Mint(0) - w : w;\n    }\n\n    // Batch-invert all nonzero differences. Omit\
+    \ zero factors from the\n    // sliding product and copy known samples directly\
+    \ at coincident points.\n    const int length = n + count - 1;\n    const Mint\
+    \ first = start - Mint(n - 1);\n    std::vector<Mint> inverse(length);\n    Mint\
+    \ product = 1, window = 1;\n    for (int i = 0; i < length; ++i) {\n        inverse[i]\
+    \ = product;\n        const Mint x = first + Mint(i);\n        if (x != Mint(0))\
+    \ product *= x;\n        if (i == n - 1) window = product;\n    }\n    Mint suffix\
+    \ = product.inv();\n    for (int i = length - 1; i >= 0; --i) {\n        const\
+    \ Mint x = first + Mint(i);\n        if (x == Mint(0)) inverse[i] = 0;\n     \
+    \   else {\n            inverse[i] *= suffix;\n            suffix *= x;\n    \
+    \    }\n    }\n    const auto sums = convolution(weighted, inverse);\n    std::vector<Mint>\
+    \ result(count);\n    for (int i = 0; i < count; ++i) {\n        const Mint x\
+    \ = start + Mint(i);\n        result[i] = x.val() < values.size() ? values[x.val()]\
+    \ : window * sums[n - 1 + i];\n        if (inverse[i] != Mint(0)) window *= inverse[i];\n\
+    \        if (x + Mint(1) != Mint(0)) window *= x + Mint(1);\n    }\n    return\
+    \ result;\n}\n\n}  // namespace fps\n}  // namespace m1une\n\n\n#line 10 \"math/factorial_large.hpp\"\
+    \n\nnamespace m1une::math {\n\nnamespace large_factorial_detail {\n\nconstexpr\
+    \ int block_size(std::uint32_t n) {\n    int b = 1;\n    while (4LL * b * b <=\
+    \ n) b *= 2;\n    return b;\n}\n\n// Return (i*B)! for i = 0..count. B is a power\
+    \ of two.\n// Store samples at x = 0..d of F_d(x) = product_{j=1..d} (B*x+j).\n\
+    template <class Mint>\nstd::vector<Mint> blocks(int b, int count) {\n    const\
+    \ Mint step = Mint(b).inv();\n    std::vector<Mint> samples = {Mint(1), Mint(b\
+    \ + 1)};\n    for (int d = 1; d < b; d *= 2) {\n        // F_{2d}(x) = F_d(x)\
+    \ F_d(x + d/B).\n        auto right = fps::shift_sampling_points(samples, step\
+    \ * Mint(d), 2 * d + 1);\n        auto extra = fps::shift_sampling_points(samples,\
+    \ Mint(d + 1), d);\n        samples.insert(samples.end(), extra.begin(), extra.end());\n\
+    \        for (int i = 0; i <= 2 * d; ++i) samples[i] *= right[i];\n    }\n   \
+    \ if (count > b + 1) {\n        auto extra = fps::shift_sampling_points(samples,\
+    \ Mint(b + 1), count - b - 1);\n        samples.insert(samples.end(), extra.begin(),\
+    \ extra.end());\n    }\n    samples.resize(count + 1);\n    for (int i = count;\
+    \ i > 0; --i) samples[i] = samples[i - 1];\n    samples[0] = 1;\n    for (int\
+    \ i = 1; i <= count; ++i) samples[i] *= samples[i - 1];\n    return samples;\n\
+    }\n\ntemplate <class Mint>\nMint finish(Mint result, std::uint32_t start, std::uint32_t\
+    \ n) {\n    for (std::uint32_t i = start; i < n; ++i) result *= Mint(i + 1);\n\
+    \    return result;\n}\n\n}  // namespace large_factorial_detail\n\n// One query.\
+    \ Wilson's theorem lets us work from the nearer end.\ntemplate <class Mint>\n\
+    Mint factorial_large(long long n) {\n    constexpr long long p = Mint::mod();\n\
+    \    static_assert(p >= 2);\n    assert(n >= 0);\n    if (n >= p) return Mint(0);\n\
+    \    const auto m = std::uint32_t(std::min(n, p - 1 - n));\n    Mint value = 1;\n\
+    \    std::uint32_t start = 0;\n    if constexpr (p > 8192) {\n        if (m >=\
+    \ 4096) {\n            const int b = large_factorial_detail::block_size(m);\n\
+    \            value = large_factorial_detail::blocks<Mint>(b, int(m / b)).back();\n\
+    \            start = m - m % b;\n        }\n    }\n    value = large_factorial_detail::finish(value,\
+    \ start, m);\n    if (m == n) return value;\n    const Mint inverse = value.inv();\n\
+    \    return n % 2 ? inverse : -inverse;\n}\n\n// Reuse block boundaries across\
+    \ queries. The cap trades a larger table\n// for at most 2047 multiplications\
+    \ in the tail of each factorial.\ntemplate <class Mint>\nclass LargeFactorial\
+    \ {\n    static constexpr std::uint32_t p = Mint::mod();\n    static_assert(p\
+    \ >= 2);\n    static constexpr int block = p <= 4096 ? 1 :\n        std::min(2048,\
+    \ large_factorial_detail::block_size(p - 1));\n    std::vector<Mint> _prefix;\n\
+    \n   public:\n    LargeFactorial() {\n        if constexpr (block == 1) {\n  \
+    \          _prefix.assign(p, Mint(1));\n            for (std::uint32_t i = 1;\
+    \ i < p; ++i) _prefix[i] = _prefix[i - 1] * Mint(i);\n        } else {\n     \
+    \       _prefix = large_factorial_detail::blocks<Mint>(block, (p - 1) / block);\n\
+    \        }\n    }\n\n    Mint factorial(long long n) const {\n        assert(n\
+    \ >= 0);\n        if (n >= p) return Mint(0);\n        return large_factorial_detail::finish(_prefix[n\
+    \ / block], std::uint32_t(n - n % block),\n                                  \
+    \            std::uint32_t(n));\n    }\n\n    Mint inverse_factorial(long long\
+    \ n) const {\n        assert(0 <= n && n < p);\n        return factorial(n).inv();\n\
+    \    }\n\n    // Lucas digits share a single final inversion.\n    Mint binom(long\
+    \ long n, long long k) const {\n        assert(n >= 0);\n        if (k < 0 ||\
+    \ k > n) return Mint(0);\n        Mint numerator = 1, denominator = 1;\n     \
+    \   while (k > 0) {\n            const long long a = n % p, b = k % p;\n     \
+    \       if (b > a) return Mint(0);\n            if (b != 0 && b != a) {\n    \
+    \            numerator *= factorial(a);\n                denominator *= factorial(b)\
+    \ * factorial(a - b);\n            }\n            n /= p;\n            k /= p;\n\
+    \        }\n        return numerator * denominator.inv();\n    }\n};\n\n}  //\
+    \ namespace m1une::math\n\n\n#line 1 \"math/gaussian_integer.hpp\"\n\n\n\n#line\
+    \ 10 \"math/gaussian_integer.hpp\"\n\nnamespace m1une {\nnamespace math {\n\n\
+    template <std::signed_integral T = long long>\nstruct GaussianInteger {\n    static_assert(sizeof(T)\
+    \ <= sizeof(long long));\n\n    using value_type = T;\n    using norm_type = __uint128_t;\n\
+    \n    T real;\n    T imag;\n\n   private:\n    using wide_type = __int128_t;\n\
+    \n    struct SignedMagnitude {\n        norm_type magnitude;\n        bool negative;\n\
+    \    };\n\n    static constexpr norm_type magnitude(T value) {\n        const\
+    \ wide_type wide = value;\n        if (wide < 0) {\n            return static_cast<norm_type>(-(wide\
+    \ + 1)) + 1;\n        }\n        return static_cast<norm_type>(wide);\n    }\n\
+    \n    static constexpr SignedMagnitude signed_value(T value) {\n        return\
+    \ SignedMagnitude{magnitude(value), value < 0};\n    }\n\n    static constexpr\
+    \ SignedMagnitude negate(SignedMagnitude value) {\n        if (value.magnitude\
+    \ != 0) value.negative = !value.negative;\n        return value;\n    }\n\n  \
+    \  static constexpr SignedMagnitude add_signed(\n        SignedMagnitude first,\n\
+    \        SignedMagnitude second\n    ) {\n        if (first.negative == second.negative)\
+    \ {\n            return SignedMagnitude{\n                first.magnitude + second.magnitude,\n\
+    \                first.negative\n            };\n        }\n        if (first.magnitude\
+    \ < second.magnitude) {\n            return SignedMagnitude{\n               \
+    \ second.magnitude - first.magnitude,\n                second.negative\n     \
+    \       };\n        }\n        return SignedMagnitude{\n            first.magnitude\
+    \ - second.magnitude,\n            first.magnitude == second.magnitude ? false\
+    \ : first.negative\n        };\n    }\n\n    static constexpr SignedMagnitude\
+    \ product(T first, T second) {\n        const norm_type result = magnitude(first)\
+    \ * magnitude(second);\n        return SignedMagnitude{\n            result,\n\
+    \            result != 0 && ((first < 0) != (second < 0))\n        };\n    }\n\
+    \n    static constexpr T narrow(SignedMagnitude value) {\n        const norm_type\
+    \ maximum =\n            static_cast<norm_type>(std::numeric_limits<T>::max());\n\
     \        if (!value.negative) {\n            assert(value.magnitude <= maximum);\n\
     \            return static_cast<T>(value.magnitude);\n        }\n\n        assert(value.magnitude\
     \ <= maximum + 1);\n        if (value.magnitude == maximum + 1) {\n          \
@@ -3243,58 +3331,29 @@ data:
     \        truncate(polys[i]);\n        queue.push(i);\n    }\n    auto& result\
     \ = polys[queue.top()];\n    if (scalar != Mint(1)) for (auto& x : result) x *=\
     \ scalar;\n    return std::move(result);\n}\n\n}  // namespace m1une::fps\n\n\n\
-    #line 1 \"math/fps/shift_sampling_points.hpp\"\n\n\n\n#line 8 \"math/fps/shift_sampling_points.hpp\"\
-    \n\n#line 11 \"math/fps/shift_sampling_points.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ fps {\n\n// Given f(0), ..., f(n-1), return f(start), ..., f(start+count-1).\n\
-    template <class Mint>\nstd::vector<Mint> shift_sampling_points(const std::vector<Mint>&\
-    \ values,\n                                        std::type_identity_t<Mint>\
-    \ start, int count) {\n    assert(!values.empty() && values.size() <= Mint::mod());\n\
-    \    assert(count >= 0 && values.size() <= std::size_t(std::numeric_limits<int>::max()\
-    \ - count));\n    const int n = int(values.size());\n    if (!count) return {};\n\
-    \    if (n == 1) return std::vector<Mint>(count, values[0]);\n    if (start.val()\
-    \ < values.size() && count <= n - int(start.val())) {\n        auto first = values.begin()\
-    \ + start.val();\n        return std::vector<Mint>(first, first + count);\n  \
-    \  }\n\n    math::Combinatorics<Mint> comb(n - 1);\n    std::vector<Mint> weighted(n);\n\
-    \    for (int j = 0; j < n; ++j) {\n        Mint w = values[j] * comb.inverse_factorial(j)\
-    \ * comb.inverse_factorial(n - 1 - j);\n        weighted[j] = (n - 1 - j) & 1\
-    \ ? Mint(0) - w : w;\n    }\n\n    // Batch-invert all nonzero differences. Omit\
-    \ zero factors from the\n    // sliding product and copy known samples directly\
-    \ at coincident points.\n    const int length = n + count - 1;\n    const Mint\
-    \ first = start - Mint(n - 1);\n    std::vector<Mint> inverse(length);\n    Mint\
-    \ product = 1, window = 1;\n    for (int i = 0; i < length; ++i) {\n        inverse[i]\
-    \ = product;\n        const Mint x = first + Mint(i);\n        if (x != Mint(0))\
-    \ product *= x;\n        if (i == n - 1) window = product;\n    }\n    Mint suffix\
-    \ = product.inv();\n    for (int i = length - 1; i >= 0; --i) {\n        const\
-    \ Mint x = first + Mint(i);\n        if (x == Mint(0)) inverse[i] = 0;\n     \
-    \   else {\n            inverse[i] *= suffix;\n            suffix *= x;\n    \
-    \    }\n    }\n    const auto sums = convolution(weighted, inverse);\n    std::vector<Mint>\
-    \ result(count);\n    for (int i = 0; i < count; ++i) {\n        const Mint x\
-    \ = start + Mint(i);\n        result[i] = x.val() < values.size() ? values[x.val()]\
-    \ : window * sums[n - 1 + i];\n        if (inverse[i] != Mint(0)) window *= inverse[i];\n\
-    \        if (x + Mint(1) != Mint(0)) window *= x + Mint(1);\n    }\n    return\
-    \ result;\n}\n\n}  // namespace fps\n}  // namespace m1une\n\n\n#line 1 \"math/fps/solve_fps_equation.hpp\"\
-    \n\n\n\n#line 6 \"math/fps/solve_fps_equation.hpp\"\n\n#line 1 \"math/newton_method.hpp\"\
-    \n\n\n\n#line 5 \"math/newton_method.hpp\"\n\n#line 7 \"math/newton_method.hpp\"\
-    \n\nnamespace m1une {\nnamespace math {\n\nnamespace newton_method_detail {\n\n\
-    template <class T>\nstruct DefaultQuotient {\n    template <class Numerator, class\
-    \ Denominator>\n    auto operator()(\n        const Numerator& numerator,\n  \
-    \      const Denominator& denominator\n    ) const {\n        return numerator\
-    \ / denominator;\n    }\n};\n\ntemplate <class Mint>\nstruct DefaultQuotient<fps::FormalPowerSeries<Mint>>\
-    \ {\n    using Fps = fps::FormalPowerSeries<Mint>;\n\n    int degree;\n\n    Fps\
-    \ operator()(const Fps& numerator, const Fps& denominator) const {\n        return\
-    \ (numerator.pre(degree) * denominator.inv(degree)).pre(degree);\n    }\n};\n\n\
-    template <class T>\nDefaultQuotient<T> make_default_quotient(const T&) {\n   \
-    \ return {};\n}\n\ntemplate <class Mint>\nDefaultQuotient<fps::FormalPowerSeries<Mint>>\
-    \ make_default_quotient(\n    const fps::FormalPowerSeries<Mint>& value\n) {\n\
-    \    return {int(value.size())};\n}\n\n}  // namespace newton_method_detail\n\n\
-    template <class T, class F, class Derivative, class Quotient>\nT newton_method(\n\
-    \    T initial,\n    F function,\n    Derivative derivative,\n    int iterations,\n\
-    \    Quotient quotient\n) {\n    assert(iterations >= 0);\n    for (int iteration\
-    \ = 0; iteration < iterations; iteration++) {\n        auto numerator = function(initial);\n\
-    \        auto denominator = derivative(initial);\n        initial -= quotient(numerator,\
-    \ denominator);\n    }\n    return initial;\n}\n\ntemplate <class T, class F,\
-    \ class Derivative>\nT newton_method(\n    T initial,\n    F function,\n    Derivative\
-    \ derivative,\n    int iterations\n) {\n    auto quotient = newton_method_detail::make_default_quotient(initial);\n\
+    #line 1 \"math/fps/solve_fps_equation.hpp\"\n\n\n\n#line 6 \"math/fps/solve_fps_equation.hpp\"\
+    \n\n#line 1 \"math/newton_method.hpp\"\n\n\n\n#line 5 \"math/newton_method.hpp\"\
+    \n\n#line 7 \"math/newton_method.hpp\"\n\nnamespace m1une {\nnamespace math {\n\
+    \nnamespace newton_method_detail {\n\ntemplate <class T>\nstruct DefaultQuotient\
+    \ {\n    template <class Numerator, class Denominator>\n    auto operator()(\n\
+    \        const Numerator& numerator,\n        const Denominator& denominator\n\
+    \    ) const {\n        return numerator / denominator;\n    }\n};\n\ntemplate\
+    \ <class Mint>\nstruct DefaultQuotient<fps::FormalPowerSeries<Mint>> {\n    using\
+    \ Fps = fps::FormalPowerSeries<Mint>;\n\n    int degree;\n\n    Fps operator()(const\
+    \ Fps& numerator, const Fps& denominator) const {\n        return (numerator.pre(degree)\
+    \ * denominator.inv(degree)).pre(degree);\n    }\n};\n\ntemplate <class T>\nDefaultQuotient<T>\
+    \ make_default_quotient(const T&) {\n    return {};\n}\n\ntemplate <class Mint>\n\
+    DefaultQuotient<fps::FormalPowerSeries<Mint>> make_default_quotient(\n    const\
+    \ fps::FormalPowerSeries<Mint>& value\n) {\n    return {int(value.size())};\n\
+    }\n\n}  // namespace newton_method_detail\n\ntemplate <class T, class F, class\
+    \ Derivative, class Quotient>\nT newton_method(\n    T initial,\n    F function,\n\
+    \    Derivative derivative,\n    int iterations,\n    Quotient quotient\n) {\n\
+    \    assert(iterations >= 0);\n    for (int iteration = 0; iteration < iterations;\
+    \ iteration++) {\n        auto numerator = function(initial);\n        auto denominator\
+    \ = derivative(initial);\n        initial -= quotient(numerator, denominator);\n\
+    \    }\n    return initial;\n}\n\ntemplate <class T, class F, class Derivative>\n\
+    T newton_method(\n    T initial,\n    F function,\n    Derivative derivative,\n\
+    \    int iterations\n) {\n    auto quotient = newton_method_detail::make_default_quotient(initial);\n\
     \    return newton_method(initial, function, derivative, iterations, quotient);\n\
     }\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line 8 \"math/fps/solve_fps_equation.hpp\"\
     \n\nnamespace m1une {\nnamespace fps {\n\n// Extends a solution modulo x^initial.size()\
@@ -5526,7 +5585,7 @@ data:
     \        result.reserve(rank_);\n        for (UInt value : basis_) {\n       \
     \     if (value != 0) result.push_back(value);\n        }\n        return result;\n\
     \    }\n\nprivate:\n    std::array<UInt, bit_width> basis_{};\n    int rank_ =\
-    \ 0;\n};\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line 46 \"math/all.hpp\"\
+    \ 0;\n};\n\n}  // namespace math\n}  // namespace m1une\n\n\n#line 47 \"math/all.hpp\"\
     \n\n\n#line 12 \"verify/math/math_algorithms.test.cpp\"\n\nlong long floor_div(long\
     \ long numerator, long long denominator) {\n    long long quotient = numerator\
     \ / denominator;\n    if (numerator % denominator < 0) quotient--;\n    return\
@@ -5903,6 +5962,9 @@ data:
   - math/divisor_convolution.hpp
   - math/exponential_polynomial_sum.hpp
   - math/prime_sieve.hpp
+  - math/factorial_large.hpp
+  - math/fps/shift_sampling_points.hpp
+  - math/combinatorics.hpp
   - math/gaussian_integer.hpp
   - math/generalized_floor_sum.hpp
   - math/integer_arithmetic.hpp
@@ -5924,7 +5986,6 @@ data:
   - math/fps/polynomial_roots.hpp
   - math/fps/product_of_polynomials.hpp
   - math/fps/shift_sampling_points.hpp
-  - math/combinatorics.hpp
   - math/fps/solve_fps_equation.hpp
   - math/newton_method.hpp
   - math/fps/formal_power_series.hpp
@@ -5963,7 +6024,7 @@ data:
   isVerificationFile: true
   path: verify/math/math_algorithms.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 00:55:11+09:00'
+  timestamp: '2026-12-24 02:09:52+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/math_algorithms.test.cpp

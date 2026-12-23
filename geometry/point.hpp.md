@@ -12,6 +12,9 @@ data:
     path: geometry/all.hpp
     title: Geometry Bundle
   - icon: ':heavy_check_mark:'
+    path: geometry/all_furthest_neighbors.hpp
+    title: All Furthest Neighbors of a Convex Polygon
+  - icon: ':heavy_check_mark:'
     path: geometry/angle_sort.hpp
     title: Angle Sort
   - icon: ':heavy_check_mark:'
@@ -90,6 +93,9 @@ data:
     path: geometry/voronoi_diagram.hpp
     title: Voronoi Diagram
   _extendedVerifiedWith:
+  - icon: ':heavy_check_mark:'
+    path: verify/geometry/all_furthest_neighbors.test.cpp
+    title: verify/geometry/all_furthest_neighbors.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/geometry/angle_sort.test.cpp
     title: verify/geometry/angle_sort.test.cpp
@@ -579,6 +585,7 @@ data:
   - geometry/manhattan_segment_intersections.hpp
   - geometry/voronoi_diagram.hpp
   - geometry/circle_coverage_areas.hpp
+  - geometry/all_furthest_neighbors.hpp
   - geometry/circle_union_area.hpp
   - geometry/manhattan_mst.hpp
   - geometry/circle.hpp
@@ -639,6 +646,7 @@ data:
   - verify/geometry/perpendicular_bisector.test.cpp
   - verify/geometry/is_convex_polygon.test.cpp
   - verify/geometry/is_convex_polygon.test.cpp
+  - verify/geometry/all_furthest_neighbors.test.cpp
   - verify/geometry/polygon_area.test.cpp
   - verify/geometry/centroid.test.cpp
   - verify/geometry/centroid.test.cpp

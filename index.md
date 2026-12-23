@@ -721,6 +721,9 @@ data:
       path: geometry/all.hpp
       title: Geometry Bundle
     - icon: ':heavy_check_mark:'
+      path: geometry/all_furthest_neighbors.hpp
+      title: All Furthest Neighbors of a Convex Polygon
+    - icon: ':heavy_check_mark:'
       path: geometry/angle_sort.hpp
       title: Angle Sort
     - icon: ':heavy_check_mark:'
@@ -965,6 +968,9 @@ data:
       path: graph/topological_sort.hpp
       title: Topological Sort
     - icon: ':heavy_check_mark:'
+      path: graph/tree_decomposition_width_2.hpp
+      title: Tree Decomposition of Width at Most Two
+    - icon: ':heavy_check_mark:'
       path: graph/two_edge_connected_components.hpp
       title: Two-Edge-Connected Components
     - icon: ':heavy_check_mark:'
@@ -1079,6 +1085,9 @@ data:
   - name: graph/tree/detail
     pages:
     - icon: ':heavy_check_mark:'
+      path: graph/tree/detail/path_search.hpp
+      title: graph/tree/detail/path_search.hpp
+    - icon: ':heavy_check_mark:'
       path: graph/tree/detail/path_sum.hpp
       title: graph/tree/detail/path_sum.hpp
   - name: heuristic
@@ -1136,6 +1145,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: math/exponential_polynomial_sum.hpp
       title: Exponential Polynomial Sums
+    - icon: ':heavy_check_mark:'
+      path: math/factorial_large.hpp
+      title: Large Factorials and Binomial Coefficients
     - icon: ':heavy_check_mark:'
       path: math/gaussian_integer.hpp
       title: Gaussian Integer
@@ -2147,6 +2159,9 @@ data:
   - name: verify/geometry
     pages:
     - icon: ':heavy_check_mark:'
+      path: verify/geometry/all_furthest_neighbors.test.cpp
+      title: verify/geometry/all_furthest_neighbors.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/geometry/angle_sort.test.cpp
       title: verify/geometry/angle_sort.test.cpp
     - icon: ':heavy_check_mark:'
@@ -2452,6 +2467,9 @@ data:
       path: verify/graph/three_edge_connected_components.test.cpp
       title: verify/graph/three_edge_connected_components.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/graph/tree_decomposition_width_2.test.cpp
+      title: verify/graph/tree_decomposition_width_2.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/graph/two_edge_connected_components.test.cpp
       title: verify/graph/two_edge_connected_components.test.cpp
     - icon: ':heavy_check_mark:'
@@ -2604,6 +2622,9 @@ data:
       path: verify/math/extended_gcd.test.cpp
       title: verify/math/extended_gcd.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/math/factorial_large.test.cpp
+      title: verify/math/factorial_large.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/math/factorize.test.cpp
       title: verify/math/factorize.test.cpp
     - icon: ':heavy_check_mark:'
@@ -2624,6 +2645,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/math/lucas.test.cpp
       title: verify/math/lucas.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/math/many_factorials.test.cpp
+      title: verify/math/many_factorials.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/math/math_algorithms.test.cpp
       title: verify/math/math_algorithms.test.cpp

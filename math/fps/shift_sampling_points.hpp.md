@@ -18,15 +18,30 @@ data:
     path: math/all.hpp
     title: Math All
   - icon: ':heavy_check_mark:'
+    path: math/all.hpp
+    title: Math All
+  - icon: ':heavy_check_mark:'
+    path: math/factorial_large.hpp
+    title: Large Factorials and Binomial Coefficients
+  - icon: ':heavy_check_mark:'
     path: math/fps/all.hpp
     title: Formal Power Series All
   _extendedVerifiedWith:
+  - icon: ':heavy_check_mark:'
+    path: verify/math/factorial_large.test.cpp
+    title: verify/math/factorial_large.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/fps_algorithms.test.cpp
     title: verify/math/fps/fps_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
     title: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/many_factorials.test.cpp
+    title: verify/math/many_factorials.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/math_algorithms.test.cpp
+    title: verify/math/math_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/math_algorithms.test.cpp
     title: verify/math/math_algorithms.test.cpp
@@ -801,12 +816,17 @@ data:
   requiredBy:
   - math/fps/all.hpp
   - math/all.hpp
+  - math/all.hpp
+  - math/factorial_large.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/fps/fps_algorithms.test.cpp
   - verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
   - verify/math/math_algorithms.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/factorial_large.test.cpp
+  - verify/math/many_factorials.test.cpp
 documentation_of: math/fps/shift_sampling_points.hpp
 layout: document
 title: Shift of Sampling Points of a Polynomial
