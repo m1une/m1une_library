@@ -1,4 +1,4 @@
-#define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
+#define PROBLEM "https://judge.yosupo.jp/problem/many_aplusb_128bit"
 
 #include "../../utilities/fast_io.hpp"
 
@@ -55,6 +55,36 @@ void test_fast_input() {
     std::fclose(file);
 }
 
+void test_integer_boundaries() {
+    using m1une::utilities::FastInput;
+    for (const char* tail : {"-", "+", "  \r\n", "x", "42x", "++4"}) {
+        std::FILE* file = std::tmpfile();
+        assert(file);
+        std::string data(FastInput::buffer_size - 1, ' ');
+        data += "-" + std::string(FastInput::buffer_size, '0') + "31\r\n";
+        data += "+42 x 7 2x 8 + 9 日本語 ";
+        data += char(0xff);
+        data += tail;
+        assert(std::fwrite(data.data(), 1, data.size(), file) == data.size());
+        std::rewind(file);
+        FastInput in(file);
+        int x = 0;
+        assert(in.read(x) && x == -31);
+        assert(in.read(x) && x == 42);
+        for (int expected : {7, 8, 9}) {
+            int before = x;
+            assert(!in.read(x) && x == before);
+            assert(in.read(x) && x == expected);
+        }
+        std::string word;
+        assert(in.read(word) && word == "日本語");
+        assert(in.read_char_raw() == 255);
+        assert(!in.read(x) && x == 9);
+        assert(!in.read(x) && in.read_char_raw() == EOF);
+        std::fclose(file);
+    }
+}
+
 void test_large_string_io() {
     const std::string large(m1une::utilities::FastInput::buffer_size + 123, 'x');
     std::FILE* input_file = std::tmpfile();
@@ -100,7 +130,7 @@ void test_pipe_input_does_not_wait_for_eof() {
 
         m1une::utilities::FastInput input(stream);
         int value;
-        const bool ok = input.read(value) && value == 123456789;
+        const bool ok = !input.read(value) && input.read(value) && value == 123456789;
         if (ok) {
             const char byte = 'x';
             if (::write(response[1], &byte, 1) != 1) _exit(1);
@@ -112,7 +142,7 @@ void test_pipe_input_does_not_wait_for_eof() {
 
     ::close(request[0]);
     ::close(response[1]);
-    const char query[] = "123456789\n";
+    const char query[] = "x +123456789\r\n";
     assert(
         ::write(request[1], query, sizeof(query) - 1)
         == ssize_t(sizeof(query) - 1)
@@ -381,6 +411,7 @@ void test_random_aligned_output() {
 
 int main() {
     test_fast_input();
+    test_integer_boundaries();
     test_large_string_io();
     test_pipe_input_does_not_wait_for_eof();
     test_fast_output();
@@ -392,7 +423,11 @@ int main() {
     m1une::utilities::FastInput input;
     m1une::utilities::FastOutput output;
 
-    long long a, b;
-    input >> a >> b;
-    output << a + b << '\n';
+    int t;
+    input >> t;
+    while (t--) {
+        __int128_t a, b;
+        input >> a >> b;
+        output << a + b << '\n';
+    }
 }

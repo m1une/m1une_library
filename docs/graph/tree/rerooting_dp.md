@@ -79,6 +79,43 @@ Use this checklist:
 If the final answer for root `v` is "the DP of the whole tree rooted at `v`",
 then it is exactly `result[v]`.
 
+## Intermediate tables
+
+| Function | Description | Complexity |
+| --- | --- | --- |
+| `RerootingDpTable<DP> rerooting_dp_table(const m1une::graph::Graph<T>& g, DP id, Merge merge, AddVertex add_vertex, AddEdge add_edge)` | Returns the final answers and both sides of each parent edge. | $O(N+M)$ calls and space including inactive adjacency entries |
+
+The function accepts the same template parameters and callbacks as
+`rerooting_dp`. It returns the arrays already computed by the two passes.
+Each component is rooted at its smallest vertex. Each field is a vector of
+length `g.size()`.
+
+| Field | Meaning at vertex `v` |
+| --- | --- |
+| `answer` | The component rooted at `v`, as returned by `rerooting_dp`. |
+| `parent`, `parent_edge` | The parent vertex and edge ID, both `-1` at roots. |
+| `down` | The subtree rooted at `v`. |
+| `outside` | The complementary side rooted at the parent, or `id` at a root. |
+
+Both sides are measured before applying `add_edge` across the cut.
+
+<!-- verify-run -->
+```cpp
+#include "graph/tree/rerooting_dp.hpp"
+#include <cassert>
+
+int main() {
+    m1une::graph::Graph<> g(3);
+    g.add_edge(0, 1);
+    g.add_edge(1, 2);
+    auto table = m1une::tree::rerooting_dp_table(
+        g, 0, [](int a, int b) { return a + b; },
+        [](int x, int) { return x + 1; }, [](int x, const auto&) { return x; });
+    assert(table.down[1] == 2 && table.outside[1] == 1);
+    assert(table.answer[1] == 3);
+}
+```
+
 ## Complexity
 
 `rerooting_dp` runs in $O(N)$ callback calls on a tree.

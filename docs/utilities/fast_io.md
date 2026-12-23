@@ -148,16 +148,24 @@ $O(R + N + B + P)$ time and $O(R + N + B + C)$ additional memory.
 | --- | --- | --- |
 | `FastInput(std::FILE* stream = stdin)` | Creates an input buffer for `stream`. | $O(1)$ |
 | `FastInput& operator>>(T& value)` | Reads one value or a pre-sized range and returns `*this`. | Linear in consumed input |
-| `bool read(T& value)` | Reads one value and reports whether input was available. | Linear in consumed input |
+| `bool read(T& value)` | Reports success for one value according to the rules below. | Linear in consumed input |
 | `bool read(a, b, ...)` | Reads several values and returns `false` if any read fails. | Linear in consumed input |
-| `int read_char_raw()` | Reads the next byte without skipping whitespace, or returns `EOF`. | Amortized $O(1)$ |
+| `int read_char_raw()` | Returns a byte in `[0, 255]`, including whitespace, or `EOF`. | Amortized $O(1)$ |
 | `bool skip_spaces()` | Skips whitespace and reports whether a token remains. | Linear in skipped input |
 
-`operator>>` is intended for valid contest input and aborts if an expected token
-is missing. Use `read(...)` when EOF or malformed/missing input must be
-detected.
+`operator>>` aborts if `read` fails. Use `read(...)` to check for missing
+input. Both regular files and pipes treat bytes up to and including ASCII
+space as separators. Higher bytes, including UTF-8 and `0xff`, are data.
 
-### `FastOutput`
+For integers, `read` accepts one optional `+` or `-` and at least one
+decimal digit. A missing or malformed token such as `+`, `x` or `12x`
+returns `false` and leaves that integer unchanged. The entire bad token
+is consumed. Earlier successful reads in a multi-value call remain in effect.
+The caller must ensure the number fits the target type. There is no overflow
+check. For unsigned targets a negative sign applies unsigned negation.
+Floating-point input assumes a valid numeric token.
+
+### `FastOutput`### `FastOutput`
 
 | Method | Description | Complexity |
 | --- | --- | --- |

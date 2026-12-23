@@ -322,6 +322,34 @@ void test_randomized() {
         assert(vertex_weighted == expected_vertex_weighted);
         assert(vertex_weighted_unit_edges == expected_vertex_weighted_unit_edges);
 
+        if (trial < 40) {
+            const auto table = m1une::graph::minimum_steiner_tree_dp(graph, terminals);
+            const auto unit = m1une::graph::minimum_steiner_tree_unweighted_dp(graph, terminals);
+            const auto costs = m1une::graph::minimum_steiner_tree_dp(graph, terminals, vertex_cost);
+            const auto unit_costs = m1une::graph::minimum_steiner_tree_unweighted_dp(
+                graph, terminals, vertex_cost);
+            assert(table.cost == weighted && unit.cost == unweighted);
+            assert(costs.cost == vertex_weighted && unit_costs.cost == vertex_weighted_unit_edges);
+            assert(table.width == std::size_t(n));
+            assert(table.states == (std::size_t(1) << table.terminals.size()));
+            for (std::size_t mask = 0; mask < table.states; mask++) {
+                std::vector<int> subset;
+                for (int i = 0; i < int(table.terminals.size()); i++) {
+                    if ((mask >> i) & 1) subset.push_back(table.terminals[i]);
+                }
+                for (int v = 0; v < n; v++) {
+                    subset.push_back(v);
+                    auto [plain, hops] = naive(graph, subset);
+                    assert(table[mask][v] == plain.value_or(table.inf));
+                    assert(unit[mask][v] == hops.value_or(unit.inf));
+                    auto with_cost = naive_with_vertex_cost<long long>(
+                        graph, subset, vertex_cost, [](const auto& e) { return e.cost; });
+                    assert(costs[mask][v] == with_cost.value_or(costs.inf));
+                    subset.pop_back();
+                }
+            }
+        }
+
         const std::vector<long long> zero_vertex_cost(n, 0);
         auto built_weighted = m1une::graph::build_minimum_steiner_tree(graph, terminals);
         auto built_unweighted = m1une::graph::build_minimum_steiner_tree_unweighted(

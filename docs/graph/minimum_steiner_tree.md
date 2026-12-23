@@ -32,8 +32,7 @@ The graph must be undirected and should be built with `add_edge`.
 * Duplicate terminals are removed internally.
 * An empty terminal set has cost zero. A one-vertex terminal set costs that
   vertex's weight when `vertex_cost` is supplied, and zero otherwise.
-* The result is `std::nullopt` when no connected subgraph contains every
-  terminal.
+* Cost and reconstruction functions return `std::nullopt` when no connected subgraph contains every terminal. The table APIs preserve all partial results.
 * Build functions return an actual acyclic tree. Their `edge_ids` and `vertices`
   are sorted and contain no duplicates.
 * Build functions remove redundant zero-cost cycles and non-terminal leaves
@@ -71,6 +70,44 @@ the number of distinct terminals.
 
 The problem is NP-hard in general, so these functions are intended for small
 $K$ (often around 15 terminals, depending on $N$ and the time limit).
+
+## Terminal subset tables
+
+`MinimumSteinerTreeDp<Cost>` owns a single flat array. Use `table[mask][v]`
+to read the minimum cost of connecting vertex `v` and all selected terminals.
+The bits of `mask` correspond to `table.terminals` in **sorted, deduplicated**
+order. Other terminals are allowed as intermediate vertices. A cell is
+`table.inf` if unreachable or outside the cost bound. Row zero contains
+the cost of the vertex alone, zero when vertex costs are omitted.
+
+`table.cost` is the optional answer for all terminals. It is zero for an
+empty terminal list. Even if `table.cost` is empty, every subset row remains
+available. The shape is `table.states` by `table.width` with $2^K$ rows and
+$N$ columns. `table.dp` stores the entries in row-major order.
+
+| Function | Signature | Description | Complexity |
+| --- | --- | --- | --- |
+| `minimum_steiner_tree_dp` | `template <class T> MinimumSteinerTreeDp<T> minimum_steiner_tree_dp(const Graph<T>& g, std::vector<int> terminals, T inf = std::numeric_limits<T>::max() / T(4))` | Returns subset costs with stored edge costs. | $O(3^K N + 2^K (N+M) \log N)$ time, $O(2^K N + N + M)$ memory. |
+| `minimum_steiner_tree_dp` | `template <class T> MinimumSteinerTreeDp<T> minimum_steiner_tree_dp(const Graph<T>& g, std::vector<int> terminals, const std::vector<T>& vertex_cost, T inf = std::numeric_limits<T>::max() / T(4))` | Returns subset costs with stored edge costs and vertex costs. | $O(3^K N + 2^K (N+M) \log N)$ time, $O(2^K N + N + M)$ memory. |
+| `minimum_steiner_tree_unweighted_dp` | `template <class T> MinimumSteinerTreeDp<int> minimum_steiner_tree_unweighted_dp(const Graph<T>& g, std::vector<int> terminals)` | Returns subset costs with unit edges. | $O(3^K N + 2^K (N+M))$ time, $O(2^K N + N + M)$ memory. |
+| `minimum_steiner_tree_unweighted_dp` | `template <class GraphCost, class Cost> MinimumSteinerTreeDp<Cost> minimum_steiner_tree_unweighted_dp(const Graph<GraphCost>& g, std::vector<int> terminals, const std::vector<Cost>& vertex_cost, Cost inf = std::numeric_limits<Cost>::max() / Cost(4))` | Returns subset costs with unit edges and vertex costs. | $O(3^K N + 2^K (N+M) \log N)$ time, $O(2^K N + N + M)$ memory. |
+| `operator[]` | `std::span<const Cost> operator[](std::size_t mask) const` | Borrows a row for `mask < states`. Keep the table alive while reading it. | $O(1)$ |
+
+<!-- verify-run -->
+```cpp
+#include "graph/minimum_steiner_tree.hpp"
+#include <cassert>
+
+int main() {
+    m1une::graph::Graph<int> graph(4);
+    graph.add_edge(0, 1, 2);
+    graph.add_edge(1, 2, 5);
+    auto dp = m1une::graph::minimum_steiner_tree_dp(graph, {3, 2, 0, 2});
+    assert(!dp.cost && dp.terminals[0] == 0);
+    assert(dp[1][1] == 2 && dp[3][1] == 7);
+    assert(dp[7][1] == dp.inf);
+}
+```
 
 ## Example
 

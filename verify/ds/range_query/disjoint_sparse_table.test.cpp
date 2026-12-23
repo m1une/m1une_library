@@ -18,6 +18,16 @@ void check_composition() {
         std::vector<M::value_type> a;
         for (int i = 0; i < n; ++i) a.emplace_back(rng(), rng());
         Table table(a);
+        const auto& rows = table.table();
+        assert(rows.empty() == (n == 0));
+        for (int k = 0; k < int(rows.size()); k++) {
+            const int half = 1 << k;
+            for (int i = 0; i < int(rows[k].size()); i++) {
+                const int mid = (i / (2 * half)) * (2 * half) + half;
+                auto expected = i < mid ? table.prod(i, mid) : table.prod(mid, i + 1);
+                assert(rows[k][i] == expected);
+            }
+        }
         auto copy = a;
         Table moved(std::move(copy));
         std::vector<int> ones(n, 1);

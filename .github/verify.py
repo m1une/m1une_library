@@ -143,6 +143,7 @@ def main():
     submission = changed(
         base, *WORKFLOW, SUBMISSION, "main.cpp", "examples/stress", "expander.py", "compressor.py", "pch.hpp",
         "template.hpp", "math/integer_division.hpp", "utilities/dynamic_bitset.hpp",
+        "utilities/bitstring.hpp", "utilities/fast_io.hpp",
         "geometry/lattice_point_count.hpp", "graph/all.hpp", "geometry/all.hpp", "algo/*all.hpp",
     )
     convolution = changed(base, *WORKFLOW, CONVOLUTION, "math/fps/convolution.hpp",

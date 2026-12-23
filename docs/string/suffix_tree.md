@@ -17,6 +17,10 @@ For a fixed alphabet of size $A$, construction takes $O(N)$ time, creates at mos
 $\max(2, 2N + 1)$ nodes, and uses $O(NA)$ memory for fixed
 transition arrays.
 
+For byte strings, use `AlphabetSize = 256` and `FirstCharacter = 0`.
+When `FirstCharacter >= 0`, plain `char` symbols are converted to unsigned
+bytes. Explicitly signed integer symbols keep their numeric values.
+
 ## How to Use the Tree
 
 Node zero is the root. Every non-root node has one incoming edge, and

@@ -1,6 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/prefix_substring_lcs"
 
 #include "../../string/prefix_substring_lcs.hpp"
+#include "../../string/longest_common_subsequence.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -134,6 +135,7 @@ void test_randomized() {
         for (char& value : second) value = char('a' + random() % 4);
 
         m1une::string::PrefixSubstringLcs solver(first, second);
+        const auto dp = m1une::string::longest_common_subsequence_dp(first, second);
         const int query_count = 100;
         solver.reserve(query_count);
         std::vector<int> expected;
@@ -147,6 +149,12 @@ void test_randomized() {
             expected.push_back(
                 naive_lcs(first, prefix, second, left, right)
             );
+        }
+        for (int i = 0; i <= n; i++) {
+            for (int j = 0; j <= m; j++) {
+                solver.add_query(i, 0, j);
+                expected.push_back(dp[i][j]);
+            }
         }
         assert(solver.calculate() == expected);
     }

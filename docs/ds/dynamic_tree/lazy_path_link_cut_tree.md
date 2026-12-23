@@ -45,8 +45,8 @@ mapping(f, op(a, b)) == op(mapping(f, a), mapping(f, b))
 ```
 
 The implementation does not support position-dependent lazy operators such as
-arithmetic-progression updates. There is no `op_shift` hook here, because a
-link-cut tree reverses preferred paths dynamically.
+arithmetic-progression updates. Preferred paths can reverse dynamically.
+Types providing `ActedMonoid::op_shift(f, 0LL)` are rejected at compile time.
 
 ## Construction
 

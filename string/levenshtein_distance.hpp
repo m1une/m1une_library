@@ -80,6 +80,24 @@ int solve_bounded(const RowSequence& rows, const ColumnSequence& columns,
 
 }  // namespace levenshtein_distance_detail
 
+// Entry [i][j] compares the first i symbols of a with the first j of b.
+template <class Sequence1, class Sequence2>
+std::vector<std::vector<int>> levenshtein_distance_dp(const Sequence1& a, const Sequence2& b) {
+    const auto& first = detail::symbols(a);
+    const auto& second = detail::symbols(b);
+    const int n = int(first.size()), m = int(second.size());
+    std::vector<std::vector<int>> dp(n + 1, std::vector<int>(m + 1));
+    for (int j = 0; j <= m; j++) dp[0][j] = j;
+    for (int i = 1; i <= n; i++) {
+        dp[i][0] = i;
+        for (int j = 1; j <= m; j++) {
+            const int substitution = dp[i - 1][j - 1] + (first[i - 1] == second[j - 1] ? 0 : 1);
+            dp[i][j] = std::min({dp[i - 1][j] + 1, dp[i][j - 1] + 1, substitution});
+        }
+    }
+    return dp;
+}
+
 // Returns the minimum number of insertions, deletions, and substitutions
 // needed to transform first into second.
 template <class Sequence1, class Sequence2>

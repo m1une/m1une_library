@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <limits>
 #include <utility>
 #include <vector>
 
@@ -77,6 +78,7 @@ struct Graph {
     int add_directed_edge(int from, int to, T cost = T(1)) {
         assert(0 <= from && from < _n);
         assert(0 <= to && to < _n);
+        assert(_edge_count < std::numeric_limits<int>::max());
         int id = _edge_count++;
         int idx = int(_g[from].size());
         _g[from].push_back(edge_type(from, to, cost, id));
@@ -88,6 +90,7 @@ struct Graph {
     int add_edge(int u, int v, T cost = T(1)) {
         assert(0 <= u && u < _n);
         assert(0 <= v && v < _n);
+        assert(_edge_count < std::numeric_limits<int>::max());
         int id = _edge_count++;
         int u_idx = int(_g[u].size());
         _g[u].push_back(edge_type(u, v, cost, id));

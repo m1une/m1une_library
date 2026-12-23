@@ -1,4 +1,4 @@
-#define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
+#define PROBLEM "https://judge.yosupo.jp/problem/prefix_sum_of_binomial_coefficient"
 
 #include "../../math/combinatorics.hpp"
 #include "../../math/modint.hpp"
@@ -37,7 +37,12 @@ int main() {
     offline.clear();
     assert(offline.empty());
 
-    long long a, b;
-    fast_input >> a >> b;
-    fast_output << a + b << '\n';
+    int t;
+    fast_input >> t;
+    while (t--) {
+        int n, k;
+        fast_input >> n >> k;
+        offline.add_query(n, k + 1);
+    }
+    for (Mint value : offline.calculate()) fast_output << value << '\n';
 }

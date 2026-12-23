@@ -7,6 +7,10 @@ documentation_of: ../../../ds/segtree/segtree_2d.hpp
 
 `m1une::ds::Segtree2D` is a static compressed two-dimensional segment tree.
 
+Rectangle aggregation requires a **commutative** monoid. Types declaring
+`commutative == false` are rejected at compile time. If the flag is absent,
+the caller must ensure that merging values in any order gives the same result.
+
 It supports:
 
 * point assignment on registered points
@@ -28,7 +32,7 @@ template <class Monoid, class X = int, class Y = X>
 struct Segtree2D;
 ```
 
-* `Monoid`: the monoid used for aggregation.
+* `Monoid`: the commutative monoid used for aggregation.
 * `X`: the type of x-coordinates.
 * `Y`: the type of y-coordinates.
 
@@ -228,6 +232,3 @@ seg.set(x, y, current + delta);
 
 For rectangle updates and point queries, use
 [`DualSegtree2D`](https://m1une.github.io/m1une_library/ds/segtree/dual_segtree_2d.hpp).
-
-Although the template only requires a monoid, rectangle aggregation is usually intended for commutative monoids such as sum, min, max, and gcd.
-For non-commutative monoids, the result follows the internal traversal order and may not match a natural geometric interpretation.

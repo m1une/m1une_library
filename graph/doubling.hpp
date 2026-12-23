@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <span>
 #include <vector>
 
 #include "../monoid/concept.hpp"
@@ -93,6 +94,17 @@ class Doubling {
     int levels() const { return _levels; }
 
     std::uint64_t max_steps() const { return _max_steps; }
+
+    // Both rows describe exactly 2^level steps, stopping at -1.
+    std::span<const int> jump_row(int level) const {
+        assert(0 <= level && level < _levels);
+        return std::span<const int>(_next).subspan(std::size_t(level) * _n, _n);
+    }
+
+    std::span<const value_type> product_row(int level) const {
+        assert(0 <= level && level < _levels);
+        return std::span<const value_type>(_products).subspan(std::size_t(level) * _n, _n);
+    }
 
     int jump(int vertex, std::uint64_t steps) const {
         check_query(vertex, steps);

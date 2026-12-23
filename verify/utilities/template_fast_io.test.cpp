@@ -80,7 +80,29 @@ void test_division() {
     }
 }
 
+void test_helpers() {
+    volatile int base = 50000;
+    assert(POW<int>(base, 1) == 50000);
+    assert(POW<int>(base, 0) == 1);
+    assert(POW<int>(-2, 5) == -32);
+    static_assert(min(3, 2, 1) == 1 && max(3, 2, 1) == 3);
+    static_assert(min(1, 2, -3LL) == -3 && max(1, 2LL, 3, 4) == 4);
+    static_assert(min(1, 2, std::greater<int>()) == 2);
+    static_assert(max(1, 2, [](int x, int y) { return x > y; }) == 1);
+    int n = 8;
+    unsigned zero = 0;
+    FOR(i, n & 7) assert(false);
+    FORI(i, n & 7) assert(false);
+    FOR_R(i, zero) assert(false);
+    FORI_R(i, zero) assert(false);
+    int sum = 0;
+    FOR_R(i, n & 7, n | 1) sum += i;
+    FORI(i, n & 7, n | 1, 2) sum += i;
+    assert(sum == 36 + 20);
+}
+
 int main() {
+    test_helpers();
     test_division();
     test_output_helpers();
 

@@ -315,6 +315,32 @@ void test_rerooting() {
         [](int dp, const auto&) { return dp; });
     assert(component_size == std::vector<int>(7, 7));
 
+    auto table = m1une::tree::rerooting_dp_table(
+        g, 0,
+        [](int a, int b) { return a + b; },
+        [](int acc, int) { return acc + 1; },
+        [](int dp, const auto&) { return dp; });
+    assert(table.answer == component_size);
+    assert(table.down == std::vector<int>({7, 3, 3, 1, 1, 2, 1}));
+    for (int v = 0; v < g.size(); v++) {
+        assert(table.down[v] + table.outside[v] == 7);
+        if (v == 0) {
+            assert(table.parent[v] == -1 && table.parent_edge[v] == -1);
+        } else {
+            assert(table.parent_edge[v] == v - 1);
+        }
+    }
+    auto forest = g;
+    forest.erase_edge(1);
+    auto parts = m1une::tree::rerooting_dp_table(
+        forest, 0LL,
+        [](long long a, long long b) { return std::max(a, b); },
+        [](long long x, int) { return x; },
+        [](long long x, const auto& e) { return x + e.cost; });
+    assert(parts.parent[2] == -1 && parts.outside[2] == 0);
+    assert(parts.down[5] == 2 && parts.outside[5] == 0 && parts.answer[5] == 6);
+    assert(parts.outside[6] == 6 && parts.answer[6] == 8);
+
     auto eccentricity_edges = m1une::tree::rerooting_dp(
         g,
         0,
@@ -748,7 +774,37 @@ void test_forest() {
     assert(cd.order.size() == 4);
 }
 
+void test_path_order() {
+    std::mt19937 rng(481);
+    for (int n : {1, 2, 31, 64, 257}) {
+        Graph<> g(n);
+        for (int v = 1; v < n; v++) g.add_edge(v, int(rng() % v));
+        m1une::tree::HeavyLightDecomposition<> hld(g);
+        for (int query = 0; query < 1000; query++) {
+            int u = rng() % n, v = rng() % n;
+            int a = u, b = v;
+            std::vector<int> up, down;
+            while (a != b) {
+                if (hld.depth[a] >= hld.depth[b]) {
+                    up.push_back(a);
+                    a = hld.parent[a];
+                } else {
+                    down.push_back(b);
+                    b = hld.parent[b];
+                }
+            }
+            for (bool edge : {false, true}) {
+                auto expected = up;
+                if (!edge) expected.push_back(a);
+                expected.insert(expected.end(), down.rbegin(), down.rend());
+                assert(expand_segments(hld, hld.path_segments(u, v, edge)) == expected);
+            }
+        }
+    }
+}
+
 int main() {
+    test_path_order();
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 

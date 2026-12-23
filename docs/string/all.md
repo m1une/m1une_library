@@ -48,6 +48,15 @@ even when matches overlap heavily.
 Equal hashes can collide. Choose `LongestCommonExtension` when equality or
 lexicographic order must be exact and the extra memory fits.
 
+### Common subsequences and substrings
+
+| Goal | Use | Time |
+| --- | --- | --- |
+| LCS length with a single row or bit-parallel DP | [`longest_common_subsequence_length`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp) | $O(NM)$ for general sequences |
+| LCS lengths for all prefix pairs | [`longest_common_subsequence_dp`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp#prefix-queries) | $O((N+1)(M+1))$ build, $O(1)$ per lookup |
+| Matched indices of one LCS | [`longest_common_subsequence`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp) | $O(NM)$ |
+| Longest contiguous match | [`longest_common_substring`](https://m1une.github.io/m1une_library/string/longest_common_substring.hpp) | $O(N+M)$ for byte strings |
+
 ### Palindromes
 
 | Goal | Use | Cost |
@@ -70,7 +79,7 @@ three distinct palindromes.
 | [`string/levenshtein_distance.hpp`](https://m1une.github.io/m1une_library/string/levenshtein_distance.hpp) | Unit-cost edit distance in linear auxiliary memory. |
 | [`string/kmp.hpp`](https://m1une.github.io/m1une_library/string/kmp.hpp) | Prefix function and linear-time KMP occurrence search. |
 | [`string/longest_common_extension.hpp`](https://m1une.github.io/m1une_library/string/longest_common_extension.hpp) | Static longest-common-extension queries and substring comparisons. |
-| [`string/longest_common_subsequence.hpp`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp) | Finds one longest subsequence common to two sequences. |
+| [`string/longest_common_subsequence.hpp`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp) | Computes LCS length, a prefix DP table or one optimal subsequence. |
 | [`string/longest_common_substring.hpp`](https://m1une.github.io/m1une_library/string/longest_common_substring.hpp) | Finds one longest substring common to two sequences. |
 | [`string/lyndon_factorization.hpp`](https://m1une.github.io/m1une_library/string/lyndon_factorization.hpp) | Duval's linear-time Lyndon factorization. |
 | [`string/map_trie.hpp`](https://m1une.github.io/m1une_library/string/map_trie.hpp) | Ordered-map multiset trie for large or generic alphabets. |

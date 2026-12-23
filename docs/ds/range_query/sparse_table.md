@@ -39,6 +39,7 @@ returns the leftmost minimum position and uses $O(N)$ space.
 | `explicit SparseTable(const std::vector<T>& v)` | Builds from `v`. | $O(N \log N)$ |
 | `explicit SparseTable(std::vector<T>&& v)` | Builds from moved values. | $O(N \log N)$ |
 | `template <typename U> explicit SparseTable(const std::vector<U>& v)` | Converts leaves using `Monoid::make(value)`, then `make(value, index)`, then conversion to `T`, in that priority order. | $O(N \log N)$ |
+| `const std::vector<std::vector<T>>& table() const` | Borrows the precomputed rows. Entry `[k][i]` stores the product on $[i,i+2^k)$. | $O(1)$ |
 | `T prod(int l, int r) const` | Returns the monoid product over `[l, r)`. | $O(1)$ |
 
 ## Example

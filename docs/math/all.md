@@ -108,7 +108,7 @@ includes all of them. The default namespace is `m1une::math`, with
 | [`math/cyclotomic_polynomial.hpp`](https://m1une.github.io/m1une_library/math/cyclotomic_polynomial.hpp) | Integer coefficients of $\Phi_n(x)$. |
 | [`math/newton_method.hpp`](https://m1une.github.io/m1une_library/math/newton_method.hpp) | Fixed-count Newton iteration on numbers or formal power series. |
 | [`math/matrix/all.hpp`](https://m1une.github.io/m1une_library/math/matrix/all.hpp) | Linear systems, determinants, inverses, binary matrices, Pfaffians and hafnians. |
-| [`math/xor_basis.hpp`](https://m1une.github.io/m1une_library/math/xor_basis.hpp) | XOR span, membership, maximum XOR and ordered enumeration. |
+| [`math/xor_basis.hpp`](https://m1une.github.io/m1une_library/math/xor_basis.hpp) | XOR span, intersection, membership, maximum XOR and ordered enumeration. |
 {: .header-list}
 
 ## Choosing a Prime Tool

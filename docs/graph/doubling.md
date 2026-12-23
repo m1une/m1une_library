@@ -111,6 +111,8 @@ constant time. The tables store $NB$ integers and $NB$ aggregate values.
 | `void build(const std::vector<int>& successor, const std::vector<value_type>& values, std::uint64_t max_steps)` | Replaces all transitions, values, and the query bound; releases the old tables. | $O(S_{old} + N + NB)$ time |
 | `int size() const` | Returns the number of ordinary states, excluding `-1`. | $O(1)$ |
 | `bool empty() const` | Returns whether there are no ordinary states. | $O(1)$ |
+| `std::span<const int> jump_row(int level) const` | Borrows the destinations after $2^{level}$ steps, indexed by starting vertex. | $O(1)$ |
+| `std::span<const value_type> product_row(int level) const` | Borrows the ordered products for the same walks, stopping at `-1`. Requires contiguous element storage. | $O(1)$ |
 | `int levels() const` | Returns $B$, the table height. | $O(1)$ |
 | `std::uint64_t max_steps() const` | Returns the inclusive query bound. | $O(1)$ |
 | `int jump(int vertex, std::uint64_t steps) const` | Returns the destination only; performs no monoid operations. | $O(P)$ |
@@ -126,6 +128,9 @@ transfers vector storage in $O(1)$; do not query a moved-from object until it
 has been rebuilt or assigned. Assignment and destruction also account for
 releasing the destination's previous aggregate values. During a rebuild, old
 and new table storage can temporarily coexist.
+
+Use `0 <= level < levels()`. Both spans have `size()` entries and refer
+to the current tables. Rebuilding or destroying the object invalidates them.
 
 ## Example
 

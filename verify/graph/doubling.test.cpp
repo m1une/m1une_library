@@ -61,6 +61,15 @@ void test_boundaries() {
     std::vector<int> successor = {1, 2, -1};
     std::vector<long long> values = {2, 5, 9};
     m1une::graph::Doubling<Sum> chain(successor, values, 100);
+    for (int k = 0; k < chain.levels(); k++) {
+        auto jump = chain.jump_row(k);
+        auto product = chain.product_row(k);
+        assert(jump.size() == successor.size() && product.size() == values.size());
+        for (int v = 0; v < chain.size(); v++) {
+            auto expected = chain.walk(v, std::uint64_t(1) << k);
+            assert(jump[v] == expected.vertex && product[v] == expected.product);
+        }
+    }
     auto zero = chain.walk(0, 0);
     assert(zero.vertex == 0 && zero.product == 0);
     auto before_exit = chain.walk(0, 2);

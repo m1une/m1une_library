@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cassert>
+#include <limits>
 #include <utility>
 #include <vector>
 
@@ -26,6 +27,7 @@ struct Grid {
     Grid(int h, int w) : _h(h), _w(w) {
         assert(0 <= h);
         assert(0 <= w);
+        assert(1LL * h * w <= std::numeric_limits<int>::max());
     }
 
     int height() const {
@@ -58,41 +60,61 @@ struct Grid {
         return {v / _w, v % _w};
     }
 
-    std::vector<std::pair<int, int>> adj4(int i, int j) const {
+    template <class F>
+    void for_each_adj4(int i, int j, F&& f) const {
         assert(inside(i, j));
-        std::vector<std::pair<int, int>> result;
-        result.reserve(4);
         for (int k = 0; k < 4; k++) {
             int ni = i + di4[k], nj = j + dj4[k];
-            if (inside(ni, nj)) result.emplace_back(ni, nj);
+            if (inside(ni, nj)) f(ni, nj);
         }
+    }
+
+    template <class F>
+    void for_each_adj4_id(int v, F&& f) const {
+        auto [i, j] = pos(v);
+        for_each_adj4(i, j, [&](int ni, int nj) { f(id(ni, nj)); });
+    }
+
+    std::vector<std::pair<int, int>> adj4(int i, int j) const {
+        std::vector<std::pair<int, int>> result;
+        result.reserve(4);
+        for_each_adj4(i, j, [&](int ni, int nj) { result.emplace_back(ni, nj); });
         return result;
     }
 
-    std::vector<std::pair<int, int>> adj8(int i, int j) const {
+    template <class F>
+    void for_each_adj8(int i, int j, F&& f) const {
         assert(inside(i, j));
-        std::vector<std::pair<int, int>> result;
-        result.reserve(8);
         for (int k = 0; k < 8; k++) {
             int ni = i + di8[k], nj = j + dj8[k];
-            if (inside(ni, nj)) result.emplace_back(ni, nj);
+            if (inside(ni, nj)) f(ni, nj);
         }
+    }
+
+    template <class F>
+    void for_each_adj8_id(int v, F&& f) const {
+        auto [i, j] = pos(v);
+        for_each_adj8(i, j, [&](int ni, int nj) { f(id(ni, nj)); });
+    }
+
+    std::vector<std::pair<int, int>> adj8(int i, int j) const {
+        std::vector<std::pair<int, int>> result;
+        result.reserve(8);
+        for_each_adj8(i, j, [&](int ni, int nj) { result.emplace_back(ni, nj); });
         return result;
     }
 
     std::vector<int> adj4_ids(int v) const {
-        auto [i, j] = pos(v);
         std::vector<int> result;
         result.reserve(4);
-        for (auto [ni, nj] : adj4(i, j)) result.push_back(id(ni, nj));
+        for_each_adj4_id(v, [&](int to) { result.push_back(to); });
         return result;
     }
 
     std::vector<int> adj8_ids(int v) const {
-        auto [i, j] = pos(v);
         std::vector<int> result;
         result.reserve(8);
-        for (auto [ni, nj] : adj8(i, j)) result.push_back(id(ni, nj));
+        for_each_adj8_id(v, [&](int to) { result.push_back(to); });
         return result;
     }
 
@@ -111,11 +133,11 @@ struct Grid {
             for (int j = 0; j < _w; j++) {
                 if (!passable(i, j)) continue;
                 int v = id(i, j);
-                for (auto [ni, nj] : adj4(i, j)) {
-                    if (!passable(ni, nj)) continue;
+                for_each_adj4(i, j, [&](int ni, int nj) {
+                    if (!passable(ni, nj)) return;
                     int to = id(ni, nj);
                     if (v < to) g.add_edge(v, to);
-                }
+                });
             }
         }
         return g;
@@ -128,11 +150,11 @@ struct Grid {
             for (int j = 0; j < _w; j++) {
                 if (!passable(i, j)) continue;
                 int v = id(i, j);
-                for (auto [ni, nj] : adj8(i, j)) {
-                    if (!passable(ni, nj)) continue;
+                for_each_adj8(i, j, [&](int ni, int nj) {
+                    if (!passable(ni, nj)) return;
                     int to = id(ni, nj);
                     if (v < to) g.add_edge(v, to);
-                }
+                });
             }
         }
         return g;

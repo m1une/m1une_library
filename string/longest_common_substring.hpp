@@ -72,8 +72,20 @@ LongestCommonSubstring longest_common_substring(const First& a, const Second& b)
     const auto& second = detail::symbols(b);
     int n = int(first.size());
     int m = int(second.size());
-    std::vector<int> joined = detail::compressed_join_with_separator(first, second);
-    std::vector<int> suffixes = suffix_array(joined, int(joined.size()));
+    std::vector<int> joined;
+    int upper;
+    if constexpr (detail::is_byte_string<std::remove_cvref_t<decltype(first)>> &&
+                  detail::is_byte_string<std::remove_cvref_t<decltype(second)>>) {
+        joined.reserve(first.size() + second.size() + 1);
+        for (unsigned char c : first) joined.push_back(c + 1);
+        joined.push_back(0);
+        for (unsigned char c : second) joined.push_back(c + 1);
+        upper = 256;
+    } else {
+        joined = detail::compressed_join_with_separator(first, second);
+        upper = int(joined.size());
+    }
+    std::vector<int> suffixes = suffix_array(joined, upper);
     std::vector<int> lcp = lcp_array(joined, suffixes);
 
     LongestCommonSubstring result;

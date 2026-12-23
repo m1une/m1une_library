@@ -33,6 +33,35 @@ Here $K$ is the template capacity; input vectors must be sorted by `Compare`.
 
 Bounds count operations on the stored scalar type as $O(1)$; account for its cost when using a larger numeric type.
 
+## Fixed storage for small K
+
+`m1une::monoid::StaticTopK<T, K, Compare = std::greater<T>>` uses an
+inline `std::array<T, K>` and a count. It keeps duplicates in the same
+order as `TopK`. Elements must also be default constructible and copyable.
+Each aggregate uses $O(K)$ space and performs no dynamic allocation of its
+own. A large $K$ increases the storage of every segment tree node.
+
+| Method | Description | Complexity |
+| --- | --- | --- |
+| `static constexpr value_type id()` | Creates an empty aggregate. | $O(K)$ |
+| `static constexpr value_type make(const T& value)` | Creates a singleton. | $O(K)$ |
+| `static constexpr value_type op(const value_type& a, const value_type& b)` | Merges and truncates to $K$ entries. | $O(K)$ |
+| `constexpr int size() const`, `constexpr bool empty() const` | Queries the active length of a `value_type`. | $O(1)$ |
+| `constexpr const T& operator[](int i) const` | Accesses entry `0 <= i < size()`. | $O(1)$ |
+| `constexpr auto begin() const`, `constexpr auto end() const` | Iterates over the active prefix. | $O(1)$ |
+
+<!-- verify-run -->
+```cpp
+#include "monoid/top_k.hpp"
+#include <cassert>
+
+int main() {
+    using M = m1une::monoid::StaticTopK<int, 2>;
+    auto best = M::op(M::make(2), M::make(7));
+    assert(best.size() == 2 && best[0] == 7);
+}
+```
+
 ## Example
 
 ```cpp

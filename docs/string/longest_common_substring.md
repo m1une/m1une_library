@@ -10,8 +10,7 @@ as a contiguous substring of both inputs. It returns the matching half-open
 interval in each input.
 
 The implementation builds a suffix array and adjacent LCP array over the two
-inputs joined by a unique separator. Input symbols are coordinate-compressed, so
-the separator cannot collide with a real symbol.
+inputs joined by a unique separator. The separator is distinct from every input symbol.
 
 The two inputs may be string literals of different lengths or containers
 with `size()`, `operator[]`, `begin()` and `end()`. Both must use the same
@@ -37,7 +36,10 @@ maximum substrings exist, any one of them may be returned.
 | --- | --- | --- |
 | `LongestCommonSubstring longest_common_substring(const First& first, const Second& second)` | Finds one longest common substring. | $O((N + M) \log(N + M))$ |
 
-The memory usage is $O(N + M)$.
+For two byte strings (`std::string`, `std::string_view` or character
+arrays), construction takes $O(N+M+256)$ time. Bytes map directly to
+symbols 1 through 256 and the separator is zero. Other sequences use
+coordinate compression. The memory usage is $O(N + M)$.
 
 ## Example
 

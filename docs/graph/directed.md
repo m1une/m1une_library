@@ -26,6 +26,7 @@ depends on edge direction.
 | [`graph/functional_graph.hpp`](https://m1une.github.io/m1une_library/graph/functional_graph.hpp) | One successor per vertex | Cycle decomposition, large jumps, paths and orbits, visit counts, reachability distances, and synchronized meetings. |
 | [`graph/two_sat.hpp`](https://m1une.github.io/m1une_library/graph/two_sat.hpp) | Implication graph | 2-SAT clauses, satisfiability, and one assignment. |
 | [`graph/cycle_detection.hpp`](https://m1une.github.io/m1une_library/graph/cycle_detection.hpp) | Directed and undirected variants | Use `find_directed_cycle(g)` for directed graphs. |
+| [`graph/counting_eulerian_circuits.hpp`](https://m1une.github.io/m1une_library/graph/counting_eulerian_circuits.hpp) | Directed only | Counts directed Eulerian circuits up to rotation using the BEST theorem. |
 | [`graph/eulerian_trail.hpp`](https://m1une.github.io/m1une_library/graph/eulerian_trail.hpp) | Directed and undirected variants | Use `directed_eulerian_trail(g)` for directed graphs. |
 
 ## Complexity

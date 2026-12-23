@@ -21,6 +21,9 @@ graph always has `H * W` vertices, so `grid.id(i, j)` remains valid and stable
 for every cell. Blocked cells simply become isolated if you use a passable
 predicate.
 
+Both dimensions must be nonnegative. The cell count and the number of
+edges in a generated graph must each fit in `int`.
+
 ## Graph Orientation
 
 The graph builders create undirected grid graphs. Use `graph4` for four-way
@@ -43,6 +46,23 @@ For graph construction:
 
 The passable predicate must be callable as `bool passable(int i, int j)`.
 
+Use `for_each_adj4` and `for_each_adj8` to visit neighbors without
+allocating a temporary vector. They skip out-of-bounds cells and preserve
+the offset-array order. The ID variants use the same order.
+
+<!-- verify-run -->
+```cpp
+#include "graph/grid.hpp"
+#include <cassert>
+
+int main() {
+    m1une::graph::Grid g(3, 4);
+    int count = 0;
+    g.for_each_adj4(0, 0, [&](int, int) { ++count; });
+    assert(count == 2);
+}
+```
+
 ## Fields and Methods
 
 | Member | Type / Signature | Meaning | Complexity |
@@ -60,6 +80,10 @@ The passable predicate must be callable as `bool passable(int i, int j)`.
 | `inside` | `bool inside(int i, int j) const` | Returns whether `(i, j)` is inside the grid. | $O(1)$ |
 | `id` | `int id(int i, int j) const` | Converts cell `(i, j)` to vertex id. | $O(1)$ |
 | `pos` | `std::pair<int, int> pos(int v) const` | Converts vertex id `v` to `(i, j)`. | $O(1)$ |
+| `for_each_adj4` | `template <class F> void for_each_adj4(int i, int j, F&& f) const` | Calls `f(ni, nj)` for each neighbor. | At most 4 calls |
+| `for_each_adj4_id` | `template <class F> void for_each_adj4_id(int v, F&& f) const` | Calls `f(to)` for each neighbor ID. | At most 4 calls |
+| `for_each_adj8` | `template <class F> void for_each_adj8(int i, int j, F&& f) const` | Calls `f(ni, nj)` for each neighbor. | At most 8 calls |
+| `for_each_adj8_id` | `template <class F> void for_each_adj8_id(int v, F&& f) const` | Calls `f(to)` for each neighbor ID. | At most 8 calls |
 | `adj4` | `std::vector<std::pair<int, int>> adj4(int i, int j) const` | Returns inside 4-neighbor cells of `(i, j)`. | $O(1)$ |
 | `adj8` | `std::vector<std::pair<int, int>> adj8(int i, int j) const` | Returns inside 8-neighbor cells of `(i, j)`. | $O(1)$ |
 | `adj4_ids` | `std::vector<int> adj4_ids(int v) const` | Returns inside 4-neighbor vertex ids of `v`. | $O(1)$ |

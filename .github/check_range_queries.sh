@@ -6,6 +6,22 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 compiler=("${CXX:-g++}" -std=gnu++20 -Wall -Wextra -I.)
 case "${1:-sanitize}" in
+    bytes)
+        compiler+=(-O2 -ftrapv)
+        for char_flag in -fsigned-char -funsigned-char; do
+            for name in utilities/template_fast_io utilities/fast_io string/aoj_alds1_14_b string/string_algorithms \
+                        string/longest_common_subsequence string/longest_common_substring; do
+                echo "Checking $name ($char_flag)"
+                "${compiler[@]}" "$char_flag" "verify/$name.test.cpp" -o "$work/test"
+                case "$name" in
+                    utilities/fast_io) "$work/test" <<< '1 1 2' ;;
+                    string/longest_common_subsequence) "$work/test" <<< '1 abc bac' ;;
+                    *) "$work/test" <<< '1 2' ;;
+                esac
+            done
+        done
+        exit 0
+        ;;
     sanitize)
         compiler+=(-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all)
         check_case() {
@@ -17,6 +33,15 @@ case "${1:-sanitize}" in
         check_case monoid/commutative_flags '1 2'
         check_case graph/cow_game '2 1 0 1 0 1 7'
         check_case graph/graph_algorithms '1 2'
+        check_case graph/tree/tree_algorithms '1 2'
+        check_case graph/minimum_steiner_tree '2 1 0 1 3 2 0 1'
+        check_case graph/doubling '1 0 7'
+        check_case graph/functional_graph '1 0'
+        check_case string/levenshtein_distance 'kitten sitting'
+        check_case string/aoj_alds1_14_b 'abc bc'
+        check_case utilities/fast_io '1 1 2'
+        check_case string/longest_common_subsequence '1 abc bac'
+        check_case string/longest_common_substring 'abc bac'
         check_case graph/dag_algorithms '2 1 0 1'
         check_case ds/range_query/fenwick_tree_2d '1 0 0 0 1'
         check_case string/lyndon_factorization 'banana'

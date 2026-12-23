@@ -81,6 +81,30 @@ public:
         return rank_ - old_rank;
     }
 
+    XorBasis intersection(const XorBasis& other) const {
+        auto rows = basis_;
+        // Each row is a sum of a vector from each space. Track the first part.
+        auto first = basis_;
+        XorBasis result;
+        for (UInt value : other.basis_) {
+            if (value == 0) continue;
+            UInt part = 0;
+            for (int bit = bit_width - 1; bit >= 0; bit--) {
+                if (((value >> bit) & UInt(1)) == 0) continue;
+                if (rows[bit] == 0) {
+                    rows[bit] = value;
+                    first[bit] = part;
+                    break;
+                }
+                value ^= rows[bit];
+                part ^= first[bit];
+            }
+            // A dependency means the two parts coincide.
+            if (value == 0) result.insert(part);
+        }
+        return result;
+    }
+
     UInt min_xor(UInt value = 0) const {
         for (int bit = bit_width - 1; bit >= 0; bit--) {
             if ((value ^ basis_[bit]) < value) value ^= basis_[bit];

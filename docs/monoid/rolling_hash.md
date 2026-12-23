@@ -41,6 +41,7 @@ using value_type = std::pair<long long, long long>;
 | --- | --- | --- |
 | `static constexpr value_type id()` | Returns the identity aggregate representing no elements. | $O(1)$ |
 | `static constexpr value_type op(const value_type& a, const value_type& b)` | Combines the two aggregates in left-to-right order. | $O(1)$ |
+| `static constexpr value_type make(std::same_as<char> auto c)` | Treats a plain `char` as a byte in `[0,255]`, matching the string hash. | $O(1)$ |
 | `static constexpr value_type make(long long c)` | Creates a one-element aggregate. | $O(1)$ |
 
 Bounds count operations on the stored scalar type as $O(1)$; account for its cost when using a larger numeric type.

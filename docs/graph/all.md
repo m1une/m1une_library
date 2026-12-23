@@ -102,7 +102,9 @@ nonpositive weights and does not break ties by cardinality. Include
 | [`graph/cycle_detection.hpp`](https://m1une.github.io/m1une_library/graph/cycle_detection.hpp) | Directed and undirected variants | Finds one cycle with the matching function. |
 | [`graph/enumerate_cliques.hpp`](https://m1une.github.io/m1une_library/graph/enumerate_cliques.hpp) | Direction ignored | Enumerates every nonempty clique through a callback. |
 | [`graph/enumerate_triangles.hpp`](https://m1une.github.io/m1une_library/graph/enumerate_triangles.hpp) | Direction ignored | Enumerates every triangle through a callback. |
+| [`graph/counting_eulerian_circuits.hpp`](https://m1une.github.io/m1une_library/graph/counting_eulerian_circuits.hpp) | Directed only | Counts directed Eulerian circuits up to rotation using the BEST theorem. |
 | [`graph/eulerian_trail.hpp`](https://m1une.github.io/m1une_library/graph/eulerian_trail.hpp) | Directed and undirected variants | Hierholzer Eulerian trails with original edge IDs. |
+| [`graph/incremental_minimum_spanning_forest.hpp`](https://m1une.github.io/m1une_library/graph/incremental_minimum_spanning_forest.hpp) | Undirected only | Maintains a minimum spanning forest under edge insertions. |
 | [`graph/kruskal.hpp`](https://m1une.github.io/m1une_library/graph/kruskal.hpp) | Undirected only | Minimum spanning forest. |
 
 ## Example

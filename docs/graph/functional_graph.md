@@ -42,6 +42,7 @@ All vertex indices and component indices are zero-based.
 | Default constructor | `FunctionalGraph()` | Constructs an empty graph. | $O(1)$ |
 | Constructor | `explicit FunctionalGraph(const std::vector<int>& successor)` | Builds from a successor array. | $O(N\log N)$ time and memory |
 | `build` | `void build(const std::vector<int>& successor)` | Replaces the graph and rebuilds all metadata. | $O(N\log N)$ time and memory |
+| `jump_table` | `const std::vector<std::vector<int>>& jump_table() const` | Borrows the lifting table. Entry `[k][v]` gives the successor after $2^k$ steps for each stored level. | $O(1)$ |
 | `size` | `int size() const` | Returns the number of vertices. | $O(1)$ |
 | `empty` | `bool empty() const` | Returns whether there are no vertices. | $O(1)$ |
 | `same_component` | `bool same_component(int first, int second) const` | Tests whether two vertices belong to the same weakly connected component. | $O(1)$ |

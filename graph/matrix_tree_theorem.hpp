@@ -38,6 +38,14 @@ void assert_edge_incidence(const Graph<Weight>& graph, int expected) {
 #endif
 }
 
+template <class Field>
+void add_arc(matrix::Matrix<Field>& minor, int row, int col, int root, const Field& weight) {
+    if (row == root || row == col) return;
+    const int index = minor_index(row, root);
+    minor[index][index] += weight;
+    if (col != root) minor[index][minor_index(col, root)] -= weight;
+}
+
 template <class Field, class Weight>
 Field count_arborescences(
     const Graph<Weight>& graph,
@@ -54,14 +62,7 @@ Field count_arborescences(
             if (!edge.alive || edge.from == edge.to) continue;
             const int row = outward ? edge.to : edge.from;
             const int col = outward ? edge.from : edge.to;
-            if (row == root) continue;
-
-            const Field weight(edge.cost);
-            const int reduced_row = minor_index(row, root);
-            minor[reduced_row][reduced_row] += weight;
-            if (col != root) {
-                minor[reduced_row][minor_index(col, root)] -= weight;
-            }
+            add_arc(minor, row, col, root, Field(edge.cost));
         }
     }
     return matrix::determinant(std::move(minor));

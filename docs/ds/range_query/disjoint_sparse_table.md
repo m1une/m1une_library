@@ -33,6 +33,7 @@ half. For $N>1$ there are exactly $\lceil\log_2 N\rceil$ rows.
 | `explicit DisjointSparseTable(const std::vector<T>& v)` | Builds from `v`. | $O(N \log N)$ |
 | `explicit DisjointSparseTable(std::vector<T>&& v)` | Builds from moved values. | $O(N \log N)$ |
 | `template <typename U> explicit DisjointSparseTable(const std::vector<U>& v)` | Converts leaves using `Monoid::make(value)`, then `make(value, index)`, then conversion to `T`, in that priority order. | $O(N \log N)$ |
+| `const std::vector<std::vector<T>>& table() const` | Borrows the precomputed rows. Row zero stores leaves. At level $k>0$ each block of length $2^{k+1}$ stores suffixes of its left half and prefixes of its right half. A trailing unpaired left half is omitted. | $O(1)$ |
 | `T prod(int l, int r) const` | Returns the monoid product over `[l, r)`. | $O(1)$ |
 
 ## Example

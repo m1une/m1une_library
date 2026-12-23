@@ -1,6 +1,7 @@
 #ifndef M1UNE_GRAPH_DIRECTED_HPP
 #define M1UNE_GRAPH_DIRECTED_HPP 1
 
+#include "counting_eulerian_circuits.hpp"
 #include "cycle_detection.hpp"
 #include "dag.hpp"
 #include "dfs.hpp"

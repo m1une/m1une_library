@@ -165,47 +165,6 @@ struct FastInput {
         return _length != 0;
     }
 
-    template <class T>
-    bool read_integer_from_stream(T& value) {
-        if (!skip_spaces()) return false;
-        int c = read_char_raw();
-
-        bool negative = false;
-        if (c == '-') {
-            negative = true;
-            c = read_char_raw();
-        }
-
-        if constexpr (internal::is_signed_v<T>) {
-            T result = 0;
-            while ('0' <= c && c <= '9') {
-                result = negative ? result * 10 - (c - '0')
-                                  : result * 10 + (c - '0');
-                c = read_char_raw();
-            }
-            value = result;
-        } else {
-            T result = 0;
-            while ('0' <= c && c <= '9') {
-                result = result * 10 + T(c - '0');
-                c = read_char_raw();
-            }
-            value = negative ? T(0) - result : result;
-        }
-        return true;
-    }
-
-    bool prepare_number() {
-        if (_length - _position >= 64) return true;
-        const int remaining = _length - _position;
-        if (remaining > 0) std::memmove(_buffer, _buffer + _position, remaining);
-        const int added = int(std::fread(_buffer + remaining, 1, buffer_size - remaining, _stream));
-        _position = 0;
-        _length = remaining + added;
-        if (_length < buffer_size) _buffer[_length] = '\0';
-        return _length != 0;
-    }
-
    public:
     explicit FastInput(std::FILE* stream = stdin)
         : _stream(stream),
@@ -224,7 +183,7 @@ struct FastInput {
 
     int read_char_raw() {
         if (_position == _length && !refill()) return EOF;
-        return _buffer[_position++];
+        return static_cast<unsigned char>(_buffer[_position++]);
     }
 
     bool skip_spaces() {
@@ -274,48 +233,30 @@ struct FastInput {
         bool
     >
     read(T& value) {
-        if (_streaming) return read_integer_from_stream(value);
-        if (!prepare_number()) return false;
-        int c = static_cast<unsigned char>(_buffer[_position++]);
-        while (c <= ' ') c = static_cast<unsigned char>(_buffer[_position++]);
+        if (!skip_spaces()) return false;
+        int c = read_char_raw();
+        const bool negative = c == '-';
+        if (negative || c == '+') c = read_char_raw();
 
-        bool negative = false;
-        if (c == '-') {
-            negative = true;
-            c = static_cast<unsigned char>(_buffer[_position++]);
-        }
-
-        if constexpr (internal::is_signed_v<T>) {
-            T result = 0;
-            while ('0' <= c && c <= '9') {
-                const int first = c - '0';
-                const int second = static_cast<unsigned char>(_buffer[_position]) - '0';
-                if (0 <= second && second <= 9) {
-                    result = negative ? result * 100 - (first * 10 + second)
-                                      : result * 100 + (first * 10 + second);
-                    ++_position;
-                } else {
-                    result = negative ? result * 10 - first : result * 10 + first;
-                }
-                c = static_cast<unsigned char>(_buffer[_position++]);
+        // Accumulate the magnitude unsigned so the signed minimum fits too.
+        using U = internal::make_unsigned_t<T>;
+        U result = 0;
+        const bool has_digits = '0' <= c && c <= '9';
+        while ('0' <= c && c <= '9') {
+            const int first = c - '0';
+            if (_position < _length && '0' <= _buffer[_position] && _buffer[_position] <= '9') {
+                const int second = _buffer[_position++] - '0';
+                result = result * 100 + (first * 10 + second);
+            } else {
+                result = result * 10 + first;
             }
-            value = result;
-        } else {
-            T result = 0;
-            while ('0' <= c && c <= '9') {
-                const unsigned first = unsigned(c - '0');
-                const int second = static_cast<unsigned char>(_buffer[_position]) - '0';
-                if (0 <= second && second <= 9) {
-                    result = result * 100 + T(first * 10 + unsigned(second));
-                    ++_position;
-                } else {
-                    result = result * 10 + T(first);
-                }
-                c = static_cast<unsigned char>(_buffer[_position++]);
-            }
-            value = negative ? T(0) - result : result;
+            c = read_char_raw();
         }
-        if (_position > _length) _position = _length;
+        if (!has_digits || c > ' ') {
+            while (c > ' ') c = read_char_raw();
+            return false;
+        }
+        value = static_cast<T>(negative ? U(0) - result : result);
         return true;
     }
 

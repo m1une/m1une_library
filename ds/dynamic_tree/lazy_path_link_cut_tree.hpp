@@ -16,6 +16,8 @@ template <m1une::acted_monoid::IsActedMonoid ActedMonoid>
 struct LazyPathLinkCutTree {
     using T = typename ActedMonoid::value_type;
     using F = typename ActedMonoid::operator_type;
+    static_assert(!requires(F f) { ActedMonoid::op_shift(f, 0LL); },
+                  "LazyPathLinkCutTree requires position-independent actions");
 
    private:
     struct Node {

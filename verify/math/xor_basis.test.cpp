@@ -1,4 +1,4 @@
-#define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
+#define PROBLEM "https://judge.yosupo.jp/problem/intersection_of_f2_vector_spaces"
 
 #include "../../math/xor_basis.hpp"
 
@@ -6,6 +6,7 @@
 #include <cassert>
 #include <cstdint>
 #include "../../utilities/fast_io.hpp"
+#include <iterator>
 #include <random>
 #include <vector>
 
@@ -65,6 +66,17 @@ void test_randomized() {
 
         Basis basis(values.begin(), values.end());
         const std::vector<uint64_t> span = enumerate(values);
+        std::vector<uint64_t> other_values(random() % 9);
+        for (auto& value : other_values) value = random() & 1023;
+        const Basis other(other_values.begin(), other_values.end());
+        const auto common = basis.intersection(other);
+        const auto other_span = enumerate(other_values);
+        std::vector<uint64_t> expected_common;
+        std::set_intersection(span.begin(), span.end(), other_span.begin(), other_span.end(),
+                              std::back_inserter(expected_common));
+        assert(enumerate(common.vectors()) == expected_common);
+        assert(common.vectors() == other.intersection(basis).vectors());
+        assert(basis.intersection(basis).vectors() == basis.vectors());
         assert(span.size() == (std::size_t(1) << basis.rank()));
         assert(int(basis.vectors().size()) == basis.rank());
 
@@ -109,7 +121,25 @@ int main() {
     test_randomized();
     test_full_rank();
 
-    long long a, b;
-    fast_input >> a >> b;
-    fast_output << a + b << '\n';
+    auto read_basis = [&]() {
+        int n;
+        fast_input >> n;
+        Basis basis;
+        while (n--) {
+            uint64_t x;
+            fast_input >> x;
+            basis.insert(x);
+        }
+        return basis;
+    };
+    int t;
+    fast_input >> t;
+    while (t--) {
+        const Basis a = read_basis();
+        const Basis b = read_basis();
+        const Basis common = a.intersection(b);
+        fast_output << common.rank();
+        for (auto value : common.vectors()) fast_output << ' ' << value;
+        fast_output << '\n';
+    }
 }

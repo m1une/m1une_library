@@ -9,6 +9,7 @@
 #include <limits>
 #include <optional>
 #include <queue>
+#include <span>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -25,6 +26,22 @@ struct MinimumSteinerTreeResult {
     std::vector<int> vertices;
 };
 
+template <class Cost>
+struct MinimumSteinerTreeDp {
+    std::optional<Cost> cost;
+    Cost inf;
+    std::size_t states;
+    std::size_t width;
+    std::vector<Cost> dp;
+    std::vector<int> terminals;
+
+    // Row mask connects the selected terminals and an additional vertex v.
+    std::span<const Cost> operator[](std::size_t mask) const {
+        assert(mask < states);
+        return std::span<const Cost>(dp).subspan(mask * width, width);
+    }
+};
+
 namespace internal {
 
 inline std::vector<int> steiner_terminals(int n, std::vector<int> terminals) {
@@ -35,18 +52,8 @@ inline std::vector<int> steiner_terminals(int n, std::vector<int> terminals) {
     return terminals;
 }
 
-template <class Cost>
-struct MinimumSteinerTreeDp {
-    Cost cost;
-    Cost inf;
-    std::size_t states;
-    std::size_t width;
-    std::vector<Cost> dp;
-    std::vector<int> terminals;
-};
-
 template <class Cost, class GraphCost, class EdgeCost>
-std::optional<MinimumSteinerTreeDp<Cost>> minimum_steiner_tree_dp(
+MinimumSteinerTreeDp<Cost> steiner_dp(
     const Graph<GraphCost>& g,
     std::vector<int> terminals,
     const std::vector<Cost>& vertex_cost,
@@ -58,19 +65,20 @@ std::optional<MinimumSteinerTreeDp<Cost>> minimum_steiner_tree_dp(
     for (Cost cost : vertex_cost) assert(Cost(0) <= cost);
     terminals = steiner_terminals(n, std::move(terminals));
     const int k = int(terminals.size());
-    if (k == 0) return MinimumSteinerTreeDp<Cost>{Cost(0), inf, 1, std::size_t(n), {}, {}};
 
     assert(Cost(0) < inf);
+    const std::size_t states = std::size_t(1) << k;
+    const std::size_t width = std::size_t(n);
+    assert(width <= std::numeric_limits<std::size_t>::max() / states);
+    std::vector<Cost> dp(states * width, inf);
+    for (int v = 0; v < n; v++) dp[v] = std::min(vertex_cost[v], inf);
+    if (k == 0) return {Cost(0), inf, 1, width, std::move(dp), {}};
     for (int v = 0; v < n; v++) {
         for (const auto& edge : g[v]) {
             if (edge.alive) assert(Cost(0) <= edge_cost(edge));
         }
     }
 
-    const std::size_t states = std::size_t(1) << k;
-    const std::size_t width = std::size_t(n);
-    assert(width <= std::numeric_limits<std::size_t>::max() / states);
-    std::vector<Cost> dp(states * width, inf);
     for (int i = 0; i < k; i++) {
         const int terminal = terminals[i];
         if (vertex_cost[terminal] < inf) {
@@ -126,9 +134,8 @@ std::optional<MinimumSteinerTreeDp<Cost>> minimum_steiner_tree_dp(
 
     const auto answer_begin = dp.begin() + (states - 1) * width;
     const Cost answer = *std::min_element(answer_begin, dp.end());
-    if (answer == inf) return std::nullopt;
     return MinimumSteinerTreeDp<Cost>{
-        answer,
+        answer == inf ? std::nullopt : std::optional<Cost>(answer),
         inf,
         states,
         width,
@@ -138,20 +145,21 @@ std::optional<MinimumSteinerTreeDp<Cost>> minimum_steiner_tree_dp(
 }
 
 template <class T>
-std::optional<MinimumSteinerTreeDp<int>> minimum_steiner_tree_unweighted_dp(
+MinimumSteinerTreeDp<int> steiner_unit_dp(
     const Graph<T>& g,
     std::vector<int> terminals
 ) {
     const int n = g.size();
     terminals = steiner_terminals(n, std::move(terminals));
     const int k = int(terminals.size());
-    if (k == 0) return MinimumSteinerTreeDp<int>{0, n, 1, std::size_t(n), {}, {}};
 
     const std::size_t states = std::size_t(1) << k;
     const std::size_t width = std::size_t(n);
     assert(width <= std::numeric_limits<std::size_t>::max() / states);
     const int inf = n;
     std::vector<int> dp(states * width, inf);
+    std::fill_n(dp.begin(), width, 0);
+    if (k == 0) return {0, inf, 1, width, std::move(dp), {}};
     for (int i = 0; i < k; i++) {
         dp[(std::size_t(1) << i) * width + std::size_t(terminals[i])] = 0;
     }
@@ -202,9 +210,8 @@ std::optional<MinimumSteinerTreeDp<int>> minimum_steiner_tree_unweighted_dp(
 
     const auto answer_begin = dp.begin() + (states - 1) * width;
     const int answer = *std::min_element(answer_begin, dp.end());
-    if (answer == inf) return std::nullopt;
     return MinimumSteinerTreeDp<int>{
-        answer,
+        answer == inf ? std::nullopt : std::optional<int>(answer),
         inf,
         states,
         width,
@@ -221,7 +228,7 @@ MinimumSteinerTreeResult<Cost> restore_minimum_steiner_tree(
     EdgeCost edge_cost
 ) {
     MinimumSteinerTreeResult<Cost> result;
-    result.cost = data.cost;
+    result.cost = *data.cost;
     if (data.terminals.empty()) return result;
 
     const int n = g.size();
@@ -313,7 +320,7 @@ MinimumSteinerTreeResult<Cost> restore_minimum_steiner_tree(
     int root = -1;
     const std::size_t full_mask = data.states - 1;
     for (int v = 0; v < n; v++) {
-        if (data.dp[full_mask * data.width + std::size_t(v)] == data.cost) {
+        if (data.dp[full_mask * data.width + std::size_t(v)] == *data.cost) {
             root = v;
             break;
         }
@@ -408,21 +415,62 @@ MinimumSteinerTreeResult<Cost> restore_minimum_steiner_tree(
 }  // namespace internal
 
 template <class T>
-std::optional<T> minimum_steiner_tree(
+MinimumSteinerTreeDp<T> minimum_steiner_tree_dp(
     const Graph<T>& g,
     std::vector<int> terminals,
     const std::vector<T>& vertex_cost,
     T inf = std::numeric_limits<T>::max() / T(4)
 ) {
-    auto result = internal::minimum_steiner_tree_dp(
+    return internal::steiner_dp(
         g,
         std::move(terminals),
         vertex_cost,
         [](const Edge<T>& edge) { return edge.cost; },
         inf
     );
-    if (!result) return std::nullopt;
-    return result->cost;
+}
+
+template <class T>
+MinimumSteinerTreeDp<T> minimum_steiner_tree_dp(
+    const Graph<T>& g,
+    std::vector<int> terminals,
+    T inf = std::numeric_limits<T>::max() / T(4)
+) {
+    return minimum_steiner_tree_dp(g, std::move(terminals), std::vector<T>(g.size(), T(0)), inf);
+}
+
+template <class GraphCost, class Cost>
+MinimumSteinerTreeDp<Cost> minimum_steiner_tree_unweighted_dp(
+    const Graph<GraphCost>& g,
+    std::vector<int> terminals,
+    const std::vector<Cost>& vertex_cost,
+    Cost inf = std::numeric_limits<Cost>::max() / Cost(4)
+) {
+    return internal::steiner_dp(
+        g,
+        std::move(terminals),
+        vertex_cost,
+        [](const Edge<GraphCost>&) { return Cost(1); },
+        inf
+    );
+}
+
+template <class T>
+MinimumSteinerTreeDp<int> minimum_steiner_tree_unweighted_dp(
+    const Graph<T>& g,
+    std::vector<int> terminals
+) {
+    return internal::steiner_unit_dp(g, std::move(terminals));
+}
+
+template <class T>
+std::optional<T> minimum_steiner_tree(
+    const Graph<T>& g,
+    std::vector<int> terminals,
+    const std::vector<T>& vertex_cost,
+    T inf = std::numeric_limits<T>::max() / T(4)
+) {
+    return minimum_steiner_tree_dp(g, std::move(terminals), vertex_cost, inf).cost;
 }
 
 template <class T>
@@ -441,15 +489,7 @@ std::optional<Cost> minimum_steiner_tree_unweighted(
     const std::vector<Cost>& vertex_cost,
     Cost inf = std::numeric_limits<Cost>::max() / Cost(4)
 ) {
-    auto result = internal::minimum_steiner_tree_dp(
-        g,
-        std::move(terminals),
-        vertex_cost,
-        [](const Edge<GraphCost>&) { return Cost(1); },
-        inf
-    );
-    if (!result) return std::nullopt;
-    return result->cost;
+    return minimum_steiner_tree_unweighted_dp(g, std::move(terminals), vertex_cost, inf).cost;
 }
 
 template <class T>
@@ -459,17 +499,11 @@ std::optional<MinimumSteinerTreeResult<T>> build_minimum_steiner_tree(
     const std::vector<T>& vertex_cost,
     T inf = std::numeric_limits<T>::max() / T(4)
 ) {
-    auto data = internal::minimum_steiner_tree_dp(
-        g,
-        std::move(terminals),
-        vertex_cost,
-        [](const Edge<T>& edge) { return edge.cost; },
-        inf
-    );
-    if (!data) return std::nullopt;
+    auto data = minimum_steiner_tree_dp(g, std::move(terminals), vertex_cost, inf);
+    if (!data.cost) return std::nullopt;
     return internal::restore_minimum_steiner_tree(
         g,
-        *data,
+        data,
         vertex_cost,
         [](const Edge<T>& edge) { return edge.cost; }
     );
@@ -492,17 +526,11 @@ std::optional<MinimumSteinerTreeResult<Cost>> build_minimum_steiner_tree_unweigh
     const std::vector<Cost>& vertex_cost,
     Cost inf = std::numeric_limits<Cost>::max() / Cost(4)
 ) {
-    auto data = internal::minimum_steiner_tree_dp(
-        g,
-        std::move(terminals),
-        vertex_cost,
-        [](const Edge<GraphCost>&) { return Cost(1); },
-        inf
-    );
-    if (!data) return std::nullopt;
+    auto data = minimum_steiner_tree_unweighted_dp(g, std::move(terminals), vertex_cost, inf);
+    if (!data.cost) return std::nullopt;
     return internal::restore_minimum_steiner_tree(
         g,
-        *data,
+        data,
         vertex_cost,
         [](const Edge<GraphCost>&) { return Cost(1); }
     );
@@ -513,12 +541,13 @@ std::optional<MinimumSteinerTreeResult<int>> build_minimum_steiner_tree_unweight
     const Graph<T>& g,
     std::vector<int> terminals
 ) {
-    auto data = internal::minimum_steiner_tree_unweighted_dp(g, std::move(terminals));
-    if (!data) return std::nullopt;
+    if (terminals.empty()) return MinimumSteinerTreeResult<int>{0, {}, {}};
+    auto data = minimum_steiner_tree_unweighted_dp(g, std::move(terminals));
+    if (!data.cost) return std::nullopt;
     std::vector<int> vertex_cost(g.size(), 0);
     return internal::restore_minimum_steiner_tree(
         g,
-        *data,
+        data,
         vertex_cost,
         [](const Edge<T>&) { return 1; }
     );
@@ -529,9 +558,8 @@ std::optional<int> minimum_steiner_tree_unweighted(
     const Graph<T>& g,
     std::vector<int> terminals
 ) {
-    auto result = internal::minimum_steiner_tree_unweighted_dp(g, std::move(terminals));
-    if (!result) return std::nullopt;
-    return result->cost;
+    if (terminals.empty()) return 0;
+    return minimum_steiner_tree_unweighted_dp(g, std::move(terminals)).cost;
 }
 
 }  // namespace graph

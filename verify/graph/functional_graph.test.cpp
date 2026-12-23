@@ -188,6 +188,13 @@ void test_randomized() {
         std::vector<int> successor(n);
         for (int& to : successor) to = int(random() % n);
         m1une::graph::FunctionalGraph graph(successor);
+        const auto& jumps = graph.jump_table();
+        for (int k = 0; k < int(jumps.size()); k++) {
+            assert(jumps[k].size() == successor.size());
+            for (int v = 0; v < graph.size(); v++) {
+                assert(jumps[k][v] == naive_jump(successor, v, std::uint64_t(1) << k));
+            }
+        }
 
         assert(graph.size() == n);
         assert(1 <= graph.component_count && graph.component_count <= n);

@@ -191,6 +191,23 @@ void test_randomized() {
         const std::vector<long long> costs(weights.begin(), weights.end());
         assert(zero_one_knapsack_min_weight_for_value(costs, scores, limit) ==
                naive_min_weight_for_value(costs, scores, limit));
+        const auto sums = subset_sum_reachable_dp(weights, limit);
+        const auto single = zero_one_knapsack_max_value_dp(weights, values, limit);
+        const auto bounded = bounded_knapsack_max_value_dp(weights, values, counts, limit);
+        const auto minimum = zero_one_knapsack_min_weight_for_value_dp(costs, scores, limit);
+        assert(int(sums.size()) == n + 1 && sums.size() == single.size());
+        assert(sums.size() == bounded.size() && sums.size() == minimum.size());
+        for (int i = 0; i <= n; i++) {
+            std::vector<int> w(weights.begin(), weights.begin() + i);
+            std::vector<int> c(counts.begin(), counts.begin() + i);
+            std::vector<int> s(scores.begin(), scores.begin() + i);
+            std::vector<long long> v(values.begin(), values.begin() + i);
+            std::vector<long long> cost(costs.begin(), costs.begin() + i);
+            assert(sums[i] == naive_subset_sum(w, limit));
+            assert(single[i] == naive_zero_one_max_value(w, v, limit));
+            assert(bounded[i] == naive_bounded_max_value(w, v, c, limit));
+            assert(minimum[i] == naive_min_weight_for_value(cost, s, limit));
+        }
         const std::vector<unsigned> positive(scores.begin(), scores.end());
         values.assign(scores.begin(), scores.end());
         const auto result = bounded_knapsack_max_value(weights, positive, counts, limit);

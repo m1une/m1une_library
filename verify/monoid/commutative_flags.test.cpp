@@ -1,6 +1,8 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
 
+#include <algorithm>
 #include <limits>
+#include "../../ds/segtree/segtree.hpp"
 #include <vector>
 #include "../../ds/segtree/lazy_segtree.hpp"
 #include <cassert>
@@ -63,6 +65,7 @@
 #include "../../monoid/min_plus_matrix.hpp"
 #include "../../monoid/min_subarray.hpp"
 #include "../../monoid/mul.hpp"
+#include "../../monoid/power.hpp"
 #include "../../monoid/or.hpp"
 #include "../../monoid/permutation.hpp"
 #include "../../monoid/rolling_hash.hpp"
@@ -363,7 +366,37 @@ void test_min_max_identity() {
     assert(tree.all_prod().min_val == 7 && tree.get(0).max_val == 7);
 }
 
+template <class Compare>
+void test_static_top_k() {
+    using M = m1une::monoid::StaticTopK<int, 4, Compare>;
+    std::mt19937 rng(47);
+    for (int n : {0, 1, 7, 8, 9, 31, 32, 33}) {
+        m1une::ds::Segtree<M> tree(n);
+        assert(tree.all_prod().empty());
+        std::vector<int> values(n);
+        for (int i = 0; i < n; i++) {
+            values[i] = rng() % 9;
+            tree.set(i, M::make(values[i]));
+        }
+        for (int l = 0; l <= n; l++) {
+            for (int r = l; r <= n; r++) {
+                auto actual = tree.prod(l, r);
+                std::vector<int> expected(values.begin() + l, values.begin() + r);
+                std::sort(expected.begin(), expected.end(), Compare());
+                if (expected.size() > 4) expected.resize(4);
+                assert(std::equal(actual.begin(), actual.end(), expected.begin(), expected.end()));
+            }
+        }
+    }
+}
+
 int main() {
+    test_static_top_k<std::less<int>>();
+    test_static_top_k<std::greater<int>>();
+    using Product = m1une::monoid::Mul<int>;
+    using Assign = m1une::acted_monoid::RangeUpdateRangeProduct<Product>;
+    static_assert(m1une::monoid::power<Product>(50000, 1) == 50000);
+    static_assert(Assign::mapping(50000, Assign::make(1)).product == 50000);
     test_min_max_identity<m1une::acted_monoid::RangeAffineRangeMinMax<int>>();
     test_min_max_identity<m1une::acted_monoid::RangeApUpdateRangeMinMax<int>>();
     test_laws();

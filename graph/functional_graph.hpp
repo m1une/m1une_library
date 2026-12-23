@@ -127,6 +127,11 @@ struct FunctionalGraph {
         }
     }
 
+    // Row k contains the successor after 2^k steps.
+    const std::vector<std::vector<int>>& jump_table() const {
+        return _up;
+    }
+
     int size() const {
         return int(successor.size());
     }

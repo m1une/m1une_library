@@ -246,6 +246,16 @@ void test_combinatorics() {
     using Mint = m1une::math::modint998244353;
     m1une::math::Combinatorics<Mint> combinations(100);
 
+    const auto& fact = combinations.factorials();
+    const auto& inv_fact = combinations.inverse_factorials();
+    assert(fact.size() == 101 && inv_fact.size() == 101);
+    combinations.ensure(125);
+    assert(fact.size() == 126 && inv_fact.size() == 126);
+    for (int i = 0; i <= combinations.maximum(); i++) {
+        assert(fact[i] == combinations.factorial(i));
+        assert(inv_fact[i] == combinations.inverse_factorial(i));
+        assert(fact[i] * inv_fact[i] == Mint(1));
+    }
     assert(combinations.factorial(5) == Mint(120));
     assert(combinations.inverse(5) * Mint(5) == Mint(1));
     assert(combinations.binom(10, 3) == Mint(120));

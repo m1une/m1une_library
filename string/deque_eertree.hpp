@@ -62,7 +62,7 @@ struct DequeEertree {
 
     template <class Symbol>
     static int symbol_index(const Symbol& value) {
-        int symbol = int(value) - FirstCharacter;
+        int symbol = detail::symbol_code<FirstCharacter>(value) - FirstCharacter;
         assert(0 <= symbol && symbol < AlphabetSize);
         return symbol;
     }

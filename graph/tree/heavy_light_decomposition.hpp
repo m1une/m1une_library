@@ -2,7 +2,9 @@
 #define M1UNE_TREE_HEAVY_LIGHT_DECOMPOSITION_HPP 1
 
 #include <algorithm>
+#include <array>
 #include <cassert>
+#include <limits>
 #include <utility>
 #include <vector>
 
@@ -41,10 +43,6 @@ struct HeavyLightDecomposition {
     void check_vertex(int v) const {
         assert(0 <= v && v < _n);
         assert(tin[v] != -1);
-    }
-
-    static void add_segment(std::vector<HldPathSegment>& result, int l, int r, bool reversed) {
-        if (l < r) result.push_back({l, r, reversed});
     }
 
    public:
@@ -185,33 +183,40 @@ struct HeavyLightDecomposition {
         return {tin[v] + (edge ? 1 : 0), tout[v]};
     }
 
-    std::vector<HldPathSegment> path_segments(int u, int v, bool edge = false) const {
+    template <class F>
+    void for_each_path(int u, int v, F f, bool edge = false) const {
         check_vertex(u);
         check_vertex(v);
-        std::vector<HldPathSegment> result, down;
+        // Every light edge at least doubles the subtree size on the way up.
+        std::array<HldPathSegment, std::numeric_limits<unsigned>::digits> down;
+        int count = 0;
         while (head[u] != head[v]) {
             if (depth[head[u]] >= depth[head[v]]) {
-                add_segment(result, tin[head[u]], tin[u] + 1, true);
+                f(tin[head[u]], tin[u] + 1, true);
                 u = parent[head[u]];
             } else {
-                add_segment(down, tin[head[v]], tin[v] + 1, false);
+                down[count++] = {tin[head[v]], tin[v] + 1, false};
                 v = parent[head[v]];
             }
         }
 
         if (depth[u] >= depth[v]) {
-            add_segment(result, tin[v] + (edge ? 1 : 0), tin[u] + 1, true);
+            if (!edge || u != v) f(tin[v] + int(edge), tin[u] + 1, true);
         } else {
-            add_segment(down, tin[u] + (edge ? 1 : 0), tin[v] + 1, false);
+            f(tin[u] + int(edge), tin[v] + 1, false);
         }
-        std::reverse(down.begin(), down.end());
-        result.insert(result.end(), down.begin(), down.end());
-        return result;
+        while (count > 0) {
+            const auto& segment = down[--count];
+            f(segment.l, segment.r, segment.reversed);
+        }
     }
 
-    template <class F>
-    void for_each_path(int u, int v, F f, bool edge = false) const {
-        for (auto seg : path_segments(u, v, edge)) f(seg.l, seg.r, seg.reversed);
+    std::vector<HldPathSegment> path_segments(int u, int v, bool edge = false) const {
+        std::vector<HldPathSegment> result;
+        for_each_path(u, v, [&](int l, int r, bool reversed) {
+            result.push_back({l, r, reversed});
+        }, edge);
+        return result;
     }
 };
 

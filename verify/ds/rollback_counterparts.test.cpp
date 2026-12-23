@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <deque>
 #include <iostream>
 #include <random>
 #include <vector>
@@ -43,6 +44,78 @@ void assert_lazy_array(
     for (int index = 0; index < int(values.size()); ++index) {
         assert(values[index].sum == expected[index]);
         assert(values[index].size == 1);
+    }
+}
+
+template <class Container>
+void test_snapshots() {
+    Container actual;
+    std::deque<int> values;
+    std::size_t stored = 0;
+    std::vector<std::pair<std::deque<int>, std::size_t>> history;
+    std::mt19937 rng(643);
+    for (int step = 0; step < 100000; step++) {
+        const int op = rng() % 32;
+        if (op < 12) {
+            if constexpr (requires { actual.push_front(step); }) {
+                if (op < 6) {
+                    actual.push_front(step);
+                    values.push_front(step);
+                } else {
+                    actual.push_back(step);
+                    values.push_back(step);
+                }
+            } else {
+                actual.push_back(step);
+                values.push_back(step);
+            }
+            stored++;
+        } else if (op < 20) {
+            if (values.empty()) continue;
+            if (history.empty()) stored--;
+            if constexpr (requires { actual.pop_back(); }) {
+                if (op < 16) {
+                    actual.pop_back();
+                    values.pop_back();
+                } else {
+                    actual.pop_front();
+                    values.pop_front();
+                }
+            } else {
+                actual.pop_front();
+                values.pop_front();
+            }
+        } else if (op < 24) {
+            history.emplace_back(values, stored);
+            actual.snapshot();
+        } else if (op < 27 && !history.empty()) {
+            int state = 1 + rng() % history.size();
+            actual.rollback(state);
+            history.resize(state);
+            values = history.back().first;
+            stored = history.back().second;
+        } else if (op < 30) {
+            actual.clear();
+            values.clear();
+            if (history.empty()) stored = 0;
+        } else {
+            if (op == 30) {
+                actual.clear_history();
+            } else {
+                actual.release();
+                values.clear();
+            }
+            history.clear();
+            stored = values.size();
+        }
+        assert(actual.node_count() == stored && actual.size() == int(values.size()));
+        assert(actual.snapshot_count() == int(history.size()));
+        if (!values.empty()) {
+            assert(actual.front() == values.front() && actual.back() == values.back());
+            if constexpr (requires { actual[0]; }) {
+                for (int i = 0; i < actual.size(); i++) assert(actual[i] == values[i]);
+            }
+        }
     }
 }
 
@@ -456,6 +529,8 @@ int main() {
     flags.rollback(state);
     assert(flags.top());
     static_assert(std::is_same_v<decltype(m1une::ds::RollbackStack<int>().top()), const int&>);
+    test_snapshots<m1une::ds::RollbackQueue<int>>();
+    test_snapshots<m1une::ds::RollbackDeque<int>>();
     test_sequence_containers();
     test_ordered_containers();
     test_dynamic_arrays();

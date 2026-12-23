@@ -90,30 +90,30 @@ using umap = unordered_map<T, U>;
 #define overload4(a, b, c, d, e, ...) e
 #define overload3(a, b, c, d, ...) d
 
-// FOR(a) :=  for (ll _ = 0; _ < (ll)a; ++_)
-// FOR(i, a) := for (ll i = 0; i < (ll)a; ++i)
-// FOR(i, a, b) := for (ll i = a; i < (ll)b; ++i)
-// FOR(i, a, b, c) := for (ll i = a; i < (ll)b; i += (c))
-// FOR_R(a) := for (ll i = (a) - 1; i >= 0; --i)
-// FOR_R(i, a) := for (ll i = (a) - 1; i >= 0; --i)
-// FOR_R(i, a, b) := for (ll i = (b) - 1; i >= (ll)a; --i)
-#define FOR1(a) for (ll _ = 0; _ < (ll)a; ++_)
-#define FOR2(i, a) for (ll i = 0; i < (ll)a; ++i)
-#define FOR3(i, a, b) for (ll i = a; i < (ll)b; ++i)
-#define FOR4(i, a, b, c) for (ll i = a; i < (ll)b; i += (c))
-#define FOR1_R(a) for (ll i = (a) - 1; i >= 0; --i)
-#define FOR2_R(i, a) for (ll i = (a) - 1; i >= 0; --i)
-#define FOR3_R(i, a, b) for (ll i = (b) - 1; i >= (ll)a; --i)
+// FOR(a) :=  for (ll _ = 0; _ < (ll)(a); ++_)
+// FOR(i, a) := for (ll i = 0; i < (ll)(a); ++i)
+// FOR(i, a, b) := for (ll i = (a); i < (ll)(b); ++i)
+// FOR(i, a, b, c) := for (ll i = (a); i < (ll)(b); i += (c))
+// FOR_R(a) := for (ll i = (ll)(a) - 1; i >= 0; --i)
+// FOR_R(i, a) := for (ll i = (ll)(a) - 1; i >= 0; --i)
+// FOR_R(i, a, b) := for (ll i = (ll)(b) - 1; i >= (ll)(a); --i)
+#define FOR1(a) for (ll _ = 0; _ < (ll)(a); ++_)
+#define FOR2(i, a) for (ll i = 0; i < (ll)(a); ++i)
+#define FOR3(i, a, b) for (ll i = (a); i < (ll)(b); ++i)
+#define FOR4(i, a, b, c) for (ll i = (a); i < (ll)(b); i += (c))
+#define FOR1_R(a) for (ll i = (ll)(a) - 1; i >= 0; --i)
+#define FOR2_R(i, a) for (ll i = (ll)(a) - 1; i >= 0; --i)
+#define FOR3_R(i, a, b) for (ll i = (ll)(b) - 1; i >= (ll)(a); --i)
 #define FOR(...) overload4(__VA_ARGS__, FOR4, FOR3, FOR2, FOR1)(__VA_ARGS__)
 #define FOR_R(...) overload3(__VA_ARGS__, FOR3_R, FOR2_R, FOR1_R)(__VA_ARGS__)
 
-#define FORI1(a) for (int _ = 0; _ < (int)a; ++_)
-#define FORI2(i, a) for (int i = 0; i < (int)a; ++i)
-#define FORI3(i, a, b) for (int i = a; i < (int)b; ++i)
-#define FORI4(i, a, b, c) for (int i = a; i < (int)b; i += (c))
-#define FORI1_R(a) for (int i = (a) - 1; i >= 0; --i)
-#define FORI2_R(i, a) for (int i = (a) - 1; i >= 0; --i)
-#define FORI3_R(i, a, b) for (int i = (b) - 1; i >= (int)a; --i)
+#define FORI1(a) for (int _ = 0; _ < (int)(a); ++_)
+#define FORI2(i, a) for (int i = 0; i < (int)(a); ++i)
+#define FORI3(i, a, b) for (int i = (a); i < (int)(b); ++i)
+#define FORI4(i, a, b, c) for (int i = (a); i < (int)(b); i += (c))
+#define FORI1_R(a) for (int i = (int)(a) - 1; i >= 0; --i)
+#define FORI2_R(i, a) for (int i = (int)(a) - 1; i >= 0; --i)
+#define FORI3_R(i, a, b) for (int i = (int)(b) - 1; i >= (int)(a); --i)
 #define FORI(...) overload4(__VA_ARGS__, FORI4, FORI3, FORI2, FORI1)(__VA_ARGS__)
 #define FORI_R(...) overload3(__VA_ARGS__, FORI3_R, FORI2_R, FORI1_R)(__VA_ARGS__)
 
@@ -193,12 +193,13 @@ pair<T, T> divmod(T x, T y) {
 
 template <typename T, typename U>
 T POW(U x_, int n) {
+    assert(n >= 0);
     T x = x_;
     T ret = 1;
     while (n > 0) {
         if (n & 1) ret *= x;
-        x *= x;
         n >>= 1;
+        if (n) x *= x;
     }
     return ret;
 }
@@ -259,13 +260,32 @@ vc<T> rearrange(const vc<T>& A, const vc<int>& I) {
     return B;
 }
 
+// Prefer this overload to std::min(a, b, comp) only for a third value.
+template <class T, class U>
+    requires (!invocable<U&, const T&, const T&> && requires { typename common_type_t<T, U>; })
+constexpr auto min(const T& a, const T& b, U c) {
+    using R = common_type_t<T, U>;
+    return std::min({R(a), R(b), R(c)});
+}
+
 template <class... T>
 constexpr auto min(T... a) {
-    return min(initializer_list<common_type_t<T...>>{a...});
+    using R = common_type_t<T...>;
+    return std::min(initializer_list<R>{R(a)...});
 }
+
+// Prefer this overload to std::max(a, b, comp) only for a third value.
+template <class T, class U>
+    requires (!invocable<U&, const T&, const T&> && requires { typename common_type_t<T, U>; })
+constexpr auto max(const T& a, const T& b, U c) {
+    using R = common_type_t<T, U>;
+    return std::max({R(a), R(b), R(c)});
+}
+
 template <class... T>
 constexpr auto max(T... a) {
-    return max(initializer_list<common_type_t<T...>>{a...});
+    using R = common_type_t<T...>;
+    return std::max(initializer_list<R>{R(a)...});
 }
 
 template <class... Ts>

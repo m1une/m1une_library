@@ -20,6 +20,10 @@ occurrences separately.
 #include "string/palindrome_lexicographical_order.hpp"
 ```
 
+For byte strings, use `AlphabetSize = 256` and `FirstCharacter = 0`.
+When `FirstCharacter >= 0`, plain `char` symbols are converted to unsigned
+bytes. Explicitly signed integer symbols keep their numeric values.
+
 ## Template Parameters
 
 ```cpp

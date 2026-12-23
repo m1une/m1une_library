@@ -2,6 +2,8 @@
 #define M1UNE_STRING_ROLLING_HASH_HPP 1
 
 #include <algorithm>
+#include <cassert>
+#include <concepts>
 #include <string>
 #include <utility>
 #include <vector>
@@ -18,7 +20,7 @@ struct RollingHash {
     std::vector<long long> hash;
     std::vector<long long> power;
 
-    RollingHash() = default;
+    RollingHash() : RollingHash(std::string()) {}
 
     // Constructs the rolling hash table for the given string.
     explicit RollingHash(const std::string& str) : s(str) {
@@ -27,13 +29,14 @@ struct RollingHash {
         power.assign(n + 1, 1);
         for (int i = 0; i < n; ++i) {
             // Use __int128_t to prevent overflow during multiplication
-            hash[i + 1] = (static_cast<__int128_t>(hash[i]) * Base + s[i]) % Mod;
+            hash[i + 1] = (static_cast<__int128_t>(hash[i]) * Base + static_cast<unsigned char>(s[i])) % Mod;
             power[i + 1] = (static_cast<__int128_t>(power[i]) * Base) % Mod;
         }
     }
 
     // Returns the hash of the substring S[l..r) in O(1).
     long long get(int l, int r) const {
+        assert(0 <= l && l <= r && r <= int(s.size()));
         long long res = hash[r] - (static_cast<__int128_t>(hash[l]) * power[r - l]) % Mod;
         if (res < 0) res += Mod;
         return res;
@@ -70,7 +73,7 @@ struct RollingHash {
         if (end1 && end2) return 0;
         if (end1) return -1;
         if (end2) return 1;
-        return s[l1 + l] < s[l2 + l] ? -1 : 1;
+        return std::char_traits<char>::lt(s[l1 + l], s[l2 + l]) ? -1 : 1;
     }
 
     // Returns the hash of the substring S[l..r) repeated 'k' times.
@@ -85,7 +88,7 @@ struct RollingHash {
     // Computes the hash of a single string in O(N) time and O(1) space.
     static long long compute_hash(const std::string& str) {
         long long h = 0;
-        for (char c : str) {
+        for (unsigned char c : str) {
             h = (static_cast<__int128_t>(h) * Base + c) % Mod;
         }
         return h;
@@ -115,6 +118,10 @@ struct RollingHash {
     }
 
     // Creates the state pair {hash_value, base_power} for a single character.
+    static constexpr std::pair<long long, long long> make_single(std::same_as<char> auto c) {
+        return make_single(static_cast<unsigned char>(c));
+    }
+
     static constexpr std::pair<long long, long long> make_single(long long c) {
         return {c % Mod, Base % Mod};
     }

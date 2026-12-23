@@ -2,6 +2,37 @@ name: Range query checks
 on:
   push:
     paths:
+      - 'template.hpp'
+      - 'monoid/power.hpp'
+      - 'monoid/top_k.hpp'
+      - 'monoid/top_k_count.hpp'
+      - 'monoid/rolling_hash.hpp'
+      - 'graph/doubling.hpp'
+      - 'verify/graph/doubling.test.cpp'
+      - 'graph/functional_graph.hpp'
+      - 'verify/graph/functional_graph.test.cpp'
+      - 'graph/minimum_steiner_tree.hpp'
+      - 'verify/graph/minimum_steiner_tree.test.cpp'
+      - 'string/levenshtein_distance.hpp'
+      - 'verify/string/levenshtein_distance.test.cpp'
+      - 'graph/grid.hpp'
+      - 'graph/tree/heavy_light_decomposition.hpp'
+      - 'graph/tree/rerooting_dp.hpp'
+      - 'verify/graph/tree/tree_algorithms.test.cpp'
+      - 'string/rolling_hash.hpp'
+      - 'string/trie.hpp'
+      - 'string/aho_corasick.hpp'
+      - 'string/suffix_automaton.hpp'
+      - 'string/suffix_tree.hpp'
+      - 'string/*eertree.hpp'
+      - 'verify/string/string_algorithms.test.cpp'
+      - 'string/longest_common_sub*.hpp'
+      - 'verify/string/aoj_alds1_14_b.test.cpp'
+      - 'verify/string/longest_common_sub*.test.cpp'
+      - 'ds/queue/rollback_queue.hpp'
+      - 'ds/deque/rollback_deque.hpp'
+      - 'ds/segtree/chmin_chmax_add_segtree.hpp'
+      - 'verify/ds/segtree/chmin_chmax_add_segtree.test.cpp'
       - 'algo/offline/parallel_binary_search.hpp'
       - 'verify/algo/offline/parallel_binary_search.test.cpp'
       - 'acted_monoid/range_affine_range_min_max.hpp'
@@ -70,6 +101,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check signed and unsigned char with overflow trapping
+        run: bash .github/check_range_queries.sh bytes
+      - name: Run extended randomized segment tree tests once
+        run: |
+          g++ -std=gnu++20 -O2 -DM1UNE_LONG_TESTS verify/ds/segtree/chmin_chmax_add_segtree.test.cpp -o "$RUNNER_TEMP/chmin"
+          "$RUNNER_TEMP/chmin" <<< '1 0 0'
       - name: Compare scalar and AVX2/BMI2 results
         run: bash .github/check_range_queries.sh simd
       - name: Run boundary and randomized tests with ASan and UBSan

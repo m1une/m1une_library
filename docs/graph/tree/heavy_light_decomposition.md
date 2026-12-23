@@ -118,7 +118,7 @@ for this query.
 | `int jump(from, to, k)` | Returns the `k`-th vertex on the path, or `-1`. | $O(\log N)$ |
 | `std::pair<int, int> subtree_range(v, edge)` | Returns the subtree interval. With `edge=true`, excludes `v`. | $O(1)$ |
 | `std::vector<HldPathSegment> path_segments(u, v, edge)` | Returns path intervals in path order. | $O(\log N)$ intervals |
-| `for_each_path(u, v, f, edge)` | Calls `f(l, r, reversed)` for each path segment. | $O(\log N)$ calls |
+| `template <class F> void for_each_path(int u, int v, F f, bool edge = false) const` | Calls `f(l, r, reversed)` in path order using a fixed stack buffer without heap allocation. | $O(\log N)$ calls |
 
 ## Example
 

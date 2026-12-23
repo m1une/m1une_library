@@ -38,6 +38,7 @@ $B = std::numeric_limits<UInt>::digits$.
 | `int rank() const` | Returns the number of independent vectors. | $O(1)$ |
 | `bool empty() const` | Tests whether the rank is zero. | $O(1)$ |
 | `void clear()` | Removes all vectors. | $O(B)$ |
+| `XorBasis intersection(const XorBasis& other) const` | Returns a basis for the intersection of the two spans. Both inputs are unchanged. | $O(B^2)$ time, $O(B)$ auxiliary space |
 | `int merge(const XorBasis& other)` | Inserts another basis and returns the rank increase. | $O(B^2)$ |
 | `UInt min_xor(UInt value = 0) const` | Minimizes `value ^ x` over representable `x`. | $O(B)$ |
 | `UInt max_xor(UInt value = 0) const` | Maximizes `value ^ x` over representable `x`. | $O(B)$ |
@@ -53,8 +54,14 @@ There are exactly $2^{\text{rank}}$ distinct representable values.
 in `UInt`. At full rank, every `UInt` value is representable, so every possible
 `UInt` index is valid.
 
+The intersection includes all values representable in both spaces, even
+when they appear in neither input. During elimination each row tracks the
+contribution from the first basis. Whenever the row reduces to zero this
+contribution also has a representation in the second basis.
+
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "math/xor_basis.hpp"
 
@@ -68,5 +75,9 @@ int main() {
     assert(!basis.contains(1));
     assert(basis.max_xor() == 6);
     assert(basis.kth_smallest(2) == 5);
+
+    m1une::math::XorBasis<unsigned> other{1, 7};
+    auto common = basis.intersection(other);
+    assert(common.rank() == 1 && common.contains(6));
 }
 ```

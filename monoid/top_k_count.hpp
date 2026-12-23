@@ -13,6 +13,7 @@ namespace monoid {
 // The default Compare is std::greater<T> (descending order for Top K).
 template <typename T, int K, typename Compare = std::greater<T>, typename Count = long long>
 struct TopKCount {
+    static_assert(K >= 1);
     using value_type = std::vector<std::pair<T, Count>>;
     static constexpr bool commutative = true;
 

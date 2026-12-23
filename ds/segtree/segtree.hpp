@@ -32,20 +32,19 @@ struct Segtree {
     Segtree() : Segtree(0) {}
 
     // Constructs a segment tree of size `n`, initialized with the identity element.
-    explicit Segtree(int n) : Segtree(std::vector<T>(n, Monoid::id())) {}
-
-    // Constructs a segment tree from an existing vector.
-    explicit Segtree(const std::vector<T>& v) : _n(int(v.size())) {
-        _size = m1une::math::bit_ceil((unsigned int)(_n));
+    explicit Segtree(int n) : _n(n) {
+        assert(0 <= n);
+        _size = m1une::math::bit_ceil(unsigned(n));
         _log = std::countr_zero(unsigned(_size));
         _d.assign(2 * _size, Monoid::id());
+    }
+
+    // Constructs a segment tree from an existing vector.
+    explicit Segtree(const std::vector<T>& v) : Segtree(int(v.size())) {
         for (int i = 0; i < _n; i++) _d[_size + i] = v[i];
         for (int i = _size - 1; i >= 1; i--) update(i);
     }
-    explicit Segtree(std::vector<T>&& v) : _n(int(v.size())) {
-        _size = m1une::math::bit_ceil((unsigned int)(_n));
-        _log = std::countr_zero(unsigned(_size));
-        _d.assign(2 * _size, Monoid::id());
+    explicit Segtree(std::vector<T>&& v) : Segtree(int(v.size())) {
         for (int i = 0; i < _n; i++) _d[_size + i] = std::move(v[i]);
         for (int i = _size - 1; i >= 1; i--) update(i);
     }

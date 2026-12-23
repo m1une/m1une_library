@@ -1,6 +1,7 @@
 #ifndef M1UNE_MONOID_ROLLING_HASH_HPP
 #define M1UNE_MONOID_ROLLING_HASH_HPP 1
 
+#include <concepts>
 #include <utility>
 
 #include "../string/rolling_hash.hpp"
@@ -38,6 +39,10 @@ struct RollingHash {
 
     // Helper to securely create a monoid element from a single character (or integer).
     // Delegates to string::RollingHash to hide the base/mod mechanics.
+    static constexpr value_type make(std::same_as<char> auto c) {
+        return StringRH::make_single(c);
+    }
+
     static constexpr value_type make(long long c) {
         return StringRH::make_single(c);
     }

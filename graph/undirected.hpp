@@ -18,6 +18,7 @@
 #include "general_weighted_matching.hpp"
 #include "graph.hpp"
 #include "grid.hpp"
+#include "incremental_minimum_spanning_forest.hpp"
 #include "kruskal.hpp"
 #include "lowlink.hpp"
 #include "maximum_clique.hpp"

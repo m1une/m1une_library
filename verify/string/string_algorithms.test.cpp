@@ -12,6 +12,33 @@
 
 namespace {
 
+void test_byte_alphabets() {
+    using namespace m1une::string;
+    const std::string text{char(255), '\0', char(255)};
+    const std::vector<int> pattern{255, 0, 255};
+
+    SuffixAutomaton<256, 0> automaton(text);
+    SuffixTree<256, 0> tree(text);
+    assert(automaton.contains(pattern) && tree.contains(pattern));
+
+    Eertree<256, 0> palindromes(text);
+    DequeEertree<256, 0> deque(text);
+    assert(palindromes.longest_suffix_length() == 3);
+    assert(deque.longest_suffix_length() == 3);
+    PalindromeLexicographicalOrder<std::string, 256, 0> order(text);
+    assert(order.contains(text) && order.kth(0) == std::string(1, '\0'));
+
+    AhoCorasick<256, 0> aho;
+    aho.insert(pattern);
+    aho.build();
+    int matches = 0;
+    aho.match(text, [&](int end, int id) {
+        assert(end == 3 && id == 0);
+        matches++;
+    });
+    assert(matches == 1);
+}
+
 void test_literals() {
     using namespace m1une::string;
     assert(z_algorithm("").empty());
@@ -216,6 +243,7 @@ int main() {
     m1une::utilities::FastOutput fast_output;
 
     test_literals();
+    test_byte_alphabets();
     test_edge_cases();
     test_randomized();
 

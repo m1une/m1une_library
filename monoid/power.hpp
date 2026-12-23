@@ -1,6 +1,8 @@
 #ifndef M1UNE_MONOID_POWER_HPP
 #define M1UNE_MONOID_POWER_HPP 1
 
+#include <cassert>
+
 #include "concept.hpp"
 
 namespace m1une {
@@ -11,13 +13,14 @@ namespace monoid {
 // The template parameter 'M' is constrained by the 'IsMonoid' concept.
 template <IsMonoid M>
 constexpr typename M::value_type power(typename M::value_type a, long long n) {
+    assert(n >= 0);
     typename M::value_type res = M::id();
     while (n > 0) {
         if (n & 1) {
             res = M::op(res, a);
         }
-        a = M::op(a, a);
         n >>= 1;
+        if (n) a = M::op(a, a);
     }
     return res;
 }

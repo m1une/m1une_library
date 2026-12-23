@@ -6,7 +6,9 @@
 #include <cassert>
 #include <cstdint>
 #include "../../utilities/fast_io.hpp"
+#include <random>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -63,6 +65,20 @@ void check_result(const Sequence& first, const Sequence& second) {
         assert(result.second_left == 0);
         assert(result.second_right == 0);
         assert(result.empty());
+    }
+}
+
+void test_bytes() {
+    std::mt19937 rng(701);
+    for (int length : {63, 64, 65, 127, 128, 129, 257}) {
+        for (int alphabet : {1, 2, 5, 256}) {
+            std::string a(length, '\0'), b(length + 61, '\0');
+            for (char& c : a) c = char(255 - rng() % alphabet);
+            for (char& c : b) c = char(255 - rng() % alphabet);
+            a[length / 2] = b[64] = '\0';
+            check_result(a, b);
+            check_result(std::string_view(b), std::string_view(a));
+        }
     }
 }
 
@@ -131,6 +147,7 @@ int main() {
     m1une::utilities::FastOutput fast_output;
 
     test_fixed();
+    test_bytes();
     test_randomized();
     std::string first, second;
     fast_input >> first >> second;

@@ -40,6 +40,14 @@ struct Combinatorics {
         }
     }
 
+    const std::vector<Mint>& factorials() const {
+        return _factorial;
+    }
+
+    const std::vector<Mint>& inverse_factorials() const {
+        return _inverse_factorial;
+    }
+
     Mint factorial(int n) const {
         assert(0 <= n && n <= maximum());
         return _factorial[n];

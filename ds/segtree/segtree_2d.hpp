@@ -21,6 +21,11 @@ namespace ds {
 template <class Monoid, class X = int, class Y = X>
 requires m1une::monoid::IsMonoid<Monoid>
 struct Segtree2D {
+    static_assert([] {
+        if constexpr (requires { Monoid::commutative; }) return bool(Monoid::commutative);
+        return true;
+    }(), "Segtree2D requires a commutative monoid");
+
     using T = typename Monoid::value_type;
     using point_type = std::pair<X, Y>;
     using weighted_point_type = std::tuple<X, Y, T>;

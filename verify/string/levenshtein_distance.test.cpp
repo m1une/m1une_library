@@ -42,6 +42,10 @@ void test_edge_cases() {
     std::vector<int> first = {1, 2, 3};
     std::vector<int> second = {1, 3, 4};
     assert(levenshtein_distance(first, second) == 2);
+    const auto dp = m1une::string::levenshtein_distance_dp(first, second);
+    assert(dp[1][1] == 0 && dp[2][1] == 1 && dp[3][3] == 2);
+    const auto literals = m1une::string::levenshtein_distance_dp("a\0", "");
+    assert(literals.size() == 3 && literals.back().size() == 1 && literals.back()[0] == 2);
 
     std::string long_first(100000, 'a');
     std::string long_second = long_first;
@@ -65,7 +69,17 @@ void test_randomized() {
         for (char& value : first) value = char('a' + random() % 4);
         for (char& value : second) value = char('a' + random() % 4);
 
+        const auto dp = m1une::string::levenshtein_distance_dp(first, second);
+        assert(int(dp.size()) == n + 1);
+        for (int i = 0; i <= n; i++) {
+            assert(int(dp[i].size()) == m + 1);
+            for (int j = 0; j <= m; j++) {
+                assert(dp[i][j] == m1une::string::levenshtein_distance(
+                    first.substr(0, i), second.substr(0, j)));
+            }
+        }
         [[maybe_unused]] int expected = naive_distance(first, second);
+        assert(dp.back().back() == expected);
         assert(m1une::string::levenshtein_distance(first, second) == expected);
         assert(m1une::string::levenshtein_distance(second, first) == expected);
         for (int max_distance = 0; max_distance <= 8; max_distance++) {

@@ -598,6 +598,22 @@ void test_grid() {
     assert(grid.id(2, 3) == 11);
     assert(grid.pos(6) == std::make_pair(1, 2));
 
+    for (int v = 0; v < grid.size(); ++v) {
+        auto [i, j] = grid.pos(v);
+        std::vector<int> ids4, ids8;
+        grid.for_each_adj4_id(v, [&](int to) { ids4.push_back(to); });
+        grid.for_each_adj8_id(v, [&](int to) { ids8.push_back(to); });
+        std::vector<int> expected4, expected8;
+        for (int k = 0; k < 8; k++) {
+            int x = i + grid.di8[k], y = j + grid.dj8[k];
+            if (grid.inside(x, y)) expected8.push_back(grid.id(x, y));
+            if (k >= 4) continue;
+            x = i + grid.di4[k], y = j + grid.dj4[k];
+            if (grid.inside(x, y)) expected4.push_back(grid.id(x, y));
+        }
+        assert(ids4 == expected4 && ids4 == grid.adj4_ids(v));
+        assert(ids8 == expected8 && ids8 == grid.adj8_ids(v));
+    }
     auto adj4 = grid.adj4(0, 0);
     std::vector<std::pair<int, int>> expected_adj4 = {
         std::pair<int, int>{0, 1},

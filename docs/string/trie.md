@@ -13,6 +13,10 @@ Nodes are stored in one contiguous vector. The alphabet must be a contiguous
 range of character codes, making transitions constant-time without maps or
 per-edge allocations.
 
+For byte strings, use `AlphabetSize = 256` and `FirstCharacter = 0`.
+When `FirstCharacter >= 0`, plain `char` symbols are converted to unsigned
+bytes. Explicitly signed integer symbols keep their numeric values.
+
 ## Template Parameters
 
 * `AlphabetSize`: Number of symbols in the alphabet. Defaults to `26`.

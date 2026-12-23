@@ -1,6 +1,7 @@
 #ifndef M1UNE_TREE_REROOTING_DP_HPP
 #define M1UNE_TREE_REROOTING_DP_HPP 1
 
+#include <utility>
 #include <vector>
 
 #include "../graph.hpp"
@@ -8,9 +9,20 @@
 namespace m1une {
 namespace tree {
 
+template <class DP>
+struct RerootingDpTable {
+    std::vector<DP> answer;
+    std::vector<DP> down;
+    std::vector<DP> outside;
+    std::vector<int> parent;
+    std::vector<int> parent_edge;
+};
+
+// down[v] and outside[v] describe the two sides before crossing the parent edge.
 template <class T, class DP, class Merge, class AddVertex, class AddEdge>
-std::vector<DP> rerooting_dp(const m1une::graph::Graph<T>& g, DP id, Merge merge, AddVertex add_vertex,
-                             AddEdge add_edge) {
+RerootingDpTable<DP> rerooting_dp_table(
+    const m1une::graph::Graph<T>& g, DP id, Merge merge, AddVertex add_vertex, AddEdge add_edge
+) {
     int n = g.size();
     std::vector<int> parent(n, -2), parent_edge(n, -1), order;
     order.reserve(n);
@@ -70,7 +82,15 @@ std::vector<DP> rerooting_dp(const m1une::graph::Graph<T>& g, DP id, Merge merge
         }
     }
 
-    return answer;
+    return {std::move(answer), std::move(down), std::move(outside),
+            std::move(parent), std::move(parent_edge)};
+}
+
+template <class T, class DP, class Merge, class AddVertex, class AddEdge>
+std::vector<DP> rerooting_dp(const m1une::graph::Graph<T>& g, DP id, Merge merge, AddVertex add_vertex,
+                             AddEdge add_edge) {
+    return rerooting_dp_table<T, DP, Merge&, AddVertex&, AddEdge&>(
+        g, id, merge, add_vertex, add_edge).answer;
 }
 
 }  // namespace tree

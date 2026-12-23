@@ -15,6 +15,10 @@ The implementation uses fixed transition arrays and a contiguous alphabet,
 matching `Trie`, `AhoCorasick`, and `Eertree`. The default alphabet is lowercase
 English letters.
 
+For byte strings, use `AlphabetSize = 256` and `FirstCharacter = 0`.
+When `FirstCharacter >= 0`, plain `char` symbols are converted to unsigned
+bytes. Explicitly signed integer symbols keep their numeric values.
+
 ## Template Parameters
 
 - `AlphabetSize`: number of symbols, default `26`.

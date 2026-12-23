@@ -13,6 +13,10 @@ The alphabet must be a contiguous range of character codes. The default
 `AhoCorasick<>` accepts lowercase English letters. For decimal digits, use
 `AhoCorasick<10, '0'>`.
 
+For byte strings, use `AlphabetSize = 256` and `FirstCharacter = 0`.
+When `FirstCharacter >= 0`, plain `char` symbols are converted to unsigned
+bytes. Explicitly signed integer symbols keep their numeric values.
+
 ## Construction
 
 Insert every pattern, then call `build()`:

@@ -137,6 +137,8 @@ methods shown as `const` do not modify the object.
 | `Combinatorics(maximum)` | Prepares every value through `maximum`. | $O(\text{maximum} + \log \text{mod})$ |
 | `ensure(maximum)` | Extends the prepared range when needed. | $O(\text{new maximum} - \text{old maximum} + \log \text{mod})$ |
 | `maximum()` | Returns the largest prepared index. | $O(1)$ |
+| `const std::vector<Mint>& factorials() const` | Borrows factorials for indices `0` through `maximum()`. | $O(1)$ |
+| `const std::vector<Mint>& inverse_factorials() const` | Borrows inverse factorials for the same indices. | $O(1)$ |
 | `factorial(n)` | Returns `n!`. | $O(1)$ |
 | `inverse_factorial(n)` | Returns the inverse of `n!`. | $O(1)$ |
 | `inverse(n)` | Returns the modular inverse of `n`. | $O(1)$ |
@@ -144,6 +146,10 @@ methods shown as `const` do not modify the object.
 | `perm(n, k)` | Returns the number of ordered selections. Invalid `k` returns zero. | $O(1)$ |
 | `multiset(types, count)` | Returns the number of multisets of size `count` from `types` kinds. | $O(1)$ |
 | `catalan(n)` | Returns the `n`-th Catalan number. | $O(1)$ |
+
+Use `const auto& fact = combinations.factorials()` to avoid copying.
+The vector reference follows later `ensure` calls. Growth can invalidate
+element references and iterators.
 
 ## Preconditions and Common Pitfalls
 

@@ -78,6 +78,10 @@ struct SparseTable {
         build(std::move(leaves));
     }
 
+    const std::vector<std::vector<T>>& table() const {
+        return _st;
+    }
+
     // Returns the product (result of the monoid operation) in the range [l, r) in O(1) time.
     // Requires the monoid operation to be idempotent.
     T prod(int l, int r) const {

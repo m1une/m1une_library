@@ -19,7 +19,12 @@ void test_randomized() {
         return state;
     };
 
-    for (int trial = 0; trial < 1500; ++trial) {
+#ifdef M1UNE_LONG_TESTS
+    constexpr int trials = 1500;
+#else
+    constexpr int trials = 20;
+#endif
+    for (int trial = 0; trial < trials; ++trial) {
         int size = int(random() % 100);
         std::vector<long long> values(size);
         for (long long& value : values) {

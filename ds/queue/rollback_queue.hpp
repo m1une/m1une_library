@@ -17,10 +17,11 @@ struct RollbackQueue {
     struct Entry {
         Kind kind;
         std::optional<T> value;
-        std::deque<T> values;
     };
 
     std::deque<T> _values;
+    // Only clear needs to retain a whole deque. Restore them in LIFO order.
+    std::deque<std::deque<T>> _cleared;
     std::vector<Entry> _history;
     std::vector<std::size_t> _checkpoints;
     std::size_t _stored_values = 0;
@@ -43,7 +44,7 @@ struct RollbackQueue {
     }
 
     void push(T value) {
-        if (!_checkpoints.empty()) _history.push_back(Entry{Kind::push, std::nullopt, {}});
+        if (!_checkpoints.empty()) _history.push_back(Entry{Kind::push, std::nullopt});
         _values.push_back(std::move(value));
         ++_stored_values;
     }
@@ -56,7 +57,7 @@ struct RollbackQueue {
             _values.pop_front();
             --_stored_values;
         } else {
-            Entry entry{Kind::pop, std::nullopt, {}};
+            Entry entry{Kind::pop, std::nullopt};
             entry.value.emplace(std::move(_values.front()));
             _values.pop_front();
             _history.push_back(std::move(entry));
@@ -70,9 +71,9 @@ struct RollbackQueue {
             _stored_values -= _values.size();
             _values.clear();
         } else {
-            Entry entry{Kind::clear, std::nullopt, {}};
-            entry.values = std::move(_values);
-            _values.clear();
+            Entry entry{Kind::clear, std::nullopt};
+            _cleared.emplace_back();
+            _cleared.back().swap(_values);
             _history.push_back(std::move(entry));
         }
     }
@@ -98,7 +99,8 @@ struct RollbackQueue {
         } else if (entry.kind == Kind::pop) {
             _values.push_front(std::move(*entry.value));
         } else {
-            _values = std::move(entry.values);
+            _values.swap(_cleared.back());
+            _cleared.pop_back();
         }
     }
 
@@ -110,19 +112,15 @@ struct RollbackQueue {
     }
 
     void clear_history() {
-        for (const Entry& entry : _history) {
-            if (entry.value) --_stored_values;
-            _stored_values -= entry.values.size();
-        }
+        _cleared.clear();
         _history.clear();
         _checkpoints.clear();
+        _stored_values = _values.size();
     }
 
     void release() {
         _values.clear();
-        _history.clear();
-        _checkpoints.clear();
-        _stored_values = 0;
+        clear_history();
     }
 };
 

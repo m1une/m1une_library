@@ -37,6 +37,14 @@ void check_constructors() {
             leaves.emplace_back(a[i] + i);
         }
         Table copied(leaves), moved(std::move(leaves)), converted(a);
+        const auto& rows = copied.table();
+        assert(rows.empty() == (n == 0));
+        for (int k = 0; k < int(rows.size()); k++) {
+            assert(int(rows[k].size()) == n - (1 << k) + 1);
+            for (int i = 0; i < int(rows[k].size()); i++) {
+                assert(rows[k][i].x == copied.prod(i, i + (1 << k)).x);
+            }
+        }
         for (int l = 0; l <= n; ++l) {
             int best = Minimum::id().x;
             for (int r = l; r <= n; ++r) {

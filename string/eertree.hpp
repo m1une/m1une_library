@@ -52,7 +52,7 @@ struct Eertree {
 
     template <class Symbol>
     static int symbol_index(const Symbol& symbol) {
-        int index = int(symbol) - FirstCharacter;
+        int index = detail::symbol_code<FirstCharacter>(symbol) - FirstCharacter;
         assert(0 <= index && index < AlphabetSize);
         return index;
     }
