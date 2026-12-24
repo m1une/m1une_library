@@ -170,26 +170,36 @@ data:
     \ left && left <= right && right <= _n);\n        if (left == right) return ActedMonoid::id();\n\
     \        return prod_node(1, 0, _size, left, right, ActedMonoid::op_id(), false);\n\
     \    }\n\n    T all_prod() const { return _journal[1].value; }\n\n    std::vector<T>\
-    \ to_vector() {\n        for (int node = 1; node < _size; ++node) push(node);\n\
-    \        std::vector<T> result;\n        result.reserve(_n);\n        for (int\
-    \ index = 0; index < _n; ++index) result.push_back(_journal[_size + index].value);\n\
-    \        return result;\n    }\n\n    std::vector<T> to_vector(int left, int right)\
-    \ {\n        assert(0 <= left && left <= right && right <= _n);\n        std::vector<T>\
-    \ result;\n        result.reserve(right - left);\n        for (int index = left;\
-    \ index < right; ++index) result.push_back(get(index));\n        return result;\n\
-    \    }\n\n    void apply(int pos, const F& f) {\n        assert(0 <= pos && pos\
-    \ < _n);\n        int node = pos + _size;\n        for (int level = _log; level\
-    \ >= 1; --level) push(node >> level);\n        _journal.touch(node);\n       \
-    \ _journal[node].value = mapping_at(f, _journal[node].value, 0);\n        for\
-    \ (int level = 1; level <= _log; ++level) update(node >> level);\n    }\n\n  \
-    \  void apply(int left, int right, const F& f) {\n        assert(0 <= left &&\
-    \ left <= right && right <= _n);\n        if (left == right) return;\n       \
-    \ int base_left = left;\n        left += _size;\n        right += _size;\n   \
-    \     for (int level = _log; level >= 1; --level) {\n            if (((left >>\
-    \ level) << level) != left) push(left >> level);\n            if (((right >> level)\
-    \ << level) != right) push((right - 1) >> level);\n        }\n        int saved_left\
-    \ = left;\n        int saved_right = right;\n        while (left < right) {\n\
-    \            if (left & 1) {\n                all_apply(left, shift_operator(f,\
+    \ to_vector() const { return to_vector(0, _n); }\n\n    std::vector<T> to_vector(int\
+    \ left, int right) const {\n        assert(0 <= left && left <= right && right\
+    \ <= _n);\n        if (left == right) return {};\n        std::vector<T> result;\n\
+    \        result.reserve(right - left);\n        // Carry pending actions to the\
+    \ leaves without touching the journal.\n        auto collect = [&](auto&& self,\
+    \ int node, int start, int length,\n                           const F& inherited,\
+    \ bool active) -> void {\n            const Node& current = _journal[node];\n\
+    \            if (length == 1) {\n                result.push_back(active ? mapping_at(inherited,\
+    \ current.value, 0) : current.value);\n                return;\n            }\n\
+    \            F lazy = inherited;\n            if (current.has_lazy) {\n      \
+    \          lazy = active ? ActedMonoid::op_comp(inherited, current.lazy) : current.lazy;\n\
+    \                active = true;\n            }\n            int half = length\
+    \ / 2, middle = start + half;\n            if (left < middle) self(self, node\
+    \ << 1, start, half, lazy, active);\n            if (middle < right) {\n     \
+    \           self(self, node << 1 | 1, middle, half,\n                     active\
+    \ ? shift_operator(lazy, half) : lazy, active);\n            }\n        };\n \
+    \       collect(collect, 1, 0, _size, ActedMonoid::op_id(), false);\n        return\
+    \ result;\n    }\n\n    void apply(int pos, const F& f) {\n        assert(0 <=\
+    \ pos && pos < _n);\n        int node = pos + _size;\n        for (int level =\
+    \ _log; level >= 1; --level) push(node >> level);\n        _journal.touch(node);\n\
+    \        _journal[node].value = mapping_at(f, _journal[node].value, 0);\n    \
+    \    for (int level = 1; level <= _log; ++level) update(node >> level);\n    }\n\
+    \n    void apply(int left, int right, const F& f) {\n        assert(0 <= left\
+    \ && left <= right && right <= _n);\n        if (left == right) return;\n    \
+    \    int base_left = left;\n        left += _size;\n        right += _size;\n\
+    \        for (int level = _log; level >= 1; --level) {\n            if (((left\
+    \ >> level) << level) != left) push(left >> level);\n            if (((right >>\
+    \ level) << level) != right) push((right - 1) >> level);\n        }\n        int\
+    \ saved_left = left;\n        int saved_right = right;\n        while (left <\
+    \ right) {\n            if (left & 1) {\n                all_apply(left, shift_operator(f,\
     \ node_left(left) - base_left));\n                ++left;\n            }\n   \
     \         if (right & 1) {\n                --right;\n                all_apply(right,\
     \ shift_operator(f, node_left(right) - base_left));\n            }\n         \
@@ -319,26 +329,36 @@ data:
     \ left && left <= right && right <= _n);\n        if (left == right) return ActedMonoid::id();\n\
     \        return prod_node(1, 0, _size, left, right, ActedMonoid::op_id(), false);\n\
     \    }\n\n    T all_prod() const { return _journal[1].value; }\n\n    std::vector<T>\
-    \ to_vector() {\n        for (int node = 1; node < _size; ++node) push(node);\n\
-    \        std::vector<T> result;\n        result.reserve(_n);\n        for (int\
-    \ index = 0; index < _n; ++index) result.push_back(_journal[_size + index].value);\n\
-    \        return result;\n    }\n\n    std::vector<T> to_vector(int left, int right)\
-    \ {\n        assert(0 <= left && left <= right && right <= _n);\n        std::vector<T>\
-    \ result;\n        result.reserve(right - left);\n        for (int index = left;\
-    \ index < right; ++index) result.push_back(get(index));\n        return result;\n\
-    \    }\n\n    void apply(int pos, const F& f) {\n        assert(0 <= pos && pos\
-    \ < _n);\n        int node = pos + _size;\n        for (int level = _log; level\
-    \ >= 1; --level) push(node >> level);\n        _journal.touch(node);\n       \
-    \ _journal[node].value = mapping_at(f, _journal[node].value, 0);\n        for\
-    \ (int level = 1; level <= _log; ++level) update(node >> level);\n    }\n\n  \
-    \  void apply(int left, int right, const F& f) {\n        assert(0 <= left &&\
-    \ left <= right && right <= _n);\n        if (left == right) return;\n       \
-    \ int base_left = left;\n        left += _size;\n        right += _size;\n   \
-    \     for (int level = _log; level >= 1; --level) {\n            if (((left >>\
-    \ level) << level) != left) push(left >> level);\n            if (((right >> level)\
-    \ << level) != right) push((right - 1) >> level);\n        }\n        int saved_left\
-    \ = left;\n        int saved_right = right;\n        while (left < right) {\n\
-    \            if (left & 1) {\n                all_apply(left, shift_operator(f,\
+    \ to_vector() const { return to_vector(0, _n); }\n\n    std::vector<T> to_vector(int\
+    \ left, int right) const {\n        assert(0 <= left && left <= right && right\
+    \ <= _n);\n        if (left == right) return {};\n        std::vector<T> result;\n\
+    \        result.reserve(right - left);\n        // Carry pending actions to the\
+    \ leaves without touching the journal.\n        auto collect = [&](auto&& self,\
+    \ int node, int start, int length,\n                           const F& inherited,\
+    \ bool active) -> void {\n            const Node& current = _journal[node];\n\
+    \            if (length == 1) {\n                result.push_back(active ? mapping_at(inherited,\
+    \ current.value, 0) : current.value);\n                return;\n            }\n\
+    \            F lazy = inherited;\n            if (current.has_lazy) {\n      \
+    \          lazy = active ? ActedMonoid::op_comp(inherited, current.lazy) : current.lazy;\n\
+    \                active = true;\n            }\n            int half = length\
+    \ / 2, middle = start + half;\n            if (left < middle) self(self, node\
+    \ << 1, start, half, lazy, active);\n            if (middle < right) {\n     \
+    \           self(self, node << 1 | 1, middle, half,\n                     active\
+    \ ? shift_operator(lazy, half) : lazy, active);\n            }\n        };\n \
+    \       collect(collect, 1, 0, _size, ActedMonoid::op_id(), false);\n        return\
+    \ result;\n    }\n\n    void apply(int pos, const F& f) {\n        assert(0 <=\
+    \ pos && pos < _n);\n        int node = pos + _size;\n        for (int level =\
+    \ _log; level >= 1; --level) push(node >> level);\n        _journal.touch(node);\n\
+    \        _journal[node].value = mapping_at(f, _journal[node].value, 0);\n    \
+    \    for (int level = 1; level <= _log; ++level) update(node >> level);\n    }\n\
+    \n    void apply(int left, int right, const F& f) {\n        assert(0 <= left\
+    \ && left <= right && right <= _n);\n        if (left == right) return;\n    \
+    \    int base_left = left;\n        left += _size;\n        right += _size;\n\
+    \        for (int level = _log; level >= 1; --level) {\n            if (((left\
+    \ >> level) << level) != left) push(left >> level);\n            if (((right >>\
+    \ level) << level) != right) push((right - 1) >> level);\n        }\n        int\
+    \ saved_left = left;\n        int saved_right = right;\n        while (left <\
+    \ right) {\n            if (left & 1) {\n                all_apply(left, shift_operator(f,\
     \ node_left(left) - base_left));\n                ++left;\n            }\n   \
     \         if (right & 1) {\n                --right;\n                all_apply(right,\
     \ shift_operator(f, node_left(right) - base_left));\n            }\n         \
@@ -393,7 +413,7 @@ data:
   isVerificationFile: false
   path: ds/segtree/rollback_lazy_segtree.hpp
   requiredBy: []
-  timestamp: '2026-12-20 19:03:22+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/rollback_counterparts.test.cpp
@@ -420,6 +440,8 @@ Constructors and read-only methods follow the corresponding mutable structure.
 | `void apply_inplace(...)` | Aliases of `apply`. | $O(\log N)$ |
 | `T get(int pos) const`, `T operator[](int pos) const` | Reads one point without pushing lazy tags or saving rollback data. | $O(\log N)$ |
 | `T prod(int left, int right) const` | Returns the product on `[left, right)` without pushing lazy tags or saving rollback data. | $O(\log N)$ |
+| `std::vector<T> to_vector() const` | Reads all leaves without saving rollback data. | $O(N)$ |
+| `std::vector<T> to_vector(int left, int right) const` | Reads the leaves in `[left, right)` without saving rollback data. | $O(right-left+\log N)$ |
 | `int snapshot()` | Registers the current state and returns its token. | $O(1)$ |
 | `int snapshot_count() const` | Returns the number of active snapshots. | $O(1)$ |
 | `void reserve_snapshots(int count)` | Reserves snapshot tokens. | $O(H)$ |
@@ -432,7 +454,7 @@ Constructors and read-only methods follow the corresponding mutable structure.
 Updates made before the first `snapshot()` retain no rollback data. A snapshot token is positive and valid only on the current path. `rollback(state)` restores that registered state, keeps it active, and invalidates newer snapshots. `clear_history()` commits the current state and invalidates every token. No per-update reversal operation is provided.
 
 Within one snapshot interval, a tree node is saved only before its first mutation.
-`get`, `operator[]`, and `prod` carry pending actions through the query instead
+`get`, `operator[]`, `prod`, and `to_vector` carry pending actions through the query instead
 of mutating nodes. Other traversal methods may still push lazy tags and save
 nodes. Range updates recompute each affected ancestor at most once.
 

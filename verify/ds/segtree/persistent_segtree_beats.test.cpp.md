@@ -8,8 +8,8 @@ data:
     path: acted_monoid/range_affine_range_sum.hpp
     title: Range Affine Range Sum
   - icon: ':heavy_check_mark:'
-    path: acted_monoid/range_ap_add_range_sum.hpp
-    title: Range AP Add Range Sum
+    path: acted_monoid/range_linear_add_range_sum.hpp
+    title: Range Linear Add Range Sum
   - icon: ':heavy_check_mark:'
     path: beats_acted_monoid/concept.hpp
     title: Beats Acted Monoid Concept
@@ -431,11 +431,11 @@ data:
     \ const value_type& x) {\n        return {f.first * x.sum + f.second * T(x.size),\
     \ x.size};\n    }\n\n    // Helper for initializing a leaf node\n    static constexpr\
     \ value_type make(const T& val) {\n        return {val, 1};\n    }\n};\n\n}  //\
-    \ namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1 \"acted_monoid/range_ap_add_range_sum.hpp\"\
-    \n\n\n\n#line 5 \"acted_monoid/range_ap_add_range_sum.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace acted_monoid {\n\ntemplate <typename T>\nstruct RangeApAddRangeSumNode\
+    \ namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1 \"acted_monoid/range_linear_add_range_sum.hpp\"\
+    \n\n\n\n#line 5 \"acted_monoid/range_linear_add_range_sum.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace acted_monoid {\n\ntemplate <typename T>\nstruct RangeLinearAddRangeSumNode\
     \ {\n    T sum;\n    long long size;\n    T ord_sum;\n};\n\ntemplate <typename\
-    \ T>\nstruct RangeApAddRangeSum {\n    using value_type = RangeApAddRangeSumNode<T>;\n\
+    \ T>\nstruct RangeLinearAddRangeSum {\n    using value_type = RangeLinearAddRangeSumNode<T>;\n\
     \    using operator_type = std::pair<T, T>;  // {a, b} for adding a * i + b\n\
     \    static constexpr bool commutative = false;\n    static constexpr bool operator_commutative\
     \ = true;\n\n    // Value Monoid (Sum)\n    static constexpr value_type id() {\n\
@@ -868,10 +868,10 @@ data:
     \ value.maximum) * static_cast<long long>(\n                value.maximum_count\n\
     \            );\n        value.maximum = f;\n        return value;\n    }\n\n\
     \    static value_type make(long long value) {\n        return {value, value,\
-    \ negative_infinity, 1, 1};\n    }\n};\n\nstruct RangeApAddRangeSumBeats\n   \
-    \ : m1une::acted_monoid::RangeApAddRangeSum<long long> {\n    static bool can_apply(\n\
-    \        const operator_type&,\n        const value_type&\n    ) {\n        return\
-    \ true;\n    }\n};\n\nvoid check_version(\n    const m1une::ds::PersistentSegtreeBeats<ChminRangeSum>&\
+    \ negative_infinity, 1, 1};\n    }\n};\n\nstruct RangeLinearAddRangeSumBeats\n\
+    \    : m1une::acted_monoid::RangeLinearAddRangeSum<long long> {\n    static bool\
+    \ can_apply(\n        const operator_type&,\n        const value_type&\n    )\
+    \ {\n        return true;\n    }\n};\n\nvoid check_version(\n    const m1une::ds::PersistentSegtreeBeats<ChminRangeSum>&\
     \ seg,\n    const std::vector<long long>& expected\n) {\n    assert(seg.size()\
     \ == int(expected.size()));\n    assert(seg.empty() == expected.empty());\n  \
     \  assert(\n        seg.all_prod().sum\n        == std::accumulate(expected.begin(),\
@@ -950,7 +950,7 @@ data:
     \ == before);\n\n        Seg released = base;\n        released.release();\n \
     \       assert(released.empty());\n        assert(base.node_count() == before);\n\
     \        check_version(base, initial);\n    }\n}\n\nvoid test_index_aware_action()\
-    \ {\n    using Seg =\n        m1une::ds::PersistentSegtreeBeats<RangeApAddRangeSumBeats>;\n\
+    \ {\n    using Seg =\n        m1une::ds::PersistentSegtreeBeats<RangeLinearAddRangeSumBeats>;\n\
     \    Seg original(std::vector<long long>{1, 2, 3, 4, 5});\n    Seg updated = original.apply(1,\
     \ 5, std::pair<long long, long long>(2, 3));\n    std::vector<long long> expected{1,\
     \ 5, 8, 11, 14};\n    assert(original.all_prod().sum == 15);\n    assert(updated.all_prod().sum\
@@ -981,7 +981,7 @@ data:
     \n\n#include \"../../../ds/segtree/persistent_segtree_beats.hpp\"\n\n#include\
     \ <algorithm>\n#include <cassert>\n#include <cstdint>\n#include <limits>\n#include\
     \ <numeric>\n#include <optional>\n#include <utility>\n#include <vector>\n\n#include\
-    \ \"../../../acted_monoid/range_affine_range_sum.hpp\"\n#include \"../../../acted_monoid/range_ap_add_range_sum.hpp\"\
+    \ \"../../../acted_monoid/range_affine_range_sum.hpp\"\n#include \"../../../acted_monoid/range_linear_add_range_sum.hpp\"\
     \n#include \"../../../math/modint.hpp\"\n#include \"../../../utilities/fast_io.hpp\"\
     \n\nnamespace {\n\nstruct ChminRangeSum {\n    struct value_type {\n        long\
     \ long sum;\n        long long maximum;\n        long long second_maximum;\n \
@@ -1013,10 +1013,10 @@ data:
     \ value.maximum) * static_cast<long long>(\n                value.maximum_count\n\
     \            );\n        value.maximum = f;\n        return value;\n    }\n\n\
     \    static value_type make(long long value) {\n        return {value, value,\
-    \ negative_infinity, 1, 1};\n    }\n};\n\nstruct RangeApAddRangeSumBeats\n   \
-    \ : m1une::acted_monoid::RangeApAddRangeSum<long long> {\n    static bool can_apply(\n\
-    \        const operator_type&,\n        const value_type&\n    ) {\n        return\
-    \ true;\n    }\n};\n\nvoid check_version(\n    const m1une::ds::PersistentSegtreeBeats<ChminRangeSum>&\
+    \ negative_infinity, 1, 1};\n    }\n};\n\nstruct RangeLinearAddRangeSumBeats\n\
+    \    : m1une::acted_monoid::RangeLinearAddRangeSum<long long> {\n    static bool\
+    \ can_apply(\n        const operator_type&,\n        const value_type&\n    )\
+    \ {\n        return true;\n    }\n};\n\nvoid check_version(\n    const m1une::ds::PersistentSegtreeBeats<ChminRangeSum>&\
     \ seg,\n    const std::vector<long long>& expected\n) {\n    assert(seg.size()\
     \ == int(expected.size()));\n    assert(seg.empty() == expected.empty());\n  \
     \  assert(\n        seg.all_prod().sum\n        == std::accumulate(expected.begin(),\
@@ -1095,7 +1095,7 @@ data:
     \ == before);\n\n        Seg released = base;\n        released.release();\n \
     \       assert(released.empty());\n        assert(base.node_count() == before);\n\
     \        check_version(base, initial);\n    }\n}\n\nvoid test_index_aware_action()\
-    \ {\n    using Seg =\n        m1une::ds::PersistentSegtreeBeats<RangeApAddRangeSumBeats>;\n\
+    \ {\n    using Seg =\n        m1une::ds::PersistentSegtreeBeats<RangeLinearAddRangeSumBeats>;\n\
     \    Seg original(std::vector<long long>{1, 2, 3, 4, 5});\n    Seg updated = original.apply(1,\
     \ 5, std::pair<long long, long long>(2, 3));\n    std::vector<long long> expected{1,\
     \ 5, 8, 11, 14};\n    assert(original.all_prod().sum == 15);\n    assert(updated.all_prod().sum\
@@ -1128,13 +1128,13 @@ data:
   - acted_monoid/concept.hpp
   - ds/segtree/persistent_node_pool.hpp
   - acted_monoid/range_affine_range_sum.hpp
-  - acted_monoid/range_ap_add_range_sum.hpp
+  - acted_monoid/range_linear_add_range_sum.hpp
   - math/modint.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/ds/segtree/persistent_segtree_beats.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/segtree/persistent_segtree_beats.test.cpp

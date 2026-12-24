@@ -32,14 +32,15 @@ data:
   bundledCode: "#line 1 \"verify/geometry/polygon_clipping.test.cpp\"\n#define PROBLEM\
     \ \"https://judge.yosupo.jp/problem/aplusb\"\n\n#line 1 \"geometry/polygon.hpp\"\
     \n\n\n\n#include <algorithm>\n#include <array>\n#include <cassert>\n#include <cmath>\n\
-    #include <cstddef>\n#include <limits>\n#include <numbers>\n#include <optional>\n\
-    #include <type_traits>\n#include <vector>\n\n#line 1 \"geometry/circle.hpp\"\n\
-    \n\n\n#line 13 \"geometry/circle.hpp\"\n\n#line 1 \"geometry/linear.hpp\"\n\n\n\
-    \n#line 7 \"geometry/linear.hpp\"\n\n#line 1 \"geometry/point.hpp\"\n\n\n\n#line\
-    \ 5 \"geometry/point.hpp\"\n#include <concepts>\n#line 8 \"geometry/point.hpp\"\
-    \n#include <utility>\n#line 10 \"geometry/point.hpp\"\n\n#line 1 \"geometry/detail/floating_predicate.hpp\"\
-    \n\n\n\nnamespace m1une {\nnamespace geometry {\nnamespace predicate_detail {\n\
-    \ntemplate <typename T>\nconstexpr T absolute(T value) {\n    return value < T(0)\
+    #include <cstddef>\n#include <iterator>\n#include <limits>\n#include <numeric>\n\
+    #include <numbers>\n#include <optional>\n#include <set>\n#include <type_traits>\n\
+    #include <vector>\n\n#line 1 \"geometry/circle.hpp\"\n\n\n\n#line 13 \"geometry/circle.hpp\"\
+    \n\n#line 1 \"geometry/linear.hpp\"\n\n\n\n#line 7 \"geometry/linear.hpp\"\n\n\
+    #line 1 \"geometry/point.hpp\"\n\n\n\n#line 5 \"geometry/point.hpp\"\n#include\
+    \ <concepts>\n#line 8 \"geometry/point.hpp\"\n#include <utility>\n#line 10 \"\
+    geometry/point.hpp\"\n\n#line 1 \"geometry/detail/floating_predicate.hpp\"\n\n\
+    \n\nnamespace m1une {\nnamespace geometry {\nnamespace predicate_detail {\n\n\
+    template <typename T>\nconstexpr T absolute(T value) {\n    return value < T(0)\
     \ ? -value : value;\n}\n\ntemplate <typename T>\nconstexpr T max_value(T first,\
     \ T second) {\n    return first < second ? second : first;\n}\n\ntemplate <typename\
     \ T>\nconstexpr T vector_scale(T x, T y) {\n    return max_value(absolute(x),\
@@ -1286,7 +1287,7 @@ data:
     \ A, Coordinate B>\nlong double distance(const Circle<A>& first, const Circle<B>&\
     \ second) {\n    const ClosestPoints result = closest_points(first, second);\n\
     \    return geometry::distance(result.first, result.second);\n}\n\n}  // namespace\
-    \ geometry\n}  // namespace m1une\n\n\n#line 16 \"geometry/polygon.hpp\"\n\nnamespace\
+    \ geometry\n}  // namespace m1une\n\n\n#line 19 \"geometry/polygon.hpp\"\n\nnamespace\
     \ m1une {\nnamespace geometry {\n\nenum class PointInPolygon {\n    Outside =\
     \ 0,\n    Boundary = 1,\n    Inside = 2,\n};\n\ntemplate <Coordinate T>\nstruct\
     \ Polygon {\n    std::vector<Point<T>> vertices;\n    bool filled = true;\n};\n\
@@ -1363,30 +1364,66 @@ data:
     \    return polygon_centroid(polygon, eps);\n}\n\ntemplate <Coordinate T>\nstd::optional<Point<long\
     \ double>> polygon_center_of_gravity(\n    const std::vector<Point<T>>& polygon,\n\
     \    long double eps = 1e-12L\n) {\n    return polygon_centroid(polygon, eps);\n\
-    }\n\ntemplate <PointRecord P>\nbool is_simple_polygon(\n    const std::vector<P>&\
-    \ polygon,\n    long double eps = 1e-12L\n) {\n    using T = typename P::coordinate_type;\n\
-    \    if (polygon.size() < 3) return false;\n    std::size_t size = polygon.size();\n\
-    \    for (std::size_t index = 0; index < size; ++index) {\n        const Point<T>&\
-    \ previous = polygon[(index + size - 1) % size];\n        const Point<T>& current\
-    \ = polygon[index];\n        const Point<T>& next = polygon[(index + 1) % size];\n\
-    \        if (current == next) return false;\n        if (\n            orientation(previous,\
-    \ current, next, eps) == 0 &&\n            sign<T>(dot(current - previous, next\
-    \ - current), eps) < 0\n        ) {\n            return false;\n        }\n  \
-    \  }\n    for (std::size_t first_index = 0; first_index < size; ++first_index)\
-    \ {\n        Segment<T> first{\n            polygon[first_index],\n          \
-    \  polygon[(first_index + 1) % size]\n        };\n        for (\n            std::size_t\
-    \ second_index = first_index + 1;\n            second_index < size;\n        \
-    \    ++second_index\n        ) {\n            bool adjacent =\n              \
-    \  second_index == first_index + 1 ||\n                (first_index == 0 && second_index\
-    \ + 1 == size);\n            if (adjacent) continue;\n\n            Segment<T>\
-    \ second{\n                polygon[second_index],\n                polygon[(second_index\
-    \ + 1) % size]\n            };\n            if (intersects(first, second, eps))\
-    \ return false;\n        }\n    }\n    return true;\n}\n\ntemplate <Coordinate\
-    \ T>\nbool is_simple_polygon(\n    const std::vector<Point<T>>& polygon,\n   \
-    \ long double eps = 1e-12L\n) {\n    return is_simple_polygon<Point<T>>(polygon,\
-    \ eps);\n}\n\ntemplate <Coordinate T>\nstd::optional<std::vector<std::array<Point<T>,\
-    \ 3>>> triangulate_polygon(\n    std::vector<Point<T>> polygon,\n    long double\
-    \ eps = 1e-12L\n) {\n    polygon =\n        polygon_detail::clean_polygon_vertices(std::move(polygon),\
+    }\n\nnamespace polygon_detail {\n\n// Lexicographic event order is an infinitesimal\
+    \ shear of the plane.\n// Vertical edges need no special events or division.\n\
+    template <PointRecord P>\nbool simple_sweep(const std::vector<P>& polygon) {\n\
+    \    using T = typename P::coordinate_type;\n    const std::size_t n = polygon.size();\n\
+    \    auto point = [&](std::size_t i) -> const Point<T>& { return polygon[i]; };\n\
+    \    std::vector<std::size_t> order(n);\n    std::iota(order.begin(), order.end(),\
+    \ std::size_t(0));\n    std::sort(order.begin(), order.end(), [&](auto a, auto\
+    \ b) { return point(a) < point(b); });\n    for (std::size_t i = 1; i < n; ++i)\
+    \ {\n        if (point(order[i - 1]) == point(order[i])) return false;\n    }\n\
+    \n    auto ends = [&](std::size_t i) {\n        return std::minmax(point(i), point((i\
+    \ + 1) % n));\n    };\n    // Compare at the later left endpoint. Active edges\
+    \ keep this order\n    // up to the first intersection, which is tested as soon\
+    \ as its two\n    // edges become neighbors. At a shared start compare outgoing\
+    \ slopes.\n    auto below = [&](std::size_t i, std::size_t j) {\n        auto\
+    \ [a, b] = ends(i);\n        auto [c, d] = ends(j);\n        if (a < c) return\
+    \ orientation(a, b, c) >= 0;\n        if (c < a) return orientation(c, d, a) <\
+    \ 0;\n        return orientation(a, b, d) > 0;\n    };\n    auto conflict = [&](std::size_t\
+    \ i, std::size_t j) {\n        std::size_t u = (i + 1) % n, v = (j + 1) % n;\n\
+    \        if (u == j || v == i) return false;\n        return intersects(Segment<T>{point(i),\
+    \ point(u)}, Segment<T>{point(j), point(v)});\n    };\n    std::set<std::size_t,\
+    \ decltype(below)> active(below);\n    std::vector<typename decltype(active)::iterator>\
+    \ position(n);\n    for (auto v : order) {\n        std::size_t prev = (v + n\
+    \ - 1) % n;\n        for (auto i : {prev, v}) {\n            if (ends(i).second\
+    \ != point(v)) continue;\n            auto next = active.erase(position[i]);\n\
+    \            if (next != active.begin() && next != active.end() &&\n         \
+    \       conflict(*std::prev(next), *next)) return false;\n        }\n        for\
+    \ (auto i : {prev, v}) {\n            if (ends(i).first != point(v)) continue;\n\
+    \            auto [it, inserted] = active.insert(i);\n            if (!inserted)\
+    \ return false;\n            position[i] = it;\n            if (it != active.begin()\
+    \ && conflict(*std::prev(it), i)) return false;\n            if (std::next(it)\
+    \ != active.end() && conflict(i, *std::next(it))) return false;\n        }\n \
+    \   }\n    return true;\n}\n\n}  // namespace polygon_detail\n\ntemplate <PointRecord\
+    \ P>\nbool is_simple_polygon(\n    const std::vector<P>& polygon,\n    long double\
+    \ eps = 1e-12L\n) {\n    using T = typename P::coordinate_type;\n    if (polygon.size()\
+    \ < 3) return false;\n    std::size_t size = polygon.size();\n    for (std::size_t\
+    \ index = 0; index < size; ++index) {\n        const Point<T>& previous = polygon[(index\
+    \ + size - 1) % size];\n        const Point<T>& current = polygon[index];\n  \
+    \      const Point<T>& next = polygon[(index + 1) % size];\n        if (current\
+    \ == next) return false;\n        if (orientation(previous, current, next, eps)\
+    \ == 0) {\n            if constexpr (ExactCoordinate<T>) {\n                if\
+    \ ((previous < current) == (next < current)) return false;\n            } else\
+    \ if (sign<T>(dot(current - previous, next - current), eps) < 0) {\n         \
+    \       return false;\n            }\n        }\n    }\n    if constexpr (ExactCoordinate<T>)\
+    \ return polygon_detail::simple_sweep(polygon);\n    // Epsilon comparisons do\
+    \ not give a strict ordering for the sweep.\n    for (std::size_t first_index\
+    \ = 0; first_index < size; ++first_index) {\n        Segment<T> first{\n     \
+    \       polygon[first_index],\n            polygon[(first_index + 1) % size]\n\
+    \        };\n        for (\n            std::size_t second_index = first_index\
+    \ + 1;\n            second_index < size;\n            ++second_index\n       \
+    \ ) {\n            bool adjacent =\n                second_index == first_index\
+    \ + 1 ||\n                (first_index == 0 && second_index + 1 == size);\n  \
+    \          if (adjacent) continue;\n\n            Segment<T> second{\n       \
+    \         polygon[second_index],\n                polygon[(second_index + 1) %\
+    \ size]\n            };\n            if (intersects(first, second, eps)) return\
+    \ false;\n        }\n    }\n    return true;\n}\n\ntemplate <Coordinate T>\nbool\
+    \ is_simple_polygon(\n    const std::vector<Point<T>>& polygon,\n    long double\
+    \ eps = 1e-12L\n) {\n    return is_simple_polygon<Point<T>>(polygon, eps);\n}\n\
+    \ntemplate <Coordinate T>\nstd::optional<std::vector<std::array<Point<T>, 3>>>\
+    \ triangulate_polygon(\n    std::vector<Point<T>> polygon,\n    long double eps\
+    \ = 1e-12L\n) {\n    polygon =\n        polygon_detail::clean_polygon_vertices(std::move(polygon),\
     \ eps);\n    if (polygon.size() < 3) return std::nullopt;\n\n    wide_type<T>\
     \ signed_area2 = polygon_area2(polygon);\n    if (sign<T>(signed_area2, eps) ==\
     \ 0) return std::nullopt;\n    if (!is_simple_polygon(polygon, eps)) return std::nullopt;\n\
@@ -1823,11 +1860,11 @@ data:
     \ \"verify/geometry/polygon_clipping.test.cpp\"\n\n#line 1 \"utilities/fast_io.hpp\"\
     \n\n\n\n#line 6 \"utilities/fast_io.hpp\"\n#include <cerrno>\n#include <charconv>\n\
     #line 9 \"utilities/fast_io.hpp\"\n#include <cstdio>\n#include <cstdlib>\n#line\
-    \ 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#include <iterator>\n#include\
-    \ <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\n#include\
-    \ <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with\
-    \ the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
+    \ 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#line 14 \"utilities/fast_io.hpp\"\
+    \n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
+    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
+    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
+    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
     \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
     \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
     \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
@@ -2442,7 +2479,7 @@ data:
   isVerificationFile: true
   path: verify/geometry/polygon_clipping.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/geometry/polygon_clipping.test.cpp

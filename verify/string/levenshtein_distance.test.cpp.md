@@ -25,51 +25,52 @@ data:
     - https://onlinejudge.u-aizu.ac.jp/problems/DPL_1_E
   bundledCode: "#line 1 \"verify/string/levenshtein_distance.test.cpp\"\n#define PROBLEM\
     \ \"https://onlinejudge.u-aizu.ac.jp/problems/DPL_1_E\"\n\n#line 1 \"string/levenshtein_distance.hpp\"\
-    \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <vector>\n\n#line 1\
-    \ \"string/detail/hirschberg.hpp\"\n\n\n\n#line 5 \"string/detail/hirschberg.hpp\"\
-    \n#include <cstddef>\n#include <type_traits>\n#line 8 \"string/detail/hirschberg.hpp\"\
-    \n\nnamespace m1une::string::detail {\n\n// Compute just the final row, overwriting\
-    \ a reusable buffer.\ntemplate <bool Edit, class Equal>\nvoid alignment_row(std::vector<int>&\
-    \ dp, int h, int w, Equal equal) {\n    for (int j = 0; j <= w; ++j) dp[j] = Edit\
-    \ ? j : 0;\n    for (int i = 0; i < h; ++i) {\n        int diag = dp[0];\n   \
-    \     if constexpr (Edit) ++dp[0];\n        for (int j = 0; j < w; ++j) {\n  \
-    \          int up = dp[j + 1];\n            if (equal(i, j)) dp[j + 1] = diag\
-    \ + !Edit;\n            else if constexpr (Edit) dp[j + 1] = 1 + std::min({diag,\
-    \ up, dp[j]});\n            else dp[j + 1] = std::max(up, dp[j]);\n          \
-    \  diag = up;\n        }\n    }\n}\n\n// Enumerate diagonal steps of one optimal\
-    \ alignment in increasing order.\n// Reuse both rows throughout the recursion,\
-    \ including on unbalanced splits.\ntemplate <bool Edit, class Equal, class Emit,\
-    \ class FastRow = std::nullptr_t>\nvoid hirschberg(int n, int m, Equal equal,\
-    \ Emit emit, FastRow fast_row = nullptr) {\n    const bool flip = n < m;\n   \
-    \ if (flip) std::swap(n, m);\n    if (!m) return;\n    auto same = [&](int i,\
-    \ int j) { return flip ? equal(j, i) : equal(i, j); };\n    auto diagonal = [&](int\
-    \ i, int j) {\n        if (flip) emit(j, i);\n        else emit(i, j);\n    };\n\
-    \    std::vector<int> front(m + 1), back(m + 1);\n    auto row = [&](std::vector<int>&\
-    \ dp, int i0, int j0, int h, int w, int step) {\n        if constexpr (!std::is_same_v<FastRow,\
-    \ std::nullptr_t>) {\n            if (fast_row(dp, i0, j0, h, w, step)) return;\n\
-    \        }\n        alignment_row<Edit>(dp, h, w, [&](int i, int j) {\n      \
-    \      return same(i0 + i * step, j0 + j * step);\n        });\n    };\n    auto\
-    \ solve = [&](auto& self, int i, int r, int j, int t) -> void {\n        while\
-    \ (i < r && j < t && same(i, j)) diagonal(i++, j++);\n        if (i == r || j\
-    \ == t) return;\n        if (r - i == 1 || t - j == 1) {\n            for (int\
-    \ x = i; x < r; ++x) {\n                for (int y = j; y < t; ++y) if (same(x,\
-    \ y)) {\n                    diagonal(x, y);\n                    return;\n  \
-    \              }\n            }\n            if constexpr (Edit) diagonal(i, j);\n\
-    \            return;\n        }\n        int mid = i + (r - i) / 2, w = t - j;\n\
-    \        row(front, i, j, mid - i, w, 1);\n        row(back, r - 1, t - 1, r -\
-    \ mid, w, -1);\n        int cut = 0;\n        for (int k = 1; k <= w; ++k) {\n\
-    \            int a = front[k] + back[w - k], b = front[cut] + back[w - cut];\n\
-    \            if (Edit ? a < b : a > b) cut = k;\n        }\n        self(self,\
-    \ i, mid, j, j + cut);\n        self(self, mid, r, j + cut, t);\n    };\n    solve(solve,\
-    \ 0, n, 0, m);\n}\n\n}  // namespace m1une::string::detail\n\n\n#line 1 \"string/detail/symbols.hpp\"\
-    \n\n\n\n#line 5 \"string/detail/symbols.hpp\"\n#include <string>\n#include <string_view>\n\
-    #line 8 \"string/detail/symbols.hpp\"\n\nnamespace m1une::string::detail {\n\n\
-    template <class Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence)\
-    \ {\n    return sequence;\n}\n\n// A literal includes a trailing null in its array\
-    \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
-    template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
-    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\ntemplate <int FirstCharacter,\
-    \ class Symbol>\nconstexpr int symbol_code(const Symbol& symbol) {\n    if constexpr\
+    \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n#include\
+    \ <type_traits>\n#include <vector>\n\n#line 1 \"string/detail/hirschberg.hpp\"\
+    \n\n\n\n#line 5 \"string/detail/hirschberg.hpp\"\n#include <cstddef>\n#line 8\
+    \ \"string/detail/hirschberg.hpp\"\n\nnamespace m1une::string::detail {\n\n//\
+    \ Compute just the final row, overwriting a reusable buffer.\ntemplate <bool Edit,\
+    \ class Equal>\nvoid alignment_row(std::vector<int>& dp, int h, int w, Equal equal)\
+    \ {\n    for (int j = 0; j <= w; ++j) dp[j] = Edit ? j : 0;\n    for (int i =\
+    \ 0; i < h; ++i) {\n        int diag = dp[0];\n        if constexpr (Edit) ++dp[0];\n\
+    \        for (int j = 0; j < w; ++j) {\n            int up = dp[j + 1];\n    \
+    \        if (equal(i, j)) dp[j + 1] = diag + !Edit;\n            else if constexpr\
+    \ (Edit) dp[j + 1] = 1 + std::min({diag, up, dp[j]});\n            else dp[j +\
+    \ 1] = std::max(up, dp[j]);\n            diag = up;\n        }\n    }\n}\n\n//\
+    \ Enumerate diagonal steps of one optimal alignment in increasing order.\n// Reuse\
+    \ both rows throughout the recursion, including on unbalanced splits.\ntemplate\
+    \ <bool Edit, class Equal, class Emit, class FastRow = std::nullptr_t>\nvoid hirschberg(int\
+    \ n, int m, Equal equal, Emit emit, FastRow fast_row = nullptr) {\n    const bool\
+    \ flip = n < m;\n    if (flip) std::swap(n, m);\n    if (!m) return;\n    auto\
+    \ same = [&](int i, int j) { return flip ? equal(j, i) : equal(i, j); };\n   \
+    \ auto diagonal = [&](int i, int j) {\n        if (flip) emit(j, i);\n       \
+    \ else emit(i, j);\n    };\n    std::vector<int> front(m + 1), back(m + 1);\n\
+    \    auto row = [&](std::vector<int>& dp, int i0, int j0, int h, int w, int step)\
+    \ {\n        if constexpr (!std::is_same_v<FastRow, std::nullptr_t>) {\n     \
+    \       if (fast_row(dp, i0, j0, h, w, step)) return;\n        }\n        alignment_row<Edit>(dp,\
+    \ h, w, [&](int i, int j) {\n            return same(i0 + i * step, j0 + j * step);\n\
+    \        });\n    };\n    auto solve = [&](auto& self, int i, int r, int j, int\
+    \ t) -> void {\n        while (i < r && j < t && same(i, j)) diagonal(i++, j++);\n\
+    \        if (i == r || j == t) return;\n        if (r - i == 1 || t - j == 1)\
+    \ {\n            for (int x = i; x < r; ++x) {\n                for (int y = j;\
+    \ y < t; ++y) if (same(x, y)) {\n                    diagonal(x, y);\n       \
+    \             return;\n                }\n            }\n            if constexpr\
+    \ (Edit) diagonal(i, j);\n            return;\n        }\n        int mid = i\
+    \ + (r - i) / 2, w = t - j;\n        row(front, i, j, mid - i, w, 1);\n      \
+    \  row(back, r - 1, t - 1, r - mid, w, -1);\n        int cut = 0;\n        for\
+    \ (int k = 1; k <= w; ++k) {\n            int a = front[k] + back[w - k], b =\
+    \ front[cut] + back[w - cut];\n            if (Edit ? a < b : a > b) cut = k;\n\
+    \        }\n        self(self, i, mid, j, j + cut);\n        self(self, mid, r,\
+    \ j + cut, t);\n    };\n    solve(solve, 0, n, 0, m);\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#line 5 \"string/detail/symbols.hpp\"\
+    \n#include <string>\n#include <string_view>\n#line 8 \"string/detail/symbols.hpp\"\
+    \n\nnamespace m1une::string::detail {\n\ntemplate <class Sequence>\nconstexpr\
+    \ const Sequence& symbols(const Sequence& sequence) {\n    return sequence;\n\
+    }\n\n// A literal includes a trailing null in its array extent. Keep embedded\
+    \ nulls\n// and all characters in non-terminated buffers.\ntemplate <std::size_t\
+    \ N>\nconstexpr std::string_view symbols(const char (&text)[N]) {\n    return\
+    \ {text, N - (text[N - 1] == '\\0')};\n}\n\ntemplate <int FirstCharacter, class\
+    \ Symbol>\nconstexpr int symbol_code(const Symbol& symbol) {\n    if constexpr\
     \ (FirstCharacter >= 0 && std::is_same_v<Symbol, char>) {\n        return static_cast<unsigned\
     \ char>(symbol);\n    } else {\n        return int(symbol);\n    }\n}\n\ntemplate\
     \ <class Sequence>\ninline constexpr bool is_byte_string = std::is_same_v<Sequence,\
@@ -80,7 +81,7 @@ data:
     \ text, std::size_t i, std::size_t j) {\n    if constexpr (is_byte_string<Sequence>)\
     \ {\n        return static_cast<unsigned char>(text[i]) < static_cast<unsigned\
     \ char>(text[j]);\n    } else {\n        return text[i] < text[j];\n    }\n}\n\
-    \n}  // namespace m1une::string::detail\n\n\n#line 10 \"string/levenshtein_distance.hpp\"\
+    \n}  // namespace m1une::string::detail\n\n\n#line 12 \"string/levenshtein_distance.hpp\"\
     \n\nnamespace m1une {\nnamespace string {\n\nnamespace levenshtein_distance_detail\
     \ {\n\ntemplate <class RowSequence, class ColumnSequence>\nint solve(const RowSequence&\
     \ rows, const ColumnSequence& columns) {\n    int row_count = int(rows.size());\n\
@@ -118,22 +119,50 @@ data:
     \            }\n            current[column - current_left] = std::min(best, infinity);\n\
     \        }\n\n        previous.swap(current);\n        previous_left = current_left;\n\
     \        previous_right = current_right;\n    }\n    return previous[column_count\
-    \ - previous_left];\n}\n\n}  // namespace levenshtein_distance_detail\n\n// Entry\
-    \ [i][j] compares the first i symbols of a with the first j of b.\ntemplate <class\
-    \ Sequence1, class Sequence2>\nstd::vector<std::vector<int>> levenshtein_distance_dp(const\
-    \ Sequence1& a, const Sequence2& b) {\n    const auto& first = detail::symbols(a);\n\
-    \    const auto& second = detail::symbols(b);\n    const int n = int(first.size()),\
-    \ m = int(second.size());\n    std::vector<std::vector<int>> dp(n + 1, std::vector<int>(m\
-    \ + 1));\n    for (int j = 0; j <= m; j++) dp[0][j] = j;\n    for (int i = 1;\
-    \ i <= n; i++) {\n        dp[i][0] = i;\n        for (int j = 1; j <= m; j++)\
-    \ {\n            const int substitution = dp[i - 1][j - 1] + (first[i - 1] ==\
-    \ second[j - 1] ? 0 : 1);\n            dp[i][j] = std::min({dp[i - 1][j] + 1,\
-    \ dp[i][j - 1] + 1, substitution});\n        }\n    }\n    return dp;\n}\n\n//\
-    \ Returns the minimum number of insertions, deletions, and substitutions\n// needed\
-    \ to transform first into second.\ntemplate <class Sequence1, class Sequence2>\n\
+    \ - previous_left];\n}\n\n// Myers' bit-vector DP. Each bit stores the sign of\
+    \ a vertical\n// difference. The horizontal difference at a word boundary is the\n\
+    // incoming carry of the next word, including carries of -1.\ntemplate <class\
+    \ Text, class Pattern>\nint byte_distance(const Text& text, const Pattern& pattern)\
+    \ {\n    using Word = std::uint64_t;\n    const int m = int(pattern.size());\n\
+    \    if (!m) return int(text.size());\n    const int words = 1 + (m - 1) / 64;\n\
+    \    int row[256] = {};\n    int rows = 1;  // Absent symbols share the all-zero\
+    \ mask.\n    for (int i = 0; i < m; ++i) {\n        int& index = row[static_cast<unsigned\
+    \ char>(pattern[i])];\n        if (!index) index = rows++;\n    }\n    std::vector<Word>\
+    \ masks(std::size_t(rows) * words), positive(words, ~Word(0)), negative(words);\n\
+    \    for (int i = 0; i < m; ++i) {\n        int index = row[static_cast<unsigned\
+    \ char>(pattern[i])];\n        masks[std::size_t(index) * words + i / 64] |= Word(1)\
+    \ << (i % 64);\n    }\n    int score = m;\n    for (int i = 0; i < int(text.size());\
+    \ ++i) {\n        int index = row[static_cast<unsigned char>(text[i])];\n    \
+    \    const Word* mask = masks.data() + std::size_t(index) * words;\n        int\
+    \ carry = 1;\n        for (int j = 0; j < words; ++j) {\n            Word p =\
+    \ positive[j], n = negative[j];\n            Word vertical = mask[j] | n;\n  \
+    \          Word eq = mask[j] | Word(carry < 0);\n            Word horizontal =\
+    \ (((eq & p) + p) ^ p) | eq;\n            Word plus = n | ~(horizontal | p), minus\
+    \ = p & horizontal;\n            int high = j + 1 == words ? (m - 1) % 64 : 63;\n\
+    \            int next = int((plus >> high) & 1) - int((minus >> high) & 1);\n\
+    \            plus = (plus << 1) | Word(carry > 0);\n            minus = (minus\
+    \ << 1) | Word(carry < 0);\n            positive[j] = minus | ~(vertical | plus);\n\
+    \            negative[j] = plus & vertical;\n            carry = next;\n     \
+    \   }\n        score += carry;\n    }\n    return score;\n}\n\n}  // namespace\
+    \ levenshtein_distance_detail\n\n// Entry [i][j] compares the first i symbols\
+    \ of a with the first j of b.\ntemplate <class Sequence1, class Sequence2>\nstd::vector<std::vector<int>>\
+    \ levenshtein_distance_dp(const Sequence1& a, const Sequence2& b) {\n    const\
+    \ auto& first = detail::symbols(a);\n    const auto& second = detail::symbols(b);\n\
+    \    const int n = int(first.size()), m = int(second.size());\n    std::vector<std::vector<int>>\
+    \ dp(n + 1, std::vector<int>(m + 1));\n    for (int j = 0; j <= m; j++) dp[0][j]\
+    \ = j;\n    for (int i = 1; i <= n; i++) {\n        dp[i][0] = i;\n        for\
+    \ (int j = 1; j <= m; j++) {\n            const int substitution = dp[i - 1][j\
+    \ - 1] + (first[i - 1] == second[j - 1] ? 0 : 1);\n            dp[i][j] = std::min({dp[i\
+    \ - 1][j] + 1, dp[i][j - 1] + 1, substitution});\n        }\n    }\n    return\
+    \ dp;\n}\n\n// Returns the minimum number of insertions, deletions, and substitutions\n\
+    // needed to transform first into second.\ntemplate <class Sequence1, class Sequence2>\n\
     int levenshtein_distance(const Sequence1& a, const Sequence2& b) {\n    const\
     \ auto& first = detail::symbols(a);\n    const auto& second = detail::symbols(b);\n\
-    \    if (first.size() < second.size()) {\n        return levenshtein_distance_detail::solve(second,\
+    \    using A = std::remove_cvref_t<decltype(first[0])>;\n    using B = std::remove_cvref_t<decltype(second[0])>;\n\
+    \    if constexpr (std::is_same_v<A, B> && std::is_integral_v<A> && sizeof(A)\
+    \ == 1) {\n        if (first.size() < second.size()) {\n            return levenshtein_distance_detail::byte_distance(second,\
+    \ first);\n        }\n        return levenshtein_distance_detail::byte_distance(first,\
+    \ second);\n    }\n    if (first.size() < second.size()) {\n        return levenshtein_distance_detail::solve(second,\
     \ first);\n    }\n    return levenshtein_distance_detail::solve(first, second);\n\
     }\n\n// Returns the exact distance when it is at most max_distance, and\n// max_distance\
     \ + 1 otherwise.\ntemplate <class Sequence1, class Sequence2>\nint levenshtein_distance(const\
@@ -156,9 +185,8 @@ data:
     \ edits.push_back({Type::Replace, x, y});\n            ++i;\n            ++j;\n\
     \        });\n    gaps(int(a.size()), int(b.size()));\n    return edits;\n}\n\n\
     }  // namespace string\n}  // namespace m1une\n\n\n#line 4 \"verify/string/levenshtein_distance.test.cpp\"\
-    \n\n#line 7 \"verify/string/levenshtein_distance.test.cpp\"\n#include <cstdint>\n\
-    #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
-    \ <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
+    \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
+    \n#include <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
     \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
     #include <cstring>\n#include <iterator>\n#line 15 \"utilities/fast_io.hpp\"\n\
     #include <sys/stat.h>\n#line 17 \"utilities/fast_io.hpp\"\n#include <utility>\n\
@@ -422,7 +450,8 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 11 \"verify/string/levenshtein_distance.test.cpp\"\n\nnamespace\
+    \ m1une\n\n\n#line 9 \"verify/string/levenshtein_distance.test.cpp\"\n#include\
+    \ <random>\n#line 12 \"verify/string/levenshtein_distance.test.cpp\"\n\nnamespace\
     \ {\n\ntemplate <class Sequence1, class Sequence2>\nint naive_distance(const Sequence1&\
     \ first, const Sequence2& second) {\n    int n = int(first.size());\n    int m\
     \ = int(second.size());\n    std::vector<std::vector<int>> dp(n + 1, std::vector<int>(m\
@@ -439,10 +468,21 @@ data:
     \ s.erase(s.begin() + j);\n        if (type == Type::Insert) s.insert(s.begin()\
     \ + j, t[j]);\n        if (type == Type::Replace) s[j] = t[j];\n        x = i\
     \ + (type != Type::Insert);\n        y = j + (type != Type::Erase);\n    }\n \
-    \   assert(s == t);\n}\n\nvoid test_edge_cases() {\n    check_script(std::vector<int>{1,\
-    \ 2, 3}, std::vector<int>{3, 4}, 3);\n    check_script(std::string(\"a\\0b\",\
-    \ 3), std::string(), 3);\n    check_script(std::string(), std::string(\"abcd\"\
-    ), 4);\n    using m1une::string::levenshtein_distance;\n    assert(levenshtein_distance(std::string(),\
+    \   assert(s == t);\n}\n\nvoid test_edge_cases() {\n    std::mt19937 rng(319);\n\
+    \    for (int n : {1, 63, 64, 65, 127, 128, 129}) {\n        for (int m : {63,\
+    \ 64, 65, 131, 313}) {\n            std::string a(n, '\\0'), b(m, '\\0');\n  \
+    \          for (int alphabet : {1, 2, 256}) {\n                for (auto& c :\
+    \ a) c = char(rng() % alphabet);\n                for (auto& c : b) c = char(rng()\
+    \ % alphabet);\n                a[0] = char(255);\n                int d = naive_distance(a,\
+    \ b);\n                assert(m1une::string::levenshtein_distance(a, b) == d);\n\
+    \                assert(m1une::string::levenshtein_distance(b, a) == d);\n   \
+    \             assert(m1une::string::levenshtein_distance(a, b, d) == d);\n   \
+    \             if (m == 65) check_script(a, b, d);\n            }\n        }\n\
+    \    }\n    std::vector<signed char> a = {-1};\n    std::vector<unsigned char>\
+    \ b = {255};\n    assert(m1une::string::levenshtein_distance(a, b) == 1);\n  \
+    \  check_script(std::vector<int>{1, 2, 3}, std::vector<int>{3, 4}, 3);\n    check_script(std::string(\"\
+    a\\0b\", 3), std::string(), 3);\n    check_script(std::string(), std::string(\"\
+    abcd\"), 4);\n    using m1une::string::levenshtein_distance;\n    assert(levenshtein_distance(std::string(),\
     \ std::string()) == 0);\n    assert(levenshtein_distance(std::string(), std::string(\"\
     abc\")) == 3);\n    assert(levenshtein_distance(std::string(\"abc\"), std::string())\
     \ == 3);\n    assert(levenshtein_distance(std::string(\"kitten\"), std::string(\"\
@@ -489,32 +529,43 @@ data:
   code: "#define PROBLEM \"https://onlinejudge.u-aizu.ac.jp/problems/DPL_1_E\"\n\n\
     #include \"../../string/levenshtein_distance.hpp\"\n\n#include <algorithm>\n#include\
     \ <cassert>\n#include <cstdint>\n#include \"../../utilities/fast_io.hpp\"\n#include\
-    \ <string>\n#include <vector>\n\nnamespace {\n\ntemplate <class Sequence1, class\
-    \ Sequence2>\nint naive_distance(const Sequence1& first, const Sequence2& second)\
-    \ {\n    int n = int(first.size());\n    int m = int(second.size());\n    std::vector<std::vector<int>>\
-    \ dp(n + 1, std::vector<int>(m + 1));\n    for (int i = 0; i <= n; i++) dp[i][0]\
-    \ = i;\n    for (int j = 0; j <= m; j++) dp[0][j] = j;\n    for (int i = 1; i\
-    \ <= n; i++) {\n        for (int j = 1; j <= m; j++) {\n            int substitution\
-    \ = dp[i - 1][j - 1] + (first[i - 1] == second[j - 1] ? 0 : 1);\n            dp[i][j]\
-    \ = std::min({dp[i - 1][j] + 1, dp[i][j - 1] + 1, substitution});\n        }\n\
-    \    }\n    return dp[n][m];\n}\n\ntemplate <class S>\nvoid check_script(S s,\
-    \ const S& t, int expected) {\n    using Type = m1une::string::LevenshteinEdit::Type;\n\
-    \    auto edits = m1une::string::levenshtein_edit_script(s, t);\n    assert(int(edits.size())\
-    \ == expected);\n    int x = 0, y = 0;\n    for (auto [type, i, j] : edits) {\n\
-    \        assert(x <= i && y <= j && i - x == j - y);\n        if (type == Type::Erase)\
-    \ s.erase(s.begin() + j);\n        if (type == Type::Insert) s.insert(s.begin()\
-    \ + j, t[j]);\n        if (type == Type::Replace) s[j] = t[j];\n        x = i\
-    \ + (type != Type::Insert);\n        y = j + (type != Type::Erase);\n    }\n \
-    \   assert(s == t);\n}\n\nvoid test_edge_cases() {\n    check_script(std::vector<int>{1,\
-    \ 2, 3}, std::vector<int>{3, 4}, 3);\n    check_script(std::string(\"a\\0b\",\
-    \ 3), std::string(), 3);\n    check_script(std::string(), std::string(\"abcd\"\
-    ), 4);\n    using m1une::string::levenshtein_distance;\n    assert(levenshtein_distance(std::string(),\
-    \ std::string()) == 0);\n    assert(levenshtein_distance(std::string(), std::string(\"\
-    abc\")) == 3);\n    assert(levenshtein_distance(std::string(\"abc\"), std::string())\
-    \ == 3);\n    assert(levenshtein_distance(std::string(\"kitten\"), std::string(\"\
-    sitting\")) == 3);\n    assert(levenshtein_distance(std::string(\"kitten\"), std::string(\"\
-    sitting\"), 3) == 3);\n    assert(levenshtein_distance(std::string(\"kitten\"\
-    ), std::string(\"sitting\"), 2) == 3);\n    assert(levenshtein_distance(std::string(\"\
+    \ <random>\n#include <string>\n#include <vector>\n\nnamespace {\n\ntemplate <class\
+    \ Sequence1, class Sequence2>\nint naive_distance(const Sequence1& first, const\
+    \ Sequence2& second) {\n    int n = int(first.size());\n    int m = int(second.size());\n\
+    \    std::vector<std::vector<int>> dp(n + 1, std::vector<int>(m + 1));\n    for\
+    \ (int i = 0; i <= n; i++) dp[i][0] = i;\n    for (int j = 0; j <= m; j++) dp[0][j]\
+    \ = j;\n    for (int i = 1; i <= n; i++) {\n        for (int j = 1; j <= m; j++)\
+    \ {\n            int substitution = dp[i - 1][j - 1] + (first[i - 1] == second[j\
+    \ - 1] ? 0 : 1);\n            dp[i][j] = std::min({dp[i - 1][j] + 1, dp[i][j -\
+    \ 1] + 1, substitution});\n        }\n    }\n    return dp[n][m];\n}\n\ntemplate\
+    \ <class S>\nvoid check_script(S s, const S& t, int expected) {\n    using Type\
+    \ = m1une::string::LevenshteinEdit::Type;\n    auto edits = m1une::string::levenshtein_edit_script(s,\
+    \ t);\n    assert(int(edits.size()) == expected);\n    int x = 0, y = 0;\n   \
+    \ for (auto [type, i, j] : edits) {\n        assert(x <= i && y <= j && i - x\
+    \ == j - y);\n        if (type == Type::Erase) s.erase(s.begin() + j);\n     \
+    \   if (type == Type::Insert) s.insert(s.begin() + j, t[j]);\n        if (type\
+    \ == Type::Replace) s[j] = t[j];\n        x = i + (type != Type::Insert);\n  \
+    \      y = j + (type != Type::Erase);\n    }\n    assert(s == t);\n}\n\nvoid test_edge_cases()\
+    \ {\n    std::mt19937 rng(319);\n    for (int n : {1, 63, 64, 65, 127, 128, 129})\
+    \ {\n        for (int m : {63, 64, 65, 131, 313}) {\n            std::string a(n,\
+    \ '\\0'), b(m, '\\0');\n            for (int alphabet : {1, 2, 256}) {\n     \
+    \           for (auto& c : a) c = char(rng() % alphabet);\n                for\
+    \ (auto& c : b) c = char(rng() % alphabet);\n                a[0] = char(255);\n\
+    \                int d = naive_distance(a, b);\n                assert(m1une::string::levenshtein_distance(a,\
+    \ b) == d);\n                assert(m1une::string::levenshtein_distance(b, a)\
+    \ == d);\n                assert(m1une::string::levenshtein_distance(a, b, d)\
+    \ == d);\n                if (m == 65) check_script(a, b, d);\n            }\n\
+    \        }\n    }\n    std::vector<signed char> a = {-1};\n    std::vector<unsigned\
+    \ char> b = {255};\n    assert(m1une::string::levenshtein_distance(a, b) == 1);\n\
+    \    check_script(std::vector<int>{1, 2, 3}, std::vector<int>{3, 4}, 3);\n   \
+    \ check_script(std::string(\"a\\0b\", 3), std::string(), 3);\n    check_script(std::string(),\
+    \ std::string(\"abcd\"), 4);\n    using m1une::string::levenshtein_distance;\n\
+    \    assert(levenshtein_distance(std::string(), std::string()) == 0);\n    assert(levenshtein_distance(std::string(),\
+    \ std::string(\"abc\")) == 3);\n    assert(levenshtein_distance(std::string(\"\
+    abc\"), std::string()) == 3);\n    assert(levenshtein_distance(std::string(\"\
+    kitten\"), std::string(\"sitting\")) == 3);\n    assert(levenshtein_distance(std::string(\"\
+    kitten\"), std::string(\"sitting\"), 3) == 3);\n    assert(levenshtein_distance(std::string(\"\
+    kitten\"), std::string(\"sitting\"), 2) == 3);\n    assert(levenshtein_distance(std::string(\"\
     flaw\"), std::string(\"lawn\")) == 2);\n    assert(levenshtein_distance(std::string(\"\
     same\"), std::string(\"same\"), 0) == 0);\n    assert(levenshtein_distance(std::string(\"\
     a\"), std::string(\"bbbb\"), 1) == 2);\n\n    std::vector<int> first = {1, 2,\
@@ -560,7 +611,7 @@ data:
   isVerificationFile: true
   path: verify/string/levenshtein_distance.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/levenshtein_distance.test.cpp

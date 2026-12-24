@@ -40,15 +40,6 @@ data:
       path: acted_monoid/range_affine_range_sum_of_squares.hpp
       title: Range Affine Range Sum of Squares
     - icon: ':heavy_check_mark:'
-      path: acted_monoid/range_ap_add_range_sum.hpp
-      title: Range AP Add Range Sum
-    - icon: ':heavy_check_mark:'
-      path: acted_monoid/range_ap_update_range_min_max.hpp
-      title: Range AP Update Range Min Max
-    - icon: ':heavy_check_mark:'
-      path: acted_monoid/range_ap_update_range_sum.hpp
-      title: Range AP Update Range Sum
-    - icon: ':heavy_check_mark:'
       path: acted_monoid/range_bitwise_and_or_xor_range_sum.hpp
       title: Range Bitwise AND/OR/XOR Range Sum
     - icon: ':heavy_check_mark:'
@@ -57,6 +48,15 @@ data:
     - icon: ':heavy_check_mark:'
       path: acted_monoid/range_flip_range_sum.hpp
       title: Range Flip Range Sum
+    - icon: ':heavy_check_mark:'
+      path: acted_monoid/range_linear_add_range_sum.hpp
+      title: Range Linear Add Range Sum
+    - icon: ':heavy_check_mark:'
+      path: acted_monoid/range_linear_update_range_min_max.hpp
+      title: Range Linear Update Range Min Max
+    - icon: ':heavy_check_mark:'
+      path: acted_monoid/range_linear_update_range_sum.hpp
+      title: Range Linear Update Range Sum
     - icon: ':heavy_check_mark:'
       path: acted_monoid/range_mul_range_sum.hpp
       title: Range Multiply Range Sum
@@ -1133,6 +1133,9 @@ data:
   - name: graph/tree/detail
     pages:
     - icon: ':heavy_check_mark:'
+      path: graph/tree/detail/level_ancestor.hpp
+      title: graph/tree/detail/level_ancestor.hpp
+    - icon: ':heavy_check_mark:'
       path: graph/tree/detail/path_search.hpp
       title: graph/tree/detail/path_search.hpp
     - icon: ':heavy_check_mark:'
@@ -1950,8 +1953,8 @@ data:
       path: verify/ds/dynamic_array/dynamic_lazy_monoid_array.test.cpp
       title: verify/ds/dynamic_array/dynamic_lazy_monoid_array.test.cpp
     - icon: ':heavy_check_mark:'
-      path: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp
-      title: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp
+      path: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_linear.test.cpp
+      title: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_linear.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/ds/dynamic_array/dynamic_monoid_array.test.cpp
       title: verify/ds/dynamic_array/dynamic_monoid_array.test.cpp
@@ -1962,8 +1965,8 @@ data:
       path: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array.test.cpp
       title: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array.test.cpp
     - icon: ':heavy_check_mark:'
-      path: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_ap.test.cpp
-      title: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_ap.test.cpp
+      path: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_linear.test.cpp
+      title: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_linear.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/ds/dynamic_array/persistent_dynamic_monoid_array.test.cpp
       title: verify/ds/dynamic_array/persistent_dynamic_monoid_array.test.cpp

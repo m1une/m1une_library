@@ -914,48 +914,50 @@ data:
     \ ||\n            second_index < second_edges.size()\n        ) {\n          \
     \  result.push_back(current);\n        }\n    }\n    return convex_polygon_detail::normalize_convex_boundary(\n\
     \        std::move(result),\n        eps\n    );\n}\n\n}  // namespace geometry\n\
-    }  // namespace m1une\n\n\n#line 1 \"geometry/polygon.hpp\"\n\n\n\n#line 14 \"\
-    geometry/polygon.hpp\"\n\n#line 1 \"geometry/circle.hpp\"\n\n\n\n#line 13 \"geometry/circle.hpp\"\
-    \n\n#line 15 \"geometry/circle.hpp\"\n\nnamespace m1une {\nnamespace geometry\
-    \ {\n\ntemplate <Coordinate T>\nstruct Circle {\n    Point<T> center;\n    T radius;\n\
-    \    bool filled = true;\n};\n\nenum class PointInCircle {\n    Outside = 0,\n\
-    \    Boundary = 1,\n    Inside = 2,\n};\n\nenum class CircleRelation {\n    Separate,\n\
-    \    ExternallyTangent,\n    Intersecting,\n    InternallyTangent,\n    Contained,\n\
-    \    Coincident,\n};\n\nenum class AngularCoverageKind {\n    Empty,\n    Point,\n\
-    \    Arc,\n    Full,\n};\n\nstruct AngularCoverage {\n    AngularCoverageKind\
-    \ kind = AngularCoverageKind::Empty;\n    long double begin = 0.0L;\n    long\
-    \ double end = 0.0L;\n};\n\nstruct CircleContact {\n    Point<long double> point;\n\
-    \    long double first_argument = 0.0L;\n    long double second_argument = 0.0L;\n\
-    };\n\nenum class CircleContactKind {\n    Empty,\n    Point,\n    TwoPoints,\n\
-    \    Coincident,\n};\n\nstruct CircleCircleIntersection {\n    CircleRelation\
-    \ relation = CircleRelation::Separate;\n    CircleContactKind contact_kind = CircleContactKind::Empty;\n\
-    \    std::array<CircleContact, 2> contacts;\n    AngularCoverage first_inside_second;\n\
-    \    AngularCoverage second_inside_first;\n\n    constexpr int contact_count()\
-    \ const noexcept {\n        if (contact_kind == CircleContactKind::Point) return\
-    \ 1;\n        if (contact_kind == CircleContactKind::TwoPoints) return 2;\n  \
-    \      return 0;\n    }\n};\n\nstruct CircleLinearContact {\n    Point<long double>\
-    \ point;\n    long double circle_argument = 0.0L;\n    long double linear_parameter\
-    \ = 0.0L;\n};\n\nstruct CircleLinearIntersection {\n    int contact_count = 0;\n\
-    \    std::array<CircleLinearContact, 2> contacts;\n};\n\nnamespace circle_detail\
-    \ {\n\ninline int compare(long double first, long double second, long double eps)\
-    \ {\n    if (first < second - eps) return -1;\n    if (first > second + eps) return\
-    \ 1;\n    return 0;\n}\n\ninline bool close(\n    const Point<long double>& first,\n\
-    \    const Point<long double>& second,\n    long double eps\n) {\n    return geometry::distance(first,\
-    \ second) <= eps;\n}\n\ninline void push_unique(\n    std::vector<Point<long double>>&\
-    \ points,\n    const Point<long double>& point,\n    long double eps\n) {\n  \
-    \  for (const Point<long double>& existing : points) {\n        if (close(existing,\
-    \ point, eps)) return;\n    }\n    points.push_back(point);\n}\n\ninline bool\
-    \ same_line(\n    const Line<long double>& first,\n    const Line<long double>&\
-    \ second,\n    long double eps\n) {\n    Point<long double> first_direction =\
-    \ first.b - first.a;\n    Point<long double> second_direction = second.b - second.a;\n\
-    \    if (std::fabs(cross(first_direction, second_direction)) > eps) {\n      \
-    \  return false;\n    }\n    return std::fabs(cross(first_direction, second.a\
-    \ - first.a)) <= eps;\n}\n\ninline Line<long double> tangent_line(\n    const\
-    \ Point<long double>& contact,\n    Point<long double> normal,\n    long double\
-    \ eps\n) {\n    Point<long double> direction(-normal.y, normal.x);\n    if (\n\
-    \        direction.x < -eps ||\n        (std::fabs(direction.x) <= eps && direction.y\
-    \ < 0)\n    ) {\n        direction = -direction;\n    }\n    return Line<long\
-    \ double>{contact, contact + direction};\n}\n\ninline long double circular_segment_angle_term(\n\
+    }  // namespace m1une\n\n\n#line 1 \"geometry/polygon.hpp\"\n\n\n\n#line 9 \"\
+    geometry/polygon.hpp\"\n#include <iterator>\n#line 11 \"geometry/polygon.hpp\"\
+    \n#include <numeric>\n#line 14 \"geometry/polygon.hpp\"\n#include <set>\n#line\
+    \ 17 \"geometry/polygon.hpp\"\n\n#line 1 \"geometry/circle.hpp\"\n\n\n\n#line\
+    \ 13 \"geometry/circle.hpp\"\n\n#line 15 \"geometry/circle.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace geometry {\n\ntemplate <Coordinate T>\nstruct Circle {\n\
+    \    Point<T> center;\n    T radius;\n    bool filled = true;\n};\n\nenum class\
+    \ PointInCircle {\n    Outside = 0,\n    Boundary = 1,\n    Inside = 2,\n};\n\n\
+    enum class CircleRelation {\n    Separate,\n    ExternallyTangent,\n    Intersecting,\n\
+    \    InternallyTangent,\n    Contained,\n    Coincident,\n};\n\nenum class AngularCoverageKind\
+    \ {\n    Empty,\n    Point,\n    Arc,\n    Full,\n};\n\nstruct AngularCoverage\
+    \ {\n    AngularCoverageKind kind = AngularCoverageKind::Empty;\n    long double\
+    \ begin = 0.0L;\n    long double end = 0.0L;\n};\n\nstruct CircleContact {\n \
+    \   Point<long double> point;\n    long double first_argument = 0.0L;\n    long\
+    \ double second_argument = 0.0L;\n};\n\nenum class CircleContactKind {\n    Empty,\n\
+    \    Point,\n    TwoPoints,\n    Coincident,\n};\n\nstruct CircleCircleIntersection\
+    \ {\n    CircleRelation relation = CircleRelation::Separate;\n    CircleContactKind\
+    \ contact_kind = CircleContactKind::Empty;\n    std::array<CircleContact, 2> contacts;\n\
+    \    AngularCoverage first_inside_second;\n    AngularCoverage second_inside_first;\n\
+    \n    constexpr int contact_count() const noexcept {\n        if (contact_kind\
+    \ == CircleContactKind::Point) return 1;\n        if (contact_kind == CircleContactKind::TwoPoints)\
+    \ return 2;\n        return 0;\n    }\n};\n\nstruct CircleLinearContact {\n  \
+    \  Point<long double> point;\n    long double circle_argument = 0.0L;\n    long\
+    \ double linear_parameter = 0.0L;\n};\n\nstruct CircleLinearIntersection {\n \
+    \   int contact_count = 0;\n    std::array<CircleLinearContact, 2> contacts;\n\
+    };\n\nnamespace circle_detail {\n\ninline int compare(long double first, long\
+    \ double second, long double eps) {\n    if (first < second - eps) return -1;\n\
+    \    if (first > second + eps) return 1;\n    return 0;\n}\n\ninline bool close(\n\
+    \    const Point<long double>& first,\n    const Point<long double>& second,\n\
+    \    long double eps\n) {\n    return geometry::distance(first, second) <= eps;\n\
+    }\n\ninline void push_unique(\n    std::vector<Point<long double>>& points,\n\
+    \    const Point<long double>& point,\n    long double eps\n) {\n    for (const\
+    \ Point<long double>& existing : points) {\n        if (close(existing, point,\
+    \ eps)) return;\n    }\n    points.push_back(point);\n}\n\ninline bool same_line(\n\
+    \    const Line<long double>& first,\n    const Line<long double>& second,\n \
+    \   long double eps\n) {\n    Point<long double> first_direction = first.b - first.a;\n\
+    \    Point<long double> second_direction = second.b - second.a;\n    if (std::fabs(cross(first_direction,\
+    \ second_direction)) > eps) {\n        return false;\n    }\n    return std::fabs(cross(first_direction,\
+    \ second.a - first.a)) <= eps;\n}\n\ninline Line<long double> tangent_line(\n\
+    \    const Point<long double>& contact,\n    Point<long double> normal,\n    long\
+    \ double eps\n) {\n    Point<long double> direction(-normal.y, normal.x);\n  \
+    \  if (\n        direction.x < -eps ||\n        (std::fabs(direction.x) <= eps\
+    \ && direction.y < 0)\n    ) {\n        direction = -direction;\n    }\n    return\
+    \ Line<long double>{contact, contact + direction};\n}\n\ninline long double circular_segment_angle_term(\n\
     \    long double angle,\n    long double sine,\n    long double cosine\n) {\n\
     \    if (angle >= 0.01L) return angle - sine * cosine;\n    const long double\
     \ squared = angle * angle;\n    return angle * squared * (\n        2.0L / 3.0L\
@@ -1547,7 +1549,7 @@ data:
     \ A, Coordinate B>\nlong double distance(const Circle<A>& first, const Circle<B>&\
     \ second) {\n    const ClosestPoints result = closest_points(first, second);\n\
     \    return geometry::distance(result.first, result.second);\n}\n\n}  // namespace\
-    \ geometry\n}  // namespace m1une\n\n\n#line 16 \"geometry/polygon.hpp\"\n\nnamespace\
+    \ geometry\n}  // namespace m1une\n\n\n#line 19 \"geometry/polygon.hpp\"\n\nnamespace\
     \ m1une {\nnamespace geometry {\n\nenum class PointInPolygon {\n    Outside =\
     \ 0,\n    Boundary = 1,\n    Inside = 2,\n};\n\ntemplate <Coordinate T>\nstruct\
     \ Polygon {\n    std::vector<Point<T>> vertices;\n    bool filled = true;\n};\n\
@@ -1624,30 +1626,66 @@ data:
     \    return polygon_centroid(polygon, eps);\n}\n\ntemplate <Coordinate T>\nstd::optional<Point<long\
     \ double>> polygon_center_of_gravity(\n    const std::vector<Point<T>>& polygon,\n\
     \    long double eps = 1e-12L\n) {\n    return polygon_centroid(polygon, eps);\n\
-    }\n\ntemplate <PointRecord P>\nbool is_simple_polygon(\n    const std::vector<P>&\
-    \ polygon,\n    long double eps = 1e-12L\n) {\n    using T = typename P::coordinate_type;\n\
-    \    if (polygon.size() < 3) return false;\n    std::size_t size = polygon.size();\n\
-    \    for (std::size_t index = 0; index < size; ++index) {\n        const Point<T>&\
-    \ previous = polygon[(index + size - 1) % size];\n        const Point<T>& current\
-    \ = polygon[index];\n        const Point<T>& next = polygon[(index + 1) % size];\n\
-    \        if (current == next) return false;\n        if (\n            orientation(previous,\
-    \ current, next, eps) == 0 &&\n            sign<T>(dot(current - previous, next\
-    \ - current), eps) < 0\n        ) {\n            return false;\n        }\n  \
-    \  }\n    for (std::size_t first_index = 0; first_index < size; ++first_index)\
-    \ {\n        Segment<T> first{\n            polygon[first_index],\n          \
-    \  polygon[(first_index + 1) % size]\n        };\n        for (\n            std::size_t\
-    \ second_index = first_index + 1;\n            second_index < size;\n        \
-    \    ++second_index\n        ) {\n            bool adjacent =\n              \
-    \  second_index == first_index + 1 ||\n                (first_index == 0 && second_index\
-    \ + 1 == size);\n            if (adjacent) continue;\n\n            Segment<T>\
-    \ second{\n                polygon[second_index],\n                polygon[(second_index\
-    \ + 1) % size]\n            };\n            if (intersects(first, second, eps))\
-    \ return false;\n        }\n    }\n    return true;\n}\n\ntemplate <Coordinate\
-    \ T>\nbool is_simple_polygon(\n    const std::vector<Point<T>>& polygon,\n   \
-    \ long double eps = 1e-12L\n) {\n    return is_simple_polygon<Point<T>>(polygon,\
-    \ eps);\n}\n\ntemplate <Coordinate T>\nstd::optional<std::vector<std::array<Point<T>,\
-    \ 3>>> triangulate_polygon(\n    std::vector<Point<T>> polygon,\n    long double\
-    \ eps = 1e-12L\n) {\n    polygon =\n        polygon_detail::clean_polygon_vertices(std::move(polygon),\
+    }\n\nnamespace polygon_detail {\n\n// Lexicographic event order is an infinitesimal\
+    \ shear of the plane.\n// Vertical edges need no special events or division.\n\
+    template <PointRecord P>\nbool simple_sweep(const std::vector<P>& polygon) {\n\
+    \    using T = typename P::coordinate_type;\n    const std::size_t n = polygon.size();\n\
+    \    auto point = [&](std::size_t i) -> const Point<T>& { return polygon[i]; };\n\
+    \    std::vector<std::size_t> order(n);\n    std::iota(order.begin(), order.end(),\
+    \ std::size_t(0));\n    std::sort(order.begin(), order.end(), [&](auto a, auto\
+    \ b) { return point(a) < point(b); });\n    for (std::size_t i = 1; i < n; ++i)\
+    \ {\n        if (point(order[i - 1]) == point(order[i])) return false;\n    }\n\
+    \n    auto ends = [&](std::size_t i) {\n        return std::minmax(point(i), point((i\
+    \ + 1) % n));\n    };\n    // Compare at the later left endpoint. Active edges\
+    \ keep this order\n    // up to the first intersection, which is tested as soon\
+    \ as its two\n    // edges become neighbors. At a shared start compare outgoing\
+    \ slopes.\n    auto below = [&](std::size_t i, std::size_t j) {\n        auto\
+    \ [a, b] = ends(i);\n        auto [c, d] = ends(j);\n        if (a < c) return\
+    \ orientation(a, b, c) >= 0;\n        if (c < a) return orientation(c, d, a) <\
+    \ 0;\n        return orientation(a, b, d) > 0;\n    };\n    auto conflict = [&](std::size_t\
+    \ i, std::size_t j) {\n        std::size_t u = (i + 1) % n, v = (j + 1) % n;\n\
+    \        if (u == j || v == i) return false;\n        return intersects(Segment<T>{point(i),\
+    \ point(u)}, Segment<T>{point(j), point(v)});\n    };\n    std::set<std::size_t,\
+    \ decltype(below)> active(below);\n    std::vector<typename decltype(active)::iterator>\
+    \ position(n);\n    for (auto v : order) {\n        std::size_t prev = (v + n\
+    \ - 1) % n;\n        for (auto i : {prev, v}) {\n            if (ends(i).second\
+    \ != point(v)) continue;\n            auto next = active.erase(position[i]);\n\
+    \            if (next != active.begin() && next != active.end() &&\n         \
+    \       conflict(*std::prev(next), *next)) return false;\n        }\n        for\
+    \ (auto i : {prev, v}) {\n            if (ends(i).first != point(v)) continue;\n\
+    \            auto [it, inserted] = active.insert(i);\n            if (!inserted)\
+    \ return false;\n            position[i] = it;\n            if (it != active.begin()\
+    \ && conflict(*std::prev(it), i)) return false;\n            if (std::next(it)\
+    \ != active.end() && conflict(i, *std::next(it))) return false;\n        }\n \
+    \   }\n    return true;\n}\n\n}  // namespace polygon_detail\n\ntemplate <PointRecord\
+    \ P>\nbool is_simple_polygon(\n    const std::vector<P>& polygon,\n    long double\
+    \ eps = 1e-12L\n) {\n    using T = typename P::coordinate_type;\n    if (polygon.size()\
+    \ < 3) return false;\n    std::size_t size = polygon.size();\n    for (std::size_t\
+    \ index = 0; index < size; ++index) {\n        const Point<T>& previous = polygon[(index\
+    \ + size - 1) % size];\n        const Point<T>& current = polygon[index];\n  \
+    \      const Point<T>& next = polygon[(index + 1) % size];\n        if (current\
+    \ == next) return false;\n        if (orientation(previous, current, next, eps)\
+    \ == 0) {\n            if constexpr (ExactCoordinate<T>) {\n                if\
+    \ ((previous < current) == (next < current)) return false;\n            } else\
+    \ if (sign<T>(dot(current - previous, next - current), eps) < 0) {\n         \
+    \       return false;\n            }\n        }\n    }\n    if constexpr (ExactCoordinate<T>)\
+    \ return polygon_detail::simple_sweep(polygon);\n    // Epsilon comparisons do\
+    \ not give a strict ordering for the sweep.\n    for (std::size_t first_index\
+    \ = 0; first_index < size; ++first_index) {\n        Segment<T> first{\n     \
+    \       polygon[first_index],\n            polygon[(first_index + 1) % size]\n\
+    \        };\n        for (\n            std::size_t second_index = first_index\
+    \ + 1;\n            second_index < size;\n            ++second_index\n       \
+    \ ) {\n            bool adjacent =\n                second_index == first_index\
+    \ + 1 ||\n                (first_index == 0 && second_index + 1 == size);\n  \
+    \          if (adjacent) continue;\n\n            Segment<T> second{\n       \
+    \         polygon[second_index],\n                polygon[(second_index + 1) %\
+    \ size]\n            };\n            if (intersects(first, second, eps)) return\
+    \ false;\n        }\n    }\n    return true;\n}\n\ntemplate <Coordinate T>\nbool\
+    \ is_simple_polygon(\n    const std::vector<Point<T>>& polygon,\n    long double\
+    \ eps = 1e-12L\n) {\n    return is_simple_polygon<Point<T>>(polygon, eps);\n}\n\
+    \ntemplate <Coordinate T>\nstd::optional<std::vector<std::array<Point<T>, 3>>>\
+    \ triangulate_polygon(\n    std::vector<Point<T>> polygon,\n    long double eps\
+    \ = 1e-12L\n) {\n    polygon =\n        polygon_detail::clean_polygon_vertices(std::move(polygon),\
     \ eps);\n    if (polygon.size() < 3) return std::nullopt;\n\n    wide_type<T>\
     \ signed_area2 = polygon_area2(polygon);\n    if (sign<T>(signed_area2, eps) ==\
     \ 0) return std::nullopt;\n    if (!is_simple_polygon(polygon, eps)) return std::nullopt;\n\
@@ -2955,14 +2993,14 @@ data:
     \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\
     \n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n\
     #include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
-    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
-    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
-    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
-    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
-    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
-    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
-    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
-    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    #line 14 \"utilities/fast_io.hpp\"\n#include <string>\n#include <sys/stat.h>\n\
+    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
+    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
+    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
+    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
+    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
     \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
     \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
@@ -3410,7 +3448,7 @@ data:
   isVerificationFile: true
   path: verify/geometry/steiner_convex_decomposition.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/geometry/steiner_convex_decomposition.test.cpp

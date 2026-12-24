@@ -11,8 +11,8 @@ data:
     path: acted_monoid/range_affine_range_sum.hpp
     title: Range Affine Range Sum
   - icon: ':heavy_check_mark:'
-    path: acted_monoid/range_ap_add_range_sum.hpp
-    title: Range AP Add Range Sum
+    path: acted_monoid/range_linear_add_range_sum.hpp
+    title: Range Linear Add Range Sum
   - icon: ':heavy_check_mark:'
     path: ds/segtree/dynamic_lazy_segtree.hpp
     title: Dynamic Lazy Segment Tree
@@ -597,11 +597,11 @@ data:
     \ const value_type& x) {\n        return {f.first * x.sum + f.second * T(x.size),\
     \ x.size};\n    }\n\n    // Helper for initializing a leaf node\n    static constexpr\
     \ value_type make(const T& val) {\n        return {val, 1};\n    }\n};\n\n}  //\
-    \ namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1 \"acted_monoid/range_ap_add_range_sum.hpp\"\
-    \n\n\n\n#line 5 \"acted_monoid/range_ap_add_range_sum.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace acted_monoid {\n\ntemplate <typename T>\nstruct RangeApAddRangeSumNode\
+    \ namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1 \"acted_monoid/range_linear_add_range_sum.hpp\"\
+    \n\n\n\n#line 5 \"acted_monoid/range_linear_add_range_sum.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace acted_monoid {\n\ntemplate <typename T>\nstruct RangeLinearAddRangeSumNode\
     \ {\n    T sum;\n    long long size;\n    T ord_sum;\n};\n\ntemplate <typename\
-    \ T>\nstruct RangeApAddRangeSum {\n    using value_type = RangeApAddRangeSumNode<T>;\n\
+    \ T>\nstruct RangeLinearAddRangeSum {\n    using value_type = RangeLinearAddRangeSumNode<T>;\n\
     \    using operator_type = std::pair<T, T>;  // {a, b} for adding a * i + b\n\
     \    static constexpr bool commutative = false;\n    static constexpr bool operator_commutative\
     \ = true;\n\n    // Value Monoid (Sum)\n    static constexpr value_type id() {\n\
@@ -761,7 +761,7 @@ data:
     \ [](const AM::value_type& x) { return x.sum <= 5; }) == 3);\n    assert(seg.node_count()\
     \ >= nodes);\n\n    seg.clear();\n    assert(seg.node_count() == 0);\n    assert(seg.all_prod().sum\
     \ == 0);\n    assert(seg.all_prod().size == 2'000'000'000'000'000'000LL);\n}\n\
-    \nvoid test_arithmetic_progression() {\n    using AM = m1une::acted_monoid::RangeApAddRangeSum<long\
+    \nvoid test_arithmetic_progression() {\n    using AM = m1une::acted_monoid::RangeLinearAddRangeSum<long\
     \ long>;\n    m1une::ds::DynamicLazySegtree<AM, int> seg(-20, 21, AM::make(0));\n\
     \n    AM::operator_type first;\n    first.first = 2;\n    first.second = 3;\n\
     \    seg.apply(-5, 6, first);\n    for (int p = -5; p < 6; p++) {\n        assert(seg.get(p).sum\
@@ -839,7 +839,7 @@ data:
     \n\n#include \"../../../ds/segtree/dynamic_lazy_segtree.hpp\"\n\n#include <algorithm>\n\
     #include <cassert>\n#include <cstdint>\n#include \"../../../utilities/fast_io.hpp\"\
     \n#include <vector>\n\n#include \"../../../acted_monoid/range_add_range_sum.hpp\"\
-    \n#include \"../../../acted_monoid/range_affine_range_sum.hpp\"\n#include \"../../../acted_monoid/range_ap_add_range_sum.hpp\"\
+    \n#include \"../../../acted_monoid/range_affine_range_sum.hpp\"\n#include \"../../../acted_monoid/range_linear_add_range_sum.hpp\"\
     \n#include \"../../../math/modint.hpp\"\n\nnamespace {\n\nvoid test_pool_growth()\
     \ {\n    using AM = m1une::acted_monoid::RangeAddRangeSum<long long>;\n    constexpr\
     \ int n = 10007;\n    m1une::ds::DynamicLazySegtree<AM> seg(0, n, AM::make(0));\n\
@@ -862,7 +862,7 @@ data:
     \ [](const AM::value_type& x) { return x.sum <= 5; }) == 3);\n    assert(seg.node_count()\
     \ >= nodes);\n\n    seg.clear();\n    assert(seg.node_count() == 0);\n    assert(seg.all_prod().sum\
     \ == 0);\n    assert(seg.all_prod().size == 2'000'000'000'000'000'000LL);\n}\n\
-    \nvoid test_arithmetic_progression() {\n    using AM = m1une::acted_monoid::RangeApAddRangeSum<long\
+    \nvoid test_arithmetic_progression() {\n    using AM = m1une::acted_monoid::RangeLinearAddRangeSum<long\
     \ long>;\n    m1une::ds::DynamicLazySegtree<AM, int> seg(-20, 21, AM::make(0));\n\
     \n    AM::operator_type first;\n    first.first = 2;\n    first.second = 3;\n\
     \    seg.apply(-5, 6, first);\n    for (int p = -5; p < 6; p++) {\n        assert(seg.get(p).sum\
@@ -943,12 +943,12 @@ data:
   - utilities/fast_io.hpp
   - acted_monoid/range_add_range_sum.hpp
   - acted_monoid/range_affine_range_sum.hpp
-  - acted_monoid/range_ap_add_range_sum.hpp
+  - acted_monoid/range_linear_add_range_sum.hpp
   - math/modint.hpp
   isVerificationFile: true
   path: verify/ds/segtree/dynamic_lazy_segtree.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/segtree/dynamic_lazy_segtree.test.cpp

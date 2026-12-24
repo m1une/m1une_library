@@ -26,10 +26,10 @@ data:
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     links: []
-  bundledCode: "#line 1 \"string/range_longest_palindrome.hpp\"\n\n\n\n#include <cassert>\n\
-    #include <utility>\n#include <vector>\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\
-    \n\n\n\n#include <bit>\n#line 6 \"ds/range_query/linear_rmq.hpp\"\n#include <limits>\n\
-    #line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\ntemplate\
+  bundledCode: "#line 1 \"string/range_longest_palindrome.hpp\"\n\n\n\n#include <algorithm>\n\
+    #include <array>\n#include <bit>\n#include <cassert>\n#include <limits>\n#include\
+    \ <utility>\n#include <vector>\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\n\n\
+    \n\n#line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\ntemplate\
     \ <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned>\
     \ _mask;\n    std::vector<std::vector<int>> _table;\n    int _width = 1;\n\n \
     \   // Candidates are passed in interval order. Keep the first on ties.\n    int\
@@ -68,9 +68,9 @@ data:
     \ = better(best, better(row[a + 1], row[b - (1 << k)]));\n        }\n        return\
     \ better(best, within(b * _width, b * _width, r - 1));\n    }\n\n    T prod(int\
     \ l, int r) const { return _values[argmin(l, r)]; }\n};\n\n}  // namespace m1une::ds\n\
-    \n\n#line 1 \"string/manacher.hpp\"\n\n\n\n#include <algorithm>\n#line 7 \"string/manacher.hpp\"\
-    \n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n#include\
-    \ <string>\n#include <string_view>\n#include <type_traits>\n\nnamespace m1une::string::detail\
+    \n\n#line 1 \"string/manacher.hpp\"\n\n\n\n#line 7 \"string/manacher.hpp\"\n\n\
+    #line 1 \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n#include <string>\n\
+    #include <string_view>\n#include <type_traits>\n\nnamespace m1une::string::detail\
     \ {\n\ntemplate <class Sequence>\nconstexpr const Sequence& symbols(const Sequence&\
     \ sequence) {\n    return sequence;\n}\n\n// A literal includes a trailing null\
     \ in its array extent. Keep embedded nulls\n// and all characters in non-terminated\
@@ -120,60 +120,151 @@ data:
     \      radius++;\n        }\n        result.even[i] = radius;\n        if (right\
     \ < i + radius - 1) {\n            left = i - radius;\n            right = i +\
     \ radius - 1;\n        }\n    }\n    return result;\n}\n\n}  // namespace string\n\
-    }  // namespace m1une\n\n\n#line 10 \"string/range_longest_palindrome.hpp\"\n\n\
-    namespace m1une::string {\n\nclass RangeLongestPalindrome {\n    ds::LinearRMQ<int>\
-    \ odd, even;\n\n    static std::vector<int> negate(std::vector<int> v) {\n   \
-    \     for (int& x : v) x = -x;\n        return v;\n    }\n\n    static int radius(const\
-    \ ds::LinearRMQ<int>& rmq, int l, int r, int parity) {\n        int lo = 0, hi\
-    \ = (r - l + parity) / 2 + 1;\n        while (hi - lo > 1) {\n            int\
-    \ k = (lo + hi) / 2;\n            // A radius k fits precisely at centers in this\
-    \ half-open interval.\n            if (-rmq.prod(l + k - parity, r - k + 1) >=\
-    \ k) lo = k;\n            else hi = k;\n        }\n        return lo;\n    }\n\
-    \npublic:\n    template <class Sequence>\n    explicit RangeLongestPalindrome(const\
+    }  // namespace m1une\n\n\n#line 14 \"string/range_longest_palindrome.hpp\"\n\n\
+    namespace m1une::string {\n\nclass RangeLongestPalindrome {\n    // Palindromic\
+    \ suffix lengths, grouped by equal differences. A group\n    // represents length,\
+    \ length-step, ... down to base. At base we\n    // continue in the series at\
+    \ next, possibly partway through it.\n    struct Series {\n        int length\
+    \ = 0, step = 0, base = 0, next = 0, table = 0;\n    };\n\n    class Suffixes\
+    \ {\n        // The step is the least period p. A border of length >= 2p\n   \
+    \     // still has least period p, so changing step cuts the length\n        //\
+    \ below 2/3 of the old one. Share a directory within a bucket.\n        static\
+    \ constexpr int digits = (std::numeric_limits<int>::digits - 1) / 5;\n       \
+    \ using Directory = std::array<int, digits>;\n        std::vector<Series> groups;\n\
+    \        std::vector<Directory> jumps;\n\n        static int bucket(int length)\
+    \ {\n            return length ? (int(std::bit_width(unsigned(length))) - 1) /\
+    \ 5 : 0;\n        }\n\n        void set(int id, int length, int step, int base,\
+    \ int next) {\n            int table = groups[next].table;\n            int high\
+    \ = bucket(base), low = bucket(groups[next].base);\n            if (high > low)\
+    \ {\n                Directory row = jumps[table];\n                // Slot j\
+    \ skips all bases at or above 32^(j+1).\n                for (int j = low; j <\
+    \ high; ++j) row[j] = next;\n                table = int(jumps.size());\n    \
+    \            jumps.push_back(row);\n            }\n            groups[id] = {length,\
+    \ step, base, next, table};\n        }\n\n        // Find the first base below\
+    \ limit. Skip all higher buckets\n        // at once, leaving only a bounded number\
+    \ of groups.\n        int locate(int id, int limit) const {\n            int b\
+    \ = bucket(limit);\n            if (b < digits) {\n                int jump =\
+    \ jumps[groups[id].table][b];\n                if (jump) id = jump;\n        \
+    \    }\n            while (groups[id].base >= limit) id = groups[id].next;\n \
+    \           return id;\n        }\n\n       public:\n        Suffixes(const std::vector<int>&\
+    \ lengths, bool reverse)\n            : groups(lengths.size() / 2 + 1), jumps(1)\
+    \ {\n            int n = int(lengths.size() / 2);\n            // Centers are\
+    \ doubled. Once a center expires it can never\n            // end a palindrome\
+    \ again, so both cursors only move right.\n            int first = 1, second =\
+    \ 2;\n            for (int r = 1; r <= n; ++r) {\n                auto expired\
+    \ = [&](int c) {\n                    return -lengths[reverse ? 2 * n - c : c]\
+    \ < 2 * r - c;\n                };\n                while (expired(first)) ++first;\n\
+    \                second = std::max(second, first + 1);\n                while\
+    \ (second < 2 * r && expired(second)) ++second;\n                int length =\
+    \ 2 * r - first, shorter = 2 * r - second;\n                int step = length\
+    \ - shorter;\n                // The second suffix is also a prefix of the longest.\n\
+    \                // Reuse its already indexed occurrence ending at r-step.\n \
+    \               int id = shorter ? locate(r - step, shorter) : 0;\n          \
+    \      const Series& s = groups[id];\n                if (step == s.step) {\n\
+    \                    set(r, length, step, s.base, s.next);\n                }\
+    \ else {\n                    set(r, length, step, shorter, id);\n           \
+    \     }\n            }\n        }\n\n        int longest(int r, int limit) const\
+    \ {\n            if (groups[r].length <= limit) return groups[r].length;\n   \
+    \         const Series& s = groups[locate(r, limit)];\n            return s.base\
+    \ + (limit - s.base) / s.step * s.step;\n        }\n    };\n\n    // At doubled\
+    \ center c = left + right, store the negative maximum\n    // length. The leftmost\
+    \ minimum gives the tie-breaking rule for free.\n    ds::LinearRMQ<int> centers;\n\
+    \    Suffixes suffix, prefix;\n\n    static std::vector<int> lengths(ManacherResult\
+    \ radii) {\n        int n = radii.size();\n        assert(n <= std::numeric_limits<int>::max()\
+    \ / 2 && int(radii.even.size()) == n);\n        std::vector<int> result(2 * n);\n\
+    \        for (int i = 0; i < n; ++i) {\n            result[2 * i] = -2 * radii.even[i];\n\
+    \            result[2 * i + 1] = 1 - 2 * radii.odd[i];\n        }\n        return\
+    \ result;\n    }\n\n   public:\n    template <class Sequence>\n    explicit RangeLongestPalindrome(const\
     \ Sequence& text)\n        : RangeLongestPalindrome(manacher(text)) {}\n\n   \
-    \ explicit RangeLongestPalindrome(ManacherResult radii)\n        : odd(negate(std::move(radii.odd))),\
-    \ even(negate(std::move(radii.even))) {}\n\n    int size() const { return odd.size();\
-    \ }\n\n    bool is_palindrome(int l, int r) const {\n        assert(0 <= l &&\
-    \ l <= r && r <= size());\n        if (l == r) return true;\n        int d = r\
-    \ - l;\n        return -(d & 1 ? odd : even).values()[l + d / 2] >= (d + 1) /\
-    \ 2;\n    }\n\n    std::pair<int, int> longest(int l, int r) const {\n       \
-    \ assert(0 <= l && l <= r && r <= size());\n        if (l == r) return {l, l};\n\
-    \        int a = radius(odd, l, r, 1), b = radius(even, l, r, 0);\n        int\
-    \ parity = a > b, k = parity ? a : b;\n        const auto& rmq = parity ? odd\
-    \ : even;\n        // The maximum radius can lie to the right of the first feasible\
-    \ center.\n        int start = l + k - parity, lo = start, hi = r - k;\n     \
-    \   while (lo < hi) {\n            int m = lo + (hi - lo) / 2;\n            if\
-    \ (-rmq.prod(start, m + 1) >= k) hi = m;\n            else lo = m + 1;\n     \
-    \   }\n        return {lo - k + parity, lo + k};\n    }\n};\n\n}  // namespace\
-    \ m1une::string\n\n\n"
+    \ explicit RangeLongestPalindrome(ManacherResult radii)\n        : centers(lengths(std::move(radii))),\n\
+    \          suffix(centers.values(), false),\n          prefix(centers.values(),\
+    \ true) {}\n\n    int size() const { return centers.size() / 2; }\n\n    bool\
+    \ is_palindrome(int l, int r) const {\n        assert(0 <= l && l <= r && r <=\
+    \ size());\n        return l == r || -centers.values()[l + r] >= r - l;\n    }\n\
+    \n    std::pair<int, int> longest(int l, int r) const {\n        assert(0 <= l\
+    \ && l <= r && r <= size());\n        if (is_palindrome(l, r)) return {l, r};\n\
+    \        int a = prefix.longest(size() - l, r - l), b = suffix.longest(r, r -\
+    \ l);\n        // Between these two centers every maximal palindrome fits.\n \
+    \       // Extending past either boundary would give a longer prefix/suffix.\n\
+    \        int left = 2 * l + a, right = 2 * r - b;\n        if (left + 1 < right)\
+    \ {\n            int c = centers.argmin(left + 1, right);\n            int len\
+    \ = -centers.values()[c];\n            if (len > a && len >= b) return {(c - len)\
+    \ / 2, (c + len) / 2};\n        }\n        return a >= b ? std::pair(l, l + a)\
+    \ : std::pair(r - b, r);\n    }\n};\n\n}  // namespace m1une::string\n\n\n"
   code: "#ifndef M1UNE_STRING_RANGE_LONGEST_PALINDROME_HPP\n#define M1UNE_STRING_RANGE_LONGEST_PALINDROME_HPP\
-    \ 1\n\n#include <cassert>\n#include <utility>\n#include <vector>\n\n#include \"\
-    ../ds/range_query/linear_rmq.hpp\"\n#include \"manacher.hpp\"\n\nnamespace m1une::string\
-    \ {\n\nclass RangeLongestPalindrome {\n    ds::LinearRMQ<int> odd, even;\n\n \
-    \   static std::vector<int> negate(std::vector<int> v) {\n        for (int& x\
-    \ : v) x = -x;\n        return v;\n    }\n\n    static int radius(const ds::LinearRMQ<int>&\
-    \ rmq, int l, int r, int parity) {\n        int lo = 0, hi = (r - l + parity)\
-    \ / 2 + 1;\n        while (hi - lo > 1) {\n            int k = (lo + hi) / 2;\n\
-    \            // A radius k fits precisely at centers in this half-open interval.\n\
-    \            if (-rmq.prod(l + k - parity, r - k + 1) >= k) lo = k;\n        \
-    \    else hi = k;\n        }\n        return lo;\n    }\n\npublic:\n    template\
-    \ <class Sequence>\n    explicit RangeLongestPalindrome(const Sequence& text)\n\
-    \        : RangeLongestPalindrome(manacher(text)) {}\n\n    explicit RangeLongestPalindrome(ManacherResult\
-    \ radii)\n        : odd(negate(std::move(radii.odd))), even(negate(std::move(radii.even)))\
-    \ {}\n\n    int size() const { return odd.size(); }\n\n    bool is_palindrome(int\
-    \ l, int r) const {\n        assert(0 <= l && l <= r && r <= size());\n      \
-    \  if (l == r) return true;\n        int d = r - l;\n        return -(d & 1 ?\
-    \ odd : even).values()[l + d / 2] >= (d + 1) / 2;\n    }\n\n    std::pair<int,\
-    \ int> longest(int l, int r) const {\n        assert(0 <= l && l <= r && r <=\
-    \ size());\n        if (l == r) return {l, l};\n        int a = radius(odd, l,\
-    \ r, 1), b = radius(even, l, r, 0);\n        int parity = a > b, k = parity ?\
-    \ a : b;\n        const auto& rmq = parity ? odd : even;\n        // The maximum\
-    \ radius can lie to the right of the first feasible center.\n        int start\
-    \ = l + k - parity, lo = start, hi = r - k;\n        while (lo < hi) {\n     \
-    \       int m = lo + (hi - lo) / 2;\n            if (-rmq.prod(start, m + 1) >=\
-    \ k) hi = m;\n            else lo = m + 1;\n        }\n        return {lo - k\
-    \ + parity, lo + k};\n    }\n};\n\n}  // namespace m1une::string\n\n#endif  //\
-    \ M1UNE_STRING_RANGE_LONGEST_PALINDROME_HPP\n"
+    \ 1\n\n#include <algorithm>\n#include <array>\n#include <bit>\n#include <cassert>\n\
+    #include <limits>\n#include <utility>\n#include <vector>\n\n#include \"../ds/range_query/linear_rmq.hpp\"\
+    \n#include \"manacher.hpp\"\n\nnamespace m1une::string {\n\nclass RangeLongestPalindrome\
+    \ {\n    // Palindromic suffix lengths, grouped by equal differences. A group\n\
+    \    // represents length, length-step, ... down to base. At base we\n    // continue\
+    \ in the series at next, possibly partway through it.\n    struct Series {\n \
+    \       int length = 0, step = 0, base = 0, next = 0, table = 0;\n    };\n\n \
+    \   class Suffixes {\n        // The step is the least period p. A border of length\
+    \ >= 2p\n        // still has least period p, so changing step cuts the length\n\
+    \        // below 2/3 of the old one. Share a directory within a bucket.\n   \
+    \     static constexpr int digits = (std::numeric_limits<int>::digits - 1) / 5;\n\
+    \        using Directory = std::array<int, digits>;\n        std::vector<Series>\
+    \ groups;\n        std::vector<Directory> jumps;\n\n        static int bucket(int\
+    \ length) {\n            return length ? (int(std::bit_width(unsigned(length)))\
+    \ - 1) / 5 : 0;\n        }\n\n        void set(int id, int length, int step, int\
+    \ base, int next) {\n            int table = groups[next].table;\n           \
+    \ int high = bucket(base), low = bucket(groups[next].base);\n            if (high\
+    \ > low) {\n                Directory row = jumps[table];\n                //\
+    \ Slot j skips all bases at or above 32^(j+1).\n                for (int j = low;\
+    \ j < high; ++j) row[j] = next;\n                table = int(jumps.size());\n\
+    \                jumps.push_back(row);\n            }\n            groups[id]\
+    \ = {length, step, base, next, table};\n        }\n\n        // Find the first\
+    \ base below limit. Skip all higher buckets\n        // at once, leaving only\
+    \ a bounded number of groups.\n        int locate(int id, int limit) const {\n\
+    \            int b = bucket(limit);\n            if (b < digits) {\n         \
+    \       int jump = jumps[groups[id].table][b];\n                if (jump) id =\
+    \ jump;\n            }\n            while (groups[id].base >= limit) id = groups[id].next;\n\
+    \            return id;\n        }\n\n       public:\n        Suffixes(const std::vector<int>&\
+    \ lengths, bool reverse)\n            : groups(lengths.size() / 2 + 1), jumps(1)\
+    \ {\n            int n = int(lengths.size() / 2);\n            // Centers are\
+    \ doubled. Once a center expires it can never\n            // end a palindrome\
+    \ again, so both cursors only move right.\n            int first = 1, second =\
+    \ 2;\n            for (int r = 1; r <= n; ++r) {\n                auto expired\
+    \ = [&](int c) {\n                    return -lengths[reverse ? 2 * n - c : c]\
+    \ < 2 * r - c;\n                };\n                while (expired(first)) ++first;\n\
+    \                second = std::max(second, first + 1);\n                while\
+    \ (second < 2 * r && expired(second)) ++second;\n                int length =\
+    \ 2 * r - first, shorter = 2 * r - second;\n                int step = length\
+    \ - shorter;\n                // The second suffix is also a prefix of the longest.\n\
+    \                // Reuse its already indexed occurrence ending at r-step.\n \
+    \               int id = shorter ? locate(r - step, shorter) : 0;\n          \
+    \      const Series& s = groups[id];\n                if (step == s.step) {\n\
+    \                    set(r, length, step, s.base, s.next);\n                }\
+    \ else {\n                    set(r, length, step, shorter, id);\n           \
+    \     }\n            }\n        }\n\n        int longest(int r, int limit) const\
+    \ {\n            if (groups[r].length <= limit) return groups[r].length;\n   \
+    \         const Series& s = groups[locate(r, limit)];\n            return s.base\
+    \ + (limit - s.base) / s.step * s.step;\n        }\n    };\n\n    // At doubled\
+    \ center c = left + right, store the negative maximum\n    // length. The leftmost\
+    \ minimum gives the tie-breaking rule for free.\n    ds::LinearRMQ<int> centers;\n\
+    \    Suffixes suffix, prefix;\n\n    static std::vector<int> lengths(ManacherResult\
+    \ radii) {\n        int n = radii.size();\n        assert(n <= std::numeric_limits<int>::max()\
+    \ / 2 && int(radii.even.size()) == n);\n        std::vector<int> result(2 * n);\n\
+    \        for (int i = 0; i < n; ++i) {\n            result[2 * i] = -2 * radii.even[i];\n\
+    \            result[2 * i + 1] = 1 - 2 * radii.odd[i];\n        }\n        return\
+    \ result;\n    }\n\n   public:\n    template <class Sequence>\n    explicit RangeLongestPalindrome(const\
+    \ Sequence& text)\n        : RangeLongestPalindrome(manacher(text)) {}\n\n   \
+    \ explicit RangeLongestPalindrome(ManacherResult radii)\n        : centers(lengths(std::move(radii))),\n\
+    \          suffix(centers.values(), false),\n          prefix(centers.values(),\
+    \ true) {}\n\n    int size() const { return centers.size() / 2; }\n\n    bool\
+    \ is_palindrome(int l, int r) const {\n        assert(0 <= l && l <= r && r <=\
+    \ size());\n        return l == r || -centers.values()[l + r] >= r - l;\n    }\n\
+    \n    std::pair<int, int> longest(int l, int r) const {\n        assert(0 <= l\
+    \ && l <= r && r <= size());\n        if (is_palindrome(l, r)) return {l, r};\n\
+    \        int a = prefix.longest(size() - l, r - l), b = suffix.longest(r, r -\
+    \ l);\n        // Between these two centers every maximal palindrome fits.\n \
+    \       // Extending past either boundary would give a longer prefix/suffix.\n\
+    \        int left = 2 * l + a, right = 2 * r - b;\n        if (left + 1 < right)\
+    \ {\n            int c = centers.argmin(left + 1, right);\n            int len\
+    \ = -centers.values()[c];\n            if (len > a && len >= b) return {(c - len)\
+    \ / 2, (c + len) / 2};\n        }\n        return a >= b ? std::pair(l, l + a)\
+    \ : std::pair(r - b, r);\n    }\n};\n\n}  // namespace m1une::string\n\n#endif\
+    \  // M1UNE_STRING_RANGE_LONGEST_PALINDROME_HPP\n"
   dependsOn:
   - ds/range_query/linear_rmq.hpp
   - string/manacher.hpp
@@ -182,7 +273,7 @@ data:
   path: string/range_longest_palindrome.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-12-24 15:15:53+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp
@@ -194,7 +285,7 @@ title: Longest palindrome in a range
 
 ## Overview
 
-Find the leftmost longest palindromic substring contained in any half-open interval. The index uses $O(N)$ space for range maxima on [Manacher radii](https://m1une.github.io/m1une_library/string/manacher.hpp). Symbols need equality only. For palindrome checks alone use `manacher` directly.
+Find the leftmost longest palindromic substring contained in any half-open interval. The index uses $O(N)$ space for prefix and suffix queries and range maxima on [Manacher radii](https://m1une.github.io/m1une_library/string/manacher.hpp). Symbols need equality only. For palindrome checks alone use `manacher` directly.
 
 ## Methods
 
@@ -204,7 +295,24 @@ Find the leftmost longest palindromic substring contained in any half-open inter
 | `explicit RangeLongestPalindrome(ManacherResult radii)` | Use existing radii. Move them to avoid copying. | $O(N)$ |
 | `int size() const` | Return the text length. | $O(1)$ |
 | `bool is_palindrome(int l, int r) const` | Check all of `[l,r)`, including the empty range. | $O(1)$ |
-| `std::pair<int, int> longest(int l, int r) const` | Return the leftmost optimal interval, or `[l,l)` if empty. | $O(1+\log(r-l+1))$ |
+| `std::pair<int, int> longest(int l, int r) const` | Return the leftmost optimal interval, or `[l,l)` if empty. | $O(1)$ |
+
+## Query algorithm
+
+The longest palindromic prefix and suffix bound the centers to consider.
+A center strictly between them has its entire maximal palindrome inside
+the query. Otherwise it would yield a longer prefix or suffix. The best
+interior candidate comes from a single leftmost range maximum. Ties go
+to the prefix first, then the interior, then the suffix.
+
+For each endpoint, palindromic suffix lengths form descending arithmetic
+progressions grouped by equal consecutive differences. A shorter border
+of a palindrome also occurs at its beginning, so the groups reuse earlier
+endpoints. A directory skips higher base-32 length buckets. A difference $p$ is the least period of the palindrome.
+A border of length at least $2p$ has the same least period, so a change
+of difference reduces the length to less than two thirds. This bounds
+the number of groups per bucket. The index uses fixed-width `int` positions and
+requires $2N$ to fit in `int`. The reverse index handles prefixes.
 
 ## Example
 

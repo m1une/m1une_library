@@ -5,8 +5,8 @@ data:
     path: acted_monoid/concept.hpp
     title: Acted Monoid Concept
   - icon: ':heavy_check_mark:'
-    path: acted_monoid/range_ap_add_range_sum.hpp
-    title: Range AP Add Range Sum
+    path: acted_monoid/range_linear_add_range_sum.hpp
+    title: Range Linear Add Range Sum
   - icon: ':heavy_check_mark:'
     path: ds/detail/dynamic_array_common.hpp
     title: ds/detail/dynamic_array_common.hpp
@@ -26,7 +26,7 @@ data:
     PROBLEM: https://judge.yosupo.jp/problem/aplusb
     links:
     - https://judge.yosupo.jp/problem/aplusb
-  bundledCode: "#line 1 \"verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp\"\
+  bundledCode: "#line 1 \"verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_linear.test.cpp\"\
     \n#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#line 1 \"ds/dynamic_array/dynamic_lazy_monoid_array.hpp\"\
     \n\n\n\n#include <cassert>\n#include <algorithm>\n#include <concepts>\n#include\
     \ <cstddef>\n#include <initializer_list>\n#include <type_traits>\n#include <utility>\n\
@@ -363,7 +363,7 @@ data:
     \ l;\n\n        DynamicLazyMonoidArray res;\n        res.reserve_storage(node_count(r));\n\
     \        res.root = res.clone_subtree_from(*this, r);\n        detach(r);\n  \
     \      return res;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\
-    \n#line 4 \"verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp\"\
+    \n#line 4 \"verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_linear.test.cpp\"\
     \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
     \n#include <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
     \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
@@ -628,36 +628,36 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 8 \"verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp\"\
-    \n#include <numeric>\n#include <random>\n#line 13 \"verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp\"\
-    \n\n#line 1 \"acted_monoid/range_ap_add_range_sum.hpp\"\n\n\n\n#line 5 \"acted_monoid/range_ap_add_range_sum.hpp\"\
-    \n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate <typename T>\nstruct\
-    \ RangeApAddRangeSumNode {\n    T sum;\n    long long size;\n    T ord_sum;\n\
-    };\n\ntemplate <typename T>\nstruct RangeApAddRangeSum {\n    using value_type\
-    \ = RangeApAddRangeSumNode<T>;\n    using operator_type = std::pair<T, T>;  //\
-    \ {a, b} for adding a * i + b\n    static constexpr bool commutative = false;\n\
-    \    static constexpr bool operator_commutative = true;\n\n    // Value Monoid\
-    \ (Sum)\n    static constexpr value_type id() {\n        return {T(0), 0, T(0)};\n\
-    \    }\n    static constexpr value_type op(const value_type& a, const value_type&\
-    \ b) {\n        return {a.sum + b.sum, a.size + b.size, a.ord_sum + b.ord_sum\
-    \ + T(a.size) * T(b.size)};\n    }\n\n    // Operator Monoid (Add)\n    static\
-    \ constexpr operator_type op_id() {\n        return {T(0), T(0)};\n    }\n   \
-    \ static constexpr operator_type op_comp(const operator_type& f, const operator_type&\
-    \ g) {\n        return {f.first + g.first, f.second + g.second};\n    }\n\n  \
-    \  static constexpr value_type mapping(const operator_type& f, const value_type&\
-    \ x) {\n        return mapping(f, x, 0);\n    }\n\n    static constexpr value_type\
-    \ mapping(const operator_type& f, const value_type& x, long long ord) {\n    \
-    \    return {x.sum + f.first * (x.ord_sum + T(ord) * T(x.size)) + f.second * T(x.size),\
-    \ x.size, x.ord_sum};\n    }\n\n    static constexpr operator_type op_shift(const\
-    \ operator_type& f, long long ord) {\n        return {f.first, f.second + f.first\
-    \ * T(ord)};\n    }\n\n    static constexpr operator_type op_reverse(const operator_type&\
-    \ f, long long size) {\n        return {-f.first, f.second + f.first * T(size\
-    \ - 1)};\n    }\n\n    static constexpr value_type make(const T& val) {\n    \
-    \    return {val, 1, T(0)};\n    }\n};\n\n}  // namespace acted_monoid\n}  //\
-    \ namespace m1une\n\n\n#line 15 \"verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp\"\
-    \n\nusing AM = m1une::acted_monoid::RangeApAddRangeSum<long long>;\nusing Node\
-    \ = AM::value_type;\nusing Array = m1une::ds::DynamicLazyMonoidArray<AM>;\n\n\
-    std::vector<long long> sums(std::vector<Node> a) {\n    std::vector<long long>\
+    \ m1une\n\n\n#line 8 \"verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_linear.test.cpp\"\
+    \n#include <numeric>\n#include <random>\n#line 13 \"verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_linear.test.cpp\"\
+    \n\n#line 1 \"acted_monoid/range_linear_add_range_sum.hpp\"\n\n\n\n#line 5 \"\
+    acted_monoid/range_linear_add_range_sum.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ acted_monoid {\n\ntemplate <typename T>\nstruct RangeLinearAddRangeSumNode {\n\
+    \    T sum;\n    long long size;\n    T ord_sum;\n};\n\ntemplate <typename T>\n\
+    struct RangeLinearAddRangeSum {\n    using value_type = RangeLinearAddRangeSumNode<T>;\n\
+    \    using operator_type = std::pair<T, T>;  // {a, b} for adding a * i + b\n\
+    \    static constexpr bool commutative = false;\n    static constexpr bool operator_commutative\
+    \ = true;\n\n    // Value Monoid (Sum)\n    static constexpr value_type id() {\n\
+    \        return {T(0), 0, T(0)};\n    }\n    static constexpr value_type op(const\
+    \ value_type& a, const value_type& b) {\n        return {a.sum + b.sum, a.size\
+    \ + b.size, a.ord_sum + b.ord_sum + T(a.size) * T(b.size)};\n    }\n\n    // Operator\
+    \ Monoid (Add)\n    static constexpr operator_type op_id() {\n        return {T(0),\
+    \ T(0)};\n    }\n    static constexpr operator_type op_comp(const operator_type&\
+    \ f, const operator_type& g) {\n        return {f.first + g.first, f.second +\
+    \ g.second};\n    }\n\n    static constexpr value_type mapping(const operator_type&\
+    \ f, const value_type& x) {\n        return mapping(f, x, 0);\n    }\n\n    static\
+    \ constexpr value_type mapping(const operator_type& f, const value_type& x, long\
+    \ long ord) {\n        return {x.sum + f.first * (x.ord_sum + T(ord) * T(x.size))\
+    \ + f.second * T(x.size), x.size, x.ord_sum};\n    }\n\n    static constexpr operator_type\
+    \ op_shift(const operator_type& f, long long ord) {\n        return {f.first,\
+    \ f.second + f.first * T(ord)};\n    }\n\n    static constexpr operator_type op_reverse(const\
+    \ operator_type& f, long long size) {\n        return {-f.first, f.second + f.first\
+    \ * T(size - 1)};\n    }\n\n    static constexpr value_type make(const T& val)\
+    \ {\n        return {val, 1, T(0)};\n    }\n};\n\n}  // namespace acted_monoid\n\
+    }  // namespace m1une\n\n\n#line 15 \"verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_linear.test.cpp\"\
+    \n\nusing AM = m1une::acted_monoid::RangeLinearAddRangeSum<long long>;\nusing\
+    \ Node = AM::value_type;\nusing Array = m1une::ds::DynamicLazyMonoidArray<AM>;\n\
+    \nstd::vector<long long> sums(std::vector<Node> a) {\n    std::vector<long long>\
     \ res;\n    res.reserve(a.size());\n    for (Node x : a) res.push_back(x.sum);\n\
     \    return res;\n}\n\nlong long sum_range(const std::vector<long long>& a, int\
     \ l, int r) {\n    return std::accumulate(a.begin() + l, a.begin() + r, 0LL);\n\
@@ -764,14 +764,14 @@ data:
     ../../../ds/dynamic_array/dynamic_lazy_monoid_array.hpp\"\n\n#include <algorithm>\n\
     #include <cassert>\n#include \"../../../utilities/fast_io.hpp\"\n#include <numeric>\n\
     #include <random>\n#include <string>\n#include <utility>\n#include <vector>\n\n\
-    #include \"../../../acted_monoid/range_ap_add_range_sum.hpp\"\n\nusing AM = m1une::acted_monoid::RangeApAddRangeSum<long\
-    \ long>;\nusing Node = AM::value_type;\nusing Array = m1une::ds::DynamicLazyMonoidArray<AM>;\n\
-    \nstd::vector<long long> sums(std::vector<Node> a) {\n    std::vector<long long>\
-    \ res;\n    res.reserve(a.size());\n    for (Node x : a) res.push_back(x.sum);\n\
-    \    return res;\n}\n\nlong long sum_range(const std::vector<long long>& a, int\
-    \ l, int r) {\n    return std::accumulate(a.begin() + l, a.begin() + r, 0LL);\n\
-    }\n\nvoid assert_all_ranges(Array& a, const std::vector<long long>& expected)\
-    \ {\n    assert(sums(a.to_vector()) == expected);\n    assert(a.all_prod().sum\
+    #include \"../../../acted_monoid/range_linear_add_range_sum.hpp\"\n\nusing AM\
+    \ = m1une::acted_monoid::RangeLinearAddRangeSum<long long>;\nusing Node = AM::value_type;\n\
+    using Array = m1une::ds::DynamicLazyMonoidArray<AM>;\n\nstd::vector<long long>\
+    \ sums(std::vector<Node> a) {\n    std::vector<long long> res;\n    res.reserve(a.size());\n\
+    \    for (Node x : a) res.push_back(x.sum);\n    return res;\n}\n\nlong long sum_range(const\
+    \ std::vector<long long>& a, int l, int r) {\n    return std::accumulate(a.begin()\
+    \ + l, a.begin() + r, 0LL);\n}\n\nvoid assert_all_ranges(Array& a, const std::vector<long\
+    \ long>& expected) {\n    assert(sums(a.to_vector()) == expected);\n    assert(a.all_prod().sum\
     \ == sum_range(expected, 0, int(expected.size())));\n    for (int l = 0; l <=\
     \ int(expected.size()); l++) {\n        for (int r = l; r <= int(expected.size());\
     \ r++) {\n            assert(a.prod(l, r).sum == sum_range(expected, l, r));\n\
@@ -874,17 +874,17 @@ data:
   - acted_monoid/concept.hpp
   - ds/detail/dynamic_array_common.hpp
   - utilities/fast_io.hpp
-  - acted_monoid/range_ap_add_range_sum.hpp
+  - acted_monoid/range_linear_add_range_sum.hpp
   isVerificationFile: true
-  path: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp
+  path: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_linear.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
-documentation_of: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp
+documentation_of: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_linear.test.cpp
 layout: document
 redirect_from:
-- /verify/verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp
-- /verify/verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp.html
-title: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp
+- /verify/verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_linear.test.cpp
+- /verify/verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_linear.test.cpp.html
+title: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_linear.test.cpp
 ---

@@ -1,14 +1,8 @@
 ---
 data:
   _extendedDependsOn: []
-  _extendedRequiredBy:
-  - icon: ':heavy_check_mark:'
-    path: ds/range_query/range_linear_add_range_min.hpp
-    title: Range Linear Add Range Min
+  _extendedRequiredBy: []
   _extendedVerifiedWith:
-  - icon: ':heavy_check_mark:'
-    path: verify/ds/range_query/range_linear_add_range_min.test.cpp
-    title: verify/ds/range_query/range_linear_add_range_min.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/sqrt_blocks.test.cpp
     title: verify/ds/range_query/sqrt_blocks.test.cpp
@@ -168,13 +162,11 @@ data:
   dependsOn: []
   isVerificationFile: false
   path: ds/range_query/sqrt_blocks.hpp
-  requiredBy:
-  - ds/range_query/range_linear_add_range_min.hpp
+  requiredBy: []
   timestamp: '2026-12-24 01:33:37+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/range_query/sqrt_blocks.test.cpp
-  - verify/ds/range_query/range_linear_add_range_min.test.cpp
 documentation_of: ds/range_query/sqrt_blocks.hpp
 layout: document
 title: Custom Square-Root Blocks

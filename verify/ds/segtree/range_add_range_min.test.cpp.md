@@ -169,34 +169,38 @@ data:
     \ i < _n; i++) res.push_back(_d[_size + i]);\n        return res;\n    }\n\n \
     \   // Returns the elements in the range [l, r) as a vector.\n    std::vector<T>\
     \ to_vector(int l, int r) {\n        assert(0 <= l && l <= r && r <= _n);\n  \
-    \      std::vector<T> res;\n        res.reserve(r - l);\n        for (int i =\
-    \ l; i < r; i++) res.push_back(get(i));\n        return res;\n    }\n\n    //\
-    \ Applies the operator f to the p-th element.\n    void apply(int p, F f) {\n\
-    \        assert(0 <= p && p < _n);\n        p += _size;\n        for (int i =\
-    \ _log; i >= 1; i--) push(p >> i);\n        _d[p] = mapping_at(f, _d[p], 0);\n\
-    \        for (int i = 1; i <= _log; i++) update(p >> i);\n    }\n\n    // Applies\
-    \ the operator f to all elements in the range [l, r).\n    void apply(int l, int\
-    \ r, F f) {\n        assert(0 <= l && l <= r && r <= _n);\n        if (l == r)\
-    \ return;\n\n        int base_l = l;\n        l += _size;\n        r += _size;\n\
-    \n        for (int i = _log; i >= 1; i--) {\n            if (((l >> i) << i) !=\
-    \ l) push(l >> i);\n            if (((r >> i) << i) != r) push((r - 1) >> i);\n\
-    \        }\n\n        {\n            int l2 = l, r2 = r;\n            while (l\
-    \ < r) {\n                if (l & 1) {\n                    all_apply(l, shift_operator(f,\
-    \ node_left(l) - base_l));\n                    l++;\n                }\n    \
-    \            if (r & 1) {\n                    --r;\n                    all_apply(r,\
-    \ shift_operator(f, node_left(r) - base_l));\n                }\n            \
-    \    l >>= 1;\n                r >>= 1;\n            }\n            l = l2;\n\
-    \            r = r2;\n        }\n\n        for (int i = 1; i <= _log; i++) {\n\
-    \            if (((l >> i) << i) != l) update(l >> i);\n            if (((r >>\
-    \ i) << i) != r) update((r - 1) >> i);\n        }\n    }\n\n    template <class\
-    \ Pred>\n    int max_right(int l, int r, Pred f) {\n        return bounded_search<false>(l,\
-    \ r, std::move(f));\n    }\n\n    template <class Pred>\n    int min_left(int\
-    \ l, int r, Pred f) {\n        return bounded_search<true>(l, r, std::move(f));\n\
-    \    }\n\n    // Finds the largest r such that g(prod(l, r)) is true.\n    template\
-    \ <class F_pred>\n    int max_right(int l, F_pred g) {\n        assert(0 <= l\
-    \ && l <= _n);\n        assert(g(ActedMonoid::id()));\n        if (l == _n) return\
-    \ _n;\n        l += _size;\n        for (int i = _log; i >= 1; i--) push(l >>\
-    \ i);\n        T sm = ActedMonoid::id();\n        do {\n            l >>= std::countr_zero(unsigned(l));\n\
+    \      if (l == r) return {};\n        // Push intersecting nodes top down, visiting\
+    \ each at most once.\n        for (int h = _log; h > 0; --h) {\n            int\
+    \ first = (_size + l) >> h, last = (_size + r - 1) >> h;\n            for (int\
+    \ k = first; k <= last; ++k) push(k);\n        }\n        std::vector<T> res;\n\
+    \        res.reserve(r - l);\n        for (int i = l; i < r; i++) res.push_back(_d[_size\
+    \ + i]);\n        return res;\n    }\n\n    // Applies the operator f to the p-th\
+    \ element.\n    void apply(int p, F f) {\n        assert(0 <= p && p < _n);\n\
+    \        p += _size;\n        for (int i = _log; i >= 1; i--) push(p >> i);\n\
+    \        _d[p] = mapping_at(f, _d[p], 0);\n        for (int i = 1; i <= _log;\
+    \ i++) update(p >> i);\n    }\n\n    // Applies the operator f to all elements\
+    \ in the range [l, r).\n    void apply(int l, int r, F f) {\n        assert(0\
+    \ <= l && l <= r && r <= _n);\n        if (l == r) return;\n\n        int base_l\
+    \ = l;\n        l += _size;\n        r += _size;\n\n        for (int i = _log;\
+    \ i >= 1; i--) {\n            if (((l >> i) << i) != l) push(l >> i);\n      \
+    \      if (((r >> i) << i) != r) push((r - 1) >> i);\n        }\n\n        {\n\
+    \            int l2 = l, r2 = r;\n            while (l < r) {\n              \
+    \  if (l & 1) {\n                    all_apply(l, shift_operator(f, node_left(l)\
+    \ - base_l));\n                    l++;\n                }\n                if\
+    \ (r & 1) {\n                    --r;\n                    all_apply(r, shift_operator(f,\
+    \ node_left(r) - base_l));\n                }\n                l >>= 1;\n    \
+    \            r >>= 1;\n            }\n            l = l2;\n            r = r2;\n\
+    \        }\n\n        for (int i = 1; i <= _log; i++) {\n            if (((l >>\
+    \ i) << i) != l) update(l >> i);\n            if (((r >> i) << i) != r) update((r\
+    \ - 1) >> i);\n        }\n    }\n\n    template <class Pred>\n    int max_right(int\
+    \ l, int r, Pred f) {\n        return bounded_search<false>(l, r, std::move(f));\n\
+    \    }\n\n    template <class Pred>\n    int min_left(int l, int r, Pred f) {\n\
+    \        return bounded_search<true>(l, r, std::move(f));\n    }\n\n    // Finds\
+    \ the largest r such that g(prod(l, r)) is true.\n    template <class F_pred>\n\
+    \    int max_right(int l, F_pred g) {\n        assert(0 <= l && l <= _n);\n  \
+    \      assert(g(ActedMonoid::id()));\n        if (l == _n) return _n;\n      \
+    \  l += _size;\n        for (int i = _log; i >= 1; i--) push(l >> i);\n      \
+    \  T sm = ActedMonoid::id();\n        do {\n            l >>= std::countr_zero(unsigned(l));\n\
     \            if (!g(ActedMonoid::op(sm, _d[l]))) {\n                while (l <\
     \ _size) {\n                    push(l);\n                    l = (2 * l);\n \
     \                   if (g(ActedMonoid::op(sm, _d[l]))) {\n                   \
@@ -515,7 +519,7 @@ data:
   isVerificationFile: true
   path: verify/ds/segtree/range_add_range_min.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/segtree/range_add_range_min.test.cpp

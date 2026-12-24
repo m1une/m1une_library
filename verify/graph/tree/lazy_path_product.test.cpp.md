@@ -11,17 +11,20 @@ data:
     path: acted_monoid/range_affine_range_sum.hpp
     title: Range Affine Range Sum
   - icon: ':heavy_check_mark:'
-    path: acted_monoid/range_ap_add_range_sum.hpp
-    title: Range AP Add Range Sum
-  - icon: ':heavy_check_mark:'
     path: acted_monoid/range_flip_range_binary_inversion.hpp
     title: Range Flip Range Binary Inversion
+  - icon: ':heavy_check_mark:'
+    path: acted_monoid/range_linear_add_range_sum.hpp
+    title: Range Linear Add Range Sum
   - icon: ':heavy_check_mark:'
     path: ds/segtree/lazy_segtree.hpp
     title: Lazy Segment Tree
   - icon: ':heavy_check_mark:'
     path: graph/graph.hpp
     title: Graph
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/detail/level_ancestor.hpp
+    title: graph/tree/detail/level_ancestor.hpp
   - icon: ':heavy_check_mark:'
     path: graph/tree/detail/path_search.hpp
     title: graph/tree/detail/path_search.hpp
@@ -102,31 +105,31 @@ data:
     \ * x.sum + f.second * T(x.size), x.size};\n    }\n\n    // Helper for initializing\
     \ a leaf node\n    static constexpr value_type make(const T& val) {\n        return\
     \ {val, 1};\n    }\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\
-    \n\n#line 1 \"acted_monoid/range_ap_add_range_sum.hpp\"\n\n\n\n#line 5 \"acted_monoid/range_ap_add_range_sum.hpp\"\
-    \n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate <typename T>\nstruct\
-    \ RangeApAddRangeSumNode {\n    T sum;\n    long long size;\n    T ord_sum;\n\
-    };\n\ntemplate <typename T>\nstruct RangeApAddRangeSum {\n    using value_type\
-    \ = RangeApAddRangeSumNode<T>;\n    using operator_type = std::pair<T, T>;  //\
-    \ {a, b} for adding a * i + b\n    static constexpr bool commutative = false;\n\
-    \    static constexpr bool operator_commutative = true;\n\n    // Value Monoid\
-    \ (Sum)\n    static constexpr value_type id() {\n        return {T(0), 0, T(0)};\n\
-    \    }\n    static constexpr value_type op(const value_type& a, const value_type&\
-    \ b) {\n        return {a.sum + b.sum, a.size + b.size, a.ord_sum + b.ord_sum\
-    \ + T(a.size) * T(b.size)};\n    }\n\n    // Operator Monoid (Add)\n    static\
-    \ constexpr operator_type op_id() {\n        return {T(0), T(0)};\n    }\n   \
-    \ static constexpr operator_type op_comp(const operator_type& f, const operator_type&\
-    \ g) {\n        return {f.first + g.first, f.second + g.second};\n    }\n\n  \
-    \  static constexpr value_type mapping(const operator_type& f, const value_type&\
-    \ x) {\n        return mapping(f, x, 0);\n    }\n\n    static constexpr value_type\
-    \ mapping(const operator_type& f, const value_type& x, long long ord) {\n    \
-    \    return {x.sum + f.first * (x.ord_sum + T(ord) * T(x.size)) + f.second * T(x.size),\
-    \ x.size, x.ord_sum};\n    }\n\n    static constexpr operator_type op_shift(const\
-    \ operator_type& f, long long ord) {\n        return {f.first, f.second + f.first\
-    \ * T(ord)};\n    }\n\n    static constexpr operator_type op_reverse(const operator_type&\
-    \ f, long long size) {\n        return {-f.first, f.second + f.first * T(size\
-    \ - 1)};\n    }\n\n    static constexpr value_type make(const T& val) {\n    \
-    \    return {val, 1, T(0)};\n    }\n};\n\n}  // namespace acted_monoid\n}  //\
-    \ namespace m1une\n\n\n#line 1 \"acted_monoid/range_flip_range_binary_inversion.hpp\"\
+    \n\n#line 1 \"acted_monoid/range_linear_add_range_sum.hpp\"\n\n\n\n#line 5 \"\
+    acted_monoid/range_linear_add_range_sum.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ acted_monoid {\n\ntemplate <typename T>\nstruct RangeLinearAddRangeSumNode {\n\
+    \    T sum;\n    long long size;\n    T ord_sum;\n};\n\ntemplate <typename T>\n\
+    struct RangeLinearAddRangeSum {\n    using value_type = RangeLinearAddRangeSumNode<T>;\n\
+    \    using operator_type = std::pair<T, T>;  // {a, b} for adding a * i + b\n\
+    \    static constexpr bool commutative = false;\n    static constexpr bool operator_commutative\
+    \ = true;\n\n    // Value Monoid (Sum)\n    static constexpr value_type id() {\n\
+    \        return {T(0), 0, T(0)};\n    }\n    static constexpr value_type op(const\
+    \ value_type& a, const value_type& b) {\n        return {a.sum + b.sum, a.size\
+    \ + b.size, a.ord_sum + b.ord_sum + T(a.size) * T(b.size)};\n    }\n\n    // Operator\
+    \ Monoid (Add)\n    static constexpr operator_type op_id() {\n        return {T(0),\
+    \ T(0)};\n    }\n    static constexpr operator_type op_comp(const operator_type&\
+    \ f, const operator_type& g) {\n        return {f.first + g.first, f.second +\
+    \ g.second};\n    }\n\n    static constexpr value_type mapping(const operator_type&\
+    \ f, const value_type& x) {\n        return mapping(f, x, 0);\n    }\n\n    static\
+    \ constexpr value_type mapping(const operator_type& f, const value_type& x, long\
+    \ long ord) {\n        return {x.sum + f.first * (x.ord_sum + T(ord) * T(x.size))\
+    \ + f.second * T(x.size), x.size, x.ord_sum};\n    }\n\n    static constexpr operator_type\
+    \ op_shift(const operator_type& f, long long ord) {\n        return {f.first,\
+    \ f.second + f.first * T(ord)};\n    }\n\n    static constexpr operator_type op_reverse(const\
+    \ operator_type& f, long long size) {\n        return {-f.first, f.second + f.first\
+    \ * T(size - 1)};\n    }\n\n    static constexpr value_type make(const T& val)\
+    \ {\n        return {val, 1, T(0)};\n    }\n};\n\n}  // namespace acted_monoid\n\
+    }  // namespace m1une\n\n\n#line 1 \"acted_monoid/range_flip_range_binary_inversion.hpp\"\
     \n\n\n\n#line 1 \"monoid/binary_inversion.hpp\"\n\n\n\nnamespace m1une {\nnamespace\
     \ monoid {\n\ntemplate <typename T = long long>\nstruct BinaryInversionNode {\n\
     \    long long zeros;\n    long long ones;\n    T inversions;\n};\n\n// Monoid\
@@ -285,34 +288,38 @@ data:
     \ i < _n; i++) res.push_back(_d[_size + i]);\n        return res;\n    }\n\n \
     \   // Returns the elements in the range [l, r) as a vector.\n    std::vector<T>\
     \ to_vector(int l, int r) {\n        assert(0 <= l && l <= r && r <= _n);\n  \
-    \      std::vector<T> res;\n        res.reserve(r - l);\n        for (int i =\
-    \ l; i < r; i++) res.push_back(get(i));\n        return res;\n    }\n\n    //\
-    \ Applies the operator f to the p-th element.\n    void apply(int p, F f) {\n\
-    \        assert(0 <= p && p < _n);\n        p += _size;\n        for (int i =\
-    \ _log; i >= 1; i--) push(p >> i);\n        _d[p] = mapping_at(f, _d[p], 0);\n\
-    \        for (int i = 1; i <= _log; i++) update(p >> i);\n    }\n\n    // Applies\
-    \ the operator f to all elements in the range [l, r).\n    void apply(int l, int\
-    \ r, F f) {\n        assert(0 <= l && l <= r && r <= _n);\n        if (l == r)\
-    \ return;\n\n        int base_l = l;\n        l += _size;\n        r += _size;\n\
-    \n        for (int i = _log; i >= 1; i--) {\n            if (((l >> i) << i) !=\
-    \ l) push(l >> i);\n            if (((r >> i) << i) != r) push((r - 1) >> i);\n\
-    \        }\n\n        {\n            int l2 = l, r2 = r;\n            while (l\
-    \ < r) {\n                if (l & 1) {\n                    all_apply(l, shift_operator(f,\
-    \ node_left(l) - base_l));\n                    l++;\n                }\n    \
-    \            if (r & 1) {\n                    --r;\n                    all_apply(r,\
-    \ shift_operator(f, node_left(r) - base_l));\n                }\n            \
-    \    l >>= 1;\n                r >>= 1;\n            }\n            l = l2;\n\
-    \            r = r2;\n        }\n\n        for (int i = 1; i <= _log; i++) {\n\
-    \            if (((l >> i) << i) != l) update(l >> i);\n            if (((r >>\
-    \ i) << i) != r) update((r - 1) >> i);\n        }\n    }\n\n    template <class\
-    \ Pred>\n    int max_right(int l, int r, Pred f) {\n        return bounded_search<false>(l,\
-    \ r, std::move(f));\n    }\n\n    template <class Pred>\n    int min_left(int\
-    \ l, int r, Pred f) {\n        return bounded_search<true>(l, r, std::move(f));\n\
-    \    }\n\n    // Finds the largest r such that g(prod(l, r)) is true.\n    template\
-    \ <class F_pred>\n    int max_right(int l, F_pred g) {\n        assert(0 <= l\
-    \ && l <= _n);\n        assert(g(ActedMonoid::id()));\n        if (l == _n) return\
-    \ _n;\n        l += _size;\n        for (int i = _log; i >= 1; i--) push(l >>\
-    \ i);\n        T sm = ActedMonoid::id();\n        do {\n            l >>= std::countr_zero(unsigned(l));\n\
+    \      if (l == r) return {};\n        // Push intersecting nodes top down, visiting\
+    \ each at most once.\n        for (int h = _log; h > 0; --h) {\n            int\
+    \ first = (_size + l) >> h, last = (_size + r - 1) >> h;\n            for (int\
+    \ k = first; k <= last; ++k) push(k);\n        }\n        std::vector<T> res;\n\
+    \        res.reserve(r - l);\n        for (int i = l; i < r; i++) res.push_back(_d[_size\
+    \ + i]);\n        return res;\n    }\n\n    // Applies the operator f to the p-th\
+    \ element.\n    void apply(int p, F f) {\n        assert(0 <= p && p < _n);\n\
+    \        p += _size;\n        for (int i = _log; i >= 1; i--) push(p >> i);\n\
+    \        _d[p] = mapping_at(f, _d[p], 0);\n        for (int i = 1; i <= _log;\
+    \ i++) update(p >> i);\n    }\n\n    // Applies the operator f to all elements\
+    \ in the range [l, r).\n    void apply(int l, int r, F f) {\n        assert(0\
+    \ <= l && l <= r && r <= _n);\n        if (l == r) return;\n\n        int base_l\
+    \ = l;\n        l += _size;\n        r += _size;\n\n        for (int i = _log;\
+    \ i >= 1; i--) {\n            if (((l >> i) << i) != l) push(l >> i);\n      \
+    \      if (((r >> i) << i) != r) push((r - 1) >> i);\n        }\n\n        {\n\
+    \            int l2 = l, r2 = r;\n            while (l < r) {\n              \
+    \  if (l & 1) {\n                    all_apply(l, shift_operator(f, node_left(l)\
+    \ - base_l));\n                    l++;\n                }\n                if\
+    \ (r & 1) {\n                    --r;\n                    all_apply(r, shift_operator(f,\
+    \ node_left(r) - base_l));\n                }\n                l >>= 1;\n    \
+    \            r >>= 1;\n            }\n            l = l2;\n            r = r2;\n\
+    \        }\n\n        for (int i = 1; i <= _log; i++) {\n            if (((l >>\
+    \ i) << i) != l) update(l >> i);\n            if (((r >> i) << i) != r) update((r\
+    \ - 1) >> i);\n        }\n    }\n\n    template <class Pred>\n    int max_right(int\
+    \ l, int r, Pred f) {\n        return bounded_search<false>(l, r, std::move(f));\n\
+    \    }\n\n    template <class Pred>\n    int min_left(int l, int r, Pred f) {\n\
+    \        return bounded_search<true>(l, r, std::move(f));\n    }\n\n    // Finds\
+    \ the largest r such that g(prod(l, r)) is true.\n    template <class F_pred>\n\
+    \    int max_right(int l, F_pred g) {\n        assert(0 <= l && l <= _n);\n  \
+    \      assert(g(ActedMonoid::id()));\n        if (l == _n) return _n;\n      \
+    \  l += _size;\n        for (int i = _log; i >= 1; i--) push(l >> i);\n      \
+    \  T sm = ActedMonoid::id();\n        do {\n            l >>= std::countr_zero(unsigned(l));\n\
     \            if (!g(ActedMonoid::op(sm, _d[l]))) {\n                while (l <\
     \ _size) {\n                    push(l);\n                    l = (2 * l);\n \
     \                   if (g(ActedMonoid::op(sm, _d[l]))) {\n                   \
@@ -632,29 +639,56 @@ data:
     \    }\n};\n\ntemplate <m1une::acted_monoid::IsActedMonoid AM, class EdgeCost\
     \ = int>\nusing LazyTreeEdgePathProduct = LazyTreePathProduct<AM, EdgeCost, true>;\n\
     \n}  // namespace m1une::tree\n\n\n#line 1 \"graph/tree/rooted_tree.hpp\"\n\n\n\
-    \n#line 7 \"graph/tree/rooted_tree.hpp\"\n\n#line 10 \"graph/tree/rooted_tree.hpp\"\
-    \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct RootedTree\
-    \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
-    \    int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
+    \n#line 7 \"graph/tree/rooted_tree.hpp\"\n\n#line 1 \"graph/tree/detail/level_ancestor.hpp\"\
+    \n\n\n\n#line 6 \"graph/tree/detail/level_ancestor.hpp\"\n\nnamespace m1une::tree::internal\
+    \ {\n\n// A longest-child decomposition with each chain extended upward by its\n\
+    // own length. Roots have depth zero, even when their parent is on a cycle.\n\
+    class AncestorLadders {\n    std::vector<int> position, ladder;\n\n   public:\n\
+    \    // Parents precede their children in order.\n    void build(const std::vector<int>&\
+    \ order, const std::vector<int>& parent,\n               const std::vector<int>&\
+    \ depth) {\n        position.assign(parent.size(), 0);\n        ladder.clear();\n\
+    \        ladder.reserve(2 * order.size());\n        std::vector<int> child(parent.size(),\
+    \ -1);\n        // Reuse position for the height until all longest children are\
+    \ known.\n        for (auto it = order.rbegin(); it != order.rend(); ++it) {\n\
+    \            int v = *it;\n            if (depth[v] == 0) continue;\n        \
+    \    int p = parent[v];\n            if (position[p] <= position[v]) {\n     \
+    \           position[p] = position[v] + 1;\n                child[p] = v;\n  \
+    \          }\n        }\n        for (int leaf : order) {\n            if (child[leaf]\
+    \ != -1) continue;\n            int v = leaf;\n            while (true) {\n  \
+    \              position[v] = int(ladder.size());\n                ladder.push_back(v);\n\
+    \                if (!depth[v] || child[parent[v]] != v) break;\n            \
+    \    v = parent[v];\n            }\n            int length = depth[leaf] - depth[v]\
+    \ + 1;\n            while (length-- && depth[v]) {\n                v = parent[v];\n\
+    \                ladder.push_back(v);\n            }\n        }\n    }\n\n   \
+    \ // Requires 0 <= k <= depth[v]. The first jump lands at a vertex\n    // of\
+    \ height >= 2^bit, so its ladder covers the whole remainder.\n    int ancestor(const\
+    \ std::vector<std::vector<int>>& up, int v, int k) const {\n        if (!k) return\
+    \ v;\n        int bit = std::bit_width(unsigned(k)) - 1;\n        int u = up[bit][v];\n\
+    \        return ladder[position[u] + (k - (1 << bit))];\n    }\n};\n\n}  // namespace\
+    \ m1une::tree::internal\n\n\n#line 11 \"graph/tree/rooted_tree.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct RootedTree {\n\
+    \    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n  \
+    \  int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
     \    std::vector<int> depth;\n    std::vector<T> dist;\n    std::vector<int> subtree_size;\n\
     \    std::vector<int> tin;\n    std::vector<int> tout;\n    std::vector<int> order;\n\
     \    std::vector<std::vector<int>> up;\n\n   private:\n    int _n;\n    int _log;\n\
-    \n    void check_vertex(int v) const {\n        assert(0 <= v && v < _n);\n  \
-    \      assert(tin[v] != -1);\n    }\n\n   public:\n    RootedTree() : root(-1),\
-    \ _n(0), _log(0) {}\n    explicit RootedTree(const m1une::graph::Graph<T>& g,\
-    \ int root_ = 0) {\n        build(g, root_);\n    }\n\n    void build(const m1une::graph::Graph<T>&\
-    \ g, int root_ = 0) {\n        _n = g.size();\n        root = _n == 0 ? -1 : root_;\n\
-    \        _log = 1;\n        while ((1U << _log) <= (unsigned int)(std::max(1,\
-    \ _n))) _log++;\n\n        parent.assign(_n, -1);\n        parent_edge.assign(_n,\
-    \ -1);\n        depth.assign(_n, 0);\n        dist.assign(_n, T(0));\n       \
-    \ subtree_size.assign(_n, 0);\n        tin.assign(_n, -1);\n        tout.assign(_n,\
-    \ -1);\n        order.clear();\n        order.reserve(_n);\n        up.assign(_log,\
-    \ std::vector<int>(_n, -1));\n\n        if (_n == 0) return;\n        assert(0\
-    \ <= root && root < _n);\n\n        struct Frame {\n            int v;\n     \
-    \       int state;\n        };\n\n        std::vector<char> visited(_n, false);\n\
-    \        std::vector<Frame> stack;\n        stack.push_back({root, 0});\n    \
-    \    visited[root] = true;\n        int timer = 0;\n\n        while (!stack.empty())\
-    \ {\n            Frame frame = stack.back();\n            stack.pop_back();\n\
+    \    internal::AncestorLadders _ladders;\n\n    void check_vertex(int v) const\
+    \ {\n        assert(0 <= v && v < _n);\n        assert(tin[v] != -1);\n    }\n\
+    \n   public:\n    RootedTree() : root(-1), _n(0), _log(0) {}\n    explicit RootedTree(const\
+    \ m1une::graph::Graph<T>& g, int root_ = 0) {\n        build(g, root_);\n    }\n\
+    \n    void build(const m1une::graph::Graph<T>& g, int root_ = 0) {\n        _n\
+    \ = g.size();\n        root = _n == 0 ? -1 : root_;\n        _log = 1;\n     \
+    \   while ((1U << _log) <= (unsigned int)(std::max(1, _n))) _log++;\n\n      \
+    \  parent.assign(_n, -1);\n        parent_edge.assign(_n, -1);\n        depth.assign(_n,\
+    \ 0);\n        dist.assign(_n, T(0));\n        subtree_size.assign(_n, 0);\n \
+    \       tin.assign(_n, -1);\n        tout.assign(_n, -1);\n        order.clear();\n\
+    \        order.reserve(_n);\n        up.assign(_log, std::vector<int>(_n, -1));\n\
+    \n        if (_n == 0) {\n            _ladders = {};\n            return;\n  \
+    \      }\n        assert(0 <= root && root < _n);\n\n        struct Frame {\n\
+    \            int v;\n            int state;\n        };\n\n        std::vector<char>\
+    \ visited(_n, false);\n        std::vector<Frame> stack;\n        stack.push_back({root,\
+    \ 0});\n        visited[root] = true;\n        int timer = 0;\n\n        while\
+    \ (!stack.empty()) {\n            Frame frame = stack.back();\n            stack.pop_back();\n\
     \            int v = frame.v;\n            if (frame.state == 0) {\n         \
     \       tin[v] = timer++;\n                order.push_back(v);\n             \
     \   up[0][v] = parent[v];\n                for (int k = 1; k < _log; k++) {\n\
@@ -669,37 +703,35 @@ data:
     \              stack.push_back({e.to, 0});\n                }\n            } else\
     \ {\n                subtree_size[v]++;\n                if (parent[v] != -1)\
     \ subtree_size[parent[v]] += subtree_size[v];\n                tout[v] = timer;\n\
-    \            }\n        }\n    }\n\n    int size() const {\n        return _n;\n\
-    \    }\n\n    bool empty() const {\n        return _n == 0;\n    }\n\n    int\
-    \ log() const {\n        return _log;\n    }\n\n    bool is_ancestor(int u, int\
-    \ v) const {\n        check_vertex(u);\n        check_vertex(v);\n        return\
-    \ tin[u] <= tin[v] && tout[v] <= tout[u];\n    }\n\n    bool in_subtree(int v,\
-    \ int u) const {\n        return is_ancestor(u, v);\n    }\n\n    int kth_ancestor(int\
-    \ v, int k) const {\n        check_vertex(v);\n        assert(0 <= k);\n     \
-    \   int bit = 0;\n        while (k > 0 && v != -1) {\n            if (k & 1) {\n\
-    \                if (_log <= bit) return -1;\n                v = up[bit][v];\n\
-    \            }\n            k >>= 1;\n            bit++;\n        }\n        return\
-    \ v;\n    }\n\n    int lca(int u, int v) const {\n        check_vertex(u);\n \
-    \       check_vertex(v);\n        if (depth[u] < depth[v]) std::swap(u, v);\n\
-    \        u = kth_ancestor(u, depth[u] - depth[v]);\n        if (u == v) return\
-    \ u;\n        for (int k = _log - 1; k >= 0; k--) {\n            if (up[k][u]\
-    \ != up[k][v]) {\n                u = up[k][u];\n                v = up[k][v];\n\
-    \            }\n        }\n        return parent[u];\n    }\n\n    int dist_edges(int\
-    \ u, int v) const {\n        int w = lca(u, v);\n        return depth[u] + depth[v]\
-    \ - 2 * depth[w];\n    }\n\n    T dist_cost(int u, int v) const {\n        int\
-    \ w = lca(u, v);\n        return internal::path_sum(dist[u], dist[v], dist[w],\
-    \ dist[w]);\n    }\n\n    int jump(int from, int to, int k) const {\n        check_vertex(from);\n\
-    \        check_vertex(to);\n        assert(0 <= k);\n        int w = lca(from,\
-    \ to);\n        int up_len = depth[from] - depth[w];\n        int down_len = depth[to]\
-    \ - depth[w];\n        if (up_len + down_len < k) return -1;\n        if (k <=\
-    \ up_len) return kth_ancestor(from, k);\n        return kth_ancestor(to, down_len\
-    \ - (k - up_len));\n    }\n\n    std::vector<int> path(int u, int v) const {\n\
-    \        check_vertex(u);\n        check_vertex(v);\n        int w = lca(u, v);\n\
-    \        std::vector<int> a, b;\n        for (int x = u; x != w; x = parent[x])\
-    \ a.push_back(x);\n        a.push_back(w);\n        for (int x = v; x != w; x\
-    \ = parent[x]) b.push_back(x);\n        std::reverse(b.begin(), b.end());\n  \
-    \      a.insert(a.end(), b.begin(), b.end());\n        return a;\n    }\n\n  \
-    \  std::vector<int> path_edges(int u, int v) const {\n        check_vertex(u);\n\
+    \            }\n        }\n        _ladders.build(order, parent, depth);\n   \
+    \ }\n\n    int size() const {\n        return _n;\n    }\n\n    bool empty() const\
+    \ {\n        return _n == 0;\n    }\n\n    int log() const {\n        return _log;\n\
+    \    }\n\n    bool is_ancestor(int u, int v) const {\n        check_vertex(u);\n\
+    \        check_vertex(v);\n        return tin[u] <= tin[v] && tout[v] <= tout[u];\n\
+    \    }\n\n    bool in_subtree(int v, int u) const {\n        return is_ancestor(u,\
+    \ v);\n    }\n\n    int kth_ancestor(int v, int k) const {\n        check_vertex(v);\n\
+    \        assert(0 <= k);\n        if (k > depth[v]) return -1;\n        return\
+    \ _ladders.ancestor(up, v, k);\n    }\n\n    int lca(int u, int v) const {\n \
+    \       check_vertex(u);\n        check_vertex(v);\n        if (depth[u] < depth[v])\
+    \ std::swap(u, v);\n        u = kth_ancestor(u, depth[u] - depth[v]);\n      \
+    \  if (u == v) return u;\n        for (int k = _log - 1; k >= 0; k--) {\n    \
+    \        if (up[k][u] != up[k][v]) {\n                u = up[k][u];\n        \
+    \        v = up[k][v];\n            }\n        }\n        return parent[u];\n\
+    \    }\n\n    int dist_edges(int u, int v) const {\n        int w = lca(u, v);\n\
+    \        return depth[u] + depth[v] - 2 * depth[w];\n    }\n\n    T dist_cost(int\
+    \ u, int v) const {\n        int w = lca(u, v);\n        return internal::path_sum(dist[u],\
+    \ dist[v], dist[w], dist[w]);\n    }\n\n    int jump(int from, int to, int k)\
+    \ const {\n        check_vertex(from);\n        check_vertex(to);\n        assert(0\
+    \ <= k);\n        int w = lca(from, to);\n        int up_len = depth[from] - depth[w];\n\
+    \        int down_len = depth[to] - depth[w];\n        if (up_len + down_len <\
+    \ k) return -1;\n        if (k <= up_len) return kth_ancestor(from, k);\n    \
+    \    return kth_ancestor(to, down_len - (k - up_len));\n    }\n\n    std::vector<int>\
+    \ path(int u, int v) const {\n        check_vertex(u);\n        check_vertex(v);\n\
+    \        int w = lca(u, v);\n        std::vector<int> a, b;\n        for (int\
+    \ x = u; x != w; x = parent[x]) a.push_back(x);\n        a.push_back(w);\n   \
+    \     for (int x = v; x != w; x = parent[x]) b.push_back(x);\n        std::reverse(b.begin(),\
+    \ b.end());\n        a.insert(a.end(), b.begin(), b.end());\n        return a;\n\
+    \    }\n\n    std::vector<int> path_edges(int u, int v) const {\n        check_vertex(u);\n\
     \        check_vertex(v);\n        int w = lca(u, v);\n        std::vector<int>\
     \ a, b;\n        for (int x = u; x != w; x = parent[x]) a.push_back(parent_edge[x]);\n\
     \        for (int x = v; x != w; x = parent[x]) b.push_back(parent_edge[x]);\n\
@@ -981,8 +1013,8 @@ data:
     \ rng() % i);\n        const int root = rng() % n;\n        RootedTree ref(g,\
     \ root);\n        std::vector<long long> a(n - Edge), b(n - Edge);\n        std::vector<int>\
     \ bits(n - Edge);\n        LazyTreePathProduct<RangeAffineRangeSum<long long>,\
-    \ int, Edge> affine(g, a, root);\n        LazyTreePathProduct<RangeApAddRangeSum<long\
-    \ long>, int, Edge> ap(g, b, root);\n        LazyTreePathProduct<RangeFlipRangeBinaryInversion<>,\
+    \ int, Edge> affine(g, a, root);\n        LazyTreePathProduct<RangeLinearAddRangeSum<long\
+    \ long>, int, Edge> linear(g, b, root);\n        LazyTreePathProduct<RangeFlipRangeBinaryInversion<>,\
     \ int, Edge> flip(g, bits, root);\n        for (int step = 0; step < 300; ++step)\
     \ {\n            int u = rng() % n, v = rng() % n;\n            const int kind\
     \ = rng() % 3;\n            if (kind == 1) v = root;\n            std::vector<int>\
@@ -994,11 +1026,11 @@ data:
     \ ref.parent[x])) {\n                        ids.push_back(ref.parent_edge[x]);\n\
     \                    }\n                }\n            }\n            if (step\
     \ % 11 == 0 && !a.empty()) {\n                const int i = rng() % a.size();\n\
-    \                affine.set(i, a[i] = step);\n                ap.apply(i, {1,\
-    \ 7});\n                b[i] += 7;\n                flip.set(i, bits[i] = rng()\
-    \ % 2);\n                assert(affine.get(i).sum == a[i] && ap.get(i).sum ==\
-    \ b[i]);\n                assert(flip.get(i).ones == bits[i]);\n            }\n\
-    \            if (kind == 0) {\n                // Inversion counts are monotone,\
+    \                affine.set(i, a[i] = step);\n                linear.apply(i,\
+    \ {1, 7});\n                b[i] += 7;\n                flip.set(i, bits[i] =\
+    \ rng() % 2);\n                assert(affine.get(i).sum == a[i] && linear.get(i).sum\
+    \ == b[i]);\n                assert(flip.get(i).ones == bits[i]);\n          \
+    \  }\n            if (kind == 0) {\n                // Inversion counts are monotone,\
     \ but depend on path direction.\n                long long limit = rng() % 8;\n\
     \                long long ones = 0, inv = 0;\n                int length = 0;\n\
     \                for (int i : ids) {\n                    if (bits[i]) ++ones;\n\
@@ -1012,15 +1044,15 @@ data:
     \ auto& x) {\n                    long long sum = 0;\n                    assert(x.size\
     \ <= int(ids.size()));\n                    for (int j = 0; j < x.size; ++j) sum\
     \ += b[ids[j]];\n                    assert(x.sum == sum);\n                 \
-    \   return x.size <= k;\n                };\n                assert(ap.max_prefix(u,\
-    \ v, short_enough) == k);\n                assert(ap.first_false(u, v, short_enough)\
+    \   return x.size <= k;\n                };\n                assert(linear.max_prefix(u,\
+    \ v, short_enough) == k);\n                assert(linear.first_false(u, v, short_enough)\
     \ == (k == int(ids.size()) ? -1 : ids[k]));\n            }\n            if (rng()\
     \ % 2) {\n                int mul = int(rng() % 3) - 1, add = int(rng() % 31)\
     \ - 15;\n                auto update = [&](auto& tree, auto f) {\n           \
     \         if (kind == 0) tree.apply(u, v, f);\n                    if (kind ==\
     \ 1) tree.subtree_apply(u, f);\n                    if (kind == 2) tree.subtree_apply(u,\
     \ v, f);\n                };\n                update(affine, std::pair{mul, add});\n\
-    \                update(ap, std::pair{add, mul});\n                update(flip,\
+    \                update(linear, std::pair{add, mul});\n                update(flip,\
     \ true);\n                int j = 0;\n                for (int i : ids) {\n  \
     \                  a[i] = mul * a[i] + add;\n                    b[i] += add *\
     \ j++ + mul;\n                    bits[i] ^= 1;\n                }\n         \
@@ -1031,7 +1063,7 @@ data:
     \ inv = 0;\n                for (int i : ids) {\n                    sa += a[i];\n\
     \                    sb += b[i];\n                    if (bits[i]) ++ones;\n \
     \                   else inv += ones;\n                }\n                assert(query(affine).sum\
-    \ == sa && query(ap).sum == sb);\n                const auto x = query(flip);\n\
+    \ == sa && query(linear).sum == sb);\n                const auto x = query(flip);\n\
     \                assert(x.ones == ones && x.inversions == inv && x.zeros + ones\
     \ == int(ids.size()));\n            }\n        }\n    }\n}\n\nint main() {\n \
     \   check<false>();\n    check<true>();\n    m1une::utilities::FastInput in;\n\
@@ -1045,8 +1077,9 @@ data:
     \  }\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/vertex_add_path_sum\"\n\
     \n#include \"../../../acted_monoid/range_add_range_sum.hpp\"\n#include \"../../../acted_monoid/range_affine_range_sum.hpp\"\
-    \n#include \"../../../acted_monoid/range_ap_add_range_sum.hpp\"\n#include \"../../../acted_monoid/range_flip_range_binary_inversion.hpp\"\
-    \n#include \"../../../graph/tree/lazy_path_product.hpp\"\n#include \"../../../graph/tree/rooted_tree.hpp\"\
+    \n#include \"../../../acted_monoid/range_linear_add_range_sum.hpp\"\n#include\
+    \ \"../../../acted_monoid/range_flip_range_binary_inversion.hpp\"\n#include \"\
+    ../../../graph/tree/lazy_path_product.hpp\"\n#include \"../../../graph/tree/rooted_tree.hpp\"\
     \n#include \"../../../utilities/fast_io.hpp\"\n\n#include <cassert>\n#include\
     \ <random>\n#include <vector>\n\nusing namespace m1une::tree;\nusing namespace\
     \ m1une::acted_monoid;\n\ntemplate <bool Edge>\nvoid check() {\n    std::mt19937\
@@ -1055,8 +1088,8 @@ data:
     \   const int root = rng() % n;\n        RootedTree ref(g, root);\n        std::vector<long\
     \ long> a(n - Edge), b(n - Edge);\n        std::vector<int> bits(n - Edge);\n\
     \        LazyTreePathProduct<RangeAffineRangeSum<long long>, int, Edge> affine(g,\
-    \ a, root);\n        LazyTreePathProduct<RangeApAddRangeSum<long long>, int, Edge>\
-    \ ap(g, b, root);\n        LazyTreePathProduct<RangeFlipRangeBinaryInversion<>,\
+    \ a, root);\n        LazyTreePathProduct<RangeLinearAddRangeSum<long long>, int,\
+    \ Edge> linear(g, b, root);\n        LazyTreePathProduct<RangeFlipRangeBinaryInversion<>,\
     \ int, Edge> flip(g, bits, root);\n        for (int step = 0; step < 300; ++step)\
     \ {\n            int u = rng() % n, v = rng() % n;\n            const int kind\
     \ = rng() % 3;\n            if (kind == 1) v = root;\n            std::vector<int>\
@@ -1068,11 +1101,11 @@ data:
     \ ref.parent[x])) {\n                        ids.push_back(ref.parent_edge[x]);\n\
     \                    }\n                }\n            }\n            if (step\
     \ % 11 == 0 && !a.empty()) {\n                const int i = rng() % a.size();\n\
-    \                affine.set(i, a[i] = step);\n                ap.apply(i, {1,\
-    \ 7});\n                b[i] += 7;\n                flip.set(i, bits[i] = rng()\
-    \ % 2);\n                assert(affine.get(i).sum == a[i] && ap.get(i).sum ==\
-    \ b[i]);\n                assert(flip.get(i).ones == bits[i]);\n            }\n\
-    \            if (kind == 0) {\n                // Inversion counts are monotone,\
+    \                affine.set(i, a[i] = step);\n                linear.apply(i,\
+    \ {1, 7});\n                b[i] += 7;\n                flip.set(i, bits[i] =\
+    \ rng() % 2);\n                assert(affine.get(i).sum == a[i] && linear.get(i).sum\
+    \ == b[i]);\n                assert(flip.get(i).ones == bits[i]);\n          \
+    \  }\n            if (kind == 0) {\n                // Inversion counts are monotone,\
     \ but depend on path direction.\n                long long limit = rng() % 8;\n\
     \                long long ones = 0, inv = 0;\n                int length = 0;\n\
     \                for (int i : ids) {\n                    if (bits[i]) ++ones;\n\
@@ -1086,15 +1119,15 @@ data:
     \ auto& x) {\n                    long long sum = 0;\n                    assert(x.size\
     \ <= int(ids.size()));\n                    for (int j = 0; j < x.size; ++j) sum\
     \ += b[ids[j]];\n                    assert(x.sum == sum);\n                 \
-    \   return x.size <= k;\n                };\n                assert(ap.max_prefix(u,\
-    \ v, short_enough) == k);\n                assert(ap.first_false(u, v, short_enough)\
+    \   return x.size <= k;\n                };\n                assert(linear.max_prefix(u,\
+    \ v, short_enough) == k);\n                assert(linear.first_false(u, v, short_enough)\
     \ == (k == int(ids.size()) ? -1 : ids[k]));\n            }\n            if (rng()\
     \ % 2) {\n                int mul = int(rng() % 3) - 1, add = int(rng() % 31)\
     \ - 15;\n                auto update = [&](auto& tree, auto f) {\n           \
     \         if (kind == 0) tree.apply(u, v, f);\n                    if (kind ==\
     \ 1) tree.subtree_apply(u, f);\n                    if (kind == 2) tree.subtree_apply(u,\
     \ v, f);\n                };\n                update(affine, std::pair{mul, add});\n\
-    \                update(ap, std::pair{add, mul});\n                update(flip,\
+    \                update(linear, std::pair{add, mul});\n                update(flip,\
     \ true);\n                int j = 0;\n                for (int i : ids) {\n  \
     \                  a[i] = mul * a[i] + add;\n                    b[i] += add *\
     \ j++ + mul;\n                    bits[i] ^= 1;\n                }\n         \
@@ -1105,7 +1138,7 @@ data:
     \ inv = 0;\n                for (int i : ids) {\n                    sa += a[i];\n\
     \                    sb += b[i];\n                    if (bits[i]) ++ones;\n \
     \                   else inv += ones;\n                }\n                assert(query(affine).sum\
-    \ == sa && query(ap).sum == sb);\n                const auto x = query(flip);\n\
+    \ == sa && query(linear).sum == sb);\n                const auto x = query(flip);\n\
     \                assert(x.ones == ones && x.inversions == inv && x.zeros + ones\
     \ == int(ids.size()));\n            }\n        }\n    }\n}\n\nint main() {\n \
     \   check<false>();\n    check<true>();\n    m1une::utilities::FastInput in;\n\
@@ -1120,7 +1153,7 @@ data:
   dependsOn:
   - acted_monoid/range_add_range_sum.hpp
   - acted_monoid/range_affine_range_sum.hpp
-  - acted_monoid/range_ap_add_range_sum.hpp
+  - acted_monoid/range_linear_add_range_sum.hpp
   - acted_monoid/range_flip_range_binary_inversion.hpp
   - monoid/binary_inversion.hpp
   - graph/tree/lazy_path_product.hpp
@@ -1134,11 +1167,12 @@ data:
   - graph/graph.hpp
   - graph/tree/detail/path_sum.hpp
   - graph/tree/rooted_tree.hpp
+  - graph/tree/detail/level_ancestor.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/graph/tree/lazy_path_product.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/tree/lazy_path_product.test.cpp

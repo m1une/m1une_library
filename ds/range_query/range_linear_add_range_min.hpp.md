@@ -1,9 +1,6 @@
 ---
 data:
-  _extendedDependsOn:
-  - icon: ':heavy_check_mark:'
-    path: ds/range_query/sqrt_blocks.hpp
-    title: Custom Square-Root Blocks
+  _extendedDependsOn: []
   _extendedRequiredBy: []
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
@@ -16,180 +13,177 @@ data:
     links: []
   bundledCode: "#line 1 \"ds/range_query/range_linear_add_range_min.hpp\"\n\n\n\n\
     #include <cassert>\n#include <concepts>\n#include <limits>\n#include <utility>\n\
-    #include <vector>\n\n#line 1 \"ds/range_query/sqrt_blocks.hpp\"\n\n\n\n#include\
-    \ <algorithm>\n#line 6 \"ds/range_query/sqrt_blocks.hpp\"\n#include <cmath>\n\
-    #line 9 \"ds/range_query/sqrt_blocks.hpp\"\n\nnamespace m1une {\nnamespace ds\
-    \ {\n\n// Square-root decomposition framework with user-defined per-block state.\n\
-    template <class T, class Block>\nstruct SqrtBlocks {\n   private:\n    int _n;\n\
-    \    int _block_size;\n    int _block_count;\n    std::vector<T> _values;\n  \
-    \  std::vector<Block> _blocks;\n\n    void initialize_blocks(int requested_block_size)\
-    \ {\n        if (requested_block_size > 0) {\n            _block_size = requested_block_size;\n\
-    \        } else {\n            _block_size = std::max(\n                1,\n \
-    \               int(std::ceil(std::sqrt(static_cast<long double>(_n))))\n    \
-    \        );\n        }\n        _block_count = _n == 0 ? 0 : 1 + (_n - 1) / _block_size;\n\
-    \        _blocks.resize(_block_count);\n        for (int block_index = 0; block_index\
-    \ < _block_count; ++block_index) {\n            rebuild(block_index);\n      \
-    \  }\n    }\n\n   public:\n    SqrtBlocks()\n        : _n(0), _block_size(1),\
-    \ _block_count(0) {}\n\n    explicit SqrtBlocks(std::vector<T> values, int block_size\
-    \ = -1)\n        : _n(int(values.size())),\n          _block_size(1),\n      \
-    \    _block_count(0),\n          _values(std::move(values)) {\n        initialize_blocks(block_size);\n\
-    \    }\n\n    int size() const {\n        return _n;\n    }\n\n    bool empty()\
-    \ const {\n        return _n == 0;\n    }\n\n    int block_size() const {\n  \
-    \      return _block_size;\n    }\n\n    int block_count() const {\n        return\
-    \ _block_count;\n    }\n\n    int block_of(int index) const {\n        assert(0\
-    \ <= index && index < _n);\n        return index / _block_size;\n    }\n\n   \
-    \ std::pair<int, int> block_range(int block_index) const {\n        assert(0 <=\
-    \ block_index && block_index < _block_count);\n        int left = block_index\
-    \ * _block_size;\n        return {left, left + std::min(_n - left, _block_size)};\n\
-    \    }\n\n    const std::vector<T>& values() const {\n        return _values;\n\
-    \    }\n\n    const Block& block(int block_index) const {\n        assert(0 <=\
-    \ block_index && block_index < _block_count);\n        return _blocks[block_index];\n\
-    \    }\n\n    Block& block(int block_index) {\n        assert(0 <= block_index\
-    \ && block_index < _block_count);\n        return _blocks[block_index];\n    }\n\
-    \n    // Rebuilds the cached state from raw values. This does not push first.\n\
-    \    void rebuild(int block_index) {\n        auto [left, right] = block_range(block_index);\n\
-    \        _blocks[block_index].build(_values, left, right);\n    }\n\n    // Materializes\
-    \ this block's optional lazy state into raw values.\n    void push(int block_index)\
-    \ {\n        assert(0 <= block_index && block_index < _block_count);\n       \
-    \ if constexpr (requires(\n            Block& current,\n            std::vector<T>&\
-    \ values,\n            int left,\n            int right\n        ) {\n       \
-    \     current.push(values, left, right);\n        }) {\n            auto [left,\
-    \ right] = block_range(block_index);\n            _blocks[block_index].push(_values,\
-    \ left, right);\n        }\n    }\n\n    T get(int index) const {\n        assert(0\
-    \ <= index && index < _n);\n        const Block& current = _blocks[block_of(index)];\n\
-    \        if constexpr (requires(\n            const Block& candidate,\n      \
-    \      const T& raw,\n            int position\n        ) {\n            candidate.value(raw,\
-    \ position);\n        }) {\n            return current.value(_values[index], index);\n\
-    \        } else if constexpr (requires(const Block& candidate, const T& raw) {\n\
-    \            candidate.value(raw);\n        }) {\n            return current.value(_values[index]);\n\
-    \        } else {\n            return _values[index];\n        }\n    }\n\n  \
-    \  T operator[](int index) const {\n        return get(index);\n    }\n\n    void\
-    \ set(int index, T value) {\n        assert(0 <= index && index < _n);\n     \
-    \   int block_index = block_of(index);\n        push(block_index);\n        _values[index]\
-    \ = std::move(value);\n        rebuild(block_index);\n    }\n\n    template <class\
-    \ F>\n    void apply_point(int index, F f) {\n        assert(0 <= index && index\
-    \ < _n);\n        int block_index = block_of(index);\n        push(block_index);\n\
-    \        f(_values[index]);\n        rebuild(block_index);\n    }\n\n    template\
-    \ <class Full, class Partial>\n    void update_range(int left, int right, Full\
-    \ full, Partial partial) {\n        assert(0 <= left && left <= right && right\
-    \ <= _n);\n        while (left < right) {\n            int block_index = left\
-    \ / _block_size;\n            auto [block_left, block_right] = block_range(block_index);\n\
-    \            int segment_right = std::min(right, block_right);\n            if\
-    \ (left == block_left && segment_right == block_right) {\n                full(block_index,\
-    \ _blocks[block_index]);\n            } else {\n                push(block_index);\n\
-    \                partial(\n                    left,\n                    segment_right,\n\
-    \                    block_index,\n                    _values,\n            \
-    \        _blocks[block_index]\n                );\n                rebuild(block_index);\n\
-    \            }\n            left = segment_right;\n        }\n    }\n\n    template\
-    \ <class Full, class Partial>\n    void query_range(int left, int right, Full\
-    \ full, Partial partial) const {\n        assert(0 <= left && left <= right &&\
-    \ right <= _n);\n        while (left < right) {\n            int block_index =\
-    \ left / _block_size;\n            auto [block_left, block_right] = block_range(block_index);\n\
-    \            int segment_right = std::min(right, block_right);\n            if\
-    \ (left == block_left && segment_right == block_right) {\n                full(block_index,\
-    \ _blocks[block_index]);\n            } else {\n                partial(left,\
-    \ segment_right, block_index, _blocks[block_index]);\n            }\n        \
-    \    left = segment_right;\n        }\n    }\n};\n\n}  // namespace ds\n}  //\
-    \ namespace m1une\n\n\n#line 11 \"ds/range_query/range_linear_add_range_min.hpp\"\
-    \n\nnamespace m1une::ds {\n\ntemplate <std::signed_integral T = long long>\nclass\
-    \ RangeLinearAddRangeMin {\n    static_assert(sizeof(T) <= 8);\n    using Wide\
-    \ = __int128_t;\n\n    static T narrow(Wide x) {\n        assert(std::numeric_limits<T>::lowest()\
-    \ <= x && x <= std::numeric_limits<T>::max());\n        return T(x);\n    }\n\n\
-    \    struct Block {\n        Wide slope = 0, intercept = 0;\n        std::vector<int>\
-    \ hull;\n\n        T value(T raw, int i) const {\n            return narrow(raw\
-    \ + slope * i + intercept);\n        }\n\n        void push(std::vector<T>& a,\
-    \ int l, int r) {\n            if (slope == 0 && intercept == 0) return;\n   \
-    \         for (int i = l; i < r; ++i) a[i] = value(a[i], i);\n            slope\
-    \ = intercept = 0;\n        }\n\n        // A full-block linear addition preserves\
-    \ the lower hull of (i, a[i]).\n        void build(const std::vector<T>& a, int\
-    \ l, int r) {\n            hull.clear();\n            hull.reserve(r - l);\n \
-    \           for (int i = l; i < r; ++i) {\n                while (hull.size()\
-    \ >= 2) {\n                    const int p = hull[hull.size() - 2], q = hull.back();\n\
-    \                    if ((Wide(a[q]) - a[p]) * (i - q) < (Wide(a[i]) - a[q]) *\
-    \ (q - p)) break;\n                    hull.pop_back();\n                }\n \
-    \               hull.push_back(i);\n            }\n        }\n\n        int argmin(const\
-    \ std::vector<T>& a) const {\n            int lo = 0, hi = int(hull.size()) -\
-    \ 1;\n            while (lo < hi) {\n                const int mid = lo + (hi\
-    \ - lo) / 2;\n                const int p = hull[mid], q = hull[mid + 1];\n  \
-    \              // Find the first nonnegative difference to break ties to the left.\n\
-    \                if (Wide(a[q]) - a[p] + slope * (q - p) < 0) lo = mid + 1;\n\
-    \                else hi = mid;\n            }\n            return hull[lo];\n\
-    \        }\n    };\n\n    SqrtBlocks<T, Block> _blocks;\n\n    std::pair<T, int>\
-    \ minimum(int l, int r) const {\n        assert(0 <= l && l < r && r <= size());\n\
-    \        const auto& a = _blocks.values();\n        std::pair<T, int> best = {std::numeric_limits<T>::max(),\
-    \ l};\n        auto consider = [&](int i, const Block& block) {\n            const\
-    \ T x = block.value(a[i], i);\n            if (x < best.first) best = {x, i};\n\
-    \        };\n        _blocks.query_range(l, r, [&](int, const Block& block) {\n\
-    \            consider(block.argmin(a), block);\n        }, [&](int left, int right,\
-    \ int, const Block& block) {\n            for (int i = left; i < right; ++i) consider(i,\
-    \ block);\n        });\n        return best;\n    }\n\n   public:\n    explicit\
-    \ RangeLinearAddRangeMin(std::vector<T> values, int block_size = -1) {\n     \
-    \   assert(values.size() <= std::numeric_limits<int>::max());\n        _blocks\
-    \ = SqrtBlocks<T, Block>(std::move(values), block_size);\n    }\n\n    int size()\
-    \ const { return _blocks.size(); }\n    bool empty() const { return _blocks.empty();\
-    \ }\n    T get(int i) const { return _blocks.get(i); }\n    void set(int i, T\
-    \ value) { _blocks.set(i, value); }\n\n    // Add a*i + b using the original,\
-    \ zero-based index.\n    void add(int l, int r, T a, T b) {\n        _blocks.update_range(l,\
-    \ r, [&](int, Block& block) {\n            block.slope += a;\n            block.intercept\
-    \ += b;\n        }, [&](int left, int right, int, std::vector<T>& values, Block&)\
-    \ {\n            for (int i = left; i < right; ++i) values[i] = narrow(values[i]\
-    \ + Wide(a) * i + b);\n        });\n    }\n\n    T min(int l, int r) const { return\
-    \ minimum(l, r).first; }\n    int argmin(int l, int r) const { return minimum(l,\
-    \ r).second; }\n};\n\n}  // namespace m1une::ds\n\n\n"
+    #include <vector>\n\nnamespace m1une::ds {\n\n// Segment tree of lower hulls.\
+    \ Only the edge crossing each split is stored.\ntemplate <std::signed_integral\
+    \ T = long long>\nclass RangeLinearAddRangeMin {\n    static_assert(sizeof(T)\
+    \ <= 8);\n    using Wide = __int128_t;\n\n    static T narrow(Wide x) {\n    \
+    \    assert(std::numeric_limits<T>::lowest() <= x && x <= std::numeric_limits<T>::max());\n\
+    \        return T(x);\n    }\n\n    struct Line {\n        Wide slope = 0, intercept\
+    \ = 0;\n\n        void add(Line f) {\n            slope += f.slope;\n        \
+    \    intercept += f.intercept;\n        }\n\n        T apply(int i, T y) const\
+    \ { return narrow(y + slope * i + intercept); }\n    };\n\n    struct Point {\n\
+    \        int x;\n        T y;\n    };\n\n    struct Node {\n        // Coordinates\
+    \ before this node's lazy addition.\n        Point a, b;\n        Line lazy;\n\
+    \    };\n\n    // A non-leaf [l,r) is identified by its unique split m in [1,n).\n\
+    \    struct Range {\n        int l, r;\n        bool leaf() const { return r -\
+    \ l == 1; }\n        int mid() const { return l + (r - l) / 2; }\n        Range\
+    \ left() const { return {l, mid()}; }\n        Range right() const { return {mid(),\
+    \ r}; }\n    };\n\n    std::vector<T> _values;\n    std::vector<Node> _nodes;\n\
+    \n    // A cursor on a child hull, with all inherited additions included.\n  \
+    \  struct Cursor {\n        Range range;\n        Line shift;\n        Point a,\
+    \ b;\n    };\n\n    void load(Cursor& cur, Range range) const {\n        cur.range\
+    \ = range;\n        if (range.leaf()) {\n            int i = range.l;\n      \
+    \      cur.a = cur.b = {i, cur.shift.apply(i, _values[i])};\n            return;\n\
+    \        }\n        const auto& node = _nodes[range.mid()];\n        cur.shift.add(node.lazy);\n\
+    \        cur.a = {node.a.x, cur.shift.apply(node.a.x, node.a.y)};\n        cur.b\
+    \ = {node.b.x, cur.shift.apply(node.b.x, node.b.y)};\n    }\n\n    // Positive\
+    \ if c lies above the oriented line ab.\n    static Wide turn(Point a, Point b,\
+    \ Point c) {\n        return (Wide(c.y) - a.y) * (b.x - a.x) - (Wide(b.y) - a.y)\
+    \ * (c.x - a.x);\n    }\n\n    // Rebuild after pushing. Descend one of the two\
+    \ hulls at each step\n    // until the two remaining points form their lower common\
+    \ tangent.\n    void pull(Range range) {\n        const int m = range.mid();\n\
+    \        Cursor left, right;\n        load(left, range.left());\n        load(right,\
+    \ range.right());\n        while (!left.range.leaf() || !right.range.leaf()) {\n\
+    \            const auto a = left.a, b = left.b, c = right.a, d = right.b;\n  \
+    \          const Wide gap = turn(a, b, c);\n            if (gap < 0) {\n     \
+    \           load(left, left.range.left());\n            } else if (turn(b, c,\
+    \ d) < 0) {\n                load(right, right.range.right());\n            }\
+    \ else if (left.range.leaf()) {\n                load(right, right.range.left());\n\
+    \            } else if (right.range.leaf()) {\n                load(left, left.range.right());\n\
+    \            } else {\n                // The supporting lines meet between b\
+    \ and c (or coincide).\n                // Compare their heights at x=m, using\
+    \ integer interpolation\n                // of the signed vertical gaps at c and\
+    \ d.\n                if (gap * (d.x - m) > turn(a, b, d) * (c.x - m)) {\n   \
+    \                 load(left, left.range.right());\n                } else {\n\
+    \                    load(right, right.range.left());\n                }\n   \
+    \         }\n        }\n        _nodes[m].a = left.a;\n        _nodes[m].b = right.a;\n\
+    \    }\n\n    void build(Range range) {\n        if (range.leaf()) return;\n \
+    \       build(range.left());\n        build(range.right());\n        pull(range);\n\
+    \    }\n\n    void apply(Range range, Line f) {\n        if (range.leaf()) _values[range.l]\
+    \ = f.apply(range.l, _values[range.l]);\n        else _nodes[range.mid()].lazy.add(f);\n\
+    \    }\n\n    void update(Range range, int l, int r, Line f) {\n        if (l\
+    \ <= range.l && range.r <= r) {\n            apply(range, f);\n            return;\n\
+    \        }\n        const int m = range.mid();\n        auto& lazy = _nodes[m].lazy;\n\
+    \        if (lazy.slope || lazy.intercept) {\n            apply(range.left(),\
+    \ lazy);\n            apply(range.right(), lazy);\n            lazy = {};\n  \
+    \      }\n        if (l < m) update(range.left(), l, r, f);\n        if (m < r)\
+    \ update(range.right(), l, r, f);\n        pull(range);\n    }\n\n    // A horizontal\
+    \ or ascending bridge puts the leftmost minimum on\n    // the left. Only the\
+    \ slope affects this choice.\n    Point minimum(Range range, int l, int r, Line\
+    \ shift) const {\n        while (!range.leaf()) {\n            int m = range.mid();\n\
+    \            const auto& node = _nodes[m];\n            shift.add(node.lazy);\n\
+    \            if (l <= range.l && range.r <= r) {\n                Wide dy = Wide(node.b.y)\
+    \ - node.a.y + shift.slope * (node.b.x - node.a.x);\n                range = dy\
+    \ < 0 ? range.right() : range.left();\n            } else if (r <= m) {\n    \
+    \            range = range.left();\n            } else if (l >= m) {\n       \
+    \         range = range.right();\n            } else {\n                Point\
+    \ a = minimum(range.left(), l, r, shift);\n                Point b = minimum(range.right(),\
+    \ l, r, shift);\n                return a.y <= b.y ? a : b;\n            }\n \
+    \       }\n        return {range.l, shift.apply(range.l, _values[range.l])};\n\
+    \    }\n\n    Point minimum(int l, int r) const {\n        assert(0 <= l && l\
+    \ < r && r <= size());\n        return minimum({0, size()}, l, r, {});\n    }\n\
+    \n   public:\n    explicit RangeLinearAddRangeMin(std::vector<T> values) : _values(std::move(values))\
+    \ {\n        assert(_values.size() <= std::numeric_limits<int>::max());\n    \
+    \    if (empty()) return;\n        _nodes.resize(size());\n        build({0, size()});\n\
+    \    }\n\n    int size() const { return int(_values.size()); }\n    bool empty()\
+    \ const { return _values.empty(); }\n\n    T get(int i) const {\n        assert(0\
+    \ <= i && i < size());\n        return minimum(i, i + 1).y;\n    }\n\n    void\
+    \ set(int i, T value) {\n        assert(0 <= i && i < size());\n        update({0,\
+    \ size()}, i, i + 1, {0, Wide(value) - get(i)});\n    }\n\n    // Add a*i + b\
+    \ using the original, zero-based index.\n    void add(int l, int r, T a, T b)\
+    \ {\n        assert(0 <= l && l <= r && r <= size());\n        if (l != r) update({0,\
+    \ size()}, l, r, {a, b});\n    }\n\n    T min(int l, int r) const { return minimum(l,\
+    \ r).y; }\n    int argmin(int l, int r) const { return minimum(l, r).x; }\n};\n\
+    \n}  // namespace m1une::ds\n\n\n"
   code: "#ifndef M1UNE_DS_RANGE_LINEAR_ADD_RANGE_MIN_HPP\n#define M1UNE_DS_RANGE_LINEAR_ADD_RANGE_MIN_HPP\
     \ 1\n\n#include <cassert>\n#include <concepts>\n#include <limits>\n#include <utility>\n\
-    #include <vector>\n\n#include \"sqrt_blocks.hpp\"\n\nnamespace m1une::ds {\n\n\
-    template <std::signed_integral T = long long>\nclass RangeLinearAddRangeMin {\n\
-    \    static_assert(sizeof(T) <= 8);\n    using Wide = __int128_t;\n\n    static\
-    \ T narrow(Wide x) {\n        assert(std::numeric_limits<T>::lowest() <= x &&\
-    \ x <= std::numeric_limits<T>::max());\n        return T(x);\n    }\n\n    struct\
-    \ Block {\n        Wide slope = 0, intercept = 0;\n        std::vector<int> hull;\n\
-    \n        T value(T raw, int i) const {\n            return narrow(raw + slope\
-    \ * i + intercept);\n        }\n\n        void push(std::vector<T>& a, int l,\
-    \ int r) {\n            if (slope == 0 && intercept == 0) return;\n          \
-    \  for (int i = l; i < r; ++i) a[i] = value(a[i], i);\n            slope = intercept\
-    \ = 0;\n        }\n\n        // A full-block linear addition preserves the lower\
-    \ hull of (i, a[i]).\n        void build(const std::vector<T>& a, int l, int r)\
-    \ {\n            hull.clear();\n            hull.reserve(r - l);\n           \
-    \ for (int i = l; i < r; ++i) {\n                while (hull.size() >= 2) {\n\
-    \                    const int p = hull[hull.size() - 2], q = hull.back();\n \
-    \                   if ((Wide(a[q]) - a[p]) * (i - q) < (Wide(a[i]) - a[q]) *\
-    \ (q - p)) break;\n                    hull.pop_back();\n                }\n \
-    \               hull.push_back(i);\n            }\n        }\n\n        int argmin(const\
-    \ std::vector<T>& a) const {\n            int lo = 0, hi = int(hull.size()) -\
-    \ 1;\n            while (lo < hi) {\n                const int mid = lo + (hi\
-    \ - lo) / 2;\n                const int p = hull[mid], q = hull[mid + 1];\n  \
-    \              // Find the first nonnegative difference to break ties to the left.\n\
-    \                if (Wide(a[q]) - a[p] + slope * (q - p) < 0) lo = mid + 1;\n\
-    \                else hi = mid;\n            }\n            return hull[lo];\n\
-    \        }\n    };\n\n    SqrtBlocks<T, Block> _blocks;\n\n    std::pair<T, int>\
-    \ minimum(int l, int r) const {\n        assert(0 <= l && l < r && r <= size());\n\
-    \        const auto& a = _blocks.values();\n        std::pair<T, int> best = {std::numeric_limits<T>::max(),\
-    \ l};\n        auto consider = [&](int i, const Block& block) {\n            const\
-    \ T x = block.value(a[i], i);\n            if (x < best.first) best = {x, i};\n\
-    \        };\n        _blocks.query_range(l, r, [&](int, const Block& block) {\n\
-    \            consider(block.argmin(a), block);\n        }, [&](int left, int right,\
-    \ int, const Block& block) {\n            for (int i = left; i < right; ++i) consider(i,\
-    \ block);\n        });\n        return best;\n    }\n\n   public:\n    explicit\
-    \ RangeLinearAddRangeMin(std::vector<T> values, int block_size = -1) {\n     \
-    \   assert(values.size() <= std::numeric_limits<int>::max());\n        _blocks\
-    \ = SqrtBlocks<T, Block>(std::move(values), block_size);\n    }\n\n    int size()\
-    \ const { return _blocks.size(); }\n    bool empty() const { return _blocks.empty();\
-    \ }\n    T get(int i) const { return _blocks.get(i); }\n    void set(int i, T\
-    \ value) { _blocks.set(i, value); }\n\n    // Add a*i + b using the original,\
-    \ zero-based index.\n    void add(int l, int r, T a, T b) {\n        _blocks.update_range(l,\
-    \ r, [&](int, Block& block) {\n            block.slope += a;\n            block.intercept\
-    \ += b;\n        }, [&](int left, int right, int, std::vector<T>& values, Block&)\
-    \ {\n            for (int i = left; i < right; ++i) values[i] = narrow(values[i]\
-    \ + Wide(a) * i + b);\n        });\n    }\n\n    T min(int l, int r) const { return\
-    \ minimum(l, r).first; }\n    int argmin(int l, int r) const { return minimum(l,\
-    \ r).second; }\n};\n\n}  // namespace m1une::ds\n\n#endif  // M1UNE_DS_RANGE_LINEAR_ADD_RANGE_MIN_HPP\n"
-  dependsOn:
-  - ds/range_query/sqrt_blocks.hpp
+    #include <vector>\n\nnamespace m1une::ds {\n\n// Segment tree of lower hulls.\
+    \ Only the edge crossing each split is stored.\ntemplate <std::signed_integral\
+    \ T = long long>\nclass RangeLinearAddRangeMin {\n    static_assert(sizeof(T)\
+    \ <= 8);\n    using Wide = __int128_t;\n\n    static T narrow(Wide x) {\n    \
+    \    assert(std::numeric_limits<T>::lowest() <= x && x <= std::numeric_limits<T>::max());\n\
+    \        return T(x);\n    }\n\n    struct Line {\n        Wide slope = 0, intercept\
+    \ = 0;\n\n        void add(Line f) {\n            slope += f.slope;\n        \
+    \    intercept += f.intercept;\n        }\n\n        T apply(int i, T y) const\
+    \ { return narrow(y + slope * i + intercept); }\n    };\n\n    struct Point {\n\
+    \        int x;\n        T y;\n    };\n\n    struct Node {\n        // Coordinates\
+    \ before this node's lazy addition.\n        Point a, b;\n        Line lazy;\n\
+    \    };\n\n    // A non-leaf [l,r) is identified by its unique split m in [1,n).\n\
+    \    struct Range {\n        int l, r;\n        bool leaf() const { return r -\
+    \ l == 1; }\n        int mid() const { return l + (r - l) / 2; }\n        Range\
+    \ left() const { return {l, mid()}; }\n        Range right() const { return {mid(),\
+    \ r}; }\n    };\n\n    std::vector<T> _values;\n    std::vector<Node> _nodes;\n\
+    \n    // A cursor on a child hull, with all inherited additions included.\n  \
+    \  struct Cursor {\n        Range range;\n        Line shift;\n        Point a,\
+    \ b;\n    };\n\n    void load(Cursor& cur, Range range) const {\n        cur.range\
+    \ = range;\n        if (range.leaf()) {\n            int i = range.l;\n      \
+    \      cur.a = cur.b = {i, cur.shift.apply(i, _values[i])};\n            return;\n\
+    \        }\n        const auto& node = _nodes[range.mid()];\n        cur.shift.add(node.lazy);\n\
+    \        cur.a = {node.a.x, cur.shift.apply(node.a.x, node.a.y)};\n        cur.b\
+    \ = {node.b.x, cur.shift.apply(node.b.x, node.b.y)};\n    }\n\n    // Positive\
+    \ if c lies above the oriented line ab.\n    static Wide turn(Point a, Point b,\
+    \ Point c) {\n        return (Wide(c.y) - a.y) * (b.x - a.x) - (Wide(b.y) - a.y)\
+    \ * (c.x - a.x);\n    }\n\n    // Rebuild after pushing. Descend one of the two\
+    \ hulls at each step\n    // until the two remaining points form their lower common\
+    \ tangent.\n    void pull(Range range) {\n        const int m = range.mid();\n\
+    \        Cursor left, right;\n        load(left, range.left());\n        load(right,\
+    \ range.right());\n        while (!left.range.leaf() || !right.range.leaf()) {\n\
+    \            const auto a = left.a, b = left.b, c = right.a, d = right.b;\n  \
+    \          const Wide gap = turn(a, b, c);\n            if (gap < 0) {\n     \
+    \           load(left, left.range.left());\n            } else if (turn(b, c,\
+    \ d) < 0) {\n                load(right, right.range.right());\n            }\
+    \ else if (left.range.leaf()) {\n                load(right, right.range.left());\n\
+    \            } else if (right.range.leaf()) {\n                load(left, left.range.right());\n\
+    \            } else {\n                // The supporting lines meet between b\
+    \ and c (or coincide).\n                // Compare their heights at x=m, using\
+    \ integer interpolation\n                // of the signed vertical gaps at c and\
+    \ d.\n                if (gap * (d.x - m) > turn(a, b, d) * (c.x - m)) {\n   \
+    \                 load(left, left.range.right());\n                } else {\n\
+    \                    load(right, right.range.left());\n                }\n   \
+    \         }\n        }\n        _nodes[m].a = left.a;\n        _nodes[m].b = right.a;\n\
+    \    }\n\n    void build(Range range) {\n        if (range.leaf()) return;\n \
+    \       build(range.left());\n        build(range.right());\n        pull(range);\n\
+    \    }\n\n    void apply(Range range, Line f) {\n        if (range.leaf()) _values[range.l]\
+    \ = f.apply(range.l, _values[range.l]);\n        else _nodes[range.mid()].lazy.add(f);\n\
+    \    }\n\n    void update(Range range, int l, int r, Line f) {\n        if (l\
+    \ <= range.l && range.r <= r) {\n            apply(range, f);\n            return;\n\
+    \        }\n        const int m = range.mid();\n        auto& lazy = _nodes[m].lazy;\n\
+    \        if (lazy.slope || lazy.intercept) {\n            apply(range.left(),\
+    \ lazy);\n            apply(range.right(), lazy);\n            lazy = {};\n  \
+    \      }\n        if (l < m) update(range.left(), l, r, f);\n        if (m < r)\
+    \ update(range.right(), l, r, f);\n        pull(range);\n    }\n\n    // A horizontal\
+    \ or ascending bridge puts the leftmost minimum on\n    // the left. Only the\
+    \ slope affects this choice.\n    Point minimum(Range range, int l, int r, Line\
+    \ shift) const {\n        while (!range.leaf()) {\n            int m = range.mid();\n\
+    \            const auto& node = _nodes[m];\n            shift.add(node.lazy);\n\
+    \            if (l <= range.l && range.r <= r) {\n                Wide dy = Wide(node.b.y)\
+    \ - node.a.y + shift.slope * (node.b.x - node.a.x);\n                range = dy\
+    \ < 0 ? range.right() : range.left();\n            } else if (r <= m) {\n    \
+    \            range = range.left();\n            } else if (l >= m) {\n       \
+    \         range = range.right();\n            } else {\n                Point\
+    \ a = minimum(range.left(), l, r, shift);\n                Point b = minimum(range.right(),\
+    \ l, r, shift);\n                return a.y <= b.y ? a : b;\n            }\n \
+    \       }\n        return {range.l, shift.apply(range.l, _values[range.l])};\n\
+    \    }\n\n    Point minimum(int l, int r) const {\n        assert(0 <= l && l\
+    \ < r && r <= size());\n        return minimum({0, size()}, l, r, {});\n    }\n\
+    \n   public:\n    explicit RangeLinearAddRangeMin(std::vector<T> values) : _values(std::move(values))\
+    \ {\n        assert(_values.size() <= std::numeric_limits<int>::max());\n    \
+    \    if (empty()) return;\n        _nodes.resize(size());\n        build({0, size()});\n\
+    \    }\n\n    int size() const { return int(_values.size()); }\n    bool empty()\
+    \ const { return _values.empty(); }\n\n    T get(int i) const {\n        assert(0\
+    \ <= i && i < size());\n        return minimum(i, i + 1).y;\n    }\n\n    void\
+    \ set(int i, T value) {\n        assert(0 <= i && i < size());\n        update({0,\
+    \ size()}, i, i + 1, {0, Wide(value) - get(i)});\n    }\n\n    // Add a*i + b\
+    \ using the original, zero-based index.\n    void add(int l, int r, T a, T b)\
+    \ {\n        assert(0 <= l && l <= r && r <= size());\n        if (l != r) update({0,\
+    \ size()}, l, r, {a, b});\n    }\n\n    T min(int l, int r) const { return minimum(l,\
+    \ r).y; }\n    int argmin(int l, int r) const { return minimum(l, r).x; }\n};\n\
+    \n}  // namespace m1une::ds\n\n#endif  // M1UNE_DS_RANGE_LINEAR_ADD_RANGE_MIN_HPP\n"
+  dependsOn: []
   isVerificationFile: false
   path: ds/range_query/range_linear_add_range_min.hpp
   requiredBy: []
-  timestamp: '2026-12-24 01:33:37+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/range_query/range_linear_add_range_min.test.cpp
@@ -203,7 +197,10 @@ title: Range Linear Add Range Min
 `m1une::ds::RangeLinearAddRangeMin<T>` adds `a*i + b` at every index `i`
 in `[l, r)`, then answers minimum and leftmost minimum-position queries.
 The index is **absolute**. To add `a*(i-l) + c`, pass `c - a*l` as the
-intercept if it fits.
+intercept if it fits. For example, `add(3, 6, 2, -1)` adds $5,7,9$.
+The [linear acted monoids](https://m1une.github.io/m1une_library/acted_monoid/concept.hpp#affine-functions-and-arithmetic-progressions)
+use an offset from the left endpoint, so their tag for this progression
+is `{2, 5}`.
 
 ## Requirements and representation
 
@@ -213,28 +210,42 @@ The array length must fit in `int`. Every resulting element must fit in
 for lazy coefficients, evaluation and slope comparisons. Intermediate
 expressions must fit that type.
 
-Each [square-root block](https://m1une.github.io/m1une_library/ds/range_query/sqrt_blocks.hpp)
-keeps the lower convex hull of points `(i, value[i])`. Adding a line to
-the entire block preserves the hull and changes only two coefficients.
-A binary search along this hull finds the leftmost minimum. Partial
-updates materialize and rebuild only the affected boundary blocks.
+Represent each element by the point $(i,A_i)$. Each internal node of a
+segment tree stores just the lower common tangent between the two child
+hulls, as an edge joining one point in each child. Adding a line to the
+whole interval preserves the endpoints of this edge, so the node can
+defer the update using two coefficients.
+
+* For a partial update, rebuild each affected ancestor by finding a new
+  tangent. One step discards half of one child interval. This costs
+  $O(\log k)$ for a node covering $k$ elements.
+* For a fully covered query node, follow the right child if the edge
+  slopes down to the right. Otherwise follow the left child. A horizontal
+  edge goes left to preserve the smallest index. Queries carry pending
+  coefficients as they descend and never modify the tree.
+* Both operations visit $O(\log N)$ boundary or fully covered nodes.
+  Building bottom-up costs $O(N)$ because the sum over heights of
+  $O(Nh/2^h)$ is linear.
+
+See the [Library Checker reference solution](https://github.com/yosupo06/library-checker-problems/blob/master/data_structure/range_linear_add_range_min/sol/correct.cpp)
+for the same bridge search.
 
 ## Methods
 
-Let $B$ be the block size, defaulting to $\lceil\sqrt N\rceil$ for
-nonempty input. The structure uses $O(N)$ space. All indices are zero-based.
-Updates modify the object in place. Both queries require a nonempty interval.
+Let $L=\log(N+2)$. The structure uses $O(N)$ space. All indices are
+zero-based. Updates modify the object in place. Both minimum queries
+require a nonempty interval.
 
 | Method | Description | Time |
 | --- | --- | --- |
-| `explicit RangeLinearAddRangeMin(std::vector<T> values, int block_size = -1)` | Builds from the initial values. A nonpositive block size selects the default. | $O(N)$ |
+| `explicit RangeLinearAddRangeMin(std::vector<T> values)` | Builds from the initial values. | $O(N)$ |
 | `int size() const` | Returns the array length. | $O(1)$ |
 | `bool empty() const` | Tests whether the array is empty. | $O(1)$ |
-| `T get(int i) const` | Reads the current value. | $O(1)$ |
-| `void set(int i, T value)` | Assigns the value at `i`. | $O(B)$ |
-| `void add(int l, int r, T a, T b)` | Adds `a*i + b` on `[l, r)`. Empty updates have no effect. | $O(B+N/B)$ |
-| `T min(int l, int r) const` | Returns the minimum on `[l, r)`. | $O(B+(N/B)\log(B+1))$ |
-| `int argmin(int l, int r) const` | Returns the smallest original index attaining that minimum. | $O(B+(N/B)\log(B+1))$ |
+| `T get(int i) const` | Reads the current value. | $O(L)$ |
+| `void set(int i, T value)` | Assigns the value at `i`. | $O(L^2)$ |
+| `void add(int l, int r, T a, T b)` | Adds `a*i + b` on `[l, r)`. Empty updates have no effect. | $O(L^2)$ |
+| `T min(int l, int r) const` | Returns the minimum on `[l, r)`. | $O(L^2)$ |
+| `int argmin(int l, int r) const` | Returns the smallest original index attaining that minimum. | $O(L^2)$ |
 
 ## Example
 

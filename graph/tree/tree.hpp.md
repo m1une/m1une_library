@@ -11,6 +11,9 @@ data:
     path: graph/tree/cumulative_sum.hpp
     title: Tree Cumulative Sum
   - icon: ':heavy_check_mark:'
+    path: graph/tree/detail/level_ancestor.hpp
+    title: graph/tree/detail/level_ancestor.hpp
+  - icon: ':heavy_check_mark:'
     path: graph/tree/detail/path_sum.hpp
     title: graph/tree/detail/path_sum.hpp
   - icon: ':heavy_check_mark:'
@@ -465,29 +468,56 @@ data:
     \ dist[v], dist[w], dist[w]);\n    }\n\n    std::pair<int, int> subtree_range(int\
     \ v) const {\n        check_vertex(v);\n        return {tin[v], tout[v]};\n  \
     \  }\n};\n\n}  // namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/rooted_tree.hpp\"\
-    \n\n\n\n#line 7 \"graph/tree/rooted_tree.hpp\"\n\n#line 10 \"graph/tree/rooted_tree.hpp\"\
-    \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct RootedTree\
-    \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
-    \    int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
+    \n\n\n\n#line 7 \"graph/tree/rooted_tree.hpp\"\n\n#line 1 \"graph/tree/detail/level_ancestor.hpp\"\
+    \n\n\n\n#line 6 \"graph/tree/detail/level_ancestor.hpp\"\n\nnamespace m1une::tree::internal\
+    \ {\n\n// A longest-child decomposition with each chain extended upward by its\n\
+    // own length. Roots have depth zero, even when their parent is on a cycle.\n\
+    class AncestorLadders {\n    std::vector<int> position, ladder;\n\n   public:\n\
+    \    // Parents precede their children in order.\n    void build(const std::vector<int>&\
+    \ order, const std::vector<int>& parent,\n               const std::vector<int>&\
+    \ depth) {\n        position.assign(parent.size(), 0);\n        ladder.clear();\n\
+    \        ladder.reserve(2 * order.size());\n        std::vector<int> child(parent.size(),\
+    \ -1);\n        // Reuse position for the height until all longest children are\
+    \ known.\n        for (auto it = order.rbegin(); it != order.rend(); ++it) {\n\
+    \            int v = *it;\n            if (depth[v] == 0) continue;\n        \
+    \    int p = parent[v];\n            if (position[p] <= position[v]) {\n     \
+    \           position[p] = position[v] + 1;\n                child[p] = v;\n  \
+    \          }\n        }\n        for (int leaf : order) {\n            if (child[leaf]\
+    \ != -1) continue;\n            int v = leaf;\n            while (true) {\n  \
+    \              position[v] = int(ladder.size());\n                ladder.push_back(v);\n\
+    \                if (!depth[v] || child[parent[v]] != v) break;\n            \
+    \    v = parent[v];\n            }\n            int length = depth[leaf] - depth[v]\
+    \ + 1;\n            while (length-- && depth[v]) {\n                v = parent[v];\n\
+    \                ladder.push_back(v);\n            }\n        }\n    }\n\n   \
+    \ // Requires 0 <= k <= depth[v]. The first jump lands at a vertex\n    // of\
+    \ height >= 2^bit, so its ladder covers the whole remainder.\n    int ancestor(const\
+    \ std::vector<std::vector<int>>& up, int v, int k) const {\n        if (!k) return\
+    \ v;\n        int bit = std::bit_width(unsigned(k)) - 1;\n        int u = up[bit][v];\n\
+    \        return ladder[position[u] + (k - (1 << bit))];\n    }\n};\n\n}  // namespace\
+    \ m1une::tree::internal\n\n\n#line 11 \"graph/tree/rooted_tree.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct RootedTree {\n\
+    \    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n  \
+    \  int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
     \    std::vector<int> depth;\n    std::vector<T> dist;\n    std::vector<int> subtree_size;\n\
     \    std::vector<int> tin;\n    std::vector<int> tout;\n    std::vector<int> order;\n\
     \    std::vector<std::vector<int>> up;\n\n   private:\n    int _n;\n    int _log;\n\
-    \n    void check_vertex(int v) const {\n        assert(0 <= v && v < _n);\n  \
-    \      assert(tin[v] != -1);\n    }\n\n   public:\n    RootedTree() : root(-1),\
-    \ _n(0), _log(0) {}\n    explicit RootedTree(const m1une::graph::Graph<T>& g,\
-    \ int root_ = 0) {\n        build(g, root_);\n    }\n\n    void build(const m1une::graph::Graph<T>&\
-    \ g, int root_ = 0) {\n        _n = g.size();\n        root = _n == 0 ? -1 : root_;\n\
-    \        _log = 1;\n        while ((1U << _log) <= (unsigned int)(std::max(1,\
-    \ _n))) _log++;\n\n        parent.assign(_n, -1);\n        parent_edge.assign(_n,\
-    \ -1);\n        depth.assign(_n, 0);\n        dist.assign(_n, T(0));\n       \
-    \ subtree_size.assign(_n, 0);\n        tin.assign(_n, -1);\n        tout.assign(_n,\
-    \ -1);\n        order.clear();\n        order.reserve(_n);\n        up.assign(_log,\
-    \ std::vector<int>(_n, -1));\n\n        if (_n == 0) return;\n        assert(0\
-    \ <= root && root < _n);\n\n        struct Frame {\n            int v;\n     \
-    \       int state;\n        };\n\n        std::vector<char> visited(_n, false);\n\
-    \        std::vector<Frame> stack;\n        stack.push_back({root, 0});\n    \
-    \    visited[root] = true;\n        int timer = 0;\n\n        while (!stack.empty())\
-    \ {\n            Frame frame = stack.back();\n            stack.pop_back();\n\
+    \    internal::AncestorLadders _ladders;\n\n    void check_vertex(int v) const\
+    \ {\n        assert(0 <= v && v < _n);\n        assert(tin[v] != -1);\n    }\n\
+    \n   public:\n    RootedTree() : root(-1), _n(0), _log(0) {}\n    explicit RootedTree(const\
+    \ m1une::graph::Graph<T>& g, int root_ = 0) {\n        build(g, root_);\n    }\n\
+    \n    void build(const m1une::graph::Graph<T>& g, int root_ = 0) {\n        _n\
+    \ = g.size();\n        root = _n == 0 ? -1 : root_;\n        _log = 1;\n     \
+    \   while ((1U << _log) <= (unsigned int)(std::max(1, _n))) _log++;\n\n      \
+    \  parent.assign(_n, -1);\n        parent_edge.assign(_n, -1);\n        depth.assign(_n,\
+    \ 0);\n        dist.assign(_n, T(0));\n        subtree_size.assign(_n, 0);\n \
+    \       tin.assign(_n, -1);\n        tout.assign(_n, -1);\n        order.clear();\n\
+    \        order.reserve(_n);\n        up.assign(_log, std::vector<int>(_n, -1));\n\
+    \n        if (_n == 0) {\n            _ladders = {};\n            return;\n  \
+    \      }\n        assert(0 <= root && root < _n);\n\n        struct Frame {\n\
+    \            int v;\n            int state;\n        };\n\n        std::vector<char>\
+    \ visited(_n, false);\n        std::vector<Frame> stack;\n        stack.push_back({root,\
+    \ 0});\n        visited[root] = true;\n        int timer = 0;\n\n        while\
+    \ (!stack.empty()) {\n            Frame frame = stack.back();\n            stack.pop_back();\n\
     \            int v = frame.v;\n            if (frame.state == 0) {\n         \
     \       tin[v] = timer++;\n                order.push_back(v);\n             \
     \   up[0][v] = parent[v];\n                for (int k = 1; k < _log; k++) {\n\
@@ -502,37 +532,35 @@ data:
     \              stack.push_back({e.to, 0});\n                }\n            } else\
     \ {\n                subtree_size[v]++;\n                if (parent[v] != -1)\
     \ subtree_size[parent[v]] += subtree_size[v];\n                tout[v] = timer;\n\
-    \            }\n        }\n    }\n\n    int size() const {\n        return _n;\n\
-    \    }\n\n    bool empty() const {\n        return _n == 0;\n    }\n\n    int\
-    \ log() const {\n        return _log;\n    }\n\n    bool is_ancestor(int u, int\
-    \ v) const {\n        check_vertex(u);\n        check_vertex(v);\n        return\
-    \ tin[u] <= tin[v] && tout[v] <= tout[u];\n    }\n\n    bool in_subtree(int v,\
-    \ int u) const {\n        return is_ancestor(u, v);\n    }\n\n    int kth_ancestor(int\
-    \ v, int k) const {\n        check_vertex(v);\n        assert(0 <= k);\n     \
-    \   int bit = 0;\n        while (k > 0 && v != -1) {\n            if (k & 1) {\n\
-    \                if (_log <= bit) return -1;\n                v = up[bit][v];\n\
-    \            }\n            k >>= 1;\n            bit++;\n        }\n        return\
-    \ v;\n    }\n\n    int lca(int u, int v) const {\n        check_vertex(u);\n \
-    \       check_vertex(v);\n        if (depth[u] < depth[v]) std::swap(u, v);\n\
-    \        u = kth_ancestor(u, depth[u] - depth[v]);\n        if (u == v) return\
-    \ u;\n        for (int k = _log - 1; k >= 0; k--) {\n            if (up[k][u]\
-    \ != up[k][v]) {\n                u = up[k][u];\n                v = up[k][v];\n\
-    \            }\n        }\n        return parent[u];\n    }\n\n    int dist_edges(int\
-    \ u, int v) const {\n        int w = lca(u, v);\n        return depth[u] + depth[v]\
-    \ - 2 * depth[w];\n    }\n\n    T dist_cost(int u, int v) const {\n        int\
-    \ w = lca(u, v);\n        return internal::path_sum(dist[u], dist[v], dist[w],\
-    \ dist[w]);\n    }\n\n    int jump(int from, int to, int k) const {\n        check_vertex(from);\n\
-    \        check_vertex(to);\n        assert(0 <= k);\n        int w = lca(from,\
-    \ to);\n        int up_len = depth[from] - depth[w];\n        int down_len = depth[to]\
-    \ - depth[w];\n        if (up_len + down_len < k) return -1;\n        if (k <=\
-    \ up_len) return kth_ancestor(from, k);\n        return kth_ancestor(to, down_len\
-    \ - (k - up_len));\n    }\n\n    std::vector<int> path(int u, int v) const {\n\
-    \        check_vertex(u);\n        check_vertex(v);\n        int w = lca(u, v);\n\
-    \        std::vector<int> a, b;\n        for (int x = u; x != w; x = parent[x])\
-    \ a.push_back(x);\n        a.push_back(w);\n        for (int x = v; x != w; x\
-    \ = parent[x]) b.push_back(x);\n        std::reverse(b.begin(), b.end());\n  \
-    \      a.insert(a.end(), b.begin(), b.end());\n        return a;\n    }\n\n  \
-    \  std::vector<int> path_edges(int u, int v) const {\n        check_vertex(u);\n\
+    \            }\n        }\n        _ladders.build(order, parent, depth);\n   \
+    \ }\n\n    int size() const {\n        return _n;\n    }\n\n    bool empty() const\
+    \ {\n        return _n == 0;\n    }\n\n    int log() const {\n        return _log;\n\
+    \    }\n\n    bool is_ancestor(int u, int v) const {\n        check_vertex(u);\n\
+    \        check_vertex(v);\n        return tin[u] <= tin[v] && tout[v] <= tout[u];\n\
+    \    }\n\n    bool in_subtree(int v, int u) const {\n        return is_ancestor(u,\
+    \ v);\n    }\n\n    int kth_ancestor(int v, int k) const {\n        check_vertex(v);\n\
+    \        assert(0 <= k);\n        if (k > depth[v]) return -1;\n        return\
+    \ _ladders.ancestor(up, v, k);\n    }\n\n    int lca(int u, int v) const {\n \
+    \       check_vertex(u);\n        check_vertex(v);\n        if (depth[u] < depth[v])\
+    \ std::swap(u, v);\n        u = kth_ancestor(u, depth[u] - depth[v]);\n      \
+    \  if (u == v) return u;\n        for (int k = _log - 1; k >= 0; k--) {\n    \
+    \        if (up[k][u] != up[k][v]) {\n                u = up[k][u];\n        \
+    \        v = up[k][v];\n            }\n        }\n        return parent[u];\n\
+    \    }\n\n    int dist_edges(int u, int v) const {\n        int w = lca(u, v);\n\
+    \        return depth[u] + depth[v] - 2 * depth[w];\n    }\n\n    T dist_cost(int\
+    \ u, int v) const {\n        int w = lca(u, v);\n        return internal::path_sum(dist[u],\
+    \ dist[v], dist[w], dist[w]);\n    }\n\n    int jump(int from, int to, int k)\
+    \ const {\n        check_vertex(from);\n        check_vertex(to);\n        assert(0\
+    \ <= k);\n        int w = lca(from, to);\n        int up_len = depth[from] - depth[w];\n\
+    \        int down_len = depth[to] - depth[w];\n        if (up_len + down_len <\
+    \ k) return -1;\n        if (k <= up_len) return kth_ancestor(from, k);\n    \
+    \    return kth_ancestor(to, down_len - (k - up_len));\n    }\n\n    std::vector<int>\
+    \ path(int u, int v) const {\n        check_vertex(u);\n        check_vertex(v);\n\
+    \        int w = lca(u, v);\n        std::vector<int> a, b;\n        for (int\
+    \ x = u; x != w; x = parent[x]) a.push_back(x);\n        a.push_back(w);\n   \
+    \     for (int x = v; x != w; x = parent[x]) b.push_back(x);\n        std::reverse(b.begin(),\
+    \ b.end());\n        a.insert(a.end(), b.begin(), b.end());\n        return a;\n\
+    \    }\n\n    std::vector<int> path_edges(int u, int v) const {\n        check_vertex(u);\n\
     \        check_vertex(v);\n        int w = lca(u, v);\n        std::vector<int>\
     \ a, b;\n        for (int x = u; x != w; x = parent[x]) a.push_back(parent_edge[x]);\n\
     \        for (int x = v; x != w; x = parent[x]) b.push_back(parent_edge[x]);\n\
@@ -573,12 +601,13 @@ data:
   - graph/tree/lca.hpp
   - ds/range_query/linear_rmq.hpp
   - graph/tree/rooted_tree.hpp
+  - graph/tree/detail/level_ancestor.hpp
   isVerificationFile: false
   path: graph/tree/tree.hpp
   requiredBy:
   - graph/tree/all.hpp
   - graph/all.hpp
-  timestamp: '2026-12-24 15:15:53+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp

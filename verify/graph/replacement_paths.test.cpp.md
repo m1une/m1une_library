@@ -291,7 +291,7 @@ data:
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
     \ m1une\n\n\n#line 7 \"verify/graph/replacement_paths.test.cpp\"\n#include <limits>\n\
     #include <queue>\n#include <random>\n#line 12 \"verify/graph/replacement_paths.test.cpp\"\
-    \n\n#line 1 \"graph/replacement_paths.hpp\"\n\n\n\n#line 11 \"graph/replacement_paths.hpp\"\
+    \n\n#line 1 \"graph/replacement_paths.hpp\"\n\n\n\n#line 9 \"graph/replacement_paths.hpp\"\
     \n\n#line 1 \"graph/dijkstra.hpp\"\n\n\n\n#line 8 \"graph/dijkstra.hpp\"\n\n#line\
     \ 1 \"graph/graph.hpp\"\n\n\n\n#line 10 \"graph/graph.hpp\"\n\nnamespace m1une\
     \ {\nnamespace graph {\n\ntemplate <class T = int>\nstruct Edge {\n    using cost_type\
@@ -422,7 +422,7 @@ data:
     \ v++) {\n        if (!result.reachable(v)) result.dist[v] = inf;\n    }\n   \
     \ return result;\n}\n\ntemplate <class T>\nDijkstraResult<T> dijkstra(const Graph<T>&\
     \ g, int s, const T& inf) {\n    return dijkstra(g, std::vector<int>{s}, inf);\n\
-    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 14 \"graph/replacement_paths.hpp\"\
+    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 12 \"graph/replacement_paths.hpp\"\
     \n\nnamespace m1une {\nnamespace graph {\n\nstruct GraphPath {\n    std::vector<int>\
     \ vertices;\n    std::vector<int> edges;\n};\n\ntemplate <class T>\nstruct EdgeReplacementPathsResult\
     \ {\n    GraphPath path;\n    std::vector<T> replacement_dist;\n    T inf;\n\n\
@@ -438,17 +438,16 @@ data:
     \ replacement_paths_dijkstra(const Graph<T>& g, int s, T inf) {\n    int n = g.size();\n\
     \    assert(0 <= s && s < n);\n    DijkstraResult<T> result;\n    result.dist.assign(n,\
     \ inf);\n    result.reached.assign(n, false);\n    result.parent.assign(n, -1);\n\
-    \    result.parent_edge.assign(n, -1);\n    result.inf = inf;\n\n    using P =\
-    \ std::pair<T, int>;\n    std::priority_queue<P, std::vector<P>, std::greater<P>>\
-    \ que;\n    result.dist[s] = T(0);\n    result.reached[s] = true;\n    que.emplace(T(0),\
-    \ s);\n    while (!que.empty()) {\n        auto [d, v] = que.top();\n        que.pop();\n\
-    \        if (result.dist[v] != d) continue;\n        for (const auto& e : g[v])\
-    \ {\n            if (!e.alive) continue;\n            T nd = replacement_paths_safe_add(d,\
+    \    result.parent_edge.assign(n, -1);\n    result.inf = inf;\n\n    DijkstraHeap<T>\
+    \ que(result.dist, n);\n    result.dist[s] = T(0);\n    result.reached[s] = true;\n\
+    \    que.push_or_decrease(s);\n    while (!que.empty()) {\n        int v = que.pop_min();\n\
+    \        T d = result.dist[v];\n        for (const auto& e : g[v]) {\n       \
+    \     if (!e.alive) continue;\n            T nd = replacement_paths_safe_add(d,\
     \ e.cost, inf);\n            if (result.dist[e.to] <= nd) continue;\n        \
     \    result.reached[e.to] = true;\n            result.dist[e.to] = nd;\n     \
     \       result.parent[e.to] = v;\n            result.parent_edge[e.to] = e.id;\n\
-    \            que.emplace(nd, e.to);\n        }\n    }\n    return result;\n}\n\
-    \ntemplate <class T>\nstd::vector<Edge<T>> replacement_paths_validate_graph(const\
+    \            que.push_or_decrease(e.to);\n        }\n    }\n    return result;\n\
+    }\n\ntemplate <class T>\nstd::vector<Edge<T>> replacement_paths_validate_graph(const\
     \ Graph<T>& g, T inf) {\n    assert(T(0) < inf);\n    std::vector<int> occurrence(g.edge_count(),\
     \ 0);\n    std::vector<Edge<T>> edge_by_id(g.edge_count());\n    for (int v =\
     \ 0; v < g.size(); v++) {\n        for (const auto& e : g[v]) {\n            assert(e.from\
@@ -541,28 +540,33 @@ data:
     \ e.cost, data.inf);\n        candidate = replacement_paths_safe_add(candidate,\
     \ data.dist_t[v], data.inf);\n        if (candidate == data.inf) continue;\n \
     \       range_chmin.apply(a, b, candidate);\n    }\n    return range_chmin.values(answer_size);\n\
-    }\n\ntemplate <class T>\nT replacement_paths_without_vertex(const Graph<T>& g,\
-    \ int s, int t, int removed, T inf) {\n    if (s == removed || t == removed) return\
-    \ inf;\n    std::vector<T> dist(g.size(), inf);\n    using P = std::pair<T, int>;\n\
-    \    std::priority_queue<P, std::vector<P>, std::greater<P>> que;\n    dist[s]\
-    \ = T(0);\n    que.emplace(T(0), s);\n    while (!que.empty()) {\n        auto\
-    \ [d, v] = que.top();\n        que.pop();\n        if (dist[v] != d) continue;\n\
-    \        for (const auto& e : g[v]) {\n            if (!e.alive || e.to == removed)\
-    \ continue;\n            T nd = replacement_paths_safe_add(d, e.cost, inf);\n\
-    \            if (dist[e.to] <= nd) continue;\n            dist[e.to] = nd;\n \
-    \           que.emplace(nd, e.to);\n        }\n    }\n    return dist[t];\n}\n\
-    \ntemplate <class T>\nstd::vector<T> replacement_paths_solve_vertices(const Graph<T>&\
-    \ g,\n                                                const ReplacementPathsData<T>&\
-    \ data) {\n    // One edge can cross an edge cut, but a vertex-avoiding path may\
-    \ enter and\n    // leave the failed vertex's tree block through two different\
-    \ detour edges.\n    int path_size = int(data.path.vertices.size());\n    std::vector<T>\
-    \ answer(path_size, data.inf);\n    int s = data.path.vertices.front();\n    int\
-    \ t = data.path.vertices.back();\n    for (int i = 1; i + 1 < path_size; i++)\
-    \ {\n        answer[i] = replacement_paths_without_vertex(g, s, t, data.path.vertices[i],\
-    \ data.inf);\n    }\n    return answer;\n}\n\n}  // namespace internal\n\ntemplate\
-    \ <class T>\nEdgeReplacementPathsResult<T> edge_replacement_paths(\n    const\
-    \ Graph<T>& g, const GraphPath& path, T inf = std::numeric_limits<T>::max() /\
-    \ T(4)) {\n    assert(!path.vertices.empty());\n    auto data = internal::replacement_paths_prepare(\n\
+    }\n\ntemplate <class T>\nstd::vector<T> replacement_paths_solve_vertices(const\
+    \ Graph<T>& g,\n                                                const ReplacementPathsData<T>&\
+    \ data) {\n    const auto& path = data.path.vertices;\n    const auto& block =\
+    \ data.block;\n    int k = int(path.size());\n    ReplacementPathsRangeChmin<T>\
+    \ direct(k, data.inf);\n    std::vector<T> dist(g.size(), data.inf);\n    DijkstraHeap<T>\
+    \ heap(dist, g.size());\n    auto add = [&](T a, T b) { return replacement_paths_safe_add(a,\
+    \ b, data.inf); };\n    auto relax = [&](int v, T d) {\n        if (d >= dist[v])\
+    \ return;\n        dist[v] = d;\n        heap.push_or_decrease(v);\n    };\n\n\
+    \    // A crossing edge skips every strictly intermediate block. It can\n    //\
+    \ also be the entrance to the block of the failed vertex itself.\n    for (const\
+    \ auto& e : data.edge_by_id) {\n        if (!e.alive) continue;\n        int u\
+    \ = e.from, v = e.to;\n        if (block[u] < 0 || block[v] < 0 || block[u] ==\
+    \ block[v]) continue;\n        if (block[u] > block[v]) std::swap(u, v);\n   \
+    \     int a = block[u], b = block[v];\n        T d = add(data.dist_s[u], e.cost);\n\
+    \        if (a + 1 < b) direct.apply(a + 1, b, add(d, data.dist_t[v]));\n    \
+    \    if (b + 1 < k && v != path[b]) relax(v, d);\n    }\n\n    // Between the\
+    \ last earlier block and the first later block a detour\n    // stays in block\
+    \ i minus path[i]. All these searches are disjoint.\n    auto answer = direct.values(k);\n\
+    \    while (!heap.empty()) {\n        int v = heap.pop_min(), i = block[v];\n\
+    \        for (const auto& e : g[v]) {\n            if (!e.alive) continue;\n \
+    \           int u = e.to;\n            T d = add(dist[v], e.cost);\n         \
+    \   if (block[u] == i && u != path[i]) relax(u, d);\n            if (block[u]\
+    \ > i) answer[i] = std::min(answer[i], add(d, data.dist_t[u]));\n        }\n \
+    \   }\n    return answer;\n}\n\n}  // namespace internal\n\ntemplate <class T>\n\
+    EdgeReplacementPathsResult<T> edge_replacement_paths(\n    const Graph<T>& g,\
+    \ const GraphPath& path, T inf = std::numeric_limits<T>::max() / T(4)) {\n   \
+    \ assert(!path.vertices.empty());\n    auto data = internal::replacement_paths_prepare(\n\
     \        g, path, inf, static_cast<const DijkstraResult<T>*>(nullptr));\n    auto\
     \ replacement_dist = internal::replacement_paths_solve_edges(data);\n    return\
     \ {path, replacement_dist, inf};\n}\n\ntemplate <class T>\nEdgeReplacementPathsResult<T>\
@@ -643,52 +647,58 @@ data:
     \    auto result = m1une::graph::edge_replacement_paths(g, path);\n    assert(result.replacement_dist[0]\
     \ == 6);\n    assert(equal_parallel != fixed && longer_parallel != fixed);\n \
     \   compare_with_brute(g, path);\n}\n\nvoid test_detour_intervals_and_disconnections()\
-    \ {\n    Graph<long long> g(9);\n    int e0 = g.add_edge(0, 1, 1);\n    int e1\
-    \ = g.add_edge(1, 2, 1);\n    int e2 = g.add_edge(2, 3, 1);\n    int e3 = g.add_edge(3,\
-    \ 4, 1);\n    g.add_edge(1, 5, 2);\n    g.add_edge(5, 2, 2);\n    g.add_edge(5,\
-    \ 3, 2);\n    g.add_edge(0, 6, 4);\n    g.add_edge(6, 3, 4);\n    g.add_edge(1,\
-    \ 7, 3);\n    g.add_edge(7, 4, 3);\n    g.add_edge(0, 8, 20);\n    g.add_edge(8,\
-    \ 4, 20);\n    GraphPath path;\n    path.vertices = {0, 1, 2, 3, 4};\n    path.edges\
-    \ = {e0, e1, e2, e3};\n    compare_with_brute(g, path);\n\n    Graph<int> bridge(5);\n\
-    \    int b0 = bridge.add_edge(0, 1);\n    int b1 = bridge.add_edge(1, 2);\n  \
-    \  int b2 = bridge.add_edge(2, 3);\n    int b3 = bridge.add_edge(3, 4);\n    GraphPath\
-    \ bridge_path;\n    bridge_path.vertices = {0, 1, 2, 3, 4};\n    bridge_path.edges\
-    \ = {b0, b1, b2, b3};\n    compare_with_brute(bridge, bridge_path);\n}\n\nvoid\
-    \ test_multiple_and_external_shortest_paths() {\n    Graph<int> g(4);\n    int\
-    \ e02 = g.add_edge(0, 2, 1);\n    int e23 = g.add_edge(2, 3, 1);\n    int e01\
-    \ = g.add_edge(0, 1, 1);\n    int e13 = g.add_edge(1, 3, 1);\n    GraphPath through_two;\n\
-    \    through_two.vertices = {0, 2, 3};\n    through_two.edges = {e02, e23};\n\
-    \    GraphPath through_one;\n    through_one.vertices = {0, 1, 3};\n    through_one.edges\
-    \ = {e01, e13};\n    compare_with_brute(g, through_two);\n    compare_with_brute(g,\
-    \ through_one);\n    compare_automatic_with_brute(g, 0, 3);\n    auto result =\
-    \ m1une::graph::edge_replacement_paths(g, through_two);\n    assert(result.replacement_dist\
-    \ == std::vector<int>(2, 2));\n}\n\ntemplate <class T>\nstd::vector<GraphPath>\
-    \ enumerate_shortest_paths(const Graph<T>& g, int s, int t, int limit) {\n   \
-    \ auto from_s = m1une::graph::dijkstra(g, s);\n    std::vector<GraphPath> paths;\n\
-    \    GraphPath current;\n    current.vertices.push_back(s);\n    std::vector<char>\
-    \ used(g.size(), false);\n    used[s] = true;\n    auto dfs = [&](auto&& self,\
-    \ int v) -> void {\n        if (int(paths.size()) == limit) return;\n        if\
-    \ (v == t) {\n            paths.push_back(current);\n            return;\n   \
-    \     }\n        for (const auto& e : g[v]) {\n            if (!e.alive || used[e.to])\
-    \ continue;\n            if (from_s.dist[v] + e.cost != from_s.dist[e.to]) continue;\n\
-    \            used[e.to] = true;\n            current.vertices.push_back(e.to);\n\
-    \            current.edges.push_back(e.id);\n            self(self, e.to);\n \
-    \           current.edges.pop_back();\n            current.vertices.pop_back();\n\
-    \            used[e.to] = false;\n        }\n    };\n    dfs(dfs, s);\n    return\
-    \ paths;\n}\n\nvoid test_randomized() {\n    std::mt19937 rng(712367821);\n  \
-    \  for (int iteration = 0; iteration < 1500; iteration++) {\n        int n = 2\
-    \ + int(rng() % 7);\n        Graph<long long> g(n);\n        int attempts = int(rng()\
-    \ % 22);\n        for (int i = 0; i < attempts; i++) {\n            int u = int(rng()\
-    \ % n);\n            int v = int(rng() % n);\n            if (u == v) continue;\n\
-    \            int id = g.add_edge(u, v, 1 + int(rng() % 10));\n            if (rng()\
-    \ % 13 == 0) g.erase_edge(id);\n        }\n        int s = int(rng() % n);\n \
-    \       int t = int(rng() % n);\n        if (s == t) t = (t + 1) % n;\n      \
-    \  auto shortest = m1une::graph::dijkstra(g, s);\n        if (!shortest.reachable(t))\
-    \ continue;\n        compare_automatic_with_brute(g, s, t);\n        auto paths\
-    \ = enumerate_shortest_paths(g, s, t, 5);\n        assert(!paths.empty());\n \
-    \       for (const auto& path : paths) compare_with_brute(g, path);\n    }\n}\n\
-    \n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n\
-    \    m1une::utilities::FastOutput fast_output;\n\n    test_only_path_and_trivial();\n\
+    \ {\n    // Both ends of 3--4 belong to the block of the deleted vertex 1.\n \
+    \   // No edge jumps from block 0 directly to block 2.\n    {\n        Graph<int>\
+    \ g(5);\n        g.add_edge(0, 1, 1);\n        g.add_edge(1, 2, 1);\n        g.add_edge(1,\
+    \ 3, 1);\n        g.add_edge(1, 4, 1);\n        g.add_edge(3, 4, 1);\n       \
+    \ g.add_edge(0, 3, 4);\n        g.add_edge(4, 2, 4);\n        auto result = m1une::graph::vertex_replacement_paths(g,\
+    \ 0, 2);\n        assert(result.replacement_dist[1] == 9);\n        compare_with_brute(g,\
+    \ result.path);\n    }\n    Graph<long long> g(9);\n    int e0 = g.add_edge(0,\
+    \ 1, 1);\n    int e1 = g.add_edge(1, 2, 1);\n    int e2 = g.add_edge(2, 3, 1);\n\
+    \    int e3 = g.add_edge(3, 4, 1);\n    g.add_edge(1, 5, 2);\n    g.add_edge(5,\
+    \ 2, 2);\n    g.add_edge(5, 3, 2);\n    g.add_edge(0, 6, 4);\n    g.add_edge(6,\
+    \ 3, 4);\n    g.add_edge(1, 7, 3);\n    g.add_edge(7, 4, 3);\n    g.add_edge(0,\
+    \ 8, 20);\n    g.add_edge(8, 4, 20);\n    GraphPath path;\n    path.vertices =\
+    \ {0, 1, 2, 3, 4};\n    path.edges = {e0, e1, e2, e3};\n    compare_with_brute(g,\
+    \ path);\n\n    Graph<int> bridge(5);\n    int b0 = bridge.add_edge(0, 1);\n \
+    \   int b1 = bridge.add_edge(1, 2);\n    int b2 = bridge.add_edge(2, 3);\n   \
+    \ int b3 = bridge.add_edge(3, 4);\n    GraphPath bridge_path;\n    bridge_path.vertices\
+    \ = {0, 1, 2, 3, 4};\n    bridge_path.edges = {b0, b1, b2, b3};\n    compare_with_brute(bridge,\
+    \ bridge_path);\n}\n\nvoid test_multiple_and_external_shortest_paths() {\n   \
+    \ Graph<int> g(4);\n    int e02 = g.add_edge(0, 2, 1);\n    int e23 = g.add_edge(2,\
+    \ 3, 1);\n    int e01 = g.add_edge(0, 1, 1);\n    int e13 = g.add_edge(1, 3, 1);\n\
+    \    GraphPath through_two;\n    through_two.vertices = {0, 2, 3};\n    through_two.edges\
+    \ = {e02, e23};\n    GraphPath through_one;\n    through_one.vertices = {0, 1,\
+    \ 3};\n    through_one.edges = {e01, e13};\n    compare_with_brute(g, through_two);\n\
+    \    compare_with_brute(g, through_one);\n    compare_automatic_with_brute(g,\
+    \ 0, 3);\n    auto result = m1une::graph::edge_replacement_paths(g, through_two);\n\
+    \    assert(result.replacement_dist == std::vector<int>(2, 2));\n}\n\ntemplate\
+    \ <class T>\nstd::vector<GraphPath> enumerate_shortest_paths(const Graph<T>& g,\
+    \ int s, int t, int limit) {\n    auto from_s = m1une::graph::dijkstra(g, s);\n\
+    \    std::vector<GraphPath> paths;\n    GraphPath current;\n    current.vertices.push_back(s);\n\
+    \    std::vector<char> used(g.size(), false);\n    used[s] = true;\n    auto dfs\
+    \ = [&](auto&& self, int v) -> void {\n        if (int(paths.size()) == limit)\
+    \ return;\n        if (v == t) {\n            paths.push_back(current);\n    \
+    \        return;\n        }\n        for (const auto& e : g[v]) {\n          \
+    \  if (!e.alive || used[e.to]) continue;\n            if (from_s.dist[v] + e.cost\
+    \ != from_s.dist[e.to]) continue;\n            used[e.to] = true;\n          \
+    \  current.vertices.push_back(e.to);\n            current.edges.push_back(e.id);\n\
+    \            self(self, e.to);\n            current.edges.pop_back();\n      \
+    \      current.vertices.pop_back();\n            used[e.to] = false;\n       \
+    \ }\n    };\n    dfs(dfs, s);\n    return paths;\n}\n\nvoid test_randomized()\
+    \ {\n    std::mt19937 rng(712367821);\n    for (int iteration = 0; iteration <\
+    \ 1500; iteration++) {\n        int n = 2 + int(rng() % 7);\n        Graph<long\
+    \ long> g(n);\n        int attempts = int(rng() % 22);\n        for (int i = 0;\
+    \ i < attempts; i++) {\n            int u = int(rng() % n);\n            int v\
+    \ = int(rng() % n);\n            if (u == v) continue;\n            int id = g.add_edge(u,\
+    \ v, 1 + int(rng() % 10));\n            if (rng() % 13 == 0) g.erase_edge(id);\n\
+    \        }\n        int s = int(rng() % n);\n        int t = int(rng() % n);\n\
+    \        if (s == t) t = (t + 1) % n;\n        auto shortest = m1une::graph::dijkstra(g,\
+    \ s);\n        if (!shortest.reachable(t)) continue;\n        compare_automatic_with_brute(g,\
+    \ s, t);\n        auto paths = enumerate_shortest_paths(g, s, t, 5);\n       \
+    \ assert(!paths.empty());\n        for (const auto& path : paths) compare_with_brute(g,\
+    \ path);\n    }\n}\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
+    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_only_path_and_trivial();\n\
     \    test_parallel_edges_and_inactive_edges();\n    test_detour_intervals_and_disconnections();\n\
     \    test_multiple_and_external_shortest_paths();\n    test_randomized();\n\n\
     \    int a, b;\n    fast_input >> a >> b;\n    fast_output << a + b << '\\n';\n\
@@ -753,52 +763,58 @@ data:
     \    auto result = m1une::graph::edge_replacement_paths(g, path);\n    assert(result.replacement_dist[0]\
     \ == 6);\n    assert(equal_parallel != fixed && longer_parallel != fixed);\n \
     \   compare_with_brute(g, path);\n}\n\nvoid test_detour_intervals_and_disconnections()\
-    \ {\n    Graph<long long> g(9);\n    int e0 = g.add_edge(0, 1, 1);\n    int e1\
-    \ = g.add_edge(1, 2, 1);\n    int e2 = g.add_edge(2, 3, 1);\n    int e3 = g.add_edge(3,\
-    \ 4, 1);\n    g.add_edge(1, 5, 2);\n    g.add_edge(5, 2, 2);\n    g.add_edge(5,\
-    \ 3, 2);\n    g.add_edge(0, 6, 4);\n    g.add_edge(6, 3, 4);\n    g.add_edge(1,\
-    \ 7, 3);\n    g.add_edge(7, 4, 3);\n    g.add_edge(0, 8, 20);\n    g.add_edge(8,\
-    \ 4, 20);\n    GraphPath path;\n    path.vertices = {0, 1, 2, 3, 4};\n    path.edges\
-    \ = {e0, e1, e2, e3};\n    compare_with_brute(g, path);\n\n    Graph<int> bridge(5);\n\
-    \    int b0 = bridge.add_edge(0, 1);\n    int b1 = bridge.add_edge(1, 2);\n  \
-    \  int b2 = bridge.add_edge(2, 3);\n    int b3 = bridge.add_edge(3, 4);\n    GraphPath\
-    \ bridge_path;\n    bridge_path.vertices = {0, 1, 2, 3, 4};\n    bridge_path.edges\
-    \ = {b0, b1, b2, b3};\n    compare_with_brute(bridge, bridge_path);\n}\n\nvoid\
-    \ test_multiple_and_external_shortest_paths() {\n    Graph<int> g(4);\n    int\
-    \ e02 = g.add_edge(0, 2, 1);\n    int e23 = g.add_edge(2, 3, 1);\n    int e01\
-    \ = g.add_edge(0, 1, 1);\n    int e13 = g.add_edge(1, 3, 1);\n    GraphPath through_two;\n\
-    \    through_two.vertices = {0, 2, 3};\n    through_two.edges = {e02, e23};\n\
-    \    GraphPath through_one;\n    through_one.vertices = {0, 1, 3};\n    through_one.edges\
-    \ = {e01, e13};\n    compare_with_brute(g, through_two);\n    compare_with_brute(g,\
-    \ through_one);\n    compare_automatic_with_brute(g, 0, 3);\n    auto result =\
-    \ m1une::graph::edge_replacement_paths(g, through_two);\n    assert(result.replacement_dist\
-    \ == std::vector<int>(2, 2));\n}\n\ntemplate <class T>\nstd::vector<GraphPath>\
-    \ enumerate_shortest_paths(const Graph<T>& g, int s, int t, int limit) {\n   \
-    \ auto from_s = m1une::graph::dijkstra(g, s);\n    std::vector<GraphPath> paths;\n\
-    \    GraphPath current;\n    current.vertices.push_back(s);\n    std::vector<char>\
-    \ used(g.size(), false);\n    used[s] = true;\n    auto dfs = [&](auto&& self,\
-    \ int v) -> void {\n        if (int(paths.size()) == limit) return;\n        if\
-    \ (v == t) {\n            paths.push_back(current);\n            return;\n   \
-    \     }\n        for (const auto& e : g[v]) {\n            if (!e.alive || used[e.to])\
-    \ continue;\n            if (from_s.dist[v] + e.cost != from_s.dist[e.to]) continue;\n\
-    \            used[e.to] = true;\n            current.vertices.push_back(e.to);\n\
-    \            current.edges.push_back(e.id);\n            self(self, e.to);\n \
-    \           current.edges.pop_back();\n            current.vertices.pop_back();\n\
-    \            used[e.to] = false;\n        }\n    };\n    dfs(dfs, s);\n    return\
-    \ paths;\n}\n\nvoid test_randomized() {\n    std::mt19937 rng(712367821);\n  \
-    \  for (int iteration = 0; iteration < 1500; iteration++) {\n        int n = 2\
-    \ + int(rng() % 7);\n        Graph<long long> g(n);\n        int attempts = int(rng()\
-    \ % 22);\n        for (int i = 0; i < attempts; i++) {\n            int u = int(rng()\
-    \ % n);\n            int v = int(rng() % n);\n            if (u == v) continue;\n\
-    \            int id = g.add_edge(u, v, 1 + int(rng() % 10));\n            if (rng()\
-    \ % 13 == 0) g.erase_edge(id);\n        }\n        int s = int(rng() % n);\n \
-    \       int t = int(rng() % n);\n        if (s == t) t = (t + 1) % n;\n      \
-    \  auto shortest = m1une::graph::dijkstra(g, s);\n        if (!shortest.reachable(t))\
-    \ continue;\n        compare_automatic_with_brute(g, s, t);\n        auto paths\
-    \ = enumerate_shortest_paths(g, s, t, 5);\n        assert(!paths.empty());\n \
-    \       for (const auto& path : paths) compare_with_brute(g, path);\n    }\n}\n\
-    \n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n\
-    \    m1une::utilities::FastOutput fast_output;\n\n    test_only_path_and_trivial();\n\
+    \ {\n    // Both ends of 3--4 belong to the block of the deleted vertex 1.\n \
+    \   // No edge jumps from block 0 directly to block 2.\n    {\n        Graph<int>\
+    \ g(5);\n        g.add_edge(0, 1, 1);\n        g.add_edge(1, 2, 1);\n        g.add_edge(1,\
+    \ 3, 1);\n        g.add_edge(1, 4, 1);\n        g.add_edge(3, 4, 1);\n       \
+    \ g.add_edge(0, 3, 4);\n        g.add_edge(4, 2, 4);\n        auto result = m1une::graph::vertex_replacement_paths(g,\
+    \ 0, 2);\n        assert(result.replacement_dist[1] == 9);\n        compare_with_brute(g,\
+    \ result.path);\n    }\n    Graph<long long> g(9);\n    int e0 = g.add_edge(0,\
+    \ 1, 1);\n    int e1 = g.add_edge(1, 2, 1);\n    int e2 = g.add_edge(2, 3, 1);\n\
+    \    int e3 = g.add_edge(3, 4, 1);\n    g.add_edge(1, 5, 2);\n    g.add_edge(5,\
+    \ 2, 2);\n    g.add_edge(5, 3, 2);\n    g.add_edge(0, 6, 4);\n    g.add_edge(6,\
+    \ 3, 4);\n    g.add_edge(1, 7, 3);\n    g.add_edge(7, 4, 3);\n    g.add_edge(0,\
+    \ 8, 20);\n    g.add_edge(8, 4, 20);\n    GraphPath path;\n    path.vertices =\
+    \ {0, 1, 2, 3, 4};\n    path.edges = {e0, e1, e2, e3};\n    compare_with_brute(g,\
+    \ path);\n\n    Graph<int> bridge(5);\n    int b0 = bridge.add_edge(0, 1);\n \
+    \   int b1 = bridge.add_edge(1, 2);\n    int b2 = bridge.add_edge(2, 3);\n   \
+    \ int b3 = bridge.add_edge(3, 4);\n    GraphPath bridge_path;\n    bridge_path.vertices\
+    \ = {0, 1, 2, 3, 4};\n    bridge_path.edges = {b0, b1, b2, b3};\n    compare_with_brute(bridge,\
+    \ bridge_path);\n}\n\nvoid test_multiple_and_external_shortest_paths() {\n   \
+    \ Graph<int> g(4);\n    int e02 = g.add_edge(0, 2, 1);\n    int e23 = g.add_edge(2,\
+    \ 3, 1);\n    int e01 = g.add_edge(0, 1, 1);\n    int e13 = g.add_edge(1, 3, 1);\n\
+    \    GraphPath through_two;\n    through_two.vertices = {0, 2, 3};\n    through_two.edges\
+    \ = {e02, e23};\n    GraphPath through_one;\n    through_one.vertices = {0, 1,\
+    \ 3};\n    through_one.edges = {e01, e13};\n    compare_with_brute(g, through_two);\n\
+    \    compare_with_brute(g, through_one);\n    compare_automatic_with_brute(g,\
+    \ 0, 3);\n    auto result = m1une::graph::edge_replacement_paths(g, through_two);\n\
+    \    assert(result.replacement_dist == std::vector<int>(2, 2));\n}\n\ntemplate\
+    \ <class T>\nstd::vector<GraphPath> enumerate_shortest_paths(const Graph<T>& g,\
+    \ int s, int t, int limit) {\n    auto from_s = m1une::graph::dijkstra(g, s);\n\
+    \    std::vector<GraphPath> paths;\n    GraphPath current;\n    current.vertices.push_back(s);\n\
+    \    std::vector<char> used(g.size(), false);\n    used[s] = true;\n    auto dfs\
+    \ = [&](auto&& self, int v) -> void {\n        if (int(paths.size()) == limit)\
+    \ return;\n        if (v == t) {\n            paths.push_back(current);\n    \
+    \        return;\n        }\n        for (const auto& e : g[v]) {\n          \
+    \  if (!e.alive || used[e.to]) continue;\n            if (from_s.dist[v] + e.cost\
+    \ != from_s.dist[e.to]) continue;\n            used[e.to] = true;\n          \
+    \  current.vertices.push_back(e.to);\n            current.edges.push_back(e.id);\n\
+    \            self(self, e.to);\n            current.edges.pop_back();\n      \
+    \      current.vertices.pop_back();\n            used[e.to] = false;\n       \
+    \ }\n    };\n    dfs(dfs, s);\n    return paths;\n}\n\nvoid test_randomized()\
+    \ {\n    std::mt19937 rng(712367821);\n    for (int iteration = 0; iteration <\
+    \ 1500; iteration++) {\n        int n = 2 + int(rng() % 7);\n        Graph<long\
+    \ long> g(n);\n        int attempts = int(rng() % 22);\n        for (int i = 0;\
+    \ i < attempts; i++) {\n            int u = int(rng() % n);\n            int v\
+    \ = int(rng() % n);\n            if (u == v) continue;\n            int id = g.add_edge(u,\
+    \ v, 1 + int(rng() % 10));\n            if (rng() % 13 == 0) g.erase_edge(id);\n\
+    \        }\n        int s = int(rng() % n);\n        int t = int(rng() % n);\n\
+    \        if (s == t) t = (t + 1) % n;\n        auto shortest = m1une::graph::dijkstra(g,\
+    \ s);\n        if (!shortest.reachable(t)) continue;\n        compare_automatic_with_brute(g,\
+    \ s, t);\n        auto paths = enumerate_shortest_paths(g, s, t, 5);\n       \
+    \ assert(!paths.empty());\n        for (const auto& path : paths) compare_with_brute(g,\
+    \ path);\n    }\n}\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
+    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_only_path_and_trivial();\n\
     \    test_parallel_edges_and_inactive_edges();\n    test_detour_intervals_and_disconnections();\n\
     \    test_multiple_and_external_shortest_paths();\n    test_randomized();\n\n\
     \    int a, b;\n    fast_input >> a >> b;\n    fast_output << a + b << '\\n';\n\
@@ -811,7 +827,7 @@ data:
   isVerificationFile: true
   path: verify/graph/replacement_paths.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/replacement_paths.test.cpp

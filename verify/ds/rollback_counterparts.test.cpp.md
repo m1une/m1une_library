@@ -14,8 +14,8 @@ data:
     path: acted_monoid/range_add_range_sum.hpp
     title: Range Add Range Sum
   - icon: ':heavy_check_mark:'
-    path: acted_monoid/range_ap_add_range_sum.hpp
-    title: Range AP Add Range Sum
+    path: acted_monoid/range_linear_add_range_sum.hpp
+    title: Range Linear Add Range Sum
   - icon: ':heavy_check_mark:'
     path: beats_acted_monoid/concept.hpp
     title: Beats Acted Monoid Concept
@@ -2348,26 +2348,36 @@ data:
     \ left && left <= right && right <= _n);\n        if (left == right) return ActedMonoid::id();\n\
     \        return prod_node(1, 0, _size, left, right, ActedMonoid::op_id(), false);\n\
     \    }\n\n    T all_prod() const { return _journal[1].value; }\n\n    std::vector<T>\
-    \ to_vector() {\n        for (int node = 1; node < _size; ++node) push(node);\n\
-    \        std::vector<T> result;\n        result.reserve(_n);\n        for (int\
-    \ index = 0; index < _n; ++index) result.push_back(_journal[_size + index].value);\n\
-    \        return result;\n    }\n\n    std::vector<T> to_vector(int left, int right)\
-    \ {\n        assert(0 <= left && left <= right && right <= _n);\n        std::vector<T>\
-    \ result;\n        result.reserve(right - left);\n        for (int index = left;\
-    \ index < right; ++index) result.push_back(get(index));\n        return result;\n\
-    \    }\n\n    void apply(int pos, const F& f) {\n        assert(0 <= pos && pos\
-    \ < _n);\n        int node = pos + _size;\n        for (int level = _log; level\
-    \ >= 1; --level) push(node >> level);\n        _journal.touch(node);\n       \
-    \ _journal[node].value = mapping_at(f, _journal[node].value, 0);\n        for\
-    \ (int level = 1; level <= _log; ++level) update(node >> level);\n    }\n\n  \
-    \  void apply(int left, int right, const F& f) {\n        assert(0 <= left &&\
-    \ left <= right && right <= _n);\n        if (left == right) return;\n       \
-    \ int base_left = left;\n        left += _size;\n        right += _size;\n   \
-    \     for (int level = _log; level >= 1; --level) {\n            if (((left >>\
-    \ level) << level) != left) push(left >> level);\n            if (((right >> level)\
-    \ << level) != right) push((right - 1) >> level);\n        }\n        int saved_left\
-    \ = left;\n        int saved_right = right;\n        while (left < right) {\n\
-    \            if (left & 1) {\n                all_apply(left, shift_operator(f,\
+    \ to_vector() const { return to_vector(0, _n); }\n\n    std::vector<T> to_vector(int\
+    \ left, int right) const {\n        assert(0 <= left && left <= right && right\
+    \ <= _n);\n        if (left == right) return {};\n        std::vector<T> result;\n\
+    \        result.reserve(right - left);\n        // Carry pending actions to the\
+    \ leaves without touching the journal.\n        auto collect = [&](auto&& self,\
+    \ int node, int start, int length,\n                           const F& inherited,\
+    \ bool active) -> void {\n            const Node& current = _journal[node];\n\
+    \            if (length == 1) {\n                result.push_back(active ? mapping_at(inherited,\
+    \ current.value, 0) : current.value);\n                return;\n            }\n\
+    \            F lazy = inherited;\n            if (current.has_lazy) {\n      \
+    \          lazy = active ? ActedMonoid::op_comp(inherited, current.lazy) : current.lazy;\n\
+    \                active = true;\n            }\n            int half = length\
+    \ / 2, middle = start + half;\n            if (left < middle) self(self, node\
+    \ << 1, start, half, lazy, active);\n            if (middle < right) {\n     \
+    \           self(self, node << 1 | 1, middle, half,\n                     active\
+    \ ? shift_operator(lazy, half) : lazy, active);\n            }\n        };\n \
+    \       collect(collect, 1, 0, _size, ActedMonoid::op_id(), false);\n        return\
+    \ result;\n    }\n\n    void apply(int pos, const F& f) {\n        assert(0 <=\
+    \ pos && pos < _n);\n        int node = pos + _size;\n        for (int level =\
+    \ _log; level >= 1; --level) push(node >> level);\n        _journal.touch(node);\n\
+    \        _journal[node].value = mapping_at(f, _journal[node].value, 0);\n    \
+    \    for (int level = 1; level <= _log; ++level) update(node >> level);\n    }\n\
+    \n    void apply(int left, int right, const F& f) {\n        assert(0 <= left\
+    \ && left <= right && right <= _n);\n        if (left == right) return;\n    \
+    \    int base_left = left;\n        left += _size;\n        right += _size;\n\
+    \        for (int level = _log; level >= 1; --level) {\n            if (((left\
+    \ >> level) << level) != left) push(left >> level);\n            if (((right >>\
+    \ level) << level) != right) push((right - 1) >> level);\n        }\n        int\
+    \ saved_left = left;\n        int saved_right = right;\n        while (left <\
+    \ right) {\n            if (left & 1) {\n                all_apply(left, shift_operator(f,\
     \ node_left(left) - base_left));\n                ++left;\n            }\n   \
     \         if (right & 1) {\n                --right;\n                all_apply(right,\
     \ shift_operator(f, node_left(right) - base_left));\n            }\n         \
@@ -2753,31 +2763,31 @@ data:
     \        return {x.sum + f * x.size, x.size};\n    }\n\n    // Helper for initializing\
     \ a leaf node\n    static constexpr value_type make(const T& val) {\n        return\
     \ {val, 1};\n    }\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\
-    \n\n#line 1 \"acted_monoid/range_ap_add_range_sum.hpp\"\n\n\n\n#line 5 \"acted_monoid/range_ap_add_range_sum.hpp\"\
-    \n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate <typename T>\nstruct\
-    \ RangeApAddRangeSumNode {\n    T sum;\n    long long size;\n    T ord_sum;\n\
-    };\n\ntemplate <typename T>\nstruct RangeApAddRangeSum {\n    using value_type\
-    \ = RangeApAddRangeSumNode<T>;\n    using operator_type = std::pair<T, T>;  //\
-    \ {a, b} for adding a * i + b\n    static constexpr bool commutative = false;\n\
-    \    static constexpr bool operator_commutative = true;\n\n    // Value Monoid\
-    \ (Sum)\n    static constexpr value_type id() {\n        return {T(0), 0, T(0)};\n\
-    \    }\n    static constexpr value_type op(const value_type& a, const value_type&\
-    \ b) {\n        return {a.sum + b.sum, a.size + b.size, a.ord_sum + b.ord_sum\
-    \ + T(a.size) * T(b.size)};\n    }\n\n    // Operator Monoid (Add)\n    static\
-    \ constexpr operator_type op_id() {\n        return {T(0), T(0)};\n    }\n   \
-    \ static constexpr operator_type op_comp(const operator_type& f, const operator_type&\
-    \ g) {\n        return {f.first + g.first, f.second + g.second};\n    }\n\n  \
-    \  static constexpr value_type mapping(const operator_type& f, const value_type&\
-    \ x) {\n        return mapping(f, x, 0);\n    }\n\n    static constexpr value_type\
-    \ mapping(const operator_type& f, const value_type& x, long long ord) {\n    \
-    \    return {x.sum + f.first * (x.ord_sum + T(ord) * T(x.size)) + f.second * T(x.size),\
-    \ x.size, x.ord_sum};\n    }\n\n    static constexpr operator_type op_shift(const\
-    \ operator_type& f, long long ord) {\n        return {f.first, f.second + f.first\
-    \ * T(ord)};\n    }\n\n    static constexpr operator_type op_reverse(const operator_type&\
-    \ f, long long size) {\n        return {-f.first, f.second + f.first * T(size\
-    \ - 1)};\n    }\n\n    static constexpr value_type make(const T& val) {\n    \
-    \    return {val, 1, T(0)};\n    }\n};\n\n}  // namespace acted_monoid\n}  //\
-    \ namespace m1une\n\n\n#line 1 \"beats_acted_monoid/range_chmin_chmax_add_range_sum.hpp\"\
+    \n\n#line 1 \"acted_monoid/range_linear_add_range_sum.hpp\"\n\n\n\n#line 5 \"\
+    acted_monoid/range_linear_add_range_sum.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ acted_monoid {\n\ntemplate <typename T>\nstruct RangeLinearAddRangeSumNode {\n\
+    \    T sum;\n    long long size;\n    T ord_sum;\n};\n\ntemplate <typename T>\n\
+    struct RangeLinearAddRangeSum {\n    using value_type = RangeLinearAddRangeSumNode<T>;\n\
+    \    using operator_type = std::pair<T, T>;  // {a, b} for adding a * i + b\n\
+    \    static constexpr bool commutative = false;\n    static constexpr bool operator_commutative\
+    \ = true;\n\n    // Value Monoid (Sum)\n    static constexpr value_type id() {\n\
+    \        return {T(0), 0, T(0)};\n    }\n    static constexpr value_type op(const\
+    \ value_type& a, const value_type& b) {\n        return {a.sum + b.sum, a.size\
+    \ + b.size, a.ord_sum + b.ord_sum + T(a.size) * T(b.size)};\n    }\n\n    // Operator\
+    \ Monoid (Add)\n    static constexpr operator_type op_id() {\n        return {T(0),\
+    \ T(0)};\n    }\n    static constexpr operator_type op_comp(const operator_type&\
+    \ f, const operator_type& g) {\n        return {f.first + g.first, f.second +\
+    \ g.second};\n    }\n\n    static constexpr value_type mapping(const operator_type&\
+    \ f, const value_type& x) {\n        return mapping(f, x, 0);\n    }\n\n    static\
+    \ constexpr value_type mapping(const operator_type& f, const value_type& x, long\
+    \ long ord) {\n        return {x.sum + f.first * (x.ord_sum + T(ord) * T(x.size))\
+    \ + f.second * T(x.size), x.size, x.ord_sum};\n    }\n\n    static constexpr operator_type\
+    \ op_shift(const operator_type& f, long long ord) {\n        return {f.first,\
+    \ f.second + f.first * T(ord)};\n    }\n\n    static constexpr operator_type op_reverse(const\
+    \ operator_type& f, long long size) {\n        return {-f.first, f.second + f.first\
+    \ * T(size - 1)};\n    }\n\n    static constexpr value_type make(const T& val)\
+    \ {\n        return {val, 1, T(0)};\n    }\n};\n\n}  // namespace acted_monoid\n\
+    }  // namespace m1une\n\n\n#line 1 \"beats_acted_monoid/range_chmin_chmax_add_range_sum.hpp\"\
     \n\n\n\n#line 8 \"beats_acted_monoid/range_chmin_chmax_add_range_sum.hpp\"\n\n\
     namespace m1une {\nnamespace beats_acted_monoid {\n\ntemplate <std::signed_integral\
     \ T>\nstruct RangeChminChmaxAddRangeSumNode {\n    T sum;\n    T maximum;\n  \
@@ -2969,8 +2979,8 @@ data:
     \    a.insert(1, a);\n    assert(view.to_vector() == std::vector<long long>({5,\
     \ 5, 7, 6, 1, 7, 6, 1}));\n    a.rollback(inner);\n    a.rollback(outer);\n  \
     \  assert(view.to_vector() == std::vector<long long>({1, 2, 3, 4, 5}));\n}\n\n\
-    void test_dynamic_arrays() {\n    {\n        using AP = m1une::acted_monoid::RangeApAddRangeSum<long\
-    \ long>;\n        m1une::ds::RollbackDynamicLazyMonoidArray<AP> a(15, AP::make(0));\n\
+    void test_dynamic_arrays() {\n    {\n        using Linear = m1une::acted_monoid::RangeLinearAddRangeSum<long\
+    \ long>;\n        m1une::ds::RollbackDynamicLazyMonoidArray<Linear> a(15, Linear::make(0));\n\
     \        const auto& view = a;\n        std::vector<long long> expected(15);\n\
     \        std::mt19937 random(42);\n        for (int step = 0; step < 200; ++step)\
     \ {\n            int state = a.snapshot();\n            auto before = expected;\n\
@@ -3137,11 +3147,12 @@ data:
     \n#include \"../../ds/segtree/rollback_segtree_beats.hpp\"\n#include \"../../ds/stack/rollback_stack.hpp\"\
     \n\n#include <algorithm>\n#include <cassert>\n#include <deque>\n#include <iostream>\n\
     #include <random>\n#include <vector>\n\n#include \"../../acted_monoid/range_add_range_sum.hpp\"\
-    \n#include \"../../acted_monoid/range_ap_add_range_sum.hpp\"\n#include \"../../beats_acted_monoid/range_chmin_chmax_add_range_sum.hpp\"\
-    \n#include \"../../monoid/add.hpp\"\n\nnamespace {\n\nusing Add = m1une::monoid::Add<long\
-    \ long>;\nusing RangeAddSum = m1une::acted_monoid::RangeAddRangeSum<long long>;\n\
-    \nvoid assert_lazy_array(\n    m1une::ds::RollbackDynamicLazyMonoidArray<RangeAddSum>&\
-    \ array,\n    const std::vector<long long>& expected\n) {\n    std::vector<RangeAddSum::value_type>\
+    \n#include \"../../acted_monoid/range_linear_add_range_sum.hpp\"\n#include \"\
+    ../../beats_acted_monoid/range_chmin_chmax_add_range_sum.hpp\"\n#include \"../../monoid/add.hpp\"\
+    \n\nnamespace {\n\nusing Add = m1une::monoid::Add<long long>;\nusing RangeAddSum\
+    \ = m1une::acted_monoid::RangeAddRangeSum<long long>;\n\nvoid assert_lazy_array(\n\
+    \    m1une::ds::RollbackDynamicLazyMonoidArray<RangeAddSum>& array,\n    const\
+    \ std::vector<long long>& expected\n) {\n    std::vector<RangeAddSum::value_type>\
     \ values = array.to_vector();\n    assert(values.size() == expected.size());\n\
     \    for (int index = 0; index < int(values.size()); ++index) {\n        assert(values[index].sum\
     \ == expected[index]);\n        assert(values[index].size == 1);\n    }\n}\n\n\
@@ -3216,8 +3227,8 @@ data:
     \    a.insert(1, a);\n    assert(view.to_vector() == std::vector<long long>({5,\
     \ 5, 7, 6, 1, 7, 6, 1}));\n    a.rollback(inner);\n    a.rollback(outer);\n  \
     \  assert(view.to_vector() == std::vector<long long>({1, 2, 3, 4, 5}));\n}\n\n\
-    void test_dynamic_arrays() {\n    {\n        using AP = m1une::acted_monoid::RangeApAddRangeSum<long\
-    \ long>;\n        m1une::ds::RollbackDynamicLazyMonoidArray<AP> a(15, AP::make(0));\n\
+    void test_dynamic_arrays() {\n    {\n        using Linear = m1une::acted_monoid::RangeLinearAddRangeSum<long\
+    \ long>;\n        m1une::ds::RollbackDynamicLazyMonoidArray<Linear> a(15, Linear::make(0));\n\
     \        const auto& view = a;\n        std::vector<long long> expected(15);\n\
     \        std::mt19937 random(42);\n        for (int step = 0; step < 200; ++step)\
     \ {\n            int state = a.snapshot();\n            auto before = expected;\n\
@@ -3407,13 +3418,13 @@ data:
   - acted_monoid/concept.hpp
   - ds/stack/rollback_stack.hpp
   - acted_monoid/range_add_range_sum.hpp
-  - acted_monoid/range_ap_add_range_sum.hpp
+  - acted_monoid/range_linear_add_range_sum.hpp
   - beats_acted_monoid/range_chmin_chmax_add_range_sum.hpp
   - monoid/add.hpp
   isVerificationFile: true
   path: verify/ds/rollback_counterparts.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 15:15:53+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/rollback_counterparts.test.cpp

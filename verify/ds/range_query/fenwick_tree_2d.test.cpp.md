@@ -65,17 +65,47 @@ data:
     \ <= y1 && y1 <= y2 && y2 <= _w);\n        return prefix(x2, y2) - prefix(x1,\
     \ y2) - prefix(x2, y1) + prefix(x1, y1);\n    }\n};\n\n}  // namespace m1une::ds\n\
     \n\n#line 1 \"ds/range_query/fenwick_tree_2d.hpp\"\n\n\n\n#line 7 \"ds/range_query/fenwick_tree_2d.hpp\"\
-    \n#include <tuple>\n#include <utility>\n#line 10 \"ds/range_query/fenwick_tree_2d.hpp\"\
-    \n\n#line 12 \"ds/range_query/fenwick_tree_2d.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ ds {\n\ntemplate <class T, class X = int, class Y = X>\nclass FenwickTree2D\
-    \ {\n   public:\n    using value_type = T;\n    using point_type = std::pair<X,\
-    \ Y>;\n    using weighted_point_type = std::tuple<X, Y, T>;\n\n   private:\n \
-    \   using Cell = typename detail::FenwickValue<T>::type;\n    std::vector<point_type>\
+    \n#include <numeric>\n#include <tuple>\n#line 10 \"ds/range_query/fenwick_tree_2d.hpp\"\
+    \n#include <utility>\n#line 12 \"ds/range_query/fenwick_tree_2d.hpp\"\n\n#line\
+    \ 14 \"ds/range_query/fenwick_tree_2d.hpp\"\n\nnamespace m1une {\nnamespace ds\
+    \ {\n\ntemplate <class T, class X = int, class Y = X>\nclass FenwickTree2D {\n\
+    \   public:\n    using value_type = T;\n    using point_type = std::pair<X, Y>;\n\
+    \    using weighted_point_type = std::tuple<X, Y, T>;\n\n   private:\n    using\
+    \ Cell = typename detail::FenwickValue<T>::type;\n    std::vector<point_type>\
     \ _points;\n    std::vector<X> _xs;\n    std::vector<std::vector<Y>> _ys;\n  \
     \  std::vector<std::vector<Cell>> _data;\n\n    static std::vector<point_type>\
     \ normalize_points(\n        std::vector<point_type> points\n    ) {\n       \
     \ std::sort(points.begin(), points.end());\n        points.erase(std::unique(points.begin(),\
-    \ points.end()), points.end());\n        return points;\n    }\n\n    Cell prefix_sum_by_x_count(std::size_t\
+    \ points.end()), points.end());\n        return points;\n    }\n\n    template\
+    \ <class Point>\n    void build_rows(const std::vector<Point>& points) {\n   \
+    \     _xs.clear();\n        for (const auto& point : _points) {\n            if\
+    \ (_xs.empty() || _xs.back() != point.first) _xs.push_back(point.first);\n   \
+    \     }\n        const std::size_t n = _xs.size();\n        _ys.assign(n + 1,\
+    \ {});\n        _data.assign(n + 1, {});\n        std::vector<std::size_t> order(points.size());\n\
+    \        std::iota(order.begin(), order.end(), std::size_t(0));\n        std::sort(order.begin(),\
+    \ order.end(), [&](std::size_t i, std::size_t j) {\n            return std::get<1>(points[i])\
+    \ < std::get<1>(points[j]);\n        });\n\n        // All rows receive their\
+    \ y-coordinates in sorted order. Count each\n        // distinct y once per row\
+    \ so duplicate-heavy inputs stay compact.\n        std::vector<std::size_t> row(points.size()),\
+    \ count(n + 1), last(n + 1, points.size());\n        for (auto i : order) {\n\
+    \            const auto& x = std::get<0>(points[i]);\n            row[i] = std::lower_bound(_xs.begin(),\
+    \ _xs.end(), x) - _xs.begin() + 1;\n            for (auto k = row[i]; k <= n;\
+    \ k += k & -k) {\n                if (last[k] != points.size() &&\n          \
+    \          std::get<1>(points[last[k]]) == std::get<1>(points[i])) break;\n  \
+    \              ++count[k];\n                last[k] = i;\n            }\n    \
+    \    }\n        for (std::size_t k = 1; k <= n; ++k) {\n            _ys[k].reserve(count[k]);\n\
+    \            _data[k].assign(count[k] + 1, Cell{});\n        }\n        for (auto\
+    \ i : order) {\n            const auto& y = std::get<1>(points[i]);\n        \
+    \    for (auto k = row[i]; k <= n; k += k & -k) {\n                auto& ys =\
+    \ _ys[k];\n                if (ys.empty() || ys.back() != y) ys.push_back(y);\n\
+    \                if constexpr (std::is_same_v<Point, weighted_point_type>) {\n\
+    \                    _data[k][ys.size()] += std::get<2>(points[i]);\n        \
+    \        }\n            }\n        }\n        if constexpr (std::is_same_v<Point,\
+    \ weighted_point_type>) {\n            // Linear Fenwick build in every row.\n\
+    \            for (auto& data : _data) {\n                for (std::size_t j =\
+    \ 1; j < data.size(); ++j) {\n                    auto parent = j + (j & -j);\n\
+    \                    if (parent < data.size()) data[parent] += data[j];\n    \
+    \            }\n            }\n        }\n    }\n\n    Cell prefix_sum_by_x_count(std::size_t\
     \ x_count, const Y& y_upper) const {\n        Cell result{};\n        for (std::size_t\
     \ x_index = x_count; x_index > 0; x_index -= x_index & -x_index) {\n         \
     \   const std::vector<Y>& ys = _ys[x_index];\n            std::size_t y_index\
@@ -91,42 +121,29 @@ data:
     \ points) {\n        build(std::move(points));\n    }\n\n    explicit FenwickTree2D(\n\
     \        const std::vector<weighted_point_type>& points\n    ) {\n        build(points);\n\
     \    }\n\n    void build(std::vector<point_type> points) {\n        _points =\
-    \ normalize_points(std::move(points));\n        _xs.clear();\n        _xs.reserve(_points.size());\n\
-    \        for (const auto& [x, y] : _points) {\n            (void)y;\n        \
-    \    if (_xs.empty() || _xs.back() != x) _xs.push_back(x);\n        }\n\n    \
-    \    const std::size_t x_size = _xs.size();\n        _ys.assign(x_size + 1, {});\n\
-    \        for (const auto& [x, y] : _points) {\n            std::size_t x_index\
-    \ = std::size_t(\n                std::lower_bound(_xs.begin(), _xs.end(), x)\
-    \ - _xs.begin()\n            ) + 1;\n            while (x_index <= x_size) {\n\
-    \                _ys[x_index].push_back(y);\n                x_index += x_index\
-    \ & -x_index;\n            }\n        }\n\n        _data.assign(x_size + 1, {});\n\
-    \        for (std::size_t x_index = 1; x_index <= x_size; x_index++) {\n     \
-    \       std::vector<Y>& ys = _ys[x_index];\n            std::sort(ys.begin(),\
-    \ ys.end());\n            ys.erase(std::unique(ys.begin(), ys.end()), ys.end());\n\
-    \            _data[x_index].assign(ys.size() + 1, Cell{});\n        }\n    }\n\
-    \n    void build(const std::vector<weighted_point_type>& points) {\n        std::vector<point_type>\
+    \ normalize_points(std::move(points));\n        build_rows(_points);\n    }\n\n\
+    \    void build(const std::vector<weighted_point_type>& points) {\n        std::vector<point_type>\
     \ coordinates;\n        coordinates.reserve(points.size());\n        for (const\
     \ auto& [x, y, value] : points) {\n            (void)value;\n            coordinates.emplace_back(x,\
-    \ y);\n        }\n        build(std::move(coordinates));\n        for (const auto&\
-    \ [x, y, value] : points) add(x, y, value);\n    }\n\n    int size() const {\n\
-    \        return int(_points.size());\n    }\n\n    bool empty() const {\n    \
-    \    return _points.empty();\n    }\n\n    int x_size() const {\n        return\
-    \ int(_xs.size());\n    }\n\n    const std::vector<X>& xs() const {\n        return\
-    \ _xs;\n    }\n\n    bool contains_point(const X& x, const Y& y) const {\n   \
-    \     return std::binary_search(_points.begin(), _points.end(), point_type(x,\
-    \ y));\n    }\n\n    void add(const X& x, const Y& y, const T& value) {\n    \
-    \    assert(contains_point(x, y));\n        std::size_t x_index = std::size_t(\n\
-    \            std::lower_bound(_xs.begin(), _xs.end(), x) - _xs.begin()\n     \
-    \   ) + 1;\n        while (x_index <= _xs.size()) {\n            const std::vector<Y>&\
-    \ ys = _ys[x_index];\n            std::size_t y_index = std::size_t(\n       \
-    \         std::lower_bound(ys.begin(), ys.end(), y) - ys.begin()\n           \
-    \ ) + 1;\n            std::vector<Cell>& data = _data[x_index];\n            while\
-    \ (y_index < data.size()) {\n                data[y_index] += value;\n       \
-    \         y_index += y_index & -y_index;\n            }\n            x_index +=\
-    \ x_index & -x_index;\n        }\n    }\n\n    T sum(const X& x_upper, const Y&\
-    \ y_upper) const {\n        return prefix_sum(x_upper, y_upper);\n    }\n\n  \
-    \  T sum(\n        const X& x_lower,\n        const X& x_upper,\n        const\
-    \ Y& y_lower,\n        const Y& y_upper\n    ) const {\n        assert(!(x_upper\
+    \ y);\n        }\n        _points = normalize_points(std::move(coordinates));\n\
+    \        build_rows(points);\n    }\n\n    int size() const {\n        return\
+    \ int(_points.size());\n    }\n\n    bool empty() const {\n        return _points.empty();\n\
+    \    }\n\n    int x_size() const {\n        return int(_xs.size());\n    }\n\n\
+    \    const std::vector<X>& xs() const {\n        return _xs;\n    }\n\n    bool\
+    \ contains_point(const X& x, const Y& y) const {\n        return std::binary_search(_points.begin(),\
+    \ _points.end(), point_type(x, y));\n    }\n\n    void add(const X& x, const Y&\
+    \ y, const T& value) {\n        assert(contains_point(x, y));\n        std::size_t\
+    \ x_index = std::size_t(\n            std::lower_bound(_xs.begin(), _xs.end(),\
+    \ x) - _xs.begin()\n        ) + 1;\n        while (x_index <= _xs.size()) {\n\
+    \            const std::vector<Y>& ys = _ys[x_index];\n            std::size_t\
+    \ y_index = std::size_t(\n                std::lower_bound(ys.begin(), ys.end(),\
+    \ y) - ys.begin()\n            ) + 1;\n            std::vector<Cell>& data = _data[x_index];\n\
+    \            while (y_index < data.size()) {\n                data[y_index] +=\
+    \ value;\n                y_index += y_index & -y_index;\n            }\n    \
+    \        x_index += x_index & -x_index;\n        }\n    }\n\n    T sum(const X&\
+    \ x_upper, const Y& y_upper) const {\n        return prefix_sum(x_upper, y_upper);\n\
+    \    }\n\n    T sum(\n        const X& x_lower,\n        const X& x_upper,\n \
+    \       const Y& y_lower,\n        const Y& y_upper\n    ) const {\n        assert(!(x_upper\
     \ < x_lower));\n        assert(!(y_upper < y_lower));\n        return prefix_sum(x_upper,\
     \ y_upper) -\n               prefix_sum(x_lower, y_upper) -\n               prefix_sum(x_upper,\
     \ y_lower) +\n               prefix_sum(x_lower, y_lower);\n    }\n};\n\n}  //\
@@ -432,33 +449,38 @@ data:
     \ = 0; index < 50; index++) {\n            points.emplace_back(int(random() %\
     \ 21) - 10, int(random() % 21) - 10);\n        }\n        m1une::ds::FenwickTree2D<long\
     \ long> fenwick(points);\n        std::map<Point, long long> expected;\n     \
-    \   for (const Point& point : points) expected[point] = 0;\n        assert(fenwick.size()\
-    \ == int(expected.size()));\n\n        std::vector<Point> distinct_points;\n \
-    \       for (const auto& [point, value] : expected) {\n            (void)value;\n\
-    \            distinct_points.push_back(point);\n        }\n\n        for (int\
-    \ operation = 0; operation < 500; operation++) {\n            if ((random() &\
-    \ 1) == 0) {\n                const Point point =\n                    distinct_points[std::size_t(random()\
-    \ % distinct_points.size())];\n                const long long value = static_cast<long\
-    \ long>(random() % 101) - 50;\n                fenwick.add(point.first, point.second,\
-    \ value);\n                expected[point] += value;\n            } else {\n \
-    \               int x_lower = int(random() % 25) - 12;\n                int x_upper\
-    \ = int(random() % 25) - 12;\n                int y_lower = int(random() % 25)\
-    \ - 12;\n                int y_upper = int(random() % 25) - 12;\n            \
-    \    if (x_upper < x_lower) std::swap(x_lower, x_upper);\n                if (y_upper\
-    \ < y_lower) std::swap(y_lower, y_upper);\n                assert(\n         \
-    \           fenwick.sum(x_lower, x_upper, y_lower, y_upper) ==\n             \
-    \       rectangle_sum(expected, x_lower, x_upper, y_lower, y_upper)\n        \
-    \        );\n                assert(\n                    fenwick.sum(x_upper,\
-    \ y_upper) ==\n                    rectangle_sum(expected, -100, x_upper, -100,\
-    \ y_upper)\n                );\n            }\n        }\n    }\n}\n\nstruct Query\
-    \ {\n    int type;\n    int first;\n    int second;\n    int third;\n    int fourth;\n\
-    \    long long value;\n};\n\n}  // namespace\n\ntemplate <class T>\nvoid test_cancellation()\
-    \ {\n    using Tree = m1une::ds::FenwickTree2D<T>;\n    const T hi = std::numeric_limits<T>::max();\n\
-    \    std::vector<typename Tree::weighted_point_type> points;\n    points.emplace_back(0,\
-    \ 0, -hi);\n    points.emplace_back(0, 1, hi);\n    points.emplace_back(1, 1,\
-    \ hi);\n    Tree tree(points);\n    assert(tree.sum(1, 2, 1, 2) == hi);\n    m1une::ds::DenseFenwickTree2D<T>\
-    \ dense(2, 2);\n    for (auto [x, y, w] : points) dense.add(x, y, w);\n    assert(dense.sum(1,\
-    \ 2, 1, 2) == hi && dense.sum(2, 2) == hi);\n    tree.add(0, 0, hi);\n    assert(tree.sum(1,\
+    \   for (const Point& point : points) expected[point] = 0;\n        if (trial\
+    \ % 2) {\n            std::vector<std::tuple<int, int, long long>> weighted;\n\
+    \            for (auto [x, y] : points) {\n                int value = int(random()\
+    \ % 101) - 50;\n                weighted.emplace_back(x, y, value);\n        \
+    \        expected[{x, y}] += value;\n            }\n            fenwick.build(weighted);\n\
+    \        }\n        assert(fenwick.size() == int(expected.size()));\n\n      \
+    \  std::vector<Point> distinct_points;\n        for (const auto& [point, value]\
+    \ : expected) {\n            (void)value;\n            distinct_points.push_back(point);\n\
+    \        }\n\n        for (int operation = 0; operation < 500; operation++) {\n\
+    \            if ((random() & 1) == 0) {\n                const Point point =\n\
+    \                    distinct_points[std::size_t(random() % distinct_points.size())];\n\
+    \                const long long value = static_cast<long long>(random() % 101)\
+    \ - 50;\n                fenwick.add(point.first, point.second, value);\n    \
+    \            expected[point] += value;\n            } else {\n               \
+    \ int x_lower = int(random() % 25) - 12;\n                int x_upper = int(random()\
+    \ % 25) - 12;\n                int y_lower = int(random() % 25) - 12;\n      \
+    \          int y_upper = int(random() % 25) - 12;\n                if (x_upper\
+    \ < x_lower) std::swap(x_lower, x_upper);\n                if (y_upper < y_lower)\
+    \ std::swap(y_lower, y_upper);\n                assert(\n                    fenwick.sum(x_lower,\
+    \ x_upper, y_lower, y_upper) ==\n                    rectangle_sum(expected, x_lower,\
+    \ x_upper, y_lower, y_upper)\n                );\n                assert(\n  \
+    \                  fenwick.sum(x_upper, y_upper) ==\n                    rectangle_sum(expected,\
+    \ -100, x_upper, -100, y_upper)\n                );\n            }\n        }\n\
+    \    }\n}\n\nstruct Query {\n    int type;\n    int first;\n    int second;\n\
+    \    int third;\n    int fourth;\n    long long value;\n};\n\n}  // namespace\n\
+    \ntemplate <class T>\nvoid test_cancellation() {\n    using Tree = m1une::ds::FenwickTree2D<T>;\n\
+    \    const T hi = std::numeric_limits<T>::max();\n    std::vector<typename Tree::weighted_point_type>\
+    \ points;\n    points.emplace_back(0, 0, -hi);\n    points.emplace_back(0, 1,\
+    \ hi);\n    points.emplace_back(1, 1, hi);\n    Tree tree(points);\n    assert(tree.sum(1,\
+    \ 2, 1, 2) == hi);\n    m1une::ds::DenseFenwickTree2D<T> dense(2, 2);\n    for\
+    \ (auto [x, y, w] : points) dense.add(x, y, w);\n    assert(dense.sum(1, 2, 1,\
+    \ 2) == hi && dense.sum(2, 2) == hi);\n    tree.add(0, 0, hi);\n    assert(tree.sum(1,\
     \ 2, 1, 2) == hi && tree.sum(0, 1, 1, 2) == hi);\n}\n\nint main() {\n    test_cancellation<int>();\n\
     \    test_cancellation<long long>();\n    m1une::utilities::FastInput fast_input;\n\
     \    m1une::utilities::FastOutput fast_output;\n\n    test_dense();\n    test_edge_cases();\n\
@@ -532,33 +554,38 @@ data:
     \ = 0; index < 50; index++) {\n            points.emplace_back(int(random() %\
     \ 21) - 10, int(random() % 21) - 10);\n        }\n        m1une::ds::FenwickTree2D<long\
     \ long> fenwick(points);\n        std::map<Point, long long> expected;\n     \
-    \   for (const Point& point : points) expected[point] = 0;\n        assert(fenwick.size()\
-    \ == int(expected.size()));\n\n        std::vector<Point> distinct_points;\n \
-    \       for (const auto& [point, value] : expected) {\n            (void)value;\n\
-    \            distinct_points.push_back(point);\n        }\n\n        for (int\
-    \ operation = 0; operation < 500; operation++) {\n            if ((random() &\
-    \ 1) == 0) {\n                const Point point =\n                    distinct_points[std::size_t(random()\
-    \ % distinct_points.size())];\n                const long long value = static_cast<long\
-    \ long>(random() % 101) - 50;\n                fenwick.add(point.first, point.second,\
-    \ value);\n                expected[point] += value;\n            } else {\n \
-    \               int x_lower = int(random() % 25) - 12;\n                int x_upper\
-    \ = int(random() % 25) - 12;\n                int y_lower = int(random() % 25)\
-    \ - 12;\n                int y_upper = int(random() % 25) - 12;\n            \
-    \    if (x_upper < x_lower) std::swap(x_lower, x_upper);\n                if (y_upper\
-    \ < y_lower) std::swap(y_lower, y_upper);\n                assert(\n         \
-    \           fenwick.sum(x_lower, x_upper, y_lower, y_upper) ==\n             \
-    \       rectangle_sum(expected, x_lower, x_upper, y_lower, y_upper)\n        \
-    \        );\n                assert(\n                    fenwick.sum(x_upper,\
-    \ y_upper) ==\n                    rectangle_sum(expected, -100, x_upper, -100,\
-    \ y_upper)\n                );\n            }\n        }\n    }\n}\n\nstruct Query\
-    \ {\n    int type;\n    int first;\n    int second;\n    int third;\n    int fourth;\n\
-    \    long long value;\n};\n\n}  // namespace\n\ntemplate <class T>\nvoid test_cancellation()\
-    \ {\n    using Tree = m1une::ds::FenwickTree2D<T>;\n    const T hi = std::numeric_limits<T>::max();\n\
-    \    std::vector<typename Tree::weighted_point_type> points;\n    points.emplace_back(0,\
-    \ 0, -hi);\n    points.emplace_back(0, 1, hi);\n    points.emplace_back(1, 1,\
-    \ hi);\n    Tree tree(points);\n    assert(tree.sum(1, 2, 1, 2) == hi);\n    m1une::ds::DenseFenwickTree2D<T>\
-    \ dense(2, 2);\n    for (auto [x, y, w] : points) dense.add(x, y, w);\n    assert(dense.sum(1,\
-    \ 2, 1, 2) == hi && dense.sum(2, 2) == hi);\n    tree.add(0, 0, hi);\n    assert(tree.sum(1,\
+    \   for (const Point& point : points) expected[point] = 0;\n        if (trial\
+    \ % 2) {\n            std::vector<std::tuple<int, int, long long>> weighted;\n\
+    \            for (auto [x, y] : points) {\n                int value = int(random()\
+    \ % 101) - 50;\n                weighted.emplace_back(x, y, value);\n        \
+    \        expected[{x, y}] += value;\n            }\n            fenwick.build(weighted);\n\
+    \        }\n        assert(fenwick.size() == int(expected.size()));\n\n      \
+    \  std::vector<Point> distinct_points;\n        for (const auto& [point, value]\
+    \ : expected) {\n            (void)value;\n            distinct_points.push_back(point);\n\
+    \        }\n\n        for (int operation = 0; operation < 500; operation++) {\n\
+    \            if ((random() & 1) == 0) {\n                const Point point =\n\
+    \                    distinct_points[std::size_t(random() % distinct_points.size())];\n\
+    \                const long long value = static_cast<long long>(random() % 101)\
+    \ - 50;\n                fenwick.add(point.first, point.second, value);\n    \
+    \            expected[point] += value;\n            } else {\n               \
+    \ int x_lower = int(random() % 25) - 12;\n                int x_upper = int(random()\
+    \ % 25) - 12;\n                int y_lower = int(random() % 25) - 12;\n      \
+    \          int y_upper = int(random() % 25) - 12;\n                if (x_upper\
+    \ < x_lower) std::swap(x_lower, x_upper);\n                if (y_upper < y_lower)\
+    \ std::swap(y_lower, y_upper);\n                assert(\n                    fenwick.sum(x_lower,\
+    \ x_upper, y_lower, y_upper) ==\n                    rectangle_sum(expected, x_lower,\
+    \ x_upper, y_lower, y_upper)\n                );\n                assert(\n  \
+    \                  fenwick.sum(x_upper, y_upper) ==\n                    rectangle_sum(expected,\
+    \ -100, x_upper, -100, y_upper)\n                );\n            }\n        }\n\
+    \    }\n}\n\nstruct Query {\n    int type;\n    int first;\n    int second;\n\
+    \    int third;\n    int fourth;\n    long long value;\n};\n\n}  // namespace\n\
+    \ntemplate <class T>\nvoid test_cancellation() {\n    using Tree = m1une::ds::FenwickTree2D<T>;\n\
+    \    const T hi = std::numeric_limits<T>::max();\n    std::vector<typename Tree::weighted_point_type>\
+    \ points;\n    points.emplace_back(0, 0, -hi);\n    points.emplace_back(0, 1,\
+    \ hi);\n    points.emplace_back(1, 1, hi);\n    Tree tree(points);\n    assert(tree.sum(1,\
+    \ 2, 1, 2) == hi);\n    m1une::ds::DenseFenwickTree2D<T> dense(2, 2);\n    for\
+    \ (auto [x, y, w] : points) dense.add(x, y, w);\n    assert(dense.sum(1, 2, 1,\
+    \ 2) == hi && dense.sum(2, 2) == hi);\n    tree.add(0, 0, hi);\n    assert(tree.sum(1,\
     \ 2, 1, 2) == hi && tree.sum(0, 1, 1, 2) == hi);\n}\n\nint main() {\n    test_cancellation<int>();\n\
     \    test_cancellation<long long>();\n    m1une::utilities::FastInput fast_input;\n\
     \    m1une::utilities::FastOutput fast_output;\n\n    test_dense();\n    test_edge_cases();\n\
@@ -602,7 +629,7 @@ data:
   isVerificationFile: true
   path: verify/ds/range_query/fenwick_tree_2d.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 23:54:53+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/fenwick_tree_2d.test.cpp

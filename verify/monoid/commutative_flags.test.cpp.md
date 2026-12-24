@@ -44,15 +44,6 @@ data:
     path: acted_monoid/range_affine_range_sum_of_squares.hpp
     title: Range Affine Range Sum of Squares
   - icon: ':heavy_check_mark:'
-    path: acted_monoid/range_ap_add_range_sum.hpp
-    title: Range AP Add Range Sum
-  - icon: ':heavy_check_mark:'
-    path: acted_monoid/range_ap_update_range_min_max.hpp
-    title: Range AP Update Range Min Max
-  - icon: ':heavy_check_mark:'
-    path: acted_monoid/range_ap_update_range_sum.hpp
-    title: Range AP Update Range Sum
-  - icon: ':heavy_check_mark:'
     path: acted_monoid/range_bitwise_and_or_xor_range_sum.hpp
     title: Range Bitwise AND/OR/XOR Range Sum
   - icon: ':heavy_check_mark:'
@@ -61,6 +52,15 @@ data:
   - icon: ':heavy_check_mark:'
     path: acted_monoid/range_flip_range_sum.hpp
     title: Range Flip Range Sum
+  - icon: ':heavy_check_mark:'
+    path: acted_monoid/range_linear_add_range_sum.hpp
+    title: Range Linear Add Range Sum
+  - icon: ':heavy_check_mark:'
+    path: acted_monoid/range_linear_update_range_min_max.hpp
+    title: Range Linear Update Range Min Max
+  - icon: ':heavy_check_mark:'
+    path: acted_monoid/range_linear_update_range_sum.hpp
+    title: Range Linear Update Range Sum
   - icon: ':heavy_check_mark:'
     path: acted_monoid/range_mul_range_sum.hpp
     title: Range Multiply Range Sum
@@ -514,34 +514,38 @@ data:
     \ i < _n; i++) res.push_back(_d[_size + i]);\n        return res;\n    }\n\n \
     \   // Returns the elements in the range [l, r) as a vector.\n    std::vector<T>\
     \ to_vector(int l, int r) {\n        assert(0 <= l && l <= r && r <= _n);\n  \
-    \      std::vector<T> res;\n        res.reserve(r - l);\n        for (int i =\
-    \ l; i < r; i++) res.push_back(get(i));\n        return res;\n    }\n\n    //\
-    \ Applies the operator f to the p-th element.\n    void apply(int p, F f) {\n\
-    \        assert(0 <= p && p < _n);\n        p += _size;\n        for (int i =\
-    \ _log; i >= 1; i--) push(p >> i);\n        _d[p] = mapping_at(f, _d[p], 0);\n\
-    \        for (int i = 1; i <= _log; i++) update(p >> i);\n    }\n\n    // Applies\
-    \ the operator f to all elements in the range [l, r).\n    void apply(int l, int\
-    \ r, F f) {\n        assert(0 <= l && l <= r && r <= _n);\n        if (l == r)\
-    \ return;\n\n        int base_l = l;\n        l += _size;\n        r += _size;\n\
-    \n        for (int i = _log; i >= 1; i--) {\n            if (((l >> i) << i) !=\
-    \ l) push(l >> i);\n            if (((r >> i) << i) != r) push((r - 1) >> i);\n\
-    \        }\n\n        {\n            int l2 = l, r2 = r;\n            while (l\
-    \ < r) {\n                if (l & 1) {\n                    all_apply(l, shift_operator(f,\
-    \ node_left(l) - base_l));\n                    l++;\n                }\n    \
-    \            if (r & 1) {\n                    --r;\n                    all_apply(r,\
-    \ shift_operator(f, node_left(r) - base_l));\n                }\n            \
-    \    l >>= 1;\n                r >>= 1;\n            }\n            l = l2;\n\
-    \            r = r2;\n        }\n\n        for (int i = 1; i <= _log; i++) {\n\
-    \            if (((l >> i) << i) != l) update(l >> i);\n            if (((r >>\
-    \ i) << i) != r) update((r - 1) >> i);\n        }\n    }\n\n    template <class\
-    \ Pred>\n    int max_right(int l, int r, Pred f) {\n        return bounded_search<false>(l,\
-    \ r, std::move(f));\n    }\n\n    template <class Pred>\n    int min_left(int\
-    \ l, int r, Pred f) {\n        return bounded_search<true>(l, r, std::move(f));\n\
-    \    }\n\n    // Finds the largest r such that g(prod(l, r)) is true.\n    template\
-    \ <class F_pred>\n    int max_right(int l, F_pred g) {\n        assert(0 <= l\
-    \ && l <= _n);\n        assert(g(ActedMonoid::id()));\n        if (l == _n) return\
-    \ _n;\n        l += _size;\n        for (int i = _log; i >= 1; i--) push(l >>\
-    \ i);\n        T sm = ActedMonoid::id();\n        do {\n            l >>= std::countr_zero(unsigned(l));\n\
+    \      if (l == r) return {};\n        // Push intersecting nodes top down, visiting\
+    \ each at most once.\n        for (int h = _log; h > 0; --h) {\n            int\
+    \ first = (_size + l) >> h, last = (_size + r - 1) >> h;\n            for (int\
+    \ k = first; k <= last; ++k) push(k);\n        }\n        std::vector<T> res;\n\
+    \        res.reserve(r - l);\n        for (int i = l; i < r; i++) res.push_back(_d[_size\
+    \ + i]);\n        return res;\n    }\n\n    // Applies the operator f to the p-th\
+    \ element.\n    void apply(int p, F f) {\n        assert(0 <= p && p < _n);\n\
+    \        p += _size;\n        for (int i = _log; i >= 1; i--) push(p >> i);\n\
+    \        _d[p] = mapping_at(f, _d[p], 0);\n        for (int i = 1; i <= _log;\
+    \ i++) update(p >> i);\n    }\n\n    // Applies the operator f to all elements\
+    \ in the range [l, r).\n    void apply(int l, int r, F f) {\n        assert(0\
+    \ <= l && l <= r && r <= _n);\n        if (l == r) return;\n\n        int base_l\
+    \ = l;\n        l += _size;\n        r += _size;\n\n        for (int i = _log;\
+    \ i >= 1; i--) {\n            if (((l >> i) << i) != l) push(l >> i);\n      \
+    \      if (((r >> i) << i) != r) push((r - 1) >> i);\n        }\n\n        {\n\
+    \            int l2 = l, r2 = r;\n            while (l < r) {\n              \
+    \  if (l & 1) {\n                    all_apply(l, shift_operator(f, node_left(l)\
+    \ - base_l));\n                    l++;\n                }\n                if\
+    \ (r & 1) {\n                    --r;\n                    all_apply(r, shift_operator(f,\
+    \ node_left(r) - base_l));\n                }\n                l >>= 1;\n    \
+    \            r >>= 1;\n            }\n            l = l2;\n            r = r2;\n\
+    \        }\n\n        for (int i = 1; i <= _log; i++) {\n            if (((l >>\
+    \ i) << i) != l) update(l >> i);\n            if (((r >> i) << i) != r) update((r\
+    \ - 1) >> i);\n        }\n    }\n\n    template <class Pred>\n    int max_right(int\
+    \ l, int r, Pred f) {\n        return bounded_search<false>(l, r, std::move(f));\n\
+    \    }\n\n    template <class Pred>\n    int min_left(int l, int r, Pred f) {\n\
+    \        return bounded_search<true>(l, r, std::move(f));\n    }\n\n    // Finds\
+    \ the largest r such that g(prod(l, r)) is true.\n    template <class F_pred>\n\
+    \    int max_right(int l, F_pred g) {\n        assert(0 <= l && l <= _n);\n  \
+    \      assert(g(ActedMonoid::id()));\n        if (l == _n) return _n;\n      \
+    \  l += _size;\n        for (int i = _log; i >= 1; i--) push(l >> i);\n      \
+    \  T sm = ActedMonoid::id();\n        do {\n            l >>= std::countr_zero(unsigned(l));\n\
     \            if (!g(ActedMonoid::op(sm, _d[l]))) {\n                while (l <\
     \ _size) {\n                    push(l);\n                    l = (2 * l);\n \
     \                   if (g(ActedMonoid::op(sm, _d[l]))) {\n                   \
@@ -1008,36 +1012,36 @@ data:
     \ + b * sz, x.size};\n    }\n\n    // Helper for initializing a leaf node\n  \
     \  static constexpr value_type make(const T& val) {\n        return {val * val,\
     \ val, 1};\n    }\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\
-    \n\n#line 1 \"acted_monoid/range_ap_add_range_sum.hpp\"\n\n\n\n#line 5 \"acted_monoid/range_ap_add_range_sum.hpp\"\
+    \n\n#line 1 \"acted_monoid/range_linear_add_range_sum.hpp\"\n\n\n\n#line 5 \"\
+    acted_monoid/range_linear_add_range_sum.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ acted_monoid {\n\ntemplate <typename T>\nstruct RangeLinearAddRangeSumNode {\n\
+    \    T sum;\n    long long size;\n    T ord_sum;\n};\n\ntemplate <typename T>\n\
+    struct RangeLinearAddRangeSum {\n    using value_type = RangeLinearAddRangeSumNode<T>;\n\
+    \    using operator_type = std::pair<T, T>;  // {a, b} for adding a * i + b\n\
+    \    static constexpr bool commutative = false;\n    static constexpr bool operator_commutative\
+    \ = true;\n\n    // Value Monoid (Sum)\n    static constexpr value_type id() {\n\
+    \        return {T(0), 0, T(0)};\n    }\n    static constexpr value_type op(const\
+    \ value_type& a, const value_type& b) {\n        return {a.sum + b.sum, a.size\
+    \ + b.size, a.ord_sum + b.ord_sum + T(a.size) * T(b.size)};\n    }\n\n    // Operator\
+    \ Monoid (Add)\n    static constexpr operator_type op_id() {\n        return {T(0),\
+    \ T(0)};\n    }\n    static constexpr operator_type op_comp(const operator_type&\
+    \ f, const operator_type& g) {\n        return {f.first + g.first, f.second +\
+    \ g.second};\n    }\n\n    static constexpr value_type mapping(const operator_type&\
+    \ f, const value_type& x) {\n        return mapping(f, x, 0);\n    }\n\n    static\
+    \ constexpr value_type mapping(const operator_type& f, const value_type& x, long\
+    \ long ord) {\n        return {x.sum + f.first * (x.ord_sum + T(ord) * T(x.size))\
+    \ + f.second * T(x.size), x.size, x.ord_sum};\n    }\n\n    static constexpr operator_type\
+    \ op_shift(const operator_type& f, long long ord) {\n        return {f.first,\
+    \ f.second + f.first * T(ord)};\n    }\n\n    static constexpr operator_type op_reverse(const\
+    \ operator_type& f, long long size) {\n        return {-f.first, f.second + f.first\
+    \ * T(size - 1)};\n    }\n\n    static constexpr value_type make(const T& val)\
+    \ {\n        return {val, 1, T(0)};\n    }\n};\n\n}  // namespace acted_monoid\n\
+    }  // namespace m1une\n\n\n#line 1 \"acted_monoid/range_linear_update_range_sum.hpp\"\
+    \n\n\n\n#include <optional>\n#line 6 \"acted_monoid/range_linear_update_range_sum.hpp\"\
     \n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate <typename T>\nstruct\
-    \ RangeApAddRangeSumNode {\n    T sum;\n    long long size;\n    T ord_sum;\n\
-    };\n\ntemplate <typename T>\nstruct RangeApAddRangeSum {\n    using value_type\
-    \ = RangeApAddRangeSumNode<T>;\n    using operator_type = std::pair<T, T>;  //\
-    \ {a, b} for adding a * i + b\n    static constexpr bool commutative = false;\n\
-    \    static constexpr bool operator_commutative = true;\n\n    // Value Monoid\
-    \ (Sum)\n    static constexpr value_type id() {\n        return {T(0), 0, T(0)};\n\
-    \    }\n    static constexpr value_type op(const value_type& a, const value_type&\
-    \ b) {\n        return {a.sum + b.sum, a.size + b.size, a.ord_sum + b.ord_sum\
-    \ + T(a.size) * T(b.size)};\n    }\n\n    // Operator Monoid (Add)\n    static\
-    \ constexpr operator_type op_id() {\n        return {T(0), T(0)};\n    }\n   \
-    \ static constexpr operator_type op_comp(const operator_type& f, const operator_type&\
-    \ g) {\n        return {f.first + g.first, f.second + g.second};\n    }\n\n  \
-    \  static constexpr value_type mapping(const operator_type& f, const value_type&\
-    \ x) {\n        return mapping(f, x, 0);\n    }\n\n    static constexpr value_type\
-    \ mapping(const operator_type& f, const value_type& x, long long ord) {\n    \
-    \    return {x.sum + f.first * (x.ord_sum + T(ord) * T(x.size)) + f.second * T(x.size),\
-    \ x.size, x.ord_sum};\n    }\n\n    static constexpr operator_type op_shift(const\
-    \ operator_type& f, long long ord) {\n        return {f.first, f.second + f.first\
-    \ * T(ord)};\n    }\n\n    static constexpr operator_type op_reverse(const operator_type&\
-    \ f, long long size) {\n        return {-f.first, f.second + f.first * T(size\
-    \ - 1)};\n    }\n\n    static constexpr value_type make(const T& val) {\n    \
-    \    return {val, 1, T(0)};\n    }\n};\n\n}  // namespace acted_monoid\n}  //\
-    \ namespace m1une\n\n\n#line 1 \"acted_monoid/range_ap_update_range_sum.hpp\"\n\
-    \n\n\n#include <optional>\n#line 6 \"acted_monoid/range_ap_update_range_sum.hpp\"\
-    \n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate <typename T>\nstruct\
-    \ RangeApUpdateRangeSumNode {\n    T sum;\n    long long size;\n    T ord_sum;\n\
-    };\n\ntemplate <typename T>\nstruct RangeApUpdateRangeSum {\n    using value_type\
-    \ = RangeApUpdateRangeSumNode<T>;\n    using operator_type = std::optional<std::pair<T,\
+    \ RangeLinearUpdateRangeSumNode {\n    T sum;\n    long long size;\n    T ord_sum;\n\
+    };\n\ntemplate <typename T>\nstruct RangeLinearUpdateRangeSum {\n    using value_type\
+    \ = RangeLinearUpdateRangeSumNode<T>;\n    using operator_type = std::optional<std::pair<T,\
     \ T>>;  // {a, b} for setting to a * i + b\n    static constexpr bool commutative\
     \ = false;\n    static constexpr bool operator_commutative = false;\n\n    //\
     \ Value Monoid (Sum)\n    static constexpr value_type id() {\n        return {T(0),\
@@ -1060,12 +1064,12 @@ data:
     \ if (!f.has_value()) return f;\n        return std::pair<T, T>{-f.value().first,\
     \ f.value().second + f.value().first * T(size - 1)};\n    }\n\n    static constexpr\
     \ value_type make(const T& val) {\n        return {val, 1, T(0)};\n    }\n};\n\
-    \n}  // namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1 \"acted_monoid/range_ap_update_range_min_max.hpp\"\
-    \n\n\n\n#line 8 \"acted_monoid/range_ap_update_range_min_max.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace acted_monoid {\n\ntemplate <typename T>\nstruct RangeApUpdateRangeMinMaxNode\
+    \n}  // namespace acted_monoid\n}  // namespace m1une\n\n\n#line 1 \"acted_monoid/range_linear_update_range_min_max.hpp\"\
+    \n\n\n\n#line 8 \"acted_monoid/range_linear_update_range_min_max.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace acted_monoid {\n\ntemplate <typename T>\nstruct RangeLinearUpdateRangeMinMaxNode\
     \ {\n    T min_val;\n    T max_val;\n    long long size;\n};\n\ntemplate <typename\
     \ T, T MinId = std::numeric_limits<T>::max(), T MaxId = std::numeric_limits<T>::lowest()>\n\
-    struct RangeApUpdateRangeMinMax {\n    using value_type = RangeApUpdateRangeMinMaxNode<T>;\n\
+    struct RangeLinearUpdateRangeMinMax {\n    using value_type = RangeLinearUpdateRangeMinMaxNode<T>;\n\
     \    using operator_type = std::optional<std::pair<T, T>>;  // {a, b} for setting\
     \ to a * i + b\n    static constexpr bool commutative = true;\n    static constexpr\
     \ bool operator_commutative = false;\n\n    // Value Monoid (Min & Max)\n    static\
@@ -1967,7 +1971,7 @@ data:
     static_assert(m1une::acted_monoid::RangeAddRangeMinCount<int>::commutative);\n\
     static_assert(m1une::acted_monoid::RangeAddRangeSum<int>::commutative);\nstatic_assert(m1une::acted_monoid::RangeAffineRangeMinMax<int>::commutative);\n\
     static_assert(m1une::acted_monoid::RangeAffineRangeSum<int>::commutative);\nstatic_assert(m1une::acted_monoid::RangeAffineRangeSumOfSquares<int>::commutative);\n\
-    static_assert(m1une::acted_monoid::RangeApUpdateRangeMinMax<int>::commutative);\n\
+    static_assert(m1une::acted_monoid::RangeLinearUpdateRangeMinMax<int>::commutative);\n\
     static_assert(m1une::acted_monoid::RangeBitwiseAndOrXorRangeSum<int>::commutative);\n\
     static_assert(m1une::acted_monoid::RangeFlipRangeSum<int>::commutative);\nstatic_assert(m1une::acted_monoid::RangeMulRangeSum<int>::commutative);\n\
     static_assert(m1une::acted_monoid::RangeOrRangeSum<int>::commutative);\nstatic_assert(m1une::acted_monoid::RangeUpdateRangeMax<int>::commutative);\n\
@@ -1976,7 +1980,8 @@ data:
     static_assert(m1une::acted_monoid::RangeXorRangeXor<int>::commutative);\nstatic_assert(CommutativeActedWrapper::commutative);\n\
     static_assert(CommutativeBeatsWrapper::commutative);\n\nstatic_assert(!m1une::acted_monoid::RangeAddRangeArgMax<int>::commutative);\n\
     static_assert(!m1une::acted_monoid::RangeAddRangeArgMin<int>::commutative);\n\
-    static_assert(!m1une::acted_monoid::RangeApAddRangeSum<int>::commutative);\nstatic_assert(!m1une::acted_monoid::RangeApUpdateRangeSum<int>::commutative);\n\
+    static_assert(!m1une::acted_monoid::RangeLinearAddRangeSum<int>::commutative);\n\
+    static_assert(!m1une::acted_monoid::RangeLinearUpdateRangeSum<int>::commutative);\n\
     static_assert(!m1une::acted_monoid::RangeFlipRangeBinaryInversion<int>::commutative);\n\
     static_assert(!m1une::acted_monoid::RangeUpdateRangeLongestTrue::commutative);\n\
     static_assert(!m1une::acted_monoid::RangeUpdateRangeMaxSubarray<int>::commutative);\n\
@@ -1989,7 +1994,7 @@ data:
     static_assert(m1une::acted_monoid::RangeAddRangeMin<int>::operator_commutative);\n\
     static_assert(m1une::acted_monoid::RangeAddRangeMinCount<int>::operator_commutative);\n\
     static_assert(m1une::acted_monoid::RangeAddRangeSum<int>::operator_commutative);\n\
-    static_assert(m1une::acted_monoid::RangeApAddRangeSum<int>::operator_commutative);\n\
+    static_assert(m1une::acted_monoid::RangeLinearAddRangeSum<int>::operator_commutative);\n\
     static_assert(m1une::acted_monoid::RangeFlipRangeBinaryInversion<int>::operator_commutative);\n\
     static_assert(m1une::acted_monoid::RangeFlipRangeSum<int>::operator_commutative);\n\
     static_assert(m1une::acted_monoid::RangeMulRangeSum<int>::operator_commutative);\n\
@@ -2000,8 +2005,8 @@ data:
     \nstatic_assert(!m1une::acted_monoid::RangeAffineRangeMinMax<int>::operator_commutative);\n\
     static_assert(!m1une::acted_monoid::RangeAffineRangeSum<int>::operator_commutative);\n\
     static_assert(!m1une::acted_monoid::RangeAffineRangeSumOfSquares<int>::operator_commutative);\n\
-    static_assert(!m1une::acted_monoid::RangeApUpdateRangeMinMax<int>::operator_commutative);\n\
-    static_assert(!m1une::acted_monoid::RangeApUpdateRangeSum<int>::operator_commutative);\n\
+    static_assert(!m1une::acted_monoid::RangeLinearUpdateRangeMinMax<int>::operator_commutative);\n\
+    static_assert(!m1une::acted_monoid::RangeLinearUpdateRangeSum<int>::operator_commutative);\n\
     static_assert(!m1une::acted_monoid::RangeBitwiseAndOrXorRangeSum<int>::operator_commutative);\n\
     static_assert(!m1une::acted_monoid::RangeUpdateRangeLongestTrue::operator_commutative);\n\
     static_assert(!m1une::acted_monoid::RangeUpdateRangeMax<int>::operator_commutative);\n\
@@ -2038,7 +2043,7 @@ data:
     \ A = m1une::acted_monoid;\n    auto freq = [] { return std::pair<int, long long>{small(),\
     \ 1 + rng() % 5}; };\n    auto pair = [] { return std::pair<int, int>{small(),\
     \ small()}; };\n    auto sum = [](auto x) { return std::tuple(x.sum, x.size);\
-    \ };\n    auto ap = [](auto x) { return std::tuple(x.sum, x.size, x.ord_sum);\
+    \ };\n    auto linear = [](auto x) { return std::tuple(x.sum, x.size, x.ord_sum);\
     \ };\n    auto run = [](auto x) { return std::tuple(x.len, x.max_len, x.l_len,\
     \ x.r_len); };\n    for (int i = 0; i < 1000; ++i) {\n        check_monoid<M::Add<int>>(small);\n\
     \        check_monoid<M::Affine<int>>(pair);\n        check_monoid<M::MinCount<int>>(freq);\n\
@@ -2052,38 +2057,38 @@ data:
     \ Run::make(rng() & 1); }, [] { return bool(rng() & 1); }, run);\n        using\
     \ Add = A::RangeAddRangeSum<long long>;\n        using Mul = A::RangeMulRangeSum<int>;\n\
     \        using Set = A::RangeUpdateRangeSum<long long>;\n        using Affine\
-    \ = A::RangeAffineRangeSum<int>;\n        using ApAdd = A::RangeApAddRangeSum<int>;\n\
-    \        using ApSet = A::RangeApUpdateRangeSum<int>;\n        check_action<Add>([]\
+    \ = A::RangeAffineRangeSum<int>;\n        using LinearAdd = A::RangeLinearAddRangeSum<int>;\n\
+    \        using LinearSet = A::RangeLinearUpdateRangeSum<int>;\n        check_action<Add>([]\
     \ { return Add::make(small()); }, small, sum);\n        check_action<Mul>([] {\
     \ return Mul::make(small()); }, small);\n        check_action<Set>([] { return\
     \ Set::make(small()); }, small, sum);\n        check_action<Affine>([] { return\
-    \ Affine::make(small()); }, pair, sum);\n        check_action<ApAdd>([] { return\
-    \ ApAdd::make(small()); }, pair, ap);\n        check_action<ApSet>([] { return\
-    \ ApSet::make(small()); }, pair, ap);\n    }\n}\n\nvoid test_large_counts() {\n\
-    \    namespace A = m1une::acted_monoid;\n    constexpr long long n = (1LL << 40)\
-    \ + 3;\n    using Min = A::RangeAddRangeMinCount<int>;\n    using Max = A::RangeAddRangeMaxCount<int>;\n\
-    \    m1une::ds::DynamicLazySegtree<Min> lo(0, n, Min::make(7));\n    m1une::ds::DynamicLazySegtree<Max>\
-    \ hi(0, n, Max::make(-7));\n    assert(lo.all_prod() == Min::make(7, n));\n  \
-    \  assert(hi.prod(0, 0) == Max::id());\n    lo.apply(1, n - 1, -2);\n    hi.apply(1,\
-    \ n - 1, 2);\n    assert(lo.all_prod() == Min::make(5, n - 2));\n    assert(hi.all_prod()\
-    \ == Max::make(-5, n - 2));\n    assert(Max::op(Max::make(8), Max::op(Max::make(4),\
-    \ Max::make(8))) == Max::make(8, 2));\n    using Run = A::RangeUpdateRangeLongestTrue;\n\
-    \    m1une::ds::DynamicLazySegtree<Run> runs(0, n, Run::make(true));\n    runs.apply(1,\
-    \ 2, false);\n    assert(runs.all_prod().max_len == n - 2);\n    using Top = m1une::monoid::TopKCount<int,\
-    \ 2>;\n    assert(Top::op(Top::make(1, n), Top::make(1)).front().second == n +\
-    \ 1);\n    using Same = m1une::monoid::LongestSame<int>;\n    auto x = Same::make(0);\n\
-    \    for (int i = 0; i < 40; ++i) x = Same::op(x, x);\n    assert(x.max_len ==\
-    \ (1LL << 40));\n}\n\n}  // namespace\n\ntemplate <class A>\nvoid test_min_max_identity()\
-    \ {\n    const int high = std::numeric_limits<int>::max();\n    m1une::ds::LazySegtree<A>\
-    \ tree(std::vector<int>{high, 3});\n    const std::pair<int, int> assign{0, 7};\n\
-    \    tree.apply(0, 2, assign);\n    assert(tree.all_prod().max_val == 7);\n  \
-    \  assert(tree.get(0).min_val == 7 && tree.get(1).max_val == 7);\n    assert(A::mapping(assign,\
-    \ A::id()).max_val == A::id().max_val);\n    // An update can also produce the\
-    \ numeric minimum identity.\n    tree.apply(0, 2, std::pair<int, int>{0, high});\n\
-    \    tree.apply(0, 2, assign);\n    assert(tree.all_prod().min_val == 7 && tree.get(0).max_val\
-    \ == 7);\n}\n\ntemplate <class Compare>\nvoid test_static_top_k() {\n    using\
-    \ M = m1une::monoid::StaticTopK<int, 4, Compare>;\n    std::mt19937 rng(47);\n\
-    \    for (int n : {0, 1, 7, 8, 9, 31, 32, 33}) {\n        m1une::ds::Segtree<M>\
+    \ Affine::make(small()); }, pair, sum);\n        check_action<LinearAdd>([] {\
+    \ return LinearAdd::make(small()); }, pair, linear);\n        check_action<LinearSet>([]\
+    \ { return LinearSet::make(small()); }, pair, linear);\n    }\n}\n\nvoid test_large_counts()\
+    \ {\n    namespace A = m1une::acted_monoid;\n    constexpr long long n = (1LL\
+    \ << 40) + 3;\n    using Min = A::RangeAddRangeMinCount<int>;\n    using Max =\
+    \ A::RangeAddRangeMaxCount<int>;\n    m1une::ds::DynamicLazySegtree<Min> lo(0,\
+    \ n, Min::make(7));\n    m1une::ds::DynamicLazySegtree<Max> hi(0, n, Max::make(-7));\n\
+    \    assert(lo.all_prod() == Min::make(7, n));\n    assert(hi.prod(0, 0) == Max::id());\n\
+    \    lo.apply(1, n - 1, -2);\n    hi.apply(1, n - 1, 2);\n    assert(lo.all_prod()\
+    \ == Min::make(5, n - 2));\n    assert(hi.all_prod() == Max::make(-5, n - 2));\n\
+    \    assert(Max::op(Max::make(8), Max::op(Max::make(4), Max::make(8))) == Max::make(8,\
+    \ 2));\n    using Run = A::RangeUpdateRangeLongestTrue;\n    m1une::ds::DynamicLazySegtree<Run>\
+    \ runs(0, n, Run::make(true));\n    runs.apply(1, 2, false);\n    assert(runs.all_prod().max_len\
+    \ == n - 2);\n    using Top = m1une::monoid::TopKCount<int, 2>;\n    assert(Top::op(Top::make(1,\
+    \ n), Top::make(1)).front().second == n + 1);\n    using Same = m1une::monoid::LongestSame<int>;\n\
+    \    auto x = Same::make(0);\n    for (int i = 0; i < 40; ++i) x = Same::op(x,\
+    \ x);\n    assert(x.max_len == (1LL << 40));\n}\n\n}  // namespace\n\ntemplate\
+    \ <class A>\nvoid test_min_max_identity() {\n    const int high = std::numeric_limits<int>::max();\n\
+    \    m1une::ds::LazySegtree<A> tree(std::vector<int>{high, 3});\n    const std::pair<int,\
+    \ int> assign{0, 7};\n    tree.apply(0, 2, assign);\n    assert(tree.all_prod().max_val\
+    \ == 7);\n    assert(tree.get(0).min_val == 7 && tree.get(1).max_val == 7);\n\
+    \    assert(A::mapping(assign, A::id()).max_val == A::id().max_val);\n    // An\
+    \ update can also produce the numeric minimum identity.\n    tree.apply(0, 2,\
+    \ std::pair<int, int>{0, high});\n    tree.apply(0, 2, assign);\n    assert(tree.all_prod().min_val\
+    \ == 7 && tree.get(0).max_val == 7);\n}\n\ntemplate <class Compare>\nvoid test_static_top_k()\
+    \ {\n    using M = m1une::monoid::StaticTopK<int, 4, Compare>;\n    std::mt19937\
+    \ rng(47);\n    for (int n : {0, 1, 7, 8, 9, 31, 32, 33}) {\n        m1une::ds::Segtree<M>\
     \ tree(n);\n        assert(tree.all_prod().empty());\n        std::vector<int>\
     \ values(n);\n        for (int i = 0; i < n; i++) {\n            values[i] = rng()\
     \ % 9;\n            tree.set(i, M::make(values[i]));\n        }\n        for (int\
@@ -2097,7 +2102,7 @@ data:
     \    using Assign = m1une::acted_monoid::RangeUpdateRangeProduct<Product>;\n \
     \   static_assert(m1une::monoid::power<Product>(50000, 1) == 50000);\n    static_assert(Assign::mapping(50000,\
     \ Assign::make(1)).product == 50000);\n    test_min_max_identity<m1une::acted_monoid::RangeAffineRangeMinMax<int>>();\n\
-    \    test_min_max_identity<m1une::acted_monoid::RangeApUpdateRangeMinMax<int>>();\n\
+    \    test_min_max_identity<m1une::acted_monoid::RangeLinearUpdateRangeMinMax<int>>();\n\
     \    test_laws();\n    test_large_counts();\n    int a, b;\n    std::cin >> a\
     \ >> b;\n    std::cout << a + b << '\\n';\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <algorithm>\n\
@@ -2110,12 +2115,13 @@ data:
     \n#include \"../../acted_monoid/range_add_range_min.hpp\"\n#include \"../../acted_monoid/range_add_range_min_count.hpp\"\
     \n#include \"../../acted_monoid/range_add_range_sum.hpp\"\n#include \"../../acted_monoid/range_affine_range_min_max.hpp\"\
     \n#include \"../../acted_monoid/range_affine_range_sum.hpp\"\n#include \"../../acted_monoid/range_affine_range_sum_of_squares.hpp\"\
-    \n#include \"../../acted_monoid/range_ap_add_range_sum.hpp\"\n#include \"../../acted_monoid/range_ap_update_range_sum.hpp\"\
-    \n#include \"../../acted_monoid/range_ap_update_range_min_max.hpp\"\n#include\
-    \ \"../../acted_monoid/range_bitwise_and_or_xor_range_sum.hpp\"\n#include \"../../acted_monoid/range_flip_range_binary_inversion.hpp\"\
-    \n#include \"../../acted_monoid/range_flip_range_sum.hpp\"\n#include \"../../acted_monoid/range_mul_range_sum.hpp\"\
-    \n#include \"../../acted_monoid/range_or_range_sum.hpp\"\n#include \"../../acted_monoid/range_update_range_longest_true.hpp\"\
-    \n#include \"../../acted_monoid/range_update_range_max.hpp\"\n#include \"../../acted_monoid/range_update_range_max_subarray.hpp\"\
+    \n#include \"../../acted_monoid/range_linear_add_range_sum.hpp\"\n#include \"\
+    ../../acted_monoid/range_linear_update_range_sum.hpp\"\n#include \"../../acted_monoid/range_linear_update_range_min_max.hpp\"\
+    \n#include \"../../acted_monoid/range_bitwise_and_or_xor_range_sum.hpp\"\n#include\
+    \ \"../../acted_monoid/range_flip_range_binary_inversion.hpp\"\n#include \"../../acted_monoid/range_flip_range_sum.hpp\"\
+    \n#include \"../../acted_monoid/range_mul_range_sum.hpp\"\n#include \"../../acted_monoid/range_or_range_sum.hpp\"\
+    \n#include \"../../acted_monoid/range_update_range_longest_true.hpp\"\n#include\
+    \ \"../../acted_monoid/range_update_range_max.hpp\"\n#include \"../../acted_monoid/range_update_range_max_subarray.hpp\"\
     \n#include \"../../acted_monoid/range_update_range_min.hpp\"\n#include \"../../acted_monoid/range_update_range_product.hpp\"\
     \n#include \"../../acted_monoid/range_update_range_sum.hpp\"\n#include \"../../acted_monoid/range_xor_range_sum.hpp\"\
     \n#include \"../../acted_monoid/range_xor_range_xor.hpp\"\n#include \"../../acted_monoid/wrapper.hpp\"\
@@ -2190,7 +2196,7 @@ data:
     static_assert(m1une::acted_monoid::RangeAddRangeMinCount<int>::commutative);\n\
     static_assert(m1une::acted_monoid::RangeAddRangeSum<int>::commutative);\nstatic_assert(m1une::acted_monoid::RangeAffineRangeMinMax<int>::commutative);\n\
     static_assert(m1une::acted_monoid::RangeAffineRangeSum<int>::commutative);\nstatic_assert(m1une::acted_monoid::RangeAffineRangeSumOfSquares<int>::commutative);\n\
-    static_assert(m1une::acted_monoid::RangeApUpdateRangeMinMax<int>::commutative);\n\
+    static_assert(m1une::acted_monoid::RangeLinearUpdateRangeMinMax<int>::commutative);\n\
     static_assert(m1une::acted_monoid::RangeBitwiseAndOrXorRangeSum<int>::commutative);\n\
     static_assert(m1une::acted_monoid::RangeFlipRangeSum<int>::commutative);\nstatic_assert(m1une::acted_monoid::RangeMulRangeSum<int>::commutative);\n\
     static_assert(m1une::acted_monoid::RangeOrRangeSum<int>::commutative);\nstatic_assert(m1une::acted_monoid::RangeUpdateRangeMax<int>::commutative);\n\
@@ -2199,7 +2205,8 @@ data:
     static_assert(m1une::acted_monoid::RangeXorRangeXor<int>::commutative);\nstatic_assert(CommutativeActedWrapper::commutative);\n\
     static_assert(CommutativeBeatsWrapper::commutative);\n\nstatic_assert(!m1une::acted_monoid::RangeAddRangeArgMax<int>::commutative);\n\
     static_assert(!m1une::acted_monoid::RangeAddRangeArgMin<int>::commutative);\n\
-    static_assert(!m1une::acted_monoid::RangeApAddRangeSum<int>::commutative);\nstatic_assert(!m1une::acted_monoid::RangeApUpdateRangeSum<int>::commutative);\n\
+    static_assert(!m1une::acted_monoid::RangeLinearAddRangeSum<int>::commutative);\n\
+    static_assert(!m1une::acted_monoid::RangeLinearUpdateRangeSum<int>::commutative);\n\
     static_assert(!m1une::acted_monoid::RangeFlipRangeBinaryInversion<int>::commutative);\n\
     static_assert(!m1une::acted_monoid::RangeUpdateRangeLongestTrue::commutative);\n\
     static_assert(!m1une::acted_monoid::RangeUpdateRangeMaxSubarray<int>::commutative);\n\
@@ -2212,7 +2219,7 @@ data:
     static_assert(m1une::acted_monoid::RangeAddRangeMin<int>::operator_commutative);\n\
     static_assert(m1une::acted_monoid::RangeAddRangeMinCount<int>::operator_commutative);\n\
     static_assert(m1une::acted_monoid::RangeAddRangeSum<int>::operator_commutative);\n\
-    static_assert(m1une::acted_monoid::RangeApAddRangeSum<int>::operator_commutative);\n\
+    static_assert(m1une::acted_monoid::RangeLinearAddRangeSum<int>::operator_commutative);\n\
     static_assert(m1une::acted_monoid::RangeFlipRangeBinaryInversion<int>::operator_commutative);\n\
     static_assert(m1une::acted_monoid::RangeFlipRangeSum<int>::operator_commutative);\n\
     static_assert(m1une::acted_monoid::RangeMulRangeSum<int>::operator_commutative);\n\
@@ -2223,8 +2230,8 @@ data:
     \nstatic_assert(!m1une::acted_monoid::RangeAffineRangeMinMax<int>::operator_commutative);\n\
     static_assert(!m1une::acted_monoid::RangeAffineRangeSum<int>::operator_commutative);\n\
     static_assert(!m1une::acted_monoid::RangeAffineRangeSumOfSquares<int>::operator_commutative);\n\
-    static_assert(!m1une::acted_monoid::RangeApUpdateRangeMinMax<int>::operator_commutative);\n\
-    static_assert(!m1une::acted_monoid::RangeApUpdateRangeSum<int>::operator_commutative);\n\
+    static_assert(!m1une::acted_monoid::RangeLinearUpdateRangeMinMax<int>::operator_commutative);\n\
+    static_assert(!m1une::acted_monoid::RangeLinearUpdateRangeSum<int>::operator_commutative);\n\
     static_assert(!m1une::acted_monoid::RangeBitwiseAndOrXorRangeSum<int>::operator_commutative);\n\
     static_assert(!m1une::acted_monoid::RangeUpdateRangeLongestTrue::operator_commutative);\n\
     static_assert(!m1une::acted_monoid::RangeUpdateRangeMax<int>::operator_commutative);\n\
@@ -2261,7 +2268,7 @@ data:
     \ A = m1une::acted_monoid;\n    auto freq = [] { return std::pair<int, long long>{small(),\
     \ 1 + rng() % 5}; };\n    auto pair = [] { return std::pair<int, int>{small(),\
     \ small()}; };\n    auto sum = [](auto x) { return std::tuple(x.sum, x.size);\
-    \ };\n    auto ap = [](auto x) { return std::tuple(x.sum, x.size, x.ord_sum);\
+    \ };\n    auto linear = [](auto x) { return std::tuple(x.sum, x.size, x.ord_sum);\
     \ };\n    auto run = [](auto x) { return std::tuple(x.len, x.max_len, x.l_len,\
     \ x.r_len); };\n    for (int i = 0; i < 1000; ++i) {\n        check_monoid<M::Add<int>>(small);\n\
     \        check_monoid<M::Affine<int>>(pair);\n        check_monoid<M::MinCount<int>>(freq);\n\
@@ -2275,38 +2282,38 @@ data:
     \ Run::make(rng() & 1); }, [] { return bool(rng() & 1); }, run);\n        using\
     \ Add = A::RangeAddRangeSum<long long>;\n        using Mul = A::RangeMulRangeSum<int>;\n\
     \        using Set = A::RangeUpdateRangeSum<long long>;\n        using Affine\
-    \ = A::RangeAffineRangeSum<int>;\n        using ApAdd = A::RangeApAddRangeSum<int>;\n\
-    \        using ApSet = A::RangeApUpdateRangeSum<int>;\n        check_action<Add>([]\
+    \ = A::RangeAffineRangeSum<int>;\n        using LinearAdd = A::RangeLinearAddRangeSum<int>;\n\
+    \        using LinearSet = A::RangeLinearUpdateRangeSum<int>;\n        check_action<Add>([]\
     \ { return Add::make(small()); }, small, sum);\n        check_action<Mul>([] {\
     \ return Mul::make(small()); }, small);\n        check_action<Set>([] { return\
     \ Set::make(small()); }, small, sum);\n        check_action<Affine>([] { return\
-    \ Affine::make(small()); }, pair, sum);\n        check_action<ApAdd>([] { return\
-    \ ApAdd::make(small()); }, pair, ap);\n        check_action<ApSet>([] { return\
-    \ ApSet::make(small()); }, pair, ap);\n    }\n}\n\nvoid test_large_counts() {\n\
-    \    namespace A = m1une::acted_monoid;\n    constexpr long long n = (1LL << 40)\
-    \ + 3;\n    using Min = A::RangeAddRangeMinCount<int>;\n    using Max = A::RangeAddRangeMaxCount<int>;\n\
-    \    m1une::ds::DynamicLazySegtree<Min> lo(0, n, Min::make(7));\n    m1une::ds::DynamicLazySegtree<Max>\
-    \ hi(0, n, Max::make(-7));\n    assert(lo.all_prod() == Min::make(7, n));\n  \
-    \  assert(hi.prod(0, 0) == Max::id());\n    lo.apply(1, n - 1, -2);\n    hi.apply(1,\
-    \ n - 1, 2);\n    assert(lo.all_prod() == Min::make(5, n - 2));\n    assert(hi.all_prod()\
-    \ == Max::make(-5, n - 2));\n    assert(Max::op(Max::make(8), Max::op(Max::make(4),\
-    \ Max::make(8))) == Max::make(8, 2));\n    using Run = A::RangeUpdateRangeLongestTrue;\n\
-    \    m1une::ds::DynamicLazySegtree<Run> runs(0, n, Run::make(true));\n    runs.apply(1,\
-    \ 2, false);\n    assert(runs.all_prod().max_len == n - 2);\n    using Top = m1une::monoid::TopKCount<int,\
-    \ 2>;\n    assert(Top::op(Top::make(1, n), Top::make(1)).front().second == n +\
-    \ 1);\n    using Same = m1une::monoid::LongestSame<int>;\n    auto x = Same::make(0);\n\
-    \    for (int i = 0; i < 40; ++i) x = Same::op(x, x);\n    assert(x.max_len ==\
-    \ (1LL << 40));\n}\n\n}  // namespace\n\ntemplate <class A>\nvoid test_min_max_identity()\
-    \ {\n    const int high = std::numeric_limits<int>::max();\n    m1une::ds::LazySegtree<A>\
-    \ tree(std::vector<int>{high, 3});\n    const std::pair<int, int> assign{0, 7};\n\
-    \    tree.apply(0, 2, assign);\n    assert(tree.all_prod().max_val == 7);\n  \
-    \  assert(tree.get(0).min_val == 7 && tree.get(1).max_val == 7);\n    assert(A::mapping(assign,\
-    \ A::id()).max_val == A::id().max_val);\n    // An update can also produce the\
-    \ numeric minimum identity.\n    tree.apply(0, 2, std::pair<int, int>{0, high});\n\
-    \    tree.apply(0, 2, assign);\n    assert(tree.all_prod().min_val == 7 && tree.get(0).max_val\
-    \ == 7);\n}\n\ntemplate <class Compare>\nvoid test_static_top_k() {\n    using\
-    \ M = m1une::monoid::StaticTopK<int, 4, Compare>;\n    std::mt19937 rng(47);\n\
-    \    for (int n : {0, 1, 7, 8, 9, 31, 32, 33}) {\n        m1une::ds::Segtree<M>\
+    \ Affine::make(small()); }, pair, sum);\n        check_action<LinearAdd>([] {\
+    \ return LinearAdd::make(small()); }, pair, linear);\n        check_action<LinearSet>([]\
+    \ { return LinearSet::make(small()); }, pair, linear);\n    }\n}\n\nvoid test_large_counts()\
+    \ {\n    namespace A = m1une::acted_monoid;\n    constexpr long long n = (1LL\
+    \ << 40) + 3;\n    using Min = A::RangeAddRangeMinCount<int>;\n    using Max =\
+    \ A::RangeAddRangeMaxCount<int>;\n    m1une::ds::DynamicLazySegtree<Min> lo(0,\
+    \ n, Min::make(7));\n    m1une::ds::DynamicLazySegtree<Max> hi(0, n, Max::make(-7));\n\
+    \    assert(lo.all_prod() == Min::make(7, n));\n    assert(hi.prod(0, 0) == Max::id());\n\
+    \    lo.apply(1, n - 1, -2);\n    hi.apply(1, n - 1, 2);\n    assert(lo.all_prod()\
+    \ == Min::make(5, n - 2));\n    assert(hi.all_prod() == Max::make(-5, n - 2));\n\
+    \    assert(Max::op(Max::make(8), Max::op(Max::make(4), Max::make(8))) == Max::make(8,\
+    \ 2));\n    using Run = A::RangeUpdateRangeLongestTrue;\n    m1une::ds::DynamicLazySegtree<Run>\
+    \ runs(0, n, Run::make(true));\n    runs.apply(1, 2, false);\n    assert(runs.all_prod().max_len\
+    \ == n - 2);\n    using Top = m1une::monoid::TopKCount<int, 2>;\n    assert(Top::op(Top::make(1,\
+    \ n), Top::make(1)).front().second == n + 1);\n    using Same = m1une::monoid::LongestSame<int>;\n\
+    \    auto x = Same::make(0);\n    for (int i = 0; i < 40; ++i) x = Same::op(x,\
+    \ x);\n    assert(x.max_len == (1LL << 40));\n}\n\n}  // namespace\n\ntemplate\
+    \ <class A>\nvoid test_min_max_identity() {\n    const int high = std::numeric_limits<int>::max();\n\
+    \    m1une::ds::LazySegtree<A> tree(std::vector<int>{high, 3});\n    const std::pair<int,\
+    \ int> assign{0, 7};\n    tree.apply(0, 2, assign);\n    assert(tree.all_prod().max_val\
+    \ == 7);\n    assert(tree.get(0).min_val == 7 && tree.get(1).max_val == 7);\n\
+    \    assert(A::mapping(assign, A::id()).max_val == A::id().max_val);\n    // An\
+    \ update can also produce the numeric minimum identity.\n    tree.apply(0, 2,\
+    \ std::pair<int, int>{0, high});\n    tree.apply(0, 2, assign);\n    assert(tree.all_prod().min_val\
+    \ == 7 && tree.get(0).max_val == 7);\n}\n\ntemplate <class Compare>\nvoid test_static_top_k()\
+    \ {\n    using M = m1une::monoid::StaticTopK<int, 4, Compare>;\n    std::mt19937\
+    \ rng(47);\n    for (int n : {0, 1, 7, 8, 9, 31, 32, 33}) {\n        m1une::ds::Segtree<M>\
     \ tree(n);\n        assert(tree.all_prod().empty());\n        std::vector<int>\
     \ values(n);\n        for (int i = 0; i < n; i++) {\n            values[i] = rng()\
     \ % 9;\n            tree.set(i, M::make(values[i]));\n        }\n        for (int\
@@ -2320,7 +2327,7 @@ data:
     \    using Assign = m1une::acted_monoid::RangeUpdateRangeProduct<Product>;\n \
     \   static_assert(m1une::monoid::power<Product>(50000, 1) == 50000);\n    static_assert(Assign::mapping(50000,\
     \ Assign::make(1)).product == 50000);\n    test_min_max_identity<m1une::acted_monoid::RangeAffineRangeMinMax<int>>();\n\
-    \    test_min_max_identity<m1une::acted_monoid::RangeApUpdateRangeMinMax<int>>();\n\
+    \    test_min_max_identity<m1une::acted_monoid::RangeLinearUpdateRangeMinMax<int>>();\n\
     \    test_laws();\n    test_large_counts();\n    int a, b;\n    std::cin >> a\
     \ >> b;\n    std::cout << a + b << '\\n';\n}\n"
   dependsOn:
@@ -2345,9 +2352,9 @@ data:
   - acted_monoid/range_affine_range_min_max.hpp
   - acted_monoid/range_affine_range_sum.hpp
   - acted_monoid/range_affine_range_sum_of_squares.hpp
-  - acted_monoid/range_ap_add_range_sum.hpp
-  - acted_monoid/range_ap_update_range_sum.hpp
-  - acted_monoid/range_ap_update_range_min_max.hpp
+  - acted_monoid/range_linear_add_range_sum.hpp
+  - acted_monoid/range_linear_update_range_sum.hpp
+  - acted_monoid/range_linear_update_range_min_max.hpp
   - acted_monoid/range_bitwise_and_or_xor_range_sum.hpp
   - acted_monoid/range_flip_range_binary_inversion.hpp
   - monoid/binary_inversion.hpp
@@ -2413,7 +2420,7 @@ data:
   isVerificationFile: true
   path: verify/monoid/commutative_flags.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 02:09:52+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/monoid/commutative_flags.test.cpp

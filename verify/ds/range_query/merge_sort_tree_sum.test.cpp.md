@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: ds/detail/wavelet_matrix_bit_vector.hpp
+    title: ds/detail/wavelet_matrix_bit_vector.hpp
+  - icon: ':heavy_check_mark:'
     path: ds/range_query/merge_sort_tree.hpp
     title: Merge Sort Tree
   - icon: ':heavy_check_mark:'
@@ -20,52 +23,113 @@ data:
   bundledCode: "#line 1 \"verify/ds/range_query/merge_sort_tree_sum.test.cpp\"\n#define\
     \ PROBLEM \"https://judge.yosupo.jp/problem/static_range_sum_with_upper_bound\"\
     \n\n#line 1 \"ds/range_query/merge_sort_tree.hpp\"\n\n\n\n#include <algorithm>\n\
-    #include <cassert>\n#include <concepts>\n#include <cstddef>\n#include <iterator>\n\
-    #include <limits>\n#include <optional>\n#include <type_traits>\n#include <utility>\n\
-    #include <vector>\n\nnamespace m1une {\nnamespace ds {\n\n// Static range counting,\
-    \ sums, and order statistics for arbitrary ordered values.\ntemplate <class T,\
-    \ class Sum = std::conditional_t<std::is_integral_v<T> && (sizeof(T) <= 4), long\
-    \ long, T>>\nclass MergeSortTree {\n   private:\n    static constexpr bool supports_sum\
-    \ = requires(Sum left, Sum right, const T& value) {\n        Sum{};\n        static_cast<Sum>(value);\n\
-    \        { left + right } -> std::convertible_to<Sum>;\n        { left - right\
-    \ } -> std::convertible_to<Sum>;\n    };\n\n    // Each level consists of consecutive\
-    \ sorted runs of the same width,\n    // with a possibly shorter final run. Level\
-    \ zero is the original input.\n    using StoredSum = std::conditional_t<supports_sum,\
-    \ Sum, unsigned char>;\n    using Iterator = typename std::vector<T>::const_iterator;\n\
-    \    struct Level {\n        std::vector<T> values;\n        std::vector<StoredSum>\
-    \ prefix;\n    };\n\n    struct Node {\n        const Level& level;\n        int\
-    \ offset, length;\n\n        Iterator begin() const { return level.values.begin()\
-    \ + offset; }\n        Iterator end() const { return begin() + length; }\n\n \
-    \       // Inclusive prefixes restart at each run, with no extra zero slot.\n\
-    \        Sum prefix(int count) const requires(supports_sum) {\n            if\
-    \ (count == 0) return Sum{};\n            if (length == 1) return static_cast<Sum>(level.values[offset]);\n\
+    #include <cassert>\n#include <concepts>\n#include <cstddef>\n#include <cstdint>\n\
+    #include <iterator>\n#include <limits>\n#include <optional>\n#include <type_traits>\n\
+    #include <utility>\n#include <vector>\n\n#line 1 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\
+    \n\n\n\n#include <bit>\n#line 8 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n\
+    #if defined(__AVX2__) || defined(__BMI2__)\n#include <immintrin.h>\n#endif\n\n\
+    namespace m1une {\nnamespace ds {\nnamespace detail {\n\nstruct WaveletMatrixBitVector\
+    \ {\n    std::vector<std::uint64_t> bits;\n    std::vector<int> prefix;\n\n  \
+    \  WaveletMatrixBitVector() = default;\n\n    explicit WaveletMatrixBitVector(int\
+    \ n)\n        : bits(((std::size_t(n) + 63) >> 6) + 1, 0),\n          prefix(bits.size(),\
+    \ 0) {}\n\n    // Pack one bit from each of at most 64 keys, lowest index first.\n\
+    \    template <class Word>\n    static std::uint64_t extract_bits(\n        const\
+    \ Word* values,\n        int count,\n        int shift\n    ) {\n        std::uint64_t\
+    \ result = 0;\n        int i = 0;\n#if defined(__AVX2__)\n        if constexpr\
+    \ (sizeof(Word) == 8) {\n            __m128i left = _mm_cvtsi32_si128(63 - shift);\n\
+    \            for (; i + 4 <= count; i += 4) {\n                __m256i data =\
+    \ _mm256_loadu_si256(\n                    reinterpret_cast<const __m256i*>(values\
+    \ + i)\n                );\n                data = _mm256_sll_epi64(data, left);\n\
+    \                int mask = _mm256_movemask_pd(_mm256_castsi256_pd(data));\n \
+    \               result |= std::uint64_t(mask) << i;\n            }\n        }\
+    \ else if constexpr (sizeof(Word) == 4) {\n            __m128i left = _mm_cvtsi32_si128(31\
+    \ - shift);\n            for (; i + 8 <= count; i += 8) {\n                __m256i\
+    \ data = _mm256_loadu_si256(\n                    reinterpret_cast<const __m256i*>(values\
+    \ + i)\n                );\n                data = _mm256_sll_epi32(data, left);\n\
+    \                int mask = _mm256_movemask_ps(_mm256_castsi256_ps(data));\n \
+    \               result |= std::uint64_t(mask) << i;\n            }\n        }\n\
+    #endif\n        for (; i < count; i++) {\n            result |= std::uint64_t((values[i]\
+    \ >> shift) & Word(1))\n                      << i;\n        }\n        return\
+    \ result;\n    }\n\n    void build() {\n        for (std::size_t i = 0; i + 1\
+    \ < bits.size(); i++) {\n            prefix[i + 1] = prefix[i] + std::popcount(bits[i]);\n\
+    \        }\n    }\n\n    bool get(int p) const {\n        return (bits[std::size_t(p)\
+    \ >> 6] >> (p & 63)) & 1;\n    }\n\n    int rank1(int r) const {\n        std::size_t\
+    \ word = std::size_t(r) >> 6;\n        int offset = r & 63;\n        int result\
+    \ = prefix[word];\n#if defined(__BMI2__)\n        result += std::popcount(\n \
+    \           _bzhi_u64(bits[word], static_cast<unsigned int>(offset))\n       \
+    \ );\n#else\n        if (offset != 0) {\n            result += std::popcount(\n\
+    \                bits[word] & ((std::uint64_t(1) << offset) - 1)\n           \
+    \ );\n        }\n#endif\n        return result;\n    }\n};\n\n}  // namespace\
+    \ detail\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 17 \"ds/range_query/merge_sort_tree.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\n// Static range counting, sums, and order\
+    \ statistics for arbitrary ordered values.\ntemplate <class T, class Sum = std::conditional_t<std::is_integral_v<T>\
+    \ && (sizeof(T) <= 4), long long, T>>\nclass MergeSortTree {\n   private:\n  \
+    \  static constexpr bool supports_sum = requires(Sum left, Sum right, const T&\
+    \ value) {\n        Sum{};\n        static_cast<Sum>(value);\n        { left +\
+    \ right } -> std::convertible_to<Sum>;\n        { left - right } -> std::convertible_to<Sum>;\n\
+    \    };\n\n    // Each level consists of consecutive sorted runs of the same width,\n\
+    \    // with a possibly shorter final run. Level zero is the original input.\n\
+    \    using StoredSum = std::conditional_t<supports_sum, Sum, unsigned char>;\n\
+    \    using Iterator = typename std::vector<T>::const_iterator;\n    struct Level\
+    \ {\n        std::vector<T> values;\n        std::vector<StoredSum> prefix;\n\
+    \        detail::WaveletMatrixBitVector from_right;\n    };\n\n    struct Node\
+    \ {\n        const Level& level;\n        int offset, length;\n\n        Iterator\
+    \ begin() const { return level.values.begin() + offset; }\n\n        // Inclusive\
+    \ prefixes restart at each run, with no extra zero slot.\n        Sum prefix(int\
+    \ count) const requires(supports_sum) {\n            if (count == 0) return Sum{};\n\
+    \            if (length == 1) return static_cast<Sum>(level.values[offset]);\n\
     \            return level.prefix[offset + count - 1];\n        }\n    };\n\n \
     \   int _n;\n    std::vector<Level> _levels;\n    std::vector<T> _sorted_values;\n\
-    \    std::vector<StoredSum> _original_prefix_sum;\n\n    template <class Callback>\n\
-    \    void visit(int left, int right, Callback&& callback) const {\n        int\
-    \ height = 0;\n        while (left < right) {\n            int width = 1 << height;\n\
-    \            if (left & 1) callback(Node{_levels[height], left++ * width, width});\n\
-    \            if (right & 1) callback(Node{_levels[height], --right * width, width});\n\
-    \            left >>= 1;\n            right >>= 1;\n            ++height;\n  \
-    \      }\n    }\n\n    static bool equivalent(const T& left, const T& right) {\n\
-    \        return !(left < right) && !(right < left);\n    }\n\n   public:\n   \
-    \ MergeSortTree() : MergeSortTree(std::vector<T>()) {}\n\n    explicit MergeSortTree(const\
-    \ std::vector<T>& values) : _n(int(values.size())) {\n        assert(values.size()\
-    \ <= std::size_t(std::numeric_limits<int>::max()));\n        if constexpr (supports_sum)\
-    \ {\n            _original_prefix_sum.reserve(values.size() + 1);\n          \
-    \  _original_prefix_sum.push_back(Sum{});\n            for (const T& value : values)\
-    \ {\n                _original_prefix_sum.push_back(_original_prefix_sum.back()\
+    \    std::vector<StoredSum> _original_prefix_sum;\n\n    int lower_rank(const\
+    \ T& value) const {\n        const auto& row = _levels.back().values;\n      \
+    \  return int(std::lower_bound(row.begin(), row.end(), value) - row.begin());\n\
+    \    }\n\n    int upper_rank(const T& value) const {\n        const auto& row\
+    \ = _levels.back().values;\n        return int(std::upper_bound(row.begin(), row.end(),\
+    \ value) - row.begin());\n    }\n\n    // [lo, hi) is a slice of the current sorted\
+    \ run. Rank on the merge\n    // bits maps it to both children without another\
+    \ binary search.\n    template <class Callback>\n    void visit(int left, int\
+    \ right, int lo, int hi, Callback callback) const {\n        if (left == right\
+    \ || lo == hi) return;\n        auto descend = [&](auto&& self, int h, int start,\
+    \ int end, int a, int b) -> void {\n            if (a == b) return;\n        \
+    \    const auto& row = _levels[h];\n            if (left <= start && end <= right)\
+    \ {\n                callback(Node{row, start, end - start}, a, b);\n        \
+    \        return;\n            }\n            int mid = start + (1 << (h - 1));\n\
+    \            // Earlier runs are complete, so exactly start/2 bits are set.\n\
+    \            int ra = a == 0 ? 0 : row.from_right.rank1(start + a) - start / 2;\n\
+    \            int rb = row.from_right.rank1(start + b) - start / 2;\n         \
+    \   if (left < mid) self(self, h - 1, start, std::min(mid, end), a - ra, b - rb);\n\
+    \            if (mid < right) self(self, h - 1, mid, end, ra, rb);\n        };\n\
+    \        descend(descend, int(_levels.size()) - 1, 0, _n, lo, hi);\n    }\n\n\
+    \    int count_slice(int left, int right, int lo, int hi) const {\n        int\
+    \ result = 0;\n        visit(left, right, lo, hi, [&](const Node&, int a, int\
+    \ b) { result += b - a; });\n        return result;\n    }\n\n    Sum sum_slice(int\
+    \ left, int right, int lo, int hi) const requires(supports_sum) {\n        Sum\
+    \ result{};\n        visit(left, right, lo, hi, [&](const Node& node, int a, int\
+    \ b) {\n            result = result + (node.prefix(b) - node.prefix(a));\n   \
+    \     });\n        return result;\n    }\n\n    static bool equivalent(const T&\
+    \ left, const T& right) {\n        return !(left < right) && !(right < left);\n\
+    \    }\n\n   public:\n    MergeSortTree() : MergeSortTree(std::vector<T>()) {}\n\
+    \n    explicit MergeSortTree(const std::vector<T>& values) : _n(int(values.size()))\
+    \ {\n        assert(values.size() <= std::size_t(std::numeric_limits<int>::max()));\n\
+    \        if constexpr (supports_sum) {\n            _original_prefix_sum.reserve(values.size()\
+    \ + 1);\n            _original_prefix_sum.push_back(Sum{});\n            for (const\
+    \ T& value : values) {\n                _original_prefix_sum.push_back(_original_prefix_sum.back()\
     \ + static_cast<Sum>(value));\n            }\n        }\n\n        const std::size_t\
     \ n = values.size();\n        // Singletons use the input values directly for\
-    \ filtered sums.\n        _levels.push_back(Level{values, {}});\n        for (std::size_t\
-    \ half = 1; half < n; half *= 2) {\n            const auto width = 2 * half;\n\
-    \            auto& row = _levels.emplace_back();\n            const auto& prev\
-    \ = _levels[_levels.size() - 2].values;\n            row.values.reserve(n);\n\
-    \            for (std::size_t start = 0; start < n; start += width) {\n      \
-    \          auto mid = prev.begin() + std::min(n, start + half);\n            \
-    \    auto last = prev.begin() + std::min(n, start + width);\n                std::merge(prev.begin()\
-    \ + start, mid, mid, last, std::back_inserter(row.values));\n            }\n \
-    \           if constexpr (supports_sum) {\n                row.prefix.reserve(n);\n\
+    \ filtered sums.\n        _levels.push_back(Level{values, {}, {}});\n        for\
+    \ (std::size_t half = 1; half < n; half *= 2) {\n            const auto width\
+    \ = 2 * half;\n            auto& row = _levels.emplace_back();\n            const\
+    \ auto& prev = _levels[_levels.size() - 2].values;\n            row.values.reserve(n);\n\
+    \            row.from_right = detail::WaveletMatrixBitVector(_n);\n          \
+    \  for (std::size_t start = 0; start < n; start += width) {\n                std::size_t\
+    \ mid = std::min(n, start + half), end = std::min(n, start + width);\n       \
+    \         std::size_t a = start, b = mid;\n                for (std::size_t i\
+    \ = start; i < end; ++i) {\n                    if (a == mid || (b < end && prev[b]\
+    \ < prev[a])) {\n                        row.from_right.bits[i >> 6] |= std::uint64_t(1)\
+    \ << (i & 63);\n                        row.values.push_back(prev[b++]);\n   \
+    \                 } else {\n                        row.values.push_back(prev[a++]);\n\
+    \                    }\n                }\n            }\n            row.from_right.build();\n\
+    \            if constexpr (supports_sum) {\n                row.prefix.reserve(n);\n\
     \                for (std::size_t start = 0; start < n; start += width) {\n  \
     \                  Sum total{};\n                    const auto last = std::min(n,\
     \ start + width);\n                    for (std::size_t i = start; i < last; ++i)\
@@ -79,91 +143,66 @@ data:
     \        return _levels.front().values[position];\n    }\n\n    typename std::vector<T>::const_reference\
     \ operator[](int position) const {\n        return get(position);\n    }\n\n \
     \   int count_less(int left, int right, const T& upper) const {\n        assert(0\
-    \ <= left && left <= right && right <= _n);\n        int result = 0;\n       \
-    \ visit(left, right, [&](const Node& node) {\n            result += int(std::lower_bound(node.begin(),\
-    \ node.end(), upper) - node.begin());\n        });\n        return result;\n \
-    \   }\n\n    int count_less_equal(int left, int right, const T& upper) const {\n\
-    \        assert(0 <= left && left <= right && right <= _n);\n        int result\
-    \ = 0;\n        visit(left, right, [&](const Node& node) {\n            result\
-    \ += int(std::upper_bound(node.begin(), node.end(), upper) - node.begin());\n\
-    \        });\n        return result;\n    }\n\n    int count(int left, int right,\
-    \ const T& value) const {\n        assert(0 <= left && left <= right && right\
-    \ <= _n);\n        int result = 0;\n        visit(left, right, [&](const Node&\
-    \ node) {\n            auto range = std::equal_range(node.begin(), node.end(),\
-    \ value);\n            result += int(range.second - range.first);\n        });\n\
-    \        return result;\n    }\n\n    int count(int left, int right, const T&\
-    \ lower, const T& upper) const {\n        assert(0 <= left && left <= right &&\
-    \ right <= _n);\n        if (!(lower < upper)) return 0;\n        int result =\
-    \ 0;\n        visit(left, right, [&](const Node& node) {\n            auto first\
-    \ = std::lower_bound(node.begin(), node.end(), lower);\n            auto last\
-    \ = std::lower_bound(node.begin(), node.end(), upper);\n            result +=\
-    \ int(last - first);\n        });\n        return result;\n    }\n\n    Sum range_sum(int\
-    \ left, int right) const requires(supports_sum) {\n        assert(0 <= left &&\
-    \ left <= right && right <= _n);\n        return _original_prefix_sum[right] -\
-    \ _original_prefix_sum[left];\n    }\n\n    Sum sum_less(int left, int right,\
-    \ const T& upper) const requires(supports_sum) {\n        assert(0 <= left &&\
-    \ left <= right && right <= _n);\n        Sum result{};\n        visit(left, right,\
-    \ [&](const Node& node) {\n            auto iterator = std::lower_bound(node.begin(),\
-    \ node.end(), upper);\n            int position = int(iterator - node.begin());\n\
-    \            result = result + node.prefix(position);\n        });\n        return\
-    \ result;\n    }\n\n    Sum sum_less_equal(int left, int right, const T& upper)\
+    \ <= left && left <= right && right <= _n);\n        return count_slice(left,\
+    \ right, 0, lower_rank(upper));\n    }\n\n    int count_less_equal(int left, int\
+    \ right, const T& upper) const {\n        assert(0 <= left && left <= right &&\
+    \ right <= _n);\n        return count_slice(left, right, 0, upper_rank(upper));\n\
+    \    }\n\n    int count(int left, int right, const T& value) const {\n       \
+    \ assert(0 <= left && left <= right && right <= _n);\n        return count_slice(left,\
+    \ right, lower_rank(value), upper_rank(value));\n    }\n\n    int count(int left,\
+    \ int right, const T& lower, const T& upper) const {\n        assert(0 <= left\
+    \ && left <= right && right <= _n);\n        if (!(lower < upper)) return 0;\n\
+    \        return count_slice(left, right, lower_rank(lower), lower_rank(upper));\n\
+    \    }\n\n    Sum range_sum(int left, int right) const requires(supports_sum)\
+    \ {\n        assert(0 <= left && left <= right && right <= _n);\n        return\
+    \ _original_prefix_sum[right] - _original_prefix_sum[left];\n    }\n\n    Sum\
+    \ sum_less(int left, int right, const T& upper) const requires(supports_sum) {\n\
+    \        assert(0 <= left && left <= right && right <= _n);\n        return sum_slice(left,\
+    \ right, 0, lower_rank(upper));\n    }\n\n    Sum sum_less_equal(int left, int\
+    \ right, const T& upper) const requires(supports_sum) {\n        assert(0 <= left\
+    \ && left <= right && right <= _n);\n        return sum_slice(left, right, 0,\
+    \ upper_rank(upper));\n    }\n\n    Sum sum(int left, int right, const T& value)\
     \ const requires(supports_sum) {\n        assert(0 <= left && left <= right &&\
-    \ right <= _n);\n        Sum result{};\n        visit(left, right, [&](const Node&\
-    \ node) {\n            auto iterator = std::upper_bound(node.begin(), node.end(),\
-    \ upper);\n            int position = int(iterator - node.begin());\n        \
-    \    result = result + node.prefix(position);\n        });\n        return result;\n\
-    \    }\n\n    Sum sum(int left, int right, const T& value) const requires(supports_sum)\
-    \ {\n        assert(0 <= left && left <= right && right <= _n);\n        Sum result{};\n\
-    \        visit(left, right, [&](const Node& node) {\n            auto range =\
-    \ std::equal_range(node.begin(), node.end(), value);\n            int first =\
-    \ int(range.first - node.begin());\n            int last = int(range.second -\
-    \ node.begin());\n            result = result + (node.prefix(last) - node.prefix(first));\n\
-    \        });\n        return result;\n    }\n\n    Sum sum(int left, int right,\
-    \ const T& lower, const T& upper) const\n        requires(supports_sum) {\n  \
-    \      assert(0 <= left && left <= right && right <= _n);\n        if (!(lower\
-    \ < upper)) return Sum{};\n        Sum result{};\n        visit(left, right, [&](const\
-    \ Node& node) {\n            auto first_iterator = std::lower_bound(node.begin(),\
-    \ node.end(), lower);\n            auto last_iterator = std::lower_bound(node.begin(),\
-    \ node.end(), upper);\n            int first = int(first_iterator - node.begin());\n\
-    \            int last = int(last_iterator - node.begin());\n            result\
-    \ = result + (node.prefix(last) - node.prefix(first));\n        });\n        return\
-    \ result;\n    }\n\n    T kth_smallest(int left, int right, int k) const {\n \
-    \       assert(0 <= left && left <= right && right <= _n);\n        assert(0 <=\
-    \ k && k < right - left);\n        int low = 0;\n        int high = int(_sorted_values.size())\
-    \ - 1;\n        while (low < high) {\n            int middle = low + (high - low)\
-    \ / 2;\n            if (count_less_equal(left, right, _sorted_values[middle])\
-    \ > k) {\n                high = middle;\n            } else {\n             \
-    \   low = middle + 1;\n            }\n        }\n        return _sorted_values[low];\n\
-    \    }\n\n    T kth_largest(int left, int right, int k) const {\n        assert(0\
-    \ <= left && left <= right && right <= _n);\n        assert(0 <= k && k < right\
-    \ - left);\n        return kth_smallest(left, right, right - left - 1 - k);\n\
-    \    }\n\n    std::optional<T> prev_value(int left, int right, const T& upper)\
-    \ const {\n        assert(0 <= left && left <= right && right <= _n);\n      \
-    \  std::optional<T> result;\n        visit(left, right, [&](const Node& node)\
-    \ {\n            auto iterator = std::lower_bound(node.begin(), node.end(), upper);\n\
-    \            if (iterator == node.begin()) return;\n            --iterator;\n\
-    \            if (!result || *result < *iterator) result = *iterator;\n       \
-    \ });\n        return result;\n    }\n\n    std::optional<T> next_value(int left,\
-    \ int right, const T& lower) const {\n        assert(0 <= left && left <= right\
-    \ && right <= _n);\n        std::optional<T> result;\n        visit(left, right,\
-    \ [&](const Node& node) {\n            auto iterator = std::lower_bound(node.begin(),\
-    \ node.end(), lower);\n            if (iterator == node.end()) return;\n     \
-    \       if (!result || *iterator < *result) result = *iterator;\n        });\n\
-    \        return result;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\
-    \n\n#line 4 \"verify/ds/range_query/merge_sort_tree_sum.test.cpp\"\n\n#line 1\
-    \ \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
+    \ right <= _n);\n        return sum_slice(left, right, lower_rank(value), upper_rank(value));\n\
+    \    }\n\n    Sum sum(int left, int right, const T& lower, const T& upper) const\n\
+    \        requires(supports_sum) {\n        assert(0 <= left && left <= right &&\
+    \ right <= _n);\n        if (!(lower < upper)) return Sum{};\n        return sum_slice(left,\
+    \ right, lower_rank(lower), lower_rank(upper));\n    }\n\n    T kth_smallest(int\
+    \ left, int right, int k) const {\n        assert(0 <= left && left <= right &&\
+    \ right <= _n);\n        assert(0 <= k && k < right - left);\n        int low\
+    \ = 0;\n        int high = int(_sorted_values.size()) - 1;\n        while (low\
+    \ < high) {\n            int middle = low + (high - low) / 2;\n            if\
+    \ (count_less_equal(left, right, _sorted_values[middle]) > k) {\n            \
+    \    high = middle;\n            } else {\n                low = middle + 1;\n\
+    \            }\n        }\n        return _sorted_values[low];\n    }\n\n    T\
+    \ kth_largest(int left, int right, int k) const {\n        assert(0 <= left &&\
+    \ left <= right && right <= _n);\n        assert(0 <= k && k < right - left);\n\
+    \        return kth_smallest(left, right, right - left - 1 - k);\n    }\n\n  \
+    \  std::optional<T> prev_value(int left, int right, const T& upper) const {\n\
+    \        assert(0 <= left && left <= right && right <= _n);\n        std::optional<T>\
+    \ result;\n        visit(left, right, 0, lower_rank(upper), [&](const Node& node,\
+    \ int, int b) {\n            auto iterator = node.begin() + b - 1;\n         \
+    \   if (!result || *result < *iterator) result = *iterator;\n        });\n   \
+    \     return result;\n    }\n\n    std::optional<T> next_value(int left, int right,\
+    \ const T& lower) const {\n        assert(0 <= left && left <= right && right\
+    \ <= _n);\n        std::optional<T> result;\n        visit(left, right, lower_rank(lower),\
+    \ _n, [&](const Node& node, int a, int) {\n            auto iterator = node.begin()\
+    \ + a;\n            if (!result || *iterator < *result) result = *iterator;\n\
+    \        });\n        return result;\n    }\n};\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n\n#line 4 \"verify/ds/range_query/merge_sort_tree_sum.test.cpp\"\n\n\
+    #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
     \ <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
-    \n#include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
-    #line 14 \"utilities/fast_io.hpp\"\n#include <string>\n#include <sys/stat.h>\n\
-    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
-    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
-    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
-    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
-    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
-    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
-    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
-    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
-    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
+    #include <cstring>\n#line 14 \"utilities/fast_io.hpp\"\n#include <string>\n#include\
+    \ <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line\
+    \ 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\n\
+    struct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience helpers\
+    \ in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\n\
+    // Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
+    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
+    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
+    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
+    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -436,11 +475,12 @@ data:
     \ upper) << '\\n';\n    }\n}\n"
   dependsOn:
   - ds/range_query/merge_sort_tree.hpp
+  - ds/detail/wavelet_matrix_bit_vector.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/ds/range_query/merge_sort_tree_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/merge_sort_tree_sum.test.cpp

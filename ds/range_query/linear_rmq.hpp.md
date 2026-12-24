@@ -69,6 +69,9 @@ data:
     path: string/range_longest_palindrome.hpp
     title: Longest palindrome in a range
   - icon: ':heavy_check_mark:'
+    path: string/runs.hpp
+    title: Runs
+  - icon: ':heavy_check_mark:'
     path: string/substring_search.hpp
     title: Substring Search in a Text Interval
   _extendedVerifiedWith:
@@ -129,6 +132,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/string/manacher.test.cpp
     title: verify/string/manacher.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/string/runs.test.cpp
+    title: verify/string/runs.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/string/string_algorithms.test.cpp
     title: verify/string/string_algorithms.test.cpp
@@ -248,6 +254,7 @@ data:
   - string/distinct_substring_index.hpp
   - string/all.hpp
   - string/longest_common_extension.hpp
+  - string/runs.hpp
   - string/range_longest_palindrome.hpp
   timestamp: '2026-12-22 21:01:00+09:00'
   verificationStatus: LIBRARY_ALL_AC
@@ -268,6 +275,7 @@ data:
   - verify/graph/kruskal_reconstruction_tree.test.cpp
   - verify/graph/two_edge_connected_components.test.cpp
   - verify/graph/biconnected_components.test.cpp
+  - verify/string/runs.test.cpp
   - verify/string/distinct_substring_index.test.cpp
   - verify/string/string_algorithms.test.cpp
   - verify/string/substring_search.test.cpp

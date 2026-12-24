@@ -28,21 +28,21 @@ data:
     - https://judge.yosupo.jp/problem/point_add_rectangle_sum
   bundledCode: "#line 1 \"verify/ds/segtree/segtree_2d.test.cpp\"\n#define PROBLEM\
     \ \"https://judge.yosupo.jp/problem/point_add_rectangle_sum\"\n\n#line 1 \"ds/segtree/segtree_2d.hpp\"\
-    \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <tuple>\n#include <utility>\n\
-    #include <vector>\n\n#line 1 \"math/bit_ceil.hpp\"\n\n\n\n#include <bit>\n#include\
-    \ <type_traits>\n\nnamespace m1une {\nnamespace math {\n\ntemplate <typename T>\n\
-    constexpr T bit_ceil(T n) {\n    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T>\
-    \ && !std::is_same_v<T, bool>) {\n        using U = std::make_unsigned_t<T>;\n\
-    \        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n    }\n   \
-    \ // Preserve support for integer-like types with custom shift operators.\n  \
-    \  T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace math\n\
-    }  // namespace m1une\n\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#include <concepts>\n\
-    \nnamespace m1une {\nnamespace monoid {\n\n// Concept to check if a type satisfies\
-    \ the requirements of a Monoid.\n// A Monoid must have a `value_type`, an identity\
-    \ element `id()`, and an associative binary operation `op()`.\ntemplate <typename\
-    \ M>\nconcept IsMonoid = requires(typename M::value_type a, typename M::value_type\
-    \ b) {\n    // 1. Must define `value_type`\n    typename M::value_type;\n\n  \
-    \  // 2. Must have a static method `id()` returning `value_type`\n    { M::id()\
+    \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <iterator>\n#include\
+    \ <tuple>\n#include <utility>\n#include <vector>\n\n#line 1 \"math/bit_ceil.hpp\"\
+    \n\n\n\n#include <bit>\n#include <type_traits>\n\nnamespace m1une {\nnamespace\
+    \ math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T n) {\n    if (n <= 1)\
+    \ return 1;\n    if constexpr (std::is_integral_v<T> && !std::is_same_v<T, bool>)\
+    \ {\n        using U = std::make_unsigned_t<T>;\n        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n\
+    \    }\n    // Preserve support for integer-like types with custom shift operators.\n\
+    \    T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#include\
+    \ <concepts>\n\nnamespace m1une {\nnamespace monoid {\n\n// Concept to check if\
+    \ a type satisfies the requirements of a Monoid.\n// A Monoid must have a `value_type`,\
+    \ an identity element `id()`, and an associative binary operation `op()`.\ntemplate\
+    \ <typename M>\nconcept IsMonoid = requires(typename M::value_type a, typename\
+    \ M::value_type b) {\n    // 1. Must define `value_type`\n    typename M::value_type;\n\
+    \n    // 2. Must have a static method `id()` returning `value_type`\n    { M::id()\
     \ } -> std::same_as<typename M::value_type>;\n\n    // 3. Must have a static method\
     \ `op(a, b)` returning `value_type`\n    { M::op(a, b) } -> std::same_as<typename\
     \ M::value_type>;\n};\n\n// Concept for groups. A type satisfying this concept\
@@ -52,7 +52,7 @@ data:
     \ M::value_type>;\n};\n\n// Concept for commutative groups. Commutativity is a\
     \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
     \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
-    \ namespace m1une\n\n\n#line 12 \"ds/segtree/segtree_2d.hpp\"\n\nnamespace m1une\
+    \ namespace m1une\n\n\n#line 13 \"ds/segtree/segtree_2d.hpp\"\n\nnamespace m1une\
     \ {\nnamespace ds {\n\n// A static compressed 2D segment tree.\n// It supports\
     \ point assignment on registered points and rectangle product queries.\n//\n//\
     \ The query rectangle is [xl, xr) x [yl, yr).\n// All points that may be updated\
@@ -95,46 +95,58 @@ data:
     \ std::vector<weighted_point_type>& points) {\n        std::vector<point_type>\
     \ coords;\n        coords.reserve(points.size());\n\n        for (const auto&\
     \ [x, y, value] : points) {\n            (void)value;\n            coords.emplace_back(x,\
-    \ y);\n        }\n\n        build(std::move(coords));\n\n        for (const auto&\
-    \ [x, y, value] : points) {\n            set(x, y, value);\n        }\n    }\n\
-    \n    void build(std::vector<point_type> points) {\n        points = normalize_points(std::move(points));\n\
-    \n        _point_count = int(points.size());\n\n        _xs.clear();\n       \
-    \ _xs.reserve(points.size());\n\n        for (const auto& [x, y] : points) {\n\
-    \            (void)y;\n            if (_xs.empty() || _xs.back() != x) _xs.push_back(x);\n\
-    \        }\n\n        _n = int(_xs.size());\n        _size = int(m1une::math::bit_ceil((unsigned\
+    \ y);\n        }\n\n        build(std::move(coords));\n\n        // Last assignment\
+    \ wins for repeated coordinates. Fill only the\n        // leaves, then combine\
+    \ equal y-coordinates from the two children.\n        for (const auto& [x, y,\
+    \ value] : points) {\n            int k = _size + x_index(x);\n            _d[k][_ys[k].size()\
+    \ + y_index(k, y)] = value;\n        }\n        for (int k = 2 * _size - 1; k\
+    \ > 0; --k) {\n            int m = int(_ys[k].size());\n            if (k < _size)\
+    \ {\n                for (int child : {2 * k, 2 * k + 1}) {\n                \
+    \    int j = 0, len = int(_ys[child].size());\n                    for (int i\
+    \ = 0; i < len; ++i) {\n                        while (_ys[k][j] < _ys[child][i])\
+    \ ++j;\n                        _d[k][m + j] = Monoid::op(_d[k][m + j], _d[child][len\
+    \ + i]);\n                    }\n                }\n            }\n          \
+    \  for (int i = m - 1; i > 0; --i) {\n                _d[k][i] = Monoid::op(_d[k][2\
+    \ * i], _d[k][2 * i + 1]);\n            }\n        }\n    }\n\n    void build(std::vector<point_type>\
+    \ points) {\n        points = normalize_points(std::move(points));\n\n       \
+    \ _point_count = int(points.size());\n\n        _xs.clear();\n        _xs.reserve(points.size());\n\
+    \n        for (const auto& [x, y] : points) {\n            (void)y;\n        \
+    \    if (_xs.empty() || _xs.back() != x) _xs.push_back(x);\n        }\n\n    \
+    \    _n = int(_xs.size());\n        _size = int(m1une::math::bit_ceil((unsigned\
     \ int)std::max(1, _n)));\n\n        _ys.assign(2 * _size, {});\n        _d.assign(2\
-    \ * _size, {});\n\n        for (const auto& [x, y] : points) {\n            int\
-    \ xi = int(std::lower_bound(_xs.begin(), _xs.end(), x) - _xs.begin());\n     \
-    \       for (int k = xi + _size; k; k >>= 1) {\n                _ys[k].push_back(y);\n\
-    \            }\n        }\n\n        for (int k = 1; k < 2 * _size; k++) {\n \
-    \           auto& ys = _ys[k];\n            std::sort(ys.begin(), ys.end());\n\
-    \            ys.erase(std::unique(ys.begin(), ys.end()), ys.end());\n        \
-    \    _d[k].assign(2 * ys.size(), Monoid::id());\n        }\n    }\n\n    int size()\
-    \ const {\n        return _point_count;\n    }\n\n    bool empty() const {\n \
-    \       return _point_count == 0;\n    }\n\n    int x_size() const {\n       \
-    \ return _n;\n    }\n\n    const std::vector<X>& xs() const {\n        return\
-    \ _xs;\n    }\n\n    bool contains_point(const X& x, const Y& y) const {\n   \
-    \     int xi = x_index(x);\n        if (xi == -1) return false;\n        return\
-    \ y_index(xi + _size, y) != -1;\n    }\n\n    void set(const X& x, const Y& y,\
-    \ T value) {\n        int xi = x_index(x);\n        assert(xi != -1);\n      \
-    \  assert(y_index(xi + _size, y) != -1);\n\n        int k = xi + _size;\n    \
-    \    set_exact(k, y, std::move(value));\n\n        while (1 < k) {\n         \
-    \   k >>= 1;\n            set_exact(k, y, Monoid::op(get_exact(2 * k, y), get_exact(2\
-    \ * k + 1, y)));\n        }\n    }\n\n    T get(const X& x, const Y& y) const\
-    \ {\n        int xi = x_index(x);\n        if (xi == -1) return Monoid::id();\n\
-    \        return get_exact(xi + _size, y);\n    }\n\n    T operator()(const X&\
-    \ x, const Y& y) const {\n        return get(x, y);\n    }\n\n    T prod(const\
-    \ X& xl, const X& xr, const Y& yl, const Y& yr) const {\n        assert(xl <=\
-    \ xr);\n        assert(yl <= yr);\n\n        if (xl == xr || yl == yr || empty())\
-    \ return Monoid::id();\n\n        int l = int(std::lower_bound(_xs.begin(), _xs.end(),\
-    \ xl) - _xs.begin());\n        int r = int(std::lower_bound(_xs.begin(), _xs.end(),\
-    \ xr) - _xs.begin());\n\n        l += _size;\n        r += _size;\n\n        T\
-    \ sml = Monoid::id();\n        T smr = Monoid::id();\n\n        while (l < r)\
-    \ {\n            if (l & 1) sml = Monoid::op(sml, prod_y(l++, yl, yr));\n    \
-    \        if (r & 1) smr = Monoid::op(prod_y(--r, yl, yr), smr);\n            l\
-    \ >>= 1;\n            r >>= 1;\n        }\n\n        return Monoid::op(sml, smr);\n\
-    \    }\n\n    T all_prod() const {\n        if (empty() || _d[1].empty()) return\
-    \ Monoid::id();\n        return _d[1][1];\n    }\n\n    std::vector<weighted_point_type>\
+    \ * _size, {});\n\n        // The normalized points already have sorted, distinct\
+    \ leaf rows.\n        int leaf = _size - 1;\n        for (const auto& [x, y] :\
+    \ points) {\n            if (leaf < _size || _xs[leaf - _size] != x) ++leaf;\n\
+    \            _ys[leaf].push_back(y);\n        }\n        for (int k = _size -\
+    \ 1; k > 0; --k) {\n            const auto& a = _ys[2 * k];\n            const\
+    \ auto& b = _ys[2 * k + 1];\n            _ys[k].reserve(a.size() + b.size());\n\
+    \            std::set_union(a.begin(), a.end(), b.begin(), b.end(), std::back_inserter(_ys[k]));\n\
+    \        }\n        for (int k = 1; k < 2 * _size; ++k) {\n            _d[k].assign(2\
+    \ * _ys[k].size(), Monoid::id());\n        }\n    }\n\n    int size() const {\n\
+    \        return _point_count;\n    }\n\n    bool empty() const {\n        return\
+    \ _point_count == 0;\n    }\n\n    int x_size() const {\n        return _n;\n\
+    \    }\n\n    const std::vector<X>& xs() const {\n        return _xs;\n    }\n\
+    \n    bool contains_point(const X& x, const Y& y) const {\n        int xi = x_index(x);\n\
+    \        if (xi == -1) return false;\n        return y_index(xi + _size, y) !=\
+    \ -1;\n    }\n\n    void set(const X& x, const Y& y, T value) {\n        int xi\
+    \ = x_index(x);\n        assert(xi != -1);\n        assert(y_index(xi + _size,\
+    \ y) != -1);\n\n        int k = xi + _size;\n        set_exact(k, y, std::move(value));\n\
+    \n        while (1 < k) {\n            k >>= 1;\n            set_exact(k, y, Monoid::op(get_exact(2\
+    \ * k, y), get_exact(2 * k + 1, y)));\n        }\n    }\n\n    T get(const X&\
+    \ x, const Y& y) const {\n        int xi = x_index(x);\n        if (xi == -1)\
+    \ return Monoid::id();\n        return get_exact(xi + _size, y);\n    }\n\n  \
+    \  T operator()(const X& x, const Y& y) const {\n        return get(x, y);\n \
+    \   }\n\n    T prod(const X& xl, const X& xr, const Y& yl, const Y& yr) const\
+    \ {\n        assert(xl <= xr);\n        assert(yl <= yr);\n\n        if (xl ==\
+    \ xr || yl == yr || empty()) return Monoid::id();\n\n        int l = int(std::lower_bound(_xs.begin(),\
+    \ _xs.end(), xl) - _xs.begin());\n        int r = int(std::lower_bound(_xs.begin(),\
+    \ _xs.end(), xr) - _xs.begin());\n\n        l += _size;\n        r += _size;\n\
+    \n        T sml = Monoid::id();\n        T smr = Monoid::id();\n\n        while\
+    \ (l < r) {\n            if (l & 1) sml = Monoid::op(sml, prod_y(l++, yl, yr));\n\
+    \            if (r & 1) smr = Monoid::op(prod_y(--r, yl, yr), smr);\n        \
+    \    l >>= 1;\n            r >>= 1;\n        }\n\n        return Monoid::op(sml,\
+    \ smr);\n    }\n\n    T all_prod() const {\n        if (empty() || _d[1].empty())\
+    \ return Monoid::id();\n        return _d[1][1];\n    }\n\n    std::vector<weighted_point_type>\
     \ to_vector() const {\n        std::vector<weighted_point_type> res;\n       \
     \ res.reserve(_point_count);\n\n        for (int xi = 0; xi < _n; xi++) {\n  \
     \          int k = xi + _size;\n            int m = int(_ys[k].size());\n\n  \
@@ -153,14 +165,14 @@ data:
     \ 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
     \ <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include\
     \ <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n\
-    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
-    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
-    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
-    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
-    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
-    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
-    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
-    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    #line 14 \"utilities/fast_io.hpp\"\n#include <string>\n#include <sys/stat.h>\n\
+    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
+    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
+    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
+    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
+    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
     \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
     \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
@@ -422,7 +434,12 @@ data:
     \    std::vector<std::pair<int, int>> points;\n    std::map<std::pair<int, int>,\
     \ long long> expected;\n    for (int i = 0; i < 40; i++) {\n        int x = int(random()\
     \ % 15) - 7;\n        int y = int(random() % 15) - 7;\n        points.emplace_back(x,\
-    \ y);\n        expected[{x, y}] = 0;\n    }\n\n    m1une::ds::Segtree2D<Sum> seg(points);\n\
+    \ y);\n        expected[{x, y}] = 0;\n    }\n\n    points.push_back(points.front());\n\
+    \    std::vector<std::tuple<int, int, long long>> weights;\n    for (const auto&\
+    \ point : points) {\n        int value = int(random() % 101) - 50;\n        weights.emplace_back(point.first,\
+    \ point.second, value);\n        expected[point] = value;\n    }\n    m1une::ds::Segtree2D<Sum>\
+    \ seg(weights);\n    for (const auto& [point, value] : expected) {\n        assert(seg.get(point.first,\
+    \ point.second) == value);\n    }\n    assert(seg.prod(-8, 8, -8, 8) == seg.all_prod());\n\
     \    assert(seg.size() == int(expected.size()));\n    assert(!seg.contains_point(100,\
     \ 100));\n    assert(seg.get(100, 100) == 0);\n\n    std::vector<std::pair<int,\
     \ int>> distinct_points;\n    for (const auto& [point, value] : expected) {\n\
@@ -475,7 +492,12 @@ data:
     \ int>> points;\n    std::map<std::pair<int, int>, long long> expected;\n    for\
     \ (int i = 0; i < 40; i++) {\n        int x = int(random() % 15) - 7;\n      \
     \  int y = int(random() % 15) - 7;\n        points.emplace_back(x, y);\n     \
-    \   expected[{x, y}] = 0;\n    }\n\n    m1une::ds::Segtree2D<Sum> seg(points);\n\
+    \   expected[{x, y}] = 0;\n    }\n\n    points.push_back(points.front());\n  \
+    \  std::vector<std::tuple<int, int, long long>> weights;\n    for (const auto&\
+    \ point : points) {\n        int value = int(random() % 101) - 50;\n        weights.emplace_back(point.first,\
+    \ point.second, value);\n        expected[point] = value;\n    }\n    m1une::ds::Segtree2D<Sum>\
+    \ seg(weights);\n    for (const auto& [point, value] : expected) {\n        assert(seg.get(point.first,\
+    \ point.second) == value);\n    }\n    assert(seg.prod(-8, 8, -8, 8) == seg.all_prod());\n\
     \    assert(seg.size() == int(expected.size()));\n    assert(!seg.contains_point(100,\
     \ 100));\n    assert(seg.get(100, 100) == 0);\n\n    std::vector<std::pair<int,\
     \ int>> distinct_points;\n    for (const auto& [point, value] : expected) {\n\
@@ -526,7 +548,7 @@ data:
   isVerificationFile: true
   path: verify/ds/segtree/segtree_2d.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/segtree/segtree_2d.test.cpp

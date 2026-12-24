@@ -730,7 +730,8 @@ data:
     \    if (matched == m) {\n            occurrences.push_back(i - m + 1);\n    \
     \        matched = prefix[matched - 1];\n        }\n    }\n    return occurrences;\n\
     }\n\n}  // namespace string\n}  // namespace m1une\n\n\n#line 1 \"string/levenshtein_distance.hpp\"\
-    \n\n\n\n#line 7 \"string/levenshtein_distance.hpp\"\n\n#line 1 \"string/detail/hirschberg.hpp\"\
+    \n\n\n\n#line 6 \"string/levenshtein_distance.hpp\"\n#include <cstdint>\n#line\
+    \ 9 \"string/levenshtein_distance.hpp\"\n\n#line 1 \"string/detail/hirschberg.hpp\"\
     \n\n\n\n#line 8 \"string/detail/hirschberg.hpp\"\n\nnamespace m1une::string::detail\
     \ {\n\n// Compute just the final row, overwriting a reusable buffer.\ntemplate\
     \ <bool Edit, class Equal>\nvoid alignment_row(std::vector<int>& dp, int h, int\
@@ -765,7 +766,7 @@ data:
     \            int a = front[k] + back[w - k], b = front[cut] + back[w - cut];\n\
     \            if (Edit ? a < b : a > b) cut = k;\n        }\n        self(self,\
     \ i, mid, j, j + cut);\n        self(self, mid, r, j + cut, t);\n    };\n    solve(solve,\
-    \ 0, n, 0, m);\n}\n\n}  // namespace m1une::string::detail\n\n\n#line 10 \"string/levenshtein_distance.hpp\"\
+    \ 0, n, 0, m);\n}\n\n}  // namespace m1une::string::detail\n\n\n#line 12 \"string/levenshtein_distance.hpp\"\
     \n\nnamespace m1une {\nnamespace string {\n\nnamespace levenshtein_distance_detail\
     \ {\n\ntemplate <class RowSequence, class ColumnSequence>\nint solve(const RowSequence&\
     \ rows, const ColumnSequence& columns) {\n    int row_count = int(rows.size());\n\
@@ -803,22 +804,50 @@ data:
     \            }\n            current[column - current_left] = std::min(best, infinity);\n\
     \        }\n\n        previous.swap(current);\n        previous_left = current_left;\n\
     \        previous_right = current_right;\n    }\n    return previous[column_count\
-    \ - previous_left];\n}\n\n}  // namespace levenshtein_distance_detail\n\n// Entry\
-    \ [i][j] compares the first i symbols of a with the first j of b.\ntemplate <class\
-    \ Sequence1, class Sequence2>\nstd::vector<std::vector<int>> levenshtein_distance_dp(const\
-    \ Sequence1& a, const Sequence2& b) {\n    const auto& first = detail::symbols(a);\n\
-    \    const auto& second = detail::symbols(b);\n    const int n = int(first.size()),\
-    \ m = int(second.size());\n    std::vector<std::vector<int>> dp(n + 1, std::vector<int>(m\
-    \ + 1));\n    for (int j = 0; j <= m; j++) dp[0][j] = j;\n    for (int i = 1;\
-    \ i <= n; i++) {\n        dp[i][0] = i;\n        for (int j = 1; j <= m; j++)\
-    \ {\n            const int substitution = dp[i - 1][j - 1] + (first[i - 1] ==\
-    \ second[j - 1] ? 0 : 1);\n            dp[i][j] = std::min({dp[i - 1][j] + 1,\
-    \ dp[i][j - 1] + 1, substitution});\n        }\n    }\n    return dp;\n}\n\n//\
-    \ Returns the minimum number of insertions, deletions, and substitutions\n// needed\
-    \ to transform first into second.\ntemplate <class Sequence1, class Sequence2>\n\
+    \ - previous_left];\n}\n\n// Myers' bit-vector DP. Each bit stores the sign of\
+    \ a vertical\n// difference. The horizontal difference at a word boundary is the\n\
+    // incoming carry of the next word, including carries of -1.\ntemplate <class\
+    \ Text, class Pattern>\nint byte_distance(const Text& text, const Pattern& pattern)\
+    \ {\n    using Word = std::uint64_t;\n    const int m = int(pattern.size());\n\
+    \    if (!m) return int(text.size());\n    const int words = 1 + (m - 1) / 64;\n\
+    \    int row[256] = {};\n    int rows = 1;  // Absent symbols share the all-zero\
+    \ mask.\n    for (int i = 0; i < m; ++i) {\n        int& index = row[static_cast<unsigned\
+    \ char>(pattern[i])];\n        if (!index) index = rows++;\n    }\n    std::vector<Word>\
+    \ masks(std::size_t(rows) * words), positive(words, ~Word(0)), negative(words);\n\
+    \    for (int i = 0; i < m; ++i) {\n        int index = row[static_cast<unsigned\
+    \ char>(pattern[i])];\n        masks[std::size_t(index) * words + i / 64] |= Word(1)\
+    \ << (i % 64);\n    }\n    int score = m;\n    for (int i = 0; i < int(text.size());\
+    \ ++i) {\n        int index = row[static_cast<unsigned char>(text[i])];\n    \
+    \    const Word* mask = masks.data() + std::size_t(index) * words;\n        int\
+    \ carry = 1;\n        for (int j = 0; j < words; ++j) {\n            Word p =\
+    \ positive[j], n = negative[j];\n            Word vertical = mask[j] | n;\n  \
+    \          Word eq = mask[j] | Word(carry < 0);\n            Word horizontal =\
+    \ (((eq & p) + p) ^ p) | eq;\n            Word plus = n | ~(horizontal | p), minus\
+    \ = p & horizontal;\n            int high = j + 1 == words ? (m - 1) % 64 : 63;\n\
+    \            int next = int((plus >> high) & 1) - int((minus >> high) & 1);\n\
+    \            plus = (plus << 1) | Word(carry > 0);\n            minus = (minus\
+    \ << 1) | Word(carry < 0);\n            positive[j] = minus | ~(vertical | plus);\n\
+    \            negative[j] = plus & vertical;\n            carry = next;\n     \
+    \   }\n        score += carry;\n    }\n    return score;\n}\n\n}  // namespace\
+    \ levenshtein_distance_detail\n\n// Entry [i][j] compares the first i symbols\
+    \ of a with the first j of b.\ntemplate <class Sequence1, class Sequence2>\nstd::vector<std::vector<int>>\
+    \ levenshtein_distance_dp(const Sequence1& a, const Sequence2& b) {\n    const\
+    \ auto& first = detail::symbols(a);\n    const auto& second = detail::symbols(b);\n\
+    \    const int n = int(first.size()), m = int(second.size());\n    std::vector<std::vector<int>>\
+    \ dp(n + 1, std::vector<int>(m + 1));\n    for (int j = 0; j <= m; j++) dp[0][j]\
+    \ = j;\n    for (int i = 1; i <= n; i++) {\n        dp[i][0] = i;\n        for\
+    \ (int j = 1; j <= m; j++) {\n            const int substitution = dp[i - 1][j\
+    \ - 1] + (first[i - 1] == second[j - 1] ? 0 : 1);\n            dp[i][j] = std::min({dp[i\
+    \ - 1][j] + 1, dp[i][j - 1] + 1, substitution});\n        }\n    }\n    return\
+    \ dp;\n}\n\n// Returns the minimum number of insertions, deletions, and substitutions\n\
+    // needed to transform first into second.\ntemplate <class Sequence1, class Sequence2>\n\
     int levenshtein_distance(const Sequence1& a, const Sequence2& b) {\n    const\
     \ auto& first = detail::symbols(a);\n    const auto& second = detail::symbols(b);\n\
-    \    if (first.size() < second.size()) {\n        return levenshtein_distance_detail::solve(second,\
+    \    using A = std::remove_cvref_t<decltype(first[0])>;\n    using B = std::remove_cvref_t<decltype(second[0])>;\n\
+    \    if constexpr (std::is_same_v<A, B> && std::is_integral_v<A> && sizeof(A)\
+    \ == 1) {\n        if (first.size() < second.size()) {\n            return levenshtein_distance_detail::byte_distance(second,\
+    \ first);\n        }\n        return levenshtein_distance_detail::byte_distance(first,\
+    \ second);\n    }\n    if (first.size() < second.size()) {\n        return levenshtein_distance_detail::solve(second,\
     \ first);\n    }\n    return levenshtein_distance_detail::solve(first, second);\n\
     }\n\n// Returns the exact distance when it is at most max_distance, and\n// max_distance\
     \ + 1 otherwise.\ntemplate <class Sequence1, class Sequence2>\nint levenshtein_distance(const\
@@ -914,8 +943,7 @@ data:
     \ // A mismatch inside both ranges has the same order as the full suffixes.\n\
     \        return _rank[l1] < _rank[l2] ? -1 : 1;\n    }\n};\n\n}  // namespace\
     \ string\n}  // namespace m1une\n\n\n#line 1 \"string/longest_common_subsequence.hpp\"\
-    \n\n\n\n#line 8 \"string/longest_common_subsequence.hpp\"\n#include <cstdint>\n\
-    #line 13 \"string/longest_common_subsequence.hpp\"\n\n#line 1 \"algo/sequence/occurrence_index.hpp\"\
+    \n\n\n\n#line 13 \"string/longest_common_subsequence.hpp\"\n\n#line 1 \"algo/sequence/occurrence_index.hpp\"\
     \n\n\n\n#line 10 \"algo/sequence/occurrence_index.hpp\"\n\nnamespace m1une::algo\
     \ {\n\n// Positions are stored contiguously in (value, index) order.\ntemplate\
     \ <class T>\nclass OccurrenceIndex {\n    std::vector<T> _keys;\n    std::vector<int>\
@@ -1455,40 +1483,86 @@ data:
     \ SecondSequence&&)\n    -> PrefixSubstringLcs<\n        std::decay_t<FirstSequence>,\n\
     \        std::decay_t<SecondSequence>\n    >;\n\n}  // namespace string\n}  //\
     \ namespace m1une\n\n\n#line 1 \"string/range_longest_palindrome.hpp\"\n\n\n\n\
-    #line 7 \"string/range_longest_palindrome.hpp\"\n\n#line 10 \"string/range_longest_palindrome.hpp\"\
-    \n\nnamespace m1une::string {\n\nclass RangeLongestPalindrome {\n    ds::LinearRMQ<int>\
-    \ odd, even;\n\n    static std::vector<int> negate(std::vector<int> v) {\n   \
-    \     for (int& x : v) x = -x;\n        return v;\n    }\n\n    static int radius(const\
-    \ ds::LinearRMQ<int>& rmq, int l, int r, int parity) {\n        int lo = 0, hi\
-    \ = (r - l + parity) / 2 + 1;\n        while (hi - lo > 1) {\n            int\
-    \ k = (lo + hi) / 2;\n            // A radius k fits precisely at centers in this\
-    \ half-open interval.\n            if (-rmq.prod(l + k - parity, r - k + 1) >=\
-    \ k) lo = k;\n            else hi = k;\n        }\n        return lo;\n    }\n\
-    \npublic:\n    template <class Sequence>\n    explicit RangeLongestPalindrome(const\
+    #line 11 \"string/range_longest_palindrome.hpp\"\n\n#line 14 \"string/range_longest_palindrome.hpp\"\
+    \n\nnamespace m1une::string {\n\nclass RangeLongestPalindrome {\n    // Palindromic\
+    \ suffix lengths, grouped by equal differences. A group\n    // represents length,\
+    \ length-step, ... down to base. At base we\n    // continue in the series at\
+    \ next, possibly partway through it.\n    struct Series {\n        int length\
+    \ = 0, step = 0, base = 0, next = 0, table = 0;\n    };\n\n    class Suffixes\
+    \ {\n        // The step is the least period p. A border of length >= 2p\n   \
+    \     // still has least period p, so changing step cuts the length\n        //\
+    \ below 2/3 of the old one. Share a directory within a bucket.\n        static\
+    \ constexpr int digits = (std::numeric_limits<int>::digits - 1) / 5;\n       \
+    \ using Directory = std::array<int, digits>;\n        std::vector<Series> groups;\n\
+    \        std::vector<Directory> jumps;\n\n        static int bucket(int length)\
+    \ {\n            return length ? (int(std::bit_width(unsigned(length))) - 1) /\
+    \ 5 : 0;\n        }\n\n        void set(int id, int length, int step, int base,\
+    \ int next) {\n            int table = groups[next].table;\n            int high\
+    \ = bucket(base), low = bucket(groups[next].base);\n            if (high > low)\
+    \ {\n                Directory row = jumps[table];\n                // Slot j\
+    \ skips all bases at or above 32^(j+1).\n                for (int j = low; j <\
+    \ high; ++j) row[j] = next;\n                table = int(jumps.size());\n    \
+    \            jumps.push_back(row);\n            }\n            groups[id] = {length,\
+    \ step, base, next, table};\n        }\n\n        // Find the first base below\
+    \ limit. Skip all higher buckets\n        // at once, leaving only a bounded number\
+    \ of groups.\n        int locate(int id, int limit) const {\n            int b\
+    \ = bucket(limit);\n            if (b < digits) {\n                int jump =\
+    \ jumps[groups[id].table][b];\n                if (jump) id = jump;\n        \
+    \    }\n            while (groups[id].base >= limit) id = groups[id].next;\n \
+    \           return id;\n        }\n\n       public:\n        Suffixes(const std::vector<int>&\
+    \ lengths, bool reverse)\n            : groups(lengths.size() / 2 + 1), jumps(1)\
+    \ {\n            int n = int(lengths.size() / 2);\n            // Centers are\
+    \ doubled. Once a center expires it can never\n            // end a palindrome\
+    \ again, so both cursors only move right.\n            int first = 1, second =\
+    \ 2;\n            for (int r = 1; r <= n; ++r) {\n                auto expired\
+    \ = [&](int c) {\n                    return -lengths[reverse ? 2 * n - c : c]\
+    \ < 2 * r - c;\n                };\n                while (expired(first)) ++first;\n\
+    \                second = std::max(second, first + 1);\n                while\
+    \ (second < 2 * r && expired(second)) ++second;\n                int length =\
+    \ 2 * r - first, shorter = 2 * r - second;\n                int step = length\
+    \ - shorter;\n                // The second suffix is also a prefix of the longest.\n\
+    \                // Reuse its already indexed occurrence ending at r-step.\n \
+    \               int id = shorter ? locate(r - step, shorter) : 0;\n          \
+    \      const Series& s = groups[id];\n                if (step == s.step) {\n\
+    \                    set(r, length, step, s.base, s.next);\n                }\
+    \ else {\n                    set(r, length, step, shorter, id);\n           \
+    \     }\n            }\n        }\n\n        int longest(int r, int limit) const\
+    \ {\n            if (groups[r].length <= limit) return groups[r].length;\n   \
+    \         const Series& s = groups[locate(r, limit)];\n            return s.base\
+    \ + (limit - s.base) / s.step * s.step;\n        }\n    };\n\n    // At doubled\
+    \ center c = left + right, store the negative maximum\n    // length. The leftmost\
+    \ minimum gives the tie-breaking rule for free.\n    ds::LinearRMQ<int> centers;\n\
+    \    Suffixes suffix, prefix;\n\n    static std::vector<int> lengths(ManacherResult\
+    \ radii) {\n        int n = radii.size();\n        assert(n <= std::numeric_limits<int>::max()\
+    \ / 2 && int(radii.even.size()) == n);\n        std::vector<int> result(2 * n);\n\
+    \        for (int i = 0; i < n; ++i) {\n            result[2 * i] = -2 * radii.even[i];\n\
+    \            result[2 * i + 1] = 1 - 2 * radii.odd[i];\n        }\n        return\
+    \ result;\n    }\n\n   public:\n    template <class Sequence>\n    explicit RangeLongestPalindrome(const\
     \ Sequence& text)\n        : RangeLongestPalindrome(manacher(text)) {}\n\n   \
-    \ explicit RangeLongestPalindrome(ManacherResult radii)\n        : odd(negate(std::move(radii.odd))),\
-    \ even(negate(std::move(radii.even))) {}\n\n    int size() const { return odd.size();\
-    \ }\n\n    bool is_palindrome(int l, int r) const {\n        assert(0 <= l &&\
-    \ l <= r && r <= size());\n        if (l == r) return true;\n        int d = r\
-    \ - l;\n        return -(d & 1 ? odd : even).values()[l + d / 2] >= (d + 1) /\
-    \ 2;\n    }\n\n    std::pair<int, int> longest(int l, int r) const {\n       \
-    \ assert(0 <= l && l <= r && r <= size());\n        if (l == r) return {l, l};\n\
-    \        int a = radius(odd, l, r, 1), b = radius(even, l, r, 0);\n        int\
-    \ parity = a > b, k = parity ? a : b;\n        const auto& rmq = parity ? odd\
-    \ : even;\n        // The maximum radius can lie to the right of the first feasible\
-    \ center.\n        int start = l + k - parity, lo = start, hi = r - k;\n     \
-    \   while (lo < hi) {\n            int m = lo + (hi - lo) / 2;\n            if\
-    \ (-rmq.prod(start, m + 1) >= k) hi = m;\n            else lo = m + 1;\n     \
-    \   }\n        return {lo - k + parity, lo + k};\n    }\n};\n\n}  // namespace\
-    \ m1une::string\n\n\n#line 1 \"string/rolling_hash.hpp\"\n\n\n\n#line 6 \"string/rolling_hash.hpp\"\
-    \n#include <concepts>\n#line 10 \"string/rolling_hash.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace string {\n\n// Standard Rolling Hash for static strings.\n// Precomputes\
-    \ hashes to answer substring queries in O(1).\n// Provides advanced operations\
-    \ like LCP, lexicographical comparison, and string repetition in O(log N).\ntemplate\
-    \ <long long Base = 10007, long long Mod = (1LL << 61) - 1>\nstruct RollingHash\
-    \ {\n    std::string s;\n    std::vector<long long> hash;\n    std::vector<long\
-    \ long> power;\n\n    RollingHash() : RollingHash(std::string()) {}\n\n    //\
-    \ Constructs the rolling hash table for the given string.\n    explicit RollingHash(const\
+    \ explicit RangeLongestPalindrome(ManacherResult radii)\n        : centers(lengths(std::move(radii))),\n\
+    \          suffix(centers.values(), false),\n          prefix(centers.values(),\
+    \ true) {}\n\n    int size() const { return centers.size() / 2; }\n\n    bool\
+    \ is_palindrome(int l, int r) const {\n        assert(0 <= l && l <= r && r <=\
+    \ size());\n        return l == r || -centers.values()[l + r] >= r - l;\n    }\n\
+    \n    std::pair<int, int> longest(int l, int r) const {\n        assert(0 <= l\
+    \ && l <= r && r <= size());\n        if (is_palindrome(l, r)) return {l, r};\n\
+    \        int a = prefix.longest(size() - l, r - l), b = suffix.longest(r, r -\
+    \ l);\n        // Between these two centers every maximal palindrome fits.\n \
+    \       // Extending past either boundary would give a longer prefix/suffix.\n\
+    \        int left = 2 * l + a, right = 2 * r - b;\n        if (left + 1 < right)\
+    \ {\n            int c = centers.argmin(left + 1, right);\n            int len\
+    \ = -centers.values()[c];\n            if (len > a && len >= b) return {(c - len)\
+    \ / 2, (c + len) / 2};\n        }\n        return a >= b ? std::pair(l, l + a)\
+    \ : std::pair(r - b, r);\n    }\n};\n\n}  // namespace m1une::string\n\n\n#line\
+    \ 1 \"string/rolling_hash.hpp\"\n\n\n\n#line 6 \"string/rolling_hash.hpp\"\n#include\
+    \ <concepts>\n#line 10 \"string/rolling_hash.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ string {\n\n// Standard Rolling Hash for static strings.\n// Precomputes hashes\
+    \ to answer substring queries in O(1).\n// Provides advanced operations like LCP,\
+    \ lexicographical comparison, and string repetition in O(log N).\ntemplate <long\
+    \ long Base = 10007, long long Mod = (1LL << 61) - 1>\nstruct RollingHash {\n\
+    \    std::string s;\n    std::vector<long long> hash;\n    std::vector<long long>\
+    \ power;\n\n    RollingHash() : RollingHash(std::string()) {}\n\n    // Constructs\
+    \ the rolling hash table for the given string.\n    explicit RollingHash(const\
     \ std::string& str) : s(str) {\n        int n = s.size();\n        hash.assign(n\
     \ + 1, 0);\n        power.assign(n + 1, 1);\n        for (int i = 0; i < n; ++i)\
     \ {\n            // Use __int128_t to prevent overflow during multiplication\n\
@@ -1541,11 +1615,36 @@ data:
     \ constexpr std::pair<long long, long long> make_single(long long c) {\n     \
     \   return {c % Mod, Base % Mod};\n    }\n};\n\n}  // namespace string\n}  //\
     \ namespace m1une\n\n\n#line 1 \"string/runs.hpp\"\n\n\n\n#line 5 \"string/runs.hpp\"\
-    \n#include <set>\n#line 8 \"string/runs.hpp\"\n\n#line 10 \"string/runs.hpp\"\n\
-    \nnamespace m1une {\nnamespace string {\n\nstruct Run {\n    int period;\n   \
-    \ int left;\n    int right;\n\n    bool operator==(const Run&) const = default;\n\
-    };\n\nnamespace internal {\n\ntemplate <class Sequence>\nclass RunEnumerator {\n\
-    \   private:\n    const Sequence& _sequence;\n    int _size;\n    std::vector<std::vector<std::pair<int,\
+    \n#include <set>\n#line 10 \"string/runs.hpp\"\n\n#line 13 \"string/runs.hpp\"\
+    \n\nnamespace m1une {\nnamespace string {\n\nstruct Run {\n    int period;\n \
+    \   int left;\n    int right;\n\n    bool operator==(const Run&) const = default;\n\
+    };\n\nnamespace internal {\n\ninline std::vector<Run> byte_runs(const std::string&\
+    \ s) {\n    int n = int(s.size());\n    if (n < 2) return {};\n    LongestCommonExtension\
+    \ forward(s), backward(std::string(s.rbegin(), s.rend()));\n    std::vector<Run>\
+    \ runs;\n    std::vector<int> stack;\n    for (int pass = 0; pass < 2; ++pass)\
+    \ {\n        // Reverse the alphabet, keeping the empty suffix smallest.\n   \
+    \     std::vector<int> inverse;\n        if (pass) {\n            std::string\
+    \ reversed = s;\n            for (char& c : reversed) c = char(255 - static_cast<unsigned\
+    \ char>(c));\n            auto sa = suffix_array(reversed);\n            inverse.resize(n);\n\
+    \            for (int i = 0; i < n; ++i) inverse[sa[i]] = i;\n        }\n    \
+    \    const auto& rank = pass ? inverse : forward.rank();\n        stack.clear();\n\
+    \        for (int i = n - 1; i >= 0; --i) {\n            // The next smaller suffix\
+    \ bounds the longest Lyndon word at i.\n            while (!stack.empty() && rank[stack.back()]\
+    \ > rank[i]) stack.pop_back();\n            int j = stack.empty() ? n : stack.back();\n\
+    \            stack.push_back(i);\n            int period = j - i;\n          \
+    \  int left = backward.longest_common_extension(n - i, n - j);\n            if\
+    \ (left >= period) continue;  // Already covered one period earlier.\n       \
+    \     int right = forward.longest_common_extension(i, j);\n            if (left\
+    \ + right >= period) runs.push_back({period, i - left, j + right});\n        }\n\
+    \    }\n    // Stable radix sort preserves the public (period, left, right) order.\n\
+    \    std::vector<Run> tmp(runs.size());\n    std::vector<int> count(n + 2);\n\
+    \    for (auto key : {&Run::right, &Run::left, &Run::period}) {\n        std::fill(count.begin(),\
+    \ count.end(), 0);\n        for (const auto& run : runs) ++count[run.*key + 1];\n\
+    \        for (int i = 1; i <= n; ++i) count[i] += count[i - 1];\n        for (const\
+    \ auto& run : runs) tmp[count[run.*key]++] = run;\n        tmp.swap(runs);\n \
+    \   }\n    runs.erase(std::unique(runs.begin(), runs.end()), runs.end());\n  \
+    \  return runs;\n}\n\ntemplate <class Sequence>\nclass RunEnumerator {\n   private:\n\
+    \    const Sequence& _sequence;\n    int _size;\n    std::vector<std::vector<std::pair<int,\
     \ int>>> _candidates;\n\n    template <class Access>\n    static std::vector<int>\
     \ z_algorithm(int length, Access access) {\n        std::vector<int> z(length\
     \ + 1, 0);\n        if (length == 0) return z;\n        z[0] = length;\n     \
@@ -1598,8 +1697,14 @@ data:
     \ result;\n    }\n};\n\n}  // namespace internal\n\n// Returns all runs as (minimum\
     \ period, maximal half-open interval),\n// sorted lexicographically by (period,\
     \ left, right).\ntemplate <class Sequence>\nstd::vector<Run> enumerate_runs(const\
-    \ Sequence& sequence) {\n    return internal::RunEnumerator(detail::symbols(sequence)).enumerate();\n\
-    }\n\n}  // namespace string\n}  // namespace m1une\n\n\n#line 1 \"string/string_hash.hpp\"\
+    \ Sequence& sequence) {\n    const auto& s = detail::symbols(sequence);\n    using\
+    \ T = std::remove_cvref_t<decltype(s[0])>;\n    if constexpr (std::is_integral_v<T>\
+    \ && sizeof(T) == 1) {\n        if constexpr (std::is_same_v<std::remove_cvref_t<decltype(s)>,\
+    \ std::string>) {\n            return internal::byte_runs(s);\n        } else\
+    \ {\n            std::string bytes(s.size(), '\\0');\n            for (int i =\
+    \ 0; i < int(s.size()); ++i) bytes[i] = char(s[i]);\n            return internal::byte_runs(bytes);\n\
+    \        }\n    } else {\n        return internal::RunEnumerator(s).enumerate();\n\
+    \    }\n}\n\n}  // namespace string\n}  // namespace m1une\n\n\n#line 1 \"string/string_hash.hpp\"\
     \n\n\n\n#line 8 \"string/string_hash.hpp\"\n\nnamespace m1une {\nnamespace string\
     \ {\n\nstruct StringHash {\n    std::uint32_t first;\n    std::uint32_t second;\n\
     \    std::uint32_t first_power;\n    std::uint32_t second_power;\n    std::size_t\
@@ -2965,7 +3070,7 @@ data:
   isVerificationFile: false
   path: string/all.hpp
   requiredBy: []
-  timestamp: '2026-12-24 23:54:53+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp
@@ -3032,7 +3137,8 @@ lexicographic order must be exact and the extra memory fits.
 | Restore an LCS with two working rows | [`longest_common_subsequence_linear_space`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp#low-memory-and-sparse-matches) | $O(NM)$ |
 | LCS when only $R$ pairs of symbols match | [`sparse_longest_common_subsequence`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp#low-memory-and-sparse-matches) | $O((N+M+R)\log(M+2))$ |
 | Matched indices of one LCS | [`longest_common_subsequence`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp) | $O(NM)$ |
-| Distance or sequence of single-symbol edits | [`levenshtein_edit_script`](https://m1une.github.io/m1une_library/string/levenshtein_distance.hpp#restoring-the-edits) | $O((N+1)(M+1))$ |
+| Edit distance for byte strings of lengths $N\ge M$ | [`levenshtein_distance`](https://m1une.github.io/m1une_library/string/levenshtein_distance.hpp) | $O(N\lceil M/64\rceil)$ word operations |
+| Restore a sequence of single-symbol edits | [`levenshtein_edit_script`](https://m1une.github.io/m1une_library/string/levenshtein_distance.hpp#restoring-the-edits) | $O((N+1)(M+1))$ |
 | Longest contiguous match | [`longest_common_substring`](https://m1une.github.io/m1une_library/string/longest_common_substring.hpp) | $O(N+M)$ for byte strings |
 
 ### Palindromes
@@ -3040,7 +3146,7 @@ lexicographic order must be exact and the extra memory fits.
 | Goal | Use | Cost |
 | --- | --- | --- |
 | Find all palindrome radii or test whether a fixed text's interval is a palindrome | [`manacher`](https://m1une.github.io/m1une_library/string/manacher.hpp) | $O(N)$ build, $O(1)$ per interval |
-| Find a longest palindrome contained in an interval | [`RangeLongestPalindrome`](https://m1une.github.io/m1une_library/string/range_longest_palindrome.hpp) | $O(N)$ build, $O(\log N)$ per query |
+| Find a longest palindrome contained in an interval | [`RangeLongestPalindrome`](https://m1une.github.io/m1une_library/string/range_longest_palindrome.hpp) | $O(N)$ build, $O(1)$ per query |
 | Split into the fewest palindromes | [`minimum_palindrome_partition`](https://m1une.github.io/m1une_library/string/palindrome_partition.hpp) | $O(N\log(N+1))$ |
 | Count distinct palindromes as the text grows at the back | [`Eertree`](https://m1une.github.io/m1une_library/string/eertree.hpp) | Amortized $O(1)$ per append |
 | Maintain distinct palindromes while pushing or popping at either end | [`DequeEertree`](https://m1une.github.io/m1une_library/string/deque_eertree.hpp) | Amortized $O(1)$ per operation |

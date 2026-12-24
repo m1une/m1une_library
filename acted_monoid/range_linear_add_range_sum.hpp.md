@@ -4,11 +4,11 @@ data:
   _extendedRequiredBy: []
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
-    path: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp
-    title: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp
+    path: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_linear.test.cpp
+    title: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_linear.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_ap.test.cpp
-    title: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_ap.test.cpp
+    path: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_linear.test.cpp
+    title: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_linear.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/rollback_counterparts.test.cpp
     title: verify/ds/rollback_counterparts.test.cpp
@@ -38,16 +38,16 @@ data:
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     links: []
-  bundledCode: "#line 1 \"acted_monoid/range_ap_add_range_sum.hpp\"\n\n\n\n#include\
+  bundledCode: "#line 1 \"acted_monoid/range_linear_add_range_sum.hpp\"\n\n\n\n#include\
     \ <utility>\n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate <typename\
-    \ T>\nstruct RangeApAddRangeSumNode {\n    T sum;\n    long long size;\n    T\
-    \ ord_sum;\n};\n\ntemplate <typename T>\nstruct RangeApAddRangeSum {\n    using\
-    \ value_type = RangeApAddRangeSumNode<T>;\n    using operator_type = std::pair<T,\
-    \ T>;  // {a, b} for adding a * i + b\n    static constexpr bool commutative =\
-    \ false;\n    static constexpr bool operator_commutative = true;\n\n    // Value\
-    \ Monoid (Sum)\n    static constexpr value_type id() {\n        return {T(0),\
-    \ 0, T(0)};\n    }\n    static constexpr value_type op(const value_type& a, const\
-    \ value_type& b) {\n        return {a.sum + b.sum, a.size + b.size, a.ord_sum\
+    \ T>\nstruct RangeLinearAddRangeSumNode {\n    T sum;\n    long long size;\n \
+    \   T ord_sum;\n};\n\ntemplate <typename T>\nstruct RangeLinearAddRangeSum {\n\
+    \    using value_type = RangeLinearAddRangeSumNode<T>;\n    using operator_type\
+    \ = std::pair<T, T>;  // {a, b} for adding a * i + b\n    static constexpr bool\
+    \ commutative = false;\n    static constexpr bool operator_commutative = true;\n\
+    \n    // Value Monoid (Sum)\n    static constexpr value_type id() {\n        return\
+    \ {T(0), 0, T(0)};\n    }\n    static constexpr value_type op(const value_type&\
+    \ a, const value_type& b) {\n        return {a.sum + b.sum, a.size + b.size, a.ord_sum\
     \ + b.ord_sum + T(a.size) * T(b.size)};\n    }\n\n    // Operator Monoid (Add)\n\
     \    static constexpr operator_type op_id() {\n        return {T(0), T(0)};\n\
     \    }\n    static constexpr operator_type op_comp(const operator_type& f, const\
@@ -63,16 +63,16 @@ data:
     \ * T(size - 1)};\n    }\n\n    static constexpr value_type make(const T& val)\
     \ {\n        return {val, 1, T(0)};\n    }\n};\n\n}  // namespace acted_monoid\n\
     }  // namespace m1une\n\n\n"
-  code: "#ifndef M1UNE_ACTED_MONOID_RANGE_AP_ADD_RANGE_SUM_HPP\n#define M1UNE_ACTED_MONOID_RANGE_AP_ADD_RANGE_SUM_HPP\
+  code: "#ifndef M1UNE_ACTED_MONOID_RANGE_LINEAR_ADD_RANGE_SUM_HPP\n#define M1UNE_ACTED_MONOID_RANGE_LINEAR_ADD_RANGE_SUM_HPP\
     \ 1\n\n#include <utility>\n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate\
-    \ <typename T>\nstruct RangeApAddRangeSumNode {\n    T sum;\n    long long size;\n\
-    \    T ord_sum;\n};\n\ntemplate <typename T>\nstruct RangeApAddRangeSum {\n  \
-    \  using value_type = RangeApAddRangeSumNode<T>;\n    using operator_type = std::pair<T,\
-    \ T>;  // {a, b} for adding a * i + b\n    static constexpr bool commutative =\
-    \ false;\n    static constexpr bool operator_commutative = true;\n\n    // Value\
-    \ Monoid (Sum)\n    static constexpr value_type id() {\n        return {T(0),\
-    \ 0, T(0)};\n    }\n    static constexpr value_type op(const value_type& a, const\
-    \ value_type& b) {\n        return {a.sum + b.sum, a.size + b.size, a.ord_sum\
+    \ <typename T>\nstruct RangeLinearAddRangeSumNode {\n    T sum;\n    long long\
+    \ size;\n    T ord_sum;\n};\n\ntemplate <typename T>\nstruct RangeLinearAddRangeSum\
+    \ {\n    using value_type = RangeLinearAddRangeSumNode<T>;\n    using operator_type\
+    \ = std::pair<T, T>;  // {a, b} for adding a * i + b\n    static constexpr bool\
+    \ commutative = false;\n    static constexpr bool operator_commutative = true;\n\
+    \n    // Value Monoid (Sum)\n    static constexpr value_type id() {\n        return\
+    \ {T(0), 0, T(0)};\n    }\n    static constexpr value_type op(const value_type&\
+    \ a, const value_type& b) {\n        return {a.sum + b.sum, a.size + b.size, a.ord_sum\
     \ + b.ord_sum + T(a.size) * T(b.size)};\n    }\n\n    // Operator Monoid (Add)\n\
     \    static constexpr operator_type op_id() {\n        return {T(0), T(0)};\n\
     \    }\n    static constexpr operator_type op_comp(const operator_type& f, const\
@@ -87,12 +87,12 @@ data:
     \ operator_type& f, long long size) {\n        return {-f.first, f.second + f.first\
     \ * T(size - 1)};\n    }\n\n    static constexpr value_type make(const T& val)\
     \ {\n        return {val, 1, T(0)};\n    }\n};\n\n}  // namespace acted_monoid\n\
-    }  // namespace m1une\n\n#endif  // M1UNE_ACTED_MONOID_RANGE_AP_ADD_RANGE_SUM_HPP\n"
+    }  // namespace m1une\n\n#endif  // M1UNE_ACTED_MONOID_RANGE_LINEAR_ADD_RANGE_SUM_HPP\n"
   dependsOn: []
   isVerificationFile: false
-  path: acted_monoid/range_ap_add_range_sum.hpp
+  path: acted_monoid/range_linear_add_range_sum.hpp
   requiredBy: []
-  timestamp: '2026-07-21 20:17:47+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/rollback_counterparts.test.cpp
@@ -101,13 +101,13 @@ data:
   - verify/ds/segtree/dynamic_lazy_segtree.test.cpp
   - verify/ds/segtree/lazy_segtree.test.cpp
   - verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
-  - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_ap.test.cpp
-  - verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp
+  - verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_linear.test.cpp
+  - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_linear.test.cpp
   - verify/monoid/commutative_flags.test.cpp
   - verify/graph/tree/lazy_path_product.test.cpp
-documentation_of: acted_monoid/range_ap_add_range_sum.hpp
+documentation_of: acted_monoid/range_linear_add_range_sum.hpp
 layout: document
-title: Range AP Add Range Sum
+title: Range Linear Add Range Sum
 ---
 
 ## Overview
@@ -128,7 +128,7 @@ To apply a global formula on `[l, r)`, convert it to range-local form first: `a 
 ## Interface and Complexity
 
 ```cpp
-using value_type = RangeApAddRangeSumNode<T>;
+using value_type = RangeLinearAddRangeSumNode<T>;
 using operator_type = std::pair<T, T>;
 ```
 
@@ -150,11 +150,11 @@ Bounds count operations on the stored scalar type as $O(1)$; account for its cos
 
 ```cpp
 #include "ds/segtree/lazy_segtree.hpp"
-#include "acted_monoid/range_ap_add_range_sum.hpp"
+#include "acted_monoid/range_linear_add_range_sum.hpp"
 #include <iostream>
 #include <vector>
 
-using AM = m1une::acted_monoid::RangeApAddRangeSum<long long>;
+using AM = m1une::acted_monoid::RangeLinearAddRangeSum<long long>;
 
 int main() {
     std::vector<long long> A = {0, 0, 0, 0, 0};

@@ -30,22 +30,21 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"graph/replacement_paths.hpp\"\n\n\n\n#include <algorithm>\n\
-    #include <cassert>\n#include <functional>\n#include <limits>\n#include <queue>\n\
-    #include <utility>\n#include <vector>\n\n#line 1 \"graph/dijkstra.hpp\"\n\n\n\n\
-    #line 8 \"graph/dijkstra.hpp\"\n\n#line 1 \"graph/graph.hpp\"\n\n\n\n#line 5 \"\
-    graph/graph.hpp\"\n#include <array>\n#line 10 \"graph/graph.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace graph {\n\ntemplate <class T = int>\nstruct Edge {\n    using\
-    \ cost_type = T;\n\n    int from;\n    int to;\n    T cost;\n    int id;\n   \
-    \ bool alive;\n\n    Edge() : from(-1), to(-1), cost(T()), id(-1), alive(true)\
-    \ {}\n    Edge(int from_, int to_, T cost_ = T(1), int id_ = -1, bool alive_ =\
-    \ true)\n        : from(from_), to(to_), cost(cost_), id(id_), alive(alive_) {}\n\
-    \n    int other(int v) const {\n        assert(v == from || v == to);\n      \
-    \  return from ^ to ^ v;\n    }\n};\n\ntemplate <class T = int>\nstruct Graph\
-    \ {\n    using edge_type = Edge<T>;\n    using cost_type = T;\n\n   private:\n\
-    \    struct EdgePositions {\n        std::array<std::pair<int, int>, 2> value{};\n\
-    \        int size = 0;\n\n        void push_back(std::pair<int, int> position)\
-    \ {\n            assert(size < 2);\n            value[size++] = position;\n  \
-    \      }\n    };\n\n    int _n;\n    int _edge_count;\n    std::vector<std::vector<edge_type>>\
+    #include <cassert>\n#include <limits>\n#include <utility>\n#include <vector>\n\
+    \n#line 1 \"graph/dijkstra.hpp\"\n\n\n\n#line 8 \"graph/dijkstra.hpp\"\n\n#line\
+    \ 1 \"graph/graph.hpp\"\n\n\n\n#line 5 \"graph/graph.hpp\"\n#include <array>\n\
+    #line 10 \"graph/graph.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\ntemplate\
+    \ <class T = int>\nstruct Edge {\n    using cost_type = T;\n\n    int from;\n\
+    \    int to;\n    T cost;\n    int id;\n    bool alive;\n\n    Edge() : from(-1),\
+    \ to(-1), cost(T()), id(-1), alive(true) {}\n    Edge(int from_, int to_, T cost_\
+    \ = T(1), int id_ = -1, bool alive_ = true)\n        : from(from_), to(to_), cost(cost_),\
+    \ id(id_), alive(alive_) {}\n\n    int other(int v) const {\n        assert(v\
+    \ == from || v == to);\n        return from ^ to ^ v;\n    }\n};\n\ntemplate <class\
+    \ T = int>\nstruct Graph {\n    using edge_type = Edge<T>;\n    using cost_type\
+    \ = T;\n\n   private:\n    struct EdgePositions {\n        std::array<std::pair<int,\
+    \ int>, 2> value{};\n        int size = 0;\n\n        void push_back(std::pair<int,\
+    \ int> position) {\n            assert(size < 2);\n            value[size++] =\
+    \ position;\n        }\n    };\n\n    int _n;\n    int _edge_count;\n    std::vector<std::vector<edge_type>>\
     \ _g;\n    std::vector<EdgePositions> _edge_positions;\n\n   public:\n    Graph()\
     \ : _n(0), _edge_count(0) {}\n    explicit Graph(int n) : _n(n), _edge_count(0),\
     \ _g(n) {\n        assert(0 <= n);\n    }\n\n    int size() const {\n        return\
@@ -162,7 +161,7 @@ data:
     \ v++) {\n        if (!result.reachable(v)) result.dist[v] = inf;\n    }\n   \
     \ return result;\n}\n\ntemplate <class T>\nDijkstraResult<T> dijkstra(const Graph<T>&\
     \ g, int s, const T& inf) {\n    return dijkstra(g, std::vector<int>{s}, inf);\n\
-    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 14 \"graph/replacement_paths.hpp\"\
+    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 12 \"graph/replacement_paths.hpp\"\
     \n\nnamespace m1une {\nnamespace graph {\n\nstruct GraphPath {\n    std::vector<int>\
     \ vertices;\n    std::vector<int> edges;\n};\n\ntemplate <class T>\nstruct EdgeReplacementPathsResult\
     \ {\n    GraphPath path;\n    std::vector<T> replacement_dist;\n    T inf;\n\n\
@@ -178,17 +177,16 @@ data:
     \ replacement_paths_dijkstra(const Graph<T>& g, int s, T inf) {\n    int n = g.size();\n\
     \    assert(0 <= s && s < n);\n    DijkstraResult<T> result;\n    result.dist.assign(n,\
     \ inf);\n    result.reached.assign(n, false);\n    result.parent.assign(n, -1);\n\
-    \    result.parent_edge.assign(n, -1);\n    result.inf = inf;\n\n    using P =\
-    \ std::pair<T, int>;\n    std::priority_queue<P, std::vector<P>, std::greater<P>>\
-    \ que;\n    result.dist[s] = T(0);\n    result.reached[s] = true;\n    que.emplace(T(0),\
-    \ s);\n    while (!que.empty()) {\n        auto [d, v] = que.top();\n        que.pop();\n\
-    \        if (result.dist[v] != d) continue;\n        for (const auto& e : g[v])\
-    \ {\n            if (!e.alive) continue;\n            T nd = replacement_paths_safe_add(d,\
+    \    result.parent_edge.assign(n, -1);\n    result.inf = inf;\n\n    DijkstraHeap<T>\
+    \ que(result.dist, n);\n    result.dist[s] = T(0);\n    result.reached[s] = true;\n\
+    \    que.push_or_decrease(s);\n    while (!que.empty()) {\n        int v = que.pop_min();\n\
+    \        T d = result.dist[v];\n        for (const auto& e : g[v]) {\n       \
+    \     if (!e.alive) continue;\n            T nd = replacement_paths_safe_add(d,\
     \ e.cost, inf);\n            if (result.dist[e.to] <= nd) continue;\n        \
     \    result.reached[e.to] = true;\n            result.dist[e.to] = nd;\n     \
     \       result.parent[e.to] = v;\n            result.parent_edge[e.to] = e.id;\n\
-    \            que.emplace(nd, e.to);\n        }\n    }\n    return result;\n}\n\
-    \ntemplate <class T>\nstd::vector<Edge<T>> replacement_paths_validate_graph(const\
+    \            que.push_or_decrease(e.to);\n        }\n    }\n    return result;\n\
+    }\n\ntemplate <class T>\nstd::vector<Edge<T>> replacement_paths_validate_graph(const\
     \ Graph<T>& g, T inf) {\n    assert(T(0) < inf);\n    std::vector<int> occurrence(g.edge_count(),\
     \ 0);\n    std::vector<Edge<T>> edge_by_id(g.edge_count());\n    for (int v =\
     \ 0; v < g.size(); v++) {\n        for (const auto& e : g[v]) {\n            assert(e.from\
@@ -281,28 +279,33 @@ data:
     \ e.cost, data.inf);\n        candidate = replacement_paths_safe_add(candidate,\
     \ data.dist_t[v], data.inf);\n        if (candidate == data.inf) continue;\n \
     \       range_chmin.apply(a, b, candidate);\n    }\n    return range_chmin.values(answer_size);\n\
-    }\n\ntemplate <class T>\nT replacement_paths_without_vertex(const Graph<T>& g,\
-    \ int s, int t, int removed, T inf) {\n    if (s == removed || t == removed) return\
-    \ inf;\n    std::vector<T> dist(g.size(), inf);\n    using P = std::pair<T, int>;\n\
-    \    std::priority_queue<P, std::vector<P>, std::greater<P>> que;\n    dist[s]\
-    \ = T(0);\n    que.emplace(T(0), s);\n    while (!que.empty()) {\n        auto\
-    \ [d, v] = que.top();\n        que.pop();\n        if (dist[v] != d) continue;\n\
-    \        for (const auto& e : g[v]) {\n            if (!e.alive || e.to == removed)\
-    \ continue;\n            T nd = replacement_paths_safe_add(d, e.cost, inf);\n\
-    \            if (dist[e.to] <= nd) continue;\n            dist[e.to] = nd;\n \
-    \           que.emplace(nd, e.to);\n        }\n    }\n    return dist[t];\n}\n\
-    \ntemplate <class T>\nstd::vector<T> replacement_paths_solve_vertices(const Graph<T>&\
-    \ g,\n                                                const ReplacementPathsData<T>&\
-    \ data) {\n    // One edge can cross an edge cut, but a vertex-avoiding path may\
-    \ enter and\n    // leave the failed vertex's tree block through two different\
-    \ detour edges.\n    int path_size = int(data.path.vertices.size());\n    std::vector<T>\
-    \ answer(path_size, data.inf);\n    int s = data.path.vertices.front();\n    int\
-    \ t = data.path.vertices.back();\n    for (int i = 1; i + 1 < path_size; i++)\
-    \ {\n        answer[i] = replacement_paths_without_vertex(g, s, t, data.path.vertices[i],\
-    \ data.inf);\n    }\n    return answer;\n}\n\n}  // namespace internal\n\ntemplate\
-    \ <class T>\nEdgeReplacementPathsResult<T> edge_replacement_paths(\n    const\
-    \ Graph<T>& g, const GraphPath& path, T inf = std::numeric_limits<T>::max() /\
-    \ T(4)) {\n    assert(!path.vertices.empty());\n    auto data = internal::replacement_paths_prepare(\n\
+    }\n\ntemplate <class T>\nstd::vector<T> replacement_paths_solve_vertices(const\
+    \ Graph<T>& g,\n                                                const ReplacementPathsData<T>&\
+    \ data) {\n    const auto& path = data.path.vertices;\n    const auto& block =\
+    \ data.block;\n    int k = int(path.size());\n    ReplacementPathsRangeChmin<T>\
+    \ direct(k, data.inf);\n    std::vector<T> dist(g.size(), data.inf);\n    DijkstraHeap<T>\
+    \ heap(dist, g.size());\n    auto add = [&](T a, T b) { return replacement_paths_safe_add(a,\
+    \ b, data.inf); };\n    auto relax = [&](int v, T d) {\n        if (d >= dist[v])\
+    \ return;\n        dist[v] = d;\n        heap.push_or_decrease(v);\n    };\n\n\
+    \    // A crossing edge skips every strictly intermediate block. It can\n    //\
+    \ also be the entrance to the block of the failed vertex itself.\n    for (const\
+    \ auto& e : data.edge_by_id) {\n        if (!e.alive) continue;\n        int u\
+    \ = e.from, v = e.to;\n        if (block[u] < 0 || block[v] < 0 || block[u] ==\
+    \ block[v]) continue;\n        if (block[u] > block[v]) std::swap(u, v);\n   \
+    \     int a = block[u], b = block[v];\n        T d = add(data.dist_s[u], e.cost);\n\
+    \        if (a + 1 < b) direct.apply(a + 1, b, add(d, data.dist_t[v]));\n    \
+    \    if (b + 1 < k && v != path[b]) relax(v, d);\n    }\n\n    // Between the\
+    \ last earlier block and the first later block a detour\n    // stays in block\
+    \ i minus path[i]. All these searches are disjoint.\n    auto answer = direct.values(k);\n\
+    \    while (!heap.empty()) {\n        int v = heap.pop_min(), i = block[v];\n\
+    \        for (const auto& e : g[v]) {\n            if (!e.alive) continue;\n \
+    \           int u = e.to;\n            T d = add(dist[v], e.cost);\n         \
+    \   if (block[u] == i && u != path[i]) relax(u, d);\n            if (block[u]\
+    \ > i) answer[i] = std::min(answer[i], add(d, data.dist_t[u]));\n        }\n \
+    \   }\n    return answer;\n}\n\n}  // namespace internal\n\ntemplate <class T>\n\
+    EdgeReplacementPathsResult<T> edge_replacement_paths(\n    const Graph<T>& g,\
+    \ const GraphPath& path, T inf = std::numeric_limits<T>::max() / T(4)) {\n   \
+    \ assert(!path.vertices.empty());\n    auto data = internal::replacement_paths_prepare(\n\
     \        g, path, inf, static_cast<const DijkstraResult<T>*>(nullptr));\n    auto\
     \ replacement_dist = internal::replacement_paths_solve_edges(data);\n    return\
     \ {path, replacement_dist, inf};\n}\n\ntemplate <class T>\nEdgeReplacementPathsResult<T>\
@@ -328,14 +331,13 @@ data:
     \    return {path, replacement_dist, inf};\n}\n\n}  // namespace graph\n}  //\
     \ namespace m1une\n\n\n"
   code: "#ifndef M1UNE_GRAPH_REPLACEMENT_PATHS_HPP\n#define M1UNE_GRAPH_REPLACEMENT_PATHS_HPP\
-    \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <functional>\n#include\
-    \ <limits>\n#include <queue>\n#include <utility>\n#include <vector>\n\n#include\
-    \ \"dijkstra.hpp\"\n#include \"graph.hpp\"\n\nnamespace m1une {\nnamespace graph\
-    \ {\n\nstruct GraphPath {\n    std::vector<int> vertices;\n    std::vector<int>\
-    \ edges;\n};\n\ntemplate <class T>\nstruct EdgeReplacementPathsResult {\n    GraphPath\
-    \ path;\n    std::vector<T> replacement_dist;\n    T inf;\n\n    bool reachable(int\
-    \ path_edge_index) const {\n        assert(0 <= path_edge_index && path_edge_index\
-    \ < int(replacement_dist.size()));\n        return replacement_dist[path_edge_index]\
+    \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <limits>\n#include <utility>\n\
+    #include <vector>\n\n#include \"dijkstra.hpp\"\n#include \"graph.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace graph {\n\nstruct GraphPath {\n    std::vector<int> vertices;\n\
+    \    std::vector<int> edges;\n};\n\ntemplate <class T>\nstruct EdgeReplacementPathsResult\
+    \ {\n    GraphPath path;\n    std::vector<T> replacement_dist;\n    T inf;\n\n\
+    \    bool reachable(int path_edge_index) const {\n        assert(0 <= path_edge_index\
+    \ && path_edge_index < int(replacement_dist.size()));\n        return replacement_dist[path_edge_index]\
     \ != inf;\n    }\n};\n\ntemplate <class T>\nstruct VertexReplacementPathsResult\
     \ {\n    GraphPath path;\n    std::vector<T> replacement_dist;\n    T inf;\n\n\
     \    bool reachable(int path_vertex_index) const {\n        assert(0 <= path_vertex_index\
@@ -346,17 +348,16 @@ data:
     \ replacement_paths_dijkstra(const Graph<T>& g, int s, T inf) {\n    int n = g.size();\n\
     \    assert(0 <= s && s < n);\n    DijkstraResult<T> result;\n    result.dist.assign(n,\
     \ inf);\n    result.reached.assign(n, false);\n    result.parent.assign(n, -1);\n\
-    \    result.parent_edge.assign(n, -1);\n    result.inf = inf;\n\n    using P =\
-    \ std::pair<T, int>;\n    std::priority_queue<P, std::vector<P>, std::greater<P>>\
-    \ que;\n    result.dist[s] = T(0);\n    result.reached[s] = true;\n    que.emplace(T(0),\
-    \ s);\n    while (!que.empty()) {\n        auto [d, v] = que.top();\n        que.pop();\n\
-    \        if (result.dist[v] != d) continue;\n        for (const auto& e : g[v])\
-    \ {\n            if (!e.alive) continue;\n            T nd = replacement_paths_safe_add(d,\
+    \    result.parent_edge.assign(n, -1);\n    result.inf = inf;\n\n    DijkstraHeap<T>\
+    \ que(result.dist, n);\n    result.dist[s] = T(0);\n    result.reached[s] = true;\n\
+    \    que.push_or_decrease(s);\n    while (!que.empty()) {\n        int v = que.pop_min();\n\
+    \        T d = result.dist[v];\n        for (const auto& e : g[v]) {\n       \
+    \     if (!e.alive) continue;\n            T nd = replacement_paths_safe_add(d,\
     \ e.cost, inf);\n            if (result.dist[e.to] <= nd) continue;\n        \
     \    result.reached[e.to] = true;\n            result.dist[e.to] = nd;\n     \
     \       result.parent[e.to] = v;\n            result.parent_edge[e.to] = e.id;\n\
-    \            que.emplace(nd, e.to);\n        }\n    }\n    return result;\n}\n\
-    \ntemplate <class T>\nstd::vector<Edge<T>> replacement_paths_validate_graph(const\
+    \            que.push_or_decrease(e.to);\n        }\n    }\n    return result;\n\
+    }\n\ntemplate <class T>\nstd::vector<Edge<T>> replacement_paths_validate_graph(const\
     \ Graph<T>& g, T inf) {\n    assert(T(0) < inf);\n    std::vector<int> occurrence(g.edge_count(),\
     \ 0);\n    std::vector<Edge<T>> edge_by_id(g.edge_count());\n    for (int v =\
     \ 0; v < g.size(); v++) {\n        for (const auto& e : g[v]) {\n            assert(e.from\
@@ -449,28 +450,33 @@ data:
     \ e.cost, data.inf);\n        candidate = replacement_paths_safe_add(candidate,\
     \ data.dist_t[v], data.inf);\n        if (candidate == data.inf) continue;\n \
     \       range_chmin.apply(a, b, candidate);\n    }\n    return range_chmin.values(answer_size);\n\
-    }\n\ntemplate <class T>\nT replacement_paths_without_vertex(const Graph<T>& g,\
-    \ int s, int t, int removed, T inf) {\n    if (s == removed || t == removed) return\
-    \ inf;\n    std::vector<T> dist(g.size(), inf);\n    using P = std::pair<T, int>;\n\
-    \    std::priority_queue<P, std::vector<P>, std::greater<P>> que;\n    dist[s]\
-    \ = T(0);\n    que.emplace(T(0), s);\n    while (!que.empty()) {\n        auto\
-    \ [d, v] = que.top();\n        que.pop();\n        if (dist[v] != d) continue;\n\
-    \        for (const auto& e : g[v]) {\n            if (!e.alive || e.to == removed)\
-    \ continue;\n            T nd = replacement_paths_safe_add(d, e.cost, inf);\n\
-    \            if (dist[e.to] <= nd) continue;\n            dist[e.to] = nd;\n \
-    \           que.emplace(nd, e.to);\n        }\n    }\n    return dist[t];\n}\n\
-    \ntemplate <class T>\nstd::vector<T> replacement_paths_solve_vertices(const Graph<T>&\
-    \ g,\n                                                const ReplacementPathsData<T>&\
-    \ data) {\n    // One edge can cross an edge cut, but a vertex-avoiding path may\
-    \ enter and\n    // leave the failed vertex's tree block through two different\
-    \ detour edges.\n    int path_size = int(data.path.vertices.size());\n    std::vector<T>\
-    \ answer(path_size, data.inf);\n    int s = data.path.vertices.front();\n    int\
-    \ t = data.path.vertices.back();\n    for (int i = 1; i + 1 < path_size; i++)\
-    \ {\n        answer[i] = replacement_paths_without_vertex(g, s, t, data.path.vertices[i],\
-    \ data.inf);\n    }\n    return answer;\n}\n\n}  // namespace internal\n\ntemplate\
-    \ <class T>\nEdgeReplacementPathsResult<T> edge_replacement_paths(\n    const\
-    \ Graph<T>& g, const GraphPath& path, T inf = std::numeric_limits<T>::max() /\
-    \ T(4)) {\n    assert(!path.vertices.empty());\n    auto data = internal::replacement_paths_prepare(\n\
+    }\n\ntemplate <class T>\nstd::vector<T> replacement_paths_solve_vertices(const\
+    \ Graph<T>& g,\n                                                const ReplacementPathsData<T>&\
+    \ data) {\n    const auto& path = data.path.vertices;\n    const auto& block =\
+    \ data.block;\n    int k = int(path.size());\n    ReplacementPathsRangeChmin<T>\
+    \ direct(k, data.inf);\n    std::vector<T> dist(g.size(), data.inf);\n    DijkstraHeap<T>\
+    \ heap(dist, g.size());\n    auto add = [&](T a, T b) { return replacement_paths_safe_add(a,\
+    \ b, data.inf); };\n    auto relax = [&](int v, T d) {\n        if (d >= dist[v])\
+    \ return;\n        dist[v] = d;\n        heap.push_or_decrease(v);\n    };\n\n\
+    \    // A crossing edge skips every strictly intermediate block. It can\n    //\
+    \ also be the entrance to the block of the failed vertex itself.\n    for (const\
+    \ auto& e : data.edge_by_id) {\n        if (!e.alive) continue;\n        int u\
+    \ = e.from, v = e.to;\n        if (block[u] < 0 || block[v] < 0 || block[u] ==\
+    \ block[v]) continue;\n        if (block[u] > block[v]) std::swap(u, v);\n   \
+    \     int a = block[u], b = block[v];\n        T d = add(data.dist_s[u], e.cost);\n\
+    \        if (a + 1 < b) direct.apply(a + 1, b, add(d, data.dist_t[v]));\n    \
+    \    if (b + 1 < k && v != path[b]) relax(v, d);\n    }\n\n    // Between the\
+    \ last earlier block and the first later block a detour\n    // stays in block\
+    \ i minus path[i]. All these searches are disjoint.\n    auto answer = direct.values(k);\n\
+    \    while (!heap.empty()) {\n        int v = heap.pop_min(), i = block[v];\n\
+    \        for (const auto& e : g[v]) {\n            if (!e.alive) continue;\n \
+    \           int u = e.to;\n            T d = add(dist[v], e.cost);\n         \
+    \   if (block[u] == i && u != path[i]) relax(u, d);\n            if (block[u]\
+    \ > i) answer[i] = std::min(answer[i], add(d, data.dist_t[u]));\n        }\n \
+    \   }\n    return answer;\n}\n\n}  // namespace internal\n\ntemplate <class T>\n\
+    EdgeReplacementPathsResult<T> edge_replacement_paths(\n    const Graph<T>& g,\
+    \ const GraphPath& path, T inf = std::numeric_limits<T>::max() / T(4)) {\n   \
+    \ assert(!path.vertices.empty());\n    auto data = internal::replacement_paths_prepare(\n\
     \        g, path, inf, static_cast<const DijkstraResult<T>*>(nullptr));\n    auto\
     \ replacement_dist = internal::replacement_paths_solve_edges(data);\n    return\
     \ {path, replacement_dist, inf};\n}\n\ntemplate <class T>\nEdgeReplacementPathsResult<T>\
@@ -503,7 +509,7 @@ data:
   requiredBy:
   - graph/undirected.hpp
   - graph/all.hpp
-  timestamp: '2026-12-24 15:15:53+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
@@ -568,15 +574,14 @@ and no edges, the edge result is empty, and the vertex result contains one
 
 ## Functions
 
-Let $N$ be the number of vertices, $M$ the number of logical edges, and $K$ the
-number of edges in the fixed path.
+Let $N$ be the number of vertices and $M$ the number of logical edges.
 
 | Function | Signature | Description | Complexity |
 | --- | --- | --- | --- |
 | `edge_replacement_paths` | `template <class T> EdgeReplacementPathsResult<T> edge_replacement_paths(const Graph<T>& g, int s, int t, T inf = std::numeric_limits<T>::max() / T(4))` | Selects one shortest path and processes every path-edge failure. | $O((N+M)\log N)$ time, $O(N+M)$ memory. |
 | `edge_replacement_paths` | `template <class T> EdgeReplacementPathsResult<T> edge_replacement_paths(const Graph<T>& g, const GraphPath& path, T inf = std::numeric_limits<T>::max() / T(4))` | Processes every edge failure on the exact supplied shortest path. | $O((N+M)\log N)$ time, $O(N+M)$ memory. |
-| `vertex_replacement_paths` | `template <class T> VertexReplacementPathsResult<T> vertex_replacement_paths(const Graph<T>& g, int s, int t, T inf = std::numeric_limits<T>::max() / T(4))` | Selects one shortest path and processes every path-vertex failure. | $O(K(N+M)\log N)$ time, $O(N+M)$ memory. |
-| `vertex_replacement_paths` | `template <class T> VertexReplacementPathsResult<T> vertex_replacement_paths(const Graph<T>& g, const GraphPath& path, T inf = std::numeric_limits<T>::max() / T(4))` | Processes every vertex failure on the exact supplied shortest path. | $O(K(N+M)\log N)$ time, $O(N+M)$ memory. |
+| `vertex_replacement_paths` | `template <class T> VertexReplacementPathsResult<T> vertex_replacement_paths(const Graph<T>& g, int s, int t, T inf = std::numeric_limits<T>::max() / T(4))` | Selects one shortest path and processes every path-vertex failure. | $O((N+M)\log N)$ time, $O(N+M)$ memory. |
+| `vertex_replacement_paths` | `template <class T> VertexReplacementPathsResult<T> vertex_replacement_paths(const Graph<T>& g, const GraphPath& path, T inf = std::numeric_limits<T>::max() / T(4))` | Processes every vertex failure on the exact supplied shortest path. | $O((N+M)\log N)$ time, $O(N+M)$ memory. |
 
 All additions saturate at `inf`. Choose `inf` larger than every finite answer
 that must be represented.
@@ -613,14 +618,26 @@ The exact logical ids in `path.edges` are excluded as detour edges: a failed
 edge cannot replace itself. A parallel edge has a different id and remains a
 valid detour, even when its endpoints and cost are equal.
 
-For a vertex $p_i$, an edge between blocks $a<b$ can similarly participate in
-a bypass only for internal indices $a<i<b$, the integer range $[a+1,b)$, when
-its prefix and suffix avoid $p_i$. Unlike edge failure, these one-edge ranges
-are not complete: an optimal vertex-avoiding route can enter the failed
-vertex's tree block through one detour edge and leave through another without
-visiting the failed vertex. The current vertex solver therefore uses a proven
-Dijkstra run that ignores each path vertex rather than making an incorrect
-near-linear claim.
+## Vertex Algorithm
+
+For a failed internal vertex $p_i$, split the blocks into those before $i$,
+block $i$ itself and those after $i$. In any detour, take the first visit
+to a later block and the last visit to an earlier block before it.
+
+* A single crossing edge from block $a$ to block $b$ skips all failures
+  in $[a+1,b)$. Apply the same distance formula by range `chmin`.
+* Otherwise the intermediate vertices all belong to block $i$ and avoid
+  $p_i$. For each edge entering from an earlier block, initialize its
+  destination with the source distance plus the edge cost. Run one
+  multi-source Dijkstra over the disjoint block interiors, excluding the
+  path vertices. At each exit into a later block, add the edge cost and
+  the remaining distance to $t$.
+
+The shortest tree prefix stays in earlier blocks. A shortest suffix from
+a vertex in block $b>i$ also avoids $p_i$. Going through $p_i$ would cost
+at least twice the positive distance from $p_i$ to $p_b$ more than going
+back to $p_b$ along the tree and following the fixed path. Thus both
+constructions give valid routes and together cover an optimal detour.
 
 ## Preconditions
 

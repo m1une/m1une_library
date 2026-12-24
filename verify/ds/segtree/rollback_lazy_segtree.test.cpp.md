@@ -8,11 +8,11 @@ data:
     path: acted_monoid/range_affine_range_sum.hpp
     title: Range Affine Range Sum
   - icon: ':heavy_check_mark:'
-    path: acted_monoid/range_ap_add_range_sum.hpp
-    title: Range AP Add Range Sum
-  - icon: ':heavy_check_mark:'
     path: acted_monoid/range_bitwise_and_or_xor_range_sum.hpp
     title: Range Bitwise AND/OR/XOR Range Sum
+  - icon: ':heavy_check_mark:'
+    path: acted_monoid/range_linear_add_range_sum.hpp
+    title: Range Linear Add Range Sum
   - icon: ':heavy_check_mark:'
     path: ds/detail/rollback_journal.hpp
     title: ds/detail/rollback_journal.hpp
@@ -63,12 +63,12 @@ data:
     \ f.second * T(x.size), x.size};\n    }\n\n    // Helper for initializing a leaf\
     \ node\n    static constexpr value_type make(const T& val) {\n        return {val,\
     \ 1};\n    }\n};\n\n}  // namespace acted_monoid\n}  // namespace m1une\n\n\n\
-    #line 1 \"acted_monoid/range_ap_add_range_sum.hpp\"\n\n\n\n#line 5 \"acted_monoid/range_ap_add_range_sum.hpp\"\
+    #line 1 \"acted_monoid/range_linear_add_range_sum.hpp\"\n\n\n\n#line 5 \"acted_monoid/range_linear_add_range_sum.hpp\"\
     \n\nnamespace m1une {\nnamespace acted_monoid {\n\ntemplate <typename T>\nstruct\
-    \ RangeApAddRangeSumNode {\n    T sum;\n    long long size;\n    T ord_sum;\n\
-    };\n\ntemplate <typename T>\nstruct RangeApAddRangeSum {\n    using value_type\
-    \ = RangeApAddRangeSumNode<T>;\n    using operator_type = std::pair<T, T>;  //\
-    \ {a, b} for adding a * i + b\n    static constexpr bool commutative = false;\n\
+    \ RangeLinearAddRangeSumNode {\n    T sum;\n    long long size;\n    T ord_sum;\n\
+    };\n\ntemplate <typename T>\nstruct RangeLinearAddRangeSum {\n    using value_type\
+    \ = RangeLinearAddRangeSumNode<T>;\n    using operator_type = std::pair<T, T>;\
+    \  // {a, b} for adding a * i + b\n    static constexpr bool commutative = false;\n\
     \    static constexpr bool operator_commutative = true;\n\n    // Value Monoid\
     \ (Sum)\n    static constexpr value_type id() {\n        return {T(0), 0, T(0)};\n\
     \    }\n    static constexpr value_type op(const value_type& a, const value_type&\
@@ -278,26 +278,36 @@ data:
     \ left && left <= right && right <= _n);\n        if (left == right) return ActedMonoid::id();\n\
     \        return prod_node(1, 0, _size, left, right, ActedMonoid::op_id(), false);\n\
     \    }\n\n    T all_prod() const { return _journal[1].value; }\n\n    std::vector<T>\
-    \ to_vector() {\n        for (int node = 1; node < _size; ++node) push(node);\n\
-    \        std::vector<T> result;\n        result.reserve(_n);\n        for (int\
-    \ index = 0; index < _n; ++index) result.push_back(_journal[_size + index].value);\n\
-    \        return result;\n    }\n\n    std::vector<T> to_vector(int left, int right)\
-    \ {\n        assert(0 <= left && left <= right && right <= _n);\n        std::vector<T>\
-    \ result;\n        result.reserve(right - left);\n        for (int index = left;\
-    \ index < right; ++index) result.push_back(get(index));\n        return result;\n\
-    \    }\n\n    void apply(int pos, const F& f) {\n        assert(0 <= pos && pos\
-    \ < _n);\n        int node = pos + _size;\n        for (int level = _log; level\
-    \ >= 1; --level) push(node >> level);\n        _journal.touch(node);\n       \
-    \ _journal[node].value = mapping_at(f, _journal[node].value, 0);\n        for\
-    \ (int level = 1; level <= _log; ++level) update(node >> level);\n    }\n\n  \
-    \  void apply(int left, int right, const F& f) {\n        assert(0 <= left &&\
-    \ left <= right && right <= _n);\n        if (left == right) return;\n       \
-    \ int base_left = left;\n        left += _size;\n        right += _size;\n   \
-    \     for (int level = _log; level >= 1; --level) {\n            if (((left >>\
-    \ level) << level) != left) push(left >> level);\n            if (((right >> level)\
-    \ << level) != right) push((right - 1) >> level);\n        }\n        int saved_left\
-    \ = left;\n        int saved_right = right;\n        while (left < right) {\n\
-    \            if (left & 1) {\n                all_apply(left, shift_operator(f,\
+    \ to_vector() const { return to_vector(0, _n); }\n\n    std::vector<T> to_vector(int\
+    \ left, int right) const {\n        assert(0 <= left && left <= right && right\
+    \ <= _n);\n        if (left == right) return {};\n        std::vector<T> result;\n\
+    \        result.reserve(right - left);\n        // Carry pending actions to the\
+    \ leaves without touching the journal.\n        auto collect = [&](auto&& self,\
+    \ int node, int start, int length,\n                           const F& inherited,\
+    \ bool active) -> void {\n            const Node& current = _journal[node];\n\
+    \            if (length == 1) {\n                result.push_back(active ? mapping_at(inherited,\
+    \ current.value, 0) : current.value);\n                return;\n            }\n\
+    \            F lazy = inherited;\n            if (current.has_lazy) {\n      \
+    \          lazy = active ? ActedMonoid::op_comp(inherited, current.lazy) : current.lazy;\n\
+    \                active = true;\n            }\n            int half = length\
+    \ / 2, middle = start + half;\n            if (left < middle) self(self, node\
+    \ << 1, start, half, lazy, active);\n            if (middle < right) {\n     \
+    \           self(self, node << 1 | 1, middle, half,\n                     active\
+    \ ? shift_operator(lazy, half) : lazy, active);\n            }\n        };\n \
+    \       collect(collect, 1, 0, _size, ActedMonoid::op_id(), false);\n        return\
+    \ result;\n    }\n\n    void apply(int pos, const F& f) {\n        assert(0 <=\
+    \ pos && pos < _n);\n        int node = pos + _size;\n        for (int level =\
+    \ _log; level >= 1; --level) push(node >> level);\n        _journal.touch(node);\n\
+    \        _journal[node].value = mapping_at(f, _journal[node].value, 0);\n    \
+    \    for (int level = 1; level <= _log; ++level) update(node >> level);\n    }\n\
+    \n    void apply(int left, int right, const F& f) {\n        assert(0 <= left\
+    \ && left <= right && right <= _n);\n        if (left == right) return;\n    \
+    \    int base_left = left;\n        left += _size;\n        right += _size;\n\
+    \        for (int level = _log; level >= 1; --level) {\n            if (((left\
+    \ >> level) << level) != left) push(left >> level);\n            if (((right >>\
+    \ level) << level) != right) push((right - 1) >> level);\n        }\n        int\
+    \ saved_left = left;\n        int saved_right = right;\n        while (left <\
+    \ right) {\n            if (left & 1) {\n                all_apply(left, shift_operator(f,\
     \ node_left(left) - base_left));\n                ++left;\n            }\n   \
     \         if (right & 1) {\n                --right;\n                all_apply(right,\
     \ shift_operator(f, node_left(right) - base_left));\n            }\n         \
@@ -757,21 +767,24 @@ data:
     \    // nested snapshots. Queries must not mutate the tree or its history.\n \
     \           const auto& query = seg;\n            Scalar sum = 0;\n          \
     \  for (int i = left; i < right; ++i) sum += expected[i];\n            assert(query.prod(left,\
-    \ right).sum == sum);\n            assert(seg.snapshot_count() == int(states.size()));\n\
-    \            if (n > 0) {\n                int pos = int(random() % n);\n    \
-    \            assert(query.get(pos).sum == expected[pos]);\n                assert(query[pos].sum\
-    \ == expected[pos]);\n            }\n            if (step % 97 == 0) {\n     \
-    \           auto values = seg.to_vector();\n                for (int i = 0; i\
-    \ < n; ++i) assert(values[i].sum == expected[i]);\n            }\n        }\n\
-    \    }\n}\n\nvoid test_queries() {\n    randomized_test<Affine, mint>(\n     \
-    \   [](auto& random) {\n            return Affine::operator_type{mint(random()\
-    \ % 5), mint(random() % 1024)};\n        },\n        [](const auto& f, mint x,\
-    \ int) { return f.first * x + f.second; }\n    );\n    using AP = m1une::acted_monoid::RangeApAddRangeSum<long\
-    \ long>;\n    randomized_test<AP, long long>(\n        [](auto& random) {\n  \
-    \          return AP::operator_type{int(random() % 11) - 5, int(random() % 21)\
-    \ - 10};\n        },\n        [](const auto& f, long long x, int ordinal) {\n\
-    \            return x + f.first * ordinal + f.second;\n        }\n    );\n   \
-    \ using Bits = m1une::acted_monoid::RangeBitwiseAndOrXorRangeSum<std::uint32_t>;\n\
+    \ right).sum == sum);\n            auto part = query.to_vector(left, right);\n\
+    \            assert(int(part.size()) == right - left);\n            for (int i\
+    \ = left; i < right; ++i) assert(part[i - left].sum == expected[i]);\n       \
+    \     assert(seg.snapshot_count() == int(states.size()));\n            if (n >\
+    \ 0) {\n                int pos = int(random() % n);\n                assert(query.get(pos).sum\
+    \ == expected[pos]);\n                assert(query[pos].sum == expected[pos]);\n\
+    \            }\n            if (step % 97 == 0) {\n                auto values\
+    \ = seg.to_vector();\n                for (int i = 0; i < n; ++i) assert(values[i].sum\
+    \ == expected[i]);\n            }\n        }\n    }\n}\n\nvoid test_queries()\
+    \ {\n    randomized_test<Affine, mint>(\n        [](auto& random) {\n        \
+    \    return Affine::operator_type{mint(random() % 5), mint(random() % 1024)};\n\
+    \        },\n        [](const auto& f, mint x, int) { return f.first * x + f.second;\
+    \ }\n    );\n    using Linear = m1une::acted_monoid::RangeLinearAddRangeSum<long\
+    \ long>;\n    randomized_test<Linear, long long>(\n        [](auto& random) {\n\
+    \            return Linear::operator_type{int(random() % 11) - 5, int(random()\
+    \ % 21) - 10};\n        },\n        [](const auto& f, long long x, int ordinal)\
+    \ {\n            return x + f.first * ordinal + f.second;\n        }\n    );\n\
+    \    using Bits = m1une::acted_monoid::RangeBitwiseAndOrXorRangeSum<std::uint32_t>;\n\
     \    randomized_test<Bits, std::uint32_t>(\n        [](auto& random) {\n     \
     \       int type = int(random() % 3);\n            std::uint32_t mask = random()\
     \ & Bits::bit_mask();\n            if (type == 0) return Bits::make_and(mask);\n\
@@ -796,8 +809,9 @@ data:
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/range_affine_range_sum\"\
     \n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n#include <random>\n\
     #include <vector>\n\n#include \"../../../acted_monoid/range_affine_range_sum.hpp\"\
-    \n#include \"../../../acted_monoid/range_ap_add_range_sum.hpp\"\n#include \"../../../acted_monoid/range_bitwise_and_or_xor_range_sum.hpp\"\
-    \n#include \"../../../ds/segtree/rollback_lazy_segtree.hpp\"\n#include \"../../../math/modint.hpp\"\
+    \n#include \"../../../acted_monoid/range_linear_add_range_sum.hpp\"\n#include\
+    \ \"../../../acted_monoid/range_bitwise_and_or_xor_range_sum.hpp\"\n#include \"\
+    ../../../ds/segtree/rollback_lazy_segtree.hpp\"\n#include \"../../../math/modint.hpp\"\
     \n#include \"../../../utilities/fast_io.hpp\"\n\nnamespace {\n\nusing mint = m1une::math::modint998244353;\n\
     using Affine = m1une::acted_monoid::RangeAffineRangeSum<mint>;\n\ntemplate <class\
     \ AM, class Scalar, class MakeAction, class ApplyScalar>\nvoid randomized_test(MakeAction\
@@ -829,21 +843,24 @@ data:
     \    // nested snapshots. Queries must not mutate the tree or its history.\n \
     \           const auto& query = seg;\n            Scalar sum = 0;\n          \
     \  for (int i = left; i < right; ++i) sum += expected[i];\n            assert(query.prod(left,\
-    \ right).sum == sum);\n            assert(seg.snapshot_count() == int(states.size()));\n\
-    \            if (n > 0) {\n                int pos = int(random() % n);\n    \
-    \            assert(query.get(pos).sum == expected[pos]);\n                assert(query[pos].sum\
-    \ == expected[pos]);\n            }\n            if (step % 97 == 0) {\n     \
-    \           auto values = seg.to_vector();\n                for (int i = 0; i\
-    \ < n; ++i) assert(values[i].sum == expected[i]);\n            }\n        }\n\
-    \    }\n}\n\nvoid test_queries() {\n    randomized_test<Affine, mint>(\n     \
-    \   [](auto& random) {\n            return Affine::operator_type{mint(random()\
-    \ % 5), mint(random() % 1024)};\n        },\n        [](const auto& f, mint x,\
-    \ int) { return f.first * x + f.second; }\n    );\n    using AP = m1une::acted_monoid::RangeApAddRangeSum<long\
-    \ long>;\n    randomized_test<AP, long long>(\n        [](auto& random) {\n  \
-    \          return AP::operator_type{int(random() % 11) - 5, int(random() % 21)\
-    \ - 10};\n        },\n        [](const auto& f, long long x, int ordinal) {\n\
-    \            return x + f.first * ordinal + f.second;\n        }\n    );\n   \
-    \ using Bits = m1une::acted_monoid::RangeBitwiseAndOrXorRangeSum<std::uint32_t>;\n\
+    \ right).sum == sum);\n            auto part = query.to_vector(left, right);\n\
+    \            assert(int(part.size()) == right - left);\n            for (int i\
+    \ = left; i < right; ++i) assert(part[i - left].sum == expected[i]);\n       \
+    \     assert(seg.snapshot_count() == int(states.size()));\n            if (n >\
+    \ 0) {\n                int pos = int(random() % n);\n                assert(query.get(pos).sum\
+    \ == expected[pos]);\n                assert(query[pos].sum == expected[pos]);\n\
+    \            }\n            if (step % 97 == 0) {\n                auto values\
+    \ = seg.to_vector();\n                for (int i = 0; i < n; ++i) assert(values[i].sum\
+    \ == expected[i]);\n            }\n        }\n    }\n}\n\nvoid test_queries()\
+    \ {\n    randomized_test<Affine, mint>(\n        [](auto& random) {\n        \
+    \    return Affine::operator_type{mint(random() % 5), mint(random() % 1024)};\n\
+    \        },\n        [](const auto& f, mint x, int) { return f.first * x + f.second;\
+    \ }\n    );\n    using Linear = m1une::acted_monoid::RangeLinearAddRangeSum<long\
+    \ long>;\n    randomized_test<Linear, long long>(\n        [](auto& random) {\n\
+    \            return Linear::operator_type{int(random() % 11) - 5, int(random()\
+    \ % 21) - 10};\n        },\n        [](const auto& f, long long x, int ordinal)\
+    \ {\n            return x + f.first * ordinal + f.second;\n        }\n    );\n\
+    \    using Bits = m1une::acted_monoid::RangeBitwiseAndOrXorRangeSum<std::uint32_t>;\n\
     \    randomized_test<Bits, std::uint32_t>(\n        [](auto& random) {\n     \
     \       int type = int(random() % 3);\n            std::uint32_t mask = random()\
     \ & Bits::bit_mask();\n            if (type == 0) return Bits::make_and(mask);\n\
@@ -867,7 +884,7 @@ data:
     \ < n; ++i) assert(seg.get(i).sum == values[i]);\n}\n"
   dependsOn:
   - acted_monoid/range_affine_range_sum.hpp
-  - acted_monoid/range_ap_add_range_sum.hpp
+  - acted_monoid/range_linear_add_range_sum.hpp
   - acted_monoid/range_bitwise_and_or_xor_range_sum.hpp
   - ds/segtree/rollback_lazy_segtree.hpp
   - acted_monoid/concept.hpp
@@ -878,7 +895,7 @@ data:
   isVerificationFile: true
   path: verify/ds/segtree/rollback_lazy_segtree.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/segtree/rollback_lazy_segtree.test.cpp

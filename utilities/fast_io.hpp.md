@@ -229,8 +229,8 @@ data:
     path: verify/ds/dynamic_array/dynamic_lazy_monoid_array.test.cpp
     title: verify/ds/dynamic_array/dynamic_lazy_monoid_array.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp
-    title: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp
+    path: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_linear.test.cpp
+    title: verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_linear.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/dynamic_array/dynamic_monoid_array.test.cpp
     title: verify/ds/dynamic_array/dynamic_monoid_array.test.cpp
@@ -241,8 +241,8 @@ data:
     path: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array.test.cpp
     title: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_ap.test.cpp
-    title: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_ap.test.cpp
+    path: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_linear.test.cpp
+    title: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_linear.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/dynamic_array/persistent_dynamic_monoid_array.test.cpp
     title: verify/ds/dynamic_array/persistent_dynamic_monoid_array.test.cpp
@@ -2026,14 +2026,14 @@ data:
   - verify/ds/range_query/static_rectangle_sum.test.cpp
   - verify/ds/range_query/range_lis_query.test.cpp
   - verify/ds/range_query/range_linear_add_range_min.test.cpp
-  - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_ap.test.cpp
   - verify/ds/dynamic_array/dynamic_array.test.cpp
   - verify/ds/dynamic_array/persistent_dynamic_array.test.cpp
   - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array.test.cpp
   - verify/ds/dynamic_array/dynamic_monoid_array.test.cpp
   - verify/ds/dynamic_array/dynamic_lazy_monoid_array.test.cpp
-  - verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_ap.test.cpp
+  - verify/ds/dynamic_array/dynamic_lazy_monoid_array_range_linear.test.cpp
   - verify/ds/dynamic_array/persistent_dynamic_monoid_array.test.cpp
+  - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_linear.test.cpp
   - verify/ds/heap/double_ended_priority_queue.test.cpp
   - verify/ds/heap/meldable_heap.test.cpp
   - verify/ds/interval_set/interval_set.test.cpp

@@ -18,12 +18,18 @@ data:
     path: string/all.hpp
     title: String Algorithms Bundle
   - icon: ':heavy_check_mark:'
+    path: string/runs.hpp
+    title: Runs
+  - icon: ':heavy_check_mark:'
     path: string/substring_search.hpp
     title: Substring Search in a Text Interval
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/string/longest_common_extension.test.cpp
     title: verify/string/longest_common_extension.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/string/runs.test.cpp
+    title: verify/string/runs.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/string/string_algorithms.test.cpp
     title: verify/string/string_algorithms.test.cpp
@@ -339,9 +345,11 @@ data:
   - benchmarks/preprocessing.cpp
   - string/substring_search.hpp
   - string/all.hpp
+  - string/runs.hpp
   timestamp: '2026-12-24 16:05:29+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/string/runs.test.cpp
   - verify/string/string_algorithms.test.cpp
   - verify/string/substring_search.test.cpp
   - verify/string/longest_common_extension.test.cpp

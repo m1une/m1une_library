@@ -101,9 +101,13 @@ data:
     \ res;\n        res.reserve(_n);\n        for (int i = 0; i < _n; i++) res.push_back(_d[_size\
     \ + i]);\n        return res;\n    }\n\n    // Returns the elements in the range\
     \ [l, r) as a vector.\n    std::vector<T> to_vector(int l, int r) {\n        assert(0\
-    \ <= l && l <= r && r <= _n);\n        std::vector<T> res;\n        res.reserve(r\
-    \ - l);\n        for (int i = l; i < r; i++) res.push_back(get(i));\n        return\
-    \ res;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n"
+    \ <= l && l <= r && r <= _n);\n        if (l == r) return {};\n        // Push\
+    \ intersecting nodes top down, visiting each at most once.\n        for (int h\
+    \ = _log; h > 0; --h) {\n            int first = (_size + l) >> h, last = (_size\
+    \ + r - 1) >> h;\n            for (int k = first; k <= last; ++k) push(k);\n \
+    \       }\n        std::vector<T> res;\n        res.reserve(r - l);\n        for\
+    \ (int i = l; i < r; i++) res.push_back(_d[_size + i]);\n        return res;\n\
+    \    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_DUAL_SEGTREE_HPP\n#define M1UNE_DUAL_SEGTREE_HPP 1\n\n#include\
     \ <bit>\n#include <cassert>\n#include <concepts>\n#include <utility>\n#include\
     \ <vector>\n\n#include \"../../math/bit_ceil.hpp\"\n#include \"../../monoid/concept.hpp\"\
@@ -166,16 +170,20 @@ data:
     \   for (int i = 0; i < _n; i++) res.push_back(_d[_size + i]);\n        return\
     \ res;\n    }\n\n    // Returns the elements in the range [l, r) as a vector.\n\
     \    std::vector<T> to_vector(int l, int r) {\n        assert(0 <= l && l <= r\
-    \ && r <= _n);\n        std::vector<T> res;\n        res.reserve(r - l);\n   \
-    \     for (int i = l; i < r; i++) res.push_back(get(i));\n        return res;\n\
-    \    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n#endif  // M1UNE_DUAL_SEGTREE_HPP\n"
+    \ && r <= _n);\n        if (l == r) return {};\n        // Push intersecting nodes\
+    \ top down, visiting each at most once.\n        for (int h = _log; h > 0; --h)\
+    \ {\n            int first = (_size + l) >> h, last = (_size + r - 1) >> h;\n\
+    \            for (int k = first; k <= last; ++k) push(k);\n        }\n       \
+    \ std::vector<T> res;\n        res.reserve(r - l);\n        for (int i = l; i\
+    \ < r; i++) res.push_back(_d[_size + i]);\n        return res;\n    }\n};\n\n\
+    }  // namespace ds\n}  // namespace m1une\n\n#endif  // M1UNE_DUAL_SEGTREE_HPP\n"
   dependsOn:
   - math/bit_ceil.hpp
   - monoid/concept.hpp
   isVerificationFile: false
   path: ds/segtree/dual_segtree.hpp
   requiredBy: []
-  timestamp: '2026-12-21 03:00:37+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/segtree/dual_segtree.test.cpp
@@ -241,7 +249,7 @@ argument. Queries push pending updates and are not `const`.
 | `void apply(int p, T x)` | Applies `x` to index `p`. | $O(\log N)$ |
 | `void apply(int l, int r, T x)` | Applies `x` to every element in `[l, r)`. | $O(\log N)$ |
 | `std::vector<T> to_vector()` | Pushes all pending updates and returns all elements. | $O(N)$ |
-| `std::vector<T> to_vector(int l, int r)` | Returns the elements in `[l, r)`. | $O((r - l) \log N)$ |
+| `std::vector<T> to_vector(int l, int r)` | Pushes only nodes intersecting `[l, r)` and returns its elements. | $O(r-l+\log N)$ |
 
 ## Example
 

@@ -14,6 +14,9 @@ data:
     path: graph/scc.hpp
     title: Strongly Connected Components
   - icon: ':heavy_check_mark:'
+    path: graph/tree/detail/level_ancestor.hpp
+    title: graph/tree/detail/level_ancestor.hpp
+  - icon: ':heavy_check_mark:'
     path: utilities/fast_io.hpp
     title: Fast IO
   _extendedRequiredBy: []
@@ -29,20 +32,47 @@ data:
   bundledCode: "#line 1 \"verify/graph/functional_graph.test.cpp\"\n#define PROBLEM\
     \ \"https://judge.yosupo.jp/problem/cycle_detection\"\n\n#line 1 \"graph/functional_graph.hpp\"\
     \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n#include\
-    \ <queue>\n#include <utility>\n#include <vector>\n\nnamespace m1une {\nnamespace\
-    \ graph {\n\nstruct FunctionalGraphDecomposition {\n    int component_count =\
-    \ 0;\n    std::vector<int> successor;\n    std::vector<std::vector<int>> predecessors;\n\
-    \    std::vector<std::vector<int>> cycles;\n    std::vector<int> component;\n\
-    \    std::vector<int> component_size;\n    std::vector<int> cycle_entry;\n   \
-    \ std::vector<int> cycle_position;\n    std::vector<int> distance_to_cycle;\n\n\
-    \   protected:\n    void check_vertex(int vertex) const {\n        assert(0 <=\
-    \ vertex && vertex < size());\n    }\n\n    void decompose(const std::vector<int>&\
-    \ successor_) {\n        successor = successor_;\n        const int n = size();\n\
-    \        for (int to : successor) assert(0 <= to && to < n);\n\n        component_count\
-    \ = 0;\n        predecessors.assign(n, {});\n        cycles.clear();\n       \
-    \ component.assign(n, -1);\n        cycle_entry.assign(n, -1);\n        cycle_position.assign(n,\
-    \ -1);\n        distance_to_cycle.assign(n, -1);\n\n        std::vector<int> indegree(n,\
-    \ 0);\n        for (int vertex = 0; vertex < n; vertex++) {\n            predecessors[successor[vertex]].push_back(vertex);\n\
+    \ <queue>\n#include <utility>\n#include <vector>\n\n#line 1 \"graph/tree/detail/level_ancestor.hpp\"\
+    \n\n\n\n#include <bit>\n#line 6 \"graph/tree/detail/level_ancestor.hpp\"\n\nnamespace\
+    \ m1une::tree::internal {\n\n// A longest-child decomposition with each chain\
+    \ extended upward by its\n// own length. Roots have depth zero, even when their\
+    \ parent is on a cycle.\nclass AncestorLadders {\n    std::vector<int> position,\
+    \ ladder;\n\n   public:\n    // Parents precede their children in order.\n   \
+    \ void build(const std::vector<int>& order, const std::vector<int>& parent,\n\
+    \               const std::vector<int>& depth) {\n        position.assign(parent.size(),\
+    \ 0);\n        ladder.clear();\n        ladder.reserve(2 * order.size());\n  \
+    \      std::vector<int> child(parent.size(), -1);\n        // Reuse position for\
+    \ the height until all longest children are known.\n        for (auto it = order.rbegin();\
+    \ it != order.rend(); ++it) {\n            int v = *it;\n            if (depth[v]\
+    \ == 0) continue;\n            int p = parent[v];\n            if (position[p]\
+    \ <= position[v]) {\n                position[p] = position[v] + 1;\n        \
+    \        child[p] = v;\n            }\n        }\n        for (int leaf : order)\
+    \ {\n            if (child[leaf] != -1) continue;\n            int v = leaf;\n\
+    \            while (true) {\n                position[v] = int(ladder.size());\n\
+    \                ladder.push_back(v);\n                if (!depth[v] || child[parent[v]]\
+    \ != v) break;\n                v = parent[v];\n            }\n            int\
+    \ length = depth[leaf] - depth[v] + 1;\n            while (length-- && depth[v])\
+    \ {\n                v = parent[v];\n                ladder.push_back(v);\n  \
+    \          }\n        }\n    }\n\n    // Requires 0 <= k <= depth[v]. The first\
+    \ jump lands at a vertex\n    // of height >= 2^bit, so its ladder covers the\
+    \ whole remainder.\n    int ancestor(const std::vector<std::vector<int>>& up,\
+    \ int v, int k) const {\n        if (!k) return v;\n        int bit = std::bit_width(unsigned(k))\
+    \ - 1;\n        int u = up[bit][v];\n        return ladder[position[u] + (k -\
+    \ (1 << bit))];\n    }\n};\n\n}  // namespace m1une::tree::internal\n\n\n#line\
+    \ 12 \"graph/functional_graph.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\n\
+    struct FunctionalGraphDecomposition {\n    int component_count = 0;\n    std::vector<int>\
+    \ successor;\n    std::vector<std::vector<int>> predecessors;\n    std::vector<std::vector<int>>\
+    \ cycles;\n    std::vector<int> component;\n    std::vector<int> component_size;\n\
+    \    std::vector<int> cycle_entry;\n    std::vector<int> cycle_position;\n   \
+    \ std::vector<int> distance_to_cycle;\n\n   protected:\n    void check_vertex(int\
+    \ vertex) const {\n        assert(0 <= vertex && vertex < size());\n    }\n\n\
+    \    void decompose(const std::vector<int>& successor_) {\n        successor =\
+    \ successor_;\n        const int n = size();\n        for (int to : successor)\
+    \ assert(0 <= to && to < n);\n\n        component_count = 0;\n        predecessors.assign(n,\
+    \ {});\n        cycles.clear();\n        component.assign(n, -1);\n        cycle_entry.assign(n,\
+    \ -1);\n        cycle_position.assign(n, -1);\n        distance_to_cycle.assign(n,\
+    \ -1);\n\n        std::vector<int> indegree(n, 0);\n        for (int vertex =\
+    \ 0; vertex < n; vertex++) {\n            predecessors[successor[vertex]].push_back(vertex);\n\
     \            indegree[successor[vertex]]++;\n        }\n\n        std::queue<int>\
     \ queue;\n        std::vector<char> removed(n, false);\n        for (int vertex\
     \ = 0; vertex < n; vertex++) {\n            if (indegree[vertex] == 0) queue.push(vertex);\n\
@@ -89,28 +119,34 @@ data:
     \        int phase = cycle_position[vertex] - distance_to_cycle[vertex] % int(cycle.size());\n\
     \        if (phase < 0) phase += int(cycle.size());\n        return cycle[phase];\n\
     \    }\n};\n\nstruct FunctionalGraph : FunctionalGraphDecomposition {\n   private:\n\
-    \    std::vector<std::vector<int>> _up;\n\n    int advance_before_cycle(int vertex,\
-    \ int steps) const {\n        assert(0 <= steps && steps <= distance_to_cycle[vertex]);\n\
-    \        int bit = 0;\n        while (steps > 0) {\n            if (steps & 1)\
-    \ vertex = _up[bit][vertex];\n            steps >>= 1;\n            bit++;\n \
-    \       }\n        return vertex;\n    }\n\n   public:\n    FunctionalGraph()\
-    \ = default;\n\n    explicit FunctionalGraph(const std::vector<int>& successor_)\
-    \ {\n        build(successor_);\n    }\n\n    void build(const std::vector<int>&\
-    \ successor_) {\n        decompose(successor_);\n        const int n = size();\n\
-    \        int log = 1;\n        while ((std::uint64_t(1) << log) <= std::uint64_t(n))\
-    \ log++;\n        _up.assign(log, successor);\n        for (int bit = 1; bit <\
-    \ log; bit++) {\n            for (int vertex = 0; vertex < n; vertex++) {\n  \
-    \              _up[bit][vertex] = _up[bit - 1][_up[bit - 1][vertex]];\n      \
-    \      }\n        }\n    }\n\n    // Row k contains the successor after 2^k steps.\n\
-    \    const std::vector<std::vector<int>>& jump_table() const {\n        return\
-    \ _up;\n    }\n\n    int jump(int vertex, std::uint64_t steps) const {\n     \
-    \   check_vertex(vertex);\n        const int tail_length = distance_to_cycle[vertex];\n\
-    \        if (steps < std::uint64_t(tail_length)) {\n            return advance_before_cycle(vertex,\
-    \ int(steps));\n        }\n\n        steps -= std::uint64_t(tail_length);\n  \
-    \      const int entry = cycle_entry[vertex];\n        const int length = cycle_size(entry);\n\
-    \        const int offset = int(steps % std::uint64_t(length));\n        const\
-    \ int position = (cycle_position[entry] + offset) % length;\n        return cycles[component[vertex]][position];\n\
-    \    }\n\n    long long distance(int from, int to) const {\n        check_vertex(from);\n\
+    \    std::vector<std::vector<int>> _up;\n    tree::internal::AncestorLadders _ladders;\n\
+    \n    int advance_before_cycle(int vertex, int steps) const {\n        assert(0\
+    \ <= steps && steps <= distance_to_cycle[vertex]);\n        return _ladders.ancestor(_up,\
+    \ vertex, steps);\n    }\n\n   public:\n    FunctionalGraph() = default;\n\n \
+    \   explicit FunctionalGraph(const std::vector<int>& successor_) {\n        build(successor_);\n\
+    \    }\n\n    void build(const std::vector<int>& successor_) {\n        decompose(successor_);\n\
+    \        const int n = size();\n        int log = 1;\n        while ((std::uint64_t(1)\
+    \ << log) <= std::uint64_t(n)) log++;\n        _up.assign(log, successor);\n \
+    \       for (int bit = 1; bit < log; bit++) {\n            for (int vertex = 0;\
+    \ vertex < n; vertex++) {\n                _up[bit][vertex] = _up[bit - 1][_up[bit\
+    \ - 1][vertex]];\n            }\n        }\n        // Ignore cycle edges when\
+    \ ordering the reverse forest.\n        std::vector<int> order;\n        order.reserve(n);\n\
+    \        for (const auto& cycle : cycles) {\n            order.insert(order.end(),\
+    \ cycle.begin(), cycle.end());\n        }\n        if (int(order.size()) == n)\
+    \ {\n            _ladders = {};\n            return;\n        }\n        for (int\
+    \ i = 0; i < n; ++i) {\n            for (int v : predecessors[order[i]]) {\n \
+    \               if (distance_to_cycle[v]) order.push_back(v);\n            }\n\
+    \        }\n        _ladders.build(order, successor, distance_to_cycle);\n   \
+    \ }\n\n    // Row k contains the successor after 2^k steps.\n    const std::vector<std::vector<int>>&\
+    \ jump_table() const {\n        return _up;\n    }\n\n    int jump(int vertex,\
+    \ std::uint64_t steps) const {\n        check_vertex(vertex);\n        const int\
+    \ tail_length = distance_to_cycle[vertex];\n        if (steps < std::uint64_t(tail_length))\
+    \ {\n            return advance_before_cycle(vertex, int(steps));\n        }\n\
+    \n        steps -= std::uint64_t(tail_length);\n        const int entry = cycle_entry[vertex];\n\
+    \        const int length = cycle_size(entry);\n        const int offset = int(steps\
+    \ % std::uint64_t(length));\n        const int position = (cycle_position[entry]\
+    \ + offset) % length;\n        return cycles[component[vertex]][position];\n \
+    \   }\n\n    long long distance(int from, int to) const {\n        check_vertex(from);\n\
     \        check_vertex(to);\n        if (!same_component(from, to)) return -1;\n\
     \n        if (!on_cycle(to)) {\n            if (distance_to_cycle[from] < distance_to_cycle[to])\
     \ return -1;\n            const int difference = distance_to_cycle[from] - distance_to_cycle[to];\n\
@@ -571,10 +607,16 @@ data:
     \    for (int time = 0; !visited[first * n + second]; time++) {\n        if (first\
     \ == second) return time;\n        visited[first * n + second] = true;\n     \
     \   first = successor[first];\n        second = successor[second];\n    }\n  \
-    \  return -1;\n}\n\nvoid test_focused_cases() {\n    const std::vector<int> successor\
-    \ = {1, 2, 0, 2, 3, 6, 5, 6, 3};\n    m1une::graph::FunctionalGraph graph(successor);\n\
-    \n    assert(graph.size() == 9);\n    assert(!graph.empty());\n    assert(graph.component_count\
-    \ == 2);\n    assert(graph.same_component(0, 4));\n    assert(!graph.same_component(0,\
+    \  return -1;\n}\n\nvoid test_focused_cases() {\n    std::vector<int> chain(1031);\n\
+    \    for (int i = 1; i < int(chain.size()); ++i) chain[i] = i - 1;\n    m1une::graph::FunctionalGraph\
+    \ tail(chain);\n    for (int k = 0; k <= 1030; ++k) {\n        assert(tail.jump(1030,\
+    \ k) == 1030 - k);\n        assert(tail.distance(1030, k) == 1030 - k);\n    \
+    \    assert(!k || !tail.reachable(0, k));\n    }\n    tail.build({1, 0});\n  \
+    \  assert(tail.jump(1, 65537) == 0);\n    tail.build(chain);\n    assert(tail.jump(1030,\
+    \ 1023) == 7);\n    const std::vector<int> successor = {1, 2, 0, 2, 3, 6, 5, 6,\
+    \ 3};\n    m1une::graph::FunctionalGraph graph(successor);\n\n    assert(graph.size()\
+    \ == 9);\n    assert(!graph.empty());\n    assert(graph.component_count == 2);\n\
+    \    assert(graph.same_component(0, 4));\n    assert(!graph.same_component(0,\
     \ 5));\n    assert(graph.on_cycle(0));\n    assert(graph.on_cycle(5));\n    assert(!graph.on_cycle(4));\n\
     \    assert(graph.cycle_entry[4] == 2);\n    assert(graph.distance_to_cycle[4]\
     \ == 2);\n    assert(graph.cycle_size(4) == 3);\n    assert(graph.cycle_size(7)\
@@ -738,10 +780,16 @@ data:
     \    for (int time = 0; !visited[first * n + second]; time++) {\n        if (first\
     \ == second) return time;\n        visited[first * n + second] = true;\n     \
     \   first = successor[first];\n        second = successor[second];\n    }\n  \
-    \  return -1;\n}\n\nvoid test_focused_cases() {\n    const std::vector<int> successor\
-    \ = {1, 2, 0, 2, 3, 6, 5, 6, 3};\n    m1une::graph::FunctionalGraph graph(successor);\n\
-    \n    assert(graph.size() == 9);\n    assert(!graph.empty());\n    assert(graph.component_count\
-    \ == 2);\n    assert(graph.same_component(0, 4));\n    assert(!graph.same_component(0,\
+    \  return -1;\n}\n\nvoid test_focused_cases() {\n    std::vector<int> chain(1031);\n\
+    \    for (int i = 1; i < int(chain.size()); ++i) chain[i] = i - 1;\n    m1une::graph::FunctionalGraph\
+    \ tail(chain);\n    for (int k = 0; k <= 1030; ++k) {\n        assert(tail.jump(1030,\
+    \ k) == 1030 - k);\n        assert(tail.distance(1030, k) == 1030 - k);\n    \
+    \    assert(!k || !tail.reachable(0, k));\n    }\n    tail.build({1, 0});\n  \
+    \  assert(tail.jump(1, 65537) == 0);\n    tail.build(chain);\n    assert(tail.jump(1030,\
+    \ 1023) == 7);\n    const std::vector<int> successor = {1, 2, 0, 2, 3, 6, 5, 6,\
+    \ 3};\n    m1une::graph::FunctionalGraph graph(successor);\n\n    assert(graph.size()\
+    \ == 9);\n    assert(!graph.empty());\n    assert(graph.component_count == 2);\n\
+    \    assert(graph.same_component(0, 4));\n    assert(!graph.same_component(0,\
     \ 5));\n    assert(graph.on_cycle(0));\n    assert(graph.on_cycle(5));\n    assert(!graph.on_cycle(4));\n\
     \    assert(graph.cycle_entry[4] == 2);\n    assert(graph.distance_to_cycle[4]\
     \ == 2);\n    assert(graph.cycle_size(4) == 3);\n    assert(graph.cycle_size(7)\
@@ -876,6 +924,7 @@ data:
     \ '\\n';\n        return 0;\n    }\n    fast_output << -1 << '\\n';\n}\n"
   dependsOn:
   - graph/functional_graph.hpp
+  - graph/tree/detail/level_ancestor.hpp
   - graph/graph.hpp
   - graph/scc.hpp
   - graph/graph.hpp
@@ -883,7 +932,7 @@ data:
   isVerificationFile: true
   path: verify/graph/functional_graph.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/functional_graph.test.cpp

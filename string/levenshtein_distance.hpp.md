@@ -24,9 +24,9 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"string/levenshtein_distance.hpp\"\n\n\n\n#include <algorithm>\n\
-    #include <cassert>\n#include <vector>\n\n#line 1 \"string/detail/hirschberg.hpp\"\
-    \n\n\n\n#line 5 \"string/detail/hirschberg.hpp\"\n#include <cstddef>\n#include\
-    \ <type_traits>\n#line 8 \"string/detail/hirschberg.hpp\"\n\nnamespace m1une::string::detail\
+    #include <cassert>\n#include <cstdint>\n#include <type_traits>\n#include <vector>\n\
+    \n#line 1 \"string/detail/hirschberg.hpp\"\n\n\n\n#line 5 \"string/detail/hirschberg.hpp\"\
+    \n#include <cstddef>\n#line 8 \"string/detail/hirschberg.hpp\"\n\nnamespace m1une::string::detail\
     \ {\n\n// Compute just the final row, overwriting a reusable buffer.\ntemplate\
     \ <bool Edit, class Equal>\nvoid alignment_row(std::vector<int>& dp, int h, int\
     \ w, Equal equal) {\n    for (int j = 0; j <= w; ++j) dp[j] = Edit ? j : 0;\n\
@@ -79,7 +79,7 @@ data:
     \ text, std::size_t i, std::size_t j) {\n    if constexpr (is_byte_string<Sequence>)\
     \ {\n        return static_cast<unsigned char>(text[i]) < static_cast<unsigned\
     \ char>(text[j]);\n    } else {\n        return text[i] < text[j];\n    }\n}\n\
-    \n}  // namespace m1une::string::detail\n\n\n#line 10 \"string/levenshtein_distance.hpp\"\
+    \n}  // namespace m1une::string::detail\n\n\n#line 12 \"string/levenshtein_distance.hpp\"\
     \n\nnamespace m1une {\nnamespace string {\n\nnamespace levenshtein_distance_detail\
     \ {\n\ntemplate <class RowSequence, class ColumnSequence>\nint solve(const RowSequence&\
     \ rows, const ColumnSequence& columns) {\n    int row_count = int(rows.size());\n\
@@ -117,22 +117,50 @@ data:
     \            }\n            current[column - current_left] = std::min(best, infinity);\n\
     \        }\n\n        previous.swap(current);\n        previous_left = current_left;\n\
     \        previous_right = current_right;\n    }\n    return previous[column_count\
-    \ - previous_left];\n}\n\n}  // namespace levenshtein_distance_detail\n\n// Entry\
-    \ [i][j] compares the first i symbols of a with the first j of b.\ntemplate <class\
-    \ Sequence1, class Sequence2>\nstd::vector<std::vector<int>> levenshtein_distance_dp(const\
-    \ Sequence1& a, const Sequence2& b) {\n    const auto& first = detail::symbols(a);\n\
-    \    const auto& second = detail::symbols(b);\n    const int n = int(first.size()),\
-    \ m = int(second.size());\n    std::vector<std::vector<int>> dp(n + 1, std::vector<int>(m\
-    \ + 1));\n    for (int j = 0; j <= m; j++) dp[0][j] = j;\n    for (int i = 1;\
-    \ i <= n; i++) {\n        dp[i][0] = i;\n        for (int j = 1; j <= m; j++)\
-    \ {\n            const int substitution = dp[i - 1][j - 1] + (first[i - 1] ==\
-    \ second[j - 1] ? 0 : 1);\n            dp[i][j] = std::min({dp[i - 1][j] + 1,\
-    \ dp[i][j - 1] + 1, substitution});\n        }\n    }\n    return dp;\n}\n\n//\
-    \ Returns the minimum number of insertions, deletions, and substitutions\n// needed\
-    \ to transform first into second.\ntemplate <class Sequence1, class Sequence2>\n\
+    \ - previous_left];\n}\n\n// Myers' bit-vector DP. Each bit stores the sign of\
+    \ a vertical\n// difference. The horizontal difference at a word boundary is the\n\
+    // incoming carry of the next word, including carries of -1.\ntemplate <class\
+    \ Text, class Pattern>\nint byte_distance(const Text& text, const Pattern& pattern)\
+    \ {\n    using Word = std::uint64_t;\n    const int m = int(pattern.size());\n\
+    \    if (!m) return int(text.size());\n    const int words = 1 + (m - 1) / 64;\n\
+    \    int row[256] = {};\n    int rows = 1;  // Absent symbols share the all-zero\
+    \ mask.\n    for (int i = 0; i < m; ++i) {\n        int& index = row[static_cast<unsigned\
+    \ char>(pattern[i])];\n        if (!index) index = rows++;\n    }\n    std::vector<Word>\
+    \ masks(std::size_t(rows) * words), positive(words, ~Word(0)), negative(words);\n\
+    \    for (int i = 0; i < m; ++i) {\n        int index = row[static_cast<unsigned\
+    \ char>(pattern[i])];\n        masks[std::size_t(index) * words + i / 64] |= Word(1)\
+    \ << (i % 64);\n    }\n    int score = m;\n    for (int i = 0; i < int(text.size());\
+    \ ++i) {\n        int index = row[static_cast<unsigned char>(text[i])];\n    \
+    \    const Word* mask = masks.data() + std::size_t(index) * words;\n        int\
+    \ carry = 1;\n        for (int j = 0; j < words; ++j) {\n            Word p =\
+    \ positive[j], n = negative[j];\n            Word vertical = mask[j] | n;\n  \
+    \          Word eq = mask[j] | Word(carry < 0);\n            Word horizontal =\
+    \ (((eq & p) + p) ^ p) | eq;\n            Word plus = n | ~(horizontal | p), minus\
+    \ = p & horizontal;\n            int high = j + 1 == words ? (m - 1) % 64 : 63;\n\
+    \            int next = int((plus >> high) & 1) - int((minus >> high) & 1);\n\
+    \            plus = (plus << 1) | Word(carry > 0);\n            minus = (minus\
+    \ << 1) | Word(carry < 0);\n            positive[j] = minus | ~(vertical | plus);\n\
+    \            negative[j] = plus & vertical;\n            carry = next;\n     \
+    \   }\n        score += carry;\n    }\n    return score;\n}\n\n}  // namespace\
+    \ levenshtein_distance_detail\n\n// Entry [i][j] compares the first i symbols\
+    \ of a with the first j of b.\ntemplate <class Sequence1, class Sequence2>\nstd::vector<std::vector<int>>\
+    \ levenshtein_distance_dp(const Sequence1& a, const Sequence2& b) {\n    const\
+    \ auto& first = detail::symbols(a);\n    const auto& second = detail::symbols(b);\n\
+    \    const int n = int(first.size()), m = int(second.size());\n    std::vector<std::vector<int>>\
+    \ dp(n + 1, std::vector<int>(m + 1));\n    for (int j = 0; j <= m; j++) dp[0][j]\
+    \ = j;\n    for (int i = 1; i <= n; i++) {\n        dp[i][0] = i;\n        for\
+    \ (int j = 1; j <= m; j++) {\n            const int substitution = dp[i - 1][j\
+    \ - 1] + (first[i - 1] == second[j - 1] ? 0 : 1);\n            dp[i][j] = std::min({dp[i\
+    \ - 1][j] + 1, dp[i][j - 1] + 1, substitution});\n        }\n    }\n    return\
+    \ dp;\n}\n\n// Returns the minimum number of insertions, deletions, and substitutions\n\
+    // needed to transform first into second.\ntemplate <class Sequence1, class Sequence2>\n\
     int levenshtein_distance(const Sequence1& a, const Sequence2& b) {\n    const\
     \ auto& first = detail::symbols(a);\n    const auto& second = detail::symbols(b);\n\
-    \    if (first.size() < second.size()) {\n        return levenshtein_distance_detail::solve(second,\
+    \    using A = std::remove_cvref_t<decltype(first[0])>;\n    using B = std::remove_cvref_t<decltype(second[0])>;\n\
+    \    if constexpr (std::is_same_v<A, B> && std::is_integral_v<A> && sizeof(A)\
+    \ == 1) {\n        if (first.size() < second.size()) {\n            return levenshtein_distance_detail::byte_distance(second,\
+    \ first);\n        }\n        return levenshtein_distance_detail::byte_distance(first,\
+    \ second);\n    }\n    if (first.size() < second.size()) {\n        return levenshtein_distance_detail::solve(second,\
     \ first);\n    }\n    return levenshtein_distance_detail::solve(first, second);\n\
     }\n\n// Returns the exact distance when it is at most max_distance, and\n// max_distance\
     \ + 1 otherwise.\ntemplate <class Sequence1, class Sequence2>\nint levenshtein_distance(const\
@@ -156,61 +184,89 @@ data:
     \        });\n    gaps(int(a.size()), int(b.size()));\n    return edits;\n}\n\n\
     }  // namespace string\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_STRING_LEVENSHTEIN_DISTANCE_HPP\n#define M1UNE_STRING_LEVENSHTEIN_DISTANCE_HPP\
-    \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <vector>\n\n#include\
-    \ \"detail/hirschberg.hpp\"\n#include \"detail/symbols.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace string {\n\nnamespace levenshtein_distance_detail {\n\ntemplate\
-    \ <class RowSequence, class ColumnSequence>\nint solve(const RowSequence& rows,\
-    \ const ColumnSequence& columns) {\n    int row_count = int(rows.size());\n  \
-    \  int column_count = int(columns.size());\n    std::vector<int> distance(column_count\
-    \ + 1);\n    for (int column = 0; column <= column_count; column++) distance[column]\
-    \ = column;\n\n    for (int row = 1; row <= row_count; row++) {\n        int diagonal\
-    \ = distance[0];\n        distance[0] = row;\n        for (int column = 1; column\
-    \ <= column_count; column++) {\n            int above = distance[column];\n  \
-    \          int substitution = diagonal + (rows[row - 1] == columns[column - 1]\
-    \ ? 0 : 1);\n            distance[column] =\n                std::min({above +\
-    \ 1, distance[column - 1] + 1, substitution});\n            diagonal = above;\n\
-    \        }\n    }\n    return distance[column_count];\n}\n\ntemplate <class RowSequence,\
-    \ class ColumnSequence>\nint solve_bounded(const RowSequence& rows, const ColumnSequence&\
-    \ columns,\n                  int max_distance) {\n    int row_count = int(rows.size());\n\
-    \    int column_count = int(columns.size());\n    assert(column_count <= row_count);\n\
-    \    if (row_count - column_count > max_distance) return max_distance + 1;\n \
-    \   if (max_distance >= row_count) return solve(rows, columns);\n\n    int infinity\
-    \ = max_distance + 1;\n    int previous_left = 0;\n    int previous_right = std::min(column_count,\
-    \ max_distance);\n    std::vector<int> previous(previous_right + 1);\n    for\
-    \ (int column = 0; column <= previous_right; column++) previous[column] = column;\n\
-    \    std::vector<int> current;\n\n    for (int row = 1; row <= row_count; row++)\
-    \ {\n        int current_left = std::max(0, row - max_distance);\n        int\
-    \ current_right = int(std::min<long long>(column_count,\n                    \
-    \                                static_cast<long long>(row) + max_distance));\n\
-    \        current.assign(current_right - current_left + 1, infinity);\n\n     \
-    \   for (int column = current_left; column <= current_right; column++) {\n   \
-    \         int best = infinity;\n            if (previous_left <= column && column\
-    \ <= previous_right) {\n                best = std::min(best, previous[column\
-    \ - previous_left] + 1);\n            }\n            if (current_left < column)\
-    \ {\n                best = std::min(best, current[column - current_left - 1]\
-    \ + 1);\n            }\n            if (0 < column && previous_left <= column\
+    \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n#include\
+    \ <type_traits>\n#include <vector>\n\n#include \"detail/hirschberg.hpp\"\n#include\
+    \ \"detail/symbols.hpp\"\n\nnamespace m1une {\nnamespace string {\n\nnamespace\
+    \ levenshtein_distance_detail {\n\ntemplate <class RowSequence, class ColumnSequence>\n\
+    int solve(const RowSequence& rows, const ColumnSequence& columns) {\n    int row_count\
+    \ = int(rows.size());\n    int column_count = int(columns.size());\n    std::vector<int>\
+    \ distance(column_count + 1);\n    for (int column = 0; column <= column_count;\
+    \ column++) distance[column] = column;\n\n    for (int row = 1; row <= row_count;\
+    \ row++) {\n        int diagonal = distance[0];\n        distance[0] = row;\n\
+    \        for (int column = 1; column <= column_count; column++) {\n          \
+    \  int above = distance[column];\n            int substitution = diagonal + (rows[row\
+    \ - 1] == columns[column - 1] ? 0 : 1);\n            distance[column] =\n    \
+    \            std::min({above + 1, distance[column - 1] + 1, substitution});\n\
+    \            diagonal = above;\n        }\n    }\n    return distance[column_count];\n\
+    }\n\ntemplate <class RowSequence, class ColumnSequence>\nint solve_bounded(const\
+    \ RowSequence& rows, const ColumnSequence& columns,\n                  int max_distance)\
+    \ {\n    int row_count = int(rows.size());\n    int column_count = int(columns.size());\n\
+    \    assert(column_count <= row_count);\n    if (row_count - column_count > max_distance)\
+    \ return max_distance + 1;\n    if (max_distance >= row_count) return solve(rows,\
+    \ columns);\n\n    int infinity = max_distance + 1;\n    int previous_left = 0;\n\
+    \    int previous_right = std::min(column_count, max_distance);\n    std::vector<int>\
+    \ previous(previous_right + 1);\n    for (int column = 0; column <= previous_right;\
+    \ column++) previous[column] = column;\n    std::vector<int> current;\n\n    for\
+    \ (int row = 1; row <= row_count; row++) {\n        int current_left = std::max(0,\
+    \ row - max_distance);\n        int current_right = int(std::min<long long>(column_count,\n\
+    \                                                    static_cast<long long>(row)\
+    \ + max_distance));\n        current.assign(current_right - current_left + 1,\
+    \ infinity);\n\n        for (int column = current_left; column <= current_right;\
+    \ column++) {\n            int best = infinity;\n            if (previous_left\
+    \ <= column && column <= previous_right) {\n                best = std::min(best,\
+    \ previous[column - previous_left] + 1);\n            }\n            if (current_left\
+    \ < column) {\n                best = std::min(best, current[column - current_left\
+    \ - 1] + 1);\n            }\n            if (0 < column && previous_left <= column\
     \ - 1 && column - 1 <= previous_right) {\n                int substitution = previous[column\
     \ - 1 - previous_left] +\n                                   (rows[row - 1] ==\
     \ columns[column - 1] ? 0 : 1);\n                best = std::min(best, substitution);\n\
     \            }\n            current[column - current_left] = std::min(best, infinity);\n\
     \        }\n\n        previous.swap(current);\n        previous_left = current_left;\n\
     \        previous_right = current_right;\n    }\n    return previous[column_count\
-    \ - previous_left];\n}\n\n}  // namespace levenshtein_distance_detail\n\n// Entry\
-    \ [i][j] compares the first i symbols of a with the first j of b.\ntemplate <class\
-    \ Sequence1, class Sequence2>\nstd::vector<std::vector<int>> levenshtein_distance_dp(const\
-    \ Sequence1& a, const Sequence2& b) {\n    const auto& first = detail::symbols(a);\n\
-    \    const auto& second = detail::symbols(b);\n    const int n = int(first.size()),\
-    \ m = int(second.size());\n    std::vector<std::vector<int>> dp(n + 1, std::vector<int>(m\
-    \ + 1));\n    for (int j = 0; j <= m; j++) dp[0][j] = j;\n    for (int i = 1;\
-    \ i <= n; i++) {\n        dp[i][0] = i;\n        for (int j = 1; j <= m; j++)\
-    \ {\n            const int substitution = dp[i - 1][j - 1] + (first[i - 1] ==\
-    \ second[j - 1] ? 0 : 1);\n            dp[i][j] = std::min({dp[i - 1][j] + 1,\
-    \ dp[i][j - 1] + 1, substitution});\n        }\n    }\n    return dp;\n}\n\n//\
-    \ Returns the minimum number of insertions, deletions, and substitutions\n// needed\
-    \ to transform first into second.\ntemplate <class Sequence1, class Sequence2>\n\
+    \ - previous_left];\n}\n\n// Myers' bit-vector DP. Each bit stores the sign of\
+    \ a vertical\n// difference. The horizontal difference at a word boundary is the\n\
+    // incoming carry of the next word, including carries of -1.\ntemplate <class\
+    \ Text, class Pattern>\nint byte_distance(const Text& text, const Pattern& pattern)\
+    \ {\n    using Word = std::uint64_t;\n    const int m = int(pattern.size());\n\
+    \    if (!m) return int(text.size());\n    const int words = 1 + (m - 1) / 64;\n\
+    \    int row[256] = {};\n    int rows = 1;  // Absent symbols share the all-zero\
+    \ mask.\n    for (int i = 0; i < m; ++i) {\n        int& index = row[static_cast<unsigned\
+    \ char>(pattern[i])];\n        if (!index) index = rows++;\n    }\n    std::vector<Word>\
+    \ masks(std::size_t(rows) * words), positive(words, ~Word(0)), negative(words);\n\
+    \    for (int i = 0; i < m; ++i) {\n        int index = row[static_cast<unsigned\
+    \ char>(pattern[i])];\n        masks[std::size_t(index) * words + i / 64] |= Word(1)\
+    \ << (i % 64);\n    }\n    int score = m;\n    for (int i = 0; i < int(text.size());\
+    \ ++i) {\n        int index = row[static_cast<unsigned char>(text[i])];\n    \
+    \    const Word* mask = masks.data() + std::size_t(index) * words;\n        int\
+    \ carry = 1;\n        for (int j = 0; j < words; ++j) {\n            Word p =\
+    \ positive[j], n = negative[j];\n            Word vertical = mask[j] | n;\n  \
+    \          Word eq = mask[j] | Word(carry < 0);\n            Word horizontal =\
+    \ (((eq & p) + p) ^ p) | eq;\n            Word plus = n | ~(horizontal | p), minus\
+    \ = p & horizontal;\n            int high = j + 1 == words ? (m - 1) % 64 : 63;\n\
+    \            int next = int((plus >> high) & 1) - int((minus >> high) & 1);\n\
+    \            plus = (plus << 1) | Word(carry > 0);\n            minus = (minus\
+    \ << 1) | Word(carry < 0);\n            positive[j] = minus | ~(vertical | plus);\n\
+    \            negative[j] = plus & vertical;\n            carry = next;\n     \
+    \   }\n        score += carry;\n    }\n    return score;\n}\n\n}  // namespace\
+    \ levenshtein_distance_detail\n\n// Entry [i][j] compares the first i symbols\
+    \ of a with the first j of b.\ntemplate <class Sequence1, class Sequence2>\nstd::vector<std::vector<int>>\
+    \ levenshtein_distance_dp(const Sequence1& a, const Sequence2& b) {\n    const\
+    \ auto& first = detail::symbols(a);\n    const auto& second = detail::symbols(b);\n\
+    \    const int n = int(first.size()), m = int(second.size());\n    std::vector<std::vector<int>>\
+    \ dp(n + 1, std::vector<int>(m + 1));\n    for (int j = 0; j <= m; j++) dp[0][j]\
+    \ = j;\n    for (int i = 1; i <= n; i++) {\n        dp[i][0] = i;\n        for\
+    \ (int j = 1; j <= m; j++) {\n            const int substitution = dp[i - 1][j\
+    \ - 1] + (first[i - 1] == second[j - 1] ? 0 : 1);\n            dp[i][j] = std::min({dp[i\
+    \ - 1][j] + 1, dp[i][j - 1] + 1, substitution});\n        }\n    }\n    return\
+    \ dp;\n}\n\n// Returns the minimum number of insertions, deletions, and substitutions\n\
+    // needed to transform first into second.\ntemplate <class Sequence1, class Sequence2>\n\
     int levenshtein_distance(const Sequence1& a, const Sequence2& b) {\n    const\
     \ auto& first = detail::symbols(a);\n    const auto& second = detail::symbols(b);\n\
-    \    if (first.size() < second.size()) {\n        return levenshtein_distance_detail::solve(second,\
+    \    using A = std::remove_cvref_t<decltype(first[0])>;\n    using B = std::remove_cvref_t<decltype(second[0])>;\n\
+    \    if constexpr (std::is_same_v<A, B> && std::is_integral_v<A> && sizeof(A)\
+    \ == 1) {\n        if (first.size() < second.size()) {\n            return levenshtein_distance_detail::byte_distance(second,\
+    \ first);\n        }\n        return levenshtein_distance_detail::byte_distance(first,\
+    \ second);\n    }\n    if (first.size() < second.size()) {\n        return levenshtein_distance_detail::solve(second,\
     \ first);\n    }\n    return levenshtein_distance_detail::solve(first, second);\n\
     }\n\n// Returns the exact distance when it is at most max_distance, and\n// max_distance\
     \ + 1 otherwise.\ntemplate <class Sequence1, class Sequence2>\nint levenshtein_distance(const\
@@ -240,7 +296,7 @@ data:
   path: string/levenshtein_distance.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp
@@ -278,8 +334,14 @@ int levenshtein_distance(
 | Function | Description | Complexity |
 | --- | --- | --- |
 | `template <class Sequence1, class Sequence2> std::vector<std::vector<int>> levenshtein_distance_dp(const Sequence1& a, const Sequence2& b)` | Returns edit distances for all prefix pairs. | $O((N+1)(M+1))$ time and memory. |
-| `levenshtein_distance(first, second)` | Returns the unit-cost edit distance. | $O(NM)$ time and $O(\min(N,M))$ memory. |
-| `levenshtein_distance(first, second, max_distance)` | Returns the distance if it is at most $K$; otherwise returns $K+1$. | $O(K(N+M))$ time for $K>0$ and $O(\min(N,M,K))$ memory. |
+| `levenshtein_distance(first, second)` | Returns the unit-cost edit distance. | $O(L\lceil S/64\rceil)$ word operations for bytes, $O(NM)$ time otherwise. Both use $O(S+1)$ memory. |
+| `levenshtein_distance(first, second, max_distance)` | Returns the distance if it is at most $K$ and $K+1$ otherwise. | $O(K(N+M))$ time for $K>0$ and $O(\min(N,M,K))$ memory. |
+
+Let $L=\max(N,M)$ and $S=\min(N,M)$. When both sequences have the same
+one-byte integral element type, the unbounded distance uses Myers'
+bit-vector algorithm. It packs 64 differences per word and builds masks
+only for symbols present in the shorter sequence. Mixed element types and
+other equality-comparable values use row DP.
 
 Empty sequences are supported. In particular, the distance from an empty
 sequence to a sequence of length $N$ is $N$.

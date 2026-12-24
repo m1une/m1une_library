@@ -16,8 +16,8 @@ data:
     path: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array.test.cpp
     title: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array.test.cpp
   - icon: ':heavy_check_mark:'
-    path: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_ap.test.cpp
-    title: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_ap.test.cpp
+    path: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_linear.test.cpp
+    title: verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_linear.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/persistent_cow.test.cpp
     title: verify/ds/persistent_cow.test.cpp
@@ -771,8 +771,8 @@ data:
   timestamp: '2026-12-20 19:03:22+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_ap.test.cpp
   - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array.test.cpp
+  - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array_range_linear.test.cpp
   - verify/ds/persistent_release.test.cpp
   - verify/ds/persistent_cow.test.cpp
 documentation_of: ds/dynamic_array/persistent_dynamic_lazy_monoid_array.hpp

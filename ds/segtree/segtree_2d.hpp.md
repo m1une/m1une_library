@@ -18,14 +18,14 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"ds/segtree/segtree_2d.hpp\"\n\n\n\n#include <algorithm>\n\
-    #include <cassert>\n#include <tuple>\n#include <utility>\n#include <vector>\n\n\
-    #line 1 \"math/bit_ceil.hpp\"\n\n\n\n#include <bit>\n#include <type_traits>\n\n\
-    namespace m1une {\nnamespace math {\n\ntemplate <typename T>\nconstexpr T bit_ceil(T\
-    \ n) {\n    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T> &&\
-    \ !std::is_same_v<T, bool>) {\n        using U = std::make_unsigned_t<T>;\n  \
-    \      return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n    }\n    //\
-    \ Preserve support for integer-like types with custom shift operators.\n    T\
-    \ x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace math\n\
+    #include <cassert>\n#include <iterator>\n#include <tuple>\n#include <utility>\n\
+    #include <vector>\n\n#line 1 \"math/bit_ceil.hpp\"\n\n\n\n#include <bit>\n#include\
+    \ <type_traits>\n\nnamespace m1une {\nnamespace math {\n\ntemplate <typename T>\n\
+    constexpr T bit_ceil(T n) {\n    if (n <= 1) return 1;\n    if constexpr (std::is_integral_v<T>\
+    \ && !std::is_same_v<T, bool>) {\n        using U = std::make_unsigned_t<T>;\n\
+    \        return static_cast<T>(std::bit_ceil(static_cast<U>(n)));\n    }\n   \
+    \ // Preserve support for integer-like types with custom shift operators.\n  \
+    \  T x = 1;\n    while (x < n) x <<= 1;\n    return x;\n}\n\n}  // namespace math\n\
     }  // namespace m1une\n\n\n#line 1 \"monoid/concept.hpp\"\n\n\n\n#include <concepts>\n\
     \nnamespace m1une {\nnamespace monoid {\n\n// Concept to check if a type satisfies\
     \ the requirements of a Monoid.\n// A Monoid must have a `value_type`, an identity\
@@ -42,7 +42,7 @@ data:
     \ M::value_type>;\n};\n\n// Concept for commutative groups. Commutativity is a\
     \ semantic requirement and\n// cannot be checked by a C++ concept.\ntemplate <typename\
     \ M>\nconcept IsCommutativeGroup = IsGroup<M>;\n\n}  // namespace monoid\n}  //\
-    \ namespace m1une\n\n\n#line 12 \"ds/segtree/segtree_2d.hpp\"\n\nnamespace m1une\
+    \ namespace m1une\n\n\n#line 13 \"ds/segtree/segtree_2d.hpp\"\n\nnamespace m1une\
     \ {\nnamespace ds {\n\n// A static compressed 2D segment tree.\n// It supports\
     \ point assignment on registered points and rectangle product queries.\n//\n//\
     \ The query rectangle is [xl, xr) x [yl, yr).\n// All points that may be updated\
@@ -85,46 +85,58 @@ data:
     \ std::vector<weighted_point_type>& points) {\n        std::vector<point_type>\
     \ coords;\n        coords.reserve(points.size());\n\n        for (const auto&\
     \ [x, y, value] : points) {\n            (void)value;\n            coords.emplace_back(x,\
-    \ y);\n        }\n\n        build(std::move(coords));\n\n        for (const auto&\
-    \ [x, y, value] : points) {\n            set(x, y, value);\n        }\n    }\n\
-    \n    void build(std::vector<point_type> points) {\n        points = normalize_points(std::move(points));\n\
-    \n        _point_count = int(points.size());\n\n        _xs.clear();\n       \
-    \ _xs.reserve(points.size());\n\n        for (const auto& [x, y] : points) {\n\
-    \            (void)y;\n            if (_xs.empty() || _xs.back() != x) _xs.push_back(x);\n\
-    \        }\n\n        _n = int(_xs.size());\n        _size = int(m1une::math::bit_ceil((unsigned\
+    \ y);\n        }\n\n        build(std::move(coords));\n\n        // Last assignment\
+    \ wins for repeated coordinates. Fill only the\n        // leaves, then combine\
+    \ equal y-coordinates from the two children.\n        for (const auto& [x, y,\
+    \ value] : points) {\n            int k = _size + x_index(x);\n            _d[k][_ys[k].size()\
+    \ + y_index(k, y)] = value;\n        }\n        for (int k = 2 * _size - 1; k\
+    \ > 0; --k) {\n            int m = int(_ys[k].size());\n            if (k < _size)\
+    \ {\n                for (int child : {2 * k, 2 * k + 1}) {\n                \
+    \    int j = 0, len = int(_ys[child].size());\n                    for (int i\
+    \ = 0; i < len; ++i) {\n                        while (_ys[k][j] < _ys[child][i])\
+    \ ++j;\n                        _d[k][m + j] = Monoid::op(_d[k][m + j], _d[child][len\
+    \ + i]);\n                    }\n                }\n            }\n          \
+    \  for (int i = m - 1; i > 0; --i) {\n                _d[k][i] = Monoid::op(_d[k][2\
+    \ * i], _d[k][2 * i + 1]);\n            }\n        }\n    }\n\n    void build(std::vector<point_type>\
+    \ points) {\n        points = normalize_points(std::move(points));\n\n       \
+    \ _point_count = int(points.size());\n\n        _xs.clear();\n        _xs.reserve(points.size());\n\
+    \n        for (const auto& [x, y] : points) {\n            (void)y;\n        \
+    \    if (_xs.empty() || _xs.back() != x) _xs.push_back(x);\n        }\n\n    \
+    \    _n = int(_xs.size());\n        _size = int(m1une::math::bit_ceil((unsigned\
     \ int)std::max(1, _n)));\n\n        _ys.assign(2 * _size, {});\n        _d.assign(2\
-    \ * _size, {});\n\n        for (const auto& [x, y] : points) {\n            int\
-    \ xi = int(std::lower_bound(_xs.begin(), _xs.end(), x) - _xs.begin());\n     \
-    \       for (int k = xi + _size; k; k >>= 1) {\n                _ys[k].push_back(y);\n\
-    \            }\n        }\n\n        for (int k = 1; k < 2 * _size; k++) {\n \
-    \           auto& ys = _ys[k];\n            std::sort(ys.begin(), ys.end());\n\
-    \            ys.erase(std::unique(ys.begin(), ys.end()), ys.end());\n        \
-    \    _d[k].assign(2 * ys.size(), Monoid::id());\n        }\n    }\n\n    int size()\
-    \ const {\n        return _point_count;\n    }\n\n    bool empty() const {\n \
-    \       return _point_count == 0;\n    }\n\n    int x_size() const {\n       \
-    \ return _n;\n    }\n\n    const std::vector<X>& xs() const {\n        return\
-    \ _xs;\n    }\n\n    bool contains_point(const X& x, const Y& y) const {\n   \
-    \     int xi = x_index(x);\n        if (xi == -1) return false;\n        return\
-    \ y_index(xi + _size, y) != -1;\n    }\n\n    void set(const X& x, const Y& y,\
-    \ T value) {\n        int xi = x_index(x);\n        assert(xi != -1);\n      \
-    \  assert(y_index(xi + _size, y) != -1);\n\n        int k = xi + _size;\n    \
-    \    set_exact(k, y, std::move(value));\n\n        while (1 < k) {\n         \
-    \   k >>= 1;\n            set_exact(k, y, Monoid::op(get_exact(2 * k, y), get_exact(2\
-    \ * k + 1, y)));\n        }\n    }\n\n    T get(const X& x, const Y& y) const\
-    \ {\n        int xi = x_index(x);\n        if (xi == -1) return Monoid::id();\n\
-    \        return get_exact(xi + _size, y);\n    }\n\n    T operator()(const X&\
-    \ x, const Y& y) const {\n        return get(x, y);\n    }\n\n    T prod(const\
-    \ X& xl, const X& xr, const Y& yl, const Y& yr) const {\n        assert(xl <=\
-    \ xr);\n        assert(yl <= yr);\n\n        if (xl == xr || yl == yr || empty())\
-    \ return Monoid::id();\n\n        int l = int(std::lower_bound(_xs.begin(), _xs.end(),\
-    \ xl) - _xs.begin());\n        int r = int(std::lower_bound(_xs.begin(), _xs.end(),\
-    \ xr) - _xs.begin());\n\n        l += _size;\n        r += _size;\n\n        T\
-    \ sml = Monoid::id();\n        T smr = Monoid::id();\n\n        while (l < r)\
-    \ {\n            if (l & 1) sml = Monoid::op(sml, prod_y(l++, yl, yr));\n    \
-    \        if (r & 1) smr = Monoid::op(prod_y(--r, yl, yr), smr);\n            l\
-    \ >>= 1;\n            r >>= 1;\n        }\n\n        return Monoid::op(sml, smr);\n\
-    \    }\n\n    T all_prod() const {\n        if (empty() || _d[1].empty()) return\
-    \ Monoid::id();\n        return _d[1][1];\n    }\n\n    std::vector<weighted_point_type>\
+    \ * _size, {});\n\n        // The normalized points already have sorted, distinct\
+    \ leaf rows.\n        int leaf = _size - 1;\n        for (const auto& [x, y] :\
+    \ points) {\n            if (leaf < _size || _xs[leaf - _size] != x) ++leaf;\n\
+    \            _ys[leaf].push_back(y);\n        }\n        for (int k = _size -\
+    \ 1; k > 0; --k) {\n            const auto& a = _ys[2 * k];\n            const\
+    \ auto& b = _ys[2 * k + 1];\n            _ys[k].reserve(a.size() + b.size());\n\
+    \            std::set_union(a.begin(), a.end(), b.begin(), b.end(), std::back_inserter(_ys[k]));\n\
+    \        }\n        for (int k = 1; k < 2 * _size; ++k) {\n            _d[k].assign(2\
+    \ * _ys[k].size(), Monoid::id());\n        }\n    }\n\n    int size() const {\n\
+    \        return _point_count;\n    }\n\n    bool empty() const {\n        return\
+    \ _point_count == 0;\n    }\n\n    int x_size() const {\n        return _n;\n\
+    \    }\n\n    const std::vector<X>& xs() const {\n        return _xs;\n    }\n\
+    \n    bool contains_point(const X& x, const Y& y) const {\n        int xi = x_index(x);\n\
+    \        if (xi == -1) return false;\n        return y_index(xi + _size, y) !=\
+    \ -1;\n    }\n\n    void set(const X& x, const Y& y, T value) {\n        int xi\
+    \ = x_index(x);\n        assert(xi != -1);\n        assert(y_index(xi + _size,\
+    \ y) != -1);\n\n        int k = xi + _size;\n        set_exact(k, y, std::move(value));\n\
+    \n        while (1 < k) {\n            k >>= 1;\n            set_exact(k, y, Monoid::op(get_exact(2\
+    \ * k, y), get_exact(2 * k + 1, y)));\n        }\n    }\n\n    T get(const X&\
+    \ x, const Y& y) const {\n        int xi = x_index(x);\n        if (xi == -1)\
+    \ return Monoid::id();\n        return get_exact(xi + _size, y);\n    }\n\n  \
+    \  T operator()(const X& x, const Y& y) const {\n        return get(x, y);\n \
+    \   }\n\n    T prod(const X& xl, const X& xr, const Y& yl, const Y& yr) const\
+    \ {\n        assert(xl <= xr);\n        assert(yl <= yr);\n\n        if (xl ==\
+    \ xr || yl == yr || empty()) return Monoid::id();\n\n        int l = int(std::lower_bound(_xs.begin(),\
+    \ _xs.end(), xl) - _xs.begin());\n        int r = int(std::lower_bound(_xs.begin(),\
+    \ _xs.end(), xr) - _xs.begin());\n\n        l += _size;\n        r += _size;\n\
+    \n        T sml = Monoid::id();\n        T smr = Monoid::id();\n\n        while\
+    \ (l < r) {\n            if (l & 1) sml = Monoid::op(sml, prod_y(l++, yl, yr));\n\
+    \            if (r & 1) smr = Monoid::op(prod_y(--r, yl, yr), smr);\n        \
+    \    l >>= 1;\n            r >>= 1;\n        }\n\n        return Monoid::op(sml,\
+    \ smr);\n    }\n\n    T all_prod() const {\n        if (empty() || _d[1].empty())\
+    \ return Monoid::id();\n        return _d[1][1];\n    }\n\n    std::vector<weighted_point_type>\
     \ to_vector() const {\n        std::vector<weighted_point_type> res;\n       \
     \ res.reserve(_point_count);\n\n        for (int xi = 0; xi < _n; xi++) {\n  \
     \          int k = xi + _size;\n            int m = int(_ys[k].size());\n\n  \
@@ -132,14 +144,14 @@ data:
     \ _ys[k][j], _d[k][m + j]);\n            }\n        }\n\n        return res;\n\
     \    }\n};\n\n} // namespace ds\n} // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_SEGTREE_2D_HPP\n#define M1UNE_SEGTREE_2D_HPP 1\n\n#include\
-    \ <algorithm>\n#include <cassert>\n#include <tuple>\n#include <utility>\n#include\
-    \ <vector>\n\n#include \"../../math/bit_ceil.hpp\"\n#include \"../../monoid/concept.hpp\"\
-    \n\nnamespace m1une {\nnamespace ds {\n\n// A static compressed 2D segment tree.\n\
-    // It supports point assignment on registered points and rectangle product queries.\n\
-    //\n// The query rectangle is [xl, xr) x [yl, yr).\n// All points that may be\
-    \ updated must be registered before construction.\ntemplate <class Monoid, class\
-    \ X = int, class Y = X>\nrequires m1une::monoid::IsMonoid<Monoid>\nstruct Segtree2D\
-    \ {\n    static_assert([] {\n        if constexpr (requires { Monoid::commutative;\
+    \ <algorithm>\n#include <cassert>\n#include <iterator>\n#include <tuple>\n#include\
+    \ <utility>\n#include <vector>\n\n#include \"../../math/bit_ceil.hpp\"\n#include\
+    \ \"../../monoid/concept.hpp\"\n\nnamespace m1une {\nnamespace ds {\n\n// A static\
+    \ compressed 2D segment tree.\n// It supports point assignment on registered points\
+    \ and rectangle product queries.\n//\n// The query rectangle is [xl, xr) x [yl,\
+    \ yr).\n// All points that may be updated must be registered before construction.\n\
+    template <class Monoid, class X = int, class Y = X>\nrequires m1une::monoid::IsMonoid<Monoid>\n\
+    struct Segtree2D {\n    static_assert([] {\n        if constexpr (requires { Monoid::commutative;\
     \ }) return bool(Monoid::commutative);\n        return true;\n    }(), \"Segtree2D\
     \ requires a commutative monoid\");\n\n    using T = typename Monoid::value_type;\n\
     \    using point_type = std::pair<X, Y>;\n    using weighted_point_type = std::tuple<X,\
@@ -176,46 +188,58 @@ data:
     \ std::vector<weighted_point_type>& points) {\n        std::vector<point_type>\
     \ coords;\n        coords.reserve(points.size());\n\n        for (const auto&\
     \ [x, y, value] : points) {\n            (void)value;\n            coords.emplace_back(x,\
-    \ y);\n        }\n\n        build(std::move(coords));\n\n        for (const auto&\
-    \ [x, y, value] : points) {\n            set(x, y, value);\n        }\n    }\n\
-    \n    void build(std::vector<point_type> points) {\n        points = normalize_points(std::move(points));\n\
-    \n        _point_count = int(points.size());\n\n        _xs.clear();\n       \
-    \ _xs.reserve(points.size());\n\n        for (const auto& [x, y] : points) {\n\
-    \            (void)y;\n            if (_xs.empty() || _xs.back() != x) _xs.push_back(x);\n\
-    \        }\n\n        _n = int(_xs.size());\n        _size = int(m1une::math::bit_ceil((unsigned\
+    \ y);\n        }\n\n        build(std::move(coords));\n\n        // Last assignment\
+    \ wins for repeated coordinates. Fill only the\n        // leaves, then combine\
+    \ equal y-coordinates from the two children.\n        for (const auto& [x, y,\
+    \ value] : points) {\n            int k = _size + x_index(x);\n            _d[k][_ys[k].size()\
+    \ + y_index(k, y)] = value;\n        }\n        for (int k = 2 * _size - 1; k\
+    \ > 0; --k) {\n            int m = int(_ys[k].size());\n            if (k < _size)\
+    \ {\n                for (int child : {2 * k, 2 * k + 1}) {\n                \
+    \    int j = 0, len = int(_ys[child].size());\n                    for (int i\
+    \ = 0; i < len; ++i) {\n                        while (_ys[k][j] < _ys[child][i])\
+    \ ++j;\n                        _d[k][m + j] = Monoid::op(_d[k][m + j], _d[child][len\
+    \ + i]);\n                    }\n                }\n            }\n          \
+    \  for (int i = m - 1; i > 0; --i) {\n                _d[k][i] = Monoid::op(_d[k][2\
+    \ * i], _d[k][2 * i + 1]);\n            }\n        }\n    }\n\n    void build(std::vector<point_type>\
+    \ points) {\n        points = normalize_points(std::move(points));\n\n       \
+    \ _point_count = int(points.size());\n\n        _xs.clear();\n        _xs.reserve(points.size());\n\
+    \n        for (const auto& [x, y] : points) {\n            (void)y;\n        \
+    \    if (_xs.empty() || _xs.back() != x) _xs.push_back(x);\n        }\n\n    \
+    \    _n = int(_xs.size());\n        _size = int(m1une::math::bit_ceil((unsigned\
     \ int)std::max(1, _n)));\n\n        _ys.assign(2 * _size, {});\n        _d.assign(2\
-    \ * _size, {});\n\n        for (const auto& [x, y] : points) {\n            int\
-    \ xi = int(std::lower_bound(_xs.begin(), _xs.end(), x) - _xs.begin());\n     \
-    \       for (int k = xi + _size; k; k >>= 1) {\n                _ys[k].push_back(y);\n\
-    \            }\n        }\n\n        for (int k = 1; k < 2 * _size; k++) {\n \
-    \           auto& ys = _ys[k];\n            std::sort(ys.begin(), ys.end());\n\
-    \            ys.erase(std::unique(ys.begin(), ys.end()), ys.end());\n        \
-    \    _d[k].assign(2 * ys.size(), Monoid::id());\n        }\n    }\n\n    int size()\
-    \ const {\n        return _point_count;\n    }\n\n    bool empty() const {\n \
-    \       return _point_count == 0;\n    }\n\n    int x_size() const {\n       \
-    \ return _n;\n    }\n\n    const std::vector<X>& xs() const {\n        return\
-    \ _xs;\n    }\n\n    bool contains_point(const X& x, const Y& y) const {\n   \
-    \     int xi = x_index(x);\n        if (xi == -1) return false;\n        return\
-    \ y_index(xi + _size, y) != -1;\n    }\n\n    void set(const X& x, const Y& y,\
-    \ T value) {\n        int xi = x_index(x);\n        assert(xi != -1);\n      \
-    \  assert(y_index(xi + _size, y) != -1);\n\n        int k = xi + _size;\n    \
-    \    set_exact(k, y, std::move(value));\n\n        while (1 < k) {\n         \
-    \   k >>= 1;\n            set_exact(k, y, Monoid::op(get_exact(2 * k, y), get_exact(2\
-    \ * k + 1, y)));\n        }\n    }\n\n    T get(const X& x, const Y& y) const\
-    \ {\n        int xi = x_index(x);\n        if (xi == -1) return Monoid::id();\n\
-    \        return get_exact(xi + _size, y);\n    }\n\n    T operator()(const X&\
-    \ x, const Y& y) const {\n        return get(x, y);\n    }\n\n    T prod(const\
-    \ X& xl, const X& xr, const Y& yl, const Y& yr) const {\n        assert(xl <=\
-    \ xr);\n        assert(yl <= yr);\n\n        if (xl == xr || yl == yr || empty())\
-    \ return Monoid::id();\n\n        int l = int(std::lower_bound(_xs.begin(), _xs.end(),\
-    \ xl) - _xs.begin());\n        int r = int(std::lower_bound(_xs.begin(), _xs.end(),\
-    \ xr) - _xs.begin());\n\n        l += _size;\n        r += _size;\n\n        T\
-    \ sml = Monoid::id();\n        T smr = Monoid::id();\n\n        while (l < r)\
-    \ {\n            if (l & 1) sml = Monoid::op(sml, prod_y(l++, yl, yr));\n    \
-    \        if (r & 1) smr = Monoid::op(prod_y(--r, yl, yr), smr);\n            l\
-    \ >>= 1;\n            r >>= 1;\n        }\n\n        return Monoid::op(sml, smr);\n\
-    \    }\n\n    T all_prod() const {\n        if (empty() || _d[1].empty()) return\
-    \ Monoid::id();\n        return _d[1][1];\n    }\n\n    std::vector<weighted_point_type>\
+    \ * _size, {});\n\n        // The normalized points already have sorted, distinct\
+    \ leaf rows.\n        int leaf = _size - 1;\n        for (const auto& [x, y] :\
+    \ points) {\n            if (leaf < _size || _xs[leaf - _size] != x) ++leaf;\n\
+    \            _ys[leaf].push_back(y);\n        }\n        for (int k = _size -\
+    \ 1; k > 0; --k) {\n            const auto& a = _ys[2 * k];\n            const\
+    \ auto& b = _ys[2 * k + 1];\n            _ys[k].reserve(a.size() + b.size());\n\
+    \            std::set_union(a.begin(), a.end(), b.begin(), b.end(), std::back_inserter(_ys[k]));\n\
+    \        }\n        for (int k = 1; k < 2 * _size; ++k) {\n            _d[k].assign(2\
+    \ * _ys[k].size(), Monoid::id());\n        }\n    }\n\n    int size() const {\n\
+    \        return _point_count;\n    }\n\n    bool empty() const {\n        return\
+    \ _point_count == 0;\n    }\n\n    int x_size() const {\n        return _n;\n\
+    \    }\n\n    const std::vector<X>& xs() const {\n        return _xs;\n    }\n\
+    \n    bool contains_point(const X& x, const Y& y) const {\n        int xi = x_index(x);\n\
+    \        if (xi == -1) return false;\n        return y_index(xi + _size, y) !=\
+    \ -1;\n    }\n\n    void set(const X& x, const Y& y, T value) {\n        int xi\
+    \ = x_index(x);\n        assert(xi != -1);\n        assert(y_index(xi + _size,\
+    \ y) != -1);\n\n        int k = xi + _size;\n        set_exact(k, y, std::move(value));\n\
+    \n        while (1 < k) {\n            k >>= 1;\n            set_exact(k, y, Monoid::op(get_exact(2\
+    \ * k, y), get_exact(2 * k + 1, y)));\n        }\n    }\n\n    T get(const X&\
+    \ x, const Y& y) const {\n        int xi = x_index(x);\n        if (xi == -1)\
+    \ return Monoid::id();\n        return get_exact(xi + _size, y);\n    }\n\n  \
+    \  T operator()(const X& x, const Y& y) const {\n        return get(x, y);\n \
+    \   }\n\n    T prod(const X& xl, const X& xr, const Y& yl, const Y& yr) const\
+    \ {\n        assert(xl <= xr);\n        assert(yl <= yr);\n\n        if (xl ==\
+    \ xr || yl == yr || empty()) return Monoid::id();\n\n        int l = int(std::lower_bound(_xs.begin(),\
+    \ _xs.end(), xl) - _xs.begin());\n        int r = int(std::lower_bound(_xs.begin(),\
+    \ _xs.end(), xr) - _xs.begin());\n\n        l += _size;\n        r += _size;\n\
+    \n        T sml = Monoid::id();\n        T smr = Monoid::id();\n\n        while\
+    \ (l < r) {\n            if (l & 1) sml = Monoid::op(sml, prod_y(l++, yl, yr));\n\
+    \            if (r & 1) smr = Monoid::op(prod_y(--r, yl, yr), smr);\n        \
+    \    l >>= 1;\n            r >>= 1;\n        }\n\n        return Monoid::op(sml,\
+    \ smr);\n    }\n\n    T all_prod() const {\n        if (empty() || _d[1].empty())\
+    \ return Monoid::id();\n        return _d[1][1];\n    }\n\n    std::vector<weighted_point_type>\
     \ to_vector() const {\n        std::vector<weighted_point_type> res;\n       \
     \ res.reserve(_point_count);\n\n        for (int xi = 0; xi < _n; xi++) {\n  \
     \          int k = xi + _size;\n            int m = int(_ys[k].size());\n\n  \
@@ -228,7 +252,7 @@ data:
   isVerificationFile: false
   path: ds/segtree/segtree_2d.hpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/segtree/segtree_2d.test.cpp
@@ -338,7 +362,7 @@ Creates a two-dimensional segment tree with the given weighted points.
 
 Each tuple represents `(x, y, value)`.
 
-If duplicate coordinates are given, the last `set` performed by the constructor determines the final value.
+If duplicate coordinates are given, the last tuple at each point determines its value.
 
 ## Methods
 
@@ -346,14 +370,14 @@ Let $P$ count the input points including duplicates, $N$ the distinct
 points and $X_N$ the distinct x-coordinates. A rectangle query visits
 $O(\log X_N)$ canonical nodes of the outer segment tree.
 
-The empty constructor takes $O(1)$ time. The coordinate constructors take
-$O(P \log P + N \log^2 N)$ time, including sorting and deduplication.
-The weighted constructor also performs $P$ point assignments, taking
-$O(P \log^2 N)$ additional time.
+The empty constructor takes $O(1)$ time. Both coordinate and weighted
+construction take $O(P\log P)$ time. Each internal node merges its
+children's sorted y-coordinates. Weighted construction fills leaf values
+in input order and builds the inner trees from the bottom up.
 
 | Method                                                             | Description                                                                                 | Complexity      |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- | --------------- |
-| `void build(std::vector<std::pair<X, Y>> points)`                  | Rebuilds the data structure from registered points. All values are reset to `Monoid::id()`. | $O(P \log P + N \log^2 N)$ |
+| `void build(std::vector<std::pair<X, Y>> points)`                  | Rebuilds the data structure from registered points. All values are reset to `Monoid::id()`. | $O(P \log P)$ |
 | `int size() const`                                                 | Returns the number of registered distinct points.                                           | $O(1)$          |
 | `bool empty() const`                                               | Returns whether no point is registered.                                                     | $O(1)$          |
 | `int x_size() const`                                               | Returns the number of distinct x-coordinates.                                               | $O(1)$          |

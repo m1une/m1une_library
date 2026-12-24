@@ -9,6 +9,9 @@ data:
     path: benchmarks/library.cpp
     title: benchmarks/library.cpp
   - icon: ':heavy_check_mark:'
+    path: ds/range_query/merge_sort_tree.hpp
+    title: Merge Sort Tree
+  - icon: ':heavy_check_mark:'
     path: ds/range_query/range_inversion_count.hpp
     title: Static Range Inversion Count
   - icon: ':heavy_check_mark:'
@@ -42,6 +45,12 @@ data:
     path: string/substring_search.hpp
     title: Substring Search in a Text Interval
   _extendedVerifiedWith:
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/merge_sort_tree.test.cpp
+    title: verify/ds/range_query/merge_sort_tree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/merge_sort_tree_sum.test.cpp
+    title: verify/ds/range_query/merge_sort_tree_sum.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/range_inversion_count.test.cpp
     title: verify/ds/range_query/range_inversion_count.test.cpp
@@ -156,6 +165,7 @@ data:
   isVerificationFile: false
   path: ds/detail/wavelet_matrix_bit_vector.hpp
   requiredBy:
+  - ds/range_query/merge_sort_tree.hpp
   - ds/range_query/static_range_count_distinct.hpp
   - ds/range_query/range_lis_query.hpp
   - ds/range_query/range_inversion_count.hpp
@@ -172,6 +182,8 @@ data:
   timestamp: '2026-12-22 20:41:11+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/ds/range_query/merge_sort_tree_sum.test.cpp
+  - verify/ds/range_query/merge_sort_tree.test.cpp
   - verify/ds/range_query/static_rectangle_count.test.cpp
   - verify/ds/range_query/range_inversion_count.test.cpp
   - verify/ds/range_query/static_range_count_distinct.test.cpp

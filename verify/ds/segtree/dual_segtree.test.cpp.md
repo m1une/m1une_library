@@ -378,29 +378,33 @@ data:
     \ res;\n        res.reserve(_n);\n        for (int i = 0; i < _n; i++) res.push_back(_d[_size\
     \ + i]);\n        return res;\n    }\n\n    // Returns the elements in the range\
     \ [l, r) as a vector.\n    std::vector<T> to_vector(int l, int r) {\n        assert(0\
-    \ <= l && l <= r && r <= _n);\n        std::vector<T> res;\n        res.reserve(r\
-    \ - l);\n        for (int i = l; i < r; i++) res.push_back(get(i));\n        return\
-    \ res;\n    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 6 \"\
-    verify/ds/segtree/dual_segtree.test.cpp\"\n\n#include <bits/stdc++.h>\n\n#line\
-    \ 1 \"math/modint.hpp\"\n\n\n\n#line 10 \"math/modint.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace math {\nnamespace modint_detail {\n\n// Some standard libraries\
-    \ exclude the 128-bit extension in strict C++ mode.\ntemplate <class T>\nconcept\
-    \ IntegerInput = std::is_integral_v<T> || std::is_same_v<T, __int128_t>\n    \
-    \                || std::is_same_v<T, __uint128_t>;\n\ntemplate <IntegerInput\
-    \ T>\nconstexpr uint32_t normalize(T value, uint32_t mod) noexcept {\n    if constexpr\
-    \ (std::is_signed_v<T> || std::is_same_v<T, __int128_t>) {\n        using Wide\
-    \ = std::conditional_t<(sizeof(T) > sizeof(int64_t)), T, int64_t>;\n        Wide\
-    \ x = static_cast<Wide>(value) % static_cast<Wide>(mod);\n        if (x < 0) x\
-    \ += mod;\n        return static_cast<uint32_t>(x);\n    } else {\n        return\
-    \ static_cast<uint32_t>(value % mod);\n    }\n}\n\n}  // namespace modint_detail\n\
-    \ntemplate <uint32_t Modulus>\nstruct ModInt {\n    static_assert(0 < Modulus,\
-    \ \"Modulus must be positive\");\n\n   private:\n    uint32_t _v;\n\n    // For\
-    \ moduli greater than one, zero marks a missing inverse.\n    static constexpr\
-    \ uint32_t inverse_or_zero(uint32_t value) noexcept {\n        int64_t a = Modulus,\
-    \ b = value, u = 0, v = 1;\n        while (b) {\n            const int64_t t =\
-    \ a / b;\n            a -= t * b;\n            std::swap(a, b);\n            u\
-    \ -= t * v;\n            std::swap(u, v);\n        }\n        if (a != 1) return\
-    \ 0;\n        if (u < 0) u += Modulus;\n        return static_cast<uint32_t>(u);\n\
+    \ <= l && l <= r && r <= _n);\n        if (l == r) return {};\n        // Push\
+    \ intersecting nodes top down, visiting each at most once.\n        for (int h\
+    \ = _log; h > 0; --h) {\n            int first = (_size + l) >> h, last = (_size\
+    \ + r - 1) >> h;\n            for (int k = first; k <= last; ++k) push(k);\n \
+    \       }\n        std::vector<T> res;\n        res.reserve(r - l);\n        for\
+    \ (int i = l; i < r; i++) res.push_back(_d[_size + i]);\n        return res;\n\
+    \    }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 6 \"verify/ds/segtree/dual_segtree.test.cpp\"\
+    \n\n#line 10 \"verify/ds/segtree/dual_segtree.test.cpp\"\n\n#line 1 \"math/modint.hpp\"\
+    \n\n\n\n#line 7 \"math/modint.hpp\"\n#include <iostream>\n#line 10 \"math/modint.hpp\"\
+    \n\nnamespace m1une {\nnamespace math {\nnamespace modint_detail {\n\n// Some\
+    \ standard libraries exclude the 128-bit extension in strict C++ mode.\ntemplate\
+    \ <class T>\nconcept IntegerInput = std::is_integral_v<T> || std::is_same_v<T,\
+    \ __int128_t>\n                    || std::is_same_v<T, __uint128_t>;\n\ntemplate\
+    \ <IntegerInput T>\nconstexpr uint32_t normalize(T value, uint32_t mod) noexcept\
+    \ {\n    if constexpr (std::is_signed_v<T> || std::is_same_v<T, __int128_t>) {\n\
+    \        using Wide = std::conditional_t<(sizeof(T) > sizeof(int64_t)), T, int64_t>;\n\
+    \        Wide x = static_cast<Wide>(value) % static_cast<Wide>(mod);\n       \
+    \ if (x < 0) x += mod;\n        return static_cast<uint32_t>(x);\n    } else {\n\
+    \        return static_cast<uint32_t>(value % mod);\n    }\n}\n\n}  // namespace\
+    \ modint_detail\n\ntemplate <uint32_t Modulus>\nstruct ModInt {\n    static_assert(0\
+    \ < Modulus, \"Modulus must be positive\");\n\n   private:\n    uint32_t _v;\n\
+    \n    // For moduli greater than one, zero marks a missing inverse.\n    static\
+    \ constexpr uint32_t inverse_or_zero(uint32_t value) noexcept {\n        int64_t\
+    \ a = Modulus, b = value, u = 0, v = 1;\n        while (b) {\n            const\
+    \ int64_t t = a / b;\n            a -= t * b;\n            std::swap(a, b);\n\
+    \            u -= t * v;\n            std::swap(u, v);\n        }\n        if\
+    \ (a != 1) return 0;\n        if (u < 0) u += Modulus;\n        return static_cast<uint32_t>(u);\n\
     \    }\n\n    static constexpr auto small_inverses = [] {\n        std::array<uint32_t,\
     \ 16> table{};\n        for (uint32_t i = 1; i <= table.size() && i < Modulus;\
     \ ++i) {\n            table[i - 1] = inverse_or_zero(i);\n        }\n        return\
@@ -514,7 +518,7 @@ data:
     \ make_add(const T& b) {\n        return {T(1), b};\n    }\n    static constexpr\
     \ value_type make_mul(const T& a) {\n        return {a, T(0)};\n    }\n    static\
     \ constexpr value_type make_assign(const T& b) {\n        return {T(0), b};\n\
-    \    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 11 \"verify/ds/segtree/dual_segtree.test.cpp\"\
+    \    }\n};\n\n}  // namespace monoid\n}  // namespace m1une\n\n\n#line 13 \"verify/ds/segtree/dual_segtree.test.cpp\"\
     \n\nusing mint = m1une::math::modint998244353;\nusing Affine = m1une::monoid::Affine<mint>;\n\
     \nusing namespace std;\nusing ll = long long;\n\nnamespace {\n\nstruct CountedAdd\
     \ {\n    struct Item {\n        int value;\n    };\n    // Comparing the array\
@@ -523,13 +527,15 @@ data:
     \ {}; }\n    static value_type op(const value_type& a, const value_type& b) {\n\
     \        ++calls;\n        return {Item{a[0].value + b[0].value}};\n    }\n};\n\
     \nvoid test_pending_updates() {\n    m1une::ds::DualSegtree<CountedAdd> seg(8);\n\
-    \    seg.apply(0, 8, {CountedAdd::Item{3}});\n    auto x = seg.get(2);\n    assert(x[0].value\
-    \ == 3);\n    int calls = CountedAdd::calls;\n    seg.set(2, {CountedAdd::Item{5}});\n\
-    \    assert(CountedAdd::calls == calls);\n\n    seg.apply(3, 8, {CountedAdd::Item{2}});\n\
-    \    calls = CountedAdd::calls;\n    seg.set(2, {CountedAdd::Item{7}});\n    assert(CountedAdd::calls\
-    \ == calls);\n    auto values = seg.to_vector();\n    for (int i = 0; i < 8; ++i)\
-    \ {\n        assert(values[i][0].value == (i < 2 ? 3 : i == 2 ? 7 : 5));\n   \
-    \ }\n}\n\n}  // namespace\n\nvoid solve(\n    m1une::utilities::FastInput& fast_input,\n\
+    \    seg.apply(0, 8, {CountedAdd::Item{3}});\n    assert(seg.to_vector(8, 8).empty());\n\
+    \    auto part = seg.to_vector(2, 5);\n    for (int i = 0; i < 3; ++i) assert(part[i][0].value\
+    \ == 3);\n    auto x = seg.get(2);\n    assert(x[0].value == 3);\n    int calls\
+    \ = CountedAdd::calls;\n    seg.set(2, {CountedAdd::Item{5}});\n    assert(CountedAdd::calls\
+    \ == calls);\n\n    seg.apply(3, 8, {CountedAdd::Item{2}});\n    calls = CountedAdd::calls;\n\
+    \    seg.set(2, {CountedAdd::Item{7}});\n    assert(CountedAdd::calls == calls);\n\
+    \    auto values = seg.to_vector();\n    for (int i = 0; i < 8; ++i) {\n     \
+    \   assert(values[i][0].value == (i < 2 ? 3 : i == 2 ? 7 : 5));\n    }\n}\n\n\
+    }  // namespace\n\nvoid solve(\n    m1une::utilities::FastInput& fast_input,\n\
     \    m1une::utilities::FastOutput& fast_output\n) {\n    ll N, Q;\n    fast_input\
     \ >> N >> Q;\n    vector<Affine::value_type> a(N);\n    for (int i = 0; i < N;\
     \ ++i) {\n        ll x;\n        fast_input >> x;\n        a[i] = {0, x};\n  \
@@ -546,8 +552,8 @@ data:
     \ fast_output);\n    return 0;\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/range_affine_point_get\"\
     \n\n#include \"../../../utilities/fast_io.hpp\"\n\n#include \"../../../ds/segtree/dual_segtree.hpp\"\
-    \n\n#include <bits/stdc++.h>\n\n#include \"../../../math/modint.hpp\"\n#include\
-    \ \"../../../monoid/affine.hpp\"\n\nusing mint = m1une::math::modint998244353;\n\
+    \n\n#include <array>\n#include <cassert>\n#include <vector>\n\n#include \"../../../math/modint.hpp\"\
+    \n#include \"../../../monoid/affine.hpp\"\n\nusing mint = m1une::math::modint998244353;\n\
     using Affine = m1une::monoid::Affine<mint>;\n\nusing namespace std;\nusing ll\
     \ = long long;\n\nnamespace {\n\nstruct CountedAdd {\n    struct Item {\n    \
     \    int value;\n    };\n    // Comparing the array would require an unavailable\
@@ -556,7 +562,9 @@ data:
     \ op(const value_type& a, const value_type& b) {\n        ++calls;\n        return\
     \ {Item{a[0].value + b[0].value}};\n    }\n};\n\nvoid test_pending_updates() {\n\
     \    m1une::ds::DualSegtree<CountedAdd> seg(8);\n    seg.apply(0, 8, {CountedAdd::Item{3}});\n\
-    \    auto x = seg.get(2);\n    assert(x[0].value == 3);\n    int calls = CountedAdd::calls;\n\
+    \    assert(seg.to_vector(8, 8).empty());\n    auto part = seg.to_vector(2, 5);\n\
+    \    for (int i = 0; i < 3; ++i) assert(part[i][0].value == 3);\n    auto x =\
+    \ seg.get(2);\n    assert(x[0].value == 3);\n    int calls = CountedAdd::calls;\n\
     \    seg.set(2, {CountedAdd::Item{5}});\n    assert(CountedAdd::calls == calls);\n\
     \n    seg.apply(3, 8, {CountedAdd::Item{2}});\n    calls = CountedAdd::calls;\n\
     \    seg.set(2, {CountedAdd::Item{7}});\n    assert(CountedAdd::calls == calls);\n\
@@ -587,7 +595,7 @@ data:
   isVerificationFile: true
   path: verify/ds/segtree/dual_segtree.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/segtree/dual_segtree.test.cpp
