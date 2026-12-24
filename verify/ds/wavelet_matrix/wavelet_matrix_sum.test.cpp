@@ -214,7 +214,20 @@ void test_randomized() {
 
 }  // namespace
 
+void test_shifted_keys() {
+    std::vector<unsigned> a{1023, 1024, 1022, 1023};
+    m1une::ds::WaveletMatrixSum<unsigned> shifted(a);
+    assert(shifted[1] == 1024 && shifted.rank(1023, 0, 4) == 2);
+    assert(shifted.kth_smallest(0, 4, 0) == 1022);
+    assert(shifted.range_freq(0, 4, 1024) == 3);
+    assert(shifted.range_freq(0, 4, 0) == 0);
+    assert(shifted.prev_value(0, 4, 1024) == 1023);
+    assert(shifted.next_value(0, 4, 1024) == 1024);
+    assert(shifted.range_sum(0, 4, 1024) == 3068);
+}
+
 int main() {
+    test_shifted_keys();
     test_sum_types();
     test_packed_prefixes();
     m1une::utilities::FastInput fast_input;

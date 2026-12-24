@@ -28,6 +28,12 @@ long long brute(const std::vector<int>& values) {
 }
 
 void test_randomized() {
+    struct Key {
+        int value;
+        bool operator<(const Key& other) const { return value < other.value; }
+    };
+    std::vector<Key> keys = {Key{2}, Key{2}, Key{1}};
+    assert(m1une::algo::number_of_distinct_subsequences<Mint>(keys) == Mint(5));
     std::vector<int> empty;
     assert(m1une::algo::number_of_subsequences<Mint>(empty) == Mint(0));
 

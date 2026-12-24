@@ -20,6 +20,12 @@ int brute(const std::vector<int>& values, int left, int right) {
 }
 
 void test_randomized() {
+    struct Key {
+        int value;
+        bool operator<(const Key& other) const { return value < other.value; }
+    };
+    std::vector<Key> keys = {Key{2}, Key{2}, Key{1}};
+    assert(m1une::ds::StaticRangeCountDistinct<Key>(keys).query(0, 3) == 2);
     m1une::ds::StaticRangeCountDistinct<int> empty;
     assert(empty.empty());
     assert(empty.size() == 0);

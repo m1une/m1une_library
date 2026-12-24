@@ -61,6 +61,7 @@ nonpositive weights and does not break ties by cardinality. Include
 | [`graph/shortest_path.hpp`](https://m1une.github.io/m1une_library/graph/shortest_path.hpp) | Direction-respecting / DAG-specific | Cow game difference constraints, BFS, 0-1 BFS, DAG shortest path, Dijkstra, k-shortest walk, Bellman-Ford, and Warshall-Floyd. |
 | [`graph/directed.hpp`](https://m1une.github.io/m1une_library/graph/directed.hpp) | Directed-oriented bundle | Directed algorithms plus shortest paths. |
 | [`graph/undirected.hpp`](https://m1une.github.io/m1une_library/graph/undirected.hpp) | Undirected-oriented bundle | Undirected algorithms plus shortest paths and grid helpers. |
+| [`graph/implicit_shortest_path.hpp`](https://m1une.github.io/m1une_library/graph/implicit_shortest_path.hpp) | Generated directed edges | Distance-only BFS, 0-1 BFS and Dijkstra for integer IDs or sparse states, with early exit for target queries. |
 | [`graph/bfs.hpp`](https://m1une.github.io/m1une_library/graph/bfs.hpp) | Direction-respecting | Unweighted shortest paths. |
 | [`graph/dfs.hpp`](https://m1une.github.io/m1une_library/graph/dfs.hpp) | Direction-respecting | Iterative DFS forests with parent paths, timestamps, and traversal orders. |
 | [`graph/colored_dijkstra.hpp`](https://m1une.github.io/m1une_library/graph/colored_dijkstra.hpp) | Direction-respecting | Nearest source with one forbidden source color. |
@@ -72,7 +73,7 @@ nonpositive weights and does not break ties by cardinality. Include
 | [`graph/bellman_ford.hpp`](https://m1une.github.io/m1une_library/graph/bellman_ford.hpp) | Direction-respecting | Shortest paths with negative edges and negative-cycle marking. |
 | [`graph/cow_game.hpp`](https://m1une.github.io/m1une_library/graph/cow_game.hpp) | Difference constraints | Feasibility, assignments, and tight bounds for systems of difference inequalities. |
 | [`graph/warshall_floyd.hpp`](https://m1une.github.io/m1une_library/graph/warshall_floyd.hpp) | Direction-respecting | All-pairs shortest paths. |
-| [`graph/grid.hpp`](https://m1une.github.io/m1une_library/graph/grid.hpp) | Undirected graph builder | Cell IDs and four- or eight-way BFS with multiple sources and a distance limit. |
+| [`graph/grid.hpp`](https://m1une.github.io/m1une_library/graph/grid.hpp) | Directed moves or undirected graph builder | Four- and eight-way BFS, 0-1 BFS, Dijkstra, path recovery and component labels without storing edges. |
 | [`graph/topological_sort.hpp`](https://m1une.github.io/m1une_library/graph/topological_sort.hpp) | Directed only | DAG ordering and cycle check. |
 | [`graph/dag_longest_path.hpp`](https://m1une.github.io/m1une_library/graph/dag_longest_path.hpp) | Directed DAG only | Maximum-cost paths from one or more sources with reconstruction. |
 | [`graph/dag_path_count.hpp`](https://m1une.github.io/m1une_library/graph/dag_path_count.hpp) | Directed DAG only | Path counts from one or more sources. |

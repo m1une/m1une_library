@@ -33,6 +33,7 @@ compares insertions, undo operations and arbitrary deletions.
 
 | Use case | Structure |
 | --- | --- |
+| Online point additions and rectangle sums | [DenseFenwickTree2D](https://m1une.github.io/m1une_library/ds/range_query/dense_fenwick_tree_2d.hpp) for a full board or [FenwickTree2D](https://m1une.github.io/m1une_library/ds/range_query/fenwick_tree_2d.hpp) for registered coordinates |
 | Range addition and range sum | [Range-add Fenwick tree](https://m1une.github.io/m1une_library/ds/range_query/range_add_fenwick_tree.hpp) |
 | First missing nonnegative integer in a fixed array interval | [Static range mex](https://m1une.github.io/m1une_library/ds/range_query/static_range_mex.hpp) |
 | Select by rank across prefix histograms or branch from an earlier histogram | [Persistent frequency segment tree](https://m1une.github.io/m1une_library/ds/segtree/persistent_frequency_segtree.hpp) |

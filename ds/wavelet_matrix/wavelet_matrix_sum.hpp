@@ -41,7 +41,7 @@ struct WaveletMatrixSum {
 
     int _n;
     int _log;
-    unsigned_type _key_prefix;
+    unsigned_type _base;
     unsigned_type _min_key;
     unsigned_type _max_key;
     std::vector<BitVector> _matrix;
@@ -84,6 +84,7 @@ struct WaveletMatrixSum {
             return _original_prefix[r] - _original_prefix[l];
         }
 
+        upper -= _base;
         Sum result{};
         for (int level = 0; level < _log; level++) {
             int l1 = _matrix[level].rank1(l);
@@ -103,6 +104,7 @@ struct WaveletMatrixSum {
     int count_less_encoded(int l, int r, unsigned_type upper) const {
         if (_n == 0 || upper <= _min_key) return 0;
         if (upper > _max_key) return r - l;
+        upper -= _base;
 
         int result = 0;
         for (int level = 0; level < _log; level++) {
@@ -145,9 +147,14 @@ struct WaveletMatrixSum {
             if (key < _min_key) _min_key = key;
             if (_max_key < key) _max_key = key;
         }
-        _log = int(std::bit_width(unsigned_type(_min_key ^ _max_key)));
-        if (_log != value_bit_width) {
-            _key_prefix = unsigned_type((_min_key >> _log) << _log);
+        // Only rebase the input if doing so eliminates a level. Otherwise
+        // the low bits already encode offsets from a shared aligned base.
+        _log = int(std::bit_width(unsigned_type(_max_key - _min_key)));
+        if (_log < int(std::bit_width(unsigned_type(_min_key ^ _max_key)))) {
+            _base = _min_key;
+            for (auto& key : current_keys) key -= _base;
+        } else if (_log < value_bit_width) {
+            _base = unsigned_type((_min_key >> _log) << _log);
         }
         _zero_count.assign(_log, 0);
 
@@ -213,7 +220,7 @@ struct WaveletMatrixSum {
     WaveletMatrixSum()
         : _n(0),
           _log(0),
-          _key_prefix(0),
+          _base(0),
           _min_key(0),
           _max_key(0),
           _original_prefix(1, Sum{}),
@@ -223,7 +230,7 @@ struct WaveletMatrixSum {
         requires std::convertible_to<T, Sum>
         : _n(int(values.size())),
           _log(0),
-          _key_prefix(0),
+          _base(0),
           _min_key(0),
           _max_key(0) {
         build(values, values);
@@ -238,7 +245,7 @@ struct WaveletMatrixSum {
         const std::vector<Weight>& weights
     ) : _n(int(values.size())),
         _log(0),
-        _key_prefix(0),
+        _base(0),
         _min_key(0),
         _max_key(0) {
         build(values, weights);
@@ -254,7 +261,7 @@ struct WaveletMatrixSum {
 
     T access(int p) const {
         assert(0 <= p && p < _n);
-        unsigned_type key = _key_prefix;
+        unsigned_type key = 0;
         for (int level = 0; level < _log; level++) {
             int ones_before = _matrix[level].rank1(p);
             bool one = _matrix[level].get(p);
@@ -265,7 +272,7 @@ struct WaveletMatrixSum {
                 p -= ones_before;
             }
         }
-        return decode(key);
+        return decode(unsigned_type(key + _base));
     }
 
     T operator[](int p) const {
@@ -281,6 +288,7 @@ struct WaveletMatrixSum {
         assert(0 <= l && l <= r && r <= _n);
         unsigned_type key = encode(value);
         if (_n == 0 || key < _min_key || _max_key < key) return 0;
+        key -= _base;
         for (int level = 0; level < _log; level++) {
             int l1 = _matrix[level].rank1(l);
             int r1 = _matrix[level].rank1(r);
@@ -298,7 +306,7 @@ struct WaveletMatrixSum {
     T kth_smallest(int l, int r, int k) const {
         assert(0 <= l && l <= r && r <= _n);
         assert(0 <= k && k < r - l);
-        unsigned_type key = _key_prefix;
+        unsigned_type key = 0;
         for (int level = 0; level < _log; level++) {
             int l1 = _matrix[level].rank1(l);
             int r1 = _matrix[level].rank1(r);
@@ -315,7 +323,7 @@ struct WaveletMatrixSum {
                 r = _zero_count[level] + r1;
             }
         }
-        return decode(key);
+        return decode(unsigned_type(key + _base));
     }
 
     T kth_largest(int l, int r, int k) const {

@@ -1,6 +1,7 @@
 #define PROBLEM "https://onlinejudge.u-aizu.ac.jp/problems/ALDS1_11_C"
 
 #include "../../graph/bfs.hpp"
+#include "../../graph/implicit_shortest_path.hpp"
 #include "../../graph/graph.hpp"
 #include "../../utilities/fast_io.hpp"
 
@@ -105,6 +106,10 @@ int main() {
         0,
         [&](int vertex) { callback_order.push_back(vertex); }
     );
+    auto direct = m1une::graph::implicit_bfs(vertex_count, {0}, [&](int v, auto add) {
+        for (const auto& e : graph[v]) add(e.to);
+    });
+    assert(direct == result.dist);
     assert(int(callback_order.size()) ==
            int(std::count_if(
                result.dist.begin(),

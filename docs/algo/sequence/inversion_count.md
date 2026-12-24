@@ -9,13 +9,18 @@ Calculates the number of inversions in a sequence. An inversion is a pair of
 indices `(i, j)` such that `i < j` and `a[i] > a[j]`.
 
 The implementation uses merge sort and does not require coordinate compression.
+Already sorted input takes linear time. Each merge buffers only its left
+half, reusing space for at most $\lfloor N/2\rfloor$ elements. For many
+queries on a fixed array, use
+[RangeInversionCount](https://m1une.github.io/m1une_library/ds/range_query/range_inversion_count.hpp).
 
 The return type is `long long` because a sequence of size $N$ can have
 $N(N-1)/2$ inversions.
 
 ## Template Parameters
 
-* `T`: Element type. Values must be comparable using `<`.
+* `T` must be movable and support a strict weak ordering under `<`.
+  Equal values do not count as inversions.
 
 ## Functions
 

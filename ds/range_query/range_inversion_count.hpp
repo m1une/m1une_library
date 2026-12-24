@@ -2,273 +2,194 @@
 #define M1UNE_DS_RANGE_QUERY_RANGE_INVERSION_COUNT_HPP 1
 
 #include <algorithm>
+#include <bit>
 #include <cassert>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <numeric>
 #include <vector>
 
-namespace m1une {
-namespace ds {
+#include "../detail/wavelet_matrix_bit_vector.hpp"
 
-// Static range inversion counts with O(N sqrt N) preprocessing and
-// O(sqrt N) queries.
+namespace m1une::ds {
+
+// Static range inversion counts with O(N sqrt N) construction and O(sqrt N) queries.
 template <class T>
 struct RangeInversionCount {
    private:
-    int _n;
-    int _block_size;
-    int _block_count;
-    int _value_count;
-    std::vector<int> _rank;
-    std::vector<std::vector<int>> _boundary_less;
-    std::vector<std::vector<int>> _local_inversion;
-    std::vector<std::vector<int>> _sorted_suffix;
-    std::vector<std::vector<int>> _sorted_prefix;
-    std::vector<long long> _block_inversion;
-    std::vector<std::vector<long long>> _full_block_inversion;
+    using Bits = detail::WaveletMatrixBitVector;
+    int _n = 0, _block_size = 1, _blocks = 0, _words = 0;
+    std::vector<int> _rank, _local_rank, _order;
+    std::vector<int> _prefix, _suffix;
+    std::vector<Bits> _boundary;
+    // Row last contains the entries 0 <= first <= last.
+    std::vector<long long> _full;
 
-    int block_start(int block) const {
-        return block * _block_size;
-    }
+    // Row i is the set of local ranks strictly before i in the same block.
+    struct Word {
+        std::uint64_t mask;
+        int before;
+    };
+    std::vector<Word> _local;
+    std::vector<std::uint64_t> _recent;
 
     int block_end(int block) const {
-        return std::min(_n, block_start(block) + _block_size);
+        int start = block * _block_size;
+        return start + std::min(_block_size, _n - start);
     }
 
-    int local_index(int block, int offset, int length) const {
-        int block_length = block_end(block) - block_start(block);
-        return offset * (block_length + 1)
-               - offset * (offset - 1) / 2
-               + length;
+    int local_less(int i, int rank) const {
+        const Word& w = _local[std::size_t(i) * _words + rank / 64];
+        return w.before + std::popcount(w.mask & ((std::uint64_t(1) << (rank % 64)) - 1));
     }
 
-    long long local_query(int left, int right) const {
-        if (right - left <= 1) return 0;
-        int block = left / _block_size;
-        int offset = left - block_start(block);
-        return _local_inversion[block][
-            local_index(block, offset, right - left)
-        ];
+    std::size_t index(int first, int last) const {
+        return std::size_t(last) * (last + 1) / 2 + first;
     }
 
-    int count_less_blocks(int first_block, int last_block, int rank) const {
-        if (first_block >= last_block) return 0;
-        return _boundary_less[last_block][rank]
-               - _boundary_less[first_block][rank];
-    }
-
-    int count_greater_blocks(int first_block, int last_block, int rank) const {
-        int length = block_start(last_block) - block_start(first_block);
-        return length - count_less_blocks(first_block, last_block, rank + 1);
-    }
-
-    static long long cross_inversions(
-        const std::vector<int>& left,
-        const std::vector<int>& right
-    ) {
-        long long result = 0;
-        int smaller = 0;
-        for (int value : left) {
-            while (smaller < int(right.size()) && right[smaller] < value) {
-                ++smaller;
-            }
-            result += smaller;
-        }
-        return result;
-    }
-
-    void build_local_data() {
-        _local_inversion.resize(_block_count);
-        _sorted_suffix.resize(_n);
-        _sorted_prefix.resize(_n + 1);
-        _block_inversion.assign(_block_count, 0);
-
-        for (int block = 0; block < _block_count; ++block) {
-            int start = block_start(block);
-            int end = block_end(block);
-            int length = end - start;
-            std::vector<int> greater(length * length, 0);
-            _local_inversion[block].assign(length * (length + 3) / 2, 0);
-
-            for (int right = 0; right < length; ++right) {
-                int count = 0;
-                for (int left = right - 1; 0 <= left; --left) {
-                    count += _rank[start + left] > _rank[start + right];
-                    greater[left * length + right] = count;
-                }
-            }
-
-            for (int left = 0; left < length; ++left) {
-                long long inversions = 0;
-                for (int right = left; right < length; ++right) {
-                    inversions += greater[left * length + right];
-                    _local_inversion[block][
-                        local_index(block, left, right - left + 1)
-                    ] =
-                        int(inversions);
-                }
-            }
-            _block_inversion[block] =
-                _local_inversion[block][local_index(block, 0, length)];
-
-            std::vector<int> sorted;
-            for (int index = start; index < end; ++index) {
-                sorted.insert(
-                    std::upper_bound(
-                        sorted.begin(),
-                        sorted.end(),
-                        _rank[index]
-                    ),
-                    _rank[index]
-                );
-                _sorted_prefix[index + 1] = sorted;
-            }
-
-            sorted.clear();
-            for (int index = end - 1; start <= index; --index) {
-                sorted.insert(
-                    std::upper_bound(
-                        sorted.begin(),
-                        sorted.end(),
-                        _rank[index]
-                    ),
-                    _rank[index]
-                );
-                _sorted_suffix[index] = sorted;
-            }
+    void build_order(const std::vector<T>& values) {
+        // Breaking ties by original position makes ranks unique without
+        // introducing inversions between equal values.
+        std::vector<int> ids(_n), count(_blocks);
+        std::iota(ids.begin(), ids.end(), 0);
+        std::sort(ids.begin(), ids.end(), [&](int i, int j) {
+            if (values[i] < values[j]) return true;
+            if (values[j] < values[i]) return false;
+            return i < j;
+        });
+        for (int r = 0; r < _n; ++r) {
+            int i = ids[r], b = i / _block_size;
+            _rank[i] = r;
+            _local_rank[i] = count[b]++;
+            _order[b * _block_size + _local_rank[i]] = i;
         }
     }
 
-    void build_boundary_counts() {
-        _boundary_less.assign(
-            _block_count + 1,
-            std::vector<int>(_value_count + 1, 0)
-        );
-        std::vector<int> frequency(_value_count, 0);
-        for (int block = 0; block <= _block_count; ++block) {
-            int boundary = std::min(_n, block_start(block));
-            if (block != 0) {
-                int previous = block_start(block - 1);
-                for (int index = previous; index < boundary; ++index) {
-                    frequency[_rank[index]]++;
-                }
+    // Bit k records an inversion with the element k+1 positions earlier.
+    void build_recent() {
+        _recent.resize(_n);
+        for (int i = 1; i < _n; ++i) {
+            std::uint64_t mask = 0;
+            for (int j = std::max(0, i - 64); j < i; ++j) {
+                mask = (mask << 1) | (_rank[j] > _rank[i]);
             }
-            int count = 0;
-            for (int rank = 0; rank < _value_count; ++rank) {
-                _boundary_less[block][rank] = count;
-                count += frequency[rank];
-            }
-            _boundary_less[block][_value_count] = count;
+            _recent[i] = mask;
         }
     }
 
-    void build_full_block_inversions() {
-        _full_block_inversion.assign(
-            _block_count + 1,
-            std::vector<long long>(_block_count + 1, 0)
-        );
-        for (int first = 0; first < _block_count; ++first) {
-            long long inversions = 0;
-            for (int last = first; last < _block_count; ++last) {
-                int prior_length = block_start(last) - block_start(first);
-                for (
-                    int index = block_start(last);
-                    index < block_end(last);
-                    ++index
-                ) {
-                    int less_equal =
-                        count_less_blocks(first, last, _rank[index] + 1);
-                    inversions += prior_length - less_equal;
+    void build_ranks() {
+        _boundary.reserve(_blocks + 1);
+        _boundary.emplace_back(_n);
+        std::vector<std::uint64_t> mask(_words);
+        for (int b = 0; b < _blocks; ++b) {
+            int start = b * _block_size, end = block_end(b);
+            _boundary.push_back(_boundary.back());
+            Bits& bits = _boundary.back();
+            std::fill(mask.begin(), mask.end(), 0);
+            for (int i = start; i < end; ++i) {
+                int r = _rank[i], k = _local_rank[i];
+                bits.bits[r / 64] |= std::uint64_t(1) << (r % 64);
+                int before = 0;
+                for (int w = 0; w < _words; ++w) {
+                    _local[std::size_t(i) * _words + w] = {mask[w], before};
+                    before += std::popcount(mask[w]);
                 }
-                inversions += _block_inversion[last];
-                _full_block_inversion[first][last + 1] = inversions;
+                int smaller = local_less(i, k);
+                _prefix[i] = (i == start ? 0 : _prefix[i - 1]) + (i - start - smaller);
+                _suffix[i] = k - smaller;
+                mask[k / 64] |= std::uint64_t(1) << (k % 64);
+            }
+            for (int i = end - 2; i >= start; --i) _suffix[i] += _suffix[i + 1];
+            bits.build();
+        }
+    }
+
+    void build_full_blocks() {
+        std::vector<int> greater(_n);
+        for (int i = 0; i < _n; ++i) {
+            int b = i / _block_size;
+            greater[i] = b * _block_size - _boundary[b].rank1(_rank[i]);
+        }
+        for (int first = 0; first < _blocks; ++first) {
+            long long total = 0;
+            for (int b = first; b < _blocks; ++b) {
+                int end = block_end(b);
+                total += _prefix[end - 1];
+                // Count larger elements in complete blocks [first, b).
+                for (int i = b * _block_size; i < end; ++i) {
+                    total += greater[i] - first * _block_size + _boundary[first].rank1(_rank[i]);
+                }
+                _full[index(first, b + 1)] = total;
             }
         }
     }
 
    public:
-    RangeInversionCount()
-        : _n(0), _block_size(1), _block_count(0), _value_count(0) {}
+    RangeInversionCount() = default;
 
     explicit RangeInversionCount(const std::vector<T>& values)
         : _n(int(values.size())),
-          _block_size(1),
-          _block_count(0),
-          _value_count(0) {
+          _block_size(std::max(1, int(std::ceil(0.4 * std::sqrt(_n))))),
+          _blocks(_n ? 1 + (_n - 1) / _block_size : 0),
+          _words((_block_size + 63) / 64),
+          _rank(_n), _local_rank(_n), _order(_n), _prefix(_n), _suffix(_n),
+          _full(std::size_t(_blocks + 1) * (_blocks + 2) / 2),
+          _local(std::size_t(_n) * _words) {
         if (_n == 0) return;
-
-        _block_size = std::max(
-            1,
-            int(std::sqrt(static_cast<long double>(_n)))
-        );
-        while (1LL * _block_size * _block_size < _n) ++_block_size;
-        _block_count = (_n + _block_size - 1) / _block_size;
-
-        std::vector<T> sorted = values;
-        std::sort(sorted.begin(), sorted.end());
-        sorted.erase(std::unique(sorted.begin(), sorted.end()), sorted.end());
-        _value_count = int(sorted.size());
-        _rank.resize(_n);
-        for (int index = 0; index < _n; ++index) {
-            _rank[index] = int(
-                std::lower_bound(
-                    sorted.begin(),
-                    sorted.end(),
-                    values[index]
-                ) - sorted.begin()
-            );
-        }
-
-        build_local_data();
-        build_boundary_counts();
-        build_full_block_inversions();
+        build_order(values);
+        build_recent();
+        build_ranks();
+        build_full_blocks();
     }
 
-    int size() const {
-        return _n;
-    }
+    int size() const { return _n; }
+    bool empty() const { return _n == 0; }
+    int block_size() const { return _block_size; }
 
-    bool empty() const {
-        return _n == 0;
-    }
-
-    int block_size() const {
-        return _block_size;
-    }
-
-    // Returns the number of pairs (i, j) with
-    // left <= i < j < right and values[i] > values[j].
     long long query(int left, int right) const {
         assert(0 <= left && left <= right && right <= _n);
         if (right - left <= 1) return 0;
-
-        int left_block = left / _block_size;
-        int right_block = (right - 1) / _block_size;
-        if (left_block == right_block) {
-            return local_query(left, right);
+        if (right - left <= 65) {
+            int count = 0;
+            std::uint64_t mask = 1;
+            for (int i = left + 1; i < right; ++i) {
+                count += std::popcount(_recent[i] & mask);
+                mask = (mask << 1) | 1;
+            }
+            return count;
+        }
+        int a = left / _block_size, b = (right - 1) / _block_size;
+        if (a == b) {
+            int omitted = left - a * _block_size;
+            if (omitted == 0) return _prefix[right - 1];
+            if (right == block_end(a)) return _suffix[left];
+            long long result = _prefix[right - 1] - _prefix[left - 1];
+            for (int j = left; j < right; ++j) {
+                result -= omitted - local_less(left, _local_rank[j]);
+            }
+            return result;
         }
 
-        int first_full = (left + _block_size - 1) / _block_size;
-        int last_full = right / _block_size;
-        int left_end = std::min(right, block_start(first_full));
-        int right_start = std::max(left_end, block_start(last_full));
-
-        long long result = _full_block_inversion[first_full][last_full];
-        result += local_query(left, left_end);
-        result += local_query(right_start, right);
-
-        for (int index = left; index < left_end; ++index) {
-            result += count_less_blocks(first_full, last_full, _rank[index]);
+        int s = (a + 1) * _block_size, t = b * _block_size;
+        long long result = _full[index(a + 1, b)] + _suffix[left] + _prefix[right - 1];
+        if (s < t) {
+            for (int i = left; i < s; ++i) {
+                result += _boundary[b].rank1(_rank[i]) - _boundary[a + 1].rank1(_rank[i]);
+            }
+            for (int j = t; j < right; ++j) {
+                result += (t - s) - (_boundary[b].rank1(_rank[j]) - _boundary[a + 1].rank1(_rank[j]));
+            }
         }
-
-        for (int index = right_start; index < right; ++index) {
-            result += count_greater_blocks(first_full, last_full, _rank[index]);
-        }
-
-        if (left < left_end && right_start < right) {
-            result += cross_inversions(
-                _sorted_suffix[left],
-                _sorted_prefix[right]
-            );
+        // Merge the two sorted blocks, skipping positions outside the query.
+        int j = t, smaller = 0, end = block_end(b);
+        for (int i = a * _block_size; i < s; ++i) {
+            int pos = _order[i];
+            if (pos < left) continue;
+            while (j < end && _rank[_order[j]] < _rank[pos]) {
+                smaller += _order[j++] < right;
+            }
+            result += smaller;
         }
         return result;
     }
@@ -278,7 +199,6 @@ struct RangeInversionCount {
     }
 };
 
-}  // namespace ds
-}  // namespace m1une
+}  // namespace m1une::ds
 
 #endif  // M1UNE_DS_RANGE_QUERY_RANGE_INVERSION_COUNT_HPP

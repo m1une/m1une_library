@@ -1,9 +1,9 @@
 #ifndef M1UNE_DS_RANGE_QUERY_STATIC_RANGE_COUNT_DISTINCT_HPP
 #define M1UNE_DS_RANGE_QUERY_STATIC_RANGE_COUNT_DISTINCT_HPP 1
 
+#include "../../utilities/compressor.hpp"
 #include "../wavelet_matrix/wavelet_matrix.hpp"
 
-#include <algorithm>
 #include <cassert>
 #include <vector>
 
@@ -24,23 +24,11 @@ struct StaticRangeCountDistinct {
         : _n(int(values.size())), _previous() {
         if (_n == 0) return;
 
-        std::vector<T> compressed = values;
-        std::sort(compressed.begin(), compressed.end());
-        compressed.erase(
-            std::unique(compressed.begin(), compressed.end()),
-            compressed.end()
-        );
-
+        const utilities::Compressor<T> compressed(values);
         std::vector<int> last(compressed.size(), -1);
         std::vector<int> previous(_n);
         for (int i = 0; i < _n; i++) {
-            int rank = int(
-                std::lower_bound(
-                    compressed.begin(),
-                    compressed.end(),
-                    values[i]
-                ) - compressed.begin()
-            );
+            int rank = compressed.lower_bound(values[i]);
             previous[i] = last[rank];
             last[rank] = i;
         }

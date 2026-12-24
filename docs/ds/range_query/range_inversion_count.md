@@ -22,27 +22,30 @@ Equal values are not inversions.
 
 | Operation | Complexity |
 | --- | --- |
-| Construction | $O(N\sqrt N)$ time and memory |
+| Construction | $O(N\sqrt N)$ time |
 | `query(left, right)` | $O(\sqrt N)$ |
 
-The values only need equality and `<` comparisons. They are compressed during
-construction.
+Values require a strict weak ordering under `<`. The length must fit in `int`.
+The structure uses $O(N + N\sqrt N / 64)$ machine words with packed 64-bit
+masks. Construction also uses $O(N)$ temporary words.
 
 ## How It Works
 
-The array is divided into blocks of approximately $\sqrt N$ elements.
-Preprocessing stores:
+Assign a unique rank to each position by sorting on value, breaking ties by
+index. This preserves the order of equal elements. Split the array into
+blocks of size $\Theta(\sqrt N)$.
 
-* inversion counts for every range of complete blocks,
-* cumulative value-rank counts at block boundaries,
-* inversion counts for all ranges contained in one block,
-* sorted prefixes and suffixes inside each block.
+* A triangular table stores inversion counts for consecutive complete blocks.
+* At each block boundary a bitvector marks all ranks to its left. Subtracting
+  two prefix ranks counts elements smaller than a given rank in complete
+  blocks.
+* Each block stores its indices in rank order, prefix and suffix inversion
+  counts, and local rank masks. These handle the two partial blocks with one
+  merge, or subtract the omitted prefix for a range inside a single block.
 
-A query begins with the precomputed answer for the complete blocks contained in
-the range. The two partial boundary blocks contribute their internal inversions
-from the local table. Their cross inversions against complete blocks are counted
-through rank-count tables, and cross inversions between the two partial blocks
-are counted by a linear merge of sorted boundary pieces.
+Each element also stores a 64-bit mask of inversions with the previous
+64 positions. A query spanning up to 65 elements uses one population count
+per position, even when it crosses a block boundary.
 
 ## Methods
 

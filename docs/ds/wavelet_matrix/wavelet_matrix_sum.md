@@ -36,9 +36,11 @@ compile time, with compact scalar fallbacks otherwise.
 subtraction. Choose a sufficiently wide type because arithmetic overflow is not
 checked.
 
-Let $B$ be the bit width of `T`. Let $L$ be the bit width of the exclusive-or
-of the minimum and maximum internally encoded values. Leading bits shared by
-all values are omitted, so $0 \le L \le B$ and equal values have $L = 0$.
+Let $B$ be the bit width of `T`. Let $L$ be the bit width of the difference between the largest and smallest
+keys, computed in unsigned arithmetic. The matrix uses zero levels for equal
+keys. Even across zero, keys from `-1000` to `1000` need only 11 levels.
+If dropping common leading bits already achieves this width, construction
+skips the pass that subtracts the minimum key.
 
 ## Construction
 

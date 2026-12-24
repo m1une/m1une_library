@@ -13,6 +13,9 @@ coordinates that may be updated.
 #include "ds/range_query/fenwick_tree_2d.hpp"
 ```
 
+For a dense rectangular grid, use [DenseFenwickTree2D](https://m1une.github.io/m1une_library/ds/range_query/dense_fenwick_tree_2d.hpp) to
+build directly from a matrix and update arbitrary cells.
+
 All points that may be updated must be registered during construction or the
 last call to `build`.
 

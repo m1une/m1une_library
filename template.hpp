@@ -225,9 +225,22 @@ T SUM(const vector<U>& A) {
     return sm;
 }
 
-#define LB(c, x) distance((c).begin(), lower_bound(all(c), (x)))
-#define UB(c, x) distance((c).begin(), upper_bound(all(c), (x)))
-#define UNIQUE(x) sort(all(x)), x.erase(unique(all(x)), x.end()), x.shrink_to_fit()
+template <class C, class T = typename C::value_type>
+constexpr auto LB(const C& c, const T& x) {
+    return std::distance(c.begin(), std::lower_bound(c.begin(), c.end(), x));
+}
+
+template <class C, class T = typename C::value_type>
+constexpr auto UB(const C& c, const T& x) {
+    return std::distance(c.begin(), std::upper_bound(c.begin(), c.end(), x));
+}
+
+template <class C>
+void UNIQUE(C& c) {
+    std::sort(c.begin(), c.end());
+    c.erase(std::unique(c.begin(), c.end()), c.end());
+    c.shrink_to_fit();
+}
 
 template <class T, class S>
 inline bool chmax(T& a, const S& b) {
@@ -248,7 +261,7 @@ vc<int> s_to_vi(const string& S, char first_char) {
 }
 
 template <typename T, typename U>
-vector<T> cumsum(vector<U>& A, int off = 1) {
+vector<T> cumsum(const vector<U>& A, int off = 1) {
     int N = A.size();
     vector<T> B(N + 1);
     FOR(i, N) {

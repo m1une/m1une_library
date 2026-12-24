@@ -26,8 +26,11 @@ operations.
 * `T`: A non-`bool` integral type.
 
 Let $B$ be the bit width of `T`, such as 32 for `int` or 64 for `long long`.
-Let $L$ be the bit width of the exclusive-or of the minimum and maximum
-internally encoded values. Thus $0 \le L \le B$; equal values have $L = 0$.
+Let $L$ be the bit width of the difference between the largest and smallest
+keys, computed in unsigned arithmetic. The matrix uses zero levels for equal
+keys. Even across zero, keys from `-1000` to `1000` need only 11 levels.
+If dropping common leading bits already achieves this width, construction
+skips the pass that subtracts the minimum key.
 
 ## Construction
 

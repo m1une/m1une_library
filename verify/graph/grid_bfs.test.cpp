@@ -4,7 +4,9 @@
 #include "../../graph/grid.hpp"
 
 #include <cassert>
+#include <algorithm>
 #include <iostream>
+#include <optional>
 #include <random>
 #include <string>
 #include <vector>
@@ -34,6 +36,70 @@ void check_grid() {
             for (int& x : expected) if (x > limit) x = -1;
             auto actual = eight ? g.bfs8(sources, passable, limit) : g.bfs4(sources, passable, limit);
             assert(actual == expected);
+            int target = rng() % g.size();
+            int d = eight ? g.bfs8_to(sources, target, passable, limit)
+                          : g.bfs4_to(sources, target, passable, limit);
+            assert(d == actual[target]);
+            auto path = eight ? g.restore_path8(actual, target) : g.restore_path4(actual, target);
+            assert(int(path.size()) == d + 1);
+            auto labels = eight ? g.components8(passable) : g.components4(passable);
+            int count = 0;
+            std::vector<int> ids(g.size(), -1);
+            for (int v = 0; v < g.size(); ++v) {
+                if (!cells[v] || ids[v] >= 0) continue;
+                auto dist = m1une::graph::bfs(graph, v).dist;
+                for (int u = 0; u < g.size(); ++u) if (dist[u] != -1) ids[u] = count;
+                ++count;
+            }
+            assert(labels.count == count && labels.id == ids);
+
+            auto can_move = [&](int i, int j, int x, int y) {
+                return passable(x, y) && (2 * i + j + x + 3 * y + t) % 5 != 0;
+            };
+            for (int kind = 0; kind < 3; ++kind) {
+                auto cost = [&](int i, int j, int x, int y) -> std::optional<int> {
+                    if (!can_move(i, j, x, y)) return std::nullopt;
+                    if (kind == 0) return 1;
+                    return (i + 3 * j + x + y) % (kind == 1 ? 2 : 7);
+                };
+                m1une::graph::Graph<int> directed(g.size());
+                for (int v = 0; v < g.size(); ++v) {
+                    auto [i, j] = g.pos(v);
+                    for (auto [x, y] : eight ? g.adj8(i, j) : g.adj4(i, j)) {
+                        if (auto w = cost(i, j, x, y)) directed.add_directed_edge(v, g.id(x, y), *w);
+                    }
+                }
+                auto ref = m1une::graph::dijkstra(directed, sources, -1).dist;
+                if (kind == 0) {
+                    actual = eight ? g.bfs8_if(sources, can_move) : g.bfs4_if(sources, can_move);
+                    d = eight ? g.bfs8_to(sources, target, can_move) : g.bfs4_to(sources, target, can_move);
+                    path = eight ? g.restore_path8(actual, target, can_move)
+                                 : g.restore_path4(actual, target, can_move);
+                } else if (kind == 1) {
+                    actual = eight ? g.zero_one_bfs8(sources, cost) : g.zero_one_bfs4(sources, cost);
+                    d = eight ? g.zero_one_bfs8_to(sources, target, cost, &path)
+                              : g.zero_one_bfs4_to(sources, target, cost, &path);
+                } else {
+                    actual = eight ? g.dijkstra8<int>(sources, cost) : g.dijkstra4<int>(sources, cost);
+                    d = eight ? g.dijkstra8_to<int>(sources, target, cost, &path)
+                              : g.dijkstra4_to<int>(sources, target, cost, &path);
+                }
+                assert(actual == ref && d == ref[target]);
+                assert(path.empty() == (d == -1));
+                if (path.empty()) continue;
+                assert(path.back() == target && int(path.size()) <= g.size());
+                assert(std::find(sources.begin(), sources.end(), path.front()) != sources.end());
+                int total = 0;
+                for (int i = 1; i < int(path.size()); ++i) {
+                    auto& edges = directed[path[i - 1]];
+                    auto edge = std::find_if(edges.begin(), edges.end(), [&](auto e) {
+                        return e.to == path[i];
+                    });
+                    assert(edge != edges.end());
+                    total += edge->cost;
+                }
+                assert(total == d);
+            }
         }
     }
 }
@@ -58,7 +124,7 @@ int main() {
     int answer = 0;
     auto passable = [&](int i, int j) { return board[i][j] != 'X'; };
     for (int i = 1; i <= n; ++i) {
-        answer += grid.bfs4({stop[i - 1]}, passable)[stop[i]];
+        answer += grid.bfs4_to({stop[i - 1]}, stop[i], passable);
     }
     std::cout << answer << '\n';
 }

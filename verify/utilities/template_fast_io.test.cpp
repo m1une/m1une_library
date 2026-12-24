@@ -114,6 +114,16 @@ void test_masks() {
 }
 
 void test_helpers() {
+    int calls = 0;
+    std::vector<int> a{3, 1, 3, 5};
+    auto get = [&]() -> auto& { ++calls; return a; };
+    UNIQUE(get());
+    assert(calls == 1 && a == std::vector<int>({1, 3, 5}));
+    assert(LB(get(), 3LL) == 1 && UB(get(), 3LL) == 2 && calls == 3);
+    auto values = [] { return std::vector<int>{1, 3, 3, 5}; };
+    assert(LB(values(), 3) == 1 && UB(values(), 3) == 3);
+    assert(cumsum<int>(values(), 0).back() == 12);
+
     volatile int base = 50000;
     assert(POW<int>(base, 1) == 50000);
     assert(POW<int>(base, 0) == 1);

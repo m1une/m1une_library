@@ -44,6 +44,80 @@ int main() {
 }
 ```
 
+## Choosing a search
+
+Use `bfs4_if` or `bfs8_if` when a step depends on **both** cells.
+The callback `can_move(i,j,x,y)` receives the current row and column and
+the destination row and column. The starting IDs are accepted as given.
+For `bfs4_to` and `bfs8_to` pass either this four-argument rule or a
+two-argument passability predicate. The latter filters the starts as well.
+These target searches store one visited bit per cell and two BFS layers.
+
+For BFS, `restore_path4` and `restore_path8` walk backwards through distances
+that decrease by one. Use the same movement rule for directed searches.
+For ordinary passability the distance vector already identifies blocked cells.
+The returned IDs run from one of the sources to the target, inclusive.
+An unreachable target or missing predecessor yields an empty path.
+
+<!-- verify-run -->
+```cpp
+#include "graph/grid.hpp"
+#include <cassert>
+
+int main() {
+    m1une::graph::Grid g(2, 3);
+    auto east = [](int, int j, int, int y) { return y > j; };
+    auto d = g.bfs4_if({0}, east);
+    auto path = g.restore_path4(d, 2, east);
+    assert(path == std::vector<int>({0, 1, 2}));
+    assert(g.bfs4_to({2}, 0, east) == -1);
+    auto [count, id] = g.components4([](int, int j) { return j != 1; });
+    assert(count == 2 && id[1] == -1 && id[2] == id[5]);
+}
+```
+
+## Weighted moves
+
+Use `cost(i,j,x,y)` to return the cost of a directed move. Return a number
+when all moves are allowed, or a `std::optional<T>` with `std::nullopt` for
+forbidden moves. Starts are accepted as given. Use 0 or 1 for 0-1 BFS and
+finite nonnegative weights for Dijkstra. Choose a signed numeric distance
+type that can represent all required distances.
+
+All searches generate only in-bounds neighbors. Full searches return a flat
+distance vector with -1 for unreachable cells. Target searches stop when
+the distance is final and return -1 if unreachable. Weighted target searches
+allocate parents only when a path pointer is supplied. This also handles
+zero-cost cycles. The output path includes both endpoints and is empty on
+failure.
+
+<!-- verify-run -->
+```cpp
+#include "graph/grid.hpp"
+#include <cassert>
+#include <optional>
+
+int main() {
+    m1une::graph::Grid g(2, 3);
+    auto cost = [](int, int, int x, int y) -> std::optional<int> {
+        if (x == 0 && y == 1) return std::nullopt;
+        return y == 2 ? 1 : 0;
+    };
+    std::vector<int> path;
+    assert(g.zero_one_bfs4_to({0}, 2, cost, &path) == 2);
+    assert(path.front() == 0 && path.back() == 2);
+    auto dist = g.dijkstra4<long long>({0}, cost);
+    assert(dist[1] == -1 && dist[2] == 2);
+}
+```
+
+## Components
+
+`components4` and `components8` flood-fill passable cells and return
+`GridComponents` with fields `int count` and `std::vector<int> id`. Labels
+are zero-based in order of the first row-major cell of each component.
+Blocked cells have ID -1. No adjacency lists are stored.
+
 ## Graph Orientation
 
 The graph builders create undirected grid graphs. Use `graph4` for four-way
@@ -110,6 +184,22 @@ int main() {
 | `adj8_ids` | `std::vector<int> adj8_ids(int v) const` | Returns inside 8-neighbor vertex ids of `v`. | $O(1)$ |
 | `bfs4` | `template <class Passable> std::vector<int> bfs4(const std::vector<int>& sources, Passable passable, int max_distance = std::numeric_limits<int>::max()) const` | Minimum four-way distances. | $O(HW+K)$ |
 | `bfs8` | `template <class Passable> std::vector<int> bfs8(const std::vector<int>& sources, Passable passable, int max_distance = std::numeric_limits<int>::max()) const` | Minimum eight-way distances. | $O(HW+K)$ |
+| `bfs4_if` | `template <class CanMove> std::vector<int> bfs4_if(const std::vector<int>& sources, CanMove can_move, int max_distance = std::numeric_limits<int>::max()) const` | Distances with directed moves. | $O(HW+K)$ |
+| `bfs4_to` | `template <class Rule> int bfs4_to(const std::vector<int>& sources, int target, Rule rule, int max_distance = std::numeric_limits<int>::max()) const` | Target distance. | $O(HW+K)$ |
+| `restore_path4` | `template <class CanMove = AllowAll> std::vector<int> restore_path4(const std::vector<int>& dist, int target, CanMove can_move = {}) const` | Restore a BFS path of length $D$. | $O(D+1)$ |
+| `components4` | `template <class Passable> GridComponents components4(Passable passable) const` | Label passable regions. | $O(HW+1)$ |
+| `zero_one_bfs4` | `template <class Cost> std::vector<int> zero_one_bfs4(const std::vector<int>& sources, Cost cost) const` | All distances. | $O(HW+K)$ |
+| `zero_one_bfs4_to` | `template <class Cost> int zero_one_bfs4_to(const std::vector<int>& sources, int target, Cost cost, std::vector<int>* path = nullptr) const` | Target distance and optional path. | $O(HW+K)$ |
+| `dijkstra4` | `template <class T = long long, class Cost> std::vector<T> dijkstra4(const std::vector<int>& sources, Cost cost) const` | All distances. | $O(HW\log(HW+2)+K)$ |
+| `dijkstra4_to` | `template <class T = long long, class Cost> T dijkstra4_to(const std::vector<int>& sources, int target, Cost cost, std::vector<int>* path = nullptr) const` | Target distance and optional path. | $O(HW\log(HW+2)+K)$ |
+| `bfs8_if` | `template <class CanMove> std::vector<int> bfs8_if(const std::vector<int>& sources, CanMove can_move, int max_distance = std::numeric_limits<int>::max()) const` | Distances with directed moves. | $O(HW+K)$ |
+| `bfs8_to` | `template <class Rule> int bfs8_to(const std::vector<int>& sources, int target, Rule rule, int max_distance = std::numeric_limits<int>::max()) const` | Target distance. | $O(HW+K)$ |
+| `restore_path8` | `template <class CanMove = AllowAll> std::vector<int> restore_path8(const std::vector<int>& dist, int target, CanMove can_move = {}) const` | Restore a BFS path of length $D$. | $O(D+1)$ |
+| `components8` | `template <class Passable> GridComponents components8(Passable passable) const` | Label passable regions. | $O(HW+1)$ |
+| `zero_one_bfs8` | `template <class Cost> std::vector<int> zero_one_bfs8(const std::vector<int>& sources, Cost cost) const` | All distances. | $O(HW+K)$ |
+| `zero_one_bfs8_to` | `template <class Cost> int zero_one_bfs8_to(const std::vector<int>& sources, int target, Cost cost, std::vector<int>* path = nullptr) const` | Target distance and optional path. | $O(HW+K)$ |
+| `dijkstra8` | `template <class T = long long, class Cost> std::vector<T> dijkstra8(const std::vector<int>& sources, Cost cost) const` | All distances. | $O(HW\log(HW+2)+K)$ |
+| `dijkstra8_to` | `template <class T = long long, class Cost> T dijkstra8_to(const std::vector<int>& sources, int target, Cost cost, std::vector<int>* path = nullptr) const` | Target distance and optional path. | $O(HW\log(HW+2)+K)$ |
 | `graph4` | `Graph<int> graph4() const` | Builds an undirected 4-neighbor graph with all cells passable. | $O(H \cdot W)$ |
 | `graph8` | `Graph<int> graph8() const` | Builds an undirected 8-neighbor graph with all cells passable. | $O(H \cdot W)$ |
 | `graph4` | `template <class Passable> Graph<int> graph4(Passable passable) const` | Builds an undirected 4-neighbor graph using a passable predicate. | $O(H \cdot W)$ |

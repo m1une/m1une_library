@@ -1,6 +1,9 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/point_add_rectangle_sum"
 
+#include <algorithm>
 #include <limits>
+#include <random>
+#include "../../../ds/range_query/dense_fenwick_tree_2d.hpp"
 #include "../../../ds/range_query/fenwick_tree_2d.hpp"
 
 #include <cassert>
@@ -30,6 +33,31 @@ long long rectangle_sum(
         }
     }
     return result;
+}
+
+void test_dense() {
+    using Tree = m1une::ds::DenseFenwickTree2D<long long>;
+    assert(Tree().empty() && Tree(0, 3).sum(0, 3) == 0);
+    std::mt19937 random(2273);
+    for (int trial = 0; trial < 150; ++trial) {
+        int h = 1 + random() % 17, w = 1 + random() % 20;
+        std::vector<std::vector<long long>> a(h, std::vector<long long>(w));
+        for (auto& row : a) for (auto& x : row) x = int(random() % 21) - 10;
+        Tree f(a);
+        assert(f.height() == h && f.width() == w);
+        for (int t = 0; t < 120; ++t) {
+            int i = random() % h, j = random() % w;
+            int v = int(random() % 21) - 10;
+            f.add(i, j, v);
+            a[i][j] += v;
+            int x = random() % (h + 1), y = random() % (w + 1);
+            if (i > x) std::swap(i, x);
+            if (j > y) std::swap(j, y);
+            long long sum = 0;
+            for (int r = i; r < x; ++r) for (int c = j; c < y; ++c) sum += a[r][c];
+            assert(f.sum(i, x, j, y) == sum);
+        }
+    }
 }
 
 void test_edge_cases() {
@@ -125,6 +153,9 @@ void test_cancellation() {
     points.emplace_back(1, 1, hi);
     Tree tree(points);
     assert(tree.sum(1, 2, 1, 2) == hi);
+    m1une::ds::DenseFenwickTree2D<T> dense(2, 2);
+    for (auto [x, y, w] : points) dense.add(x, y, w);
+    assert(dense.sum(1, 2, 1, 2) == hi && dense.sum(2, 2) == hi);
     tree.add(0, 0, hi);
     assert(tree.sum(1, 2, 1, 2) == hi && tree.sum(0, 1, 1, 2) == hi);
 }
@@ -135,6 +166,7 @@ int main() {
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 
+    test_dense();
     test_edge_cases();
     test_randomized();
 
@@ -163,19 +195,41 @@ int main() {
         }
     }
 
+    // Check both trees on every official case that fits a dense grid after compression.
+    std::vector<int> xs, ys;
+    for (auto [x, y] : points) {
+        xs.push_back(x);
+        ys.push_back(y);
+    }
+    for (auto* axis : {&xs, &ys}) {
+        std::sort(axis->begin(), axis->end());
+        axis->erase(std::unique(axis->begin(), axis->end()), axis->end());
+    }
+    auto X = [&](int x) { return int(std::lower_bound(xs.begin(), xs.end(), x) - xs.begin()); };
+    auto Y = [&](int y) { return int(std::lower_bound(ys.begin(), ys.end(), y) - ys.begin()); };
+    m1une::ds::DenseFenwickTree2D<long long> dense;
+    if (1LL * xs.size() * ys.size() <= 2000000) {
+        dense = m1une::ds::DenseFenwickTree2D<long long>(int(xs.size()), int(ys.size()));
+        for (auto [x, y, w] : initial) dense.add(X(x), Y(y), w);
+    }
     m1une::ds::FenwickTree2D<long long> fenwick(std::move(points));
     for (const auto& [x, y, weight] : initial) fenwick.add(x, y, weight);
 
     for (const Query& query : queries) {
         if (query.type == 0) {
             fenwick.add(query.first, query.second, query.value);
+            if (!dense.empty()) dense.add(X(query.first), Y(query.second), query.value);
         } else {
-            fast_output << fenwick.sum(
+            long long ans = fenwick.sum(
                 query.first,
                 query.third,
                 query.second,
                 query.fourth
-            ) << '\n';
+            );
+            if (!dense.empty()) {
+                assert(ans == dense.sum(X(query.first), X(query.third), Y(query.second), Y(query.fourth)));
+            }
+            fast_output.println(ans);
         }
     }
 }

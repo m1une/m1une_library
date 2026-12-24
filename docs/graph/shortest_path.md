@@ -40,6 +40,14 @@ in $O(1)$. It also accepts negative edges. If all queries are known in advance,
 grouping by source lets you discard each Dijkstra result after answering its
 queries.
 
+### Generating moves during a search
+
+Use [implicit shortest paths](https://m1une.github.io/m1une_library/graph/implicit_shortest_path.hpp) for transitions computed on demand.
+With integer IDs, call `implicit_bfs(n, sources, expand)`. For states like
+`std::pair<int, int>`, `sparse_bfs<State>(sources, expand)` returns a map of
+visited positions. The `_to` variants stop at one target. For a board,
+[Grid](https://m1une.github.io/m1une_library/graph/grid.hpp) handles four or eight directions directly.
+
 ### Reading the result
 
 * Use `reachable(v)` before reading `dist[v]`. The default Dijkstra overload
@@ -70,6 +78,7 @@ queries.
 
 | Header | Graph orientation | Contents |
 | --- | --- | --- |
+| [`graph/implicit_shortest_path.hpp`](https://m1une.github.io/m1une_library/graph/implicit_shortest_path.hpp) | Generated directed edges | Distance-only BFS, 0-1 BFS and Dijkstra for integer IDs or sparse states, with early exit for target queries. |
 | [`graph/bfs.hpp`](https://m1une.github.io/m1une_library/graph/bfs.hpp) | Direction-respecting | Shortest paths by number of edges. |
 | [`graph/zero_one_bfs.hpp`](https://m1une.github.io/m1une_library/graph/zero_one_bfs.hpp) | Direction-respecting | Shortest paths with edge costs `0` or `1`. |
 | [`graph/dag_shortest_path.hpp`](https://m1une.github.io/m1une_library/graph/dag_shortest_path.hpp) | Directed DAG only | Shortest paths in a DAG, including negative edge costs. |

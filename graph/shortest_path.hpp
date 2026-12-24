@@ -7,6 +7,7 @@
 #include "cow_game.hpp"
 #include "dag_shortest_path.hpp"
 #include "dijkstra.hpp"
+#include "implicit_shortest_path.hpp"
 #include "k_shortest_walk.hpp"
 #include "labeled_bfs.hpp"
 #include "warshall_floyd.hpp"
