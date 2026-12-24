@@ -127,6 +127,42 @@ auto zero_one_knapsack_max_value_impl(
     return knapsack_rows<KeepRows>(weights.size(), std::move(initial), update);
 }
 
+template <class Value>
+void bounded_knapsack_add_item(
+    std::vector<Value>& dp, int weight, Value value, int count,
+    std::deque<std::pair<int, Value>>& candidates
+) {
+    const int capacity = int(dp.size() - 1);
+    assert(0 <= weight && 0 <= count);
+    if (count == 0 || capacity < weight || !(Value{} < value)) return;
+
+    if (weight == 0) {
+        const Value gain = value * Value(count);
+        for (Value& current : dp) current += gain;
+        return;
+    }
+
+    for (int residue = 0; residue < weight; ++residue) {
+        candidates.clear();
+        for (int current = residue, k = 0;; current += weight, ++k) {
+            // Keep old dp entries in decreasing order of dp[j] - j * value.
+            // Evaluate only feasible gains, so even k * value need not fit.
+            auto score = [&](const auto& entry) -> Value {
+                return entry.second + Value(k - entry.first) * value;
+            };
+            if (!candidates.empty() && candidates.front().first < k - count) {
+                candidates.pop_front();
+            }
+            while (!candidates.empty() && score(candidates.back()) <= dp[current]) {
+                candidates.pop_back();
+            }
+            candidates.emplace_back(k, dp[current]);
+            dp[current] = score(candidates.front());
+            if (capacity - current < weight) break;
+        }
+    }
+}
+
 template <bool KeepRows, typename Value>
 auto bounded_knapsack_max_value_impl(
     const std::vector<int>& weights,
@@ -141,36 +177,8 @@ auto bounded_knapsack_max_value_impl(
     std::vector<Value> initial(std::size_t(capacity) + 1, Value{});
     std::deque<std::pair<int, Value>> candidates;
     auto update = [&](std::size_t item, std::vector<Value>& dp) {
-        const int weight = weights[item], count = counts[item];
-        const Value value = values[item];
-        assert(0 <= weight && 0 <= count);
-        if (count == 0 || capacity < weight || !(Value{} < value)) return;
-
-        if (weight == 0) {
-            const Value gain = value * Value(count);
-            for (Value& current : dp) current += gain;
-            return;
-        }
-
-        for (int residue = 0; residue < weight; ++residue) {
-            candidates.clear();
-            for (int current = residue, k = 0;; current += weight, ++k) {
-                // Keep old dp entries in decreasing order of dp[j] - j * value.
-                // Evaluate only feasible gains, so even k * value need not fit.
-                auto score = [&](const auto& entry) -> Value {
-                    return entry.second + Value(k - entry.first) * value;
-                };
-                if (!candidates.empty() && candidates.front().first < k - count) {
-                    candidates.pop_front();
-                }
-                while (!candidates.empty() && score(candidates.back()) <= dp[current]) {
-                    candidates.pop_back();
-                }
-                candidates.emplace_back(k, dp[current]);
-                dp[current] = score(candidates.front());
-                if (capacity - current < weight) break;
-            }
-        }
+        bounded_knapsack_add_item<Value>(
+            dp, weights[item], values[item], counts[item], candidates);
     };
     return knapsack_rows<KeepRows>(weights.size(), std::move(initial), update);
 }
@@ -315,6 +323,56 @@ struct KnapsackResult {
     Weight weight{};
     std::vector<int> indices;
 };
+
+template <class Value>
+struct BoundedKnapsackResult {
+    Value value{};
+    int weight = 0;
+    std::vector<int> counts;
+};
+
+template <class Value>
+BoundedKnapsackResult<Value> bounded_knapsack_with_restore(
+    const std::vector<int>& weights, const std::vector<Value>& values,
+    const std::vector<int>& counts, int capacity
+) {
+    assert(weights.size() == values.size() && weights.size() == counts.size());
+    assert(weights.size() <= std::numeric_limits<int>::max() && capacity >= 0);
+    BoundedKnapsackResult<Value> result;
+    result.counts.resize(weights.size());
+    std::deque<std::pair<int, Value>> candidates;
+    auto split = [&](int l, int mid, int r, int cap) {
+        std::vector<Value> left(std::size_t(cap) + 1), right(left.size());
+        for (int i = l; i < r; ++i) {
+            internal::bounded_knapsack_add_item<Value>(
+                i < mid ? left : right, weights[i], values[i], counts[i], candidates);
+        }
+        int best = 0;
+        for (int c = cap; c > 0; --c) {
+            if (left[best] + right[cap - best] < left[c] + right[cap - c]) best = c;
+        }
+        return best;
+    };
+    auto restore = [&](auto& self, int l, int r, int cap) -> void {
+        if (!cap || r - l <= 1) {
+            for (int i = l; i < r; ++i) {
+                assert(weights[i] >= 0 && counts[i] >= 0);
+                if (!(Value{} < values[i])) continue;
+                int k = weights[i] ? std::min(counts[i], cap / weights[i]) : counts[i];
+                result.counts[i] = k;
+                result.weight += k * weights[i];
+                result.value += Value(k) * values[i];
+            }
+            return;
+        }
+        int mid = l + (r - l) / 2;
+        int c = split(l, mid, r, cap);
+        self(self, l, mid, c);
+        self(self, mid, r, cap - c);
+    };
+    restore(restore, 0, int(weights.size()), capacity);
+    return result;
+}
 
 // Split the capacity between two disjoint item ranges. The rows are local
 // to split(), so they are released before either child is visited.

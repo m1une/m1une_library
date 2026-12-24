@@ -11,8 +11,8 @@
 namespace m1une {
 namespace graph {
 
-struct FunctionalGraph {
-    int component_count;
+struct FunctionalGraphDecomposition {
+    int component_count = 0;
     std::vector<int> successor;
     std::vector<std::vector<int>> predecessors;
     std::vector<std::vector<int>> cycles;
@@ -22,32 +22,12 @@ struct FunctionalGraph {
     std::vector<int> cycle_position;
     std::vector<int> distance_to_cycle;
 
-   private:
-    std::vector<std::vector<int>> _up;
-
+   protected:
     void check_vertex(int vertex) const {
         assert(0 <= vertex && vertex < size());
     }
 
-    int advance_before_cycle(int vertex, int steps) const {
-        assert(0 <= steps && steps <= distance_to_cycle[vertex]);
-        int bit = 0;
-        while (steps > 0) {
-            if (steps & 1) vertex = _up[bit][vertex];
-            steps >>= 1;
-            bit++;
-        }
-        return vertex;
-    }
-
-   public:
-    FunctionalGraph() : component_count(0) {}
-
-    explicit FunctionalGraph(const std::vector<int>& successor_) {
-        build(successor_);
-    }
-
-    void build(const std::vector<int>& successor_) {
+    void decompose(const std::vector<int>& successor_) {
         successor = successor_;
         const int n = size();
         for (int to : successor) assert(0 <= to && to < n);
@@ -116,20 +96,13 @@ struct FunctionalGraph {
 
         component_size.assign(component_count, 0);
         for (int component_id : component) component_size[component_id]++;
-
-        int log = 1;
-        while ((std::uint64_t(1) << log) <= std::uint64_t(n)) log++;
-        _up.assign(log, successor);
-        for (int bit = 1; bit < log; bit++) {
-            for (int vertex = 0; vertex < n; vertex++) {
-                _up[bit][vertex] = _up[bit - 1][_up[bit - 1][vertex]];
-            }
-        }
     }
 
-    // Row k contains the successor after 2^k steps.
-    const std::vector<std::vector<int>>& jump_table() const {
-        return _up;
+   public:
+    FunctionalGraphDecomposition() = default;
+
+    explicit FunctionalGraphDecomposition(const std::vector<int>& successor_) {
+        decompose(successor_);
     }
 
     int size() const {
@@ -168,6 +141,57 @@ struct FunctionalGraph {
     int orbit_size(int vertex) const {
         check_vertex(vertex);
         return distance_to_cycle[vertex] + cycle_size(vertex);
+    }
+
+    // Rewind the cycle entry to time zero. Its vertex id identifies
+    // the entire class, including the component.
+    int meeting_class(int vertex) const {
+        check_vertex(vertex);
+        const auto& cycle = cycles[component[vertex]];
+        int phase = cycle_position[vertex] - distance_to_cycle[vertex] % int(cycle.size());
+        if (phase < 0) phase += int(cycle.size());
+        return cycle[phase];
+    }
+};
+
+struct FunctionalGraph : FunctionalGraphDecomposition {
+   private:
+    std::vector<std::vector<int>> _up;
+
+    int advance_before_cycle(int vertex, int steps) const {
+        assert(0 <= steps && steps <= distance_to_cycle[vertex]);
+        int bit = 0;
+        while (steps > 0) {
+            if (steps & 1) vertex = _up[bit][vertex];
+            steps >>= 1;
+            bit++;
+        }
+        return vertex;
+    }
+
+   public:
+    FunctionalGraph() = default;
+
+    explicit FunctionalGraph(const std::vector<int>& successor_) {
+        build(successor_);
+    }
+
+    void build(const std::vector<int>& successor_) {
+        decompose(successor_);
+        const int n = size();
+        int log = 1;
+        while ((std::uint64_t(1) << log) <= std::uint64_t(n)) log++;
+        _up.assign(log, successor);
+        for (int bit = 1; bit < log; bit++) {
+            for (int vertex = 0; vertex < n; vertex++) {
+                _up[bit][vertex] = _up[bit - 1][_up[bit - 1][vertex]];
+            }
+        }
+    }
+
+    // Row k contains the successor after 2^k steps.
+    const std::vector<std::vector<int>>& jump_table() const {
+        return _up;
     }
 
     int jump(int vertex, std::uint64_t steps) const {
@@ -273,14 +297,7 @@ struct FunctionalGraph {
             return elapsed + 1;
         }
 
-        const int length = cycle_size(first);
-        int first_phase =
-            cycle_position[first] - first_depth % length;
-        int second_phase =
-            cycle_position[second] - second_depth % length;
-        if (first_phase < 0) first_phase += length;
-        if (second_phase < 0) second_phase += length;
-        if (first_phase != second_phase) return -1;
+        if (meeting_class(first) != meeting_class(second)) return -1;
         return std::max(first_depth, second_depth);
     }
 

@@ -34,6 +34,18 @@ template <class FirstSequence, class SecondSequence>
 void check_result(const FirstSequence& first, const SecondSequence& second) {
     auto result = m1une::string::longest_common_subsequence(first, second);
     int expected = independent_lcs_length(first, second);
+    auto verify = [&](const auto& sub) {
+        assert(sub.length() == expected);
+        int x = -1, y = -1;
+        for (auto [i, j] : sub.matches) {
+            assert(x < i && y < j && first[i] == second[j]);
+            x = i;
+            y = j;
+        }
+    };
+    verify(m1une::string::longest_common_subsequence_linear_space(first, second));
+    verify(m1une::string::sparse_longest_common_subsequence(first, second));
+    assert(m1une::string::sparse_longest_common_subsequence_length(first, second) == expected);
     const auto dp = m1une::string::longest_common_subsequence_dp(first, second);
     assert(dp.size() == first.size() + 1);
     for (const auto& row : dp) {
@@ -163,6 +175,8 @@ int main() {
     m1une::utilities::FastInput fast_input;
     m1une::utilities::FastOutput fast_output;
 
+    assert(m1une::string::longest_common_subsequence_linear_space("a\0b", "a\0").length() == 2);
+    check_result(std::vector<long long>{1LL << 40, 2}, std::vector<int>{0, 2});
     test_fixed();
     test_bytes();
     test_randomized();
@@ -171,6 +185,9 @@ int main() {
     while (q--) {
         std::string first, second;
         fast_input >> first >> second;
-        fast_output << m1une::string::longest_common_subsequence_length(first, second) << '\n';
+        auto result = m1une::string::longest_common_subsequence_linear_space(first, second);
+        assert(result.length() == m1une::string::longest_common_subsequence_length(first, second));
+        assert(result.length() == m1une::string::sparse_longest_common_subsequence_length(first, second));
+        fast_output << result.length() << '\n';
     }
 }

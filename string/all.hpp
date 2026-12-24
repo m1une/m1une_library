@@ -2,7 +2,9 @@
 #define M1UNE_STRING_ALL_HPP 1
 
 #include "aho_corasick.hpp"
+#include "aho_corasick_weights.hpp"
 #include "deque_eertree.hpp"
+#include "distinct_substring_index.hpp"
 #include "eertree.hpp"
 #include "kmp.hpp"
 #include "levenshtein_distance.hpp"
@@ -14,7 +16,9 @@
 #include "map_trie.hpp"
 #include "minimum_rotation.hpp"
 #include "palindrome_lexicographical_order.hpp"
+#include "palindrome_partition.hpp"
 #include "prefix_substring_lcs.hpp"
+#include "range_longest_palindrome.hpp"
 #include "rolling_hash.hpp"
 #include "runs.hpp"
 #include "string_hash.hpp"

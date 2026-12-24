@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "../../graph/biconnected_components.hpp"
+#include "../../graph/removal_connectivity.hpp"
 
 namespace {
 
@@ -60,7 +61,41 @@ std::vector<int> brute_components(const std::vector<std::vector<int>>& adjacent)
     return maximal;
 }
 
+void removal_test() {
+    std::mt19937 rng(721);
+    for (int rep = 0; rep < 200; ++rep) {
+        int n = 1 + rng() % 10;
+        m1une::graph::Graph<> g(n);
+        for (int i = rng() % 24; i > 0; --i) {
+            int id = g.add_edge(rng() % n, rng() % n);
+            if (rng() % 6 == 0) g.erase_edge(id);
+        }
+        m1une::graph::VertexRemovalConnectivity index(g);
+        for (int x = 0; x < n; ++x) {
+            for (int s = 0; s < n; ++s) {
+                std::vector<char> seen(n);
+                std::vector<int> q;
+                if (s != x) {
+                    seen[s] = true;
+                    q.push_back(s);
+                }
+                for (int i = 0; i < int(q.size()); ++i) {
+                    for (auto e : g[q[i]]) {
+                        if (!e.alive || e.to == x || seen[e.to]) continue;
+                        seen[e.to] = true;
+                        q.push_back(e.to);
+                    }
+                }
+                for (int v = 0; v < n; ++v) {
+                    assert(index.connected_without_vertex(s, v, x) == bool(seen[v]));
+                }
+            }
+        }
+    }
+}
+
 void randomized_test() {
+    removal_test();
     std::mt19937 random(712367);
     for (int iteration = 0; iteration < 300; iteration++) {
         const int n = 1 + int(random() % 7);
@@ -134,6 +169,17 @@ int main() {
     }
 
     auto result = m1une::graph::biconnected_components(graph);
+#ifndef NDEBUG
+    m1une::graph::VertexRemovalConnectivity index(m1une::graph::block_cut_tree(result));
+    for (int u = 0; u < vertex_count; ++u) {
+        for (auto e : graph[u]) {
+            if (vertex_count < 3) continue;
+            int x = 0;
+            while (x == u || x == e.to) ++x;
+            assert(index.connected_without_vertex(u, e.to, x));
+        }
+    }
+#endif
     fast_output << result.component_count() << '\n';
     for (const std::vector<int>& component : result.components) {
         fast_output << component.size();

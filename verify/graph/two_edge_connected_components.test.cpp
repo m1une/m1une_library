@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "../../graph/two_edge_connected_components.hpp"
+#include "../../graph/removal_connectivity.hpp"
 
 namespace {
 
@@ -93,7 +94,39 @@ std::vector<std::vector<int>> brute_components(
     return result;
 }
 
+void removal_test() {
+    std::mt19937 rng(721);
+    for (int rep = 0; rep < 200; ++rep) {
+        int n = 1 + rng() % 10;
+        m1une::graph::Graph<> g(n);
+        for (int i = rng() % 24; i > 0; --i) {
+            int id = g.add_edge(rng() % n, rng() % n);
+            if (rng() % 6 == 0) g.erase_edge(id);
+        }
+        m1une::graph::EdgeRemovalConnectivity index(g);
+        for (int x = 0; x < g.edge_count(); ++x) {
+            for (int s = 0; s < n; ++s) {
+                std::vector<char> seen(n);
+                std::vector<int> q;
+                seen[s] = true;
+                q.push_back(s);
+                for (int i = 0; i < int(q.size()); ++i) {
+                    for (auto e : g[q[i]]) {
+                        if (!e.alive || e.id == x || seen[e.to]) continue;
+                        seen[e.to] = true;
+                        q.push_back(e.to);
+                    }
+                }
+                for (int v = 0; v < n; ++v) {
+                    assert(index.connected_without_edge(s, v, x) == bool(seen[v]));
+                }
+            }
+        }
+    }
+}
+
 void randomized_test() {
+    removal_test();
     std::mt19937 random(712367);
     for (int iteration = 0; iteration < 500; iteration++) {
         const int vertex_count = 1 + int(random() % 7);
@@ -174,6 +207,14 @@ int main() {
     }
 
     auto result = m1une::graph::two_edge_connected_components(graph);
+#ifndef NDEBUG
+    m1une::graph::EdgeRemovalConnectivity index(result);
+    for (int u = 0; u < vertex_count; ++u) {
+        for (auto e : graph[u]) {
+            assert(index.connected_without_edge(u, e.to, e.id) != result.is_bridge(e.id));
+        }
+    }
+#endif
     fast_output << result.component_count() << '\n';
     for (const std::vector<int>& component : result.components) {
         fast_output << component.size();

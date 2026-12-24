@@ -2,6 +2,8 @@
 #define M1UNE_TREE_DIAMETER_HPP 1
 
 #include <algorithm>
+#include <cassert>
+#include <utility>
 #include <vector>
 
 #include "../graph.hpp"
@@ -80,6 +82,75 @@ TreeDiameter<T> tree_diameter(const m1une::graph::Graph<T>& g) {
     }
 
     return best;
+}
+
+// For a connected tree with nonnegative integral weights, two distinct
+// vertices form a diameter exactly when they belong to different groups.
+template <class T>
+std::vector<std::vector<int>> tree_diameter_groups(const m1une::graph::Graph<T>& g) {
+    std::vector<std::vector<int>> groups;
+    if (g.empty()) return groups;
+    const auto d = tree_diameter(g);
+    if (d.cost == T(0)) {
+        for (int v = 0; v < g.size(); ++v) groups.emplace_back(1, v);
+        return groups;
+    }
+
+    // Collect the vertices at the specified distance in one branch.
+    struct State {
+        int v, parent;
+        T remaining;
+    };
+    std::vector<State> stack;
+    auto collect = [&](int start, int parent, T distance) {
+        std::vector<int> ends;
+        stack.push_back({start, parent, distance});
+        while (!stack.empty()) {
+            auto [v, p, rem] = stack.back();
+            stack.pop_back();
+            if (rem == T(0)) ends.push_back(v);
+            for (const auto& e : g[v]) {
+                if (!e.alive || e.to == p || rem < e.cost) continue;
+                stack.push_back({e.to, v, T(rem - e.cost)});
+            }
+        }
+        if (!ends.empty()) groups.push_back(std::move(ends));
+    };
+
+    // Compare the two remaining lengths without doubling any distance.
+    T left = T(0);
+    for (int i = 0; i < d.edge_count; ++i) {
+        const int v = d.vertices[i];
+        if (left == d.cost - left) {
+            // Zero-weight edges can join multiple vertices at the center.
+            std::vector<std::pair<int, int>> center;
+            center.emplace_back(v, -1);
+            while (!center.empty()) {
+                auto [u, p] = center.back();
+                center.pop_back();
+                for (const auto& e : g[u]) {
+                    if (!e.alive || e.to == p) continue;
+                    if (e.cost == T(0)) center.emplace_back(e.to, u);
+                    else if (e.cost <= left) collect(e.to, u, left - e.cost);
+                }
+            }
+            return groups;
+        }
+        for (const auto& e : g[v]) {
+            if (e.id != d.edge_ids[i]) continue;
+            T next = left + e.cost;
+            if (d.cost - next < next) {
+                // The midpoint lies strictly inside this edge.
+                collect(v, e.to, left);
+                collect(e.to, v, d.cost - next);
+                return groups;
+            }
+            left = next;
+            break;
+        }
+    }
+    assert(false);
+    return groups;
 }
 
 }  // namespace tree

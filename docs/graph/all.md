@@ -17,6 +17,8 @@ Choose a [shortest path algorithm](https://m1une.github.io/m1une_library/graph/s
 by edge costs and source count, or a
 [tree algorithm](https://m1une.github.io/m1une_library/graph/tree/all.hpp#choosing-a-tree-algorithm)
 by the queries and updates you need.
+For independent single vertex or edge deletions, use
+[removal connectivity](https://m1une.github.io/m1une_library/graph/removal_connectivity.hpp).
 For changing edge sets, check the
 [connectivity guide](https://m1une.github.io/m1une_library/ds/dynamic_connectivity/all.hpp#choosing-a-connectivity-algorithm).
 For capacities, costs and cuts, see the
@@ -61,14 +63,16 @@ nonpositive weights and does not break ties by cardinality. Include
 | [`graph/undirected.hpp`](https://m1une.github.io/m1une_library/graph/undirected.hpp) | Undirected-oriented bundle | Undirected algorithms plus shortest paths and grid helpers. |
 | [`graph/bfs.hpp`](https://m1une.github.io/m1une_library/graph/bfs.hpp) | Direction-respecting | Unweighted shortest paths. |
 | [`graph/dfs.hpp`](https://m1une.github.io/m1une_library/graph/dfs.hpp) | Direction-respecting | Iterative DFS forests with parent paths, timestamps, and traversal orders. |
+| [`graph/colored_dijkstra.hpp`](https://m1une.github.io/m1une_library/graph/colored_dijkstra.hpp) | Direction-respecting | Nearest source with one forbidden source color. |
+| [`graph/labeled_bfs.hpp`](https://m1une.github.io/m1une_library/graph/labeled_bfs.hpp) | Direction-respecting | Lexicographic minimum-hop paths and alternating edge colors. |
 | [`graph/zero_one_bfs.hpp`](https://m1une.github.io/m1une_library/graph/zero_one_bfs.hpp) | Direction-respecting | Shortest paths with edge costs `0` or `1`. |
 | [`graph/dag_shortest_path.hpp`](https://m1une.github.io/m1une_library/graph/dag_shortest_path.hpp) | Directed DAG only | Shortest paths in a DAG, including negative edge costs. |
-| [`graph/dijkstra.hpp`](https://m1une.github.io/m1une_library/graph/dijkstra.hpp) | Direction-respecting | Non-negative weighted shortest paths. |
+| [`graph/dijkstra.hpp`](https://m1une.github.io/m1une_library/graph/dijkstra.hpp) | Direction-respecting | Nonnegative edge weights and optional per-source starting costs. |
 | [`graph/k_shortest_walk.hpp`](https://m1une.github.io/m1une_library/graph/k_shortest_walk.hpp) | Direction-respecting | The first `k` walk lengths with non-negative edge costs. |
 | [`graph/bellman_ford.hpp`](https://m1une.github.io/m1une_library/graph/bellman_ford.hpp) | Direction-respecting | Shortest paths with negative edges and negative-cycle marking. |
 | [`graph/cow_game.hpp`](https://m1une.github.io/m1une_library/graph/cow_game.hpp) | Difference constraints | Feasibility, assignments, and tight bounds for systems of difference inequalities. |
 | [`graph/warshall_floyd.hpp`](https://m1une.github.io/m1une_library/graph/warshall_floyd.hpp) | Direction-respecting | All-pairs shortest paths. |
-| [`graph/grid.hpp`](https://m1une.github.io/m1une_library/graph/grid.hpp) | Undirected graph builder | Helper for converting 2D grid cells to graph vertex ids. |
+| [`graph/grid.hpp`](https://m1une.github.io/m1une_library/graph/grid.hpp) | Undirected graph builder | Cell IDs and four- or eight-way BFS with multiple sources and a distance limit. |
 | [`graph/topological_sort.hpp`](https://m1une.github.io/m1une_library/graph/topological_sort.hpp) | Directed only | DAG ordering and cycle check. |
 | [`graph/dag_longest_path.hpp`](https://m1une.github.io/m1une_library/graph/dag_longest_path.hpp) | Directed DAG only | Maximum-cost paths from one or more sources with reconstruction. |
 | [`graph/dag_path_count.hpp`](https://m1une.github.io/m1une_library/graph/dag_path_count.hpp) | Directed DAG only | Path counts from one or more sources. |
@@ -78,12 +82,13 @@ nonpositive weights and does not break ties by cardinality. Include
 | [`graph/directed_mst.hpp`](https://m1une.github.io/m1une_library/graph/directed_mst.hpp) | Directed rooted graph | Minimum-cost spanning arborescence with edge reconstruction. |
 | [`graph/scc.hpp`](https://m1une.github.io/m1une_library/graph/scc.hpp) | Directed only | Strongly connected components and condensation DAG. |
 | [`graph/incremental_scc.hpp`](https://m1une.github.io/m1une_library/graph/incremental_scc.hpp) | Directed only | Offline SCC merge times under edge insertions. |
-| [`graph/functional_graph.hpp`](https://m1une.github.io/m1une_library/graph/functional_graph.hpp) | One successor per vertex | Cycle decomposition, large jumps, paths and orbits, visit counts, reachability distances, and synchronized meetings. |
+| [`graph/functional_graph.hpp`](https://m1une.github.io/m1une_library/graph/functional_graph.hpp) | One successor per vertex | Linear-time cycles and meeting classes, optional binary lifting for jumps and exact meeting times. |
 | [`graph/doubling.hpp`](https://m1une.github.io/m1une_library/graph/doubling.hpp) | Fixed successor transitions | Binary lifting with ordered monoid aggregates, optional stop state, and 64-bit step counts. |
 | [`graph/two_sat.hpp`](https://m1une.github.io/m1une_library/graph/two_sat.hpp) | Implication graph | 2-SAT clauses, satisfiability, and one assignment. |
 | [`graph/lowlink.hpp`](https://m1une.github.io/m1une_library/graph/lowlink.hpp) | Undirected only | Articulation points and bridges. |
 | [`graph/biconnected_components.hpp`](https://m1une.github.io/m1une_library/graph/biconnected_components.hpp) | Undirected only | Vertex-biconnected blocks, articulation points, and block incidence. |
 | [`graph/block_cut_tree.hpp`](https://m1une.github.io/m1une_library/graph/block_cut_tree.hpp) | Undirected only | Block-cut forest and original-vertex-to-node mappings. |
+| [`graph/removal_connectivity.hpp`](https://m1une.github.io/m1une_library/graph/removal_connectivity.hpp) | Undirected only | Connectivity after one vertex or edge deletion. |
 | [`graph/two_edge_connected_components.hpp`](https://m1une.github.io/m1une_library/graph/two_edge_connected_components.hpp) | Undirected only | Two-edge-connected components, bridges, and the contracted bridge forest. |
 | [`graph/three_edge_connected_components.hpp`](https://m1une.github.io/m1une_library/graph/three_edge_connected_components.hpp) | Undirected only | Linear-time three-edge-connected vertex decomposition. |
 | [`graph/st_numbering.hpp`](https://m1une.github.io/m1une_library/graph/st_numbering.hpp) | Undirected only | Bipolar numbering between specified source and sink vertices. |

@@ -38,7 +38,7 @@ The result contains these members:
 
 | Member | Type / Signature | Meaning |
 | --- | --- | --- |
-| `dist` | `std::vector<T>` | `dist[v]` is the shortest distance from the nearest source when `reachable(v)` is true. Without an explicit sentinel argument, unreachable entries contain `T()`. |
+| `dist` | `std::vector<T>` | `dist[v]` is the minimum starting cost plus path cost when `reachable(v)` is true. Without an explicit sentinel argument, unreachable entries contain `T()`. |
 | `reached` | `std::vector<char>` | Stores whether each vertex was reached. Prefer `reachable(v)` over accessing this directly. |
 | `parent` | `std::vector<int>` | `parent[v]` is the previous vertex on one shortest path, or `-1`. |
 | `parent_edge` | `std::vector<int>` | `parent_edge[v]` is the edge id used to enter `v`, or `-1`. |
@@ -52,8 +52,37 @@ The result contains these members:
 | --- | --- | --- | --- |
 | `dijkstra` | `template <class T> DijkstraResult<T> dijkstra(const Graph<T>& g, int s)` | Runs from one source. | $O((N + M) \log N)$ |
 | `dijkstra` | `template <class T> DijkstraResult<T> dijkstra(const Graph<T>& g, const std::vector<int>& sources)` | Runs from multiple sources. | $O((N + M) \log N)$ |
+| `dijkstra_with_initial_distances` | `template <class T> DijkstraResult<T> dijkstra_with_initial_distances(const Graph<T>& g, const std::vector<std::pair<int, T>>& sources)` | Each of the $K$ pairs gives a vertex and its starting cost. | $O((N + M + K) \log(N+1))$ |
 | `dijkstra` | `template <class T> DijkstraResult<T> dijkstra(const Graph<T>& g, int s, const T& inf)` | Compatibility overload that writes `inf` into unreachable `dist` entries after the search. | $O((N + M) \log N)$ |
 | `dijkstra` | `template <class T> DijkstraResult<T> dijkstra(const Graph<T>& g, const std::vector<int>& sources, const T& inf)` | Multi-source compatibility overload with an unreachable display value. | $O((N + M) \log N)$ |
+
+## Different starting costs
+
+Use this when a previous search or DP gives a different starting cost at each
+candidate vertex. The search returns the minimum of `cost + distance(s,v)`
+over all input pairs `(s, cost)`. Starting costs may be negative. Edge costs
+must be nonnegative. The search uses $O(N)$ extra space.
+
+Repeated entries for a vertex use the minimum cost. A cheaper path from another
+source can improve it further. The restored path starts at the winning source.
+An empty list leaves every vertex unreachable.
+
+<!-- verify-run -->
+```cpp
+#include "graph/dijkstra.hpp"
+#include <cassert>
+
+int main() {
+    m1une::graph::Graph<long long> g(3);
+    g.add_directed_edge(0, 1, 2);
+    g.add_directed_edge(1, 2, 4);
+    std::vector<std::pair<int, long long>> starts;
+    starts.emplace_back(0, 3);
+    starts.emplace_back(1, 8);
+    auto d = m1une::graph::dijkstra_with_initial_distances(g, starts);
+    assert(d.dist[2] == 9 && d.path(2).front() == 0);
+}
+```
 
 ## Example
 

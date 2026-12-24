@@ -1,5 +1,5 @@
 ---
-title: Vertex Add Path Sum
+title: Vertex or Edge Add Path Sum
 documentation_of: ../../../graph/tree/path_sum.hpp
 ---
 
@@ -13,9 +13,8 @@ For general ordered products see [`TreePathProduct`](https://m1une.github.io/m1u
 ## Requirements and behavior
 
 Build a connected undirected tree with `add_edge` and no deleted edges,
-or pass an empty graph. Provide one value per vertex in id order.
-`EdgeCost` defaults to `int` and must hold root distances. Only vertex
-values contribute to answers.
+or pass an empty graph. For `TreePathSum` provide one value per vertex in ID order.
+`EdgeCost` defaults to `int` and must hold root distances. The values supplied separately from the graph determine the sums.
 
 `T` must form an additive commutative group with `T{}` as zero, addition,
 subtraction, `+=` and `-=`. For built-in signed integers, internal unsigned
@@ -57,5 +56,32 @@ int main() {
     assert(tree.sum(1, 2) == 14);
     tree.set(1, -1);
     assert(tree.sum(1) == 4);
+}
+```
+
+## Edge updates
+
+`m1une::tree::TreeEdgePathSum<T, EdgeCost>` takes one value per edge in
+insertion order. The methods above have the same signatures and bounds.
+The argument to `get`, `set` or `add` is an edge ID. Both arguments to
+`sum` are vertices and `size()` still counts vertices. The sum from a
+vertex to itself is zero. The edge-to-child index uses $O(N)$ space
+only in edge mode.
+
+| Signature | Behavior | Time |
+| --- | --- | --- |
+| `explicit TreeEdgePathSum(const m1une::graph::Graph<EdgeCost>& graph, const std::vector<T>& values, int root = 0)` | Build a Fenwick tree from edge values. | $O(N)$ |
+
+<!-- verify-run -->
+```cpp
+#include "graph/tree/path_sum.hpp"
+#include <cassert>
+int main() {
+    m1une::graph::Graph<> g(3);
+    int e = g.add_edge(0, 1);
+    g.add_edge(1, 2);
+    m1une::tree::TreeEdgePathSum<long long> sums(g, {2, 5}, 2);
+    sums.add(e, 3);
+    assert(sums.sum(0, 2) == 10 && sums.sum(1, 1) == 0);
 }
 ```

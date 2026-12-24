@@ -4,7 +4,9 @@
 #include "point.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <cassert>
+#include <type_traits>
 #include <vector>
 
 namespace m1une {
@@ -37,6 +39,13 @@ struct AxisAlignedRectangle {
     ) = default;
 };
 
+template <Coordinate T>
+struct RectangleUnionStats {
+    wide_type<T> area = 0;
+    wide_type<T> perimeter = 0;
+    int max_overlap = 0;
+};
+
 namespace rectangle_union_area_detail {
 
 template <Coordinate T>
@@ -53,20 +62,28 @@ struct Event {
           delta(delta_value) {}
 };
 
-template <Coordinate T>
+template <Coordinate T, bool TrackBoundary>
 struct CoveredLengthTree {
+    struct Profile {
+        int runs = 0, maximum = 0;
+        bool left = false, right = false;
+    };
+    struct Empty {};
     using Wide = wide_type<T>;
 
     int interval_count;
     const std::vector<T>& coordinates;
     std::vector<int> cover;
     std::vector<Wide> covered;
+    [[no_unique_address]] std::conditional_t<TrackBoundary, std::vector<Profile>, Empty> profile;
 
     explicit CoveredLengthTree(const std::vector<T>& values)
         : interval_count(std::max(0, int(values.size()) - 1)),
           coordinates(values),
-          cover(std::max(1, 4 * interval_count), 0),
-          covered(std::max(1, 4 * interval_count), Wide(0)) {}
+          cover(2 * std::bit_ceil(unsigned(interval_count)), 0),
+          covered(cover.size(), Wide(0)) {
+        if constexpr (TrackBoundary) profile.resize(cover.size());
+    }
 
     void pull(int node, int left, int right) {
         if (cover[node] > 0) {
@@ -76,6 +93,21 @@ struct CoveredLengthTree {
             covered[node] = 0;
         } else {
             covered[node] = covered[2 * node] + covered[2 * node + 1];
+        }
+        if constexpr (TrackBoundary) {
+            auto& p = profile[node];
+            p.maximum = cover[node];
+            p.runs = int(cover[node] > 0);
+            p.left = p.right = cover[node] > 0;
+            if (right - left == 1) return;
+            const auto& a = profile[2 * node];
+            const auto& b = profile[2 * node + 1];
+            p.maximum += std::max(a.maximum, b.maximum);
+            if (cover[node] == 0) {
+                p.runs = a.runs + b.runs - int(a.right && b.left);
+                p.left = a.left;
+                p.right = b.right;
+            }
         }
     }
 
@@ -118,16 +150,14 @@ struct CoveredLengthTree {
     }
 };
 
-}  // namespace rectangle_union_area_detail
-
-template <Coordinate T>
-wide_type<T> rectangle_union_area(
+template <bool TrackBoundary, Coordinate T>
+RectangleUnionStats<T> sweep(
     const std::vector<AxisAlignedRectangle<T>>& rectangles
 ) {
     using Wide = wide_type<T>;
-    using Event = rectangle_union_area_detail::Event<T>;
+    RectangleUnionStats<T> result;
 
-    std::vector<Event> events;
+    std::vector<Event<T>> events;
     std::vector<T> y_coordinates;
     events.reserve(2 * rectangles.size());
     y_coordinates.reserve(2 * rectangles.size());
@@ -155,24 +185,35 @@ wide_type<T> rectangle_union_area(
         y_coordinates.push_back(rectangle.bottom);
         y_coordinates.push_back(rectangle.top);
     }
-    if (events.empty()) return Wide(0);
+    if (events.empty()) return result;
 
     std::sort(y_coordinates.begin(), y_coordinates.end());
     y_coordinates.erase(
         std::unique(y_coordinates.begin(), y_coordinates.end()),
         y_coordinates.end()
     );
-    std::sort(events.begin(), events.end(), [](const Event& a, const Event& b) {
+    std::sort(events.begin(), events.end(), [](const Event<T>& a, const Event<T>& b) {
+        if constexpr (TrackBoundary) {
+            // Add before removing to cancel shared vertical boundaries.
+            if (a.x == b.x) return a.delta > b.delta;
+        }
         return a.x < b.x;
     });
 
-    rectangle_union_area_detail::CoveredLengthTree<T> tree(y_coordinates);
-    Wide area = 0;
+    CoveredLengthTree<T, TrackBoundary> tree(y_coordinates);
     T previous_x = events.front().x;
     int event_index = 0;
     while (event_index < int(events.size())) {
         T x = events[event_index].x;
-        area += tree.length() * (Wide(x) - Wide(previous_x));
+        Wide dx = Wide(x) - Wide(previous_x);
+        result.area += tree.length() * dx;
+        if constexpr (TrackBoundary) {
+            result.perimeter += Wide(2 * tree.profile[1].runs) * dx;
+            // Read the maximum only on a slab of positive width.
+            if (previous_x < x) {
+                result.max_overlap = std::max(result.max_overlap, tree.profile[1].maximum);
+            }
+        }
 
         int next = event_index;
         while (next < int(events.size()) && events[next].x == x) {
@@ -190,13 +231,36 @@ wide_type<T> rectangle_union_area(
                     events[next].top
                 ) - y_coordinates.begin()
             );
-            tree.add(bottom, top, events[next].delta);
+            if constexpr (TrackBoundary) {
+                Wide before = tree.length();
+                tree.add(bottom, top, events[next].delta);
+                Wide after = tree.length();
+                result.perimeter += events[next].delta > 0 ? after - before : before - after;
+            } else {
+                tree.add(bottom, top, events[next].delta);
+            }
             next++;
         }
         previous_x = x;
         event_index = next;
     }
-    return area;
+    return result;
+}
+
+}  // namespace rectangle_union_area_detail
+
+template <Coordinate T>
+wide_type<T> rectangle_union_area(
+    const std::vector<AxisAlignedRectangle<T>>& rectangles
+) {
+    return rectangle_union_area_detail::sweep<false>(rectangles).area;
+}
+
+template <Coordinate T>
+RectangleUnionStats<T> rectangle_union_stats(
+    const std::vector<AxisAlignedRectangle<T>>& rectangles
+) {
+    return rectangle_union_area_detail::sweep<true>(rectangles);
 }
 
 }  // namespace geometry

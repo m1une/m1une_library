@@ -36,6 +36,7 @@ scalar operations.
 | A farthest vertex for every vertex of a strictly convex polygon | [`all_furthest_neighbors`](https://m1une.github.io/m1une_library/geometry/all_furthest_neighbors.hpp) | $O(N)$ |
 | Squared diameter of an ordered convex polygon | [`convex_diameter2`](https://m1une.github.io/m1une_library/geometry/convex_polygon.hpp) | $O(N)$ |
 | Minimum spanning tree under Manhattan or Euclidean distance | [`manhattan_mst`](https://m1une.github.io/m1une_library/geometry/manhattan_mst.hpp) or [`euclidean_mst`](https://m1une.github.io/m1une_library/geometry/euclidean_mst.hpp) | $O(N\log N)$. Both require exact coordinates. |
+| Union area, perimeter and maximum overlap of axis-aligned rectangles | [`rectangle_union_stats`](https://m1une.github.io/m1une_library/geometry/rectangle_union_area.hpp#perimeter-and-maximum-overlap) | $O(N\log N)$ |
 | Area covered by at least one disk or by exactly $k$ disks for every $k$ | [`circle_union_area`](https://m1une.github.io/m1une_library/geometry/circle_union_area.hpp) or [`circle_coverage_areas`](https://m1une.github.io/m1une_library/geometry/circle_coverage_areas.hpp) | $O(N^2\log N)$ |
 
 Taking the convex hull of a concave polygon fills its indentations and
@@ -69,7 +70,7 @@ classifies against the enclosed region. The Boolean `contains` overload for
 | [`geometry/minkowski_sum.hpp`](https://m1une.github.io/m1une_library/geometry/minkowski_sum.hpp) | Linear-time Minkowski sum of two ordered convex polygons. |
 | [`geometry/linear.hpp`](https://m1une.github.io/m1une_library/geometry/linear.hpp) | Lines, segments, rays, classified linear intersections, projection, reflection, centroids, and distances. |
 | [`geometry/perpendicular_bisector.hpp`](https://m1une.github.io/m1une_library/geometry/perpendicular_bisector.hpp) | Floating-point and lattice-point perpendicular bisectors of two distinct points. |
-| [`geometry/rectangle_union_area.hpp`](https://m1une.github.io/m1une_library/geometry/rectangle_union_area.hpp) | Exact union area of axis-aligned rectangles in $O(N\log N)$. |
+| [`geometry/rectangle_union_area.hpp`](https://m1une.github.io/m1une_library/geometry/rectangle_union_area.hpp) | Union area, perimeter and maximum overlap of axis-aligned rectangles in $O(N\log N)$. |
 | [`geometry/steiner_convex_decomposition.hpp`](https://m1une.github.io/m1une_library/geometry/steiner_convex_decomposition.hpp) | Floating-point Steiner convex decomposition with an exact union and a strict 2-approximation piece count. |
 | [`geometry/voronoi_diagram.hpp`](https://m1une.github.io/m1une_library/geometry/voronoi_diagram.hpp) | Exact-topology Euclidean Voronoi diagrams with segments, rays, lines, and per-site boundary edges in $O(N\log N)$. |
 | [`geometry/polygon.hpp`](https://m1une.github.io/m1une_library/geometry/polygon.hpp) | Filled-or-boundary polygons, path clipping, area, centroids, triangulation, containment, intersections, and distance. |

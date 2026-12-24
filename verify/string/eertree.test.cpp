@@ -1,6 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/eertree"
 
 #include "../../string/eertree.hpp"
+#include "../../string/palindrome_partition.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -115,7 +116,8 @@ void test_randomized() {
             std::string palindrome = text.substr(left, right - left);
             assert(is_palindrome(text, left, right));
             assert(node.length == int(palindrome.size()));
-            assert(represented.insert(palindrome).second);
+            [[maybe_unused]] bool unique = represented.insert(palindrome).second;
+            assert(unique);
             assert(occurrence[id] == expected_count[palindrome]);
             assert(tree.node(node.suffix_link).length < node.length);
             assert(node.diff == node.length - tree.node(node.suffix_link).length);
@@ -128,6 +130,34 @@ void test_randomized() {
             assert(tree.node(id).length == expected_longest[prefix - 1]);
         }
     }
+}
+
+void test_partitions() {
+    using namespace m1une::string;
+    for (int mask = 1; mask < 2048; ++mask) {
+        std::string s;
+        for (int x = mask; x > 1; x >>= 1) s += char('a' + (x & 1));
+        int n = int(s.size());
+        std::vector<int> dp(n + 1, n + 1);
+        dp[0] = 0;
+        for (int j = 1; j <= n; ++j) {
+            for (int i = 0; i < j; ++i) {
+                if (is_palindrome(s, i, j)) dp[j] = std::min(dp[j], dp[i] + 1);
+            }
+        }
+        assert(minimum_palindrome_partition_dp(s) == dp);
+        assert(minimum_palindrome_partition_count(s) == dp.back());
+        auto parts = minimum_palindrome_partition(s);
+        assert(int(parts.size()) == dp.back());
+        int end = 0;
+        for (auto [l, r] : parts) {
+            assert(l == end && l < r && is_palindrome(s, l, r));
+            end = r;
+        }
+        assert(end == n);
+    }
+    std::vector<int> values = {-1, 0, -1, 1};
+    assert((minimum_palindrome_partition_count<3, -1>(values) == 2));
 }
 
 int library_checker_id(int id) {
@@ -144,11 +174,21 @@ int main() {
     m1une::utilities::FastOutput fast_output;
 
     test_features();
+    test_partitions();
     test_randomized();
     std::string text;
     fast_input >> text;
     m1une::string::Eertree<> tree(text);
 
+#ifndef NDEBUG
+    auto parts = m1une::string::minimum_palindrome_partition(tree);
+    int end = 0;
+    for (auto [l, r] : parts) {
+        assert(end == l && is_palindrome(text, l, r));
+        end = r;
+    }
+    assert(end == int(text.size()));
+#endif
     std::vector<int> parent(tree.node_count(), -1);
     for (int id = 0; id < tree.node_count(); id++) {
         const auto& node = tree.node(id);

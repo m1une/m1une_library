@@ -2,18 +2,33 @@
 #define M1UNE_ORDERED_MULTISET_HPP 1
 
 #include <cassert>
+#include <cstdint>
 #include <functional>
 #include <initializer_list>
 #include <memory>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 namespace m1une {
 namespace ds {
 
-template <typename T, typename Compare = std::less<T>>
+template <typename T, typename Compare = std::less<T>, typename Sum = void>
 struct OrderedMultiset {
    private:
+    static constexpr bool summed = !std::is_void_v<Sum>;
+    static_assert(!summed || std::is_same_v<Compare, std::less<T>>);
+    static_assert(!summed || std::is_integral_v<Sum> || std::is_same_v<Sum, __int128_t>
+                  || std::is_same_v<Sum, __uint128_t>);
+    static_assert(!summed || std::is_integral_v<T> || std::is_same_v<T, __int128_t>
+                  || std::is_same_v<T, __uint128_t>);
+    struct Empty {};
+    // Unsigned intermediates allow cancellation even across the signed limit.
+    using Wide = std::conditional_t<std::is_same_v<Sum, __int128_t> ||
+                                    std::is_same_v<Sum, __uint128_t>,
+                                    __uint128_t, unsigned long long>;
+    using Cell = std::conditional_t<summed, Wide, Empty>;
+
     struct Node {
         T key;
         int count;
@@ -21,6 +36,7 @@ struct OrderedMultiset {
         int distinct_size;
         Node* l;
         Node* r;
+        [[no_unique_address]] Cell sum;
 
         Node(T value, int multiplicity)
             : key(std::move(value)),
@@ -28,7 +44,9 @@ struct OrderedMultiset {
               size(multiplicity),
               distinct_size(1),
               l(nullptr),
-              r(nullptr) {}
+              r(nullptr) {
+            if constexpr (summed) sum = Cell(key) * count;
+        }
     };
 
     static constexpr int pool_block_size = 1 << 14;
@@ -80,7 +98,12 @@ struct OrderedMultiset {
         return pool.emplace(std::move(key), multiplicity);
     }
 
+    static Cell total(const Node* t) {
+        return t ? t->sum : Cell{};
+    }
+
     static void update(Node* t) {
+        if constexpr (summed) t->sum = total(t->l) + Cell(t->key) * t->count + total(t->r);
         t->size = t->count + subtree_size(t->l) + subtree_size(t->r);
         t->distinct_size = 1 + subtree_distinct_size(t->l) + subtree_distinct_size(t->r);
     }
@@ -180,11 +203,13 @@ struct OrderedMultiset {
             t->r = insert_impl(t->r, key, multiplicity, new_key);
         } else {
             t->count += multiplicity;
+            if constexpr (summed) t->sum += Cell(key) * multiplicity;
             t->size += multiplicity;
             new_key = false;
             return t;
         }
         if (!new_key) {
+            if constexpr (summed) t->sum += Cell(key) * multiplicity;
             t->size += multiplicity;
             return t;
         }
@@ -200,6 +225,7 @@ struct OrderedMultiset {
             t->r = erase_impl(t->r, key, erase_all, erased, removed_key);
         } else if (!erase_all && t->count > 1) {
             --t->count;
+            if constexpr (summed) t->sum -= Cell(key);
             --t->size;
             erased = 1;
             removed_key = false;
@@ -214,6 +240,7 @@ struct OrderedMultiset {
         }
         if (erased == 0) return t;
         if (!removed_key) {
+            if constexpr (summed) t->sum -= Cell(key);
             t->size -= erased;
             return t;
         }
@@ -315,6 +342,25 @@ struct OrderedMultiset {
 
     OrderedMultiset(Node* node, Compare compare) : root(node), comp(std::move(compare)) {}
 
+    Cell prefix_sum(int k) const requires (summed) {
+        assert(0 <= k && k <= size());
+        Cell result{};
+        for (const Node* t = root; k > 0;) {
+            int left = subtree_size(t->l);
+            if (k <= left) {
+                t = t->l;
+            } else {
+                result += total(t->l);
+                k -= left;
+                if (k <= t->count) return result + Cell(t->key) * k;
+                result += Cell(t->key) * t->count;
+                k -= t->count;
+                t = t->r;
+            }
+        }
+        return result;
+    }
+
    public:
     explicit OrderedMultiset(Compare compare) : root(nullptr), comp(std::move(compare)) {}
     OrderedMultiset() : OrderedMultiset(Compare()) {}
@@ -392,6 +438,30 @@ struct OrderedMultiset {
     }
 
     T kth(int k) const { return *find_by_order(k); }
+    T median() const {
+        assert(!empty());
+        return kth((size() - 1) / 2);
+    }
+
+    Sum sum() const requires (summed) { return Sum(total(root)); }
+    Sum sum_k_smallest(int k) const requires (summed) { return Sum(prefix_sum(k)); }
+    Sum sum_k_largest(int k) const requires (summed) {
+        assert(0 <= k && k <= size());
+        return Sum(total(root) - prefix_sum(size() - k));
+    }
+
+    Sum sum_abs_diff(const T& x) const requires (summed) {
+        int k = count_less(x);
+        Cell left = prefix_sum(k);
+        return Sum((Cell(x) * k - left) + (total(root) - left - Cell(x) * (size() - k)));
+    }
+
+    Sum min_abs_diff_sum() const requires (summed) {
+        if (empty()) return Sum{};
+        int k = size() / 2;
+        return Sum(total(root) - prefix_sum(size() - k) - prefix_sum(k));
+    }
+
     int order_of_key(const T& key) const { return order_of_key_impl(root, key, false); }
     int count_less(const T& key) const { return order_of_key(key); }
     int count_less_equal(const T& key) const { return order_of_key_impl(root, key, true); }
@@ -426,6 +496,9 @@ struct OrderedMultiset {
         return result;
     }
 };
+
+template <class T, class Sum = long long>
+using OrderedMultisetSum = OrderedMultiset<T, std::less<T>, Sum>;
 
 }  // namespace ds
 }  // namespace m1une

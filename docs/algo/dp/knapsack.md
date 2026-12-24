@@ -157,3 +157,25 @@ int main() {
     std::cout << m1une::algo::subset_sum_max_value(weights, 6) << '\n';
 }
 ```
+
+## Restoring bounded item counts
+
+For an at-most capacity $C$, recover how many copies to take of each item. `BoundedKnapsackResult<Value>` has fields `Value value`, `int weight` and `std::vector<int> counts` in original item order. Counts and weights must be nonnegative. Take all profitable weight-zero items even when $C=0$. Values and feasible gains must fit `Value`.
+
+The split uses two monotone-queue DP rows. It releases both before recursing, using $O(N+C+1)$ space including the result. Use `bounded_knapsack_max_value` for just the last row.
+
+| Signature | Behavior | Time |
+| --- | --- | --- |
+| `BoundedKnapsackResult<Value> bounded_knapsack_with_restore(const std::vector<int>& weights, const std::vector<Value>& values, const std::vector<int>& counts, int capacity)` | Return one optimal choice and its total value and weight. | $O(1+N(C+1))$ |
+
+<!-- verify-run -->
+```cpp
+#include "algo/dp/knapsack.hpp"
+#include <cassert>
+int main() {
+    std::vector<int> w = {0, 2, 3}, v = {1, 3, 4}, limits = {2, 5, 1};
+    auto best = m1une::algo::bounded_knapsack_with_restore(w, v, limits, 7);
+    assert(best.value == 12 && best.weight == 7);
+    assert(best.counts == std::vector<int>({2, 2, 1}));
+}
+```

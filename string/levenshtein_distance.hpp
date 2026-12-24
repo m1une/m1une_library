@@ -5,6 +5,7 @@
 #include <cassert>
 #include <vector>
 
+#include "detail/hirschberg.hpp"
 #include "detail/symbols.hpp"
 
 namespace m1une {
@@ -122,6 +123,35 @@ int levenshtein_distance(const Sequence1& a, const Sequence2& b,
         return levenshtein_distance_detail::solve_bounded(second, first, max_distance);
     }
     return levenshtein_distance_detail::solve_bounded(first, second, max_distance);
+}
+
+struct LevenshteinEdit {
+    enum class Type { Insert, Erase, Replace };
+    Type type;
+    int i, j;  // Prefix lengths consumed in the original source and target.
+};
+
+template <class A, class B>
+std::vector<LevenshteinEdit> levenshtein_edit_script(const A& first, const B& second) {
+    const auto& a = detail::symbols(first);
+    const auto& b = detail::symbols(second);
+    using Type = LevenshteinEdit::Type;
+    std::vector<LevenshteinEdit> edits;
+    int i = 0, j = 0;
+    auto gaps = [&](int x, int y) {
+        while (i < x) edits.push_back({Type::Erase, i++, j});
+        while (j < y) edits.push_back({Type::Insert, i, j++});
+    };
+    detail::hirschberg<true>(int(a.size()), int(b.size()),
+        [&](int x, int y) { return a[x] == b[y]; },
+        [&](int x, int y) {
+            gaps(x, y);
+            if (!(a[x] == b[y])) edits.push_back({Type::Replace, x, y});
+            ++i;
+            ++j;
+        });
+    gaps(int(a.size()), int(b.size()));
+    return edits;
 }
 
 }  // namespace string

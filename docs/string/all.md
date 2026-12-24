@@ -28,6 +28,7 @@ letters.
 | Find every occurrence of one pattern, including overlaps | [`kmp_search`](https://m1une.github.io/m1une_library/string/kmp.hpp) | $O(N+M)$ |
 | Compare the text's prefix with every suffix | [`z_algorithm`](https://m1une.github.io/m1une_library/string/z_algorithm.hpp) | $O(N)$ |
 | Report matches of many known patterns while scanning a text | [`AhoCorasick`](https://m1une.github.io/m1une_library/string/aho_corasick.hpp) | $O(N+Z)$ per scan after construction |
+| Switch individual patterns on and off during scanning | [`AhoCorasickWeights`](https://m1une.github.io/m1une_library/string/aho_corasick_weights.hpp) | $O(\log(K+1))$ per change or suffix sum |
 | Match a wildcard byte in either the text or the pattern | [`wildcard_pattern_matching`](https://m1une.github.io/m1une_library/string/wildcard_pattern_matching.hpp) | $O((N+M)\log(N+M))$ |
 
 For Aho-Corasick, insert all patterns before `build()`. With $K$ trie nodes
@@ -40,6 +41,7 @@ even when matches overlap heavily.
 
 | Goal | Use | Cost |
 | --- | --- | --- |
+| Select a distinct substring by rank or rank a nonempty interval | [`DistinctSubstringIndex`](https://m1une.github.io/m1une_library/string/distinct_substring_index.hpp) | $O(\log N)$ per query |
 | Sort suffixes or obtain adjacent longest common prefix (LCP) lengths | [`suffix_array` and `lcp_array`](https://m1une.github.io/m1une_library/string/suffix_array.hpp) | $O(N)$ build for byte strings, $O(N\log N)$ for generic sequences, $O(N)$ space |
 | Compare arbitrary substrings or find their LCP exactly in one fixed text | [`LongestCommonExtension`](https://m1une.github.io/m1une_library/string/longest_common_extension.hpp) | $O(N)$ build for byte strings, $O(N\log N)$ for generic sequences, $O(N)$ space, $O(1)$ per query |
 | Obtain substring hashes or concatenate hashes | [`RollingHash`](https://m1une.github.io/m1une_library/string/rolling_hash.hpp) | $O(N)$ build and space, $O(1)$ per hash, $O(\log N)$ for LCP |
@@ -56,7 +58,10 @@ lexicographic order must be exact and the extra memory fits.
 | --- | --- | --- |
 | LCS length with a single row or bit-parallel DP | [`longest_common_subsequence_length`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp) | $O(NM)$ for general sequences |
 | LCS lengths for all prefix pairs | [`longest_common_subsequence_dp`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp#prefix-queries) | $O((N+1)(M+1))$ build, $O(1)$ per lookup |
+| Restore an LCS with two working rows | [`longest_common_subsequence_linear_space`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp#low-memory-and-sparse-matches) | $O(NM)$ |
+| LCS when only $R$ pairs of symbols match | [`sparse_longest_common_subsequence`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp#low-memory-and-sparse-matches) | $O((N+M+R)\log(M+2))$ |
 | Matched indices of one LCS | [`longest_common_subsequence`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp) | $O(NM)$ |
+| Distance or sequence of single-symbol edits | [`levenshtein_edit_script`](https://m1une.github.io/m1une_library/string/levenshtein_distance.hpp#restoring-the-edits) | $O((N+1)(M+1))$ |
 | Longest contiguous match | [`longest_common_substring`](https://m1une.github.io/m1une_library/string/longest_common_substring.hpp) | $O(N+M)$ for byte strings |
 
 ### Palindromes
@@ -64,6 +69,8 @@ lexicographic order must be exact and the extra memory fits.
 | Goal | Use | Cost |
 | --- | --- | --- |
 | Find all palindrome radii or test whether a fixed text's interval is a palindrome | [`manacher`](https://m1une.github.io/m1une_library/string/manacher.hpp) | $O(N)$ build, $O(1)$ per interval |
+| Find a longest palindrome contained in an interval | [`RangeLongestPalindrome`](https://m1une.github.io/m1une_library/string/range_longest_palindrome.hpp) | $O(N)$ build, $O(\log N)$ per query |
+| Split into the fewest palindromes | [`minimum_palindrome_partition`](https://m1une.github.io/m1une_library/string/palindrome_partition.hpp) | $O(N\log(N+1))$ |
 | Count distinct palindromes as the text grows at the back | [`Eertree`](https://m1une.github.io/m1une_library/string/eertree.hpp) | Amortized $O(1)$ per append |
 | Maintain distinct palindromes while pushing or popping at either end | [`DequeEertree`](https://m1une.github.io/m1une_library/string/deque_eertree.hpp) | Amortized $O(1)$ per operation |
 
@@ -76,7 +83,9 @@ three distinct palindromes.
 | Header | Contents |
 | --- | --- |
 | [`string/aho_corasick.hpp`](https://m1une.github.io/m1une_library/string/aho_corasick.hpp) | Multi-pattern matching with failure links and occurrence counting. |
+| [`string/aho_corasick_weights.hpp`](https://m1une.github.io/m1une_library/string/aho_corasick_weights.hpp) | Point changes to pattern weights and sums of current suffix matches. |
 | [`string/deque_eertree.hpp`](https://m1une.github.io/m1une_library/string/deque_eertree.hpp) | Double-ended palindromic tree with dynamic distinct and longest-end queries. |
+| [`string/distinct_substring_index.hpp`](https://m1une.github.io/m1une_library/string/distinct_substring_index.hpp) | Rank, select and count occurrences of distinct substrings. |
 | [`string/eertree.hpp`](https://m1une.github.io/m1une_library/string/eertree.hpp) | Online palindromic tree with suffix and series links. |
 | [`string/levenshtein_distance.hpp`](https://m1une.github.io/m1une_library/string/levenshtein_distance.hpp) | Unit-cost edit distance in linear auxiliary memory. |
 | [`string/kmp.hpp`](https://m1une.github.io/m1une_library/string/kmp.hpp) | Prefix function and linear-time KMP occurrence search. |
@@ -89,6 +98,7 @@ three distinct palindromes.
 | [`string/manacher.hpp`](https://m1une.github.io/m1une_library/string/manacher.hpp) | Odd/even palindrome radii and substring checks. |
 | [`string/minimum_rotation.hpp`](https://m1une.github.io/m1une_library/string/minimum_rotation.hpp) | Earliest lexicographically minimum cyclic shift in linear time. |
 | [`string/palindrome_lexicographical_order.hpp`](https://m1une.github.io/m1une_library/string/palindrome_lexicographical_order.hpp) | Rank and select distinct palindromic substrings in lexicographic order. |
+| [`string/palindrome_partition.hpp`](https://m1une.github.io/m1une_library/string/palindrome_partition.hpp) | Minimum palindrome partition, prefix costs and restoration. |
 | [`string/prefix_substring_lcs.hpp`](https://m1une.github.io/m1une_library/string/prefix_substring_lcs.hpp) | Offline LCS-length queries between prefixes and substrings. |
 | [`string/substring_search.hpp`](https://m1une.github.io/m1une_library/string/substring_search.hpp) | Suffix ranks and occurrence queries in a text interval. |
 | [`string/suffix_automaton.hpp`](https://m1une.github.io/m1une_library/string/suffix_automaton.hpp) | Online suffix automaton for substring queries and occurrence classes. |
@@ -96,6 +106,7 @@ three distinct palindromes.
 | [`string/suffix_tree.hpp`](https://m1une.github.io/m1une_library/string/suffix_tree.hpp) | Ukkonen suffix tree with substring lookup and occurrence counts. |
 | [`string/trie.hpp`](https://m1une.github.io/m1une_library/string/trie.hpp) | Contiguous-alphabet multiset trie with prefix queries. |
 | [`string/wildcard_pattern_matching.hpp`](https://m1une.github.io/m1une_library/string/wildcard_pattern_matching.hpp) | Exact wildcard matching at every text alignment. |
+| [`string/range_longest_palindrome.hpp`](https://m1une.github.io/m1une_library/string/range_longest_palindrome.hpp) | Leftmost longest palindrome in a text interval. |
 | [`string/rolling_hash.hpp`](https://m1une.github.io/m1une_library/string/rolling_hash.hpp) | Static substring hashing, LCP, and comparison. |
 | [`string/runs.hpp`](https://m1une.github.io/m1une_library/string/runs.hpp) | Enumerates maximal periodic substrings and their minimum periods. |
 | [`string/string_hash.hpp`](https://m1une.github.io/m1une_library/string/string_hash.hpp) | Double whole-string hashing and constant-time hash concatenation. |

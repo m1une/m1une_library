@@ -15,6 +15,13 @@ same graph container.
 Assume a fixed undirected tree with $N$ vertices and $N-1$ stored edges.
 The bounds assume constant-time operations on values and updates.
 
+### Marked vertices
+
+For a changing subset of vertices on a fixed nonnegative tree, use
+[`ActiveTreeDiameter`, `NearestActiveVertex`, `ActiveTreeDistanceSum` or `ActiveSteinerTree`](https://m1une.github.io/m1une_library/graph/tree/active_vertices.hpp).
+They maintain the farthest pair, closest active vertex, distance sums, or total weight
+of the minimal subtree connecting the marked vertices.
+
 ### Navigation and subtree ranges
 
 | What do you need? | Structure | Build and space | Query |
@@ -31,7 +38,16 @@ the same array. Heavy-light decomposition (HLD) supports both subtree and
 path queries. For edge insertions and deletions, see the
 [dynamic forest options](https://m1une.github.io/m1une_library/data-structures.html#tree-queries).
 
+For **values** on a fixed path, [`TreePathOrderStatistics`](https://m1une.github.io/m1une_library/graph/tree/path_order_statistics.hpp)
+selects by rank or counts values in a range. For a **vertex** a fixed number
+of steps along a path, use `jump` instead.
+
 ### Path aggregates
+
+If you need the final value at every vertex or edge after many path additions,
+use [`TreePathAdd` or `TreeEdgePathAdd`](https://m1une.github.io/m1une_library/graph/tree/path_add.hpp).
+The entire batch costs $O(N+Q)$.
+
 
 All rows below take $O(N)$ time and space to build. The update costs refer
 to changes in values on a fixed tree.
@@ -40,7 +56,7 @@ to changes in values on a fixed tree.
 | --- | --- | --- | --- |
 | Static vertex or edge sums | [`TreeCumulativeSum` or `TreeEdgeCumulativeSum`](https://m1une.github.io/m1une_library/graph/tree/cumulative_sum.hpp) | Static | $O(\log N)$ |
 | Static product in a commutative group, such as XOR | [`TreeCumulativeProduct` or `TreeEdgeCumulativeProduct`](https://m1une.github.io/m1une_library/graph/tree/cumulative_sum.hpp) | Static | $O(\log N)$ |
-| Point addition or assignment and vertex path sum | [`TreePathSum`](https://m1une.github.io/m1une_library/graph/tree/path_sum.hpp) | $O(\log N)$ | $O(\log N)$ |
+| Point addition or assignment and vertex or edge path sum | [`TreePathSum` or `TreeEdgePathSum`](https://m1une.github.io/m1une_library/graph/tree/path_sum.hpp) | $O(\log N)$ | $O(\log N)$ |
 | Point assignment and an ordered vertex or edge product | [`TreePathProduct` or `TreeEdgePathProduct`](https://m1une.github.io/m1une_library/graph/tree/path_product.hpp) | $O(\log N)$ | $O(\log^2 N)$ |
 | Path updates compatible with the aggregate | [`LazyTreePathProduct` or `LazyTreeEdgePathProduct`](https://m1une.github.io/m1une_library/graph/tree/lazy_path_product.hpp) | $O(\log^2 N)$ | $O(\log^2 N)$ |
 
@@ -56,6 +72,7 @@ in the original edge ID order.
 | Header | Contents |
 | --- | --- |
 | [`graph/tree/common_interval_decomposition_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/common_interval_decomposition_tree.hpp) | Common intervals of a permutation, enumeration and constant-time containment queries. |
+| [`graph/tree/active_vertices.hpp`](https://m1une.github.io/m1une_library/graph/tree/active_vertices.hpp) | Diameter, nearest and farthest vertices, distance sums and Steiner weight of a changing subset. |
 | [`graph/tree/cartesian_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/cartesian_tree.hpp) | Cartesian tree construction from an array. |
 | [`graph/tree/tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/tree.hpp) | Core rooted tree and diameter bundle. |
 | [`graph/tree/cumulative_sum.hpp`](https://m1une.github.io/m1une_library/graph/tree/cumulative_sum.hpp) | Static commutative-group products and additive sums on vertex- or edge-weighted tree paths. |
@@ -64,11 +81,13 @@ in the original edge ID order.
 | [`graph/tree/lca.hpp`](https://m1une.github.io/m1une_library/graph/tree/lca.hpp) | Euler-tour LCA with linear construction and constant-time queries. |
 | [`graph/tree/heavy_light_decomposition.hpp`](https://m1une.github.io/m1une_library/graph/tree/heavy_light_decomposition.hpp) | HLD order, path segments, subtree ranges, LCA, and jumps. |
 | [`graph/tree/lazy_path_product.hpp`](https://m1une.github.io/m1une_library/graph/tree/lazy_path_product.hpp) | Lazy path updates, prefix searches and rerooted subtree queries on vertices or edges. |
+| [`graph/tree/path_add.hpp`](https://m1une.github.io/m1une_library/graph/tree/path_add.hpp) | Constant-time vertex or edge path additions with a final linear pass. |
+| [`graph/tree/path_order_statistics.hpp`](https://m1une.github.io/m1une_library/graph/tree/path_order_statistics.hpp) | Static vertex-path selection, frequency, predecessor and successor. |
 | [`graph/tree/path_product.hpp`](https://m1une.github.io/m1une_library/graph/tree/path_product.hpp) | Ordered vertex or edge products, point assignments and prefix searches. |
 | [`graph/tree/path_sum.hpp`](https://m1une.github.io/m1une_library/graph/tree/path_sum.hpp) | Vertex additions, assignments and path sums in logarithmic time. |
 | [`graph/tree/mo_on_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/mo_on_tree.hpp) | Offline Mo ordering for static vertex-path or edge-path queries. |
 | [`graph/tree/range_contour_query.hpp`](https://m1une.github.io/m1une_library/graph/tree/range_contour_query.hpp) | Commutative-group contour products and applications by unweighted tree distance, with additive wrappers. |
-| [`graph/tree/diameter.hpp`](https://m1une.github.io/m1une_library/graph/tree/diameter.hpp) | Weighted tree/forest diameter path. |
+| [`graph/tree/diameter.hpp`](https://m1une.github.io/m1une_library/graph/tree/diameter.hpp) | Weighted diameter path and groups of possible endpoints on a tree. |
 | [`graph/tree/distance_frequency.hpp`](https://m1une.github.io/m1une_library/graph/tree/distance_frequency.hpp) | Counts unordered vertex pairs at every unweighted tree distance. |
 | [`graph/tree/tree_hash.hpp`](https://m1une.github.io/m1une_library/graph/tree/tree_hash.hpp) | Probabilistic rooted-subtree and unrooted-tree isomorphism hashes. |
 | [`graph/tree/dsu_on_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/dsu_on_tree.hpp) | Iterative small-to-large subtree processing with user callbacks. |

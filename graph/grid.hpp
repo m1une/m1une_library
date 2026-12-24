@@ -17,6 +17,31 @@ struct Grid {
     int _h;
     int _w;
 
+    template <bool Eight, class Passable>
+    std::vector<int> distances(const std::vector<int>& sources, Passable& passable,
+                               int max_distance) const {
+        assert(max_distance >= 0);
+        std::vector<int> dist(size(), -1), queue;
+        auto visit = [&](int i, int j, int d) {
+            int v = id(i, j);
+            if (dist[v] != -1 || !passable(i, j)) return;
+            dist[v] = d;
+            if (d < max_distance) queue.push_back(v);
+        };
+        for (int s : sources) {
+            auto [i, j] = pos(s);
+            visit(i, j, 0);
+        }
+        for (int head = 0; head < int(queue.size()); ++head) {
+            int v = queue[head];
+            auto [i, j] = pos(v);
+            auto step = [&](int r, int c) { visit(r, c, dist[v] + 1); };
+            if constexpr (Eight) for_each_adj8(i, j, step);
+            else for_each_adj4(i, j, step);
+        }
+        return dist;
+    }
+
    public:
     static constexpr std::array<int, 4> di4 = {-1, 0, 1, 0};
     static constexpr std::array<int, 4> dj4 = {0, 1, 0, -1};
@@ -116,6 +141,20 @@ struct Grid {
         result.reserve(8);
         for_each_adj8_id(v, [&](int to) { result.push_back(to); });
         return result;
+    }
+
+    // Results are indexed by cell id. Blocked, unreachable and out-of-range
+    // cells all have distance -1. No graph edges are materialized.
+    template <class Passable>
+    std::vector<int> bfs4(const std::vector<int>& sources, Passable passable,
+                          int max_distance = std::numeric_limits<int>::max()) const {
+        return distances<false>(sources, passable, max_distance);
+    }
+
+    template <class Passable>
+    std::vector<int> bfs8(const std::vector<int>& sources, Passable passable,
+                          int max_distance = std::numeric_limits<int>::max()) const {
+        return distances<true>(sources, passable, max_distance);
     }
 
     Graph<int> graph4() const {

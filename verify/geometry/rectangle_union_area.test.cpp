@@ -12,23 +12,25 @@ namespace {
 
 using Rectangle = m1une::geometry::AxisAlignedRectangle<long long>;
 
-long long brute(const std::vector<Rectangle>& rectangles) {
-    long long result = 0;
-    for (int x = -8; x < 8; x++) {
-        for (int y = -8; y < 8; y++) {
-            bool covered = false;
-            for (const Rectangle& rectangle : rectangles) {
-                if (
-                    rectangle.left <= x && x < rectangle.right &&
-                    rectangle.bottom <= y && y < rectangle.top
-                ) {
-                    covered = true;
-                }
-            }
-            result += covered;
+void check(const std::vector<Rectangle>& rectangles) {
+    int count[18][18]{};
+    for (auto box : rectangles) {
+        for (int x = int(box.left); x < box.right; ++x) {
+            for (int y = int(box.bottom); y < box.top; ++y) ++count[x + 9][y + 9];
         }
     }
-    return result;
+    int area = 0, perimeter = 0, overlap = 0;
+    for (int x = 1; x <= 16; ++x) {
+        for (int y = 1; y <= 16; ++y) if (count[x][y]) {
+            ++area;
+            perimeter += !count[x - 1][y] + !count[x + 1][y];
+            perimeter += !count[x][y - 1] + !count[x][y + 1];
+            overlap = std::max(overlap, count[x][y]);
+        }
+    }
+    auto stats = m1une::geometry::rectangle_union_stats(rectangles);
+    assert(stats.area == area && stats.perimeter == perimeter && stats.max_overlap == overlap);
+    assert(m1une::geometry::rectangle_union_area(rectangles) == stats.area);
 }
 
 void test_edge_cases() {
@@ -49,6 +51,18 @@ void test_edge_cases() {
     rectangles.emplace_back(-5, 8, 2, 2);
     assert(m1une::geometry::rectangle_union_area(rectangles) == 24);
 
+    std::vector<Rectangle> frame;
+    check(frame);
+    frame.emplace_back(0, 4, 0, 1);
+    frame.emplace_back(0, 4, 3, 4);
+    frame.emplace_back(0, 1, 1, 3);
+    frame.emplace_back(3, 4, 1, 3);
+    check(frame);
+    frame.push_back(frame.front());
+    frame.emplace_back(4, 5, 0, 1);
+    frame.emplace_back(1, 1, 0, 7);
+    check(frame);
+
     std::vector<Rectangle> large;
     large.emplace_back(
         -4'000'000'000LL,
@@ -58,6 +72,8 @@ void test_edge_cases() {
     );
     __int128 expected = __int128(8'000'000'000LL) * 6'000'000'000LL;
     assert(m1une::geometry::rectangle_union_area(large) == expected);
+    auto stats = m1une::geometry::rectangle_union_stats(large);
+    assert(stats.area == expected && stats.perimeter == 28'000'000'000LL);
 }
 
 void test_randomized() {
@@ -80,10 +96,7 @@ void test_randomized() {
             if (top < bottom) std::swap(bottom, top);
             rectangles.emplace_back(left, right, bottom, top);
         }
-        assert(
-            m1une::geometry::rectangle_union_area(rectangles)
-            == brute(rectangles)
-        );
+        check(rectangles);
     }
 }
 
@@ -105,8 +118,7 @@ int main() {
         input.read(left, bottom, right, top);
         rectangles.emplace_back(left, right, bottom, top);
     }
-    long long answer = static_cast<long long>(
-        m1une::geometry::rectangle_union_area(rectangles)
-    );
+    auto stats = m1une::geometry::rectangle_union_stats(rectangles);
+    long long answer = static_cast<long long>(stats.area);
     output.println(answer);
 }

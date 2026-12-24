@@ -147,6 +147,8 @@ void test_focused_cases() {
     assert(graph.visit_count(4, 5, UINT64_MAX) == 0);
 
     assert(graph.first_meeting_time(4, 8) == 1);
+    assert(graph.meeting_class(4) == 0);
+    assert(graph.meeting_class(7) == 5);
     assert(graph.first_meeting_vertex(4, 8) == 3);
     assert(graph.first_meeting_time(4, 0) == 2);
     assert(graph.first_meeting_vertex(4, 0) == 2);
@@ -188,6 +190,8 @@ void test_randomized() {
         std::vector<int> successor(n);
         for (int& to : successor) to = int(random() % n);
         m1une::graph::FunctionalGraph graph(successor);
+        const m1une::graph::FunctionalGraphDecomposition parts(successor);
+        assert(parts.cycles == graph.cycles);
         const auto& jumps = graph.jump_table();
         for (int k = 0; k < int(jumps.size()); k++) {
             assert(jumps[k].size() == successor.size());
@@ -259,7 +263,13 @@ void test_randomized() {
         assert(counted_cycle_vertices == cycle_vertex_count);
 
         for (int from = 0; from < n; from++) {
+            int representative = parts.meeting_class(from);
+            assert(parts.on_cycle(representative));
+            assert(representative == graph.meeting_class(from));
+            assert(parts.meeting_class(representative) == representative);
             for (int to = 0; to < n; to++) {
+                assert((representative == parts.meeting_class(to)) ==
+                       (graph.jump(from, n) == graph.jump(to, n)));
                 const long long expected_distance = naive_distance(successor, from, to);
                 assert(graph.distance(from, to) == expected_distance);
                 assert(graph.reachable(from, to) == (expected_distance != -1));
@@ -284,6 +294,8 @@ void test_randomized() {
             const long long expected =
                 naive_first_meeting_time(successor, first, second);
             assert(graph.first_meeting_time(first, second) == expected);
+            assert((parts.meeting_class(first) == parts.meeting_class(second)) ==
+                   (expected != -1));
             assert(graph.first_meeting_time(second, first) == expected);
             const int meeting_vertex = graph.first_meeting_vertex(first, second);
             assert(meeting_vertex ==
@@ -323,7 +335,7 @@ int main() {
         }
     }
 
-    const m1une::graph::FunctionalGraph functional_graph(successor);
+    const m1une::graph::FunctionalGraphDecomposition functional_graph(successor);
     for (int component = 0; component < functional_graph.component_count; component++) {
         const auto& cycle = functional_graph.cycle_by_component(component);
         if (edge_id[cycle.front()] == -1) continue;  // Added self-loop at a sink.

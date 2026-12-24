@@ -11,6 +11,8 @@
 #include <utility>
 #include <vector>
 
+#include "../algo/sequence/occurrence_index.hpp"
+#include "detail/hirschberg.hpp"
 #include "detail/symbols.hpp"
 
 namespace m1une {
@@ -203,6 +205,80 @@ LongestCommonSubsequence longest_common_subsequence(
     }
     std::reverse(result.matches.begin(), result.matches.end());
     return result;
+}
+
+template <class A, class B>
+LongestCommonSubsequence longest_common_subsequence_linear_space(const A& first, const B& second) {
+    const auto& a = detail::symbols(first);
+    const auto& b = detail::symbols(second);
+    LongestCommonSubsequence result;
+    detail::hirschberg<false>(int(a.size()), int(b.size()),
+        [&](int i, int j) { return a[i] == b[j]; },
+        [&](int i, int j) { result.matches.emplace_back(i, j); });
+    return result;
+}
+
+namespace detail {
+
+template <bool Restore, class A, class B>
+auto sparse_lcs(const A& a, const B& b) {
+    using Key = std::common_type_t<decltype(a[0]), decltype(b[0])>;
+    auto index = [&] {
+        if constexpr (std::is_same_v<Key, std::remove_cvref_t<decltype(b[0])>>) {
+            return algo::OccurrenceIndex<Key>(b);
+        } else {
+            return algo::OccurrenceIndex<Key>(std::vector<Key>(b.begin(), b.end()));
+        }
+    }();
+    struct Match {
+        int i, j;
+        std::size_t previous;
+    };
+    std::vector<Match> history;
+    std::vector<std::size_t> head;
+    std::vector<int> tails;
+    for (int i = 0; i < int(a.size()); ++i) {
+        auto positions = index.positions(a[i]);
+        // Descending order prevents using a[i] twice in one subsequence.
+        for (auto it = positions.rbegin(); it != positions.rend(); ++it) {
+            int j = *it;
+            auto at = std::lower_bound(tails.begin(), tails.end(), j);
+            if (at != tails.end() && *at == j) continue;
+            std::size_t k = at - tails.begin();
+            if (at == tails.end()) tails.push_back(j);
+            else *at = j;
+            if constexpr (Restore) {
+                history.push_back({i, j, k ? head[k - 1] : 0});
+                if (k == head.size()) head.push_back(0);
+                head[k] = history.size() - 1;
+            }
+        }
+    }
+    if constexpr (Restore) {
+        LongestCommonSubsequence result;
+        result.matches.resize(tails.size());
+        std::size_t at = head.empty() ? 0 : head.back();
+        for (std::size_t k = tails.size(); k > 0; --k) {
+            const auto& match = history[at];
+            result.matches[k - 1] = {match.i, match.j};
+            at = match.previous;
+        }
+        return result;
+    } else {
+        return int(tails.size());
+    }
+}
+
+}  // namespace detail
+
+template <class A, class B>
+int sparse_longest_common_subsequence_length(const A& first, const B& second) {
+    return detail::sparse_lcs<false>(detail::symbols(first), detail::symbols(second));
+}
+
+template <class A, class B>
+LongestCommonSubsequence sparse_longest_common_subsequence(const A& first, const B& second) {
+    return detail::sparse_lcs<true>(detail::symbols(first), detail::symbols(second));
 }
 
 }  // namespace string

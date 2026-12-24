@@ -27,7 +27,27 @@ int naive_distance(const Sequence1& first, const Sequence2& second) {
     return dp[n][m];
 }
 
+template <class S>
+void check_script(S s, const S& t, int expected) {
+    using Type = m1une::string::LevenshteinEdit::Type;
+    auto edits = m1une::string::levenshtein_edit_script(s, t);
+    assert(int(edits.size()) == expected);
+    int x = 0, y = 0;
+    for (auto [type, i, j] : edits) {
+        assert(x <= i && y <= j && i - x == j - y);
+        if (type == Type::Erase) s.erase(s.begin() + j);
+        if (type == Type::Insert) s.insert(s.begin() + j, t[j]);
+        if (type == Type::Replace) s[j] = t[j];
+        x = i + (type != Type::Insert);
+        y = j + (type != Type::Erase);
+    }
+    assert(s == t);
+}
+
 void test_edge_cases() {
+    check_script(std::vector<int>{1, 2, 3}, std::vector<int>{3, 4}, 3);
+    check_script(std::string("a\0b", 3), std::string(), 3);
+    check_script(std::string(), std::string("abcd"), 4);
     using m1une::string::levenshtein_distance;
     assert(levenshtein_distance(std::string(), std::string()) == 0);
     assert(levenshtein_distance(std::string(), std::string("abc")) == 3);
@@ -78,7 +98,9 @@ void test_randomized() {
                     first.substr(0, i), second.substr(0, j)));
             }
         }
-        [[maybe_unused]] int expected = naive_distance(first, second);
+        int expected = naive_distance(first, second);
+        check_script(first, second, expected);
+        check_script(second, first, expected);
         assert(dp.back().back() == expected);
         assert(m1une::string::levenshtein_distance(first, second) == expected);
         assert(m1une::string::levenshtein_distance(second, first) == expected);
@@ -103,5 +125,6 @@ int main() {
 
     std::string first, second;
     fast_input >> first >> second;
+    check_script(first, second, m1une::string::levenshtein_distance(first, second));
     fast_output << m1une::string::levenshtein_distance(first, second) << '\n';
 }

@@ -11,9 +11,14 @@ that feed into them. Besides large successor jumps and directed reachability
 distances, it can enumerate orbits and paths, count visits during a bounded
 walk, and find the first meeting of two synchronized walkers.
 
-Construct it directly from a successor array: `successor[v]` is the vertex
+Use `FunctionalGraphDecomposition` for cycles, component sizes, distances to
+cycles and grouping walkers that will eventually meet. It takes linear time
+and space. `FunctionalGraph` adds binary lifting for jumps, directed distances
+and the exact meeting time.
+
+Construct either from a successor array. `successor[v]` is the vertex
 reached after one step from `v`. Self-loops and disconnected components are
-supported. The object is static; call `build` again to replace the graph.
+supported. For `FunctionalGraph`, call `build` again to replace the graph.
 
 For repeated transitions with sums or other monoid aggregates, including
 transitions to a stop state `-1`, use
@@ -37,8 +42,14 @@ All vertex indices and component indices are zero-based.
 
 ## Interface
 
+Both types expose all the fields above and the methods from `size` through
+`meeting_class` below. The lifting table, `build` and the methods from `jump`
+onwards belong to `FunctionalGraph`.
+
 | Method | Exact signature | Description | Complexity |
 | --- | --- | --- | --- |
+| Empty decomposition | `FunctionalGraphDecomposition()` | Constructs an empty decomposition. | $O(1)$ |
+| Decomposition | `explicit FunctionalGraphDecomposition(const std::vector<int>& successor)` | Computes the cycles and attached trees. | $O(N)$ time and space |
 | Default constructor | `FunctionalGraph()` | Constructs an empty graph. | $O(1)$ |
 | Constructor | `explicit FunctionalGraph(const std::vector<int>& successor)` | Builds from a successor array. | $O(N\log N)$ time and memory |
 | `build` | `void build(const std::vector<int>& successor)` | Replaces the graph and rebuilds all metadata. | $O(N\log N)$ time and memory |
@@ -51,6 +62,7 @@ All vertex indices and component indices are zero-based.
 | `cycle_size_by_component` | `int cycle_size_by_component(int component_id) const` | Returns the length of the cycle in the given component. | $O(1)$ |
 | `cycle_by_component` | `const std::vector<int>& cycle_by_component(int component_id) const` | Returns a const reference to the cycle vertices in successor order, with each vertex appearing once. | $O(1)$ |
 | `orbit_size` | `int orbit_size(int vertex) const` | Returns the number of distinct vertices visited before the walk first repeats. | $O(1)$ |
+| `meeting_class` | `int meeting_class(int vertex) const` | Returns the ID of the cycle vertex that will meet this walker when both start at time zero. | $O(1)$ |
 | `jump` | `int jump(int vertex, std::uint64_t steps) const` | Returns the vertex reached after exactly `steps` successor edges. | $O(\log N)$ |
 | `distance` | `long long distance(int from, int to) const` | Returns the minimum number of successor edges from `from` to `to`, or `-1` if `to` is unreachable. | $O(\log N)$ |
 | `reachable` | `bool reachable(int from, int to) const` | Tests directed reachability along successor edges. | $O(\log N)$ |
@@ -85,6 +97,28 @@ lifting finds their first common tail vertex. Otherwise, their eventual cycle
 positions are compared after adjusting for their different entry times.
 Matching cycle phases meet as soon as both walkers have reached the cycle;
 different phases never meet.
+
+## Counting pairs that meet
+
+Two walkers meet after the same number of steps exactly when their
+`meeting_class` values are equal. The representative is the cycle entry
+shifted backward by the length of the tail. Its original vertex ID is a
+global key in `[0,N)`, even across disconnected components.
+
+<!-- verify-run -->
+```cpp
+#include "graph/functional_graph.hpp"
+#include <cassert>
+
+int main() {
+    std::vector<int> next = {1, 2, 0, 2, 3};
+    m1une::graph::FunctionalGraphDecomposition g(next);
+    std::vector<int> count(g.size());
+    long long pairs = 0;
+    for (int v = 0; v < g.size(); ++v) pairs += count[g.meeting_class(v)]++;
+    assert(pairs == 2);  // (0, 4) and (1, 3)
+}
+```
 
 ## Example
 

@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/frequency_table_of_tree_distance"
 
+#include "../../../graph/tree/active_vertices.hpp"
 #include "../../../graph/graph.hpp"
 #include "../../../graph/tree/distance_frequency.hpp"
 
@@ -115,6 +116,15 @@ int main() {
 
     const std::vector<long long> frequency =
         m1une::tree::tree_distance_frequency(tree);
+#ifndef NDEBUG
+    m1une::tree::ActiveTreeDistanceSum sums(tree);
+    long long expected = 0;
+    for (int v = 0; v < size; ++v) {
+        sums.insert(v);
+        expected += frequency[v] * v;
+    }
+    assert(sums.pair_sum() == expected);
+#endif
     for (int distance = 1; distance < size; distance++) {
         if (distance != 1) fast_output << ' ';
         fast_output << frequency[static_cast<std::size_t>(distance)];

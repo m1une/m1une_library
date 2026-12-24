@@ -10,7 +10,7 @@ with a multiplicity, so it supports standard multiset operations plus
 order-statistics queries such as k-th element and rank. Nodes come from a
 recyclable block arena, avoiding general-purpose per-node allocation.
 
-The arena is shared by each `OrderedMultiset<T, Compare>` specialization.
+The arena is shared by each `OrderedMultiset<T, Compare, Sum>` specialization.
 Erased or destroyed nodes are reused, while the arena's peak capacity is
 retained until program exit.
 
@@ -23,7 +23,9 @@ Pointers returned by bound and predecessor/successor methods remain valid until 
 ## Template Parameters
 
 * `T`: The key type.
-* `Compare`: Ordering predicate. Defaults to `std::less<T>`.
+* `Compare` is the ordering predicate and defaults to `std::less<T>`.
+* `Sum` defaults to `void`. Use [OrderedMultisetSum](https://m1une.github.io/m1une_library/ds/bst/ordered_multiset.hpp#sliding-medians-and-sums)
+  for optional subtree sums with the default ordering.
 
 Trees passed to `merge` must use equivalent comparator state.
 
@@ -94,5 +96,38 @@ int main() {
     if (auto p = ms.max_le(4)) {
         std::cout << *p << "\n";              // 3
     }
+}
+```
+
+## Sliding medians and sums
+
+Use `m1une::ds::OrderedMultisetSum<T, Sum>` for integer keys. It is an
+alias of `OrderedMultiset<T, std::less<T>, Sum>`. All the constructors,
+updates, split and merge operations above apply. Each node adds one
+unsigned accumulator. The default result type is `long long`. Choose
+`__int128_t` if needed. Return values must fit in `Sum`. The ordinary
+`OrderedMultiset` stores no sums and also supports `median()`.
+All rank and sum operations include repeated keys.
+
+| Signature | Behavior | Time |
+| --- | --- | --- |
+| `T median() const` | Lower median in comparison order. Requires a nonempty set. | $O(\log N)$ |
+| `Sum sum() const` | Sum of all elements. | $O(1)$ |
+| `Sum sum_k_smallest(int k) const` | Sum of the first k elements, `0 <= k <= size()`. | $O(\log N)$ |
+| `Sum sum_k_largest(int k) const` | Sum of the last k elements with the same bounds. | $O(\log N)$ |
+| `Sum sum_abs_diff(const T& x) const` | Sum of absolute deviations from x. | $O(\log N)$ |
+| `Sum min_abs_diff_sum() const` | Minimum over all x, attained at a median. Zero for an empty set. | $O(\log N)$ |
+
+<!-- verify-run -->
+```cpp
+#include "ds/bst/ordered_multiset.hpp"
+#include <cassert>
+int main() {
+    m1une::ds::OrderedMultisetSum<int> window = {1, 5, 5, 8};
+    assert(window.median() == 5 && window.sum_k_smallest(2) == 6);
+    assert(window.min_abs_diff_sum() == 7);
+    window.erase_one(1);
+    window.insert(7);
+    assert(window.sum_k_largest(2) == 15);
 }
 ```

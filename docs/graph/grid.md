@@ -24,6 +24,26 @@ predicate.
 Both dimensions must be nonnegative. The cell count and the number of
 edges in a generated graph must each fit in `int`.
 
+## Direct grid BFS
+
+Use `bfs4` or `bfs8` for distances without building edges or parent arrays.
+Supply cell IDs and a predicate `passable(row, col)`. Duplicate and blocked
+starts are ignored. Index the result by `id(i,j)`. A distance of -1 means
+blocked, unreachable or farther than the inclusive nonnegative limit.
+Both searches use O(HW) space. K denotes the number of supplied starts.
+
+<!-- verify-run -->
+```cpp
+#include "graph/grid.hpp"
+#include <cassert>
+int main() {
+    m1une::graph::Grid g(3, 4);
+    auto open = [](int i, int j) { return i != 1 || j != 1; };
+    auto d = g.bfs4({g.id(0, 0), g.id(2, 3)}, open, 1);
+    assert(d[g.id(2, 2)] == 1 && d[g.id(0, 2)] == -1);
+}
+```
+
 ## Graph Orientation
 
 The graph builders create undirected grid graphs. Use `graph4` for four-way
@@ -88,6 +108,8 @@ int main() {
 | `adj8` | `std::vector<std::pair<int, int>> adj8(int i, int j) const` | Returns inside 8-neighbor cells of `(i, j)`. | $O(1)$ |
 | `adj4_ids` | `std::vector<int> adj4_ids(int v) const` | Returns inside 4-neighbor vertex ids of `v`. | $O(1)$ |
 | `adj8_ids` | `std::vector<int> adj8_ids(int v) const` | Returns inside 8-neighbor vertex ids of `v`. | $O(1)$ |
+| `bfs4` | `template <class Passable> std::vector<int> bfs4(const std::vector<int>& sources, Passable passable, int max_distance = std::numeric_limits<int>::max()) const` | Minimum four-way distances. | $O(HW+K)$ |
+| `bfs8` | `template <class Passable> std::vector<int> bfs8(const std::vector<int>& sources, Passable passable, int max_distance = std::numeric_limits<int>::max()) const` | Minimum eight-way distances. | $O(HW+K)$ |
 | `graph4` | `Graph<int> graph4() const` | Builds an undirected 4-neighbor graph with all cells passable. | $O(H \cdot W)$ |
 | `graph8` | `Graph<int> graph8() const` | Builds an undirected 8-neighbor graph with all cells passable. | $O(H \cdot W)$ |
 | `graph4` | `template <class Passable> Graph<int> graph4(Passable passable) const` | Builds an undirected 4-neighbor graph using a passable predicate. | $O(H \cdot W)$ |

@@ -23,10 +23,11 @@ first matching row. The bounds assume at most $N$ source entries.
 | The answer is the number of edges. | [`bfs`](https://m1une.github.io/m1une_library/graph/bfs.hpp) | $O(N+M)$ |
 | Every active edge costs $0$ or $1$. | [`zero_one_bfs`](https://m1une.github.io/m1une_library/graph/zero_one_bfs.hpp) | $O(N+M)$ |
 | The graph is a directed acyclic graph. Costs may be negative. | [`dag_shortest_path`](https://m1une.github.io/m1une_library/graph/dag_shortest_path.hpp) | $O(N+M)$ |
+| Each start has its own initial distance and edges are nonnegative. | [`dijkstra_with_initial_distances`](https://m1une.github.io/m1une_library/graph/dijkstra.hpp#different-starting-costs) | $O((N+M)\log N)$ |
 | All active edge costs are nonnegative. | [`dijkstra`](https://m1une.github.io/m1une_library/graph/dijkstra.hpp) | $O((N+M)\log N)$ |
 | Negative edges are possible and cycles are allowed. | [`bellman_ford`](https://m1une.github.io/m1une_library/graph/bellman_ford.hpp) | $O(N(N+M))$ |
 
-All five accept a vector of sources. One call gives the minimum distance
+All the calls in this table accept a vector of sources. One call gives the minimum distance
 over the sources at each vertex. To keep separate distances for each source,
 run once per distinct source.
 
@@ -52,6 +53,10 @@ queries.
 
 ### Special queries
 
+* For the nearest source after excluding one source color at each destination,
+  use [`dijkstra_by_color`](https://m1une.github.io/m1une_library/graph/colored_dijkstra.hpp).
+* For the smallest label sequence among minimum-hop paths or a ban on
+  consecutive equal edge colors, use [labeled BFS](https://m1une.github.io/m1une_library/graph/labeled_bfs.hpp).
 * [`k_shortest_walk`](https://m1une.github.io/m1une_library/graph/k_shortest_walk.hpp) lists walk lengths with
   nonnegative costs. Vertices and edges may repeat, and ties count separately.
 * [`CowGame`](https://m1une.github.io/m1une_library/graph/cow_game.hpp) solves difference constraints such as
@@ -71,7 +76,9 @@ queries.
 | [`graph/dijkstra.hpp`](https://m1une.github.io/m1une_library/graph/dijkstra.hpp) | Direction-respecting | Non-negative weighted shortest paths. |
 | [`graph/k_shortest_walk.hpp`](https://m1une.github.io/m1une_library/graph/k_shortest_walk.hpp) | Direction-respecting | The first `k` walk lengths with non-negative edge costs. |
 | [`graph/bellman_ford.hpp`](https://m1une.github.io/m1une_library/graph/bellman_ford.hpp) | Direction-respecting | Shortest paths with negative edges. |
+| [`graph/colored_dijkstra.hpp`](https://m1une.github.io/m1une_library/graph/colored_dijkstra.hpp) | Direction-respecting | Nearest source with one forbidden source color. |
 | [`graph/cow_game.hpp`](https://m1une.github.io/m1une_library/graph/cow_game.hpp) | Difference constraints | Feasibility, assignments, and tight bounds for difference inequalities. |
+| [`graph/labeled_bfs.hpp`](https://m1une.github.io/m1une_library/graph/labeled_bfs.hpp) | Direction-respecting | Minimum hops with lexicographic labels or different consecutive colors. |
 | [`graph/warshall_floyd.hpp`](https://m1une.github.io/m1une_library/graph/warshall_floyd.hpp) | Direction-respecting | All-pairs shortest paths. |
 
 ## Complexity

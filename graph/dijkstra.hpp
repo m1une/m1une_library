@@ -107,11 +107,8 @@ class DijkstraHeap {
     }
 };
 
-}  // namespace internal
-
-template <class T>
-DijkstraResult<T> dijkstra(const Graph<T>& g,
-                           const std::vector<int>& sources) {
+template <class T, class Initialize>
+DijkstraResult<T> run_dijkstra(const Graph<T>& g, Initialize initialize) {
     int n = g.size();
     DijkstraResult<T> result;
     result.dist.resize(n);
@@ -119,14 +116,14 @@ DijkstraResult<T> dijkstra(const Graph<T>& g,
     result.parent.assign(n, -1);
     result.parent_edge.assign(n, -1);
 
-    internal::DijkstraHeap<T> que(result.dist, n);
-    for (int s : sources) {
+    DijkstraHeap<T> que(result.dist, n);
+    initialize([&](int s, const T& distance) {
         assert(0 <= s && s < n);
-        if (result.reached[s]) continue;
+        if (result.reached[s] && !(distance < result.dist[s])) return;
         result.reached[s] = true;
-        result.dist[s] = T();
+        result.dist[s] = distance;
         que.push_or_decrease(s);
-    }
+    });
 
     while (!que.empty()) {
         const int current = que.pop_min();
@@ -145,9 +142,27 @@ DijkstraResult<T> dijkstra(const Graph<T>& g,
     return result;
 }
 
+}  // namespace internal
+
+// Minimize initial_distance + path cost. Only edge costs must be nonnegative.
+template <class T>
+DijkstraResult<T> dijkstra_with_initial_distances(
+    const Graph<T>& g, const std::vector<std::pair<int, T>>& sources) {
+    return internal::run_dijkstra(g, [&](auto start) {
+        for (const auto& [s, distance] : sources) start(s, distance);
+    });
+}
+
+template <class T>
+DijkstraResult<T> dijkstra(const Graph<T>& g, const std::vector<int>& sources) {
+    return internal::run_dijkstra(g, [&](auto start) {
+        for (int s : sources) start(s, T());
+    });
+}
+
 template <class T>
 DijkstraResult<T> dijkstra(const Graph<T>& g, int s) {
-    return dijkstra(g, std::vector<int>{s});
+    return internal::run_dijkstra(g, [&](auto start) { start(s, T()); });
 }
 
 // Compatibility overload: unreachable distances are replaced by inf after the

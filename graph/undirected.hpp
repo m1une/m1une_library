@@ -26,6 +26,7 @@
 #include "matrix_tree_theorem.hpp"
 #include "minimum_steiner_tree.hpp"
 #include "namori.hpp"
+#include "removal_connectivity.hpp"
 #include "replacement_paths.hpp"
 #include "shortest_path.hpp"
 #include "st_numbering.hpp"

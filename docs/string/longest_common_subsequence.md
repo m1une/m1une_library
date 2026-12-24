@@ -92,3 +92,32 @@ int main() {
     std::cout << "\n";
 }
 ```
+
+## Low memory and sparse matches
+
+Choose Hirschberg for restoration when the full table is too large. The two rows take $O(\min(N,M))$ space plus a logarithmic recursion stack. Ties can yield different valid indices.
+
+Hunt–Szymanski is useful for permutations or large alphabets. Let $R$ count all equal pairs of positions and $M$ be the second length. Equality must agree with the strict weak ordering of the common element type after conversion. The common type must preserve equality. If the second element type needs
+conversion, the second sequence must also provide `begin()` and `end()`.
+The length query needs $O(M)$ space. Restoration needs up to $O(M+R)$ space. If most symbols match, prefer the regular length function or linear-space restoration.
+
+| Signature | Behavior | Time |
+| --- | --- | --- |
+| `LongestCommonSubsequence longest_common_subsequence_linear_space(const A& first, const B& second)` | Return matched index pairs using Hirschberg. | $O(1+NM)$ |
+| `int sparse_longest_common_subsequence_length(const A& first, const B& second)` | Length without a predecessor history. | $O((N+M+R)\log(M+2))$ |
+| `LongestCommonSubsequence sparse_longest_common_subsequence(const A& first, const B& second)` | Restore via a strictly increasing subsequence of match positions. | $O((N+M+R)\log(M+2))$ |
+
+<!-- verify-run -->
+```cpp
+#include "string/longest_common_subsequence.hpp"
+#include <cassert>
+int main() {
+    using namespace m1une::string;
+    std::vector<int> a = {9, 3, 7, 3}, b = {3, 9, 7, 3};
+    auto x = longest_common_subsequence_linear_space(a, b);
+    auto y = sparse_longest_common_subsequence(a, b);
+    assert(x.length() == 3 && y.length() == 3);
+    assert(y.values_from_first(a) == y.values_from_second(b));
+    assert(sparse_longest_common_subsequence_length(a, b) == 3);
+}
+```

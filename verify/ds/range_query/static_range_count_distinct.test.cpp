@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/static_range_count_distinct"
 
+#include "../../../algo/sequence/distinct_subarray.hpp"
 #include "../../../ds/range_query/static_range_count_distinct.hpp"
 #include "../../../utilities/fast_io.hpp"
 
@@ -35,12 +36,17 @@ void test_randomized() {
         for (int& value : values) value = int(random() % 21) - 10;
         m1une::ds::StaticRangeCountDistinct<int> structure(values);
         assert(structure.size() == n);
+        auto ends = m1une::algo::distinct_subarray_ends(values);
+        auto starts = m1une::algo::distinct_subarray_starts(values);
+        assert(ends[n] == n && starts[0] == 0);
 
         for (int query = 0; query < 500; query++) {
             int left = int(random() % std::uint64_t(n + 1));
             int right = int(random() % std::uint64_t(n + 1));
             if (right < left) std::swap(left, right);
             int expected = brute(values, left, right);
+            assert((ends[left] >= right) == (expected == right - left));
+            assert((starts[right] <= left) == (expected == right - left));
             assert(structure.query(left, right) == expected);
             assert(structure.count_distinct(left, right) == expected);
         }
@@ -61,9 +67,10 @@ int main() {
     for (int& value : values) input.read(value);
 
     m1une::ds::StaticRangeCountDistinct<int> structure(values);
+    auto ends = m1une::algo::distinct_subarray_ends(values);
     while (query_count--) {
         int left = 0, right = 0;
         input.read(left, right);
-        output.println(structure.query(left, right));
+        output.println(right <= ends[left] ? right - left : structure.query(left, right));
     }
 }

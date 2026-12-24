@@ -1,6 +1,8 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/aho_corasick"
 
 #include "../../string/aho_corasick.hpp"
+#include "../../string/aho_corasick_weights.hpp"
+#include <limits>
 
 #include <algorithm>
 #include <cassert>
@@ -23,11 +25,30 @@ void check(
     }
     automaton.reserve(total_length);
     for (int id = 0; id < int(patterns.size()); ++id) {
-        assert(automaton.insert(patterns[id]) == id);
+        [[maybe_unused]] int inserted = automaton.insert(patterns[id]);
+        assert(inserted == id);
         assert(automaton.pattern_length(id) == int(patterns[id].size()));
     }
     automaton.build();
     assert(automaton.built());
+    m1une::string::AhoCorasickWeights<> weights(automaton);
+    std::vector<long long> value(patterns.size());
+    int state = automaton.root();
+    for (int i = 0; i <= int(text.size()); ++i) {
+        if (i) state = automaton.transition(state, text[i - 1]);
+        if (!patterns.empty()) {
+            int id = (3 * i + i / 2) % int(patterns.size());
+            assert(weights.get(id) == value[id]);
+            value[id] = (i % 4 == 0 ? 0 : i % 11 - 5);
+            weights.set(id, value[id]);
+        }
+        long long sum = 0;
+        for (int id = 0; id < int(patterns.size()); ++id) {
+            int len = int(patterns[id].size());
+            if (i >= len && text.compare(i - len, len, patterns[id]) == 0) sum += value[id];
+        }
+        assert(weights.sum(state) == sum);
+    }
     assert(automaton.pattern_count() == int(patterns.size()));
     assert(automaton.nodes().size() == automaton.node_count());
     assert(automaton.bfs_order().size() == automaton.node_count());
@@ -175,6 +196,20 @@ int main() {
     }
     automaton.build();
 
+#ifndef NDEBUG
+    m1une::string::AhoCorasickWeights<> active(automaton);
+    if (n) {
+        active.set(0, std::numeric_limits<long long>::min());
+        assert(active.sum(automaton.pattern_node(0)) == std::numeric_limits<long long>::min());
+    }
+    for (int i = 0; i < n; ++i) active.set(i, 1);
+    std::vector<int> expected(automaton.node_count());
+    for (int v : automaton.bfs_order()) {
+        const auto& node = automaton.node(v);
+        expected[v] = expected[node.failure] + int(node.pattern_ids.size());
+        assert(active.sum(v) == expected[v]);
+    }
+#endif
     int node_count = int(automaton.node_count());
     fast_output << node_count << '\n';
     for (int id = 1; id < node_count; id++) {

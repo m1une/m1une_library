@@ -39,6 +39,7 @@ where direction should not matter.
 | [`graph/maximum_clique.hpp`](https://m1une.github.io/m1une_library/graph/maximum_clique.hpp) | Direction ignored | Exact maximum clique, maximum independent set, and minimum vertex cover with bitset branch-and-bound. |
 | [`graph/chromatic_number.hpp`](https://m1une.github.io/m1une_library/graph/chromatic_number.hpp) | Direction ignored | Exact chromatic number for graphs with at most 20 vertices. |
 | [`graph/minimum_steiner_tree.hpp`](https://m1une.github.io/m1une_library/graph/minimum_steiner_tree.hpp) | Undirected only | Exact edge- and vertex-weighted minimum Steiner-tree costs and reconstruction for a small terminal set. |
+| [`graph/removal_connectivity.hpp`](https://m1une.github.io/m1une_library/graph/removal_connectivity.hpp) | Undirected only | Connectivity after deleting one vertex or one edge. |
 | [`graph/replacement_paths.hpp`](https://m1une.github.io/m1une_library/graph/replacement_paths.hpp) | Undirected positive-weight graphs | Edge- and vertex-failure replacement distances along one fixed shortest path. |
 | [`graph/namori.hpp`](https://m1une.github.io/m1une_library/graph/namori.hpp) | Undirected Namori graph | Ordered cycles and the trees attached to them. |
 | [`graph/connected_components.hpp`](https://m1une.github.io/m1une_library/graph/connected_components.hpp) | Direction ignored | Weak/ordinary connected components. |

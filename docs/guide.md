@@ -194,8 +194,13 @@ containers, browse the [data structure index](https://m1une.github.io/m1une_libr
 | Point assignment and range aggregate | [Segment tree](https://m1une.github.io/m1une_library/ds/segtree/segtree.hpp) | A monoid. |
 | Range update and range aggregate | [Lazy segment tree](https://m1une.github.io/m1une_library/ds/segtree/lazy_segtree.hpp) | An acted monoid whose updates apply to each aggregate. |
 | Range update and point query | [Dual segment tree](https://m1une.github.io/m1une_library/ds/segtree/dual_segtree.hpp) | A monoid that composes the updates. |
+| List or count occurrences of a value in a range | [OccurrenceIndex](https://m1une.github.io/m1une_library/algo/sequence/occurrence_index.hpp) | A static sequence with ordered keys. |
+| Skip a whole run of equal values from any position | [RunLengthIndex](https://m1une.github.io/m1une_library/algo/sequence/run_length_encoding.hpp) | A static sequence with equality comparison. |
 | Sparse range assignment and run enumeration | [Interval map](https://m1une.github.io/m1une_library/ds/interval_set/interval_map.hpp) | Equality-comparable labels; updates visit the overwritten runs. |
+| Find the longest range without duplicates at each position | [Distinct subarrays](https://m1une.github.io/m1une_library/algo/sequence/distinct_subarray.hpp) | Static sequence with ordered keys. |
+| Count subarrays whose sum lies in a range | [count_subarray_sums](https://m1une.github.io/m1une_library/algo/sequence/subarray_sum_count.hpp) | Integer values. Linear time when all values are nonnegative. |
 | Static range mex | [StaticRangeMex](https://m1une.github.io/m1une_library/ds/range_query/static_range_mex.hpp) | Online queries on a fixed integer array. |
+| Sliding median, sum of the smallest k or minimum absolute deviation sum | [OrderedMultisetSum](https://m1une.github.io/m1une_library/ds/bst/ordered_multiset.hpp#sliding-medians-and-sums) | Integer keys. No coordinate compression. |
 | Rank selection between versions | [PersistentFrequencySegtree](https://m1une.github.io/m1une_library/ds/segtree/persistent_frequency_segtree.hpp) | Two prefix histograms or compatible branches. |
 | Offline event lifetimes | [SegmentTreeOverTime](https://m1une.github.io/m1une_library/ds/segtree/segment_tree_over_time.hpp) | Requires snapshots and rollback. |
 | Static minimum and leftmost argmin | [Linear RMQ](https://m1une.github.io/m1une_library/ds/range_query/linear_rmq.hpp) | Linear preprocessing and space, constant-time nonempty queries. |

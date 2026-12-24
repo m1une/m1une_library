@@ -76,3 +76,32 @@ int main() {
     // 3: substitute k -> s, substitute e -> i, then insert g.
 }
 ```
+
+## Restoring the edits
+
+Use Hirschberg with unit insertion, deletion and replacement costs. Equal symbols are skipped. Each `LevenshteinEdit` stores a `Type` and the lengths `i, j` of the original input and target prefixes consumed before this edit. Apply edits in order at position `j` of the current sequence. Insert and replace use `second[j]`. Erase and replace consume `first[i]`.
+
+Working memory is $O(\min(N,M) + \log(N+M+1))$ beyond the returned edits. Distance-only queries never construct this script.
+
+| Signature | Behavior | Time |
+| --- | --- | --- |
+| `std::vector<LevenshteinEdit> levenshtein_edit_script(const A& first, const B& second)` | Return one optimal sequence of edits, without unchanged positions. | $O((N+1)(M+1))$ |
+
+<!-- verify-run -->
+```cpp
+#include "string/levenshtein_distance.hpp"
+#include <cassert>
+#include <string>
+int main() {
+    using namespace m1une::string;
+    using Type = LevenshteinEdit::Type;
+    std::string s = "kitten", t = "sitting";
+    auto edits = levenshtein_edit_script(s, t);
+    for (auto [type, i, j] : edits) {
+        if (type == Type::Erase) s.erase(j, 1);
+        if (type == Type::Insert) s.insert(j, 1, t[j]);
+        if (type == Type::Replace) s[j] = t[j];
+    }
+    assert(s == t && edits.size() == 3);
+}
+```
