@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: algo/sequence/distinct_subarray.hpp
+    title: Maximal Distinct Subarrays
+  - icon: ':heavy_check_mark:'
     path: ds/detail/wavelet_matrix_bit_vector.hpp
     title: ds/detail/wavelet_matrix_bit_vector.hpp
   - icon: ':heavy_check_mark:'
@@ -25,31 +28,50 @@ data:
     - https://judge.yosupo.jp/problem/static_range_count_distinct
   bundledCode: "#line 1 \"verify/ds/range_query/static_range_count_distinct.test.cpp\"\
     \n#define PROBLEM \"https://judge.yosupo.jp/problem/static_range_count_distinct\"\
-    \n\n#line 1 \"ds/range_query/static_range_count_distinct.hpp\"\n\n\n\n#line 1\
-    \ \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n\n\n\n#include <algorithm>\n#include\
-    \ <bit>\n#include <cassert>\n#include <concepts>\n#include <cstdint>\n#include\
-    \ <limits>\n#include <optional>\n#include <type_traits>\n#include <utility>\n\
-    #include <vector>\n\n#line 1 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n\n\
-    \n#line 5 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n#include <cstddef>\n#line\
-    \ 8 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n#if defined(__AVX2__) || defined(__BMI2__)\n\
-    #include <immintrin.h>\n#endif\n\nnamespace m1une {\nnamespace ds {\nnamespace\
-    \ detail {\n\nstruct WaveletMatrixBitVector {\n    std::vector<std::uint64_t>\
-    \ bits;\n    std::vector<int> prefix;\n\n    WaveletMatrixBitVector() = default;\n\
-    \n    explicit WaveletMatrixBitVector(int n)\n        : bits(((std::size_t(n)\
-    \ + 63) >> 6) + 1, 0),\n          prefix(bits.size(), 0) {}\n\n    // Pack one\
-    \ bit from each of at most 64 keys, lowest index first.\n    template <class Word>\n\
-    \    static std::uint64_t extract_bits(\n        const Word* values,\n       \
-    \ int count,\n        int shift\n    ) {\n        std::uint64_t result = 0;\n\
-    \        int i = 0;\n#if defined(__AVX2__)\n        if constexpr (sizeof(Word)\
-    \ == 8) {\n            __m128i left = _mm_cvtsi32_si128(63 - shift);\n       \
-    \     for (; i + 4 <= count; i += 4) {\n                __m256i data = _mm256_loadu_si256(\n\
-    \                    reinterpret_cast<const __m256i*>(values + i)\n          \
-    \      );\n                data = _mm256_sll_epi64(data, left);\n            \
-    \    int mask = _mm256_movemask_pd(_mm256_castsi256_pd(data));\n             \
-    \   result |= std::uint64_t(mask) << i;\n            }\n        } else if constexpr\
-    \ (sizeof(Word) == 4) {\n            __m128i left = _mm_cvtsi32_si128(31 - shift);\n\
-    \            for (; i + 8 <= count; i += 8) {\n                __m256i data =\
+    \n\n#line 1 \"algo/sequence/distinct_subarray.hpp\"\n\n\n\n#include <algorithm>\n\
+    #include <cassert>\n#include <limits>\n#include <numeric>\n#include <vector>\n\
+    \nnamespace m1une::algo {\n\nnamespace detail {\n\n// Link each position to the\
+    \ next equal key in one stable tie order.\ntemplate <class Sequence, bool Start>\n\
+    std::vector<int> distinct_limits(const Sequence& a) {\n    assert(a.size() < std::numeric_limits<int>::max());\n\
+    \    int n = int(a.size());\n    std::vector<int> order(n), limit(n + 1, Start\
+    \ ? 0 : n);\n    std::iota(order.begin(), order.end(), 0);\n    std::sort(order.begin(),\
+    \ order.end(), [&](int i, int j) {\n        if (a[i] < a[j]) return true;\n  \
+    \      if (a[j] < a[i]) return false;\n        return i < j;\n    });\n    for\
+    \ (int k = 1; k < n; ++k) {\n        int i = order[k - 1], j = order[k];\n   \
+    \     if (a[i] < a[j]) continue;\n        if constexpr (Start) limit[j + 1] =\
+    \ i + 1;\n        else limit[i] = j;\n    }\n    if constexpr (Start) {\n    \
+    \    for (int r = 1; r <= n; ++r) limit[r] = std::max(limit[r], limit[r - 1]);\n\
+    \    } else {\n        for (int l = n; l-- > 0;) limit[l] = std::min(limit[l],\
+    \ limit[l + 1]);\n    }\n    return limit;\n}\n\n}  // namespace detail\n\ntemplate\
+    \ <class Sequence>\nstd::vector<int> distinct_subarray_ends(const Sequence& a)\
+    \ {\n    return detail::distinct_limits<Sequence, false>(a);\n}\n\ntemplate <class\
+    \ Sequence>\nstd::vector<int> distinct_subarray_starts(const Sequence& a) {\n\
+    \    return detail::distinct_limits<Sequence, true>(a);\n}\n\n}  // namespace\
+    \ m1une::algo\n\n\n#line 1 \"ds/range_query/static_range_count_distinct.hpp\"\n\
+    \n\n\n#line 1 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n\n\n\n#line 5 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\
+    \n#include <bit>\n#line 7 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n#include <concepts>\n\
+    #include <cstdint>\n#line 10 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n#include\
+    \ <optional>\n#include <type_traits>\n#include <utility>\n#line 14 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\
+    \n\n#line 1 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n\n\n#line 5 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\
+    \n#include <cstddef>\n#line 8 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n\
+    #if defined(__AVX2__) || defined(__BMI2__)\n#include <immintrin.h>\n#endif\n\n\
+    namespace m1une {\nnamespace ds {\nnamespace detail {\n\nstruct WaveletMatrixBitVector\
+    \ {\n    std::vector<std::uint64_t> bits;\n    std::vector<int> prefix;\n\n  \
+    \  WaveletMatrixBitVector() = default;\n\n    explicit WaveletMatrixBitVector(int\
+    \ n)\n        : bits(((std::size_t(n) + 63) >> 6) + 1, 0),\n          prefix(bits.size(),\
+    \ 0) {}\n\n    // Pack one bit from each of at most 64 keys, lowest index first.\n\
+    \    template <class Word>\n    static std::uint64_t extract_bits(\n        const\
+    \ Word* values,\n        int count,\n        int shift\n    ) {\n        std::uint64_t\
+    \ result = 0;\n        int i = 0;\n#if defined(__AVX2__)\n        if constexpr\
+    \ (sizeof(Word) == 8) {\n            __m128i left = _mm_cvtsi32_si128(63 - shift);\n\
+    \            for (; i + 4 <= count; i += 4) {\n                __m256i data =\
     \ _mm256_loadu_si256(\n                    reinterpret_cast<const __m256i*>(values\
+    \ + i)\n                );\n                data = _mm256_sll_epi64(data, left);\n\
+    \                int mask = _mm256_movemask_pd(_mm256_castsi256_pd(data));\n \
+    \               result |= std::uint64_t(mask) << i;\n            }\n        }\
+    \ else if constexpr (sizeof(Word) == 4) {\n            __m128i left = _mm_cvtsi32_si128(31\
+    \ - shift);\n            for (; i + 8 <= count; i += 8) {\n                __m256i\
+    \ data = _mm256_loadu_si256(\n                    reinterpret_cast<const __m256i*>(values\
     \ + i)\n                );\n                data = _mm256_sll_epi32(data, left);\n\
     \                int mask = _mm256_movemask_ps(_mm256_castsi256_ps(data));\n \
     \               result |= std::uint64_t(mask) << i;\n            }\n        }\n\
@@ -444,8 +466,8 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 5 \"verify/ds/range_query/static_range_count_distinct.test.cpp\"\
-    \n\n#line 10 \"verify/ds/range_query/static_range_count_distinct.test.cpp\"\n\n\
+    \ m1une\n\n\n#line 6 \"verify/ds/range_query/static_range_count_distinct.test.cpp\"\
+    \n\n#line 11 \"verify/ds/range_query/static_range_count_distinct.test.cpp\"\n\n\
     namespace {\n\nint brute(const std::vector<int>& values, int left, int right)\
     \ {\n    std::vector<int> distinct(values.begin() + left, values.begin() + right);\n\
     \    std::sort(distinct.begin(), distinct.end());\n    return int(std::unique(distinct.begin(),\
@@ -456,24 +478,29 @@ data:
     \ state;\n    };\n\n    for (int trial = 0; trial < 500; trial++) {\n        int\
     \ n = int(random() % 80);\n        std::vector<int> values(n);\n        for (int&\
     \ value : values) value = int(random() % 21) - 10;\n        m1une::ds::StaticRangeCountDistinct<int>\
-    \ structure(values);\n        assert(structure.size() == n);\n\n        for (int\
-    \ query = 0; query < 500; query++) {\n            int left = int(random() % std::uint64_t(n\
+    \ structure(values);\n        assert(structure.size() == n);\n        auto ends\
+    \ = m1une::algo::distinct_subarray_ends(values);\n        auto starts = m1une::algo::distinct_subarray_starts(values);\n\
+    \        assert(ends[n] == n && starts[0] == 0);\n\n        for (int query = 0;\
+    \ query < 500; query++) {\n            int left = int(random() % std::uint64_t(n\
     \ + 1));\n            int right = int(random() % std::uint64_t(n + 1));\n    \
     \        if (right < left) std::swap(left, right);\n            int expected =\
-    \ brute(values, left, right);\n            assert(structure.query(left, right)\
-    \ == expected);\n            assert(structure.count_distinct(left, right) == expected);\n\
-    \        }\n    }\n}\n\n}  // namespace\n\nint main() {\n    test_randomized();\n\
-    \n    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput output;\n\
+    \ brute(values, left, right);\n            assert((ends[left] >= right) == (expected\
+    \ == right - left));\n            assert((starts[right] <= left) == (expected\
+    \ == right - left));\n            assert(structure.query(left, right) == expected);\n\
+    \            assert(structure.count_distinct(left, right) == expected);\n    \
+    \    }\n    }\n}\n\n}  // namespace\n\nint main() {\n    test_randomized();\n\n\
+    \    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput output;\n\
     \n    int n = 0, query_count = 0;\n    input.read(n, query_count);\n    std::vector<int>\
     \ values(n);\n    for (int& value : values) input.read(value);\n\n    m1une::ds::StaticRangeCountDistinct<int>\
-    \ structure(values);\n    while (query_count--) {\n        int left = 0, right\
-    \ = 0;\n        input.read(left, right);\n        output.println(structure.query(left,\
+    \ structure(values);\n    auto ends = m1une::algo::distinct_subarray_ends(values);\n\
+    \    while (query_count--) {\n        int left = 0, right = 0;\n        input.read(left,\
+    \ right);\n        output.println(right <= ends[left] ? right - left : structure.query(left,\
     \ right));\n    }\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/static_range_count_distinct\"\
-    \n\n#include \"../../../ds/range_query/static_range_count_distinct.hpp\"\n#include\
-    \ \"../../../utilities/fast_io.hpp\"\n\n#include <algorithm>\n#include <cassert>\n\
-    #include <cstdint>\n#include <vector>\n\nnamespace {\n\nint brute(const std::vector<int>&\
-    \ values, int left, int right) {\n    std::vector<int> distinct(values.begin()\
+    \n\n#include \"../../../algo/sequence/distinct_subarray.hpp\"\n#include \"../../../ds/range_query/static_range_count_distinct.hpp\"\
+    \n#include \"../../../utilities/fast_io.hpp\"\n\n#include <algorithm>\n#include\
+    \ <cassert>\n#include <cstdint>\n#include <vector>\n\nnamespace {\n\nint brute(const\
+    \ std::vector<int>& values, int left, int right) {\n    std::vector<int> distinct(values.begin()\
     \ + left, values.begin() + right);\n    std::sort(distinct.begin(), distinct.end());\n\
     \    return int(std::unique(distinct.begin(), distinct.end()) - distinct.begin());\n\
     }\n\nvoid test_randomized() {\n    m1une::ds::StaticRangeCountDistinct<int> empty;\n\
@@ -483,20 +510,26 @@ data:
     \ state;\n    };\n\n    for (int trial = 0; trial < 500; trial++) {\n        int\
     \ n = int(random() % 80);\n        std::vector<int> values(n);\n        for (int&\
     \ value : values) value = int(random() % 21) - 10;\n        m1une::ds::StaticRangeCountDistinct<int>\
-    \ structure(values);\n        assert(structure.size() == n);\n\n        for (int\
-    \ query = 0; query < 500; query++) {\n            int left = int(random() % std::uint64_t(n\
+    \ structure(values);\n        assert(structure.size() == n);\n        auto ends\
+    \ = m1une::algo::distinct_subarray_ends(values);\n        auto starts = m1une::algo::distinct_subarray_starts(values);\n\
+    \        assert(ends[n] == n && starts[0] == 0);\n\n        for (int query = 0;\
+    \ query < 500; query++) {\n            int left = int(random() % std::uint64_t(n\
     \ + 1));\n            int right = int(random() % std::uint64_t(n + 1));\n    \
     \        if (right < left) std::swap(left, right);\n            int expected =\
-    \ brute(values, left, right);\n            assert(structure.query(left, right)\
-    \ == expected);\n            assert(structure.count_distinct(left, right) == expected);\n\
-    \        }\n    }\n}\n\n}  // namespace\n\nint main() {\n    test_randomized();\n\
-    \n    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput output;\n\
+    \ brute(values, left, right);\n            assert((ends[left] >= right) == (expected\
+    \ == right - left));\n            assert((starts[right] <= left) == (expected\
+    \ == right - left));\n            assert(structure.query(left, right) == expected);\n\
+    \            assert(structure.count_distinct(left, right) == expected);\n    \
+    \    }\n    }\n}\n\n}  // namespace\n\nint main() {\n    test_randomized();\n\n\
+    \    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput output;\n\
     \n    int n = 0, query_count = 0;\n    input.read(n, query_count);\n    std::vector<int>\
     \ values(n);\n    for (int& value : values) input.read(value);\n\n    m1une::ds::StaticRangeCountDistinct<int>\
-    \ structure(values);\n    while (query_count--) {\n        int left = 0, right\
-    \ = 0;\n        input.read(left, right);\n        output.println(structure.query(left,\
+    \ structure(values);\n    auto ends = m1une::algo::distinct_subarray_ends(values);\n\
+    \    while (query_count--) {\n        int left = 0, right = 0;\n        input.read(left,\
+    \ right);\n        output.println(right <= ends[left] ? right - left : structure.query(left,\
     \ right));\n    }\n}\n"
   dependsOn:
+  - algo/sequence/distinct_subarray.hpp
   - ds/range_query/static_range_count_distinct.hpp
   - ds/wavelet_matrix/wavelet_matrix.hpp
   - ds/detail/wavelet_matrix_bit_vector.hpp
@@ -504,7 +537,7 @@ data:
   isVerificationFile: true
   path: verify/ds/range_query/static_range_count_distinct.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/static_range_count_distinct.test.cpp

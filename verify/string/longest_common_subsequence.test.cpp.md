@@ -2,6 +2,12 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: algo/sequence/occurrence_index.hpp
+    title: Occurrence Index
+  - icon: ':heavy_check_mark:'
+    path: string/detail/hirschberg.hpp
+    title: string/detail/hirschberg.hpp
+  - icon: ':heavy_check_mark:'
     path: string/detail/symbols.hpp
     title: string/detail/symbols.hpp
   - icon: ':heavy_check_mark:'
@@ -25,34 +31,96 @@ data:
     \n\n#line 1 \"string/longest_common_subsequence.hpp\"\n\n\n\n#include <algorithm>\n\
     #include <array>\n#include <bit>\n#include <cassert>\n#include <cstdint>\n#include\
     \ <string_view>\n#include <type_traits>\n#include <utility>\n#include <vector>\n\
-    \n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n#include <string>\n\
-    #line 8 \"string/detail/symbols.hpp\"\n\nnamespace m1une::string::detail {\n\n\
-    template <class Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence)\
-    \ {\n    return sequence;\n}\n\n// A literal includes a trailing null in its array\
-    \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
-    template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
-    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\ntemplate <int FirstCharacter,\
-    \ class Symbol>\nconstexpr int symbol_code(const Symbol& symbol) {\n    if constexpr\
-    \ (FirstCharacter >= 0 && std::is_same_v<Symbol, char>) {\n        return static_cast<unsigned\
-    \ char>(symbol);\n    } else {\n        return int(symbol);\n    }\n}\n\ntemplate\
-    \ <class Sequence>\ninline constexpr bool is_byte_string = std::is_same_v<Sequence,\
-    \ std::string> ||\n                                       std::is_same_v<Sequence,\
-    \ std::string_view>;\n\n// Match std::string and suffix_array for byte strings.\
-    \ Generic sequences\n// retain their element ordering, including vectors of signed\
-    \ characters.\ntemplate <class Sequence>\nconstexpr bool symbol_less(const Sequence&\
-    \ text, std::size_t i, std::size_t j) {\n    if constexpr (is_byte_string<Sequence>)\
-    \ {\n        return static_cast<unsigned char>(text[i]) < static_cast<unsigned\
-    \ char>(text[j]);\n    } else {\n        return text[i] < text[j];\n    }\n}\n\
-    \n}  // namespace m1une::string::detail\n\n\n#line 15 \"string/longest_common_subsequence.hpp\"\
-    \n\nnamespace m1une {\nnamespace string {\n\nstruct LongestCommonSubsequence {\n\
-    \    std::vector<std::pair<int, int>> matches;\n\n    int length() const {\n \
-    \       return int(matches.size());\n    }\n\n    bool empty() const {\n     \
-    \   return matches.empty();\n    }\n\n    std::vector<int> first_indices() const\
-    \ {\n        std::vector<int> result;\n        result.reserve(matches.size());\n\
-    \        for (auto [i, j] : matches) {\n            (void)j;\n            result.push_back(i);\n\
-    \        }\n        return result;\n    }\n\n    std::vector<int> second_indices()\
-    \ const {\n        std::vector<int> result;\n        result.reserve(matches.size());\n\
-    \        for (auto [i, j] : matches) {\n            (void)i;\n            result.push_back(j);\n\
+    \n#line 1 \"algo/sequence/occurrence_index.hpp\"\n\n\n\n#line 6 \"algo/sequence/occurrence_index.hpp\"\
+    \n#include <limits>\n#include <numeric>\n#include <span>\n#line 10 \"algo/sequence/occurrence_index.hpp\"\
+    \n\nnamespace m1une::algo {\n\n// Positions are stored contiguously in (value,\
+    \ index) order.\ntemplate <class T>\nclass OccurrenceIndex {\n    std::vector<T>\
+    \ _keys;\n    std::vector<int> _offset;\n    std::vector<int> _positions;\n\n\
+    \   public:\n    template <class Sequence>\n    explicit OccurrenceIndex(const\
+    \ Sequence& values) {\n        assert(values.size() <= std::numeric_limits<int>::max());\n\
+    \        _positions.resize(values.size());\n        std::iota(_positions.begin(),\
+    \ _positions.end(), 0);\n        std::sort(_positions.begin(), _positions.end(),\
+    \ [&](int i, int j) {\n            if (values[i] < values[j]) return true;\n \
+    \           if (values[j] < values[i]) return false;\n            return i < j;\n\
+    \        });\n        for (int i = 0; i < size(); ++i) {\n            const auto&\
+    \ x = values[_positions[i]];\n            if (_keys.empty() || _keys.back() <\
+    \ x) {\n                _keys.push_back(x);\n                _offset.push_back(i);\n\
+    \            }\n        }\n        _offset.push_back(size());\n    }\n\n    int\
+    \ size() const { return int(_positions.size()); }\n\n    std::span<const int>\
+    \ positions(const T& x) const {\n        auto it = std::lower_bound(_keys.begin(),\
+    \ _keys.end(), x);\n        if (it == _keys.end() || x < *it) return {};\n   \
+    \     int k = int(it - _keys.begin());\n        return std::span<const int>(_positions).subspan(_offset[k],\
+    \ _offset[k + 1] - _offset[k]);\n    }\n\n    std::span<const int> positions(int\
+    \ l, int r, const T& x) const {\n        assert(0 <= l && l <= r && r <= size());\n\
+    \        auto p = positions(x);\n        if (p.empty()) return {};\n        auto\
+    \ first = l == 0 ? p.begin() : std::lower_bound(p.begin(), p.end(), l);\n    \
+    \    auto last = r == size() ? p.end() : std::lower_bound(first, p.end(), r);\n\
+    \        return {first, last};\n    }\n\n    int count(int l, int r, const T&\
+    \ x) const {\n        return int(positions(l, r, x).size());\n    }\n\n    int\
+    \ next(int l, const T& x) const {\n        auto p = positions(l, size(), x);\n\
+    \        return p.empty() ? size() : p.front();\n    }\n\n    int prev(int r,\
+    \ const T& x) const {\n        auto p = positions(0, r, x);\n        return p.empty()\
+    \ ? -1 : p.back();\n    }\n};\n\ntemplate <class Sequence>\nOccurrenceIndex(const\
+    \ Sequence&) -> OccurrenceIndex<typename Sequence::value_type>;\n\n}  // namespace\
+    \ m1une::algo\n\n\n#line 1 \"string/detail/hirschberg.hpp\"\n\n\n\n#line 6 \"\
+    string/detail/hirschberg.hpp\"\n\nnamespace m1une::string::detail {\n\n// Enumerate\
+    \ diagonal steps of one optimal alignment in increasing order.\n// Reuse both\
+    \ rows throughout the recursion, including on unbalanced splits.\ntemplate <bool\
+    \ Edit, class Equal, class Emit>\nvoid hirschberg(int n, int m, Equal equal, Emit\
+    \ emit) {\n    const bool flip = n < m;\n    if (flip) std::swap(n, m);\n    if\
+    \ (!m) return;\n    auto same = [&](int i, int j) { return flip ? equal(j, i)\
+    \ : equal(i, j); };\n    auto diagonal = [&](int i, int j) {\n        if (flip)\
+    \ emit(j, i);\n        else emit(i, j);\n    };\n    std::vector<int> front(m\
+    \ + 1), back(m + 1);\n    auto row = [&](std::vector<int>& dp, int i0, int j0,\
+    \ int h, int w, int step) {\n        for (int j = 0; j <= w; ++j) dp[j] = Edit\
+    \ ? j : 0;\n        for (int i = 0; i < h; ++i) {\n            int diag = dp[0];\n\
+    \            if constexpr (Edit) ++dp[0];\n            for (int j = 0; j < w;\
+    \ ++j) {\n                int up = dp[j + 1];\n                if (same(i0 + i\
+    \ * step, j0 + j * step)) dp[j + 1] = diag + !Edit;\n                else if constexpr\
+    \ (Edit) dp[j + 1] = 1 + std::min({diag, up, dp[j]});\n                else dp[j\
+    \ + 1] = std::max(up, dp[j]);\n                diag = up;\n            }\n   \
+    \     }\n    };\n    auto solve = [&](auto& self, int i, int r, int j, int t)\
+    \ -> void {\n        while (i < r && j < t && same(i, j)) diagonal(i++, j++);\n\
+    \        if (i == r || j == t) return;\n        if (r - i == 1 || t - j == 1)\
+    \ {\n            for (int x = i; x < r; ++x) {\n                for (int y = j;\
+    \ y < t; ++y) if (same(x, y)) {\n                    diagonal(x, y);\n       \
+    \             return;\n                }\n            }\n            if constexpr\
+    \ (Edit) diagonal(i, j);\n            return;\n        }\n        int mid = i\
+    \ + (r - i) / 2, w = t - j;\n        row(front, i, j, mid - i, w, 1);\n      \
+    \  row(back, r - 1, t - 1, r - mid, w, -1);\n        int cut = 0;\n        for\
+    \ (int k = 1; k <= w; ++k) {\n            int a = front[k] + back[w - k], b =\
+    \ front[cut] + back[w - cut];\n            if (Edit ? a < b : a > b) cut = k;\n\
+    \        }\n        self(self, i, mid, j, j + cut);\n        self(self, mid, r,\
+    \ j + cut, t);\n    };\n    solve(solve, 0, n, 0, m);\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n#include\
+    \ <string>\n#line 8 \"string/detail/symbols.hpp\"\n\nnamespace m1une::string::detail\
+    \ {\n\ntemplate <class Sequence>\nconstexpr const Sequence& symbols(const Sequence&\
+    \ sequence) {\n    return sequence;\n}\n\n// A literal includes a trailing null\
+    \ in its array extent. Keep embedded nulls\n// and all characters in non-terminated\
+    \ buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view symbols(const\
+    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\ntemplate\
+    \ <int FirstCharacter, class Symbol>\nconstexpr int symbol_code(const Symbol&\
+    \ symbol) {\n    if constexpr (FirstCharacter >= 0 && std::is_same_v<Symbol, char>)\
+    \ {\n        return static_cast<unsigned char>(symbol);\n    } else {\n      \
+    \  return int(symbol);\n    }\n}\n\ntemplate <class Sequence>\ninline constexpr\
+    \ bool is_byte_string = std::is_same_v<Sequence, std::string> ||\n           \
+    \                            std::is_same_v<Sequence, std::string_view>;\n\n//\
+    \ Match std::string and suffix_array for byte strings. Generic sequences\n// retain\
+    \ their element ordering, including vectors of signed characters.\ntemplate <class\
+    \ Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t\
+    \ j) {\n    if constexpr (is_byte_string<Sequence>) {\n        return static_cast<unsigned\
+    \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
+    \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
+    \n\n#line 17 \"string/longest_common_subsequence.hpp\"\n\nnamespace m1une {\n\
+    namespace string {\n\nstruct LongestCommonSubsequence {\n    std::vector<std::pair<int,\
+    \ int>> matches;\n\n    int length() const {\n        return int(matches.size());\n\
+    \    }\n\n    bool empty() const {\n        return matches.empty();\n    }\n\n\
+    \    std::vector<int> first_indices() const {\n        std::vector<int> result;\n\
+    \        result.reserve(matches.size());\n        for (auto [i, j] : matches)\
+    \ {\n            (void)j;\n            result.push_back(i);\n        }\n     \
+    \   return result;\n    }\n\n    std::vector<int> second_indices() const {\n \
+    \       std::vector<int> result;\n        result.reserve(matches.size());\n  \
+    \      for (auto [i, j] : matches) {\n            (void)i;\n            result.push_back(j);\n\
     \        }\n        return result;\n    }\n\n    template <class Sequence>\n \
     \   std::vector<std::remove_cv_t<std::remove_reference_t<decltype(std::declval<const\
     \ Sequence&>()[0])>>>\n    values_from_first(const Sequence& first) const {\n\
@@ -122,8 +190,41 @@ data:
     \           result.matches.emplace_back(i - 1, j - 1);\n            i--;\n   \
     \         j--;\n        } else if (dp[i - 1][j] >= dp[i][j - 1]) {\n         \
     \   i--;\n        } else {\n            j--;\n        }\n    }\n    std::reverse(result.matches.begin(),\
-    \ result.matches.end());\n    return result;\n}\n\n}  // namespace string\n} \
-    \ // namespace m1une\n\n\n#line 4 \"verify/string/longest_common_subsequence.test.cpp\"\
+    \ result.matches.end());\n    return result;\n}\n\ntemplate <class A, class B>\n\
+    LongestCommonSubsequence longest_common_subsequence_linear_space(const A& first,\
+    \ const B& second) {\n    const auto& a = detail::symbols(first);\n    const auto&\
+    \ b = detail::symbols(second);\n    LongestCommonSubsequence result;\n    detail::hirschberg<false>(int(a.size()),\
+    \ int(b.size()),\n        [&](int i, int j) { return a[i] == b[j]; },\n      \
+    \  [&](int i, int j) { result.matches.emplace_back(i, j); });\n    return result;\n\
+    }\n\nnamespace detail {\n\ntemplate <bool Restore, class A, class B>\nauto sparse_lcs(const\
+    \ A& a, const B& b) {\n    using Key = std::common_type_t<decltype(a[0]), decltype(b[0])>;\n\
+    \    auto index = [&] {\n        if constexpr (std::is_same_v<Key, std::remove_cvref_t<decltype(b[0])>>)\
+    \ {\n            return algo::OccurrenceIndex<Key>(b);\n        } else {\n   \
+    \         return algo::OccurrenceIndex<Key>(std::vector<Key>(b.begin(), b.end()));\n\
+    \        }\n    }();\n    struct Match {\n        int i, j;\n        std::size_t\
+    \ previous;\n    };\n    std::vector<Match> history;\n    std::vector<std::size_t>\
+    \ head;\n    std::vector<int> tails;\n    for (int i = 0; i < int(a.size()); ++i)\
+    \ {\n        auto positions = index.positions(a[i]);\n        // Descending order\
+    \ prevents using a[i] twice in one subsequence.\n        for (auto it = positions.rbegin();\
+    \ it != positions.rend(); ++it) {\n            int j = *it;\n            auto\
+    \ at = std::lower_bound(tails.begin(), tails.end(), j);\n            if (at !=\
+    \ tails.end() && *at == j) continue;\n            std::size_t k = at - tails.begin();\n\
+    \            if (at == tails.end()) tails.push_back(j);\n            else *at\
+    \ = j;\n            if constexpr (Restore) {\n                history.push_back({i,\
+    \ j, k ? head[k - 1] : 0});\n                if (k == head.size()) head.push_back(0);\n\
+    \                head[k] = history.size() - 1;\n            }\n        }\n   \
+    \ }\n    if constexpr (Restore) {\n        LongestCommonSubsequence result;\n\
+    \        result.matches.resize(tails.size());\n        std::size_t at = head.empty()\
+    \ ? 0 : head.back();\n        for (std::size_t k = tails.size(); k > 0; --k) {\n\
+    \            const auto& match = history[at];\n            result.matches[k -\
+    \ 1] = {match.i, match.j};\n            at = match.previous;\n        }\n    \
+    \    return result;\n    } else {\n        return int(tails.size());\n    }\n\
+    }\n\n}  // namespace detail\n\ntemplate <class A, class B>\nint sparse_longest_common_subsequence_length(const\
+    \ A& first, const B& second) {\n    return detail::sparse_lcs<false>(detail::symbols(first),\
+    \ detail::symbols(second));\n}\n\ntemplate <class A, class B>\nLongestCommonSubsequence\
+    \ sparse_longest_common_subsequence(const A& first, const B& second) {\n    return\
+    \ detail::sparse_lcs<true>(detail::symbols(first), detail::symbols(second));\n\
+    }\n\n}  // namespace string\n}  // namespace m1une\n\n\n#line 4 \"verify/string/longest_common_subsequence.test.cpp\"\
     \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\
     \n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n\
     #include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include\
@@ -388,17 +489,23 @@ data:
     \  }\n        }\n    }\n    return dp[0][0];\n}\n\ntemplate <class FirstSequence,\
     \ class SecondSequence>\nvoid check_result(const FirstSequence& first, const SecondSequence&\
     \ second) {\n    auto result = m1une::string::longest_common_subsequence(first,\
-    \ second);\n    int expected = independent_lcs_length(first, second);\n    const\
-    \ auto dp = m1une::string::longest_common_subsequence_dp(first, second);\n   \
-    \ assert(dp.size() == first.size() + 1);\n    for (const auto& row : dp) {\n \
-    \       assert(row.size() == second.size() + 1 && row[0] == 0);\n    }\n    for\
-    \ (int value : dp[0]) assert(value == 0);\n    assert(dp.back().back() == expected);\n\
-    \    if (first.size() <= 10 && second.size() <= 10) {\n        for (int i = 0;\
-    \ i <= int(first.size()); i++) {\n            for (int j = 0; j <= int(second.size());\
-    \ j++) {\n                using A = typename FirstSequence::value_type;\n    \
-    \            using B = typename SecondSequence::value_type;\n                std::vector<A>\
-    \ a(first.begin(), first.begin() + i);\n                std::vector<B> b(second.begin(),\
-    \ second.begin() + j);\n                assert(dp[i][j] == independent_lcs_length(a,\
+    \ second);\n    int expected = independent_lcs_length(first, second);\n    auto\
+    \ verify = [&](const auto& sub) {\n        assert(sub.length() == expected);\n\
+    \        int x = -1, y = -1;\n        for (auto [i, j] : sub.matches) {\n    \
+    \        assert(x < i && y < j && first[i] == second[j]);\n            x = i;\n\
+    \            y = j;\n        }\n    };\n    verify(m1une::string::longest_common_subsequence_linear_space(first,\
+    \ second));\n    verify(m1une::string::sparse_longest_common_subsequence(first,\
+    \ second));\n    assert(m1une::string::sparse_longest_common_subsequence_length(first,\
+    \ second) == expected);\n    const auto dp = m1une::string::longest_common_subsequence_dp(first,\
+    \ second);\n    assert(dp.size() == first.size() + 1);\n    for (const auto& row\
+    \ : dp) {\n        assert(row.size() == second.size() + 1 && row[0] == 0);\n \
+    \   }\n    for (int value : dp[0]) assert(value == 0);\n    assert(dp.back().back()\
+    \ == expected);\n    if (first.size() <= 10 && second.size() <= 10) {\n      \
+    \  for (int i = 0; i <= int(first.size()); i++) {\n            for (int j = 0;\
+    \ j <= int(second.size()); j++) {\n                using A = typename FirstSequence::value_type;\n\
+    \                using B = typename SecondSequence::value_type;\n            \
+    \    std::vector<A> a(first.begin(), first.begin() + i);\n                std::vector<B>\
+    \ b(second.begin(), second.begin() + j);\n                assert(dp[i][j] == independent_lcs_length(a,\
     \ b));\n            }\n        }\n    }\n    assert(result.length() == expected);\n\
     \    assert(result.empty() == (expected == 0));\n    assert(\n        m1une::string::longest_common_subsequence_length(first,\
     \ second) ==\n        expected\n    );\n\n    std::vector<int> first_indices =\
@@ -450,10 +557,15 @@ data:
     \    for (int& value : second_values) value = int(random() % 7) - 3;\n       \
     \ check_result(first_values, second_values);\n    }\n}\n\n}  // namespace\n\n\
     int main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
-    \ fast_output;\n\n    test_fixed();\n    test_bytes();\n    test_randomized();\n\
-    \    int q;\n    fast_input >> q;\n    while (q--) {\n        std::string first,\
-    \ second;\n        fast_input >> first >> second;\n        fast_output << m1une::string::longest_common_subsequence_length(first,\
-    \ second) << '\\n';\n    }\n}\n"
+    \ fast_output;\n\n    assert(m1une::string::longest_common_subsequence_linear_space(\"\
+    a\\0b\", \"a\\0\").length() == 2);\n    check_result(std::vector<long long>{1LL\
+    \ << 40, 2}, std::vector<int>{0, 2});\n    test_fixed();\n    test_bytes();\n\
+    \    test_randomized();\n    int q;\n    fast_input >> q;\n    while (q--) {\n\
+    \        std::string first, second;\n        fast_input >> first >> second;\n\
+    \        auto result = m1une::string::longest_common_subsequence_linear_space(first,\
+    \ second);\n        assert(result.length() == m1une::string::longest_common_subsequence_length(first,\
+    \ second));\n        assert(result.length() == m1une::string::sparse_longest_common_subsequence_length(first,\
+    \ second));\n        fast_output << result.length() << '\\n';\n    }\n}\n"
   code: "#define PROBLEM \"https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=ALDS1_10_C\"\
     \n\n#include \"../../string/longest_common_subsequence.hpp\"\n\n#include <algorithm>\n\
     #include <cassert>\n#include <cstdint>\n#include \"../../utilities/fast_io.hpp\"\
@@ -468,17 +580,23 @@ data:
     \  }\n        }\n    }\n    return dp[0][0];\n}\n\ntemplate <class FirstSequence,\
     \ class SecondSequence>\nvoid check_result(const FirstSequence& first, const SecondSequence&\
     \ second) {\n    auto result = m1une::string::longest_common_subsequence(first,\
-    \ second);\n    int expected = independent_lcs_length(first, second);\n    const\
-    \ auto dp = m1une::string::longest_common_subsequence_dp(first, second);\n   \
-    \ assert(dp.size() == first.size() + 1);\n    for (const auto& row : dp) {\n \
-    \       assert(row.size() == second.size() + 1 && row[0] == 0);\n    }\n    for\
-    \ (int value : dp[0]) assert(value == 0);\n    assert(dp.back().back() == expected);\n\
-    \    if (first.size() <= 10 && second.size() <= 10) {\n        for (int i = 0;\
-    \ i <= int(first.size()); i++) {\n            for (int j = 0; j <= int(second.size());\
-    \ j++) {\n                using A = typename FirstSequence::value_type;\n    \
-    \            using B = typename SecondSequence::value_type;\n                std::vector<A>\
-    \ a(first.begin(), first.begin() + i);\n                std::vector<B> b(second.begin(),\
-    \ second.begin() + j);\n                assert(dp[i][j] == independent_lcs_length(a,\
+    \ second);\n    int expected = independent_lcs_length(first, second);\n    auto\
+    \ verify = [&](const auto& sub) {\n        assert(sub.length() == expected);\n\
+    \        int x = -1, y = -1;\n        for (auto [i, j] : sub.matches) {\n    \
+    \        assert(x < i && y < j && first[i] == second[j]);\n            x = i;\n\
+    \            y = j;\n        }\n    };\n    verify(m1une::string::longest_common_subsequence_linear_space(first,\
+    \ second));\n    verify(m1une::string::sparse_longest_common_subsequence(first,\
+    \ second));\n    assert(m1une::string::sparse_longest_common_subsequence_length(first,\
+    \ second) == expected);\n    const auto dp = m1une::string::longest_common_subsequence_dp(first,\
+    \ second);\n    assert(dp.size() == first.size() + 1);\n    for (const auto& row\
+    \ : dp) {\n        assert(row.size() == second.size() + 1 && row[0] == 0);\n \
+    \   }\n    for (int value : dp[0]) assert(value == 0);\n    assert(dp.back().back()\
+    \ == expected);\n    if (first.size() <= 10 && second.size() <= 10) {\n      \
+    \  for (int i = 0; i <= int(first.size()); i++) {\n            for (int j = 0;\
+    \ j <= int(second.size()); j++) {\n                using A = typename FirstSequence::value_type;\n\
+    \                using B = typename SecondSequence::value_type;\n            \
+    \    std::vector<A> a(first.begin(), first.begin() + i);\n                std::vector<B>\
+    \ b(second.begin(), second.begin() + j);\n                assert(dp[i][j] == independent_lcs_length(a,\
     \ b));\n            }\n        }\n    }\n    assert(result.length() == expected);\n\
     \    assert(result.empty() == (expected == 0));\n    assert(\n        m1une::string::longest_common_subsequence_length(first,\
     \ second) ==\n        expected\n    );\n\n    std::vector<int> first_indices =\
@@ -530,18 +648,25 @@ data:
     \    for (int& value : second_values) value = int(random() % 7) - 3;\n       \
     \ check_result(first_values, second_values);\n    }\n}\n\n}  // namespace\n\n\
     int main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
-    \ fast_output;\n\n    test_fixed();\n    test_bytes();\n    test_randomized();\n\
-    \    int q;\n    fast_input >> q;\n    while (q--) {\n        std::string first,\
-    \ second;\n        fast_input >> first >> second;\n        fast_output << m1une::string::longest_common_subsequence_length(first,\
-    \ second) << '\\n';\n    }\n}\n"
+    \ fast_output;\n\n    assert(m1une::string::longest_common_subsequence_linear_space(\"\
+    a\\0b\", \"a\\0\").length() == 2);\n    check_result(std::vector<long long>{1LL\
+    \ << 40, 2}, std::vector<int>{0, 2});\n    test_fixed();\n    test_bytes();\n\
+    \    test_randomized();\n    int q;\n    fast_input >> q;\n    while (q--) {\n\
+    \        std::string first, second;\n        fast_input >> first >> second;\n\
+    \        auto result = m1une::string::longest_common_subsequence_linear_space(first,\
+    \ second);\n        assert(result.length() == m1une::string::longest_common_subsequence_length(first,\
+    \ second));\n        assert(result.length() == m1une::string::sparse_longest_common_subsequence_length(first,\
+    \ second));\n        fast_output << result.length() << '\\n';\n    }\n}\n"
   dependsOn:
   - string/longest_common_subsequence.hpp
+  - algo/sequence/occurrence_index.hpp
+  - string/detail/hirschberg.hpp
   - string/detail/symbols.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/string/longest_common_subsequence.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/longest_common_subsequence.test.cpp

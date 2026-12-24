@@ -16,6 +16,9 @@ data:
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/grid_bfs.test.cpp
+    title: verify/graph/grid_bfs.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
   _isVerificationFailed: false
@@ -92,64 +95,97 @@ data:
     \ idx});\n            }\n        }\n        return result;\n    }\n};\n\n}  //\
     \ namespace graph\n}  // namespace m1une\n\n\n#line 11 \"graph/grid.hpp\"\n\n\
     namespace m1une {\nnamespace graph {\n\nstruct Grid {\n   private:\n    int _h;\n\
-    \    int _w;\n\n   public:\n    static constexpr std::array<int, 4> di4 = {-1,\
-    \ 0, 1, 0};\n    static constexpr std::array<int, 4> dj4 = {0, 1, 0, -1};\n  \
-    \  static constexpr std::array<int, 8> di8 = {-1, -1, -1, 0, 0, 1, 1, 1};\n  \
-    \  static constexpr std::array<int, 8> dj8 = {-1, 0, 1, -1, 1, -1, 0, 1};\n\n\
-    \    Grid() : _h(0), _w(0) {}\n    Grid(int h, int w) : _h(h), _w(w) {\n     \
-    \   assert(0 <= h);\n        assert(0 <= w);\n        assert(1LL * h * w <= std::numeric_limits<int>::max());\n\
-    \    }\n\n    int height() const {\n        return _h;\n    }\n\n    int width()\
-    \ const {\n        return _w;\n    }\n\n    int size() const {\n        return\
-    \ _h * _w;\n    }\n\n    bool empty() const {\n        return size() == 0;\n \
-    \   }\n\n    bool inside(int i, int j) const {\n        return 0 <= i && i < _h\
-    \ && 0 <= j && j < _w;\n    }\n\n    int id(int i, int j) const {\n        assert(inside(i,\
-    \ j));\n        return i * _w + j;\n    }\n\n    std::pair<int, int> pos(int v)\
-    \ const {\n        assert(0 <= v && v < size());\n        return {v / _w, v %\
-    \ _w};\n    }\n\n    template <class F>\n    void for_each_adj4(int i, int j,\
-    \ F&& f) const {\n        assert(inside(i, j));\n        for (int k = 0; k < 4;\
-    \ k++) {\n            int ni = i + di4[k], nj = j + dj4[k];\n            if (inside(ni,\
-    \ nj)) f(ni, nj);\n        }\n    }\n\n    template <class F>\n    void for_each_adj4_id(int\
-    \ v, F&& f) const {\n        auto [i, j] = pos(v);\n        for_each_adj4(i, j,\
-    \ [&](int ni, int nj) { f(id(ni, nj)); });\n    }\n\n    std::vector<std::pair<int,\
-    \ int>> adj4(int i, int j) const {\n        std::vector<std::pair<int, int>> result;\n\
-    \        result.reserve(4);\n        for_each_adj4(i, j, [&](int ni, int nj) {\
-    \ result.emplace_back(ni, nj); });\n        return result;\n    }\n\n    template\
-    \ <class F>\n    void for_each_adj8(int i, int j, F&& f) const {\n        assert(inside(i,\
-    \ j));\n        for (int k = 0; k < 8; k++) {\n            int ni = i + di8[k],\
-    \ nj = j + dj8[k];\n            if (inside(ni, nj)) f(ni, nj);\n        }\n  \
-    \  }\n\n    template <class F>\n    void for_each_adj8_id(int v, F&& f) const\
-    \ {\n        auto [i, j] = pos(v);\n        for_each_adj8(i, j, [&](int ni, int\
-    \ nj) { f(id(ni, nj)); });\n    }\n\n    std::vector<std::pair<int, int>> adj8(int\
+    \    int _w;\n\n    template <bool Eight, class Passable>\n    std::vector<int>\
+    \ distances(const std::vector<int>& sources, Passable& passable,\n           \
+    \                    int max_distance) const {\n        assert(max_distance >=\
+    \ 0);\n        std::vector<int> dist(size(), -1), queue;\n        auto visit =\
+    \ [&](int i, int j, int d) {\n            int v = id(i, j);\n            if (dist[v]\
+    \ != -1 || !passable(i, j)) return;\n            dist[v] = d;\n            if\
+    \ (d < max_distance) queue.push_back(v);\n        };\n        for (int s : sources)\
+    \ {\n            auto [i, j] = pos(s);\n            visit(i, j, 0);\n        }\n\
+    \        for (int head = 0; head < int(queue.size()); ++head) {\n            int\
+    \ v = queue[head];\n            auto [i, j] = pos(v);\n            auto step =\
+    \ [&](int r, int c) { visit(r, c, dist[v] + 1); };\n            if constexpr (Eight)\
+    \ for_each_adj8(i, j, step);\n            else for_each_adj4(i, j, step);\n  \
+    \      }\n        return dist;\n    }\n\n   public:\n    static constexpr std::array<int,\
+    \ 4> di4 = {-1, 0, 1, 0};\n    static constexpr std::array<int, 4> dj4 = {0, 1,\
+    \ 0, -1};\n    static constexpr std::array<int, 8> di8 = {-1, -1, -1, 0, 0, 1,\
+    \ 1, 1};\n    static constexpr std::array<int, 8> dj8 = {-1, 0, 1, -1, 1, -1,\
+    \ 0, 1};\n\n    Grid() : _h(0), _w(0) {}\n    Grid(int h, int w) : _h(h), _w(w)\
+    \ {\n        assert(0 <= h);\n        assert(0 <= w);\n        assert(1LL * h\
+    \ * w <= std::numeric_limits<int>::max());\n    }\n\n    int height() const {\n\
+    \        return _h;\n    }\n\n    int width() const {\n        return _w;\n  \
+    \  }\n\n    int size() const {\n        return _h * _w;\n    }\n\n    bool empty()\
+    \ const {\n        return size() == 0;\n    }\n\n    bool inside(int i, int j)\
+    \ const {\n        return 0 <= i && i < _h && 0 <= j && j < _w;\n    }\n\n   \
+    \ int id(int i, int j) const {\n        assert(inside(i, j));\n        return\
+    \ i * _w + j;\n    }\n\n    std::pair<int, int> pos(int v) const {\n        assert(0\
+    \ <= v && v < size());\n        return {v / _w, v % _w};\n    }\n\n    template\
+    \ <class F>\n    void for_each_adj4(int i, int j, F&& f) const {\n        assert(inside(i,\
+    \ j));\n        for (int k = 0; k < 4; k++) {\n            int ni = i + di4[k],\
+    \ nj = j + dj4[k];\n            if (inside(ni, nj)) f(ni, nj);\n        }\n  \
+    \  }\n\n    template <class F>\n    void for_each_adj4_id(int v, F&& f) const\
+    \ {\n        auto [i, j] = pos(v);\n        for_each_adj4(i, j, [&](int ni, int\
+    \ nj) { f(id(ni, nj)); });\n    }\n\n    std::vector<std::pair<int, int>> adj4(int\
     \ i, int j) const {\n        std::vector<std::pair<int, int>> result;\n      \
-    \  result.reserve(8);\n        for_each_adj8(i, j, [&](int ni, int nj) { result.emplace_back(ni,\
-    \ nj); });\n        return result;\n    }\n\n    std::vector<int> adj4_ids(int\
-    \ v) const {\n        std::vector<int> result;\n        result.reserve(4);\n \
-    \       for_each_adj4_id(v, [&](int to) { result.push_back(to); });\n        return\
-    \ result;\n    }\n\n    std::vector<int> adj8_ids(int v) const {\n        std::vector<int>\
-    \ result;\n        result.reserve(8);\n        for_each_adj8_id(v, [&](int to)\
-    \ { result.push_back(to); });\n        return result;\n    }\n\n    Graph<int>\
-    \ graph4() const {\n        return graph4([](int, int) { return true; });\n  \
-    \  }\n\n    Graph<int> graph8() const {\n        return graph8([](int, int) {\
-    \ return true; });\n    }\n\n    template <class Passable>\n    Graph<int> graph4(Passable\
-    \ passable) const {\n        Graph<int> g(size());\n        for (int i = 0; i\
-    \ < _h; i++) {\n            for (int j = 0; j < _w; j++) {\n                if\
-    \ (!passable(i, j)) continue;\n                int v = id(i, j);\n           \
-    \     for_each_adj4(i, j, [&](int ni, int nj) {\n                    if (!passable(ni,\
-    \ nj)) return;\n                    int to = id(ni, nj);\n                   \
-    \ if (v < to) g.add_edge(v, to);\n                });\n            }\n       \
-    \ }\n        return g;\n    }\n\n    template <class Passable>\n    Graph<int>\
-    \ graph8(Passable passable) const {\n        Graph<int> g(size());\n        for\
-    \ (int i = 0; i < _h; i++) {\n            for (int j = 0; j < _w; j++) {\n   \
-    \             if (!passable(i, j)) continue;\n                int v = id(i, j);\n\
-    \                for_each_adj8(i, j, [&](int ni, int nj) {\n                 \
-    \   if (!passable(ni, nj)) return;\n                    int to = id(ni, nj);\n\
-    \                    if (v < to) g.add_edge(v, to);\n                });\n   \
-    \         }\n        }\n        return g;\n    }\n};\n\n}  // namespace graph\n\
+    \  result.reserve(4);\n        for_each_adj4(i, j, [&](int ni, int nj) { result.emplace_back(ni,\
+    \ nj); });\n        return result;\n    }\n\n    template <class F>\n    void\
+    \ for_each_adj8(int i, int j, F&& f) const {\n        assert(inside(i, j));\n\
+    \        for (int k = 0; k < 8; k++) {\n            int ni = i + di8[k], nj =\
+    \ j + dj8[k];\n            if (inside(ni, nj)) f(ni, nj);\n        }\n    }\n\n\
+    \    template <class F>\n    void for_each_adj8_id(int v, F&& f) const {\n   \
+    \     auto [i, j] = pos(v);\n        for_each_adj8(i, j, [&](int ni, int nj) {\
+    \ f(id(ni, nj)); });\n    }\n\n    std::vector<std::pair<int, int>> adj8(int i,\
+    \ int j) const {\n        std::vector<std::pair<int, int>> result;\n        result.reserve(8);\n\
+    \        for_each_adj8(i, j, [&](int ni, int nj) { result.emplace_back(ni, nj);\
+    \ });\n        return result;\n    }\n\n    std::vector<int> adj4_ids(int v) const\
+    \ {\n        std::vector<int> result;\n        result.reserve(4);\n        for_each_adj4_id(v,\
+    \ [&](int to) { result.push_back(to); });\n        return result;\n    }\n\n \
+    \   std::vector<int> adj8_ids(int v) const {\n        std::vector<int> result;\n\
+    \        result.reserve(8);\n        for_each_adj8_id(v, [&](int to) { result.push_back(to);\
+    \ });\n        return result;\n    }\n\n    // Results are indexed by cell id.\
+    \ Blocked, unreachable and out-of-range\n    // cells all have distance -1. No\
+    \ graph edges are materialized.\n    template <class Passable>\n    std::vector<int>\
+    \ bfs4(const std::vector<int>& sources, Passable passable,\n                 \
+    \         int max_distance = std::numeric_limits<int>::max()) const {\n      \
+    \  return distances<false>(sources, passable, max_distance);\n    }\n\n    template\
+    \ <class Passable>\n    std::vector<int> bfs8(const std::vector<int>& sources,\
+    \ Passable passable,\n                          int max_distance = std::numeric_limits<int>::max())\
+    \ const {\n        return distances<true>(sources, passable, max_distance);\n\
+    \    }\n\n    Graph<int> graph4() const {\n        return graph4([](int, int)\
+    \ { return true; });\n    }\n\n    Graph<int> graph8() const {\n        return\
+    \ graph8([](int, int) { return true; });\n    }\n\n    template <class Passable>\n\
+    \    Graph<int> graph4(Passable passable) const {\n        Graph<int> g(size());\n\
+    \        for (int i = 0; i < _h; i++) {\n            for (int j = 0; j < _w; j++)\
+    \ {\n                if (!passable(i, j)) continue;\n                int v = id(i,\
+    \ j);\n                for_each_adj4(i, j, [&](int ni, int nj) {\n           \
+    \         if (!passable(ni, nj)) return;\n                    int to = id(ni,\
+    \ nj);\n                    if (v < to) g.add_edge(v, to);\n                });\n\
+    \            }\n        }\n        return g;\n    }\n\n    template <class Passable>\n\
+    \    Graph<int> graph8(Passable passable) const {\n        Graph<int> g(size());\n\
+    \        for (int i = 0; i < _h; i++) {\n            for (int j = 0; j < _w; j++)\
+    \ {\n                if (!passable(i, j)) continue;\n                int v = id(i,\
+    \ j);\n                for_each_adj8(i, j, [&](int ni, int nj) {\n           \
+    \         if (!passable(ni, nj)) return;\n                    int to = id(ni,\
+    \ nj);\n                    if (v < to) g.add_edge(v, to);\n                });\n\
+    \            }\n        }\n        return g;\n    }\n};\n\n}  // namespace graph\n\
     }  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_GRAPH_GRID_HPP\n#define M1UNE_GRAPH_GRID_HPP 1\n\n#include\
     \ <array>\n#include <cassert>\n#include <limits>\n#include <utility>\n#include\
     \ <vector>\n\n#include \"graph.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\
-    \nstruct Grid {\n   private:\n    int _h;\n    int _w;\n\n   public:\n    static\
+    \nstruct Grid {\n   private:\n    int _h;\n    int _w;\n\n    template <bool Eight,\
+    \ class Passable>\n    std::vector<int> distances(const std::vector<int>& sources,\
+    \ Passable& passable,\n                               int max_distance) const\
+    \ {\n        assert(max_distance >= 0);\n        std::vector<int> dist(size(),\
+    \ -1), queue;\n        auto visit = [&](int i, int j, int d) {\n            int\
+    \ v = id(i, j);\n            if (dist[v] != -1 || !passable(i, j)) return;\n \
+    \           dist[v] = d;\n            if (d < max_distance) queue.push_back(v);\n\
+    \        };\n        for (int s : sources) {\n            auto [i, j] = pos(s);\n\
+    \            visit(i, j, 0);\n        }\n        for (int head = 0; head < int(queue.size());\
+    \ ++head) {\n            int v = queue[head];\n            auto [i, j] = pos(v);\n\
+    \            auto step = [&](int r, int c) { visit(r, c, dist[v] + 1); };\n  \
+    \          if constexpr (Eight) for_each_adj8(i, j, step);\n            else for_each_adj4(i,\
+    \ j, step);\n        }\n        return dist;\n    }\n\n   public:\n    static\
     \ constexpr std::array<int, 4> di4 = {-1, 0, 1, 0};\n    static constexpr std::array<int,\
     \ 4> dj4 = {0, 1, 0, -1};\n    static constexpr std::array<int, 8> di8 = {-1,\
     \ -1, -1, 0, 0, 1, 1, 1};\n    static constexpr std::array<int, 8> dj8 = {-1,\
@@ -185,24 +221,32 @@ data:
     \       for_each_adj4_id(v, [&](int to) { result.push_back(to); });\n        return\
     \ result;\n    }\n\n    std::vector<int> adj8_ids(int v) const {\n        std::vector<int>\
     \ result;\n        result.reserve(8);\n        for_each_adj8_id(v, [&](int to)\
-    \ { result.push_back(to); });\n        return result;\n    }\n\n    Graph<int>\
-    \ graph4() const {\n        return graph4([](int, int) { return true; });\n  \
-    \  }\n\n    Graph<int> graph8() const {\n        return graph8([](int, int) {\
-    \ return true; });\n    }\n\n    template <class Passable>\n    Graph<int> graph4(Passable\
-    \ passable) const {\n        Graph<int> g(size());\n        for (int i = 0; i\
-    \ < _h; i++) {\n            for (int j = 0; j < _w; j++) {\n                if\
-    \ (!passable(i, j)) continue;\n                int v = id(i, j);\n           \
-    \     for_each_adj4(i, j, [&](int ni, int nj) {\n                    if (!passable(ni,\
-    \ nj)) return;\n                    int to = id(ni, nj);\n                   \
-    \ if (v < to) g.add_edge(v, to);\n                });\n            }\n       \
-    \ }\n        return g;\n    }\n\n    template <class Passable>\n    Graph<int>\
-    \ graph8(Passable passable) const {\n        Graph<int> g(size());\n        for\
-    \ (int i = 0; i < _h; i++) {\n            for (int j = 0; j < _w; j++) {\n   \
-    \             if (!passable(i, j)) continue;\n                int v = id(i, j);\n\
-    \                for_each_adj8(i, j, [&](int ni, int nj) {\n                 \
-    \   if (!passable(ni, nj)) return;\n                    int to = id(ni, nj);\n\
-    \                    if (v < to) g.add_edge(v, to);\n                });\n   \
-    \         }\n        }\n        return g;\n    }\n};\n\n}  // namespace graph\n\
+    \ { result.push_back(to); });\n        return result;\n    }\n\n    // Results\
+    \ are indexed by cell id. Blocked, unreachable and out-of-range\n    // cells\
+    \ all have distance -1. No graph edges are materialized.\n    template <class\
+    \ Passable>\n    std::vector<int> bfs4(const std::vector<int>& sources, Passable\
+    \ passable,\n                          int max_distance = std::numeric_limits<int>::max())\
+    \ const {\n        return distances<false>(sources, passable, max_distance);\n\
+    \    }\n\n    template <class Passable>\n    std::vector<int> bfs8(const std::vector<int>&\
+    \ sources, Passable passable,\n                          int max_distance = std::numeric_limits<int>::max())\
+    \ const {\n        return distances<true>(sources, passable, max_distance);\n\
+    \    }\n\n    Graph<int> graph4() const {\n        return graph4([](int, int)\
+    \ { return true; });\n    }\n\n    Graph<int> graph8() const {\n        return\
+    \ graph8([](int, int) { return true; });\n    }\n\n    template <class Passable>\n\
+    \    Graph<int> graph4(Passable passable) const {\n        Graph<int> g(size());\n\
+    \        for (int i = 0; i < _h; i++) {\n            for (int j = 0; j < _w; j++)\
+    \ {\n                if (!passable(i, j)) continue;\n                int v = id(i,\
+    \ j);\n                for_each_adj4(i, j, [&](int ni, int nj) {\n           \
+    \         if (!passable(ni, nj)) return;\n                    int to = id(ni,\
+    \ nj);\n                    if (v < to) g.add_edge(v, to);\n                });\n\
+    \            }\n        }\n        return g;\n    }\n\n    template <class Passable>\n\
+    \    Graph<int> graph8(Passable passable) const {\n        Graph<int> g(size());\n\
+    \        for (int i = 0; i < _h; i++) {\n            for (int j = 0; j < _w; j++)\
+    \ {\n                if (!passable(i, j)) continue;\n                int v = id(i,\
+    \ j);\n                for_each_adj8(i, j, [&](int ni, int nj) {\n           \
+    \         if (!passable(ni, nj)) return;\n                    int to = id(ni,\
+    \ nj);\n                    if (v < to) g.add_edge(v, to);\n                });\n\
+    \            }\n        }\n        return g;\n    }\n};\n\n}  // namespace graph\n\
     }  // namespace m1une\n\n#endif  // M1UNE_GRAPH_GRID_HPP\n"
   dependsOn:
   - graph/graph.hpp
@@ -211,11 +255,12 @@ data:
   requiredBy:
   - graph/undirected.hpp
   - graph/all.hpp
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/grid_bfs.test.cpp
 documentation_of: graph/grid.hpp
 layout: document
 title: Grid
@@ -241,6 +286,26 @@ predicate.
 
 Both dimensions must be nonnegative. The cell count and the number of
 edges in a generated graph must each fit in `int`.
+
+## Direct grid BFS
+
+Use `bfs4` or `bfs8` for distances without building edges or parent arrays.
+Supply cell IDs and a predicate `passable(row, col)`. Duplicate and blocked
+starts are ignored. Index the result by `id(i,j)`. A distance of -1 means
+blocked, unreachable or farther than the inclusive nonnegative limit.
+Both searches use O(HW) space. K denotes the number of supplied starts.
+
+<!-- verify-run -->
+```cpp
+#include "graph/grid.hpp"
+#include <cassert>
+int main() {
+    m1une::graph::Grid g(3, 4);
+    auto open = [](int i, int j) { return i != 1 || j != 1; };
+    auto d = g.bfs4({g.id(0, 0), g.id(2, 3)}, open, 1);
+    assert(d[g.id(2, 2)] == 1 && d[g.id(0, 2)] == -1);
+}
+```
 
 ## Graph Orientation
 
@@ -306,6 +371,8 @@ int main() {
 | `adj8` | `std::vector<std::pair<int, int>> adj8(int i, int j) const` | Returns inside 8-neighbor cells of `(i, j)`. | $O(1)$ |
 | `adj4_ids` | `std::vector<int> adj4_ids(int v) const` | Returns inside 4-neighbor vertex ids of `v`. | $O(1)$ |
 | `adj8_ids` | `std::vector<int> adj8_ids(int v) const` | Returns inside 8-neighbor vertex ids of `v`. | $O(1)$ |
+| `bfs4` | `template <class Passable> std::vector<int> bfs4(const std::vector<int>& sources, Passable passable, int max_distance = std::numeric_limits<int>::max()) const` | Minimum four-way distances. | $O(HW+K)$ |
+| `bfs8` | `template <class Passable> std::vector<int> bfs8(const std::vector<int>& sources, Passable passable, int max_distance = std::numeric_limits<int>::max()) const` | Minimum eight-way distances. | $O(HW+K)$ |
 | `graph4` | `Graph<int> graph4() const` | Builds an undirected 4-neighbor graph with all cells passable. | $O(H \cdot W)$ |
 | `graph8` | `Graph<int> graph8() const` | Builds an undirected 8-neighbor graph with all cells passable. | $O(H \cdot W)$ |
 | `graph4` | `template <class Passable> Graph<int> graph4(Passable passable) const` | Builds an undirected 4-neighbor graph using a passable predicate. | $O(H \cdot W)$ |

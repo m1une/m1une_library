@@ -178,49 +178,62 @@ data:
     \    assert(length != 0);\n    return Point<long double>(\n        static_cast<long\
     \ double>(point.x) / length,\n        static_cast<long double>(point.y) / length\n\
     \    );\n}\n\n}  // namespace geometry\n}  // namespace m1une\n\n\n#line 5 \"\
-    geometry/rectangle_union_area.hpp\"\n\n#include <algorithm>\n#line 9 \"geometry/rectangle_union_area.hpp\"\
-    \n\nnamespace m1une {\nnamespace geometry {\n\ntemplate <Coordinate T>\nstruct\
-    \ AxisAlignedRectangle {\n    T left;\n    T right;\n    T bottom;\n    T top;\n\
-    \n    constexpr AxisAlignedRectangle()\n        : left(0), right(0), bottom(0),\
-    \ top(0) {}\n\n    constexpr AxisAlignedRectangle(\n        T left_value,\n  \
-    \      T right_value,\n        T bottom_value,\n        T top_value\n    )\n \
-    \       : left(left_value),\n          right(right_value),\n          bottom(bottom_value),\n\
-    \          top(top_value) {}\n\n    friend constexpr bool operator==(\n      \
-    \  const AxisAlignedRectangle&,\n        const AxisAlignedRectangle&\n    ) =\
-    \ default;\n};\n\nnamespace rectangle_union_area_detail {\n\ntemplate <Coordinate\
+    geometry/rectangle_union_area.hpp\"\n\n#include <algorithm>\n#include <bit>\n\
+    #line 11 \"geometry/rectangle_union_area.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ geometry {\n\ntemplate <Coordinate T>\nstruct AxisAlignedRectangle {\n    T\
+    \ left;\n    T right;\n    T bottom;\n    T top;\n\n    constexpr AxisAlignedRectangle()\n\
+    \        : left(0), right(0), bottom(0), top(0) {}\n\n    constexpr AxisAlignedRectangle(\n\
+    \        T left_value,\n        T right_value,\n        T bottom_value,\n    \
+    \    T top_value\n    )\n        : left(left_value),\n          right(right_value),\n\
+    \          bottom(bottom_value),\n          top(top_value) {}\n\n    friend constexpr\
+    \ bool operator==(\n        const AxisAlignedRectangle&,\n        const AxisAlignedRectangle&\n\
+    \    ) = default;\n};\n\ntemplate <Coordinate T>\nstruct RectangleUnionStats {\n\
+    \    wide_type<T> area = 0;\n    wide_type<T> perimeter = 0;\n    int max_overlap\
+    \ = 0;\n};\n\nnamespace rectangle_union_area_detail {\n\ntemplate <Coordinate\
     \ T>\nstruct Event {\n    T x;\n    T bottom;\n    T top;\n    int delta;\n\n\
     \    Event(T x_value, T bottom_value, T top_value, int delta_value)\n        :\
     \ x(x_value),\n          bottom(bottom_value),\n          top(top_value),\n  \
-    \        delta(delta_value) {}\n};\n\ntemplate <Coordinate T>\nstruct CoveredLengthTree\
-    \ {\n    using Wide = wide_type<T>;\n\n    int interval_count;\n    const std::vector<T>&\
-    \ coordinates;\n    std::vector<int> cover;\n    std::vector<Wide> covered;\n\n\
-    \    explicit CoveredLengthTree(const std::vector<T>& values)\n        : interval_count(std::max(0,\
-    \ int(values.size()) - 1)),\n          coordinates(values),\n          cover(std::max(1,\
-    \ 4 * interval_count), 0),\n          covered(std::max(1, 4 * interval_count),\
-    \ Wide(0)) {}\n\n    void pull(int node, int left, int right) {\n        if (cover[node]\
+    \        delta(delta_value) {}\n};\n\ntemplate <Coordinate T, bool TrackBoundary>\n\
+    struct CoveredLengthTree {\n    struct Profile {\n        int runs = 0, maximum\
+    \ = 0;\n        bool left = false, right = false;\n    };\n    struct Empty {};\n\
+    \    using Wide = wide_type<T>;\n\n    int interval_count;\n    const std::vector<T>&\
+    \ coordinates;\n    std::vector<int> cover;\n    std::vector<Wide> covered;\n\
+    \    [[no_unique_address]] std::conditional_t<TrackBoundary, std::vector<Profile>,\
+    \ Empty> profile;\n\n    explicit CoveredLengthTree(const std::vector<T>& values)\n\
+    \        : interval_count(std::max(0, int(values.size()) - 1)),\n          coordinates(values),\n\
+    \          cover(2 * std::bit_ceil(unsigned(interval_count)), 0),\n          covered(cover.size(),\
+    \ Wide(0)) {\n        if constexpr (TrackBoundary) profile.resize(cover.size());\n\
+    \    }\n\n    void pull(int node, int left, int right) {\n        if (cover[node]\
     \ > 0) {\n            covered[node] =\n                Wide(coordinates[right])\
     \ - Wide(coordinates[left]);\n        } else if (right - left == 1) {\n      \
     \      covered[node] = 0;\n        } else {\n            covered[node] = covered[2\
-    \ * node] + covered[2 * node + 1];\n        }\n    }\n\n    void add(\n      \
-    \  int query_left,\n        int query_right,\n        int delta,\n        int\
-    \ node,\n        int left,\n        int right\n    ) {\n        if (query_right\
-    \ <= left || right <= query_left) return;\n        if (query_left <= left && right\
-    \ <= query_right) {\n            cover[node] += delta;\n            assert(cover[node]\
-    \ >= 0);\n            pull(node, left, right);\n            return;\n        }\n\
-    \        int middle = (left + right) / 2;\n        add(query_left, query_right,\
-    \ delta, 2 * node, left, middle);\n        add(\n            query_left,\n   \
-    \         query_right,\n            delta,\n            2 * node + 1,\n      \
-    \      middle,\n            right\n        );\n        pull(node, left, right);\n\
-    \    }\n\n    void add(int left, int right, int delta) {\n        if (left >=\
-    \ right) return;\n        assert(0 <= left && left < right && right <= interval_count);\n\
-    \        add(left, right, delta, 1, 0, interval_count);\n    }\n\n    Wide length()\
-    \ const {\n        return interval_count == 0 ? Wide(0) : covered[1];\n    }\n\
-    };\n\n}  // namespace rectangle_union_area_detail\n\ntemplate <Coordinate T>\n\
-    wide_type<T> rectangle_union_area(\n    const std::vector<AxisAlignedRectangle<T>>&\
-    \ rectangles\n) {\n    using Wide = wide_type<T>;\n    using Event = rectangle_union_area_detail::Event<T>;\n\
-    \n    std::vector<Event> events;\n    std::vector<T> y_coordinates;\n    events.reserve(2\
-    \ * rectangles.size());\n    y_coordinates.reserve(2 * rectangles.size());\n \
-    \   for (const AxisAlignedRectangle<T>& rectangle : rectangles) {\n        assert(rectangle.left\
+    \ * node] + covered[2 * node + 1];\n        }\n        if constexpr (TrackBoundary)\
+    \ {\n            auto& p = profile[node];\n            p.maximum = cover[node];\n\
+    \            p.runs = int(cover[node] > 0);\n            p.left = p.right = cover[node]\
+    \ > 0;\n            if (right - left == 1) return;\n            const auto& a\
+    \ = profile[2 * node];\n            const auto& b = profile[2 * node + 1];\n \
+    \           p.maximum += std::max(a.maximum, b.maximum);\n            if (cover[node]\
+    \ == 0) {\n                p.runs = a.runs + b.runs - int(a.right && b.left);\n\
+    \                p.left = a.left;\n                p.right = b.right;\n      \
+    \      }\n        }\n    }\n\n    void add(\n        int query_left,\n       \
+    \ int query_right,\n        int delta,\n        int node,\n        int left,\n\
+    \        int right\n    ) {\n        if (query_right <= left || right <= query_left)\
+    \ return;\n        if (query_left <= left && right <= query_right) {\n       \
+    \     cover[node] += delta;\n            assert(cover[node] >= 0);\n         \
+    \   pull(node, left, right);\n            return;\n        }\n        int middle\
+    \ = (left + right) / 2;\n        add(query_left, query_right, delta, 2 * node,\
+    \ left, middle);\n        add(\n            query_left,\n            query_right,\n\
+    \            delta,\n            2 * node + 1,\n            middle,\n        \
+    \    right\n        );\n        pull(node, left, right);\n    }\n\n    void add(int\
+    \ left, int right, int delta) {\n        if (left >= right) return;\n        assert(0\
+    \ <= left && left < right && right <= interval_count);\n        add(left, right,\
+    \ delta, 1, 0, interval_count);\n    }\n\n    Wide length() const {\n        return\
+    \ interval_count == 0 ? Wide(0) : covered[1];\n    }\n};\n\ntemplate <bool TrackBoundary,\
+    \ Coordinate T>\nRectangleUnionStats<T> sweep(\n    const std::vector<AxisAlignedRectangle<T>>&\
+    \ rectangles\n) {\n    using Wide = wide_type<T>;\n    RectangleUnionStats<T>\
+    \ result;\n\n    std::vector<Event<T>> events;\n    std::vector<T> y_coordinates;\n\
+    \    events.reserve(2 * rectangles.size());\n    y_coordinates.reserve(2 * rectangles.size());\n\
+    \    for (const AxisAlignedRectangle<T>& rectangle : rectangles) {\n        assert(rectangle.left\
     \ <= rectangle.right);\n        assert(rectangle.bottom <= rectangle.top);\n \
     \       if (\n            rectangle.left == rectangle.right ||\n            rectangle.bottom\
     \ == rectangle.top\n        ) {\n            continue;\n        }\n        events.emplace_back(\n\
@@ -228,69 +241,97 @@ data:
     \            1\n        );\n        events.emplace_back(\n            rectangle.right,\n\
     \            rectangle.bottom,\n            rectangle.top,\n            -1\n \
     \       );\n        y_coordinates.push_back(rectangle.bottom);\n        y_coordinates.push_back(rectangle.top);\n\
-    \    }\n    if (events.empty()) return Wide(0);\n\n    std::sort(y_coordinates.begin(),\
+    \    }\n    if (events.empty()) return result;\n\n    std::sort(y_coordinates.begin(),\
     \ y_coordinates.end());\n    y_coordinates.erase(\n        std::unique(y_coordinates.begin(),\
     \ y_coordinates.end()),\n        y_coordinates.end()\n    );\n    std::sort(events.begin(),\
-    \ events.end(), [](const Event& a, const Event& b) {\n        return a.x < b.x;\n\
-    \    });\n\n    rectangle_union_area_detail::CoveredLengthTree<T> tree(y_coordinates);\n\
-    \    Wide area = 0;\n    T previous_x = events.front().x;\n    int event_index\
+    \ events.end(), [](const Event<T>& a, const Event<T>& b) {\n        if constexpr\
+    \ (TrackBoundary) {\n            // Add before removing to cancel shared vertical\
+    \ boundaries.\n            if (a.x == b.x) return a.delta > b.delta;\n       \
+    \ }\n        return a.x < b.x;\n    });\n\n    CoveredLengthTree<T, TrackBoundary>\
+    \ tree(y_coordinates);\n    T previous_x = events.front().x;\n    int event_index\
     \ = 0;\n    while (event_index < int(events.size())) {\n        T x = events[event_index].x;\n\
-    \        area += tree.length() * (Wide(x) - Wide(previous_x));\n\n        int\
-    \ next = event_index;\n        while (next < int(events.size()) && events[next].x\
-    \ == x) {\n            int bottom = int(\n                std::lower_bound(\n\
-    \                    y_coordinates.begin(),\n                    y_coordinates.end(),\n\
-    \                    events[next].bottom\n                ) - y_coordinates.begin()\n\
-    \            );\n            int top = int(\n                std::lower_bound(\n\
-    \                    y_coordinates.begin(),\n                    y_coordinates.end(),\n\
-    \                    events[next].top\n                ) - y_coordinates.begin()\n\
-    \            );\n            tree.add(bottom, top, events[next].delta);\n    \
-    \        next++;\n        }\n        previous_x = x;\n        event_index = next;\n\
-    \    }\n    return area;\n}\n\n}  // namespace geometry\n}  // namespace m1une\n\
-    \n\n"
+    \        Wide dx = Wide(x) - Wide(previous_x);\n        result.area += tree.length()\
+    \ * dx;\n        if constexpr (TrackBoundary) {\n            result.perimeter\
+    \ += Wide(2 * tree.profile[1].runs) * dx;\n            // Read the maximum only\
+    \ on a slab of positive width.\n            if (previous_x < x) {\n          \
+    \      result.max_overlap = std::max(result.max_overlap, tree.profile[1].maximum);\n\
+    \            }\n        }\n\n        int next = event_index;\n        while (next\
+    \ < int(events.size()) && events[next].x == x) {\n            int bottom = int(\n\
+    \                std::lower_bound(\n                    y_coordinates.begin(),\n\
+    \                    y_coordinates.end(),\n                    events[next].bottom\n\
+    \                ) - y_coordinates.begin()\n            );\n            int top\
+    \ = int(\n                std::lower_bound(\n                    y_coordinates.begin(),\n\
+    \                    y_coordinates.end(),\n                    events[next].top\n\
+    \                ) - y_coordinates.begin()\n            );\n            if constexpr\
+    \ (TrackBoundary) {\n                Wide before = tree.length();\n          \
+    \      tree.add(bottom, top, events[next].delta);\n                Wide after\
+    \ = tree.length();\n                result.perimeter += events[next].delta > 0\
+    \ ? after - before : before - after;\n            } else {\n                tree.add(bottom,\
+    \ top, events[next].delta);\n            }\n            next++;\n        }\n \
+    \       previous_x = x;\n        event_index = next;\n    }\n    return result;\n\
+    }\n\n}  // namespace rectangle_union_area_detail\n\ntemplate <Coordinate T>\n\
+    wide_type<T> rectangle_union_area(\n    const std::vector<AxisAlignedRectangle<T>>&\
+    \ rectangles\n) {\n    return rectangle_union_area_detail::sweep<false>(rectangles).area;\n\
+    }\n\ntemplate <Coordinate T>\nRectangleUnionStats<T> rectangle_union_stats(\n\
+    \    const std::vector<AxisAlignedRectangle<T>>& rectangles\n) {\n    return rectangle_union_area_detail::sweep<true>(rectangles);\n\
+    }\n\n}  // namespace geometry\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_GEOMETRY_RECTANGLE_UNION_AREA_HPP\n#define M1UNE_GEOMETRY_RECTANGLE_UNION_AREA_HPP\
-    \ 1\n\n#include \"point.hpp\"\n\n#include <algorithm>\n#include <cassert>\n#include\
-    \ <vector>\n\nnamespace m1une {\nnamespace geometry {\n\ntemplate <Coordinate\
-    \ T>\nstruct AxisAlignedRectangle {\n    T left;\n    T right;\n    T bottom;\n\
-    \    T top;\n\n    constexpr AxisAlignedRectangle()\n        : left(0), right(0),\
-    \ bottom(0), top(0) {}\n\n    constexpr AxisAlignedRectangle(\n        T left_value,\n\
-    \        T right_value,\n        T bottom_value,\n        T top_value\n    )\n\
-    \        : left(left_value),\n          right(right_value),\n          bottom(bottom_value),\n\
-    \          top(top_value) {}\n\n    friend constexpr bool operator==(\n      \
-    \  const AxisAlignedRectangle&,\n        const AxisAlignedRectangle&\n    ) =\
-    \ default;\n};\n\nnamespace rectangle_union_area_detail {\n\ntemplate <Coordinate\
+    \ 1\n\n#include \"point.hpp\"\n\n#include <algorithm>\n#include <bit>\n#include\
+    \ <cassert>\n#include <type_traits>\n#include <vector>\n\nnamespace m1une {\n\
+    namespace geometry {\n\ntemplate <Coordinate T>\nstruct AxisAlignedRectangle {\n\
+    \    T left;\n    T right;\n    T bottom;\n    T top;\n\n    constexpr AxisAlignedRectangle()\n\
+    \        : left(0), right(0), bottom(0), top(0) {}\n\n    constexpr AxisAlignedRectangle(\n\
+    \        T left_value,\n        T right_value,\n        T bottom_value,\n    \
+    \    T top_value\n    )\n        : left(left_value),\n          right(right_value),\n\
+    \          bottom(bottom_value),\n          top(top_value) {}\n\n    friend constexpr\
+    \ bool operator==(\n        const AxisAlignedRectangle&,\n        const AxisAlignedRectangle&\n\
+    \    ) = default;\n};\n\ntemplate <Coordinate T>\nstruct RectangleUnionStats {\n\
+    \    wide_type<T> area = 0;\n    wide_type<T> perimeter = 0;\n    int max_overlap\
+    \ = 0;\n};\n\nnamespace rectangle_union_area_detail {\n\ntemplate <Coordinate\
     \ T>\nstruct Event {\n    T x;\n    T bottom;\n    T top;\n    int delta;\n\n\
     \    Event(T x_value, T bottom_value, T top_value, int delta_value)\n        :\
     \ x(x_value),\n          bottom(bottom_value),\n          top(top_value),\n  \
-    \        delta(delta_value) {}\n};\n\ntemplate <Coordinate T>\nstruct CoveredLengthTree\
-    \ {\n    using Wide = wide_type<T>;\n\n    int interval_count;\n    const std::vector<T>&\
-    \ coordinates;\n    std::vector<int> cover;\n    std::vector<Wide> covered;\n\n\
-    \    explicit CoveredLengthTree(const std::vector<T>& values)\n        : interval_count(std::max(0,\
-    \ int(values.size()) - 1)),\n          coordinates(values),\n          cover(std::max(1,\
-    \ 4 * interval_count), 0),\n          covered(std::max(1, 4 * interval_count),\
-    \ Wide(0)) {}\n\n    void pull(int node, int left, int right) {\n        if (cover[node]\
+    \        delta(delta_value) {}\n};\n\ntemplate <Coordinate T, bool TrackBoundary>\n\
+    struct CoveredLengthTree {\n    struct Profile {\n        int runs = 0, maximum\
+    \ = 0;\n        bool left = false, right = false;\n    };\n    struct Empty {};\n\
+    \    using Wide = wide_type<T>;\n\n    int interval_count;\n    const std::vector<T>&\
+    \ coordinates;\n    std::vector<int> cover;\n    std::vector<Wide> covered;\n\
+    \    [[no_unique_address]] std::conditional_t<TrackBoundary, std::vector<Profile>,\
+    \ Empty> profile;\n\n    explicit CoveredLengthTree(const std::vector<T>& values)\n\
+    \        : interval_count(std::max(0, int(values.size()) - 1)),\n          coordinates(values),\n\
+    \          cover(2 * std::bit_ceil(unsigned(interval_count)), 0),\n          covered(cover.size(),\
+    \ Wide(0)) {\n        if constexpr (TrackBoundary) profile.resize(cover.size());\n\
+    \    }\n\n    void pull(int node, int left, int right) {\n        if (cover[node]\
     \ > 0) {\n            covered[node] =\n                Wide(coordinates[right])\
     \ - Wide(coordinates[left]);\n        } else if (right - left == 1) {\n      \
     \      covered[node] = 0;\n        } else {\n            covered[node] = covered[2\
-    \ * node] + covered[2 * node + 1];\n        }\n    }\n\n    void add(\n      \
-    \  int query_left,\n        int query_right,\n        int delta,\n        int\
-    \ node,\n        int left,\n        int right\n    ) {\n        if (query_right\
-    \ <= left || right <= query_left) return;\n        if (query_left <= left && right\
-    \ <= query_right) {\n            cover[node] += delta;\n            assert(cover[node]\
-    \ >= 0);\n            pull(node, left, right);\n            return;\n        }\n\
-    \        int middle = (left + right) / 2;\n        add(query_left, query_right,\
-    \ delta, 2 * node, left, middle);\n        add(\n            query_left,\n   \
-    \         query_right,\n            delta,\n            2 * node + 1,\n      \
-    \      middle,\n            right\n        );\n        pull(node, left, right);\n\
-    \    }\n\n    void add(int left, int right, int delta) {\n        if (left >=\
-    \ right) return;\n        assert(0 <= left && left < right && right <= interval_count);\n\
-    \        add(left, right, delta, 1, 0, interval_count);\n    }\n\n    Wide length()\
-    \ const {\n        return interval_count == 0 ? Wide(0) : covered[1];\n    }\n\
-    };\n\n}  // namespace rectangle_union_area_detail\n\ntemplate <Coordinate T>\n\
-    wide_type<T> rectangle_union_area(\n    const std::vector<AxisAlignedRectangle<T>>&\
-    \ rectangles\n) {\n    using Wide = wide_type<T>;\n    using Event = rectangle_union_area_detail::Event<T>;\n\
-    \n    std::vector<Event> events;\n    std::vector<T> y_coordinates;\n    events.reserve(2\
-    \ * rectangles.size());\n    y_coordinates.reserve(2 * rectangles.size());\n \
-    \   for (const AxisAlignedRectangle<T>& rectangle : rectangles) {\n        assert(rectangle.left\
+    \ * node] + covered[2 * node + 1];\n        }\n        if constexpr (TrackBoundary)\
+    \ {\n            auto& p = profile[node];\n            p.maximum = cover[node];\n\
+    \            p.runs = int(cover[node] > 0);\n            p.left = p.right = cover[node]\
+    \ > 0;\n            if (right - left == 1) return;\n            const auto& a\
+    \ = profile[2 * node];\n            const auto& b = profile[2 * node + 1];\n \
+    \           p.maximum += std::max(a.maximum, b.maximum);\n            if (cover[node]\
+    \ == 0) {\n                p.runs = a.runs + b.runs - int(a.right && b.left);\n\
+    \                p.left = a.left;\n                p.right = b.right;\n      \
+    \      }\n        }\n    }\n\n    void add(\n        int query_left,\n       \
+    \ int query_right,\n        int delta,\n        int node,\n        int left,\n\
+    \        int right\n    ) {\n        if (query_right <= left || right <= query_left)\
+    \ return;\n        if (query_left <= left && right <= query_right) {\n       \
+    \     cover[node] += delta;\n            assert(cover[node] >= 0);\n         \
+    \   pull(node, left, right);\n            return;\n        }\n        int middle\
+    \ = (left + right) / 2;\n        add(query_left, query_right, delta, 2 * node,\
+    \ left, middle);\n        add(\n            query_left,\n            query_right,\n\
+    \            delta,\n            2 * node + 1,\n            middle,\n        \
+    \    right\n        );\n        pull(node, left, right);\n    }\n\n    void add(int\
+    \ left, int right, int delta) {\n        if (left >= right) return;\n        assert(0\
+    \ <= left && left < right && right <= interval_count);\n        add(left, right,\
+    \ delta, 1, 0, interval_count);\n    }\n\n    Wide length() const {\n        return\
+    \ interval_count == 0 ? Wide(0) : covered[1];\n    }\n};\n\ntemplate <bool TrackBoundary,\
+    \ Coordinate T>\nRectangleUnionStats<T> sweep(\n    const std::vector<AxisAlignedRectangle<T>>&\
+    \ rectangles\n) {\n    using Wide = wide_type<T>;\n    RectangleUnionStats<T>\
+    \ result;\n\n    std::vector<Event<T>> events;\n    std::vector<T> y_coordinates;\n\
+    \    events.reserve(2 * rectangles.size());\n    y_coordinates.reserve(2 * rectangles.size());\n\
+    \    for (const AxisAlignedRectangle<T>& rectangle : rectangles) {\n        assert(rectangle.left\
     \ <= rectangle.right);\n        assert(rectangle.bottom <= rectangle.top);\n \
     \       if (\n            rectangle.left == rectangle.right ||\n            rectangle.bottom\
     \ == rectangle.top\n        ) {\n            continue;\n        }\n        events.emplace_back(\n\
@@ -298,25 +339,40 @@ data:
     \            1\n        );\n        events.emplace_back(\n            rectangle.right,\n\
     \            rectangle.bottom,\n            rectangle.top,\n            -1\n \
     \       );\n        y_coordinates.push_back(rectangle.bottom);\n        y_coordinates.push_back(rectangle.top);\n\
-    \    }\n    if (events.empty()) return Wide(0);\n\n    std::sort(y_coordinates.begin(),\
+    \    }\n    if (events.empty()) return result;\n\n    std::sort(y_coordinates.begin(),\
     \ y_coordinates.end());\n    y_coordinates.erase(\n        std::unique(y_coordinates.begin(),\
     \ y_coordinates.end()),\n        y_coordinates.end()\n    );\n    std::sort(events.begin(),\
-    \ events.end(), [](const Event& a, const Event& b) {\n        return a.x < b.x;\n\
-    \    });\n\n    rectangle_union_area_detail::CoveredLengthTree<T> tree(y_coordinates);\n\
-    \    Wide area = 0;\n    T previous_x = events.front().x;\n    int event_index\
+    \ events.end(), [](const Event<T>& a, const Event<T>& b) {\n        if constexpr\
+    \ (TrackBoundary) {\n            // Add before removing to cancel shared vertical\
+    \ boundaries.\n            if (a.x == b.x) return a.delta > b.delta;\n       \
+    \ }\n        return a.x < b.x;\n    });\n\n    CoveredLengthTree<T, TrackBoundary>\
+    \ tree(y_coordinates);\n    T previous_x = events.front().x;\n    int event_index\
     \ = 0;\n    while (event_index < int(events.size())) {\n        T x = events[event_index].x;\n\
-    \        area += tree.length() * (Wide(x) - Wide(previous_x));\n\n        int\
-    \ next = event_index;\n        while (next < int(events.size()) && events[next].x\
-    \ == x) {\n            int bottom = int(\n                std::lower_bound(\n\
-    \                    y_coordinates.begin(),\n                    y_coordinates.end(),\n\
-    \                    events[next].bottom\n                ) - y_coordinates.begin()\n\
-    \            );\n            int top = int(\n                std::lower_bound(\n\
-    \                    y_coordinates.begin(),\n                    y_coordinates.end(),\n\
-    \                    events[next].top\n                ) - y_coordinates.begin()\n\
-    \            );\n            tree.add(bottom, top, events[next].delta);\n    \
-    \        next++;\n        }\n        previous_x = x;\n        event_index = next;\n\
-    \    }\n    return area;\n}\n\n}  // namespace geometry\n}  // namespace m1une\n\
-    \n#endif  // M1UNE_GEOMETRY_RECTANGLE_UNION_AREA_HPP\n"
+    \        Wide dx = Wide(x) - Wide(previous_x);\n        result.area += tree.length()\
+    \ * dx;\n        if constexpr (TrackBoundary) {\n            result.perimeter\
+    \ += Wide(2 * tree.profile[1].runs) * dx;\n            // Read the maximum only\
+    \ on a slab of positive width.\n            if (previous_x < x) {\n          \
+    \      result.max_overlap = std::max(result.max_overlap, tree.profile[1].maximum);\n\
+    \            }\n        }\n\n        int next = event_index;\n        while (next\
+    \ < int(events.size()) && events[next].x == x) {\n            int bottom = int(\n\
+    \                std::lower_bound(\n                    y_coordinates.begin(),\n\
+    \                    y_coordinates.end(),\n                    events[next].bottom\n\
+    \                ) - y_coordinates.begin()\n            );\n            int top\
+    \ = int(\n                std::lower_bound(\n                    y_coordinates.begin(),\n\
+    \                    y_coordinates.end(),\n                    events[next].top\n\
+    \                ) - y_coordinates.begin()\n            );\n            if constexpr\
+    \ (TrackBoundary) {\n                Wide before = tree.length();\n          \
+    \      tree.add(bottom, top, events[next].delta);\n                Wide after\
+    \ = tree.length();\n                result.perimeter += events[next].delta > 0\
+    \ ? after - before : before - after;\n            } else {\n                tree.add(bottom,\
+    \ top, events[next].delta);\n            }\n            next++;\n        }\n \
+    \       previous_x = x;\n        event_index = next;\n    }\n    return result;\n\
+    }\n\n}  // namespace rectangle_union_area_detail\n\ntemplate <Coordinate T>\n\
+    wide_type<T> rectangle_union_area(\n    const std::vector<AxisAlignedRectangle<T>>&\
+    \ rectangles\n) {\n    return rectangle_union_area_detail::sweep<false>(rectangles).area;\n\
+    }\n\ntemplate <Coordinate T>\nRectangleUnionStats<T> rectangle_union_stats(\n\
+    \    const std::vector<AxisAlignedRectangle<T>>& rectangles\n) {\n    return rectangle_union_area_detail::sweep<true>(rectangles);\n\
+    }\n\n}  // namespace geometry\n}  // namespace m1une\n\n#endif  // M1UNE_GEOMETRY_RECTANGLE_UNION_AREA_HPP\n"
   dependsOn:
   - geometry/point.hpp
   - geometry/detail/floating_predicate.hpp
@@ -324,7 +380,7 @@ data:
   path: geometry/rectangle_union_area.hpp
   requiredBy:
   - geometry/all.hpp
-  timestamp: '2026-10-24 23:29:06+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/geometry/rectangle_union_area.test.cpp
@@ -334,7 +390,7 @@ data:
   - verify/geometry/rational.test.cpp
 documentation_of: geometry/rectangle_union_area.hpp
 layout: document
-title: Area of Union of Rectangles
+title: Union of Axis-Aligned Rectangles
 ---
 
 ## Overview
@@ -367,16 +423,16 @@ wide_type<T> rectangle_union_area(
 | Member / Function | Complexity | Description |
 | --- | --- | --- |
 | `AxisAlignedRectangle<T>()` | $O(1)$ | Constructs a zero-area rectangle at the origin. |
-| `AxisAlignedRectangle<T>(left, right, bottom, top)` | $O(1)$ | Constructs `[left, right]` by `[bottom, top]`. |
-| `rectangle_union_area(rectangles)` | $O(N\log N)$ time and $O(N)$ memory | Returns the union area without modifying the input. |
+| `AxisAlignedRectangle<T>(T left_value, T right_value, T bottom_value, T top_value)` | $O(1)$ | Constructs `[left, right]` by `[bottom, top]`. |
+| `wide_type<T> rectangle_union_area(const std::vector<AxisAlignedRectangle<T>>& rectangles)` | $O(N\log N)$ time and $O(N)$ memory | Returns the union area without modifying the input. |
 
 The constructor coordinates must satisfy `left <= right` and `bottom <= top`.
 This is checked when the area is calculated. Boundary inclusion does not affect
-area; the implementation treats rectangles as half-open during the sweep.
+area. The sweep treats rectangles as half-open.
 
-For integral `T`, `wide_type<T>` is signed `__int128_t`, preventing overflow
-in coordinate subtraction and multiplication. For floating-point `T`, the
-return type is `long double`.
+For integral `T` calculations use signed `__int128_t`. Floating-point inputs
+use `long double`, and custom coordinate types retain their own arithmetic.
+All spans, products and totals must fit that type.
 
 ## Example
 
@@ -396,5 +452,37 @@ int main() {
         m1une::geometry::rectangle_union_area(rectangles)
     );
     std::cout << area << "\n"; // 24
+}
+```
+
+## Perimeter and maximum overlap
+
+`RectangleUnionStats<T>` has `wide_type<T> area`, `wide_type<T> perimeter`
+and `int max_overlap`. Perimeter includes holes and excludes shared edges.
+Maximum overlap counts multiplicities on regions of positive area, so merely
+touching along an edge or corner does not increase it. Ignore zero-area
+rectangles. All three fields are zero for an empty union.
+
+Each covered run contributes two horizontal sides. At a shared x-coordinate,
+apply all entering events before the leaving events. This counts exactly the
+vertical sides where coverage changes. Check maximum overlap between groups
+of events. Extra profile arrays are allocated only for this call. Space is $O(N)$.
+
+| Signature | Behavior | Time |
+| --- | --- | --- |
+| `RectangleUnionStats<T> rectangle_union_stats(const std::vector<AxisAlignedRectangle<T>>& rectangles)` | Compute all three values without modifying the input. | $O(N\log(N+1))$ |
+
+<!-- verify-run -->
+```cpp
+#include "geometry/rectangle_union_area.hpp"
+#include <cassert>
+int main() {
+    using namespace m1une::geometry;
+    std::vector<AxisAlignedRectangle<int>> boxes;
+    boxes.emplace_back(0, 3, 0, 2);
+    boxes.emplace_back(2, 4, 0, 2);
+    boxes.emplace_back(4, 5, 0, 2);
+    auto stats = rectangle_union_stats(boxes);
+    assert(stats.area == 10 && stats.perimeter == 14 && stats.max_overlap == 2);
 }
 ```

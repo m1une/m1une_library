@@ -33,6 +33,9 @@ data:
     path: graph/chromatic_number.hpp
     title: Chromatic Number
   - icon: ':heavy_check_mark:'
+    path: graph/colored_dijkstra.hpp
+    title: Multi-source Dijkstra by source color
+  - icon: ':heavy_check_mark:'
     path: graph/complement_connected_components.hpp
     title: Complement-Graph Connected Components
   - icon: ':heavy_check_mark:'
@@ -111,6 +114,9 @@ data:
     path: graph/kruskal_reconstruction_tree.hpp
     title: Kruskal Reconstruction Tree
   - icon: ':heavy_check_mark:'
+    path: graph/labeled_bfs.hpp
+    title: Labeled BFS
+  - icon: ':heavy_check_mark:'
     path: graph/lowlink.hpp
     title: LowLink
   - icon: ':heavy_check_mark:'
@@ -129,6 +135,12 @@ data:
     path: graph/range_edge_graph.hpp
     title: Range Edge Graph
   - icon: ':heavy_check_mark:'
+    path: graph/removal_connectivity.hpp
+    title: Connectivity after a single deletion
+  - icon: ':heavy_check_mark:'
+    path: graph/removal_connectivity.hpp
+    title: Connectivity after a single deletion
+  - icon: ':heavy_check_mark:'
     path: graph/replacement_paths.hpp
     title: Replacement Paths
   - icon: ':heavy_check_mark:'
@@ -146,6 +158,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: graph/topological_sort.hpp
     title: Topological Sort
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/active_vertices.hpp
+    title: Active Vertices on a Tree
   - icon: ':heavy_check_mark:'
     path: graph/tree/all.hpp
     title: Tree All
@@ -186,11 +201,17 @@ data:
     path: graph/tree/mo_on_tree.hpp
     title: Mo on Tree
   - icon: ':heavy_check_mark:'
+    path: graph/tree/path_add.hpp
+    title: Offline Tree Path Additions
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/path_order_statistics.hpp
+    title: Tree Path Order Statistics
+  - icon: ':heavy_check_mark:'
     path: graph/tree/path_product.hpp
     title: Tree Path Product
   - icon: ':heavy_check_mark:'
     path: graph/tree/path_sum.hpp
-    title: Vertex Add Path Sum
+    title: Vertex or Edge Add Path Sum
   - icon: ':heavy_check_mark:'
     path: graph/tree/range_contour_query.hpp
     title: Range Contour Query on Tree
@@ -228,6 +249,9 @@ data:
     path: graph/undirected.hpp
     title: Undirected Graph Algorithms
   - icon: ':heavy_check_mark:'
+    path: graph/undirected.hpp
+    title: Undirected Graph Algorithms
+  - icon: ':heavy_check_mark:'
     path: graph/warshall_floyd.hpp
     title: Warshall-Floyd
   - icon: ':heavy_check_mark:'
@@ -240,6 +264,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/bfs.test.cpp
     title: verify/graph/bfs.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/biconnected_components.test.cpp
+    title: verify/graph/biconnected_components.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/biconnected_components.test.cpp
     title: verify/graph/biconnected_components.test.cpp
@@ -361,6 +388,9 @@ data:
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/grid_bfs.test.cpp
+    title: verify/graph/grid_bfs.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/incremental_scc.test.cpp
     title: verify/graph/incremental_scc.test.cpp
   - icon: ':heavy_check_mark:'
@@ -369,6 +399,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/kruskal_reconstruction_tree.test.cpp
     title: verify/graph/kruskal_reconstruction_tree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/labeled_bfs.test.cpp
+    title: verify/graph/labeled_bfs.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/library_checker_general_matching.test.cpp
     title: verify/graph/library_checker_general_matching.test.cpp
@@ -421,6 +454,9 @@ data:
     path: verify/graph/three_edge_connected_components.test.cpp
     title: verify/graph/three_edge_connected_components.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/active_vertices.test.cpp
+    title: verify/graph/tree/active_vertices.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/tree/cartesian_tree.test.cpp
     title: verify/graph/tree/cartesian_tree.test.cpp
   - icon: ':heavy_check_mark:'
@@ -453,6 +489,12 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/mo_on_tree.test.cpp
     title: verify/graph/tree/mo_on_tree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/path_add.test.cpp
+    title: verify/graph/tree/path_add.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/path_order_statistics.test.cpp
+    title: verify/graph/tree/path_order_statistics.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
     title: verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
@@ -504,6 +546,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree_decomposition_width_2.test.cpp
     title: verify/graph/tree_decomposition_width_2.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/two_edge_connected_components.test.cpp
+    title: verify/graph/two_edge_connected_components.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/two_edge_connected_components.test.cpp
     title: verify/graph/two_edge_connected_components.test.cpp
@@ -656,6 +701,7 @@ data:
   - graph/block_cut_tree.hpp
   - graph/dag.hpp
   - graph/undirected.hpp
+  - graph/undirected.hpp
   - graph/lowlink.hpp
   - graph/dag_reachability.hpp
   - graph/chordal_graph_recognition.hpp
@@ -666,7 +712,9 @@ data:
   - graph/tree/cumulative_sum.hpp
   - graph/tree/cartesian_tree.hpp
   - graph/tree/heavy_light_decomposition.hpp
+  - graph/tree/path_add.hpp
   - graph/tree/tree.hpp
+  - graph/tree/path_order_statistics.hpp
   - graph/tree/euler_tour.hpp
   - graph/tree/mo_on_tree.hpp
   - graph/tree/all.hpp
@@ -677,6 +725,7 @@ data:
   - graph/tree/dsu_on_tree.hpp
   - graph/tree/static_top_tree.hpp
   - graph/tree/zero_one_on_tree.hpp
+  - graph/tree/active_vertices.hpp
   - graph/tree/virtual_tree.hpp
   - graph/tree/lca.hpp
   - graph/tree/diameter.hpp
@@ -685,6 +734,7 @@ data:
   - graph/tree/range_contour_query.hpp
   - graph/tree/path_sum.hpp
   - graph/three_edge_connected_components.hpp
+  - graph/labeled_bfs.hpp
   - graph/connected_components.hpp
   - graph/tree_decomposition_width_2.hpp
   - graph/incremental_scc.hpp
@@ -711,7 +761,10 @@ data:
   - graph/k_shortest_walk.hpp
   - graph/topological_sort.hpp
   - graph/general_weighted_matching.hpp
+  - graph/removal_connectivity.hpp
+  - graph/removal_connectivity.hpp
   - graph/range_edge_graph.hpp
+  - graph/colored_dijkstra.hpp
   - graph/grid.hpp
   - graph/minimum_steiner_tree.hpp
   - graph/kruskal_reconstruction_tree.hpp
@@ -763,15 +816,18 @@ data:
   - verify/graph/tree/distance_frequency.test.cpp
   - verify/graph/tree/distance_frequency.test.cpp
   - verify/graph/tree/cartesian_tree.test.cpp
+  - verify/graph/tree/path_order_statistics.test.cpp
   - verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
   - verify/graph/tree/lca.test.cpp
   - verify/graph/tree/jump_on_tree.test.cpp
   - verify/graph/tree/jump_on_tree.test.cpp
   - verify/graph/tree/vertex_set_path_composite.test.cpp
+  - verify/graph/tree/path_add.test.cpp
   - verify/graph/tree/lazy_path_product.test.cpp
   - verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
   - verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
   - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
+  - verify/graph/tree/active_vertices.test.cpp
   - verify/graph/tree/tree_path_composite_sum.test.cpp
   - verify/graph/minimum_steiner_tree.test.cpp
   - verify/graph/general_weighted_matching.test.cpp
@@ -789,13 +845,16 @@ data:
   - verify/graph/cycle_detection.test.cpp
   - verify/graph/chromatic_number.test.cpp
   - verify/graph/chromatic_number.test.cpp
+  - verify/graph/grid_bfs.test.cpp
   - verify/graph/kruskal_reconstruction_tree.test.cpp
   - verify/graph/block_cut_tree.test.cpp
+  - verify/graph/two_edge_connected_components.test.cpp
   - verify/graph/two_edge_connected_components.test.cpp
   - verify/graph/counting_spanning_tree_directed.test.cpp
   - verify/graph/chordal_graph_recognition.test.cpp
   - verify/graph/scc.test.cpp
   - verify/graph/scc.test.cpp
+  - verify/graph/biconnected_components.test.cpp
   - verify/graph/biconnected_components.test.cpp
   - verify/graph/count_four_cycles.test.cpp
   - verify/graph/count_four_cycles.test.cpp
@@ -820,6 +879,7 @@ data:
   - verify/graph/dominator_tree.test.cpp
   - verify/graph/enumerate_triangles.test.cpp
   - verify/graph/enumerate_triangles.test.cpp
+  - verify/graph/labeled_bfs.test.cpp
   - verify/graph/k_shortest_walk.test.cpp
 documentation_of: graph/graph.hpp
 layout: document

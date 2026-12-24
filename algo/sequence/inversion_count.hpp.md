@@ -88,6 +88,38 @@ $N(N-1)/2$ inversions.
 | --- | --- | --- |
 | `long long inversion_count(std::vector<T> a)` | Returns the total number of inversions. The argument is taken by value. Use `std::move(a)` if you no longer need the original array to avoid an $O(N)$ copy. | $O(N \log N)$ time, $O(N)$ space |
 
+## Counting subarrays below an average
+
+For an integer threshold $x$, build prefix sums of $a_i-x$ starting with
+zero. A nonempty subarray `[l,r)` has average strictly below $x$ exactly
+when $p_l > p_r$. Counting inversions of the prefix array gives the answer
+in $O(N\log N)$ time and $O(N)$ space. Equal prefixes represent a tie.
+
+For a one-based rank $k$, the floor of the k-th smallest average is the
+largest integer $x$ for which fewer than $k$ averages are below $x$.
+Use [last_true](https://m1une.github.io/m1une_library/algo/search/bisect.hpp)
+with a feasible lower bound and an infeasible upper bound. Choose a type
+wide enough for every intermediate prefix sum.
+
+<!-- verify-run -->
+```cpp
+#include "algo/search/bisect.hpp"
+#include "algo/sequence/inversion_count.hpp"
+#include <cassert>
+#include <utility>
+
+int main() {
+    std::vector<long long> a = {1, 4, 1};
+    long long k = 4;
+    auto answer = m1une::algo::last_true(1, 5, [&](long long x) {
+        std::vector<long long> p(a.size() + 1);
+        for (int i = 0; i < int(a.size()); ++i) p[i + 1] = p[i] + a[i] - x;
+        return m1une::algo::inversion_count(std::move(p)) < k;
+    });
+    assert(answer == 2);  // 1, 1, 2, 2.5, 2.5, 4
+}
+```
+
 ## Example
 
 ```cpp

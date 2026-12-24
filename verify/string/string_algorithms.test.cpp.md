@@ -2,8 +2,17 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: algo/sequence/occurrence_index.hpp
+    title: Occurrence Index
+  - icon: ':heavy_check_mark:'
+    path: ds/detail/fenwick_value.hpp
+    title: ds/detail/fenwick_value.hpp
+  - icon: ':heavy_check_mark:'
     path: ds/detail/wavelet_matrix_bit_vector.hpp
     title: ds/detail/wavelet_matrix_bit_vector.hpp
+  - icon: ':heavy_check_mark:'
+    path: ds/range_query/fenwick_tree.hpp
+    title: Fenwick Tree (Binary Indexed Tree)
   - icon: ':heavy_check_mark:'
     path: ds/range_query/linear_rmq.hpp
     title: Linear RMQ
@@ -23,14 +32,23 @@ data:
     path: string/aho_corasick.hpp
     title: Aho-Corasick
   - icon: ':heavy_check_mark:'
+    path: string/aho_corasick_weights.hpp
+    title: Dynamic pattern weights for Aho-Corasick
+  - icon: ':heavy_check_mark:'
     path: string/all.hpp
     title: String Algorithms Bundle
   - icon: ':heavy_check_mark:'
     path: string/deque_eertree.hpp
     title: Deque Eertree
   - icon: ':heavy_check_mark:'
+    path: string/detail/hirschberg.hpp
+    title: string/detail/hirschberg.hpp
+  - icon: ':heavy_check_mark:'
     path: string/detail/symbols.hpp
     title: string/detail/symbols.hpp
+  - icon: ':heavy_check_mark:'
+    path: string/distinct_substring_index.hpp
+    title: Distinct substring rank and selection
   - icon: ':heavy_check_mark:'
     path: string/eertree.hpp
     title: Eertree
@@ -65,8 +83,14 @@ data:
     path: string/palindrome_lexicographical_order.hpp
     title: Palindrome Lexicographical Order
   - icon: ':heavy_check_mark:'
+    path: string/palindrome_partition.hpp
+    title: Minimum palindrome partition
+  - icon: ':heavy_check_mark:'
     path: string/prefix_substring_lcs.hpp
     title: Prefix-Substring LCS
+  - icon: ':heavy_check_mark:'
+    path: string/range_longest_palindrome.hpp
+    title: Longest palindrome in a range
   - icon: ':heavy_check_mark:'
     path: string/rolling_hash.hpp
     title: Static Rolling Hash
@@ -264,27 +288,91 @@ data:
     \ 0);\n        for (node_id current : _bfs_order) {\n            for (int pattern_id\
     \ : _nodes[current].pattern_ids) {\n                result[pattern_id] = visits[current];\n\
     \            }\n        }\n        return result;\n    }\n};\n\n}  // namespace\
-    \ string\n}  // namespace m1une\n\n\n#line 1 \"string/deque_eertree.hpp\"\n\n\n\
-    \n#line 7 \"string/deque_eertree.hpp\"\n#include <deque>\n#line 10 \"string/deque_eertree.hpp\"\
-    \n\n#line 12 \"string/deque_eertree.hpp\"\n\nnamespace m1une {\nnamespace string\
-    \ {\n\ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\nstruct DequeEertree\
-    \ {\n    static_assert(0 < AlphabetSize);\n\n    using node_id = int;\n    static\
-    \ constexpr node_id odd_root = 0;\n    static constexpr node_id even_root = 1;\n\
-    \    static constexpr node_id null_node = -1;\n\n   private:\n    struct Node\
-    \ {\n        std::array<node_id, AlphabetSize> next;\n        node_id parent;\n\
-    \        node_id suffix_link;\n        node_id quick_link;\n        int length;\n\
-    \        int surface_count;\n        int suffix_link_children;\n        bool active;\n\
-    \n        Node(\n            int length_value = 0,\n            node_id parent_value\
-    \ = null_node,\n            node_id suffix_link_value = null_node,\n         \
-    \   node_id quick_link_value = null_node\n        )\n            : parent(parent_value),\n\
-    \              suffix_link(suffix_link_value),\n              quick_link(quick_link_value),\n\
-    \              length(length_value),\n              surface_count(0),\n      \
-    \        suffix_link_children(0),\n              active(true) {\n            next.fill(null_node);\n\
-    \        }\n    };\n\n    struct Position {\n        int symbol;\n        node_id\
-    \ prefix_surface;\n        node_id suffix_surface;\n    };\n\n    std::vector<Node>\
-    \ _nodes;\n    std::deque<Position> _text;\n    int _distinct_palindromes;\n\n\
-    \    template <class Symbol>\n    static int symbol_index(const Symbol& value)\
-    \ {\n        int symbol = detail::symbol_code<FirstCharacter>(value) - FirstCharacter;\n\
+    \ string\n}  // namespace m1une\n\n\n#line 1 \"string/aho_corasick_weights.hpp\"\
+    \n\n\n\n#line 6 \"string/aho_corasick_weights.hpp\"\n\n#line 1 \"ds/range_query/fenwick_tree.hpp\"\
+    \n\n\n\n#include <bit>\n#line 9 \"ds/range_query/fenwick_tree.hpp\"\n\n#line 1\
+    \ \"ds/detail/fenwick_value.hpp\"\n\n\n\n#line 5 \"ds/detail/fenwick_value.hpp\"\
+    \n\nnamespace m1une::ds::detail {\n\n// Signed Fenwick cells and partial sums\
+    \ can exceed T before cancellation.\n// Compute modulo 2^w and convert back to\
+    \ T only at the public boundary.\ntemplate <class T, bool = std::is_integral_v<T>\
+    \ && std::is_signed_v<T>>\nstruct FenwickValue {\n    using type = T;\n};\n\n\
+    template <class T>\nstruct FenwickValue<T, true> {\n    using type = std::make_unsigned_t<T>;\n\
+    };\n\n}  // namespace m1une::ds::detail\n\n\n#line 11 \"ds/range_query/fenwick_tree.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <typename T>\nstruct FenwickTree\
+    \ {\n   private:\n    using Cell = typename detail::FenwickValue<T>::type;\n \
+    \   // The unsuccessful lower_bound result n + 1 must fit in int.\n    static\
+    \ int checked_size(std::size_t n) {\n        assert(n < std::numeric_limits<int>::max());\n\
+    \        return int(n);\n    }\n\n    int _n;\n    int _max_power;\n    std::vector<Cell>\
+    \ _data;\n\n    Cell prefix_sum(int r) const {\n        Cell result{};\n     \
+    \   const Cell* data = _data.data();\n        while (r > 0) {\n            result\
+    \ += data[r];\n            r -= r & -r;\n        }\n        return result;\n \
+    \   }\n\n   public:\n    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit\
+    \ FenwickTree(int n)\n        : _n(checked_size(n)), _max_power(std::bit_floor(unsigned(_n))),\n\
+    \          _data(_n + 1, Cell{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
+    \ a)\n        : _n(checked_size(a.size())),\n          _max_power(std::bit_floor(unsigned(_n))),\n\
+    \          _data(a.size() + 1, Cell{}) {\n        for (unsigned i = 1; i <= unsigned(_n);\
+    \ ++i) {\n            _data[i] += a[i - 1];\n            const unsigned p = i\
+    \ + (i & -i);\n            if (p <= unsigned(_n)) {\n                _data[p]\
+    \ += _data[i];\n            }\n        }\n    }\n\n    int size() const {\n  \
+    \      return _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n\
+    \    }\n\n    // Adds `x` to the element at zero-based index `p`.\n    void add(int\
+    \ p, const T& x) {\n        assert(0 <= p && p < _n);\n        unsigned i = unsigned(p)\
+    \ + 1;\n        Cell* data = _data.data();\n        while (i <= unsigned(_n))\
+    \ {\n            data[i] += x;\n            i += i & -i;\n        }\n    }\n\n\
+    \    // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
+    \ {\n        assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\
+    \n    // Returns the sum of elements in the range [l, r).\n    T sum(int l, int\
+    \ r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r)\
+    \ - prefix_sum(l);\n    }\n\n    // Returns the minimum index `r` such that the\
+    \ sum of [0, r) >= w.\n    // Requires all elements in the tree to be non-negative.\n\
+    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        Cell\
+    \ target = w;\n        int x = 0;\n        const Cell* data = _data.data();\n\
+    \        for (int k = _max_power; k > 0; k >>= 1) {\n            if (x + k <=\
+    \ _n && data[x + k] < target) {\n                target -= data[x + k];\n    \
+    \            x += k;\n            }\n        }\n        return x + 1;\n    }\n\
+    };\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 9 \"string/aho_corasick_weights.hpp\"\
+    \n\nnamespace m1une::string {\n\n// A terminal matches exactly the states in its\
+    \ failure-tree subtree.\ntemplate <class T = long long>\nclass AhoCorasickWeights\
+    \ {\n    using Cell = typename ds::detail::FenwickValue<T>::type;\n    std::vector<int>\
+    \ tin, tout, terminal;\n    std::vector<T> weight;\n    ds::FenwickTree<Cell>\
+    \ bit;\n\npublic:\n    template <int A, int F>\n    explicit AhoCorasickWeights(const\
+    \ AhoCorasick<A, F>& ac)\n        : tin(ac.node_count()), tout(ac.node_count()),\
+    \ terminal(ac.pattern_count()),\n          weight(ac.pattern_count()), bit(int(ac.node_count()))\
+    \ {\n        assert(ac.built());\n        for (int id = 0; id < ac.pattern_count();\
+    \ ++id) terminal[id] = ac.pattern_node(id);\n        std::vector<int> stack =\
+    \ {ac.root()};\n        int timer = 0;\n        while (!stack.empty()) {\n   \
+    \         int v = stack.back();\n            stack.pop_back();\n            if\
+    \ (v < 0) {\n                tout[~v] = timer;\n            } else {\n       \
+    \         tin[v] = timer++;\n                stack.push_back(~v);\n          \
+    \      for (int u : ac.node(v).failure_children) stack.push_back(u);\n       \
+    \     }\n        }\n    }\n\n    T get(int id) const {\n        assert(0 <= id\
+    \ && id < int(weight.size()));\n        return weight[id];\n    }\n\n    void\
+    \ set(int id, T value) {\n        Cell delta = Cell(value) - Cell(get(id));\n\
+    \        weight[id] = value;\n        int v = terminal[id];\n        bit.add(tin[v],\
+    \ delta);\n        if (tout[v] < bit.size()) bit.add(tout[v], Cell{} - delta);\n\
+    \    }\n\n    T sum(int state) const {\n        assert(0 <= state && state < bit.size());\n\
+    \        return T(bit.sum(tin[state] + 1));\n    }\n};\n\n}  // namespace m1une::string\n\
+    \n\n#line 1 \"string/deque_eertree.hpp\"\n\n\n\n#line 7 \"string/deque_eertree.hpp\"\
+    \n#include <deque>\n#line 10 \"string/deque_eertree.hpp\"\n\n#line 12 \"string/deque_eertree.hpp\"\
+    \n\nnamespace m1une {\nnamespace string {\n\ntemplate <int AlphabetSize = 26,\
+    \ int FirstCharacter = 'a'>\nstruct DequeEertree {\n    static_assert(0 < AlphabetSize);\n\
+    \n    using node_id = int;\n    static constexpr node_id odd_root = 0;\n    static\
+    \ constexpr node_id even_root = 1;\n    static constexpr node_id null_node = -1;\n\
+    \n   private:\n    struct Node {\n        std::array<node_id, AlphabetSize> next;\n\
+    \        node_id parent;\n        node_id suffix_link;\n        node_id quick_link;\n\
+    \        int length;\n        int surface_count;\n        int suffix_link_children;\n\
+    \        bool active;\n\n        Node(\n            int length_value = 0,\n  \
+    \          node_id parent_value = null_node,\n            node_id suffix_link_value\
+    \ = null_node,\n            node_id quick_link_value = null_node\n        )\n\
+    \            : parent(parent_value),\n              suffix_link(suffix_link_value),\n\
+    \              quick_link(quick_link_value),\n              length(length_value),\n\
+    \              surface_count(0),\n              suffix_link_children(0),\n   \
+    \           active(true) {\n            next.fill(null_node);\n        }\n   \
+    \ };\n\n    struct Position {\n        int symbol;\n        node_id prefix_surface;\n\
+    \        node_id suffix_surface;\n    };\n\n    std::vector<Node> _nodes;\n  \
+    \  std::deque<Position> _text;\n    int _distinct_palindromes;\n\n    template\
+    \ <class Symbol>\n    static int symbol_index(const Symbol& value) {\n       \
+    \ int symbol = detail::symbol_code<FirstCharacter>(value) - FirstCharacter;\n\
     \        assert(0 <= symbol && symbol < AlphabetSize);\n        return symbol;\n\
     \    }\n\n    node_id new_node(node_id parent, node_id suffix_link, int length,\
     \ int symbol) {\n        assert(_nodes.size() < std::size_t(std::numeric_limits<int>::max()));\n\
@@ -401,200 +489,39 @@ data:
     \ DoubleEndedEertree = DequeEertree<AlphabetSize, FirstCharacter>;\n\ntemplate\
     \ <int AlphabetSize = 26, int FirstCharacter = 'a'>\nusing DequePalindromicTree\
     \ = DequeEertree<AlphabetSize, FirstCharacter>;\n\n}  // namespace string\n} \
-    \ // namespace m1une\n\n\n#line 1 \"string/eertree.hpp\"\n\n\n\n#line 8 \"string/eertree.hpp\"\
-    \n#include <utility>\n#line 10 \"string/eertree.hpp\"\n\n#line 12 \"string/eertree.hpp\"\
-    \n\nnamespace m1une {\nnamespace string {\n\ntemplate <int AlphabetSize = 26,\
-    \ int FirstCharacter = 'a'>\nstruct Eertree {\n    static_assert(0 < AlphabetSize);\n\
-    \n    using node_id = int;\n    static constexpr node_id even_root = 0;\n    static\
-    \ constexpr node_id odd_root = 1;\n    static constexpr node_id null_node = -1;\n\
-    \n    struct Node {\n        std::array<node_id, AlphabetSize> next;\n       \
-    \ node_id suffix_link;\n        node_id series_link;\n        int length;\n  \
-    \      int diff;\n        int suffix_count;\n        int first_end;\n        long\
-    \ long suffix_occurrences;\n\n        Node(int length_value = 0, node_id suffix_link_value\
-    \ = even_root, node_id series_link_value = even_root)\n            : suffix_link(suffix_link_value),\n\
-    \              series_link(series_link_value),\n              length(length_value),\n\
-    \              diff(0),\n              suffix_count(0),\n              first_end(0),\n\
-    \              suffix_occurrences(0) {\n            next.fill(null_node);\n  \
-    \      }\n    };\n\n   private:\n    std::vector<Node> _nodes;\n    std::vector<int>\
-    \ _text;\n    std::vector<node_id> _longest_suffix;\n    node_id _last;\n\n  \
-    \  template <class Symbol>\n    static int symbol_index(const Symbol& symbol)\
-    \ {\n        int index = detail::symbol_code<FirstCharacter>(symbol) - FirstCharacter;\n\
-    \        assert(0 <= index && index < AlphabetSize);\n        return index;\n\
-    \    }\n\n    node_id find_extendable(node_id node, int position, int symbol)\
-    \ const {\n        while (true) {\n            int length = _nodes[node].length;\n\
-    \            int left = position - length - 1;\n            if (0 <= left && _text[left]\
-    \ == symbol) return node;\n            node = _nodes[node].suffix_link;\n    \
-    \    }\n    }\n\n    node_id new_node(int length) {\n        assert(_nodes.size()\
-    \ < std::size_t(std::numeric_limits<int>::max()));\n        _nodes.emplace_back(length);\n\
-    \        return int(_nodes.size()) - 1;\n    }\n\n   public:\n    Eertree() {\n\
-    \        clear();\n    }\n\n    template <class Sequence>\n    explicit Eertree(const\
-    \ Sequence& sequence) {\n        clear();\n        build(sequence);\n    }\n\n\
-    \    int size() const {\n        return int(_nodes.size()) - 2;\n    }\n\n   \
-    \ bool empty() const {\n        return size() == 0;\n    }\n\n    int node_count()\
-    \ const {\n        return int(_nodes.size());\n    }\n\n    int text_length()\
-    \ const {\n        return int(_text.size());\n    }\n\n    node_id last() const\
-    \ {\n        return _last;\n    }\n\n    int longest_suffix_length() const {\n\
-    \        return _nodes[_last].length;\n    }\n\n    const Node& node(node_id id)\
-    \ const {\n        assert(0 <= id && id < node_count());\n        return _nodes[id];\n\
-    \    }\n\n    const std::vector<Node>& nodes() const {\n        return _nodes;\n\
-    \    }\n\n    node_id longest_suffix_node(int prefix_length) const {\n       \
-    \ assert(1 <= prefix_length && prefix_length <= text_length());\n        return\
-    \ _longest_suffix[prefix_length - 1];\n    }\n\n    const std::vector<node_id>&\
-    \ longest_suffix_nodes() const {\n        return _longest_suffix;\n    }\n\n \
-    \   template <class Callback>\n    void for_each_suffix(node_id id, Callback callback)\
-    \ const {\n        assert(0 <= id && id < node_count());\n        while (id >=\
-    \ 2) {\n            callback(id);\n            id = _nodes[id].suffix_link;\n\
-    \        }\n    }\n\n    template <class Callback>\n    void for_each_suffix(Callback\
-    \ callback) const {\n        for_each_suffix(_last, callback);\n    }\n\n    void\
-    \ reserve(std::size_t text_capacity) {\n        _text.reserve(text_capacity);\n\
-    \        _longest_suffix.reserve(text_capacity);\n        _nodes.reserve(text_capacity\
-    \ + 2);\n    }\n\n    void clear() {\n        _nodes.clear();\n        _nodes.emplace_back(0,\
-    \ odd_root, even_root);\n        _nodes.emplace_back(-1, odd_root, odd_root);\n\
-    \        _text.clear();\n        _longest_suffix.clear();\n        _last = even_root;\n\
-    \    }\n\n    template <class Symbol>\n    node_id add(const Symbol& value) {\n\
-    \        int symbol = symbol_index(value);\n        int position = int(_text.size());\n\
-    \        _text.push_back(symbol);\n\n        node_id current = find_extendable(_last,\
-    \ position, symbol);\n        node_id next = _nodes[current].next[symbol];\n \
-    \       if (next == null_node) {\n            int length = _nodes[current].length\
-    \ + 2;\n            next = new_node(length);\n            _nodes[current].next[symbol]\
-    \ = next;\n\n            node_id suffix_link = even_root;\n            if (length\
-    \ != 1) {\n                node_id candidate = find_extendable(_nodes[current].suffix_link,\
-    \ position, symbol);\n                suffix_link = _nodes[candidate].next[symbol];\n\
-    \                assert(suffix_link != null_node);\n            }\n\n        \
-    \    Node& created = _nodes[next];\n            created.suffix_link = suffix_link;\n\
-    \            created.diff = created.length - _nodes[suffix_link].length;\n   \
-    \         created.series_link =\n                created.diff == _nodes[suffix_link].diff\
-    \ ? _nodes[suffix_link].series_link : suffix_link;\n            created.suffix_count\
-    \ = _nodes[suffix_link].suffix_count + 1;\n            created.first_end = position\
-    \ + 1;\n        }\n\n        _last = next;\n        _nodes[_last].suffix_occurrences++;\n\
-    \        _longest_suffix.push_back(_last);\n        return _last;\n    }\n\n \
-    \   template <class Sequence>\n    void build(const Sequence& sequence) {\n  \
-    \      for (const auto& symbol : detail::symbols(sequence)) add(symbol);\n   \
-    \ }\n\n    std::vector<long long> occurrence_counts() const {\n        std::vector<long\
-    \ long> result(_nodes.size(), 0);\n        for (node_id id = 0; id < node_count();\
-    \ id++) {\n            result[id] = _nodes[id].suffix_occurrences;\n        }\n\
-    \        for (node_id id = node_count() - 1; id >= 2; id--) {\n            result[_nodes[id].suffix_link]\
-    \ += result[id];\n        }\n        return result;\n    }\n\n    std::pair<int,\
-    \ int> first_occurrence(node_id id) const {\n        assert(2 <= id && id < node_count());\n\
-    \        int end = _nodes[id].first_end;\n        return {end - _nodes[id].length,\
-    \ end};\n    }\n};\n\ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\n\
-    using PalindromicTree = Eertree<AlphabetSize, FirstCharacter>;\n\n}  // namespace\
-    \ string\n}  // namespace m1une\n\n\n#line 1 \"string/kmp.hpp\"\n\n\n\n#line 5\
-    \ \"string/kmp.hpp\"\n\n#line 7 \"string/kmp.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ string {\n\n// Returns the KMP prefix function.\ntemplate <class Sequence>\n\
-    std::vector<int> prefix_function(const Sequence& sequence) {\n    int n = int(detail::symbols(sequence).size());\n\
-    \    std::vector<int> prefix(n);\n    for (int i = 1; i < n; i++) {\n        int\
-    \ j = prefix[i - 1];\n        while (j > 0 && sequence[i] != sequence[j]) {\n\
-    \            j = prefix[j - 1];\n        }\n        if (sequence[i] == sequence[j])\
-    \ j++;\n        prefix[i] = j;\n    }\n    return prefix;\n}\n\n// Returns every\
-    \ starting position where pattern occurs in text.\n// An empty pattern occurs\
-    \ at every position from 0 through text.size().\ntemplate <class Text, class Pattern>\n\
-    std::vector<int> kmp_search(const Text& input, const Pattern& needle) {\n    const\
-    \ auto& text = detail::symbols(input);\n    const auto& pattern = detail::symbols(needle);\n\
-    \    int n = int(text.size());\n    int m = int(pattern.size());\n    if (m ==\
-    \ 0) {\n        std::vector<int> occurrences(n + 1);\n        for (int i = 0;\
-    \ i <= n; i++) occurrences[i] = i;\n        return occurrences;\n    }\n\n   \
-    \ std::vector<int> prefix = prefix_function(pattern);\n    std::vector<int> occurrences;\n\
-    \    int matched = 0;\n    for (int i = 0; i < n; i++) {\n        while (matched\
-    \ > 0 && text[i] != pattern[matched]) {\n            matched = prefix[matched\
-    \ - 1];\n        }\n        if (text[i] == pattern[matched]) matched++;\n    \
-    \    if (matched == m) {\n            occurrences.push_back(i - m + 1);\n    \
-    \        matched = prefix[matched - 1];\n        }\n    }\n    return occurrences;\n\
-    }\n\n}  // namespace string\n}  // namespace m1une\n\n\n#line 1 \"string/levenshtein_distance.hpp\"\
-    \n\n\n\n#line 7 \"string/levenshtein_distance.hpp\"\n\n#line 9 \"string/levenshtein_distance.hpp\"\
-    \n\nnamespace m1une {\nnamespace string {\n\nnamespace levenshtein_distance_detail\
-    \ {\n\ntemplate <class RowSequence, class ColumnSequence>\nint solve(const RowSequence&\
-    \ rows, const ColumnSequence& columns) {\n    int row_count = int(rows.size());\n\
-    \    int column_count = int(columns.size());\n    std::vector<int> distance(column_count\
-    \ + 1);\n    for (int column = 0; column <= column_count; column++) distance[column]\
-    \ = column;\n\n    for (int row = 1; row <= row_count; row++) {\n        int diagonal\
-    \ = distance[0];\n        distance[0] = row;\n        for (int column = 1; column\
-    \ <= column_count; column++) {\n            int above = distance[column];\n  \
-    \          int substitution = diagonal + (rows[row - 1] == columns[column - 1]\
-    \ ? 0 : 1);\n            distance[column] =\n                std::min({above +\
-    \ 1, distance[column - 1] + 1, substitution});\n            diagonal = above;\n\
-    \        }\n    }\n    return distance[column_count];\n}\n\ntemplate <class RowSequence,\
-    \ class ColumnSequence>\nint solve_bounded(const RowSequence& rows, const ColumnSequence&\
-    \ columns,\n                  int max_distance) {\n    int row_count = int(rows.size());\n\
-    \    int column_count = int(columns.size());\n    assert(column_count <= row_count);\n\
-    \    if (row_count - column_count > max_distance) return max_distance + 1;\n \
-    \   if (max_distance >= row_count) return solve(rows, columns);\n\n    int infinity\
-    \ = max_distance + 1;\n    int previous_left = 0;\n    int previous_right = std::min(column_count,\
-    \ max_distance);\n    std::vector<int> previous(previous_right + 1);\n    for\
-    \ (int column = 0; column <= previous_right; column++) previous[column] = column;\n\
-    \    std::vector<int> current;\n\n    for (int row = 1; row <= row_count; row++)\
-    \ {\n        int current_left = std::max(0, row - max_distance);\n        int\
-    \ current_right = int(std::min<long long>(column_count,\n                    \
-    \                                static_cast<long long>(row) + max_distance));\n\
-    \        current.assign(current_right - current_left + 1, infinity);\n\n     \
-    \   for (int column = current_left; column <= current_right; column++) {\n   \
-    \         int best = infinity;\n            if (previous_left <= column && column\
-    \ <= previous_right) {\n                best = std::min(best, previous[column\
-    \ - previous_left] + 1);\n            }\n            if (current_left < column)\
-    \ {\n                best = std::min(best, current[column - current_left - 1]\
-    \ + 1);\n            }\n            if (0 < column && previous_left <= column\
-    \ - 1 && column - 1 <= previous_right) {\n                int substitution = previous[column\
-    \ - 1 - previous_left] +\n                                   (rows[row - 1] ==\
-    \ columns[column - 1] ? 0 : 1);\n                best = std::min(best, substitution);\n\
-    \            }\n            current[column - current_left] = std::min(best, infinity);\n\
-    \        }\n\n        previous.swap(current);\n        previous_left = current_left;\n\
-    \        previous_right = current_right;\n    }\n    return previous[column_count\
-    \ - previous_left];\n}\n\n}  // namespace levenshtein_distance_detail\n\n// Entry\
-    \ [i][j] compares the first i symbols of a with the first j of b.\ntemplate <class\
-    \ Sequence1, class Sequence2>\nstd::vector<std::vector<int>> levenshtein_distance_dp(const\
-    \ Sequence1& a, const Sequence2& b) {\n    const auto& first = detail::symbols(a);\n\
-    \    const auto& second = detail::symbols(b);\n    const int n = int(first.size()),\
-    \ m = int(second.size());\n    std::vector<std::vector<int>> dp(n + 1, std::vector<int>(m\
-    \ + 1));\n    for (int j = 0; j <= m; j++) dp[0][j] = j;\n    for (int i = 1;\
-    \ i <= n; i++) {\n        dp[i][0] = i;\n        for (int j = 1; j <= m; j++)\
-    \ {\n            const int substitution = dp[i - 1][j - 1] + (first[i - 1] ==\
-    \ second[j - 1] ? 0 : 1);\n            dp[i][j] = std::min({dp[i - 1][j] + 1,\
-    \ dp[i][j - 1] + 1, substitution});\n        }\n    }\n    return dp;\n}\n\n//\
-    \ Returns the minimum number of insertions, deletions, and substitutions\n// needed\
-    \ to transform first into second.\ntemplate <class Sequence1, class Sequence2>\n\
-    int levenshtein_distance(const Sequence1& a, const Sequence2& b) {\n    const\
-    \ auto& first = detail::symbols(a);\n    const auto& second = detail::symbols(b);\n\
-    \    if (first.size() < second.size()) {\n        return levenshtein_distance_detail::solve(second,\
-    \ first);\n    }\n    return levenshtein_distance_detail::solve(first, second);\n\
-    }\n\n// Returns the exact distance when it is at most max_distance, and\n// max_distance\
-    \ + 1 otherwise.\ntemplate <class Sequence1, class Sequence2>\nint levenshtein_distance(const\
-    \ Sequence1& a, const Sequence2& b,\n                         int max_distance)\
-    \ {\n    assert(0 <= max_distance);\n    const auto& first = detail::symbols(a);\n\
-    \    const auto& second = detail::symbols(b);\n    if (first.size() < second.size())\
-    \ {\n        return levenshtein_distance_detail::solve_bounded(second, first,\
-    \ max_distance);\n    }\n    return levenshtein_distance_detail::solve_bounded(first,\
-    \ second, max_distance);\n}\n\n}  // namespace string\n}  // namespace m1une\n\
-    \n\n#line 1 \"string/longest_common_extension.hpp\"\n\n\n\n#line 9 \"string/longest_common_extension.hpp\"\
-    \n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\n\n\n\n#include <bit>\n#line 9 \"\
-    ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\ntemplate <class T>\n\
-    class LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned> _mask;\n\
-    \    std::vector<std::vector<int>> _table;\n    int _width = 1;\n\n    // Candidates\
-    \ are passed in interval order. Keep the first on ties.\n    int better(int a,\
-    \ int b) const {\n        return _values[b] < _values[a] ? b : a;\n    }\n\n \
-    \   // The stack at r contains exactly the suffix minima of its block up to r.\n\
-    \    int within(int base, int l, int r) const {\n        return base + std::countr_zero(_mask[r]\
-    \ & (~0u << (l - base)));\n    }\n\n   public:\n    LinearRMQ() = default;\n\n\
-    \    explicit LinearRMQ(std::vector<T> values) : _values(std::move(values)) {\n\
-    \        assert(_values.size() <= std::numeric_limits<int>::max());\n        if\
-    \ (empty()) return;\n        const int n = size();\n        _width = std::bit_width(unsigned(n));\n\
-    \        _mask.resize(n);\n        const int blocks = (n - 1) / _width + 1;\n\
-    \        const int levels = std::bit_width(unsigned(blocks));\n        _table.reserve(levels);\n\
-    \        auto& minima = _table.emplace_back();\n        minima.reserve(blocks);\n\
-    \        for (int base = 0; base < n; ) {\n            unsigned stack = 0;\n \
-    \           int i = base;\n            for (; i < n && i - base < _width; ++i)\
-    \ {\n                while (stack) {\n                    const int top = int(std::bit_width(stack))\
-    \ - 1;\n                    if (!(_values[i] < _values[base + top])) break;\n\
-    \                    stack ^= 1u << top;\n                }\n                stack\
-    \ |= 1u << (i - base);\n                _mask[i] = stack;\n            }\n   \
-    \         minima.push_back(base + std::countr_zero(stack));\n            base\
-    \ = i;\n        }\n        // A sparse table over O(n / log n) block minima takes\
-    \ O(n) words.\n        for (int k = 1; k < levels; ++k) {\n            const int\
-    \ half = 1 << (k - 1);\n            const int count = blocks - (1 << k) + 1;\n\
-    \            const auto& prev = _table[k - 1];\n            auto& row = _table.emplace_back();\n\
-    \            row.reserve(count);\n            for (int i = 0; i < count; ++i)\
-    \ {\n                row.push_back(better(prev[i], prev[i + half]));\n       \
-    \     }\n        }\n    }\n\n    int size() const { return int(_values.size());\
-    \ }\n    bool empty() const { return _values.empty(); }\n\n    const std::vector<T>&\
+    \ // namespace m1une\n\n\n#line 1 \"string/distinct_substring_index.hpp\"\n\n\n\
+    \n#line 6 \"string/distinct_substring_index.hpp\"\n#include <utility>\n#line 8\
+    \ \"string/distinct_substring_index.hpp\"\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\
+    \n\n\n\n#line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\n\
+    template <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned>\
+    \ _mask;\n    std::vector<std::vector<int>> _table;\n    int _width = 1;\n\n \
+    \   // Candidates are passed in interval order. Keep the first on ties.\n    int\
+    \ better(int a, int b) const {\n        return _values[b] < _values[a] ? b : a;\n\
+    \    }\n\n    // The stack at r contains exactly the suffix minima of its block\
+    \ up to r.\n    int within(int base, int l, int r) const {\n        return base\
+    \ + std::countr_zero(_mask[r] & (~0u << (l - base)));\n    }\n\n   public:\n \
+    \   LinearRMQ() = default;\n\n    explicit LinearRMQ(std::vector<T> values) :\
+    \ _values(std::move(values)) {\n        assert(_values.size() <= std::numeric_limits<int>::max());\n\
+    \        if (empty()) return;\n        const int n = size();\n        _width =\
+    \ std::bit_width(unsigned(n));\n        _mask.resize(n);\n        const int blocks\
+    \ = (n - 1) / _width + 1;\n        const int levels = std::bit_width(unsigned(blocks));\n\
+    \        _table.reserve(levels);\n        auto& minima = _table.emplace_back();\n\
+    \        minima.reserve(blocks);\n        for (int base = 0; base < n; ) {\n \
+    \           unsigned stack = 0;\n            int i = base;\n            for (;\
+    \ i < n && i - base < _width; ++i) {\n                while (stack) {\n      \
+    \              const int top = int(std::bit_width(stack)) - 1;\n             \
+    \       if (!(_values[i] < _values[base + top])) break;\n                    stack\
+    \ ^= 1u << top;\n                }\n                stack |= 1u << (i - base);\n\
+    \                _mask[i] = stack;\n            }\n            minima.push_back(base\
+    \ + std::countr_zero(stack));\n            base = i;\n        }\n        // A\
+    \ sparse table over O(n / log n) block minima takes O(n) words.\n        for (int\
+    \ k = 1; k < levels; ++k) {\n            const int half = 1 << (k - 1);\n    \
+    \        const int count = blocks - (1 << k) + 1;\n            const auto& prev\
+    \ = _table[k - 1];\n            auto& row = _table.emplace_back();\n         \
+    \   row.reserve(count);\n            for (int i = 0; i < count; ++i) {\n     \
+    \           row.push_back(better(prev[i], prev[i + half]));\n            }\n \
+    \       }\n    }\n\n    int size() const { return int(_values.size()); }\n   \
+    \ bool empty() const { return _values.empty(); }\n\n    const std::vector<T>&\
     \ values() const { return _values; }\n\n    int argmin(int l, int r) const {\n\
     \        assert(0 <= l && l < r && r <= size());\n        const int a = l / _width,\
     \ b = (r - 1) / _width;\n        if (a == b) return within(a * _width, l, r -\
@@ -688,13 +615,243 @@ data:
     \          sequence[i + common] == sequence[j + common]\n        ) {\n       \
     \     common++;\n        }\n        lcp[position] = common;\n        if (common\
     \ > 0) common--;\n    }\n    return lcp;\n}\n\n}  // namespace string\n}  // namespace\
-    \ m1une\n\n\n#line 12 \"string/longest_common_extension.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace string {\n\ntemplate <class Sequence = std::string>\nstruct LongestCommonExtension\
-    \ {\n   private:\n    Sequence _sequence;\n    std::vector<int> _suffix_array;\n\
-    \    std::vector<int> _rank;\n    m1une::ds::LinearRMQ<int> _lcp;\n\n    void\
-    \ build() {\n        int n = int(_sequence.size());\n        _suffix_array = m1une::string::suffix_array(_sequence);\n\
-    \        _rank.assign(n, 0);\n        for (int i = 0; i < n; i++) {\n        \
-    \    _rank[_suffix_array[i]] = i;\n        }\n\n        _lcp = m1une::ds::LinearRMQ<int>(m1une::string::lcp_array(_sequence,\
+    \ m1une\n\n\n#line 11 \"string/distinct_substring_index.hpp\"\n\nnamespace m1une::string\
+    \ {\n\nclass DistinctSubstringIndex {\n    std::vector<int> sa, pos;\n    ds::LinearRMQ<int>\
+    \ lcp;\n    std::vector<long long> prefix;\n\n    int shared(int i) const { return\
+    \ i == 0 ? 0 : lcp.values()[i - 1]; }\n\n    int first(int i, int len) const {\n\
+    \        int l = 0, r = i;\n        while (l < r) {\n            int m = l + (r\
+    \ - l) / 2;\n            if (lcp.prod(m, i) >= len) r = m;\n            else l\
+    \ = m + 1;\n        }\n        return l;\n    }\n\npublic:\n    template <class\
+    \ Sequence>\n    explicit DistinctSubstringIndex(const Sequence& text)\n     \
+    \   : sa(suffix_array(text)), pos(sa.size()), lcp(lcp_array(text, sa)),\n    \
+    \      prefix(sa.size() + 1) {\n        const int n = int(sa.size());\n      \
+    \  for (int i = 0; i < n; ++i) {\n            pos[sa[i]] = i;\n            //\
+    \ Shorter prefixes have already occurred on a previous suffix.\n            prefix[i\
+    \ + 1] = prefix[i] + (n - sa[i] - shared(i));\n        }\n    }\n\n    long long\
+    \ size() const { return prefix.back(); }\n\n    std::pair<int, int> kth(long long\
+    \ k) const {\n        assert(0 <= k && k < size());\n        int i = int(std::upper_bound(prefix.begin(),\
+    \ prefix.end(), k) - prefix.begin()) - 1;\n        return {sa[i], sa[i] + shared(i)\
+    \ + int(k - prefix[i]) + 1};\n    }\n\n    long long rank(int l, int r) const\
+    \ {\n        assert(0 <= l && l < r && r <= int(sa.size()));\n        int i =\
+    \ first(pos[l], r - l);\n        return prefix[i] + (r - l - shared(i) - 1);\n\
+    \    }\n\n    int count_occurrences(int l, int r) const {\n        assert(0 <=\
+    \ l && l < r && r <= int(sa.size()));\n        int i = pos[l], lo = i, hi = int(sa.size());\n\
+    \        while (hi - lo > 1) {\n            int m = lo + (hi - lo) / 2;\n    \
+    \        if (lcp.prod(i, m) >= r - l) lo = m;\n            else hi = m;\n    \
+    \    }\n        return hi - first(i, r - l);\n    }\n};\n\n}  // namespace m1une::string\n\
+    \n\n#line 1 \"string/eertree.hpp\"\n\n\n\n#line 10 \"string/eertree.hpp\"\n\n\
+    #line 12 \"string/eertree.hpp\"\n\nnamespace m1une {\nnamespace string {\n\ntemplate\
+    \ <int AlphabetSize = 26, int FirstCharacter = 'a'>\nstruct Eertree {\n    static_assert(0\
+    \ < AlphabetSize);\n\n    using node_id = int;\n    static constexpr node_id even_root\
+    \ = 0;\n    static constexpr node_id odd_root = 1;\n    static constexpr node_id\
+    \ null_node = -1;\n\n    struct Node {\n        std::array<node_id, AlphabetSize>\
+    \ next;\n        node_id suffix_link;\n        node_id series_link;\n        int\
+    \ length;\n        int diff;\n        int suffix_count;\n        int first_end;\n\
+    \        long long suffix_occurrences;\n\n        Node(int length_value = 0, node_id\
+    \ suffix_link_value = even_root, node_id series_link_value = even_root)\n    \
+    \        : suffix_link(suffix_link_value),\n              series_link(series_link_value),\n\
+    \              length(length_value),\n              diff(0),\n              suffix_count(0),\n\
+    \              first_end(0),\n              suffix_occurrences(0) {\n        \
+    \    next.fill(null_node);\n        }\n    };\n\n   private:\n    std::vector<Node>\
+    \ _nodes;\n    std::vector<int> _text;\n    std::vector<node_id> _longest_suffix;\n\
+    \    node_id _last;\n\n    template <class Symbol>\n    static int symbol_index(const\
+    \ Symbol& symbol) {\n        int index = detail::symbol_code<FirstCharacter>(symbol)\
+    \ - FirstCharacter;\n        assert(0 <= index && index < AlphabetSize);\n   \
+    \     return index;\n    }\n\n    node_id find_extendable(node_id node, int position,\
+    \ int symbol) const {\n        while (true) {\n            int length = _nodes[node].length;\n\
+    \            int left = position - length - 1;\n            if (0 <= left && _text[left]\
+    \ == symbol) return node;\n            node = _nodes[node].suffix_link;\n    \
+    \    }\n    }\n\n    node_id new_node(int length) {\n        assert(_nodes.size()\
+    \ < std::size_t(std::numeric_limits<int>::max()));\n        _nodes.emplace_back(length);\n\
+    \        return int(_nodes.size()) - 1;\n    }\n\n   public:\n    Eertree() {\n\
+    \        clear();\n    }\n\n    template <class Sequence>\n    explicit Eertree(const\
+    \ Sequence& sequence) {\n        clear();\n        build(sequence);\n    }\n\n\
+    \    int size() const {\n        return int(_nodes.size()) - 2;\n    }\n\n   \
+    \ bool empty() const {\n        return size() == 0;\n    }\n\n    int node_count()\
+    \ const {\n        return int(_nodes.size());\n    }\n\n    int text_length()\
+    \ const {\n        return int(_text.size());\n    }\n\n    node_id last() const\
+    \ {\n        return _last;\n    }\n\n    int longest_suffix_length() const {\n\
+    \        return _nodes[_last].length;\n    }\n\n    const Node& node(node_id id)\
+    \ const {\n        assert(0 <= id && id < node_count());\n        return _nodes[id];\n\
+    \    }\n\n    const std::vector<Node>& nodes() const {\n        return _nodes;\n\
+    \    }\n\n    node_id longest_suffix_node(int prefix_length) const {\n       \
+    \ assert(1 <= prefix_length && prefix_length <= text_length());\n        return\
+    \ _longest_suffix[prefix_length - 1];\n    }\n\n    const std::vector<node_id>&\
+    \ longest_suffix_nodes() const {\n        return _longest_suffix;\n    }\n\n \
+    \   template <class Callback>\n    void for_each_suffix(node_id id, Callback callback)\
+    \ const {\n        assert(0 <= id && id < node_count());\n        while (id >=\
+    \ 2) {\n            callback(id);\n            id = _nodes[id].suffix_link;\n\
+    \        }\n    }\n\n    template <class Callback>\n    void for_each_suffix(Callback\
+    \ callback) const {\n        for_each_suffix(_last, callback);\n    }\n\n    void\
+    \ reserve(std::size_t text_capacity) {\n        _text.reserve(text_capacity);\n\
+    \        _longest_suffix.reserve(text_capacity);\n        _nodes.reserve(text_capacity\
+    \ + 2);\n    }\n\n    void clear() {\n        _nodes.clear();\n        _nodes.emplace_back(0,\
+    \ odd_root, even_root);\n        _nodes.emplace_back(-1, odd_root, odd_root);\n\
+    \        _text.clear();\n        _longest_suffix.clear();\n        _last = even_root;\n\
+    \    }\n\n    template <class Symbol>\n    node_id add(const Symbol& value) {\n\
+    \        int symbol = symbol_index(value);\n        int position = int(_text.size());\n\
+    \        _text.push_back(symbol);\n\n        node_id current = find_extendable(_last,\
+    \ position, symbol);\n        node_id next = _nodes[current].next[symbol];\n \
+    \       if (next == null_node) {\n            int length = _nodes[current].length\
+    \ + 2;\n            next = new_node(length);\n            _nodes[current].next[symbol]\
+    \ = next;\n\n            node_id suffix_link = even_root;\n            if (length\
+    \ != 1) {\n                node_id candidate = find_extendable(_nodes[current].suffix_link,\
+    \ position, symbol);\n                suffix_link = _nodes[candidate].next[symbol];\n\
+    \                assert(suffix_link != null_node);\n            }\n\n        \
+    \    Node& created = _nodes[next];\n            created.suffix_link = suffix_link;\n\
+    \            created.diff = created.length - _nodes[suffix_link].length;\n   \
+    \         created.series_link =\n                created.diff == _nodes[suffix_link].diff\
+    \ ? _nodes[suffix_link].series_link : suffix_link;\n            created.suffix_count\
+    \ = _nodes[suffix_link].suffix_count + 1;\n            created.first_end = position\
+    \ + 1;\n        }\n\n        _last = next;\n        _nodes[_last].suffix_occurrences++;\n\
+    \        _longest_suffix.push_back(_last);\n        return _last;\n    }\n\n \
+    \   template <class Sequence>\n    void build(const Sequence& sequence) {\n  \
+    \      for (const auto& symbol : detail::symbols(sequence)) add(symbol);\n   \
+    \ }\n\n    std::vector<long long> occurrence_counts() const {\n        std::vector<long\
+    \ long> result(_nodes.size(), 0);\n        for (node_id id = 0; id < node_count();\
+    \ id++) {\n            result[id] = _nodes[id].suffix_occurrences;\n        }\n\
+    \        for (node_id id = node_count() - 1; id >= 2; id--) {\n            result[_nodes[id].suffix_link]\
+    \ += result[id];\n        }\n        return result;\n    }\n\n    std::pair<int,\
+    \ int> first_occurrence(node_id id) const {\n        assert(2 <= id && id < node_count());\n\
+    \        int end = _nodes[id].first_end;\n        return {end - _nodes[id].length,\
+    \ end};\n    }\n};\n\ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\n\
+    using PalindromicTree = Eertree<AlphabetSize, FirstCharacter>;\n\n}  // namespace\
+    \ string\n}  // namespace m1une\n\n\n#line 1 \"string/kmp.hpp\"\n\n\n\n#line 5\
+    \ \"string/kmp.hpp\"\n\n#line 7 \"string/kmp.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ string {\n\n// Returns the KMP prefix function.\ntemplate <class Sequence>\n\
+    std::vector<int> prefix_function(const Sequence& sequence) {\n    int n = int(detail::symbols(sequence).size());\n\
+    \    std::vector<int> prefix(n);\n    for (int i = 1; i < n; i++) {\n        int\
+    \ j = prefix[i - 1];\n        while (j > 0 && sequence[i] != sequence[j]) {\n\
+    \            j = prefix[j - 1];\n        }\n        if (sequence[i] == sequence[j])\
+    \ j++;\n        prefix[i] = j;\n    }\n    return prefix;\n}\n\n// Returns every\
+    \ starting position where pattern occurs in text.\n// An empty pattern occurs\
+    \ at every position from 0 through text.size().\ntemplate <class Text, class Pattern>\n\
+    std::vector<int> kmp_search(const Text& input, const Pattern& needle) {\n    const\
+    \ auto& text = detail::symbols(input);\n    const auto& pattern = detail::symbols(needle);\n\
+    \    int n = int(text.size());\n    int m = int(pattern.size());\n    if (m ==\
+    \ 0) {\n        std::vector<int> occurrences(n + 1);\n        for (int i = 0;\
+    \ i <= n; i++) occurrences[i] = i;\n        return occurrences;\n    }\n\n   \
+    \ std::vector<int> prefix = prefix_function(pattern);\n    std::vector<int> occurrences;\n\
+    \    int matched = 0;\n    for (int i = 0; i < n; i++) {\n        while (matched\
+    \ > 0 && text[i] != pattern[matched]) {\n            matched = prefix[matched\
+    \ - 1];\n        }\n        if (text[i] == pattern[matched]) matched++;\n    \
+    \    if (matched == m) {\n            occurrences.push_back(i - m + 1);\n    \
+    \        matched = prefix[matched - 1];\n        }\n    }\n    return occurrences;\n\
+    }\n\n}  // namespace string\n}  // namespace m1une\n\n\n#line 1 \"string/levenshtein_distance.hpp\"\
+    \n\n\n\n#line 7 \"string/levenshtein_distance.hpp\"\n\n#line 1 \"string/detail/hirschberg.hpp\"\
+    \n\n\n\n#line 6 \"string/detail/hirschberg.hpp\"\n\nnamespace m1une::string::detail\
+    \ {\n\n// Enumerate diagonal steps of one optimal alignment in increasing order.\n\
+    // Reuse both rows throughout the recursion, including on unbalanced splits.\n\
+    template <bool Edit, class Equal, class Emit>\nvoid hirschberg(int n, int m, Equal\
+    \ equal, Emit emit) {\n    const bool flip = n < m;\n    if (flip) std::swap(n,\
+    \ m);\n    if (!m) return;\n    auto same = [&](int i, int j) { return flip ?\
+    \ equal(j, i) : equal(i, j); };\n    auto diagonal = [&](int i, int j) {\n   \
+    \     if (flip) emit(j, i);\n        else emit(i, j);\n    };\n    std::vector<int>\
+    \ front(m + 1), back(m + 1);\n    auto row = [&](std::vector<int>& dp, int i0,\
+    \ int j0, int h, int w, int step) {\n        for (int j = 0; j <= w; ++j) dp[j]\
+    \ = Edit ? j : 0;\n        for (int i = 0; i < h; ++i) {\n            int diag\
+    \ = dp[0];\n            if constexpr (Edit) ++dp[0];\n            for (int j =\
+    \ 0; j < w; ++j) {\n                int up = dp[j + 1];\n                if (same(i0\
+    \ + i * step, j0 + j * step)) dp[j + 1] = diag + !Edit;\n                else\
+    \ if constexpr (Edit) dp[j + 1] = 1 + std::min({diag, up, dp[j]});\n         \
+    \       else dp[j + 1] = std::max(up, dp[j]);\n                diag = up;\n  \
+    \          }\n        }\n    };\n    auto solve = [&](auto& self, int i, int r,\
+    \ int j, int t) -> void {\n        while (i < r && j < t && same(i, j)) diagonal(i++,\
+    \ j++);\n        if (i == r || j == t) return;\n        if (r - i == 1 || t -\
+    \ j == 1) {\n            for (int x = i; x < r; ++x) {\n                for (int\
+    \ y = j; y < t; ++y) if (same(x, y)) {\n                    diagonal(x, y);\n\
+    \                    return;\n                }\n            }\n            if\
+    \ constexpr (Edit) diagonal(i, j);\n            return;\n        }\n        int\
+    \ mid = i + (r - i) / 2, w = t - j;\n        row(front, i, j, mid - i, w, 1);\n\
+    \        row(back, r - 1, t - 1, r - mid, w, -1);\n        int cut = 0;\n    \
+    \    for (int k = 1; k <= w; ++k) {\n            int a = front[k] + back[w - k],\
+    \ b = front[cut] + back[w - cut];\n            if (Edit ? a < b : a > b) cut =\
+    \ k;\n        }\n        self(self, i, mid, j, j + cut);\n        self(self, mid,\
+    \ r, j + cut, t);\n    };\n    solve(solve, 0, n, 0, m);\n}\n\n}  // namespace\
+    \ m1une::string::detail\n\n\n#line 10 \"string/levenshtein_distance.hpp\"\n\n\
+    namespace m1une {\nnamespace string {\n\nnamespace levenshtein_distance_detail\
+    \ {\n\ntemplate <class RowSequence, class ColumnSequence>\nint solve(const RowSequence&\
+    \ rows, const ColumnSequence& columns) {\n    int row_count = int(rows.size());\n\
+    \    int column_count = int(columns.size());\n    std::vector<int> distance(column_count\
+    \ + 1);\n    for (int column = 0; column <= column_count; column++) distance[column]\
+    \ = column;\n\n    for (int row = 1; row <= row_count; row++) {\n        int diagonal\
+    \ = distance[0];\n        distance[0] = row;\n        for (int column = 1; column\
+    \ <= column_count; column++) {\n            int above = distance[column];\n  \
+    \          int substitution = diagonal + (rows[row - 1] == columns[column - 1]\
+    \ ? 0 : 1);\n            distance[column] =\n                std::min({above +\
+    \ 1, distance[column - 1] + 1, substitution});\n            diagonal = above;\n\
+    \        }\n    }\n    return distance[column_count];\n}\n\ntemplate <class RowSequence,\
+    \ class ColumnSequence>\nint solve_bounded(const RowSequence& rows, const ColumnSequence&\
+    \ columns,\n                  int max_distance) {\n    int row_count = int(rows.size());\n\
+    \    int column_count = int(columns.size());\n    assert(column_count <= row_count);\n\
+    \    if (row_count - column_count > max_distance) return max_distance + 1;\n \
+    \   if (max_distance >= row_count) return solve(rows, columns);\n\n    int infinity\
+    \ = max_distance + 1;\n    int previous_left = 0;\n    int previous_right = std::min(column_count,\
+    \ max_distance);\n    std::vector<int> previous(previous_right + 1);\n    for\
+    \ (int column = 0; column <= previous_right; column++) previous[column] = column;\n\
+    \    std::vector<int> current;\n\n    for (int row = 1; row <= row_count; row++)\
+    \ {\n        int current_left = std::max(0, row - max_distance);\n        int\
+    \ current_right = int(std::min<long long>(column_count,\n                    \
+    \                                static_cast<long long>(row) + max_distance));\n\
+    \        current.assign(current_right - current_left + 1, infinity);\n\n     \
+    \   for (int column = current_left; column <= current_right; column++) {\n   \
+    \         int best = infinity;\n            if (previous_left <= column && column\
+    \ <= previous_right) {\n                best = std::min(best, previous[column\
+    \ - previous_left] + 1);\n            }\n            if (current_left < column)\
+    \ {\n                best = std::min(best, current[column - current_left - 1]\
+    \ + 1);\n            }\n            if (0 < column && previous_left <= column\
+    \ - 1 && column - 1 <= previous_right) {\n                int substitution = previous[column\
+    \ - 1 - previous_left] +\n                                   (rows[row - 1] ==\
+    \ columns[column - 1] ? 0 : 1);\n                best = std::min(best, substitution);\n\
+    \            }\n            current[column - current_left] = std::min(best, infinity);\n\
+    \        }\n\n        previous.swap(current);\n        previous_left = current_left;\n\
+    \        previous_right = current_right;\n    }\n    return previous[column_count\
+    \ - previous_left];\n}\n\n}  // namespace levenshtein_distance_detail\n\n// Entry\
+    \ [i][j] compares the first i symbols of a with the first j of b.\ntemplate <class\
+    \ Sequence1, class Sequence2>\nstd::vector<std::vector<int>> levenshtein_distance_dp(const\
+    \ Sequence1& a, const Sequence2& b) {\n    const auto& first = detail::symbols(a);\n\
+    \    const auto& second = detail::symbols(b);\n    const int n = int(first.size()),\
+    \ m = int(second.size());\n    std::vector<std::vector<int>> dp(n + 1, std::vector<int>(m\
+    \ + 1));\n    for (int j = 0; j <= m; j++) dp[0][j] = j;\n    for (int i = 1;\
+    \ i <= n; i++) {\n        dp[i][0] = i;\n        for (int j = 1; j <= m; j++)\
+    \ {\n            const int substitution = dp[i - 1][j - 1] + (first[i - 1] ==\
+    \ second[j - 1] ? 0 : 1);\n            dp[i][j] = std::min({dp[i - 1][j] + 1,\
+    \ dp[i][j - 1] + 1, substitution});\n        }\n    }\n    return dp;\n}\n\n//\
+    \ Returns the minimum number of insertions, deletions, and substitutions\n// needed\
+    \ to transform first into second.\ntemplate <class Sequence1, class Sequence2>\n\
+    int levenshtein_distance(const Sequence1& a, const Sequence2& b) {\n    const\
+    \ auto& first = detail::symbols(a);\n    const auto& second = detail::symbols(b);\n\
+    \    if (first.size() < second.size()) {\n        return levenshtein_distance_detail::solve(second,\
+    \ first);\n    }\n    return levenshtein_distance_detail::solve(first, second);\n\
+    }\n\n// Returns the exact distance when it is at most max_distance, and\n// max_distance\
+    \ + 1 otherwise.\ntemplate <class Sequence1, class Sequence2>\nint levenshtein_distance(const\
+    \ Sequence1& a, const Sequence2& b,\n                         int max_distance)\
+    \ {\n    assert(0 <= max_distance);\n    const auto& first = detail::symbols(a);\n\
+    \    const auto& second = detail::symbols(b);\n    if (first.size() < second.size())\
+    \ {\n        return levenshtein_distance_detail::solve_bounded(second, first,\
+    \ max_distance);\n    }\n    return levenshtein_distance_detail::solve_bounded(first,\
+    \ second, max_distance);\n}\n\nstruct LevenshteinEdit {\n    enum class Type {\
+    \ Insert, Erase, Replace };\n    Type type;\n    int i, j;  // Prefix lengths\
+    \ consumed in the original source and target.\n};\n\ntemplate <class A, class\
+    \ B>\nstd::vector<LevenshteinEdit> levenshtein_edit_script(const A& first, const\
+    \ B& second) {\n    const auto& a = detail::symbols(first);\n    const auto& b\
+    \ = detail::symbols(second);\n    using Type = LevenshteinEdit::Type;\n    std::vector<LevenshteinEdit>\
+    \ edits;\n    int i = 0, j = 0;\n    auto gaps = [&](int x, int y) {\n       \
+    \ while (i < x) edits.push_back({Type::Erase, i++, j});\n        while (j < y)\
+    \ edits.push_back({Type::Insert, i, j++});\n    };\n    detail::hirschberg<true>(int(a.size()),\
+    \ int(b.size()),\n        [&](int x, int y) { return a[x] == b[y]; },\n      \
+    \  [&](int x, int y) {\n            gaps(x, y);\n            if (!(a[x] == b[y]))\
+    \ edits.push_back({Type::Replace, x, y});\n            ++i;\n            ++j;\n\
+    \        });\n    gaps(int(a.size()), int(b.size()));\n    return edits;\n}\n\n\
+    }  // namespace string\n}  // namespace m1une\n\n\n#line 1 \"string/longest_common_extension.hpp\"\
+    \n\n\n\n#line 9 \"string/longest_common_extension.hpp\"\n\n#line 12 \"string/longest_common_extension.hpp\"\
+    \n\nnamespace m1une {\nnamespace string {\n\ntemplate <class Sequence = std::string>\n\
+    struct LongestCommonExtension {\n   private:\n    Sequence _sequence;\n    std::vector<int>\
+    \ _suffix_array;\n    std::vector<int> _rank;\n    m1une::ds::LinearRMQ<int> _lcp;\n\
+    \n    void build() {\n        int n = int(_sequence.size());\n        _suffix_array\
+    \ = m1une::string::suffix_array(_sequence);\n        _rank.assign(n, 0);\n   \
+    \     for (int i = 0; i < n; i++) {\n            _rank[_suffix_array[i]] = i;\n\
+    \        }\n\n        _lcp = m1une::ds::LinearRMQ<int>(m1une::string::lcp_array(_sequence,\
     \ _suffix_array));\n    }\n\n   public:\n    LongestCommonExtension() = default;\n\
     \n    explicit LongestCommonExtension(const Sequence& sequence) : _sequence(sequence)\
     \ {\n        build();\n    }\n\n    explicit LongestCommonExtension(Sequence&&\
@@ -758,16 +915,46 @@ data:
     \ _rank[l1] < _rank[l2] ? -1 : 1;\n    }\n};\n\n}  // namespace string\n}  //\
     \ namespace m1une\n\n\n#line 1 \"string/longest_common_subsequence.hpp\"\n\n\n\
     \n#line 8 \"string/longest_common_subsequence.hpp\"\n#include <cstdint>\n#line\
-    \ 13 \"string/longest_common_subsequence.hpp\"\n\n#line 15 \"string/longest_common_subsequence.hpp\"\
-    \n\nnamespace m1une {\nnamespace string {\n\nstruct LongestCommonSubsequence {\n\
-    \    std::vector<std::pair<int, int>> matches;\n\n    int length() const {\n \
-    \       return int(matches.size());\n    }\n\n    bool empty() const {\n     \
-    \   return matches.empty();\n    }\n\n    std::vector<int> first_indices() const\
-    \ {\n        std::vector<int> result;\n        result.reserve(matches.size());\n\
-    \        for (auto [i, j] : matches) {\n            (void)j;\n            result.push_back(i);\n\
-    \        }\n        return result;\n    }\n\n    std::vector<int> second_indices()\
-    \ const {\n        std::vector<int> result;\n        result.reserve(matches.size());\n\
-    \        for (auto [i, j] : matches) {\n            (void)i;\n            result.push_back(j);\n\
+    \ 13 \"string/longest_common_subsequence.hpp\"\n\n#line 1 \"algo/sequence/occurrence_index.hpp\"\
+    \n\n\n\n#line 10 \"algo/sequence/occurrence_index.hpp\"\n\nnamespace m1une::algo\
+    \ {\n\n// Positions are stored contiguously in (value, index) order.\ntemplate\
+    \ <class T>\nclass OccurrenceIndex {\n    std::vector<T> _keys;\n    std::vector<int>\
+    \ _offset;\n    std::vector<int> _positions;\n\n   public:\n    template <class\
+    \ Sequence>\n    explicit OccurrenceIndex(const Sequence& values) {\n        assert(values.size()\
+    \ <= std::numeric_limits<int>::max());\n        _positions.resize(values.size());\n\
+    \        std::iota(_positions.begin(), _positions.end(), 0);\n        std::sort(_positions.begin(),\
+    \ _positions.end(), [&](int i, int j) {\n            if (values[i] < values[j])\
+    \ return true;\n            if (values[j] < values[i]) return false;\n       \
+    \     return i < j;\n        });\n        for (int i = 0; i < size(); ++i) {\n\
+    \            const auto& x = values[_positions[i]];\n            if (_keys.empty()\
+    \ || _keys.back() < x) {\n                _keys.push_back(x);\n              \
+    \  _offset.push_back(i);\n            }\n        }\n        _offset.push_back(size());\n\
+    \    }\n\n    int size() const { return int(_positions.size()); }\n\n    std::span<const\
+    \ int> positions(const T& x) const {\n        auto it = std::lower_bound(_keys.begin(),\
+    \ _keys.end(), x);\n        if (it == _keys.end() || x < *it) return {};\n   \
+    \     int k = int(it - _keys.begin());\n        return std::span<const int>(_positions).subspan(_offset[k],\
+    \ _offset[k + 1] - _offset[k]);\n    }\n\n    std::span<const int> positions(int\
+    \ l, int r, const T& x) const {\n        assert(0 <= l && l <= r && r <= size());\n\
+    \        auto p = positions(x);\n        if (p.empty()) return {};\n        auto\
+    \ first = l == 0 ? p.begin() : std::lower_bound(p.begin(), p.end(), l);\n    \
+    \    auto last = r == size() ? p.end() : std::lower_bound(first, p.end(), r);\n\
+    \        return {first, last};\n    }\n\n    int count(int l, int r, const T&\
+    \ x) const {\n        return int(positions(l, r, x).size());\n    }\n\n    int\
+    \ next(int l, const T& x) const {\n        auto p = positions(l, size(), x);\n\
+    \        return p.empty() ? size() : p.front();\n    }\n\n    int prev(int r,\
+    \ const T& x) const {\n        auto p = positions(0, r, x);\n        return p.empty()\
+    \ ? -1 : p.back();\n    }\n};\n\ntemplate <class Sequence>\nOccurrenceIndex(const\
+    \ Sequence&) -> OccurrenceIndex<typename Sequence::value_type>;\n\n}  // namespace\
+    \ m1une::algo\n\n\n#line 17 \"string/longest_common_subsequence.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace string {\n\nstruct LongestCommonSubsequence {\n    std::vector<std::pair<int,\
+    \ int>> matches;\n\n    int length() const {\n        return int(matches.size());\n\
+    \    }\n\n    bool empty() const {\n        return matches.empty();\n    }\n\n\
+    \    std::vector<int> first_indices() const {\n        std::vector<int> result;\n\
+    \        result.reserve(matches.size());\n        for (auto [i, j] : matches)\
+    \ {\n            (void)j;\n            result.push_back(i);\n        }\n     \
+    \   return result;\n    }\n\n    std::vector<int> second_indices() const {\n \
+    \       std::vector<int> result;\n        result.reserve(matches.size());\n  \
+    \      for (auto [i, j] : matches) {\n            (void)i;\n            result.push_back(j);\n\
     \        }\n        return result;\n    }\n\n    template <class Sequence>\n \
     \   std::vector<std::remove_cv_t<std::remove_reference_t<decltype(std::declval<const\
     \ Sequence&>()[0])>>>\n    values_from_first(const Sequence& first) const {\n\
@@ -837,9 +1024,42 @@ data:
     \           result.matches.emplace_back(i - 1, j - 1);\n            i--;\n   \
     \         j--;\n        } else if (dp[i - 1][j] >= dp[i][j - 1]) {\n         \
     \   i--;\n        } else {\n            j--;\n        }\n    }\n    std::reverse(result.matches.begin(),\
-    \ result.matches.end());\n    return result;\n}\n\n}  // namespace string\n} \
-    \ // namespace m1une\n\n\n#line 1 \"string/longest_common_substring.hpp\"\n\n\n\
-    \n#line 9 \"string/longest_common_substring.hpp\"\n\n#line 11 \"string/longest_common_substring.hpp\"\
+    \ result.matches.end());\n    return result;\n}\n\ntemplate <class A, class B>\n\
+    LongestCommonSubsequence longest_common_subsequence_linear_space(const A& first,\
+    \ const B& second) {\n    const auto& a = detail::symbols(first);\n    const auto&\
+    \ b = detail::symbols(second);\n    LongestCommonSubsequence result;\n    detail::hirschberg<false>(int(a.size()),\
+    \ int(b.size()),\n        [&](int i, int j) { return a[i] == b[j]; },\n      \
+    \  [&](int i, int j) { result.matches.emplace_back(i, j); });\n    return result;\n\
+    }\n\nnamespace detail {\n\ntemplate <bool Restore, class A, class B>\nauto sparse_lcs(const\
+    \ A& a, const B& b) {\n    using Key = std::common_type_t<decltype(a[0]), decltype(b[0])>;\n\
+    \    auto index = [&] {\n        if constexpr (std::is_same_v<Key, std::remove_cvref_t<decltype(b[0])>>)\
+    \ {\n            return algo::OccurrenceIndex<Key>(b);\n        } else {\n   \
+    \         return algo::OccurrenceIndex<Key>(std::vector<Key>(b.begin(), b.end()));\n\
+    \        }\n    }();\n    struct Match {\n        int i, j;\n        std::size_t\
+    \ previous;\n    };\n    std::vector<Match> history;\n    std::vector<std::size_t>\
+    \ head;\n    std::vector<int> tails;\n    for (int i = 0; i < int(a.size()); ++i)\
+    \ {\n        auto positions = index.positions(a[i]);\n        // Descending order\
+    \ prevents using a[i] twice in one subsequence.\n        for (auto it = positions.rbegin();\
+    \ it != positions.rend(); ++it) {\n            int j = *it;\n            auto\
+    \ at = std::lower_bound(tails.begin(), tails.end(), j);\n            if (at !=\
+    \ tails.end() && *at == j) continue;\n            std::size_t k = at - tails.begin();\n\
+    \            if (at == tails.end()) tails.push_back(j);\n            else *at\
+    \ = j;\n            if constexpr (Restore) {\n                history.push_back({i,\
+    \ j, k ? head[k - 1] : 0});\n                if (k == head.size()) head.push_back(0);\n\
+    \                head[k] = history.size() - 1;\n            }\n        }\n   \
+    \ }\n    if constexpr (Restore) {\n        LongestCommonSubsequence result;\n\
+    \        result.matches.resize(tails.size());\n        std::size_t at = head.empty()\
+    \ ? 0 : head.back();\n        for (std::size_t k = tails.size(); k > 0; --k) {\n\
+    \            const auto& match = history[at];\n            result.matches[k -\
+    \ 1] = {match.i, match.j};\n            at = match.previous;\n        }\n    \
+    \    return result;\n    } else {\n        return int(tails.size());\n    }\n\
+    }\n\n}  // namespace detail\n\ntemplate <class A, class B>\nint sparse_longest_common_subsequence_length(const\
+    \ A& first, const B& second) {\n    return detail::sparse_lcs<false>(detail::symbols(first),\
+    \ detail::symbols(second));\n}\n\ntemplate <class A, class B>\nLongestCommonSubsequence\
+    \ sparse_longest_common_subsequence(const A& first, const B& second) {\n    return\
+    \ detail::sparse_lcs<true>(detail::symbols(first), detail::symbols(second));\n\
+    }\n\n}  // namespace string\n}  // namespace m1une\n\n\n#line 1 \"string/longest_common_substring.hpp\"\
+    \n\n\n\n#line 9 \"string/longest_common_substring.hpp\"\n\n#line 11 \"string/longest_common_substring.hpp\"\
     \n\n#line 13 \"string/longest_common_substring.hpp\"\n\nnamespace m1une {\nnamespace\
     \ string {\n\nstruct LongestCommonSubstring {\n    int first_left = 0;\n    int\
     \ first_right = 0;\n    int second_left = 0;\n    int second_right = 0;\n\n  \
@@ -1119,10 +1339,41 @@ data:
     \ = representative_occurrence(order);\n        return Sequence(_sequence.begin()\
     \ + left, _sequence.begin() + right);\n    }\n\n    Sequence kth(int order) const\
     \ {\n        return palindrome(order);\n    }\n};\n\n}  // namespace string\n\
-    }  // namespace m1une\n\n\n#line 1 \"string/prefix_substring_lcs.hpp\"\n\n\n\n\
-    #line 9 \"string/prefix_substring_lcs.hpp\"\n\nnamespace m1une {\nnamespace string\
-    \ {\n\n// Answers LCS-length queries between a prefix of the first sequence and\
-    \ a\n// substring of the second sequence. Queries are evaluated as one offline\
+    }  // namespace m1une\n\n\n#line 1 \"string/palindrome_partition.hpp\"\n\n\n\n\
+    #line 7 \"string/palindrome_partition.hpp\"\n\n#line 9 \"string/palindrome_partition.hpp\"\
+    \n\nnamespace m1une::string {\n\nnamespace detail {\n\ntemplate <int A, int F>\n\
+    std::vector<int> partition_rows(const Eertree<A, F>& tree, std::vector<int>* previous)\
+    \ {\n    const int n = tree.text_length();\n    std::vector<int> dp(n + 1), best(tree.node_count());\n\
+    \    if (previous) previous->resize(n + 1);\n    for (int i = 1; i <= n; ++i)\
+    \ {\n        dp[i] = i + 1;\n        int v = tree.longest_suffix_node(i);\n  \
+    \      while (tree.node(v).length > 0) {\n            const auto& node = tree.node(v);\n\
+    \            int next = node.series_link, link = node.suffix_link;\n         \
+    \   // The shortest member has length len[next] + diff. The remaining\n      \
+    \      // cuts are exactly those cached for link at prefix i - diff.\n       \
+    \     int j = i - tree.node(next).length - node.diff;\n            if (node.diff\
+    \ == tree.node(link).diff && dp[best[link]] < dp[j]) j = best[link];\n       \
+    \     best[v] = j;\n            if (dp[j] + 1 < dp[i]) {\n                dp[i]\
+    \ = dp[j] + 1;\n                if (previous) (*previous)[i] = j;\n          \
+    \  }\n            v = next;\n        }\n    }\n    return dp;\n}\n\n}  // namespace\
+    \ detail\n\ntemplate <int A, int F>\nstd::vector<int> minimum_palindrome_partition_dp(const\
+    \ Eertree<A, F>& tree) {\n    return detail::partition_rows(tree, nullptr);\n\
+    }\n\ntemplate <int A = 26, int F = 'a', class Sequence>\nstd::vector<int> minimum_palindrome_partition_dp(const\
+    \ Sequence& text) {\n    return minimum_palindrome_partition_dp(Eertree<A, F>(text));\n\
+    }\n\ntemplate <int A, int F>\nint minimum_palindrome_partition_count(const Eertree<A,\
+    \ F>& tree) {\n    return minimum_palindrome_partition_dp(tree).back();\n}\n\n\
+    template <int A = 26, int F = 'a', class Sequence>\nint minimum_palindrome_partition_count(const\
+    \ Sequence& text) {\n    return minimum_palindrome_partition_dp<A, F>(text).back();\n\
+    }\n\ntemplate <int A, int F>\nstd::vector<std::pair<int, int>> minimum_palindrome_partition(const\
+    \ Eertree<A, F>& tree) {\n    std::vector<int> previous;\n    detail::partition_rows(tree,\
+    \ &previous);\n    std::vector<std::pair<int, int>> parts;\n    for (int i = tree.text_length();\
+    \ i > 0; i = previous[i]) parts.emplace_back(previous[i], i);\n    std::reverse(parts.begin(),\
+    \ parts.end());\n    return parts;\n}\n\ntemplate <int A = 26, int F = 'a', class\
+    \ Sequence>\nstd::vector<std::pair<int, int>> minimum_palindrome_partition(const\
+    \ Sequence& text) {\n    return minimum_palindrome_partition(Eertree<A, F>(text));\n\
+    }\n\n}  // namespace m1une::string\n\n\n#line 1 \"string/prefix_substring_lcs.hpp\"\
+    \n\n\n\n#line 9 \"string/prefix_substring_lcs.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ string {\n\n// Answers LCS-length queries between a prefix of the first sequence\
+    \ and a\n// substring of the second sequence. Queries are evaluated as one offline\
     \ batch.\ntemplate <class FirstSequence, class SecondSequence>\nclass PrefixSubstringLcs\
     \ {\n   private:\n    struct Query {\n        int first_prefix;\n        int second_left;\n\
     \        int second_right;\n    };\n\n    FirstSequence _first;\n    SecondSequence\
@@ -1185,7 +1436,33 @@ data:
     \ <class FirstSequence, class SecondSequence>\nPrefixSubstringLcs(FirstSequence&&,\
     \ SecondSequence&&)\n    -> PrefixSubstringLcs<\n        std::decay_t<FirstSequence>,\n\
     \        std::decay_t<SecondSequence>\n    >;\n\n}  // namespace string\n}  //\
-    \ namespace m1une\n\n\n#line 1 \"string/rolling_hash.hpp\"\n\n\n\n#line 6 \"string/rolling_hash.hpp\"\
+    \ namespace m1une\n\n\n#line 1 \"string/range_longest_palindrome.hpp\"\n\n\n\n\
+    #line 7 \"string/range_longest_palindrome.hpp\"\n\n#line 10 \"string/range_longest_palindrome.hpp\"\
+    \n\nnamespace m1une::string {\n\nclass RangeLongestPalindrome {\n    ds::LinearRMQ<int>\
+    \ odd, even;\n\n    static std::vector<int> negate(std::vector<int> v) {\n   \
+    \     for (int& x : v) x = -x;\n        return v;\n    }\n\n    static int radius(const\
+    \ ds::LinearRMQ<int>& rmq, int l, int r, int parity) {\n        int lo = 0, hi\
+    \ = (r - l + parity) / 2 + 1;\n        while (hi - lo > 1) {\n            int\
+    \ k = (lo + hi) / 2;\n            // A radius k fits precisely at centers in this\
+    \ half-open interval.\n            if (-rmq.prod(l + k - parity, r - k + 1) >=\
+    \ k) lo = k;\n            else hi = k;\n        }\n        return lo;\n    }\n\
+    \npublic:\n    template <class Sequence>\n    explicit RangeLongestPalindrome(const\
+    \ Sequence& text)\n        : RangeLongestPalindrome(manacher(text)) {}\n\n   \
+    \ explicit RangeLongestPalindrome(ManacherResult radii)\n        : odd(negate(std::move(radii.odd))),\
+    \ even(negate(std::move(radii.even))) {}\n\n    int size() const { return odd.size();\
+    \ }\n\n    bool is_palindrome(int l, int r) const {\n        assert(0 <= l &&\
+    \ l <= r && r <= size());\n        if (l == r) return true;\n        int d = r\
+    \ - l;\n        return -(d & 1 ? odd : even).values()[l + d / 2] >= (d + 1) /\
+    \ 2;\n    }\n\n    std::pair<int, int> longest(int l, int r) const {\n       \
+    \ assert(0 <= l && l <= r && r <= size());\n        if (l == r) return {l, l};\n\
+    \        int a = radius(odd, l, r, 1), b = radius(even, l, r, 0);\n        int\
+    \ parity = a > b, k = parity ? a : b;\n        const auto& rmq = parity ? odd\
+    \ : even;\n        // The maximum radius can lie to the right of the first feasible\
+    \ center.\n        int start = l + k - parity, lo = start, hi = r - k;\n     \
+    \   while (lo < hi) {\n            int m = lo + (hi - lo) / 2;\n            if\
+    \ (-rmq.prod(start, m + 1) >= k) hi = m;\n            else lo = m + 1;\n     \
+    \   }\n        return {lo - k + parity, lo + k};\n    }\n};\n\n}  // namespace\
+    \ m1une::string\n\n\n#line 1 \"string/rolling_hash.hpp\"\n\n\n\n#line 6 \"string/rolling_hash.hpp\"\
     \n#include <concepts>\n#line 10 \"string/rolling_hash.hpp\"\n\nnamespace m1une\
     \ {\nnamespace string {\n\n// Standard Rolling Hash for static strings.\n// Precomputes\
     \ hashes to answer substring queries in O(1).\n// Provides advanced operations\
@@ -2558,7 +2835,7 @@ data:
     \ + z[i] < n && sequence[z[i]] == sequence[i + z[i]]) {\n            z[i]++;\n\
     \        }\n        if (right < i + z[i]) {\n            left = i;\n         \
     \   right = i + z[i];\n        }\n    }\n    return z;\n}\n\n}  // namespace string\n\
-    }  // namespace m1une\n\n\n#line 28 \"string/all.hpp\"\n\n\n#line 4 \"verify/string/string_algorithms.test.cpp\"\
+    }  // namespace m1une\n\n\n#line 32 \"string/all.hpp\"\n\n\n#line 4 \"verify/string/string_algorithms.test.cpp\"\
     \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\
     \n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n\
     #include <cstdio>\n#include <cstdlib>\n#line 15 \"utilities/fast_io.hpp\"\n#include\
@@ -3024,21 +3301,29 @@ data:
   - string/all.hpp
   - string/aho_corasick.hpp
   - string/detail/symbols.hpp
+  - string/aho_corasick_weights.hpp
+  - ds/range_query/fenwick_tree.hpp
+  - ds/detail/fenwick_value.hpp
   - string/deque_eertree.hpp
+  - string/distinct_substring_index.hpp
+  - ds/range_query/linear_rmq.hpp
+  - string/suffix_array.hpp
   - string/eertree.hpp
   - string/kmp.hpp
   - string/levenshtein_distance.hpp
+  - string/detail/hirschberg.hpp
   - string/longest_common_extension.hpp
-  - ds/range_query/linear_rmq.hpp
-  - string/suffix_array.hpp
   - string/longest_common_subsequence.hpp
+  - algo/sequence/occurrence_index.hpp
   - string/longest_common_substring.hpp
   - string/lyndon_factorization.hpp
   - string/minimum_rotation.hpp
   - string/manacher.hpp
   - string/map_trie.hpp
   - string/palindrome_lexicographical_order.hpp
+  - string/palindrome_partition.hpp
   - string/prefix_substring_lcs.hpp
+  - string/range_longest_palindrome.hpp
   - string/rolling_hash.hpp
   - string/runs.hpp
   - string/string_hash.hpp
@@ -3057,7 +3342,7 @@ data:
   isVerificationFile: true
   path: verify/string/string_algorithms.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 16:23:01+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/string_algorithms.test.cpp

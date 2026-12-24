@@ -62,6 +62,9 @@ data:
     path: algo/sequence/all.hpp
     title: Sequence Algorithms All
   - icon: ':heavy_check_mark:'
+    path: algo/sequence/distinct_subarray.hpp
+    title: Maximal Distinct Subarrays
+  - icon: ':heavy_check_mark:'
     path: algo/sequence/inversion_count.hpp
     title: Inversion Count
   - icon: ':heavy_check_mark:'
@@ -80,11 +83,20 @@ data:
     path: algo/sequence/number_of_subsequences.hpp
     title: Number of Subsequences
   - icon: ':heavy_check_mark:'
+    path: algo/sequence/occurrence_index.hpp
+    title: Occurrence Index
+  - icon: ':heavy_check_mark:'
     path: algo/sequence/run_length_encoding.hpp
     title: Run Length Encoding
   - icon: ':heavy_check_mark:'
+    path: algo/sequence/subarray_sum_count.hpp
+    title: Count Subarray Sums
+  - icon: ':heavy_check_mark:'
     path: algo/sequence/subset_sum.hpp
     title: Meet-in-the-Middle Subset Sum
+  - icon: ':heavy_check_mark:'
+    path: algo/sequence/two_best_by_color.hpp
+    title: Two best candidates of distinct colors
   - icon: ':heavy_check_mark:'
     path: utilities/detail/bit_shift.hpp
     title: utilities/detail/bit_shift.hpp
@@ -161,55 +173,56 @@ data:
     \ is needed.\n    std::vector<Value> initial(std::size_t(capacity) + 1, Value{});\n\
     \    auto update = [&](std::size_t item, std::vector<Value>& dp) {\n        knapsack_add_item<Value>(dp,\
     \ weights[item], values[item]);\n    };\n    return knapsack_rows<KeepRows>(weights.size(),\
-    \ std::move(initial), update);\n}\n\ntemplate <bool KeepRows, typename Value>\n\
-    auto bounded_knapsack_max_value_impl(\n    const std::vector<int>& weights,\n\
-    \    const std::vector<Value>& values,\n    const std::vector<int>& counts,\n\
-    \    int capacity\n) {\n    assert(weights.size() == values.size());\n    assert(weights.size()\
-    \ == counts.size());\n    assert(0 <= capacity);\n\n    std::vector<Value> initial(std::size_t(capacity)\
-    \ + 1, Value{});\n    std::deque<std::pair<int, Value>> candidates;\n    auto\
-    \ update = [&](std::size_t item, std::vector<Value>& dp) {\n        const int\
-    \ weight = weights[item], count = counts[item];\n        const Value value = values[item];\n\
-    \        assert(0 <= weight && 0 <= count);\n        if (count == 0 || capacity\
-    \ < weight || !(Value{} < value)) return;\n\n        if (weight == 0) {\n    \
-    \        const Value gain = value * Value(count);\n            for (Value& current\
-    \ : dp) current += gain;\n            return;\n        }\n\n        for (int residue\
-    \ = 0; residue < weight; ++residue) {\n            candidates.clear();\n     \
-    \       for (int current = residue, k = 0;; current += weight, ++k) {\n      \
-    \          // Keep old dp entries in decreasing order of dp[j] - j * value.\n\
-    \                // Evaluate only feasible gains, so even k * value need not fit.\n\
-    \                auto score = [&](const auto& entry) -> Value {\n            \
-    \        return entry.second + Value(k - entry.first) * value;\n             \
-    \   };\n                if (!candidates.empty() && candidates.front().first <\
-    \ k - count) {\n                    candidates.pop_front();\n                }\n\
-    \                while (!candidates.empty() && score(candidates.back()) <= dp[current])\
-    \ {\n                    candidates.pop_back();\n                }\n         \
-    \       candidates.emplace_back(k, dp[current]);\n                dp[current]\
-    \ = score(candidates.front());\n                if (capacity - current < weight)\
-    \ break;\n            }\n        }\n    };\n    return knapsack_rows<KeepRows>(weights.size(),\
-    \ std::move(initial), update);\n}\n\ntemplate <class Weight>\nbool knapsack_weight_fits(Weight\
-    \ a, Weight b) {\n    if constexpr (std::numeric_limits<Weight>::is_integer) {\n\
-    \        return b <= std::numeric_limits<Weight>::max() - a;\n    }\n    return\
-    \ true;\n}\n\ntemplate <class Weight>\nvoid knapsack_add_cost(std::vector<Weight>&\
-    \ dp, std::vector<char>& reachable, Weight weight, int value) {\n    assert(Weight{}\
-    \ <= weight && 0 <= value);\n    for (int v = int(dp.size() - 1); value <= v;\
-    \ --v) {\n        const int from = v - value;\n        if (!reachable[from] ||\
-    \ !knapsack_weight_fits<Weight>(dp[from], weight)) continue;\n        const Weight\
-    \ cost = dp[from] + weight;\n        if (!reachable[v] || cost < dp[v]) {\n  \
-    \          dp[v] = cost;\n            reachable[v] = 1;\n        }\n    }\n}\n\
-    \ntemplate <bool KeepRows, typename Weight>\nauto zero_one_knapsack_min_weight_for_value_impl(\n\
-    \    const std::vector<Weight>& weights,\n    const std::vector<int>& values,\n\
-    \    int value_limit,\n    Weight inf\n) {\n    assert(weights.size() == values.size());\n\
-    \    assert(0 <= value_limit);\n\n    std::vector<Weight> initial(std::size_t(value_limit)\
-    \ + 1, inf);\n    // A valid cost can equal or exceed the caller's unreachable\
-    \ marker.\n    std::vector<char> reachable(initial.size());\n    reachable[0]\
-    \ = 1;\n    initial[0] = Weight{};\n    auto update = [&](std::size_t item, std::vector<Weight>&\
-    \ dp) {\n        knapsack_add_cost<Weight>(dp, reachable, weights[item], values[item]);\n\
-    \    };\n    return knapsack_rows<KeepRows>(weights.size(), std::move(initial),\
-    \ update);\n}\n\ntemplate <class Weight>\nstruct KnapsackCosts {\n    std::vector<Weight>\
-    \ cost;\n    std::vector<char> reachable;\n\n    KnapsackCosts(const std::vector<Weight>&\
-    \ weights, const std::vector<int>& values,\n                  int l, int r, int\
-    \ target)\n        : cost(std::size_t(target) + 1), reachable(cost.size()) {\n\
-    \        reachable[0] = 1;\n        for (int i = l; i < r; ++i) knapsack_add_cost<Weight>(cost,\
+    \ std::move(initial), update);\n}\n\ntemplate <class Value>\nvoid bounded_knapsack_add_item(\n\
+    \    std::vector<Value>& dp, int weight, Value value, int count,\n    std::deque<std::pair<int,\
+    \ Value>>& candidates\n) {\n    const int capacity = int(dp.size() - 1);\n   \
+    \ assert(0 <= weight && 0 <= count);\n    if (count == 0 || capacity < weight\
+    \ || !(Value{} < value)) return;\n\n    if (weight == 0) {\n        const Value\
+    \ gain = value * Value(count);\n        for (Value& current : dp) current += gain;\n\
+    \        return;\n    }\n\n    for (int residue = 0; residue < weight; ++residue)\
+    \ {\n        candidates.clear();\n        for (int current = residue, k = 0;;\
+    \ current += weight, ++k) {\n            // Keep old dp entries in decreasing\
+    \ order of dp[j] - j * value.\n            // Evaluate only feasible gains, so\
+    \ even k * value need not fit.\n            auto score = [&](const auto& entry)\
+    \ -> Value {\n                return entry.second + Value(k - entry.first) * value;\n\
+    \            };\n            if (!candidates.empty() && candidates.front().first\
+    \ < k - count) {\n                candidates.pop_front();\n            }\n   \
+    \         while (!candidates.empty() && score(candidates.back()) <= dp[current])\
+    \ {\n                candidates.pop_back();\n            }\n            candidates.emplace_back(k,\
+    \ dp[current]);\n            dp[current] = score(candidates.front());\n      \
+    \      if (capacity - current < weight) break;\n        }\n    }\n}\n\ntemplate\
+    \ <bool KeepRows, typename Value>\nauto bounded_knapsack_max_value_impl(\n   \
+    \ const std::vector<int>& weights,\n    const std::vector<Value>& values,\n  \
+    \  const std::vector<int>& counts,\n    int capacity\n) {\n    assert(weights.size()\
+    \ == values.size());\n    assert(weights.size() == counts.size());\n    assert(0\
+    \ <= capacity);\n\n    std::vector<Value> initial(std::size_t(capacity) + 1, Value{});\n\
+    \    std::deque<std::pair<int, Value>> candidates;\n    auto update = [&](std::size_t\
+    \ item, std::vector<Value>& dp) {\n        bounded_knapsack_add_item<Value>(\n\
+    \            dp, weights[item], values[item], counts[item], candidates);\n   \
+    \ };\n    return knapsack_rows<KeepRows>(weights.size(), std::move(initial), update);\n\
+    }\n\ntemplate <class Weight>\nbool knapsack_weight_fits(Weight a, Weight b) {\n\
+    \    if constexpr (std::numeric_limits<Weight>::is_integer) {\n        return\
+    \ b <= std::numeric_limits<Weight>::max() - a;\n    }\n    return true;\n}\n\n\
+    template <class Weight>\nvoid knapsack_add_cost(std::vector<Weight>& dp, std::vector<char>&\
+    \ reachable, Weight weight, int value) {\n    assert(Weight{} <= weight && 0 <=\
+    \ value);\n    for (int v = int(dp.size() - 1); value <= v; --v) {\n        const\
+    \ int from = v - value;\n        if (!reachable[from] || !knapsack_weight_fits<Weight>(dp[from],\
+    \ weight)) continue;\n        const Weight cost = dp[from] + weight;\n       \
+    \ if (!reachable[v] || cost < dp[v]) {\n            dp[v] = cost;\n          \
+    \  reachable[v] = 1;\n        }\n    }\n}\n\ntemplate <bool KeepRows, typename\
+    \ Weight>\nauto zero_one_knapsack_min_weight_for_value_impl(\n    const std::vector<Weight>&\
+    \ weights,\n    const std::vector<int>& values,\n    int value_limit,\n    Weight\
+    \ inf\n) {\n    assert(weights.size() == values.size());\n    assert(0 <= value_limit);\n\
+    \n    std::vector<Weight> initial(std::size_t(value_limit) + 1, inf);\n    //\
+    \ A valid cost can equal or exceed the caller's unreachable marker.\n    std::vector<char>\
+    \ reachable(initial.size());\n    reachable[0] = 1;\n    initial[0] = Weight{};\n\
+    \    auto update = [&](std::size_t item, std::vector<Weight>& dp) {\n        knapsack_add_cost<Weight>(dp,\
+    \ reachable, weights[item], values[item]);\n    };\n    return knapsack_rows<KeepRows>(weights.size(),\
+    \ std::move(initial), update);\n}\n\ntemplate <class Weight>\nstruct KnapsackCosts\
+    \ {\n    std::vector<Weight> cost;\n    std::vector<char> reachable;\n\n    KnapsackCosts(const\
+    \ std::vector<Weight>& weights, const std::vector<int>& values,\n            \
+    \      int l, int r, int target)\n        : cost(std::size_t(target) + 1), reachable(cost.size())\
+    \ {\n        reachable[0] = 1;\n        for (int i = l; i < r; ++i) knapsack_add_cost<Weight>(cost,\
     \ reachable, weights[i], values[i]);\n    }\n};\n\n}  // namespace internal\n\n\
     // Row i uses only weights[0, i). Column s denotes the exact sum.\ninline std::vector<std::vector<char>>\
     \ subset_sum_reachable_dp(\n    const std::vector<int>& weights,\n    int limit\n\
@@ -244,9 +257,33 @@ data:
     \ / Weight(4)\n) {\n    return internal::zero_one_knapsack_min_weight_for_value_impl<true>(weights,\
     \ values, value_limit, inf);\n}\n\ntemplate <class Value, class Weight = int>\n\
     struct KnapsackResult {\n    Value value{};\n    Weight weight{};\n    std::vector<int>\
-    \ indices;\n};\n\n// Split the capacity between two disjoint item ranges. The\
-    \ rows are local\n// to split(), so they are released before either child is visited.\n\
-    template <class Value>\nKnapsackResult<Value> zero_one_knapsack_with_restore(\n\
+    \ indices;\n};\n\ntemplate <class Value>\nstruct BoundedKnapsackResult {\n   \
+    \ Value value{};\n    int weight = 0;\n    std::vector<int> counts;\n};\n\ntemplate\
+    \ <class Value>\nBoundedKnapsackResult<Value> bounded_knapsack_with_restore(\n\
+    \    const std::vector<int>& weights, const std::vector<Value>& values,\n    const\
+    \ std::vector<int>& counts, int capacity\n) {\n    assert(weights.size() == values.size()\
+    \ && weights.size() == counts.size());\n    assert(weights.size() <= std::numeric_limits<int>::max()\
+    \ && capacity >= 0);\n    BoundedKnapsackResult<Value> result;\n    result.counts.resize(weights.size());\n\
+    \    std::deque<std::pair<int, Value>> candidates;\n    auto split = [&](int l,\
+    \ int mid, int r, int cap) {\n        std::vector<Value> left(std::size_t(cap)\
+    \ + 1), right(left.size());\n        for (int i = l; i < r; ++i) {\n         \
+    \   internal::bounded_knapsack_add_item<Value>(\n                i < mid ? left\
+    \ : right, weights[i], values[i], counts[i], candidates);\n        }\n       \
+    \ int best = 0;\n        for (int c = cap; c > 0; --c) {\n            if (left[best]\
+    \ + right[cap - best] < left[c] + right[cap - c]) best = c;\n        }\n     \
+    \   return best;\n    };\n    auto restore = [&](auto& self, int l, int r, int\
+    \ cap) -> void {\n        if (!cap || r - l <= 1) {\n            for (int i =\
+    \ l; i < r; ++i) {\n                assert(weights[i] >= 0 && counts[i] >= 0);\n\
+    \                if (!(Value{} < values[i])) continue;\n                int k\
+    \ = weights[i] ? std::min(counts[i], cap / weights[i]) : counts[i];\n        \
+    \        result.counts[i] = k;\n                result.weight += k * weights[i];\n\
+    \                result.value += Value(k) * values[i];\n            }\n      \
+    \      return;\n        }\n        int mid = l + (r - l) / 2;\n        int c =\
+    \ split(l, mid, r, cap);\n        self(self, l, mid, c);\n        self(self, mid,\
+    \ r, cap - c);\n    };\n    restore(restore, 0, int(weights.size()), capacity);\n\
+    \    return result;\n}\n\n// Split the capacity between two disjoint item ranges.\
+    \ The rows are local\n// to split(), so they are released before either child\
+    \ is visited.\ntemplate <class Value>\nKnapsackResult<Value> zero_one_knapsack_with_restore(\n\
     \    const std::vector<int>& weights, const std::vector<Value>& values, int capacity\n\
     ) {\n    assert(weights.size() == values.size() && weights.size() <= std::numeric_limits<int>::max());\n\
     \    assert(capacity >= 0);\n    KnapsackResult<Value> result;\n    auto split\
@@ -830,46 +867,65 @@ data:
     \ = middle_left;\n        } else {\n            right = middle_right;\n      \
     \  }\n    }\n    return std::midpoint(left, right);\n}\n\n}  // namespace algo\n\
     }  // namespace m1une\n\n\n#line 7 \"algo/search/all.hpp\"\n\n\n#line 1 \"algo/sequence/all.hpp\"\
-    \n\n\n\n#line 1 \"algo/sequence/inversion_count.hpp\"\n\n\n\n#line 5 \"algo/sequence/inversion_count.hpp\"\
-    \n\nnamespace m1une {\nnamespace algo {\n\n// Returns the number of pairs (i,\
-    \ j) with i < j and a[i] > a[j].\n// The vector is taken by value because merge\
-    \ sort rearranges it.\ntemplate <typename T>\nlong long inversion_count(std::vector<T>\
-    \ a) {\n    const int n = int(a.size());\n    std::vector<T> temp = a;\n\n   \
-    \ auto merge_sort = [&](auto& self, int l, int r) -> long long {\n        if (r\
-    \ - l <= 1) return 0;\n\n        const int m = l + (r - l) / 2;\n        long\
-    \ long inv = self(self, l, m) + self(self, m, r);\n\n        int i = l;\n    \
-    \    int j = m;\n        int k = l;\n        while (i < m && j < r) {\n      \
-    \      if (!(a[j] < a[i])) {\n                temp[k++] = a[i++];\n          \
-    \  } else {\n                temp[k++] = a[j++];\n                inv += m - i;\n\
-    \            }\n        }\n\n        while (i < m) temp[k++] = a[i++];\n     \
-    \   while (j < r) temp[k++] = a[j++];\n\n        for (int p = l; p < r; ++p) {\n\
-    \            a[p] = temp[p];\n        }\n\n        return inv;\n    };\n\n   \
-    \ return merge_sort(merge_sort, 0, n);\n}\n\n}  // namespace algo\n}  // namespace\
-    \ m1une\n\n\n#line 1 \"algo/sequence/lis.hpp\"\n\n\n\n#line 7 \"algo/sequence/lis.hpp\"\
-    \n\nnamespace m1une {\nnamespace algo {\n\nnamespace lis_detail {\n\n// Traverse\
-    \ in either direction. Reversing both the order of indices and\n// the comparison\
-    \ yields lengths starting at each position without negation.\ntemplate <bool Reverse,\
-    \ bool Restore, class T>\nstd::vector<int> scan(const std::vector<T>& a, bool\
-    \ strict) {\n    const int n = int(a.size());\n    std::vector<int> tails, data(n);\n\
-    \    // In restoration mode tails becomes the output. Keep its capacity\n    //\
-    \ proportional to the LIS length even for a long decreasing input.\n    if constexpr\
-    \ (!Restore) tails.reserve(n);\n    auto less = [&](int i, int j) {\n        if\
-    \ constexpr (Reverse) return a[j] < a[i];\n        else return a[i] < a[j];\n\
-    \    };\n    for (int step = 0; step < n; ++step) {\n        const int i = Reverse\
-    \ ? n - 1 - step : step;\n        auto it = strict ? std::lower_bound(tails.begin(),\
-    \ tails.end(), i, less)\n                         : std::upper_bound(tails.begin(),\
-    \ tails.end(), i, less);\n        const int k = int(it - tails.begin());\n   \
-    \     if constexpr (Restore) data[i] = k ? tails[k - 1] : -1;\n        else data[i]\
-    \ = k + 1;\n        if (it == tails.end()) tails.push_back(i);\n        else *it\
-    \ = i;\n    }\n    if constexpr (!Restore) return data;\n    if (tails.empty())\
-    \ return {};\n    int i = tails.back();\n    for (int k = int(tails.size()) -\
-    \ 1; k >= 0; --k) {\n        tails[k] = i;\n        i = data[i];\n    }\n    return\
-    \ tails;\n}\n\n}  // namespace lis_detail\n\n// Returns zero-based indices. Set\
-    \ strict=false to allow equal neighbors.\ntemplate <class T>\nstd::vector<int>\
-    \ lis(const std::vector<T>& a, bool strict = true) {\n    return lis_detail::scan<false,\
-    \ true>(a, strict);\n}\n\ntemplate <class T>\nstd::vector<int> lis_dp(const std::vector<T>&\
-    \ a, bool strict = true) {\n    return lis_detail::scan<false, false>(a, strict);\n\
-    }\n\nstruct LisInfo {\n    int length = 0;\n    std::vector<int> ending, starting;\n\
+    \n\n\n\n#line 1 \"algo/sequence/distinct_subarray.hpp\"\n\n\n\n#line 9 \"algo/sequence/distinct_subarray.hpp\"\
+    \n\nnamespace m1une::algo {\n\nnamespace detail {\n\n// Link each position to\
+    \ the next equal key in one stable tie order.\ntemplate <class Sequence, bool\
+    \ Start>\nstd::vector<int> distinct_limits(const Sequence& a) {\n    assert(a.size()\
+    \ < std::numeric_limits<int>::max());\n    int n = int(a.size());\n    std::vector<int>\
+    \ order(n), limit(n + 1, Start ? 0 : n);\n    std::iota(order.begin(), order.end(),\
+    \ 0);\n    std::sort(order.begin(), order.end(), [&](int i, int j) {\n       \
+    \ if (a[i] < a[j]) return true;\n        if (a[j] < a[i]) return false;\n    \
+    \    return i < j;\n    });\n    for (int k = 1; k < n; ++k) {\n        int i\
+    \ = order[k - 1], j = order[k];\n        if (a[i] < a[j]) continue;\n        if\
+    \ constexpr (Start) limit[j + 1] = i + 1;\n        else limit[i] = j;\n    }\n\
+    \    if constexpr (Start) {\n        for (int r = 1; r <= n; ++r) limit[r] = std::max(limit[r],\
+    \ limit[r - 1]);\n    } else {\n        for (int l = n; l-- > 0;) limit[l] = std::min(limit[l],\
+    \ limit[l + 1]);\n    }\n    return limit;\n}\n\n}  // namespace detail\n\ntemplate\
+    \ <class Sequence>\nstd::vector<int> distinct_subarray_ends(const Sequence& a)\
+    \ {\n    return detail::distinct_limits<Sequence, false>(a);\n}\n\ntemplate <class\
+    \ Sequence>\nstd::vector<int> distinct_subarray_starts(const Sequence& a) {\n\
+    \    return detail::distinct_limits<Sequence, true>(a);\n}\n\n}  // namespace\
+    \ m1une::algo\n\n\n#line 1 \"algo/sequence/inversion_count.hpp\"\n\n\n\n#line\
+    \ 5 \"algo/sequence/inversion_count.hpp\"\n\nnamespace m1une {\nnamespace algo\
+    \ {\n\n// Returns the number of pairs (i, j) with i < j and a[i] > a[j].\n// The\
+    \ vector is taken by value because merge sort rearranges it.\ntemplate <typename\
+    \ T>\nlong long inversion_count(std::vector<T> a) {\n    const int n = int(a.size());\n\
+    \    std::vector<T> temp = a;\n\n    auto merge_sort = [&](auto& self, int l,\
+    \ int r) -> long long {\n        if (r - l <= 1) return 0;\n\n        const int\
+    \ m = l + (r - l) / 2;\n        long long inv = self(self, l, m) + self(self,\
+    \ m, r);\n\n        int i = l;\n        int j = m;\n        int k = l;\n     \
+    \   while (i < m && j < r) {\n            if (!(a[j] < a[i])) {\n            \
+    \    temp[k++] = a[i++];\n            } else {\n                temp[k++] = a[j++];\n\
+    \                inv += m - i;\n            }\n        }\n\n        while (i <\
+    \ m) temp[k++] = a[i++];\n        while (j < r) temp[k++] = a[j++];\n\n      \
+    \  for (int p = l; p < r; ++p) {\n            a[p] = temp[p];\n        }\n\n \
+    \       return inv;\n    };\n\n    return merge_sort(merge_sort, 0, n);\n}\n\n\
+    }  // namespace algo\n}  // namespace m1une\n\n\n#line 1 \"algo/sequence/lis.hpp\"\
+    \n\n\n\n#line 7 \"algo/sequence/lis.hpp\"\n\nnamespace m1une {\nnamespace algo\
+    \ {\n\nnamespace lis_detail {\n\n// Traverse in either direction. Reversing both\
+    \ the order of indices and\n// the comparison yields lengths starting at each\
+    \ position without negation.\ntemplate <bool Reverse, bool Restore, class T>\n\
+    std::vector<int> scan(const std::vector<T>& a, bool strict) {\n    const int n\
+    \ = int(a.size());\n    std::vector<int> tails, data(n);\n    // In restoration\
+    \ mode tails becomes the output. Keep its capacity\n    // proportional to the\
+    \ LIS length even for a long decreasing input.\n    if constexpr (!Restore) tails.reserve(n);\n\
+    \    auto less = [&](int i, int j) {\n        if constexpr (Reverse) return a[j]\
+    \ < a[i];\n        else return a[i] < a[j];\n    };\n    for (int step = 0; step\
+    \ < n; ++step) {\n        const int i = Reverse ? n - 1 - step : step;\n     \
+    \   auto it = strict ? std::lower_bound(tails.begin(), tails.end(), i, less)\n\
+    \                         : std::upper_bound(tails.begin(), tails.end(), i, less);\n\
+    \        const int k = int(it - tails.begin());\n        if constexpr (Restore)\
+    \ data[i] = k ? tails[k - 1] : -1;\n        else data[i] = k + 1;\n        if\
+    \ (it == tails.end()) tails.push_back(i);\n        else *it = i;\n    }\n    if\
+    \ constexpr (!Restore) return data;\n    if (tails.empty()) return {};\n    int\
+    \ i = tails.back();\n    for (int k = int(tails.size()) - 1; k >= 0; --k) {\n\
+    \        tails[k] = i;\n        i = data[i];\n    }\n    return tails;\n}\n\n\
+    }  // namespace lis_detail\n\n// Returns zero-based indices. Set strict=false\
+    \ to allow equal neighbors.\ntemplate <class T>\nstd::vector<int> lis(const std::vector<T>&\
+    \ a, bool strict = true) {\n    return lis_detail::scan<false, true>(a, strict);\n\
+    }\n\ntemplate <class T>\nstd::vector<int> lis_dp(const std::vector<T>& a, bool\
+    \ strict = true) {\n    return lis_detail::scan<false, false>(a, strict);\n}\n\
+    \nstruct LisInfo {\n    int length = 0;\n    std::vector<int> ending, starting;\n\
     \    std::vector<int> candidates, required;\n};\n\nnamespace lis_detail {\n\n\
     template <class T>\nLisInfo classify(const std::vector<T>& a, bool strict) {\n\
     \    LisInfo result;\n    result.ending = lis_dp(a, strict);\n    result.starting\
@@ -990,31 +1046,116 @@ data:
     \        previous_total[rank] = old_total;\n    }\n    return total - Mint(1);\n\
     }\n\ntemplate <class Mint, class T>\nMint number_of_subsequences(const std::vector<T>&\
     \ values) {\n    return number_of_distinct_subsequences<Mint>(values);\n}\n\n\
-    }  // namespace algo\n}  // namespace m1une\n\n\n#line 1 \"algo/sequence/run_length_encoding.hpp\"\
-    \n\n\n\n#include <iterator>\n#line 7 \"algo/sequence/run_length_encoding.hpp\"\
-    \n\nnamespace m1une {\nnamespace algo {\n\ntemplate <typename Container>\nauto\
-    \ run_length_encoding(const Container& values) {\n    using T = typename Container::value_type;\n\
-    \    std::vector<std::pair<T, long long>> result;\n\n    auto it = std::begin(values);\n\
-    \    auto last = std::end(values);\n    if (it == last) {\n        return result;\n\
-    \    }\n\n    T current = *it;\n    long long count = 0;\n    for (; it != last;\
-    \ ++it) {\n        if (*it == current) {\n            ++count;\n        } else\
-    \ {\n            result.emplace_back(current, count);\n            current = *it;\n\
-    \            count = 1;\n        }\n    }\n    result.emplace_back(current, count);\n\
-    \    return result;\n}\n\n}  // namespace algo\n}  // namespace m1une\n\n\n#line\
-    \ 1 \"algo/sequence/subset_sum.hpp\"\n\n\n\n#line 8 \"algo/sequence/subset_sum.hpp\"\
-    \n\nnamespace m1une {\nnamespace algo {\n\nnamespace internal {\n\ntemplate <typename\
-    \ T>\nstd::vector<T> enumerate_sorted_subset_sums(\n    const std::vector<T>&\
-    \ values,\n    int left,\n    int right\n) {\n    std::vector<T> sums(1, T{});\n\
-    \    std::vector<T> merged;\n\n    for (int i = left; i < right; ++i) {\n    \
-    \    const std::size_t size = sums.size();\n        merged.clear();\n        merged.reserve(size\
-    \ * 2);\n\n        std::size_t without = 0;\n        std::size_t with = 0;\n \
-    \       while (without < size && with < size) {\n            const T with_current\
-    \ = sums[with] + values[i];\n            if (with_current < sums[without]) {\n\
-    \                merged.push_back(with_current);\n                ++with;\n  \
-    \          } else {\n                merged.push_back(sums[without]);\n      \
-    \          ++without;\n            }\n        }\n        while (without < size)\
-    \ {\n            merged.push_back(sums[without]);\n            ++without;\n  \
-    \      }\n        while (with < size) {\n            merged.push_back(sums[with]\
+    }  // namespace algo\n}  // namespace m1une\n\n\n#line 1 \"algo/sequence/occurrence_index.hpp\"\
+    \n\n\n\n#line 8 \"algo/sequence/occurrence_index.hpp\"\n#include <span>\n#line\
+    \ 10 \"algo/sequence/occurrence_index.hpp\"\n\nnamespace m1une::algo {\n\n// Positions\
+    \ are stored contiguously in (value, index) order.\ntemplate <class T>\nclass\
+    \ OccurrenceIndex {\n    std::vector<T> _keys;\n    std::vector<int> _offset;\n\
+    \    std::vector<int> _positions;\n\n   public:\n    template <class Sequence>\n\
+    \    explicit OccurrenceIndex(const Sequence& values) {\n        assert(values.size()\
+    \ <= std::numeric_limits<int>::max());\n        _positions.resize(values.size());\n\
+    \        std::iota(_positions.begin(), _positions.end(), 0);\n        std::sort(_positions.begin(),\
+    \ _positions.end(), [&](int i, int j) {\n            if (values[i] < values[j])\
+    \ return true;\n            if (values[j] < values[i]) return false;\n       \
+    \     return i < j;\n        });\n        for (int i = 0; i < size(); ++i) {\n\
+    \            const auto& x = values[_positions[i]];\n            if (_keys.empty()\
+    \ || _keys.back() < x) {\n                _keys.push_back(x);\n              \
+    \  _offset.push_back(i);\n            }\n        }\n        _offset.push_back(size());\n\
+    \    }\n\n    int size() const { return int(_positions.size()); }\n\n    std::span<const\
+    \ int> positions(const T& x) const {\n        auto it = std::lower_bound(_keys.begin(),\
+    \ _keys.end(), x);\n        if (it == _keys.end() || x < *it) return {};\n   \
+    \     int k = int(it - _keys.begin());\n        return std::span<const int>(_positions).subspan(_offset[k],\
+    \ _offset[k + 1] - _offset[k]);\n    }\n\n    std::span<const int> positions(int\
+    \ l, int r, const T& x) const {\n        assert(0 <= l && l <= r && r <= size());\n\
+    \        auto p = positions(x);\n        if (p.empty()) return {};\n        auto\
+    \ first = l == 0 ? p.begin() : std::lower_bound(p.begin(), p.end(), l);\n    \
+    \    auto last = r == size() ? p.end() : std::lower_bound(first, p.end(), r);\n\
+    \        return {first, last};\n    }\n\n    int count(int l, int r, const T&\
+    \ x) const {\n        return int(positions(l, r, x).size());\n    }\n\n    int\
+    \ next(int l, const T& x) const {\n        auto p = positions(l, size(), x);\n\
+    \        return p.empty() ? size() : p.front();\n    }\n\n    int prev(int r,\
+    \ const T& x) const {\n        auto p = positions(0, r, x);\n        return p.empty()\
+    \ ? -1 : p.back();\n    }\n};\n\ntemplate <class Sequence>\nOccurrenceIndex(const\
+    \ Sequence&) -> OccurrenceIndex<typename Sequence::value_type>;\n\n}  // namespace\
+    \ m1une::algo\n\n\n#line 1 \"algo/sequence/run_length_encoding.hpp\"\n\n\n\n#line\
+    \ 5 \"algo/sequence/run_length_encoding.hpp\"\n#include <iterator>\n#line 9 \"\
+    algo/sequence/run_length_encoding.hpp\"\n\nnamespace m1une {\nnamespace algo {\n\
+    \ntemplate <typename Container>\nauto run_length_encoding(const Container& values)\
+    \ {\n    using T = typename Container::value_type;\n    std::vector<std::pair<T,\
+    \ long long>> result;\n\n    auto it = std::begin(values);\n    auto last = std::end(values);\n\
+    \    if (it == last) {\n        return result;\n    }\n\n    T current = *it;\n\
+    \    long long count = 0;\n    for (; it != last; ++it) {\n        if (*it ==\
+    \ current) {\n            ++count;\n        } else {\n            result.emplace_back(current,\
+    \ count);\n            current = *it;\n            count = 1;\n        }\n   \
+    \ }\n    result.emplace_back(current, count);\n    return result;\n}\n\n// Index\
+    \ the original positions only when random access to runs is needed.\nclass RunLengthIndex\
+    \ {\n    std::vector<int> _id;\n    std::vector<int> _start;\n\n   public:\n \
+    \   template <class Sequence>\n    explicit RunLengthIndex(const Sequence& values)\
+    \ {\n        assert(values.size() <= std::numeric_limits<int>::max());\n     \
+    \   _id.resize(values.size());\n        for (int i = 0; i < size(); ++i) {\n \
+    \           if (i == 0 || !(values[i] == values[i - 1])) _start.push_back(i);\n\
+    \            _id[i] = int(_start.size()) - 1;\n        }\n        _start.push_back(size());\n\
+    \    }\n\n    int size() const { return int(_id.size()); }\n    int run_count()\
+    \ const { return int(_start.size() - 1); }\n\n    int run_id(int i) const {\n\
+    \        assert(0 <= i && i < size());\n        return _id[i];\n    }\n\n    int\
+    \ run_start(int i) const { return _start[run_id(i)]; }\n    int run_end(int i)\
+    \ const { return _start[run_id(i) + 1]; }\n\n    std::pair<int, int> range(int\
+    \ id) const {\n        assert(0 <= id && id < run_count());\n        return {_start[id],\
+    \ _start[id + 1]};\n    }\n};\n\n}  // namespace algo\n}  // namespace m1une\n\
+    \n\n#line 1 \"algo/sequence/subarray_sum_count.hpp\"\n\n\n\n#line 10 \"algo/sequence/subarray_sum_count.hpp\"\
+    \n\nnamespace m1une::algo {\n\n// Count nonempty subarrays whose sums are in [lower,\
+    \ upper).\ntemplate <class T>\nlong long count_subarray_sums(const std::vector<T>&\
+    \ a, __int128_t lower, __int128_t upper) {\n    static_assert(std::is_integral_v<T>\
+    \ && sizeof(T) <= 8);\n    assert(lower <= upper && a.size() < std::numeric_limits<int>::max());\n\
+    \    if (lower == upper || a.empty()) return 0;\n    const int n = int(a.size());\n\
+    \    using Wide = __int128_t;\n    if (std::all_of(a.begin(), a.end(), [](T x)\
+    \ { return x >= 0; })) {\n        auto below = [&](Wide bound) -> long long {\n\
+    \            if (bound <= 0) return 0;\n            long long count = 0;\n   \
+    \         Wide sum = 0;\n            for (int l = 0, r = 0; r < n; ++r) {\n  \
+    \              sum += a[r];\n                while (sum >= bound) sum -= a[l++];\n\
+    \                count += r + 1 - l;\n            }\n            return count;\n\
+    \        };\n        return below(upper) - below(lower);\n    }\n\n    std::vector<Wide>\
+    \ prefix(n + 1), tmp(n + 1);\n    for (int i = 0; i < n; ++i) prefix[i + 1] =\
+    \ prefix[i] + a[i];\n    auto solve = [&](auto& self, int l, int r) -> long long\
+    \ {\n        if (r - l <= 1) return 0;\n        int m = l + (r - l) / 2;\n   \
+    \     long long result = self(self, l, m) + self(self, m, r);\n        // Both\
+    \ windows move right as the left prefix increases.\n        for (int i = l, lo\
+    \ = m, hi = m; i < m; ++i) {\n            while (lo < r && prefix[lo] - prefix[i]\
+    \ < lower) ++lo;\n            while (hi < r && prefix[hi] - prefix[i] < upper)\
+    \ ++hi;\n            result += hi - lo;\n        }\n        auto p = prefix.begin();\n\
+    \        std::merge(p + l, p + m, p + m, p + r, tmp.begin() + l);\n        std::copy(tmp.begin()\
+    \ + l, tmp.begin() + r, p + l);\n        return result;\n    };\n    return solve(solve,\
+    \ 0, n + 1);\n}\n\n}  // namespace m1une::algo\n\n\n#line 1 \"algo/sequence/two_best_by_color.hpp\"\
+    \n\n\n\n#line 7 \"algo/sequence/two_best_by_color.hpp\"\n\nnamespace m1une::algo\
+    \ {\n\ntemplate <class T, class Compare = std::less<T>>\nclass TwoBestByColor\
+    \ {\n   public:\n    struct Entry {\n        int color;\n        T value;\n  \
+    \  };\n\n   private:\n    [[no_unique_address]] Compare better;\n    std::optional<Entry>\
+    \ first, other;\n\n   public:\n    TwoBestByColor() = default;\n    explicit TwoBestByColor(Compare\
+    \ compare) : better(std::move(compare)) {}\n\n    bool offer(int color, const\
+    \ T& value) {\n        if (!first || color == first->color) {\n            if\
+    \ (first && !better(value, first->value)) return false;\n            first = Entry{color,\
+    \ value};\n            return true;\n        }\n        if (other && !better(value,\
+    \ other->value)) return false;\n        other = Entry{color, value};\n       \
+    \ if (better(other->value, first->value)) std::swap(first, other);\n        return\
+    \ true;\n    }\n\n    void merge(const TwoBestByColor& rhs) {\n        if (rhs.first)\
+    \ offer(rhs.first->color, rhs.first->value);\n        if (rhs.other) offer(rhs.other->color,\
+    \ rhs.other->value);\n    }\n\n    std::optional<Entry> best() const { return\
+    \ first; }\n    std::optional<Entry> second() const { return other; }\n    std::optional<Entry>\
+    \ excluding(int color) const {\n        return first && first->color == color\
+    \ ? other : first;\n    }\n};\n\n}  // namespace m1une::algo\n\n\n#line 1 \"algo/sequence/subset_sum.hpp\"\
+    \n\n\n\n#line 8 \"algo/sequence/subset_sum.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ algo {\n\nnamespace internal {\n\ntemplate <typename T>\nstd::vector<T> enumerate_sorted_subset_sums(\n\
+    \    const std::vector<T>& values,\n    int left,\n    int right\n) {\n    std::vector<T>\
+    \ sums(1, T{});\n    std::vector<T> merged;\n\n    for (int i = left; i < right;\
+    \ ++i) {\n        const std::size_t size = sums.size();\n        merged.clear();\n\
+    \        merged.reserve(size * 2);\n\n        std::size_t without = 0;\n     \
+    \   std::size_t with = 0;\n        while (without < size && with < size) {\n \
+    \           const T with_current = sums[with] + values[i];\n            if (with_current\
+    \ < sums[without]) {\n                merged.push_back(with_current);\n      \
+    \          ++with;\n            } else {\n                merged.push_back(sums[without]);\n\
+    \                ++without;\n            }\n        }\n        while (without\
+    \ < size) {\n            merged.push_back(sums[without]);\n            ++without;\n\
+    \        }\n        while (with < size) {\n            merged.push_back(sums[with]\
     \ + values[i]);\n            ++with;\n        }\n        sums.swap(merged);\n\
     \    }\n\n    return sums;\n}\n\n}  // namespace internal\n\n// Returns the sorted\
     \ subset sums of values[0, n / 2) and values[n / 2, n).\ntemplate <typename T>\n\
@@ -1031,7 +1172,7 @@ data:
     \   --right_count;\n        }\n        if (right_count == 0) break;\n\n      \
     \  const T candidate = left + right_sums[right_count - 1];\n        if (answer\
     \ < candidate) answer = candidate;\n    }\n    return answer;\n}\n\n}  // namespace\
-    \ algo\n}  // namespace m1une\n\n\n#line 12 \"algo/sequence/all.hpp\"\n\n\n#line\
+    \ algo\n}  // namespace m1une\n\n\n#line 16 \"algo/sequence/all.hpp\"\n\n\n#line\
     \ 9 \"algo/all.hpp\"\n\n\n"
   code: '#ifndef M1UNE_ALGO_ALL_HPP
 
@@ -1074,18 +1215,22 @@ data:
   - algo/search/golden_section_search.hpp
   - algo/search/ternary_search.hpp
   - algo/sequence/all.hpp
+  - algo/sequence/distinct_subarray.hpp
   - algo/sequence/inversion_count.hpp
   - algo/sequence/lis.hpp
   - algo/sequence/merge_intervals.hpp
   - algo/sequence/mex.hpp
   - algo/sequence/non_adjacent_selection.hpp
   - algo/sequence/number_of_subsequences.hpp
+  - algo/sequence/occurrence_index.hpp
   - algo/sequence/run_length_encoding.hpp
+  - algo/sequence/subarray_sum_count.hpp
+  - algo/sequence/two_best_by_color.hpp
   - algo/sequence/subset_sum.hpp
   isVerificationFile: false
   path: algo/all.hpp
   requiredBy: []
-  timestamp: '2026-12-24 00:55:11+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: algo/all.hpp

@@ -8,6 +8,12 @@ data:
     path: string/eertree.hpp
     title: Eertree
   - icon: ':heavy_check_mark:'
+    path: string/eertree.hpp
+    title: Eertree
+  - icon: ':heavy_check_mark:'
+    path: string/palindrome_partition.hpp
+    title: Minimum palindrome partition
+  - icon: ':heavy_check_mark:'
     path: utilities/fast_io.hpp
     title: Fast IO
   _extendedRequiredBy: []
@@ -118,21 +124,52 @@ data:
     \        int end = _nodes[id].first_end;\n        return {end - _nodes[id].length,\
     \ end};\n    }\n};\n\ntemplate <int AlphabetSize = 26, int FirstCharacter = 'a'>\n\
     using PalindromicTree = Eertree<AlphabetSize, FirstCharacter>;\n\n}  // namespace\
-    \ string\n}  // namespace m1une\n\n\n#line 4 \"verify/string/eertree.test.cpp\"\
-    \n\n#include <algorithm>\n#line 7 \"verify/string/eertree.test.cpp\"\n#include\
-    \ <cstdint>\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\
-    \n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n\
-    #include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include\
-    \ <cstring>\n#include <iterator>\n#line 15 \"utilities/fast_io.hpp\"\n#include\
-    \ <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line\
-    \ 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\n\
-    struct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience helpers\
-    \ in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\n\
-    // Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
-    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
-    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
-    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
-    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \ string\n}  // namespace m1une\n\n\n#line 1 \"string/palindrome_partition.hpp\"\
+    \n\n\n\n#include <algorithm>\n#line 7 \"string/palindrome_partition.hpp\"\n\n\
+    #line 9 \"string/palindrome_partition.hpp\"\n\nnamespace m1une::string {\n\nnamespace\
+    \ detail {\n\ntemplate <int A, int F>\nstd::vector<int> partition_rows(const Eertree<A,\
+    \ F>& tree, std::vector<int>* previous) {\n    const int n = tree.text_length();\n\
+    \    std::vector<int> dp(n + 1), best(tree.node_count());\n    if (previous) previous->resize(n\
+    \ + 1);\n    for (int i = 1; i <= n; ++i) {\n        dp[i] = i + 1;\n        int\
+    \ v = tree.longest_suffix_node(i);\n        while (tree.node(v).length > 0) {\n\
+    \            const auto& node = tree.node(v);\n            int next = node.series_link,\
+    \ link = node.suffix_link;\n            // The shortest member has length len[next]\
+    \ + diff. The remaining\n            // cuts are exactly those cached for link\
+    \ at prefix i - diff.\n            int j = i - tree.node(next).length - node.diff;\n\
+    \            if (node.diff == tree.node(link).diff && dp[best[link]] < dp[j])\
+    \ j = best[link];\n            best[v] = j;\n            if (dp[j] + 1 < dp[i])\
+    \ {\n                dp[i] = dp[j] + 1;\n                if (previous) (*previous)[i]\
+    \ = j;\n            }\n            v = next;\n        }\n    }\n    return dp;\n\
+    }\n\n}  // namespace detail\n\ntemplate <int A, int F>\nstd::vector<int> minimum_palindrome_partition_dp(const\
+    \ Eertree<A, F>& tree) {\n    return detail::partition_rows(tree, nullptr);\n\
+    }\n\ntemplate <int A = 26, int F = 'a', class Sequence>\nstd::vector<int> minimum_palindrome_partition_dp(const\
+    \ Sequence& text) {\n    return minimum_palindrome_partition_dp(Eertree<A, F>(text));\n\
+    }\n\ntemplate <int A, int F>\nint minimum_palindrome_partition_count(const Eertree<A,\
+    \ F>& tree) {\n    return minimum_palindrome_partition_dp(tree).back();\n}\n\n\
+    template <int A = 26, int F = 'a', class Sequence>\nint minimum_palindrome_partition_count(const\
+    \ Sequence& text) {\n    return minimum_palindrome_partition_dp<A, F>(text).back();\n\
+    }\n\ntemplate <int A, int F>\nstd::vector<std::pair<int, int>> minimum_palindrome_partition(const\
+    \ Eertree<A, F>& tree) {\n    std::vector<int> previous;\n    detail::partition_rows(tree,\
+    \ &previous);\n    std::vector<std::pair<int, int>> parts;\n    for (int i = tree.text_length();\
+    \ i > 0; i = previous[i]) parts.emplace_back(previous[i], i);\n    std::reverse(parts.begin(),\
+    \ parts.end());\n    return parts;\n}\n\ntemplate <int A = 26, int F = 'a', class\
+    \ Sequence>\nstd::vector<std::pair<int, int>> minimum_palindrome_partition(const\
+    \ Sequence& text) {\n    return minimum_palindrome_partition(Eertree<A, F>(text));\n\
+    }\n\n}  // namespace m1une::string\n\n\n#line 5 \"verify/string/eertree.test.cpp\"\
+    \n\n#line 8 \"verify/string/eertree.test.cpp\"\n#include <cstdint>\n#line 1 \"\
+    utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\n#include <cerrno>\n\
+    #include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n#include <cstdio>\n#include\
+    \ <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#include\
+    \ <iterator>\n#line 15 \"utilities/fast_io.hpp\"\n#include <sys/stat.h>\n#line\
+    \ 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
+    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
+    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
+    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
+    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
+    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -372,8 +409,8 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 9 \"verify/string/eertree.test.cpp\"\n#include <map>\n#include\
-    \ <set>\n#line 14 \"verify/string/eertree.test.cpp\"\n\nnamespace {\n\nbool is_palindrome(const\
+    \ m1une\n\n\n#line 10 \"verify/string/eertree.test.cpp\"\n#include <map>\n#include\
+    \ <set>\n#line 15 \"verify/string/eertree.test.cpp\"\n\nnamespace {\n\nbool is_palindrome(const\
     \ std::string& text, int left, int right) {\n    while (left < right) {\n    \
     \    right--;\n        if (text[left] != text[right]) return false;\n        left++;\n\
     \    }\n    return true;\n}\n\nvoid test_features() {\n    using Eertree = m1une::string::Eertree<>;\n\
@@ -420,21 +457,39 @@ data:
     \ node = tree.node(id);\n            auto [left, right] = tree.first_occurrence(id);\n\
     \            std::string palindrome = text.substr(left, right - left);\n     \
     \       assert(is_palindrome(text, left, right));\n            assert(node.length\
-    \ == int(palindrome.size()));\n            assert(represented.insert(palindrome).second);\n\
-    \            assert(occurrence[id] == expected_count[palindrome]);\n         \
-    \   assert(tree.node(node.suffix_link).length < node.length);\n            assert(node.diff\
-    \ == node.length - tree.node(node.suffix_link).length);\n            assert(node.suffix_count\
-    \ == tree.node(node.suffix_link).suffix_count + 1);\n            assert(tree.node(node.series_link).length\
-    \ < node.length);\n        }\n        assert(represented.size() == expected_count.size());\n\
-    \        for (int prefix = 1; prefix <= n; prefix++) {\n            int id = tree.longest_suffix_node(prefix);\n\
+    \ == int(palindrome.size()));\n            [[maybe_unused]] bool unique = represented.insert(palindrome).second;\n\
+    \            assert(unique);\n            assert(occurrence[id] == expected_count[palindrome]);\n\
+    \            assert(tree.node(node.suffix_link).length < node.length);\n     \
+    \       assert(node.diff == node.length - tree.node(node.suffix_link).length);\n\
+    \            assert(node.suffix_count == tree.node(node.suffix_link).suffix_count\
+    \ + 1);\n            assert(tree.node(node.series_link).length < node.length);\n\
+    \        }\n        assert(represented.size() == expected_count.size());\n   \
+    \     for (int prefix = 1; prefix <= n; prefix++) {\n            int id = tree.longest_suffix_node(prefix);\n\
     \            assert(tree.node(id).length == expected_longest[prefix - 1]);\n \
-    \       }\n    }\n}\n\nint library_checker_id(int id) {\n    using Eertree = m1une::string::Eertree<>;\n\
-    \    if (id == Eertree::odd_root) return 0;\n    if (id == Eertree::even_root)\
-    \ return 1;\n    return id;\n}\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_features();\n\
-    \    test_randomized();\n    std::string text;\n    fast_input >> text;\n    m1une::string::Eertree<>\
-    \ tree(text);\n\n    std::vector<int> parent(tree.node_count(), -1);\n    for\
-    \ (int id = 0; id < tree.node_count(); id++) {\n        const auto& node = tree.node(id);\n\
+    \       }\n    }\n}\n\nvoid test_partitions() {\n    using namespace m1une::string;\n\
+    \    for (int mask = 1; mask < 2048; ++mask) {\n        std::string s;\n     \
+    \   for (int x = mask; x > 1; x >>= 1) s += char('a' + (x & 1));\n        int\
+    \ n = int(s.size());\n        std::vector<int> dp(n + 1, n + 1);\n        dp[0]\
+    \ = 0;\n        for (int j = 1; j <= n; ++j) {\n            for (int i = 0; i\
+    \ < j; ++i) {\n                if (is_palindrome(s, i, j)) dp[j] = std::min(dp[j],\
+    \ dp[i] + 1);\n            }\n        }\n        assert(minimum_palindrome_partition_dp(s)\
+    \ == dp);\n        assert(minimum_palindrome_partition_count(s) == dp.back());\n\
+    \        auto parts = minimum_palindrome_partition(s);\n        assert(int(parts.size())\
+    \ == dp.back());\n        int end = 0;\n        for (auto [l, r] : parts) {\n\
+    \            assert(l == end && l < r && is_palindrome(s, l, r));\n          \
+    \  end = r;\n        }\n        assert(end == n);\n    }\n    std::vector<int>\
+    \ values = {-1, 0, -1, 1};\n    assert((minimum_palindrome_partition_count<3,\
+    \ -1>(values) == 2));\n}\n\nint library_checker_id(int id) {\n    using Eertree\
+    \ = m1une::string::Eertree<>;\n    if (id == Eertree::odd_root) return 0;\n  \
+    \  if (id == Eertree::even_root) return 1;\n    return id;\n}\n\n}  // namespace\n\
+    \nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ fast_output;\n\n    test_features();\n    test_partitions();\n    test_randomized();\n\
+    \    std::string text;\n    fast_input >> text;\n    m1une::string::Eertree<>\
+    \ tree(text);\n\n#ifndef NDEBUG\n    auto parts = m1une::string::minimum_palindrome_partition(tree);\n\
+    \    int end = 0;\n    for (auto [l, r] : parts) {\n        assert(end == l &&\
+    \ is_palindrome(text, l, r));\n        end = r;\n    }\n    assert(end == int(text.size()));\n\
+    #endif\n    std::vector<int> parent(tree.node_count(), -1);\n    for (int id =\
+    \ 0; id < tree.node_count(); id++) {\n        const auto& node = tree.node(id);\n\
     \        for (int symbol = 0; symbol < 26; symbol++) {\n            int to = node.next[symbol];\n\
     \            if (to != m1une::string::Eertree<>::null_node) parent[to] = id;\n\
     \        }\n    }\n\n    fast_output << tree.size() << '\\n';\n    for (int id\
@@ -445,36 +500,37 @@ data:
     \ << ' ';\n        fast_output << longest_suffix[i] - 1;\n    }\n    fast_output\
     \ << '\\n';\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/eertree\"\n\n#include \"\
-    ../../string/eertree.hpp\"\n\n#include <algorithm>\n#include <cassert>\n#include\
-    \ <cstdint>\n#include \"../../utilities/fast_io.hpp\"\n#include <map>\n#include\
-    \ <set>\n#include <string>\n#include <utility>\n#include <vector>\n\nnamespace\
-    \ {\n\nbool is_palindrome(const std::string& text, int left, int right) {\n  \
-    \  while (left < right) {\n        right--;\n        if (text[left] != text[right])\
-    \ return false;\n        left++;\n    }\n    return true;\n}\n\nvoid test_features()\
-    \ {\n    using Eertree = m1une::string::Eertree<>;\n    Eertree tree;\n    tree.reserve(16);\n\
-    \    assert(tree.empty());\n    assert(tree.node_count() == 2);\n    assert(tree.node(Eertree::even_root).length\
-    \ == 0);\n    assert(tree.node(Eertree::odd_root).length == -1);\n\n    std::string\
-    \ text = \"ababa\";\n    for (char character : text) tree.add(character);\n  \
-    \  assert(tree.size() == 5);\n    assert(tree.text_length() == 5);\n    assert(tree.longest_suffix_length()\
-    \ == 5);\n    assert(tree.node(tree.last()).suffix_count == 3);\n\n    std::vector<int>\
-    \ expected_lengths = {1, 1, 3, 3, 5};\n    std::vector<int> actual_lengths;\n\
-    \    for (int id = 2; id < tree.node_count(); id++) {\n        actual_lengths.push_back(tree.node(id).length);\n\
-    \        auto [left, right] = tree.first_occurrence(id);\n        assert(right\
-    \ - left == tree.node(id).length);\n        assert(is_palindrome(text, left, right));\n\
-    \    }\n    assert(actual_lengths == expected_lengths);\n\n    std::vector<long\
-    \ long> occurrence = tree.occurrence_counts();\n    std::map<std::string, long\
-    \ long> expected;\n    expected[\"a\"] = 3;\n    expected[\"b\"] = 2;\n    expected[\"\
-    aba\"] = 2;\n    expected[\"bab\"] = 1;\n    expected[\"ababa\"] = 1;\n    for\
-    \ (int id = 2; id < tree.node_count(); id++) {\n        auto [left, right] = tree.first_occurrence(id);\n\
-    \        assert(occurrence[id] == expected[text.substr(left, right - left)]);\n\
-    \    }\n\n    assert(tree.node(tree.longest_suffix_node(1)).length == 1);\n  \
-    \  assert(tree.node(tree.longest_suffix_node(2)).length == 1);\n    assert(tree.node(tree.longest_suffix_node(3)).length\
-    \ == 3);\n    assert(tree.node(tree.longest_suffix_node(4)).length == 3);\n  \
-    \  assert(tree.node(tree.longest_suffix_node(5)).length == 5);\n    std::vector<int>\
-    \ suffix_lengths;\n    tree.for_each_suffix([&](int id) {\n        suffix_lengths.push_back(tree.node(id).length);\n\
-    \    });\n    assert(suffix_lengths == std::vector<int>({5, 3, 1}));\n\n    m1une::string::PalindromicTree<10,\
-    \ '0'> digits(std::string(\"01210\"));\n    assert(digits.longest_suffix_length()\
-    \ == 5);\n\n    tree.clear();\n    assert(tree.empty());\n    assert(tree.text_length()\
+    ../../string/eertree.hpp\"\n#include \"../../string/palindrome_partition.hpp\"\
+    \n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n#include \"\
+    ../../utilities/fast_io.hpp\"\n#include <map>\n#include <set>\n#include <string>\n\
+    #include <utility>\n#include <vector>\n\nnamespace {\n\nbool is_palindrome(const\
+    \ std::string& text, int left, int right) {\n    while (left < right) {\n    \
+    \    right--;\n        if (text[left] != text[right]) return false;\n        left++;\n\
+    \    }\n    return true;\n}\n\nvoid test_features() {\n    using Eertree = m1une::string::Eertree<>;\n\
+    \    Eertree tree;\n    tree.reserve(16);\n    assert(tree.empty());\n    assert(tree.node_count()\
+    \ == 2);\n    assert(tree.node(Eertree::even_root).length == 0);\n    assert(tree.node(Eertree::odd_root).length\
+    \ == -1);\n\n    std::string text = \"ababa\";\n    for (char character : text)\
+    \ tree.add(character);\n    assert(tree.size() == 5);\n    assert(tree.text_length()\
+    \ == 5);\n    assert(tree.longest_suffix_length() == 5);\n    assert(tree.node(tree.last()).suffix_count\
+    \ == 3);\n\n    std::vector<int> expected_lengths = {1, 1, 3, 3, 5};\n    std::vector<int>\
+    \ actual_lengths;\n    for (int id = 2; id < tree.node_count(); id++) {\n    \
+    \    actual_lengths.push_back(tree.node(id).length);\n        auto [left, right]\
+    \ = tree.first_occurrence(id);\n        assert(right - left == tree.node(id).length);\n\
+    \        assert(is_palindrome(text, left, right));\n    }\n    assert(actual_lengths\
+    \ == expected_lengths);\n\n    std::vector<long long> occurrence = tree.occurrence_counts();\n\
+    \    std::map<std::string, long long> expected;\n    expected[\"a\"] = 3;\n  \
+    \  expected[\"b\"] = 2;\n    expected[\"aba\"] = 2;\n    expected[\"bab\"] = 1;\n\
+    \    expected[\"ababa\"] = 1;\n    for (int id = 2; id < tree.node_count(); id++)\
+    \ {\n        auto [left, right] = tree.first_occurrence(id);\n        assert(occurrence[id]\
+    \ == expected[text.substr(left, right - left)]);\n    }\n\n    assert(tree.node(tree.longest_suffix_node(1)).length\
+    \ == 1);\n    assert(tree.node(tree.longest_suffix_node(2)).length == 1);\n  \
+    \  assert(tree.node(tree.longest_suffix_node(3)).length == 3);\n    assert(tree.node(tree.longest_suffix_node(4)).length\
+    \ == 3);\n    assert(tree.node(tree.longest_suffix_node(5)).length == 5);\n  \
+    \  std::vector<int> suffix_lengths;\n    tree.for_each_suffix([&](int id) {\n\
+    \        suffix_lengths.push_back(tree.node(id).length);\n    });\n    assert(suffix_lengths\
+    \ == std::vector<int>({5, 3, 1}));\n\n    m1une::string::PalindromicTree<10, '0'>\
+    \ digits(std::string(\"01210\"));\n    assert(digits.longest_suffix_length() ==\
+    \ 5);\n\n    tree.clear();\n    assert(tree.empty());\n    assert(tree.text_length()\
     \ == 0);\n    assert(tree.last() == Eertree::even_root);\n}\n\nvoid test_randomized()\
     \ {\n    std::uint64_t state = 91;\n    auto random = [&state]() {\n        state\
     \ ^= state << 7;\n        state ^= state >> 9;\n        return state;\n    };\n\
@@ -494,21 +550,39 @@ data:
     \ node = tree.node(id);\n            auto [left, right] = tree.first_occurrence(id);\n\
     \            std::string palindrome = text.substr(left, right - left);\n     \
     \       assert(is_palindrome(text, left, right));\n            assert(node.length\
-    \ == int(palindrome.size()));\n            assert(represented.insert(palindrome).second);\n\
-    \            assert(occurrence[id] == expected_count[palindrome]);\n         \
-    \   assert(tree.node(node.suffix_link).length < node.length);\n            assert(node.diff\
-    \ == node.length - tree.node(node.suffix_link).length);\n            assert(node.suffix_count\
-    \ == tree.node(node.suffix_link).suffix_count + 1);\n            assert(tree.node(node.series_link).length\
-    \ < node.length);\n        }\n        assert(represented.size() == expected_count.size());\n\
-    \        for (int prefix = 1; prefix <= n; prefix++) {\n            int id = tree.longest_suffix_node(prefix);\n\
+    \ == int(palindrome.size()));\n            [[maybe_unused]] bool unique = represented.insert(palindrome).second;\n\
+    \            assert(unique);\n            assert(occurrence[id] == expected_count[palindrome]);\n\
+    \            assert(tree.node(node.suffix_link).length < node.length);\n     \
+    \       assert(node.diff == node.length - tree.node(node.suffix_link).length);\n\
+    \            assert(node.suffix_count == tree.node(node.suffix_link).suffix_count\
+    \ + 1);\n            assert(tree.node(node.series_link).length < node.length);\n\
+    \        }\n        assert(represented.size() == expected_count.size());\n   \
+    \     for (int prefix = 1; prefix <= n; prefix++) {\n            int id = tree.longest_suffix_node(prefix);\n\
     \            assert(tree.node(id).length == expected_longest[prefix - 1]);\n \
-    \       }\n    }\n}\n\nint library_checker_id(int id) {\n    using Eertree = m1une::string::Eertree<>;\n\
-    \    if (id == Eertree::odd_root) return 0;\n    if (id == Eertree::even_root)\
-    \ return 1;\n    return id;\n}\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_features();\n\
-    \    test_randomized();\n    std::string text;\n    fast_input >> text;\n    m1une::string::Eertree<>\
-    \ tree(text);\n\n    std::vector<int> parent(tree.node_count(), -1);\n    for\
-    \ (int id = 0; id < tree.node_count(); id++) {\n        const auto& node = tree.node(id);\n\
+    \       }\n    }\n}\n\nvoid test_partitions() {\n    using namespace m1une::string;\n\
+    \    for (int mask = 1; mask < 2048; ++mask) {\n        std::string s;\n     \
+    \   for (int x = mask; x > 1; x >>= 1) s += char('a' + (x & 1));\n        int\
+    \ n = int(s.size());\n        std::vector<int> dp(n + 1, n + 1);\n        dp[0]\
+    \ = 0;\n        for (int j = 1; j <= n; ++j) {\n            for (int i = 0; i\
+    \ < j; ++i) {\n                if (is_palindrome(s, i, j)) dp[j] = std::min(dp[j],\
+    \ dp[i] + 1);\n            }\n        }\n        assert(minimum_palindrome_partition_dp(s)\
+    \ == dp);\n        assert(minimum_palindrome_partition_count(s) == dp.back());\n\
+    \        auto parts = minimum_palindrome_partition(s);\n        assert(int(parts.size())\
+    \ == dp.back());\n        int end = 0;\n        for (auto [l, r] : parts) {\n\
+    \            assert(l == end && l < r && is_palindrome(s, l, r));\n          \
+    \  end = r;\n        }\n        assert(end == n);\n    }\n    std::vector<int>\
+    \ values = {-1, 0, -1, 1};\n    assert((minimum_palindrome_partition_count<3,\
+    \ -1>(values) == 2));\n}\n\nint library_checker_id(int id) {\n    using Eertree\
+    \ = m1une::string::Eertree<>;\n    if (id == Eertree::odd_root) return 0;\n  \
+    \  if (id == Eertree::even_root) return 1;\n    return id;\n}\n\n}  // namespace\n\
+    \nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ fast_output;\n\n    test_features();\n    test_partitions();\n    test_randomized();\n\
+    \    std::string text;\n    fast_input >> text;\n    m1une::string::Eertree<>\
+    \ tree(text);\n\n#ifndef NDEBUG\n    auto parts = m1une::string::minimum_palindrome_partition(tree);\n\
+    \    int end = 0;\n    for (auto [l, r] : parts) {\n        assert(end == l &&\
+    \ is_palindrome(text, l, r));\n        end = r;\n    }\n    assert(end == int(text.size()));\n\
+    #endif\n    std::vector<int> parent(tree.node_count(), -1);\n    for (int id =\
+    \ 0; id < tree.node_count(); id++) {\n        const auto& node = tree.node(id);\n\
     \        for (int symbol = 0; symbol < 26; symbol++) {\n            int to = node.next[symbol];\n\
     \            if (to != m1une::string::Eertree<>::null_node) parent[to] = id;\n\
     \        }\n    }\n\n    fast_output << tree.size() << '\\n';\n    for (int id\
@@ -521,11 +595,13 @@ data:
   dependsOn:
   - string/eertree.hpp
   - string/detail/symbols.hpp
+  - string/palindrome_partition.hpp
+  - string/eertree.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/string/eertree.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/eertree.test.cpp

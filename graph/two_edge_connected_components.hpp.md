@@ -9,15 +9,24 @@ data:
     path: graph/all.hpp
     title: Graph All
   - icon: ':heavy_check_mark:'
+    path: graph/removal_connectivity.hpp
+    title: Connectivity after a single deletion
+  - icon: ':heavy_check_mark:'
     path: graph/undirected.hpp
     title: Undirected Graph Algorithms
   _extendedVerifiedWith:
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/biconnected_components.test.cpp
+    title: verify/graph/biconnected_components.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/two_edge_connected_components.test.cpp
+    title: verify/graph/two_edge_connected_components.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/two_edge_connected_components.test.cpp
     title: verify/graph/two_edge_connected_components.test.cpp
@@ -232,12 +241,15 @@ data:
   requiredBy:
   - graph/undirected.hpp
   - graph/all.hpp
+  - graph/removal_connectivity.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/two_edge_connected_components.test.cpp
+  - verify/graph/two_edge_connected_components.test.cpp
+  - verify/graph/biconnected_components.test.cpp
 documentation_of: graph/two_edge_connected_components.hpp
 layout: document
 title: Two-Edge-Connected Components

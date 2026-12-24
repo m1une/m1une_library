@@ -20,23 +20,24 @@ data:
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     '*NOT_SPECIAL_COMMENTS*': ''
-    PROBLEM: https://judge.yosupo.jp/problem/aplusb
+    PROBLEM: https://judge.yosupo.jp/problem/longest_increasing_subsequence
     links:
-    - https://judge.yosupo.jp/problem/aplusb
+    - https://judge.yosupo.jp/problem/longest_increasing_subsequence
   bundledCode: "#line 1 \"verify/algo/sequence/sequence_algorithms.test.cpp\"\n#define\
-    \ PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <cassert>\n#line\
-    \ 1 \"utilities/fast_io.hpp\"\n\n\n\n#include <algorithm>\n#include <array>\n\
-    #include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include <cstdio>\n\
-    #include <cstdlib>\n#include <cstdint>\n#include <cstring>\n#include <iterator>\n\
-    #include <string>\n#include <sys/stat.h>\n#include <type_traits>\n#include <utility>\n\
-    #include <unistd.h>\n#include <vector>\n\nnamespace m1une {\nnamespace utilities\
-    \ {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
-    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
-    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
-    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
-    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
-    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
-    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \ PROBLEM \"https://judge.yosupo.jp/problem/longest_increasing_subsequence\"\n\
+    \n#include <cassert>\n#include <random>\n#include <string>\n#line 1 \"utilities/fast_io.hpp\"\
+    \n\n\n\n#include <algorithm>\n#include <array>\n#include <cerrno>\n#include <charconv>\n\
+    #include <cstddef>\n#include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n\
+    #include <cstring>\n#include <iterator>\n#line 15 \"utilities/fast_io.hpp\"\n\
+    #include <sys/stat.h>\n#include <type_traits>\n#include <utility>\n#include <unistd.h>\n\
+    #include <vector>\n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\
+    \nnamespace internal {\n\n// Shared with the convenience helpers in template.hpp.\n\
+    inline FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
+    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
+    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
+    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -276,7 +277,7 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 6 \"verify/algo/sequence/sequence_algorithms.test.cpp\"\n\n\
+    \ m1une\n\n\n#line 8 \"verify/algo/sequence/sequence_algorithms.test.cpp\"\n\n\
     #line 1 \"algo/sequence/inversion_count.hpp\"\n\n\n\n#line 5 \"algo/sequence/inversion_count.hpp\"\
     \n\nnamespace m1une {\nnamespace algo {\n\n// Returns the number of pairs (i,\
     \ j) with i < j and a[i] > a[j].\n// The vector is taken by value because merge\
@@ -352,17 +353,31 @@ data:
     \ != -1) result.weight = dp[last];\n    for (int i = last; i != -1; i = parent[i])\
     \ result.indices.push_back(i);\n    std::reverse(result.indices.begin(), result.indices.end());\n\
     \    return result;\n}\n\n}  // namespace algo\n}  // namespace m1une\n\n\n#line\
-    \ 1 \"algo/sequence/run_length_encoding.hpp\"\n\n\n\n#line 7 \"algo/sequence/run_length_encoding.hpp\"\
-    \n\nnamespace m1une {\nnamespace algo {\n\ntemplate <typename Container>\nauto\
-    \ run_length_encoding(const Container& values) {\n    using T = typename Container::value_type;\n\
-    \    std::vector<std::pair<T, long long>> result;\n\n    auto it = std::begin(values);\n\
-    \    auto last = std::end(values);\n    if (it == last) {\n        return result;\n\
-    \    }\n\n    T current = *it;\n    long long count = 0;\n    for (; it != last;\
-    \ ++it) {\n        if (*it == current) {\n            ++count;\n        } else\
-    \ {\n            result.emplace_back(current, count);\n            current = *it;\n\
-    \            count = 1;\n        }\n    }\n    result.emplace_back(current, count);\n\
-    \    return result;\n}\n\n}  // namespace algo\n}  // namespace m1une\n\n\n#line\
-    \ 10 \"verify/algo/sequence/sequence_algorithms.test.cpp\"\n\nstruct LessOnly\
+    \ 1 \"algo/sequence/run_length_encoding.hpp\"\n\n\n\n#line 6 \"algo/sequence/run_length_encoding.hpp\"\
+    \n#include <limits>\n#line 9 \"algo/sequence/run_length_encoding.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace algo {\n\ntemplate <typename Container>\nauto run_length_encoding(const\
+    \ Container& values) {\n    using T = typename Container::value_type;\n    std::vector<std::pair<T,\
+    \ long long>> result;\n\n    auto it = std::begin(values);\n    auto last = std::end(values);\n\
+    \    if (it == last) {\n        return result;\n    }\n\n    T current = *it;\n\
+    \    long long count = 0;\n    for (; it != last; ++it) {\n        if (*it ==\
+    \ current) {\n            ++count;\n        } else {\n            result.emplace_back(current,\
+    \ count);\n            current = *it;\n            count = 1;\n        }\n   \
+    \ }\n    result.emplace_back(current, count);\n    return result;\n}\n\n// Index\
+    \ the original positions only when random access to runs is needed.\nclass RunLengthIndex\
+    \ {\n    std::vector<int> _id;\n    std::vector<int> _start;\n\n   public:\n \
+    \   template <class Sequence>\n    explicit RunLengthIndex(const Sequence& values)\
+    \ {\n        assert(values.size() <= std::numeric_limits<int>::max());\n     \
+    \   _id.resize(values.size());\n        for (int i = 0; i < size(); ++i) {\n \
+    \           if (i == 0 || !(values[i] == values[i - 1])) _start.push_back(i);\n\
+    \            _id[i] = int(_start.size()) - 1;\n        }\n        _start.push_back(size());\n\
+    \    }\n\n    int size() const { return int(_id.size()); }\n    int run_count()\
+    \ const { return int(_start.size() - 1); }\n\n    int run_id(int i) const {\n\
+    \        assert(0 <= i && i < size());\n        return _id[i];\n    }\n\n    int\
+    \ run_start(int i) const { return _start[run_id(i)]; }\n    int run_end(int i)\
+    \ const { return _start[run_id(i) + 1]; }\n\n    std::pair<int, int> range(int\
+    \ id) const {\n        assert(0 <= id && id < run_count());\n        return {_start[id],\
+    \ _start[id + 1]};\n    }\n};\n\n}  // namespace algo\n}  // namespace m1une\n\
+    \n\n#line 12 \"verify/algo/sequence/sequence_algorithms.test.cpp\"\n\nstruct LessOnly\
     \ {\n    int value;\n\n    explicit LessOnly(int value) : value(value) {}\n\n\
     \    friend bool operator<(const LessOnly& lhs, const LessOnly& rhs) {\n     \
     \   return lhs.value < rhs.value;\n    }\n};\n\ntemplate <typename T>\nvoid assert_subsequence(\n\
@@ -389,28 +404,45 @@ data:
     \ {1, 1, 2, 2, 2, 1};\n    auto vector_runs = m1une::algo::run_length_encoding(v);\n\
     \    assert(vector_runs[0] == std::make_pair(1, 2LL));\n    assert(vector_runs[1]\
     \ == std::make_pair(2, 3LL));\n    assert(vector_runs[2] == std::make_pair(1,\
-    \ 1LL));\n}\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n   \
-    \ m1une::utilities::FastOutput fast_output;\n\n    test_lis();\n    test_inversion_count();\n\
-    \    test_run_length_encoding();\n\n    long long a, b;\n    fast_input >> a >>\
-    \ b;\n    fast_output << a + b << '\\n';\n}\n"
-  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aplusb\"\n\n#include <cassert>\n\
-    #include \"../../../utilities/fast_io.hpp\"\n#include <vector>\n\n#include \"\
-    ../../../algo/sequence/inversion_count.hpp\"\n#include \"../../../algo/sequence/lis.hpp\"\
-    \n#include \"../../../algo/sequence/run_length_encoding.hpp\"\n\nstruct LessOnly\
-    \ {\n    int value;\n\n    explicit LessOnly(int value) : value(value) {}\n\n\
-    \    friend bool operator<(const LessOnly& lhs, const LessOnly& rhs) {\n     \
-    \   return lhs.value < rhs.value;\n    }\n};\n\ntemplate <typename T>\nvoid assert_subsequence(\n\
-    \    const std::vector<T>& values,\n    const std::vector<int>& indices,\n   \
-    \ bool strict\n) {\n    for (int i = 0; i < int(indices.size()); ++i) {\n    \
-    \    assert(0 <= indices[i] && indices[i] < int(values.size()));\n        if (i\
-    \ == 0) continue;\n        assert(indices[i - 1] < indices[i]);\n        if (strict)\
-    \ {\n            assert(values[indices[i - 1]] < values[indices[i]]);\n      \
-    \  } else {\n            assert(!(values[indices[i]] < values[indices[i - 1]]));\n\
-    \        }\n    }\n}\n\nvoid test_lis() {\n    const std::vector<int> values =\
-    \ {3, 1, 2, 2, 4};\n\n    const auto strict = m1une::algo::lis(values);\n    assert(strict.size()\
-    \ == 3);\n    assert_subsequence(values, strict, true);\n\n    const auto non_decreasing\
-    \ = m1une::algo::lis(values, false);\n    assert(non_decreasing.size() == 4);\n\
-    \    assert_subsequence(values, non_decreasing, false);\n\n    assert(m1une::algo::lis(std::vector<int>()).empty());\n\
+    \ 1LL));\n\n    using m1une::algo::RunLengthIndex;\n    RunLengthIndex index(s);\n\
+    \    assert(index.run_count() == 3 && index.run_end(1) == 3);\n    assert(index.run_start(4)\
+    \ == 3 && index.run_id(5) == 2);\n    assert(RunLengthIndex(std::string()).run_count()\
+    \ == 0);\n    std::mt19937 rng(2285);\n    for (int t = 0; t < 300; ++t) {\n \
+    \       int n = rng() % 90;\n        std::vector<int> a(n);\n        for (int&\
+    \ x : a) x = rng() % (t % 5 + 1);\n        RunLengthIndex idx(a);\n        assert(idx.size()\
+    \ == n);\n        int id = 0;\n        for (int i = 0; i < n; ++i) {\n       \
+    \     int l = i, r = i + 1;\n            while (l > 0 && a[l - 1] == a[i]) --l;\n\
+    \            while (r < n && a[r] == a[i]) ++r;\n            assert(idx.run_id(i)\
+    \ == id && idx.range(id) == std::make_pair(l, r));\n            assert(idx.run_start(i)\
+    \ == l && idx.run_end(i) == r);\n            if (r == i + 1) ++id;\n        }\n\
+    \        assert(idx.run_count() == id);\n    }\n}\n\nint main() {\n    m1une::utilities::FastInput\
+    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_lis();\n\
+    \    test_inversion_count();\n    test_run_length_encoding();\n\n    // A strict\
+    \ LIS can select at most one position from each run.\n    int n;\n    fast_input\
+    \ >> n;\n    std::vector<int> a(n);\n    for (int& x : a) fast_input >> x;\n \
+    \   m1une::algo::RunLengthIndex index(a);\n    std::vector<int> compressed;\n\
+    \    for (int i = 0; i < n; i = index.run_end(i)) compressed.push_back(a[i]);\n\
+    \    auto chosen = m1une::algo::lis(compressed);\n    fast_output << chosen.size()\
+    \ << '\\n';\n    for (int id : chosen) fast_output << index.range(id).first <<\
+    \ ' ';\n    fast_output << '\\n';\n}\n"
+  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/longest_increasing_subsequence\"\
+    \n\n#include <cassert>\n#include <random>\n#include <string>\n#include \"../../../utilities/fast_io.hpp\"\
+    \n#include <vector>\n\n#include \"../../../algo/sequence/inversion_count.hpp\"\
+    \n#include \"../../../algo/sequence/lis.hpp\"\n#include \"../../../algo/sequence/run_length_encoding.hpp\"\
+    \n\nstruct LessOnly {\n    int value;\n\n    explicit LessOnly(int value) : value(value)\
+    \ {}\n\n    friend bool operator<(const LessOnly& lhs, const LessOnly& rhs) {\n\
+    \        return lhs.value < rhs.value;\n    }\n};\n\ntemplate <typename T>\nvoid\
+    \ assert_subsequence(\n    const std::vector<T>& values,\n    const std::vector<int>&\
+    \ indices,\n    bool strict\n) {\n    for (int i = 0; i < int(indices.size());\
+    \ ++i) {\n        assert(0 <= indices[i] && indices[i] < int(values.size()));\n\
+    \        if (i == 0) continue;\n        assert(indices[i - 1] < indices[i]);\n\
+    \        if (strict) {\n            assert(values[indices[i - 1]] < values[indices[i]]);\n\
+    \        } else {\n            assert(!(values[indices[i]] < values[indices[i\
+    \ - 1]]));\n        }\n    }\n}\n\nvoid test_lis() {\n    const std::vector<int>\
+    \ values = {3, 1, 2, 2, 4};\n\n    const auto strict = m1une::algo::lis(values);\n\
+    \    assert(strict.size() == 3);\n    assert_subsequence(values, strict, true);\n\
+    \n    const auto non_decreasing = m1une::algo::lis(values, false);\n    assert(non_decreasing.size()\
+    \ == 4);\n    assert_subsequence(values, non_decreasing, false);\n\n    assert(m1une::algo::lis(std::vector<int>()).empty());\n\
     }\n\nvoid test_inversion_count() {\n    assert(m1une::algo::inversion_count(std::vector<int>{2,\
     \ 4, 1, 3, 5}) == 3);\n    assert(m1une::algo::inversion_count(std::vector<int>{1,\
     \ 1, 1}) == 0);\n    assert(m1une::algo::inversion_count(std::vector<int>{3, 2,\
@@ -423,10 +455,27 @@ data:
     \ {1, 1, 2, 2, 2, 1};\n    auto vector_runs = m1une::algo::run_length_encoding(v);\n\
     \    assert(vector_runs[0] == std::make_pair(1, 2LL));\n    assert(vector_runs[1]\
     \ == std::make_pair(2, 3LL));\n    assert(vector_runs[2] == std::make_pair(1,\
-    \ 1LL));\n}\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n   \
-    \ m1une::utilities::FastOutput fast_output;\n\n    test_lis();\n    test_inversion_count();\n\
-    \    test_run_length_encoding();\n\n    long long a, b;\n    fast_input >> a >>\
-    \ b;\n    fast_output << a + b << '\\n';\n}\n"
+    \ 1LL));\n\n    using m1une::algo::RunLengthIndex;\n    RunLengthIndex index(s);\n\
+    \    assert(index.run_count() == 3 && index.run_end(1) == 3);\n    assert(index.run_start(4)\
+    \ == 3 && index.run_id(5) == 2);\n    assert(RunLengthIndex(std::string()).run_count()\
+    \ == 0);\n    std::mt19937 rng(2285);\n    for (int t = 0; t < 300; ++t) {\n \
+    \       int n = rng() % 90;\n        std::vector<int> a(n);\n        for (int&\
+    \ x : a) x = rng() % (t % 5 + 1);\n        RunLengthIndex idx(a);\n        assert(idx.size()\
+    \ == n);\n        int id = 0;\n        for (int i = 0; i < n; ++i) {\n       \
+    \     int l = i, r = i + 1;\n            while (l > 0 && a[l - 1] == a[i]) --l;\n\
+    \            while (r < n && a[r] == a[i]) ++r;\n            assert(idx.run_id(i)\
+    \ == id && idx.range(id) == std::make_pair(l, r));\n            assert(idx.run_start(i)\
+    \ == l && idx.run_end(i) == r);\n            if (r == i + 1) ++id;\n        }\n\
+    \        assert(idx.run_count() == id);\n    }\n}\n\nint main() {\n    m1une::utilities::FastInput\
+    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    test_lis();\n\
+    \    test_inversion_count();\n    test_run_length_encoding();\n\n    // A strict\
+    \ LIS can select at most one position from each run.\n    int n;\n    fast_input\
+    \ >> n;\n    std::vector<int> a(n);\n    for (int& x : a) fast_input >> x;\n \
+    \   m1une::algo::RunLengthIndex index(a);\n    std::vector<int> compressed;\n\
+    \    for (int i = 0; i < n; i = index.run_end(i)) compressed.push_back(a[i]);\n\
+    \    auto chosen = m1une::algo::lis(compressed);\n    fast_output << chosen.size()\
+    \ << '\\n';\n    for (int id : chosen) fast_output << index.range(id).first <<\
+    \ ' ';\n    fast_output << '\\n';\n}\n"
   dependsOn:
   - utilities/fast_io.hpp
   - algo/sequence/inversion_count.hpp
@@ -435,7 +484,7 @@ data:
   isVerificationFile: true
   path: verify/algo/sequence/sequence_algorithms.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 16:23:01+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/algo/sequence/sequence_algorithms.test.cpp

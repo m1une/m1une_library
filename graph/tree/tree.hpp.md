@@ -240,7 +240,7 @@ data:
     \ const {\n        return Base::prod(first, second);\n    }\n};\n\ntemplate <class\
     \ T>\nusing TreeEdgeCumulativeSum = TreeCumulativeSum<T, true>;\n\n}  // namespace\
     \ tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/diameter.hpp\"\n\n\n\n\
-    #line 6 \"graph/tree/diameter.hpp\"\n\n#line 8 \"graph/tree/diameter.hpp\"\n\n\
+    #line 8 \"graph/tree/diameter.hpp\"\n\n#line 10 \"graph/tree/diameter.hpp\"\n\n\
     namespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct TreeDiameter\
     \ {\n    T cost;\n    int edge_count;\n    int from;\n    int to;\n    std::vector<int>\
     \ vertices;\n    std::vector<int> edge_ids;\n\n    bool empty() const {\n    \
@@ -268,9 +268,40 @@ data:
     \ {\n            best.vertices.push_back(v);\n            if (v != a) best.edge_ids.push_back(parent_edge[v]);\n\
     \        }\n        std::reverse(best.vertices.begin(), best.vertices.end());\n\
     \        std::reverse(best.edge_ids.begin(), best.edge_ids.end());\n        best.edge_count\
-    \ = int(best.edge_ids.size());\n    }\n\n    return best;\n}\n\n}  // namespace\
-    \ tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/euler_tour.hpp\"\n\n\n\
-    \n#line 8 \"graph/tree/euler_tour.hpp\"\n\n#line 10 \"graph/tree/euler_tour.hpp\"\
+    \ = int(best.edge_ids.size());\n    }\n\n    return best;\n}\n\n// For a connected\
+    \ tree with nonnegative integral weights, two distinct\n// vertices form a diameter\
+    \ exactly when they belong to different groups.\ntemplate <class T>\nstd::vector<std::vector<int>>\
+    \ tree_diameter_groups(const m1une::graph::Graph<T>& g) {\n    std::vector<std::vector<int>>\
+    \ groups;\n    if (g.empty()) return groups;\n    const auto d = tree_diameter(g);\n\
+    \    if (d.cost == T(0)) {\n        for (int v = 0; v < g.size(); ++v) groups.emplace_back(1,\
+    \ v);\n        return groups;\n    }\n\n    // Collect the vertices at the specified\
+    \ distance in one branch.\n    struct State {\n        int v, parent;\n      \
+    \  T remaining;\n    };\n    std::vector<State> stack;\n    auto collect = [&](int\
+    \ start, int parent, T distance) {\n        std::vector<int> ends;\n        stack.push_back({start,\
+    \ parent, distance});\n        while (!stack.empty()) {\n            auto [v,\
+    \ p, rem] = stack.back();\n            stack.pop_back();\n            if (rem\
+    \ == T(0)) ends.push_back(v);\n            for (const auto& e : g[v]) {\n    \
+    \            if (!e.alive || e.to == p || rem < e.cost) continue;\n          \
+    \      stack.push_back({e.to, v, T(rem - e.cost)});\n            }\n        }\n\
+    \        if (!ends.empty()) groups.push_back(std::move(ends));\n    };\n\n   \
+    \ // Compare the two remaining lengths without doubling any distance.\n    T left\
+    \ = T(0);\n    for (int i = 0; i < d.edge_count; ++i) {\n        const int v =\
+    \ d.vertices[i];\n        if (left == d.cost - left) {\n            // Zero-weight\
+    \ edges can join multiple vertices at the center.\n            std::vector<std::pair<int,\
+    \ int>> center;\n            center.emplace_back(v, -1);\n            while (!center.empty())\
+    \ {\n                auto [u, p] = center.back();\n                center.pop_back();\n\
+    \                for (const auto& e : g[u]) {\n                    if (!e.alive\
+    \ || e.to == p) continue;\n                    if (e.cost == T(0)) center.emplace_back(e.to,\
+    \ u);\n                    else if (e.cost <= left) collect(e.to, u, left - e.cost);\n\
+    \                }\n            }\n            return groups;\n        }\n   \
+    \     for (const auto& e : g[v]) {\n            if (e.id != d.edge_ids[i]) continue;\n\
+    \            T next = left + e.cost;\n            if (d.cost - next < next) {\n\
+    \                // The midpoint lies strictly inside this edge.\n           \
+    \     collect(v, e.to, left);\n                collect(e.to, v, d.cost - next);\n\
+    \                return groups;\n            }\n            left = next;\n   \
+    \         break;\n        }\n    }\n    assert(false);\n    return groups;\n}\n\
+    \n}  // namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/euler_tour.hpp\"\
+    \n\n\n\n#line 8 \"graph/tree/euler_tour.hpp\"\n\n#line 10 \"graph/tree/euler_tour.hpp\"\
     \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct EulerTour\
     \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
     \    int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
@@ -547,7 +578,7 @@ data:
   requiredBy:
   - graph/tree/all.hpp
   - graph/all.hpp
-  timestamp: '2026-12-24 01:33:37+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp

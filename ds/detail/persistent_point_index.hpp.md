@@ -14,6 +14,15 @@ data:
   - icon: ':heavy_check_mark:'
     path: ds/segtree/persistent_frequency_segtree.hpp
     title: Persistent Frequency Segment Tree
+  - icon: ':heavy_check_mark:'
+    path: graph/all.hpp
+    title: Graph All
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/all.hpp
+    title: Tree All
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/path_order_statistics.hpp
+    title: Tree Path Order Statistics
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/static_range_mex.test.cpp
@@ -21,6 +30,18 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/segtree/persistent_frequency_segtree.test.cpp
     title: verify/ds/segtree/persistent_frequency_segtree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/graph_algorithms.test.cpp
+    title: verify/graph/graph_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/range_edge_graph.test.cpp
+    title: verify/graph/range_edge_graph.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/path_order_statistics.test.cpp
+    title: verify/graph/tree/path_order_statistics.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/tree_algorithms.test.cpp
+    title: verify/graph/tree/tree_algorithms.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -140,11 +161,18 @@ data:
   - ds/segtree/persistent_frequency_segtree.hpp
   - ds/range_query/static_range_mex.hpp
   - benchmarks/library.cpp
+  - graph/tree/path_order_statistics.hpp
+  - graph/tree/all.hpp
+  - graph/all.hpp
   timestamp: '2026-12-22 21:01:00+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/segtree/persistent_frequency_segtree.test.cpp
   - verify/ds/range_query/static_range_mex.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/path_order_statistics.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
 documentation_of: ds/detail/persistent_point_index.hpp
 layout: document
 redirect_from:

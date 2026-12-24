@@ -9,11 +9,17 @@ data:
     path: string/aho_corasick.hpp
     title: Aho-Corasick
   - icon: ':heavy_check_mark:'
+    path: string/aho_corasick_weights.hpp
+    title: Dynamic pattern weights for Aho-Corasick
+  - icon: ':heavy_check_mark:'
     path: string/all.hpp
     title: String Algorithms Bundle
   - icon: ':heavy_check_mark:'
     path: string/deque_eertree.hpp
     title: Deque Eertree
+  - icon: ':heavy_check_mark:'
+    path: string/distinct_substring_index.hpp
+    title: Distinct substring rank and selection
   - icon: ':heavy_check_mark:'
     path: string/eertree.hpp
     title: Eertree
@@ -48,6 +54,12 @@ data:
     path: string/palindrome_lexicographical_order.hpp
     title: Palindrome Lexicographical Order
   - icon: ':heavy_check_mark:'
+    path: string/palindrome_partition.hpp
+    title: Minimum palindrome partition
+  - icon: ':heavy_check_mark:'
+    path: string/range_longest_palindrome.hpp
+    title: Longest palindrome in a range
+  - icon: ':heavy_check_mark:'
     path: string/runs.hpp
     title: Runs
   - icon: ':heavy_check_mark:'
@@ -78,6 +90,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/string/deque_eertree.test.cpp
     title: verify/string/deque_eertree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/string/distinct_substring_index.test.cpp
+    title: verify/string/distinct_substring_index.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/string/eertree.test.cpp
     title: verify/string/eertree.test.cpp
@@ -194,6 +209,7 @@ data:
   - string/longest_common_subsequence.hpp
   - string/substring_search.hpp
   - string/trie.hpp
+  - string/distinct_substring_index.hpp
   - string/kmp.hpp
   - string/longest_common_substring.hpp
   - string/all.hpp
@@ -202,17 +218,21 @@ data:
   - string/aho_corasick.hpp
   - string/eertree.hpp
   - string/palindrome_lexicographical_order.hpp
+  - string/aho_corasick_weights.hpp
   - string/suffix_array.hpp
   - string/minimum_rotation.hpp
   - string/runs.hpp
   - string/lyndon_factorization.hpp
   - string/suffix_automaton.hpp
+  - string/palindrome_partition.hpp
   - string/deque_eertree.hpp
   - string/z_algorithm.hpp
+  - string/range_longest_palindrome.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/runs.test.cpp
+  - verify/string/distinct_substring_index.test.cpp
   - verify/string/suffix_automaton.test.cpp
   - verify/string/string_algorithms.test.cpp
   - verify/string/map_trie.test.cpp

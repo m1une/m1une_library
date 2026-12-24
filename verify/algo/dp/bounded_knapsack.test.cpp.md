@@ -87,55 +87,56 @@ data:
     \ is needed.\n    std::vector<Value> initial(std::size_t(capacity) + 1, Value{});\n\
     \    auto update = [&](std::size_t item, std::vector<Value>& dp) {\n        knapsack_add_item<Value>(dp,\
     \ weights[item], values[item]);\n    };\n    return knapsack_rows<KeepRows>(weights.size(),\
-    \ std::move(initial), update);\n}\n\ntemplate <bool KeepRows, typename Value>\n\
-    auto bounded_knapsack_max_value_impl(\n    const std::vector<int>& weights,\n\
-    \    const std::vector<Value>& values,\n    const std::vector<int>& counts,\n\
-    \    int capacity\n) {\n    assert(weights.size() == values.size());\n    assert(weights.size()\
-    \ == counts.size());\n    assert(0 <= capacity);\n\n    std::vector<Value> initial(std::size_t(capacity)\
-    \ + 1, Value{});\n    std::deque<std::pair<int, Value>> candidates;\n    auto\
-    \ update = [&](std::size_t item, std::vector<Value>& dp) {\n        const int\
-    \ weight = weights[item], count = counts[item];\n        const Value value = values[item];\n\
-    \        assert(0 <= weight && 0 <= count);\n        if (count == 0 || capacity\
-    \ < weight || !(Value{} < value)) return;\n\n        if (weight == 0) {\n    \
-    \        const Value gain = value * Value(count);\n            for (Value& current\
-    \ : dp) current += gain;\n            return;\n        }\n\n        for (int residue\
-    \ = 0; residue < weight; ++residue) {\n            candidates.clear();\n     \
-    \       for (int current = residue, k = 0;; current += weight, ++k) {\n      \
-    \          // Keep old dp entries in decreasing order of dp[j] - j * value.\n\
-    \                // Evaluate only feasible gains, so even k * value need not fit.\n\
-    \                auto score = [&](const auto& entry) -> Value {\n            \
-    \        return entry.second + Value(k - entry.first) * value;\n             \
-    \   };\n                if (!candidates.empty() && candidates.front().first <\
-    \ k - count) {\n                    candidates.pop_front();\n                }\n\
-    \                while (!candidates.empty() && score(candidates.back()) <= dp[current])\
-    \ {\n                    candidates.pop_back();\n                }\n         \
-    \       candidates.emplace_back(k, dp[current]);\n                dp[current]\
-    \ = score(candidates.front());\n                if (capacity - current < weight)\
-    \ break;\n            }\n        }\n    };\n    return knapsack_rows<KeepRows>(weights.size(),\
-    \ std::move(initial), update);\n}\n\ntemplate <class Weight>\nbool knapsack_weight_fits(Weight\
-    \ a, Weight b) {\n    if constexpr (std::numeric_limits<Weight>::is_integer) {\n\
-    \        return b <= std::numeric_limits<Weight>::max() - a;\n    }\n    return\
-    \ true;\n}\n\ntemplate <class Weight>\nvoid knapsack_add_cost(std::vector<Weight>&\
-    \ dp, std::vector<char>& reachable, Weight weight, int value) {\n    assert(Weight{}\
-    \ <= weight && 0 <= value);\n    for (int v = int(dp.size() - 1); value <= v;\
-    \ --v) {\n        const int from = v - value;\n        if (!reachable[from] ||\
-    \ !knapsack_weight_fits<Weight>(dp[from], weight)) continue;\n        const Weight\
-    \ cost = dp[from] + weight;\n        if (!reachable[v] || cost < dp[v]) {\n  \
-    \          dp[v] = cost;\n            reachable[v] = 1;\n        }\n    }\n}\n\
-    \ntemplate <bool KeepRows, typename Weight>\nauto zero_one_knapsack_min_weight_for_value_impl(\n\
-    \    const std::vector<Weight>& weights,\n    const std::vector<int>& values,\n\
-    \    int value_limit,\n    Weight inf\n) {\n    assert(weights.size() == values.size());\n\
-    \    assert(0 <= value_limit);\n\n    std::vector<Weight> initial(std::size_t(value_limit)\
-    \ + 1, inf);\n    // A valid cost can equal or exceed the caller's unreachable\
-    \ marker.\n    std::vector<char> reachable(initial.size());\n    reachable[0]\
-    \ = 1;\n    initial[0] = Weight{};\n    auto update = [&](std::size_t item, std::vector<Weight>&\
-    \ dp) {\n        knapsack_add_cost<Weight>(dp, reachable, weights[item], values[item]);\n\
-    \    };\n    return knapsack_rows<KeepRows>(weights.size(), std::move(initial),\
-    \ update);\n}\n\ntemplate <class Weight>\nstruct KnapsackCosts {\n    std::vector<Weight>\
-    \ cost;\n    std::vector<char> reachable;\n\n    KnapsackCosts(const std::vector<Weight>&\
-    \ weights, const std::vector<int>& values,\n                  int l, int r, int\
-    \ target)\n        : cost(std::size_t(target) + 1), reachable(cost.size()) {\n\
-    \        reachable[0] = 1;\n        for (int i = l; i < r; ++i) knapsack_add_cost<Weight>(cost,\
+    \ std::move(initial), update);\n}\n\ntemplate <class Value>\nvoid bounded_knapsack_add_item(\n\
+    \    std::vector<Value>& dp, int weight, Value value, int count,\n    std::deque<std::pair<int,\
+    \ Value>>& candidates\n) {\n    const int capacity = int(dp.size() - 1);\n   \
+    \ assert(0 <= weight && 0 <= count);\n    if (count == 0 || capacity < weight\
+    \ || !(Value{} < value)) return;\n\n    if (weight == 0) {\n        const Value\
+    \ gain = value * Value(count);\n        for (Value& current : dp) current += gain;\n\
+    \        return;\n    }\n\n    for (int residue = 0; residue < weight; ++residue)\
+    \ {\n        candidates.clear();\n        for (int current = residue, k = 0;;\
+    \ current += weight, ++k) {\n            // Keep old dp entries in decreasing\
+    \ order of dp[j] - j * value.\n            // Evaluate only feasible gains, so\
+    \ even k * value need not fit.\n            auto score = [&](const auto& entry)\
+    \ -> Value {\n                return entry.second + Value(k - entry.first) * value;\n\
+    \            };\n            if (!candidates.empty() && candidates.front().first\
+    \ < k - count) {\n                candidates.pop_front();\n            }\n   \
+    \         while (!candidates.empty() && score(candidates.back()) <= dp[current])\
+    \ {\n                candidates.pop_back();\n            }\n            candidates.emplace_back(k,\
+    \ dp[current]);\n            dp[current] = score(candidates.front());\n      \
+    \      if (capacity - current < weight) break;\n        }\n    }\n}\n\ntemplate\
+    \ <bool KeepRows, typename Value>\nauto bounded_knapsack_max_value_impl(\n   \
+    \ const std::vector<int>& weights,\n    const std::vector<Value>& values,\n  \
+    \  const std::vector<int>& counts,\n    int capacity\n) {\n    assert(weights.size()\
+    \ == values.size());\n    assert(weights.size() == counts.size());\n    assert(0\
+    \ <= capacity);\n\n    std::vector<Value> initial(std::size_t(capacity) + 1, Value{});\n\
+    \    std::deque<std::pair<int, Value>> candidates;\n    auto update = [&](std::size_t\
+    \ item, std::vector<Value>& dp) {\n        bounded_knapsack_add_item<Value>(\n\
+    \            dp, weights[item], values[item], counts[item], candidates);\n   \
+    \ };\n    return knapsack_rows<KeepRows>(weights.size(), std::move(initial), update);\n\
+    }\n\ntemplate <class Weight>\nbool knapsack_weight_fits(Weight a, Weight b) {\n\
+    \    if constexpr (std::numeric_limits<Weight>::is_integer) {\n        return\
+    \ b <= std::numeric_limits<Weight>::max() - a;\n    }\n    return true;\n}\n\n\
+    template <class Weight>\nvoid knapsack_add_cost(std::vector<Weight>& dp, std::vector<char>&\
+    \ reachable, Weight weight, int value) {\n    assert(Weight{} <= weight && 0 <=\
+    \ value);\n    for (int v = int(dp.size() - 1); value <= v; --v) {\n        const\
+    \ int from = v - value;\n        if (!reachable[from] || !knapsack_weight_fits<Weight>(dp[from],\
+    \ weight)) continue;\n        const Weight cost = dp[from] + weight;\n       \
+    \ if (!reachable[v] || cost < dp[v]) {\n            dp[v] = cost;\n          \
+    \  reachable[v] = 1;\n        }\n    }\n}\n\ntemplate <bool KeepRows, typename\
+    \ Weight>\nauto zero_one_knapsack_min_weight_for_value_impl(\n    const std::vector<Weight>&\
+    \ weights,\n    const std::vector<int>& values,\n    int value_limit,\n    Weight\
+    \ inf\n) {\n    assert(weights.size() == values.size());\n    assert(0 <= value_limit);\n\
+    \n    std::vector<Weight> initial(std::size_t(value_limit) + 1, inf);\n    //\
+    \ A valid cost can equal or exceed the caller's unreachable marker.\n    std::vector<char>\
+    \ reachable(initial.size());\n    reachable[0] = 1;\n    initial[0] = Weight{};\n\
+    \    auto update = [&](std::size_t item, std::vector<Weight>& dp) {\n        knapsack_add_cost<Weight>(dp,\
+    \ reachable, weights[item], values[item]);\n    };\n    return knapsack_rows<KeepRows>(weights.size(),\
+    \ std::move(initial), update);\n}\n\ntemplate <class Weight>\nstruct KnapsackCosts\
+    \ {\n    std::vector<Weight> cost;\n    std::vector<char> reachable;\n\n    KnapsackCosts(const\
+    \ std::vector<Weight>& weights, const std::vector<int>& values,\n            \
+    \      int l, int r, int target)\n        : cost(std::size_t(target) + 1), reachable(cost.size())\
+    \ {\n        reachable[0] = 1;\n        for (int i = l; i < r; ++i) knapsack_add_cost<Weight>(cost,\
     \ reachable, weights[i], values[i]);\n    }\n};\n\n}  // namespace internal\n\n\
     // Row i uses only weights[0, i). Column s denotes the exact sum.\ninline std::vector<std::vector<char>>\
     \ subset_sum_reachable_dp(\n    const std::vector<int>& weights,\n    int limit\n\
@@ -170,9 +171,33 @@ data:
     \ / Weight(4)\n) {\n    return internal::zero_one_knapsack_min_weight_for_value_impl<true>(weights,\
     \ values, value_limit, inf);\n}\n\ntemplate <class Value, class Weight = int>\n\
     struct KnapsackResult {\n    Value value{};\n    Weight weight{};\n    std::vector<int>\
-    \ indices;\n};\n\n// Split the capacity between two disjoint item ranges. The\
-    \ rows are local\n// to split(), so they are released before either child is visited.\n\
-    template <class Value>\nKnapsackResult<Value> zero_one_knapsack_with_restore(\n\
+    \ indices;\n};\n\ntemplate <class Value>\nstruct BoundedKnapsackResult {\n   \
+    \ Value value{};\n    int weight = 0;\n    std::vector<int> counts;\n};\n\ntemplate\
+    \ <class Value>\nBoundedKnapsackResult<Value> bounded_knapsack_with_restore(\n\
+    \    const std::vector<int>& weights, const std::vector<Value>& values,\n    const\
+    \ std::vector<int>& counts, int capacity\n) {\n    assert(weights.size() == values.size()\
+    \ && weights.size() == counts.size());\n    assert(weights.size() <= std::numeric_limits<int>::max()\
+    \ && capacity >= 0);\n    BoundedKnapsackResult<Value> result;\n    result.counts.resize(weights.size());\n\
+    \    std::deque<std::pair<int, Value>> candidates;\n    auto split = [&](int l,\
+    \ int mid, int r, int cap) {\n        std::vector<Value> left(std::size_t(cap)\
+    \ + 1), right(left.size());\n        for (int i = l; i < r; ++i) {\n         \
+    \   internal::bounded_knapsack_add_item<Value>(\n                i < mid ? left\
+    \ : right, weights[i], values[i], counts[i], candidates);\n        }\n       \
+    \ int best = 0;\n        for (int c = cap; c > 0; --c) {\n            if (left[best]\
+    \ + right[cap - best] < left[c] + right[cap - c]) best = c;\n        }\n     \
+    \   return best;\n    };\n    auto restore = [&](auto& self, int l, int r, int\
+    \ cap) -> void {\n        if (!cap || r - l <= 1) {\n            for (int i =\
+    \ l; i < r; ++i) {\n                assert(weights[i] >= 0 && counts[i] >= 0);\n\
+    \                if (!(Value{} < values[i])) continue;\n                int k\
+    \ = weights[i] ? std::min(counts[i], cap / weights[i]) : counts[i];\n        \
+    \        result.counts[i] = k;\n                result.weight += k * weights[i];\n\
+    \                result.value += Value(k) * values[i];\n            }\n      \
+    \      return;\n        }\n        int mid = l + (r - l) / 2;\n        int c =\
+    \ split(l, mid, r, cap);\n        self(self, l, mid, c);\n        self(self, mid,\
+    \ r, cap - c);\n    };\n    restore(restore, 0, int(weights.size()), capacity);\n\
+    \    return result;\n}\n\n// Split the capacity between two disjoint item ranges.\
+    \ The rows are local\n// to split(), so they are released before either child\
+    \ is visited.\ntemplate <class Value>\nKnapsackResult<Value> zero_one_knapsack_with_restore(\n\
     \    const std::vector<int>& weights, const std::vector<Value>& values, int capacity\n\
     ) {\n    assert(weights.size() == values.size() && weights.size() <= std::numeric_limits<int>::max());\n\
     \    assert(capacity >= 0);\n    KnapsackResult<Value> result;\n    auto split\
@@ -479,21 +504,65 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 5 \"verify/algo/dp/bounded_knapsack.test.cpp\"\n\n#line 7 \"\
-    verify/algo/dp/bounded_knapsack.test.cpp\"\n\nint main() {\n    m1une::utilities::FastInput\
+    \ m1une\n\n\n#line 5 \"verify/algo/dp/bounded_knapsack.test.cpp\"\n\n#line 8 \"\
+    verify/algo/dp/bounded_knapsack.test.cpp\"\n#include <random>\n#line 10 \"verify/algo/dp/bounded_knapsack.test.cpp\"\
+    \n\nnamespace {\nlong long check(const std::vector<int>& w, const std::vector<long\
+    \ long>& v,\n                const std::vector<int>& limit, int cap) {\n    auto\
+    \ result = m1une::algo::bounded_knapsack_with_restore(w, v, limit, cap);\n   \
+    \ int weight = 0;\n    long long value = 0;\n    assert(result.counts.size() ==\
+    \ w.size());\n    for (int i = 0; i < int(w.size()); ++i) {\n        int k = result.counts[i];\n\
+    \        assert(0 <= k && k <= limit[i]);\n        weight += w[i] * k;\n     \
+    \   value += v[i] * k;\n    }\n    assert(result.value == value && result.weight\
+    \ == weight && weight <= cap);\n    return value;\n}\n\nvoid test() {\n    std::mt19937\
+    \ rng(791);\n    for (int trial = 0; trial < 550; ++trial) {\n        int n =\
+    \ rng() % 8, cap = rng() % 16;\n        std::vector<int> w(n), limit(n);\n   \
+    \     std::vector<long long> v(n);\n        for (int i = 0; i < n; ++i) {\n  \
+    \          w[i] = rng() % 6;\n            v[i] = int(rng() % 12) - 4;\n      \
+    \      limit[i] = rng() % 5;\n        }\n        auto brute = [&](auto& self,\
+    \ int i, int rem) -> long long {\n            if (i == n) return 0;\n        \
+    \    long long best = 0;\n            for (int k = 0; k <= limit[i] && k * w[i]\
+    \ <= rem; ++k) {\n                best = std::max(best, k * v[i] + self(self,\
+    \ i + 1, rem - k * w[i]));\n            }\n            return best;\n        };\n\
+    \        assert(check(w, v, limit, cap) == brute(brute, 0, cap));\n    }\n   \
+    \ int big = std::numeric_limits<int>::max();\n    assert(check({0, 1}, {2, 3},\
+    \ {big, big}, 0) == 2LL * big);\n    assert(check({1, 2}, {3, 4}, {big, big},\
+    \ 100) == 300);\n}\n}  // namespace\n\nint main() {\n    test();\n    m1une::utilities::FastInput\
     \ input;\n    m1une::utilities::FastOutput output;\n    int n, capacity;\n   \
     \ input >> n >> capacity;\n    std::vector<int> weights(n), counts(n);\n    std::vector<long\
     \ long> values(n);\n    for (int i = 0; i < n; ++i) input >> values[i] >> weights[i]\
     \ >> counts[i];\n    const auto best = m1une::algo::bounded_knapsack_max_value(weights,\
-    \ values, counts, capacity);\n    output << best[capacity] << '\\n';\n}\n"
+    \ values, counts, capacity);\n    assert(check(weights, values, counts, capacity)\
+    \ == best[capacity]);\n    output << best[capacity] << '\\n';\n}\n"
   code: "#define PROBLEM \"https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=DPL_1_G\"\
     \n\n#include \"../../../algo/dp/knapsack.hpp\"\n#include \"../../../utilities/fast_io.hpp\"\
-    \n\n#include <vector>\n\nint main() {\n    m1une::utilities::FastInput input;\n\
-    \    m1une::utilities::FastOutput output;\n    int n, capacity;\n    input >>\
-    \ n >> capacity;\n    std::vector<int> weights(n), counts(n);\n    std::vector<long\
+    \n\n#include <cassert>\n#include <limits>\n#include <random>\n#include <vector>\n\
+    \nnamespace {\nlong long check(const std::vector<int>& w, const std::vector<long\
+    \ long>& v,\n                const std::vector<int>& limit, int cap) {\n    auto\
+    \ result = m1une::algo::bounded_knapsack_with_restore(w, v, limit, cap);\n   \
+    \ int weight = 0;\n    long long value = 0;\n    assert(result.counts.size() ==\
+    \ w.size());\n    for (int i = 0; i < int(w.size()); ++i) {\n        int k = result.counts[i];\n\
+    \        assert(0 <= k && k <= limit[i]);\n        weight += w[i] * k;\n     \
+    \   value += v[i] * k;\n    }\n    assert(result.value == value && result.weight\
+    \ == weight && weight <= cap);\n    return value;\n}\n\nvoid test() {\n    std::mt19937\
+    \ rng(791);\n    for (int trial = 0; trial < 550; ++trial) {\n        int n =\
+    \ rng() % 8, cap = rng() % 16;\n        std::vector<int> w(n), limit(n);\n   \
+    \     std::vector<long long> v(n);\n        for (int i = 0; i < n; ++i) {\n  \
+    \          w[i] = rng() % 6;\n            v[i] = int(rng() % 12) - 4;\n      \
+    \      limit[i] = rng() % 5;\n        }\n        auto brute = [&](auto& self,\
+    \ int i, int rem) -> long long {\n            if (i == n) return 0;\n        \
+    \    long long best = 0;\n            for (int k = 0; k <= limit[i] && k * w[i]\
+    \ <= rem; ++k) {\n                best = std::max(best, k * v[i] + self(self,\
+    \ i + 1, rem - k * w[i]));\n            }\n            return best;\n        };\n\
+    \        assert(check(w, v, limit, cap) == brute(brute, 0, cap));\n    }\n   \
+    \ int big = std::numeric_limits<int>::max();\n    assert(check({0, 1}, {2, 3},\
+    \ {big, big}, 0) == 2LL * big);\n    assert(check({1, 2}, {3, 4}, {big, big},\
+    \ 100) == 300);\n}\n}  // namespace\n\nint main() {\n    test();\n    m1une::utilities::FastInput\
+    \ input;\n    m1une::utilities::FastOutput output;\n    int n, capacity;\n   \
+    \ input >> n >> capacity;\n    std::vector<int> weights(n), counts(n);\n    std::vector<long\
     \ long> values(n);\n    for (int i = 0; i < n; ++i) input >> values[i] >> weights[i]\
     \ >> counts[i];\n    const auto best = m1une::algo::bounded_knapsack_max_value(weights,\
-    \ values, counts, capacity);\n    output << best[capacity] << '\\n';\n}\n"
+    \ values, counts, capacity);\n    assert(check(weights, values, counts, capacity)\
+    \ == best[capacity]);\n    output << best[capacity] << '\\n';\n}\n"
   dependsOn:
   - algo/dp/knapsack.hpp
   - utilities/detail/bit_shift.hpp
@@ -501,7 +570,7 @@ data:
   isVerificationFile: true
   path: verify/algo/dp/bounded_knapsack.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 00:55:11+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/algo/dp/bounded_knapsack.test.cpp

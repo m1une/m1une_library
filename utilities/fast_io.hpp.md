@@ -94,6 +94,9 @@ data:
     path: verify/algo/sequence/number_of_subsequences.test.cpp
     title: verify/algo/sequence/number_of_subsequences.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/algo/sequence/occurrence_index.test.cpp
+    title: verify/algo/sequence/occurrence_index.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/algo/sequence/sequence_algorithms.test.cpp
     title: verify/algo/sequence/sequence_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
@@ -156,6 +159,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/bst/ordered_multiset.test.cpp
     title: verify/ds/bst/ordered_multiset.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/bst/ordered_multiset_sum.test.cpp
+    title: verify/ds/bst/ordered_multiset_sum.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/bst/ordered_set.test.cpp
     title: verify/ds/bst/ordered_set.test.cpp
@@ -688,6 +694,9 @@ data:
     path: verify/graph/dfs.test.cpp
     title: verify/graph/dfs.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/dijkstra_custom_cost.test.cpp
+    title: verify/graph/dijkstra_custom_cost.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/directed_mst.test.cpp
     title: verify/graph/directed_mst.test.cpp
   - icon: ':heavy_check_mark:'
@@ -790,6 +799,9 @@ data:
     path: verify/graph/three_edge_connected_components.test.cpp
     title: verify/graph/three_edge_connected_components.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/active_vertices.test.cpp
+    title: verify/graph/tree/active_vertices.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/tree/cartesian_tree.test.cpp
     title: verify/graph/tree/cartesian_tree.test.cpp
   - icon: ':heavy_check_mark:'
@@ -813,6 +825,12 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/minimum_inversion_order.test.cpp
     title: verify/graph/tree/minimum_inversion_order.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/path_add.test.cpp
+    title: verify/graph/tree/path_add.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/path_order_statistics.test.cpp
+    title: verify/graph/tree/path_order_statistics.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
     title: verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
@@ -1221,6 +1239,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/string/deque_eertree.test.cpp
     title: verify/string/deque_eertree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/string/distinct_substring_index.test.cpp
+    title: verify/string/distinct_substring_index.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/string/eertree.test.cpp
     title: verify/string/eertree.test.cpp
@@ -1889,6 +1910,7 @@ data:
   - verify/ds/bst/ordered_set.test.cpp
   - verify/ds/bst/persistent_ordered_multiset.test.cpp
   - verify/ds/bst/predecessor_set.test.cpp
+  - verify/ds/bst/ordered_multiset_sum.test.cpp
   - verify/ds/hash_table/hash_map_associative_array.test.cpp
   - verify/ds/hash_table/hash_map.test.cpp
   - verify/ds/hash_table/hash_set.test.cpp
@@ -2203,6 +2225,7 @@ data:
   - verify/algo/sequence/merge_intervals.test.cpp
   - verify/algo/sequence/subset_sum.test.cpp
   - verify/algo/sequence/non_adjacent_selection.test.cpp
+  - verify/algo/sequence/occurrence_index.test.cpp
   - verify/algo/sequence/sequence_algorithms.test.cpp
   - verify/algo/sequence/longest_increasing_subsequence.test.cpp
   - verify/algo/search/bisect.test.cpp
@@ -2229,14 +2252,17 @@ data:
   - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
   - verify/graph/tree/distance_frequency.test.cpp
   - verify/graph/tree/cartesian_tree.test.cpp
+  - verify/graph/tree/path_order_statistics.test.cpp
   - verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
   - verify/graph/tree/lca.test.cpp
   - verify/graph/tree/jump_on_tree.test.cpp
   - verify/graph/tree/common_interval_decomposition_tree.test.cpp
   - verify/graph/tree/vertex_set_path_composite.test.cpp
+  - verify/graph/tree/path_add.test.cpp
   - verify/graph/tree/lazy_path_product.test.cpp
   - verify/graph/tree/rooted_tree_isomorphism_classification.test.cpp
   - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
+  - verify/graph/tree/active_vertices.test.cpp
   - verify/graph/tree/tree_path_composite_sum.test.cpp
   - verify/graph/minimum_steiner_tree.test.cpp
   - verify/graph/general_weighted_matching.test.cpp
@@ -2270,6 +2296,7 @@ data:
   - verify/graph/scc.test.cpp
   - verify/graph/biconnected_components.test.cpp
   - verify/graph/count_four_cycles.test.cpp
+  - verify/graph/dijkstra_custom_cost.test.cpp
   - verify/graph/minimum_spanning_tree.test.cpp
   - verify/graph/cycle_detection_undirected.test.cpp
   - verify/graph/bipartite_matching.test.cpp
@@ -2298,6 +2325,7 @@ data:
   - verify/convex/li_chao_tree_segment.test.cpp
   - verify/string/string_hash.test.cpp
   - verify/string/runs.test.cpp
+  - verify/string/distinct_substring_index.test.cpp
   - verify/string/wildcard_pattern_matching.test.cpp
   - verify/string/suffix_automaton.test.cpp
   - verify/string/string_algorithms.test.cpp

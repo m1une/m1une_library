@@ -130,31 +130,39 @@ data:
     \    position_[result] = -1;\n        if (heap_.size() == 1) {\n            heap_.pop_back();\n\
     \            return result;\n        }\n        heap_.front() = heap_.back();\n\
     \        position_[heap_.front()] = 0;\n        heap_.pop_back();\n        sift_down(0);\n\
-    \        return result;\n    }\n};\n\n}  // namespace internal\n\ntemplate <class\
-    \ T>\nDijkstraResult<T> dijkstra(const Graph<T>& g,\n                        \
-    \   const std::vector<int>& sources) {\n    int n = g.size();\n    DijkstraResult<T>\
-    \ result;\n    result.dist.resize(n);\n    result.reached.assign(n, false);\n\
-    \    result.parent.assign(n, -1);\n    result.parent_edge.assign(n, -1);\n\n \
-    \   internal::DijkstraHeap<T> que(result.dist, n);\n    for (int s : sources)\
-    \ {\n        assert(0 <= s && s < n);\n        if (result.reached[s]) continue;\n\
-    \        result.reached[s] = true;\n        result.dist[s] = T();\n        que.push_or_decrease(s);\n\
-    \    }\n\n    while (!que.empty()) {\n        const int current = que.pop_min();\n\
-    \        for (const auto& e : g[current]) {\n            if (!e.alive) continue;\n\
+    \        return result;\n    }\n};\n\ntemplate <class T, class Initialize>\nDijkstraResult<T>\
+    \ run_dijkstra(const Graph<T>& g, Initialize initialize) {\n    int n = g.size();\n\
+    \    DijkstraResult<T> result;\n    result.dist.resize(n);\n    result.reached.assign(n,\
+    \ false);\n    result.parent.assign(n, -1);\n    result.parent_edge.assign(n,\
+    \ -1);\n\n    DijkstraHeap<T> que(result.dist, n);\n    initialize([&](int s,\
+    \ const T& distance) {\n        assert(0 <= s && s < n);\n        if (result.reached[s]\
+    \ && !(distance < result.dist[s])) return;\n        result.reached[s] = true;\n\
+    \        result.dist[s] = distance;\n        que.push_or_decrease(s);\n    });\n\
+    \n    while (!que.empty()) {\n        const int current = que.pop_min();\n   \
+    \     for (const auto& e : g[current]) {\n            if (!e.alive) continue;\n\
     \            T nd = result.dist[current] + e.cost;\n            if (result.reached[e.to]\
     \ && !(nd < result.dist[e.to])) continue;\n            result.reached[e.to] =\
     \ true;\n            result.dist[e.to] = std::move(nd);\n            result.parent[e.to]\
     \ = current;\n            result.parent_edge[e.to] = e.id;\n            que.push_or_decrease(e.to);\n\
-    \        }\n    }\n\n    return result;\n}\n\ntemplate <class T>\nDijkstraResult<T>\
-    \ dijkstra(const Graph<T>& g, int s) {\n    return dijkstra(g, std::vector<int>{s});\n\
-    }\n\n// Compatibility overload: unreachable distances are replaced by inf after\
-    \ the\n// search. Reachability itself never depends on this sentinel.\ntemplate\
-    \ <class T>\nDijkstraResult<T> dijkstra(const Graph<T>& g,\n                 \
-    \          const std::vector<int>& sources, const T& inf) {\n    DijkstraResult<T>\
-    \ result = dijkstra(g, sources);\n    result.inf = inf;\n    for (int v = 0; v\
-    \ < int(result.dist.size()); v++) {\n        if (!result.reachable(v)) result.dist[v]\
-    \ = inf;\n    }\n    return result;\n}\n\ntemplate <class T>\nDijkstraResult<T>\
-    \ dijkstra(const Graph<T>& g, int s, const T& inf) {\n    return dijkstra(g, std::vector<int>{s},\
-    \ inf);\n}\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 14 \"graph/replacement_paths.hpp\"\
+    \        }\n    }\n\n    return result;\n}\n\n}  // namespace internal\n\n// Minimize\
+    \ initial_distance + path cost. Only edge costs must be nonnegative.\ntemplate\
+    \ <class T>\nDijkstraResult<T> dijkstra_with_initial_distances(\n    const Graph<T>&\
+    \ g, const std::vector<std::pair<int, T>>& sources) {\n    return internal::run_dijkstra(g,\
+    \ [&](auto start) {\n        for (const auto& [s, distance] : sources) start(s,\
+    \ distance);\n    });\n}\n\ntemplate <class T>\nDijkstraResult<T> dijkstra(const\
+    \ Graph<T>& g, const std::vector<int>& sources) {\n    return internal::run_dijkstra(g,\
+    \ [&](auto start) {\n        for (int s : sources) start(s, T());\n    });\n}\n\
+    \ntemplate <class T>\nDijkstraResult<T> dijkstra(const Graph<T>& g, int s) {\n\
+    \    return internal::run_dijkstra(g, [&](auto start) { start(s, T()); });\n}\n\
+    \n// Compatibility overload: unreachable distances are replaced by inf after the\n\
+    // search. Reachability itself never depends on this sentinel.\ntemplate <class\
+    \ T>\nDijkstraResult<T> dijkstra(const Graph<T>& g,\n                        \
+    \   const std::vector<int>& sources, const T& inf) {\n    DijkstraResult<T> result\
+    \ = dijkstra(g, sources);\n    result.inf = inf;\n    for (int v = 0; v < int(result.dist.size());\
+    \ v++) {\n        if (!result.reachable(v)) result.dist[v] = inf;\n    }\n   \
+    \ return result;\n}\n\ntemplate <class T>\nDijkstraResult<T> dijkstra(const Graph<T>&\
+    \ g, int s, const T& inf) {\n    return dijkstra(g, std::vector<int>{s}, inf);\n\
+    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 14 \"graph/replacement_paths.hpp\"\
     \n\nnamespace m1une {\nnamespace graph {\n\nstruct GraphPath {\n    std::vector<int>\
     \ vertices;\n    std::vector<int> edges;\n};\n\ntemplate <class T>\nstruct EdgeReplacementPathsResult\
     \ {\n    GraphPath path;\n    std::vector<T> replacement_dist;\n    T inf;\n\n\
@@ -495,7 +503,7 @@ data:
   requiredBy:
   - graph/undirected.hpp
   - graph/all.hpp
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp

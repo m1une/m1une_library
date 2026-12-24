@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: algo/sequence/two_best_by_color.hpp
+    title: Two best candidates of distinct colors
+  - icon: ':heavy_check_mark:'
     path: graph/bellman_ford.hpp
     title: Bellman-Ford
   - icon: ':heavy_check_mark:'
@@ -10,6 +13,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: graph/bipartite.hpp
     title: Bipartite Graph
+  - icon: ':heavy_check_mark:'
+    path: graph/colored_dijkstra.hpp
+    title: Multi-source Dijkstra by source color
   - icon: ':heavy_check_mark:'
     path: graph/counting_eulerian_circuits.hpp
     title: Counting Eulerian Circuits
@@ -61,6 +67,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: graph/k_shortest_walk.hpp
     title: K-Shortest Walk
+  - icon: ':heavy_check_mark:'
+    path: graph/labeled_bfs.hpp
+    title: Labeled BFS
   - icon: ':heavy_check_mark:'
     path: graph/matrix_tree_theorem.hpp
     title: Matrix-Tree Theorem
@@ -1393,19 +1402,13 @@ data:
     \ std::nullopt;\n    }\n    return internal::hierholzer(graph, chosen_start, active_edge_count);\n\
     }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/functional_graph.hpp\"\
     \n\n\n\n#line 10 \"graph/functional_graph.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ graph {\n\nstruct FunctionalGraph {\n    int component_count;\n    std::vector<int>\
-    \ successor;\n    std::vector<std::vector<int>> predecessors;\n    std::vector<std::vector<int>>\
-    \ cycles;\n    std::vector<int> component;\n    std::vector<int> component_size;\n\
-    \    std::vector<int> cycle_entry;\n    std::vector<int> cycle_position;\n   \
-    \ std::vector<int> distance_to_cycle;\n\n   private:\n    std::vector<std::vector<int>>\
-    \ _up;\n\n    void check_vertex(int vertex) const {\n        assert(0 <= vertex\
-    \ && vertex < size());\n    }\n\n    int advance_before_cycle(int vertex, int\
-    \ steps) const {\n        assert(0 <= steps && steps <= distance_to_cycle[vertex]);\n\
-    \        int bit = 0;\n        while (steps > 0) {\n            if (steps & 1)\
-    \ vertex = _up[bit][vertex];\n            steps >>= 1;\n            bit++;\n \
-    \       }\n        return vertex;\n    }\n\n   public:\n    FunctionalGraph()\
-    \ : component_count(0) {}\n\n    explicit FunctionalGraph(const std::vector<int>&\
-    \ successor_) {\n        build(successor_);\n    }\n\n    void build(const std::vector<int>&\
+    \ graph {\n\nstruct FunctionalGraphDecomposition {\n    int component_count =\
+    \ 0;\n    std::vector<int> successor;\n    std::vector<std::vector<int>> predecessors;\n\
+    \    std::vector<std::vector<int>> cycles;\n    std::vector<int> component;\n\
+    \    std::vector<int> component_size;\n    std::vector<int> cycle_entry;\n   \
+    \ std::vector<int> cycle_position;\n    std::vector<int> distance_to_cycle;\n\n\
+    \   protected:\n    void check_vertex(int vertex) const {\n        assert(0 <=\
+    \ vertex && vertex < size());\n    }\n\n    void decompose(const std::vector<int>&\
     \ successor_) {\n        successor = successor_;\n        const int n = size();\n\
     \        for (int to : successor) assert(0 <= to && to < n);\n\n        component_count\
     \ = 0;\n        predecessors.assign(n, {});\n        cycles.clear();\n       \
@@ -1437,13 +1440,9 @@ data:
     \    distance_to_cycle[from] = distance_to_cycle[vertex] + 1;\n              \
     \  queue.push(from);\n            }\n        }\n\n        component_size.assign(component_count,\
     \ 0);\n        for (int component_id : component) component_size[component_id]++;\n\
-    \n        int log = 1;\n        while ((std::uint64_t(1) << log) <= std::uint64_t(n))\
-    \ log++;\n        _up.assign(log, successor);\n        for (int bit = 1; bit <\
-    \ log; bit++) {\n            for (int vertex = 0; vertex < n; vertex++) {\n  \
-    \              _up[bit][vertex] = _up[bit - 1][_up[bit - 1][vertex]];\n      \
-    \      }\n        }\n    }\n\n    // Row k contains the successor after 2^k steps.\n\
-    \    const std::vector<std::vector<int>>& jump_table() const {\n        return\
-    \ _up;\n    }\n\n    int size() const {\n        return int(successor.size());\n\
+    \    }\n\n   public:\n    FunctionalGraphDecomposition() = default;\n\n    explicit\
+    \ FunctionalGraphDecomposition(const std::vector<int>& successor_) {\n       \
+    \ decompose(successor_);\n    }\n\n    int size() const {\n        return int(successor.size());\n\
     \    }\n\n    bool empty() const {\n        return successor.empty();\n    }\n\
     \n    bool same_component(int first, int second) const {\n        check_vertex(first);\n\
     \        check_vertex(second);\n        return component[first] == component[second];\n\
@@ -1456,9 +1455,29 @@ data:
     \ && component_id < component_count);\n        return cycles[component_id];\n\
     \    }\n\n    int orbit_size(int vertex) const {\n        check_vertex(vertex);\n\
     \        return distance_to_cycle[vertex] + cycle_size(vertex);\n    }\n\n   \
-    \ int jump(int vertex, std::uint64_t steps) const {\n        check_vertex(vertex);\n\
-    \        const int tail_length = distance_to_cycle[vertex];\n        if (steps\
-    \ < std::uint64_t(tail_length)) {\n            return advance_before_cycle(vertex,\
+    \ // Rewind the cycle entry to time zero. Its vertex id identifies\n    // the\
+    \ entire class, including the component.\n    int meeting_class(int vertex) const\
+    \ {\n        check_vertex(vertex);\n        const auto& cycle = cycles[component[vertex]];\n\
+    \        int phase = cycle_position[vertex] - distance_to_cycle[vertex] % int(cycle.size());\n\
+    \        if (phase < 0) phase += int(cycle.size());\n        return cycle[phase];\n\
+    \    }\n};\n\nstruct FunctionalGraph : FunctionalGraphDecomposition {\n   private:\n\
+    \    std::vector<std::vector<int>> _up;\n\n    int advance_before_cycle(int vertex,\
+    \ int steps) const {\n        assert(0 <= steps && steps <= distance_to_cycle[vertex]);\n\
+    \        int bit = 0;\n        while (steps > 0) {\n            if (steps & 1)\
+    \ vertex = _up[bit][vertex];\n            steps >>= 1;\n            bit++;\n \
+    \       }\n        return vertex;\n    }\n\n   public:\n    FunctionalGraph()\
+    \ = default;\n\n    explicit FunctionalGraph(const std::vector<int>& successor_)\
+    \ {\n        build(successor_);\n    }\n\n    void build(const std::vector<int>&\
+    \ successor_) {\n        decompose(successor_);\n        const int n = size();\n\
+    \        int log = 1;\n        while ((std::uint64_t(1) << log) <= std::uint64_t(n))\
+    \ log++;\n        _up.assign(log, successor);\n        for (int bit = 1; bit <\
+    \ log; bit++) {\n            for (int vertex = 0; vertex < n; vertex++) {\n  \
+    \              _up[bit][vertex] = _up[bit - 1][_up[bit - 1][vertex]];\n      \
+    \      }\n        }\n    }\n\n    // Row k contains the successor after 2^k steps.\n\
+    \    const std::vector<std::vector<int>>& jump_table() const {\n        return\
+    \ _up;\n    }\n\n    int jump(int vertex, std::uint64_t steps) const {\n     \
+    \   check_vertex(vertex);\n        const int tail_length = distance_to_cycle[vertex];\n\
+    \        if (steps < std::uint64_t(tail_length)) {\n            return advance_before_cycle(vertex,\
     \ int(steps));\n        }\n\n        steps -= std::uint64_t(tail_length);\n  \
     \      const int entry = cycle_entry[vertex];\n        const int length = cycle_size(entry);\n\
     \        const int offset = int(steps % std::uint64_t(length));\n        const\
@@ -1501,12 +1520,8 @@ data:
     \                const int next_second = _up[bit][second];\n                if\
     \ (next_first == next_second) continue;\n                first = next_first;\n\
     \                second = next_second;\n                elapsed += steps;\n  \
-    \          }\n            return elapsed + 1;\n        }\n\n        const int\
-    \ length = cycle_size(first);\n        int first_phase =\n            cycle_position[first]\
-    \ - first_depth % length;\n        int second_phase =\n            cycle_position[second]\
-    \ - second_depth % length;\n        if (first_phase < 0) first_phase += length;\n\
-    \        if (second_phase < 0) second_phase += length;\n        if (first_phase\
-    \ != second_phase) return -1;\n        return std::max(first_depth, second_depth);\n\
+    \          }\n            return elapsed + 1;\n        }\n\n        if (meeting_class(first)\
+    \ != meeting_class(second)) return -1;\n        return std::max(first_depth, second_depth);\n\
     \    }\n\n    int first_meeting_vertex(int first, int second) const {\n      \
     \  const long long time = first_meeting_time(first, second);\n        if (time\
     \ == -1) return -1;\n        return jump(first, std::uint64_t(time));\n    }\n\
@@ -1712,26 +1727,134 @@ data:
     \ Callback>\nrequires bfs_detail::BfsCallback<Callback>\nBfsResult bfs(const Graph<T>&\
     \ g, int source, Callback&& callback) {\n    return bfs(\n        g,\n       \
     \ std::vector<int>{source},\n        std::forward<Callback>(callback)\n    );\n\
-    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/cow_game.hpp\"\
-    \n\n\n\n#line 10 \"graph/cow_game.hpp\"\n\nnamespace m1une {\nnamespace graph\
-    \ {\n\ntemplate <class T>\nstruct CowGameConstraint {\n    int a;\n    int b;\n\
-    \    T upper_bound;\n};\n\ntemplate <class T>\nstruct CowGameSolution {\n    bool\
-    \ feasible = false;\n    std::vector<T> value;\n\n    bool is_feasible() const\
-    \ {\n        return feasible;\n    }\n};\n\ntemplate <class T>\nstruct CowGameUpperBounds\
-    \ {\n    bool feasible;\n    std::vector<T> upper_bound;\n    T inf;\n    std::vector<char>\
-    \ reached;\n\n    bool is_feasible() const {\n        return feasible;\n    }\n\
-    \n    bool bounded(int variable) const {\n        assert(0 <= variable && variable\
-    \ < int(upper_bound.size()));\n        return feasible && reached[variable];\n\
-    \    }\n};\n\ntemplate <class T>\nstruct CowGameDifferenceBounds {\n    bool feasible;\n\
-    \    std::optional<T> lower_bound;\n    std::optional<T> upper_bound;\n\n    bool\
-    \ is_feasible() const {\n        return feasible;\n    }\n\n    bool bounded_below()\
-    \ const {\n        return feasible && lower_bound.has_value();\n    }\n\n    bool\
-    \ bounded_above() const {\n        return feasible && upper_bound.has_value();\n\
-    \    }\n};\n\ntemplate <class T>\nclass CowGame {\n    static_assert(std::is_arithmetic_v<T>\
-    \ && std::is_signed_v<T>);\n\n    // Johnson's reduced distances can be wider\
-    \ than any original bound.\n    using Wide = std::conditional_t<\n        std::is_integral_v<T>\
-    \ && sizeof(T) <= 8,\n        std::conditional_t<(sizeof(T) <= 4), long long,\
-    \ __int128_t>, T>;\n\n    static T checked_bound(Wide value) {\n        assert(std::numeric_limits<T>::lowest()\
+    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/colored_dijkstra.hpp\"\
+    \n\n\n\n#line 8 \"graph/colored_dijkstra.hpp\"\n\n#line 1 \"algo/sequence/two_best_by_color.hpp\"\
+    \n\n\n\n#line 7 \"algo/sequence/two_best_by_color.hpp\"\n\nnamespace m1une::algo\
+    \ {\n\ntemplate <class T, class Compare = std::less<T>>\nclass TwoBestByColor\
+    \ {\n   public:\n    struct Entry {\n        int color;\n        T value;\n  \
+    \  };\n\n   private:\n    [[no_unique_address]] Compare better;\n    std::optional<Entry>\
+    \ first, other;\n\n   public:\n    TwoBestByColor() = default;\n    explicit TwoBestByColor(Compare\
+    \ compare) : better(std::move(compare)) {}\n\n    bool offer(int color, const\
+    \ T& value) {\n        if (!first || color == first->color) {\n            if\
+    \ (first && !better(value, first->value)) return false;\n            first = Entry{color,\
+    \ value};\n            return true;\n        }\n        if (other && !better(value,\
+    \ other->value)) return false;\n        other = Entry{color, value};\n       \
+    \ if (better(other->value, first->value)) std::swap(first, other);\n        return\
+    \ true;\n    }\n\n    void merge(const TwoBestByColor& rhs) {\n        if (rhs.first)\
+    \ offer(rhs.first->color, rhs.first->value);\n        if (rhs.other) offer(rhs.other->color,\
+    \ rhs.other->value);\n    }\n\n    std::optional<Entry> best() const { return\
+    \ first; }\n    std::optional<Entry> second() const { return other; }\n    std::optional<Entry>\
+    \ excluding(int color) const {\n        return first && first->color == color\
+    \ ? other : first;\n    }\n};\n\n}  // namespace m1une::algo\n\n\n#line 1 \"graph/dijkstra.hpp\"\
+    \n\n\n\n#line 8 \"graph/dijkstra.hpp\"\n\n#line 10 \"graph/dijkstra.hpp\"\n\n\
+    namespace m1une {\nnamespace graph {\n\ntemplate <class T>\nstruct DijkstraResult\
+    \ {\n    std::vector<T> dist;\n    std::vector<char> reached;\n    std::vector<int>\
+    \ parent;\n    std::vector<int> parent_edge;\n    T inf = T();\n\n    bool reachable(int\
+    \ v) const {\n        assert(0 <= v && v < int(dist.size()));\n        return\
+    \ reached[v];\n    }\n\n    std::vector<int> path(int t) const {\n        assert(reachable(t));\n\
+    \        std::vector<int> result;\n        for (int v = t; v != -1; v = parent[v])\
+    \ result.push_back(v);\n        std::reverse(result.begin(), result.end());\n\
+    \        return result;\n    }\n};\n\nnamespace internal {\n\ntemplate <class\
+    \ T>\nclass DijkstraHeap {\n   private:\n    const std::vector<T>& dist_;\n  \
+    \  std::vector<int> heap_;\n    std::vector<int> position_;\n\n    bool less(int\
+    \ first, int second) const {\n        return dist_[heap_[first]] < dist_[heap_[second]];\n\
+    \    }\n\n    void swap_nodes(int first, int second) {\n        std::swap(heap_[first],\
+    \ heap_[second]);\n        position_[heap_[first]] = first;\n        position_[heap_[second]]\
+    \ = second;\n    }\n\n    void sift_up(int index) {\n        while (index != 0)\
+    \ {\n            const int parent = (index - 1) / 2;\n            if (!less(index,\
+    \ parent)) break;\n            swap_nodes(index, parent);\n            index =\
+    \ parent;\n        }\n    }\n\n    void sift_down(int index) {\n        while\
+    \ (2 * index + 1 < int(heap_.size())) {\n            int child = 2 * index + 1;\n\
+    \            if (child + 1 < int(heap_.size()) && less(child + 1, child)) {\n\
+    \                ++child;\n            }\n            if (!less(child, index))\
+    \ break;\n            swap_nodes(index, child);\n            index = child;\n\
+    \        }\n    }\n\n   public:\n    DijkstraHeap(const std::vector<T>& dist,\
+    \ int size)\n        : dist_(dist), position_(size, -1) {\n        heap_.reserve(size);\n\
+    \    }\n\n    bool empty() const {\n        return heap_.empty();\n    }\n\n \
+    \   void push_or_decrease(int vertex) {\n        int& position = position_[vertex];\n\
+    \        if (position == -1) {\n            position = int(heap_.size());\n  \
+    \          heap_.push_back(vertex);\n        }\n        sift_up(position);\n \
+    \   }\n\n    int pop_min() {\n        const int result = heap_.front();\n    \
+    \    position_[result] = -1;\n        if (heap_.size() == 1) {\n            heap_.pop_back();\n\
+    \            return result;\n        }\n        heap_.front() = heap_.back();\n\
+    \        position_[heap_.front()] = 0;\n        heap_.pop_back();\n        sift_down(0);\n\
+    \        return result;\n    }\n};\n\ntemplate <class T, class Initialize>\nDijkstraResult<T>\
+    \ run_dijkstra(const Graph<T>& g, Initialize initialize) {\n    int n = g.size();\n\
+    \    DijkstraResult<T> result;\n    result.dist.resize(n);\n    result.reached.assign(n,\
+    \ false);\n    result.parent.assign(n, -1);\n    result.parent_edge.assign(n,\
+    \ -1);\n\n    DijkstraHeap<T> que(result.dist, n);\n    initialize([&](int s,\
+    \ const T& distance) {\n        assert(0 <= s && s < n);\n        if (result.reached[s]\
+    \ && !(distance < result.dist[s])) return;\n        result.reached[s] = true;\n\
+    \        result.dist[s] = distance;\n        que.push_or_decrease(s);\n    });\n\
+    \n    while (!que.empty()) {\n        const int current = que.pop_min();\n   \
+    \     for (const auto& e : g[current]) {\n            if (!e.alive) continue;\n\
+    \            T nd = result.dist[current] + e.cost;\n            if (result.reached[e.to]\
+    \ && !(nd < result.dist[e.to])) continue;\n            result.reached[e.to] =\
+    \ true;\n            result.dist[e.to] = std::move(nd);\n            result.parent[e.to]\
+    \ = current;\n            result.parent_edge[e.to] = e.id;\n            que.push_or_decrease(e.to);\n\
+    \        }\n    }\n\n    return result;\n}\n\n}  // namespace internal\n\n// Minimize\
+    \ initial_distance + path cost. Only edge costs must be nonnegative.\ntemplate\
+    \ <class T>\nDijkstraResult<T> dijkstra_with_initial_distances(\n    const Graph<T>&\
+    \ g, const std::vector<std::pair<int, T>>& sources) {\n    return internal::run_dijkstra(g,\
+    \ [&](auto start) {\n        for (const auto& [s, distance] : sources) start(s,\
+    \ distance);\n    });\n}\n\ntemplate <class T>\nDijkstraResult<T> dijkstra(const\
+    \ Graph<T>& g, const std::vector<int>& sources) {\n    return internal::run_dijkstra(g,\
+    \ [&](auto start) {\n        for (int s : sources) start(s, T());\n    });\n}\n\
+    \ntemplate <class T>\nDijkstraResult<T> dijkstra(const Graph<T>& g, int s) {\n\
+    \    return internal::run_dijkstra(g, [&](auto start) { start(s, T()); });\n}\n\
+    \n// Compatibility overload: unreachable distances are replaced by inf after the\n\
+    // search. Reachability itself never depends on this sentinel.\ntemplate <class\
+    \ T>\nDijkstraResult<T> dijkstra(const Graph<T>& g,\n                        \
+    \   const std::vector<int>& sources, const T& inf) {\n    DijkstraResult<T> result\
+    \ = dijkstra(g, sources);\n    result.inf = inf;\n    for (int v = 0; v < int(result.dist.size());\
+    \ v++) {\n        if (!result.reachable(v)) result.dist[v] = inf;\n    }\n   \
+    \ return result;\n}\n\ntemplate <class T>\nDijkstraResult<T> dijkstra(const Graph<T>&\
+    \ g, int s, const T& inf) {\n    return dijkstra(g, std::vector<int>{s}, inf);\n\
+    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 11 \"graph/colored_dijkstra.hpp\"\
+    \n\nnamespace m1une::graph {\n\n// Retain the two best distinct source colors\
+    \ at each vertex. A third\n// candidate is dominated for every possible single-color\
+    \ exclusion, even\n// after extending all three by the same path.\ntemplate <class\
+    \ T>\nstd::vector<algo::TwoBestByColor<std::pair<T, int>>> dijkstra_by_color(\n\
+    \    const Graph<T>& g, const std::vector<int>& sources, const std::vector<int>&\
+    \ color\n) {\n    using Key = std::pair<T, int>;\n    const int n = g.size();\n\
+    \    assert(int(color.size()) == n && n <= std::numeric_limits<int>::max() / 2);\n\
+    \    std::vector<Key> key(2 * n, Key{T{}, -1});\n    {\n        internal::DijkstraHeap<Key>\
+    \ heap(key, 2 * n);\n        auto offer = [&](int v, const T& d, int s) {\n  \
+    \          int a = 2 * v, b = a + 1;\n            auto matches = [&](int i) {\n\
+    \                return key[i].second != -1 && color[key[i].second] == color[s];\n\
+    \            };\n            // Keep each heap slot stable when its key decreases.\n\
+    \            int i;\n            if (matches(a)) i = a;\n            else if (matches(b))\
+    \ i = b;\n            else if (key[a].second == -1) i = a;\n            else if\
+    \ (key[b].second == -1) i = b;\n            else i = key[a] < key[b] ? b : a;\n\
+    \            Key next{d, s};\n            if (key[i].second != -1 && !(next <\
+    \ key[i])) return;\n            key[i] = std::move(next);\n            heap.push_or_decrease(i);\n\
+    \        };\n        for (int s : sources) {\n            assert(0 <= s && s <\
+    \ n);\n            offer(s, T{}, s);\n        }\n        while (!heap.empty())\
+    \ {\n            int i = heap.pop_min();\n            const auto& [d, s] = key[i];\n\
+    \            for (const auto& e : g[i / 2]) if (e.alive) offer(e.to, d + e.cost,\
+    \ s);\n        }\n    }\n    std::vector<algo::TwoBestByColor<Key>> result(n);\n\
+    \    for (int i = 0; i < 2 * n; ++i) {\n        int s = key[i].second;\n     \
+    \   if (s != -1) result[i / 2].offer(color[s], key[i]);\n    }\n    return result;\n\
+    }\n\n}  // namespace m1une::graph\n\n\n#line 1 \"graph/cow_game.hpp\"\n\n\n\n\
+    #line 10 \"graph/cow_game.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\ntemplate\
+    \ <class T>\nstruct CowGameConstraint {\n    int a;\n    int b;\n    T upper_bound;\n\
+    };\n\ntemplate <class T>\nstruct CowGameSolution {\n    bool feasible = false;\n\
+    \    std::vector<T> value;\n\n    bool is_feasible() const {\n        return feasible;\n\
+    \    }\n};\n\ntemplate <class T>\nstruct CowGameUpperBounds {\n    bool feasible;\n\
+    \    std::vector<T> upper_bound;\n    T inf;\n    std::vector<char> reached;\n\
+    \n    bool is_feasible() const {\n        return feasible;\n    }\n\n    bool\
+    \ bounded(int variable) const {\n        assert(0 <= variable && variable < int(upper_bound.size()));\n\
+    \        return feasible && reached[variable];\n    }\n};\n\ntemplate <class T>\n\
+    struct CowGameDifferenceBounds {\n    bool feasible;\n    std::optional<T> lower_bound;\n\
+    \    std::optional<T> upper_bound;\n\n    bool is_feasible() const {\n       \
+    \ return feasible;\n    }\n\n    bool bounded_below() const {\n        return\
+    \ feasible && lower_bound.has_value();\n    }\n\n    bool bounded_above() const\
+    \ {\n        return feasible && upper_bound.has_value();\n    }\n};\n\ntemplate\
+    \ <class T>\nclass CowGame {\n    static_assert(std::is_arithmetic_v<T> && std::is_signed_v<T>);\n\
+    \n    // Johnson's reduced distances can be wider than any original bound.\n \
+    \   using Wide = std::conditional_t<\n        std::is_integral_v<T> && sizeof(T)\
+    \ <= 8,\n        std::conditional_t<(sizeof(T) <= 4), long long, __int128_t>,\
+    \ T>;\n\n    static T checked_bound(Wide value) {\n        assert(std::numeric_limits<T>::lowest()\
     \ <= value && value <= std::numeric_limits<T>::max());\n        return static_cast<T>(value);\n\
     \    }\n\n    struct RelaxationResult {\n        bool has_negative_cycle;\n  \
     \      std::vector<Wide> dist;\n    };\n\n    int _n;\n    std::vector<CowGameConstraint<T>>\
@@ -1828,64 +1951,7 @@ data:
     \        const auto lower = tightest_upper_bounds(a);\n        if (lower.bounded(b))\
     \ result.lower_bound = negate(lower.upper_bound[b]);\n        return result;\n\
     \    }\n};\n\ntemplate <class T>\nusing DifferenceConstraints = CowGame<T>;\n\n\
-    }  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/dijkstra.hpp\"\
-    \n\n\n\n#line 8 \"graph/dijkstra.hpp\"\n\n#line 10 \"graph/dijkstra.hpp\"\n\n\
-    namespace m1une {\nnamespace graph {\n\ntemplate <class T>\nstruct DijkstraResult\
-    \ {\n    std::vector<T> dist;\n    std::vector<char> reached;\n    std::vector<int>\
-    \ parent;\n    std::vector<int> parent_edge;\n    T inf = T();\n\n    bool reachable(int\
-    \ v) const {\n        assert(0 <= v && v < int(dist.size()));\n        return\
-    \ reached[v];\n    }\n\n    std::vector<int> path(int t) const {\n        assert(reachable(t));\n\
-    \        std::vector<int> result;\n        for (int v = t; v != -1; v = parent[v])\
-    \ result.push_back(v);\n        std::reverse(result.begin(), result.end());\n\
-    \        return result;\n    }\n};\n\nnamespace internal {\n\ntemplate <class\
-    \ T>\nclass DijkstraHeap {\n   private:\n    const std::vector<T>& dist_;\n  \
-    \  std::vector<int> heap_;\n    std::vector<int> position_;\n\n    bool less(int\
-    \ first, int second) const {\n        return dist_[heap_[first]] < dist_[heap_[second]];\n\
-    \    }\n\n    void swap_nodes(int first, int second) {\n        std::swap(heap_[first],\
-    \ heap_[second]);\n        position_[heap_[first]] = first;\n        position_[heap_[second]]\
-    \ = second;\n    }\n\n    void sift_up(int index) {\n        while (index != 0)\
-    \ {\n            const int parent = (index - 1) / 2;\n            if (!less(index,\
-    \ parent)) break;\n            swap_nodes(index, parent);\n            index =\
-    \ parent;\n        }\n    }\n\n    void sift_down(int index) {\n        while\
-    \ (2 * index + 1 < int(heap_.size())) {\n            int child = 2 * index + 1;\n\
-    \            if (child + 1 < int(heap_.size()) && less(child + 1, child)) {\n\
-    \                ++child;\n            }\n            if (!less(child, index))\
-    \ break;\n            swap_nodes(index, child);\n            index = child;\n\
-    \        }\n    }\n\n   public:\n    DijkstraHeap(const std::vector<T>& dist,\
-    \ int size)\n        : dist_(dist), position_(size, -1) {\n        heap_.reserve(size);\n\
-    \    }\n\n    bool empty() const {\n        return heap_.empty();\n    }\n\n \
-    \   void push_or_decrease(int vertex) {\n        int& position = position_[vertex];\n\
-    \        if (position == -1) {\n            position = int(heap_.size());\n  \
-    \          heap_.push_back(vertex);\n        }\n        sift_up(position);\n \
-    \   }\n\n    int pop_min() {\n        const int result = heap_.front();\n    \
-    \    position_[result] = -1;\n        if (heap_.size() == 1) {\n            heap_.pop_back();\n\
-    \            return result;\n        }\n        heap_.front() = heap_.back();\n\
-    \        position_[heap_.front()] = 0;\n        heap_.pop_back();\n        sift_down(0);\n\
-    \        return result;\n    }\n};\n\n}  // namespace internal\n\ntemplate <class\
-    \ T>\nDijkstraResult<T> dijkstra(const Graph<T>& g,\n                        \
-    \   const std::vector<int>& sources) {\n    int n = g.size();\n    DijkstraResult<T>\
-    \ result;\n    result.dist.resize(n);\n    result.reached.assign(n, false);\n\
-    \    result.parent.assign(n, -1);\n    result.parent_edge.assign(n, -1);\n\n \
-    \   internal::DijkstraHeap<T> que(result.dist, n);\n    for (int s : sources)\
-    \ {\n        assert(0 <= s && s < n);\n        if (result.reached[s]) continue;\n\
-    \        result.reached[s] = true;\n        result.dist[s] = T();\n        que.push_or_decrease(s);\n\
-    \    }\n\n    while (!que.empty()) {\n        const int current = que.pop_min();\n\
-    \        for (const auto& e : g[current]) {\n            if (!e.alive) continue;\n\
-    \            T nd = result.dist[current] + e.cost;\n            if (result.reached[e.to]\
-    \ && !(nd < result.dist[e.to])) continue;\n            result.reached[e.to] =\
-    \ true;\n            result.dist[e.to] = std::move(nd);\n            result.parent[e.to]\
-    \ = current;\n            result.parent_edge[e.to] = e.id;\n            que.push_or_decrease(e.to);\n\
-    \        }\n    }\n\n    return result;\n}\n\ntemplate <class T>\nDijkstraResult<T>\
-    \ dijkstra(const Graph<T>& g, int s) {\n    return dijkstra(g, std::vector<int>{s});\n\
-    }\n\n// Compatibility overload: unreachable distances are replaced by inf after\
-    \ the\n// search. Reachability itself never depends on this sentinel.\ntemplate\
-    \ <class T>\nDijkstraResult<T> dijkstra(const Graph<T>& g,\n                 \
-    \          const std::vector<int>& sources, const T& inf) {\n    DijkstraResult<T>\
-    \ result = dijkstra(g, sources);\n    result.inf = inf;\n    for (int v = 0; v\
-    \ < int(result.dist.size()); v++) {\n        if (!result.reachable(v)) result.dist[v]\
-    \ = inf;\n    }\n    return result;\n}\n\ntemplate <class T>\nDijkstraResult<T>\
-    \ dijkstra(const Graph<T>& g, int s, const T& inf) {\n    return dijkstra(g, std::vector<int>{s},\
-    \ inf);\n}\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/k_shortest_walk.hpp\"\
+    }  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/k_shortest_walk.hpp\"\
     \n\n\n\n#line 10 \"graph/k_shortest_walk.hpp\"\n\n#line 12 \"graph/k_shortest_walk.hpp\"\
     \n\nnamespace m1une {\nnamespace graph {\n\nnamespace internal {\n\ntemplate <class\
     \ T>\nclass KShortestWalkHeap {\n    struct Node {\n        T key;\n        int\
@@ -1952,26 +2018,86 @@ data:
     \ node.right);\n        }\n        int next_heap = path_heap[node.to];\n     \
     \   if (next_heap != -1) {\n            candidates.emplace(cost + heap_pool[next_heap].key,\
     \ next_heap);\n        }\n    }\n    return result;\n}\n\n}  // namespace graph\n\
-    }  // namespace m1une\n\n\n#line 1 \"graph/warshall_floyd.hpp\"\n\n\n\n#line 8\
-    \ \"graph/warshall_floyd.hpp\"\n\n#line 10 \"graph/warshall_floyd.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace graph {\n\ntemplate <class T>\nstd::vector<std::vector<T>>\
-    \ warshall_floyd(std::vector<std::vector<T>> dist,\n                         \
-    \                  T inf = std::numeric_limits<T>::max() / T(4)) {\n    int n\
-    \ = int(dist.size());\n    for (int k = 0; k < n; k++) {\n        for (int i =\
-    \ 0; i < n; i++) {\n            if (dist[i][k] == inf) continue;\n           \
-    \ for (int j = 0; j < n; j++) {\n                if (dist[k][j] == inf) continue;\n\
-    \                T nd = dist[i][k] + dist[k][j];\n                if (dist[i][j]\
-    \ == inf || nd < dist[i][j]) dist[i][j] = nd;\n            }\n        }\n    }\n\
-    \    return dist;\n}\n\ntemplate <class T>\nstd::vector<std::vector<T>> warshall_floyd(const\
-    \ Graph<T>& g, T inf = std::numeric_limits<T>::max() / T(4)) {\n    int n = g.size();\n\
-    \    std::vector<std::vector<T>> dist(n, std::vector<T>(n, inf));\n    for (int\
-    \ i = 0; i < n; i++) dist[i][i] = T(0);\n    for (int v = 0; v < n; v++) {\n \
-    \       for (const auto& e : g[v]) {\n            if (!e.alive) continue;\n  \
-    \          if (dist[e.from][e.to] == inf || e.cost < dist[e.from][e.to]) {\n \
-    \               dist[e.from][e.to] = e.cost;\n            }\n        }\n    }\n\
-    \    return warshall_floyd(std::move(dist), inf);\n}\n\ntemplate <class T>\nbool\
-    \ warshall_floyd_add_directed_edge(std::vector<std::vector<T>>& dist, int from,\
-    \ int to, T cost,\n                                      T inf = std::numeric_limits<T>::max()\
+    }  // namespace m1une\n\n\n#line 1 \"graph/labeled_bfs.hpp\"\n\n\n\n#line 8 \"\
+    graph/labeled_bfs.hpp\"\n\n#line 10 \"graph/labeled_bfs.hpp\"\n\nnamespace m1une::graph\
+    \ {\n\ntemplate <class T>\nstruct LexicographicBfsResult : BfsResult {\n    std::vector<int>\
+    \ order, rank;\n    std::vector<T> last_label;\n};\n\ntemplate <class T>\nLexicographicBfsResult<T>\
+    \ lexicographic_bfs(const Graph<T>& g, int s) {\n    const int n = g.size();\n\
+    \    assert(0 <= s && s < n);\n    LexicographicBfsResult<T> res;\n    res.dist.assign(n,\
+    \ -1);\n    res.parent.assign(n, -1);\n    res.parent_edge.assign(n, -1);\n  \
+    \  res.last_label.resize(n);\n    res.rank.assign(n, -1);\n    res.dist[s] = res.rank[s]\
+    \ = 0;\n    auto& order = res.order;\n    order.reserve(n);\n    order.push_back(s);\n\
+    \    auto less = [&](int a, const T& x, int b, const T& y) {\n        if (res.rank[a]\
+    \ != res.rank[b]) return res.rank[a] < res.rank[b];\n        return x < y;\n \
+    \   };\n    auto before = [&](int a, int b) {\n        return less(res.parent[a],\
+    \ res.last_label[a], res.parent[b], res.last_label[b]);\n    };\n    for (int\
+    \ l = 0, r = 1; l < r;) {\n        // Finish choosing the whole next layer before\
+    \ assigning any new ranks.\n        for (int i = l; i < r; ++i) {\n          \
+    \  int u = order[i];\n            for (const auto& e : g[u]) {\n             \
+    \   int v = e.to;\n                if (!e.alive || res.dist[v] != -1) continue;\n\
+    \                if (res.parent[v] == -1) order.push_back(v);\n              \
+    \  else if (!less(u, e.cost, res.parent[v], res.last_label[v])) continue;\n  \
+    \              res.parent[v] = u;\n                res.parent_edge[v] = e.id;\n\
+    \                res.last_label[v] = e.cost;\n            }\n        }\n     \
+    \   l = r;\n        r = int(order.size());\n        std::sort(order.begin() +\
+    \ l, order.end(), before);\n        int rank = 0;\n        for (int i = l; i <\
+    \ r; ++i) {\n            int v = order[i];\n            if (i != l && before(order[i\
+    \ - 1], v)) ++rank;\n            res.dist[v] = res.dist[res.parent[v]] + 1;\n\
+    \            res.rank[v] = rank;\n        }\n    }\n    return res;\n}\n\nstruct\
+    \ AlternatingColorBfsResult {\n    std::vector<int> dist;\n    // States 2*v and\
+    \ 2*v+1 are arrivals with different last colors.\n    std::vector<int> parent_state,\
+    \ parent_edge;\n\n    bool reachable(int v) const {\n        assert(0 <= v &&\
+    \ v < int(dist.size()));\n        return dist[v] != -1;\n    }\n\n    std::vector<int>\
+    \ path(int v) const {\n        assert(reachable(v));\n        std::vector<int>\
+    \ result;\n        for (int i = 2 * v; i != -1; i = parent_state[i]) result.push_back(i\
+    \ / 2);\n        std::reverse(result.begin(), result.end());\n        return result;\n\
+    \    }\n\n    std::vector<int> edge_path(int v) const {\n        assert(reachable(v));\n\
+    \        std::vector<int> result;\n        for (int i = 2 * v; parent_state[i]\
+    \ != -1; i = parent_state[i]) {\n            result.push_back(parent_edge[i]);\n\
+    \        }\n        std::reverse(result.begin(), result.end());\n        return\
+    \ result;\n    }\n};\n\nnamespace bfs_detail {\n\ntemplate <bool Restore, class\
+    \ T>\nAlternatingColorBfsResult alternating(const Graph<T>& g, int s) {\n    const\
+    \ int n = g.size();\n    assert(0 <= s && s < n);\n    AlternatingColorBfsResult\
+    \ res;\n    res.dist.assign(n, -1);\n    if constexpr (Restore) {\n        res.parent_state.assign(2\
+    \ * n, -1);\n        res.parent_edge.assign(2 * n, -1);\n    }\n    std::vector<const\
+    \ T*> first(n);\n    std::vector<char> second(n);\n    std::vector<int> queue\
+    \ = {2 * s};\n    res.dist[s] = 0;\n    for (int i = 0, d = 0; i < int(queue.size());\
+    \ ++d) {\n        int end = int(queue.size());\n        while (i < end) {\n  \
+    \          int state = queue[i++], u = state / 2;\n            for (const auto&\
+    \ e : g[u]) {\n                int v = e.to;\n                if (!e.alive ||\
+    \ v == s || second[v]) continue;\n                // Only edges blocked on the\
+    \ first visit need a second visit.\n                if (u != s && (e.cost == *first[u])\
+    \ != bool(state & 1)) continue;\n                if (!first[v]) {\n          \
+    \          first[v] = &e.cost;\n                    res.dist[v] = d + 1;\n   \
+    \             } else {\n                    if (e.cost == *first[v]) continue;\n\
+    \                    second[v] = true;\n                }\n                int\
+    \ to = 2 * v + second[v];\n                queue.push_back(to);\n            \
+    \    if constexpr (Restore) {\n                    res.parent_state[to] = state;\n\
+    \                    res.parent_edge[to] = e.id;\n                }\n        \
+    \    }\n        }\n    }\n    return res;\n}\n\n}  // namespace bfs_detail\n\n\
+    template <class T>\nAlternatingColorBfsResult alternating_color_bfs(const Graph<T>&\
+    \ g, int s) {\n    return bfs_detail::alternating<true>(g, s);\n}\n\ntemplate\
+    \ <class T>\nstd::vector<int> alternating_color_distances(const Graph<T>& g, int\
+    \ s) {\n    return bfs_detail::alternating<false>(g, s).dist;\n}\n\n}  // namespace\
+    \ m1une::graph\n\n\n#line 1 \"graph/warshall_floyd.hpp\"\n\n\n\n#line 8 \"graph/warshall_floyd.hpp\"\
+    \n\n#line 10 \"graph/warshall_floyd.hpp\"\n\nnamespace m1une {\nnamespace graph\
+    \ {\n\ntemplate <class T>\nstd::vector<std::vector<T>> warshall_floyd(std::vector<std::vector<T>>\
+    \ dist,\n                                           T inf = std::numeric_limits<T>::max()\
+    \ / T(4)) {\n    int n = int(dist.size());\n    for (int k = 0; k < n; k++) {\n\
+    \        for (int i = 0; i < n; i++) {\n            if (dist[i][k] == inf) continue;\n\
+    \            for (int j = 0; j < n; j++) {\n                if (dist[k][j] ==\
+    \ inf) continue;\n                T nd = dist[i][k] + dist[k][j];\n          \
+    \      if (dist[i][j] == inf || nd < dist[i][j]) dist[i][j] = nd;\n          \
+    \  }\n        }\n    }\n    return dist;\n}\n\ntemplate <class T>\nstd::vector<std::vector<T>>\
+    \ warshall_floyd(const Graph<T>& g, T inf = std::numeric_limits<T>::max() / T(4))\
+    \ {\n    int n = g.size();\n    std::vector<std::vector<T>> dist(n, std::vector<T>(n,\
+    \ inf));\n    for (int i = 0; i < n; i++) dist[i][i] = T(0);\n    for (int v =\
+    \ 0; v < n; v++) {\n        for (const auto& e : g[v]) {\n            if (!e.alive)\
+    \ continue;\n            if (dist[e.from][e.to] == inf || e.cost < dist[e.from][e.to])\
+    \ {\n                dist[e.from][e.to] = e.cost;\n            }\n        }\n\
+    \    }\n    return warshall_floyd(std::move(dist), inf);\n}\n\ntemplate <class\
+    \ T>\nbool warshall_floyd_add_directed_edge(std::vector<std::vector<T>>& dist,\
+    \ int from, int to, T cost,\n                                      T inf = std::numeric_limits<T>::max()\
     \ / T(4)) {\n    int n = int(dist.size());\n    assert(0 <= from && from < n);\n\
     \    assert(0 <= to && to < n);\n\n    std::vector<T> to_from(n), from_to(n);\n\
     \    for (int i = 0; i < n; i++) {\n        to_from[i] = dist[i][from];\n    \
@@ -2031,7 +2157,7 @@ data:
     \    }\n\n    return result;\n}\n\ntemplate <class T>\nZeroOneBfsResult zero_one_bfs(const\
     \ Graph<T>& g, int s, int inf = std::numeric_limits<int>::max() / 2) {\n    return\
     \ zero_one_bfs(g, std::vector<int>{s}, inf);\n}\n\n}  // namespace graph\n}  //\
-    \ namespace m1une\n\n\n#line 12 \"graph/shortest_path.hpp\"\n\n\n#line 1 \"graph/two_sat.hpp\"\
+    \ namespace m1une\n\n\n#line 14 \"graph/shortest_path.hpp\"\n\n\n#line 1 \"graph/two_sat.hpp\"\
     \n\n\n\n#line 9 \"graph/two_sat.hpp\"\n\nnamespace m1une {\nnamespace graph {\n\
     \n// A 2-SAT solver using iterative strongly connected components.\nstruct TwoSat\
     \ {\n   private:\n    struct Csr {\n        std::vector<int> start;\n        std::vector<int>\
@@ -2167,9 +2293,12 @@ data:
   - graph/shortest_path.hpp
   - graph/bellman_ford.hpp
   - graph/bfs.hpp
-  - graph/cow_game.hpp
+  - graph/colored_dijkstra.hpp
+  - algo/sequence/two_best_by_color.hpp
   - graph/dijkstra.hpp
+  - graph/cow_game.hpp
   - graph/k_shortest_walk.hpp
+  - graph/labeled_bfs.hpp
   - graph/warshall_floyd.hpp
   - graph/zero_one_bfs.hpp
   - graph/two_sat.hpp
@@ -2177,7 +2306,7 @@ data:
   path: graph/directed.hpp
   requiredBy:
   - graph/all.hpp
-  timestamp: '2026-12-23 16:23:01+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
@@ -2207,7 +2336,7 @@ depends on edge direction.
 | [`graph/matrix_tree_theorem.hpp`](https://m1une.github.io/m1une_library/graph/matrix_tree_theorem.hpp) | Directed rooted graph | Counts weighted inward and outward spanning arborescences. |
 | [`graph/scc.hpp`](https://m1une.github.io/m1une_library/graph/scc.hpp) | Directed only | Strongly connected components and condensation DAG. |
 | [`graph/incremental_scc.hpp`](https://m1une.github.io/m1une_library/graph/incremental_scc.hpp) | Directed only | Offline SCC merge times under edge insertions. |
-| [`graph/functional_graph.hpp`](https://m1une.github.io/m1une_library/graph/functional_graph.hpp) | One successor per vertex | Cycle decomposition, large jumps, paths and orbits, visit counts, reachability distances, and synchronized meetings. |
+| [`graph/functional_graph.hpp`](https://m1une.github.io/m1une_library/graph/functional_graph.hpp) | One successor per vertex | Linear-time cycles and meeting classes, optional binary lifting for jumps and exact meeting times. |
 | [`graph/two_sat.hpp`](https://m1une.github.io/m1une_library/graph/two_sat.hpp) | Implication graph | 2-SAT clauses, satisfiability, and one assignment. |
 | [`graph/cycle_detection.hpp`](https://m1une.github.io/m1une_library/graph/cycle_detection.hpp) | Directed and undirected variants | Use `find_directed_cycle(g)` for directed graphs. |
 | [`graph/counting_eulerian_circuits.hpp`](https://m1une.github.io/m1une_library/graph/counting_eulerian_circuits.hpp) | Directed only | Counts directed Eulerian circuits up to rotation using the BEST theorem. |

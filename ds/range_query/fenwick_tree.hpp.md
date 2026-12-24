@@ -28,7 +28,13 @@ data:
     title: Tree All
   - icon: ':heavy_check_mark:'
     path: graph/tree/path_sum.hpp
-    title: Vertex Add Path Sum
+    title: Vertex or Edge Add Path Sum
+  - icon: ':heavy_check_mark:'
+    path: string/aho_corasick_weights.hpp
+    title: Dynamic pattern weights for Aho-Corasick
+  - icon: ':heavy_check_mark:'
+    path: string/all.hpp
+    title: String Algorithms Bundle
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/algo/offline/mo.test.cpp
@@ -73,6 +79,9 @@ data:
     path: verify/graph/tree/dsu_on_tree.test.cpp
     title: verify/graph/tree/dsu_on_tree.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/path_add.test.cpp
+    title: verify/graph/tree/path_add.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/tree/tree_algorithms.test.cpp
     title: verify/graph/tree/tree_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
@@ -81,6 +90,12 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/vertex_add_subtree_sum.test.cpp
     title: verify/graph/tree/vertex_add_subtree_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/string/aho_corasick.test.cpp
+    title: verify/string/aho_corasick.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/string/string_algorithms.test.cpp
+    title: verify/string/string_algorithms.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -177,6 +192,8 @@ data:
   - graph/tree/all.hpp
   - graph/tree/path_sum.hpp
   - graph/all.hpp
+  - string/all.hpp
+  - string/aho_corasick_weights.hpp
   timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
@@ -196,7 +213,10 @@ data:
   - verify/graph/tree/dsu_on_tree.test.cpp
   - verify/graph/tree/vertex_add_subtree_sum.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/path_add.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/string/string_algorithms.test.cpp
+  - verify/string/aho_corasick.test.cpp
 documentation_of: ds/range_query/fenwick_tree.hpp
 layout: document
 title: Fenwick Tree (Binary Indexed Tree)

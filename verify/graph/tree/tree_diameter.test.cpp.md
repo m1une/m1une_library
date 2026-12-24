@@ -344,7 +344,7 @@ data:
     \                if (0 <= e.id && e.id < _edge_count) result._edge_positions[e.id].push_back({e.to,\
     \ idx});\n            }\n        }\n        return result;\n    }\n};\n\n}  //\
     \ namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/diameter.hpp\"\
-    \n\n\n\n#line 6 \"graph/tree/diameter.hpp\"\n\n#line 8 \"graph/tree/diameter.hpp\"\
+    \n\n\n\n#line 8 \"graph/tree/diameter.hpp\"\n\n#line 10 \"graph/tree/diameter.hpp\"\
     \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct TreeDiameter\
     \ {\n    T cost;\n    int edge_count;\n    int from;\n    int to;\n    std::vector<int>\
     \ vertices;\n    std::vector<int> edge_ids;\n\n    bool empty() const {\n    \
@@ -372,31 +372,114 @@ data:
     \ {\n            best.vertices.push_back(v);\n            if (v != a) best.edge_ids.push_back(parent_edge[v]);\n\
     \        }\n        std::reverse(best.vertices.begin(), best.vertices.end());\n\
     \        std::reverse(best.edge_ids.begin(), best.edge_ids.end());\n        best.edge_count\
-    \ = int(best.edge_ids.size());\n    }\n\n    return best;\n}\n\n}  // namespace\
-    \ tree\n}  // namespace m1une\n\n\n#line 7 \"verify/graph/tree/tree_diameter.test.cpp\"\
-    \n\nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
-    \ fast_output;\n\n    int vertex_count;\n    fast_input >> vertex_count;\n   \
-    \ m1une::graph::Graph<long long> graph(vertex_count);\n    for (int i = 0; i +\
-    \ 1 < vertex_count; i++) {\n        int first, second;\n        long long cost;\n\
-    \        fast_input >> first >> second >> cost;\n        graph.add_edge(first,\
-    \ second, cost);\n    }\n\n    m1une::tree::TreeDiameter<long long> diameter =\n\
-    \        m1une::tree::tree_diameter(graph);\n    fast_output << diameter.cost\
-    \ << ' ' << diameter.vertices.size() << '\\n';\n    for (int i = 0; i < int(diameter.vertices.size());\
-    \ i++) {\n        if (i > 0) fast_output << ' ';\n        fast_output << diameter.vertices[i];\n\
-    \    }\n    fast_output << '\\n';\n}\n"
-  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/tree_diameter\"\n\n#include\
-    \ \"../../../utilities/fast_io.hpp\"\n\n#include \"../../../graph/graph.hpp\"\n\
-    #include \"../../../graph/tree/diameter.hpp\"\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    int vertex_count;\n\
-    \    fast_input >> vertex_count;\n    m1une::graph::Graph<long long> graph(vertex_count);\n\
+    \ = int(best.edge_ids.size());\n    }\n\n    return best;\n}\n\n// For a connected\
+    \ tree with nonnegative integral weights, two distinct\n// vertices form a diameter\
+    \ exactly when they belong to different groups.\ntemplate <class T>\nstd::vector<std::vector<int>>\
+    \ tree_diameter_groups(const m1une::graph::Graph<T>& g) {\n    std::vector<std::vector<int>>\
+    \ groups;\n    if (g.empty()) return groups;\n    const auto d = tree_diameter(g);\n\
+    \    if (d.cost == T(0)) {\n        for (int v = 0; v < g.size(); ++v) groups.emplace_back(1,\
+    \ v);\n        return groups;\n    }\n\n    // Collect the vertices at the specified\
+    \ distance in one branch.\n    struct State {\n        int v, parent;\n      \
+    \  T remaining;\n    };\n    std::vector<State> stack;\n    auto collect = [&](int\
+    \ start, int parent, T distance) {\n        std::vector<int> ends;\n        stack.push_back({start,\
+    \ parent, distance});\n        while (!stack.empty()) {\n            auto [v,\
+    \ p, rem] = stack.back();\n            stack.pop_back();\n            if (rem\
+    \ == T(0)) ends.push_back(v);\n            for (const auto& e : g[v]) {\n    \
+    \            if (!e.alive || e.to == p || rem < e.cost) continue;\n          \
+    \      stack.push_back({e.to, v, T(rem - e.cost)});\n            }\n        }\n\
+    \        if (!ends.empty()) groups.push_back(std::move(ends));\n    };\n\n   \
+    \ // Compare the two remaining lengths without doubling any distance.\n    T left\
+    \ = T(0);\n    for (int i = 0; i < d.edge_count; ++i) {\n        const int v =\
+    \ d.vertices[i];\n        if (left == d.cost - left) {\n            // Zero-weight\
+    \ edges can join multiple vertices at the center.\n            std::vector<std::pair<int,\
+    \ int>> center;\n            center.emplace_back(v, -1);\n            while (!center.empty())\
+    \ {\n                auto [u, p] = center.back();\n                center.pop_back();\n\
+    \                for (const auto& e : g[u]) {\n                    if (!e.alive\
+    \ || e.to == p) continue;\n                    if (e.cost == T(0)) center.emplace_back(e.to,\
+    \ u);\n                    else if (e.cost <= left) collect(e.to, u, left - e.cost);\n\
+    \                }\n            }\n            return groups;\n        }\n   \
+    \     for (const auto& e : g[v]) {\n            if (e.id != d.edge_ids[i]) continue;\n\
+    \            T next = left + e.cost;\n            if (d.cost - next < next) {\n\
+    \                // The midpoint lies strictly inside this edge.\n           \
+    \     collect(v, e.to, left);\n                collect(e.to, v, d.cost - next);\n\
+    \                return groups;\n            }\n            left = next;\n   \
+    \         break;\n        }\n    }\n    assert(false);\n    return groups;\n}\n\
+    \n}  // namespace tree\n}  // namespace m1une\n\n\n#line 7 \"verify/graph/tree/tree_diameter.test.cpp\"\
+    \n\n#line 10 \"verify/graph/tree/tree_diameter.test.cpp\"\n#include <random>\n\
+    \nvoid check_groups() {\n    using namespace m1une;\n    assert(tree::tree_diameter_groups(graph::Graph<>(0)).empty());\n\
+    \    std::mt19937 rng(482);\n    for (int trial = 0; trial < 350; ++trial) {\n\
+    \        int n = 1 + rng() % 28;\n        graph::Graph<int> g(n);\n        std::vector<std::vector<int>>\
+    \ dist(n, std::vector<int>(n));\n        int longest = 0;\n        for (int i\
+    \ = 1; i < n; ++i) {\n            int p = trial % 3 == 0 ? 0 : int(rng() % i);\n\
+    \            int w = rng() % (1 + trial % 6);\n            g.add_edge(p, i, w);\n\
+    \            for (int v = 0; v < i; ++v) {\n                dist[v][i] = dist[i][v]\
+    \ = dist[v][p] + w;\n                longest = std::max(longest, dist[v][i]);\n\
+    \            }\n        }\n        g.erase_edge(g.add_edge(0, n - 1, 999));\n\
+    \        auto groups = tree::tree_diameter_groups(g);\n        std::vector<int>\
+    \ id(n, -1);\n        for (int i = 0; i < int(groups.size()); ++i) {\n       \
+    \     assert(!groups[i].empty());\n            for (int v : groups[i]) {\n   \
+    \             assert(id[v] == -1);\n                id[v] = i;\n            }\n\
+    \        }\n        for (int i = 0; i < n; ++i) {\n            assert((id[i] !=\
+    \ -1) == (*std::max_element(dist[i].begin(), dist[i].end()) == longest));\n  \
+    \          for (int j = 0; j < i; ++j) {\n                bool pair = id[i] !=\
+    \ -1 && id[j] != -1 && id[i] != id[j];\n                assert(pair == (dist[i][j]\
+    \ == longest));\n            }\n        }\n    }\n    graph::Graph<long long>\
+    \ g(3);\n    g.add_edge(0, 1, std::numeric_limits<long long>::max() - 1);\n  \
+    \  g.add_edge(1, 2, 1);\n    assert(tree::tree_diameter_groups(g).size() == 2);\n\
+    }\n\nint main() {\n    check_groups();\n    m1une::utilities::FastInput fast_input;\n\
+    \    m1une::utilities::FastOutput fast_output;\n\n    int vertex_count;\n    fast_input\
+    \ >> vertex_count;\n    m1une::graph::Graph<long long> graph(vertex_count);\n\
     \    for (int i = 0; i + 1 < vertex_count; i++) {\n        int first, second;\n\
     \        long long cost;\n        fast_input >> first >> second >> cost;\n   \
     \     graph.add_edge(first, second, cost);\n    }\n\n    m1une::tree::TreeDiameter<long\
-    \ long> diameter =\n        m1une::tree::tree_diameter(graph);\n    fast_output\
-    \ << diameter.cost << ' ' << diameter.vertices.size() << '\\n';\n    for (int\
-    \ i = 0; i < int(diameter.vertices.size()); i++) {\n        if (i > 0) fast_output\
-    \ << ' ';\n        fast_output << diameter.vertices[i];\n    }\n    fast_output\
-    \ << '\\n';\n}\n"
+    \ long> diameter =\n        m1une::tree::tree_diameter(graph);\n    auto groups\
+    \ = m1une::tree::tree_diameter_groups(graph);\n    int a = -1, b = -1;\n    for\
+    \ (int i = 0; i < int(groups.size()); ++i) {\n        for (int v : groups[i])\
+    \ {\n            if (v == diameter.from) a = i;\n            if (v == diameter.to)\
+    \ b = i;\n        }\n    }\n    assert(a != -1 && b != -1 && (diameter.from ==\
+    \ diameter.to || a != b));\n    fast_output << diameter.cost << ' ' << diameter.vertices.size()\
+    \ << '\\n';\n    for (int i = 0; i < int(diameter.vertices.size()); i++) {\n \
+    \       if (i > 0) fast_output << ' ';\n        fast_output << diameter.vertices[i];\n\
+    \    }\n    fast_output << '\\n';\n}\n"
+  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/tree_diameter\"\n\n#include\
+    \ \"../../../utilities/fast_io.hpp\"\n\n#include \"../../../graph/graph.hpp\"\n\
+    #include \"../../../graph/tree/diameter.hpp\"\n\n#include <cassert>\n#include\
+    \ <limits>\n#include <random>\n\nvoid check_groups() {\n    using namespace m1une;\n\
+    \    assert(tree::tree_diameter_groups(graph::Graph<>(0)).empty());\n    std::mt19937\
+    \ rng(482);\n    for (int trial = 0; trial < 350; ++trial) {\n        int n =\
+    \ 1 + rng() % 28;\n        graph::Graph<int> g(n);\n        std::vector<std::vector<int>>\
+    \ dist(n, std::vector<int>(n));\n        int longest = 0;\n        for (int i\
+    \ = 1; i < n; ++i) {\n            int p = trial % 3 == 0 ? 0 : int(rng() % i);\n\
+    \            int w = rng() % (1 + trial % 6);\n            g.add_edge(p, i, w);\n\
+    \            for (int v = 0; v < i; ++v) {\n                dist[v][i] = dist[i][v]\
+    \ = dist[v][p] + w;\n                longest = std::max(longest, dist[v][i]);\n\
+    \            }\n        }\n        g.erase_edge(g.add_edge(0, n - 1, 999));\n\
+    \        auto groups = tree::tree_diameter_groups(g);\n        std::vector<int>\
+    \ id(n, -1);\n        for (int i = 0; i < int(groups.size()); ++i) {\n       \
+    \     assert(!groups[i].empty());\n            for (int v : groups[i]) {\n   \
+    \             assert(id[v] == -1);\n                id[v] = i;\n            }\n\
+    \        }\n        for (int i = 0; i < n; ++i) {\n            assert((id[i] !=\
+    \ -1) == (*std::max_element(dist[i].begin(), dist[i].end()) == longest));\n  \
+    \          for (int j = 0; j < i; ++j) {\n                bool pair = id[i] !=\
+    \ -1 && id[j] != -1 && id[i] != id[j];\n                assert(pair == (dist[i][j]\
+    \ == longest));\n            }\n        }\n    }\n    graph::Graph<long long>\
+    \ g(3);\n    g.add_edge(0, 1, std::numeric_limits<long long>::max() - 1);\n  \
+    \  g.add_edge(1, 2, 1);\n    assert(tree::tree_diameter_groups(g).size() == 2);\n\
+    }\n\nint main() {\n    check_groups();\n    m1une::utilities::FastInput fast_input;\n\
+    \    m1une::utilities::FastOutput fast_output;\n\n    int vertex_count;\n    fast_input\
+    \ >> vertex_count;\n    m1une::graph::Graph<long long> graph(vertex_count);\n\
+    \    for (int i = 0; i + 1 < vertex_count; i++) {\n        int first, second;\n\
+    \        long long cost;\n        fast_input >> first >> second >> cost;\n   \
+    \     graph.add_edge(first, second, cost);\n    }\n\n    m1une::tree::TreeDiameter<long\
+    \ long> diameter =\n        m1une::tree::tree_diameter(graph);\n    auto groups\
+    \ = m1une::tree::tree_diameter_groups(graph);\n    int a = -1, b = -1;\n    for\
+    \ (int i = 0; i < int(groups.size()); ++i) {\n        for (int v : groups[i])\
+    \ {\n            if (v == diameter.from) a = i;\n            if (v == diameter.to)\
+    \ b = i;\n        }\n    }\n    assert(a != -1 && b != -1 && (diameter.from ==\
+    \ diameter.to || a != b));\n    fast_output << diameter.cost << ' ' << diameter.vertices.size()\
+    \ << '\\n';\n    for (int i = 0; i < int(diameter.vertices.size()); i++) {\n \
+    \       if (i > 0) fast_output << ' ';\n        fast_output << diameter.vertices[i];\n\
+    \    }\n    fast_output << '\\n';\n}\n"
   dependsOn:
   - utilities/fast_io.hpp
   - graph/graph.hpp
@@ -405,7 +488,7 @@ data:
   isVerificationFile: true
   path: verify/graph/tree/tree_diameter.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/tree/tree_diameter.test.cpp

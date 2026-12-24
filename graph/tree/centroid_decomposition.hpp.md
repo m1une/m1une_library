@@ -9,6 +9,9 @@ data:
     path: graph/all.hpp
     title: Graph All
   - icon: ':heavy_check_mark:'
+    path: graph/tree/active_vertices.hpp
+    title: Active Vertices on a Tree
+  - icon: ':heavy_check_mark:'
     path: graph/tree/all.hpp
     title: Tree All
   - icon: ':heavy_check_mark:'
@@ -24,6 +27,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/active_vertices.test.cpp
+    title: verify/graph/tree/active_vertices.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/distance_frequency.test.cpp
     title: verify/graph/tree/distance_frequency.test.cpp
@@ -196,6 +202,7 @@ data:
   path: graph/tree/centroid_decomposition.hpp
   requiredBy:
   - graph/tree/all.hpp
+  - graph/tree/active_vertices.hpp
   - graph/tree/distance_frequency.hpp
   - graph/tree/range_contour_query.hpp
   - graph/all.hpp
@@ -207,6 +214,7 @@ data:
   - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
   - verify/graph/tree/distance_frequency.test.cpp
   - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
+  - verify/graph/tree/active_vertices.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/centroid_decomposition.hpp
 layout: document

@@ -12,6 +12,9 @@ data:
     path: graph/directed.hpp
     title: Directed Graph Algorithms
   - icon: ':heavy_check_mark:'
+    path: graph/labeled_bfs.hpp
+    title: Labeled BFS
+  - icon: ':heavy_check_mark:'
     path: graph/shortest_path.hpp
     title: Shortest Path
   - icon: ':heavy_check_mark:'
@@ -24,6 +27,12 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/grid_bfs.test.cpp
+    title: verify/graph/grid_bfs.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/labeled_bfs.test.cpp
+    title: verify/graph/labeled_bfs.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
@@ -182,6 +191,7 @@ data:
   path: graph/bfs.hpp
   requiredBy:
   - graph/undirected.hpp
+  - graph/labeled_bfs.hpp
   - graph/shortest_path.hpp
   - graph/all.hpp
   - graph/directed.hpp
@@ -191,6 +201,8 @@ data:
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/bfs.test.cpp
+  - verify/graph/grid_bfs.test.cpp
+  - verify/graph/labeled_bfs.test.cpp
 documentation_of: graph/bfs.hpp
 layout: document
 title: BFS

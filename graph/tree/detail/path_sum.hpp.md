@@ -9,6 +9,12 @@ data:
     path: graph/all.hpp
     title: Graph All
   - icon: ':heavy_check_mark:'
+    path: graph/removal_connectivity.hpp
+    title: Connectivity after a single deletion
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/active_vertices.hpp
+    title: Active Vertices on a Tree
+  - icon: ':heavy_check_mark:'
     path: graph/tree/all.hpp
     title: Tree All
   - icon: ':heavy_check_mark:'
@@ -27,11 +33,17 @@ data:
     path: graph/tree/mo_on_tree.hpp
     title: Mo on Tree
   - icon: ':heavy_check_mark:'
+    path: graph/tree/path_add.hpp
+    title: Offline Tree Path Additions
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/path_order_statistics.hpp
+    title: Tree Path Order Statistics
+  - icon: ':heavy_check_mark:'
     path: graph/tree/path_product.hpp
     title: Tree Path Product
   - icon: ':heavy_check_mark:'
     path: graph/tree/path_sum.hpp
-    title: Vertex Add Path Sum
+    title: Vertex or Edge Add Path Sum
   - icon: ':heavy_check_mark:'
     path: graph/tree/range_contour_query.hpp
     title: Range Contour Query on Tree
@@ -44,13 +56,25 @@ data:
   - icon: ':heavy_check_mark:'
     path: graph/tree/virtual_tree.hpp
     title: Virtual Tree
+  - icon: ':heavy_check_mark:'
+    path: graph/undirected.hpp
+    title: Undirected Graph Algorithms
   _extendedVerifiedWith:
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/biconnected_components.test.cpp
+    title: verify/graph/biconnected_components.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/active_vertices.test.cpp
+    title: verify/graph/tree/active_vertices.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/distance_frequency.test.cpp
+    title: verify/graph/tree/distance_frequency.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/jump_on_tree.test.cpp
     title: verify/graph/tree/jump_on_tree.test.cpp
@@ -63,6 +87,12 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/mo_on_tree.test.cpp
     title: verify/graph/tree/mo_on_tree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/path_add.test.cpp
+    title: verify/graph/tree/path_add.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/path_order_statistics.test.cpp
+    title: verify/graph/tree/path_order_statistics.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/tree_algorithms.test.cpp
     title: verify/graph/tree/tree_algorithms.test.cpp
@@ -81,6 +111,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/vertex_set_path_composite.test.cpp
     title: verify/graph/tree/vertex_set_path_composite.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/two_edge_connected_components.test.cpp
+    title: verify/graph/two_edge_connected_components.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -116,19 +149,24 @@ data:
   path: graph/tree/detail/path_sum.hpp
   requiredBy:
   - benchmarks/preprocessing.cpp
+  - graph/undirected.hpp
   - graph/tree/lazy_path_product.hpp
   - graph/tree/rooted_tree.hpp
   - graph/tree/cumulative_sum.hpp
   - graph/tree/heavy_light_decomposition.hpp
+  - graph/tree/path_add.hpp
   - graph/tree/tree.hpp
+  - graph/tree/path_order_statistics.hpp
   - graph/tree/mo_on_tree.hpp
   - graph/tree/all.hpp
   - graph/tree/path_product.hpp
+  - graph/tree/active_vertices.hpp
   - graph/tree/virtual_tree.hpp
   - graph/tree/lca.hpp
   - graph/tree/range_contour_query.hpp
   - graph/tree/path_sum.hpp
   - graph/all.hpp
+  - graph/removal_connectivity.hpp
   timestamp: '2026-12-20 20:52:56+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
@@ -138,12 +176,18 @@ data:
   - verify/graph/tree/mo_on_tree.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
+  - verify/graph/tree/distance_frequency.test.cpp
+  - verify/graph/tree/path_order_statistics.test.cpp
   - verify/graph/tree/lca.test.cpp
   - verify/graph/tree/jump_on_tree.test.cpp
   - verify/graph/tree/vertex_set_path_composite.test.cpp
+  - verify/graph/tree/path_add.test.cpp
   - verify/graph/tree/lazy_path_product.test.cpp
   - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
+  - verify/graph/tree/active_vertices.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/two_edge_connected_components.test.cpp
+  - verify/graph/biconnected_components.test.cpp
 documentation_of: graph/tree/detail/path_sum.hpp
 layout: document
 redirect_from:

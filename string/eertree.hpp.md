@@ -11,7 +11,13 @@ data:
   - icon: ':heavy_check_mark:'
     path: string/palindrome_lexicographical_order.hpp
     title: Palindrome Lexicographical Order
+  - icon: ':heavy_check_mark:'
+    path: string/palindrome_partition.hpp
+    title: Minimum palindrome partition
   _extendedVerifiedWith:
+  - icon: ':heavy_check_mark:'
+    path: verify/string/eertree.test.cpp
+    title: verify/string/eertree.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/string/eertree.test.cpp
     title: verify/string/eertree.test.cpp
@@ -211,10 +217,12 @@ data:
   requiredBy:
   - string/all.hpp
   - string/palindrome_lexicographical_order.hpp
+  - string/palindrome_partition.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp
+  - verify/string/eertree.test.cpp
   - verify/string/eertree.test.cpp
   - verify/string/palindrome_lexicographical_order.test.cpp
 documentation_of: string/eertree.hpp

@@ -12,6 +12,9 @@ data:
     path: string/all.hpp
     title: String Algorithms Bundle
   - icon: ':heavy_check_mark:'
+    path: string/distinct_substring_index.hpp
+    title: Distinct substring rank and selection
+  - icon: ':heavy_check_mark:'
     path: string/longest_common_extension.hpp
     title: Longest Common Extension
   - icon: ':heavy_check_mark:'
@@ -24,6 +27,9 @@ data:
     path: string/substring_search.hpp
     title: Substring Search in a Text Interval
   _extendedVerifiedWith:
+  - icon: ':heavy_check_mark:'
+    path: verify/string/distinct_substring_index.test.cpp
+    title: verify/string/distinct_substring_index.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/string/longest_common_extension.test.cpp
     title: verify/string/longest_common_extension.test.cpp
@@ -246,6 +252,7 @@ data:
   requiredBy:
   - benchmarks/preprocessing.cpp
   - string/substring_search.hpp
+  - string/distinct_substring_index.hpp
   - string/longest_common_substring.hpp
   - string/all.hpp
   - string/longest_common_extension.hpp
@@ -253,6 +260,7 @@ data:
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/string/distinct_substring_index.test.cpp
   - verify/string/string_algorithms.test.cpp
   - verify/string/suffix_array.test.cpp
   - verify/string/substring_search.test.cpp

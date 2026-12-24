@@ -18,18 +18,42 @@ data:
     path: graph/all.hpp
     title: Graph All
   - icon: ':heavy_check_mark:'
+    path: graph/all.hpp
+    title: Graph All
+  - icon: ':heavy_check_mark:'
+    path: graph/removal_connectivity.hpp
+    title: Connectivity after a single deletion
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/active_vertices.hpp
+    title: Active Vertices on a Tree
+  - icon: ':heavy_check_mark:'
     path: graph/tree/all.hpp
     title: Tree All
   - icon: ':heavy_check_mark:'
+    path: graph/tree/path_add.hpp
+    title: Offline Tree Path Additions
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/path_order_statistics.hpp
+    title: Tree Path Order Statistics
+  - icon: ':heavy_check_mark:'
     path: graph/tree/path_sum.hpp
-    title: Vertex Add Path Sum
+    title: Vertex or Edge Add Path Sum
   - icon: ':heavy_check_mark:'
     path: graph/tree/tree.hpp
     title: Tree
   - icon: ':heavy_check_mark:'
     path: graph/tree/virtual_tree.hpp
     title: Virtual Tree
+  - icon: ':heavy_check_mark:'
+    path: graph/undirected.hpp
+    title: Undirected Graph Algorithms
   _extendedVerifiedWith:
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/biconnected_components.test.cpp
+    title: verify/graph/biconnected_components.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/graph_algorithms.test.cpp
+    title: verify/graph/graph_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
@@ -37,17 +61,35 @@ data:
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/range_edge_graph.test.cpp
+    title: verify/graph/range_edge_graph.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/active_vertices.test.cpp
+    title: verify/graph/tree/active_vertices.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/distance_frequency.test.cpp
+    title: verify/graph/tree/distance_frequency.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/tree/lca.test.cpp
     title: verify/graph/tree/lca.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/lca.test.cpp
     title: verify/graph/tree/lca.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/path_add.test.cpp
+    title: verify/graph/tree/path_add.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/path_order_statistics.test.cpp
+    title: verify/graph/tree/path_order_statistics.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/tree_algorithms.test.cpp
     title: verify/graph/tree/tree_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/vertex_add_path_sum.test.cpp
     title: verify/graph/tree/vertex_add_path_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/two_edge_connected_components.test.cpp
+    title: verify/graph/two_edge_connected_components.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -339,20 +381,34 @@ data:
   path: graph/tree/lca.hpp
   requiredBy:
   - benchmarks/preprocessing.cpp
+  - graph/undirected.hpp
+  - graph/tree/path_add.hpp
   - graph/tree/tree.hpp
+  - graph/tree/path_order_statistics.hpp
   - graph/tree/all.hpp
+  - graph/tree/active_vertices.hpp
   - graph/tree/virtual_tree.hpp
   - graph/tree/path_sum.hpp
   - graph/all.hpp
+  - graph/all.hpp
+  - graph/removal_connectivity.hpp
   timestamp: '2026-12-24 01:33:37+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/tree/vertex_add_path_sum.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/distance_frequency.test.cpp
+  - verify/graph/tree/path_order_statistics.test.cpp
   - verify/graph/tree/lca.test.cpp
   - verify/graph/tree/lca.test.cpp
+  - verify/graph/tree/path_add.test.cpp
+  - verify/graph/tree/active_vertices.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/two_edge_connected_components.test.cpp
+  - verify/graph/biconnected_components.test.cpp
 documentation_of: graph/tree/lca.hpp
 layout: document
 title: Lowest Common Ancestor (LCA)

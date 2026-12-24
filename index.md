@@ -166,6 +166,9 @@ data:
       path: algo/sequence/all.hpp
       title: Sequence Algorithms All
     - icon: ':heavy_check_mark:'
+      path: algo/sequence/distinct_subarray.hpp
+      title: Maximal Distinct Subarrays
+    - icon: ':heavy_check_mark:'
       path: algo/sequence/inversion_count.hpp
       title: Inversion Count
     - icon: ':heavy_check_mark:'
@@ -184,11 +187,20 @@ data:
       path: algo/sequence/number_of_subsequences.hpp
       title: Number of Subsequences
     - icon: ':heavy_check_mark:'
+      path: algo/sequence/occurrence_index.hpp
+      title: Occurrence Index
+    - icon: ':heavy_check_mark:'
       path: algo/sequence/run_length_encoding.hpp
       title: Run Length Encoding
     - icon: ':heavy_check_mark:'
+      path: algo/sequence/subarray_sum_count.hpp
+      title: Count Subarray Sums
+    - icon: ':heavy_check_mark:'
       path: algo/sequence/subset_sum.hpp
       title: Meet-in-the-Middle Subset Sum
+    - icon: ':heavy_check_mark:'
+      path: algo/sequence/two_best_by_color.hpp
+      title: Two best candidates of distinct colors
   - name: beats_acted_monoid
     pages:
     - icon: ':heavy_check_mark:'
@@ -794,7 +806,7 @@ data:
       title: Polygons
     - icon: ':heavy_check_mark:'
       path: geometry/rectangle_union_area.hpp
-      title: Area of Union of Rectangles
+      title: Union of Axis-Aligned Rectangles
     - icon: ':heavy_check_mark:'
       path: geometry/steiner_convex_decomposition.hpp
       title: Steiner Convex Decomposition
@@ -835,6 +847,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: graph/chromatic_number.hpp
       title: Chromatic Number
+    - icon: ':heavy_check_mark:'
+      path: graph/colored_dijkstra.hpp
+      title: Multi-source Dijkstra by source color
     - icon: ':heavy_check_mark:'
       path: graph/complement_connected_components.hpp
       title: Complement-Graph Connected Components
@@ -932,6 +947,9 @@ data:
       path: graph/kruskal_reconstruction_tree.hpp
       title: Kruskal Reconstruction Tree
     - icon: ':heavy_check_mark:'
+      path: graph/labeled_bfs.hpp
+      title: Labeled BFS
+    - icon: ':heavy_check_mark:'
       path: graph/lowlink.hpp
       title: LowLink
     - icon: ':heavy_check_mark:'
@@ -949,6 +967,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: graph/range_edge_graph.hpp
       title: Range Edge Graph
+    - icon: ':heavy_check_mark:'
+      path: graph/removal_connectivity.hpp
+      title: Connectivity after a single deletion
     - icon: ':heavy_check_mark:'
       path: graph/replacement_paths.hpp
       title: Replacement Paths
@@ -1008,6 +1029,9 @@ data:
   - name: graph/tree
     pages:
     - icon: ':heavy_check_mark:'
+      path: graph/tree/active_vertices.hpp
+      title: Active Vertices on a Tree
+    - icon: ':heavy_check_mark:'
       path: graph/tree/all.hpp
       title: Tree All
     - icon: ':heavy_check_mark:'
@@ -1050,11 +1074,17 @@ data:
       path: graph/tree/mo_on_tree.hpp
       title: Mo on Tree
     - icon: ':heavy_check_mark:'
+      path: graph/tree/path_add.hpp
+      title: Offline Tree Path Additions
+    - icon: ':heavy_check_mark:'
+      path: graph/tree/path_order_statistics.hpp
+      title: Tree Path Order Statistics
+    - icon: ':heavy_check_mark:'
       path: graph/tree/path_product.hpp
       title: Tree Path Product
     - icon: ':heavy_check_mark:'
       path: graph/tree/path_sum.hpp
-      title: Vertex Add Path Sum
+      title: Vertex or Edge Add Path Sum
     - icon: ':heavy_check_mark:'
       path: graph/tree/range_contour_query.hpp
       title: Range Contour Query on Tree
@@ -1493,11 +1523,17 @@ data:
       path: string/aho_corasick.hpp
       title: Aho-Corasick
     - icon: ':heavy_check_mark:'
+      path: string/aho_corasick_weights.hpp
+      title: Dynamic pattern weights for Aho-Corasick
+    - icon: ':heavy_check_mark:'
       path: string/all.hpp
       title: String Algorithms Bundle
     - icon: ':heavy_check_mark:'
       path: string/deque_eertree.hpp
       title: Deque Eertree
+    - icon: ':heavy_check_mark:'
+      path: string/distinct_substring_index.hpp
+      title: Distinct substring rank and selection
     - icon: ':heavy_check_mark:'
       path: string/eertree.hpp
       title: Eertree
@@ -1532,8 +1568,14 @@ data:
       path: string/palindrome_lexicographical_order.hpp
       title: Palindrome Lexicographical Order
     - icon: ':heavy_check_mark:'
+      path: string/palindrome_partition.hpp
+      title: Minimum palindrome partition
+    - icon: ':heavy_check_mark:'
       path: string/prefix_substring_lcs.hpp
       title: Prefix-Substring LCS
+    - icon: ':heavy_check_mark:'
+      path: string/range_longest_palindrome.hpp
+      title: Longest palindrome in a range
     - icon: ':heavy_check_mark:'
       path: string/rolling_hash.hpp
       title: Static Rolling Hash
@@ -1566,6 +1608,9 @@ data:
       title: Z Algorithm
   - name: string/detail
     pages:
+    - icon: ':heavy_check_mark:'
+      path: string/detail/hirschberg.hpp
+      title: string/detail/hirschberg.hpp
     - icon: ':heavy_check_mark:'
       path: string/detail/symbols.hpp
       title: string/detail/symbols.hpp
@@ -1727,8 +1772,14 @@ data:
       path: verify/algo/sequence/number_of_subsequences.test.cpp
       title: verify/algo/sequence/number_of_subsequences.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/algo/sequence/occurrence_index.test.cpp
+      title: verify/algo/sequence/occurrence_index.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/algo/sequence/sequence_algorithms.test.cpp
       title: verify/algo/sequence/sequence_algorithms.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/algo/sequence/subarray_sum_count.test.cpp
+      title: verify/algo/sequence/subarray_sum_count.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/algo/sequence/subset_sum.test.cpp
       title: verify/algo/sequence/subset_sum.test.cpp
@@ -1802,6 +1853,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/ds/bst/ordered_multiset.test.cpp
       title: verify/ds/bst/ordered_multiset.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/ds/bst/ordered_multiset_sum.test.cpp
+      title: verify/ds/bst/ordered_multiset_sum.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/ds/bst/ordered_set.test.cpp
       title: verify/ds/bst/ordered_set.test.cpp
@@ -2422,6 +2476,9 @@ data:
       path: verify/graph/graph_counting.test.cpp
       title: verify/graph/graph_counting.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/graph/grid_bfs.test.cpp
+      title: verify/graph/grid_bfs.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/graph/incremental_minimum_spanning_forest.test.cpp
       title: verify/graph/incremental_minimum_spanning_forest.test.cpp
     - icon: ':heavy_check_mark:'
@@ -2433,6 +2490,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/graph/kruskal_reconstruction_tree.test.cpp
       title: verify/graph/kruskal_reconstruction_tree.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/graph/labeled_bfs.test.cpp
+      title: verify/graph/labeled_bfs.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/graph/library_checker_general_matching.test.cpp
       title: verify/graph/library_checker_general_matching.test.cpp
@@ -2501,6 +2561,9 @@ data:
   - name: verify/graph/tree
     pages:
     - icon: ':heavy_check_mark:'
+      path: verify/graph/tree/active_vertices.test.cpp
+      title: verify/graph/tree/active_vertices.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/graph/tree/cartesian_tree.test.cpp
       title: verify/graph/tree/cartesian_tree.test.cpp
     - icon: ':heavy_check_mark:'
@@ -2527,6 +2590,12 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/graph/tree/mo_on_tree.test.cpp
       title: verify/graph/tree/mo_on_tree.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/graph/tree/path_add.test.cpp
+      title: verify/graph/tree/path_add.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/graph/tree/path_order_statistics.test.cpp
+      title: verify/graph/tree/path_order_statistics.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
       title: verify/graph/tree/point_set_tree_path_composite_sum_fixed_root.test.cpp
@@ -2954,6 +3023,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/string/deque_eertree.test.cpp
       title: verify/string/deque_eertree.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/string/distinct_substring_index.test.cpp
+      title: verify/string/distinct_substring_index.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/string/eertree.test.cpp
       title: verify/string/eertree.test.cpp

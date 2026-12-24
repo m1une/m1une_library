@@ -6,9 +6,15 @@ data:
     title: string/detail/symbols.hpp
   _extendedRequiredBy:
   - icon: ':heavy_check_mark:'
+    path: string/aho_corasick_weights.hpp
+    title: Dynamic pattern weights for Aho-Corasick
+  - icon: ':heavy_check_mark:'
     path: string/all.hpp
     title: String Algorithms Bundle
   _extendedVerifiedWith:
+  - icon: ':heavy_check_mark:'
+    path: verify/string/aho_corasick.test.cpp
+    title: verify/string/aho_corasick.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/string/aho_corasick.test.cpp
     title: verify/string/aho_corasick.test.cpp
@@ -313,10 +319,12 @@ data:
   path: string/aho_corasick.hpp
   requiredBy:
   - string/all.hpp
+  - string/aho_corasick_weights.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp
+  - verify/string/aho_corasick.test.cpp
   - verify/string/aho_corasick.test.cpp
 documentation_of: string/aho_corasick.hpp
 layout: document

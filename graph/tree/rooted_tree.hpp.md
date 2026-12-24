@@ -28,11 +28,20 @@ data:
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/active_vertices.test.cpp
+    title: verify/graph/tree/active_vertices.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/tree/lazy_path_product.test.cpp
     title: verify/graph/tree/lazy_path_product.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/lca.test.cpp
     title: verify/graph/tree/lca.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/path_add.test.cpp
+    title: verify/graph/tree/path_add.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/path_order_statistics.test.cpp
+    title: verify/graph/tree/path_order_statistics.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/tree_algorithms.test.cpp
     title: verify/graph/tree/tree_algorithms.test.cpp
@@ -308,10 +317,13 @@ data:
   - verify/graph/tree/tree_cumulative_sum.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
+  - verify/graph/tree/path_order_statistics.test.cpp
   - verify/graph/tree/lca.test.cpp
   - verify/graph/tree/vertex_set_path_composite.test.cpp
+  - verify/graph/tree/path_add.test.cpp
   - verify/graph/tree/lazy_path_product.test.cpp
   - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
+  - verify/graph/tree/active_vertices.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/rooted_tree.hpp
 layout: document

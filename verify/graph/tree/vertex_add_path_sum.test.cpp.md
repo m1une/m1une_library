@@ -33,7 +33,7 @@ data:
     title: Tree Path Product
   - icon: ':heavy_check_mark:'
     path: graph/tree/path_sum.hpp
-    title: Vertex Add Path Sum
+    title: Vertex or Edge Add Path Sum
   - icon: ':heavy_check_mark:'
     path: graph/tree/rooted_tree.hpp
     title: Rooted Tree
@@ -67,27 +67,28 @@ data:
     - https://judge.yosupo.jp/problem/vertex_add_path_sum
   bundledCode: "#line 1 \"verify/graph/tree/vertex_add_path_sum.test.cpp\"\n#define\
     \ PROBLEM \"https://judge.yosupo.jp/problem/vertex_add_path_sum\"\n\n#line 1 \"\
-    graph/tree/path_sum.hpp\"\n\n\n\n#include <cassert>\n#include <vector>\n\n#line\
-    \ 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#include <bit>\n#line 6 \"ds/range_query/fenwick_tree.hpp\"\
-    \n#include <cstddef>\n#include <limits>\n#line 9 \"ds/range_query/fenwick_tree.hpp\"\
-    \n\n#line 1 \"ds/detail/fenwick_value.hpp\"\n\n\n\n#include <type_traits>\n\n\
-    namespace m1une::ds::detail {\n\n// Signed Fenwick cells and partial sums can\
-    \ exceed T before cancellation.\n// Compute modulo 2^w and convert back to T only\
-    \ at the public boundary.\ntemplate <class T, bool = std::is_integral_v<T> &&\
-    \ std::is_signed_v<T>>\nstruct FenwickValue {\n    using type = T;\n};\n\ntemplate\
-    \ <class T>\nstruct FenwickValue<T, true> {\n    using type = std::make_unsigned_t<T>;\n\
-    };\n\n}  // namespace m1une::ds::detail\n\n\n#line 11 \"ds/range_query/fenwick_tree.hpp\"\
-    \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <typename T>\nstruct FenwickTree\
-    \ {\n   private:\n    using Cell = typename detail::FenwickValue<T>::type;\n \
-    \   // The unsuccessful lower_bound result n + 1 must fit in int.\n    static\
-    \ int checked_size(std::size_t n) {\n        assert(n < std::numeric_limits<int>::max());\n\
-    \        return int(n);\n    }\n\n    int _n;\n    int _max_power;\n    std::vector<Cell>\
-    \ _data;\n\n    Cell prefix_sum(int r) const {\n        Cell result{};\n     \
-    \   const Cell* data = _data.data();\n        while (r > 0) {\n            result\
-    \ += data[r];\n            r -= r & -r;\n        }\n        return result;\n \
-    \   }\n\n   public:\n    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit\
-    \ FenwickTree(int n)\n        : _n(checked_size(n)), _max_power(std::bit_floor(unsigned(_n))),\n\
-    \          _data(_n + 1, Cell{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
+    graph/tree/path_sum.hpp\"\n\n\n\n#include <cassert>\n#include <type_traits>\n\
+    #include <vector>\n\n#line 1 \"ds/range_query/fenwick_tree.hpp\"\n\n\n\n#include\
+    \ <bit>\n#line 6 \"ds/range_query/fenwick_tree.hpp\"\n#include <cstddef>\n#include\
+    \ <limits>\n#line 9 \"ds/range_query/fenwick_tree.hpp\"\n\n#line 1 \"ds/detail/fenwick_value.hpp\"\
+    \n\n\n\n#line 5 \"ds/detail/fenwick_value.hpp\"\n\nnamespace m1une::ds::detail\
+    \ {\n\n// Signed Fenwick cells and partial sums can exceed T before cancellation.\n\
+    // Compute modulo 2^w and convert back to T only at the public boundary.\ntemplate\
+    \ <class T, bool = std::is_integral_v<T> && std::is_signed_v<T>>\nstruct FenwickValue\
+    \ {\n    using type = T;\n};\n\ntemplate <class T>\nstruct FenwickValue<T, true>\
+    \ {\n    using type = std::make_unsigned_t<T>;\n};\n\n}  // namespace m1une::ds::detail\n\
+    \n\n#line 11 \"ds/range_query/fenwick_tree.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ ds {\n\ntemplate <typename T>\nstruct FenwickTree {\n   private:\n    using\
+    \ Cell = typename detail::FenwickValue<T>::type;\n    // The unsuccessful lower_bound\
+    \ result n + 1 must fit in int.\n    static int checked_size(std::size_t n) {\n\
+    \        assert(n < std::numeric_limits<int>::max());\n        return int(n);\n\
+    \    }\n\n    int _n;\n    int _max_power;\n    std::vector<Cell> _data;\n\n \
+    \   Cell prefix_sum(int r) const {\n        Cell result{};\n        const Cell*\
+    \ data = _data.data();\n        while (r > 0) {\n            result += data[r];\n\
+    \            r -= r & -r;\n        }\n        return result;\n    }\n\n   public:\n\
+    \    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit FenwickTree(int n)\n\
+    \        : _n(checked_size(n)), _max_power(std::bit_floor(unsigned(_n))),\n  \
+    \        _data(_n + 1, Cell{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
     \ a)\n        : _n(checked_size(a.size())),\n          _max_power(std::bit_floor(unsigned(_n))),\n\
     \          _data(a.size() + 1, Cell{}) {\n        for (unsigned i = 1; i <= unsigned(_n);\
     \ ++i) {\n            _data[i] += a[i - 1];\n            const unsigned p = i\
@@ -304,33 +305,45 @@ data:
     \ u, int v) const {\n        int w = lca(u, v);\n        return internal::path_sum(dist[u],\
     \ dist[v], dist[w], dist[w]);\n    }\n\n    std::pair<int, int> subtree_range(int\
     \ v) const {\n        check_vertex(v);\n        return {tin[v], tout[v]};\n  \
-    \  }\n};\n\n}  // namespace tree\n}  // namespace m1une\n\n\n#line 9 \"graph/tree/path_sum.hpp\"\
+    \  }\n};\n\n}  // namespace tree\n}  // namespace m1une\n\n\n#line 10 \"graph/tree/path_sum.hpp\"\
     \n\nnamespace m1une::tree {\n\n// A vertex contributes to the root path of exactly\
-    \ its preorder subtree.\ntemplate <class T, class EdgeCost = int>\nclass TreePathSum\
-    \ {\n    using Cell = typename m1une::ds::detail::FenwickValue<T>::type;\n   \
-    \ Lca<EdgeCost> _lca;\n    std::vector<Cell> _values;\n    m1une::ds::FenwickTree<Cell>\
-    \ _diff;\n\n    Cell prefix(int v) const { return _diff.sum(_lca.tin[v] + 1);\
-    \ }\n\n    void update(int v, Cell delta) {\n        _values[v] += delta;\n  \
-    \      _diff.add(_lca.tin[v], delta);\n        if (_lca.tout[v] < size()) _diff.add(_lca.tout[v],\
-    \ Cell{} - delta);\n    }\n\n   public:\n    explicit TreePathSum(const m1une::graph::Graph<EdgeCost>&\
+    \ its preorder subtree.\ntemplate <class T, class EdgeCost = int, bool EdgeValues\
+    \ = false>\nclass TreePathSum {\n    using Cell = typename m1une::ds::detail::FenwickValue<T>::type;\n\
+    \    Lca<EdgeCost> _lca;\n    std::vector<Cell> _values;\n    m1une::ds::FenwickTree<Cell>\
+    \ _diff;\n\n    // In edge mode an update is attached to the deeper endpoint.\n\
+    \    struct NoIndex {};\n    [[no_unique_address]] std::conditional_t<EdgeValues,\
+    \ std::vector<int>, NoIndex> _child;\n\n    int vertex(int id) const {\n     \
+    \   assert(0 <= id && id < int(_values.size()));\n        if constexpr (EdgeValues)\
+    \ return _child[id];\n        return id;\n    }\n\n    Cell prefix(int v) const\
+    \ { return _diff.sum(_lca.tin[v] + 1); }\n\n    void update(int id, Cell delta)\
+    \ {\n        int v = vertex(id);\n        _values[id] += delta;\n        _diff.add(_lca.tin[v],\
+    \ delta);\n        if (_lca.tout[v] < size()) _diff.add(_lca.tout[v], Cell{} -\
+    \ delta);\n    }\n\n   public:\n    explicit TreePathSum(const m1une::graph::Graph<EdgeCost>&\
     \ graph,\n                         const std::vector<T>& values, int root = 0)\n\
     \        : _lca(graph, root), _values(values.begin(), values.end()) {\n      \
     \  const int n = graph.size();\n        assert(graph.edge_count() == (n ? n -\
-    \ 1 : 0));\n        assert(int(_lca.order.size()) == n && int(values.size()) ==\
-    \ n);\n        std::vector<Cell> diff(n);\n        for (int v = 0; v < n; ++v)\
-    \ {\n            diff[_lca.tin[v]] += _values[v];\n            if (_lca.tout[v]\
-    \ < n) diff[_lca.tout[v]] -= _values[v];\n        }\n        _diff = m1une::ds::FenwickTree<Cell>(diff);\n\
+    \ 1 : 0));\n        assert(int(_lca.order.size()) == n);\n        assert(int(values.size())\
+    \ == (EdgeValues ? graph.edge_count() : n));\n        if constexpr (EdgeValues)\
+    \ {\n            _child.resize(graph.edge_count());\n            for (int v =\
+    \ 0; v < n; ++v) {\n                if (v != root) _child[_lca.parent_edge[v]]\
+    \ = v;\n            }\n        }\n        std::vector<Cell> diff(n);\n       \
+    \ for (int id = 0; id < int(values.size()); ++id) {\n            int v = vertex(id);\n\
+    \            diff[_lca.tin[v]] += _values[id];\n            if (_lca.tout[v] <\
+    \ n) diff[_lca.tout[v]] -= _values[id];\n        }\n        _diff = m1une::ds::FenwickTree<Cell>(diff);\n\
     \    }\n\n    int size() const { return _lca.size(); }\n    const Lca<EdgeCost>&\
     \ lca_data() const { return _lca; }\n\n    T get(int v) const {\n        assert(0\
-    \ <= v && v < size());\n        return T(_values[v]);\n    }\n\n    void add(int\
-    \ v, const T& delta) {\n        assert(0 <= v && v < size());\n        update(v,\
-    \ Cell(delta));\n    }\n\n    void set(int v, const T& value) {\n        assert(0\
-    \ <= v && v < size());\n        update(v, Cell(value) - _values[v]);\n    }\n\n\
-    \    T sum(int v) const {\n        assert(0 <= v && v < size());\n        return\
-    \ T(prefix(v));\n    }\n\n    T sum(int u, int v) const {\n        const int w\
-    \ = _lca.lca(u, v);\n        const Cell common = prefix(w);\n        return T((prefix(u)\
-    \ - common) + (prefix(v) - common) + _values[w]);\n    }\n};\n\n}  // namespace\
-    \ m1une::tree\n\n\n#line 1 \"graph/tree/path_product.hpp\"\n\n\n\n#line 8 \"graph/tree/path_product.hpp\"\
+    \ <= v && v < int(_values.size()));\n        return T(_values[v]);\n    }\n\n\
+    \    void add(int v, const T& delta) {\n        assert(0 <= v && v < int(_values.size()));\n\
+    \        update(v, Cell(delta));\n    }\n\n    void set(int v, const T& value)\
+    \ {\n        assert(0 <= v && v < int(_values.size()));\n        update(v, Cell(value)\
+    \ - _values[v]);\n    }\n\n    T sum(int v) const {\n        assert(0 <= v &&\
+    \ v < size());\n        return T(prefix(v));\n    }\n\n    T sum(int u, int v)\
+    \ const {\n        const int w = _lca.lca(u, v);\n        const Cell common =\
+    \ prefix(w);\n        Cell result = (prefix(u) - common) + (prefix(v) - common);\n\
+    \        if constexpr (!EdgeValues) result += _values[w];\n        return T(result);\n\
+    \    }\n};\n\ntemplate <class T, class EdgeCost = int>\nusing TreeEdgePathSum\
+    \ = TreePathSum<T, EdgeCost, true>;\n\n}  // namespace m1une::tree\n\n\n#line\
+    \ 1 \"graph/tree/path_product.hpp\"\n\n\n\n#line 8 \"graph/tree/path_product.hpp\"\
     \n\n#line 1 \"ds/segtree/segtree.hpp\"\n\n\n\n#line 7 \"ds/segtree/segtree.hpp\"\
     \n#include <concepts>\n#line 10 \"ds/segtree/segtree.hpp\"\n\n#line 1 \"math/bit_ceil.hpp\"\
     \n\n\n\n#line 6 \"math/bit_ceil.hpp\"\n\nnamespace m1une {\nnamespace math {\n\
@@ -1053,7 +1066,7 @@ data:
   isVerificationFile: true
   path: verify/graph/tree/vertex_add_path_sum.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 02:09:52+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/tree/vertex_add_path_sum.test.cpp

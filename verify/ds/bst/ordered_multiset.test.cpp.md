@@ -19,16 +19,28 @@ data:
     - https://judge.yosupo.jp/problem/ordered_set
   bundledCode: "#line 1 \"verify/ds/bst/ordered_multiset.test.cpp\"\n#define PROBLEM\
     \ \"https://judge.yosupo.jp/problem/ordered_set\"\n\n#line 1 \"ds/bst/ordered_multiset.hpp\"\
-    \n\n\n\n#include <cassert>\n#include <functional>\n#include <initializer_list>\n\
-    #include <memory>\n#include <utility>\n#include <vector>\n\nnamespace m1une {\n\
-    namespace ds {\n\ntemplate <typename T, typename Compare = std::less<T>>\nstruct\
-    \ OrderedMultiset {\n   private:\n    struct Node {\n        T key;\n        int\
-    \ count;\n        int size;\n        int distinct_size;\n        Node* l;\n  \
-    \      Node* r;\n\n        Node(T value, int multiplicity)\n            : key(std::move(value)),\n\
+    \n\n\n\n#include <cassert>\n#include <cstdint>\n#include <functional>\n#include\
+    \ <initializer_list>\n#include <memory>\n#include <type_traits>\n#include <utility>\n\
+    #include <vector>\n\nnamespace m1une {\nnamespace ds {\n\ntemplate <typename T,\
+    \ typename Compare = std::less<T>, typename Sum = void>\nstruct OrderedMultiset\
+    \ {\n   private:\n    static constexpr bool summed = !std::is_void_v<Sum>;\n \
+    \   static_assert(!summed || std::is_same_v<Compare, std::less<T>>);\n    static_assert(!summed\
+    \ || std::is_integral_v<Sum> || std::is_same_v<Sum, __int128_t>\n            \
+    \      || std::is_same_v<Sum, __uint128_t>);\n    static_assert(!summed || std::is_integral_v<T>\
+    \ || std::is_same_v<T, __int128_t>\n                  || std::is_same_v<T, __uint128_t>);\n\
+    \    struct Empty {};\n    // Unsigned intermediates allow cancellation even across\
+    \ the signed limit.\n    using Wide = std::conditional_t<std::is_same_v<Sum, __int128_t>\
+    \ ||\n                                    std::is_same_v<Sum, __uint128_t>,\n\
+    \                                    __uint128_t, unsigned long long>;\n    using\
+    \ Cell = std::conditional_t<summed, Wide, Empty>;\n\n    struct Node {\n     \
+    \   T key;\n        int count;\n        int size;\n        int distinct_size;\n\
+    \        Node* l;\n        Node* r;\n        [[no_unique_address]] Cell sum;\n\
+    \n        Node(T value, int multiplicity)\n            : key(std::move(value)),\n\
     \              count(multiplicity),\n              size(multiplicity),\n     \
     \         distinct_size(1),\n              l(nullptr),\n              r(nullptr)\
-    \ {}\n    };\n\n    static constexpr int pool_block_size = 1 << 14;\n\n    struct\
-    \ Pool {\n        std::vector<std::vector<Node>> blocks;\n        std::vector<Node*>\
+    \ {\n            if constexpr (summed) sum = Cell(key) * count;\n        }\n \
+    \   };\n\n    static constexpr int pool_block_size = 1 << 14;\n\n    struct Pool\
+    \ {\n        std::vector<std::vector<Node>> blocks;\n        std::vector<Node*>\
     \ free_nodes;\n\n        template <class... Args>\n        Node* emplace(Args&&...\
     \ args) {\n            if (!free_nodes.empty()) {\n                Node* result\
     \ = free_nodes.back();\n                free_nodes.pop_back();\n             \
@@ -45,21 +57,24 @@ data:
     \ : t->distinct_size;\n    }\n\n    bool equal(const T& a, const T& b) const {\n\
     \        return !comp(a, b) && !comp(b, a);\n    }\n\n    Node* new_node(T key,\
     \ int multiplicity) {\n        return pool.emplace(std::move(key), multiplicity);\n\
-    \    }\n\n    static void update(Node* t) {\n        t->size = t->count + subtree_size(t->l)\
-    \ + subtree_size(t->r);\n        t->distinct_size = 1 + subtree_distinct_size(t->l)\
-    \ + subtree_distinct_size(t->r);\n    }\n\n    static Node* rotate_right(Node*\
-    \ t) {\n        Node* s = t->l;\n        t->l = s->r;\n        s->r = t;\n   \
-    \     update(t);\n        update(s);\n        return s;\n    }\n\n    static Node*\
-    \ rotate_left(Node* t) {\n        Node* s = t->r;\n        t->r = s->l;\n    \
-    \    s->l = t;\n        update(t);\n        update(s);\n        return s;\n  \
-    \  }\n\n    static Node* balance(Node* t) {\n        if (t == nullptr) return\
-    \ nullptr;\n        const int left_size = subtree_distinct_size(t->l);\n     \
-    \   const int right_size = subtree_distinct_size(t->r);\n        if (left_size\
-    \ + right_size > 1 && left_size > 3LL * right_size) {\n            if (subtree_distinct_size(t->l->r)\
-    \ >= 2LL * subtree_distinct_size(t->l->l)) {\n                t->l = rotate_left(t->l);\n\
-    \            }\n            return rotate_right(t);\n        }\n        if (left_size\
-    \ + right_size > 1 && right_size > 3LL * left_size) {\n            if (subtree_distinct_size(t->r->l)\
-    \ >= 2LL * subtree_distinct_size(t->r->r)) {\n                t->r = rotate_right(t->r);\n\
+    \    }\n\n    static Cell total(const Node* t) {\n        return t ? t->sum :\
+    \ Cell{};\n    }\n\n    static void update(Node* t) {\n        if constexpr (summed)\
+    \ t->sum = total(t->l) + Cell(t->key) * t->count + total(t->r);\n        t->size\
+    \ = t->count + subtree_size(t->l) + subtree_size(t->r);\n        t->distinct_size\
+    \ = 1 + subtree_distinct_size(t->l) + subtree_distinct_size(t->r);\n    }\n\n\
+    \    static Node* rotate_right(Node* t) {\n        Node* s = t->l;\n        t->l\
+    \ = s->r;\n        s->r = t;\n        update(t);\n        update(s);\n       \
+    \ return s;\n    }\n\n    static Node* rotate_left(Node* t) {\n        Node* s\
+    \ = t->r;\n        t->r = s->l;\n        s->l = t;\n        update(t);\n     \
+    \   update(s);\n        return s;\n    }\n\n    static Node* balance(Node* t)\
+    \ {\n        if (t == nullptr) return nullptr;\n        const int left_size =\
+    \ subtree_distinct_size(t->l);\n        const int right_size = subtree_distinct_size(t->r);\n\
+    \        if (left_size + right_size > 1 && left_size > 3LL * right_size) {\n \
+    \           if (subtree_distinct_size(t->l->r) >= 2LL * subtree_distinct_size(t->l->l))\
+    \ {\n                t->l = rotate_left(t->l);\n            }\n            return\
+    \ rotate_right(t);\n        }\n        if (left_size + right_size > 1 && right_size\
+    \ > 3LL * left_size) {\n            if (subtree_distinct_size(t->r->l) >= 2LL\
+    \ * subtree_distinct_size(t->r->r)) {\n                t->r = rotate_right(t->r);\n\
     \            }\n            return rotate_left(t);\n        }\n        update(t);\n\
     \        return t;\n    }\n\n    static Node* join_with_root(Node* l, Node* middle,\
     \ Node* r) {\n        const int left_size = subtree_distinct_size(l);\n      \
@@ -86,31 +101,34 @@ data:
     \        }\n        if (comp(key, t->key)) {\n            t->l = insert_impl(t->l,\
     \ key, multiplicity, new_key);\n        } else if (comp(t->key, key)) {\n    \
     \        t->r = insert_impl(t->r, key, multiplicity, new_key);\n        } else\
-    \ {\n            t->count += multiplicity;\n            t->size += multiplicity;\n\
+    \ {\n            t->count += multiplicity;\n            if constexpr (summed)\
+    \ t->sum += Cell(key) * multiplicity;\n            t->size += multiplicity;\n\
     \            new_key = false;\n            return t;\n        }\n        if (!new_key)\
-    \ {\n            t->size += multiplicity;\n            return t;\n        }\n\
-    \        return balance(t);\n    }\n\n    Node* erase_impl(Node* t, const T& key,\
-    \ bool erase_all,\n                     int& erased, bool& removed_key) {\n  \
-    \      if (t == nullptr) return nullptr;\n        if (comp(key, t->key)) {\n \
-    \           t->l = erase_impl(t->l, key, erase_all, erased, removed_key);\n  \
-    \      } else if (comp(t->key, key)) {\n            t->r = erase_impl(t->r, key,\
-    \ erase_all, erased, removed_key);\n        } else if (!erase_all && t->count\
-    \ > 1) {\n            --t->count;\n            --t->size;\n            erased\
-    \ = 1;\n            removed_key = false;\n            return t;\n        } else\
-    \ {\n            erased = t->count;\n            removed_key = true;\n       \
-    \     Node* l = t->l;\n            Node* r = t->r;\n            pool.recycle(t);\n\
-    \            return merge_nodes(l, r);\n        }\n        if (erased == 0) return\
-    \ t;\n        if (!removed_key) {\n            t->size -= erased;\n          \
-    \  return t;\n        }\n        return balance(t);\n    }\n\n    static const\
-    \ T* kth_impl(const Node* t, int k) {\n        while (t != nullptr) {\n      \
-    \      const int left_size = subtree_size(t->l);\n            if (k < left_size)\
-    \ {\n                t = t->l;\n            } else if (k < left_size + t->count)\
-    \ {\n                return &t->key;\n            } else {\n                k\
-    \ -= left_size + t->count;\n                t = t->r;\n            }\n       \
-    \ }\n        return nullptr;\n    }\n\n    int count_impl(const Node* t, const\
-    \ T& key) const {\n        while (t != nullptr) {\n            if (comp(key, t->key))\
-    \ {\n                t = t->l;\n            } else if (comp(t->key, key)) {\n\
-    \                t = t->r;\n            } else {\n                return t->count;\n\
+    \ {\n            if constexpr (summed) t->sum += Cell(key) * multiplicity;\n \
+    \           t->size += multiplicity;\n            return t;\n        }\n     \
+    \   return balance(t);\n    }\n\n    Node* erase_impl(Node* t, const T& key, bool\
+    \ erase_all,\n                     int& erased, bool& removed_key) {\n       \
+    \ if (t == nullptr) return nullptr;\n        if (comp(key, t->key)) {\n      \
+    \      t->l = erase_impl(t->l, key, erase_all, erased, removed_key);\n       \
+    \ } else if (comp(t->key, key)) {\n            t->r = erase_impl(t->r, key, erase_all,\
+    \ erased, removed_key);\n        } else if (!erase_all && t->count > 1) {\n  \
+    \          --t->count;\n            if constexpr (summed) t->sum -= Cell(key);\n\
+    \            --t->size;\n            erased = 1;\n            removed_key = false;\n\
+    \            return t;\n        } else {\n            erased = t->count;\n   \
+    \         removed_key = true;\n            Node* l = t->l;\n            Node*\
+    \ r = t->r;\n            pool.recycle(t);\n            return merge_nodes(l, r);\n\
+    \        }\n        if (erased == 0) return t;\n        if (!removed_key) {\n\
+    \            if constexpr (summed) t->sum -= Cell(key);\n            t->size -=\
+    \ erased;\n            return t;\n        }\n        return balance(t);\n    }\n\
+    \n    static const T* kth_impl(const Node* t, int k) {\n        while (t != nullptr)\
+    \ {\n            const int left_size = subtree_size(t->l);\n            if (k\
+    \ < left_size) {\n                t = t->l;\n            } else if (k < left_size\
+    \ + t->count) {\n                return &t->key;\n            } else {\n     \
+    \           k -= left_size + t->count;\n                t = t->r;\n          \
+    \  }\n        }\n        return nullptr;\n    }\n\n    int count_impl(const Node*\
+    \ t, const T& key) const {\n        while (t != nullptr) {\n            if (comp(key,\
+    \ t->key)) {\n                t = t->l;\n            } else if (comp(t->key, key))\
+    \ {\n                t = t->r;\n            } else {\n                return t->count;\n\
     \            }\n        }\n        return 0;\n    }\n\n    int order_of_key_impl(const\
     \ Node* t, const T& key, bool upper) const {\n        int result = 0;\n      \
     \  while (t != nullptr) {\n            const bool take = upper ? !comp(key, t->key)\
@@ -137,9 +155,16 @@ data:
     \ nullptr;\n        Node* result = new_node(t->key, t->count);\n        result->l\
     \ = clone_impl(t->l);\n        result->r = clone_impl(t->r);\n        update(result);\n\
     \        return result;\n    }\n\n    OrderedMultiset(Node* node, Compare compare)\
-    \ : root(node), comp(std::move(compare)) {}\n\n   public:\n    explicit OrderedMultiset(Compare\
-    \ compare) : root(nullptr), comp(std::move(compare)) {}\n    OrderedMultiset()\
-    \ : OrderedMultiset(Compare()) {}\n\n    OrderedMultiset(std::initializer_list<T>\
+    \ : root(node), comp(std::move(compare)) {}\n\n    Cell prefix_sum(int k) const\
+    \ requires (summed) {\n        assert(0 <= k && k <= size());\n        Cell result{};\n\
+    \        for (const Node* t = root; k > 0;) {\n            int left = subtree_size(t->l);\n\
+    \            if (k <= left) {\n                t = t->l;\n            } else {\n\
+    \                result += total(t->l);\n                k -= left;\n        \
+    \        if (k <= t->count) return result + Cell(t->key) * k;\n              \
+    \  result += Cell(t->key) * t->count;\n                k -= t->count;\n      \
+    \          t = t->r;\n            }\n        }\n        return result;\n    }\n\
+    \n   public:\n    explicit OrderedMultiset(Compare compare) : root(nullptr), comp(std::move(compare))\
+    \ {}\n    OrderedMultiset() : OrderedMultiset(Compare()) {}\n\n    OrderedMultiset(std::initializer_list<T>\
     \ init, Compare compare = Compare())\n        : OrderedMultiset(std::move(compare))\
     \ {\n        for (const T& x : init) insert(x);\n    }\n\n    template <typename\
     \ Iterator>\n    OrderedMultiset(Iterator first, Iterator last, Compare compare\
@@ -166,41 +191,52 @@ data:
     \ count(key) > 0; }\n    int count(const T& key) const { return count_impl(root,\
     \ key); }\n\n    const T* find_by_order(int k) const {\n        assert(0 <= k\
     \ && k < size());\n        return kth_impl(root, k);\n    }\n\n    T kth(int k)\
-    \ const { return *find_by_order(k); }\n    int order_of_key(const T& key) const\
-    \ { return order_of_key_impl(root, key, false); }\n    int count_less(const T&\
-    \ key) const { return order_of_key(key); }\n    int count_less_equal(const T&\
-    \ key) const { return order_of_key_impl(root, key, true); }\n    int count_greater(const\
-    \ T& key) const { return size() - count_less_equal(key); }\n    int count_greater_equal(const\
-    \ T& key) const { return size() - count_less(key); }\n    const T* lower_bound(const\
-    \ T& key) const { return lower_bound_impl(root, key, false); }\n    const T* upper_bound(const\
-    \ T& key) const { return lower_bound_impl(root, key, true); }\n    const T* min_ge(const\
-    \ T& key) const { return lower_bound(key); }\n    const T* min_gt(const T& key)\
-    \ const { return upper_bound(key); }\n    const T* max_le(const T& key) const\
-    \ { return max_less_impl(root, key, false); }\n    const T* max_lt(const T& key)\
-    \ const { return max_less_impl(root, key, true); }\n    const T* min() const {\
-    \ return empty() ? nullptr : kth_impl(root, 0); }\n    const T* max() const {\
-    \ return empty() ? nullptr : kth_impl(root, size() - 1); }\n\n    std::pair<OrderedMultiset,\
-    \ OrderedMultiset> split(const T& key) && {\n        auto [l, r] = split_nodes(root,\
-    \ key);\n        root = nullptr;\n        return {OrderedMultiset(l, comp), OrderedMultiset(r,\
-    \ std::move(comp))};\n    }\n\n    OrderedMultiset merge(OrderedMultiset other)\
-    \ && {\n        assert(empty() || other.empty() || comp(*max(), *other.min()));\n\
-    \        root = merge_nodes(root, other.root);\n        other.root = nullptr;\n\
-    \        return std::move(*this);\n    }\n\n    std::vector<T> to_vector() const\
-    \ {\n        std::vector<T> result;\n        result.reserve(size());\n       \
-    \ dump_impl(root, result);\n        return result;\n    }\n};\n\n}  // namespace\
-    \ ds\n}  // namespace m1une\n\n\n#line 4 \"verify/ds/bst/ordered_multiset.test.cpp\"\
-    \n\n#line 6 \"verify/ds/bst/ordered_multiset.test.cpp\"\n#include <cstdint>\n\
-    #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#include <algorithm>\n#include <array>\n\
-    #include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include <cstdio>\n\
-    #include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#include\
-    \ <iterator>\n#include <string>\n#include <sys/stat.h>\n#include <type_traits>\n\
-    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
-    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
-    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
-    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
-    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
-    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
-    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ const { return *find_by_order(k); }\n    T median() const {\n        assert(!empty());\n\
+    \        return kth((size() - 1) / 2);\n    }\n\n    Sum sum() const requires\
+    \ (summed) { return Sum(total(root)); }\n    Sum sum_k_smallest(int k) const requires\
+    \ (summed) { return Sum(prefix_sum(k)); }\n    Sum sum_k_largest(int k) const\
+    \ requires (summed) {\n        assert(0 <= k && k <= size());\n        return\
+    \ Sum(total(root) - prefix_sum(size() - k));\n    }\n\n    Sum sum_abs_diff(const\
+    \ T& x) const requires (summed) {\n        int k = count_less(x);\n        Cell\
+    \ left = prefix_sum(k);\n        return Sum((Cell(x) * k - left) + (total(root)\
+    \ - left - Cell(x) * (size() - k)));\n    }\n\n    Sum min_abs_diff_sum() const\
+    \ requires (summed) {\n        if (empty()) return Sum{};\n        int k = size()\
+    \ / 2;\n        return Sum(total(root) - prefix_sum(size() - k) - prefix_sum(k));\n\
+    \    }\n\n    int order_of_key(const T& key) const { return order_of_key_impl(root,\
+    \ key, false); }\n    int count_less(const T& key) const { return order_of_key(key);\
+    \ }\n    int count_less_equal(const T& key) const { return order_of_key_impl(root,\
+    \ key, true); }\n    int count_greater(const T& key) const { return size() - count_less_equal(key);\
+    \ }\n    int count_greater_equal(const T& key) const { return size() - count_less(key);\
+    \ }\n    const T* lower_bound(const T& key) const { return lower_bound_impl(root,\
+    \ key, false); }\n    const T* upper_bound(const T& key) const { return lower_bound_impl(root,\
+    \ key, true); }\n    const T* min_ge(const T& key) const { return lower_bound(key);\
+    \ }\n    const T* min_gt(const T& key) const { return upper_bound(key); }\n  \
+    \  const T* max_le(const T& key) const { return max_less_impl(root, key, false);\
+    \ }\n    const T* max_lt(const T& key) const { return max_less_impl(root, key,\
+    \ true); }\n    const T* min() const { return empty() ? nullptr : kth_impl(root,\
+    \ 0); }\n    const T* max() const { return empty() ? nullptr : kth_impl(root,\
+    \ size() - 1); }\n\n    std::pair<OrderedMultiset, OrderedMultiset> split(const\
+    \ T& key) && {\n        auto [l, r] = split_nodes(root, key);\n        root =\
+    \ nullptr;\n        return {OrderedMultiset(l, comp), OrderedMultiset(r, std::move(comp))};\n\
+    \    }\n\n    OrderedMultiset merge(OrderedMultiset other) && {\n        assert(empty()\
+    \ || other.empty() || comp(*max(), *other.min()));\n        root = merge_nodes(root,\
+    \ other.root);\n        other.root = nullptr;\n        return std::move(*this);\n\
+    \    }\n\n    std::vector<T> to_vector() const {\n        std::vector<T> result;\n\
+    \        result.reserve(size());\n        dump_impl(root, result);\n        return\
+    \ result;\n    }\n};\n\ntemplate <class T, class Sum = long long>\nusing OrderedMultisetSum\
+    \ = OrderedMultiset<T, std::less<T>, Sum>;\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n\n#line 4 \"verify/ds/bst/ordered_multiset.test.cpp\"\n\n#line 1 \"\
+    utilities/fast_io.hpp\"\n\n\n\n#include <algorithm>\n#include <array>\n#include\
+    \ <cerrno>\n#include <charconv>\n#include <cstddef>\n#include <cstdio>\n#include\
+    \ <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#include\
+    \ <iterator>\n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
+    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
+    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
+    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
+    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
+    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
+    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
+    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
     \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
     \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
@@ -541,7 +577,7 @@ data:
   isVerificationFile: true
   path: verify/ds/bst/ordered_multiset.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/bst/ordered_multiset.test.cpp

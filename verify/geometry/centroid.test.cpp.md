@@ -99,7 +99,7 @@ data:
     title: Polygons
   - icon: ':heavy_check_mark:'
     path: geometry/rectangle_union_area.hpp
-    title: Area of Union of Rectangles
+    title: Union of Axis-Aligned Rectangles
   - icon: ':heavy_check_mark:'
     path: geometry/steiner_convex_decomposition.hpp
     title: Steiner Convex Decomposition
@@ -6373,7 +6373,7 @@ data:
     \   const Point<T> direction(first.y - second.y, second.x - first.x);\n      \
     \  return Line<T>{midpoint, midpoint + direction};\n    }\n}\n\n}  // namespace\
     \ geometry\n}  // namespace m1une\n\n\n#line 1 \"geometry/rectangle_union_area.hpp\"\
-    \n\n\n\n#line 5 \"geometry/rectangle_union_area.hpp\"\n\n#line 9 \"geometry/rectangle_union_area.hpp\"\
+    \n\n\n\n#line 5 \"geometry/rectangle_union_area.hpp\"\n\n#line 11 \"geometry/rectangle_union_area.hpp\"\
     \n\nnamespace m1une {\nnamespace geometry {\n\ntemplate <Coordinate T>\nstruct\
     \ AxisAlignedRectangle {\n    T left;\n    T right;\n    T bottom;\n    T top;\n\
     \n    constexpr AxisAlignedRectangle()\n        : left(0), right(0), bottom(0),\
@@ -6382,23 +6382,36 @@ data:
     \       : left(left_value),\n          right(right_value),\n          bottom(bottom_value),\n\
     \          top(top_value) {}\n\n    friend constexpr bool operator==(\n      \
     \  const AxisAlignedRectangle&,\n        const AxisAlignedRectangle&\n    ) =\
-    \ default;\n};\n\nnamespace rectangle_union_area_detail {\n\ntemplate <Coordinate\
-    \ T>\nstruct Event {\n    T x;\n    T bottom;\n    T top;\n    int delta;\n\n\
-    \    Event(T x_value, T bottom_value, T top_value, int delta_value)\n        :\
-    \ x(x_value),\n          bottom(bottom_value),\n          top(top_value),\n  \
-    \        delta(delta_value) {}\n};\n\ntemplate <Coordinate T>\nstruct CoveredLengthTree\
-    \ {\n    using Wide = wide_type<T>;\n\n    int interval_count;\n    const std::vector<T>&\
-    \ coordinates;\n    std::vector<int> cover;\n    std::vector<Wide> covered;\n\n\
-    \    explicit CoveredLengthTree(const std::vector<T>& values)\n        : interval_count(std::max(0,\
-    \ int(values.size()) - 1)),\n          coordinates(values),\n          cover(std::max(1,\
-    \ 4 * interval_count), 0),\n          covered(std::max(1, 4 * interval_count),\
-    \ Wide(0)) {}\n\n    void pull(int node, int left, int right) {\n        if (cover[node]\
-    \ > 0) {\n            covered[node] =\n                Wide(coordinates[right])\
-    \ - Wide(coordinates[left]);\n        } else if (right - left == 1) {\n      \
-    \      covered[node] = 0;\n        } else {\n            covered[node] = covered[2\
-    \ * node] + covered[2 * node + 1];\n        }\n    }\n\n    void add(\n      \
-    \  int query_left,\n        int query_right,\n        int delta,\n        int\
-    \ node,\n        int left,\n        int right\n    ) {\n        if (query_right\
+    \ default;\n};\n\ntemplate <Coordinate T>\nstruct RectangleUnionStats {\n    wide_type<T>\
+    \ area = 0;\n    wide_type<T> perimeter = 0;\n    int max_overlap = 0;\n};\n\n\
+    namespace rectangle_union_area_detail {\n\ntemplate <Coordinate T>\nstruct Event\
+    \ {\n    T x;\n    T bottom;\n    T top;\n    int delta;\n\n    Event(T x_value,\
+    \ T bottom_value, T top_value, int delta_value)\n        : x(x_value),\n     \
+    \     bottom(bottom_value),\n          top(top_value),\n          delta(delta_value)\
+    \ {}\n};\n\ntemplate <Coordinate T, bool TrackBoundary>\nstruct CoveredLengthTree\
+    \ {\n    struct Profile {\n        int runs = 0, maximum = 0;\n        bool left\
+    \ = false, right = false;\n    };\n    struct Empty {};\n    using Wide = wide_type<T>;\n\
+    \n    int interval_count;\n    const std::vector<T>& coordinates;\n    std::vector<int>\
+    \ cover;\n    std::vector<Wide> covered;\n    [[no_unique_address]] std::conditional_t<TrackBoundary,\
+    \ std::vector<Profile>, Empty> profile;\n\n    explicit CoveredLengthTree(const\
+    \ std::vector<T>& values)\n        : interval_count(std::max(0, int(values.size())\
+    \ - 1)),\n          coordinates(values),\n          cover(2 * std::bit_ceil(unsigned(interval_count)),\
+    \ 0),\n          covered(cover.size(), Wide(0)) {\n        if constexpr (TrackBoundary)\
+    \ profile.resize(cover.size());\n    }\n\n    void pull(int node, int left, int\
+    \ right) {\n        if (cover[node] > 0) {\n            covered[node] =\n    \
+    \            Wide(coordinates[right]) - Wide(coordinates[left]);\n        } else\
+    \ if (right - left == 1) {\n            covered[node] = 0;\n        } else {\n\
+    \            covered[node] = covered[2 * node] + covered[2 * node + 1];\n    \
+    \    }\n        if constexpr (TrackBoundary) {\n            auto& p = profile[node];\n\
+    \            p.maximum = cover[node];\n            p.runs = int(cover[node] >\
+    \ 0);\n            p.left = p.right = cover[node] > 0;\n            if (right\
+    \ - left == 1) return;\n            const auto& a = profile[2 * node];\n     \
+    \       const auto& b = profile[2 * node + 1];\n            p.maximum += std::max(a.maximum,\
+    \ b.maximum);\n            if (cover[node] == 0) {\n                p.runs = a.runs\
+    \ + b.runs - int(a.right && b.left);\n                p.left = a.left;\n     \
+    \           p.right = b.right;\n            }\n        }\n    }\n\n    void add(\n\
+    \        int query_left,\n        int query_right,\n        int delta,\n     \
+    \   int node,\n        int left,\n        int right\n    ) {\n        if (query_right\
     \ <= left || right <= query_left) return;\n        if (query_left <= left && right\
     \ <= query_right) {\n            cover[node] += delta;\n            assert(cover[node]\
     \ >= 0);\n            pull(node, left, right);\n            return;\n        }\n\
@@ -6410,72 +6423,88 @@ data:
     \ right) return;\n        assert(0 <= left && left < right && right <= interval_count);\n\
     \        add(left, right, delta, 1, 0, interval_count);\n    }\n\n    Wide length()\
     \ const {\n        return interval_count == 0 ? Wide(0) : covered[1];\n    }\n\
-    };\n\n}  // namespace rectangle_union_area_detail\n\ntemplate <Coordinate T>\n\
-    wide_type<T> rectangle_union_area(\n    const std::vector<AxisAlignedRectangle<T>>&\
-    \ rectangles\n) {\n    using Wide = wide_type<T>;\n    using Event = rectangle_union_area_detail::Event<T>;\n\
-    \n    std::vector<Event> events;\n    std::vector<T> y_coordinates;\n    events.reserve(2\
-    \ * rectangles.size());\n    y_coordinates.reserve(2 * rectangles.size());\n \
-    \   for (const AxisAlignedRectangle<T>& rectangle : rectangles) {\n        assert(rectangle.left\
-    \ <= rectangle.right);\n        assert(rectangle.bottom <= rectangle.top);\n \
-    \       if (\n            rectangle.left == rectangle.right ||\n            rectangle.bottom\
-    \ == rectangle.top\n        ) {\n            continue;\n        }\n        events.emplace_back(\n\
+    };\n\ntemplate <bool TrackBoundary, Coordinate T>\nRectangleUnionStats<T> sweep(\n\
+    \    const std::vector<AxisAlignedRectangle<T>>& rectangles\n) {\n    using Wide\
+    \ = wide_type<T>;\n    RectangleUnionStats<T> result;\n\n    std::vector<Event<T>>\
+    \ events;\n    std::vector<T> y_coordinates;\n    events.reserve(2 * rectangles.size());\n\
+    \    y_coordinates.reserve(2 * rectangles.size());\n    for (const AxisAlignedRectangle<T>&\
+    \ rectangle : rectangles) {\n        assert(rectangle.left <= rectangle.right);\n\
+    \        assert(rectangle.bottom <= rectangle.top);\n        if (\n          \
+    \  rectangle.left == rectangle.right ||\n            rectangle.bottom == rectangle.top\n\
+    \        ) {\n            continue;\n        }\n        events.emplace_back(\n\
     \            rectangle.left,\n            rectangle.bottom,\n            rectangle.top,\n\
     \            1\n        );\n        events.emplace_back(\n            rectangle.right,\n\
     \            rectangle.bottom,\n            rectangle.top,\n            -1\n \
     \       );\n        y_coordinates.push_back(rectangle.bottom);\n        y_coordinates.push_back(rectangle.top);\n\
-    \    }\n    if (events.empty()) return Wide(0);\n\n    std::sort(y_coordinates.begin(),\
+    \    }\n    if (events.empty()) return result;\n\n    std::sort(y_coordinates.begin(),\
     \ y_coordinates.end());\n    y_coordinates.erase(\n        std::unique(y_coordinates.begin(),\
     \ y_coordinates.end()),\n        y_coordinates.end()\n    );\n    std::sort(events.begin(),\
-    \ events.end(), [](const Event& a, const Event& b) {\n        return a.x < b.x;\n\
-    \    });\n\n    rectangle_union_area_detail::CoveredLengthTree<T> tree(y_coordinates);\n\
-    \    Wide area = 0;\n    T previous_x = events.front().x;\n    int event_index\
+    \ events.end(), [](const Event<T>& a, const Event<T>& b) {\n        if constexpr\
+    \ (TrackBoundary) {\n            // Add before removing to cancel shared vertical\
+    \ boundaries.\n            if (a.x == b.x) return a.delta > b.delta;\n       \
+    \ }\n        return a.x < b.x;\n    });\n\n    CoveredLengthTree<T, TrackBoundary>\
+    \ tree(y_coordinates);\n    T previous_x = events.front().x;\n    int event_index\
     \ = 0;\n    while (event_index < int(events.size())) {\n        T x = events[event_index].x;\n\
-    \        area += tree.length() * (Wide(x) - Wide(previous_x));\n\n        int\
-    \ next = event_index;\n        while (next < int(events.size()) && events[next].x\
-    \ == x) {\n            int bottom = int(\n                std::lower_bound(\n\
-    \                    y_coordinates.begin(),\n                    y_coordinates.end(),\n\
-    \                    events[next].bottom\n                ) - y_coordinates.begin()\n\
-    \            );\n            int top = int(\n                std::lower_bound(\n\
-    \                    y_coordinates.begin(),\n                    y_coordinates.end(),\n\
-    \                    events[next].top\n                ) - y_coordinates.begin()\n\
-    \            );\n            tree.add(bottom, top, events[next].delta);\n    \
-    \        next++;\n        }\n        previous_x = x;\n        event_index = next;\n\
-    \    }\n    return area;\n}\n\n}  // namespace geometry\n}  // namespace m1une\n\
-    \n\n#line 1 \"geometry/steiner_convex_decomposition.hpp\"\n\n\n\n#line 14 \"geometry/steiner_convex_decomposition.hpp\"\
-    \n\n#line 16 \"geometry/steiner_convex_decomposition.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace geometry {\n\nnamespace steiner_convex_decomposition_detail {\n\
-    \nusing PointType = Point<long double>;\n\ninline int scalar_sign(long double\
-    \ value, long double eps) {\n    return (value > eps) - (value < -eps);\n}\n\n\
-    inline bool close(\n    const PointType& first,\n    const PointType& second,\n\
-    \    long double eps\n) {\n    return distance2(first, second) <= eps * eps;\n\
-    }\n\ntemplate <Coordinate T>\nstd::optional<std::vector<PointType>> prepare_polygon(\n\
-    \    const std::vector<Point<T>>& input,\n    long double eps\n) {\n    std::vector<PointType>\
-    \ points;\n    points.reserve(input.size());\n    for (const Point<T>& point :\
-    \ input) {\n        const PointType converted(point);\n        if (points.empty()\
-    \ || !close(points.back(), converted, eps)) {\n            points.push_back(converted);\n\
-    \        }\n    }\n    if (points.size() >= 2 && close(points.front(), points.back(),\
-    \ eps)) {\n        points.pop_back();\n    }\n    if (points.size() < 3) return\
-    \ std::nullopt;\n\n    const int size = static_cast<int>(points.size());\n   \
-    \ std::vector<int> previous(size), next(size);\n    std::vector<bool> removed(size,\
-    \ false), queued(size, true);\n    std::deque<int> candidates;\n    for (int index\
-    \ = 0; index < size; ++index) {\n        previous[index] = (index + size - 1)\
-    \ % size;\n        next[index] = (index + 1) % size;\n        candidates.push_back(index);\n\
-    \    }\n\n    int remaining = size;\n    while (!candidates.empty() && remaining\
-    \ >= 3) {\n        const int index = candidates.front();\n        candidates.pop_front();\n\
-    \        queued[index] = false;\n        if (removed[index]) continue;\n     \
-    \   const int before = previous[index];\n        const int after = next[index];\n\
-    \        if (\n            orientation(points[before], points[index], points[after],\
-    \ eps) !=\n                0 ||\n            scalar_sign(\n                dot(\n\
-    \                    points[index] - points[before],\n                    points[after]\
-    \ - points[index]\n                ),\n                eps\n            ) < 0\n\
-    \        ) {\n            continue;\n        }\n        removed[index] = true;\n\
-    \        next[before] = after;\n        previous[after] = before;\n        --remaining;\n\
-    \        for (const int adjacent : {before, after}) {\n            if (!queued[adjacent])\
-    \ {\n                queued[adjacent] = true;\n                candidates.push_back(adjacent);\n\
-    \            }\n        }\n    }\n    if (remaining < 3) return std::nullopt;\n\
-    \n    std::vector<PointType> polygon;\n    polygon.reserve(static_cast<std::size_t>(remaining));\n\
-    \    int first = 0;\n    while (removed[first]) ++first;\n    int index = first;\n\
-    \    do {\n        polygon.push_back(points[index]);\n        index = next[index];\n\
+    \        Wide dx = Wide(x) - Wide(previous_x);\n        result.area += tree.length()\
+    \ * dx;\n        if constexpr (TrackBoundary) {\n            result.perimeter\
+    \ += Wide(2 * tree.profile[1].runs) * dx;\n            // Read the maximum only\
+    \ on a slab of positive width.\n            if (previous_x < x) {\n          \
+    \      result.max_overlap = std::max(result.max_overlap, tree.profile[1].maximum);\n\
+    \            }\n        }\n\n        int next = event_index;\n        while (next\
+    \ < int(events.size()) && events[next].x == x) {\n            int bottom = int(\n\
+    \                std::lower_bound(\n                    y_coordinates.begin(),\n\
+    \                    y_coordinates.end(),\n                    events[next].bottom\n\
+    \                ) - y_coordinates.begin()\n            );\n            int top\
+    \ = int(\n                std::lower_bound(\n                    y_coordinates.begin(),\n\
+    \                    y_coordinates.end(),\n                    events[next].top\n\
+    \                ) - y_coordinates.begin()\n            );\n            if constexpr\
+    \ (TrackBoundary) {\n                Wide before = tree.length();\n          \
+    \      tree.add(bottom, top, events[next].delta);\n                Wide after\
+    \ = tree.length();\n                result.perimeter += events[next].delta > 0\
+    \ ? after - before : before - after;\n            } else {\n                tree.add(bottom,\
+    \ top, events[next].delta);\n            }\n            next++;\n        }\n \
+    \       previous_x = x;\n        event_index = next;\n    }\n    return result;\n\
+    }\n\n}  // namespace rectangle_union_area_detail\n\ntemplate <Coordinate T>\n\
+    wide_type<T> rectangle_union_area(\n    const std::vector<AxisAlignedRectangle<T>>&\
+    \ rectangles\n) {\n    return rectangle_union_area_detail::sweep<false>(rectangles).area;\n\
+    }\n\ntemplate <Coordinate T>\nRectangleUnionStats<T> rectangle_union_stats(\n\
+    \    const std::vector<AxisAlignedRectangle<T>>& rectangles\n) {\n    return rectangle_union_area_detail::sweep<true>(rectangles);\n\
+    }\n\n}  // namespace geometry\n}  // namespace m1une\n\n\n#line 1 \"geometry/steiner_convex_decomposition.hpp\"\
+    \n\n\n\n#line 14 \"geometry/steiner_convex_decomposition.hpp\"\n\n#line 16 \"\
+    geometry/steiner_convex_decomposition.hpp\"\n\nnamespace m1une {\nnamespace geometry\
+    \ {\n\nnamespace steiner_convex_decomposition_detail {\n\nusing PointType = Point<long\
+    \ double>;\n\ninline int scalar_sign(long double value, long double eps) {\n \
+    \   return (value > eps) - (value < -eps);\n}\n\ninline bool close(\n    const\
+    \ PointType& first,\n    const PointType& second,\n    long double eps\n) {\n\
+    \    return distance2(first, second) <= eps * eps;\n}\n\ntemplate <Coordinate\
+    \ T>\nstd::optional<std::vector<PointType>> prepare_polygon(\n    const std::vector<Point<T>>&\
+    \ input,\n    long double eps\n) {\n    std::vector<PointType> points;\n    points.reserve(input.size());\n\
+    \    for (const Point<T>& point : input) {\n        const PointType converted(point);\n\
+    \        if (points.empty() || !close(points.back(), converted, eps)) {\n    \
+    \        points.push_back(converted);\n        }\n    }\n    if (points.size()\
+    \ >= 2 && close(points.front(), points.back(), eps)) {\n        points.pop_back();\n\
+    \    }\n    if (points.size() < 3) return std::nullopt;\n\n    const int size\
+    \ = static_cast<int>(points.size());\n    std::vector<int> previous(size), next(size);\n\
+    \    std::vector<bool> removed(size, false), queued(size, true);\n    std::deque<int>\
+    \ candidates;\n    for (int index = 0; index < size; ++index) {\n        previous[index]\
+    \ = (index + size - 1) % size;\n        next[index] = (index + 1) % size;\n  \
+    \      candidates.push_back(index);\n    }\n\n    int remaining = size;\n    while\
+    \ (!candidates.empty() && remaining >= 3) {\n        const int index = candidates.front();\n\
+    \        candidates.pop_front();\n        queued[index] = false;\n        if (removed[index])\
+    \ continue;\n        const int before = previous[index];\n        const int after\
+    \ = next[index];\n        if (\n            orientation(points[before], points[index],\
+    \ points[after], eps) !=\n                0 ||\n            scalar_sign(\n   \
+    \             dot(\n                    points[index] - points[before],\n    \
+    \                points[after] - points[index]\n                ),\n         \
+    \       eps\n            ) < 0\n        ) {\n            continue;\n        }\n\
+    \        removed[index] = true;\n        next[before] = after;\n        previous[after]\
+    \ = before;\n        --remaining;\n        for (const int adjacent : {before,\
+    \ after}) {\n            if (!queued[adjacent]) {\n                queued[adjacent]\
+    \ = true;\n                candidates.push_back(adjacent);\n            }\n  \
+    \      }\n    }\n    if (remaining < 3) return std::nullopt;\n\n    std::vector<PointType>\
+    \ polygon;\n    polygon.reserve(static_cast<std::size_t>(remaining));\n    int\
+    \ first = 0;\n    while (removed[first]) ++first;\n    int index = first;\n  \
+    \  do {\n        polygon.push_back(points[index]);\n        index = next[index];\n\
     \    } while (index != first);\n\n    const int area_sign = scalar_sign(polygon_area2(polygon),\
     \ eps);\n    if (area_sign == 0) return std::nullopt;\n    if (area_sign < 0)\
     \ std::reverse(polygon.begin(), polygon.end());\n    return polygon;\n}\n\nclass\
@@ -7404,7 +7433,7 @@ data:
   isVerificationFile: true
   path: verify/geometry/centroid.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 02:09:52+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/geometry/centroid.test.cpp

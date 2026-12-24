@@ -21,6 +21,12 @@ data:
     path: graph/kruskal_reconstruction_tree.hpp
     title: Kruskal Reconstruction Tree
   - icon: ':heavy_check_mark:'
+    path: graph/removal_connectivity.hpp
+    title: Connectivity after a single deletion
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/active_vertices.hpp
+    title: Active Vertices on a Tree
+  - icon: ':heavy_check_mark:'
     path: graph/tree/all.hpp
     title: Tree All
   - icon: ':heavy_check_mark:'
@@ -30,8 +36,14 @@ data:
     path: graph/tree/lca.hpp
     title: Lowest Common Ancestor (LCA)
   - icon: ':heavy_check_mark:'
+    path: graph/tree/path_add.hpp
+    title: Offline Tree Path Additions
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/path_order_statistics.hpp
+    title: Tree Path Order Statistics
+  - icon: ':heavy_check_mark:'
     path: graph/tree/path_sum.hpp
-    title: Vertex Add Path Sum
+    title: Vertex or Edge Add Path Sum
   - icon: ':heavy_check_mark:'
     path: graph/tree/tree.hpp
     title: Tree
@@ -42,11 +54,20 @@ data:
     path: graph/undirected.hpp
     title: Undirected Graph Algorithms
   - icon: ':heavy_check_mark:'
+    path: graph/undirected.hpp
+    title: Undirected Graph Algorithms
+  - icon: ':heavy_check_mark:'
     path: string/all.hpp
     title: String Algorithms Bundle
   - icon: ':heavy_check_mark:'
+    path: string/distinct_substring_index.hpp
+    title: Distinct substring rank and selection
+  - icon: ':heavy_check_mark:'
     path: string/longest_common_extension.hpp
     title: Longest Common Extension
+  - icon: ':heavy_check_mark:'
+    path: string/range_longest_palindrome.hpp
+    title: Longest palindrome in a range
   - icon: ':heavy_check_mark:'
     path: string/substring_search.hpp
     title: Substring Search in a Text Interval
@@ -54,6 +75,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/linear_rmq.test.cpp
     title: verify/ds/range_query/linear_rmq.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/biconnected_components.test.cpp
+    title: verify/graph/biconnected_components.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
@@ -70,11 +94,23 @@ data:
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/active_vertices.test.cpp
+    title: verify/graph/tree/active_vertices.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/tree/common_interval_decomposition_tree.test.cpp
     title: verify/graph/tree/common_interval_decomposition_tree.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/distance_frequency.test.cpp
+    title: verify/graph/tree/distance_frequency.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/tree/lca.test.cpp
     title: verify/graph/tree/lca.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/path_add.test.cpp
+    title: verify/graph/tree/path_add.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/path_order_statistics.test.cpp
+    title: verify/graph/tree/path_order_statistics.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/tree_algorithms.test.cpp
     title: verify/graph/tree/tree_algorithms.test.cpp
@@ -82,8 +118,17 @@ data:
     path: verify/graph/tree/vertex_add_path_sum.test.cpp
     title: verify/graph/tree/vertex_add_path_sum.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/two_edge_connected_components.test.cpp
+    title: verify/graph/two_edge_connected_components.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/string/distinct_substring_index.test.cpp
+    title: verify/string/distinct_substring_index.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/string/longest_common_extension.test.cpp
     title: verify/string/longest_common_extension.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/string/manacher.test.cpp
+    title: verify/string/manacher.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/string/string_algorithms.test.cpp
     title: verify/string/string_algorithms.test.cpp
@@ -185,18 +230,25 @@ data:
   - benchmarks/preprocessing.cpp
   - benchmarks/library.cpp
   - graph/undirected.hpp
+  - graph/undirected.hpp
+  - graph/tree/path_add.hpp
   - graph/tree/tree.hpp
+  - graph/tree/path_order_statistics.hpp
   - graph/tree/all.hpp
+  - graph/tree/active_vertices.hpp
   - graph/tree/virtual_tree.hpp
   - graph/tree/lca.hpp
   - graph/tree/common_interval_decomposition_tree.hpp
   - graph/tree/path_sum.hpp
   - graph/all.hpp
   - graph/all.hpp
+  - graph/removal_connectivity.hpp
   - graph/kruskal_reconstruction_tree.hpp
   - string/substring_search.hpp
+  - string/distinct_substring_index.hpp
   - string/all.hpp
   - string/longest_common_extension.hpp
+  - string/range_longest_palindrome.hpp
   timestamp: '2026-12-22 21:01:00+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
@@ -205,14 +257,22 @@ data:
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/tree/vertex_add_path_sum.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/distance_frequency.test.cpp
+  - verify/graph/tree/path_order_statistics.test.cpp
   - verify/graph/tree/lca.test.cpp
   - verify/graph/tree/common_interval_decomposition_tree.test.cpp
+  - verify/graph/tree/path_add.test.cpp
+  - verify/graph/tree/active_vertices.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/kruskal_reconstruction_tree.test.cpp
+  - verify/graph/two_edge_connected_components.test.cpp
+  - verify/graph/biconnected_components.test.cpp
+  - verify/string/distinct_substring_index.test.cpp
   - verify/string/string_algorithms.test.cpp
   - verify/string/substring_search.test.cpp
   - verify/string/longest_common_extension.test.cpp
+  - verify/string/manacher.test.cpp
 documentation_of: ds/range_query/linear_rmq.hpp
 layout: document
 title: Linear RMQ

@@ -2,11 +2,20 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: ds/range_query/linear_rmq.hpp
+    title: Linear RMQ
+  - icon: ':heavy_check_mark:'
     path: string/detail/symbols.hpp
     title: string/detail/symbols.hpp
   - icon: ':heavy_check_mark:'
     path: string/manacher.hpp
     title: Manacher Algorithm
+  - icon: ':heavy_check_mark:'
+    path: string/manacher.hpp
+    title: Manacher Algorithm
+  - icon: ':heavy_check_mark:'
+    path: string/range_longest_palindrome.hpp
+    title: Longest palindrome in a range
   - icon: ':heavy_check_mark:'
     path: utilities/fast_io.hpp
     title: Fast IO
@@ -73,20 +82,87 @@ data:
     \      radius++;\n        }\n        result.even[i] = radius;\n        if (right\
     \ < i + radius - 1) {\n            left = i - radius;\n            right = i +\
     \ radius - 1;\n        }\n    }\n    return result;\n}\n\n}  // namespace string\n\
-    }  // namespace m1une\n\n\n#line 4 \"verify/string/manacher.test.cpp\"\n\n#line\
-    \ 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
+    }  // namespace m1une\n\n\n#line 1 \"string/range_longest_palindrome.hpp\"\n\n\
+    \n\n#line 5 \"string/range_longest_palindrome.hpp\"\n#include <utility>\n#line\
+    \ 7 \"string/range_longest_palindrome.hpp\"\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\
+    \n\n\n\n#include <bit>\n#line 6 \"ds/range_query/linear_rmq.hpp\"\n#include <limits>\n\
+    #line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\ntemplate\
+    \ <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned>\
+    \ _mask;\n    std::vector<std::vector<int>> _table;\n    int _width = 1;\n\n \
+    \   // Candidates are passed in interval order. Keep the first on ties.\n    int\
+    \ better(int a, int b) const {\n        return _values[b] < _values[a] ? b : a;\n\
+    \    }\n\n    // The stack at r contains exactly the suffix minima of its block\
+    \ up to r.\n    int within(int base, int l, int r) const {\n        return base\
+    \ + std::countr_zero(_mask[r] & (~0u << (l - base)));\n    }\n\n   public:\n \
+    \   LinearRMQ() = default;\n\n    explicit LinearRMQ(std::vector<T> values) :\
+    \ _values(std::move(values)) {\n        assert(_values.size() <= std::numeric_limits<int>::max());\n\
+    \        if (empty()) return;\n        const int n = size();\n        _width =\
+    \ std::bit_width(unsigned(n));\n        _mask.resize(n);\n        const int blocks\
+    \ = (n - 1) / _width + 1;\n        const int levels = std::bit_width(unsigned(blocks));\n\
+    \        _table.reserve(levels);\n        auto& minima = _table.emplace_back();\n\
+    \        minima.reserve(blocks);\n        for (int base = 0; base < n; ) {\n \
+    \           unsigned stack = 0;\n            int i = base;\n            for (;\
+    \ i < n && i - base < _width; ++i) {\n                while (stack) {\n      \
+    \              const int top = int(std::bit_width(stack)) - 1;\n             \
+    \       if (!(_values[i] < _values[base + top])) break;\n                    stack\
+    \ ^= 1u << top;\n                }\n                stack |= 1u << (i - base);\n\
+    \                _mask[i] = stack;\n            }\n            minima.push_back(base\
+    \ + std::countr_zero(stack));\n            base = i;\n        }\n        // A\
+    \ sparse table over O(n / log n) block minima takes O(n) words.\n        for (int\
+    \ k = 1; k < levels; ++k) {\n            const int half = 1 << (k - 1);\n    \
+    \        const int count = blocks - (1 << k) + 1;\n            const auto& prev\
+    \ = _table[k - 1];\n            auto& row = _table.emplace_back();\n         \
+    \   row.reserve(count);\n            for (int i = 0; i < count; ++i) {\n     \
+    \           row.push_back(better(prev[i], prev[i + half]));\n            }\n \
+    \       }\n    }\n\n    int size() const { return int(_values.size()); }\n   \
+    \ bool empty() const { return _values.empty(); }\n\n    const std::vector<T>&\
+    \ values() const { return _values; }\n\n    int argmin(int l, int r) const {\n\
+    \        assert(0 <= l && l < r && r <= size());\n        const int a = l / _width,\
+    \ b = (r - 1) / _width;\n        if (a == b) return within(a * _width, l, r -\
+    \ 1);\n        int best = within(a * _width, l, (a + 1) * _width - 1);\n     \
+    \   if (a + 1 < b) {\n            const int k = int(std::bit_width(unsigned(b\
+    \ - a - 1))) - 1;\n            const auto& row = _table[k];\n            best\
+    \ = better(best, better(row[a + 1], row[b - (1 << k)]));\n        }\n        return\
+    \ better(best, within(b * _width, b * _width, r - 1));\n    }\n\n    T prod(int\
+    \ l, int r) const { return _values[argmin(l, r)]; }\n};\n\n}  // namespace m1une::ds\n\
+    \n\n#line 10 \"string/range_longest_palindrome.hpp\"\n\nnamespace m1une::string\
+    \ {\n\nclass RangeLongestPalindrome {\n    ds::LinearRMQ<int> odd, even;\n\n \
+    \   static std::vector<int> negate(std::vector<int> v) {\n        for (int& x\
+    \ : v) x = -x;\n        return v;\n    }\n\n    static int radius(const ds::LinearRMQ<int>&\
+    \ rmq, int l, int r, int parity) {\n        int lo = 0, hi = (r - l + parity)\
+    \ / 2 + 1;\n        while (hi - lo > 1) {\n            int k = (lo + hi) / 2;\n\
+    \            // A radius k fits precisely at centers in this half-open interval.\n\
+    \            if (-rmq.prod(l + k - parity, r - k + 1) >= k) lo = k;\n        \
+    \    else hi = k;\n        }\n        return lo;\n    }\n\npublic:\n    template\
+    \ <class Sequence>\n    explicit RangeLongestPalindrome(const Sequence& text)\n\
+    \        : RangeLongestPalindrome(manacher(text)) {}\n\n    explicit RangeLongestPalindrome(ManacherResult\
+    \ radii)\n        : odd(negate(std::move(radii.odd))), even(negate(std::move(radii.even)))\
+    \ {}\n\n    int size() const { return odd.size(); }\n\n    bool is_palindrome(int\
+    \ l, int r) const {\n        assert(0 <= l && l <= r && r <= size());\n      \
+    \  if (l == r) return true;\n        int d = r - l;\n        return -(d & 1 ?\
+    \ odd : even).values()[l + d / 2] >= (d + 1) / 2;\n    }\n\n    std::pair<int,\
+    \ int> longest(int l, int r) const {\n        assert(0 <= l && l <= r && r <=\
+    \ size());\n        if (l == r) return {l, l};\n        int a = radius(odd, l,\
+    \ r, 1), b = radius(even, l, r, 0);\n        int parity = a > b, k = parity ?\
+    \ a : b;\n        const auto& rmq = parity ? odd : even;\n        // The maximum\
+    \ radius can lie to the right of the first feasible center.\n        int start\
+    \ = l + k - parity, lo = start, hi = r - k;\n        while (lo < hi) {\n     \
+    \       int m = lo + (hi - lo) / 2;\n            if (-rmq.prod(start, m + 1) >=\
+    \ k) hi = m;\n            else lo = m + 1;\n        }\n        return {lo - k\
+    \ + parity, lo + k};\n    }\n};\n\n}  // namespace m1une::string\n\n\n#line 1\
+    \ \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
     \ <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
     \n#include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
     #include <iterator>\n#line 15 \"utilities/fast_io.hpp\"\n#include <sys/stat.h>\n\
-    #line 17 \"utilities/fast_io.hpp\"\n#include <utility>\n#include <unistd.h>\n\
-    #line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
-    \nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
-    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
-    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
-    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
-    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
-    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
-    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
+    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
+    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
+    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
+    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
+    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
+    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -326,32 +402,65 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 7 \"verify/string/manacher.test.cpp\"\n\nint main() {\n   \
-    \ m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput fast_output;\n\
-    \n    std::string text;\n    fast_input >> text;\n    m1une::string::ManacherResult\
-    \ result = m1une::string::manacher(text);\n\n    for (int center = 0; center <\
-    \ 2 * int(text.size()) - 1; center++) {\n        if (center != 0) fast_output\
-    \ << ' ';\n        if (center & 1) {\n            fast_output << 2 * result.even[(center\
+    \ m1une\n\n\n#line 6 \"verify/string/manacher.test.cpp\"\n\n#include <random>\n\
+    #line 9 \"verify/string/manacher.test.cpp\"\n\nvoid test_range() {\n    std::mt19937\
+    \ rng(2241);\n    for (int t = 0; t < 250; ++t) {\n        int n = t % 22;\n \
+    \       std::vector<int> a(n);\n        for (int& x : a) x = rng() % (1 + t %\
+    \ 4);\n        m1une::string::RangeLongestPalindrome index(a);\n        for (int\
+    \ l = 0; l <= n; ++l) {\n            for (int r = l; r <= n; ++r) {\n        \
+    \        int left = l, length = 0;\n                for (int i = l; i < r; ++i)\
+    \ {\n                    for (int j = i + length + 1; j <= r; ++j) {\n       \
+    \                 bool ok = true;\n                        for (int k = 0; k <\
+    \ (j - i) / 2; ++k) ok &= a[i + k] == a[j - k - 1];\n                        if\
+    \ (ok) left = i, length = j - i;\n                    }\n                }\n \
+    \               assert(index.longest(l, r) == std::pair(left, left + length));\n\
+    \                assert(index.is_palindrome(l, r) == (length == r - l));\n   \
+    \         }\n        }\n    }\n}\n\nint main() {\n    test_range();\n    m1une::utilities::FastInput\
+    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    std::string\
+    \ text;\n    fast_input >> text;\n    m1une::string::ManacherResult result = m1une::string::manacher(text);\n\
+    \n#ifndef NDEBUG\n    m1une::string::RangeLongestPalindrome index(result);\n \
+    \   auto [l, r] = index.longest(0, result.size());\n    assert(r - l == result.longest_length()\
+    \ && result.is_palindrome(l, r));\n#endif\n    for (int center = 0; center < 2\
+    \ * int(text.size()) - 1; center++) {\n        if (center != 0) fast_output <<\
+    \ ' ';\n        if (center & 1) {\n            fast_output << 2 * result.even[(center\
     \ + 1) / 2];\n        } else {\n            fast_output << 2 * result.odd[center\
     \ / 2] - 1;\n        }\n    }\n    fast_output << '\\n';\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/enumerate_palindromes\"\
-    \n\n#include \"../../string/manacher.hpp\"\n\n#include \"../../utilities/fast_io.hpp\"\
-    \n#include <string>\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n\
-    \    m1une::utilities::FastOutput fast_output;\n\n    std::string text;\n    fast_input\
-    \ >> text;\n    m1une::string::ManacherResult result = m1une::string::manacher(text);\n\
-    \n    for (int center = 0; center < 2 * int(text.size()) - 1; center++) {\n  \
-    \      if (center != 0) fast_output << ' ';\n        if (center & 1) {\n     \
-    \       fast_output << 2 * result.even[(center + 1) / 2];\n        } else {\n\
-    \            fast_output << 2 * result.odd[center / 2] - 1;\n        }\n    }\n\
-    \    fast_output << '\\n';\n}\n"
+    \n\n#include \"../../string/manacher.hpp\"\n#include \"../../string/range_longest_palindrome.hpp\"\
+    \n#include \"../../utilities/fast_io.hpp\"\n\n#include <random>\n#include <string>\n\
+    \nvoid test_range() {\n    std::mt19937 rng(2241);\n    for (int t = 0; t < 250;\
+    \ ++t) {\n        int n = t % 22;\n        std::vector<int> a(n);\n        for\
+    \ (int& x : a) x = rng() % (1 + t % 4);\n        m1une::string::RangeLongestPalindrome\
+    \ index(a);\n        for (int l = 0; l <= n; ++l) {\n            for (int r =\
+    \ l; r <= n; ++r) {\n                int left = l, length = 0;\n             \
+    \   for (int i = l; i < r; ++i) {\n                    for (int j = i + length\
+    \ + 1; j <= r; ++j) {\n                        bool ok = true;\n             \
+    \           for (int k = 0; k < (j - i) / 2; ++k) ok &= a[i + k] == a[j - k -\
+    \ 1];\n                        if (ok) left = i, length = j - i;\n           \
+    \         }\n                }\n                assert(index.longest(l, r) ==\
+    \ std::pair(left, left + length));\n                assert(index.is_palindrome(l,\
+    \ r) == (length == r - l));\n            }\n        }\n    }\n}\n\nint main()\
+    \ {\n    test_range();\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
+    \ fast_output;\n\n    std::string text;\n    fast_input >> text;\n    m1une::string::ManacherResult\
+    \ result = m1une::string::manacher(text);\n\n#ifndef NDEBUG\n    m1une::string::RangeLongestPalindrome\
+    \ index(result);\n    auto [l, r] = index.longest(0, result.size());\n    assert(r\
+    \ - l == result.longest_length() && result.is_palindrome(l, r));\n#endif\n   \
+    \ for (int center = 0; center < 2 * int(text.size()) - 1; center++) {\n      \
+    \  if (center != 0) fast_output << ' ';\n        if (center & 1) {\n         \
+    \   fast_output << 2 * result.even[(center + 1) / 2];\n        } else {\n    \
+    \        fast_output << 2 * result.odd[center / 2] - 1;\n        }\n    }\n  \
+    \  fast_output << '\\n';\n}\n"
   dependsOn:
   - string/manacher.hpp
   - string/detail/symbols.hpp
+  - string/range_longest_palindrome.hpp
+  - ds/range_query/linear_rmq.hpp
+  - string/manacher.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/string/manacher.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/manacher.test.cpp

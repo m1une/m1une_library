@@ -8,7 +8,13 @@ data:
   - icon: ':heavy_check_mark:'
     path: string/all.hpp
     title: String Algorithms Bundle
+  - icon: ':heavy_check_mark:'
+    path: string/range_longest_palindrome.hpp
+    title: Longest palindrome in a range
   _extendedVerifiedWith:
+  - icon: ':heavy_check_mark:'
+    path: verify/string/manacher.test.cpp
+    title: verify/string/manacher.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/string/manacher.test.cpp
     title: verify/string/manacher.test.cpp
@@ -113,10 +119,12 @@ data:
   path: string/manacher.hpp
   requiredBy:
   - string/all.hpp
+  - string/range_longest_palindrome.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp
+  - verify/string/manacher.test.cpp
   - verify/string/manacher.test.cpp
 documentation_of: string/manacher.hpp
 layout: document

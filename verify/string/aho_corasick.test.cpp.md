@@ -2,8 +2,20 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: ds/detail/fenwick_value.hpp
+    title: ds/detail/fenwick_value.hpp
+  - icon: ':heavy_check_mark:'
+    path: ds/range_query/fenwick_tree.hpp
+    title: Fenwick Tree (Binary Indexed Tree)
+  - icon: ':heavy_check_mark:'
     path: string/aho_corasick.hpp
     title: Aho-Corasick
+  - icon: ':heavy_check_mark:'
+    path: string/aho_corasick.hpp
+    title: Aho-Corasick
+  - icon: ':heavy_check_mark:'
+    path: string/aho_corasick_weights.hpp
+    title: Dynamic pattern weights for Aho-Corasick
   - icon: ':heavy_check_mark:'
     path: string/detail/symbols.hpp
     title: string/detail/symbols.hpp
@@ -173,21 +185,84 @@ data:
     \ 0);\n        for (node_id current : _bfs_order) {\n            for (int pattern_id\
     \ : _nodes[current].pattern_ids) {\n                result[pattern_id] = visits[current];\n\
     \            }\n        }\n        return result;\n    }\n};\n\n}  // namespace\
-    \ string\n}  // namespace m1une\n\n\n#line 4 \"verify/string/aho_corasick.test.cpp\"\
-    \n\n#line 7 \"verify/string/aho_corasick.test.cpp\"\n#include <cstdint>\n#line\
-    \ 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\n#include\
-    \ <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n#include <cstdio>\n\
-    #include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#line\
-    \ 15 \"utilities/fast_io.hpp\"\n#include <sys/stat.h>\n#line 17 \"utilities/fast_io.hpp\"\
-    \n#include <utility>\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\
-    \nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
-    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
-    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
-    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
-    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
-    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
-    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
-    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \ string\n}  // namespace m1une\n\n\n#line 1 \"string/aho_corasick_weights.hpp\"\
+    \n\n\n\n#line 6 \"string/aho_corasick_weights.hpp\"\n\n#line 1 \"ds/range_query/fenwick_tree.hpp\"\
+    \n\n\n\n#include <bit>\n#line 9 \"ds/range_query/fenwick_tree.hpp\"\n\n#line 1\
+    \ \"ds/detail/fenwick_value.hpp\"\n\n\n\n#line 5 \"ds/detail/fenwick_value.hpp\"\
+    \n\nnamespace m1une::ds::detail {\n\n// Signed Fenwick cells and partial sums\
+    \ can exceed T before cancellation.\n// Compute modulo 2^w and convert back to\
+    \ T only at the public boundary.\ntemplate <class T, bool = std::is_integral_v<T>\
+    \ && std::is_signed_v<T>>\nstruct FenwickValue {\n    using type = T;\n};\n\n\
+    template <class T>\nstruct FenwickValue<T, true> {\n    using type = std::make_unsigned_t<T>;\n\
+    };\n\n}  // namespace m1une::ds::detail\n\n\n#line 11 \"ds/range_query/fenwick_tree.hpp\"\
+    \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <typename T>\nstruct FenwickTree\
+    \ {\n   private:\n    using Cell = typename detail::FenwickValue<T>::type;\n \
+    \   // The unsuccessful lower_bound result n + 1 must fit in int.\n    static\
+    \ int checked_size(std::size_t n) {\n        assert(n < std::numeric_limits<int>::max());\n\
+    \        return int(n);\n    }\n\n    int _n;\n    int _max_power;\n    std::vector<Cell>\
+    \ _data;\n\n    Cell prefix_sum(int r) const {\n        Cell result{};\n     \
+    \   const Cell* data = _data.data();\n        while (r > 0) {\n            result\
+    \ += data[r];\n            r -= r & -r;\n        }\n        return result;\n \
+    \   }\n\n   public:\n    FenwickTree() : _n(0), _max_power(0) {}\n\n    explicit\
+    \ FenwickTree(int n)\n        : _n(checked_size(n)), _max_power(std::bit_floor(unsigned(_n))),\n\
+    \          _data(_n + 1, Cell{}) {}\n\n    explicit FenwickTree(const std::vector<T>&\
+    \ a)\n        : _n(checked_size(a.size())),\n          _max_power(std::bit_floor(unsigned(_n))),\n\
+    \          _data(a.size() + 1, Cell{}) {\n        for (unsigned i = 1; i <= unsigned(_n);\
+    \ ++i) {\n            _data[i] += a[i - 1];\n            const unsigned p = i\
+    \ + (i & -i);\n            if (p <= unsigned(_n)) {\n                _data[p]\
+    \ += _data[i];\n            }\n        }\n    }\n\n    int size() const {\n  \
+    \      return _n;\n    }\n\n    bool empty() const {\n        return _n == 0;\n\
+    \    }\n\n    // Adds `x` to the element at zero-based index `p`.\n    void add(int\
+    \ p, const T& x) {\n        assert(0 <= p && p < _n);\n        unsigned i = unsigned(p)\
+    \ + 1;\n        Cell* data = _data.data();\n        while (i <= unsigned(_n))\
+    \ {\n            data[i] += x;\n            i += i & -i;\n        }\n    }\n\n\
+    \    // Returns the sum of elements in the range [0, r).\n    T sum(int r) const\
+    \ {\n        assert(0 <= r && r <= _n);\n        return prefix_sum(r);\n    }\n\
+    \n    // Returns the sum of elements in the range [l, r).\n    T sum(int l, int\
+    \ r) const {\n        assert(0 <= l && l <= r && r <= _n);\n        return prefix_sum(r)\
+    \ - prefix_sum(l);\n    }\n\n    // Returns the minimum index `r` such that the\
+    \ sum of [0, r) >= w.\n    // Requires all elements in the tree to be non-negative.\n\
+    \    int lower_bound(T w) const {\n        if (w <= 0) return 0;\n        Cell\
+    \ target = w;\n        int x = 0;\n        const Cell* data = _data.data();\n\
+    \        for (int k = _max_power; k > 0; k >>= 1) {\n            if (x + k <=\
+    \ _n && data[x + k] < target) {\n                target -= data[x + k];\n    \
+    \            x += k;\n            }\n        }\n        return x + 1;\n    }\n\
+    };\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 9 \"string/aho_corasick_weights.hpp\"\
+    \n\nnamespace m1une::string {\n\n// A terminal matches exactly the states in its\
+    \ failure-tree subtree.\ntemplate <class T = long long>\nclass AhoCorasickWeights\
+    \ {\n    using Cell = typename ds::detail::FenwickValue<T>::type;\n    std::vector<int>\
+    \ tin, tout, terminal;\n    std::vector<T> weight;\n    ds::FenwickTree<Cell>\
+    \ bit;\n\npublic:\n    template <int A, int F>\n    explicit AhoCorasickWeights(const\
+    \ AhoCorasick<A, F>& ac)\n        : tin(ac.node_count()), tout(ac.node_count()),\
+    \ terminal(ac.pattern_count()),\n          weight(ac.pattern_count()), bit(int(ac.node_count()))\
+    \ {\n        assert(ac.built());\n        for (int id = 0; id < ac.pattern_count();\
+    \ ++id) terminal[id] = ac.pattern_node(id);\n        std::vector<int> stack =\
+    \ {ac.root()};\n        int timer = 0;\n        while (!stack.empty()) {\n   \
+    \         int v = stack.back();\n            stack.pop_back();\n            if\
+    \ (v < 0) {\n                tout[~v] = timer;\n            } else {\n       \
+    \         tin[v] = timer++;\n                stack.push_back(~v);\n          \
+    \      for (int u : ac.node(v).failure_children) stack.push_back(u);\n       \
+    \     }\n        }\n    }\n\n    T get(int id) const {\n        assert(0 <= id\
+    \ && id < int(weight.size()));\n        return weight[id];\n    }\n\n    void\
+    \ set(int id, T value) {\n        Cell delta = Cell(value) - Cell(get(id));\n\
+    \        weight[id] = value;\n        int v = terminal[id];\n        bit.add(tin[v],\
+    \ delta);\n        if (tout[v] < bit.size()) bit.add(tout[v], Cell{} - delta);\n\
+    \    }\n\n    T sum(int state) const {\n        assert(0 <= state && state < bit.size());\n\
+    \        return T(bit.sum(tin[state] + 1));\n    }\n};\n\n}  // namespace m1une::string\n\
+    \n\n#line 6 \"verify/string/aho_corasick.test.cpp\"\n\n#line 9 \"verify/string/aho_corasick.test.cpp\"\
+    \n#include <cstdint>\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\
+    \n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n\
+    #include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include\
+    \ <cstring>\n#line 15 \"utilities/fast_io.hpp\"\n#include <sys/stat.h>\n#line\
+    \ 17 \"utilities/fast_io.hpp\"\n#include <utility>\n#include <unistd.h>\n#line\
+    \ 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\n\
+    struct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience helpers\
+    \ in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\n\
+    // Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
+    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
+    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
+    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
+    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -427,15 +502,26 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 10 \"verify/string/aho_corasick.test.cpp\"\n#include <tuple>\n\
-    #line 12 \"verify/string/aho_corasick.test.cpp\"\n\nnamespace {\n\nvoid check(\n\
+    \ m1une\n\n\n#line 12 \"verify/string/aho_corasick.test.cpp\"\n#include <tuple>\n\
+    #line 14 \"verify/string/aho_corasick.test.cpp\"\n\nnamespace {\n\nvoid check(\n\
     \    const std::vector<std::string>& patterns,\n    const std::string& text\n\
     ) {\n    m1une::string::AhoCorasick<4, 'a'> automaton;\n    std::size_t total_length\
     \ = 1;\n    for (const std::string& pattern : patterns) {\n        total_length\
     \ += pattern.size();\n    }\n    automaton.reserve(total_length);\n    for (int\
-    \ id = 0; id < int(patterns.size()); ++id) {\n        assert(automaton.insert(patterns[id])\
-    \ == id);\n        assert(automaton.pattern_length(id) == int(patterns[id].size()));\n\
-    \    }\n    automaton.build();\n    assert(automaton.built());\n    assert(automaton.pattern_count()\
+    \ id = 0; id < int(patterns.size()); ++id) {\n        [[maybe_unused]] int inserted\
+    \ = automaton.insert(patterns[id]);\n        assert(inserted == id);\n       \
+    \ assert(automaton.pattern_length(id) == int(patterns[id].size()));\n    }\n \
+    \   automaton.build();\n    assert(automaton.built());\n    m1une::string::AhoCorasickWeights<>\
+    \ weights(automaton);\n    std::vector<long long> value(patterns.size());\n  \
+    \  int state = automaton.root();\n    for (int i = 0; i <= int(text.size()); ++i)\
+    \ {\n        if (i) state = automaton.transition(state, text[i - 1]);\n      \
+    \  if (!patterns.empty()) {\n            int id = (3 * i + i / 2) % int(patterns.size());\n\
+    \            assert(weights.get(id) == value[id]);\n            value[id] = (i\
+    \ % 4 == 0 ? 0 : i % 11 - 5);\n            weights.set(id, value[id]);\n     \
+    \   }\n        long long sum = 0;\n        for (int id = 0; id < int(patterns.size());\
+    \ ++id) {\n            int len = int(patterns[id].size());\n            if (i\
+    \ >= len && text.compare(i - len, len, patterns[id]) == 0) sum += value[id];\n\
+    \        }\n        assert(weights.sum(state) == sum);\n    }\n    assert(automaton.pattern_count()\
     \ == int(patterns.size()));\n    assert(automaton.nodes().size() == automaton.node_count());\n\
     \    assert(automaton.bfs_order().size() == automaton.node_count());\n    assert(automaton.bfs_order().front()\
     \ == automaton.root());\n\n    std::vector<int> failure_parent_count(automaton.node_count(),\
@@ -496,22 +582,41 @@ data:
     \    int n;\n    fast_input >> n;\n    m1une::string::AhoCorasick<> automaton;\n\
     \    for (int i = 0; i < n; i++) {\n        std::string pattern;\n        fast_input\
     \ >> pattern;\n        automaton.insert(pattern);\n    }\n    automaton.build();\n\
-    \n    int node_count = int(automaton.node_count());\n    fast_output << node_count\
-    \ << '\\n';\n    for (int id = 1; id < node_count; id++) {\n        const auto&\
-    \ node = automaton.node(id);\n        fast_output << node.parent << ' ' << node.failure\
-    \ << '\\n';\n    }\n    for (int i = 0; i < n; i++) {\n        if (i) fast_output\
-    \ << ' ';\n        fast_output << automaton.pattern_node(i);\n    }\n    fast_output\
-    \ << '\\n';\n}\n"
+    \n#ifndef NDEBUG\n    m1une::string::AhoCorasickWeights<> active(automaton);\n\
+    \    if (n) {\n        active.set(0, std::numeric_limits<long long>::min());\n\
+    \        assert(active.sum(automaton.pattern_node(0)) == std::numeric_limits<long\
+    \ long>::min());\n    }\n    for (int i = 0; i < n; ++i) active.set(i, 1);\n \
+    \   std::vector<int> expected(automaton.node_count());\n    for (int v : automaton.bfs_order())\
+    \ {\n        const auto& node = automaton.node(v);\n        expected[v] = expected[node.failure]\
+    \ + int(node.pattern_ids.size());\n        assert(active.sum(v) == expected[v]);\n\
+    \    }\n#endif\n    int node_count = int(automaton.node_count());\n    fast_output\
+    \ << node_count << '\\n';\n    for (int id = 1; id < node_count; id++) {\n   \
+    \     const auto& node = automaton.node(id);\n        fast_output << node.parent\
+    \ << ' ' << node.failure << '\\n';\n    }\n    for (int i = 0; i < n; i++) {\n\
+    \        if (i) fast_output << ' ';\n        fast_output << automaton.pattern_node(i);\n\
+    \    }\n    fast_output << '\\n';\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/aho_corasick\"\n\n#include\
-    \ \"../../string/aho_corasick.hpp\"\n\n#include <algorithm>\n#include <cassert>\n\
-    #include <cstdint>\n#include \"../../utilities/fast_io.hpp\"\n#include <string>\n\
-    #include <tuple>\n#include <vector>\n\nnamespace {\n\nvoid check(\n    const std::vector<std::string>&\
+    \ \"../../string/aho_corasick.hpp\"\n#include \"../../string/aho_corasick_weights.hpp\"\
+    \n#include <limits>\n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n\
+    #include \"../../utilities/fast_io.hpp\"\n#include <string>\n#include <tuple>\n\
+    #include <vector>\n\nnamespace {\n\nvoid check(\n    const std::vector<std::string>&\
     \ patterns,\n    const std::string& text\n) {\n    m1une::string::AhoCorasick<4,\
     \ 'a'> automaton;\n    std::size_t total_length = 1;\n    for (const std::string&\
     \ pattern : patterns) {\n        total_length += pattern.size();\n    }\n    automaton.reserve(total_length);\n\
-    \    for (int id = 0; id < int(patterns.size()); ++id) {\n        assert(automaton.insert(patterns[id])\
-    \ == id);\n        assert(automaton.pattern_length(id) == int(patterns[id].size()));\n\
-    \    }\n    automaton.build();\n    assert(automaton.built());\n    assert(automaton.pattern_count()\
+    \    for (int id = 0; id < int(patterns.size()); ++id) {\n        [[maybe_unused]]\
+    \ int inserted = automaton.insert(patterns[id]);\n        assert(inserted == id);\n\
+    \        assert(automaton.pattern_length(id) == int(patterns[id].size()));\n \
+    \   }\n    automaton.build();\n    assert(automaton.built());\n    m1une::string::AhoCorasickWeights<>\
+    \ weights(automaton);\n    std::vector<long long> value(patterns.size());\n  \
+    \  int state = automaton.root();\n    for (int i = 0; i <= int(text.size()); ++i)\
+    \ {\n        if (i) state = automaton.transition(state, text[i - 1]);\n      \
+    \  if (!patterns.empty()) {\n            int id = (3 * i + i / 2) % int(patterns.size());\n\
+    \            assert(weights.get(id) == value[id]);\n            value[id] = (i\
+    \ % 4 == 0 ? 0 : i % 11 - 5);\n            weights.set(id, value[id]);\n     \
+    \   }\n        long long sum = 0;\n        for (int id = 0; id < int(patterns.size());\
+    \ ++id) {\n            int len = int(patterns[id].size());\n            if (i\
+    \ >= len && text.compare(i - len, len, patterns[id]) == 0) sum += value[id];\n\
+    \        }\n        assert(weights.sum(state) == sum);\n    }\n    assert(automaton.pattern_count()\
     \ == int(patterns.size()));\n    assert(automaton.nodes().size() == automaton.node_count());\n\
     \    assert(automaton.bfs_order().size() == automaton.node_count());\n    assert(automaton.bfs_order().front()\
     \ == automaton.root());\n\n    std::vector<int> failure_parent_count(automaton.node_count(),\
@@ -572,20 +677,31 @@ data:
     \    int n;\n    fast_input >> n;\n    m1une::string::AhoCorasick<> automaton;\n\
     \    for (int i = 0; i < n; i++) {\n        std::string pattern;\n        fast_input\
     \ >> pattern;\n        automaton.insert(pattern);\n    }\n    automaton.build();\n\
-    \n    int node_count = int(automaton.node_count());\n    fast_output << node_count\
-    \ << '\\n';\n    for (int id = 1; id < node_count; id++) {\n        const auto&\
-    \ node = automaton.node(id);\n        fast_output << node.parent << ' ' << node.failure\
-    \ << '\\n';\n    }\n    for (int i = 0; i < n; i++) {\n        if (i) fast_output\
-    \ << ' ';\n        fast_output << automaton.pattern_node(i);\n    }\n    fast_output\
-    \ << '\\n';\n}\n"
+    \n#ifndef NDEBUG\n    m1une::string::AhoCorasickWeights<> active(automaton);\n\
+    \    if (n) {\n        active.set(0, std::numeric_limits<long long>::min());\n\
+    \        assert(active.sum(automaton.pattern_node(0)) == std::numeric_limits<long\
+    \ long>::min());\n    }\n    for (int i = 0; i < n; ++i) active.set(i, 1);\n \
+    \   std::vector<int> expected(automaton.node_count());\n    for (int v : automaton.bfs_order())\
+    \ {\n        const auto& node = automaton.node(v);\n        expected[v] = expected[node.failure]\
+    \ + int(node.pattern_ids.size());\n        assert(active.sum(v) == expected[v]);\n\
+    \    }\n#endif\n    int node_count = int(automaton.node_count());\n    fast_output\
+    \ << node_count << '\\n';\n    for (int id = 1; id < node_count; id++) {\n   \
+    \     const auto& node = automaton.node(id);\n        fast_output << node.parent\
+    \ << ' ' << node.failure << '\\n';\n    }\n    for (int i = 0; i < n; i++) {\n\
+    \        if (i) fast_output << ' ';\n        fast_output << automaton.pattern_node(i);\n\
+    \    }\n    fast_output << '\\n';\n}\n"
   dependsOn:
   - string/aho_corasick.hpp
   - string/detail/symbols.hpp
+  - string/aho_corasick_weights.hpp
+  - ds/range_query/fenwick_tree.hpp
+  - ds/detail/fenwick_value.hpp
+  - string/aho_corasick.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/string/aho_corasick.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/aho_corasick.test.cpp

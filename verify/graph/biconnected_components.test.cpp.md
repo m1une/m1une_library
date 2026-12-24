@@ -2,11 +2,35 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: ds/range_query/linear_rmq.hpp
+    title: Linear RMQ
+  - icon: ':heavy_check_mark:'
     path: graph/biconnected_components.hpp
     title: Biconnected Components
   - icon: ':heavy_check_mark:'
+    path: graph/biconnected_components.hpp
+    title: Biconnected Components
+  - icon: ':heavy_check_mark:'
+    path: graph/block_cut_tree.hpp
+    title: Block-Cut Tree
+  - icon: ':heavy_check_mark:'
     path: graph/graph.hpp
     title: Graph
+  - icon: ':heavy_check_mark:'
+    path: graph/graph.hpp
+    title: Graph
+  - icon: ':heavy_check_mark:'
+    path: graph/removal_connectivity.hpp
+    title: Connectivity after a single deletion
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/detail/path_sum.hpp
+    title: graph/tree/detail/path_sum.hpp
+  - icon: ':heavy_check_mark:'
+    path: graph/tree/lca.hpp
+    title: Lowest Common Ancestor (LCA)
+  - icon: ':heavy_check_mark:'
+    path: graph/two_edge_connected_components.hpp
+    title: Two-Edge-Connected Components
   - icon: ':heavy_check_mark:'
     path: utilities/fast_io.hpp
     title: Fast IO
@@ -413,66 +437,290 @@ data:
     \            }\n        }\n    }\n\n    for (int vertex = 0; vertex < n; vertex++)\
     \ {\n        if (result.is_articulation(vertex)) result.articulation.push_back(vertex);\n\
     \    }\n    return result;\n}\n\n}  // namespace graph\n}  // namespace m1une\n\
-    \n\n#line 10 \"verify/graph/biconnected_components.test.cpp\"\n\nnamespace {\n\
-    \n#ifndef NDEBUG\nbool connected_after_removal(\n    const std::vector<std::vector<int>>&\
-    \ adjacent,\n    int mask,\n    int removed\n) {\n    mask &= ~(1 << removed);\n\
-    \    if (mask == 0) return true;\n    const int start = __builtin_ctz(unsigned(mask));\n\
-    \    int reached = 0;\n    std::vector<int> stack(1, start);\n    reached |= 1\
-    \ << start;\n    while (!stack.empty()) {\n        int vertex = stack.back();\n\
-    \        stack.pop_back();\n        for (int to = 0; to < int(adjacent.size());\
-    \ to++) {\n            if (!adjacent[vertex][to] || !(mask >> to & 1) || (reached\
-    \ >> to & 1)) continue;\n            reached |= 1 << to;\n            stack.push_back(to);\n\
-    \        }\n    }\n    return reached == mask;\n}\n\nstd::vector<int> brute_components(const\
-    \ std::vector<std::vector<int>>& adjacent) {\n    const int n = int(adjacent.size());\n\
-    \    std::vector<int> candidate;\n    for (int mask = 1; mask < (1 << n); mask++)\
-    \ {\n        if (!connected_after_removal(adjacent, mask, n)) continue;\n    \
-    \    bool biconnected = true;\n        for (int vertex = 0; vertex < n; vertex++)\
-    \ {\n            if ((mask >> vertex & 1) && !connected_after_removal(adjacent,\
-    \ mask, vertex)) {\n                biconnected = false;\n            }\n    \
-    \    }\n        if (biconnected) candidate.push_back(mask);\n    }\n\n    std::vector<int>\
-    \ maximal;\n    for (int mask : candidate) {\n        bool contained = false;\n\
-    \        for (int other : candidate) {\n            if (mask != other && (mask\
-    \ & other) == mask) contained = true;\n        }\n        if (!contained) maximal.push_back(mask);\n\
-    \    }\n    std::sort(maximal.begin(), maximal.end());\n    return maximal;\n\
-    }\n\nvoid randomized_test() {\n    std::mt19937 random(712367);\n    for (int\
-    \ iteration = 0; iteration < 300; iteration++) {\n        const int n = 1 + int(random()\
-    \ % 7);\n        m1une::graph::Graph<> graph(n);\n        std::vector<std::vector<int>>\
-    \ adjacent(n, std::vector<int>(n, 0));\n        for (int first = 0; first < n;\
-    \ first++) {\n            for (int second = first + 1; second < n; second++) {\n\
-    \                if (random() % 3 == 0) {\n                    graph.add_edge(first,\
-    \ second);\n                    adjacent[first][second] = adjacent[second][first]\
-    \ = 1;\n                }\n            }\n        }\n\n        auto result = m1une::graph::biconnected_components(graph);\n\
-    \        std::vector<int> actual;\n        for (const std::vector<int>& component\
-    \ : result.components) {\n            int mask = 0;\n            for (int vertex\
-    \ : component) mask |= 1 << vertex;\n            actual.push_back(mask);\n   \
-    \     }\n        std::sort(actual.begin(), actual.end());\n        assert(actual\
-    \ == brute_components(adjacent));\n\n        std::vector<int> edge_seen(graph.edge_count(),\
-    \ 0);\n        for (int component = 0; component < result.component_count(); component++)\
-    \ {\n            for (int edge_id : result.edge_components[component]) {\n   \
-    \             assert(result.component_of_edge[edge_id] == component);\n      \
-    \          edge_seen[edge_id]++;\n            }\n        }\n        for (int count\
-    \ : edge_seen) assert(count == 1);\n    }\n}\n\nvoid parallel_and_inactive_test()\
-    \ {\n    m1une::graph::Graph<> graph(4);\n    int first = graph.add_edge(0, 1);\n\
-    \    int second = graph.add_edge(0, 1);\n    int erased = graph.add_edge(1, 2);\n\
-    \    graph.erase_edge(erased);\n\n    auto result = m1une::graph::biconnected_components(graph);\n\
-    \    assert(result.component_count() == 3);\n    assert(result.component_of_edge[first]\
-    \ == result.component_of_edge[second]);\n    assert(result.component_of_edge[erased]\
-    \ == -1);\n    assert(!result.is_articulation(0));\n    assert(!result.is_articulation(1));\n\
-    \    assert(result.vertex_components[2].size() == 1);\n    assert(result.vertex_components[3].size()\
-    \ == 1);\n}\n#endif\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n#ifndef NDEBUG\n\
-    \    randomized_test();\n    parallel_and_inactive_test();\n#endif\n    int vertex_count,\
-    \ edge_count;\n    fast_input >> vertex_count >> edge_count;\n    m1une::graph::Graph<>\
-    \ graph(vertex_count);\n    for (int i = 0; i < edge_count; i++) {\n        int\
-    \ first, second;\n        fast_input >> first >> second;\n        graph.add_edge(first,\
-    \ second);\n    }\n\n    auto result = m1une::graph::biconnected_components(graph);\n\
-    \    fast_output << result.component_count() << '\\n';\n    for (const std::vector<int>&\
-    \ component : result.components) {\n        fast_output << component.size();\n\
-    \        for (int vertex : component) fast_output << ' ' << vertex;\n        fast_output\
-    \ << '\\n';\n    }\n}\n"
-  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/biconnected_components\"\
-    \n\n#include <algorithm>\n#include <cassert>\n#include \"../../utilities/fast_io.hpp\"\
-    \n#include <random>\n#include <vector>\n\n#include \"../../graph/biconnected_components.hpp\"\
+    \n\n#line 1 \"graph/removal_connectivity.hpp\"\n\n\n\n#line 7 \"graph/removal_connectivity.hpp\"\
+    \n\n#line 1 \"graph/block_cut_tree.hpp\"\n\n\n\n#line 6 \"graph/block_cut_tree.hpp\"\
+    \n\n#line 8 \"graph/block_cut_tree.hpp\"\n\nnamespace m1une {\nnamespace graph\
+    \ {\n\nstruct BlockCutTreeResult {\n    std::vector<std::vector<int>> forest;\n\
+    \    std::vector<int> node_of_block;\n    std::vector<int> node_of_articulation;\n\
+    \    std::vector<int> node_of_vertex;\n    std::vector<int> block_of_node;\n \
+    \   std::vector<int> articulation_of_node;\n\n    int node_count() const {\n \
+    \       return int(forest.size());\n    }\n\n    int block_count() const {\n \
+    \       return int(node_of_block.size());\n    }\n\n    bool is_block_node(int\
+    \ node) const {\n        assert(0 <= node && node < node_count());\n        return\
+    \ block_of_node[node] != -1;\n    }\n\n    bool is_articulation_node(int node)\
+    \ const {\n        assert(0 <= node && node < node_count());\n        return articulation_of_node[node]\
+    \ != -1;\n    }\n};\n\n// Builds the block-cut forest of a biconnected-components\
+    \ decomposition.\n// Block nodes have IDs [0, block_count); articulation nodes\
+    \ follow them.\ninline BlockCutTreeResult block_cut_tree(\n    const BiconnectedComponentsResult&\
+    \ biconnected\n) {\n    const int vertex_count = int(biconnected.vertex_components.size());\n\
+    \    const int block_count = biconnected.component_count();\n\n    BlockCutTreeResult\
+    \ result;\n    result.node_of_block.resize(block_count);\n    result.node_of_articulation.assign(vertex_count,\
+    \ -1);\n    result.node_of_vertex.assign(vertex_count, -1);\n    result.forest.resize(block_count);\n\
+    \    result.block_of_node.resize(block_count);\n    result.articulation_of_node.assign(block_count,\
+    \ -1);\n    for (int block = 0; block < block_count; block++) {\n        result.node_of_block[block]\
+    \ = block;\n        result.block_of_node[block] = block;\n    }\n\n    for (int\
+    \ vertex = 0; vertex < vertex_count; vertex++) {\n        const std::vector<int>&\
+    \ blocks = biconnected.vertex_components[vertex];\n        assert(!blocks.empty());\n\
+    \        if (blocks.size() == 1) {\n            assert(0 <= blocks[0] && blocks[0]\
+    \ < block_count);\n            result.node_of_vertex[vertex] = result.node_of_block[blocks[0]];\n\
+    \            continue;\n        }\n\n        const int node = result.node_count();\n\
+    \        result.node_of_articulation[vertex] = node;\n        result.node_of_vertex[vertex]\
+    \ = node;\n        result.forest.emplace_back();\n        result.block_of_node.push_back(-1);\n\
+    \        result.articulation_of_node.push_back(vertex);\n        for (int block\
+    \ : blocks) {\n            assert(0 <= block && block < block_count);\n      \
+    \      const int block_node = result.node_of_block[block];\n            result.forest[node].push_back(block_node);\n\
+    \            result.forest[block_node].push_back(node);\n        }\n    }\n  \
+    \  return result;\n}\n\ntemplate <class T>\nBlockCutTreeResult block_cut_tree(const\
+    \ Graph<T>& graph) {\n    return block_cut_tree(biconnected_components(graph));\n\
+    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/lca.hpp\"\
+    \n\n\n\n#line 8 \"graph/tree/lca.hpp\"\n#include <optional>\n#line 11 \"graph/tree/lca.hpp\"\
+    \n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\n\n\n\n#include <bit>\n#line 9 \"\
+    ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\ntemplate <class T>\n\
+    class LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned> _mask;\n\
+    \    std::vector<std::vector<int>> _table;\n    int _width = 1;\n\n    // Candidates\
+    \ are passed in interval order. Keep the first on ties.\n    int better(int a,\
+    \ int b) const {\n        return _values[b] < _values[a] ? b : a;\n    }\n\n \
+    \   // The stack at r contains exactly the suffix minima of its block up to r.\n\
+    \    int within(int base, int l, int r) const {\n        return base + std::countr_zero(_mask[r]\
+    \ & (~0u << (l - base)));\n    }\n\n   public:\n    LinearRMQ() = default;\n\n\
+    \    explicit LinearRMQ(std::vector<T> values) : _values(std::move(values)) {\n\
+    \        assert(_values.size() <= std::numeric_limits<int>::max());\n        if\
+    \ (empty()) return;\n        const int n = size();\n        _width = std::bit_width(unsigned(n));\n\
+    \        _mask.resize(n);\n        const int blocks = (n - 1) / _width + 1;\n\
+    \        const int levels = std::bit_width(unsigned(blocks));\n        _table.reserve(levels);\n\
+    \        auto& minima = _table.emplace_back();\n        minima.reserve(blocks);\n\
+    \        for (int base = 0; base < n; ) {\n            unsigned stack = 0;\n \
+    \           int i = base;\n            for (; i < n && i - base < _width; ++i)\
+    \ {\n                while (stack) {\n                    const int top = int(std::bit_width(stack))\
+    \ - 1;\n                    if (!(_values[i] < _values[base + top])) break;\n\
+    \                    stack ^= 1u << top;\n                }\n                stack\
+    \ |= 1u << (i - base);\n                _mask[i] = stack;\n            }\n   \
+    \         minima.push_back(base + std::countr_zero(stack));\n            base\
+    \ = i;\n        }\n        // A sparse table over O(n / log n) block minima takes\
+    \ O(n) words.\n        for (int k = 1; k < levels; ++k) {\n            const int\
+    \ half = 1 << (k - 1);\n            const int count = blocks - (1 << k) + 1;\n\
+    \            const auto& prev = _table[k - 1];\n            auto& row = _table.emplace_back();\n\
+    \            row.reserve(count);\n            for (int i = 0; i < count; ++i)\
+    \ {\n                row.push_back(better(prev[i], prev[i + half]));\n       \
+    \     }\n        }\n    }\n\n    int size() const { return int(_values.size());\
+    \ }\n    bool empty() const { return _values.empty(); }\n\n    const std::vector<T>&\
+    \ values() const { return _values; }\n\n    int argmin(int l, int r) const {\n\
+    \        assert(0 <= l && l < r && r <= size());\n        const int a = l / _width,\
+    \ b = (r - 1) / _width;\n        if (a == b) return within(a * _width, l, r -\
+    \ 1);\n        int best = within(a * _width, l, (a + 1) * _width - 1);\n     \
+    \   if (a + 1 < b) {\n            const int k = int(std::bit_width(unsigned(b\
+    \ - a - 1))) - 1;\n            const auto& row = _table[k];\n            best\
+    \ = better(best, better(row[a + 1], row[b - (1 << k)]));\n        }\n        return\
+    \ better(best, within(b * _width, b * _width, r - 1));\n    }\n\n    T prod(int\
+    \ l, int r) const { return _values[argmin(l, r)]; }\n};\n\n}  // namespace m1une::ds\n\
+    \n\n#line 1 \"graph/tree/detail/path_sum.hpp\"\n\n\n\n#line 7 \"graph/tree/detail/path_sum.hpp\"\
+    \n\nnamespace m1une::tree::internal {\n\n// Cancel each branch's shared prefix\
+    \ before adding the two contributions.\n// With signed weights even a single branch\
+    \ may exceed T before cancellation.\ntemplate <class T>\nT path_sum(const T& first,\
+    \ const T& second, const T& above_first, const T& above_second) {\n    if constexpr\
+    \ (std::numeric_limits<T>::is_integer && sizeof(T) <= 8) {\n        using Wide\
+    \ = std::conditional_t<(sizeof(T) <= 4), long long, __int128_t>;\n        const\
+    \ Wide sum = (Wide(first) - above_first) + (Wide(second) - above_second);\n  \
+    \      assert(std::numeric_limits<T>::lowest() <= sum && sum <= std::numeric_limits<T>::max());\n\
+    \        return T(sum);\n    } else {\n        return (first - above_first) +\
+    \ (second - above_second);\n    }\n}\n\n}  // namespace m1une::tree::internal\n\
+    \n\n#line 15 \"graph/tree/lca.hpp\"\n\nnamespace m1une {\nnamespace tree {\n\n\
+    template <class T = int>\nstruct Lca {\n    using cost_type = T;\n    using edge_type\
+    \ = m1une::graph::Edge<T>;\n\n    int root;\n    std::vector<int> parent;\n  \
+    \  std::vector<int> parent_edge;\n    std::vector<int> depth;\n    std::vector<T>\
+    \ dist;\n    std::vector<int> subtree_size;\n    std::vector<int> tin;\n    std::vector<int>\
+    \ tout;\n    std::vector<int> order;\n    std::vector<int> first;\n    std::vector<int>\
+    \ euler;\n\n   private:\n    int _n;\n    m1une::ds::LinearRMQ<int> _rmq;\n\n\
+    \    void check_vertex(int v) const {\n        assert(0 <= v && v < _n);\n   \
+    \     assert(first[v] != -1);\n    }\n\n    void build_tour(const m1une::graph::Graph<T>&\
+    \ g) {\n        std::vector<int> it(_n, 0);\n        std::vector<int> stack =\
+    \ {root};\n        parent[root] = -1;\n\n        int timer = 0;\n        tin[root]\
+    \ = timer++;\n        order.push_back(root);\n        first[root] = 0;\n     \
+    \   euler.push_back(root);\n\n        while (!stack.empty()) {\n            int\
+    \ v = stack.back();\n            if (it[v] < int(g[v].size())) {\n           \
+    \     const auto& e = g[v][it[v]++];\n                if (!e.alive) continue;\n\
+    \                if (parent[e.to] != -2) continue;\n                parent[e.to]\
+    \ = v;\n                parent_edge[e.to] = e.id;\n                depth[e.to]\
+    \ = depth[v] + 1;\n                dist[e.to] = dist[v] + e.cost;\n          \
+    \      tin[e.to] = timer++;\n                order.push_back(e.to);\n        \
+    \        first[e.to] = int(euler.size());\n                euler.push_back(e.to);\n\
+    \                stack.push_back(e.to);\n            } else {\n              \
+    \  subtree_size[v]++;\n                if (parent[v] != -1) subtree_size[parent[v]]\
+    \ += subtree_size[v];\n                tout[v] = timer;\n                stack.pop_back();\n\
+    \                if (!stack.empty()) euler.push_back(stack.back());\n        \
+    \    }\n        }\n    }\n\n   public:\n    Lca() : root(-1), _n(0) {}\n    explicit\
+    \ Lca(const m1une::graph::Graph<T>& g, int root_ = 0) {\n        build(g, root_);\n\
+    \    }\n\n    void build(const m1une::graph::Graph<T>& g, int root_ = 0) {\n \
+    \       _n = g.size();\n        root = _n == 0 ? -1 : root_;\n        parent.assign(_n,\
+    \ -2);\n        parent_edge.assign(_n, -1);\n        depth.assign(_n, 0);\n  \
+    \      dist.assign(_n, T(0));\n        subtree_size.assign(_n, 0);\n        tin.assign(_n,\
+    \ -1);\n        tout.assign(_n, -1);\n        order.clear();\n        order.reserve(_n);\n\
+    \        first.assign(_n, -1);\n        euler.clear();\n        assert(_n <= std::numeric_limits<int>::max()\
+    \ / 2);\n        euler.reserve(std::max(0, 2 * _n - 1));\n        _rmq = {};\n\
+    \n        if (_n == 0) return;\n        assert(0 <= root && root < _n);\n\n  \
+    \      build_tour(g);\n        std::vector<int> depths;\n        depths.reserve(euler.size());\n\
+    \        for (int v : euler) depths.push_back(depth[v]);\n        _rmq = m1une::ds::LinearRMQ<int>(std::move(depths));\n\
+    \    }\n\n    int size() const {\n        return _n;\n    }\n\n    bool empty()\
+    \ const {\n        return _n == 0;\n    }\n\n    bool is_ancestor(int u, int v)\
+    \ const {\n        check_vertex(u);\n        check_vertex(v);\n        return\
+    \ tin[u] <= tin[v] && tout[v] <= tout[u];\n    }\n\n    bool in_subtree(int v,\
+    \ int u) const {\n        return is_ancestor(u, v);\n    }\n\n    int lca(int\
+    \ u, int v) const {\n        check_vertex(u);\n        check_vertex(v);\n    \
+    \    int l = first[u], r = first[v];\n        if (l > r) std::swap(l, r);\n  \
+    \      return euler[_rmq.argmin(l, r + 1)];\n    }\n\n    int lca(int u, int v,\
+    \ int r) const {\n        const int x = lca(u, v);\n        if (!is_ancestor(x,\
+    \ r)) return x;\n        // Two pairwise LCAs coincide. The third is the median\
+    \ of u, v, r.\n        const int y = lca(u, r);\n        return x == y ? lca(v,\
+    \ r) : y;\n    }\n\n    // Unique vertex common to the three pairwise paths.\n\
+    \    int median(int u, int v, int w) const {\n        return lca(u, v, w);\n \
+    \   }\n\n    int project(int u, int v, int x) const {\n        return median(u,\
+    \ v, x);\n    }\n\n    bool on_path(int u, int v, int x) const {\n        return\
+    \ project(u, v, x) == x;\n    }\n\n    int dist_to_path(int u, int v, int x) const\
+    \ {\n        return dist_edges(x, project(u, v, x));\n    }\n\n    // Project\
+    \ the first path onto the second, in traversal order from a.\n    std::optional<std::pair<int,\
+    \ int>> path_intersection(int a, int b, int c, int d) const {\n        const int\
+    \ u = project(c, d, a), v = project(c, d, b);\n        if (u == v && !on_path(a,\
+    \ b, u)) return std::nullopt;\n        return std::pair{u, v};\n    }\n\n    bool\
+    \ is_ancestor(int u, int v, int r) const {\n        return lca(u, v, r) == u;\n\
+    \    }\n\n    bool in_subtree(int v, int u, int r) const {\n        return is_ancestor(u,\
+    \ v, r);\n    }\n\n    int parent_with_root(int v, int r) const {\n        if\
+    \ (!is_ancestor(v, r)) return parent[v];\n        if (v == r) return -1;\n   \
+    \     // The first minimum is the first return to v after entering r.\n      \
+    \  // Its predecessor is the child of v on the path to r.\n        const int last\
+    \ = first[v] + 2 * (subtree_size[v] - 1);\n        return euler[_rmq.argmin(first[r],\
+    \ last + 1) - 1];\n    }\n\n    int subtree_size_with_root(int v, int r) const\
+    \ {\n        const int p = parent_with_root(v, r);\n        if (p == -1) return\
+    \ int(order.size());\n        if (p == parent[v]) return subtree_size[v];\n  \
+    \      return int(order.size()) - subtree_size[p];\n    }\n\n    std::array<std::pair<int,\
+    \ int>, 2> subtree_ranges(int v, int r) const {\n        const int p = parent_with_root(v,\
+    \ r);\n        const int n = int(order.size());\n        if (p == -1) return {std::pair{0,\
+    \ n}, std::pair{n, n}};\n        if (p == parent[v]) return {subtree_range(v),\
+    \ std::pair{n, n}};\n        return {std::pair{0, tin[p]}, std::pair{tout[p],\
+    \ n}};\n    }\n\n    int dist_edges(int u, int v) const {\n        int w = lca(u,\
+    \ v);\n        return depth[u] + depth[v] - 2 * depth[w];\n    }\n\n    T dist_cost(int\
+    \ u, int v) const {\n        int w = lca(u, v);\n        return internal::path_sum(dist[u],\
+    \ dist[v], dist[w], dist[w]);\n    }\n\n    std::pair<int, int> subtree_range(int\
+    \ v) const {\n        check_vertex(v);\n        return {tin[v], tout[v]};\n  \
+    \  }\n};\n\n}  // namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/two_edge_connected_components.hpp\"\
+    \n\n\n\n#line 6 \"graph/two_edge_connected_components.hpp\"\n\n#line 8 \"graph/two_edge_connected_components.hpp\"\
+    \n\nnamespace m1une {\nnamespace graph {\n\nstruct TwoEdgeConnectedBridge {\n\
+    \    int from;\n    int to;\n    int edge_id;\n};\n\nstruct TwoEdgeConnectedComponentsResult\
+    \ {\n    std::vector<std::vector<int>> components;\n    std::vector<int> component_of_vertex;\n\
+    \    std::vector<int> bridge_ids;\n    std::vector<char> bridge;\n    std::vector<TwoEdgeConnectedBridge>\
+    \ bridge_forest_edges;\n    std::vector<int> ord;\n    std::vector<int> low;\n\
+    \n    int component_count() const {\n        return int(components.size());\n\
+    \    }\n\n    bool same(int first, int second) const {\n        assert(0 <= first\
+    \ && first < int(component_of_vertex.size()));\n        assert(0 <= second &&\
+    \ second < int(component_of_vertex.size()));\n        return component_of_vertex[first]\
+    \ == component_of_vertex[second];\n    }\n\n    bool is_bridge(int edge_id) const\
+    \ {\n        assert(0 <= edge_id && edge_id < int(bridge.size()));\n        return\
+    \ bridge[edge_id];\n    }\n};\n\n// Removes every active bridge and returns the\
+    \ remaining connected components.\n// The first lowlink traversal and the component\
+    \ traversal are both iterative.\ntemplate <class T>\nTwoEdgeConnectedComponentsResult\
+    \ two_edge_connected_components(\n    const Graph<T>& graph\n) {\n    const int\
+    \ n = graph.size();\n    const int edge_count = graph.edge_count();\n\n    TwoEdgeConnectedComponentsResult\
+    \ result;\n    result.component_of_vertex.assign(n, -1);\n    result.bridge.assign(edge_count,\
+    \ false);\n    result.ord.assign(n, -1);\n    result.low.assign(n, -1);\n\n  \
+    \  std::vector<int> edge_from(edge_count, -1);\n    std::vector<int> edge_to(edge_count,\
+    \ -1);\n    std::vector<int> incidence_count(edge_count, 0);\n    for (int vertex\
+    \ = 0; vertex < n; vertex++) {\n        for (const Edge<T>& edge : graph[vertex])\
+    \ {\n            if (!edge.alive) continue;\n            assert(0 <= edge.id &&\
+    \ edge.id < edge_count);\n            if (incidence_count[edge.id] == 0) {\n \
+    \               edge_from[edge.id] = edge.from;\n                edge_to[edge.id]\
+    \ = edge.to;\n            }\n            incidence_count[edge.id]++;\n       \
+    \ }\n    }\n#ifndef NDEBUG\n    for (int edge_id = 0; edge_id < edge_count; edge_id++)\
+    \ {\n        if (incidence_count[edge_id] != 0) assert(incidence_count[edge_id]\
+    \ == 2);\n    }\n#endif\n\n    std::vector<int> parent(n, -1);\n    std::vector<int>\
+    \ parent_edge(n, -1);\n    std::vector<int> next_edge(n, 0);\n    std::vector<int>\
+    \ stack;\n    int timer = 0;\n\n    for (int root = 0; root < n; root++) {\n \
+    \       if (result.ord[root] != -1) continue;\n        result.ord[root] = result.low[root]\
+    \ = timer++;\n        stack.push_back(root);\n        while (!stack.empty()) {\n\
+    \            const int vertex = stack.back();\n            if (next_edge[vertex]\
+    \ < int(graph[vertex].size())) {\n                const Edge<T>& edge = graph[vertex][next_edge[vertex]++];\n\
+    \                if (!edge.alive || edge.id == parent_edge[vertex]) continue;\n\
+    \                const int to = edge.to;\n                if (result.ord[to] ==\
+    \ -1) {\n                    parent[to] = vertex;\n                    parent_edge[to]\
+    \ = edge.id;\n                    result.ord[to] = result.low[to] = timer++;\n\
+    \                    stack.push_back(to);\n                } else if (result.ord[to]\
+    \ < result.low[vertex]) {\n                    result.low[vertex] = result.ord[to];\n\
+    \                }\n                continue;\n            }\n\n            stack.pop_back();\n\
+    \            const int parent_vertex = parent[vertex];\n            if (parent_vertex\
+    \ == -1) continue;\n            if (result.low[vertex] < result.low[parent_vertex])\
+    \ {\n                result.low[parent_vertex] = result.low[vertex];\n       \
+    \     }\n            if (result.ord[parent_vertex] < result.low[vertex]) {\n \
+    \               result.bridge[parent_edge[vertex]] = true;\n            }\n  \
+    \      }\n    }\n\n    for (int root = 0; root < n; root++) {\n        if (result.component_of_vertex[root]\
+    \ != -1) continue;\n        const int component = result.component_count();\n\
+    \        result.components.emplace_back();\n        result.component_of_vertex[root]\
+    \ = component;\n        stack.push_back(root);\n        while (!stack.empty())\
+    \ {\n            const int vertex = stack.back();\n            stack.pop_back();\n\
+    \            result.components.back().push_back(vertex);\n            for (const\
+    \ Edge<T>& edge : graph[vertex]) {\n                if (!edge.alive || result.bridge[edge.id])\
+    \ continue;\n                if (result.component_of_vertex[edge.to] != -1) continue;\n\
+    \                result.component_of_vertex[edge.to] = component;\n          \
+    \      stack.push_back(edge.to);\n            }\n        }\n    }\n\n    for (int\
+    \ edge_id = 0; edge_id < edge_count; edge_id++) {\n        if (!result.bridge[edge_id])\
+    \ continue;\n        result.bridge_ids.push_back(edge_id);\n        const int\
+    \ first_component = result.component_of_vertex[edge_from[edge_id]];\n        const\
+    \ int second_component = result.component_of_vertex[edge_to[edge_id]];\n     \
+    \   assert(first_component != second_component);\n        result.bridge_forest_edges.push_back(\n\
+    \            TwoEdgeConnectedBridge{first_component, second_component, edge_id});\n\
+    \    }\n    return result;\n}\n\n}  // namespace graph\n}  // namespace m1une\n\
+    \n\n#line 11 \"graph/removal_connectivity.hpp\"\n\nnamespace m1une::graph {\n\n\
+    class VertexRemovalConnectivity {\n    std::vector<int> node, cut;\n    tree::Lca<>\
+    \ index;\n\n    template <class T>\n    static BlockCutTreeResult decompose(const\
+    \ Graph<T>& g) {\n        // Only the block-cut decomposition requires a loop-free\
+    \ input.\n        for (int u = 0; u < g.size(); ++u) {\n            for (const\
+    \ auto& e : g[u]) if (e.alive && e.to == u) {\n                Graph<> simple(g.size());\n\
+    \                for (int v = 0; v < g.size(); ++v) {\n                    for\
+    \ (const auto& f : g[v]) {\n                        if (f.alive && v < f.to) simple.add_edge(v,\
+    \ f.to);\n                    }\n                }\n                return block_cut_tree(simple);\n\
+    \            }\n        }\n        return block_cut_tree(g);\n    }\n\npublic:\n\
+    \    template <class T>\n    explicit VertexRemovalConnectivity(const Graph<T>&\
+    \ g)\n        : VertexRemovalConnectivity(decompose(g)) {}\n\n    explicit VertexRemovalConnectivity(BlockCutTreeResult\
+    \ blocks)\n        : node(std::move(blocks.node_of_vertex)), cut(std::move(blocks.node_of_articulation))\
+    \ {\n        // Attach one node of each tree to a virtual root. Paths between\n\
+    \        // different original components are exactly those with this LCA.\n \
+    \       int root = blocks.node_count();\n        Graph<> forest(root + 1);\n \
+    \       std::vector<char> seen(root);\n        std::vector<int> stack;\n     \
+    \   for (int s = 0; s < root; ++s) {\n            if (seen[s]) continue;\n   \
+    \         forest.add_edge(root, s);\n            seen[s] = true;\n           \
+    \ stack.push_back(s);\n            while (!stack.empty()) {\n                int\
+    \ u = stack.back();\n                stack.pop_back();\n                for (int\
+    \ v : blocks.forest[u]) if (!seen[v]) {\n                    seen[v] = true;\n\
+    \                    forest.add_edge(u, v);\n                    stack.push_back(v);\n\
+    \                }\n            }\n        }\n        blocks = BlockCutTreeResult();\n\
+    \        index.build(forest, root);\n    }\n\n    bool connected_without_vertex(int\
+    \ u, int v, int x) const {\n        assert(0 <= u && u < int(node.size()));\n\
+    \        assert(0 <= v && v < int(node.size()));\n        assert(0 <= x && x <\
+    \ int(node.size()));\n        if (u == x || v == x) return false;\n        int\
+    \ a = node[u], b = node[v];\n        if (index.lca(a, b) == index.root) return\
+    \ false;\n        return cut[x] == -1 || !index.on_path(a, b, cut[x]);\n    }\n\
+    };\n\nclass EdgeRemovalConnectivity {\n    std::vector<int> node, child, root,\
+    \ tin, tout;\n\n    bool contains(int x, int v) const {\n        return tin[x]\
+    \ <= tin[v] && tin[v] < tout[x];\n    }\n\npublic:\n    template <class T>\n \
+    \   explicit EdgeRemovalConnectivity(const Graph<T>& g)\n        : EdgeRemovalConnectivity(two_edge_connected_components(g))\
+    \ {}\n\n    explicit EdgeRemovalConnectivity(const TwoEdgeConnectedComponentsResult&\
+    \ blocks)\n        : node(blocks.component_of_vertex), child(blocks.bridge.size(),\
+    \ -1),\n          root(blocks.component_count(), -1), tin(root.size()), tout(root.size())\
+    \ {\n        std::vector<std::vector<std::pair<int, int>>> adj(root.size());\n\
+    \        for (auto [a, b, id] : blocks.bridge_forest_edges) {\n            adj[a].emplace_back(b,\
+    \ id);\n            adj[b].emplace_back(a, id);\n        }\n        std::vector<int>\
+    \ stack;\n        int timer = 0;\n        for (int s = 0; s < int(root.size());\
+    \ ++s) {\n            if (root[s] != -1) continue;\n            root[s] = s;\n\
+    \            stack.push_back(s);\n            while (!stack.empty()) {\n     \
+    \           int u = stack.back();\n                stack.pop_back();\n       \
+    \         if (u < 0) {\n                    tout[~u] = timer;\n              \
+    \      continue;\n                }\n                tin[u] = timer++;\n     \
+    \           stack.push_back(~u);\n                for (auto [v, id] : adj[u])\
+    \ if (root[v] == -1) {\n                    root[v] = s;\n                   \
+    \ child[id] = v;\n                    stack.push_back(v);\n                }\n\
+    \            }\n        }\n    }\n\n    bool connected_without_edge(int u, int\
+    \ v, int id) const {\n        assert(0 <= u && u < int(node.size()));\n      \
+    \  assert(0 <= v && v < int(node.size()));\n        assert(0 <= id && id < int(child.size()));\n\
+    \        int a = node[u], b = node[v], x = child[id];\n        if (root[a] !=\
+    \ root[b]) return false;\n        return x == -1 || contains(x, a) == contains(x,\
+    \ b);\n    }\n};\n\n}  // namespace m1une::graph\n\n\n#line 11 \"verify/graph/biconnected_components.test.cpp\"\
     \n\nnamespace {\n\n#ifndef NDEBUG\nbool connected_after_removal(\n    const std::vector<std::vector<int>>&\
     \ adjacent,\n    int mask,\n    int removed\n) {\n    mask &= ~(1 << removed);\n\
     \    if (mask == 0) return true;\n    const int start = __builtin_ctz(unsigned(mask));\n\
@@ -493,50 +741,158 @@ data:
     \        for (int other : candidate) {\n            if (mask != other && (mask\
     \ & other) == mask) contained = true;\n        }\n        if (!contained) maximal.push_back(mask);\n\
     \    }\n    std::sort(maximal.begin(), maximal.end());\n    return maximal;\n\
-    }\n\nvoid randomized_test() {\n    std::mt19937 random(712367);\n    for (int\
-    \ iteration = 0; iteration < 300; iteration++) {\n        const int n = 1 + int(random()\
-    \ % 7);\n        m1une::graph::Graph<> graph(n);\n        std::vector<std::vector<int>>\
-    \ adjacent(n, std::vector<int>(n, 0));\n        for (int first = 0; first < n;\
-    \ first++) {\n            for (int second = first + 1; second < n; second++) {\n\
-    \                if (random() % 3 == 0) {\n                    graph.add_edge(first,\
-    \ second);\n                    adjacent[first][second] = adjacent[second][first]\
-    \ = 1;\n                }\n            }\n        }\n\n        auto result = m1une::graph::biconnected_components(graph);\n\
-    \        std::vector<int> actual;\n        for (const std::vector<int>& component\
-    \ : result.components) {\n            int mask = 0;\n            for (int vertex\
-    \ : component) mask |= 1 << vertex;\n            actual.push_back(mask);\n   \
-    \     }\n        std::sort(actual.begin(), actual.end());\n        assert(actual\
-    \ == brute_components(adjacent));\n\n        std::vector<int> edge_seen(graph.edge_count(),\
-    \ 0);\n        for (int component = 0; component < result.component_count(); component++)\
-    \ {\n            for (int edge_id : result.edge_components[component]) {\n   \
-    \             assert(result.component_of_edge[edge_id] == component);\n      \
-    \          edge_seen[edge_id]++;\n            }\n        }\n        for (int count\
-    \ : edge_seen) assert(count == 1);\n    }\n}\n\nvoid parallel_and_inactive_test()\
-    \ {\n    m1une::graph::Graph<> graph(4);\n    int first = graph.add_edge(0, 1);\n\
-    \    int second = graph.add_edge(0, 1);\n    int erased = graph.add_edge(1, 2);\n\
-    \    graph.erase_edge(erased);\n\n    auto result = m1une::graph::biconnected_components(graph);\n\
-    \    assert(result.component_count() == 3);\n    assert(result.component_of_edge[first]\
-    \ == result.component_of_edge[second]);\n    assert(result.component_of_edge[erased]\
-    \ == -1);\n    assert(!result.is_articulation(0));\n    assert(!result.is_articulation(1));\n\
-    \    assert(result.vertex_components[2].size() == 1);\n    assert(result.vertex_components[3].size()\
-    \ == 1);\n}\n#endif\n\n}  // namespace\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n#ifndef NDEBUG\n\
-    \    randomized_test();\n    parallel_and_inactive_test();\n#endif\n    int vertex_count,\
-    \ edge_count;\n    fast_input >> vertex_count >> edge_count;\n    m1une::graph::Graph<>\
-    \ graph(vertex_count);\n    for (int i = 0; i < edge_count; i++) {\n        int\
-    \ first, second;\n        fast_input >> first >> second;\n        graph.add_edge(first,\
-    \ second);\n    }\n\n    auto result = m1une::graph::biconnected_components(graph);\n\
-    \    fast_output << result.component_count() << '\\n';\n    for (const std::vector<int>&\
-    \ component : result.components) {\n        fast_output << component.size();\n\
-    \        for (int vertex : component) fast_output << ' ' << vertex;\n        fast_output\
-    \ << '\\n';\n    }\n}\n"
+    }\n\nvoid removal_test() {\n    std::mt19937 rng(721);\n    for (int rep = 0;\
+    \ rep < 200; ++rep) {\n        int n = 1 + rng() % 10;\n        m1une::graph::Graph<>\
+    \ g(n);\n        for (int i = rng() % 24; i > 0; --i) {\n            int id =\
+    \ g.add_edge(rng() % n, rng() % n);\n            if (rng() % 6 == 0) g.erase_edge(id);\n\
+    \        }\n        m1une::graph::VertexRemovalConnectivity index(g);\n      \
+    \  for (int x = 0; x < n; ++x) {\n            for (int s = 0; s < n; ++s) {\n\
+    \                std::vector<char> seen(n);\n                std::vector<int>\
+    \ q;\n                if (s != x) {\n                    seen[s] = true;\n   \
+    \                 q.push_back(s);\n                }\n                for (int\
+    \ i = 0; i < int(q.size()); ++i) {\n                    for (auto e : g[q[i]])\
+    \ {\n                        if (!e.alive || e.to == x || seen[e.to]) continue;\n\
+    \                        seen[e.to] = true;\n                        q.push_back(e.to);\n\
+    \                    }\n                }\n                for (int v = 0; v <\
+    \ n; ++v) {\n                    assert(index.connected_without_vertex(s, v, x)\
+    \ == bool(seen[v]));\n                }\n            }\n        }\n    }\n}\n\n\
+    void randomized_test() {\n    removal_test();\n    std::mt19937 random(712367);\n\
+    \    for (int iteration = 0; iteration < 300; iteration++) {\n        const int\
+    \ n = 1 + int(random() % 7);\n        m1une::graph::Graph<> graph(n);\n      \
+    \  std::vector<std::vector<int>> adjacent(n, std::vector<int>(n, 0));\n      \
+    \  for (int first = 0; first < n; first++) {\n            for (int second = first\
+    \ + 1; second < n; second++) {\n                if (random() % 3 == 0) {\n   \
+    \                 graph.add_edge(first, second);\n                    adjacent[first][second]\
+    \ = adjacent[second][first] = 1;\n                }\n            }\n        }\n\
+    \n        auto result = m1une::graph::biconnected_components(graph);\n       \
+    \ std::vector<int> actual;\n        for (const std::vector<int>& component : result.components)\
+    \ {\n            int mask = 0;\n            for (int vertex : component) mask\
+    \ |= 1 << vertex;\n            actual.push_back(mask);\n        }\n        std::sort(actual.begin(),\
+    \ actual.end());\n        assert(actual == brute_components(adjacent));\n\n  \
+    \      std::vector<int> edge_seen(graph.edge_count(), 0);\n        for (int component\
+    \ = 0; component < result.component_count(); component++) {\n            for (int\
+    \ edge_id : result.edge_components[component]) {\n                assert(result.component_of_edge[edge_id]\
+    \ == component);\n                edge_seen[edge_id]++;\n            }\n     \
+    \   }\n        for (int count : edge_seen) assert(count == 1);\n    }\n}\n\nvoid\
+    \ parallel_and_inactive_test() {\n    m1une::graph::Graph<> graph(4);\n    int\
+    \ first = graph.add_edge(0, 1);\n    int second = graph.add_edge(0, 1);\n    int\
+    \ erased = graph.add_edge(1, 2);\n    graph.erase_edge(erased);\n\n    auto result\
+    \ = m1une::graph::biconnected_components(graph);\n    assert(result.component_count()\
+    \ == 3);\n    assert(result.component_of_edge[first] == result.component_of_edge[second]);\n\
+    \    assert(result.component_of_edge[erased] == -1);\n    assert(!result.is_articulation(0));\n\
+    \    assert(!result.is_articulation(1));\n    assert(result.vertex_components[2].size()\
+    \ == 1);\n    assert(result.vertex_components[3].size() == 1);\n}\n#endif\n\n\
+    }  // namespace\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n\
+    \    m1une::utilities::FastOutput fast_output;\n\n#ifndef NDEBUG\n    randomized_test();\n\
+    \    parallel_and_inactive_test();\n#endif\n    int vertex_count, edge_count;\n\
+    \    fast_input >> vertex_count >> edge_count;\n    m1une::graph::Graph<> graph(vertex_count);\n\
+    \    for (int i = 0; i < edge_count; i++) {\n        int first, second;\n    \
+    \    fast_input >> first >> second;\n        graph.add_edge(first, second);\n\
+    \    }\n\n    auto result = m1une::graph::biconnected_components(graph);\n#ifndef\
+    \ NDEBUG\n    m1une::graph::VertexRemovalConnectivity index(m1une::graph::block_cut_tree(result));\n\
+    \    for (int u = 0; u < vertex_count; ++u) {\n        for (auto e : graph[u])\
+    \ {\n            if (vertex_count < 3) continue;\n            int x = 0;\n   \
+    \         while (x == u || x == e.to) ++x;\n            assert(index.connected_without_vertex(u,\
+    \ e.to, x));\n        }\n    }\n#endif\n    fast_output << result.component_count()\
+    \ << '\\n';\n    for (const std::vector<int>& component : result.components) {\n\
+    \        fast_output << component.size();\n        for (int vertex : component)\
+    \ fast_output << ' ' << vertex;\n        fast_output << '\\n';\n    }\n}\n"
+  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/biconnected_components\"\
+    \n\n#include <algorithm>\n#include <cassert>\n#include \"../../utilities/fast_io.hpp\"\
+    \n#include <random>\n#include <vector>\n\n#include \"../../graph/biconnected_components.hpp\"\
+    \n#include \"../../graph/removal_connectivity.hpp\"\n\nnamespace {\n\n#ifndef\
+    \ NDEBUG\nbool connected_after_removal(\n    const std::vector<std::vector<int>>&\
+    \ adjacent,\n    int mask,\n    int removed\n) {\n    mask &= ~(1 << removed);\n\
+    \    if (mask == 0) return true;\n    const int start = __builtin_ctz(unsigned(mask));\n\
+    \    int reached = 0;\n    std::vector<int> stack(1, start);\n    reached |= 1\
+    \ << start;\n    while (!stack.empty()) {\n        int vertex = stack.back();\n\
+    \        stack.pop_back();\n        for (int to = 0; to < int(adjacent.size());\
+    \ to++) {\n            if (!adjacent[vertex][to] || !(mask >> to & 1) || (reached\
+    \ >> to & 1)) continue;\n            reached |= 1 << to;\n            stack.push_back(to);\n\
+    \        }\n    }\n    return reached == mask;\n}\n\nstd::vector<int> brute_components(const\
+    \ std::vector<std::vector<int>>& adjacent) {\n    const int n = int(adjacent.size());\n\
+    \    std::vector<int> candidate;\n    for (int mask = 1; mask < (1 << n); mask++)\
+    \ {\n        if (!connected_after_removal(adjacent, mask, n)) continue;\n    \
+    \    bool biconnected = true;\n        for (int vertex = 0; vertex < n; vertex++)\
+    \ {\n            if ((mask >> vertex & 1) && !connected_after_removal(adjacent,\
+    \ mask, vertex)) {\n                biconnected = false;\n            }\n    \
+    \    }\n        if (biconnected) candidate.push_back(mask);\n    }\n\n    std::vector<int>\
+    \ maximal;\n    for (int mask : candidate) {\n        bool contained = false;\n\
+    \        for (int other : candidate) {\n            if (mask != other && (mask\
+    \ & other) == mask) contained = true;\n        }\n        if (!contained) maximal.push_back(mask);\n\
+    \    }\n    std::sort(maximal.begin(), maximal.end());\n    return maximal;\n\
+    }\n\nvoid removal_test() {\n    std::mt19937 rng(721);\n    for (int rep = 0;\
+    \ rep < 200; ++rep) {\n        int n = 1 + rng() % 10;\n        m1une::graph::Graph<>\
+    \ g(n);\n        for (int i = rng() % 24; i > 0; --i) {\n            int id =\
+    \ g.add_edge(rng() % n, rng() % n);\n            if (rng() % 6 == 0) g.erase_edge(id);\n\
+    \        }\n        m1une::graph::VertexRemovalConnectivity index(g);\n      \
+    \  for (int x = 0; x < n; ++x) {\n            for (int s = 0; s < n; ++s) {\n\
+    \                std::vector<char> seen(n);\n                std::vector<int>\
+    \ q;\n                if (s != x) {\n                    seen[s] = true;\n   \
+    \                 q.push_back(s);\n                }\n                for (int\
+    \ i = 0; i < int(q.size()); ++i) {\n                    for (auto e : g[q[i]])\
+    \ {\n                        if (!e.alive || e.to == x || seen[e.to]) continue;\n\
+    \                        seen[e.to] = true;\n                        q.push_back(e.to);\n\
+    \                    }\n                }\n                for (int v = 0; v <\
+    \ n; ++v) {\n                    assert(index.connected_without_vertex(s, v, x)\
+    \ == bool(seen[v]));\n                }\n            }\n        }\n    }\n}\n\n\
+    void randomized_test() {\n    removal_test();\n    std::mt19937 random(712367);\n\
+    \    for (int iteration = 0; iteration < 300; iteration++) {\n        const int\
+    \ n = 1 + int(random() % 7);\n        m1une::graph::Graph<> graph(n);\n      \
+    \  std::vector<std::vector<int>> adjacent(n, std::vector<int>(n, 0));\n      \
+    \  for (int first = 0; first < n; first++) {\n            for (int second = first\
+    \ + 1; second < n; second++) {\n                if (random() % 3 == 0) {\n   \
+    \                 graph.add_edge(first, second);\n                    adjacent[first][second]\
+    \ = adjacent[second][first] = 1;\n                }\n            }\n        }\n\
+    \n        auto result = m1une::graph::biconnected_components(graph);\n       \
+    \ std::vector<int> actual;\n        for (const std::vector<int>& component : result.components)\
+    \ {\n            int mask = 0;\n            for (int vertex : component) mask\
+    \ |= 1 << vertex;\n            actual.push_back(mask);\n        }\n        std::sort(actual.begin(),\
+    \ actual.end());\n        assert(actual == brute_components(adjacent));\n\n  \
+    \      std::vector<int> edge_seen(graph.edge_count(), 0);\n        for (int component\
+    \ = 0; component < result.component_count(); component++) {\n            for (int\
+    \ edge_id : result.edge_components[component]) {\n                assert(result.component_of_edge[edge_id]\
+    \ == component);\n                edge_seen[edge_id]++;\n            }\n     \
+    \   }\n        for (int count : edge_seen) assert(count == 1);\n    }\n}\n\nvoid\
+    \ parallel_and_inactive_test() {\n    m1une::graph::Graph<> graph(4);\n    int\
+    \ first = graph.add_edge(0, 1);\n    int second = graph.add_edge(0, 1);\n    int\
+    \ erased = graph.add_edge(1, 2);\n    graph.erase_edge(erased);\n\n    auto result\
+    \ = m1une::graph::biconnected_components(graph);\n    assert(result.component_count()\
+    \ == 3);\n    assert(result.component_of_edge[first] == result.component_of_edge[second]);\n\
+    \    assert(result.component_of_edge[erased] == -1);\n    assert(!result.is_articulation(0));\n\
+    \    assert(!result.is_articulation(1));\n    assert(result.vertex_components[2].size()\
+    \ == 1);\n    assert(result.vertex_components[3].size() == 1);\n}\n#endif\n\n\
+    }  // namespace\n\nint main() {\n    m1une::utilities::FastInput fast_input;\n\
+    \    m1une::utilities::FastOutput fast_output;\n\n#ifndef NDEBUG\n    randomized_test();\n\
+    \    parallel_and_inactive_test();\n#endif\n    int vertex_count, edge_count;\n\
+    \    fast_input >> vertex_count >> edge_count;\n    m1une::graph::Graph<> graph(vertex_count);\n\
+    \    for (int i = 0; i < edge_count; i++) {\n        int first, second;\n    \
+    \    fast_input >> first >> second;\n        graph.add_edge(first, second);\n\
+    \    }\n\n    auto result = m1une::graph::biconnected_components(graph);\n#ifndef\
+    \ NDEBUG\n    m1une::graph::VertexRemovalConnectivity index(m1une::graph::block_cut_tree(result));\n\
+    \    for (int u = 0; u < vertex_count; ++u) {\n        for (auto e : graph[u])\
+    \ {\n            if (vertex_count < 3) continue;\n            int x = 0;\n   \
+    \         while (x == u || x == e.to) ++x;\n            assert(index.connected_without_vertex(u,\
+    \ e.to, x));\n        }\n    }\n#endif\n    fast_output << result.component_count()\
+    \ << '\\n';\n    for (const std::vector<int>& component : result.components) {\n\
+    \        fast_output << component.size();\n        for (int vertex : component)\
+    \ fast_output << ' ' << vertex;\n        fast_output << '\\n';\n    }\n}\n"
   dependsOn:
   - utilities/fast_io.hpp
   - graph/biconnected_components.hpp
   - graph/graph.hpp
+  - graph/removal_connectivity.hpp
+  - graph/block_cut_tree.hpp
+  - graph/biconnected_components.hpp
+  - graph/tree/lca.hpp
+  - ds/range_query/linear_rmq.hpp
+  - graph/graph.hpp
+  - graph/tree/detail/path_sum.hpp
+  - graph/two_edge_connected_components.hpp
   isVerificationFile: true
   path: verify/graph/biconnected_components.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/biconnected_components.test.cpp

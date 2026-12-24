@@ -30,19 +30,13 @@ data:
     \ \"https://judge.yosupo.jp/problem/cycle_detection\"\n\n#line 1 \"graph/functional_graph.hpp\"\
     \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n#include\
     \ <queue>\n#include <utility>\n#include <vector>\n\nnamespace m1une {\nnamespace\
-    \ graph {\n\nstruct FunctionalGraph {\n    int component_count;\n    std::vector<int>\
-    \ successor;\n    std::vector<std::vector<int>> predecessors;\n    std::vector<std::vector<int>>\
-    \ cycles;\n    std::vector<int> component;\n    std::vector<int> component_size;\n\
-    \    std::vector<int> cycle_entry;\n    std::vector<int> cycle_position;\n   \
-    \ std::vector<int> distance_to_cycle;\n\n   private:\n    std::vector<std::vector<int>>\
-    \ _up;\n\n    void check_vertex(int vertex) const {\n        assert(0 <= vertex\
-    \ && vertex < size());\n    }\n\n    int advance_before_cycle(int vertex, int\
-    \ steps) const {\n        assert(0 <= steps && steps <= distance_to_cycle[vertex]);\n\
-    \        int bit = 0;\n        while (steps > 0) {\n            if (steps & 1)\
-    \ vertex = _up[bit][vertex];\n            steps >>= 1;\n            bit++;\n \
-    \       }\n        return vertex;\n    }\n\n   public:\n    FunctionalGraph()\
-    \ : component_count(0) {}\n\n    explicit FunctionalGraph(const std::vector<int>&\
-    \ successor_) {\n        build(successor_);\n    }\n\n    void build(const std::vector<int>&\
+    \ graph {\n\nstruct FunctionalGraphDecomposition {\n    int component_count =\
+    \ 0;\n    std::vector<int> successor;\n    std::vector<std::vector<int>> predecessors;\n\
+    \    std::vector<std::vector<int>> cycles;\n    std::vector<int> component;\n\
+    \    std::vector<int> component_size;\n    std::vector<int> cycle_entry;\n   \
+    \ std::vector<int> cycle_position;\n    std::vector<int> distance_to_cycle;\n\n\
+    \   protected:\n    void check_vertex(int vertex) const {\n        assert(0 <=\
+    \ vertex && vertex < size());\n    }\n\n    void decompose(const std::vector<int>&\
     \ successor_) {\n        successor = successor_;\n        const int n = size();\n\
     \        for (int to : successor) assert(0 <= to && to < n);\n\n        component_count\
     \ = 0;\n        predecessors.assign(n, {});\n        cycles.clear();\n       \
@@ -74,13 +68,9 @@ data:
     \    distance_to_cycle[from] = distance_to_cycle[vertex] + 1;\n              \
     \  queue.push(from);\n            }\n        }\n\n        component_size.assign(component_count,\
     \ 0);\n        for (int component_id : component) component_size[component_id]++;\n\
-    \n        int log = 1;\n        while ((std::uint64_t(1) << log) <= std::uint64_t(n))\
-    \ log++;\n        _up.assign(log, successor);\n        for (int bit = 1; bit <\
-    \ log; bit++) {\n            for (int vertex = 0; vertex < n; vertex++) {\n  \
-    \              _up[bit][vertex] = _up[bit - 1][_up[bit - 1][vertex]];\n      \
-    \      }\n        }\n    }\n\n    // Row k contains the successor after 2^k steps.\n\
-    \    const std::vector<std::vector<int>>& jump_table() const {\n        return\
-    \ _up;\n    }\n\n    int size() const {\n        return int(successor.size());\n\
+    \    }\n\n   public:\n    FunctionalGraphDecomposition() = default;\n\n    explicit\
+    \ FunctionalGraphDecomposition(const std::vector<int>& successor_) {\n       \
+    \ decompose(successor_);\n    }\n\n    int size() const {\n        return int(successor.size());\n\
     \    }\n\n    bool empty() const {\n        return successor.empty();\n    }\n\
     \n    bool same_component(int first, int second) const {\n        check_vertex(first);\n\
     \        check_vertex(second);\n        return component[first] == component[second];\n\
@@ -93,9 +83,29 @@ data:
     \ && component_id < component_count);\n        return cycles[component_id];\n\
     \    }\n\n    int orbit_size(int vertex) const {\n        check_vertex(vertex);\n\
     \        return distance_to_cycle[vertex] + cycle_size(vertex);\n    }\n\n   \
-    \ int jump(int vertex, std::uint64_t steps) const {\n        check_vertex(vertex);\n\
-    \        const int tail_length = distance_to_cycle[vertex];\n        if (steps\
-    \ < std::uint64_t(tail_length)) {\n            return advance_before_cycle(vertex,\
+    \ // Rewind the cycle entry to time zero. Its vertex id identifies\n    // the\
+    \ entire class, including the component.\n    int meeting_class(int vertex) const\
+    \ {\n        check_vertex(vertex);\n        const auto& cycle = cycles[component[vertex]];\n\
+    \        int phase = cycle_position[vertex] - distance_to_cycle[vertex] % int(cycle.size());\n\
+    \        if (phase < 0) phase += int(cycle.size());\n        return cycle[phase];\n\
+    \    }\n};\n\nstruct FunctionalGraph : FunctionalGraphDecomposition {\n   private:\n\
+    \    std::vector<std::vector<int>> _up;\n\n    int advance_before_cycle(int vertex,\
+    \ int steps) const {\n        assert(0 <= steps && steps <= distance_to_cycle[vertex]);\n\
+    \        int bit = 0;\n        while (steps > 0) {\n            if (steps & 1)\
+    \ vertex = _up[bit][vertex];\n            steps >>= 1;\n            bit++;\n \
+    \       }\n        return vertex;\n    }\n\n   public:\n    FunctionalGraph()\
+    \ = default;\n\n    explicit FunctionalGraph(const std::vector<int>& successor_)\
+    \ {\n        build(successor_);\n    }\n\n    void build(const std::vector<int>&\
+    \ successor_) {\n        decompose(successor_);\n        const int n = size();\n\
+    \        int log = 1;\n        while ((std::uint64_t(1) << log) <= std::uint64_t(n))\
+    \ log++;\n        _up.assign(log, successor);\n        for (int bit = 1; bit <\
+    \ log; bit++) {\n            for (int vertex = 0; vertex < n; vertex++) {\n  \
+    \              _up[bit][vertex] = _up[bit - 1][_up[bit - 1][vertex]];\n      \
+    \      }\n        }\n    }\n\n    // Row k contains the successor after 2^k steps.\n\
+    \    const std::vector<std::vector<int>>& jump_table() const {\n        return\
+    \ _up;\n    }\n\n    int jump(int vertex, std::uint64_t steps) const {\n     \
+    \   check_vertex(vertex);\n        const int tail_length = distance_to_cycle[vertex];\n\
+    \        if (steps < std::uint64_t(tail_length)) {\n            return advance_before_cycle(vertex,\
     \ int(steps));\n        }\n\n        steps -= std::uint64_t(tail_length);\n  \
     \      const int entry = cycle_entry[vertex];\n        const int length = cycle_size(entry);\n\
     \        const int offset = int(steps % std::uint64_t(length));\n        const\
@@ -138,12 +148,8 @@ data:
     \                const int next_second = _up[bit][second];\n                if\
     \ (next_first == next_second) continue;\n                first = next_first;\n\
     \                second = next_second;\n                elapsed += steps;\n  \
-    \          }\n            return elapsed + 1;\n        }\n\n        const int\
-    \ length = cycle_size(first);\n        int first_phase =\n            cycle_position[first]\
-    \ - first_depth % length;\n        int second_phase =\n            cycle_position[second]\
-    \ - second_depth % length;\n        if (first_phase < 0) first_phase += length;\n\
-    \        if (second_phase < 0) second_phase += length;\n        if (first_phase\
-    \ != second_phase) return -1;\n        return std::max(first_depth, second_depth);\n\
+    \          }\n            return elapsed + 1;\n        }\n\n        if (meeting_class(first)\
+    \ != meeting_class(second)) return -1;\n        return std::max(first_depth, second_depth);\n\
     \    }\n\n    int first_meeting_vertex(int first, int second) const {\n      \
     \  const long long time = first_meeting_time(first, second);\n        if (time\
     \ == -1) return -1;\n        return jump(first, std::uint64_t(time));\n    }\n\
@@ -564,7 +570,8 @@ data:
     \ 2, 3) == 1);\n    assert(graph.visit_count(4, 2, 5) == 1);\n    assert(graph.visit_count(4,\
     \ 2, 6) == 2);\n    assert(graph.visit_count(4, 3, UINT64_MAX) == 1);\n    assert(graph.visit_count(4,\
     \ 5, UINT64_MAX) == 0);\n\n    assert(graph.first_meeting_time(4, 8) == 1);\n\
-    \    assert(graph.first_meeting_vertex(4, 8) == 3);\n    assert(graph.first_meeting_time(4,\
+    \    assert(graph.meeting_class(4) == 0);\n    assert(graph.meeting_class(7) ==\
+    \ 5);\n    assert(graph.first_meeting_vertex(4, 8) == 3);\n    assert(graph.first_meeting_time(4,\
     \ 0) == 2);\n    assert(graph.first_meeting_vertex(4, 0) == 2);\n    assert(graph.first_meeting_time(4,\
     \ 1) == -1);\n    assert(graph.first_meeting_vertex(4, 1) == -1);\n    assert(graph.first_meeting_time(7,\
     \ 5) == 1);\n    assert(graph.first_meeting_vertex(7, 5) == 6);\n    assert(graph.first_meeting_time(4,\
@@ -581,13 +588,14 @@ data:
     \ state >> 9;\n        return state;\n    };\n\n    for (int trial = 0; trial\
     \ < 500; trial++) {\n        const int n = 1 + int(random() % 60);\n        std::vector<int>\
     \ successor(n);\n        for (int& to : successor) to = int(random() % n);\n \
-    \       m1une::graph::FunctionalGraph graph(successor);\n        const auto& jumps\
-    \ = graph.jump_table();\n        for (int k = 0; k < int(jumps.size()); k++) {\n\
-    \            assert(jumps[k].size() == successor.size());\n            for (int\
-    \ v = 0; v < graph.size(); v++) {\n                assert(jumps[k][v] == naive_jump(successor,\
-    \ v, std::uint64_t(1) << k));\n            }\n        }\n\n        assert(graph.size()\
-    \ == n);\n        assert(1 <= graph.component_count && graph.component_count <=\
-    \ n);\n        std::vector<int> expected_component_size(graph.component_count,\
+    \       m1une::graph::FunctionalGraph graph(successor);\n        const m1une::graph::FunctionalGraphDecomposition\
+    \ parts(successor);\n        assert(parts.cycles == graph.cycles);\n        const\
+    \ auto& jumps = graph.jump_table();\n        for (int k = 0; k < int(jumps.size());\
+    \ k++) {\n            assert(jumps[k].size() == successor.size());\n         \
+    \   for (int v = 0; v < graph.size(); v++) {\n                assert(jumps[k][v]\
+    \ == naive_jump(successor, v, std::uint64_t(1) << k));\n            }\n      \
+    \  }\n\n        assert(graph.size() == n);\n        assert(1 <= graph.component_count\
+    \ && graph.component_count <= n);\n        std::vector<int> expected_component_size(graph.component_count,\
     \ 0);\n        for (int component : graph.component) expected_component_size[component]++;\n\
     \        assert(graph.component_size == expected_component_size);\n        int\
     \ cycle_vertex_count = 0;\n        for (int component = 0; component < graph.component_count;\
@@ -626,8 +634,13 @@ data:
     \ * n + 1);\n                assert(graph.visit_count(vertex, to, step_count)\
     \ ==\n                       naive_visit_count(successor, vertex, to, step_count));\n\
     \            }\n        }\n        assert(counted_cycle_vertices == cycle_vertex_count);\n\
-    \n        for (int from = 0; from < n; from++) {\n            for (int to = 0;\
-    \ to < n; to++) {\n                const long long expected_distance = naive_distance(successor,\
+    \n        for (int from = 0; from < n; from++) {\n            int representative\
+    \ = parts.meeting_class(from);\n            assert(parts.on_cycle(representative));\n\
+    \            assert(representative == graph.meeting_class(from));\n          \
+    \  assert(parts.meeting_class(representative) == representative);\n          \
+    \  for (int to = 0; to < n; to++) {\n                assert((representative ==\
+    \ parts.meeting_class(to)) ==\n                       (graph.jump(from, n) ==\
+    \ graph.jump(to, n)));\n                const long long expected_distance = naive_distance(successor,\
     \ from, to);\n                assert(graph.distance(from, to) == expected_distance);\n\
     \                assert(graph.reachable(from, to) == (expected_distance != -1));\n\
     \                const std::vector<int> path = graph.path(from, to);\n       \
@@ -641,8 +654,9 @@ data:
     \ int first = int(random() % n);\n            const int second = int(random()\
     \ % n);\n            const long long expected =\n                naive_first_meeting_time(successor,\
     \ first, second);\n            assert(graph.first_meeting_time(first, second)\
-    \ == expected);\n            assert(graph.first_meeting_time(second, first) ==\
-    \ expected);\n            const int meeting_vertex = graph.first_meeting_vertex(first,\
+    \ == expected);\n            assert((parts.meeting_class(first) == parts.meeting_class(second))\
+    \ ==\n                   (expected != -1));\n            assert(graph.first_meeting_time(second,\
+    \ first) == expected);\n            const int meeting_vertex = graph.first_meeting_vertex(first,\
     \ second);\n            assert(meeting_vertex ==\n                   (expected\
     \ == -1 ? -1 : naive_jump(successor, first, expected)));\n        }\n    }\n}\n\
     \n}  // namespace\n\nint main() {\n    test_focused_cases();\n    test_randomized();\n\
@@ -658,7 +672,7 @@ data:
     \    for (int vertex = 0; vertex < vertex_count; vertex++) {\n        successor[vertex]\
     \ = vertex;\n        for (const auto& edge : graph[vertex]) {\n            successor[vertex]\
     \ = edge.to;\n            edge_id[vertex] = edge.id;\n            if (scc.same(vertex,\
-    \ edge.to)) break;\n        }\n    }\n\n    const m1une::graph::FunctionalGraph\
+    \ edge.to)) break;\n        }\n    }\n\n    const m1une::graph::FunctionalGraphDecomposition\
     \ functional_graph(successor);\n    for (int component = 0; component < functional_graph.component_count;\
     \ component++) {\n        const auto& cycle = functional_graph.cycle_by_component(component);\n\
     \        if (edge_id[cycle.front()] == -1) continue;  // Added self-loop at a\
@@ -723,7 +737,8 @@ data:
     \ 2, 3) == 1);\n    assert(graph.visit_count(4, 2, 5) == 1);\n    assert(graph.visit_count(4,\
     \ 2, 6) == 2);\n    assert(graph.visit_count(4, 3, UINT64_MAX) == 1);\n    assert(graph.visit_count(4,\
     \ 5, UINT64_MAX) == 0);\n\n    assert(graph.first_meeting_time(4, 8) == 1);\n\
-    \    assert(graph.first_meeting_vertex(4, 8) == 3);\n    assert(graph.first_meeting_time(4,\
+    \    assert(graph.meeting_class(4) == 0);\n    assert(graph.meeting_class(7) ==\
+    \ 5);\n    assert(graph.first_meeting_vertex(4, 8) == 3);\n    assert(graph.first_meeting_time(4,\
     \ 0) == 2);\n    assert(graph.first_meeting_vertex(4, 0) == 2);\n    assert(graph.first_meeting_time(4,\
     \ 1) == -1);\n    assert(graph.first_meeting_vertex(4, 1) == -1);\n    assert(graph.first_meeting_time(7,\
     \ 5) == 1);\n    assert(graph.first_meeting_vertex(7, 5) == 6);\n    assert(graph.first_meeting_time(4,\
@@ -740,13 +755,14 @@ data:
     \ state >> 9;\n        return state;\n    };\n\n    for (int trial = 0; trial\
     \ < 500; trial++) {\n        const int n = 1 + int(random() % 60);\n        std::vector<int>\
     \ successor(n);\n        for (int& to : successor) to = int(random() % n);\n \
-    \       m1une::graph::FunctionalGraph graph(successor);\n        const auto& jumps\
-    \ = graph.jump_table();\n        for (int k = 0; k < int(jumps.size()); k++) {\n\
-    \            assert(jumps[k].size() == successor.size());\n            for (int\
-    \ v = 0; v < graph.size(); v++) {\n                assert(jumps[k][v] == naive_jump(successor,\
-    \ v, std::uint64_t(1) << k));\n            }\n        }\n\n        assert(graph.size()\
-    \ == n);\n        assert(1 <= graph.component_count && graph.component_count <=\
-    \ n);\n        std::vector<int> expected_component_size(graph.component_count,\
+    \       m1une::graph::FunctionalGraph graph(successor);\n        const m1une::graph::FunctionalGraphDecomposition\
+    \ parts(successor);\n        assert(parts.cycles == graph.cycles);\n        const\
+    \ auto& jumps = graph.jump_table();\n        for (int k = 0; k < int(jumps.size());\
+    \ k++) {\n            assert(jumps[k].size() == successor.size());\n         \
+    \   for (int v = 0; v < graph.size(); v++) {\n                assert(jumps[k][v]\
+    \ == naive_jump(successor, v, std::uint64_t(1) << k));\n            }\n      \
+    \  }\n\n        assert(graph.size() == n);\n        assert(1 <= graph.component_count\
+    \ && graph.component_count <= n);\n        std::vector<int> expected_component_size(graph.component_count,\
     \ 0);\n        for (int component : graph.component) expected_component_size[component]++;\n\
     \        assert(graph.component_size == expected_component_size);\n        int\
     \ cycle_vertex_count = 0;\n        for (int component = 0; component < graph.component_count;\
@@ -785,8 +801,13 @@ data:
     \ * n + 1);\n                assert(graph.visit_count(vertex, to, step_count)\
     \ ==\n                       naive_visit_count(successor, vertex, to, step_count));\n\
     \            }\n        }\n        assert(counted_cycle_vertices == cycle_vertex_count);\n\
-    \n        for (int from = 0; from < n; from++) {\n            for (int to = 0;\
-    \ to < n; to++) {\n                const long long expected_distance = naive_distance(successor,\
+    \n        for (int from = 0; from < n; from++) {\n            int representative\
+    \ = parts.meeting_class(from);\n            assert(parts.on_cycle(representative));\n\
+    \            assert(representative == graph.meeting_class(from));\n          \
+    \  assert(parts.meeting_class(representative) == representative);\n          \
+    \  for (int to = 0; to < n; to++) {\n                assert((representative ==\
+    \ parts.meeting_class(to)) ==\n                       (graph.jump(from, n) ==\
+    \ graph.jump(to, n)));\n                const long long expected_distance = naive_distance(successor,\
     \ from, to);\n                assert(graph.distance(from, to) == expected_distance);\n\
     \                assert(graph.reachable(from, to) == (expected_distance != -1));\n\
     \                const std::vector<int> path = graph.path(from, to);\n       \
@@ -800,8 +821,9 @@ data:
     \ int first = int(random() % n);\n            const int second = int(random()\
     \ % n);\n            const long long expected =\n                naive_first_meeting_time(successor,\
     \ first, second);\n            assert(graph.first_meeting_time(first, second)\
-    \ == expected);\n            assert(graph.first_meeting_time(second, first) ==\
-    \ expected);\n            const int meeting_vertex = graph.first_meeting_vertex(first,\
+    \ == expected);\n            assert((parts.meeting_class(first) == parts.meeting_class(second))\
+    \ ==\n                   (expected != -1));\n            assert(graph.first_meeting_time(second,\
+    \ first) == expected);\n            const int meeting_vertex = graph.first_meeting_vertex(first,\
     \ second);\n            assert(meeting_vertex ==\n                   (expected\
     \ == -1 ? -1 : naive_jump(successor, first, expected)));\n        }\n    }\n}\n\
     \n}  // namespace\n\nint main() {\n    test_focused_cases();\n    test_randomized();\n\
@@ -817,7 +839,7 @@ data:
     \    for (int vertex = 0; vertex < vertex_count; vertex++) {\n        successor[vertex]\
     \ = vertex;\n        for (const auto& edge : graph[vertex]) {\n            successor[vertex]\
     \ = edge.to;\n            edge_id[vertex] = edge.id;\n            if (scc.same(vertex,\
-    \ edge.to)) break;\n        }\n    }\n\n    const m1une::graph::FunctionalGraph\
+    \ edge.to)) break;\n        }\n    }\n\n    const m1une::graph::FunctionalGraphDecomposition\
     \ functional_graph(successor);\n    for (int component = 0; component < functional_graph.component_count;\
     \ component++) {\n        const auto& cycle = functional_graph.cycle_by_component(component);\n\
     \        if (edge_id[cycle.front()] == -1) continue;  // Added self-loop at a\
@@ -833,7 +855,7 @@ data:
   isVerificationFile: true
   path: verify/graph/functional_graph.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/functional_graph.test.cpp

@@ -2,6 +2,15 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: algo/sequence/two_best_by_color.hpp
+    title: Two best candidates of distinct colors
+  - icon: ':heavy_check_mark:'
+    path: graph/colored_dijkstra.hpp
+    title: Multi-source Dijkstra by source color
+  - icon: ':heavy_check_mark:'
+    path: graph/dijkstra.hpp
+    title: Dijkstra
+  - icon: ':heavy_check_mark:'
     path: graph/dijkstra.hpp
     title: Dijkstra
   - icon: ':heavy_check_mark:'
@@ -375,52 +384,166 @@ data:
     \    position_[result] = -1;\n        if (heap_.size() == 1) {\n            heap_.pop_back();\n\
     \            return result;\n        }\n        heap_.front() = heap_.back();\n\
     \        position_[heap_.front()] = 0;\n        heap_.pop_back();\n        sift_down(0);\n\
-    \        return result;\n    }\n};\n\n}  // namespace internal\n\ntemplate <class\
-    \ T>\nDijkstraResult<T> dijkstra(const Graph<T>& g,\n                        \
-    \   const std::vector<int>& sources) {\n    int n = g.size();\n    DijkstraResult<T>\
-    \ result;\n    result.dist.resize(n);\n    result.reached.assign(n, false);\n\
-    \    result.parent.assign(n, -1);\n    result.parent_edge.assign(n, -1);\n\n \
-    \   internal::DijkstraHeap<T> que(result.dist, n);\n    for (int s : sources)\
-    \ {\n        assert(0 <= s && s < n);\n        if (result.reached[s]) continue;\n\
-    \        result.reached[s] = true;\n        result.dist[s] = T();\n        que.push_or_decrease(s);\n\
-    \    }\n\n    while (!que.empty()) {\n        const int current = que.pop_min();\n\
-    \        for (const auto& e : g[current]) {\n            if (!e.alive) continue;\n\
+    \        return result;\n    }\n};\n\ntemplate <class T, class Initialize>\nDijkstraResult<T>\
+    \ run_dijkstra(const Graph<T>& g, Initialize initialize) {\n    int n = g.size();\n\
+    \    DijkstraResult<T> result;\n    result.dist.resize(n);\n    result.reached.assign(n,\
+    \ false);\n    result.parent.assign(n, -1);\n    result.parent_edge.assign(n,\
+    \ -1);\n\n    DijkstraHeap<T> que(result.dist, n);\n    initialize([&](int s,\
+    \ const T& distance) {\n        assert(0 <= s && s < n);\n        if (result.reached[s]\
+    \ && !(distance < result.dist[s])) return;\n        result.reached[s] = true;\n\
+    \        result.dist[s] = distance;\n        que.push_or_decrease(s);\n    });\n\
+    \n    while (!que.empty()) {\n        const int current = que.pop_min();\n   \
+    \     for (const auto& e : g[current]) {\n            if (!e.alive) continue;\n\
     \            T nd = result.dist[current] + e.cost;\n            if (result.reached[e.to]\
     \ && !(nd < result.dist[e.to])) continue;\n            result.reached[e.to] =\
     \ true;\n            result.dist[e.to] = std::move(nd);\n            result.parent[e.to]\
     \ = current;\n            result.parent_edge[e.to] = e.id;\n            que.push_or_decrease(e.to);\n\
-    \        }\n    }\n\n    return result;\n}\n\ntemplate <class T>\nDijkstraResult<T>\
-    \ dijkstra(const Graph<T>& g, int s) {\n    return dijkstra(g, std::vector<int>{s});\n\
-    }\n\n// Compatibility overload: unreachable distances are replaced by inf after\
-    \ the\n// search. Reachability itself never depends on this sentinel.\ntemplate\
-    \ <class T>\nDijkstraResult<T> dijkstra(const Graph<T>& g,\n                 \
-    \          const std::vector<int>& sources, const T& inf) {\n    DijkstraResult<T>\
-    \ result = dijkstra(g, sources);\n    result.inf = inf;\n    for (int v = 0; v\
-    \ < int(result.dist.size()); v++) {\n        if (!result.reachable(v)) result.dist[v]\
-    \ = inf;\n    }\n    return result;\n}\n\ntemplate <class T>\nDijkstraResult<T>\
-    \ dijkstra(const Graph<T>& g, int s, const T& inf) {\n    return dijkstra(g, std::vector<int>{s},\
-    \ inf);\n}\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 8 \"verify/graph/shortest_path.test.cpp\"\
-    \n\nint main() {\n    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
-    \ fast_output;\n\n    int vertex_count, edge_count, source, target;\n    fast_input\
-    \ >> vertex_count >> edge_count >> source >> target;\n    m1une::graph::Graph<long\
-    \ long> graph(vertex_count);\n    for (int i = 0; i < edge_count; i++) {\n   \
-    \     int from, to;\n        long long cost;\n        fast_input >> from >> to\
-    \ >> cost;\n        graph.add_directed_edge(from, to, cost);\n    }\n\n    m1une::graph::DijkstraResult<long\
-    \ long> result =\n        m1une::graph::dijkstra(graph, source);\n    if (!result.reachable(target))\
+    \        }\n    }\n\n    return result;\n}\n\n}  // namespace internal\n\n// Minimize\
+    \ initial_distance + path cost. Only edge costs must be nonnegative.\ntemplate\
+    \ <class T>\nDijkstraResult<T> dijkstra_with_initial_distances(\n    const Graph<T>&\
+    \ g, const std::vector<std::pair<int, T>>& sources) {\n    return internal::run_dijkstra(g,\
+    \ [&](auto start) {\n        for (const auto& [s, distance] : sources) start(s,\
+    \ distance);\n    });\n}\n\ntemplate <class T>\nDijkstraResult<T> dijkstra(const\
+    \ Graph<T>& g, const std::vector<int>& sources) {\n    return internal::run_dijkstra(g,\
+    \ [&](auto start) {\n        for (int s : sources) start(s, T());\n    });\n}\n\
+    \ntemplate <class T>\nDijkstraResult<T> dijkstra(const Graph<T>& g, int s) {\n\
+    \    return internal::run_dijkstra(g, [&](auto start) { start(s, T()); });\n}\n\
+    \n// Compatibility overload: unreachable distances are replaced by inf after the\n\
+    // search. Reachability itself never depends on this sentinel.\ntemplate <class\
+    \ T>\nDijkstraResult<T> dijkstra(const Graph<T>& g,\n                        \
+    \   const std::vector<int>& sources, const T& inf) {\n    DijkstraResult<T> result\
+    \ = dijkstra(g, sources);\n    result.inf = inf;\n    for (int v = 0; v < int(result.dist.size());\
+    \ v++) {\n        if (!result.reachable(v)) result.dist[v] = inf;\n    }\n   \
+    \ return result;\n}\n\ntemplate <class T>\nDijkstraResult<T> dijkstra(const Graph<T>&\
+    \ g, int s, const T& inf) {\n    return dijkstra(g, std::vector<int>{s}, inf);\n\
+    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/colored_dijkstra.hpp\"\
+    \n\n\n\n#line 8 \"graph/colored_dijkstra.hpp\"\n\n#line 1 \"algo/sequence/two_best_by_color.hpp\"\
+    \n\n\n\n#include <functional>\n#include <optional>\n#line 7 \"algo/sequence/two_best_by_color.hpp\"\
+    \n\nnamespace m1une::algo {\n\ntemplate <class T, class Compare = std::less<T>>\n\
+    class TwoBestByColor {\n   public:\n    struct Entry {\n        int color;\n \
+    \       T value;\n    };\n\n   private:\n    [[no_unique_address]] Compare better;\n\
+    \    std::optional<Entry> first, other;\n\n   public:\n    TwoBestByColor() =\
+    \ default;\n    explicit TwoBestByColor(Compare compare) : better(std::move(compare))\
+    \ {}\n\n    bool offer(int color, const T& value) {\n        if (!first || color\
+    \ == first->color) {\n            if (first && !better(value, first->value)) return\
+    \ false;\n            first = Entry{color, value};\n            return true;\n\
+    \        }\n        if (other && !better(value, other->value)) return false;\n\
+    \        other = Entry{color, value};\n        if (better(other->value, first->value))\
+    \ std::swap(first, other);\n        return true;\n    }\n\n    void merge(const\
+    \ TwoBestByColor& rhs) {\n        if (rhs.first) offer(rhs.first->color, rhs.first->value);\n\
+    \        if (rhs.other) offer(rhs.other->color, rhs.other->value);\n    }\n\n\
+    \    std::optional<Entry> best() const { return first; }\n    std::optional<Entry>\
+    \ second() const { return other; }\n    std::optional<Entry> excluding(int color)\
+    \ const {\n        return first && first->color == color ? other : first;\n  \
+    \  }\n};\n\n}  // namespace m1une::algo\n\n\n#line 11 \"graph/colored_dijkstra.hpp\"\
+    \n\nnamespace m1une::graph {\n\n// Retain the two best distinct source colors\
+    \ at each vertex. A third\n// candidate is dominated for every possible single-color\
+    \ exclusion, even\n// after extending all three by the same path.\ntemplate <class\
+    \ T>\nstd::vector<algo::TwoBestByColor<std::pair<T, int>>> dijkstra_by_color(\n\
+    \    const Graph<T>& g, const std::vector<int>& sources, const std::vector<int>&\
+    \ color\n) {\n    using Key = std::pair<T, int>;\n    const int n = g.size();\n\
+    \    assert(int(color.size()) == n && n <= std::numeric_limits<int>::max() / 2);\n\
+    \    std::vector<Key> key(2 * n, Key{T{}, -1});\n    {\n        internal::DijkstraHeap<Key>\
+    \ heap(key, 2 * n);\n        auto offer = [&](int v, const T& d, int s) {\n  \
+    \          int a = 2 * v, b = a + 1;\n            auto matches = [&](int i) {\n\
+    \                return key[i].second != -1 && color[key[i].second] == color[s];\n\
+    \            };\n            // Keep each heap slot stable when its key decreases.\n\
+    \            int i;\n            if (matches(a)) i = a;\n            else if (matches(b))\
+    \ i = b;\n            else if (key[a].second == -1) i = a;\n            else if\
+    \ (key[b].second == -1) i = b;\n            else i = key[a] < key[b] ? b : a;\n\
+    \            Key next{d, s};\n            if (key[i].second != -1 && !(next <\
+    \ key[i])) return;\n            key[i] = std::move(next);\n            heap.push_or_decrease(i);\n\
+    \        };\n        for (int s : sources) {\n            assert(0 <= s && s <\
+    \ n);\n            offer(s, T{}, s);\n        }\n        while (!heap.empty())\
+    \ {\n            int i = heap.pop_min();\n            const auto& [d, s] = key[i];\n\
+    \            for (const auto& e : g[i / 2]) if (e.alive) offer(e.to, d + e.cost,\
+    \ s);\n        }\n    }\n    std::vector<algo::TwoBestByColor<Key>> result(n);\n\
+    \    for (int i = 0; i < 2 * n; ++i) {\n        int s = key[i].second;\n     \
+    \   if (s != -1) result[i / 2].offer(color[s], key[i]);\n    }\n    return result;\n\
+    }\n\n}  // namespace m1une::graph\n\n\n#line 8 \"verify/graph/shortest_path.test.cpp\"\
+    \n#include <random>\n#line 10 \"verify/graph/shortest_path.test.cpp\"\n\nnamespace\
+    \ {\nvoid check_colors() {\n    std::mt19937 rng(827);\n    using namespace m1une::graph;\n\
+    \    for (int trial = 0; trial < 400; ++trial) {\n        int n = 1 + rng() %\
+    \ 12;\n        Graph<> g(n);\n        std::vector<int> colors(n), sources;\n \
+    \       for (int& c : colors) c = int(rng() % 5) - 2;\n        for (int i = rng()\
+    \ % 28; i > 0; --i) {\n            int u = rng() % n, v = rng() % n, w = rng()\
+    \ % 4;\n            int id = trial & 1 ? g.add_directed_edge(u, v, w) : g.add_edge(u,\
+    \ v, w);\n            if (rng() % 5 == 0) g.erase_edge(id);\n        }\n     \
+    \   for (int i = rng() % 18; i > 0; --i) sources.push_back(rng() % n);\n     \
+    \   auto best = dijkstra_by_color(g, sources, colors);\n        std::vector<DijkstraResult<int>>\
+    \ distances;\n        for (int s : sources) distances.push_back(dijkstra(g, s));\n\
+    \        for (int v = 0; v < n; ++v) {\n            for (int c = -3; c <= 3; ++c)\
+    \ {\n                std::optional<std::pair<int, int>> expected;\n          \
+    \      for (int i = 0; i < int(sources.size()); ++i) {\n                    int\
+    \ s = sources[i];\n                    if (colors[s] == c || !distances[i].reachable(v))\
+    \ continue;\n                    auto p = std::pair(distances[i].dist[v], s);\n\
+    \                    if (!expected || p < *expected) expected = p;\n         \
+    \       }\n                auto got = best[v].excluding(c);\n                assert(bool(got)\
+    \ == bool(expected));\n                if (got) assert(got->value == *expected\
+    \ && got->color == colors[expected->second]);\n            }\n        }\n    \
+    \    m1une::algo::TwoBestByColor<int, std::greater<int>> a, b;\n        for (int\
+    \ i = 0; i < n; ++i) (i % 2 ? a : b).offer(colors[i], i);\n        a.merge(b);\n\
+    \        assert(a.best()->value == n - 1);\n        auto x = a.second();\n   \
+    \     int j = n - 1;\n        while (j >= 0 && colors[j] == colors.back()) --j;\n\
+    \        assert(j == -1 ? !x : x && x->value == j);\n    }\n}\n}  // namespace\n\
+    \nint main() {\n    check_colors();\n    m1une::utilities::FastInput fast_input;\n\
+    \    m1une::utilities::FastOutput fast_output;\n\n    int vertex_count, edge_count,\
+    \ source, target;\n    fast_input >> vertex_count >> edge_count >> source >> target;\n\
+    \    m1une::graph::Graph<long long> graph(vertex_count);\n    for (int i = 0;\
+    \ i < edge_count; i++) {\n        int from, to;\n        long long cost;\n   \
+    \     fast_input >> from >> to >> cost;\n        graph.add_directed_edge(from,\
+    \ to, cost);\n    }\n\n    m1une::graph::DijkstraResult<long long> result =\n\
+    \        m1une::graph::dijkstra(graph, source);\n#ifndef NDEBUG\n    std::vector<int>\
+    \ color(vertex_count);\n    color[target] = 1;\n    auto best = m1une::graph::dijkstra_by_color(graph,\
+    \ {source, target}, color);\n    for (int v = 0; v < vertex_count; ++v) {\n  \
+    \      auto candidate = best[v].excluding(1 - color[source]);\n        assert(bool(candidate)\
+    \ == result.reachable(v));\n        if (candidate) assert(candidate->value ==\
+    \ std::pair(result.dist[v], source));\n    }\n#endif\n    if (!result.reachable(target))\
     \ {\n        fast_output << -1 << '\\n';\n        return 0;\n    }\n\n    std::vector<int>\
     \ path = result.path(target);\n    fast_output << result.dist[target] << ' ' <<\
     \ path.size() - 1 << '\\n';\n    for (int i = 1; i < int(path.size()); i++) {\n\
     \        fast_output << path[i - 1] << ' ' << path[i] << '\\n';\n    }\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/shortest_path\"\n\n#include\
     \ \"../../utilities/fast_io.hpp\"\n#include <vector>\n\n#include \"../../graph/dijkstra.hpp\"\
-    \n#include \"../../graph/graph.hpp\"\n\nint main() {\n    m1une::utilities::FastInput\
-    \ fast_input;\n    m1une::utilities::FastOutput fast_output;\n\n    int vertex_count,\
-    \ edge_count, source, target;\n    fast_input >> vertex_count >> edge_count >>\
-    \ source >> target;\n    m1une::graph::Graph<long long> graph(vertex_count);\n\
-    \    for (int i = 0; i < edge_count; i++) {\n        int from, to;\n        long\
-    \ long cost;\n        fast_input >> from >> to >> cost;\n        graph.add_directed_edge(from,\
+    \n#include \"../../graph/colored_dijkstra.hpp\"\n#include <random>\n#include \"\
+    ../../graph/graph.hpp\"\n\nnamespace {\nvoid check_colors() {\n    std::mt19937\
+    \ rng(827);\n    using namespace m1une::graph;\n    for (int trial = 0; trial\
+    \ < 400; ++trial) {\n        int n = 1 + rng() % 12;\n        Graph<> g(n);\n\
+    \        std::vector<int> colors(n), sources;\n        for (int& c : colors) c\
+    \ = int(rng() % 5) - 2;\n        for (int i = rng() % 28; i > 0; --i) {\n    \
+    \        int u = rng() % n, v = rng() % n, w = rng() % 4;\n            int id\
+    \ = trial & 1 ? g.add_directed_edge(u, v, w) : g.add_edge(u, v, w);\n        \
+    \    if (rng() % 5 == 0) g.erase_edge(id);\n        }\n        for (int i = rng()\
+    \ % 18; i > 0; --i) sources.push_back(rng() % n);\n        auto best = dijkstra_by_color(g,\
+    \ sources, colors);\n        std::vector<DijkstraResult<int>> distances;\n   \
+    \     for (int s : sources) distances.push_back(dijkstra(g, s));\n        for\
+    \ (int v = 0; v < n; ++v) {\n            for (int c = -3; c <= 3; ++c) {\n   \
+    \             std::optional<std::pair<int, int>> expected;\n                for\
+    \ (int i = 0; i < int(sources.size()); ++i) {\n                    int s = sources[i];\n\
+    \                    if (colors[s] == c || !distances[i].reachable(v)) continue;\n\
+    \                    auto p = std::pair(distances[i].dist[v], s);\n          \
+    \          if (!expected || p < *expected) expected = p;\n                }\n\
+    \                auto got = best[v].excluding(c);\n                assert(bool(got)\
+    \ == bool(expected));\n                if (got) assert(got->value == *expected\
+    \ && got->color == colors[expected->second]);\n            }\n        }\n    \
+    \    m1une::algo::TwoBestByColor<int, std::greater<int>> a, b;\n        for (int\
+    \ i = 0; i < n; ++i) (i % 2 ? a : b).offer(colors[i], i);\n        a.merge(b);\n\
+    \        assert(a.best()->value == n - 1);\n        auto x = a.second();\n   \
+    \     int j = n - 1;\n        while (j >= 0 && colors[j] == colors.back()) --j;\n\
+    \        assert(j == -1 ? !x : x && x->value == j);\n    }\n}\n}  // namespace\n\
+    \nint main() {\n    check_colors();\n    m1une::utilities::FastInput fast_input;\n\
+    \    m1une::utilities::FastOutput fast_output;\n\n    int vertex_count, edge_count,\
+    \ source, target;\n    fast_input >> vertex_count >> edge_count >> source >> target;\n\
+    \    m1une::graph::Graph<long long> graph(vertex_count);\n    for (int i = 0;\
+    \ i < edge_count; i++) {\n        int from, to;\n        long long cost;\n   \
+    \     fast_input >> from >> to >> cost;\n        graph.add_directed_edge(from,\
     \ to, cost);\n    }\n\n    m1une::graph::DijkstraResult<long long> result =\n\
-    \        m1une::graph::dijkstra(graph, source);\n    if (!result.reachable(target))\
+    \        m1une::graph::dijkstra(graph, source);\n#ifndef NDEBUG\n    std::vector<int>\
+    \ color(vertex_count);\n    color[target] = 1;\n    auto best = m1une::graph::dijkstra_by_color(graph,\
+    \ {source, target}, color);\n    for (int v = 0; v < vertex_count; ++v) {\n  \
+    \      auto candidate = best[v].excluding(1 - color[source]);\n        assert(bool(candidate)\
+    \ == result.reachable(v));\n        if (candidate) assert(candidate->value ==\
+    \ std::pair(result.dist[v], source));\n    }\n#endif\n    if (!result.reachable(target))\
     \ {\n        fast_output << -1 << '\\n';\n        return 0;\n    }\n\n    std::vector<int>\
     \ path = result.path(target);\n    fast_output << result.dist[target] << ' ' <<\
     \ path.size() - 1 << '\\n';\n    for (int i = 1; i < int(path.size()); i++) {\n\
@@ -429,11 +552,14 @@ data:
   - utilities/fast_io.hpp
   - graph/dijkstra.hpp
   - graph/graph.hpp
+  - graph/colored_dijkstra.hpp
+  - algo/sequence/two_best_by_color.hpp
+  - graph/dijkstra.hpp
   - graph/graph.hpp
   isVerificationFile: true
   path: verify/graph/shortest_path.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/shortest_path.test.cpp

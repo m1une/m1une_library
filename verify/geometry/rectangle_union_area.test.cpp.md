@@ -9,7 +9,7 @@ data:
     title: 2D Point and Predicates
   - icon: ':heavy_check_mark:'
     path: geometry/rectangle_union_area.hpp
-    title: Area of Union of Rectangles
+    title: Union of Axis-Aligned Rectangles
   - icon: ':heavy_check_mark:'
     path: utilities/fast_io.hpp
     title: Fast IO
@@ -171,49 +171,62 @@ data:
     \    assert(length != 0);\n    return Point<long double>(\n        static_cast<long\
     \ double>(point.x) / length,\n        static_cast<long double>(point.y) / length\n\
     \    );\n}\n\n}  // namespace geometry\n}  // namespace m1une\n\n\n#line 5 \"\
-    geometry/rectangle_union_area.hpp\"\n\n#include <algorithm>\n#line 9 \"geometry/rectangle_union_area.hpp\"\
-    \n\nnamespace m1une {\nnamespace geometry {\n\ntemplate <Coordinate T>\nstruct\
-    \ AxisAlignedRectangle {\n    T left;\n    T right;\n    T bottom;\n    T top;\n\
-    \n    constexpr AxisAlignedRectangle()\n        : left(0), right(0), bottom(0),\
-    \ top(0) {}\n\n    constexpr AxisAlignedRectangle(\n        T left_value,\n  \
-    \      T right_value,\n        T bottom_value,\n        T top_value\n    )\n \
-    \       : left(left_value),\n          right(right_value),\n          bottom(bottom_value),\n\
-    \          top(top_value) {}\n\n    friend constexpr bool operator==(\n      \
-    \  const AxisAlignedRectangle&,\n        const AxisAlignedRectangle&\n    ) =\
-    \ default;\n};\n\nnamespace rectangle_union_area_detail {\n\ntemplate <Coordinate\
+    geometry/rectangle_union_area.hpp\"\n\n#include <algorithm>\n#include <bit>\n\
+    #line 11 \"geometry/rectangle_union_area.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ geometry {\n\ntemplate <Coordinate T>\nstruct AxisAlignedRectangle {\n    T\
+    \ left;\n    T right;\n    T bottom;\n    T top;\n\n    constexpr AxisAlignedRectangle()\n\
+    \        : left(0), right(0), bottom(0), top(0) {}\n\n    constexpr AxisAlignedRectangle(\n\
+    \        T left_value,\n        T right_value,\n        T bottom_value,\n    \
+    \    T top_value\n    )\n        : left(left_value),\n          right(right_value),\n\
+    \          bottom(bottom_value),\n          top(top_value) {}\n\n    friend constexpr\
+    \ bool operator==(\n        const AxisAlignedRectangle&,\n        const AxisAlignedRectangle&\n\
+    \    ) = default;\n};\n\ntemplate <Coordinate T>\nstruct RectangleUnionStats {\n\
+    \    wide_type<T> area = 0;\n    wide_type<T> perimeter = 0;\n    int max_overlap\
+    \ = 0;\n};\n\nnamespace rectangle_union_area_detail {\n\ntemplate <Coordinate\
     \ T>\nstruct Event {\n    T x;\n    T bottom;\n    T top;\n    int delta;\n\n\
     \    Event(T x_value, T bottom_value, T top_value, int delta_value)\n        :\
     \ x(x_value),\n          bottom(bottom_value),\n          top(top_value),\n  \
-    \        delta(delta_value) {}\n};\n\ntemplate <Coordinate T>\nstruct CoveredLengthTree\
-    \ {\n    using Wide = wide_type<T>;\n\n    int interval_count;\n    const std::vector<T>&\
-    \ coordinates;\n    std::vector<int> cover;\n    std::vector<Wide> covered;\n\n\
-    \    explicit CoveredLengthTree(const std::vector<T>& values)\n        : interval_count(std::max(0,\
-    \ int(values.size()) - 1)),\n          coordinates(values),\n          cover(std::max(1,\
-    \ 4 * interval_count), 0),\n          covered(std::max(1, 4 * interval_count),\
-    \ Wide(0)) {}\n\n    void pull(int node, int left, int right) {\n        if (cover[node]\
+    \        delta(delta_value) {}\n};\n\ntemplate <Coordinate T, bool TrackBoundary>\n\
+    struct CoveredLengthTree {\n    struct Profile {\n        int runs = 0, maximum\
+    \ = 0;\n        bool left = false, right = false;\n    };\n    struct Empty {};\n\
+    \    using Wide = wide_type<T>;\n\n    int interval_count;\n    const std::vector<T>&\
+    \ coordinates;\n    std::vector<int> cover;\n    std::vector<Wide> covered;\n\
+    \    [[no_unique_address]] std::conditional_t<TrackBoundary, std::vector<Profile>,\
+    \ Empty> profile;\n\n    explicit CoveredLengthTree(const std::vector<T>& values)\n\
+    \        : interval_count(std::max(0, int(values.size()) - 1)),\n          coordinates(values),\n\
+    \          cover(2 * std::bit_ceil(unsigned(interval_count)), 0),\n          covered(cover.size(),\
+    \ Wide(0)) {\n        if constexpr (TrackBoundary) profile.resize(cover.size());\n\
+    \    }\n\n    void pull(int node, int left, int right) {\n        if (cover[node]\
     \ > 0) {\n            covered[node] =\n                Wide(coordinates[right])\
     \ - Wide(coordinates[left]);\n        } else if (right - left == 1) {\n      \
     \      covered[node] = 0;\n        } else {\n            covered[node] = covered[2\
-    \ * node] + covered[2 * node + 1];\n        }\n    }\n\n    void add(\n      \
-    \  int query_left,\n        int query_right,\n        int delta,\n        int\
-    \ node,\n        int left,\n        int right\n    ) {\n        if (query_right\
-    \ <= left || right <= query_left) return;\n        if (query_left <= left && right\
-    \ <= query_right) {\n            cover[node] += delta;\n            assert(cover[node]\
-    \ >= 0);\n            pull(node, left, right);\n            return;\n        }\n\
-    \        int middle = (left + right) / 2;\n        add(query_left, query_right,\
-    \ delta, 2 * node, left, middle);\n        add(\n            query_left,\n   \
-    \         query_right,\n            delta,\n            2 * node + 1,\n      \
-    \      middle,\n            right\n        );\n        pull(node, left, right);\n\
-    \    }\n\n    void add(int left, int right, int delta) {\n        if (left >=\
-    \ right) return;\n        assert(0 <= left && left < right && right <= interval_count);\n\
-    \        add(left, right, delta, 1, 0, interval_count);\n    }\n\n    Wide length()\
-    \ const {\n        return interval_count == 0 ? Wide(0) : covered[1];\n    }\n\
-    };\n\n}  // namespace rectangle_union_area_detail\n\ntemplate <Coordinate T>\n\
-    wide_type<T> rectangle_union_area(\n    const std::vector<AxisAlignedRectangle<T>>&\
-    \ rectangles\n) {\n    using Wide = wide_type<T>;\n    using Event = rectangle_union_area_detail::Event<T>;\n\
-    \n    std::vector<Event> events;\n    std::vector<T> y_coordinates;\n    events.reserve(2\
-    \ * rectangles.size());\n    y_coordinates.reserve(2 * rectangles.size());\n \
-    \   for (const AxisAlignedRectangle<T>& rectangle : rectangles) {\n        assert(rectangle.left\
+    \ * node] + covered[2 * node + 1];\n        }\n        if constexpr (TrackBoundary)\
+    \ {\n            auto& p = profile[node];\n            p.maximum = cover[node];\n\
+    \            p.runs = int(cover[node] > 0);\n            p.left = p.right = cover[node]\
+    \ > 0;\n            if (right - left == 1) return;\n            const auto& a\
+    \ = profile[2 * node];\n            const auto& b = profile[2 * node + 1];\n \
+    \           p.maximum += std::max(a.maximum, b.maximum);\n            if (cover[node]\
+    \ == 0) {\n                p.runs = a.runs + b.runs - int(a.right && b.left);\n\
+    \                p.left = a.left;\n                p.right = b.right;\n      \
+    \      }\n        }\n    }\n\n    void add(\n        int query_left,\n       \
+    \ int query_right,\n        int delta,\n        int node,\n        int left,\n\
+    \        int right\n    ) {\n        if (query_right <= left || right <= query_left)\
+    \ return;\n        if (query_left <= left && right <= query_right) {\n       \
+    \     cover[node] += delta;\n            assert(cover[node] >= 0);\n         \
+    \   pull(node, left, right);\n            return;\n        }\n        int middle\
+    \ = (left + right) / 2;\n        add(query_left, query_right, delta, 2 * node,\
+    \ left, middle);\n        add(\n            query_left,\n            query_right,\n\
+    \            delta,\n            2 * node + 1,\n            middle,\n        \
+    \    right\n        );\n        pull(node, left, right);\n    }\n\n    void add(int\
+    \ left, int right, int delta) {\n        if (left >= right) return;\n        assert(0\
+    \ <= left && left < right && right <= interval_count);\n        add(left, right,\
+    \ delta, 1, 0, interval_count);\n    }\n\n    Wide length() const {\n        return\
+    \ interval_count == 0 ? Wide(0) : covered[1];\n    }\n};\n\ntemplate <bool TrackBoundary,\
+    \ Coordinate T>\nRectangleUnionStats<T> sweep(\n    const std::vector<AxisAlignedRectangle<T>>&\
+    \ rectangles\n) {\n    using Wide = wide_type<T>;\n    RectangleUnionStats<T>\
+    \ result;\n\n    std::vector<Event<T>> events;\n    std::vector<T> y_coordinates;\n\
+    \    events.reserve(2 * rectangles.size());\n    y_coordinates.reserve(2 * rectangles.size());\n\
+    \    for (const AxisAlignedRectangle<T>& rectangle : rectangles) {\n        assert(rectangle.left\
     \ <= rectangle.right);\n        assert(rectangle.bottom <= rectangle.top);\n \
     \       if (\n            rectangle.left == rectangle.right ||\n            rectangle.bottom\
     \ == rectangle.top\n        ) {\n            continue;\n        }\n        events.emplace_back(\n\
@@ -221,37 +234,52 @@ data:
     \            1\n        );\n        events.emplace_back(\n            rectangle.right,\n\
     \            rectangle.bottom,\n            rectangle.top,\n            -1\n \
     \       );\n        y_coordinates.push_back(rectangle.bottom);\n        y_coordinates.push_back(rectangle.top);\n\
-    \    }\n    if (events.empty()) return Wide(0);\n\n    std::sort(y_coordinates.begin(),\
+    \    }\n    if (events.empty()) return result;\n\n    std::sort(y_coordinates.begin(),\
     \ y_coordinates.end());\n    y_coordinates.erase(\n        std::unique(y_coordinates.begin(),\
     \ y_coordinates.end()),\n        y_coordinates.end()\n    );\n    std::sort(events.begin(),\
-    \ events.end(), [](const Event& a, const Event& b) {\n        return a.x < b.x;\n\
-    \    });\n\n    rectangle_union_area_detail::CoveredLengthTree<T> tree(y_coordinates);\n\
-    \    Wide area = 0;\n    T previous_x = events.front().x;\n    int event_index\
+    \ events.end(), [](const Event<T>& a, const Event<T>& b) {\n        if constexpr\
+    \ (TrackBoundary) {\n            // Add before removing to cancel shared vertical\
+    \ boundaries.\n            if (a.x == b.x) return a.delta > b.delta;\n       \
+    \ }\n        return a.x < b.x;\n    });\n\n    CoveredLengthTree<T, TrackBoundary>\
+    \ tree(y_coordinates);\n    T previous_x = events.front().x;\n    int event_index\
     \ = 0;\n    while (event_index < int(events.size())) {\n        T x = events[event_index].x;\n\
-    \        area += tree.length() * (Wide(x) - Wide(previous_x));\n\n        int\
-    \ next = event_index;\n        while (next < int(events.size()) && events[next].x\
-    \ == x) {\n            int bottom = int(\n                std::lower_bound(\n\
-    \                    y_coordinates.begin(),\n                    y_coordinates.end(),\n\
-    \                    events[next].bottom\n                ) - y_coordinates.begin()\n\
-    \            );\n            int top = int(\n                std::lower_bound(\n\
-    \                    y_coordinates.begin(),\n                    y_coordinates.end(),\n\
-    \                    events[next].top\n                ) - y_coordinates.begin()\n\
-    \            );\n            tree.add(bottom, top, events[next].delta);\n    \
-    \        next++;\n        }\n        previous_x = x;\n        event_index = next;\n\
-    \    }\n    return area;\n}\n\n}  // namespace geometry\n}  // namespace m1une\n\
-    \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
-    \n#include <array>\n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n\
-    #include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n#include <cstring>\n\
-    #include <iterator>\n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
-    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
-    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
-    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
-    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
-    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
-    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
-    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
-    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
-    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    \        Wide dx = Wide(x) - Wide(previous_x);\n        result.area += tree.length()\
+    \ * dx;\n        if constexpr (TrackBoundary) {\n            result.perimeter\
+    \ += Wide(2 * tree.profile[1].runs) * dx;\n            // Read the maximum only\
+    \ on a slab of positive width.\n            if (previous_x < x) {\n          \
+    \      result.max_overlap = std::max(result.max_overlap, tree.profile[1].maximum);\n\
+    \            }\n        }\n\n        int next = event_index;\n        while (next\
+    \ < int(events.size()) && events[next].x == x) {\n            int bottom = int(\n\
+    \                std::lower_bound(\n                    y_coordinates.begin(),\n\
+    \                    y_coordinates.end(),\n                    events[next].bottom\n\
+    \                ) - y_coordinates.begin()\n            );\n            int top\
+    \ = int(\n                std::lower_bound(\n                    y_coordinates.begin(),\n\
+    \                    y_coordinates.end(),\n                    events[next].top\n\
+    \                ) - y_coordinates.begin()\n            );\n            if constexpr\
+    \ (TrackBoundary) {\n                Wide before = tree.length();\n          \
+    \      tree.add(bottom, top, events[next].delta);\n                Wide after\
+    \ = tree.length();\n                result.perimeter += events[next].delta > 0\
+    \ ? after - before : before - after;\n            } else {\n                tree.add(bottom,\
+    \ top, events[next].delta);\n            }\n            next++;\n        }\n \
+    \       previous_x = x;\n        event_index = next;\n    }\n    return result;\n\
+    }\n\n}  // namespace rectangle_union_area_detail\n\ntemplate <Coordinate T>\n\
+    wide_type<T> rectangle_union_area(\n    const std::vector<AxisAlignedRectangle<T>>&\
+    \ rectangles\n) {\n    return rectangle_union_area_detail::sweep<false>(rectangles).area;\n\
+    }\n\ntemplate <Coordinate T>\nRectangleUnionStats<T> rectangle_union_stats(\n\
+    \    const std::vector<AxisAlignedRectangle<T>>& rectangles\n) {\n    return rectangle_union_area_detail::sweep<true>(rectangles);\n\
+    }\n\n}  // namespace geometry\n}  // namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\
+    \n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include <array>\n#include <cerrno>\n\
+    #include <charconv>\n#include <cstddef>\n#include <cstdio>\n#include <cstdlib>\n\
+    #include <cstdint>\n#include <cstring>\n#include <iterator>\n#include <string>\n\
+    #include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n\
+    #line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
+    \nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
+    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
+    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
+    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
+    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
+    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
+    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -493,14 +521,18 @@ data:
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
     \ m1une\n\n\n#line 5 \"verify/geometry/rectangle_union_area.test.cpp\"\n\n#line\
     \ 10 \"verify/geometry/rectangle_union_area.test.cpp\"\n\nnamespace {\n\nusing\
-    \ Rectangle = m1une::geometry::AxisAlignedRectangle<long long>;\n\nlong long brute(const\
-    \ std::vector<Rectangle>& rectangles) {\n    long long result = 0;\n    for (int\
-    \ x = -8; x < 8; x++) {\n        for (int y = -8; y < 8; y++) {\n            bool\
-    \ covered = false;\n            for (const Rectangle& rectangle : rectangles)\
-    \ {\n                if (\n                    rectangle.left <= x && x < rectangle.right\
-    \ &&\n                    rectangle.bottom <= y && y < rectangle.top\n       \
-    \         ) {\n                    covered = true;\n                }\n      \
-    \      }\n            result += covered;\n        }\n    }\n    return result;\n\
+    \ Rectangle = m1une::geometry::AxisAlignedRectangle<long long>;\n\nvoid check(const\
+    \ std::vector<Rectangle>& rectangles) {\n    int count[18][18]{};\n    for (auto\
+    \ box : rectangles) {\n        for (int x = int(box.left); x < box.right; ++x)\
+    \ {\n            for (int y = int(box.bottom); y < box.top; ++y) ++count[x + 9][y\
+    \ + 9];\n        }\n    }\n    int area = 0, perimeter = 0, overlap = 0;\n   \
+    \ for (int x = 1; x <= 16; ++x) {\n        for (int y = 1; y <= 16; ++y) if (count[x][y])\
+    \ {\n            ++area;\n            perimeter += !count[x - 1][y] + !count[x\
+    \ + 1][y];\n            perimeter += !count[x][y - 1] + !count[x][y + 1];\n  \
+    \          overlap = std::max(overlap, count[x][y]);\n        }\n    }\n    auto\
+    \ stats = m1une::geometry::rectangle_union_stats(rectangles);\n    assert(stats.area\
+    \ == area && stats.perimeter == perimeter && stats.max_overlap == overlap);\n\
+    \    assert(m1une::geometry::rectangle_union_area(rectangles) == stats.area);\n\
     }\n\nvoid test_edge_cases() {\n    Rectangle ordered(1, 4, 2, 8);\n    assert(ordered.left\
     \ == 1);\n    assert(ordered.right == 4);\n    assert(ordered.bottom == 2);\n\
     \    assert(ordered.top == 8);\n\n    std::vector<Rectangle> rectangles;\n   \
@@ -508,72 +540,87 @@ data:
     \ 4, 0, 3);\n    rectangles.emplace_back(2, 6, 1, 5);\n    assert(m1une::geometry::rectangle_union_area(rectangles)\
     \ == 24);\n\n    rectangles.emplace_back(1, 1, 1, 10);\n    rectangles.emplace_back(-5,\
     \ 8, 2, 2);\n    assert(m1une::geometry::rectangle_union_area(rectangles) == 24);\n\
-    \n    std::vector<Rectangle> large;\n    large.emplace_back(\n        -4'000'000'000LL,\n\
-    \        4'000'000'000LL,\n        -3'000'000'000LL,\n        3'000'000'000LL\n\
-    \    );\n    __int128 expected = __int128(8'000'000'000LL) * 6'000'000'000LL;\n\
-    \    assert(m1une::geometry::rectangle_union_area(large) == expected);\n}\n\n\
-    void test_randomized() {\n    std::uint64_t state = 1414213562ULL;\n    auto random\
-    \ = [&]() {\n        state ^= state << 7;\n        state ^= state >> 9;\n    \
-    \    return state;\n    };\n\n    for (int trial = 0; trial < 5000; trial++) {\n\
-    \        int count = int(random() % 15);\n        std::vector<Rectangle> rectangles;\n\
+    \n    std::vector<Rectangle> frame;\n    check(frame);\n    frame.emplace_back(0,\
+    \ 4, 0, 1);\n    frame.emplace_back(0, 4, 3, 4);\n    frame.emplace_back(0, 1,\
+    \ 1, 3);\n    frame.emplace_back(3, 4, 1, 3);\n    check(frame);\n    frame.push_back(frame.front());\n\
+    \    frame.emplace_back(4, 5, 0, 1);\n    frame.emplace_back(1, 1, 0, 7);\n  \
+    \  check(frame);\n\n    std::vector<Rectangle> large;\n    large.emplace_back(\n\
+    \        -4'000'000'000LL,\n        4'000'000'000LL,\n        -3'000'000'000LL,\n\
+    \        3'000'000'000LL\n    );\n    __int128 expected = __int128(8'000'000'000LL)\
+    \ * 6'000'000'000LL;\n    assert(m1une::geometry::rectangle_union_area(large)\
+    \ == expected);\n    auto stats = m1une::geometry::rectangle_union_stats(large);\n\
+    \    assert(stats.area == expected && stats.perimeter == 28'000'000'000LL);\n\
+    }\n\nvoid test_randomized() {\n    std::uint64_t state = 1414213562ULL;\n    auto\
+    \ random = [&]() {\n        state ^= state << 7;\n        state ^= state >> 9;\n\
+    \        return state;\n    };\n\n    for (int trial = 0; trial < 5000; trial++)\
+    \ {\n        int count = int(random() % 15);\n        std::vector<Rectangle> rectangles;\n\
     \        for (int i = 0; i < count; i++) {\n            long long left = static_cast<long\
     \ long>(random() % 16) - 8;\n            long long right = static_cast<long long>(random()\
     \ % 16) - 8;\n            long long bottom = static_cast<long long>(random() %\
     \ 16) - 8;\n            long long top = static_cast<long long>(random() % 16)\
     \ - 8;\n            if (right < left) std::swap(left, right);\n            if\
     \ (top < bottom) std::swap(bottom, top);\n            rectangles.emplace_back(left,\
-    \ right, bottom, top);\n        }\n        assert(\n            m1une::geometry::rectangle_union_area(rectangles)\n\
-    \            == brute(rectangles)\n        );\n    }\n}\n\n}  // namespace\n\n\
-    int main() {\n    test_edge_cases();\n    test_randomized();\n\n    m1une::utilities::FastInput\
-    \ input;\n    m1une::utilities::FastOutput output;\n\n    int n = 0;\n    input.read(n);\n\
-    \    std::vector<Rectangle> rectangles;\n    rectangles.reserve(n);\n    for (int\
-    \ i = 0; i < n; i++) {\n        long long left = 0, bottom = 0, right = 0, top\
-    \ = 0;\n        input.read(left, bottom, right, top);\n        rectangles.emplace_back(left,\
-    \ right, bottom, top);\n    }\n    long long answer = static_cast<long long>(\n\
-    \        m1une::geometry::rectangle_union_area(rectangles)\n    );\n    output.println(answer);\n\
+    \ right, bottom, top);\n        }\n        check(rectangles);\n    }\n}\n\n} \
+    \ // namespace\n\nint main() {\n    test_edge_cases();\n    test_randomized();\n\
+    \n    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput output;\n\
+    \n    int n = 0;\n    input.read(n);\n    std::vector<Rectangle> rectangles;\n\
+    \    rectangles.reserve(n);\n    for (int i = 0; i < n; i++) {\n        long long\
+    \ left = 0, bottom = 0, right = 0, top = 0;\n        input.read(left, bottom,\
+    \ right, top);\n        rectangles.emplace_back(left, right, bottom, top);\n \
+    \   }\n    auto stats = m1une::geometry::rectangle_union_stats(rectangles);\n\
+    \    long long answer = static_cast<long long>(stats.area);\n    output.println(answer);\n\
     }\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/area_of_union_of_rectangles\"\
     \n\n#include \"../../geometry/rectangle_union_area.hpp\"\n#include \"../../utilities/fast_io.hpp\"\
     \n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n#include <vector>\n\
     \nnamespace {\n\nusing Rectangle = m1une::geometry::AxisAlignedRectangle<long\
-    \ long>;\n\nlong long brute(const std::vector<Rectangle>& rectangles) {\n    long\
-    \ long result = 0;\n    for (int x = -8; x < 8; x++) {\n        for (int y = -8;\
-    \ y < 8; y++) {\n            bool covered = false;\n            for (const Rectangle&\
-    \ rectangle : rectangles) {\n                if (\n                    rectangle.left\
-    \ <= x && x < rectangle.right &&\n                    rectangle.bottom <= y &&\
-    \ y < rectangle.top\n                ) {\n                    covered = true;\n\
-    \                }\n            }\n            result += covered;\n        }\n\
-    \    }\n    return result;\n}\n\nvoid test_edge_cases() {\n    Rectangle ordered(1,\
-    \ 4, 2, 8);\n    assert(ordered.left == 1);\n    assert(ordered.right == 4);\n\
-    \    assert(ordered.bottom == 2);\n    assert(ordered.top == 8);\n\n    std::vector<Rectangle>\
-    \ rectangles;\n    assert(m1une::geometry::rectangle_union_area(rectangles) ==\
-    \ 0);\n\n    rectangles.emplace_back(0, 4, 0, 3);\n    rectangles.emplace_back(2,\
-    \ 6, 1, 5);\n    assert(m1une::geometry::rectangle_union_area(rectangles) == 24);\n\
-    \n    rectangles.emplace_back(1, 1, 1, 10);\n    rectangles.emplace_back(-5, 8,\
-    \ 2, 2);\n    assert(m1une::geometry::rectangle_union_area(rectangles) == 24);\n\
-    \n    std::vector<Rectangle> large;\n    large.emplace_back(\n        -4'000'000'000LL,\n\
-    \        4'000'000'000LL,\n        -3'000'000'000LL,\n        3'000'000'000LL\n\
-    \    );\n    __int128 expected = __int128(8'000'000'000LL) * 6'000'000'000LL;\n\
-    \    assert(m1une::geometry::rectangle_union_area(large) == expected);\n}\n\n\
-    void test_randomized() {\n    std::uint64_t state = 1414213562ULL;\n    auto random\
-    \ = [&]() {\n        state ^= state << 7;\n        state ^= state >> 9;\n    \
-    \    return state;\n    };\n\n    for (int trial = 0; trial < 5000; trial++) {\n\
-    \        int count = int(random() % 15);\n        std::vector<Rectangle> rectangles;\n\
+    \ long>;\n\nvoid check(const std::vector<Rectangle>& rectangles) {\n    int count[18][18]{};\n\
+    \    for (auto box : rectangles) {\n        for (int x = int(box.left); x < box.right;\
+    \ ++x) {\n            for (int y = int(box.bottom); y < box.top; ++y) ++count[x\
+    \ + 9][y + 9];\n        }\n    }\n    int area = 0, perimeter = 0, overlap = 0;\n\
+    \    for (int x = 1; x <= 16; ++x) {\n        for (int y = 1; y <= 16; ++y) if\
+    \ (count[x][y]) {\n            ++area;\n            perimeter += !count[x - 1][y]\
+    \ + !count[x + 1][y];\n            perimeter += !count[x][y - 1] + !count[x][y\
+    \ + 1];\n            overlap = std::max(overlap, count[x][y]);\n        }\n  \
+    \  }\n    auto stats = m1une::geometry::rectangle_union_stats(rectangles);\n \
+    \   assert(stats.area == area && stats.perimeter == perimeter && stats.max_overlap\
+    \ == overlap);\n    assert(m1une::geometry::rectangle_union_area(rectangles) ==\
+    \ stats.area);\n}\n\nvoid test_edge_cases() {\n    Rectangle ordered(1, 4, 2,\
+    \ 8);\n    assert(ordered.left == 1);\n    assert(ordered.right == 4);\n    assert(ordered.bottom\
+    \ == 2);\n    assert(ordered.top == 8);\n\n    std::vector<Rectangle> rectangles;\n\
+    \    assert(m1une::geometry::rectangle_union_area(rectangles) == 0);\n\n    rectangles.emplace_back(0,\
+    \ 4, 0, 3);\n    rectangles.emplace_back(2, 6, 1, 5);\n    assert(m1une::geometry::rectangle_union_area(rectangles)\
+    \ == 24);\n\n    rectangles.emplace_back(1, 1, 1, 10);\n    rectangles.emplace_back(-5,\
+    \ 8, 2, 2);\n    assert(m1une::geometry::rectangle_union_area(rectangles) == 24);\n\
+    \n    std::vector<Rectangle> frame;\n    check(frame);\n    frame.emplace_back(0,\
+    \ 4, 0, 1);\n    frame.emplace_back(0, 4, 3, 4);\n    frame.emplace_back(0, 1,\
+    \ 1, 3);\n    frame.emplace_back(3, 4, 1, 3);\n    check(frame);\n    frame.push_back(frame.front());\n\
+    \    frame.emplace_back(4, 5, 0, 1);\n    frame.emplace_back(1, 1, 0, 7);\n  \
+    \  check(frame);\n\n    std::vector<Rectangle> large;\n    large.emplace_back(\n\
+    \        -4'000'000'000LL,\n        4'000'000'000LL,\n        -3'000'000'000LL,\n\
+    \        3'000'000'000LL\n    );\n    __int128 expected = __int128(8'000'000'000LL)\
+    \ * 6'000'000'000LL;\n    assert(m1une::geometry::rectangle_union_area(large)\
+    \ == expected);\n    auto stats = m1une::geometry::rectangle_union_stats(large);\n\
+    \    assert(stats.area == expected && stats.perimeter == 28'000'000'000LL);\n\
+    }\n\nvoid test_randomized() {\n    std::uint64_t state = 1414213562ULL;\n    auto\
+    \ random = [&]() {\n        state ^= state << 7;\n        state ^= state >> 9;\n\
+    \        return state;\n    };\n\n    for (int trial = 0; trial < 5000; trial++)\
+    \ {\n        int count = int(random() % 15);\n        std::vector<Rectangle> rectangles;\n\
     \        for (int i = 0; i < count; i++) {\n            long long left = static_cast<long\
     \ long>(random() % 16) - 8;\n            long long right = static_cast<long long>(random()\
     \ % 16) - 8;\n            long long bottom = static_cast<long long>(random() %\
     \ 16) - 8;\n            long long top = static_cast<long long>(random() % 16)\
     \ - 8;\n            if (right < left) std::swap(left, right);\n            if\
     \ (top < bottom) std::swap(bottom, top);\n            rectangles.emplace_back(left,\
-    \ right, bottom, top);\n        }\n        assert(\n            m1une::geometry::rectangle_union_area(rectangles)\n\
-    \            == brute(rectangles)\n        );\n    }\n}\n\n}  // namespace\n\n\
-    int main() {\n    test_edge_cases();\n    test_randomized();\n\n    m1une::utilities::FastInput\
-    \ input;\n    m1une::utilities::FastOutput output;\n\n    int n = 0;\n    input.read(n);\n\
-    \    std::vector<Rectangle> rectangles;\n    rectangles.reserve(n);\n    for (int\
-    \ i = 0; i < n; i++) {\n        long long left = 0, bottom = 0, right = 0, top\
-    \ = 0;\n        input.read(left, bottom, right, top);\n        rectangles.emplace_back(left,\
-    \ right, bottom, top);\n    }\n    long long answer = static_cast<long long>(\n\
-    \        m1une::geometry::rectangle_union_area(rectangles)\n    );\n    output.println(answer);\n\
+    \ right, bottom, top);\n        }\n        check(rectangles);\n    }\n}\n\n} \
+    \ // namespace\n\nint main() {\n    test_edge_cases();\n    test_randomized();\n\
+    \n    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput output;\n\
+    \n    int n = 0;\n    input.read(n);\n    std::vector<Rectangle> rectangles;\n\
+    \    rectangles.reserve(n);\n    for (int i = 0; i < n; i++) {\n        long long\
+    \ left = 0, bottom = 0, right = 0, top = 0;\n        input.read(left, bottom,\
+    \ right, top);\n        rectangles.emplace_back(left, right, bottom, top);\n \
+    \   }\n    auto stats = m1une::geometry::rectangle_union_stats(rectangles);\n\
+    \    long long answer = static_cast<long long>(stats.area);\n    output.println(answer);\n\
     }\n"
   dependsOn:
   - geometry/rectangle_union_area.hpp
@@ -583,7 +630,7 @@ data:
   isVerificationFile: true
   path: verify/geometry/rectangle_union_area.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/geometry/rectangle_union_area.test.cpp

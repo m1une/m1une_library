@@ -79,7 +79,7 @@ data:
     title: Polygons
   - icon: ':heavy_check_mark:'
     path: geometry/rectangle_union_area.hpp
-    title: Area of Union of Rectangles
+    title: Union of Axis-Aligned Rectangles
   - icon: ':heavy_check_mark:'
     path: geometry/steiner_convex_decomposition.hpp
     title: Steiner Convex Decomposition
