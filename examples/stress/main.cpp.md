@@ -412,17 +412,20 @@ data:
     \ while (n > 0) {\n        if (n & 1) ret *= x;\n        n >>= 1;\n        if\
     \ (n) x *= x;\n    }\n    return ret;\n}\n\ntemplate <typename T, typename U>\n\
     T SUM(const vector<U>& A) {\n    T sm = 0;\n    for (auto&& a : A) sm += a;\n\
-    \    return sm;\n}\n\n#define LB(c, x) distance((c).begin(), lower_bound(all(c),\
-    \ (x)))\n#define UB(c, x) distance((c).begin(), upper_bound(all(c), (x)))\n#define\
-    \ UNIQUE(x) sort(all(x)), x.erase(unique(all(x)), x.end()), x.shrink_to_fit()\n\
-    \ntemplate <class T, class S>\ninline bool chmax(T& a, const S& b) {\n    return\
+    \    return sm;\n}\n\ntemplate <class C, class T = typename C::value_type>\nconstexpr\
+    \ auto LB(const C& c, const T& x) {\n    return std::distance(c.begin(), std::lower_bound(c.begin(),\
+    \ c.end(), x));\n}\n\ntemplate <class C, class T = typename C::value_type>\nconstexpr\
+    \ auto UB(const C& c, const T& x) {\n    return std::distance(c.begin(), std::upper_bound(c.begin(),\
+    \ c.end(), x));\n}\n\ntemplate <class C>\nvoid UNIQUE(C& c) {\n    std::sort(c.begin(),\
+    \ c.end());\n    c.erase(std::unique(c.begin(), c.end()), c.end());\n    c.shrink_to_fit();\n\
+    }\n\ntemplate <class T, class S>\ninline bool chmax(T& a, const S& b) {\n    return\
     \ (a < b ? a = b, 1 : 0);\n}\ntemplate <class T, class S>\ninline bool chmin(T&\
     \ a, const S& b) {\n    return (a > b ? a = b, 1 : 0);\n}\n\n// ? \u306F -1\n\
     vc<int> s_to_vi(const string& S, char first_char) {\n    vc<int> A(S.size());\n\
     \    FOR(i, S.size()) {\n        A[i] = (S[i] != '?' ? S[i] - first_char : -1);\n\
-    \    }\n    return A;\n}\n\ntemplate <typename T, typename U>\nvector<T> cumsum(vector<U>&\
-    \ A, int off = 1) {\n    int N = A.size();\n    vector<T> B(N + 1);\n    FOR(i,\
-    \ N) {\n        B[i + 1] = B[i] + A[i];\n    }\n    if (off == 0) B.erase(B.begin());\n\
+    \    }\n    return A;\n}\n\ntemplate <typename T, typename U>\nvector<T> cumsum(const\
+    \ vector<U>& A, int off = 1) {\n    int N = A.size();\n    vector<T> B(N + 1);\n\
+    \    FOR(i, N) {\n        B[i + 1] = B[i] + A[i];\n    }\n    if (off == 0) B.erase(B.begin());\n\
     \    return B;\n}\n\ntemplate <typename T>\nvector<int> argsort(const vector<T>&\
     \ A) {\n    vector<int> ids(A.size());\n    iota(all(ids), 0);\n    sort(all(ids),\
     \ [&](int i, int j) { return (A[i] == A[j] ? i < j : A[i] < A[j]); });\n    return\
@@ -451,21 +454,30 @@ data:
     \ {\n    m1une::template_io::output().println(\"No\");\n}\nvoid Alice() {\n  \
     \  m1une::template_io::output().println(\"Alice\");\n}\nvoid Bob() {\n    m1une::template_io::output().println(\"\
     Bob\");\n}\n\n#line 32 \"pch.hpp\"\n\n\n#line 1 \"algo/sequence/inversion_count.hpp\"\
-    \n\n\n\n#line 5 \"algo/sequence/inversion_count.hpp\"\n\nnamespace m1une {\nnamespace\
+    \n\n\n\n#line 8 \"algo/sequence/inversion_count.hpp\"\n\nnamespace m1une {\nnamespace\
     \ algo {\n\n// Returns the number of pairs (i, j) with i < j and a[i] > a[j].\n\
     // The vector is taken by value because merge sort rearranges it.\ntemplate <typename\
-    \ T>\nlong long inversion_count(std::vector<T> a) {\n    const int n = int(a.size());\n\
-    \    std::vector<T> temp = a;\n\n    auto merge_sort = [&](auto& self, int l,\
-    \ int r) -> long long {\n        if (r - l <= 1) return 0;\n\n        const int\
+    \ T>\nlong long inversion_count(std::vector<T> a) {\n    if (std::is_sorted(a.begin(),\
+    \ a.end())) return 0;\n    const int n = int(a.size());\n    std::vector<T> temp;\n\
+    \    temp.reserve(n / 2);\n\n    auto merge_sort = [&](auto& self, int l, int\
+    \ r) -> long long {\n        if (r - l <= 16) {\n            long long inv = 0;\n\
+    \            for (int i = l + 1; i < r; ++i) {\n                if (!(a[i] < a[i\
+    \ - 1])) continue;\n                T value = std::move(a[i]);\n             \
+    \   int j = i;\n                do {\n                    a[j] = std::move(a[j\
+    \ - 1]);\n                    --j;\n                } while (j > l && value <\
+    \ a[j - 1]);\n                a[j] = std::move(value);\n                inv +=\
+    \ i - j;\n            }\n            return inv;\n        }\n\n        const int\
     \ m = l + (r - l) / 2;\n        long long inv = self(self, l, m) + self(self,\
-    \ m, r);\n\n        int i = l;\n        int j = m;\n        int k = l;\n     \
-    \   while (i < m && j < r) {\n            if (!(a[j] < a[i])) {\n            \
-    \    temp[k++] = a[i++];\n            } else {\n                temp[k++] = a[j++];\n\
-    \                inv += m - i;\n            }\n        }\n\n        while (i <\
-    \ m) temp[k++] = a[i++];\n        while (j < r) temp[k++] = a[j++];\n\n      \
-    \  for (int p = l; p < r; ++p) {\n            a[p] = temp[p];\n        }\n\n \
-    \       return inv;\n    };\n\n    return merge_sort(merge_sort, 0, n);\n}\n\n\
-    }  // namespace algo\n}  // namespace m1une\n\n\n#line 3 \"examples/stress/main.cpp\"\
+    \ m, r);\n        if (!(a[m] < a[m - 1])) return inv;\n\n        // While the\
+    \ left half has unread elements, k < j. When it runs\n        // out, k == j and\
+    \ the remaining right suffix is already in place.\n        temp.assign(std::make_move_iterator(a.begin()\
+    \ + l),\n                    std::make_move_iterator(a.begin() + m));\n      \
+    \  int i = 0, j = m, k = l;\n        while (i < m - l && j < r) {\n          \
+    \  if (a[j] < temp[i]) {\n                a[k++] = std::move(a[j++]);\n      \
+    \          inv += m - l - i;\n            } else {\n                a[k++] = std::move(temp[i++]);\n\
+    \            }\n        }\n        std::move(temp.begin() + i, temp.end(), a.begin()\
+    \ + k);\n        return inv;\n    };\n\n    return merge_sort(merge_sort, 0, n);\n\
+    }\n\n}  // namespace algo\n}  // namespace m1une\n\n\n#line 3 \"examples/stress/main.cpp\"\
     \n\nauto& fastin = m1une::template_io::input();\nauto& fastout = m1une::template_io::output();\n\
     \nvoid solve() {\n    int n;\n    scan(n);\n    vi a(n);\n    scan(a);\n    print(m1une::algo::inversion_count(a));\n\
     }\n\nint main() {\n    int T = 1;\n    // scan(T);\n    while (T--) solve();\n\
@@ -485,7 +497,7 @@ data:
   isVerificationFile: false
   path: examples/stress/main.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-24 23:54:53+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: examples/stress/main.cpp

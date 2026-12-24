@@ -416,17 +416,20 @@ data:
     \ while (n > 0) {\n        if (n & 1) ret *= x;\n        n >>= 1;\n        if\
     \ (n) x *= x;\n    }\n    return ret;\n}\n\ntemplate <typename T, typename U>\n\
     T SUM(const vector<U>& A) {\n    T sm = 0;\n    for (auto&& a : A) sm += a;\n\
-    \    return sm;\n}\n\n#define LB(c, x) distance((c).begin(), lower_bound(all(c),\
-    \ (x)))\n#define UB(c, x) distance((c).begin(), upper_bound(all(c), (x)))\n#define\
-    \ UNIQUE(x) sort(all(x)), x.erase(unique(all(x)), x.end()), x.shrink_to_fit()\n\
-    \ntemplate <class T, class S>\ninline bool chmax(T& a, const S& b) {\n    return\
+    \    return sm;\n}\n\ntemplate <class C, class T = typename C::value_type>\nconstexpr\
+    \ auto LB(const C& c, const T& x) {\n    return std::distance(c.begin(), std::lower_bound(c.begin(),\
+    \ c.end(), x));\n}\n\ntemplate <class C, class T = typename C::value_type>\nconstexpr\
+    \ auto UB(const C& c, const T& x) {\n    return std::distance(c.begin(), std::upper_bound(c.begin(),\
+    \ c.end(), x));\n}\n\ntemplate <class C>\nvoid UNIQUE(C& c) {\n    std::sort(c.begin(),\
+    \ c.end());\n    c.erase(std::unique(c.begin(), c.end()), c.end());\n    c.shrink_to_fit();\n\
+    }\n\ntemplate <class T, class S>\ninline bool chmax(T& a, const S& b) {\n    return\
     \ (a < b ? a = b, 1 : 0);\n}\ntemplate <class T, class S>\ninline bool chmin(T&\
     \ a, const S& b) {\n    return (a > b ? a = b, 1 : 0);\n}\n\n// ? \u306F -1\n\
     vc<int> s_to_vi(const string& S, char first_char) {\n    vc<int> A(S.size());\n\
     \    FOR(i, S.size()) {\n        A[i] = (S[i] != '?' ? S[i] - first_char : -1);\n\
-    \    }\n    return A;\n}\n\ntemplate <typename T, typename U>\nvector<T> cumsum(vector<U>&\
-    \ A, int off = 1) {\n    int N = A.size();\n    vector<T> B(N + 1);\n    FOR(i,\
-    \ N) {\n        B[i + 1] = B[i] + A[i];\n    }\n    if (off == 0) B.erase(B.begin());\n\
+    \    }\n    return A;\n}\n\ntemplate <typename T, typename U>\nvector<T> cumsum(const\
+    \ vector<U>& A, int off = 1) {\n    int N = A.size();\n    vector<T> B(N + 1);\n\
+    \    FOR(i, N) {\n        B[i + 1] = B[i] + A[i];\n    }\n    if (off == 0) B.erase(B.begin());\n\
     \    return B;\n}\n\ntemplate <typename T>\nvector<int> argsort(const vector<T>&\
     \ A) {\n    vector<int> ids(A.size());\n    iota(all(ids), 0);\n    sort(all(ids),\
     \ [&](int i, int j) { return (A[i] == A[j] ? i < j : A[i] < A[j]); });\n    return\
@@ -529,7 +532,7 @@ data:
   - main.cpp
   - examples/stress/main.cpp
   - examples/stress/brute.cpp
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-24 23:54:53+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: pch.hpp

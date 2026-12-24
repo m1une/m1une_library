@@ -46,6 +46,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: algo/offline/parallel_binary_search.hpp
     title: Parallel Binary Search
+  - icon: ':heavy_check_mark:'
+    path: algo/offline/stride_additions.hpp
+    title: Offline Stride Additions
   - icon: ':warning:'
     path: algo/search/all.hpp
     title: Search Algorithms All
@@ -103,6 +106,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: algo/sequence/two_best_by_color.hpp
     title: Two best candidates of distinct colors
+  - icon: ':heavy_check_mark:'
+    path: utilities/compressor.hpp
+    title: Compressor
   - icon: ':heavy_check_mark:'
     path: utilities/detail/bit_shift.hpp
     title: utilities/detail/bit_shift.hpp
@@ -726,13 +732,42 @@ data:
     \ -1; query = next[query]) {\n                if (check(query)) high[query] =\
     \ middle;\n                else low[query] = middle;\n            }\n        \
     \    head[middle] = -1;\n        }\n    }\n\n    return high;\n}\n\n}  // namespace\
-    \ algo\n}  // namespace m1une\n\n\n#line 8 \"algo/offline/all.hpp\"\n\n\n#line\
-    \ 1 \"algo/search/all.hpp\"\n\n\n\n#line 1 \"algo/search/bisect.hpp\"\n\n\n\n\
-    #line 5 \"algo/search/bisect.hpp\"\n\nnamespace m1une {\nnamespace algo {\n\n\
-    template <typename F>\nlong long first_true(long long ng, long long ok, F pred)\
-    \ {\n    auto distance = [](long long a, long long b) {\n        return a > b\
-    \ ? static_cast<__int128_t>(a) - b : static_cast<__int128_t>(b) - a;\n    };\n\
-    \    while (distance(ng, ok) > 1) {\n        long long mid = std::midpoint(ng,\
+    \ algo\n}  // namespace m1une\n\n\n#line 1 \"algo/offline/stride_additions.hpp\"\
+    \n\n\n\n#line 10 \"algo/offline/stride_additions.hpp\"\n\nnamespace m1une::algo\
+    \ {\n\ntemplate <class T>\nstruct StrideAddition {\n    int left, right, step;\n\
+    \    T value;\n};\n\n// Add value at left, left + step, ... strictly before right.\n\
+    template <class T>\nstd::vector<T> stride_additions(int n, const std::vector<StrideAddition<T>>&\
+    \ updates) {\n    assert(n >= 0 && updates.size() <= std::size_t(std::numeric_limits<int>::max()));\n\
+    \    int limit = std::min(n, int(std::ceil(std::sqrt(updates.size()))));\n   \
+    \ std::vector<std::vector<int>> groups(limit + 1);\n    std::vector<long long>\
+    \ visits(limit + 1);\n    // A cancellation can negate the minimum signed value.\
+    \ Accumulate modulo\n    // the word size for built-in integers, including at\
+    \ the last update.\n    using Cell = typename std::conditional_t<std::is_integral_v<T>\
+    \ && std::is_signed_v<T>,\n                                              std::make_unsigned<T>,\
+    \ std::type_identity<T>>::type;\n    std::vector<T> result(n);\n    std::vector<Cell>\
+    \ diff;\n    auto direct = [&](const StrideAddition<T>& u) {\n        for (long\
+    \ long i = u.left; i < u.right; i += u.step) result[i] += Cell(u.value);\n   \
+    \ };\n    for (int i = 0; i < int(updates.size()); ++i) {\n        const auto&\
+    \ u = updates[i];\n        assert(0 <= u.left && u.left <= u.right && u.right\
+    \ <= n && u.step > 0);\n        if (u.left == u.right) continue;\n        if (u.step\
+    \ > limit) {\n            direct(u);\n        } else {\n            groups[u.step].push_back(i);\n\
+    \            visits[u.step] += 1 + (u.right - u.left - 1) / u.step;\n        }\n\
+    \    }\n    for (int d = 1; d <= limit; ++d) {\n        if (visits[d] <= n) {\n\
+    \            for (int i : groups[d]) direct(updates[i]);\n            continue;\n\
+    \        }\n        diff.assign(n, Cell{});\n        for (int i : groups[d]) {\n\
+    \            const auto& u = updates[i];\n            diff[u.left] += u.value;\n\
+    \            // Cancel at the first index in this progression outside the range.\n\
+    \            long long stop = u.left + (1LL + (u.right - u.left - 1) / d) * d;\n\
+    \            if (stop < n) diff[stop] -= u.value;\n        }\n        for (int\
+    \ i = 0; i < d; ++i) result[i] += diff[i];\n        for (int i = d; i < n; ++i)\
+    \ {\n            diff[i] += diff[i - d];\n            result[i] += diff[i];\n\
+    \        }\n    }\n    return result;\n}\n\n}  // namespace m1une::algo\n\n\n\
+    #line 9 \"algo/offline/all.hpp\"\n\n\n#line 1 \"algo/search/all.hpp\"\n\n\n\n\
+    #line 1 \"algo/search/bisect.hpp\"\n\n\n\n#line 5 \"algo/search/bisect.hpp\"\n\
+    \nnamespace m1une {\nnamespace algo {\n\ntemplate <typename F>\nlong long first_true(long\
+    \ long ng, long long ok, F pred) {\n    auto distance = [](long long a, long long\
+    \ b) {\n        return a > b ? static_cast<__int128_t>(a) - b : static_cast<__int128_t>(b)\
+    \ - a;\n    };\n    while (distance(ng, ok) > 1) {\n        long long mid = std::midpoint(ng,\
     \ ok);\n        if (pred(mid)) {\n            ok = mid;\n        } else {\n  \
     \          ng = mid;\n        }\n    }\n    return ok;\n}\n\ntemplate <typename\
     \ F>\nlong long last_true(long long ok, long long ng, F pred) {\n    auto distance\
@@ -932,21 +967,31 @@ data:
     \        }\n    }\n    delta.pop_back();\n    std::partial_sum(delta.begin(),\
     \ delta.end(), delta.begin());\n    return delta;\n}\n\n}  // namespace m1une::algo\n\
     \n\n#line 1 \"algo/sequence/inversion_count.hpp\"\n\n\n\n#line 5 \"algo/sequence/inversion_count.hpp\"\
-    \n\nnamespace m1une {\nnamespace algo {\n\n// Returns the number of pairs (i,\
-    \ j) with i < j and a[i] > a[j].\n// The vector is taken by value because merge\
-    \ sort rearranges it.\ntemplate <typename T>\nlong long inversion_count(std::vector<T>\
-    \ a) {\n    const int n = int(a.size());\n    std::vector<T> temp = a;\n\n   \
-    \ auto merge_sort = [&](auto& self, int l, int r) -> long long {\n        if (r\
-    \ - l <= 1) return 0;\n\n        const int m = l + (r - l) / 2;\n        long\
-    \ long inv = self(self, l, m) + self(self, m, r);\n\n        int i = l;\n    \
-    \    int j = m;\n        int k = l;\n        while (i < m && j < r) {\n      \
-    \      if (!(a[j] < a[i])) {\n                temp[k++] = a[i++];\n          \
-    \  } else {\n                temp[k++] = a[j++];\n                inv += m - i;\n\
-    \            }\n        }\n\n        while (i < m) temp[k++] = a[i++];\n     \
-    \   while (j < r) temp[k++] = a[j++];\n\n        for (int p = l; p < r; ++p) {\n\
-    \            a[p] = temp[p];\n        }\n\n        return inv;\n    };\n\n   \
-    \ return merge_sort(merge_sort, 0, n);\n}\n\n}  // namespace algo\n}  // namespace\
-    \ m1une\n\n\n#line 1 \"algo/sequence/lis.hpp\"\n\n\n\n#line 7 \"algo/sequence/lis.hpp\"\
+    \n#include <iterator>\n#line 8 \"algo/sequence/inversion_count.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace algo {\n\n// Returns the number of pairs (i, j) with i <\
+    \ j and a[i] > a[j].\n// The vector is taken by value because merge sort rearranges\
+    \ it.\ntemplate <typename T>\nlong long inversion_count(std::vector<T> a) {\n\
+    \    if (std::is_sorted(a.begin(), a.end())) return 0;\n    const int n = int(a.size());\n\
+    \    std::vector<T> temp;\n    temp.reserve(n / 2);\n\n    auto merge_sort = [&](auto&\
+    \ self, int l, int r) -> long long {\n        if (r - l <= 16) {\n           \
+    \ long long inv = 0;\n            for (int i = l + 1; i < r; ++i) {\n        \
+    \        if (!(a[i] < a[i - 1])) continue;\n                T value = std::move(a[i]);\n\
+    \                int j = i;\n                do {\n                    a[j] =\
+    \ std::move(a[j - 1]);\n                    --j;\n                } while (j >\
+    \ l && value < a[j - 1]);\n                a[j] = std::move(value);\n        \
+    \        inv += i - j;\n            }\n            return inv;\n        }\n\n\
+    \        const int m = l + (r - l) / 2;\n        long long inv = self(self, l,\
+    \ m) + self(self, m, r);\n        if (!(a[m] < a[m - 1])) return inv;\n\n    \
+    \    // While the left half has unread elements, k < j. When it runs\n       \
+    \ // out, k == j and the remaining right suffix is already in place.\n       \
+    \ temp.assign(std::make_move_iterator(a.begin() + l),\n                    std::make_move_iterator(a.begin()\
+    \ + m));\n        int i = 0, j = m, k = l;\n        while (i < m - l && j < r)\
+    \ {\n            if (a[j] < temp[i]) {\n                a[k++] = std::move(a[j++]);\n\
+    \                inv += m - l - i;\n            } else {\n                a[k++]\
+    \ = std::move(temp[i++]);\n            }\n        }\n        std::move(temp.begin()\
+    \ + i, temp.end(), a.begin() + k);\n        return inv;\n    };\n\n    return\
+    \ merge_sort(merge_sort, 0, n);\n}\n\n}  // namespace algo\n}  // namespace m1une\n\
+    \n\n#line 1 \"algo/sequence/lis.hpp\"\n\n\n\n#line 7 \"algo/sequence/lis.hpp\"\
     \n\nnamespace m1une {\nnamespace algo {\n\nnamespace lis_detail {\n\n// Traverse\
     \ in either direction. Reversing both the order of indices and\n// the comparison\
     \ yields lengths starting at each position without negation.\ntemplate <bool Reverse,\
@@ -1105,17 +1150,53 @@ data:
     \ minimum_non_adjacent_selection_sums(const std::vector<T>& values) {\n    return\
     \ detail::non_adjacent_selection_sums(values, std::less<T>{});\n}\n\n}  // namespace\
     \ algo\n}  // namespace m1une\n\n\n#line 1 \"algo/sequence/number_of_subsequences.hpp\"\
-    \n\n\n\n#line 6 \"algo/sequence/number_of_subsequences.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace algo {\n\n// Returns the number of distinct nonempty subsequences.\n\
+    \n\n\n\n#line 1 \"utilities/compressor.hpp\"\n\n\n\n#line 7 \"utilities/compressor.hpp\"\
+    \n#include <initializer_list>\n#line 9 \"utilities/compressor.hpp\"\n#include\
+    \ <stdexcept>\n#line 12 \"utilities/compressor.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ utilities {\n\ntemplate <typename T, class Compare = std::less<T>>\nstruct Compressor\
+    \ {\n   private:\n    std::vector<T> _values;\n    [[no_unique_address]] Compare\
+    \ _compare;\n    bool _built = true;\n\n   public:\n    Compressor() = default;\n\
+    \n    explicit Compressor(Compare compare) : _compare(std::move(compare)) {}\n\
+    \n    explicit Compressor(std::vector<T> values, Compare compare = Compare{})\n\
+    \        : _values(std::move(values)), _compare(std::move(compare)) {\n      \
+    \  build();\n    }\n\n    Compressor(std::initializer_list<T> values, Compare\
+    \ compare = Compare{})\n        : _values(values), _compare(std::move(compare))\
+    \ {\n        build();\n    }\n\n    template <typename Iterator>\n    Compressor(Iterator\
+    \ first, Iterator last, Compare compare = Compare{})\n        : _values(first,\
+    \ last), _compare(std::move(compare)) {\n        build();\n    }\n\n    void reserve(int\
+    \ n) {\n        assert(n >= 0);\n        _values.reserve(n);\n    }\n\n    void\
+    \ add(const T& value) {\n        _values.push_back(value);\n        _built = false;\n\
+    \    }\n\n    void build() {\n        std::sort(_values.begin(), _values.end(),\
+    \ _compare);\n        auto equivalent = [this](const T& a, const T& b) {\n   \
+    \         return !_compare(a, b) && !_compare(b, a);\n        };\n        _values.erase(std::unique(_values.begin(),\
+    \ _values.end(), equivalent), _values.end());\n        _built = true;\n    }\n\
+    \n    std::optional<int> get_if(const T& value) const {\n        const int i =\
+    \ lower_bound(value);\n        if (i == size() || _compare(value, _values[i]))\
+    \ return std::nullopt;\n        return i;\n    }\n\n    int get(const T& value)\
+    \ const {\n        auto index = get_if(value);\n        if (!index) throw std::out_of_range(\"\
+    value is not contained in Compressor\");\n        return *index;\n    }\n\n  \
+    \  std::vector<int> compress(const std::vector<T>& values) const {\n        assert(_built);\n\
+    \        std::vector<int> result;\n        result.reserve(values.size());\n  \
+    \      for (const T& value : values) result.push_back(get(value));\n        return\
+    \ result;\n    }\n\n    int lower_bound(const T& value) const {\n        assert(_built);\n\
+    \        auto it = std::lower_bound(_values.begin(), _values.end(), value, _compare);\n\
+    \        return static_cast<int>(it - _values.begin());\n    }\n\n    int upper_bound(const\
+    \ T& value) const {\n        assert(_built);\n        auto it = std::upper_bound(_values.begin(),\
+    \ _values.end(), value, _compare);\n        return static_cast<int>(it - _values.begin());\n\
+    \    }\n\n    bool contains(const T& value) const {\n        return get_if(value).has_value();\n\
+    \    }\n\n    typename std::vector<T>::const_reference operator[](int index) const\
+    \ {\n        assert(_built);\n        return _values.at(index);\n    }\n\n   \
+    \ const std::vector<T>& values() const {\n        assert(_built);\n        return\
+    \ _values;\n    }\n\n    int size() const {\n        return static_cast<int>(_values.size());\n\
+    \    }\n\n    bool empty() const {\n        return _values.empty();\n    }\n};\n\
+    \n}  // namespace utilities\n}  // namespace m1une\n\n\n#line 5 \"algo/sequence/number_of_subsequences.hpp\"\
+    \n\n#line 7 \"algo/sequence/number_of_subsequences.hpp\"\n\nnamespace m1une {\n\
+    namespace algo {\n\n// Returns the number of distinct nonempty subsequences.\n\
     template <class Mint, class T>\nMint number_of_distinct_subsequences(const std::vector<T>&\
-    \ values) {\n    std::vector<T> compressed = values;\n    std::sort(compressed.begin(),\
-    \ compressed.end());\n    compressed.erase(\n        std::unique(compressed.begin(),\
-    \ compressed.end()),\n        compressed.end()\n    );\n\n    std::vector<Mint>\
+    \ values) {\n    const utilities::Compressor<T> compressed(values);\n    std::vector<Mint>\
     \ previous_total(compressed.size(), Mint(0));\n    Mint total = 1;\n    for (const\
-    \ T& value : values) {\n        int rank = int(\n            std::lower_bound(\n\
-    \                compressed.begin(),\n                compressed.end(),\n    \
-    \            value\n            ) - compressed.begin()\n        );\n        Mint\
-    \ old_total = total;\n        total = total + total - previous_total[rank];\n\
+    \ T& value : values) {\n        int rank = compressed.lower_bound(value);\n  \
+    \      Mint old_total = total;\n        total = total + total - previous_total[rank];\n\
     \        previous_total[rank] = old_total;\n    }\n    return total - Mint(1);\n\
     }\n\ntemplate <class Mint, class T>\nMint number_of_subsequences(const std::vector<T>&\
     \ values) {\n    return number_of_distinct_subsequences<Mint>(values);\n}\n\n\
@@ -1151,10 +1232,9 @@ data:
     \ ? -1 : p.back();\n    }\n};\n\ntemplate <class Sequence>\nOccurrenceIndex(const\
     \ Sequence&) -> OccurrenceIndex<typename Sequence::value_type>;\n\n}  // namespace\
     \ m1une::algo\n\n\n#line 1 \"algo/sequence/run_length_encoding.hpp\"\n\n\n\n#line\
-    \ 5 \"algo/sequence/run_length_encoding.hpp\"\n#include <iterator>\n#line 9 \"\
-    algo/sequence/run_length_encoding.hpp\"\n\nnamespace m1une {\nnamespace algo {\n\
-    \ntemplate <typename Container>\nauto run_length_encoding(const Container& values)\
-    \ {\n    using T = typename Container::value_type;\n    std::vector<std::pair<T,\
+    \ 9 \"algo/sequence/run_length_encoding.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ algo {\n\ntemplate <typename Container>\nauto run_length_encoding(const Container&\
+    \ values) {\n    using T = typename Container::value_type;\n    std::vector<std::pair<T,\
     \ long long>> result;\n\n    auto it = std::begin(values);\n    auto last = std::end(values);\n\
     \    if (it == last) {\n        return result;\n    }\n\n    T current = *it;\n\
     \    long long count = 0;\n    for (; it != last; ++it) {\n        if (*it ==\
@@ -1283,6 +1363,7 @@ data:
   - algo/offline/mo.hpp
   - algo/offline/mo_with_updates.hpp
   - algo/offline/parallel_binary_search.hpp
+  - algo/offline/stride_additions.hpp
   - algo/search/all.hpp
   - algo/search/bisect.hpp
   - algo/search/golden_section_search.hpp
@@ -1297,6 +1378,7 @@ data:
   - algo/sequence/monotone_stack.hpp
   - algo/sequence/non_adjacent_selection.hpp
   - algo/sequence/number_of_subsequences.hpp
+  - utilities/compressor.hpp
   - algo/sequence/occurrence_index.hpp
   - algo/sequence/run_length_encoding.hpp
   - algo/sequence/subarray_sum_count.hpp
@@ -1305,7 +1387,7 @@ data:
   isVerificationFile: false
   path: algo/all.hpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-24 23:54:53+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: algo/all.hpp
@@ -1332,6 +1414,6 @@ range query structures such as cumulative sums live in `ds/range_query/`.
 | --- | --- |
 | [`algo/sequence/all.hpp`](https://m1une.github.io/m1une_library/algo/sequence/all.hpp) | Sequence and array algorithms such as LIS, inversion count, non-adjacent selection, run-length encoding, and meet-in-the-middle subset sum. |
 | [`algo/search/all.hpp`](https://m1une.github.io/m1une_library/algo/search/all.hpp) | Search-over-answer and unimodal optimization helpers. |
-| [`algo/offline/all.hpp`](https://m1une.github.io/m1une_library/algo/offline/all.hpp) | Static Mo and Mo with point updates, CDQ divide-and-conquer, and parallel binary search. |
+| [`algo/offline/all.hpp`](https://m1une.github.io/m1une_library/algo/offline/all.hpp) | Mo with or without point updates, stride additions, CDQ divide-and-conquer and parallel binary search. |
 | [`algo/enumeration/all.hpp`](https://m1une.github.io/m1une_library/algo/enumeration/all.hpp) | Combinatorial traversal helpers such as Gray-code enumeration. |
 | [`algo/dp/all.hpp`](https://m1une.github.io/m1une_library/algo/dp/all.hpp) | Knapsack, prefix subset sum, and Knuth optimization. |

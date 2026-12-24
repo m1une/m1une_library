@@ -251,21 +251,21 @@ data:
   path: string/suffix_array.hpp
   requiredBy:
   - benchmarks/preprocessing.cpp
-  - string/palindrome_lexicographical_order.hpp
-  - string/all.hpp
   - string/substring_search.hpp
   - string/distinct_substring_index.hpp
-  - string/longest_common_extension.hpp
   - string/longest_common_substring.hpp
+  - string/all.hpp
+  - string/longest_common_extension.hpp
+  - string/palindrome_lexicographical_order.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/string/longest_common_extension.test.cpp
-  - verify/string/substring_search.test.cpp
+  - verify/string/distinct_substring_index.test.cpp
   - verify/string/string_algorithms.test.cpp
   - verify/string/suffix_array.test.cpp
+  - verify/string/substring_search.test.cpp
   - verify/string/longest_common_substring.test.cpp
-  - verify/string/distinct_substring_index.test.cpp
+  - verify/string/longest_common_extension.test.cpp
   - verify/string/palindrome_lexicographical_order.test.cpp
 documentation_of: string/suffix_array.hpp
 layout: document

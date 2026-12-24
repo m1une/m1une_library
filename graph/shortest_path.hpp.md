@@ -26,6 +26,9 @@ data:
     path: graph/graph.hpp
     title: Graph
   - icon: ':heavy_check_mark:'
+    path: graph/implicit_shortest_path.hpp
+    title: Implicit Shortest Paths
+  - icon: ':heavy_check_mark:'
     path: graph/k_shortest_walk.hpp
     title: K-Shortest Walk
   - icon: ':heavy_check_mark:'
@@ -473,39 +476,162 @@ data:
     }\n\ntemplate <class T>\nstd::optional<DagShortestPathResult<T>> dag_shortest_path(\n\
     \    const Graph<T>& g, int s, T inf = std::numeric_limits<T>::max() / T(4)) {\n\
     \    return dag_shortest_path(g, std::vector<int>{s}, inf);\n}\n\n}  // namespace\
-    \ graph\n}  // namespace m1une\n\n\n#line 1 \"graph/k_shortest_walk.hpp\"\n\n\n\
-    \n#line 10 \"graph/k_shortest_walk.hpp\"\n\n#line 12 \"graph/k_shortest_walk.hpp\"\
-    \n\nnamespace m1une {\nnamespace graph {\n\nnamespace internal {\n\ntemplate <class\
-    \ T>\nclass KShortestWalkHeap {\n    struct Node {\n        T key;\n        int\
-    \ to;\n        int left;\n        int right;\n        int rank;\n    };\n\n  \
-    \  std::vector<Node> _nodes;\n\n    int rank(int root) const {\n        return\
-    \ root == -1 ? 0 : _nodes[root].rank;\n    }\n\n   public:\n    int make_node(T\
-    \ key, int to) {\n        int result = int(_nodes.size());\n        _nodes.push_back(Node{key,\
-    \ to, -1, -1, 1});\n        return result;\n    }\n\n    int meld_mutable(int\
+    \ graph\n}  // namespace m1une\n\n\n#line 1 \"graph/implicit_shortest_path.hpp\"\
+    \n\n\n\n#line 6 \"graph/implicit_shortest_path.hpp\"\n#include <cstdint>\n#include\
+    \ <deque>\n#line 9 \"graph/implicit_shortest_path.hpp\"\n#include <map>\n#line\
+    \ 14 \"graph/implicit_shortest_path.hpp\"\n\n#line 16 \"graph/implicit_shortest_path.hpp\"\
+    \n\nnamespace m1une::graph {\n\nnamespace implicit_detail {\n\n// Only the current\
+    \ and next layer are needed. A target query never allocates\n// an all-vertices\
+    \ distance table.\ntemplate <bool Target, class Expand, class Start>\nauto layers(int\
+    \ n, const std::vector<int>& sources, int target, Expand& expand,\n          \
+    \  int limit, Start allowed) {\n    assert(n >= 0 && limit >= 0);\n    if constexpr\
+    \ (Target) assert(0 <= target && target < n);\n    std::vector<int> dist, current,\
+    \ next;\n    std::vector<std::uint64_t> seen;\n    if constexpr (Target) seen.resize((std::size_t(n)\
+    \ + 63) / 64);\n    else dist.assign(n, -1);\n\n    auto visit = [&](int v, int\
+    \ d) {\n        assert(0 <= v && v < n);\n        if constexpr (Target) {\n  \
+    \          auto& word = seen[v / 64];\n            auto mask = std::uint64_t(1)\
+    \ << (v % 64);\n            if (word & mask) return;\n            word |= mask;\n\
+    \        } else {\n            if (dist[v] != -1) return;\n            dist[v]\
+    \ = d;\n        }\n        if (d < limit) next.push_back(v);\n    };\n    for\
+    \ (int s : sources) {\n        assert(0 <= s && s < n);\n        if (!allowed(s))\
+    \ continue;\n        visit(s, 0);\n        if constexpr (Target) if (s == target)\
+    \ return 0;\n    }\n    for (int d = 0; !next.empty(); ++d) {\n        next.swap(current);\n\
+    \        next.clear();\n        for (int v : current) {\n            bool found\
+    \ = false;\n            expand(v, [&](int to) {\n                if constexpr\
+    \ (Target) if (to == target) found = true;\n                visit(to, d + 1);\n\
+    \            });\n            if constexpr (Target) if (found) return d + 1;\n\
+    \        }\n    }\n    if constexpr (Target) return -1;\n    else return dist;\n\
+    }\n\ntemplate <class T>\nbool can_add(T distance, T cost) {\n    static_assert(std::numeric_limits<T>::is_signed,\
+    \ \"use a signed distance type\");\n    assert(cost >= T(0));\n    return cost\
+    \ <= std::numeric_limits<T>::max() - distance;\n}\n\n// The deque can contain\
+    \ a vertex at two consecutive distances. Keep the\n// queued distance to discard\
+    \ the older entry without a separate settled bit.\ntemplate <bool Binary, bool\
+    \ Target, class T, class Expand>\nauto weighted(int n, const std::vector<int>&\
+    \ sources, int target, Expand& expand,\n              std::vector<int>* path)\
+    \ {\n    assert(n >= 0);\n    if constexpr (Target) assert(0 <= target && target\
+    \ < n);\n    std::vector<T> dist(n, T(-1));\n    std::vector<int> parent;\n  \
+    \  if (path) parent.assign(n, -1);\n    using Queue = std::conditional_t<Binary,\
+    \ std::deque<std::pair<int, int>>,\n                                     internal::DijkstraHeap<T>>;\n\
+    \    Queue queue = [&]() -> Queue {\n        if constexpr (Binary) return {};\n\
+    \        else return Queue(dist, n);\n    }();\n    for (int s : sources) {\n\
+    \        assert(0 <= s && s < n);\n        if (dist[s] == 0) continue;\n     \
+    \   dist[s] = 0;\n        if constexpr (Binary) queue.emplace_back(s, 0);\n  \
+    \      else queue.push_or_decrease(s);\n    }\n    if (path) path->clear();\n\
+    \    while (!queue.empty()) {\n        int v;\n        if constexpr (Binary) {\n\
+    \            auto [u, d] = queue.front();\n            queue.pop_front();\n  \
+    \          if (dist[u] != d) continue;\n            v = u;\n        } else {\n\
+    \            v = queue.pop_min();\n        }\n        if constexpr (Target) {\n\
+    \            if (v == target) {\n                if (path) {\n               \
+    \     for (int u = v; u != -1; u = parent[u]) path->push_back(u);\n          \
+    \          std::reverse(path->begin(), path->end());\n                }\n    \
+    \            return dist[v];\n            }\n        }\n        expand(v, [&](int\
+    \ to, T cost) {\n            assert(0 <= to && to < n);\n            if constexpr\
+    \ (Binary) assert(cost == 0 || cost == 1);\n            if (!can_add(dist[v],\
+    \ cost)) return;\n            T nd = dist[v] + cost;\n            if (dist[to]\
+    \ >= 0 && dist[to] <= nd) return;\n            dist[to] = nd;\n            if\
+    \ (path) parent[to] = v;\n            if constexpr (Binary) {\n              \
+    \  if (cost == 0) queue.emplace_front(to, nd);\n                else queue.emplace_back(to,\
+    \ nd);\n            } else {\n                queue.push_or_decrease(to);\n  \
+    \          }\n        });\n    }\n    if constexpr (Target) return T(-1);\n  \
+    \  else return dist;\n}\n\nenum class Mode { Unit, Binary, Weighted };\n\n// Keep\
+    \ each state only in the ordered map. Iterators remain stable as new\n// states\
+    \ are discovered, including during the expansion of the current one.\ntemplate\
+    \ <Mode Kind, bool Target, class T, class State, class Expand>\nauto sparse(const\
+    \ std::vector<State>& sources, const State* target, Expand& expand) {\n    using\
+    \ Table = std::map<State, T>;\n    using Entry = std::pair<T, typename Table::iterator>;\n\
+    \    auto later = [](const Entry& a, const Entry& b) { return a.first > b.first;\
+    \ };\n    using Heap = std::priority_queue<Entry, std::vector<Entry>, decltype(later)>;\n\
+    \    std::conditional_t<Kind == Mode::Weighted, Heap, std::deque<Entry>> queue;\n\
+    \    Table dist;\n    auto relax = [&](const State& to, T nd, T cost) {\n    \
+    \    auto [it, inserted] = dist.try_emplace(to, nd);\n        if (!inserted &&\
+    \ it->second <= nd) return;\n        it->second = nd;\n        if constexpr (Kind\
+    \ == Mode::Weighted) queue.emplace(nd, it);\n        else if (cost == 0) queue.emplace_front(nd,\
+    \ it);\n        else queue.emplace_back(nd, it);\n    };\n    for (const auto&\
+    \ s : sources) relax(s, T(0), T(1));\n    while (!queue.empty()) {\n        auto\
+    \ [d, it] = [&]() -> Entry {\n            if constexpr (Kind == Mode::Weighted)\
+    \ {\n                Entry e = queue.top();\n                queue.pop();\n  \
+    \              return e;\n            } else {\n                Entry e = queue.front();\n\
+    \                queue.pop_front();\n                return e;\n            }\n\
+    \        }();\n        if (it->second != d) continue;\n        const State& v\
+    \ = it->first;\n        if constexpr (Target) {\n            auto less = dist.key_comp();\n\
+    \            if (!less(v, *target) && !less(*target, v)) return d;\n        }\n\
+    \        if constexpr (Kind == Mode::Unit) {\n            expand(v, [&](const\
+    \ State& to) {\n                if (d < std::numeric_limits<T>::max()) relax(to,\
+    \ d + 1, 1);\n            });\n        } else {\n            expand(v, [&](const\
+    \ State& to, T cost) {\n                if constexpr (Kind == Mode::Binary) assert(cost\
+    \ == 0 || cost == 1);\n                if (can_add(d, cost)) relax(to, d + cost,\
+    \ cost);\n            });\n        }\n    }\n    if constexpr (Target) return\
+    \ T(-1);\n    else return dist;\n}\n\n}  // namespace implicit_detail\n\ntemplate\
+    \ <class Expand>\nstd::vector<int> implicit_bfs(int n, const std::vector<int>&\
+    \ sources, Expand expand,\n                              int max_distance = std::numeric_limits<int>::max())\
+    \ {\n    return implicit_detail::layers<false>(n, sources, -1, expand, max_distance,\n\
+    \                                           [](int) { return true; });\n}\n\n\
+    template <class Expand>\nint implicit_bfs_to(int n, const std::vector<int>& sources,\
+    \ int target, Expand expand,\n                    int max_distance = std::numeric_limits<int>::max())\
+    \ {\n    return implicit_detail::layers<true>(n, sources, target, expand, max_distance,\n\
+    \                                           [](int) { return true; });\n}\n\n\
+    template <class Expand>\nstd::vector<int> implicit_zero_one_bfs(int n, const std::vector<int>&\
+    \ sources, Expand expand) {\n    return implicit_detail::weighted<true, false,\
+    \ int>(n, sources, -1, expand, nullptr);\n}\n\ntemplate <class Expand>\nint implicit_zero_one_bfs_to(int\
+    \ n, const std::vector<int>& sources, int target,\n                          \
+    \   Expand expand, std::vector<int>* path = nullptr) {\n    return implicit_detail::weighted<true,\
+    \ true, int>(n, sources, target, expand, path);\n}\n\ntemplate <class T = long\
+    \ long, class Expand>\nstd::vector<T> implicit_dijkstra(int n, const std::vector<int>&\
+    \ sources, Expand expand) {\n    return implicit_detail::weighted<false, false,\
+    \ T>(n, sources, -1, expand, nullptr);\n}\n\ntemplate <class T = long long, class\
+    \ Expand>\nT implicit_dijkstra_to(int n, const std::vector<int>& sources, int\
+    \ target,\n                       Expand expand, std::vector<int>* path = nullptr)\
+    \ {\n    return implicit_detail::weighted<false, true, T>(n, sources, target,\
+    \ expand, path);\n}\n\ntemplate <class State, class Expand>\nstd::map<State, int>\
+    \ sparse_bfs(const std::vector<State>& sources, Expand expand) {\n    return implicit_detail::sparse<implicit_detail::Mode::Unit,\
+    \ false, int, State>(\n        sources, nullptr, expand);\n}\n\ntemplate <class\
+    \ State, class Expand>\nint sparse_bfs_to(const std::vector<State>& sources, const\
+    \ State& target, Expand expand) {\n    return implicit_detail::sparse<implicit_detail::Mode::Unit,\
+    \ true, int>(\n        sources, &target, expand);\n}\n\ntemplate <class State,\
+    \ class Expand>\nstd::map<State, int> sparse_zero_one_bfs(const std::vector<State>&\
+    \ sources, Expand expand) {\n    return implicit_detail::sparse<implicit_detail::Mode::Binary,\
+    \ false, int, State>(\n        sources, nullptr, expand);\n}\n\ntemplate <class\
+    \ State, class Expand>\nint sparse_zero_one_bfs_to(const std::vector<State>& sources,\
+    \ const State& target, Expand expand) {\n    return implicit_detail::sparse<implicit_detail::Mode::Binary,\
+    \ true, int>(\n        sources, &target, expand);\n}\n\ntemplate <class State,\
+    \ class T = long long, class Expand>\nstd::map<State, T> sparse_dijkstra(const\
+    \ std::vector<State>& sources, Expand expand) {\n    return implicit_detail::sparse<implicit_detail::Mode::Weighted,\
+    \ false, T, State>(\n        sources, nullptr, expand);\n}\n\ntemplate <class\
+    \ State, class T = long long, class Expand>\nT sparse_dijkstra_to(const std::vector<State>&\
+    \ sources, const State& target, Expand expand) {\n    return implicit_detail::sparse<implicit_detail::Mode::Weighted,\
+    \ true, T>(\n        sources, &target, expand);\n}\n\n}  // namespace m1une::graph\n\
+    \n\n#line 1 \"graph/k_shortest_walk.hpp\"\n\n\n\n#line 10 \"graph/k_shortest_walk.hpp\"\
+    \n\n#line 12 \"graph/k_shortest_walk.hpp\"\n\nnamespace m1une {\nnamespace graph\
+    \ {\n\nnamespace internal {\n\ntemplate <class T>\nclass KShortestWalkHeap {\n\
+    \    struct Node {\n        T key;\n        int to;\n        int left;\n     \
+    \   int right;\n        int rank;\n    };\n\n    std::vector<Node> _nodes;\n\n\
+    \    int rank(int root) const {\n        return root == -1 ? 0 : _nodes[root].rank;\n\
+    \    }\n\n   public:\n    int make_node(T key, int to) {\n        int result =\
+    \ int(_nodes.size());\n        _nodes.push_back(Node{key, to, -1, -1, 1});\n \
+    \       return result;\n    }\n\n    int meld_mutable(int first, int second) {\n\
+    \        if (first == -1) return second;\n        if (second == -1) return first;\n\
+    \        if (_nodes[second].key < _nodes[first].key) std::swap(first, second);\n\
+    \        _nodes[first].right = meld_mutable(_nodes[first].right, second);\n  \
+    \      if (rank(_nodes[first].left) < rank(_nodes[first].right)) {\n         \
+    \   std::swap(_nodes[first].left, _nodes[first].right);\n        }\n        _nodes[first].rank\
+    \ = rank(_nodes[first].right) + 1;\n        return first;\n    }\n\n    int meld_persistent(int\
     \ first, int second) {\n        if (first == -1) return second;\n        if (second\
     \ == -1) return first;\n        if (_nodes[second].key < _nodes[first].key) std::swap(first,\
-    \ second);\n        _nodes[first].right = meld_mutable(_nodes[first].right, second);\n\
-    \        if (rank(_nodes[first].left) < rank(_nodes[first].right)) {\n       \
-    \     std::swap(_nodes[first].left, _nodes[first].right);\n        }\n       \
-    \ _nodes[first].rank = rank(_nodes[first].right) + 1;\n        return first;\n\
-    \    }\n\n    int meld_persistent(int first, int second) {\n        if (first\
-    \ == -1) return second;\n        if (second == -1) return first;\n        if (_nodes[second].key\
-    \ < _nodes[first].key) std::swap(first, second);\n        int result = int(_nodes.size());\n\
-    \        _nodes.push_back(_nodes[first]);\n        _nodes[result].right = meld_persistent(_nodes[result].right,\
-    \ second);\n        if (rank(_nodes[result].left) < rank(_nodes[result].right))\
-    \ {\n            std::swap(_nodes[result].left, _nodes[result].right);\n     \
-    \   }\n        _nodes[result].rank = rank(_nodes[result].right) + 1;\n       \
-    \ return result;\n    }\n\n    const Node& operator[](int index) const {\n   \
-    \     return _nodes[index];\n    }\n};\n\n}  // namespace internal\n\ntemplate\
-    \ <class T>\nstd::vector<T> k_shortest_walk(\n    const Graph<T>& g,\n    int\
-    \ s,\n    int t,\n    int k,\n    T inf = std::numeric_limits<T>::max() / T(4)\n\
-    ) {\n    int n = g.size();\n    assert(0 <= s && s < n);\n    assert(0 <= t &&\
-    \ t < n);\n    assert(0 <= k);\n    if (k == 0) return {};\n\n    struct ReverseEdge\
-    \ {\n        int from;\n        int index;\n        T cost;\n    };\n    std::vector<std::vector<ReverseEdge>>\
-    \ reverse_graph(n);\n    for (int from = 0; from < n; from++) {\n        for (int\
-    \ index = 0; index < int(g[from].size()); index++) {\n            const auto&\
-    \ edge = g[from][index];\n            if (!edge.alive) continue;\n           \
-    \ assert(T(0) <= edge.cost);\n            reverse_graph[edge.to].push_back(ReverseEdge{from,\
+    \ second);\n        int result = int(_nodes.size());\n        _nodes.push_back(_nodes[first]);\n\
+    \        _nodes[result].right = meld_persistent(_nodes[result].right, second);\n\
+    \        if (rank(_nodes[result].left) < rank(_nodes[result].right)) {\n     \
+    \       std::swap(_nodes[result].left, _nodes[result].right);\n        }\n   \
+    \     _nodes[result].rank = rank(_nodes[result].right) + 1;\n        return result;\n\
+    \    }\n\n    const Node& operator[](int index) const {\n        return _nodes[index];\n\
+    \    }\n};\n\n}  // namespace internal\n\ntemplate <class T>\nstd::vector<T> k_shortest_walk(\n\
+    \    const Graph<T>& g,\n    int s,\n    int t,\n    int k,\n    T inf = std::numeric_limits<T>::max()\
+    \ / T(4)\n) {\n    int n = g.size();\n    assert(0 <= s && s < n);\n    assert(0\
+    \ <= t && t < n);\n    assert(0 <= k);\n    if (k == 0) return {};\n\n    struct\
+    \ ReverseEdge {\n        int from;\n        int index;\n        T cost;\n    };\n\
+    \    std::vector<std::vector<ReverseEdge>> reverse_graph(n);\n    for (int from\
+    \ = 0; from < n; from++) {\n        for (int index = 0; index < int(g[from].size());\
+    \ index++) {\n            const auto& edge = g[from][index];\n            if (!edge.alive)\
+    \ continue;\n            assert(T(0) <= edge.cost);\n            reverse_graph[edge.to].push_back(ReverseEdge{from,\
     \ index, edge.cost});\n        }\n    }\n\n    std::vector<T> dist(n, inf);\n\
     \    std::vector<int> tree_edge(n, -1);\n    std::vector<int> order;\n    order.reserve(n);\n\
     \    using QueueEntry = std::pair<T, int>;\n    std::priority_queue<QueueEntry,\
@@ -648,21 +774,20 @@ data:
     bool has_negative_cycle(const std::vector<std::vector<T>>& dist) {\n    int n\
     \ = int(dist.size());\n    for (int i = 0; i < n; i++) {\n        if (dist[i][i]\
     \ < T(0)) return true;\n    }\n    return false;\n}\n\n}  // namespace graph\n\
-    }  // namespace m1une\n\n\n#line 1 \"graph/zero_one_bfs.hpp\"\n\n\n\n#line 6 \"\
-    graph/zero_one_bfs.hpp\"\n#include <deque>\n#line 9 \"graph/zero_one_bfs.hpp\"\
-    \n\n#line 11 \"graph/zero_one_bfs.hpp\"\n\nnamespace m1une {\nnamespace graph\
-    \ {\n\nstruct ZeroOneBfsResult {\n    std::vector<int> dist;\n    std::vector<int>\
-    \ parent;\n    std::vector<int> parent_edge;\n    int inf;\n    std::vector<char>\
-    \ reached;\n\n    bool reachable(int v) const {\n        assert(0 <= v && v <\
-    \ int(dist.size()));\n        return reached[v];\n    }\n\n    std::vector<int>\
-    \ path(int t) const {\n        assert(reachable(t));\n        std::vector<int>\
-    \ result;\n        for (int v = t; v != -1; v = parent[v]) result.push_back(v);\n\
-    \        std::reverse(result.begin(), result.end());\n        return result;\n\
-    \    }\n};\n\ntemplate <class T>\nZeroOneBfsResult zero_one_bfs(const Graph<T>&\
-    \ g, const std::vector<int>& sources,\n                              int inf =\
-    \ std::numeric_limits<int>::max() / 2) {\n    int n = g.size();\n    ZeroOneBfsResult\
-    \ result;\n    result.dist.assign(n, inf);\n    result.parent.assign(n, -1);\n\
-    \    result.parent_edge.assign(n, -1);\n    result.inf = inf;\n    result.reached.assign(n,\
+    }  // namespace m1une\n\n\n#line 1 \"graph/zero_one_bfs.hpp\"\n\n\n\n#line 9 \"\
+    graph/zero_one_bfs.hpp\"\n\n#line 11 \"graph/zero_one_bfs.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace graph {\n\nstruct ZeroOneBfsResult {\n    std::vector<int> dist;\n\
+    \    std::vector<int> parent;\n    std::vector<int> parent_edge;\n    int inf;\n\
+    \    std::vector<char> reached;\n\n    bool reachable(int v) const {\n       \
+    \ assert(0 <= v && v < int(dist.size()));\n        return reached[v];\n    }\n\
+    \n    std::vector<int> path(int t) const {\n        assert(reachable(t));\n  \
+    \      std::vector<int> result;\n        for (int v = t; v != -1; v = parent[v])\
+    \ result.push_back(v);\n        std::reverse(result.begin(), result.end());\n\
+    \        return result;\n    }\n};\n\ntemplate <class T>\nZeroOneBfsResult zero_one_bfs(const\
+    \ Graph<T>& g, const std::vector<int>& sources,\n                            \
+    \  int inf = std::numeric_limits<int>::max() / 2) {\n    int n = g.size();\n \
+    \   ZeroOneBfsResult result;\n    result.dist.assign(n, inf);\n    result.parent.assign(n,\
+    \ -1);\n    result.parent_edge.assign(n, -1);\n    result.inf = inf;\n    result.reached.assign(n,\
     \ false);\n\n    std::deque<int> deq;\n    for (int s : sources) {\n        assert(0\
     \ <= s && s < n);\n        if (result.reached[s]) continue;\n        result.reached[s]\
     \ = true;\n        result.dist[s] = 0;\n        deq.push_back(s);\n    }\n\n \
@@ -679,7 +804,7 @@ data:
     \    }\n\n    return result;\n}\n\ntemplate <class T>\nZeroOneBfsResult zero_one_bfs(const\
     \ Graph<T>& g, int s, int inf = std::numeric_limits<int>::max() / 2) {\n    return\
     \ zero_one_bfs(g, std::vector<int>{s}, inf);\n}\n\n}  // namespace graph\n}  //\
-    \ namespace m1une\n\n\n#line 14 \"graph/shortest_path.hpp\"\n\n\n"
+    \ namespace m1une\n\n\n#line 15 \"graph/shortest_path.hpp\"\n\n\n"
   code: '#ifndef M1UNE_GRAPH_SHORTEST_PATH_HPP
 
     #define M1UNE_GRAPH_SHORTEST_PATH_HPP 1
@@ -696,6 +821,8 @@ data:
     #include "dag_shortest_path.hpp"
 
     #include "dijkstra.hpp"
+
+    #include "implicit_shortest_path.hpp"
 
     #include "k_shortest_walk.hpp"
 
@@ -719,6 +846,7 @@ data:
   - graph/cow_game.hpp
   - graph/dag_shortest_path.hpp
   - graph/topological_sort.hpp
+  - graph/implicit_shortest_path.hpp
   - graph/k_shortest_walk.hpp
   - graph/labeled_bfs.hpp
   - graph/warshall_floyd.hpp
@@ -726,10 +854,10 @@ data:
   isVerificationFile: false
   path: graph/shortest_path.hpp
   requiredBy:
-  - graph/directed.hpp
   - graph/undirected.hpp
   - graph/all.hpp
-  timestamp: '2026-12-24 15:15:53+09:00'
+  - graph/directed.hpp
+  timestamp: '2026-12-24 23:54:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
@@ -776,6 +904,14 @@ in $O(1)$. It also accepts negative edges. If all queries are known in advance,
 grouping by source lets you discard each Dijkstra result after answering its
 queries.
 
+### Generating moves during a search
+
+Use [implicit shortest paths](https://m1une.github.io/m1une_library/graph/implicit_shortest_path.hpp) for transitions computed on demand.
+With integer IDs, call `implicit_bfs(n, sources, expand)`. For states like
+`std::pair<int, int>`, `sparse_bfs<State>(sources, expand)` returns a map of
+visited positions. The `_to` variants stop at one target. For a board,
+[Grid](https://m1une.github.io/m1une_library/graph/grid.hpp) handles four or eight directions directly.
+
 ### Reading the result
 
 * Use `reachable(v)` before reading `dist[v]`. The default Dijkstra overload
@@ -806,6 +942,7 @@ queries.
 
 | Header | Graph orientation | Contents |
 | --- | --- | --- |
+| [`graph/implicit_shortest_path.hpp`](https://m1une.github.io/m1une_library/graph/implicit_shortest_path.hpp) | Generated directed edges | Distance-only BFS, 0-1 BFS and Dijkstra for integer IDs or sparse states, with early exit for target queries. |
 | [`graph/bfs.hpp`](https://m1une.github.io/m1une_library/graph/bfs.hpp) | Direction-respecting | Shortest paths by number of edges. |
 | [`graph/zero_one_bfs.hpp`](https://m1une.github.io/m1une_library/graph/zero_one_bfs.hpp) | Direction-respecting | Shortest paths with edge costs `0` or `1`. |
 | [`graph/dag_shortest_path.hpp`](https://m1une.github.io/m1une_library/graph/dag_shortest_path.hpp) | Directed DAG only | Shortest paths in a DAG, including negative edge costs. |

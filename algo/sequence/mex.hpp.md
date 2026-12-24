@@ -64,17 +64,17 @@ data:
   isVerificationFile: false
   path: algo/sequence/mex.hpp
   requiredBy:
-  - game/all.hpp
   - game/grundy.hpp
-  - algo/sequence/all.hpp
+  - game/all.hpp
   - algo/all.hpp
+  - algo/sequence/all.hpp
   timestamp: '2026-10-06 02:15:41+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/game/split_grundy.test.cpp
-  - verify/game/memoized_grundy.test.cpp
-  - verify/game/game_algorithms.test.cpp
   - verify/ds/bst/mex_multiset.test.cpp
+  - verify/game/memoized_grundy.test.cpp
+  - verify/game/split_grundy.test.cpp
+  - verify/game/game_algorithms.test.cpp
 documentation_of: algo/sequence/mex.hpp
 layout: document
 title: Mex

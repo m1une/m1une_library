@@ -340,8 +340,8 @@ data:
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/string/suffix_tree.test.cpp
   - verify/string/string_algorithms.test.cpp
+  - verify/string/suffix_tree.test.cpp
 documentation_of: string/suffix_tree.hpp
 layout: document
 title: Suffix Tree

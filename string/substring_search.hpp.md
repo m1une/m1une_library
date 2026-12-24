@@ -86,10 +86,10 @@ data:
     \ {\n            return unsigned_type(1) << (value_bit_width - 1);\n        }\
     \ else {\n            return unsigned_type(0);\n        }\n    }();\n\n    using\
     \ BitVector = detail::WaveletMatrixBitVector;\n\n    int _n;\n    int _log;\n\
-    \    unsigned_type _key_prefix;\n    unsigned_type _min_key;\n    unsigned_type\
-    \ _max_key;\n    std::vector<BitVector> _matrix;\n    std::vector<int> _zero_count;\n\
-    \n    static unsigned_type encode(T value) {\n        unsigned_type bits;\n  \
-    \      if constexpr (std::signed_integral<T>) {\n            bits = std::bit_cast<unsigned_type>(value);\n\
+    \    unsigned_type _base;\n    unsigned_type _min_key;\n    unsigned_type _max_key;\n\
+    \    std::vector<BitVector> _matrix;\n    std::vector<int> _zero_count;\n\n  \
+    \  static unsigned_type encode(T value) {\n        unsigned_type bits;\n     \
+    \   if constexpr (std::signed_integral<T>) {\n            bits = std::bit_cast<unsigned_type>(value);\n\
     \        } else {\n            bits = value;\n        }\n        return bits ^\
     \ sign_mask;\n    }\n\n    static T decode(unsigned_type key) {\n        unsigned_type\
     \ bits = key ^ sign_mask;\n        if constexpr (std::signed_integral<T>) {\n\
@@ -98,91 +98,95 @@ data:
     \ {\n        return (value >> (_log - 1 - level)) & unsigned_type(1);\n    }\n\
     \n    int count_less_encoded(int l, int r, unsigned_type upper) const {\n    \
     \    if (_n == 0 || upper <= _min_key) return 0;\n        if (upper > _max_key)\
-    \ return r - l;\n\n        int result = 0;\n        for (int level = 0; level\
-    \ < _log; level++) {\n            int l1 = _matrix[level].rank1(l);\n        \
-    \    int r1 = _matrix[level].rank1(r);\n            if (bit(upper, level)) {\n\
-    \                result += (r - l) - (r1 - l1);\n                l = _zero_count[level]\
+    \ return r - l;\n        upper -= _base;\n\n        int result = 0;\n        for\
+    \ (int level = 0; level < _log; level++) {\n            int l1 = _matrix[level].rank1(l);\n\
+    \            int r1 = _matrix[level].rank1(r);\n            if (bit(upper, level))\
+    \ {\n                result += (r - l) - (r1 - l1);\n                l = _zero_count[level]\
     \ + l1;\n                r = _zero_count[level] + r1;\n            } else {\n\
     \                l -= l1;\n                r -= r1;\n            }\n        }\n\
     \        return result;\n    }\n\n   public:\n    WaveletMatrix()\n        : _n(0),\n\
-    \          _log(0),\n          _key_prefix(0),\n          _min_key(0),\n     \
-    \     _max_key(0) {}\n\n    explicit WaveletMatrix(const std::vector<T>& values)\n\
-    \        : _n(int(values.size())),\n          _log(0),\n          _key_prefix(0),\n\
-    \          _min_key(0),\n          _max_key(0) {\n        std::vector<unsigned_type>\
-    \ current(_n);\n        std::vector<unsigned_type> next(_n);\n        for (int\
-    \ i = 0; i < _n; i++) current[i] = encode(values[i]);\n        if (_n == 0) return;\n\
-    \n        _min_key = current[0];\n        _max_key = current[0];\n        for\
-    \ (unsigned_type key : current) {\n            if (key < _min_key) _min_key =\
-    \ key;\n            if (_max_key < key) _max_key = key;\n        }\n        _log\
-    \ = int(std::bit_width(unsigned_type(_min_key ^ _max_key)));\n        if (_log\
-    \ != value_bit_width) {\n            _key_prefix = unsigned_type((_min_key >>\
-    \ _log) << _log);\n        }\n        _zero_count.assign(_log, 0);\n\n       \
-    \ _matrix.reserve(_log);\n        for (int level = 0; level < _log; level++) {\n\
-    \            _matrix.emplace_back(_n);\n            BitVector& bit_vector = _matrix.back();\n\
-    \            int shift = _log - 1 - level;\n            int zeros = 0;\n     \
-    \       for (int base = 0; base < _n; base += 64) {\n                int count\
-    \ = std::min(64, _n - base);\n                std::uint64_t word = BitVector::extract_bits(\n\
-    \                    current.data() + base,\n                    count,\n    \
-    \                shift\n                );\n                bit_vector.bits[std::size_t(base)\
-    \ >> 6] = word;\n                zeros += count - std::popcount(word);\n     \
-    \       }\n            bit_vector.build();\n\n            _zero_count[level] =\
-    \ zeros;\n            int zero_pos = 0;\n            int one_pos = zeros;\n  \
-    \          for (int base = 0; base < _n; base += 64) {\n                int count\
-    \ = std::min(64, _n - base);\n                std::uint64_t ones = bit_vector.bits[std::size_t(base)\
-    \ >> 6];\n                std::uint64_t valid = count == 64\n                \
-    \                          ? ~std::uint64_t(0)\n                             \
-    \             : (std::uint64_t(1) << count) - 1;\n                std::uint64_t\
-    \ zeroes = (~ones) & valid;\n                while (zeroes != 0) {\n         \
-    \           int offset = std::countr_zero(zeroes);\n                    next[zero_pos++]\
-    \ = current[base + offset];\n                    zeroes &= zeroes - 1;\n     \
-    \           }\n                while (ones != 0) {\n                    int offset\
-    \ = std::countr_zero(ones);\n                    next[one_pos++] = current[base\
-    \ + offset];\n                    ones &= ones - 1;\n                }\n     \
-    \       }\n            current.swap(next);\n        }\n    }\n\n    int size()\
-    \ const {\n        return _n;\n    }\n\n    bool empty() const {\n        return\
-    \ _n == 0;\n    }\n\n    T access(int p) const {\n        assert(0 <= p && p <\
-    \ _n);\n        unsigned_type key = _key_prefix;\n        for (int level = 0;\
-    \ level < _log; level++) {\n            int ones_before = _matrix[level].rank1(p);\n\
-    \            bool one = _matrix[level].get(p);\n            if (one) {\n     \
-    \           key |= unsigned_type(1) << (_log - 1 - level);\n                p\
-    \ = _zero_count[level] + ones_before;\n            } else {\n                p\
-    \ -= ones_before;\n            }\n        }\n        return decode(key);\n   \
-    \ }\n\n    T operator[](int p) const {\n        return access(p);\n    }\n\n \
-    \   int rank(T value, int r) const {\n        assert(0 <= r && r <= _n);\n   \
-    \     return rank(value, 0, r);\n    }\n\n    int rank(T value, int l, int r)\
-    \ const {\n        assert(0 <= l && l <= r && r <= _n);\n        unsigned_type\
-    \ key = encode(value);\n        if (_n == 0 || key < _min_key || _max_key < key)\
-    \ return 0;\n        for (int level = 0; level < _log; level++) {\n          \
-    \  int l1 = _matrix[level].rank1(l);\n            int r1 = _matrix[level].rank1(r);\n\
-    \            if (bit(key, level)) {\n                l = _zero_count[level] +\
-    \ l1;\n                r = _zero_count[level] + r1;\n            } else {\n  \
-    \              l -= l1;\n                r -= r1;\n            }\n        }\n\
-    \        return r - l;\n    }\n\n    T kth_smallest(int l, int r, int k) const\
-    \ {\n        assert(0 <= l && l <= r && r <= _n);\n        assert(0 <= k && k\
-    \ < r - l);\n        unsigned_type key = _key_prefix;\n        for (int level\
-    \ = 0; level < _log; level++) {\n            int l1 = _matrix[level].rank1(l);\n\
+    \          _log(0),\n          _base(0),\n          _min_key(0),\n          _max_key(0)\
+    \ {}\n\n    explicit WaveletMatrix(const std::vector<T>& values)\n        : _n(int(values.size())),\n\
+    \          _log(0),\n          _base(0),\n          _min_key(0),\n          _max_key(0)\
+    \ {\n        std::vector<unsigned_type> current(_n);\n        std::vector<unsigned_type>\
+    \ next(_n);\n        for (int i = 0; i < _n; i++) current[i] = encode(values[i]);\n\
+    \        if (_n == 0) return;\n\n        _min_key = current[0];\n        _max_key\
+    \ = current[0];\n        for (unsigned_type key : current) {\n            if (key\
+    \ < _min_key) _min_key = key;\n            if (_max_key < key) _max_key = key;\n\
+    \        }\n        // Only rebase the input if doing so eliminates a level. Otherwise\n\
+    \        // the low bits already encode offsets from a shared aligned base.\n\
+    \        _log = int(std::bit_width(unsigned_type(_max_key - _min_key)));\n   \
+    \     if (_log < int(std::bit_width(unsigned_type(_min_key ^ _max_key)))) {\n\
+    \            _base = _min_key;\n            for (auto& key : current) key -= _base;\n\
+    \        } else if (_log < value_bit_width) {\n            _base = unsigned_type((_min_key\
+    \ >> _log) << _log);\n        }\n        _zero_count.assign(_log, 0);\n\n    \
+    \    _matrix.reserve(_log);\n        for (int level = 0; level < _log; level++)\
+    \ {\n            _matrix.emplace_back(_n);\n            BitVector& bit_vector\
+    \ = _matrix.back();\n            int shift = _log - 1 - level;\n            int\
+    \ zeros = 0;\n            for (int base = 0; base < _n; base += 64) {\n      \
+    \          int count = std::min(64, _n - base);\n                std::uint64_t\
+    \ word = BitVector::extract_bits(\n                    current.data() + base,\n\
+    \                    count,\n                    shift\n                );\n \
+    \               bit_vector.bits[std::size_t(base) >> 6] = word;\n            \
+    \    zeros += count - std::popcount(word);\n            }\n            bit_vector.build();\n\
+    \n            _zero_count[level] = zeros;\n            int zero_pos = 0;\n   \
+    \         int one_pos = zeros;\n            for (int base = 0; base < _n; base\
+    \ += 64) {\n                int count = std::min(64, _n - base);\n           \
+    \     std::uint64_t ones = bit_vector.bits[std::size_t(base) >> 6];\n        \
+    \        std::uint64_t valid = count == 64\n                                 \
+    \         ? ~std::uint64_t(0)\n                                          : (std::uint64_t(1)\
+    \ << count) - 1;\n                std::uint64_t zeroes = (~ones) & valid;\n  \
+    \              while (zeroes != 0) {\n                    int offset = std::countr_zero(zeroes);\n\
+    \                    next[zero_pos++] = current[base + offset];\n            \
+    \        zeroes &= zeroes - 1;\n                }\n                while (ones\
+    \ != 0) {\n                    int offset = std::countr_zero(ones);\n        \
+    \            next[one_pos++] = current[base + offset];\n                    ones\
+    \ &= ones - 1;\n                }\n            }\n            current.swap(next);\n\
+    \        }\n    }\n\n    int size() const {\n        return _n;\n    }\n\n   \
+    \ bool empty() const {\n        return _n == 0;\n    }\n\n    T access(int p)\
+    \ const {\n        assert(0 <= p && p < _n);\n        unsigned_type key = 0;\n\
+    \        for (int level = 0; level < _log; level++) {\n            int ones_before\
+    \ = _matrix[level].rank1(p);\n            bool one = _matrix[level].get(p);\n\
+    \            if (one) {\n                key |= unsigned_type(1) << (_log - 1\
+    \ - level);\n                p = _zero_count[level] + ones_before;\n         \
+    \   } else {\n                p -= ones_before;\n            }\n        }\n  \
+    \      return decode(unsigned_type(key + _base));\n    }\n\n    T operator[](int\
+    \ p) const {\n        return access(p);\n    }\n\n    int rank(T value, int r)\
+    \ const {\n        assert(0 <= r && r <= _n);\n        return rank(value, 0, r);\n\
+    \    }\n\n    int rank(T value, int l, int r) const {\n        assert(0 <= l &&\
+    \ l <= r && r <= _n);\n        unsigned_type key = encode(value);\n        if\
+    \ (_n == 0 || key < _min_key || _max_key < key) return 0;\n        key -= _base;\n\
+    \        for (int level = 0; level < _log; level++) {\n            int l1 = _matrix[level].rank1(l);\n\
+    \            int r1 = _matrix[level].rank1(r);\n            if (bit(key, level))\
+    \ {\n                l = _zero_count[level] + l1;\n                r = _zero_count[level]\
+    \ + r1;\n            } else {\n                l -= l1;\n                r -=\
+    \ r1;\n            }\n        }\n        return r - l;\n    }\n\n    T kth_smallest(int\
+    \ l, int r, int k) const {\n        assert(0 <= l && l <= r && r <= _n);\n   \
+    \     assert(0 <= k && k < r - l);\n        unsigned_type key = 0;\n        for\
+    \ (int level = 0; level < _log; level++) {\n            int l1 = _matrix[level].rank1(l);\n\
     \            int r1 = _matrix[level].rank1(r);\n            int l0 = l - l1;\n\
     \            int r0 = r - r1;\n            int zeros = r0 - l0;\n            if\
     \ (k < zeros) {\n                l = l0;\n                r = r0;\n          \
     \  } else {\n                k -= zeros;\n                key |= unsigned_type(1)\
     \ << (_log - 1 - level);\n                l = _zero_count[level] + l1;\n     \
     \           r = _zero_count[level] + r1;\n            }\n        }\n        return\
-    \ decode(key);\n    }\n\n    T kth_largest(int l, int r, int k) const {\n    \
-    \    assert(0 <= l && l <= r && r <= _n);\n        assert(0 <= k && k < r - l);\n\
-    \        return kth_smallest(l, r, r - l - 1 - k);\n    }\n\n    int range_freq(int\
-    \ l, int r, T upper) const {\n        assert(0 <= l && l <= r && r <= _n);\n \
-    \       return count_less_encoded(l, r, encode(upper));\n    }\n\n    int range_freq(int\
-    \ l, int r, T lower, T upper) const {\n        assert(0 <= l && l <= r && r <=\
-    \ _n);\n        if (upper <= lower) return 0;\n        return range_freq(l, r,\
-    \ upper) - range_freq(l, r, lower);\n    }\n\n    std::optional<T> prev_value(int\
-    \ l, int r, T upper) const {\n        assert(0 <= l && l <= r && r <= _n);\n \
-    \       int count = range_freq(l, r, upper);\n        if (count == 0) return std::nullopt;\n\
-    \        return kth_smallest(l, r, count - 1);\n    }\n\n    std::optional<T>\
-    \ next_value(int l, int r, T lower) const {\n        assert(0 <= l && l <= r &&\
-    \ r <= _n);\n        int count = range_freq(l, r, lower);\n        if (count ==\
-    \ r - l) return std::nullopt;\n        return kth_smallest(l, r, count);\n   \
-    \ }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 1 \"string/longest_common_extension.hpp\"\
-    \n\n\n\n#line 10 \"string/longest_common_extension.hpp\"\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\
+    \ decode(unsigned_type(key + _base));\n    }\n\n    T kth_largest(int l, int r,\
+    \ int k) const {\n        assert(0 <= l && l <= r && r <= _n);\n        assert(0\
+    \ <= k && k < r - l);\n        return kth_smallest(l, r, r - l - 1 - k);\n   \
+    \ }\n\n    int range_freq(int l, int r, T upper) const {\n        assert(0 <=\
+    \ l && l <= r && r <= _n);\n        return count_less_encoded(l, r, encode(upper));\n\
+    \    }\n\n    int range_freq(int l, int r, T lower, T upper) const {\n       \
+    \ assert(0 <= l && l <= r && r <= _n);\n        if (upper <= lower) return 0;\n\
+    \        return range_freq(l, r, upper) - range_freq(l, r, lower);\n    }\n\n\
+    \    std::optional<T> prev_value(int l, int r, T upper) const {\n        assert(0\
+    \ <= l && l <= r && r <= _n);\n        int count = range_freq(l, r, upper);\n\
+    \        if (count == 0) return std::nullopt;\n        return kth_smallest(l,\
+    \ r, count - 1);\n    }\n\n    std::optional<T> next_value(int l, int r, T lower)\
+    \ const {\n        assert(0 <= l && l <= r && r <= _n);\n        int count = range_freq(l,\
+    \ r, lower);\n        if (count == r - l) return std::nullopt;\n        return\
+    \ kth_smallest(l, r, count);\n    }\n};\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n\n#line 1 \"string/longest_common_extension.hpp\"\n\n\n\n#line 10 \"\
+    string/longest_common_extension.hpp\"\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\
     \n\n\n\n#line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\n\
     template <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned>\
     \ _mask;\n    std::vector<std::vector<int>> _table;\n    int _width = 1;\n\n \
@@ -466,11 +470,11 @@ data:
   path: string/substring_search.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-24 23:54:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/string/substring_search.test.cpp
   - verify/string/string_algorithms.test.cpp
+  - verify/string/substring_search.test.cpp
 documentation_of: string/substring_search.hpp
 layout: document
 title: Substring Search in a Text Interval

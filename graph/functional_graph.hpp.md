@@ -280,14 +280,14 @@ data:
   isVerificationFile: false
   path: graph/functional_graph.hpp
   requiredBy:
-  - graph/directed.hpp
   - graph/all.hpp
+  - graph/directed.hpp
   timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/functional_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/functional_graph.test.cpp
 documentation_of: graph/functional_graph.hpp
 layout: document
 title: Functional Graph

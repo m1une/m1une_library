@@ -154,8 +154,8 @@ data:
   timestamp: '2026-12-24 23:21:54+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/game/split_grundy.test.cpp
   - verify/game/memoized_grundy.test.cpp
+  - verify/game/split_grundy.test.cpp
   - verify/game/game_algorithms.test.cpp
 documentation_of: game/grundy.hpp
 layout: document

@@ -14,6 +14,9 @@ data:
     path: ds/wavelet_matrix/wavelet_matrix.hpp
     title: Wavelet Matrix
   - icon: ':heavy_check_mark:'
+    path: utilities/compressor.hpp
+    title: Compressor
+  - icon: ':heavy_check_mark:'
     path: utilities/fast_io.hpp
     title: Fast IO
   _extendedRequiredBy: []
@@ -70,10 +73,48 @@ data:
     }\n\ntemplate <class Sequence>\nstd::vector<int> distinct_subarray_starts(const\
     \ Sequence& a, int alphabet_size) {\n    return detail::dense_distinct_limits<true>(a,\
     \ alphabet_size);\n}\n\n}  // namespace m1une::algo\n\n\n#line 1 \"ds/range_query/static_range_count_distinct.hpp\"\
-    \n\n\n\n#line 1 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n\n\n\n#line 5 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\
-    \n#include <bit>\n#line 7 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n#include <concepts>\n\
-    #include <cstdint>\n#line 10 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n#include\
-    \ <optional>\n#line 12 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n#include <utility>\n\
+    \n\n\n\n#line 1 \"utilities/compressor.hpp\"\n\n\n\n#line 6 \"utilities/compressor.hpp\"\
+    \n#include <functional>\n#include <initializer_list>\n#include <optional>\n#include\
+    \ <stdexcept>\n#include <utility>\n#line 12 \"utilities/compressor.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace utilities {\n\ntemplate <typename T, class Compare = std::less<T>>\n\
+    struct Compressor {\n   private:\n    std::vector<T> _values;\n    [[no_unique_address]]\
+    \ Compare _compare;\n    bool _built = true;\n\n   public:\n    Compressor() =\
+    \ default;\n\n    explicit Compressor(Compare compare) : _compare(std::move(compare))\
+    \ {}\n\n    explicit Compressor(std::vector<T> values, Compare compare = Compare{})\n\
+    \        : _values(std::move(values)), _compare(std::move(compare)) {\n      \
+    \  build();\n    }\n\n    Compressor(std::initializer_list<T> values, Compare\
+    \ compare = Compare{})\n        : _values(values), _compare(std::move(compare))\
+    \ {\n        build();\n    }\n\n    template <typename Iterator>\n    Compressor(Iterator\
+    \ first, Iterator last, Compare compare = Compare{})\n        : _values(first,\
+    \ last), _compare(std::move(compare)) {\n        build();\n    }\n\n    void reserve(int\
+    \ n) {\n        assert(n >= 0);\n        _values.reserve(n);\n    }\n\n    void\
+    \ add(const T& value) {\n        _values.push_back(value);\n        _built = false;\n\
+    \    }\n\n    void build() {\n        std::sort(_values.begin(), _values.end(),\
+    \ _compare);\n        auto equivalent = [this](const T& a, const T& b) {\n   \
+    \         return !_compare(a, b) && !_compare(b, a);\n        };\n        _values.erase(std::unique(_values.begin(),\
+    \ _values.end(), equivalent), _values.end());\n        _built = true;\n    }\n\
+    \n    std::optional<int> get_if(const T& value) const {\n        const int i =\
+    \ lower_bound(value);\n        if (i == size() || _compare(value, _values[i]))\
+    \ return std::nullopt;\n        return i;\n    }\n\n    int get(const T& value)\
+    \ const {\n        auto index = get_if(value);\n        if (!index) throw std::out_of_range(\"\
+    value is not contained in Compressor\");\n        return *index;\n    }\n\n  \
+    \  std::vector<int> compress(const std::vector<T>& values) const {\n        assert(_built);\n\
+    \        std::vector<int> result;\n        result.reserve(values.size());\n  \
+    \      for (const T& value : values) result.push_back(get(value));\n        return\
+    \ result;\n    }\n\n    int lower_bound(const T& value) const {\n        assert(_built);\n\
+    \        auto it = std::lower_bound(_values.begin(), _values.end(), value, _compare);\n\
+    \        return static_cast<int>(it - _values.begin());\n    }\n\n    int upper_bound(const\
+    \ T& value) const {\n        assert(_built);\n        auto it = std::upper_bound(_values.begin(),\
+    \ _values.end(), value, _compare);\n        return static_cast<int>(it - _values.begin());\n\
+    \    }\n\n    bool contains(const T& value) const {\n        return get_if(value).has_value();\n\
+    \    }\n\n    typename std::vector<T>::const_reference operator[](int index) const\
+    \ {\n        assert(_built);\n        return _values.at(index);\n    }\n\n   \
+    \ const std::vector<T>& values() const {\n        assert(_built);\n        return\
+    \ _values;\n    }\n\n    int size() const {\n        return static_cast<int>(_values.size());\n\
+    \    }\n\n    bool empty() const {\n        return _values.empty();\n    }\n};\n\
+    \n}  // namespace utilities\n}  // namespace m1une\n\n\n#line 1 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\
+    \n\n\n\n#line 5 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n#include <bit>\n#line\
+    \ 7 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n#include <concepts>\n#include <cstdint>\n\
     #line 14 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n\n#line 1 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\
     \n\n\n\n#line 5 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n#include <cstddef>\n\
     #line 8 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n#if defined(__AVX2__) ||\
@@ -120,10 +161,10 @@ data:
     \ {\n            return unsigned_type(1) << (value_bit_width - 1);\n        }\
     \ else {\n            return unsigned_type(0);\n        }\n    }();\n\n    using\
     \ BitVector = detail::WaveletMatrixBitVector;\n\n    int _n;\n    int _log;\n\
-    \    unsigned_type _key_prefix;\n    unsigned_type _min_key;\n    unsigned_type\
-    \ _max_key;\n    std::vector<BitVector> _matrix;\n    std::vector<int> _zero_count;\n\
-    \n    static unsigned_type encode(T value) {\n        unsigned_type bits;\n  \
-    \      if constexpr (std::signed_integral<T>) {\n            bits = std::bit_cast<unsigned_type>(value);\n\
+    \    unsigned_type _base;\n    unsigned_type _min_key;\n    unsigned_type _max_key;\n\
+    \    std::vector<BitVector> _matrix;\n    std::vector<int> _zero_count;\n\n  \
+    \  static unsigned_type encode(T value) {\n        unsigned_type bits;\n     \
+    \   if constexpr (std::signed_integral<T>) {\n            bits = std::bit_cast<unsigned_type>(value);\n\
     \        } else {\n            bits = value;\n        }\n        return bits ^\
     \ sign_mask;\n    }\n\n    static T decode(unsigned_type key) {\n        unsigned_type\
     \ bits = key ^ sign_mask;\n        if constexpr (std::signed_integral<T>) {\n\
@@ -132,104 +173,104 @@ data:
     \ {\n        return (value >> (_log - 1 - level)) & unsigned_type(1);\n    }\n\
     \n    int count_less_encoded(int l, int r, unsigned_type upper) const {\n    \
     \    if (_n == 0 || upper <= _min_key) return 0;\n        if (upper > _max_key)\
-    \ return r - l;\n\n        int result = 0;\n        for (int level = 0; level\
-    \ < _log; level++) {\n            int l1 = _matrix[level].rank1(l);\n        \
-    \    int r1 = _matrix[level].rank1(r);\n            if (bit(upper, level)) {\n\
-    \                result += (r - l) - (r1 - l1);\n                l = _zero_count[level]\
+    \ return r - l;\n        upper -= _base;\n\n        int result = 0;\n        for\
+    \ (int level = 0; level < _log; level++) {\n            int l1 = _matrix[level].rank1(l);\n\
+    \            int r1 = _matrix[level].rank1(r);\n            if (bit(upper, level))\
+    \ {\n                result += (r - l) - (r1 - l1);\n                l = _zero_count[level]\
     \ + l1;\n                r = _zero_count[level] + r1;\n            } else {\n\
     \                l -= l1;\n                r -= r1;\n            }\n        }\n\
     \        return result;\n    }\n\n   public:\n    WaveletMatrix()\n        : _n(0),\n\
-    \          _log(0),\n          _key_prefix(0),\n          _min_key(0),\n     \
-    \     _max_key(0) {}\n\n    explicit WaveletMatrix(const std::vector<T>& values)\n\
-    \        : _n(int(values.size())),\n          _log(0),\n          _key_prefix(0),\n\
-    \          _min_key(0),\n          _max_key(0) {\n        std::vector<unsigned_type>\
-    \ current(_n);\n        std::vector<unsigned_type> next(_n);\n        for (int\
-    \ i = 0; i < _n; i++) current[i] = encode(values[i]);\n        if (_n == 0) return;\n\
-    \n        _min_key = current[0];\n        _max_key = current[0];\n        for\
-    \ (unsigned_type key : current) {\n            if (key < _min_key) _min_key =\
-    \ key;\n            if (_max_key < key) _max_key = key;\n        }\n        _log\
-    \ = int(std::bit_width(unsigned_type(_min_key ^ _max_key)));\n        if (_log\
-    \ != value_bit_width) {\n            _key_prefix = unsigned_type((_min_key >>\
-    \ _log) << _log);\n        }\n        _zero_count.assign(_log, 0);\n\n       \
-    \ _matrix.reserve(_log);\n        for (int level = 0; level < _log; level++) {\n\
-    \            _matrix.emplace_back(_n);\n            BitVector& bit_vector = _matrix.back();\n\
-    \            int shift = _log - 1 - level;\n            int zeros = 0;\n     \
-    \       for (int base = 0; base < _n; base += 64) {\n                int count\
-    \ = std::min(64, _n - base);\n                std::uint64_t word = BitVector::extract_bits(\n\
-    \                    current.data() + base,\n                    count,\n    \
-    \                shift\n                );\n                bit_vector.bits[std::size_t(base)\
-    \ >> 6] = word;\n                zeros += count - std::popcount(word);\n     \
-    \       }\n            bit_vector.build();\n\n            _zero_count[level] =\
-    \ zeros;\n            int zero_pos = 0;\n            int one_pos = zeros;\n  \
-    \          for (int base = 0; base < _n; base += 64) {\n                int count\
-    \ = std::min(64, _n - base);\n                std::uint64_t ones = bit_vector.bits[std::size_t(base)\
-    \ >> 6];\n                std::uint64_t valid = count == 64\n                \
-    \                          ? ~std::uint64_t(0)\n                             \
-    \             : (std::uint64_t(1) << count) - 1;\n                std::uint64_t\
-    \ zeroes = (~ones) & valid;\n                while (zeroes != 0) {\n         \
-    \           int offset = std::countr_zero(zeroes);\n                    next[zero_pos++]\
-    \ = current[base + offset];\n                    zeroes &= zeroes - 1;\n     \
-    \           }\n                while (ones != 0) {\n                    int offset\
-    \ = std::countr_zero(ones);\n                    next[one_pos++] = current[base\
-    \ + offset];\n                    ones &= ones - 1;\n                }\n     \
-    \       }\n            current.swap(next);\n        }\n    }\n\n    int size()\
-    \ const {\n        return _n;\n    }\n\n    bool empty() const {\n        return\
-    \ _n == 0;\n    }\n\n    T access(int p) const {\n        assert(0 <= p && p <\
-    \ _n);\n        unsigned_type key = _key_prefix;\n        for (int level = 0;\
-    \ level < _log; level++) {\n            int ones_before = _matrix[level].rank1(p);\n\
-    \            bool one = _matrix[level].get(p);\n            if (one) {\n     \
-    \           key |= unsigned_type(1) << (_log - 1 - level);\n                p\
-    \ = _zero_count[level] + ones_before;\n            } else {\n                p\
-    \ -= ones_before;\n            }\n        }\n        return decode(key);\n   \
-    \ }\n\n    T operator[](int p) const {\n        return access(p);\n    }\n\n \
-    \   int rank(T value, int r) const {\n        assert(0 <= r && r <= _n);\n   \
-    \     return rank(value, 0, r);\n    }\n\n    int rank(T value, int l, int r)\
-    \ const {\n        assert(0 <= l && l <= r && r <= _n);\n        unsigned_type\
-    \ key = encode(value);\n        if (_n == 0 || key < _min_key || _max_key < key)\
-    \ return 0;\n        for (int level = 0; level < _log; level++) {\n          \
-    \  int l1 = _matrix[level].rank1(l);\n            int r1 = _matrix[level].rank1(r);\n\
-    \            if (bit(key, level)) {\n                l = _zero_count[level] +\
-    \ l1;\n                r = _zero_count[level] + r1;\n            } else {\n  \
-    \              l -= l1;\n                r -= r1;\n            }\n        }\n\
-    \        return r - l;\n    }\n\n    T kth_smallest(int l, int r, int k) const\
-    \ {\n        assert(0 <= l && l <= r && r <= _n);\n        assert(0 <= k && k\
-    \ < r - l);\n        unsigned_type key = _key_prefix;\n        for (int level\
-    \ = 0; level < _log; level++) {\n            int l1 = _matrix[level].rank1(l);\n\
+    \          _log(0),\n          _base(0),\n          _min_key(0),\n          _max_key(0)\
+    \ {}\n\n    explicit WaveletMatrix(const std::vector<T>& values)\n        : _n(int(values.size())),\n\
+    \          _log(0),\n          _base(0),\n          _min_key(0),\n          _max_key(0)\
+    \ {\n        std::vector<unsigned_type> current(_n);\n        std::vector<unsigned_type>\
+    \ next(_n);\n        for (int i = 0; i < _n; i++) current[i] = encode(values[i]);\n\
+    \        if (_n == 0) return;\n\n        _min_key = current[0];\n        _max_key\
+    \ = current[0];\n        for (unsigned_type key : current) {\n            if (key\
+    \ < _min_key) _min_key = key;\n            if (_max_key < key) _max_key = key;\n\
+    \        }\n        // Only rebase the input if doing so eliminates a level. Otherwise\n\
+    \        // the low bits already encode offsets from a shared aligned base.\n\
+    \        _log = int(std::bit_width(unsigned_type(_max_key - _min_key)));\n   \
+    \     if (_log < int(std::bit_width(unsigned_type(_min_key ^ _max_key)))) {\n\
+    \            _base = _min_key;\n            for (auto& key : current) key -= _base;\n\
+    \        } else if (_log < value_bit_width) {\n            _base = unsigned_type((_min_key\
+    \ >> _log) << _log);\n        }\n        _zero_count.assign(_log, 0);\n\n    \
+    \    _matrix.reserve(_log);\n        for (int level = 0; level < _log; level++)\
+    \ {\n            _matrix.emplace_back(_n);\n            BitVector& bit_vector\
+    \ = _matrix.back();\n            int shift = _log - 1 - level;\n            int\
+    \ zeros = 0;\n            for (int base = 0; base < _n; base += 64) {\n      \
+    \          int count = std::min(64, _n - base);\n                std::uint64_t\
+    \ word = BitVector::extract_bits(\n                    current.data() + base,\n\
+    \                    count,\n                    shift\n                );\n \
+    \               bit_vector.bits[std::size_t(base) >> 6] = word;\n            \
+    \    zeros += count - std::popcount(word);\n            }\n            bit_vector.build();\n\
+    \n            _zero_count[level] = zeros;\n            int zero_pos = 0;\n   \
+    \         int one_pos = zeros;\n            for (int base = 0; base < _n; base\
+    \ += 64) {\n                int count = std::min(64, _n - base);\n           \
+    \     std::uint64_t ones = bit_vector.bits[std::size_t(base) >> 6];\n        \
+    \        std::uint64_t valid = count == 64\n                                 \
+    \         ? ~std::uint64_t(0)\n                                          : (std::uint64_t(1)\
+    \ << count) - 1;\n                std::uint64_t zeroes = (~ones) & valid;\n  \
+    \              while (zeroes != 0) {\n                    int offset = std::countr_zero(zeroes);\n\
+    \                    next[zero_pos++] = current[base + offset];\n            \
+    \        zeroes &= zeroes - 1;\n                }\n                while (ones\
+    \ != 0) {\n                    int offset = std::countr_zero(ones);\n        \
+    \            next[one_pos++] = current[base + offset];\n                    ones\
+    \ &= ones - 1;\n                }\n            }\n            current.swap(next);\n\
+    \        }\n    }\n\n    int size() const {\n        return _n;\n    }\n\n   \
+    \ bool empty() const {\n        return _n == 0;\n    }\n\n    T access(int p)\
+    \ const {\n        assert(0 <= p && p < _n);\n        unsigned_type key = 0;\n\
+    \        for (int level = 0; level < _log; level++) {\n            int ones_before\
+    \ = _matrix[level].rank1(p);\n            bool one = _matrix[level].get(p);\n\
+    \            if (one) {\n                key |= unsigned_type(1) << (_log - 1\
+    \ - level);\n                p = _zero_count[level] + ones_before;\n         \
+    \   } else {\n                p -= ones_before;\n            }\n        }\n  \
+    \      return decode(unsigned_type(key + _base));\n    }\n\n    T operator[](int\
+    \ p) const {\n        return access(p);\n    }\n\n    int rank(T value, int r)\
+    \ const {\n        assert(0 <= r && r <= _n);\n        return rank(value, 0, r);\n\
+    \    }\n\n    int rank(T value, int l, int r) const {\n        assert(0 <= l &&\
+    \ l <= r && r <= _n);\n        unsigned_type key = encode(value);\n        if\
+    \ (_n == 0 || key < _min_key || _max_key < key) return 0;\n        key -= _base;\n\
+    \        for (int level = 0; level < _log; level++) {\n            int l1 = _matrix[level].rank1(l);\n\
+    \            int r1 = _matrix[level].rank1(r);\n            if (bit(key, level))\
+    \ {\n                l = _zero_count[level] + l1;\n                r = _zero_count[level]\
+    \ + r1;\n            } else {\n                l -= l1;\n                r -=\
+    \ r1;\n            }\n        }\n        return r - l;\n    }\n\n    T kth_smallest(int\
+    \ l, int r, int k) const {\n        assert(0 <= l && l <= r && r <= _n);\n   \
+    \     assert(0 <= k && k < r - l);\n        unsigned_type key = 0;\n        for\
+    \ (int level = 0; level < _log; level++) {\n            int l1 = _matrix[level].rank1(l);\n\
     \            int r1 = _matrix[level].rank1(r);\n            int l0 = l - l1;\n\
     \            int r0 = r - r1;\n            int zeros = r0 - l0;\n            if\
     \ (k < zeros) {\n                l = l0;\n                r = r0;\n          \
     \  } else {\n                k -= zeros;\n                key |= unsigned_type(1)\
     \ << (_log - 1 - level);\n                l = _zero_count[level] + l1;\n     \
     \           r = _zero_count[level] + r1;\n            }\n        }\n        return\
-    \ decode(key);\n    }\n\n    T kth_largest(int l, int r, int k) const {\n    \
-    \    assert(0 <= l && l <= r && r <= _n);\n        assert(0 <= k && k < r - l);\n\
-    \        return kth_smallest(l, r, r - l - 1 - k);\n    }\n\n    int range_freq(int\
-    \ l, int r, T upper) const {\n        assert(0 <= l && l <= r && r <= _n);\n \
-    \       return count_less_encoded(l, r, encode(upper));\n    }\n\n    int range_freq(int\
-    \ l, int r, T lower, T upper) const {\n        assert(0 <= l && l <= r && r <=\
-    \ _n);\n        if (upper <= lower) return 0;\n        return range_freq(l, r,\
-    \ upper) - range_freq(l, r, lower);\n    }\n\n    std::optional<T> prev_value(int\
-    \ l, int r, T upper) const {\n        assert(0 <= l && l <= r && r <= _n);\n \
-    \       int count = range_freq(l, r, upper);\n        if (count == 0) return std::nullopt;\n\
-    \        return kth_smallest(l, r, count - 1);\n    }\n\n    std::optional<T>\
-    \ next_value(int l, int r, T lower) const {\n        assert(0 <= l && l <= r &&\
-    \ r <= _n);\n        int count = range_freq(l, r, lower);\n        if (count ==\
-    \ r - l) return std::nullopt;\n        return kth_smallest(l, r, count);\n   \
-    \ }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 5 \"ds/range_query/static_range_count_distinct.hpp\"\
-    \n\n#line 9 \"ds/range_query/static_range_count_distinct.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace ds {\n\n// Counts distinct values in static half-open ranges.\n\
-    template <class T>\nstruct StaticRangeCountDistinct {\n   private:\n    int _n;\n\
-    \    WaveletMatrix<int> _previous;\n\n   public:\n    StaticRangeCountDistinct()\
+    \ decode(unsigned_type(key + _base));\n    }\n\n    T kth_largest(int l, int r,\
+    \ int k) const {\n        assert(0 <= l && l <= r && r <= _n);\n        assert(0\
+    \ <= k && k < r - l);\n        return kth_smallest(l, r, r - l - 1 - k);\n   \
+    \ }\n\n    int range_freq(int l, int r, T upper) const {\n        assert(0 <=\
+    \ l && l <= r && r <= _n);\n        return count_less_encoded(l, r, encode(upper));\n\
+    \    }\n\n    int range_freq(int l, int r, T lower, T upper) const {\n       \
+    \ assert(0 <= l && l <= r && r <= _n);\n        if (upper <= lower) return 0;\n\
+    \        return range_freq(l, r, upper) - range_freq(l, r, lower);\n    }\n\n\
+    \    std::optional<T> prev_value(int l, int r, T upper) const {\n        assert(0\
+    \ <= l && l <= r && r <= _n);\n        int count = range_freq(l, r, upper);\n\
+    \        if (count == 0) return std::nullopt;\n        return kth_smallest(l,\
+    \ r, count - 1);\n    }\n\n    std::optional<T> next_value(int l, int r, T lower)\
+    \ const {\n        assert(0 <= l && l <= r && r <= _n);\n        int count = range_freq(l,\
+    \ r, lower);\n        if (count == r - l) return std::nullopt;\n        return\
+    \ kth_smallest(l, r, count);\n    }\n};\n\n}  // namespace ds\n}  // namespace\
+    \ m1une\n\n\n#line 6 \"ds/range_query/static_range_count_distinct.hpp\"\n\n#line\
+    \ 9 \"ds/range_query/static_range_count_distinct.hpp\"\n\nnamespace m1une {\n\
+    namespace ds {\n\n// Counts distinct values in static half-open ranges.\ntemplate\
+    \ <class T>\nstruct StaticRangeCountDistinct {\n   private:\n    int _n;\n   \
+    \ WaveletMatrix<int> _previous;\n\n   public:\n    StaticRangeCountDistinct()\
     \ : _n(0), _previous() {}\n\n    explicit StaticRangeCountDistinct(const std::vector<T>&\
     \ values)\n        : _n(int(values.size())), _previous() {\n        if (_n ==\
-    \ 0) return;\n\n        std::vector<T> compressed = values;\n        std::sort(compressed.begin(),\
-    \ compressed.end());\n        compressed.erase(\n            std::unique(compressed.begin(),\
-    \ compressed.end()),\n            compressed.end()\n        );\n\n        std::vector<int>\
-    \ last(compressed.size(), -1);\n        std::vector<int> previous(_n);\n     \
-    \   for (int i = 0; i < _n; i++) {\n            int rank = int(\n            \
-    \    std::lower_bound(\n                    compressed.begin(),\n            \
-    \        compressed.end(),\n                    values[i]\n                ) -\
-    \ compressed.begin()\n            );\n            previous[i] = last[rank];\n\
+    \ 0) return;\n\n        const utilities::Compressor<T> compressed(values);\n \
+    \       std::vector<int> last(compressed.size(), -1);\n        std::vector<int>\
+    \ previous(_n);\n        for (int i = 0; i < _n; i++) {\n            int rank\
+    \ = compressed.lower_bound(values[i]);\n            previous[i] = last[rank];\n\
     \            last[rank] = i;\n        }\n        _previous = WaveletMatrix<int>(previous);\n\
     \    }\n\n    int size() const {\n        return _n;\n    }\n\n    bool empty()\
     \ const {\n        return _n == 0;\n    }\n\n    int query(int left, int right)\
@@ -507,16 +548,20 @@ data:
     \n\nnamespace {\n\nint brute(const std::vector<int>& values, int left, int right)\
     \ {\n    std::vector<int> distinct(values.begin() + left, values.begin() + right);\n\
     \    std::sort(distinct.begin(), distinct.end());\n    return int(std::unique(distinct.begin(),\
-    \ distinct.end()) - distinct.begin());\n}\n\nvoid test_randomized() {\n    m1une::ds::StaticRangeCountDistinct<int>\
-    \ empty;\n    assert(empty.empty());\n    assert(empty.size() == 0);\n    assert(empty.query(0,\
-    \ 0) == 0);\n\n    std::uint64_t state = 1618033988ULL;\n    auto random = [&]()\
-    \ {\n        state ^= state << 7;\n        state ^= state >> 9;\n        return\
-    \ state;\n    };\n\n    for (int trial = 0; trial < 500; trial++) {\n        int\
-    \ n = int(random() % 80);\n        std::vector<int> values(n);\n        for (int&\
-    \ value : values) value = int(random() % 21) - 10;\n        m1une::ds::StaticRangeCountDistinct<int>\
-    \ structure(values);\n        assert(structure.size() == n);\n        auto ends\
-    \ = m1une::algo::distinct_subarray_ends(values);\n        auto starts = m1une::algo::distinct_subarray_starts(values);\n\
-    \        assert(ends[n] == n && starts[0] == 0);\n        std::vector<int> dense(n);\n\
+    \ distinct.end()) - distinct.begin());\n}\n\nvoid test_randomized() {\n    struct\
+    \ Key {\n        int value;\n        bool operator<(const Key& other) const {\
+    \ return value < other.value; }\n    };\n    std::vector<Key> keys = {Key{2},\
+    \ Key{2}, Key{1}};\n    assert(m1une::ds::StaticRangeCountDistinct<Key>(keys).query(0,\
+    \ 3) == 2);\n    m1une::ds::StaticRangeCountDistinct<int> empty;\n    assert(empty.empty());\n\
+    \    assert(empty.size() == 0);\n    assert(empty.query(0, 0) == 0);\n\n    std::uint64_t\
+    \ state = 1618033988ULL;\n    auto random = [&]() {\n        state ^= state <<\
+    \ 7;\n        state ^= state >> 9;\n        return state;\n    };\n\n    for (int\
+    \ trial = 0; trial < 500; trial++) {\n        int n = int(random() % 80);\n  \
+    \      std::vector<int> values(n);\n        for (int& value : values) value =\
+    \ int(random() % 21) - 10;\n        m1une::ds::StaticRangeCountDistinct<int> structure(values);\n\
+    \        assert(structure.size() == n);\n        auto ends = m1une::algo::distinct_subarray_ends(values);\n\
+    \        auto starts = m1une::algo::distinct_subarray_starts(values);\n      \
+    \  assert(ends[n] == n && starts[0] == 0);\n        std::vector<int> dense(n);\n\
     \        std::string bytes(n, '\\0');\n        for (int i = 0; i < n; ++i) {\n\
     \            dense[i] = values[i] + 10;\n            bytes[i] = char(values[i]);\n\
     \        }\n        assert(ends == m1une::algo::distinct_subarray_ends(dense,\
@@ -545,16 +590,20 @@ data:
     \ <vector>\n\nnamespace {\n\nint brute(const std::vector<int>& values, int left,\
     \ int right) {\n    std::vector<int> distinct(values.begin() + left, values.begin()\
     \ + right);\n    std::sort(distinct.begin(), distinct.end());\n    return int(std::unique(distinct.begin(),\
-    \ distinct.end()) - distinct.begin());\n}\n\nvoid test_randomized() {\n    m1une::ds::StaticRangeCountDistinct<int>\
-    \ empty;\n    assert(empty.empty());\n    assert(empty.size() == 0);\n    assert(empty.query(0,\
-    \ 0) == 0);\n\n    std::uint64_t state = 1618033988ULL;\n    auto random = [&]()\
-    \ {\n        state ^= state << 7;\n        state ^= state >> 9;\n        return\
-    \ state;\n    };\n\n    for (int trial = 0; trial < 500; trial++) {\n        int\
-    \ n = int(random() % 80);\n        std::vector<int> values(n);\n        for (int&\
-    \ value : values) value = int(random() % 21) - 10;\n        m1une::ds::StaticRangeCountDistinct<int>\
-    \ structure(values);\n        assert(structure.size() == n);\n        auto ends\
-    \ = m1une::algo::distinct_subarray_ends(values);\n        auto starts = m1une::algo::distinct_subarray_starts(values);\n\
-    \        assert(ends[n] == n && starts[0] == 0);\n        std::vector<int> dense(n);\n\
+    \ distinct.end()) - distinct.begin());\n}\n\nvoid test_randomized() {\n    struct\
+    \ Key {\n        int value;\n        bool operator<(const Key& other) const {\
+    \ return value < other.value; }\n    };\n    std::vector<Key> keys = {Key{2},\
+    \ Key{2}, Key{1}};\n    assert(m1une::ds::StaticRangeCountDistinct<Key>(keys).query(0,\
+    \ 3) == 2);\n    m1une::ds::StaticRangeCountDistinct<int> empty;\n    assert(empty.empty());\n\
+    \    assert(empty.size() == 0);\n    assert(empty.query(0, 0) == 0);\n\n    std::uint64_t\
+    \ state = 1618033988ULL;\n    auto random = [&]() {\n        state ^= state <<\
+    \ 7;\n        state ^= state >> 9;\n        return state;\n    };\n\n    for (int\
+    \ trial = 0; trial < 500; trial++) {\n        int n = int(random() % 80);\n  \
+    \      std::vector<int> values(n);\n        for (int& value : values) value =\
+    \ int(random() % 21) - 10;\n        m1une::ds::StaticRangeCountDistinct<int> structure(values);\n\
+    \        assert(structure.size() == n);\n        auto ends = m1une::algo::distinct_subarray_ends(values);\n\
+    \        auto starts = m1une::algo::distinct_subarray_starts(values);\n      \
+    \  assert(ends[n] == n && starts[0] == 0);\n        std::vector<int> dense(n);\n\
     \        std::string bytes(n, '\\0');\n        for (int i = 0; i < n; ++i) {\n\
     \            dense[i] = values[i] + 10;\n            bytes[i] = char(values[i]);\n\
     \        }\n        assert(ends == m1une::algo::distinct_subarray_ends(dense,\
@@ -579,13 +628,14 @@ data:
   dependsOn:
   - algo/sequence/distinct_subarray.hpp
   - ds/range_query/static_range_count_distinct.hpp
+  - utilities/compressor.hpp
   - ds/wavelet_matrix/wavelet_matrix.hpp
   - ds/detail/wavelet_matrix_bit_vector.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/ds/range_query/static_range_count_distinct.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-24 23:54:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/static_range_count_distinct.test.cpp

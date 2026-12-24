@@ -252,8 +252,8 @@ data:
   timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/matrix/matrix_det_arbitrary_mod.test.cpp
   - verify/math/matrix/matrix.test.cpp
+  - verify/math/matrix/matrix_det_arbitrary_mod.test.cpp
   - verify/math/math_algorithms.test.cpp
 documentation_of: math/matrix/determinant_mod.hpp
 layout: document

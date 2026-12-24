@@ -472,8 +472,8 @@ data:
   isVerificationFile: false
   path: graph/tree/common_interval_decomposition_tree.hpp
   requiredBy:
-  - graph/all.hpp
   - graph/tree/all.hpp
+  - graph/all.hpp
   timestamp: '2026-12-24 02:09:52+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:

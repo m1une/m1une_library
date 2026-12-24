@@ -1181,8 +1181,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/graph_counting.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/graph_counting.test.cpp
 documentation_of: graph/counting.hpp
 layout: document
 title: Graph Counting

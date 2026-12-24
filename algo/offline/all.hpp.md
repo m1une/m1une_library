@@ -13,6 +13,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: algo/offline/parallel_binary_search.hpp
     title: Parallel Binary Search
+  - icon: ':heavy_check_mark:'
+    path: algo/offline/stride_additions.hpp
+    title: Offline Stride Additions
   _extendedRequiredBy:
   - icon: ':warning:'
     path: algo/all.hpp
@@ -168,7 +171,38 @@ data:
     \ -1; query = next[query]) {\n                if (check(query)) high[query] =\
     \ middle;\n                else low[query] = middle;\n            }\n        \
     \    head[middle] = -1;\n        }\n    }\n\n    return high;\n}\n\n}  // namespace\
-    \ algo\n}  // namespace m1une\n\n\n#line 8 \"algo/offline/all.hpp\"\n\n\n"
+    \ algo\n}  // namespace m1une\n\n\n#line 1 \"algo/offline/stride_additions.hpp\"\
+    \n\n\n\n#line 8 \"algo/offline/stride_additions.hpp\"\n#include <type_traits>\n\
+    #line 10 \"algo/offline/stride_additions.hpp\"\n\nnamespace m1une::algo {\n\n\
+    template <class T>\nstruct StrideAddition {\n    int left, right, step;\n    T\
+    \ value;\n};\n\n// Add value at left, left + step, ... strictly before right.\n\
+    template <class T>\nstd::vector<T> stride_additions(int n, const std::vector<StrideAddition<T>>&\
+    \ updates) {\n    assert(n >= 0 && updates.size() <= std::size_t(std::numeric_limits<int>::max()));\n\
+    \    int limit = std::min(n, int(std::ceil(std::sqrt(updates.size()))));\n   \
+    \ std::vector<std::vector<int>> groups(limit + 1);\n    std::vector<long long>\
+    \ visits(limit + 1);\n    // A cancellation can negate the minimum signed value.\
+    \ Accumulate modulo\n    // the word size for built-in integers, including at\
+    \ the last update.\n    using Cell = typename std::conditional_t<std::is_integral_v<T>\
+    \ && std::is_signed_v<T>,\n                                              std::make_unsigned<T>,\
+    \ std::type_identity<T>>::type;\n    std::vector<T> result(n);\n    std::vector<Cell>\
+    \ diff;\n    auto direct = [&](const StrideAddition<T>& u) {\n        for (long\
+    \ long i = u.left; i < u.right; i += u.step) result[i] += Cell(u.value);\n   \
+    \ };\n    for (int i = 0; i < int(updates.size()); ++i) {\n        const auto&\
+    \ u = updates[i];\n        assert(0 <= u.left && u.left <= u.right && u.right\
+    \ <= n && u.step > 0);\n        if (u.left == u.right) continue;\n        if (u.step\
+    \ > limit) {\n            direct(u);\n        } else {\n            groups[u.step].push_back(i);\n\
+    \            visits[u.step] += 1 + (u.right - u.left - 1) / u.step;\n        }\n\
+    \    }\n    for (int d = 1; d <= limit; ++d) {\n        if (visits[d] <= n) {\n\
+    \            for (int i : groups[d]) direct(updates[i]);\n            continue;\n\
+    \        }\n        diff.assign(n, Cell{});\n        for (int i : groups[d]) {\n\
+    \            const auto& u = updates[i];\n            diff[u.left] += u.value;\n\
+    \            // Cancel at the first index in this progression outside the range.\n\
+    \            long long stop = u.left + (1LL + (u.right - u.left - 1) / d) * d;\n\
+    \            if (stop < n) diff[stop] -= u.value;\n        }\n        for (int\
+    \ i = 0; i < d; ++i) result[i] += diff[i];\n        for (int i = d; i < n; ++i)\
+    \ {\n            diff[i] += diff[i - d];\n            result[i] += diff[i];\n\
+    \        }\n    }\n    return result;\n}\n\n}  // namespace m1une::algo\n\n\n\
+    #line 9 \"algo/offline/all.hpp\"\n\n\n"
   code: '#ifndef M1UNE_ALGO_OFFLINE_ALL_HPP
 
     #define M1UNE_ALGO_OFFLINE_ALL_HPP 1
@@ -182,6 +216,8 @@ data:
 
     #include "parallel_binary_search.hpp"
 
+    #include "stride_additions.hpp"
+
 
     #endif  // M1UNE_ALGO_OFFLINE_ALL_HPP
 
@@ -191,11 +227,12 @@ data:
   - algo/offline/mo.hpp
   - algo/offline/mo_with_updates.hpp
   - algo/offline/parallel_binary_search.hpp
+  - algo/offline/stride_additions.hpp
   isVerificationFile: false
   path: algo/offline/all.hpp
   requiredBy:
   - algo/all.hpp
-  timestamp: '2026-12-22 22:26:03+09:00'
+  timestamp: '2026-12-24 23:54:53+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: algo/offline/all.hpp
@@ -215,4 +252,5 @@ namespace is `m1une::algo`.
 | [`algo/offline/mo.hpp`](https://m1une.github.io/m1une_library/algo/offline/mo.hpp) | Mo's algorithm for reordering static range queries. |
 | [`algo/offline/mo_with_updates.hpp`](https://m1une.github.io/m1une_library/algo/offline/mo_with_updates.hpp) | Mo's algorithm for range queries interleaved with point updates, including historical times and apply/undo callbacks. |
 | [`algo/offline/parallel_binary_search.hpp`](https://m1une.github.io/m1une_library/algo/offline/parallel_binary_search.hpp) | Parallel binary search for batched monotone prefix decisions. |
+| [`algo/offline/stride_additions.hpp`](https://m1une.github.io/m1une_library/algo/offline/stride_additions.hpp) | Apply a batch of additions at regularly spaced positions and return the final array. |
 | [`algo/offline/cdq_divide_and_conquer.hpp`](https://m1une.github.io/m1une_library/algo/offline/cdq_divide_and_conquer.hpp) | Generic CDQ divide-and-conquer recursion helper. |

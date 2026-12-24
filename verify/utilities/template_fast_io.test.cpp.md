@@ -401,17 +401,20 @@ data:
     \ while (n > 0) {\n        if (n & 1) ret *= x;\n        n >>= 1;\n        if\
     \ (n) x *= x;\n    }\n    return ret;\n}\n\ntemplate <typename T, typename U>\n\
     T SUM(const vector<U>& A) {\n    T sm = 0;\n    for (auto&& a : A) sm += a;\n\
-    \    return sm;\n}\n\n#define LB(c, x) distance((c).begin(), lower_bound(all(c),\
-    \ (x)))\n#define UB(c, x) distance((c).begin(), upper_bound(all(c), (x)))\n#define\
-    \ UNIQUE(x) sort(all(x)), x.erase(unique(all(x)), x.end()), x.shrink_to_fit()\n\
-    \ntemplate <class T, class S>\ninline bool chmax(T& a, const S& b) {\n    return\
+    \    return sm;\n}\n\ntemplate <class C, class T = typename C::value_type>\nconstexpr\
+    \ auto LB(const C& c, const T& x) {\n    return std::distance(c.begin(), std::lower_bound(c.begin(),\
+    \ c.end(), x));\n}\n\ntemplate <class C, class T = typename C::value_type>\nconstexpr\
+    \ auto UB(const C& c, const T& x) {\n    return std::distance(c.begin(), std::upper_bound(c.begin(),\
+    \ c.end(), x));\n}\n\ntemplate <class C>\nvoid UNIQUE(C& c) {\n    std::sort(c.begin(),\
+    \ c.end());\n    c.erase(std::unique(c.begin(), c.end()), c.end());\n    c.shrink_to_fit();\n\
+    }\n\ntemplate <class T, class S>\ninline bool chmax(T& a, const S& b) {\n    return\
     \ (a < b ? a = b, 1 : 0);\n}\ntemplate <class T, class S>\ninline bool chmin(T&\
     \ a, const S& b) {\n    return (a > b ? a = b, 1 : 0);\n}\n\n// ? \u306F -1\n\
     vc<int> s_to_vi(const string& S, char first_char) {\n    vc<int> A(S.size());\n\
     \    FOR(i, S.size()) {\n        A[i] = (S[i] != '?' ? S[i] - first_char : -1);\n\
-    \    }\n    return A;\n}\n\ntemplate <typename T, typename U>\nvector<T> cumsum(vector<U>&\
-    \ A, int off = 1) {\n    int N = A.size();\n    vector<T> B(N + 1);\n    FOR(i,\
-    \ N) {\n        B[i + 1] = B[i] + A[i];\n    }\n    if (off == 0) B.erase(B.begin());\n\
+    \    }\n    return A;\n}\n\ntemplate <typename T, typename U>\nvector<T> cumsum(const\
+    \ vector<U>& A, int off = 1) {\n    int N = A.size();\n    vector<T> B(N + 1);\n\
+    \    FOR(i, N) {\n        B[i + 1] = B[i] + A[i];\n    }\n    if (off == 0) B.erase(B.begin());\n\
     \    return B;\n}\n\ntemplate <typename T>\nvector<int> argsort(const vector<T>&\
     \ A) {\n    vector<int> ids(A.size());\n    iota(all(ids), 0);\n    sort(all(ids),\
     \ [&](int i, int j) { return (A[i] == A[j] ? i < j : A[i] < A[j]); });\n    return\
@@ -480,19 +483,24 @@ data:
     \    FOR_subset(t, 0u) {\n        assert(t == 0);\n        ++count;\n        continue;\n\
     \    }\n    assert(count == 1);\n    FOR_subset(t, 7) {\n        if (t > 4) continue;\n\
     \        assert(t == 4);\n        ++count;\n        break;\n    }\n    assert(count\
-    \ == 2);\n}\n\nvoid test_helpers() {\n    volatile int base = 50000;\n    assert(POW<int>(base,\
-    \ 1) == 50000);\n    assert(POW<int>(base, 0) == 1);\n    assert(POW<int>(-2,\
-    \ 5) == -32);\n    static_assert(min(3, 2, 1) == 1 && max(3, 2, 1) == 3);\n  \
-    \  static_assert(min(1, 2, -3LL) == -3 && max(1, 2LL, 3, 4) == 4);\n    static_assert(min(1,\
-    \ 2, std::greater<int>()) == 2);\n    static_assert(max(1, 2, [](int x, int y)\
-    \ { return x > y; }) == 1);\n    int n = 8;\n    unsigned zero = 0;\n    FOR(i,\
-    \ n & 7) assert(false);\n    FORI(i, n & 7) assert(false);\n    FOR_R(i, zero)\
-    \ assert(false);\n    FORI_R(i, zero) assert(false);\n    int sum = 0;\n    FOR_R(i,\
-    \ n & 7, n | 1) sum += i;\n    FORI(i, n & 7, n | 1, 2) sum += i;\n    assert(sum\
-    \ == 36 + 20);\n}\n\nint main() {\n    test_masks();\n    test_helpers();\n  \
-    \  test_division();\n    test_output_helpers();\n\n    int t;\n    if (!scan(t))\
-    \ return 1;\n    while (t--) {\n        long long a, b;\n        if (!scan(a,\
-    \ b)) return 1;\n        print(a + b);\n    }\n}\n"
+    \ == 2);\n}\n\nvoid test_helpers() {\n    int calls = 0;\n    std::vector<int>\
+    \ a{3, 1, 3, 5};\n    auto get = [&]() -> auto& { ++calls; return a; };\n    UNIQUE(get());\n\
+    \    assert(calls == 1 && a == std::vector<int>({1, 3, 5}));\n    assert(LB(get(),\
+    \ 3LL) == 1 && UB(get(), 3LL) == 2 && calls == 3);\n    auto values = [] { return\
+    \ std::vector<int>{1, 3, 3, 5}; };\n    assert(LB(values(), 3) == 1 && UB(values(),\
+    \ 3) == 3);\n    assert(cumsum<int>(values(), 0).back() == 12);\n\n    volatile\
+    \ int base = 50000;\n    assert(POW<int>(base, 1) == 50000);\n    assert(POW<int>(base,\
+    \ 0) == 1);\n    assert(POW<int>(-2, 5) == -32);\n    static_assert(min(3, 2,\
+    \ 1) == 1 && max(3, 2, 1) == 3);\n    static_assert(min(1, 2, -3LL) == -3 && max(1,\
+    \ 2LL, 3, 4) == 4);\n    static_assert(min(1, 2, std::greater<int>()) == 2);\n\
+    \    static_assert(max(1, 2, [](int x, int y) { return x > y; }) == 1);\n    int\
+    \ n = 8;\n    unsigned zero = 0;\n    FOR(i, n & 7) assert(false);\n    FORI(i,\
+    \ n & 7) assert(false);\n    FOR_R(i, zero) assert(false);\n    FORI_R(i, zero)\
+    \ assert(false);\n    int sum = 0;\n    FOR_R(i, n & 7, n | 1) sum += i;\n   \
+    \ FORI(i, n & 7, n | 1, 2) sum += i;\n    assert(sum == 36 + 20);\n}\n\nint main()\
+    \ {\n    test_masks();\n    test_helpers();\n    test_division();\n    test_output_helpers();\n\
+    \n    int t;\n    if (!scan(t)) return 1;\n    while (t--) {\n        long long\
+    \ a, b;\n        if (!scan(a, b)) return 1;\n        print(a + b);\n    }\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/many_aplusb\"\n\n#include\
     \ \"../../template.hpp\"\n\n#include <cassert>\n#include <cstdio>\n#include <string>\n\
     #include <unistd.h>\n#include <vector>\n\nstd::FILE* helper_output = std::tmpfile();\n\
@@ -535,19 +543,24 @@ data:
     \    FOR_subset(t, 0u) {\n        assert(t == 0);\n        ++count;\n        continue;\n\
     \    }\n    assert(count == 1);\n    FOR_subset(t, 7) {\n        if (t > 4) continue;\n\
     \        assert(t == 4);\n        ++count;\n        break;\n    }\n    assert(count\
-    \ == 2);\n}\n\nvoid test_helpers() {\n    volatile int base = 50000;\n    assert(POW<int>(base,\
-    \ 1) == 50000);\n    assert(POW<int>(base, 0) == 1);\n    assert(POW<int>(-2,\
-    \ 5) == -32);\n    static_assert(min(3, 2, 1) == 1 && max(3, 2, 1) == 3);\n  \
-    \  static_assert(min(1, 2, -3LL) == -3 && max(1, 2LL, 3, 4) == 4);\n    static_assert(min(1,\
-    \ 2, std::greater<int>()) == 2);\n    static_assert(max(1, 2, [](int x, int y)\
-    \ { return x > y; }) == 1);\n    int n = 8;\n    unsigned zero = 0;\n    FOR(i,\
-    \ n & 7) assert(false);\n    FORI(i, n & 7) assert(false);\n    FOR_R(i, zero)\
-    \ assert(false);\n    FORI_R(i, zero) assert(false);\n    int sum = 0;\n    FOR_R(i,\
-    \ n & 7, n | 1) sum += i;\n    FORI(i, n & 7, n | 1, 2) sum += i;\n    assert(sum\
-    \ == 36 + 20);\n}\n\nint main() {\n    test_masks();\n    test_helpers();\n  \
-    \  test_division();\n    test_output_helpers();\n\n    int t;\n    if (!scan(t))\
-    \ return 1;\n    while (t--) {\n        long long a, b;\n        if (!scan(a,\
-    \ b)) return 1;\n        print(a + b);\n    }\n}\n"
+    \ == 2);\n}\n\nvoid test_helpers() {\n    int calls = 0;\n    std::vector<int>\
+    \ a{3, 1, 3, 5};\n    auto get = [&]() -> auto& { ++calls; return a; };\n    UNIQUE(get());\n\
+    \    assert(calls == 1 && a == std::vector<int>({1, 3, 5}));\n    assert(LB(get(),\
+    \ 3LL) == 1 && UB(get(), 3LL) == 2 && calls == 3);\n    auto values = [] { return\
+    \ std::vector<int>{1, 3, 3, 5}; };\n    assert(LB(values(), 3) == 1 && UB(values(),\
+    \ 3) == 3);\n    assert(cumsum<int>(values(), 0).back() == 12);\n\n    volatile\
+    \ int base = 50000;\n    assert(POW<int>(base, 1) == 50000);\n    assert(POW<int>(base,\
+    \ 0) == 1);\n    assert(POW<int>(-2, 5) == -32);\n    static_assert(min(3, 2,\
+    \ 1) == 1 && max(3, 2, 1) == 3);\n    static_assert(min(1, 2, -3LL) == -3 && max(1,\
+    \ 2LL, 3, 4) == 4);\n    static_assert(min(1, 2, std::greater<int>()) == 2);\n\
+    \    static_assert(max(1, 2, [](int x, int y) { return x > y; }) == 1);\n    int\
+    \ n = 8;\n    unsigned zero = 0;\n    FOR(i, n & 7) assert(false);\n    FORI(i,\
+    \ n & 7) assert(false);\n    FOR_R(i, zero) assert(false);\n    FORI_R(i, zero)\
+    \ assert(false);\n    int sum = 0;\n    FOR_R(i, n & 7, n | 1) sum += i;\n   \
+    \ FORI(i, n & 7, n | 1, 2) sum += i;\n    assert(sum == 36 + 20);\n}\n\nint main()\
+    \ {\n    test_masks();\n    test_helpers();\n    test_division();\n    test_output_helpers();\n\
+    \n    int t;\n    if (!scan(t)) return 1;\n    while (t--) {\n        long long\
+    \ a, b;\n        if (!scan(a, b)) return 1;\n        print(a + b);\n    }\n}\n"
   dependsOn:
   - template.hpp
   - math/integer_division.hpp
@@ -556,7 +569,7 @@ data:
   isVerificationFile: true
   path: verify/utilities/template_fast_io.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-24 23:54:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/utilities/template_fast_io.test.cpp

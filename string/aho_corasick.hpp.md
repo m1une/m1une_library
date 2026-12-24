@@ -318,8 +318,8 @@ data:
   isVerificationFile: false
   path: string/aho_corasick.hpp
   requiredBy:
-  - string/aho_corasick_weights.hpp
   - string/all.hpp
+  - string/aho_corasick_weights.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:

@@ -374,8 +374,8 @@ data:
   isVerificationFile: false
   path: graph/tree/static_top_tree.hpp
   requiredBy:
-  - graph/all.hpp
   - graph/tree/all.hpp
+  - graph/all.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:

@@ -881,9 +881,9 @@ data:
   timestamp: '2026-12-24 02:09:52+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/math/math_algorithms.test.cpp
   - verify/math/factorial_large.test.cpp
   - verify/math/many_factorials.test.cpp
-  - verify/math/math_algorithms.test.cpp
 documentation_of: math/factorial_large.hpp
 layout: document
 title: Large Factorials and Binomial Coefficients

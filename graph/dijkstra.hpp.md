@@ -15,6 +15,12 @@ data:
     path: graph/directed.hpp
     title: Directed Graph Algorithms
   - icon: ':heavy_check_mark:'
+    path: graph/grid.hpp
+    title: Grid
+  - icon: ':heavy_check_mark:'
+    path: graph/implicit_shortest_path.hpp
+    title: Implicit Shortest Paths
+  - icon: ':heavy_check_mark:'
     path: graph/replacement_paths.hpp
     title: Replacement Paths
   - icon: ':heavy_check_mark:'
@@ -25,11 +31,20 @@ data:
     title: Undirected Graph Algorithms
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
+    path: verify/graph/bfs.test.cpp
+    title: verify/graph/bfs.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/dijkstra_custom_cost.test.cpp
     title: verify/graph/dijkstra_custom_cost.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/grid_bfs.test.cpp
+    title: verify/graph/grid_bfs.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/implicit_shortest_path.test.cpp
+    title: verify/graph/implicit_shortest_path.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
@@ -252,21 +267,26 @@ data:
   isVerificationFile: false
   path: graph/dijkstra.hpp
   requiredBy:
-  - graph/directed.hpp
   - graph/undirected.hpp
-  - graph/replacement_paths.hpp
-  - graph/all.hpp
-  - graph/colored_dijkstra.hpp
   - graph/shortest_path.hpp
+  - graph/all.hpp
+  - graph/replacement_paths.hpp
+  - graph/implicit_shortest_path.hpp
+  - graph/colored_dijkstra.hpp
+  - graph/grid.hpp
+  - graph/directed.hpp
   timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/dijkstra_custom_cost.test.cpp
   - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/implicit_shortest_path.test.cpp
+  - verify/graph/bfs.test.cpp
+  - verify/graph/grid_bfs.test.cpp
+  - verify/graph/dijkstra_custom_cost.test.cpp
   - verify/graph/replacement_paths.test.cpp
   - verify/graph/shortest_path.test.cpp
   - verify/graph/shortest_path.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/dijkstra.hpp
 layout: document
 title: Dijkstra

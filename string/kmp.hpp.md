@@ -92,8 +92,8 @@ data:
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/string/kmp.test.cpp
   - verify/string/string_algorithms.test.cpp
+  - verify/string/kmp.test.cpp
 documentation_of: string/kmp.hpp
 layout: document
 title: Knuth-Morris-Pratt

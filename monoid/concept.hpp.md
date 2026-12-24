@@ -448,143 +448,143 @@ data:
   isVerificationFile: false
   path: monoid/concept.hpp
   requiredBy:
-  - ds/dynamic_array/rollback_dynamic_monoid_array.hpp
-  - ds/dynamic_array/persistent_dynamic_monoid_array.hpp
-  - ds/dynamic_array/dynamic_monoid_array.hpp
-  - ds/dsu/potentialized_dsu.hpp
+  - ds/dynamic_connectivity/all.hpp
+  - ds/dynamic_connectivity/all.hpp
+  - ds/dynamic_connectivity/offline_dynamic_bipartiteness.hpp
+  - ds/dynamic_connectivity/online_dynamic_connectivity.hpp
+  - ds/binary_trie/binary_trie_monoid.hpp
   - ds/dsu/rollback_potentialized_dsu.hpp
   - ds/dsu/dsu_monoid.hpp
   - ds/dsu/persistent_potentialized_dsu.hpp
-  - ds/dynamic_tree/path_link_cut_tree.hpp
-  - ds/dynamic_tree/link_cut_tree.hpp
-  - ds/dynamic_connectivity/online_dynamic_connectivity.hpp
-  - ds/dynamic_connectivity/offline_dynamic_bipartiteness.hpp
-  - ds/dynamic_connectivity/all.hpp
-  - ds/dynamic_connectivity/all.hpp
-  - ds/binary_trie/binary_trie_monoid.hpp
-  - ds/range_query/range_sort_range_composite.hpp
-  - ds/range_query/range_sort_range_composite.hpp
-  - ds/range_query/sliding_window_aggregation.hpp
-  - ds/range_query/sqrt_decomposition.hpp
-  - ds/range_query/sliding_window_aggregation_deque.hpp
-  - ds/range_query/sparse_table.hpp
-  - ds/range_query/sqrt_tree.hpp
-  - ds/range_query/disjoint_sparse_table.hpp
-  - ds/segtree/rollback_segtree.hpp
-  - ds/segtree/segtree.hpp
+  - ds/dsu/potentialized_dsu.hpp
+  - ds/segtree/rollback_dynamic_dual_segtree.hpp
   - ds/segtree/persistent_dual_segtree.hpp
   - ds/segtree/persistent_dynamic_segtree.hpp
-  - ds/segtree/dual_segtree.hpp
-  - ds/segtree/rollback_dual_segtree.hpp
-  - ds/segtree/dynamic_segtree.hpp
-  - ds/segtree/persistent_dynamic_dual_segtree.hpp
   - ds/segtree/rollback_dynamic_segtree.hpp
-  - ds/segtree/dynamic_dual_segtree.hpp
-  - ds/segtree/persistent_segtree.hpp
-  - ds/segtree/segtree_2d.hpp
-  - ds/segtree/rollback_dynamic_dual_segtree.hpp
+  - ds/segtree/rollback_segtree.hpp
+  - ds/segtree/rollback_dual_segtree.hpp
+  - ds/segtree/segtree.hpp
+  - ds/segtree/dual_segtree.hpp
   - ds/segtree/dual_segtree_2d.hpp
-  - benchmarks/library.cpp
-  - benchmarks/library.cpp
-  - benchmarks/preprocessing.cpp
-  - acted_monoid/range_update_range_product.hpp
-  - acted_monoid/range_update_range_product.hpp
-  - monoid/bidirectional.hpp
+  - ds/segtree/segtree_2d.hpp
+  - ds/segtree/dynamic_dual_segtree.hpp
+  - ds/segtree/persistent_dynamic_dual_segtree.hpp
+  - ds/segtree/dynamic_segtree.hpp
+  - ds/segtree/persistent_segtree.hpp
+  - ds/dynamic_tree/link_cut_tree.hpp
+  - ds/dynamic_tree/path_link_cut_tree.hpp
+  - ds/range_query/sqrt_decomposition.hpp
+  - ds/range_query/sliding_window_aggregation.hpp
+  - ds/range_query/disjoint_sparse_table.hpp
+  - ds/range_query/sparse_table.hpp
+  - ds/range_query/sliding_window_aggregation_deque.hpp
+  - ds/range_query/sqrt_tree.hpp
+  - ds/range_query/range_sort_range_composite.hpp
+  - ds/range_query/range_sort_range_composite.hpp
+  - ds/dynamic_array/persistent_dynamic_monoid_array.hpp
+  - ds/dynamic_array/dynamic_monoid_array.hpp
+  - ds/dynamic_array/rollback_dynamic_monoid_array.hpp
   - monoid/power.hpp
-  - graph/incremental_minimum_spanning_forest.hpp
+  - monoid/bidirectional.hpp
+  - benchmarks/preprocessing.cpp
+  - benchmarks/library.cpp
+  - benchmarks/library.cpp
+  - acted_monoid/range_update_range_product.hpp
+  - acted_monoid/range_update_range_product.hpp
   - graph/undirected.hpp
   - graph/doubling.hpp
-  - graph/all.hpp
-  - graph/all.hpp
-  - graph/all.hpp
-  - graph/all.hpp
-  - graph/all.hpp
   - graph/tree/lazy_path_product.hpp
   - graph/tree/cumulative_sum.hpp
-  - graph/tree/path_product.hpp
-  - graph/tree/path_product.hpp
-  - graph/tree/all.hpp
-  - graph/tree/all.hpp
-  - graph/tree/all.hpp
-  - graph/tree/range_contour_query.hpp
   - graph/tree/tree.hpp
+  - graph/tree/all.hpp
+  - graph/tree/all.hpp
+  - graph/tree/all.hpp
+  - graph/tree/path_product.hpp
+  - graph/tree/path_product.hpp
+  - graph/tree/range_contour_query.hpp
+  - graph/incremental_minimum_spanning_forest.hpp
+  - graph/all.hpp
+  - graph/all.hpp
+  - graph/all.hpp
+  - graph/all.hpp
+  - graph/all.hpp
   timestamp: '2026-07-16 20:44:42+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/rollback_counterparts.test.cpp
-  - verify/ds/rollback_counterparts.test.cpp
-  - verify/ds/rollback_counterparts.test.cpp
-  - verify/ds/persistent_release.test.cpp
-  - verify/ds/persistent_release.test.cpp
-  - verify/ds/interval_set/interval_map.test.cpp
-  - verify/ds/interval_set/interval_map.test.cpp
-  - verify/ds/dynamic_array/persistent_dynamic_monoid_array.test.cpp
-  - verify/ds/dynamic_array/dynamic_monoid_array.test.cpp
-  - verify/ds/persistent_cow.test.cpp
-  - verify/ds/persistent_cow.test.cpp
-  - verify/ds/persistent_cow.test.cpp
-  - verify/ds/dsu/rollback_potentialized_dsu.test.cpp
-  - verify/ds/dsu/unionfind_with_potential.test.cpp
-  - verify/ds/dsu/potentialized_dsu.test.cpp
-  - verify/ds/dsu/unionfind_with_potential_non_commutative_group.test.cpp
-  - verify/ds/dsu/persistent_potentialized_dsu.test.cpp
-  - verify/ds/dsu/dsu_monoid.test.cpp
-  - verify/ds/dynamic_tree/link_cut_tree.test.cpp
-  - verify/ds/dynamic_tree/path_link_cut_tree.test.cpp
   - verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
   - verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
   - verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
+  - verify/ds/rollback_counterparts.test.cpp
+  - verify/ds/rollback_counterparts.test.cpp
+  - verify/ds/rollback_counterparts.test.cpp
   - verify/ds/binary_trie/binary_trie_monoid.test.cpp
-  - verify/ds/range_query/sliding_window_aggregation.test.cpp
+  - verify/ds/dsu/persistent_potentialized_dsu.test.cpp
+  - verify/ds/dsu/unionfind_with_potential.test.cpp
+  - verify/ds/dsu/unionfind_with_potential_non_commutative_group.test.cpp
+  - verify/ds/dsu/rollback_potentialized_dsu.test.cpp
+  - verify/ds/dsu/potentialized_dsu.test.cpp
+  - verify/ds/dsu/dsu_monoid.test.cpp
+  - verify/ds/segtree/segtree.test.cpp
+  - verify/ds/segtree/dynamic_segtree.test.cpp
+  - verify/ds/segtree/range_update_range_product.test.cpp
+  - verify/ds/segtree/range_update_range_product.test.cpp
+  - verify/ds/segtree/persistent_dynamic_dual_segtree.test.cpp
+  - verify/ds/segtree/segtree_2d.test.cpp
+  - verify/ds/segtree/dynamic_dual_segtree.test.cpp
+  - verify/ds/segtree/dual_segtree_2d.test.cpp
+  - verify/ds/segtree/persistent_dual_segtree.test.cpp
+  - verify/ds/segtree/persistent_dynamic_segtree.test.cpp
+  - verify/ds/segtree/point_set_range_composite_large_array.test.cpp
+  - verify/ds/segtree/persistent_segtree.test.cpp
+  - verify/ds/segtree/dual_segtree.test.cpp
+  - verify/ds/dynamic_tree/link_cut_tree.test.cpp
+  - verify/ds/dynamic_tree/path_link_cut_tree.test.cpp
+  - verify/ds/range_query/range_sort_range_composite.test.cpp
+  - verify/ds/range_query/range_sort_range_composite.test.cpp
   - verify/ds/range_query/sparse_table.test.cpp
   - verify/ds/range_query/sparse_table.test.cpp
+  - verify/ds/range_query/disjoint_sparse_table.test.cpp
   - verify/ds/range_query/sliding_window_aggregation_deque.test.cpp
   - verify/ds/range_query/sqrt_decomposition.test.cpp
+  - verify/ds/range_query/sliding_window_aggregation.test.cpp
   - verify/ds/range_query/sqrt_tree.test.cpp
-  - verify/ds/range_query/disjoint_sparse_table.test.cpp
-  - verify/ds/range_query/range_sort_range_composite.test.cpp
-  - verify/ds/range_query/range_sort_range_composite.test.cpp
-  - verify/ds/segtree/segtree_2d.test.cpp
-  - verify/ds/segtree/persistent_dynamic_dual_segtree.test.cpp
-  - verify/ds/segtree/persistent_segtree.test.cpp
-  - verify/ds/segtree/persistent_dual_segtree.test.cpp
-  - verify/ds/segtree/dual_segtree.test.cpp
-  - verify/ds/segtree/point_set_range_composite_large_array.test.cpp
-  - verify/ds/segtree/dual_segtree_2d.test.cpp
-  - verify/ds/segtree/segtree.test.cpp
-  - verify/ds/segtree/dynamic_dual_segtree.test.cpp
-  - verify/ds/segtree/dynamic_segtree.test.cpp
-  - verify/ds/segtree/persistent_dynamic_segtree.test.cpp
-  - verify/ds/segtree/range_update_range_product.test.cpp
-  - verify/ds/segtree/range_update_range_product.test.cpp
+  - verify/ds/dynamic_array/dynamic_monoid_array.test.cpp
+  - verify/ds/dynamic_array/persistent_dynamic_monoid_array.test.cpp
+  - verify/ds/interval_set/interval_map.test.cpp
+  - verify/ds/interval_set/interval_map.test.cpp
+  - verify/ds/persistent_release.test.cpp
+  - verify/ds/persistent_release.test.cpp
+  - verify/ds/persistent_cow.test.cpp
+  - verify/ds/persistent_cow.test.cpp
+  - verify/ds/persistent_cow.test.cpp
   - verify/monoid/commutative_flags.test.cpp
   - verify/monoid/commutative_flags.test.cpp
   - verify/monoid/commutative_flags.test.cpp
   - verify/monoid/commutative_flags.test.cpp
-  - verify/graph/incremental_minimum_spanning_forest.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/doubling_jump_on_tree.test.cpp
+  - verify/graph/tree/vertex_add_path_sum.test.cpp
+  - verify/graph/tree/vertex_add_path_sum.test.cpp
+  - verify/graph/tree/tree_cumulative_sum.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
   - verify/graph/tree/vertex_set_path_composite.test.cpp
   - verify/graph/tree/vertex_set_path_composite.test.cpp
   - verify/graph/tree/lazy_path_product.test.cpp
-  - verify/graph/tree/vertex_add_path_sum.test.cpp
-  - verify/graph/tree/vertex_add_path_sum.test.cpp
   - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/tree/tree_cumulative_sum.test.cpp
-  - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/doubling_jump_on_tree.test.cpp
   - verify/graph/doubling.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/incremental_minimum_spanning_forest.test.cpp
 documentation_of: monoid/concept.hpp
 layout: document
 title: Monoid Concept

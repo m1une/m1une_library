@@ -1119,20 +1119,20 @@ data:
   isVerificationFile: false
   path: math/bernoulli.hpp
   requiredBy:
-  - math/combinatorial_sequences.hpp
   - math/all.hpp
+  - math/combinatorial_sequences.hpp
   timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/bell_number.test.cpp
-  - verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
-  - verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
-  - verify/math/bernoulli_utilities.test.cpp
-  - verify/math/bernoulli_number.test.cpp
-  - verify/math/stirling_number_of_the_first_kind.test.cpp
-  - verify/math/math_algorithms.test.cpp
-  - verify/math/sharp_p_subset_sum.test.cpp
   - verify/math/stirling_number_of_the_second_kind.test.cpp
+  - verify/math/sharp_p_subset_sum.test.cpp
+  - verify/math/stirling_number_of_the_first_kind.test.cpp
+  - verify/math/bernoulli_utilities.test.cpp
+  - verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
+  - verify/math/bell_number.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/bernoulli_number.test.cpp
+  - verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
 documentation_of: math/bernoulli.hpp
 layout: document
 title: Bernoulli Numbers and Power Sums

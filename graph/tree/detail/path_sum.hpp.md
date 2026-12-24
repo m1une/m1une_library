@@ -150,44 +150,44 @@ data:
   requiredBy:
   - benchmarks/preprocessing.cpp
   - graph/undirected.hpp
-  - graph/removal_connectivity.hpp
-  - graph/all.hpp
-  - graph/tree/path_add.hpp
-  - graph/tree/rooted_tree.hpp
-  - graph/tree/lca.hpp
   - graph/tree/lazy_path_product.hpp
+  - graph/tree/rooted_tree.hpp
   - graph/tree/cumulative_sum.hpp
-  - graph/tree/active_vertices.hpp
-  - graph/tree/path_sum.hpp
-  - graph/tree/path_product.hpp
-  - graph/tree/all.hpp
   - graph/tree/heavy_light_decomposition.hpp
-  - graph/tree/mo_on_tree.hpp
-  - graph/tree/virtual_tree.hpp
-  - graph/tree/range_contour_query.hpp
+  - graph/tree/path_add.hpp
   - graph/tree/tree.hpp
   - graph/tree/path_order_statistics.hpp
+  - graph/tree/mo_on_tree.hpp
+  - graph/tree/all.hpp
+  - graph/tree/path_product.hpp
+  - graph/tree/active_vertices.hpp
+  - graph/tree/virtual_tree.hpp
+  - graph/tree/lca.hpp
+  - graph/tree/range_contour_query.hpp
+  - graph/tree/path_sum.hpp
+  - graph/all.hpp
+  - graph/removal_connectivity.hpp
   timestamp: '2026-12-20 20:52:56+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/two_edge_connected_components.test.cpp
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/tree/vertex_set_path_composite.test.cpp
-  - verify/graph/tree/jump_on_tree.test.cpp
-  - verify/graph/tree/lca.test.cpp
-  - verify/graph/tree/lazy_path_product.test.cpp
-  - verify/graph/tree/distance_frequency.test.cpp
   - verify/graph/tree/vertex_add_path_sum.test.cpp
-  - verify/graph/tree/active_vertices.test.cpp
-  - verify/graph/tree/path_add.test.cpp
-  - verify/graph/tree/mo_on_tree.test.cpp
-  - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/tree/path_order_statistics.test.cpp
   - verify/graph/tree/tree_cumulative_sum.test.cpp
+  - verify/graph/tree/mo_on_tree.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
-  - verify/graph/biconnected_components.test.cpp
+  - verify/graph/tree/distance_frequency.test.cpp
+  - verify/graph/tree/path_order_statistics.test.cpp
+  - verify/graph/tree/lca.test.cpp
+  - verify/graph/tree/jump_on_tree.test.cpp
+  - verify/graph/tree/vertex_set_path_composite.test.cpp
+  - verify/graph/tree/path_add.test.cpp
+  - verify/graph/tree/lazy_path_product.test.cpp
+  - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
+  - verify/graph/tree/active_vertices.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/two_edge_connected_components.test.cpp
+  - verify/graph/biconnected_components.test.cpp
 documentation_of: graph/tree/detail/path_sum.hpp
 layout: document
 redirect_from:

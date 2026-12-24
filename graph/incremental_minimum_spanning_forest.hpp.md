@@ -285,9 +285,9 @@ data:
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/incremental_minimum_spanning_forest.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/incremental_minimum_spanning_forest.test.cpp
 documentation_of: graph/incremental_minimum_spanning_forest.hpp
 layout: document
 title: Incremental Minimum Spanning Forest

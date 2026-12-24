@@ -5,6 +5,9 @@ data:
     path: ds/detail/fenwick_value.hpp
     title: ds/detail/fenwick_value.hpp
   - icon: ':heavy_check_mark:'
+    path: ds/range_query/dense_fenwick_tree_2d.hpp
+    title: Dense Fenwick Tree 2D
+  - icon: ':heavy_check_mark:'
     path: ds/range_query/fenwick_tree_2d.hpp
     title: Fenwick Tree 2D
   - icon: ':heavy_check_mark:'
@@ -22,21 +25,54 @@ data:
     - https://judge.yosupo.jp/problem/point_add_rectangle_sum
   bundledCode: "#line 1 \"verify/ds/range_query/fenwick_tree_2d.test.cpp\"\n#define\
     \ PROBLEM \"https://judge.yosupo.jp/problem/point_add_rectangle_sum\"\n\n#include\
-    \ <limits>\n#line 1 \"ds/range_query/fenwick_tree_2d.hpp\"\n\n\n\n#include <algorithm>\n\
-    #include <cassert>\n#include <cstddef>\n#include <tuple>\n#include <utility>\n\
-    #include <vector>\n\n#line 1 \"ds/detail/fenwick_value.hpp\"\n\n\n\n#include <type_traits>\n\
-    \nnamespace m1une::ds::detail {\n\n// Signed Fenwick cells and partial sums can\
-    \ exceed T before cancellation.\n// Compute modulo 2^w and convert back to T only\
-    \ at the public boundary.\ntemplate <class T, bool = std::is_integral_v<T> &&\
-    \ std::is_signed_v<T>>\nstruct FenwickValue {\n    using type = T;\n};\n\ntemplate\
-    \ <class T>\nstruct FenwickValue<T, true> {\n    using type = std::make_unsigned_t<T>;\n\
-    };\n\n}  // namespace m1une::ds::detail\n\n\n#line 12 \"ds/range_query/fenwick_tree_2d.hpp\"\
-    \n\nnamespace m1une {\nnamespace ds {\n\ntemplate <class T, class X = int, class\
-    \ Y = X>\nclass FenwickTree2D {\n   public:\n    using value_type = T;\n    using\
-    \ point_type = std::pair<X, Y>;\n    using weighted_point_type = std::tuple<X,\
-    \ Y, T>;\n\n   private:\n    using Cell = typename detail::FenwickValue<T>::type;\n\
-    \    std::vector<point_type> _points;\n    std::vector<X> _xs;\n    std::vector<std::vector<Y>>\
-    \ _ys;\n    std::vector<std::vector<Cell>> _data;\n\n    static std::vector<point_type>\
+    \ <algorithm>\n#include <limits>\n#include <random>\n#line 1 \"ds/range_query/dense_fenwick_tree_2d.hpp\"\
+    \n\n\n\n#include <cassert>\n#include <cstddef>\n#include <vector>\n\n#line 1 \"\
+    ds/detail/fenwick_value.hpp\"\n\n\n\n#include <type_traits>\n\nnamespace m1une::ds::detail\
+    \ {\n\n// Signed Fenwick cells and partial sums can exceed T before cancellation.\n\
+    // Compute modulo 2^w and convert back to T only at the public boundary.\ntemplate\
+    \ <class T, bool = std::is_integral_v<T> && std::is_signed_v<T>>\nstruct FenwickValue\
+    \ {\n    using type = T;\n};\n\ntemplate <class T>\nstruct FenwickValue<T, true>\
+    \ {\n    using type = std::make_unsigned_t<T>;\n};\n\n}  // namespace m1une::ds::detail\n\
+    \n\n#line 9 \"ds/range_query/dense_fenwick_tree_2d.hpp\"\n\nnamespace m1une::ds\
+    \ {\n\n// Online point additions and half-open rectangle sums on a dense grid.\n\
+    template <class T>\nclass DenseFenwickTree2D {\n    using Cell = typename detail::FenwickValue<T>::type;\n\
+    \    int _h = 0, _w = 0;\n    std::vector<Cell> _data;\n\n    std::size_t row(int\
+    \ i) const { return std::size_t(i) * _w; }\n\n    Cell prefix(int x, int y) const\
+    \ {\n        Cell result{};\n        for (int i = x; i; i &= i - 1) {\n      \
+    \      for (int j = y; j; j &= j - 1) result += _data[row(i - 1) + j - 1];\n \
+    \       }\n        return result;\n    }\n\n   public:\n    using value_type =\
+    \ T;\n\n    DenseFenwickTree2D() = default;\n\n    DenseFenwickTree2D(int h, int\
+    \ w) : _h(h), _w(w) {\n        assert(h >= 0 && w >= 0);\n        assert(!w ||\
+    \ std::size_t(h) <= _data.max_size() / w);\n        _data.resize(row(h));\n  \
+    \  }\n\n    explicit DenseFenwickTree2D(const std::vector<std::vector<T>>& a)\n\
+    \        : DenseFenwickTree2D(int(a.size()), a.empty() ? 0 : int(a[0].size()))\
+    \ {\n        // Finish the horizontal Fenwick transform before propagating rows.\n\
+    \        for (int i = 0; i < _h; ++i) {\n            assert(a[i].size() == std::size_t(_w));\n\
+    \            for (int j = 0; j < _w; ++j) {\n                _data[row(i) + j]\
+    \ += a[i][j];\n                int parent = j | (j + 1);\n                if (parent\
+    \ < _w) _data[row(i) + parent] += _data[row(i) + j];\n            }\n        }\n\
+    \        for (int i = 0; i < _h; ++i) {\n            int parent = i | (i + 1);\n\
+    \            if (parent >= _h) continue;\n            for (int j = 0; j < _w;\
+    \ ++j) _data[row(parent) + j] += _data[row(i) + j];\n        }\n    }\n\n    int\
+    \ height() const { return _h; }\n    int width() const { return _w; }\n    bool\
+    \ empty() const { return _data.empty(); }\n\n    void add(int x, int y, const\
+    \ T& delta) {\n        assert(0 <= x && x < _h && 0 <= y && y < _w);\n       \
+    \ for (int i = x; i < _h; i |= i + 1) {\n            for (int j = y; j < _w; j\
+    \ |= j + 1) _data[row(i) + j] += delta;\n        }\n    }\n\n    T sum(int x,\
+    \ int y) const {\n        assert(0 <= x && x <= _h && 0 <= y && y <= _w);\n  \
+    \      return prefix(x, y);\n    }\n\n    T sum(int x1, int x2, int y1, int y2)\
+    \ const {\n        assert(0 <= x1 && x1 <= x2 && x2 <= _h);\n        assert(0\
+    \ <= y1 && y1 <= y2 && y2 <= _w);\n        return prefix(x2, y2) - prefix(x1,\
+    \ y2) - prefix(x2, y1) + prefix(x1, y1);\n    }\n};\n\n}  // namespace m1une::ds\n\
+    \n\n#line 1 \"ds/range_query/fenwick_tree_2d.hpp\"\n\n\n\n#line 7 \"ds/range_query/fenwick_tree_2d.hpp\"\
+    \n#include <tuple>\n#include <utility>\n#line 10 \"ds/range_query/fenwick_tree_2d.hpp\"\
+    \n\n#line 12 \"ds/range_query/fenwick_tree_2d.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ ds {\n\ntemplate <class T, class X = int, class Y = X>\nclass FenwickTree2D\
+    \ {\n   public:\n    using value_type = T;\n    using point_type = std::pair<X,\
+    \ Y>;\n    using weighted_point_type = std::tuple<X, Y, T>;\n\n   private:\n \
+    \   using Cell = typename detail::FenwickValue<T>::type;\n    std::vector<point_type>\
+    \ _points;\n    std::vector<X> _xs;\n    std::vector<std::vector<Y>> _ys;\n  \
+    \  std::vector<std::vector<Cell>> _data;\n\n    static std::vector<point_type>\
     \ normalize_points(\n        std::vector<point_type> points\n    ) {\n       \
     \ std::sort(points.begin(), points.end());\n        points.erase(std::unique(points.begin(),\
     \ points.end()), points.end());\n        return points;\n    }\n\n    Cell prefix_sum_by_x_count(std::size_t\
@@ -94,8 +130,8 @@ data:
     \ < x_lower));\n        assert(!(y_upper < y_lower));\n        return prefix_sum(x_upper,\
     \ y_upper) -\n               prefix_sum(x_lower, y_upper) -\n               prefix_sum(x_upper,\
     \ y_lower) +\n               prefix_sum(x_lower, y_lower);\n    }\n};\n\n}  //\
-    \ namespace ds\n}  // namespace m1une\n\n\n#line 5 \"verify/ds/range_query/fenwick_tree_2d.test.cpp\"\
-    \n\n#line 7 \"verify/ds/range_query/fenwick_tree_2d.test.cpp\"\n#include <cstdint>\n\
+    \ namespace ds\n}  // namespace m1une\n\n\n#line 8 \"verify/ds/range_query/fenwick_tree_2d.test.cpp\"\
+    \n\n#line 10 \"verify/ds/range_query/fenwick_tree_2d.test.cpp\"\n#include <cstdint>\n\
     #line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\n#include\
     \ <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
     \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
@@ -360,27 +396,41 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 9 \"verify/ds/range_query/fenwick_tree_2d.test.cpp\"\n#include\
-    \ <map>\n#line 13 \"verify/ds/range_query/fenwick_tree_2d.test.cpp\"\n\nnamespace\
+    \ m1une\n\n\n#line 12 \"verify/ds/range_query/fenwick_tree_2d.test.cpp\"\n#include\
+    \ <map>\n#line 16 \"verify/ds/range_query/fenwick_tree_2d.test.cpp\"\n\nnamespace\
     \ {\n\nusing Point = std::pair<int, int>;\n\nlong long rectangle_sum(\n    const\
     \ std::map<Point, long long>& values,\n    int x_lower,\n    int x_upper,\n  \
     \  int y_lower,\n    int y_upper\n) {\n    long long result = 0;\n    for (const\
     \ auto& [point, value] : values) {\n        if (x_lower <= point.first && point.first\
     \ < x_upper &&\n            y_lower <= point.second && point.second < y_upper)\
     \ {\n            result += value;\n        }\n    }\n    return result;\n}\n\n\
-    void test_edge_cases() {\n    m1une::ds::FenwickTree2D<long long> empty;\n   \
-    \ assert(empty.empty());\n    assert(empty.size() == 0);\n    assert(empty.sum(10,\
-    \ 20) == 0);\n    assert(empty.sum(-10, 10, -20, 20) == 0);\n\n    std::vector<std::tuple<int,\
-    \ int, long long>> weighted{\n        {2, 3, 4},\n        {2, 3, 5},\n       \
-    \ {-1, 7, 6}\n    };\n    m1une::ds::FenwickTree2D<long long> fenwick(weighted);\n\
-    \    assert(fenwick.size() == 2);\n    assert(fenwick.x_size() == 2);\n    assert(fenwick.contains_point(2,\
-    \ 3));\n    assert(!fenwick.contains_point(2, 4));\n    assert(fenwick.sum(2,\
-    \ 3, 3, 4) == 9);\n    assert(fenwick.sum(100, 100) == 15);\n}\n\nvoid test_randomized()\
-    \ {\n    std::uint64_t state = 0xc75b921e4a630df8ULL;\n    auto random = [&state]()\
-    \ {\n        state ^= state << 7;\n        state ^= state >> 9;\n        return\
-    \ state;\n    };\n\n    for (int trial = 0; trial < 200; trial++) {\n        std::vector<Point>\
-    \ points;\n        for (int index = 0; index < 50; index++) {\n            points.emplace_back(int(random()\
-    \ % 21) - 10, int(random() % 21) - 10);\n        }\n        m1une::ds::FenwickTree2D<long\
+    void test_dense() {\n    using Tree = m1une::ds::DenseFenwickTree2D<long long>;\n\
+    \    assert(Tree().empty() && Tree(0, 3).sum(0, 3) == 0);\n    std::mt19937 random(2273);\n\
+    \    for (int trial = 0; trial < 150; ++trial) {\n        int h = 1 + random()\
+    \ % 17, w = 1 + random() % 20;\n        std::vector<std::vector<long long>> a(h,\
+    \ std::vector<long long>(w));\n        for (auto& row : a) for (auto& x : row)\
+    \ x = int(random() % 21) - 10;\n        Tree f(a);\n        assert(f.height()\
+    \ == h && f.width() == w);\n        for (int t = 0; t < 120; ++t) {\n        \
+    \    int i = random() % h, j = random() % w;\n            int v = int(random()\
+    \ % 21) - 10;\n            f.add(i, j, v);\n            a[i][j] += v;\n      \
+    \      int x = random() % (h + 1), y = random() % (w + 1);\n            if (i\
+    \ > x) std::swap(i, x);\n            if (j > y) std::swap(j, y);\n           \
+    \ long long sum = 0;\n            for (int r = i; r < x; ++r) for (int c = j;\
+    \ c < y; ++c) sum += a[r][c];\n            assert(f.sum(i, x, j, y) == sum);\n\
+    \        }\n    }\n}\n\nvoid test_edge_cases() {\n    m1une::ds::FenwickTree2D<long\
+    \ long> empty;\n    assert(empty.empty());\n    assert(empty.size() == 0);\n \
+    \   assert(empty.sum(10, 20) == 0);\n    assert(empty.sum(-10, 10, -20, 20) ==\
+    \ 0);\n\n    std::vector<std::tuple<int, int, long long>> weighted{\n        {2,\
+    \ 3, 4},\n        {2, 3, 5},\n        {-1, 7, 6}\n    };\n    m1une::ds::FenwickTree2D<long\
+    \ long> fenwick(weighted);\n    assert(fenwick.size() == 2);\n    assert(fenwick.x_size()\
+    \ == 2);\n    assert(fenwick.contains_point(2, 3));\n    assert(!fenwick.contains_point(2,\
+    \ 4));\n    assert(fenwick.sum(2, 3, 3, 4) == 9);\n    assert(fenwick.sum(100,\
+    \ 100) == 15);\n}\n\nvoid test_randomized() {\n    std::uint64_t state = 0xc75b921e4a630df8ULL;\n\
+    \    auto random = [&state]() {\n        state ^= state << 7;\n        state ^=\
+    \ state >> 9;\n        return state;\n    };\n\n    for (int trial = 0; trial\
+    \ < 200; trial++) {\n        std::vector<Point> points;\n        for (int index\
+    \ = 0; index < 50; index++) {\n            points.emplace_back(int(random() %\
+    \ 21) - 10, int(random() % 21) - 10);\n        }\n        m1une::ds::FenwickTree2D<long\
     \ long> fenwick(points);\n        std::map<Point, long long> expected;\n     \
     \   for (const Point& point : points) expected[point] = 0;\n        assert(fenwick.size()\
     \ == int(expected.size()));\n\n        std::vector<Point> distinct_points;\n \
@@ -406,52 +456,81 @@ data:
     \ {\n    using Tree = m1une::ds::FenwickTree2D<T>;\n    const T hi = std::numeric_limits<T>::max();\n\
     \    std::vector<typename Tree::weighted_point_type> points;\n    points.emplace_back(0,\
     \ 0, -hi);\n    points.emplace_back(0, 1, hi);\n    points.emplace_back(1, 1,\
-    \ hi);\n    Tree tree(points);\n    assert(tree.sum(1, 2, 1, 2) == hi);\n    tree.add(0,\
-    \ 0, hi);\n    assert(tree.sum(1, 2, 1, 2) == hi && tree.sum(0, 1, 1, 2) == hi);\n\
-    }\n\nint main() {\n    test_cancellation<int>();\n    test_cancellation<long long>();\n\
-    \    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
-    \ fast_output;\n\n    test_edge_cases();\n    test_randomized();\n\n    int point_count,\
-    \ query_count;\n    fast_input >> point_count >> query_count;\n    std::vector<std::tuple<int,\
-    \ int, long long>> initial(\n        static_cast<std::size_t>(point_count)\n \
-    \   );\n    std::vector<Point> points;\n    points.reserve(static_cast<std::size_t>(point_count\
-    \ + query_count));\n    for (auto& [x, y, weight] : initial) {\n        fast_input\
-    \ >> x >> y >> weight;\n        points.emplace_back(x, y);\n    }\n\n    std::vector<Query>\
-    \ queries(static_cast<std::size_t>(query_count));\n    for (Query& query : queries)\
-    \ {\n        fast_input >> query.type;\n        if (query.type == 0) {\n     \
-    \       fast_input >> query.first >> query.second >> query.value;\n          \
-    \  query.third = query.fourth = 0;\n            points.emplace_back(query.first,\
+    \ hi);\n    Tree tree(points);\n    assert(tree.sum(1, 2, 1, 2) == hi);\n    m1une::ds::DenseFenwickTree2D<T>\
+    \ dense(2, 2);\n    for (auto [x, y, w] : points) dense.add(x, y, w);\n    assert(dense.sum(1,\
+    \ 2, 1, 2) == hi && dense.sum(2, 2) == hi);\n    tree.add(0, 0, hi);\n    assert(tree.sum(1,\
+    \ 2, 1, 2) == hi && tree.sum(0, 1, 1, 2) == hi);\n}\n\nint main() {\n    test_cancellation<int>();\n\
+    \    test_cancellation<long long>();\n    m1une::utilities::FastInput fast_input;\n\
+    \    m1une::utilities::FastOutput fast_output;\n\n    test_dense();\n    test_edge_cases();\n\
+    \    test_randomized();\n\n    int point_count, query_count;\n    fast_input >>\
+    \ point_count >> query_count;\n    std::vector<std::tuple<int, int, long long>>\
+    \ initial(\n        static_cast<std::size_t>(point_count)\n    );\n    std::vector<Point>\
+    \ points;\n    points.reserve(static_cast<std::size_t>(point_count + query_count));\n\
+    \    for (auto& [x, y, weight] : initial) {\n        fast_input >> x >> y >> weight;\n\
+    \        points.emplace_back(x, y);\n    }\n\n    std::vector<Query> queries(static_cast<std::size_t>(query_count));\n\
+    \    for (Query& query : queries) {\n        fast_input >> query.type;\n     \
+    \   if (query.type == 0) {\n            fast_input >> query.first >> query.second\
+    \ >> query.value;\n            query.third = query.fourth = 0;\n            points.emplace_back(query.first,\
     \ query.second);\n        } else {\n            fast_input >> query.first >> query.second\
     \ >> query.third >> query.fourth;\n            query.value = 0;\n        }\n \
-    \   }\n\n    m1une::ds::FenwickTree2D<long long> fenwick(std::move(points));\n\
+    \   }\n\n    // Check both trees on every official case that fits a dense grid\
+    \ after compression.\n    std::vector<int> xs, ys;\n    for (auto [x, y] : points)\
+    \ {\n        xs.push_back(x);\n        ys.push_back(y);\n    }\n    for (auto*\
+    \ axis : {&xs, &ys}) {\n        std::sort(axis->begin(), axis->end());\n     \
+    \   axis->erase(std::unique(axis->begin(), axis->end()), axis->end());\n    }\n\
+    \    auto X = [&](int x) { return int(std::lower_bound(xs.begin(), xs.end(), x)\
+    \ - xs.begin()); };\n    auto Y = [&](int y) { return int(std::lower_bound(ys.begin(),\
+    \ ys.end(), y) - ys.begin()); };\n    m1une::ds::DenseFenwickTree2D<long long>\
+    \ dense;\n    if (1LL * xs.size() * ys.size() <= 2000000) {\n        dense = m1une::ds::DenseFenwickTree2D<long\
+    \ long>(int(xs.size()), int(ys.size()));\n        for (auto [x, y, w] : initial)\
+    \ dense.add(X(x), Y(y), w);\n    }\n    m1une::ds::FenwickTree2D<long long> fenwick(std::move(points));\n\
     \    for (const auto& [x, y, weight] : initial) fenwick.add(x, y, weight);\n\n\
     \    for (const Query& query : queries) {\n        if (query.type == 0) {\n  \
-    \          fenwick.add(query.first, query.second, query.value);\n        } else\
-    \ {\n            fast_output << fenwick.sum(\n                query.first,\n \
-    \               query.third,\n                query.second,\n                query.fourth\n\
-    \            ) << '\\n';\n        }\n    }\n}\n"
+    \          fenwick.add(query.first, query.second, query.value);\n            if\
+    \ (!dense.empty()) dense.add(X(query.first), Y(query.second), query.value);\n\
+    \        } else {\n            long long ans = fenwick.sum(\n                query.first,\n\
+    \                query.third,\n                query.second,\n               \
+    \ query.fourth\n            );\n            if (!dense.empty()) {\n          \
+    \      assert(ans == dense.sum(X(query.first), X(query.third), Y(query.second),\
+    \ Y(query.fourth)));\n            }\n            fast_output.println(ans);\n \
+    \       }\n    }\n}\n"
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/point_add_rectangle_sum\"\
-    \n\n#include <limits>\n#include \"../../../ds/range_query/fenwick_tree_2d.hpp\"\
-    \n\n#include <cassert>\n#include <cstdint>\n#include \"../../../utilities/fast_io.hpp\"\
-    \n#include <map>\n#include <tuple>\n#include <utility>\n#include <vector>\n\n\
-    namespace {\n\nusing Point = std::pair<int, int>;\n\nlong long rectangle_sum(\n\
-    \    const std::map<Point, long long>& values,\n    int x_lower,\n    int x_upper,\n\
-    \    int y_lower,\n    int y_upper\n) {\n    long long result = 0;\n    for (const\
-    \ auto& [point, value] : values) {\n        if (x_lower <= point.first && point.first\
-    \ < x_upper &&\n            y_lower <= point.second && point.second < y_upper)\
-    \ {\n            result += value;\n        }\n    }\n    return result;\n}\n\n\
-    void test_edge_cases() {\n    m1une::ds::FenwickTree2D<long long> empty;\n   \
-    \ assert(empty.empty());\n    assert(empty.size() == 0);\n    assert(empty.sum(10,\
-    \ 20) == 0);\n    assert(empty.sum(-10, 10, -20, 20) == 0);\n\n    std::vector<std::tuple<int,\
-    \ int, long long>> weighted{\n        {2, 3, 4},\n        {2, 3, 5},\n       \
-    \ {-1, 7, 6}\n    };\n    m1une::ds::FenwickTree2D<long long> fenwick(weighted);\n\
-    \    assert(fenwick.size() == 2);\n    assert(fenwick.x_size() == 2);\n    assert(fenwick.contains_point(2,\
-    \ 3));\n    assert(!fenwick.contains_point(2, 4));\n    assert(fenwick.sum(2,\
-    \ 3, 3, 4) == 9);\n    assert(fenwick.sum(100, 100) == 15);\n}\n\nvoid test_randomized()\
-    \ {\n    std::uint64_t state = 0xc75b921e4a630df8ULL;\n    auto random = [&state]()\
-    \ {\n        state ^= state << 7;\n        state ^= state >> 9;\n        return\
-    \ state;\n    };\n\n    for (int trial = 0; trial < 200; trial++) {\n        std::vector<Point>\
-    \ points;\n        for (int index = 0; index < 50; index++) {\n            points.emplace_back(int(random()\
-    \ % 21) - 10, int(random() % 21) - 10);\n        }\n        m1une::ds::FenwickTree2D<long\
+    \n\n#include <algorithm>\n#include <limits>\n#include <random>\n#include \"../../../ds/range_query/dense_fenwick_tree_2d.hpp\"\
+    \n#include \"../../../ds/range_query/fenwick_tree_2d.hpp\"\n\n#include <cassert>\n\
+    #include <cstdint>\n#include \"../../../utilities/fast_io.hpp\"\n#include <map>\n\
+    #include <tuple>\n#include <utility>\n#include <vector>\n\nnamespace {\n\nusing\
+    \ Point = std::pair<int, int>;\n\nlong long rectangle_sum(\n    const std::map<Point,\
+    \ long long>& values,\n    int x_lower,\n    int x_upper,\n    int y_lower,\n\
+    \    int y_upper\n) {\n    long long result = 0;\n    for (const auto& [point,\
+    \ value] : values) {\n        if (x_lower <= point.first && point.first < x_upper\
+    \ &&\n            y_lower <= point.second && point.second < y_upper) {\n     \
+    \       result += value;\n        }\n    }\n    return result;\n}\n\nvoid test_dense()\
+    \ {\n    using Tree = m1une::ds::DenseFenwickTree2D<long long>;\n    assert(Tree().empty()\
+    \ && Tree(0, 3).sum(0, 3) == 0);\n    std::mt19937 random(2273);\n    for (int\
+    \ trial = 0; trial < 150; ++trial) {\n        int h = 1 + random() % 17, w = 1\
+    \ + random() % 20;\n        std::vector<std::vector<long long>> a(h, std::vector<long\
+    \ long>(w));\n        for (auto& row : a) for (auto& x : row) x = int(random()\
+    \ % 21) - 10;\n        Tree f(a);\n        assert(f.height() == h && f.width()\
+    \ == w);\n        for (int t = 0; t < 120; ++t) {\n            int i = random()\
+    \ % h, j = random() % w;\n            int v = int(random() % 21) - 10;\n     \
+    \       f.add(i, j, v);\n            a[i][j] += v;\n            int x = random()\
+    \ % (h + 1), y = random() % (w + 1);\n            if (i > x) std::swap(i, x);\n\
+    \            if (j > y) std::swap(j, y);\n            long long sum = 0;\n   \
+    \         for (int r = i; r < x; ++r) for (int c = j; c < y; ++c) sum += a[r][c];\n\
+    \            assert(f.sum(i, x, j, y) == sum);\n        }\n    }\n}\n\nvoid test_edge_cases()\
+    \ {\n    m1une::ds::FenwickTree2D<long long> empty;\n    assert(empty.empty());\n\
+    \    assert(empty.size() == 0);\n    assert(empty.sum(10, 20) == 0);\n    assert(empty.sum(-10,\
+    \ 10, -20, 20) == 0);\n\n    std::vector<std::tuple<int, int, long long>> weighted{\n\
+    \        {2, 3, 4},\n        {2, 3, 5},\n        {-1, 7, 6}\n    };\n    m1une::ds::FenwickTree2D<long\
+    \ long> fenwick(weighted);\n    assert(fenwick.size() == 2);\n    assert(fenwick.x_size()\
+    \ == 2);\n    assert(fenwick.contains_point(2, 3));\n    assert(!fenwick.contains_point(2,\
+    \ 4));\n    assert(fenwick.sum(2, 3, 3, 4) == 9);\n    assert(fenwick.sum(100,\
+    \ 100) == 15);\n}\n\nvoid test_randomized() {\n    std::uint64_t state = 0xc75b921e4a630df8ULL;\n\
+    \    auto random = [&state]() {\n        state ^= state << 7;\n        state ^=\
+    \ state >> 9;\n        return state;\n    };\n\n    for (int trial = 0; trial\
+    \ < 200; trial++) {\n        std::vector<Point> points;\n        for (int index\
+    \ = 0; index < 50; index++) {\n            points.emplace_back(int(random() %\
+    \ 21) - 10, int(random() % 21) - 10);\n        }\n        m1une::ds::FenwickTree2D<long\
     \ long> fenwick(points);\n        std::map<Point, long long> expected;\n     \
     \   for (const Point& point : points) expected[point] = 0;\n        assert(fenwick.size()\
     \ == int(expected.size()));\n\n        std::vector<Point> distinct_points;\n \
@@ -477,37 +556,53 @@ data:
     \ {\n    using Tree = m1une::ds::FenwickTree2D<T>;\n    const T hi = std::numeric_limits<T>::max();\n\
     \    std::vector<typename Tree::weighted_point_type> points;\n    points.emplace_back(0,\
     \ 0, -hi);\n    points.emplace_back(0, 1, hi);\n    points.emplace_back(1, 1,\
-    \ hi);\n    Tree tree(points);\n    assert(tree.sum(1, 2, 1, 2) == hi);\n    tree.add(0,\
-    \ 0, hi);\n    assert(tree.sum(1, 2, 1, 2) == hi && tree.sum(0, 1, 1, 2) == hi);\n\
-    }\n\nint main() {\n    test_cancellation<int>();\n    test_cancellation<long long>();\n\
-    \    m1une::utilities::FastInput fast_input;\n    m1une::utilities::FastOutput\
-    \ fast_output;\n\n    test_edge_cases();\n    test_randomized();\n\n    int point_count,\
-    \ query_count;\n    fast_input >> point_count >> query_count;\n    std::vector<std::tuple<int,\
-    \ int, long long>> initial(\n        static_cast<std::size_t>(point_count)\n \
-    \   );\n    std::vector<Point> points;\n    points.reserve(static_cast<std::size_t>(point_count\
-    \ + query_count));\n    for (auto& [x, y, weight] : initial) {\n        fast_input\
-    \ >> x >> y >> weight;\n        points.emplace_back(x, y);\n    }\n\n    std::vector<Query>\
-    \ queries(static_cast<std::size_t>(query_count));\n    for (Query& query : queries)\
-    \ {\n        fast_input >> query.type;\n        if (query.type == 0) {\n     \
-    \       fast_input >> query.first >> query.second >> query.value;\n          \
-    \  query.third = query.fourth = 0;\n            points.emplace_back(query.first,\
+    \ hi);\n    Tree tree(points);\n    assert(tree.sum(1, 2, 1, 2) == hi);\n    m1une::ds::DenseFenwickTree2D<T>\
+    \ dense(2, 2);\n    for (auto [x, y, w] : points) dense.add(x, y, w);\n    assert(dense.sum(1,\
+    \ 2, 1, 2) == hi && dense.sum(2, 2) == hi);\n    tree.add(0, 0, hi);\n    assert(tree.sum(1,\
+    \ 2, 1, 2) == hi && tree.sum(0, 1, 1, 2) == hi);\n}\n\nint main() {\n    test_cancellation<int>();\n\
+    \    test_cancellation<long long>();\n    m1une::utilities::FastInput fast_input;\n\
+    \    m1une::utilities::FastOutput fast_output;\n\n    test_dense();\n    test_edge_cases();\n\
+    \    test_randomized();\n\n    int point_count, query_count;\n    fast_input >>\
+    \ point_count >> query_count;\n    std::vector<std::tuple<int, int, long long>>\
+    \ initial(\n        static_cast<std::size_t>(point_count)\n    );\n    std::vector<Point>\
+    \ points;\n    points.reserve(static_cast<std::size_t>(point_count + query_count));\n\
+    \    for (auto& [x, y, weight] : initial) {\n        fast_input >> x >> y >> weight;\n\
+    \        points.emplace_back(x, y);\n    }\n\n    std::vector<Query> queries(static_cast<std::size_t>(query_count));\n\
+    \    for (Query& query : queries) {\n        fast_input >> query.type;\n     \
+    \   if (query.type == 0) {\n            fast_input >> query.first >> query.second\
+    \ >> query.value;\n            query.third = query.fourth = 0;\n            points.emplace_back(query.first,\
     \ query.second);\n        } else {\n            fast_input >> query.first >> query.second\
     \ >> query.third >> query.fourth;\n            query.value = 0;\n        }\n \
-    \   }\n\n    m1une::ds::FenwickTree2D<long long> fenwick(std::move(points));\n\
+    \   }\n\n    // Check both trees on every official case that fits a dense grid\
+    \ after compression.\n    std::vector<int> xs, ys;\n    for (auto [x, y] : points)\
+    \ {\n        xs.push_back(x);\n        ys.push_back(y);\n    }\n    for (auto*\
+    \ axis : {&xs, &ys}) {\n        std::sort(axis->begin(), axis->end());\n     \
+    \   axis->erase(std::unique(axis->begin(), axis->end()), axis->end());\n    }\n\
+    \    auto X = [&](int x) { return int(std::lower_bound(xs.begin(), xs.end(), x)\
+    \ - xs.begin()); };\n    auto Y = [&](int y) { return int(std::lower_bound(ys.begin(),\
+    \ ys.end(), y) - ys.begin()); };\n    m1une::ds::DenseFenwickTree2D<long long>\
+    \ dense;\n    if (1LL * xs.size() * ys.size() <= 2000000) {\n        dense = m1une::ds::DenseFenwickTree2D<long\
+    \ long>(int(xs.size()), int(ys.size()));\n        for (auto [x, y, w] : initial)\
+    \ dense.add(X(x), Y(y), w);\n    }\n    m1une::ds::FenwickTree2D<long long> fenwick(std::move(points));\n\
     \    for (const auto& [x, y, weight] : initial) fenwick.add(x, y, weight);\n\n\
     \    for (const Query& query : queries) {\n        if (query.type == 0) {\n  \
-    \          fenwick.add(query.first, query.second, query.value);\n        } else\
-    \ {\n            fast_output << fenwick.sum(\n                query.first,\n \
-    \               query.third,\n                query.second,\n                query.fourth\n\
-    \            ) << '\\n';\n        }\n    }\n}\n"
+    \          fenwick.add(query.first, query.second, query.value);\n            if\
+    \ (!dense.empty()) dense.add(X(query.first), Y(query.second), query.value);\n\
+    \        } else {\n            long long ans = fenwick.sum(\n                query.first,\n\
+    \                query.third,\n                query.second,\n               \
+    \ query.fourth\n            );\n            if (!dense.empty()) {\n          \
+    \      assert(ans == dense.sum(X(query.first), X(query.third), Y(query.second),\
+    \ Y(query.fourth)));\n            }\n            fast_output.println(ans);\n \
+    \       }\n    }\n}\n"
   dependsOn:
-  - ds/range_query/fenwick_tree_2d.hpp
+  - ds/range_query/dense_fenwick_tree_2d.hpp
   - ds/detail/fenwick_value.hpp
+  - ds/range_query/fenwick_tree_2d.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/ds/range_query/fenwick_tree_2d.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-24 23:54:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/fenwick_tree_2d.test.cpp

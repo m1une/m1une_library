@@ -8,6 +8,9 @@ data:
     path: math/modint.hpp
     title: ModInt
   - icon: ':heavy_check_mark:'
+    path: utilities/compressor.hpp
+    title: Compressor
+  - icon: ':heavy_check_mark:'
     path: utilities/fast_io.hpp
     title: Fast IO
   _extendedRequiredBy: []
@@ -22,62 +25,98 @@ data:
     - https://judge.yosupo.jp/problem/number_of_subsequences
   bundledCode: "#line 1 \"verify/algo/sequence/number_of_subsequences.test.cpp\"\n\
     #define PROBLEM \"https://judge.yosupo.jp/problem/number_of_subsequences\"\n\n\
-    #line 1 \"algo/sequence/number_of_subsequences.hpp\"\n\n\n\n#include <algorithm>\n\
-    #include <vector>\n\nnamespace m1une {\nnamespace algo {\n\n// Returns the number\
-    \ of distinct nonempty subsequences.\ntemplate <class Mint, class T>\nMint number_of_distinct_subsequences(const\
-    \ std::vector<T>& values) {\n    std::vector<T> compressed = values;\n    std::sort(compressed.begin(),\
-    \ compressed.end());\n    compressed.erase(\n        std::unique(compressed.begin(),\
-    \ compressed.end()),\n        compressed.end()\n    );\n\n    std::vector<Mint>\
+    #line 1 \"algo/sequence/number_of_subsequences.hpp\"\n\n\n\n#line 1 \"utilities/compressor.hpp\"\
+    \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <functional>\n#include\
+    \ <initializer_list>\n#include <optional>\n#include <stdexcept>\n#include <utility>\n\
+    #include <vector>\n\nnamespace m1une {\nnamespace utilities {\n\ntemplate <typename\
+    \ T, class Compare = std::less<T>>\nstruct Compressor {\n   private:\n    std::vector<T>\
+    \ _values;\n    [[no_unique_address]] Compare _compare;\n    bool _built = true;\n\
+    \n   public:\n    Compressor() = default;\n\n    explicit Compressor(Compare compare)\
+    \ : _compare(std::move(compare)) {}\n\n    explicit Compressor(std::vector<T>\
+    \ values, Compare compare = Compare{})\n        : _values(std::move(values)),\
+    \ _compare(std::move(compare)) {\n        build();\n    }\n\n    Compressor(std::initializer_list<T>\
+    \ values, Compare compare = Compare{})\n        : _values(values), _compare(std::move(compare))\
+    \ {\n        build();\n    }\n\n    template <typename Iterator>\n    Compressor(Iterator\
+    \ first, Iterator last, Compare compare = Compare{})\n        : _values(first,\
+    \ last), _compare(std::move(compare)) {\n        build();\n    }\n\n    void reserve(int\
+    \ n) {\n        assert(n >= 0);\n        _values.reserve(n);\n    }\n\n    void\
+    \ add(const T& value) {\n        _values.push_back(value);\n        _built = false;\n\
+    \    }\n\n    void build() {\n        std::sort(_values.begin(), _values.end(),\
+    \ _compare);\n        auto equivalent = [this](const T& a, const T& b) {\n   \
+    \         return !_compare(a, b) && !_compare(b, a);\n        };\n        _values.erase(std::unique(_values.begin(),\
+    \ _values.end(), equivalent), _values.end());\n        _built = true;\n    }\n\
+    \n    std::optional<int> get_if(const T& value) const {\n        const int i =\
+    \ lower_bound(value);\n        if (i == size() || _compare(value, _values[i]))\
+    \ return std::nullopt;\n        return i;\n    }\n\n    int get(const T& value)\
+    \ const {\n        auto index = get_if(value);\n        if (!index) throw std::out_of_range(\"\
+    value is not contained in Compressor\");\n        return *index;\n    }\n\n  \
+    \  std::vector<int> compress(const std::vector<T>& values) const {\n        assert(_built);\n\
+    \        std::vector<int> result;\n        result.reserve(values.size());\n  \
+    \      for (const T& value : values) result.push_back(get(value));\n        return\
+    \ result;\n    }\n\n    int lower_bound(const T& value) const {\n        assert(_built);\n\
+    \        auto it = std::lower_bound(_values.begin(), _values.end(), value, _compare);\n\
+    \        return static_cast<int>(it - _values.begin());\n    }\n\n    int upper_bound(const\
+    \ T& value) const {\n        assert(_built);\n        auto it = std::upper_bound(_values.begin(),\
+    \ _values.end(), value, _compare);\n        return static_cast<int>(it - _values.begin());\n\
+    \    }\n\n    bool contains(const T& value) const {\n        return get_if(value).has_value();\n\
+    \    }\n\n    typename std::vector<T>::const_reference operator[](int index) const\
+    \ {\n        assert(_built);\n        return _values.at(index);\n    }\n\n   \
+    \ const std::vector<T>& values() const {\n        assert(_built);\n        return\
+    \ _values;\n    }\n\n    int size() const {\n        return static_cast<int>(_values.size());\n\
+    \    }\n\n    bool empty() const {\n        return _values.empty();\n    }\n};\n\
+    \n}  // namespace utilities\n}  // namespace m1une\n\n\n#line 5 \"algo/sequence/number_of_subsequences.hpp\"\
+    \n\n#line 7 \"algo/sequence/number_of_subsequences.hpp\"\n\nnamespace m1une {\n\
+    namespace algo {\n\n// Returns the number of distinct nonempty subsequences.\n\
+    template <class Mint, class T>\nMint number_of_distinct_subsequences(const std::vector<T>&\
+    \ values) {\n    const utilities::Compressor<T> compressed(values);\n    std::vector<Mint>\
     \ previous_total(compressed.size(), Mint(0));\n    Mint total = 1;\n    for (const\
-    \ T& value : values) {\n        int rank = int(\n            std::lower_bound(\n\
-    \                compressed.begin(),\n                compressed.end(),\n    \
-    \            value\n            ) - compressed.begin()\n        );\n        Mint\
-    \ old_total = total;\n        total = total + total - previous_total[rank];\n\
+    \ T& value : values) {\n        int rank = compressed.lower_bound(value);\n  \
+    \      Mint old_total = total;\n        total = total + total - previous_total[rank];\n\
     \        previous_total[rank] = old_total;\n    }\n    return total - Mint(1);\n\
     }\n\ntemplate <class Mint, class T>\nMint number_of_subsequences(const std::vector<T>&\
     \ values) {\n    return number_of_distinct_subsequences<Mint>(values);\n}\n\n\
     }  // namespace algo\n}  // namespace m1une\n\n\n#line 1 \"math/modint.hpp\"\n\
-    \n\n\n#include <array>\n#include <cassert>\n#include <cstdint>\n#include <iostream>\n\
-    #include <type_traits>\n#include <utility>\n\nnamespace m1une {\nnamespace math\
-    \ {\nnamespace modint_detail {\n\n// Some standard libraries exclude the 128-bit\
-    \ extension in strict C++ mode.\ntemplate <class T>\nconcept IntegerInput = std::is_integral_v<T>\
-    \ || std::is_same_v<T, __int128_t>\n                    || std::is_same_v<T, __uint128_t>;\n\
-    \ntemplate <IntegerInput T>\nconstexpr uint32_t normalize(T value, uint32_t mod)\
-    \ noexcept {\n    if constexpr (std::is_signed_v<T> || std::is_same_v<T, __int128_t>)\
-    \ {\n        using Wide = std::conditional_t<(sizeof(T) > sizeof(int64_t)), T,\
-    \ int64_t>;\n        Wide x = static_cast<Wide>(value) % static_cast<Wide>(mod);\n\
-    \        if (x < 0) x += mod;\n        return static_cast<uint32_t>(x);\n    }\
-    \ else {\n        return static_cast<uint32_t>(value % mod);\n    }\n}\n\n}  //\
-    \ namespace modint_detail\n\ntemplate <uint32_t Modulus>\nstruct ModInt {\n  \
-    \  static_assert(0 < Modulus, \"Modulus must be positive\");\n\n   private:\n\
-    \    uint32_t _v;\n\n    // For moduli greater than one, zero marks a missing\
-    \ inverse.\n    static constexpr uint32_t inverse_or_zero(uint32_t value) noexcept\
-    \ {\n        int64_t a = Modulus, b = value, u = 0, v = 1;\n        while (b)\
-    \ {\n            const int64_t t = a / b;\n            a -= t * b;\n         \
-    \   std::swap(a, b);\n            u -= t * v;\n            std::swap(u, v);\n\
-    \        }\n        if (a != 1) return 0;\n        if (u < 0) u += Modulus;\n\
-    \        return static_cast<uint32_t>(u);\n    }\n\n    static constexpr auto\
-    \ small_inverses = [] {\n        std::array<uint32_t, 16> table{};\n        for\
-    \ (uint32_t i = 1; i <= table.size() && i < Modulus; ++i) {\n            table[i\
-    \ - 1] = inverse_or_zero(i);\n        }\n        return table;\n    }();\n\n \
-    \  public:\n    static constexpr uint32_t mod() {\n        return Modulus;\n \
-    \   }\n\n    static constexpr ModInt raw(uint32_t v) noexcept {\n        ModInt\
-    \ x;\n        x._v = v;\n        return x;\n    }\n\n    constexpr ModInt() noexcept\
-    \ : _v(0) {}\n\n    template <modint_detail::IntegerInput Integer>\n    constexpr\
-    \ ModInt(Integer v) noexcept : _v(modint_detail::normalize(v, Modulus)) {}\n\n\
-    \    constexpr uint32_t val() const noexcept {\n        return _v;\n    }\n\n\
-    \    constexpr ModInt& operator++() noexcept {\n        _v++;\n        if (_v\
-    \ == Modulus) _v = 0;\n        return *this;\n    }\n\n    constexpr ModInt& operator--()\
-    \ noexcept {\n        if (_v == 0) _v = Modulus;\n        _v--;\n        return\
-    \ *this;\n    }\n\n    constexpr ModInt operator++(int) noexcept {\n        ModInt\
-    \ res = *this;\n        ++*this;\n        return res;\n    }\n\n    constexpr\
-    \ ModInt operator--(int) noexcept {\n        ModInt res = *this;\n        --*this;\n\
-    \        return res;\n    }\n\n    constexpr ModInt& operator+=(const ModInt&\
-    \ rhs) noexcept {\n        if constexpr (Modulus <= (uint32_t(1) << 31)) {\n \
-    \           _v += rhs._v;\n            if (_v >= Modulus) _v -= Modulus;\n   \
-    \     } else {\n            const uint64_t sum = uint64_t(_v) + rhs._v;\n    \
-    \        _v = static_cast<uint32_t>(sum >= Modulus ? sum - Modulus : sum);\n \
-    \       }\n        return *this;\n    }\n\n    constexpr ModInt& operator-=(const\
+    \n\n\n#include <array>\n#line 6 \"math/modint.hpp\"\n#include <cstdint>\n#include\
+    \ <iostream>\n#include <type_traits>\n#line 10 \"math/modint.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace math {\nnamespace modint_detail {\n\n// Some standard libraries\
+    \ exclude the 128-bit extension in strict C++ mode.\ntemplate <class T>\nconcept\
+    \ IntegerInput = std::is_integral_v<T> || std::is_same_v<T, __int128_t>\n    \
+    \                || std::is_same_v<T, __uint128_t>;\n\ntemplate <IntegerInput\
+    \ T>\nconstexpr uint32_t normalize(T value, uint32_t mod) noexcept {\n    if constexpr\
+    \ (std::is_signed_v<T> || std::is_same_v<T, __int128_t>) {\n        using Wide\
+    \ = std::conditional_t<(sizeof(T) > sizeof(int64_t)), T, int64_t>;\n        Wide\
+    \ x = static_cast<Wide>(value) % static_cast<Wide>(mod);\n        if (x < 0) x\
+    \ += mod;\n        return static_cast<uint32_t>(x);\n    } else {\n        return\
+    \ static_cast<uint32_t>(value % mod);\n    }\n}\n\n}  // namespace modint_detail\n\
+    \ntemplate <uint32_t Modulus>\nstruct ModInt {\n    static_assert(0 < Modulus,\
+    \ \"Modulus must be positive\");\n\n   private:\n    uint32_t _v;\n\n    // For\
+    \ moduli greater than one, zero marks a missing inverse.\n    static constexpr\
+    \ uint32_t inverse_or_zero(uint32_t value) noexcept {\n        int64_t a = Modulus,\
+    \ b = value, u = 0, v = 1;\n        while (b) {\n            const int64_t t =\
+    \ a / b;\n            a -= t * b;\n            std::swap(a, b);\n            u\
+    \ -= t * v;\n            std::swap(u, v);\n        }\n        if (a != 1) return\
+    \ 0;\n        if (u < 0) u += Modulus;\n        return static_cast<uint32_t>(u);\n\
+    \    }\n\n    static constexpr auto small_inverses = [] {\n        std::array<uint32_t,\
+    \ 16> table{};\n        for (uint32_t i = 1; i <= table.size() && i < Modulus;\
+    \ ++i) {\n            table[i - 1] = inverse_or_zero(i);\n        }\n        return\
+    \ table;\n    }();\n\n   public:\n    static constexpr uint32_t mod() {\n    \
+    \    return Modulus;\n    }\n\n    static constexpr ModInt raw(uint32_t v) noexcept\
+    \ {\n        ModInt x;\n        x._v = v;\n        return x;\n    }\n\n    constexpr\
+    \ ModInt() noexcept : _v(0) {}\n\n    template <modint_detail::IntegerInput Integer>\n\
+    \    constexpr ModInt(Integer v) noexcept : _v(modint_detail::normalize(v, Modulus))\
+    \ {}\n\n    constexpr uint32_t val() const noexcept {\n        return _v;\n  \
+    \  }\n\n    constexpr ModInt& operator++() noexcept {\n        _v++;\n       \
+    \ if (_v == Modulus) _v = 0;\n        return *this;\n    }\n\n    constexpr ModInt&\
+    \ operator--() noexcept {\n        if (_v == 0) _v = Modulus;\n        _v--;\n\
+    \        return *this;\n    }\n\n    constexpr ModInt operator++(int) noexcept\
+    \ {\n        ModInt res = *this;\n        ++*this;\n        return res;\n    }\n\
+    \n    constexpr ModInt operator--(int) noexcept {\n        ModInt res = *this;\n\
+    \        --*this;\n        return res;\n    }\n\n    constexpr ModInt& operator+=(const\
+    \ ModInt& rhs) noexcept {\n        if constexpr (Modulus <= (uint32_t(1) << 31))\
+    \ {\n            _v += rhs._v;\n            if (_v >= Modulus) _v -= Modulus;\n\
+    \        } else {\n            const uint64_t sum = uint64_t(_v) + rhs._v;\n \
+    \           _v = static_cast<uint32_t>(sum >= Modulus ? sum - Modulus : sum);\n\
+    \        }\n        return *this;\n    }\n\n    constexpr ModInt& operator-=(const\
     \ ModInt& rhs) noexcept {\n        const bool borrow = _v < rhs._v;\n        _v\
     \ -= rhs._v;\n        if (borrow) _v += Modulus;\n        return *this;\n    }\n\
     \n    constexpr ModInt& operator*=(const ModInt& rhs) noexcept {\n        uint64_t\
@@ -428,7 +467,10 @@ data:
     \        for (int i = 0; i < n; i++) {\n            if (mask >> i & 1) subsequence.push_back(values[i]);\n\
     \        }\n        subsequences.insert(std::move(subsequence));\n    }\n    return\
     \ static_cast<long long>(subsequences.size());\n}\n\nvoid test_randomized() {\n\
-    \    std::vector<int> empty;\n    assert(m1une::algo::number_of_subsequences<Mint>(empty)\
+    \    struct Key {\n        int value;\n        bool operator<(const Key& other)\
+    \ const { return value < other.value; }\n    };\n    std::vector<Key> keys = {Key{2},\
+    \ Key{2}, Key{1}};\n    assert(m1une::algo::number_of_distinct_subsequences<Mint>(keys)\
+    \ == Mint(5));\n    std::vector<int> empty;\n    assert(m1une::algo::number_of_subsequences<Mint>(empty)\
     \ == Mint(0));\n\n    std::uint64_t state = 1732050807ULL;\n    auto random =\
     \ [&]() {\n        state ^= state << 7;\n        state ^= state >> 9;\n      \
     \  return state;\n    };\n\n    for (int trial = 0; trial < 3000; trial++) {\n\
@@ -452,7 +494,10 @@ data:
     \ i = 0; i < n; i++) {\n            if (mask >> i & 1) subsequence.push_back(values[i]);\n\
     \        }\n        subsequences.insert(std::move(subsequence));\n    }\n    return\
     \ static_cast<long long>(subsequences.size());\n}\n\nvoid test_randomized() {\n\
-    \    std::vector<int> empty;\n    assert(m1une::algo::number_of_subsequences<Mint>(empty)\
+    \    struct Key {\n        int value;\n        bool operator<(const Key& other)\
+    \ const { return value < other.value; }\n    };\n    std::vector<Key> keys = {Key{2},\
+    \ Key{2}, Key{1}};\n    assert(m1une::algo::number_of_distinct_subsequences<Mint>(keys)\
+    \ == Mint(5));\n    std::vector<int> empty;\n    assert(m1une::algo::number_of_subsequences<Mint>(empty)\
     \ == Mint(0));\n\n    std::uint64_t state = 1732050807ULL;\n    auto random =\
     \ [&]() {\n        state ^= state << 7;\n        state ^= state >> 9;\n      \
     \  return state;\n    };\n\n    for (int trial = 0; trial < 3000; trial++) {\n\
@@ -467,12 +512,13 @@ data:
     \    );\n}\n"
   dependsOn:
   - algo/sequence/number_of_subsequences.hpp
+  - utilities/compressor.hpp
   - math/modint.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/algo/sequence/number_of_subsequences.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-24 23:54:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/algo/sequence/number_of_subsequences.test.cpp

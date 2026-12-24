@@ -928,8 +928,8 @@ data:
   isVerificationFile: false
   path: math/fps/lagrange_inversion.hpp
   requiredBy:
-  - math/all.hpp
   - math/fps/all.hpp
+  - math/all.hpp
   timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:

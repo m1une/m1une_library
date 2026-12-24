@@ -600,8 +600,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
   - verify/graph/minimum_steiner_tree.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/minimum_steiner_tree.hpp
 layout: document
 title: Minimum Steiner Tree

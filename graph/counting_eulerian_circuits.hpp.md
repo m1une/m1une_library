@@ -388,8 +388,8 @@ data:
   isVerificationFile: false
   path: graph/counting_eulerian_circuits.hpp
   requiredBy:
-  - graph/directed.hpp
   - graph/all.hpp
+  - graph/directed.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:

@@ -67,16 +67,16 @@ data:
   isVerificationFile: false
   path: monoid/min_count.hpp
   requiredBy:
+  - monoid/max_count.hpp
   - acted_monoid/range_add_range_max_count.hpp
   - acted_monoid/range_add_range_min_count.hpp
-  - monoid/max_count.hpp
   timestamp: '2026-12-20 18:06:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/monoid/commutative_flags.test.cpp
+  - verify/monoid/commutative_flags.test.cpp
+  - verify/monoid/commutative_flags.test.cpp
   - verify/acted_monoid/range_add_range_max_count.test.cpp
-  - verify/monoid/commutative_flags.test.cpp
-  - verify/monoid/commutative_flags.test.cpp
-  - verify/monoid/commutative_flags.test.cpp
 documentation_of: monoid/min_count.hpp
 layout: document
 title: MinCount Monoid

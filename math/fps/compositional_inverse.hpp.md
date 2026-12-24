@@ -1080,13 +1080,13 @@ data:
   isVerificationFile: false
   path: math/fps/compositional_inverse.hpp
   requiredBy:
-  - math/all.hpp
   - math/fps/all.hpp
+  - math/all.hpp
   timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/fps/fps_algorithms.test.cpp
   - verify/math/fps/compositional_inverse.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
   - verify/math/math_algorithms.test.cpp
 documentation_of: math/fps/compositional_inverse.hpp
 layout: document

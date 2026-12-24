@@ -383,16 +383,16 @@ data:
   isVerificationFile: false
   path: ds/dynamic_tree/path_link_cut_tree.hpp
   requiredBy:
-  - graph/incremental_minimum_spanning_forest.hpp
   - graph/undirected.hpp
+  - graph/incremental_minimum_spanning_forest.hpp
   - graph/all.hpp
   timestamp: '2026-07-16 20:44:42+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/dynamic_tree/path_link_cut_tree.test.cpp
-  - verify/graph/incremental_minimum_spanning_forest.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/incremental_minimum_spanning_forest.test.cpp
 documentation_of: ds/dynamic_tree/path_link_cut_tree.hpp
 layout: document
 title: Path Link-Cut Tree

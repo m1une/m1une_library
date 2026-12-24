@@ -43,6 +43,11 @@ is defined. The template uses the GNU C++ standard library. It defines
 [DynamicBitset](https://m1une.github.io/m1une_library/utilities/dynamic_bitset.hpp)
 when using the template.
 
+`LB(c, x)` and `UB(c, x)` return the lower and upper bound indices in a
+sorted container, including a temporary. `UNIQUE(c)` sorts a mutable vector
+and removes duplicates in place. Each function evaluates its arguments once.
+Use a named container with the `all(c)` macro because it evaluates `c` twice.
+
 The template imports [`to_bitstring`](https://m1une.github.io/m1une_library/utilities/bitstring.hpp).
 Use `to_bitstring(5)` for `"101"` or `to_bitstring(5, 8)` for `"00000101"`.
 A specified width keeps exactly that many low bits.
@@ -201,6 +206,8 @@ containers, browse the [data structure index](https://m1une.github.io/m1une_libr
 | Workload | Start with | Requirement |
 | --- | --- | --- |
 | Point addition and range sum | [Fenwick tree](https://m1une.github.io/m1une_library/ds/range_query/fenwick_tree.hpp) | Addition and subtraction. |
+| Point addition and rectangle sum | [Dense 2D Fenwick tree](https://m1une.github.io/m1une_library/ds/range_query/dense_fenwick_tree_2d.hpp) or [sparse 2D Fenwick tree](https://m1une.github.io/m1une_library/ds/range_query/fenwick_tree_2d.hpp) | Use the dense version for a full grid and the sparse version for known update coordinates. |
+| Equal-step updates, only final values needed | [Stride additions](https://m1une.github.io/m1une_library/algo/offline/stride_additions.hpp) | Add a constant at positions `l, l+d, ...` below `r`. |
 | Range addition and range sum | [Range-add Fenwick tree](https://m1une.github.io/m1une_library/ds/range_query/range_add_fenwick_tree.hpp) | Addition, subtraction and multiplication by an index. |
 | Point assignment and range aggregate | [Segment tree](https://m1une.github.io/m1une_library/ds/segtree/segtree.hpp) | A monoid. |
 | Range update and range aggregate | [Lazy segment tree](https://m1une.github.io/m1une_library/ds/segtree/lazy_segtree.hpp) | An acted monoid whose updates apply to each aggregate. |
@@ -271,6 +278,11 @@ containers require registered snapshots and invalidate newer tokens after a
 rollback. Check the relevant page before reusing a token or clearing history.
 
 ## Graph Conventions
+
+For a board, [Grid](https://m1une.github.io/m1une_library/graph/grid.hpp) searches four or eight directions without
+building adjacency lists. To generate arbitrary moves on demand use
+[implicit shortest paths](https://m1une.github.io/m1une_library/graph/implicit_shortest_path.hpp). Choose dense IDs for a known
+vertex count or sparse keys to visit only the reachable states.
 
 [`Graph<T>`](https://m1une.github.io/m1une_library/graph/graph.hpp) stores directed
 edges with `add_directed_edge` and undirected edges with `add_edge`. One

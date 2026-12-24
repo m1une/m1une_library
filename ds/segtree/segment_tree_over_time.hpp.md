@@ -119,16 +119,16 @@ data:
   isVerificationFile: false
   path: ds/segtree/segment_tree_over_time.hpp
   requiredBy:
-  - ds/dynamic_connectivity/offline_dynamic_component_sum.hpp
   - ds/dynamic_connectivity/offline_dynamic_connectivity.hpp
-  - ds/dynamic_connectivity/offline_dynamic_bipartiteness.hpp
   - ds/dynamic_connectivity/all.hpp
+  - ds/dynamic_connectivity/offline_dynamic_component_sum.hpp
+  - ds/dynamic_connectivity/offline_dynamic_bipartiteness.hpp
   timestamp: '2026-12-22 21:01:00+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum.test.cpp
   - verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
   - verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
-  - verify/ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum.test.cpp
   - verify/ds/segtree/segment_tree_over_time.test.cpp
 documentation_of: ds/segtree/segment_tree_over_time.hpp
 layout: document

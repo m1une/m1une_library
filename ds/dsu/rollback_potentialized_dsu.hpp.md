@@ -194,15 +194,15 @@ data:
   isVerificationFile: false
   path: ds/dsu/rollback_potentialized_dsu.hpp
   requiredBy:
-  - ds/dynamic_connectivity/offline_dynamic_bipartiteness.hpp
   - ds/dynamic_connectivity/all.hpp
+  - ds/dynamic_connectivity/offline_dynamic_bipartiteness.hpp
   timestamp: '2026-08-12 17:21:09+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/rollback_counterparts.test.cpp
-  - verify/ds/dsu/rollback_potentialized_dsu.test.cpp
   - verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
   - verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
+  - verify/ds/rollback_counterparts.test.cpp
+  - verify/ds/dsu/rollback_potentialized_dsu.test.cpp
 documentation_of: ds/dsu/rollback_potentialized_dsu.hpp
 layout: document
 title: Rollback Potentialized DSU

@@ -337,14 +337,14 @@ data:
   path: string/longest_common_extension.hpp
   requiredBy:
   - benchmarks/preprocessing.cpp
-  - string/all.hpp
   - string/substring_search.hpp
+  - string/all.hpp
   timestamp: '2026-12-24 16:05:29+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/string/longest_common_extension.test.cpp
-  - verify/string/substring_search.test.cpp
   - verify/string/string_algorithms.test.cpp
+  - verify/string/substring_search.test.cpp
+  - verify/string/longest_common_extension.test.cpp
 documentation_of: string/longest_common_extension.hpp
 layout: document
 title: Longest Common Extension

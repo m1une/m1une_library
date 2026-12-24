@@ -43,6 +43,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: algo/sequence/two_best_by_color.hpp
     title: Two best candidates of distinct colors
+  - icon: ':heavy_check_mark:'
+    path: utilities/compressor.hpp
+    title: Compressor
   _extendedRequiredBy:
   - icon: ':warning:'
     path: algo/all.hpp
@@ -113,45 +116,56 @@ data:
     \        }\n    }\n    delta.pop_back();\n    std::partial_sum(delta.begin(),\
     \ delta.end(), delta.begin());\n    return delta;\n}\n\n}  // namespace m1une::algo\n\
     \n\n#line 1 \"algo/sequence/inversion_count.hpp\"\n\n\n\n#line 5 \"algo/sequence/inversion_count.hpp\"\
+    \n#include <iterator>\n#include <utility>\n#line 8 \"algo/sequence/inversion_count.hpp\"\
     \n\nnamespace m1une {\nnamespace algo {\n\n// Returns the number of pairs (i,\
     \ j) with i < j and a[i] > a[j].\n// The vector is taken by value because merge\
     \ sort rearranges it.\ntemplate <typename T>\nlong long inversion_count(std::vector<T>\
-    \ a) {\n    const int n = int(a.size());\n    std::vector<T> temp = a;\n\n   \
+    \ a) {\n    if (std::is_sorted(a.begin(), a.end())) return 0;\n    const int n\
+    \ = int(a.size());\n    std::vector<T> temp;\n    temp.reserve(n / 2);\n\n   \
     \ auto merge_sort = [&](auto& self, int l, int r) -> long long {\n        if (r\
-    \ - l <= 1) return 0;\n\n        const int m = l + (r - l) / 2;\n        long\
-    \ long inv = self(self, l, m) + self(self, m, r);\n\n        int i = l;\n    \
-    \    int j = m;\n        int k = l;\n        while (i < m && j < r) {\n      \
-    \      if (!(a[j] < a[i])) {\n                temp[k++] = a[i++];\n          \
-    \  } else {\n                temp[k++] = a[j++];\n                inv += m - i;\n\
-    \            }\n        }\n\n        while (i < m) temp[k++] = a[i++];\n     \
-    \   while (j < r) temp[k++] = a[j++];\n\n        for (int p = l; p < r; ++p) {\n\
-    \            a[p] = temp[p];\n        }\n\n        return inv;\n    };\n\n   \
-    \ return merge_sort(merge_sort, 0, n);\n}\n\n}  // namespace algo\n}  // namespace\
-    \ m1une\n\n\n#line 1 \"algo/sequence/lis.hpp\"\n\n\n\n#line 7 \"algo/sequence/lis.hpp\"\
-    \n\nnamespace m1une {\nnamespace algo {\n\nnamespace lis_detail {\n\n// Traverse\
-    \ in either direction. Reversing both the order of indices and\n// the comparison\
-    \ yields lengths starting at each position without negation.\ntemplate <bool Reverse,\
-    \ bool Restore, class T>\nstd::vector<int> scan(const std::vector<T>& a, bool\
-    \ strict) {\n    const int n = int(a.size());\n    std::vector<int> tails, data(n);\n\
-    \    // In restoration mode tails becomes the output. Keep its capacity\n    //\
-    \ proportional to the LIS length even for a long decreasing input.\n    if constexpr\
-    \ (!Restore) tails.reserve(n);\n    auto less = [&](int i, int j) {\n        if\
-    \ constexpr (Reverse) return a[j] < a[i];\n        else return a[i] < a[j];\n\
-    \    };\n    for (int step = 0; step < n; ++step) {\n        const int i = Reverse\
-    \ ? n - 1 - step : step;\n        auto it = strict ? std::lower_bound(tails.begin(),\
-    \ tails.end(), i, less)\n                         : std::upper_bound(tails.begin(),\
-    \ tails.end(), i, less);\n        const int k = int(it - tails.begin());\n   \
-    \     if constexpr (Restore) data[i] = k ? tails[k - 1] : -1;\n        else data[i]\
-    \ = k + 1;\n        if (it == tails.end()) tails.push_back(i);\n        else *it\
-    \ = i;\n    }\n    if constexpr (!Restore) return data;\n    if (tails.empty())\
-    \ return {};\n    int i = tails.back();\n    for (int k = int(tails.size()) -\
-    \ 1; k >= 0; --k) {\n        tails[k] = i;\n        i = data[i];\n    }\n    return\
-    \ tails;\n}\n\n}  // namespace lis_detail\n\n// Returns zero-based indices. Set\
-    \ strict=false to allow equal neighbors.\ntemplate <class T>\nstd::vector<int>\
-    \ lis(const std::vector<T>& a, bool strict = true) {\n    return lis_detail::scan<false,\
-    \ true>(a, strict);\n}\n\ntemplate <class T>\nstd::vector<int> lis_dp(const std::vector<T>&\
-    \ a, bool strict = true) {\n    return lis_detail::scan<false, false>(a, strict);\n\
-    }\n\nstruct LisInfo {\n    int length = 0;\n    std::vector<int> ending, starting;\n\
+    \ - l <= 16) {\n            long long inv = 0;\n            for (int i = l + 1;\
+    \ i < r; ++i) {\n                if (!(a[i] < a[i - 1])) continue;\n         \
+    \       T value = std::move(a[i]);\n                int j = i;\n             \
+    \   do {\n                    a[j] = std::move(a[j - 1]);\n                  \
+    \  --j;\n                } while (j > l && value < a[j - 1]);\n              \
+    \  a[j] = std::move(value);\n                inv += i - j;\n            }\n  \
+    \          return inv;\n        }\n\n        const int m = l + (r - l) / 2;\n\
+    \        long long inv = self(self, l, m) + self(self, m, r);\n        if (!(a[m]\
+    \ < a[m - 1])) return inv;\n\n        // While the left half has unread elements,\
+    \ k < j. When it runs\n        // out, k == j and the remaining right suffix is\
+    \ already in place.\n        temp.assign(std::make_move_iterator(a.begin() + l),\n\
+    \                    std::make_move_iterator(a.begin() + m));\n        int i =\
+    \ 0, j = m, k = l;\n        while (i < m - l && j < r) {\n            if (a[j]\
+    \ < temp[i]) {\n                a[k++] = std::move(a[j++]);\n                inv\
+    \ += m - l - i;\n            } else {\n                a[k++] = std::move(temp[i++]);\n\
+    \            }\n        }\n        std::move(temp.begin() + i, temp.end(), a.begin()\
+    \ + k);\n        return inv;\n    };\n\n    return merge_sort(merge_sort, 0, n);\n\
+    }\n\n}  // namespace algo\n}  // namespace m1une\n\n\n#line 1 \"algo/sequence/lis.hpp\"\
+    \n\n\n\n#line 7 \"algo/sequence/lis.hpp\"\n\nnamespace m1une {\nnamespace algo\
+    \ {\n\nnamespace lis_detail {\n\n// Traverse in either direction. Reversing both\
+    \ the order of indices and\n// the comparison yields lengths starting at each\
+    \ position without negation.\ntemplate <bool Reverse, bool Restore, class T>\n\
+    std::vector<int> scan(const std::vector<T>& a, bool strict) {\n    const int n\
+    \ = int(a.size());\n    std::vector<int> tails, data(n);\n    // In restoration\
+    \ mode tails becomes the output. Keep its capacity\n    // proportional to the\
+    \ LIS length even for a long decreasing input.\n    if constexpr (!Restore) tails.reserve(n);\n\
+    \    auto less = [&](int i, int j) {\n        if constexpr (Reverse) return a[j]\
+    \ < a[i];\n        else return a[i] < a[j];\n    };\n    for (int step = 0; step\
+    \ < n; ++step) {\n        const int i = Reverse ? n - 1 - step : step;\n     \
+    \   auto it = strict ? std::lower_bound(tails.begin(), tails.end(), i, less)\n\
+    \                         : std::upper_bound(tails.begin(), tails.end(), i, less);\n\
+    \        const int k = int(it - tails.begin());\n        if constexpr (Restore)\
+    \ data[i] = k ? tails[k - 1] : -1;\n        else data[i] = k + 1;\n        if\
+    \ (it == tails.end()) tails.push_back(i);\n        else *it = i;\n    }\n    if\
+    \ constexpr (!Restore) return data;\n    if (tails.empty()) return {};\n    int\
+    \ i = tails.back();\n    for (int k = int(tails.size()) - 1; k >= 0; --k) {\n\
+    \        tails[k] = i;\n        i = data[i];\n    }\n    return tails;\n}\n\n\
+    }  // namespace lis_detail\n\n// Returns zero-based indices. Set strict=false\
+    \ to allow equal neighbors.\ntemplate <class T>\nstd::vector<int> lis(const std::vector<T>&\
+    \ a, bool strict = true) {\n    return lis_detail::scan<false, true>(a, strict);\n\
+    }\n\ntemplate <class T>\nstd::vector<int> lis_dp(const std::vector<T>& a, bool\
+    \ strict = true) {\n    return lis_detail::scan<false, false>(a, strict);\n}\n\
+    \nstruct LisInfo {\n    int length = 0;\n    std::vector<int> ending, starting;\n\
     \    std::vector<int> candidates, required;\n};\n\nnamespace lis_detail {\n\n\
     template <class T>\nLisInfo classify(const std::vector<T>& a, bool strict) {\n\
     \    LisInfo result;\n    result.ending = lis_dp(a, strict);\n    result.starting\
@@ -188,9 +202,9 @@ data:
     \ result.indices.push_back(i);\n    std::reverse(result.indices.begin(), result.indices.end());\n\
     \    return result;\n}\n\n}  // namespace algo\n}  // namespace m1une\n\n\n#line\
     \ 1 \"algo/sequence/merge_intervals.hpp\"\n\n\n\n#line 6 \"algo/sequence/merge_intervals.hpp\"\
-    \n#include <cstddef>\n#include <utility>\n#line 9 \"algo/sequence/merge_intervals.hpp\"\
-    \n\nnamespace m1une {\nnamespace algo {\n\n// Returns the union of half-open intervals\
-    \ as sorted, disjoint intervals.\ntemplate <typename T>\nstd::vector<std::pair<T,\
+    \n#include <cstddef>\n#line 9 \"algo/sequence/merge_intervals.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace algo {\n\n// Returns the union of half-open intervals as\
+    \ sorted, disjoint intervals.\ntemplate <typename T>\nstd::vector<std::pair<T,\
     \ T>> merge_intervals(\n    std::vector<std::pair<T, T>> intervals\n) {\n    for\
     \ (const auto& [left, right] : intervals) {\n        if (right < left) assert(false);\n\
     \    }\n\n    std::sort(\n        intervals.begin(),\n        intervals.end(),\n\
@@ -287,17 +301,52 @@ data:
     \ minimum_non_adjacent_selection_sums(const std::vector<T>& values) {\n    return\
     \ detail::non_adjacent_selection_sums(values, std::less<T>{});\n}\n\n}  // namespace\
     \ algo\n}  // namespace m1une\n\n\n#line 1 \"algo/sequence/number_of_subsequences.hpp\"\
-    \n\n\n\n#line 6 \"algo/sequence/number_of_subsequences.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace algo {\n\n// Returns the number of distinct nonempty subsequences.\n\
+    \n\n\n\n#line 1 \"utilities/compressor.hpp\"\n\n\n\n#line 7 \"utilities/compressor.hpp\"\
+    \n#include <initializer_list>\n#include <optional>\n#include <stdexcept>\n#line\
+    \ 12 \"utilities/compressor.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
+    \ntemplate <typename T, class Compare = std::less<T>>\nstruct Compressor {\n \
+    \  private:\n    std::vector<T> _values;\n    [[no_unique_address]] Compare _compare;\n\
+    \    bool _built = true;\n\n   public:\n    Compressor() = default;\n\n    explicit\
+    \ Compressor(Compare compare) : _compare(std::move(compare)) {}\n\n    explicit\
+    \ Compressor(std::vector<T> values, Compare compare = Compare{})\n        : _values(std::move(values)),\
+    \ _compare(std::move(compare)) {\n        build();\n    }\n\n    Compressor(std::initializer_list<T>\
+    \ values, Compare compare = Compare{})\n        : _values(values), _compare(std::move(compare))\
+    \ {\n        build();\n    }\n\n    template <typename Iterator>\n    Compressor(Iterator\
+    \ first, Iterator last, Compare compare = Compare{})\n        : _values(first,\
+    \ last), _compare(std::move(compare)) {\n        build();\n    }\n\n    void reserve(int\
+    \ n) {\n        assert(n >= 0);\n        _values.reserve(n);\n    }\n\n    void\
+    \ add(const T& value) {\n        _values.push_back(value);\n        _built = false;\n\
+    \    }\n\n    void build() {\n        std::sort(_values.begin(), _values.end(),\
+    \ _compare);\n        auto equivalent = [this](const T& a, const T& b) {\n   \
+    \         return !_compare(a, b) && !_compare(b, a);\n        };\n        _values.erase(std::unique(_values.begin(),\
+    \ _values.end(), equivalent), _values.end());\n        _built = true;\n    }\n\
+    \n    std::optional<int> get_if(const T& value) const {\n        const int i =\
+    \ lower_bound(value);\n        if (i == size() || _compare(value, _values[i]))\
+    \ return std::nullopt;\n        return i;\n    }\n\n    int get(const T& value)\
+    \ const {\n        auto index = get_if(value);\n        if (!index) throw std::out_of_range(\"\
+    value is not contained in Compressor\");\n        return *index;\n    }\n\n  \
+    \  std::vector<int> compress(const std::vector<T>& values) const {\n        assert(_built);\n\
+    \        std::vector<int> result;\n        result.reserve(values.size());\n  \
+    \      for (const T& value : values) result.push_back(get(value));\n        return\
+    \ result;\n    }\n\n    int lower_bound(const T& value) const {\n        assert(_built);\n\
+    \        auto it = std::lower_bound(_values.begin(), _values.end(), value, _compare);\n\
+    \        return static_cast<int>(it - _values.begin());\n    }\n\n    int upper_bound(const\
+    \ T& value) const {\n        assert(_built);\n        auto it = std::upper_bound(_values.begin(),\
+    \ _values.end(), value, _compare);\n        return static_cast<int>(it - _values.begin());\n\
+    \    }\n\n    bool contains(const T& value) const {\n        return get_if(value).has_value();\n\
+    \    }\n\n    typename std::vector<T>::const_reference operator[](int index) const\
+    \ {\n        assert(_built);\n        return _values.at(index);\n    }\n\n   \
+    \ const std::vector<T>& values() const {\n        assert(_built);\n        return\
+    \ _values;\n    }\n\n    int size() const {\n        return static_cast<int>(_values.size());\n\
+    \    }\n\n    bool empty() const {\n        return _values.empty();\n    }\n};\n\
+    \n}  // namespace utilities\n}  // namespace m1une\n\n\n#line 5 \"algo/sequence/number_of_subsequences.hpp\"\
+    \n\n#line 7 \"algo/sequence/number_of_subsequences.hpp\"\n\nnamespace m1une {\n\
+    namespace algo {\n\n// Returns the number of distinct nonempty subsequences.\n\
     template <class Mint, class T>\nMint number_of_distinct_subsequences(const std::vector<T>&\
-    \ values) {\n    std::vector<T> compressed = values;\n    std::sort(compressed.begin(),\
-    \ compressed.end());\n    compressed.erase(\n        std::unique(compressed.begin(),\
-    \ compressed.end()),\n        compressed.end()\n    );\n\n    std::vector<Mint>\
+    \ values) {\n    const utilities::Compressor<T> compressed(values);\n    std::vector<Mint>\
     \ previous_total(compressed.size(), Mint(0));\n    Mint total = 1;\n    for (const\
-    \ T& value : values) {\n        int rank = int(\n            std::lower_bound(\n\
-    \                compressed.begin(),\n                compressed.end(),\n    \
-    \            value\n            ) - compressed.begin()\n        );\n        Mint\
-    \ old_total = total;\n        total = total + total - previous_total[rank];\n\
+    \ T& value : values) {\n        int rank = compressed.lower_bound(value);\n  \
+    \      Mint old_total = total;\n        total = total + total - previous_total[rank];\n\
     \        previous_total[rank] = old_total;\n    }\n    return total - Mint(1);\n\
     }\n\ntemplate <class Mint, class T>\nMint number_of_subsequences(const std::vector<T>&\
     \ values) {\n    return number_of_distinct_subsequences<Mint>(values);\n}\n\n\
@@ -333,10 +382,9 @@ data:
     \ ? -1 : p.back();\n    }\n};\n\ntemplate <class Sequence>\nOccurrenceIndex(const\
     \ Sequence&) -> OccurrenceIndex<typename Sequence::value_type>;\n\n}  // namespace\
     \ m1une::algo\n\n\n#line 1 \"algo/sequence/run_length_encoding.hpp\"\n\n\n\n#line\
-    \ 5 \"algo/sequence/run_length_encoding.hpp\"\n#include <iterator>\n#line 9 \"\
-    algo/sequence/run_length_encoding.hpp\"\n\nnamespace m1une {\nnamespace algo {\n\
-    \ntemplate <typename Container>\nauto run_length_encoding(const Container& values)\
-    \ {\n    using T = typename Container::value_type;\n    std::vector<std::pair<T,\
+    \ 9 \"algo/sequence/run_length_encoding.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ algo {\n\ntemplate <typename Container>\nauto run_length_encoding(const Container&\
+    \ values) {\n    using T = typename Container::value_type;\n    std::vector<std::pair<T,\
     \ long long>> result;\n\n    auto it = std::begin(values);\n    auto last = std::end(values);\n\
     \    if (it == last) {\n        return result;\n    }\n\n    T current = *it;\n\
     \    long long count = 0;\n    for (; it != last; ++it) {\n        if (*it ==\
@@ -381,12 +429,11 @@ data:
     \        std::merge(p + l, p + m, p + m, p + r, tmp.begin() + l);\n        std::copy(tmp.begin()\
     \ + l, tmp.begin() + r, p + l);\n        return result;\n    };\n    return solve(solve,\
     \ 0, n + 1);\n}\n\n}  // namespace m1une::algo\n\n\n#line 1 \"algo/sequence/two_best_by_color.hpp\"\
-    \n\n\n\n#line 5 \"algo/sequence/two_best_by_color.hpp\"\n#include <optional>\n\
-    #line 7 \"algo/sequence/two_best_by_color.hpp\"\n\nnamespace m1une::algo {\n\n\
-    template <class T, class Compare = std::less<T>>\nclass TwoBestByColor {\n   public:\n\
-    \    struct Entry {\n        int color;\n        T value;\n    };\n\n   private:\n\
-    \    [[no_unique_address]] Compare better;\n    std::optional<Entry> first, other;\n\
-    \n   public:\n    TwoBestByColor() = default;\n    explicit TwoBestByColor(Compare\
+    \n\n\n\n#line 7 \"algo/sequence/two_best_by_color.hpp\"\n\nnamespace m1une::algo\
+    \ {\n\ntemplate <class T, class Compare = std::less<T>>\nclass TwoBestByColor\
+    \ {\n   public:\n    struct Entry {\n        int color;\n        T value;\n  \
+    \  };\n\n   private:\n    [[no_unique_address]] Compare better;\n    std::optional<Entry>\
+    \ first, other;\n\n   public:\n    TwoBestByColor() = default;\n    explicit TwoBestByColor(Compare\
     \ compare) : better(std::move(compare)) {}\n\n    bool offer(int color, const\
     \ T& value) {\n        if (!first || color == first->color) {\n            if\
     \ (first && !better(value, first->value)) return false;\n            first = Entry{color,\
@@ -476,6 +523,7 @@ data:
   - algo/sequence/monotone_stack.hpp
   - algo/sequence/non_adjacent_selection.hpp
   - algo/sequence/number_of_subsequences.hpp
+  - utilities/compressor.hpp
   - algo/sequence/occurrence_index.hpp
   - algo/sequence/run_length_encoding.hpp
   - algo/sequence/subarray_sum_count.hpp
@@ -485,7 +533,7 @@ data:
   path: algo/sequence/all.hpp
   requiredBy:
   - algo/all.hpp
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-24 23:54:53+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: algo/sequence/all.hpp

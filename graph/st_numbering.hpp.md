@@ -222,8 +222,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/st_numbering.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/st_numbering.test.cpp
 documentation_of: graph/st_numbering.hpp
 layout: document
 title: st-Numbering

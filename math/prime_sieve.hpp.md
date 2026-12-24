@@ -140,9 +140,9 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/exponential_polynomial_sum.test.cpp
-  - verify/math/exponential_polynomial_sum_limit.test.cpp
   - verify/math/math_algorithms.test.cpp
   - verify/math/enumerate_primes.test.cpp
+  - verify/math/exponential_polynomial_sum_limit.test.cpp
 documentation_of: math/prime_sieve.hpp
 layout: document
 title: Prime Sieve

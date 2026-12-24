@@ -860,11 +860,11 @@ data:
   timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/geometry/centroid.test.cpp
-  - verify/geometry/geometry_algorithms.test.cpp
-  - verify/geometry/rational.test.cpp
   - verify/geometry/point_data.test.cpp
+  - verify/geometry/geometry_algorithms.test.cpp
   - verify/geometry/manhattan_segment_intersections.test.cpp
+  - verify/geometry/centroid.test.cpp
+  - verify/geometry/rational.test.cpp
 documentation_of: geometry/manhattan_segment_intersections.hpp
 layout: document
 title: Manhattan Segment Intersections

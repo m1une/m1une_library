@@ -146,6 +146,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: algo/offline/parallel_binary_search.hpp
       title: Parallel Binary Search
+    - icon: ':heavy_check_mark:'
+      path: algo/offline/stride_additions.hpp
+      title: Offline Stride Additions
   - name: algo/search
     pages:
     - icon: ':warning:'
@@ -498,6 +501,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: ds/range_query/cumulative_sum.hpp
       title: Cumulative Sum (1D, 2D, 3D)
+    - icon: ':heavy_check_mark:'
+      path: ds/range_query/dense_fenwick_tree_2d.hpp
+      title: Dense Fenwick Tree 2D
     - icon: ':heavy_check_mark:'
       path: ds/range_query/disjoint_sparse_table.hpp
       title: Disjoint Sparse Table
@@ -937,6 +943,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: graph/grid.hpp
       title: Grid
+    - icon: ':heavy_check_mark:'
+      path: graph/implicit_shortest_path.hpp
+      title: Implicit Shortest Paths
     - icon: ':heavy_check_mark:'
       path: graph/incremental_minimum_spanning_forest.hpp
       title: Incremental Minimum Spanning Forest
@@ -1755,6 +1764,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/algo/offline/parallel_binary_search.test.cpp
       title: verify/algo/offline/parallel_binary_search.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/algo/offline/stride_additions.test.cpp
+      title: verify/algo/offline/stride_additions.test.cpp
   - name: verify/algo/search
     pages:
     - icon: ':heavy_check_mark:'
@@ -2499,6 +2511,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/graph/grid_bfs.test.cpp
       title: verify/graph/grid_bfs.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/graph/implicit_shortest_path.test.cpp
+      title: verify/graph/implicit_shortest_path.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/graph/incremental_minimum_spanning_forest.test.cpp
       title: verify/graph/incremental_minimum_spanning_forest.test.cpp

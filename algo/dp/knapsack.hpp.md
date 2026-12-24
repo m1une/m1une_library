@@ -479,9 +479,9 @@ data:
   timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/algo/dp/knapsack.test.cpp
-  - verify/algo/dp/zero_one_knapsack.test.cpp
   - verify/algo/dp/bounded_knapsack.test.cpp
+  - verify/algo/dp/zero_one_knapsack.test.cpp
+  - verify/algo/dp/knapsack.test.cpp
 documentation_of: algo/dp/knapsack.hpp
 layout: document
 title: Knapsack Helpers

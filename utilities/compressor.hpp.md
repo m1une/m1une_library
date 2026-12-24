@@ -1,8 +1,26 @@
 ---
 data:
   _extendedDependsOn: []
-  _extendedRequiredBy: []
+  _extendedRequiredBy:
+  - icon: ':warning:'
+    path: algo/all.hpp
+    title: Algorithms All
+  - icon: ':warning:'
+    path: algo/sequence/all.hpp
+    title: Sequence Algorithms All
+  - icon: ':heavy_check_mark:'
+    path: algo/sequence/number_of_subsequences.hpp
+    title: Number of Subsequences
+  - icon: ':heavy_check_mark:'
+    path: ds/range_query/static_range_count_distinct.hpp
+    title: Static Range Count Distinct
   _extendedVerifiedWith:
+  - icon: ':heavy_check_mark:'
+    path: verify/algo/sequence/number_of_subsequences.test.cpp
+    title: verify/algo/sequence/number_of_subsequences.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/range_query/static_range_count_distinct.test.cpp
+    title: verify/ds/range_query/static_range_count_distinct.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/utilities/compressor.test.cpp
     title: verify/utilities/compressor.test.cpp
@@ -97,12 +115,18 @@ data:
   dependsOn: []
   isVerificationFile: false
   path: utilities/compressor.hpp
-  requiredBy: []
+  requiredBy:
+  - ds/range_query/static_range_count_distinct.hpp
+  - algo/all.hpp
+  - algo/sequence/number_of_subsequences.hpp
+  - algo/sequence/all.hpp
   timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/ds/range_query/static_range_count_distinct.test.cpp
   - verify/utilities/compressor.test.cpp
   - verify/utilities/extra_utilities.test.cpp
+  - verify/algo/sequence/number_of_subsequences.test.cpp
 documentation_of: utilities/compressor.hpp
 layout: document
 title: Compressor

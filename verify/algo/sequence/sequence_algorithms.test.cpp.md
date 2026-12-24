@@ -290,46 +290,56 @@ data:
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
     \ m1une\n\n\n#line 8 \"verify/algo/sequence/sequence_algorithms.test.cpp\"\n\n\
-    #line 1 \"algo/sequence/inversion_count.hpp\"\n\n\n\n#line 5 \"algo/sequence/inversion_count.hpp\"\
+    #line 1 \"algo/sequence/inversion_count.hpp\"\n\n\n\n#line 8 \"algo/sequence/inversion_count.hpp\"\
     \n\nnamespace m1une {\nnamespace algo {\n\n// Returns the number of pairs (i,\
     \ j) with i < j and a[i] > a[j].\n// The vector is taken by value because merge\
     \ sort rearranges it.\ntemplate <typename T>\nlong long inversion_count(std::vector<T>\
-    \ a) {\n    const int n = int(a.size());\n    std::vector<T> temp = a;\n\n   \
+    \ a) {\n    if (std::is_sorted(a.begin(), a.end())) return 0;\n    const int n\
+    \ = int(a.size());\n    std::vector<T> temp;\n    temp.reserve(n / 2);\n\n   \
     \ auto merge_sort = [&](auto& self, int l, int r) -> long long {\n        if (r\
-    \ - l <= 1) return 0;\n\n        const int m = l + (r - l) / 2;\n        long\
-    \ long inv = self(self, l, m) + self(self, m, r);\n\n        int i = l;\n    \
-    \    int j = m;\n        int k = l;\n        while (i < m && j < r) {\n      \
-    \      if (!(a[j] < a[i])) {\n                temp[k++] = a[i++];\n          \
-    \  } else {\n                temp[k++] = a[j++];\n                inv += m - i;\n\
-    \            }\n        }\n\n        while (i < m) temp[k++] = a[i++];\n     \
-    \   while (j < r) temp[k++] = a[j++];\n\n        for (int p = l; p < r; ++p) {\n\
-    \            a[p] = temp[p];\n        }\n\n        return inv;\n    };\n\n   \
-    \ return merge_sort(merge_sort, 0, n);\n}\n\n}  // namespace algo\n}  // namespace\
-    \ m1une\n\n\n#line 1 \"algo/sequence/lis.hpp\"\n\n\n\n#line 7 \"algo/sequence/lis.hpp\"\
-    \n\nnamespace m1une {\nnamespace algo {\n\nnamespace lis_detail {\n\n// Traverse\
-    \ in either direction. Reversing both the order of indices and\n// the comparison\
-    \ yields lengths starting at each position without negation.\ntemplate <bool Reverse,\
-    \ bool Restore, class T>\nstd::vector<int> scan(const std::vector<T>& a, bool\
-    \ strict) {\n    const int n = int(a.size());\n    std::vector<int> tails, data(n);\n\
-    \    // In restoration mode tails becomes the output. Keep its capacity\n    //\
-    \ proportional to the LIS length even for a long decreasing input.\n    if constexpr\
-    \ (!Restore) tails.reserve(n);\n    auto less = [&](int i, int j) {\n        if\
-    \ constexpr (Reverse) return a[j] < a[i];\n        else return a[i] < a[j];\n\
-    \    };\n    for (int step = 0; step < n; ++step) {\n        const int i = Reverse\
-    \ ? n - 1 - step : step;\n        auto it = strict ? std::lower_bound(tails.begin(),\
-    \ tails.end(), i, less)\n                         : std::upper_bound(tails.begin(),\
-    \ tails.end(), i, less);\n        const int k = int(it - tails.begin());\n   \
-    \     if constexpr (Restore) data[i] = k ? tails[k - 1] : -1;\n        else data[i]\
-    \ = k + 1;\n        if (it == tails.end()) tails.push_back(i);\n        else *it\
-    \ = i;\n    }\n    if constexpr (!Restore) return data;\n    if (tails.empty())\
-    \ return {};\n    int i = tails.back();\n    for (int k = int(tails.size()) -\
-    \ 1; k >= 0; --k) {\n        tails[k] = i;\n        i = data[i];\n    }\n    return\
-    \ tails;\n}\n\n}  // namespace lis_detail\n\n// Returns zero-based indices. Set\
-    \ strict=false to allow equal neighbors.\ntemplate <class T>\nstd::vector<int>\
-    \ lis(const std::vector<T>& a, bool strict = true) {\n    return lis_detail::scan<false,\
-    \ true>(a, strict);\n}\n\ntemplate <class T>\nstd::vector<int> lis_dp(const std::vector<T>&\
-    \ a, bool strict = true) {\n    return lis_detail::scan<false, false>(a, strict);\n\
-    }\n\nstruct LisInfo {\n    int length = 0;\n    std::vector<int> ending, starting;\n\
+    \ - l <= 16) {\n            long long inv = 0;\n            for (int i = l + 1;\
+    \ i < r; ++i) {\n                if (!(a[i] < a[i - 1])) continue;\n         \
+    \       T value = std::move(a[i]);\n                int j = i;\n             \
+    \   do {\n                    a[j] = std::move(a[j - 1]);\n                  \
+    \  --j;\n                } while (j > l && value < a[j - 1]);\n              \
+    \  a[j] = std::move(value);\n                inv += i - j;\n            }\n  \
+    \          return inv;\n        }\n\n        const int m = l + (r - l) / 2;\n\
+    \        long long inv = self(self, l, m) + self(self, m, r);\n        if (!(a[m]\
+    \ < a[m - 1])) return inv;\n\n        // While the left half has unread elements,\
+    \ k < j. When it runs\n        // out, k == j and the remaining right suffix is\
+    \ already in place.\n        temp.assign(std::make_move_iterator(a.begin() + l),\n\
+    \                    std::make_move_iterator(a.begin() + m));\n        int i =\
+    \ 0, j = m, k = l;\n        while (i < m - l && j < r) {\n            if (a[j]\
+    \ < temp[i]) {\n                a[k++] = std::move(a[j++]);\n                inv\
+    \ += m - l - i;\n            } else {\n                a[k++] = std::move(temp[i++]);\n\
+    \            }\n        }\n        std::move(temp.begin() + i, temp.end(), a.begin()\
+    \ + k);\n        return inv;\n    };\n\n    return merge_sort(merge_sort, 0, n);\n\
+    }\n\n}  // namespace algo\n}  // namespace m1une\n\n\n#line 1 \"algo/sequence/lis.hpp\"\
+    \n\n\n\n#line 7 \"algo/sequence/lis.hpp\"\n\nnamespace m1une {\nnamespace algo\
+    \ {\n\nnamespace lis_detail {\n\n// Traverse in either direction. Reversing both\
+    \ the order of indices and\n// the comparison yields lengths starting at each\
+    \ position without negation.\ntemplate <bool Reverse, bool Restore, class T>\n\
+    std::vector<int> scan(const std::vector<T>& a, bool strict) {\n    const int n\
+    \ = int(a.size());\n    std::vector<int> tails, data(n);\n    // In restoration\
+    \ mode tails becomes the output. Keep its capacity\n    // proportional to the\
+    \ LIS length even for a long decreasing input.\n    if constexpr (!Restore) tails.reserve(n);\n\
+    \    auto less = [&](int i, int j) {\n        if constexpr (Reverse) return a[j]\
+    \ < a[i];\n        else return a[i] < a[j];\n    };\n    for (int step = 0; step\
+    \ < n; ++step) {\n        const int i = Reverse ? n - 1 - step : step;\n     \
+    \   auto it = strict ? std::lower_bound(tails.begin(), tails.end(), i, less)\n\
+    \                         : std::upper_bound(tails.begin(), tails.end(), i, less);\n\
+    \        const int k = int(it - tails.begin());\n        if constexpr (Restore)\
+    \ data[i] = k ? tails[k - 1] : -1;\n        else data[i] = k + 1;\n        if\
+    \ (it == tails.end()) tails.push_back(i);\n        else *it = i;\n    }\n    if\
+    \ constexpr (!Restore) return data;\n    if (tails.empty()) return {};\n    int\
+    \ i = tails.back();\n    for (int k = int(tails.size()) - 1; k >= 0; --k) {\n\
+    \        tails[k] = i;\n        i = data[i];\n    }\n    return tails;\n}\n\n\
+    }  // namespace lis_detail\n\n// Returns zero-based indices. Set strict=false\
+    \ to allow equal neighbors.\ntemplate <class T>\nstd::vector<int> lis(const std::vector<T>&\
+    \ a, bool strict = true) {\n    return lis_detail::scan<false, true>(a, strict);\n\
+    }\n\ntemplate <class T>\nstd::vector<int> lis_dp(const std::vector<T>& a, bool\
+    \ strict = true) {\n    return lis_detail::scan<false, false>(a, strict);\n}\n\
+    \nstruct LisInfo {\n    int length = 0;\n    std::vector<int> ending, starting;\n\
     \    std::vector<int> candidates, required;\n};\n\nnamespace lis_detail {\n\n\
     template <class T>\nLisInfo classify(const std::vector<T>& a, bool strict) {\n\
     \    LisInfo result;\n    result.ending = lis_dp(a, strict);\n    result.starting\
@@ -496,7 +506,7 @@ data:
   isVerificationFile: true
   path: verify/algo/sequence/sequence_algorithms.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-24 23:54:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/algo/sequence/sequence_algorithms.test.cpp

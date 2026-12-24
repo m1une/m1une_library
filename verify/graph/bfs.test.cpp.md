@@ -5,11 +5,17 @@ data:
     path: graph/bfs.hpp
     title: BFS
   - icon: ':heavy_check_mark:'
+    path: graph/dijkstra.hpp
+    title: Dijkstra
+  - icon: ':heavy_check_mark:'
     path: graph/graph.hpp
     title: Graph
   - icon: ':heavy_check_mark:'
     path: graph/graph.hpp
     title: Graph
+  - icon: ':heavy_check_mark:'
+    path: graph/implicit_shortest_path.hpp
+    title: Implicit Shortest Paths
   - icon: ':heavy_check_mark:'
     path: utilities/fast_io.hpp
     title: Fast IO
@@ -128,19 +134,209 @@ data:
     \ Callback>\nrequires bfs_detail::BfsCallback<Callback>\nBfsResult bfs(const Graph<T>&\
     \ g, int source, Callback&& callback) {\n    return bfs(\n        g,\n       \
     \ std::vector<int>{source},\n        std::forward<Callback>(callback)\n    );\n\
-    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\
-    \n\n\n\n#line 6 \"utilities/fast_io.hpp\"\n#include <cerrno>\n#include <charconv>\n\
-    #include <cstddef>\n#include <cstdio>\n#include <cstdlib>\n#include <cstdint>\n\
-    #include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
-    #include <type_traits>\n#line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n\
-    #line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\nnamespace utilities {\n\
-    \nstruct FastOutput;\n\nnamespace internal {\n\n// Shared with the convenience\
-    \ helpers in template.hpp.\ninline FastOutput* standard_output_instance = nullptr;\n\
-    \n// Detect std::begin(x), std::end(x).\ntemplate <class T, class = void>\nstruct\
-    \ is_range : std::false_type {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n\
-    \    decltype(std::begin(std::declval<T&>())),\n    decltype(std::end(std::declval<T&>()))\n\
-    >> : std::true_type {};\n\ntemplate <class T>\ninline constexpr bool is_range_v\
-    \ = is_range<T>::value;\n\ntemplate <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
+    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/implicit_shortest_path.hpp\"\
+    \n\n\n\n#line 6 \"graph/implicit_shortest_path.hpp\"\n#include <cstdint>\n#include\
+    \ <deque>\n#line 9 \"graph/implicit_shortest_path.hpp\"\n#include <map>\n#line\
+    \ 11 \"graph/implicit_shortest_path.hpp\"\n#include <type_traits>\n#line 14 \"\
+    graph/implicit_shortest_path.hpp\"\n\n#line 1 \"graph/dijkstra.hpp\"\n\n\n\n#line\
+    \ 8 \"graph/dijkstra.hpp\"\n\n#line 10 \"graph/dijkstra.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace graph {\n\ntemplate <class T>\nstruct DijkstraResult {\n    std::vector<T>\
+    \ dist;\n    std::vector<char> reached;\n    std::vector<int> parent;\n    std::vector<int>\
+    \ parent_edge;\n    T inf = T();\n\n    bool reachable(int v) const {\n      \
+    \  assert(0 <= v && v < int(dist.size()));\n        return reached[v];\n    }\n\
+    \n    std::vector<int> path(int t) const {\n        assert(reachable(t));\n  \
+    \      std::vector<int> result;\n        for (int v = t; v != -1; v = parent[v])\
+    \ result.push_back(v);\n        std::reverse(result.begin(), result.end());\n\
+    \        return result;\n    }\n};\n\nnamespace internal {\n\ntemplate <class\
+    \ T>\nclass DijkstraHeap {\n   private:\n    const std::vector<T>& dist_;\n  \
+    \  std::vector<int> heap_;\n    std::vector<int> position_;\n\n    bool less(int\
+    \ first, int second) const {\n        return dist_[heap_[first]] < dist_[heap_[second]];\n\
+    \    }\n\n    void swap_nodes(int first, int second) {\n        std::swap(heap_[first],\
+    \ heap_[second]);\n        position_[heap_[first]] = first;\n        position_[heap_[second]]\
+    \ = second;\n    }\n\n    void sift_up(int index) {\n        while (index != 0)\
+    \ {\n            const int parent = (index - 1) / 2;\n            if (!less(index,\
+    \ parent)) break;\n            swap_nodes(index, parent);\n            index =\
+    \ parent;\n        }\n    }\n\n    void sift_down(int index) {\n        while\
+    \ (2 * index + 1 < int(heap_.size())) {\n            int child = 2 * index + 1;\n\
+    \            if (child + 1 < int(heap_.size()) && less(child + 1, child)) {\n\
+    \                ++child;\n            }\n            if (!less(child, index))\
+    \ break;\n            swap_nodes(index, child);\n            index = child;\n\
+    \        }\n    }\n\n   public:\n    DijkstraHeap(const std::vector<T>& dist,\
+    \ int size)\n        : dist_(dist), position_(size, -1) {\n        heap_.reserve(size);\n\
+    \    }\n\n    bool empty() const {\n        return heap_.empty();\n    }\n\n \
+    \   void push_or_decrease(int vertex) {\n        int& position = position_[vertex];\n\
+    \        if (position == -1) {\n            position = int(heap_.size());\n  \
+    \          heap_.push_back(vertex);\n        }\n        sift_up(position);\n \
+    \   }\n\n    int pop_min() {\n        const int result = heap_.front();\n    \
+    \    position_[result] = -1;\n        if (heap_.size() == 1) {\n            heap_.pop_back();\n\
+    \            return result;\n        }\n        heap_.front() = heap_.back();\n\
+    \        position_[heap_.front()] = 0;\n        heap_.pop_back();\n        sift_down(0);\n\
+    \        return result;\n    }\n};\n\ntemplate <class T, class Initialize>\nDijkstraResult<T>\
+    \ run_dijkstra(const Graph<T>& g, Initialize initialize) {\n    int n = g.size();\n\
+    \    DijkstraResult<T> result;\n    result.dist.resize(n);\n    result.reached.assign(n,\
+    \ false);\n    result.parent.assign(n, -1);\n    result.parent_edge.assign(n,\
+    \ -1);\n\n    DijkstraHeap<T> que(result.dist, n);\n    initialize([&](int s,\
+    \ const T& distance) {\n        assert(0 <= s && s < n);\n        if (result.reached[s]\
+    \ && !(distance < result.dist[s])) return;\n        result.reached[s] = true;\n\
+    \        result.dist[s] = distance;\n        que.push_or_decrease(s);\n    });\n\
+    \n    while (!que.empty()) {\n        const int current = que.pop_min();\n   \
+    \     for (const auto& e : g[current]) {\n            if (!e.alive) continue;\n\
+    \            T nd = result.dist[current] + e.cost;\n            if (result.reached[e.to]\
+    \ && !(nd < result.dist[e.to])) continue;\n            result.reached[e.to] =\
+    \ true;\n            result.dist[e.to] = std::move(nd);\n            result.parent[e.to]\
+    \ = current;\n            result.parent_edge[e.to] = e.id;\n            que.push_or_decrease(e.to);\n\
+    \        }\n    }\n\n    return result;\n}\n\n}  // namespace internal\n\n// Minimize\
+    \ initial_distance + path cost. Only edge costs must be nonnegative.\ntemplate\
+    \ <class T>\nDijkstraResult<T> dijkstra_with_initial_distances(\n    const Graph<T>&\
+    \ g, const std::vector<std::pair<int, T>>& sources) {\n    return internal::run_dijkstra(g,\
+    \ [&](auto start) {\n        for (const auto& [s, distance] : sources) start(s,\
+    \ distance);\n    });\n}\n\ntemplate <class T>\nDijkstraResult<T> dijkstra(const\
+    \ Graph<T>& g, const std::vector<int>& sources) {\n    return internal::run_dijkstra(g,\
+    \ [&](auto start) {\n        for (int s : sources) start(s, T());\n    });\n}\n\
+    \ntemplate <class T>\nDijkstraResult<T> dijkstra(const Graph<T>& g, int s) {\n\
+    \    return internal::run_dijkstra(g, [&](auto start) { start(s, T()); });\n}\n\
+    \n// Compatibility overload: unreachable distances are replaced by inf after the\n\
+    // search. Reachability itself never depends on this sentinel.\ntemplate <class\
+    \ T>\nDijkstraResult<T> dijkstra(const Graph<T>& g,\n                        \
+    \   const std::vector<int>& sources, const T& inf) {\n    DijkstraResult<T> result\
+    \ = dijkstra(g, sources);\n    result.inf = inf;\n    for (int v = 0; v < int(result.dist.size());\
+    \ v++) {\n        if (!result.reachable(v)) result.dist[v] = inf;\n    }\n   \
+    \ return result;\n}\n\ntemplate <class T>\nDijkstraResult<T> dijkstra(const Graph<T>&\
+    \ g, int s, const T& inf) {\n    return dijkstra(g, std::vector<int>{s}, inf);\n\
+    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 16 \"graph/implicit_shortest_path.hpp\"\
+    \n\nnamespace m1une::graph {\n\nnamespace implicit_detail {\n\n// Only the current\
+    \ and next layer are needed. A target query never allocates\n// an all-vertices\
+    \ distance table.\ntemplate <bool Target, class Expand, class Start>\nauto layers(int\
+    \ n, const std::vector<int>& sources, int target, Expand& expand,\n          \
+    \  int limit, Start allowed) {\n    assert(n >= 0 && limit >= 0);\n    if constexpr\
+    \ (Target) assert(0 <= target && target < n);\n    std::vector<int> dist, current,\
+    \ next;\n    std::vector<std::uint64_t> seen;\n    if constexpr (Target) seen.resize((std::size_t(n)\
+    \ + 63) / 64);\n    else dist.assign(n, -1);\n\n    auto visit = [&](int v, int\
+    \ d) {\n        assert(0 <= v && v < n);\n        if constexpr (Target) {\n  \
+    \          auto& word = seen[v / 64];\n            auto mask = std::uint64_t(1)\
+    \ << (v % 64);\n            if (word & mask) return;\n            word |= mask;\n\
+    \        } else {\n            if (dist[v] != -1) return;\n            dist[v]\
+    \ = d;\n        }\n        if (d < limit) next.push_back(v);\n    };\n    for\
+    \ (int s : sources) {\n        assert(0 <= s && s < n);\n        if (!allowed(s))\
+    \ continue;\n        visit(s, 0);\n        if constexpr (Target) if (s == target)\
+    \ return 0;\n    }\n    for (int d = 0; !next.empty(); ++d) {\n        next.swap(current);\n\
+    \        next.clear();\n        for (int v : current) {\n            bool found\
+    \ = false;\n            expand(v, [&](int to) {\n                if constexpr\
+    \ (Target) if (to == target) found = true;\n                visit(to, d + 1);\n\
+    \            });\n            if constexpr (Target) if (found) return d + 1;\n\
+    \        }\n    }\n    if constexpr (Target) return -1;\n    else return dist;\n\
+    }\n\ntemplate <class T>\nbool can_add(T distance, T cost) {\n    static_assert(std::numeric_limits<T>::is_signed,\
+    \ \"use a signed distance type\");\n    assert(cost >= T(0));\n    return cost\
+    \ <= std::numeric_limits<T>::max() - distance;\n}\n\n// The deque can contain\
+    \ a vertex at two consecutive distances. Keep the\n// queued distance to discard\
+    \ the older entry without a separate settled bit.\ntemplate <bool Binary, bool\
+    \ Target, class T, class Expand>\nauto weighted(int n, const std::vector<int>&\
+    \ sources, int target, Expand& expand,\n              std::vector<int>* path)\
+    \ {\n    assert(n >= 0);\n    if constexpr (Target) assert(0 <= target && target\
+    \ < n);\n    std::vector<T> dist(n, T(-1));\n    std::vector<int> parent;\n  \
+    \  if (path) parent.assign(n, -1);\n    using Queue = std::conditional_t<Binary,\
+    \ std::deque<std::pair<int, int>>,\n                                     internal::DijkstraHeap<T>>;\n\
+    \    Queue queue = [&]() -> Queue {\n        if constexpr (Binary) return {};\n\
+    \        else return Queue(dist, n);\n    }();\n    for (int s : sources) {\n\
+    \        assert(0 <= s && s < n);\n        if (dist[s] == 0) continue;\n     \
+    \   dist[s] = 0;\n        if constexpr (Binary) queue.emplace_back(s, 0);\n  \
+    \      else queue.push_or_decrease(s);\n    }\n    if (path) path->clear();\n\
+    \    while (!queue.empty()) {\n        int v;\n        if constexpr (Binary) {\n\
+    \            auto [u, d] = queue.front();\n            queue.pop_front();\n  \
+    \          if (dist[u] != d) continue;\n            v = u;\n        } else {\n\
+    \            v = queue.pop_min();\n        }\n        if constexpr (Target) {\n\
+    \            if (v == target) {\n                if (path) {\n               \
+    \     for (int u = v; u != -1; u = parent[u]) path->push_back(u);\n          \
+    \          std::reverse(path->begin(), path->end());\n                }\n    \
+    \            return dist[v];\n            }\n        }\n        expand(v, [&](int\
+    \ to, T cost) {\n            assert(0 <= to && to < n);\n            if constexpr\
+    \ (Binary) assert(cost == 0 || cost == 1);\n            if (!can_add(dist[v],\
+    \ cost)) return;\n            T nd = dist[v] + cost;\n            if (dist[to]\
+    \ >= 0 && dist[to] <= nd) return;\n            dist[to] = nd;\n            if\
+    \ (path) parent[to] = v;\n            if constexpr (Binary) {\n              \
+    \  if (cost == 0) queue.emplace_front(to, nd);\n                else queue.emplace_back(to,\
+    \ nd);\n            } else {\n                queue.push_or_decrease(to);\n  \
+    \          }\n        });\n    }\n    if constexpr (Target) return T(-1);\n  \
+    \  else return dist;\n}\n\nenum class Mode { Unit, Binary, Weighted };\n\n// Keep\
+    \ each state only in the ordered map. Iterators remain stable as new\n// states\
+    \ are discovered, including during the expansion of the current one.\ntemplate\
+    \ <Mode Kind, bool Target, class T, class State, class Expand>\nauto sparse(const\
+    \ std::vector<State>& sources, const State* target, Expand& expand) {\n    using\
+    \ Table = std::map<State, T>;\n    using Entry = std::pair<T, typename Table::iterator>;\n\
+    \    auto later = [](const Entry& a, const Entry& b) { return a.first > b.first;\
+    \ };\n    using Heap = std::priority_queue<Entry, std::vector<Entry>, decltype(later)>;\n\
+    \    std::conditional_t<Kind == Mode::Weighted, Heap, std::deque<Entry>> queue;\n\
+    \    Table dist;\n    auto relax = [&](const State& to, T nd, T cost) {\n    \
+    \    auto [it, inserted] = dist.try_emplace(to, nd);\n        if (!inserted &&\
+    \ it->second <= nd) return;\n        it->second = nd;\n        if constexpr (Kind\
+    \ == Mode::Weighted) queue.emplace(nd, it);\n        else if (cost == 0) queue.emplace_front(nd,\
+    \ it);\n        else queue.emplace_back(nd, it);\n    };\n    for (const auto&\
+    \ s : sources) relax(s, T(0), T(1));\n    while (!queue.empty()) {\n        auto\
+    \ [d, it] = [&]() -> Entry {\n            if constexpr (Kind == Mode::Weighted)\
+    \ {\n                Entry e = queue.top();\n                queue.pop();\n  \
+    \              return e;\n            } else {\n                Entry e = queue.front();\n\
+    \                queue.pop_front();\n                return e;\n            }\n\
+    \        }();\n        if (it->second != d) continue;\n        const State& v\
+    \ = it->first;\n        if constexpr (Target) {\n            auto less = dist.key_comp();\n\
+    \            if (!less(v, *target) && !less(*target, v)) return d;\n        }\n\
+    \        if constexpr (Kind == Mode::Unit) {\n            expand(v, [&](const\
+    \ State& to) {\n                if (d < std::numeric_limits<T>::max()) relax(to,\
+    \ d + 1, 1);\n            });\n        } else {\n            expand(v, [&](const\
+    \ State& to, T cost) {\n                if constexpr (Kind == Mode::Binary) assert(cost\
+    \ == 0 || cost == 1);\n                if (can_add(d, cost)) relax(to, d + cost,\
+    \ cost);\n            });\n        }\n    }\n    if constexpr (Target) return\
+    \ T(-1);\n    else return dist;\n}\n\n}  // namespace implicit_detail\n\ntemplate\
+    \ <class Expand>\nstd::vector<int> implicit_bfs(int n, const std::vector<int>&\
+    \ sources, Expand expand,\n                              int max_distance = std::numeric_limits<int>::max())\
+    \ {\n    return implicit_detail::layers<false>(n, sources, -1, expand, max_distance,\n\
+    \                                           [](int) { return true; });\n}\n\n\
+    template <class Expand>\nint implicit_bfs_to(int n, const std::vector<int>& sources,\
+    \ int target, Expand expand,\n                    int max_distance = std::numeric_limits<int>::max())\
+    \ {\n    return implicit_detail::layers<true>(n, sources, target, expand, max_distance,\n\
+    \                                           [](int) { return true; });\n}\n\n\
+    template <class Expand>\nstd::vector<int> implicit_zero_one_bfs(int n, const std::vector<int>&\
+    \ sources, Expand expand) {\n    return implicit_detail::weighted<true, false,\
+    \ int>(n, sources, -1, expand, nullptr);\n}\n\ntemplate <class Expand>\nint implicit_zero_one_bfs_to(int\
+    \ n, const std::vector<int>& sources, int target,\n                          \
+    \   Expand expand, std::vector<int>* path = nullptr) {\n    return implicit_detail::weighted<true,\
+    \ true, int>(n, sources, target, expand, path);\n}\n\ntemplate <class T = long\
+    \ long, class Expand>\nstd::vector<T> implicit_dijkstra(int n, const std::vector<int>&\
+    \ sources, Expand expand) {\n    return implicit_detail::weighted<false, false,\
+    \ T>(n, sources, -1, expand, nullptr);\n}\n\ntemplate <class T = long long, class\
+    \ Expand>\nT implicit_dijkstra_to(int n, const std::vector<int>& sources, int\
+    \ target,\n                       Expand expand, std::vector<int>* path = nullptr)\
+    \ {\n    return implicit_detail::weighted<false, true, T>(n, sources, target,\
+    \ expand, path);\n}\n\ntemplate <class State, class Expand>\nstd::map<State, int>\
+    \ sparse_bfs(const std::vector<State>& sources, Expand expand) {\n    return implicit_detail::sparse<implicit_detail::Mode::Unit,\
+    \ false, int, State>(\n        sources, nullptr, expand);\n}\n\ntemplate <class\
+    \ State, class Expand>\nint sparse_bfs_to(const std::vector<State>& sources, const\
+    \ State& target, Expand expand) {\n    return implicit_detail::sparse<implicit_detail::Mode::Unit,\
+    \ true, int>(\n        sources, &target, expand);\n}\n\ntemplate <class State,\
+    \ class Expand>\nstd::map<State, int> sparse_zero_one_bfs(const std::vector<State>&\
+    \ sources, Expand expand) {\n    return implicit_detail::sparse<implicit_detail::Mode::Binary,\
+    \ false, int, State>(\n        sources, nullptr, expand);\n}\n\ntemplate <class\
+    \ State, class Expand>\nint sparse_zero_one_bfs_to(const std::vector<State>& sources,\
+    \ const State& target, Expand expand) {\n    return implicit_detail::sparse<implicit_detail::Mode::Binary,\
+    \ true, int>(\n        sources, &target, expand);\n}\n\ntemplate <class State,\
+    \ class T = long long, class Expand>\nstd::map<State, T> sparse_dijkstra(const\
+    \ std::vector<State>& sources, Expand expand) {\n    return implicit_detail::sparse<implicit_detail::Mode::Weighted,\
+    \ false, T, State>(\n        sources, nullptr, expand);\n}\n\ntemplate <class\
+    \ State, class T = long long, class Expand>\nT sparse_dijkstra_to(const std::vector<State>&\
+    \ sources, const State& target, Expand expand) {\n    return implicit_detail::sparse<implicit_detail::Mode::Weighted,\
+    \ true, T>(\n        sources, &target, expand);\n}\n\n}  // namespace m1une::graph\n\
+    \n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\
+    \n#include <cerrno>\n#include <charconv>\n#include <cstddef>\n#include <cstdio>\n\
+    #include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#include\
+    \ <iterator>\n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
+    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
+    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
+    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
+    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
+    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
+    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
+    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
+    \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
     \ntemplate <class T, class = void>\nstruct range_stored_value {\n    using type\
     \ = range_value_t<T>;\n};\n\ntemplate <class T>\nstruct range_stored_value<T,\
@@ -392,7 +588,7 @@ data:
     \    print(args...);\n        write_char('\\n');\n    }\n\n    template <class\
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
-    \ m1une\n\n\n#line 6 \"verify/graph/bfs.test.cpp\"\n\n#line 12 \"verify/graph/bfs.test.cpp\"\
+    \ m1une\n\n\n#line 7 \"verify/graph/bfs.test.cpp\"\n\n#line 13 \"verify/graph/bfs.test.cpp\"\
     \n\nnamespace {\n\nvoid test_randomized() {\n    std::uint64_t state = 0x13198a2e03707344ULL;\n\
     \    auto random = [&]() {\n        state ^= state << 7;\n        state ^= state\
     \ >> 9;\n        return state;\n    };\n\n    for (int trial = 0; trial < 400;\
@@ -432,29 +628,32 @@ data:
     \        fast_input >> to;\n            graph.add_directed_edge(vertex, to - 1);\n\
     \        }\n    }\n\n    std::vector<int> callback_order;\n    auto result = m1une::graph::bfs(\n\
     \        graph,\n        0,\n        [&](int vertex) { callback_order.push_back(vertex);\
-    \ }\n    );\n    assert(int(callback_order.size()) ==\n           int(std::count_if(\n\
-    \               result.dist.begin(),\n               result.dist.end(),\n    \
-    \           [](int distance) { return distance != -1; }\n           )));\n   \
-    \ for (int vertex = 0; vertex < vertex_count; vertex++) {\n        fast_output\
-    \ << vertex + 1 << ' ' << result.dist[vertex] << '\\n';\n    }\n}\n"
+    \ }\n    );\n    auto direct = m1une::graph::implicit_bfs(vertex_count, {0}, [&](int\
+    \ v, auto add) {\n        for (const auto& e : graph[v]) add(e.to);\n    });\n\
+    \    assert(direct == result.dist);\n    assert(int(callback_order.size()) ==\n\
+    \           int(std::count_if(\n               result.dist.begin(),\n        \
+    \       result.dist.end(),\n               [](int distance) { return distance\
+    \ != -1; }\n           )));\n    for (int vertex = 0; vertex < vertex_count; vertex++)\
+    \ {\n        fast_output << vertex + 1 << ' ' << result.dist[vertex] << '\\n';\n\
+    \    }\n}\n"
   code: "#define PROBLEM \"https://onlinejudge.u-aizu.ac.jp/problems/ALDS1_11_C\"\n\
-    \n#include \"../../graph/bfs.hpp\"\n#include \"../../graph/graph.hpp\"\n#include\
-    \ \"../../utilities/fast_io.hpp\"\n\n#include <algorithm>\n#include <cassert>\n\
-    #include <cstdint>\n#include <utility>\n#include <vector>\n\nnamespace {\n\nvoid\
-    \ test_randomized() {\n    std::uint64_t state = 0x13198a2e03707344ULL;\n    auto\
-    \ random = [&]() {\n        state ^= state << 7;\n        state ^= state >> 9;\n\
-    \        return state;\n    };\n\n    for (int trial = 0; trial < 400; trial++)\
-    \ {\n        int size = 1 + int(random() % 50);\n        m1une::graph::Graph<>\
-    \ graph(size);\n        for (int from = 0; from < size; from++) {\n          \
-    \  for (int to = 0; to < size; to++) {\n                if (from == to || random()\
-    \ % 17 != 0) continue;\n                int edge = graph.add_directed_edge(from,\
-    \ to);\n                if (random() % 11 == 0) graph.erase_edge(edge);\n    \
-    \        }\n        }\n\n        int source_count = 1 + int(random() % size);\n\
-    \        std::vector<int> sources;\n        for (int i = 0; i < source_count;\
-    \ i++) {\n            sources.push_back(int(random() % size));\n        }\n\n\
-    \        std::vector<std::pair<int, int>> callback_visits;\n        auto callback_result\
-    \ = m1une::graph::bfs(\n            graph,\n            sources,\n           \
-    \ [&](int vertex, int parent) {\n                callback_visits.emplace_back(vertex,\
+    \n#include \"../../graph/bfs.hpp\"\n#include \"../../graph/implicit_shortest_path.hpp\"\
+    \n#include \"../../graph/graph.hpp\"\n#include \"../../utilities/fast_io.hpp\"\
+    \n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n#include <utility>\n\
+    #include <vector>\n\nnamespace {\n\nvoid test_randomized() {\n    std::uint64_t\
+    \ state = 0x13198a2e03707344ULL;\n    auto random = [&]() {\n        state ^=\
+    \ state << 7;\n        state ^= state >> 9;\n        return state;\n    };\n\n\
+    \    for (int trial = 0; trial < 400; trial++) {\n        int size = 1 + int(random()\
+    \ % 50);\n        m1une::graph::Graph<> graph(size);\n        for (int from =\
+    \ 0; from < size; from++) {\n            for (int to = 0; to < size; to++) {\n\
+    \                if (from == to || random() % 17 != 0) continue;\n           \
+    \     int edge = graph.add_directed_edge(from, to);\n                if (random()\
+    \ % 11 == 0) graph.erase_edge(edge);\n            }\n        }\n\n        int\
+    \ source_count = 1 + int(random() % size);\n        std::vector<int> sources;\n\
+    \        for (int i = 0; i < source_count; i++) {\n            sources.push_back(int(random()\
+    \ % size));\n        }\n\n        std::vector<std::pair<int, int>> callback_visits;\n\
+    \        auto callback_result = m1une::graph::bfs(\n            graph,\n     \
+    \       sources,\n            [&](int vertex, int parent) {\n                callback_visits.emplace_back(vertex,\
     \ parent);\n            }\n        );\n        auto ordinary_result = m1une::graph::bfs(graph,\
     \ sources);\n        assert(callback_result.dist == ordinary_result.dist);\n \
     \       assert(callback_result.parent == ordinary_result.parent);\n        assert(callback_result.parent_edge\
@@ -480,20 +679,25 @@ data:
     \        fast_input >> to;\n            graph.add_directed_edge(vertex, to - 1);\n\
     \        }\n    }\n\n    std::vector<int> callback_order;\n    auto result = m1une::graph::bfs(\n\
     \        graph,\n        0,\n        [&](int vertex) { callback_order.push_back(vertex);\
-    \ }\n    );\n    assert(int(callback_order.size()) ==\n           int(std::count_if(\n\
-    \               result.dist.begin(),\n               result.dist.end(),\n    \
-    \           [](int distance) { return distance != -1; }\n           )));\n   \
-    \ for (int vertex = 0; vertex < vertex_count; vertex++) {\n        fast_output\
-    \ << vertex + 1 << ' ' << result.dist[vertex] << '\\n';\n    }\n}\n"
+    \ }\n    );\n    auto direct = m1une::graph::implicit_bfs(vertex_count, {0}, [&](int\
+    \ v, auto add) {\n        for (const auto& e : graph[v]) add(e.to);\n    });\n\
+    \    assert(direct == result.dist);\n    assert(int(callback_order.size()) ==\n\
+    \           int(std::count_if(\n               result.dist.begin(),\n        \
+    \       result.dist.end(),\n               [](int distance) { return distance\
+    \ != -1; }\n           )));\n    for (int vertex = 0; vertex < vertex_count; vertex++)\
+    \ {\n        fast_output << vertex + 1 << ' ' << result.dist[vertex] << '\\n';\n\
+    \    }\n}\n"
   dependsOn:
   - graph/bfs.hpp
   - graph/graph.hpp
+  - graph/implicit_shortest_path.hpp
+  - graph/dijkstra.hpp
   - graph/graph.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/graph/bfs.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-24 23:54:53+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/bfs.test.cpp
