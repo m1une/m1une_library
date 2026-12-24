@@ -1,4 +1,4 @@
-#define PROBLEM "https://judge.yosupo.jp/problem/aplusb"
+#define PROBLEM "https://judge.yosupo.jp/problem/many_aplusb"
 
 #include "../../template.hpp"
 
@@ -80,6 +80,39 @@ void test_division() {
     }
 }
 
+void test_masks() {
+    static_assert(infty<long> > 0 && infty<size_t> > 0 && infty<float> > 0);
+    static_assert(infty<u128> == u128(infty<i128>));
+    static_assert(infty<int> == 1'000'000'000 && infty<ll> == 2'000'000'000'000'000'000LL);
+    static_assert(topbit(size_t(0)) == -1 && lowbit(0UL) == -1);
+    static_assert(popcnt(-1) == 32 && popcnt(u128(-1)) == 128);
+    static_assert(topbit(u128(1) << 127) == 127 && lowbit(u128(1) << 75) == 75);
+    std::vector<int> v(6);
+    assert(topbit(v.size()) == 2 && lowbit(v.size()) == 1);
+    assert(popcnt(v.size()) == 2 && popcnt_mod_2(v.size()) == 0);
+    for (int i : {1, 31, 40, 63}) {
+        u64 mask = (1ULL << i) | 1;
+        int calls = 0;
+        std::vector<u64> actual, expected{mask, mask - 1, 1, 0};
+        FOR_subset(t, (++calls, mask)) actual.push_back(t);
+        assert(calls == 1 && actual == expected);
+    }
+    int count = 0;
+    FOR_subset(t, 0u) {
+        assert(t == 0);
+        ++count;
+        continue;
+    }
+    assert(count == 1);
+    FOR_subset(t, 7) {
+        if (t > 4) continue;
+        assert(t == 4);
+        ++count;
+        break;
+    }
+    assert(count == 2);
+}
+
 void test_helpers() {
     volatile int base = 50000;
     assert(POW<int>(base, 1) == 50000);
@@ -102,11 +135,16 @@ void test_helpers() {
 }
 
 int main() {
+    test_masks();
     test_helpers();
     test_division();
     test_output_helpers();
 
-    long long a, b;
-    std::scanf("%lld%lld", &a, &b);
-    print(a + b);
+    int t;
+    if (!scan(t)) return 1;
+    while (t--) {
+        long long a, b;
+        if (!scan(a, b)) return 1;
+        print(a + b);
+    }
 }

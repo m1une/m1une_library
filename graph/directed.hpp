@@ -11,6 +11,7 @@
 #include "graph.hpp"
 #include "incremental_scc.hpp"
 #include "matrix_tree_theorem.hpp"
+#include "order_constraints.hpp"
 #include "scc.hpp"
 #include "shortest_path.hpp"
 #include "two_sat.hpp"

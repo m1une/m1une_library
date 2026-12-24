@@ -264,49 +264,44 @@ struct FastInput {
     std::enable_if_t<std::is_floating_point_v<T>, bool>
     read(T& value) {
         if (!skip_spaces()) return false;
-        int c = read_char_raw();
-        bool negative = false;
-        if (c == '-' || c == '+') {
-            negative = c == '-';
-            c = read_char_raw();
+        // Parse in place for ordinary tokens. Only a split token needs copying.
+        const int begin = _position;
+        while (_position < _length && static_cast<unsigned char>(_buffer[_position]) > ' ') {
+            ++_position;
+        }
+        std::string token;
+        const char* first = _buffer + begin;
+        const char* last = _buffer + _position;
+        if (_position == _length) {
+            _position = begin;
+            if (!read(token)) return false;
+            first = token.data();
+            last = first + token.size();
+        } else {
+            ++_position;
+        }
+        if (*first == '+') {
+            if (++first == last || *first == '-' || *first == '+') return false;
         }
 
-        long double result = 0;
-        while ('0' <= c && c <= '9') {
-            result = result * 10 + (c - '0');
-            c = read_char_raw();
-        }
-        if (c == '.') {
-            long double place = 0.1L;
-            c = read_char_raw();
-            while ('0' <= c && c <= '9') {
-                result += (c - '0') * place;
-                place *= 0.1L;
-                c = read_char_raw();
+        T parsed;
+        if constexpr (requires { std::from_chars(first, last, parsed, std::chars_format::general); }) {
+            const auto [end, ec] = std::from_chars(first, last, parsed, std::chars_format::general);
+            if (end != last || ec == std::errc::invalid_argument) return false;
+            if (ec == std::errc()) {
+                value = parsed;
+                return true;
             }
         }
-        if (c == 'e' || c == 'E') {
-            c = read_char_raw();
-            bool exponent_negative = false;
-            if (c == '-' || c == '+') {
-                exponent_negative = c == '-';
-                c = read_char_raw();
-            }
-            int exponent = 0;
-            while ('0' <= c && c <= '9') {
-                exponent = exponent * 10 + (c - '0');
-                c = read_char_raw();
-            }
-            long double scale = 1;
-            long double power = 10;
-            while (exponent > 0) {
-                if (exponent & 1) scale *= power;
-                power *= power;
-                exponent >>= 1;
-            }
-            result = exponent_negative ? result / scale : result * scale;
-        }
-        value = static_cast<T>(negative ? -result : result);
+        // Preserve signed underflow and overflow on range errors. Some
+        // standard libraries also lack floating-point from_chars overloads.
+        const std::string terminated(first, last);
+        char* end;
+        if constexpr (std::is_same_v<T, float>) parsed = std::strtof(terminated.c_str(), &end);
+        else if constexpr (std::is_same_v<T, double>) parsed = std::strtod(terminated.c_str(), &end);
+        else parsed = std::strtold(terminated.c_str(), &end);
+        if (end != terminated.data() + terminated.size()) return false;
+        value = parsed;
         return true;
     }
 
@@ -519,6 +514,20 @@ struct FastOutput {
             _float_format,
             _precision
         );
+        if (error == std::errc::value_too_large) {
+            std::string large(2 * sizeof(digits), '\0');
+            for (;;) {
+                auto [ptr, ec] = std::to_chars(large.data(), large.data() + large.size(),
+                                               value, _float_format, _precision);
+                if (ec == std::errc()) {
+                    large.resize(ptr - large.data());
+                    write(large);
+                    return;
+                }
+                if (ec != std::errc::value_too_large) std::abort();
+                large.resize(large.size() * 2);
+            }
+        }
         if (error != std::errc()) std::abort();
         for (const char* pointer = digits; pointer != end; pointer++) {
             write_char(*pointer);

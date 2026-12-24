@@ -4,6 +4,7 @@
 
 #include <cassert>
 #include <array>
+#include <cmath>
 #include <cstdio>
 #include <iomanip>
 #include <limits>
@@ -310,6 +311,42 @@ std::string capture_output(Function function) {
     return result;
 }
 
+void test_floating_boundaries() {
+    std::FILE* file = std::tmpfile();
+    assert(file);
+    std::string padding(m1une::utilities::FastInput::buffer_size - 4, ' ');
+    std::fwrite(padding.data(), 1, padding.size(), file);
+    std::fputs("+1.2345678901234567e+10 0.01 1e-310 -0e9999 0e2147483648 -1e-9999 "
+               "+4.5E-2 1e+ +-2 123abc 5.0", file);
+    std::rewind(file);
+    m1une::utilities::FastInput in(file);
+    double x;
+    assert(in.read(x) && x == 1.2345678901234567e10);
+    assert(in.read(x) && x == 0.01);
+    assert(in.read(x) && x == 1e-310);
+    assert(in.read(x) && x == 0 && std::signbit(x));
+    assert(in.read(x) && x == 0 && !std::signbit(x));
+    assert(in.read(x) && x == 0 && std::signbit(x));
+    float f;
+    assert(in.read(f) && f == 0.045f);
+    for (int i = 0; i < 3; ++i) assert(!in.read(f) && f == 0.045f);
+    assert(in.read(x) && x == 5.0 && !in.read(x));
+    std::fclose(file);
+
+    std::ostringstream expected;
+    expected << std::fixed << std::setprecision(6) << 1e130 << ' '
+             << std::setprecision(130) << 1.0 << ' '
+             << std::setprecision(512) << -std::numeric_limits<double>::max();
+    assert(capture_output([](auto& out) {
+        out.set_fixed(6);
+        out << 1e130 << ' ';
+        out.set_fixed(130);
+        out << 1.0 << ' ';
+        out.set_fixed(512);
+        out << -std::numeric_limits<double>::max();
+    }) == expected.str());
+}
+
 void test_aligned_output() {
     const std::vector<std::vector<int>> matrix = {
         {1, -20, 300}, {4000, 5, -6}, {}, {7}
@@ -411,6 +448,7 @@ void test_random_aligned_output() {
 
 int main() {
     test_fast_input();
+    test_floating_boundaries();
     test_integer_boundaries();
     test_large_string_io();
     test_pipe_input_does_not_wait_for_eof();

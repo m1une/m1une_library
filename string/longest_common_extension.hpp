@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cassert>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -100,6 +101,16 @@ struct LongestCommonExtension {
         const auto& key = detail::symbols(pattern);
         const int m = int(key.size()), n = size();
         if (m == 0) return {0, n};
+        // Both equality and insertion order use the suffix array's alphabet.
+        // Keep wider numeric patterns intact, including out-of-range keys.
+        auto symbol = [](const auto& s, int i) -> decltype(auto) {
+            using T = std::remove_cvref_t<decltype(s[i])>;
+            if constexpr (detail::is_byte_string<Sequence> && std::is_same_v<T, char>) {
+                return static_cast<unsigned char>(s[i]);
+            } else {
+                return s[i];
+            }
+        };
         int l = 0, r = n, best = -1, matched = 0;
         while (l < r) {
             const int mid = l + (r - l) / 2;
@@ -111,7 +122,8 @@ struct LongestCommonExtension {
                 else r = mid;
                 continue;
             }
-            while (matched < m && matched < n - pos && _sequence[pos + matched] == key[matched]) {
+            while (matched < m && matched < n - pos &&
+                   symbol(_sequence, pos + matched) == symbol(key, matched)) {
                 ++matched;
             }
             best = mid;
@@ -131,15 +143,7 @@ struct LongestCommonExtension {
                 }
                 return {l, r};
             }
-            auto less = [&] {
-                if constexpr (detail::is_byte_string<Sequence>) {
-                    return static_cast<unsigned char>(_sequence[pos + matched]) <
-                           static_cast<unsigned char>(key[matched]);
-                } else {
-                    return _sequence[pos + matched] < key[matched];
-                }
-            };
-            if (matched == n - pos || less()) l = mid + 1;
+            if (matched == n - pos || symbol(_sequence, pos + matched) < symbol(key, matched)) l = mid + 1;
             else r = mid;
         }
         return {l, l};

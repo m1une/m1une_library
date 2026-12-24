@@ -47,6 +47,17 @@ The template imports [`to_bitstring`](https://m1une.github.io/m1une_library/util
 Use `to_bitstring(5)` for `"101"` or `to_bitstring(5, 8)` for `"00000101"`.
 A specified width keeps exactly that many low bits.
 
+`FOR_subset(t, mask)` evaluates a nonnegative integer mask once, then enumerates
+its submasks in descending order, including zero. The loop variable keeps the
+mask's integer type, including `unsigned long long`. The bit helpers
+`popcnt`, `popcnt_mod_2`, `lowbit` and `topbit` accept `size_t` and 128-bit
+integers. Both bit positions are zero-based and return -1 for zero.
+
+`infty<T>` is a finite sentinel. It is $10^9$ for 32-bit integers,
+$2\cdot10^{18}$ for 64-bit integers and floating-point types, and
+$4\cdot10^{36}$ for 128-bit integers. Unsupported types give a compile-time
+error. Choose a larger sentinel if the answer can reach these values.
+
 The [integer division header](https://m1une.github.io/m1une_library/math/integer_division.hpp)
 exposes `floor_div`, `ceil_div` and `floor_divmod` without the contest template.
 For integers of the same type, `floor(x, y)` and `ceil(x, y)` round $x/y$
@@ -197,7 +208,9 @@ containers, browse the [data structure index](https://m1une.github.io/m1une_libr
 | List or count occurrences of a value in a range | [OccurrenceIndex](https://m1une.github.io/m1une_library/algo/sequence/occurrence_index.hpp) | A static sequence with ordered keys. |
 | Skip a whole run of equal values from any position | [RunLengthIndex](https://m1une.github.io/m1une_library/algo/sequence/run_length_encoding.hpp) | A static sequence with equality comparison. |
 | Sparse range assignment and run enumeration | [Interval map](https://m1une.github.io/m1une_library/ds/interval_set/interval_map.hpp) | Equality-comparable labels; updates visit the overwritten runs. |
-| Find the longest range without duplicates at each position | [Distinct subarrays](https://m1une.github.io/m1une_library/algo/sequence/distinct_subarray.hpp) | Static sequence with ordered keys. |
+| Find the longest range without duplicates at each position | [Distinct subarrays](https://m1une.github.io/m1une_library/algo/sequence/distinct_subarray.hpp) | Linear time for bytes or dense keys with an explicit alphabet size. |
+| Nearest smaller or greater value on either side | [Monotone stack](https://m1une.github.io/m1une_library/algo/sequence/monotone_stack.hpp) | Static sequence. Choose the tie rule on each side. |
+| Count colors covering every position | [Colored intervals](https://m1une.github.io/m1une_library/algo/sequence/interval_distinct_counts.hpp) | Offline half-open intervals. Overlaps of the same color count once. |
 | Count subarrays whose sum lies in a range | [count_subarray_sums](https://m1une.github.io/m1une_library/algo/sequence/subarray_sum_count.hpp) | Integer values. Linear time when all values are nonnegative. |
 | Static range mex | [StaticRangeMex](https://m1une.github.io/m1une_library/ds/range_query/static_range_mex.hpp) | Online queries on a fixed integer array. |
 | Sliding median, sum of the smallest k or minimum absolute deviation sum | [OrderedMultisetSum](https://m1une.github.io/m1une_library/ds/bst/ordered_multiset.hpp#sliding-medians-and-sums) | Integer keys. No coordinate compression. |
@@ -269,6 +282,11 @@ Algorithm pages specify graph orientation, cost restrictions, unreachable
 results, and failure behavior. For example, Dijkstra requires nonnegative
 costs and its `reachable(v)` method distinguishes an unreachable vertex from a
 finite distance equal to a sentinel.
+
+For `x[u] <= x[v]` and `x[u] < x[v]`, encode each inequality as an edge
+from u to v with cost 0 or 1. [Order constraints](https://m1une.github.io/m1une_library/graph/order_constraints.hpp)
+finds the least nonnegative assignment in linear time. Use
+[CowGame](https://m1une.github.io/m1une_library/graph/cow_game.hpp) for arbitrary difference bounds.
 
 ## Local Verification and Documentation Builds
 

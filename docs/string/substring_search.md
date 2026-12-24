@@ -17,7 +17,8 @@ provides the same pattern search with less preprocessing.
 
 `Sequence` defaults to `std::string`. It must support random access, iteration
 and `size()`. Symbols need consistent equality and ordering. Use the same
-alphabet for the pattern. Strings and string views use unsigned byte order.
+alphabet for the pattern. Strings and string views use unsigned byte order
+and support patterns of `std::vector<unsigned char>` with the same byte values.
 Character-array patterns omit one trailing null, preserving embedded nulls.
 A `std::string_view` text must remain valid and unchanged during use.
 

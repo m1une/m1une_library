@@ -163,9 +163,20 @@ returns `false` and leaves that integer unchanged. The entire bad token
 is consumed. Earlier successful reads in a multi-value call remain in effect.
 The caller must ensure the number fits the target type. There is no overflow
 check. For unsigned targets a negative sign applies unsigned negation.
-Floating-point input assumes a valid numeric token.
 
-### `FastOutput`### `FastOutput`
+Floating-point input accepts decimal tokens with an optional sign and
+exponent. A partial parse or missing number leaves the destination unchanged
+and returns `false`. The conversion uses `std::from_chars` when available.
+For a range error or a missing overload, it uses the target type's C library
+conversion in the current numeric locale. Use the default C locale for
+period-separated decimals. A token spanning two buffers may need temporary
+storage proportional to its length.
+
+### `FastOutput`
+
+Floating-point output first uses a 128-byte stack buffer. If the requested
+precision or integer part needs more space, the conversion retries with a
+growing buffer. This also works for aligned output.
 
 | Method | Description | Complexity |
 | --- | --- | --- |

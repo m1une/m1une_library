@@ -14,7 +14,7 @@ case "${1:-sanitize}" in
                 echo "Checking $name ($char_flag)"
                 "${compiler[@]}" "$char_flag" "verify/$name.test.cpp" -o "$work/test"
                 case "$name" in
-                    utilities/fast_io) "$work/test" <<< '1 1 2' ;;
+                    utilities/template_fast_io|utilities/fast_io) "$work/test" <<< '1 1 2' ;;
                     string/substring_search) "$work/test" <<< 'banana 1 ana' ;;
                     string/longest_common_subsequence) "$work/test" <<< '1 abc bac' ;;
                     *) "$work/test" <<< '1 2' ;;

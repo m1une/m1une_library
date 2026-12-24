@@ -47,6 +47,7 @@ void check_result(const FirstSequence& first, const SecondSequence& second) {
     verify(m1une::string::sparse_longest_common_subsequence(first, second));
     assert(m1une::string::sparse_longest_common_subsequence_length(first, second) == expected);
     const auto dp = m1une::string::longest_common_subsequence_dp(first, second);
+    assert(m1une::string::longest_common_subsequence_prefix_lengths(first, second) == dp.back());
     assert(dp.size() == first.size() + 1);
     for (const auto& row : dp) {
         assert(row.size() == second.size() + 1 && row[0] == 0);
@@ -107,6 +108,7 @@ void test_bytes() {
 
 void test_fixed() {
     const auto literal = m1une::string::longest_common_subsequence_dp("a\0b", "\0ab");
+    assert(m1une::string::longest_common_subsequence_prefix_lengths("a\0b", "\0ab") == literal.back());
     assert(literal.size() == 4 && literal[0].size() == 4);
     assert(literal[1][1] == 0 && literal[2][1] == 1 && literal[3][3] == 2);
     check_result(std::string(), std::string());
@@ -179,6 +181,19 @@ int main() {
     check_result(std::vector<long long>{1LL << 40, 2}, std::vector<int>{0, 2});
     test_fixed();
     test_bytes();
+    std::mt19937 rng(7291);
+    for (int t = 0; t < 80; ++t) {
+        int sigma = 2 + rng() % 255;
+        std::string a(120 + rng() % 190, ' '), b(120 + rng() % 190, ' ');
+        for (char& c : a) c = char(rng() % sigma);
+        for (char& c : b) c = char(rng() % sigma);
+        auto fast = m1une::string::longest_common_subsequence_linear_space(a, b);
+        auto scalar = m1une::string::longest_common_subsequence_linear_space(
+            std::vector<char>(a.begin(), a.end()), std::vector<char>(b.begin(), b.end()));
+        assert(fast.matches == scalar.matches);
+        assert(m1une::string::longest_common_subsequence_prefix_lengths(a, b) ==
+               m1une::string::longest_common_subsequence_dp(a, b).back());
+    }
     test_randomized();
     int q;
     fast_input >> q;

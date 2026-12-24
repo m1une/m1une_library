@@ -176,6 +176,12 @@ int main() {
     if (!bits.all_set() || !(bits.all)()) return 4;
     if (!std::is_sorted(all(values))) return 5;
     if (to_bitstring(5, 4) != "0101") return 6;
+    if (popcnt(values.size()) != 2 || lowbit(values.size()) != 0) return 7;
+    int visited = 0;
+    FOR_subset(mask, (1ULL << 40) | 1) {
+        if (topbit(mask) == 40) ++visited;
+    }
+    if (visited != 2 || infty<long> <= 0) return 8;
     // The local alias must not change the name of std::vector's member.
     using size_type = int;
     const size_type n = element_count(values);

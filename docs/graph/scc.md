@@ -13,8 +13,9 @@ components.
 Use SCC when you need to reason about mutual reachability, directed cycles,
 2-SAT-style implications, or DP over the condensation graph.
 
-This implementation is based on Tarjan's DFS lowlink method and runs in linear
-time.
+The implementation uses Kosaraju's algorithm with iterative DFS on the
+original and reversed graphs. Both passes skip disabled edges. Decomposition
+takes $O(N+M)$ time and space, where M includes disabled edges.
 
 ## Graph Orientation
 
@@ -64,13 +65,19 @@ returned DAG has an edge `comp[u] -> comp[v]`. Therefore each DAG edge means
 some vertex in `groups[to]`".
 
 Duplicate edges between the same pair of components are removed. The returned
-graph has type `Graph<int>` and its edge costs are all `1`.
+graph has type `Graph<int>` and its edge costs are all `1`. Edge IDs follow lexicographic order of
+the component pairs. Use the graph that was decomposed with the same active
+edges. The scan marks destinations per source component, then uses counting
+sort if needed. For K components and D distinct edges between components,
+the additional storage is $O(K+D)$.
 
 ## Functions
 
 | Function | Signature | Description | Complexity |
 | --- | --- | --- | --- |
 | `strongly_connected_components` | `template <class T> SccResult strongly_connected_components(const Graph<T>& g)` | Returns component ids and groups. | $O(N + M)$ |
+| `same` | `bool same(int u, int v) const` | Compare the component IDs. | $O(1)$ |
+| `dag` | `template <class T> Graph<int> dag(const Graph<T>& g) const` | Construct the condensation graph. | $O(N+M)$ |
 
 ## Example
 

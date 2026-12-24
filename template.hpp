@@ -38,21 +38,18 @@ using f128 = __float128;
 #endif
 
 template <class T>
-constexpr T infty = 0;
-template <>
-constexpr int infty<int> = 1'000'000'000;
-template <>
-constexpr ll infty<ll> = ll(infty<int>) * infty<int> * 2;
-template <>
-constexpr u32 infty<u32> = infty<int>;
-template <>
-constexpr u64 infty<u64> = infty<ll>;
-template <>
-constexpr i128 infty<i128> = i128(infty<ll>) * infty<ll>;
-template <>
-constexpr double infty<double> = infty<ll>;
-template <>
-constexpr long double infty<long double> = infty<ll>;
+constexpr T infty = []() -> T {
+    using Limits = std::numeric_limits<T>;
+    static_assert(Limits::is_integer || std::is_floating_point_v<T>, "unsupported infty type");
+    if constexpr (Limits::is_integer && Limits::digits >= 122) {
+        return T(2'000'000'000'000'000'000LL) * T(2'000'000'000'000'000'000LL);
+    } else if constexpr (!Limits::is_integer || Limits::digits >= 61) {
+        return T(2'000'000'000'000'000'000LL);
+    } else {
+        static_assert(Limits::digits >= 30, "infty requires at least 30 value bits");
+        return T(1'000'000'000);
+    }
+}();
 
 using pi = pair<int, int>;
 using pl = pair<ll, ll>;
@@ -117,61 +114,78 @@ using umap = unordered_map<T, U>;
 #define FORI(...) overload4(__VA_ARGS__, FORI4, FORI3, FORI2, FORI1)(__VA_ARGS__)
 #define FORI_R(...) overload3(__VA_ARGS__, FORI3_R, FORI2_R, FORI1_R)(__VA_ARGS__)
 
-#define FOR_subset(t, s) for (int t = (s); t >= 0; t = (t == 0 ? -1 : (t - 1) & (s)))
+namespace m1une::template_detail {
+
+// A separate end flag lets zero occur exactly once, even for unsigned masks.
+template <class T>
+struct Submasks {
+    T mask;
+    struct Iterator {
+        T mask, current;
+        bool done = false;
+        T operator*() const { return current; }
+        bool operator!=(std::default_sentinel_t) const { return !done; }
+        void operator++() {
+            if (current == 0) done = true;
+            else current = (current - 1) & mask;
+        }
+    };
+    Iterator begin() const {
+        static_assert(std::numeric_limits<T>::is_integer);
+        assert(mask >= 0);
+        return {mask, mask};
+    }
+    std::default_sentinel_t end() const { return {}; }
+};
+
+template <class T>
+concept BitInteger = std::numeric_limits<T>::is_integer && !std::same_as<T, bool>;
+
+template <BitInteger T>
+constexpr auto bits(T x) {
+    if constexpr (sizeof(T) > 8) return u128(x);
+    else return std::make_unsigned_t<T>(x);
+}
+
+}  // namespace m1une::template_detail
+
+#define FOR_subset(t, s) for (auto t : m1une::template_detail::Submasks{(s)})
 #define all(x) x.begin(), x.end()
 #define rall(x) x.rbegin(), x.rend()
 
-int popcnt(int x) {
-    return __builtin_popcount(x);
+template <m1une::template_detail::BitInteger T>
+constexpr int popcnt(T x) {
+    auto u = m1une::template_detail::bits(x);
+    if constexpr (sizeof(T) > 8) return std::popcount(u64(u >> 64)) + std::popcount(u64(u));
+    else return std::popcount(u);
 }
-int popcnt(u32 x) {
-    return __builtin_popcount(x);
+
+template <m1une::template_detail::BitInteger T>
+constexpr int popcnt_mod_2(T x) {
+    return popcnt(x) & 1;
 }
-int popcnt(ll x) {
-    return __builtin_popcountll(x);
-}
-int popcnt(u64 x) {
-    return __builtin_popcountll(x);
-}
-int popcnt_mod_2(int x) {
-    return __builtin_parity(x);
-}
-int popcnt_mod_2(u32 x) {
-    return __builtin_parity(x);
-}
-int popcnt_mod_2(ll x) {
-    return __builtin_parityll(x);
-}
-int popcnt_mod_2(u64 x) {
-    return __builtin_parityll(x);
-}
+
 using m1une::utilities::to_bitstring;
 
 // (0, 1, 2, 3, 4) -> (-1, 0, 1, 1, 2)
-int topbit(int x) {
-    return (x == 0 ? -1 : 31 - __builtin_clz(x));
+template <m1une::template_detail::BitInteger T>
+constexpr int topbit(T x) {
+    auto u = m1une::template_detail::bits(x);
+    if constexpr (sizeof(T) > 8) {
+        if (u >> 64) return 63 + int(std::bit_width(u64(u >> 64)));
+    }
+    return int(std::bit_width(u64(u))) - 1;
 }
-int topbit(u32 x) {
-    return (x == 0 ? -1 : 31 - __builtin_clz(x));
-}
-int topbit(ll x) {
-    return (x == 0 ? -1 : 63 - __builtin_clzll(x));
-}
-int topbit(u64 x) {
-    return (x == 0 ? -1 : 63 - __builtin_clzll(x));
-}
+
 // (0, 1, 2, 3, 4) -> (-1, 0, 1, 0, 2)
-int lowbit(int x) {
-    return (x == 0 ? -1 : __builtin_ctz(x));
-}
-int lowbit(u32 x) {
-    return (x == 0 ? -1 : __builtin_ctz(x));
-}
-int lowbit(ll x) {
-    return (x == 0 ? -1 : __builtin_ctzll(x));
-}
-int lowbit(u64 x) {
-    return (x == 0 ? -1 : __builtin_ctzll(x));
+template <m1une::template_detail::BitInteger T>
+constexpr int lowbit(T x) {
+    auto u = m1une::template_detail::bits(x);
+    if (!u) return -1;
+    if constexpr (sizeof(T) > 8) {
+        if (!u64(u)) return 64 + std::countr_zero(u64(u >> 64));
+    }
+    return std::countr_zero(u64(u));
 }
 
 template <typename T>

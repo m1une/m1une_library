@@ -25,19 +25,46 @@ struct SccResult {
 
     template <class T>
     Graph<int> dag(const Graph<T>& g) const {
-        std::vector<std::pair<int, int>> edges;
-        for (int v = 0; v < g.size(); v++) {
-            for (const auto& e : g[v]) {
-                if (!e.alive) continue;
-                int a = comp[e.from], b = comp[e.to];
-                if (a != b) edges.emplace_back(a, b);
+        assert(int(comp.size()) == g.size());
+        // Deduplicate while scanning each component. Store only distinct edges.
+        std::vector<int> last(count, -1), offset(count + 1), to;
+        bool sorted = true;
+        for (int a = 0; a < count; ++a) {
+            int previous = -1;
+            for (int v : groups[a]) {
+                for (const auto& e : g[v]) {
+                    if (!e.alive) continue;
+                    int b = comp[e.to];
+                    if (a == b || last[b] == a) continue;
+                    last[b] = a;
+                    if (previous > b) sorted = false;
+                    previous = b;
+                    to.push_back(b);
+                }
+            }
+            offset[a + 1] = int(to.size());
+        }
+
+        if (!sorted) {
+            // Group sources by destination, then scatter in increasing
+            // destination order to retain lexicographic edge IDs.
+            std::fill(last.begin(), last.end(), 0);
+            for (int b : to) ++last[b];
+            for (int b = 1; b < count; ++b) last[b] += last[b - 1];
+            std::vector<int> from(to.size());
+            for (int a = 0; a < count; ++a) {
+                for (int i = offset[a]; i < offset[a + 1]; ++i) from[--last[to[i]]] = a;
+            }
+            auto cursor = offset;
+            for (int b = 0; b < count; ++b) {
+                int end = b + 1 < count ? last[b + 1] : int(to.size());
+                for (int i = last[b]; i < end; ++i) to[cursor[from[i]]++] = b;
             }
         }
-        std::sort(edges.begin(), edges.end());
-        edges.erase(std::unique(edges.begin(), edges.end()), edges.end());
-
         Graph<int> result(count);
-        for (auto [a, b] : edges) result.add_directed_edge(a, b);
+        for (int a = 0; a < count; ++a) {
+            for (int i = offset[a]; i < offset[a + 1]; ++i) result.add_directed_edge(a, to[i]);
+        }
         return result;
     }
 };

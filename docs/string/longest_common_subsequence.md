@@ -39,6 +39,7 @@ Let $N$ = `first.size()` and $M$ = `second.size()`.
 | Function | Description | Complexity |
 | --- | --- | --- |
 | `int longest_common_subsequence_length(const FirstSequence& first, const SecondSequence& second)` | Returns the LCS length. | $O(NM)$ time, $O(\min(N, M))$ memory |
+| `template <class A, class B> std::vector<int> longest_common_subsequence_prefix_lengths(const A& first, const B& second)` | Last row only. Entry j compares all of first with `second[0,j)`. | $O(1+M+NM)$ time and $O(1+M)$ memory |
 | `std::vector<std::vector<int>> longest_common_subsequence_dp(const FirstSequence& first, const SecondSequence& second)` | Returns all prefix lengths. Entry `dp[i][j]` is the LCS length of `first[0,i)` and `second[0,j)`. | $O((N+1)(M+1))$ time and memory |
 | `LongestCommonSubsequence longest_common_subsequence(const FirstSequence& first, const SecondSequence& second)` | Returns one LCS as matched index pairs. | $O(NM)$ time and memory |
 
@@ -50,6 +51,15 @@ number of distinct bytes in the shorter string. This takes
 $O(S+(T+D)W+256)$ time and $O((D+1)W+256)$ auxiliary words.
 
 ## Prefix queries
+
+Use `longest_common_subsequence_prefix_lengths` to obtain the final row
+directly. The second input always provides the columns, including when
+it is longer. For byte strings with $M\ge64$ and $N\ge16$, the row uses
+bit-parallel DP and expands the increments by prefix summation. With
+$W=\lceil M/64\rceil$ and D distinct bytes in the second input this takes
+$O(M+(N+D)W+256)$ time and $O((D+1)W+256)$ words beyond the result.
+The length-only API skips that expansion and keeps the shorter input
+as the column sequence.
 
 The table has `N + 1` rows and `M + 1` columns. Row zero and column zero
 represent empty prefixes. Each lookup takes $O(1)$. For offline queries
@@ -64,7 +74,11 @@ where the second range may start later, see
 
 int main() {
     std::vector<int> a{1, 3, 2, 4}, b{3, 1, 2};
+    auto last = m1une::string::longest_common_subsequence_prefix_lengths(a, b);
+    std::vector<int> expected{0, 1, 1, 2};
+    assert(last == expected);
     const auto dp = m1une::string::longest_common_subsequence_dp(a, b);
+    assert(last == dp.back());
     assert(dp[0][3] == 0);
     assert(dp[2][2] == 1);
     assert(dp[3][3] == 2);
@@ -95,7 +109,11 @@ int main() {
 
 ## Low memory and sparse matches
 
-Choose Hirschberg for restoration when the full table is too large. The two rows take $O(\min(N,M))$ space plus a logarithmic recursion stack. Ties can yield different valid indices.
+Choose Hirschberg for restoration when the full table is too large. It keeps two rows and a logarithmic recursion stack. For byte strings it
+computes large forward and reverse rows in 64-bit words, expanding only
+those rows needed for the split. The two rows and temporary masks together
+take $O(\min(N,M)+1)$ space for a fixed byte alphabet. Overlapping ties can
+yield different valid indices from full-table restoration.
 
 Hunt–Szymanski is useful for permutations or large alphabets. Let $R$ count all equal pairs of positions and $M$ be the second length. Equality must agree with the strict weak ordering of the common element type after conversion. The common type must preserve equality. If the second element type needs
 conversion, the second sequence must also provide `begin()` and `end()`.

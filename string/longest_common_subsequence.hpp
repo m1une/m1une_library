@@ -78,23 +78,27 @@ struct LongestCommonSubsequence {
 
 namespace detail {
 
-// Bit i records whether extending the prefix to i + 1 raises the DP value.
-inline int byte_lcs_length(std::string_view a, std::string_view b) {
-    if (a.size() > b.size()) std::swap(a, b);
+// Bit j records whether extending the column prefix to j + 1 raises the
+// value. A step of -1 computes the suffix row without reversing either input.
+inline std::vector<std::uint64_t> byte_lcs_bits(
+    const char* rows, int h, const char* columns, int w, int step = 1
+) {
     using Word = std::uint64_t;
-    const std::size_t words = (a.size() + 63) / 64;
+    const std::size_t words = (std::size_t(w) + 63) / 64;
     std::array<int, 256> row;
     row.fill(-1);
     int alphabet = 0;
-    for (unsigned char c : a) {
+    for (int j = 0; j < w; ++j) {
+        unsigned char c = columns[j * step];
         if (row[c] == -1) row[c] = alphabet++;
     }
     std::vector<Word> matches(alphabet * words), dp(words);
-    for (std::size_t i = 0; i < a.size(); i++) {
-        int r = row[static_cast<unsigned char>(a[i])];
-        matches[r * words + i / 64] |= Word(1) << (i % 64);
+    for (int j = 0; j < w; ++j) {
+        int r = row[static_cast<unsigned char>(columns[j * step])];
+        matches[r * words + j / 64] |= Word(1) << (j % 64);
     }
-    for (unsigned char c : b) {
+    for (int k = 0; k < h; ++k) {
+        unsigned char c = rows[k * step];
         if (row[c] == -1) continue;
         const Word* mask = matches.data() + row[c] * words;
         // x & ~(x - ((dp << 1) | 1)), with carry and borrow across words.
@@ -108,10 +112,21 @@ inline int byte_lcs_length(std::string_view a, std::string_view b) {
             dp[i] = x & ~diff;
         }
     }
-    int length = 0;
-    for (Word word : dp) length += std::popcount(word);
-    return length;
+    return dp;
 }
+
+inline void byte_lcs_row(std::vector<int>& dp, const char* rows, int h,
+                         const char* columns, int w, int step = 1) {
+    const auto bits = byte_lcs_bits(rows, h, columns, w, step);
+    dp[0] = 0;
+    for (int j = 0; j < w; ++j) {
+        dp[j + 1] = dp[j] + int((bits[j / 64] >> (j % 64)) & 1);
+    }
+}
+
+template <class A, class B>
+inline constexpr bool byte_lcs_inputs = is_byte_string<std::remove_cvref_t<A>> &&
+                                        is_byte_string<std::remove_cvref_t<B>>;
 
 }  // namespace detail
 
@@ -122,43 +137,40 @@ int longest_common_subsequence_length(const FirstSequence& first, const SecondSe
     const int n = int(a.size());
     const int m = int(b.size());
     if (n == 0 || m == 0) return 0;
-    if constexpr (detail::is_byte_string<std::remove_cvref_t<decltype(a)>> &&
-                  detail::is_byte_string<std::remove_cvref_t<decltype(b)>>) {
+    if constexpr (detail::byte_lcs_inputs<decltype(a), decltype(b)>) {
         if (std::min(n, m) >= 64) {
-            return detail::byte_lcs_length(a, b);
+            const auto bits = n >= m ? detail::byte_lcs_bits(a.data(), n, b.data(), m)
+                                     : detail::byte_lcs_bits(b.data(), m, a.data(), n);
+            int length = 0;
+            for (auto word : bits) length += std::popcount(word);
+            return length;
         }
     }
+    std::vector<int> dp(std::min(n, m) + 1);
     if (m <= n) {
-        std::vector<int> dp(m + 1, 0);
-        for (int i = 0; i < n; i++) {
-            int diagonal = 0;
-            for (int j = 0; j < m; j++) {
-                int up = dp[j + 1];
-                if (first[i] == second[j]) {
-                    dp[j + 1] = diagonal + 1;
-                } else {
-                    dp[j + 1] = std::max(dp[j + 1], dp[j]);
-                }
-                diagonal = up;
-            }
-        }
-        return dp[m];
+        detail::alignment_row<false>(dp, n, m, [&](int i, int j) { return a[i] == b[j]; });
     } else {
-        std::vector<int> dp(n + 1, 0);
-        for (int j = 0; j < m; j++) {
-            int diagonal = 0;
-            for (int i = 0; i < n; i++) {
-                int up = dp[i + 1];
-                if (first[i] == second[j]) {
-                    dp[i + 1] = diagonal + 1;
-                } else {
-                    dp[i + 1] = std::max(dp[i + 1], dp[i]);
-                }
-                diagonal = up;
-            }
-        }
-        return dp[n];
+        detail::alignment_row<false>(dp, m, n, [&](int i, int j) { return a[j] == b[i]; });
     }
+    return dp.back();
+}
+
+// Entry j is LCS(first, second[0, j)). The column sequence stays fixed.
+template <class A, class B>
+std::vector<int> longest_common_subsequence_prefix_lengths(const A& first, const B& second) {
+    const auto& a = detail::symbols(first);
+    const auto& b = detail::symbols(second);
+    const int n = int(a.size()), m = int(b.size());
+    std::vector<int> dp(m + 1);
+    if (!n || !m) return dp;
+    if constexpr (detail::byte_lcs_inputs<decltype(a), decltype(b)>) {
+        if (m >= 64 && n >= 16) {
+            detail::byte_lcs_row(dp, a.data(), n, b.data(), m);
+            return dp;
+        }
+    }
+    detail::alignment_row<false>(dp, n, m, [&](int i, int j) { return a[i] == b[j]; });
+    return dp;
 }
 
 // dp[i][j] is the LCS length of first[0, i) and second[0, j).
@@ -212,9 +224,21 @@ LongestCommonSubsequence longest_common_subsequence_linear_space(const A& first,
     const auto& a = detail::symbols(first);
     const auto& b = detail::symbols(second);
     LongestCommonSubsequence result;
-    detail::hirschberg<false>(int(a.size()), int(b.size()),
-        [&](int i, int j) { return a[i] == b[j]; },
-        [&](int i, int j) { result.matches.emplace_back(i, j); });
+    auto equal = [&](int i, int j) { return a[i] == b[j]; };
+    auto emit = [&](int i, int j) { result.matches.emplace_back(i, j); };
+    if constexpr (detail::byte_lcs_inputs<decltype(a), decltype(b)>) {
+        // Match Hirschberg's orientation so the work buffers use the shorter side.
+        std::string_view rows = a, columns = b;
+        if (rows.size() < columns.size()) std::swap(rows, columns);
+        auto fast_row = [&](std::vector<int>& dp, int i, int j, int h, int w, int step) {
+            if (w < 128 || h < 16) return false;
+            detail::byte_lcs_row(dp, rows.data() + i, h, columns.data() + j, w, step);
+            return true;
+        };
+        detail::hirschberg<false>(int(a.size()), int(b.size()), equal, emit, fast_row);
+    } else {
+        detail::hirschberg<false>(int(a.size()), int(b.size()), equal, emit);
+    }
     return result;
 }
 

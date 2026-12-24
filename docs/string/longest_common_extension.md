@@ -54,7 +54,11 @@ The memory usage is $O(N)$.
 `equal_range` returns insertion ranks `[p, p)` on a miss. For an empty pattern
 it returns `[0, N)`, covering the stored suffixes. `count_occurrences` includes
 the extra boundary after the text, giving $N+1$ matches for an empty pattern.
-Use comparable symbols from the same alphabet as the text. Character-array
+Use comparable symbols from the same alphabet as the text. For a
+`std::string` or `std::string_view` text, both equality and ordering read
+plain `char` as unsigned bytes. A pattern of type `std::vector<unsigned char>`
+can therefore match all 256 bytes. Integer keys outside 0 through 255
+keep their numeric values. Character-array
 patterns drop one trailing null and retain embedded nulls.
 
 The binary search remembers the longest matched prefix. A suffix LCP query

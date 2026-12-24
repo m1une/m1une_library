@@ -46,6 +46,19 @@ void test_search() {
     SubstringSearch bytes(std::string("a\0b\xff", 4));
     assert(bytes.count_occurrences("\0b") == 1);
     assert(bytes.first_occurrence("\xff", 0, 4) == 3);
+    std::string alphabet;
+    for (int i = 0; i < 256; ++i) alphabet += char(i);
+    SubstringSearch all_bytes(alphabet + alphabet);
+    for (int i = 0; i < 256; ++i) {
+        std::vector<unsigned char> p{static_cast<unsigned char>(i)};
+        assert(all_bytes.count_occurrences(p, 0, 512) == 2);
+        assert(all_bytes.first_occurrence(p, 1, 512) == (i == 0 ? 256 : i));
+        assert(all_bytes.equal_range(p) == all_bytes.equal_range(std::string(1, char(i))));
+        assert(all_bytes.count_occurrences(std::vector<int>{i}) == 2);
+    }
+    assert(all_bytes.equal_range(std::vector<int>{-1}) == std::make_pair(0, 0));
+    assert(all_bytes.equal_range(std::vector<int>{256}) == std::make_pair(512, 512));
+    assert(all_bytes.first_occurrence(std::vector<int>{254, 255, 0}, 0, 512) == 254);
     std::mt19937 rng(184);
     for (int t = 0; t < 400; ++t) {
         std::vector<int> s(rng() % 16), p(rng() % 7);

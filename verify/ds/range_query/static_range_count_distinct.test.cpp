@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -39,6 +41,16 @@ void test_randomized() {
         auto ends = m1une::algo::distinct_subarray_ends(values);
         auto starts = m1une::algo::distinct_subarray_starts(values);
         assert(ends[n] == n && starts[0] == 0);
+        std::vector<int> dense(n);
+        std::string bytes(n, '\0');
+        for (int i = 0; i < n; ++i) {
+            dense[i] = values[i] + 10;
+            bytes[i] = char(values[i]);
+        }
+        assert(ends == m1une::algo::distinct_subarray_ends(dense, 21));
+        assert(starts == m1une::algo::distinct_subarray_starts(dense, 21));
+        assert(ends == m1une::algo::distinct_subarray_ends(bytes));
+        assert(starts == m1une::algo::distinct_subarray_starts(std::string_view(bytes)));
 
         for (int query = 0; query < 500; query++) {
             int left = int(random() % std::uint64_t(n + 1));
