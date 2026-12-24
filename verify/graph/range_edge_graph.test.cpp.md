@@ -209,6 +209,9 @@ data:
     path: graph/namori.hpp
     title: Namori Graph Decomposition
   - icon: ':heavy_check_mark:'
+    path: graph/order_constraints.hpp
+    title: Strict and Non-strict Order Constraints
+  - icon: ':heavy_check_mark:'
     path: graph/range_edge_graph.hpp
     title: Range Edge Graph
   - icon: ':heavy_check_mark:'
@@ -516,37 +519,41 @@ data:
     \        }\n        value = static_cast<T>(negative ? U(0) - result : result);\n\
     \        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<std::is_floating_point_v<T>,\
     \ bool>\n    read(T& value) {\n        if (!skip_spaces()) return false;\n   \
-    \     int c = read_char_raw();\n        bool negative = false;\n        if (c\
-    \ == '-' || c == '+') {\n            negative = c == '-';\n            c = read_char_raw();\n\
-    \        }\n\n        long double result = 0;\n        while ('0' <= c && c <=\
-    \ '9') {\n            result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
-    \        }\n        if (c == '.') {\n            long double place = 0.1L;\n \
-    \           c = read_char_raw();\n            while ('0' <= c && c <= '9') {\n\
-    \                result += (c - '0') * place;\n                place *= 0.1L;\n\
-    \                c = read_char_raw();\n            }\n        }\n        if (c\
-    \ == 'e' || c == 'E') {\n            c = read_char_raw();\n            bool exponent_negative\
-    \ = false;\n            if (c == '-' || c == '+') {\n                exponent_negative\
-    \ = c == '-';\n                c = read_char_raw();\n            }\n         \
-    \   int exponent = 0;\n            while ('0' <= c && c <= '9') {\n          \
-    \      exponent = exponent * 10 + (c - '0');\n                c = read_char_raw();\n\
-    \            }\n            long double scale = 1;\n            long double power\
-    \ = 10;\n            while (exponent > 0) {\n                if (exponent & 1)\
-    \ scale *= power;\n                power *= power;\n                exponent >>=\
-    \ 1;\n            }\n            result = exponent_negative ? result / scale :\
-    \ result * scale;\n        }\n        value = static_cast<T>(negative ? -result\
-    \ : result);\n        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n\
-    \        internal::has_val_method_v<T>\n            && !internal::is_integral_v<T>\n\
-    \            && !internal::is_range_v<T>,\n        bool\n    >\n    read(T& value)\
-    \ {\n        long long x;\n        if (!read(x)) return false;\n        if constexpr\
-    \ (internal::has_static_mod_raw_v<T>) {\n            if (x >= 0 && uint64_t(x)\
-    \ < uint64_t(T::mod())) {\n                value = T::raw(uint32_t(x));\n    \
-    \        } else {\n                value = T(x);\n            }\n        } else\
-    \ {\n            value = T(x);\n        }\n        return true;\n    }\n\n   \
-    \ template <class First, class Second>\n    bool read(std::pair<First, Second>&\
-    \ value) {\n        if (!read(value.first)) return false;\n        return read(value.second);\n\
-    \    }\n\n    template <class Range>\n    std::enable_if_t<\n        internal::is_range_v<Range>\n\
-    \            && !internal::is_string_like_v<Range>,\n        bool\n    >\n   \
-    \ read(Range& range) {\n        using StoredValue = internal::range_stored_value_t<Range>;\n\
+    \     // Parse in place for ordinary tokens. Only a split token needs copying.\n\
+    \        const int begin = _position;\n        while (_position < _length && static_cast<unsigned\
+    \ char>(_buffer[_position]) > ' ') {\n            ++_position;\n        }\n  \
+    \      std::string token;\n        const char* first = _buffer + begin;\n    \
+    \    const char* last = _buffer + _position;\n        if (_position == _length)\
+    \ {\n            _position = begin;\n            if (!read(token)) return false;\n\
+    \            first = token.data();\n            last = first + token.size();\n\
+    \        } else {\n            ++_position;\n        }\n        if (*first ==\
+    \ '+') {\n            if (++first == last || *first == '-' || *first == '+') return\
+    \ false;\n        }\n\n        T parsed;\n        if constexpr (requires { std::from_chars(first,\
+    \ last, parsed, std::chars_format::general); }) {\n            const auto [end,\
+    \ ec] = std::from_chars(first, last, parsed, std::chars_format::general);\n  \
+    \          if (end != last || ec == std::errc::invalid_argument) return false;\n\
+    \            if (ec == std::errc()) {\n                value = parsed;\n     \
+    \           return true;\n            }\n        }\n        // Preserve signed\
+    \ underflow and overflow on range errors. Some\n        // standard libraries\
+    \ also lack floating-point from_chars overloads.\n        const std::string terminated(first,\
+    \ last);\n        char* end;\n        if constexpr (std::is_same_v<T, float>)\
+    \ parsed = std::strtof(terminated.c_str(), &end);\n        else if constexpr (std::is_same_v<T,\
+    \ double>) parsed = std::strtod(terminated.c_str(), &end);\n        else parsed\
+    \ = std::strtold(terminated.c_str(), &end);\n        if (end != terminated.data()\
+    \ + terminated.size()) return false;\n        value = parsed;\n        return\
+    \ true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::has_val_method_v<T>\n\
+    \            && !internal::is_integral_v<T>\n            && !internal::is_range_v<T>,\n\
+    \        bool\n    >\n    read(T& value) {\n        long long x;\n        if (!read(x))\
+    \ return false;\n        if constexpr (internal::has_static_mod_raw_v<T>) {\n\
+    \            if (x >= 0 && uint64_t(x) < uint64_t(T::mod())) {\n             \
+    \   value = T::raw(uint32_t(x));\n            } else {\n                value\
+    \ = T(x);\n            }\n        } else {\n            value = T(x);\n      \
+    \  }\n        return true;\n    }\n\n    template <class First, class Second>\n\
+    \    bool read(std::pair<First, Second>& value) {\n        if (!read(value.first))\
+    \ return false;\n        return read(value.second);\n    }\n\n    template <class\
+    \ Range>\n    std::enable_if_t<\n        internal::is_range_v<Range>\n       \
+    \     && !internal::is_string_like_v<Range>,\n        bool\n    >\n    read(Range&\
+    \ range) {\n        using StoredValue = internal::range_stored_value_t<Range>;\n\
     \        constexpr bool nested = internal::is_range_v<StoredValue>\n         \
     \                       && !internal::is_string_like_v<StoredValue>;\n\n     \
     \   for (auto&& value : range) {\n            if constexpr (std::is_same_v<StoredValue,\
@@ -611,8 +618,16 @@ data:
     \    write(T value) {\n        char digits[128];\n        auto [end, error] =\
     \ std::to_chars(\n            digits,\n            digits + sizeof(digits),\n\
     \            value,\n            _float_format,\n            _precision\n    \
-    \    );\n        if (error != std::errc()) std::abort();\n        for (const char*\
-    \ pointer = digits; pointer != end; pointer++) {\n            write_char(*pointer);\n\
+    \    );\n        if (error == std::errc::value_too_large) {\n            std::string\
+    \ large(2 * sizeof(digits), '\\0');\n            for (;;) {\n                auto\
+    \ [ptr, ec] = std::to_chars(large.data(), large.data() + large.size(),\n     \
+    \                                          value, _float_format, _precision);\n\
+    \                if (ec == std::errc()) {\n                    large.resize(ptr\
+    \ - large.data());\n                    write(large);\n                    return;\n\
+    \                }\n                if (ec != std::errc::value_too_large) std::abort();\n\
+    \                large.resize(large.size() * 2);\n            }\n        }\n \
+    \       if (error != std::errc()) std::abort();\n        for (const char* pointer\
+    \ = digits; pointer != end; pointer++) {\n            write_char(*pointer);\n\
     \        }\n    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::is_integral_v<T>\n\
     \            && !std::is_same_v<std::remove_cv_t<T>, bool>\n            && !std::is_same_v<std::remove_cv_t<T>,\
     \ char>\n    >\n    write(T value) {\n        using Raw = std::remove_cv_t<T>;\n\
@@ -3156,24 +3171,41 @@ data:
     \ std::vector<EdgeEvent>().swap(current);\n        self(self, std::move(earlier),\
     \ left, middle);\n        self(self, std::move(later), middle, right);\n    };\n\
     \    divide(divide, std::move(events), 0, edge_count + 1);\n    return merge_time;\n\
-    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/scc.hpp\"\
-    \n\n\n\n#line 9 \"graph/scc.hpp\"\n\n#line 11 \"graph/scc.hpp\"\n\nnamespace m1une\
+    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/order_constraints.hpp\"\
+    \n\n\n\n#line 8 \"graph/order_constraints.hpp\"\n\n#line 1 \"graph/scc.hpp\"\n\
+    \n\n\n#line 9 \"graph/scc.hpp\"\n\n#line 11 \"graph/scc.hpp\"\n\nnamespace m1une\
     \ {\nnamespace graph {\n\nstruct SccResult {\n    int count;\n    std::vector<int>\
     \ comp;\n    std::vector<std::vector<int>> groups;\n\n    bool same(int u, int\
     \ v) const {\n        assert(0 <= u && u < int(comp.size()));\n        assert(0\
     \ <= v && v < int(comp.size()));\n        return comp[u] == comp[v];\n    }\n\n\
     \    template <class T>\n    Graph<int> dag(const Graph<T>& g) const {\n     \
-    \   std::vector<std::pair<int, int>> edges;\n        for (int v = 0; v < g.size();\
-    \ v++) {\n            for (const auto& e : g[v]) {\n                if (!e.alive)\
-    \ continue;\n                int a = comp[e.from], b = comp[e.to];\n         \
-    \       if (a != b) edges.emplace_back(a, b);\n            }\n        }\n    \
-    \    std::sort(edges.begin(), edges.end());\n        edges.erase(std::unique(edges.begin(),\
-    \ edges.end()), edges.end());\n\n        Graph<int> result(count);\n        for\
-    \ (auto [a, b] : edges) result.add_directed_edge(a, b);\n        return result;\n\
-    \    }\n};\n\ntemplate <class T>\nSccResult strongly_connected_components(const\
-    \ Graph<T>& g) {\n    const int n = g.size();\n    std::vector<std::vector<int>>\
-    \ reverse_graph(n);\n    for (int vertex = 0; vertex < n; vertex++) {\n      \
-    \  for (const auto& edge : g[vertex]) {\n            if (edge.alive) reverse_graph[edge.to].push_back(vertex);\n\
+    \   assert(int(comp.size()) == g.size());\n        // Deduplicate while scanning\
+    \ each component. Store only distinct edges.\n        std::vector<int> last(count,\
+    \ -1), offset(count + 1), to;\n        bool sorted = true;\n        for (int a\
+    \ = 0; a < count; ++a) {\n            int previous = -1;\n            for (int\
+    \ v : groups[a]) {\n                for (const auto& e : g[v]) {\n           \
+    \         if (!e.alive) continue;\n                    int b = comp[e.to];\n \
+    \                   if (a == b || last[b] == a) continue;\n                  \
+    \  last[b] = a;\n                    if (previous > b) sorted = false;\n     \
+    \               previous = b;\n                    to.push_back(b);\n        \
+    \        }\n            }\n            offset[a + 1] = int(to.size());\n     \
+    \   }\n\n        if (!sorted) {\n            // Group sources by destination,\
+    \ then scatter in increasing\n            // destination order to retain lexicographic\
+    \ edge IDs.\n            std::fill(last.begin(), last.end(), 0);\n           \
+    \ for (int b : to) ++last[b];\n            for (int b = 1; b < count; ++b) last[b]\
+    \ += last[b - 1];\n            std::vector<int> from(to.size());\n           \
+    \ for (int a = 0; a < count; ++a) {\n                for (int i = offset[a]; i\
+    \ < offset[a + 1]; ++i) from[--last[to[i]]] = a;\n            }\n            auto\
+    \ cursor = offset;\n            for (int b = 0; b < count; ++b) {\n          \
+    \      int end = b + 1 < count ? last[b + 1] : int(to.size());\n             \
+    \   for (int i = last[b]; i < end; ++i) to[cursor[from[i]]++] = b;\n         \
+    \   }\n        }\n        Graph<int> result(count);\n        for (int a = 0; a\
+    \ < count; ++a) {\n            for (int i = offset[a]; i < offset[a + 1]; ++i)\
+    \ result.add_directed_edge(a, to[i]);\n        }\n        return result;\n   \
+    \ }\n};\n\ntemplate <class T>\nSccResult strongly_connected_components(const Graph<T>&\
+    \ g) {\n    const int n = g.size();\n    std::vector<std::vector<int>> reverse_graph(n);\n\
+    \    for (int vertex = 0; vertex < n; vertex++) {\n        for (const auto& edge\
+    \ : g[vertex]) {\n            if (edge.alive) reverse_graph[edge.to].push_back(vertex);\n\
     \        }\n    }\n\n    std::vector<char> seen(n, false);\n    std::vector<int>\
     \ order;\n    order.reserve(n);\n    std::vector<std::pair<int, std::size_t>>\
     \ dfs_stack;\n    for (int start = 0; start < n; start++) {\n        if (seen[start])\
@@ -3198,6 +3230,20 @@ data:
     \ continue;\n                comp[to] = component;\n                stack.push_back(to);\n\
     \            }\n        }\n    }\n\n    return SccResult{int(groups.size()), std::move(comp),\
     \ std::move(groups)};\n}\n\n}  // namespace graph\n}  // namespace m1une\n\n\n\
+    #line 10 \"graph/order_constraints.hpp\"\n\nnamespace m1une::graph {\n\n// Each\
+    \ active edge u -> v encodes x[u] + cost <= x[v], with cost 0 or 1.\n// Return\
+    \ the componentwise least nonnegative integer solution, if it exists.\ninline\
+    \ std::optional<std::vector<int>> solve_order_constraints(const Graph<int>& g)\
+    \ {\n    const auto scc = strongly_connected_components(g);\n    std::vector<int>\
+    \ lower(scc.count), answer(g.size());\n    // Components are already topologically\
+    \ ordered. No condensed graph needed.\n    for (int c = 0; c < scc.count; ++c)\
+    \ {\n        for (int u : scc.groups[c]) {\n            answer[u] = lower[c];\n\
+    \            for (const auto& e : g[u]) {\n                if (!e.alive) continue;\n\
+    \                assert(e.cost == 0 || e.cost == 1);\n                const int\
+    \ d = scc.comp[e.to];\n                if (c == d) {\n                    if (e.cost\
+    \ == 1) return std::nullopt;\n                } else {\n                    lower[d]\
+    \ = std::max(lower[d], lower[c] + e.cost);\n                }\n            }\n\
+    \        }\n    }\n    return answer;\n}\n\n}  // namespace m1une::graph\n\n\n\
     #line 1 \"graph/shortest_path.hpp\"\n\n\n\n#line 1 \"graph/bellman_ford.hpp\"\n\
     \n\n\n#line 9 \"graph/bellman_ford.hpp\"\n\n#line 11 \"graph/bellman_ford.hpp\"\
     \n\nnamespace m1une {\nnamespace graph {\n\ntemplate <class T>\nstruct BellmanFordResult\
@@ -3777,7 +3823,7 @@ data:
     \    assert(_solved && _satisfiable);\n        return _answer;\n    }\n\n    bool\
     \ value(int variable) const {\n        assert(_solved && _satisfiable);\n    \
     \    assert(0 <= variable && variable < _n);\n        return _answer[variable];\n\
-    \    }\n};\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 17 \"graph/directed.hpp\"\
+    \    }\n};\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 18 \"graph/directed.hpp\"\
     \n\n\n#line 1 \"graph/dominator_tree.hpp\"\n\n\n\n#line 7 \"graph/dominator_tree.hpp\"\
     \n\n#line 9 \"graph/dominator_tree.hpp\"\n\nnamespace m1une {\nnamespace graph\
     \ {\n\nstruct DominatorTree {\n    int root;\n    std::vector<int> immediate_dominator;\n\
@@ -10172,6 +10218,7 @@ data:
   - graph/eulerian_trail.hpp
   - graph/functional_graph.hpp
   - graph/incremental_scc.hpp
+  - graph/order_constraints.hpp
   - graph/scc.hpp
   - graph/shortest_path.hpp
   - graph/bellman_ford.hpp
@@ -10279,7 +10326,7 @@ data:
   isVerificationFile: true
   path: verify/graph/range_edge_graph.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 15:15:53+09:00'
+  timestamp: '2026-12-24 16:05:29+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/range_edge_graph.test.cpp

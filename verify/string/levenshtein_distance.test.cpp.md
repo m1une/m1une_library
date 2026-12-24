@@ -26,44 +26,50 @@ data:
   bundledCode: "#line 1 \"verify/string/levenshtein_distance.test.cpp\"\n#define PROBLEM\
     \ \"https://onlinejudge.u-aizu.ac.jp/problems/DPL_1_E\"\n\n#line 1 \"string/levenshtein_distance.hpp\"\
     \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <vector>\n\n#line 1\
-    \ \"string/detail/hirschberg.hpp\"\n\n\n\n#line 6 \"string/detail/hirschberg.hpp\"\
-    \n\nnamespace m1une::string::detail {\n\n// Enumerate diagonal steps of one optimal\
+    \ \"string/detail/hirschberg.hpp\"\n\n\n\n#line 5 \"string/detail/hirschberg.hpp\"\
+    \n#include <cstddef>\n#include <type_traits>\n#line 8 \"string/detail/hirschberg.hpp\"\
+    \n\nnamespace m1une::string::detail {\n\n// Compute just the final row, overwriting\
+    \ a reusable buffer.\ntemplate <bool Edit, class Equal>\nvoid alignment_row(std::vector<int>&\
+    \ dp, int h, int w, Equal equal) {\n    for (int j = 0; j <= w; ++j) dp[j] = Edit\
+    \ ? j : 0;\n    for (int i = 0; i < h; ++i) {\n        int diag = dp[0];\n   \
+    \     if constexpr (Edit) ++dp[0];\n        for (int j = 0; j < w; ++j) {\n  \
+    \          int up = dp[j + 1];\n            if (equal(i, j)) dp[j + 1] = diag\
+    \ + !Edit;\n            else if constexpr (Edit) dp[j + 1] = 1 + std::min({diag,\
+    \ up, dp[j]});\n            else dp[j + 1] = std::max(up, dp[j]);\n          \
+    \  diag = up;\n        }\n    }\n}\n\n// Enumerate diagonal steps of one optimal\
     \ alignment in increasing order.\n// Reuse both rows throughout the recursion,\
-    \ including on unbalanced splits.\ntemplate <bool Edit, class Equal, class Emit>\n\
-    void hirschberg(int n, int m, Equal equal, Emit emit) {\n    const bool flip =\
-    \ n < m;\n    if (flip) std::swap(n, m);\n    if (!m) return;\n    auto same =\
-    \ [&](int i, int j) { return flip ? equal(j, i) : equal(i, j); };\n    auto diagonal\
-    \ = [&](int i, int j) {\n        if (flip) emit(j, i);\n        else emit(i, j);\n\
-    \    };\n    std::vector<int> front(m + 1), back(m + 1);\n    auto row = [&](std::vector<int>&\
-    \ dp, int i0, int j0, int h, int w, int step) {\n        for (int j = 0; j <=\
-    \ w; ++j) dp[j] = Edit ? j : 0;\n        for (int i = 0; i < h; ++i) {\n     \
-    \       int diag = dp[0];\n            if constexpr (Edit) ++dp[0];\n        \
-    \    for (int j = 0; j < w; ++j) {\n                int up = dp[j + 1];\n    \
-    \            if (same(i0 + i * step, j0 + j * step)) dp[j + 1] = diag + !Edit;\n\
-    \                else if constexpr (Edit) dp[j + 1] = 1 + std::min({diag, up,\
-    \ dp[j]});\n                else dp[j + 1] = std::max(up, dp[j]);\n          \
-    \      diag = up;\n            }\n        }\n    };\n    auto solve = [&](auto&\
-    \ self, int i, int r, int j, int t) -> void {\n        while (i < r && j < t &&\
-    \ same(i, j)) diagonal(i++, j++);\n        if (i == r || j == t) return;\n   \
-    \     if (r - i == 1 || t - j == 1) {\n            for (int x = i; x < r; ++x)\
-    \ {\n                for (int y = j; y < t; ++y) if (same(x, y)) {\n         \
-    \           diagonal(x, y);\n                    return;\n                }\n\
-    \            }\n            if constexpr (Edit) diagonal(i, j);\n            return;\n\
-    \        }\n        int mid = i + (r - i) / 2, w = t - j;\n        row(front,\
-    \ i, j, mid - i, w, 1);\n        row(back, r - 1, t - 1, r - mid, w, -1);\n  \
-    \      int cut = 0;\n        for (int k = 1; k <= w; ++k) {\n            int a\
-    \ = front[k] + back[w - k], b = front[cut] + back[w - cut];\n            if (Edit\
-    \ ? a < b : a > b) cut = k;\n        }\n        self(self, i, mid, j, j + cut);\n\
-    \        self(self, mid, r, j + cut, t);\n    };\n    solve(solve, 0, n, 0, m);\n\
-    }\n\n}  // namespace m1une::string::detail\n\n\n#line 1 \"string/detail/symbols.hpp\"\
-    \n\n\n\n#include <cstddef>\n#include <string>\n#include <string_view>\n#include\
-    \ <type_traits>\n\nnamespace m1une::string::detail {\n\ntemplate <class Sequence>\n\
-    constexpr const Sequence& symbols(const Sequence& sequence) {\n    return sequence;\n\
-    }\n\n// A literal includes a trailing null in its array extent. Keep embedded\
-    \ nulls\n// and all characters in non-terminated buffers.\ntemplate <std::size_t\
-    \ N>\nconstexpr std::string_view symbols(const char (&text)[N]) {\n    return\
-    \ {text, N - (text[N - 1] == '\\0')};\n}\n\ntemplate <int FirstCharacter, class\
-    \ Symbol>\nconstexpr int symbol_code(const Symbol& symbol) {\n    if constexpr\
+    \ including on unbalanced splits.\ntemplate <bool Edit, class Equal, class Emit,\
+    \ class FastRow = std::nullptr_t>\nvoid hirschberg(int n, int m, Equal equal,\
+    \ Emit emit, FastRow fast_row = nullptr) {\n    const bool flip = n < m;\n   \
+    \ if (flip) std::swap(n, m);\n    if (!m) return;\n    auto same = [&](int i,\
+    \ int j) { return flip ? equal(j, i) : equal(i, j); };\n    auto diagonal = [&](int\
+    \ i, int j) {\n        if (flip) emit(j, i);\n        else emit(i, j);\n    };\n\
+    \    std::vector<int> front(m + 1), back(m + 1);\n    auto row = [&](std::vector<int>&\
+    \ dp, int i0, int j0, int h, int w, int step) {\n        if constexpr (!std::is_same_v<FastRow,\
+    \ std::nullptr_t>) {\n            if (fast_row(dp, i0, j0, h, w, step)) return;\n\
+    \        }\n        alignment_row<Edit>(dp, h, w, [&](int i, int j) {\n      \
+    \      return same(i0 + i * step, j0 + j * step);\n        });\n    };\n    auto\
+    \ solve = [&](auto& self, int i, int r, int j, int t) -> void {\n        while\
+    \ (i < r && j < t && same(i, j)) diagonal(i++, j++);\n        if (i == r || j\
+    \ == t) return;\n        if (r - i == 1 || t - j == 1) {\n            for (int\
+    \ x = i; x < r; ++x) {\n                for (int y = j; y < t; ++y) if (same(x,\
+    \ y)) {\n                    diagonal(x, y);\n                    return;\n  \
+    \              }\n            }\n            if constexpr (Edit) diagonal(i, j);\n\
+    \            return;\n        }\n        int mid = i + (r - i) / 2, w = t - j;\n\
+    \        row(front, i, j, mid - i, w, 1);\n        row(back, r - 1, t - 1, r -\
+    \ mid, w, -1);\n        int cut = 0;\n        for (int k = 1; k <= w; ++k) {\n\
+    \            int a = front[k] + back[w - k], b = front[cut] + back[w - cut];\n\
+    \            if (Edit ? a < b : a > b) cut = k;\n        }\n        self(self,\
+    \ i, mid, j, j + cut);\n        self(self, mid, r, j + cut, t);\n    };\n    solve(solve,\
+    \ 0, n, 0, m);\n}\n\n}  // namespace m1une::string::detail\n\n\n#line 1 \"string/detail/symbols.hpp\"\
+    \n\n\n\n#line 5 \"string/detail/symbols.hpp\"\n#include <string>\n#include <string_view>\n\
+    #line 8 \"string/detail/symbols.hpp\"\n\nnamespace m1une::string::detail {\n\n\
+    template <class Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence)\
+    \ {\n    return sequence;\n}\n\n// A literal includes a trailing null in its array\
+    \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
+    template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
+    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\ntemplate <int FirstCharacter,\
+    \ class Symbol>\nconstexpr int symbol_code(const Symbol& symbol) {\n    if constexpr\
     \ (FirstCharacter >= 0 && std::is_same_v<Symbol, char>) {\n        return static_cast<unsigned\
     \ char>(symbol);\n    } else {\n        return int(symbol);\n    }\n}\n\ntemplate\
     \ <class Sequence>\ninline constexpr bool is_byte_string = std::is_same_v<Sequence,\
@@ -247,37 +253,41 @@ data:
     \        }\n        value = static_cast<T>(negative ? U(0) - result : result);\n\
     \        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<std::is_floating_point_v<T>,\
     \ bool>\n    read(T& value) {\n        if (!skip_spaces()) return false;\n   \
-    \     int c = read_char_raw();\n        bool negative = false;\n        if (c\
-    \ == '-' || c == '+') {\n            negative = c == '-';\n            c = read_char_raw();\n\
-    \        }\n\n        long double result = 0;\n        while ('0' <= c && c <=\
-    \ '9') {\n            result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
-    \        }\n        if (c == '.') {\n            long double place = 0.1L;\n \
-    \           c = read_char_raw();\n            while ('0' <= c && c <= '9') {\n\
-    \                result += (c - '0') * place;\n                place *= 0.1L;\n\
-    \                c = read_char_raw();\n            }\n        }\n        if (c\
-    \ == 'e' || c == 'E') {\n            c = read_char_raw();\n            bool exponent_negative\
-    \ = false;\n            if (c == '-' || c == '+') {\n                exponent_negative\
-    \ = c == '-';\n                c = read_char_raw();\n            }\n         \
-    \   int exponent = 0;\n            while ('0' <= c && c <= '9') {\n          \
-    \      exponent = exponent * 10 + (c - '0');\n                c = read_char_raw();\n\
-    \            }\n            long double scale = 1;\n            long double power\
-    \ = 10;\n            while (exponent > 0) {\n                if (exponent & 1)\
-    \ scale *= power;\n                power *= power;\n                exponent >>=\
-    \ 1;\n            }\n            result = exponent_negative ? result / scale :\
-    \ result * scale;\n        }\n        value = static_cast<T>(negative ? -result\
-    \ : result);\n        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n\
-    \        internal::has_val_method_v<T>\n            && !internal::is_integral_v<T>\n\
-    \            && !internal::is_range_v<T>,\n        bool\n    >\n    read(T& value)\
-    \ {\n        long long x;\n        if (!read(x)) return false;\n        if constexpr\
-    \ (internal::has_static_mod_raw_v<T>) {\n            if (x >= 0 && uint64_t(x)\
-    \ < uint64_t(T::mod())) {\n                value = T::raw(uint32_t(x));\n    \
-    \        } else {\n                value = T(x);\n            }\n        } else\
-    \ {\n            value = T(x);\n        }\n        return true;\n    }\n\n   \
-    \ template <class First, class Second>\n    bool read(std::pair<First, Second>&\
-    \ value) {\n        if (!read(value.first)) return false;\n        return read(value.second);\n\
-    \    }\n\n    template <class Range>\n    std::enable_if_t<\n        internal::is_range_v<Range>\n\
-    \            && !internal::is_string_like_v<Range>,\n        bool\n    >\n   \
-    \ read(Range& range) {\n        using StoredValue = internal::range_stored_value_t<Range>;\n\
+    \     // Parse in place for ordinary tokens. Only a split token needs copying.\n\
+    \        const int begin = _position;\n        while (_position < _length && static_cast<unsigned\
+    \ char>(_buffer[_position]) > ' ') {\n            ++_position;\n        }\n  \
+    \      std::string token;\n        const char* first = _buffer + begin;\n    \
+    \    const char* last = _buffer + _position;\n        if (_position == _length)\
+    \ {\n            _position = begin;\n            if (!read(token)) return false;\n\
+    \            first = token.data();\n            last = first + token.size();\n\
+    \        } else {\n            ++_position;\n        }\n        if (*first ==\
+    \ '+') {\n            if (++first == last || *first == '-' || *first == '+') return\
+    \ false;\n        }\n\n        T parsed;\n        if constexpr (requires { std::from_chars(first,\
+    \ last, parsed, std::chars_format::general); }) {\n            const auto [end,\
+    \ ec] = std::from_chars(first, last, parsed, std::chars_format::general);\n  \
+    \          if (end != last || ec == std::errc::invalid_argument) return false;\n\
+    \            if (ec == std::errc()) {\n                value = parsed;\n     \
+    \           return true;\n            }\n        }\n        // Preserve signed\
+    \ underflow and overflow on range errors. Some\n        // standard libraries\
+    \ also lack floating-point from_chars overloads.\n        const std::string terminated(first,\
+    \ last);\n        char* end;\n        if constexpr (std::is_same_v<T, float>)\
+    \ parsed = std::strtof(terminated.c_str(), &end);\n        else if constexpr (std::is_same_v<T,\
+    \ double>) parsed = std::strtod(terminated.c_str(), &end);\n        else parsed\
+    \ = std::strtold(terminated.c_str(), &end);\n        if (end != terminated.data()\
+    \ + terminated.size()) return false;\n        value = parsed;\n        return\
+    \ true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::has_val_method_v<T>\n\
+    \            && !internal::is_integral_v<T>\n            && !internal::is_range_v<T>,\n\
+    \        bool\n    >\n    read(T& value) {\n        long long x;\n        if (!read(x))\
+    \ return false;\n        if constexpr (internal::has_static_mod_raw_v<T>) {\n\
+    \            if (x >= 0 && uint64_t(x) < uint64_t(T::mod())) {\n             \
+    \   value = T::raw(uint32_t(x));\n            } else {\n                value\
+    \ = T(x);\n            }\n        } else {\n            value = T(x);\n      \
+    \  }\n        return true;\n    }\n\n    template <class First, class Second>\n\
+    \    bool read(std::pair<First, Second>& value) {\n        if (!read(value.first))\
+    \ return false;\n        return read(value.second);\n    }\n\n    template <class\
+    \ Range>\n    std::enable_if_t<\n        internal::is_range_v<Range>\n       \
+    \     && !internal::is_string_like_v<Range>,\n        bool\n    >\n    read(Range&\
+    \ range) {\n        using StoredValue = internal::range_stored_value_t<Range>;\n\
     \        constexpr bool nested = internal::is_range_v<StoredValue>\n         \
     \                       && !internal::is_string_like_v<StoredValue>;\n\n     \
     \   for (auto&& value : range) {\n            if constexpr (std::is_same_v<StoredValue,\
@@ -342,8 +352,16 @@ data:
     \    write(T value) {\n        char digits[128];\n        auto [end, error] =\
     \ std::to_chars(\n            digits,\n            digits + sizeof(digits),\n\
     \            value,\n            _float_format,\n            _precision\n    \
-    \    );\n        if (error != std::errc()) std::abort();\n        for (const char*\
-    \ pointer = digits; pointer != end; pointer++) {\n            write_char(*pointer);\n\
+    \    );\n        if (error == std::errc::value_too_large) {\n            std::string\
+    \ large(2 * sizeof(digits), '\\0');\n            for (;;) {\n                auto\
+    \ [ptr, ec] = std::to_chars(large.data(), large.data() + large.size(),\n     \
+    \                                          value, _float_format, _precision);\n\
+    \                if (ec == std::errc()) {\n                    large.resize(ptr\
+    \ - large.data());\n                    write(large);\n                    return;\n\
+    \                }\n                if (ec != std::errc::value_too_large) std::abort();\n\
+    \                large.resize(large.size() * 2);\n            }\n        }\n \
+    \       if (error != std::errc()) std::abort();\n        for (const char* pointer\
+    \ = digits; pointer != end; pointer++) {\n            write_char(*pointer);\n\
     \        }\n    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::is_integral_v<T>\n\
     \            && !std::is_same_v<std::remove_cv_t<T>, bool>\n            && !std::is_same_v<std::remove_cv_t<T>,\
     \ char>\n    >\n    write(T value) {\n        using Raw = std::remove_cv_t<T>;\n\
@@ -542,7 +560,7 @@ data:
   isVerificationFile: true
   path: verify/string/levenshtein_distance.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 15:15:53+09:00'
+  timestamp: '2026-12-24 16:05:29+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/levenshtein_distance.test.cpp

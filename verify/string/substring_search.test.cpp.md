@@ -184,7 +184,7 @@ data:
     \ r <= _n);\n        int count = range_freq(l, r, lower);\n        if (count ==\
     \ r - l) return std::nullopt;\n        return kth_smallest(l, r, count);\n   \
     \ }\n};\n\n}  // namespace ds\n}  // namespace m1une\n\n\n#line 1 \"string/longest_common_extension.hpp\"\
-    \n\n\n\n#line 9 \"string/longest_common_extension.hpp\"\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\
+    \n\n\n\n#line 10 \"string/longest_common_extension.hpp\"\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\
     \n\n\n\n#line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\n\
     template <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned>\
     \ _mask;\n    std::vector<std::vector<int>> _table;\n    int _width = 1;\n\n \
@@ -328,7 +328,7 @@ data:
     \          sequence[i + common] == sequence[j + common]\n        ) {\n       \
     \     common++;\n        }\n        lcp[position] = common;\n        if (common\
     \ > 0) common--;\n    }\n    return lcp;\n}\n\n}  // namespace string\n}  // namespace\
-    \ m1une\n\n\n#line 12 \"string/longest_common_extension.hpp\"\n\nnamespace m1une\
+    \ m1une\n\n\n#line 13 \"string/longest_common_extension.hpp\"\n\nnamespace m1une\
     \ {\nnamespace string {\n\ntemplate <class Sequence = std::string>\nstruct LongestCommonExtension\
     \ {\n   private:\n    Sequence _sequence;\n    std::vector<int> _suffix_array;\n\
     \    std::vector<int> _rank;\n    m1une::ds::LinearRMQ<int> _lcp;\n\n    void\
@@ -358,50 +358,54 @@ data:
     \ are made.\n    template <class Pattern>\n    std::pair<int, int> equal_range(const\
     \ Pattern& pattern) const {\n        const auto& key = detail::symbols(pattern);\n\
     \        const int m = int(key.size()), n = size();\n        if (m == 0) return\
-    \ {0, n};\n        int l = 0, r = n, best = -1, matched = 0;\n        while (l\
-    \ < r) {\n            const int mid = l + (r - l) / 2;\n            const int\
-    \ pos = _suffix_array[mid];\n            if (matched && lcp(pos, _suffix_array[best])\
-    \ < matched) {\n                // The suffixes differ before the best match ends.\
-    \ Hence the\n                // order of these suffixes also orders mid relative\
-    \ to key.\n                if (mid < best) l = mid + 1;\n                else\
-    \ r = mid;\n                continue;\n            }\n            while (matched\
-    \ < m && matched < n - pos && _sequence[pos + matched] == key[matched]) {\n  \
-    \              ++matched;\n            }\n            best = mid;\n          \
-    \  if (matched == m) {\n                // Expand to the whole LCP interval without\
-    \ reading key again.\n                int hi = mid;\n                while (l\
-    \ < hi) {\n                    const int k = l + (hi - l) / 2;\n             \
-    \       if (lcp(pos, _suffix_array[k]) >= m) hi = k;\n                    else\
+    \ {0, n};\n        // Both equality and insertion order use the suffix array's\
+    \ alphabet.\n        // Keep wider numeric patterns intact, including out-of-range\
+    \ keys.\n        auto symbol = [](const auto& s, int i) -> decltype(auto) {\n\
+    \            using T = std::remove_cvref_t<decltype(s[i])>;\n            if constexpr\
+    \ (detail::is_byte_string<Sequence> && std::is_same_v<T, char>) {\n          \
+    \      return static_cast<unsigned char>(s[i]);\n            } else {\n      \
+    \          return s[i];\n            }\n        };\n        int l = 0, r = n,\
+    \ best = -1, matched = 0;\n        while (l < r) {\n            const int mid\
+    \ = l + (r - l) / 2;\n            const int pos = _suffix_array[mid];\n      \
+    \      if (matched && lcp(pos, _suffix_array[best]) < matched) {\n           \
+    \     // The suffixes differ before the best match ends. Hence the\n         \
+    \       // order of these suffixes also orders mid relative to key.\n        \
+    \        if (mid < best) l = mid + 1;\n                else r = mid;\n       \
+    \         continue;\n            }\n            while (matched < m && matched\
+    \ < n - pos &&\n                   symbol(_sequence, pos + matched) == symbol(key,\
+    \ matched)) {\n                ++matched;\n            }\n            best = mid;\n\
+    \            if (matched == m) {\n                // Expand to the whole LCP interval\
+    \ without reading key again.\n                int hi = mid;\n                while\
+    \ (l < hi) {\n                    const int k = l + (hi - l) / 2;\n          \
+    \          if (lcp(pos, _suffix_array[k]) >= m) hi = k;\n                    else\
     \ l = k + 1;\n                }\n                int lo = mid + 1;\n         \
     \       while (lo < r) {\n                    const int k = lo + (r - lo) / 2;\n\
     \                    if (lcp(pos, _suffix_array[k]) >= m) lo = k + 1;\n      \
     \              else r = k;\n                }\n                return {l, r};\n\
-    \            }\n            auto less = [&] {\n                if constexpr (detail::is_byte_string<Sequence>)\
-    \ {\n                    return static_cast<unsigned char>(_sequence[pos + matched])\
-    \ <\n                           static_cast<unsigned char>(key[matched]);\n  \
-    \              } else {\n                    return _sequence[pos + matched] <\
-    \ key[matched];\n                }\n            };\n            if (matched ==\
-    \ n - pos || less()) l = mid + 1;\n            else r = mid;\n        }\n    \
-    \    return {l, l};\n    }\n\n    template <class Pattern>\n    int count_occurrences(const\
-    \ Pattern& pattern) const {\n        if (detail::symbols(pattern).size() == 0)\
-    \ return size() + 1;\n        auto [l, r] = equal_range(pattern);\n        return\
-    \ r - l;\n    }\n\n    int compare_suffix(int i, int j) const {\n        int n\
-    \ = size();\n        assert(0 <= i && i <= n);\n        assert(0 <= j && j <=\
-    \ n);\n        if (i == j) return 0;\n        if (i == n) return -1;\n       \
-    \ if (j == n) return 1;\n        return _rank[i] < _rank[j] ? -1 : 1;\n    }\n\
-    \n    int compare(int l1, int r1, int l2, int r2) const {\n        int n = size();\n\
-    \        assert(0 <= l1 && l1 <= r1 && r1 <= n);\n        assert(0 <= l2 && l2\
-    \ <= r2 && r2 <= n);\n        int len1 = r1 - l1;\n        int len2 = r2 - l2;\n\
-    \        int common = longest_common_extension(l1, l2, std::min(len1, len2));\n\
-    \        if (common == len1 && common == len2) return 0;\n        if (common ==\
-    \ len1) return -1;\n        if (common == len2) return 1;\n        // A mismatch\
-    \ inside both ranges has the same order as the full suffixes.\n        return\
-    \ _rank[l1] < _rank[l2] ? -1 : 1;\n    }\n};\n\n}  // namespace string\n}  //\
-    \ namespace m1une\n\n\n#line 10 \"string/substring_search.hpp\"\n\nnamespace m1une::string\
-    \ {\n\n// Index the suffix starts by rank for occurrences fully contained in [l,\
-    \ r).\ntemplate <class Sequence = std::string>\nclass SubstringSearch {\n    LongestCommonExtension<Sequence>\
-    \ _lce;\n    m1une::ds::WaveletMatrix<int> _starts;\n\n   public:\n    explicit\
-    \ SubstringSearch(Sequence sequence)\n        : _lce(std::move(sequence)), _starts(_lce.suffix_array())\
-    \ {}\n\n    int size() const { return _lce.size(); }\n    const LongestCommonExtension<Sequence>&\
+    \            }\n            if (matched == n - pos || symbol(_sequence, pos +\
+    \ matched) < symbol(key, matched)) l = mid + 1;\n            else r = mid;\n \
+    \       }\n        return {l, l};\n    }\n\n    template <class Pattern>\n   \
+    \ int count_occurrences(const Pattern& pattern) const {\n        if (detail::symbols(pattern).size()\
+    \ == 0) return size() + 1;\n        auto [l, r] = equal_range(pattern);\n    \
+    \    return r - l;\n    }\n\n    int compare_suffix(int i, int j) const {\n  \
+    \      int n = size();\n        assert(0 <= i && i <= n);\n        assert(0 <=\
+    \ j && j <= n);\n        if (i == j) return 0;\n        if (i == n) return -1;\n\
+    \        if (j == n) return 1;\n        return _rank[i] < _rank[j] ? -1 : 1;\n\
+    \    }\n\n    int compare(int l1, int r1, int l2, int r2) const {\n        int\
+    \ n = size();\n        assert(0 <= l1 && l1 <= r1 && r1 <= n);\n        assert(0\
+    \ <= l2 && l2 <= r2 && r2 <= n);\n        int len1 = r1 - l1;\n        int len2\
+    \ = r2 - l2;\n        int common = longest_common_extension(l1, l2, std::min(len1,\
+    \ len2));\n        if (common == len1 && common == len2) return 0;\n        if\
+    \ (common == len1) return -1;\n        if (common == len2) return 1;\n       \
+    \ // A mismatch inside both ranges has the same order as the full suffixes.\n\
+    \        return _rank[l1] < _rank[l2] ? -1 : 1;\n    }\n};\n\n}  // namespace\
+    \ string\n}  // namespace m1une\n\n\n#line 10 \"string/substring_search.hpp\"\n\
+    \nnamespace m1une::string {\n\n// Index the suffix starts by rank for occurrences\
+    \ fully contained in [l, r).\ntemplate <class Sequence = std::string>\nclass SubstringSearch\
+    \ {\n    LongestCommonExtension<Sequence> _lce;\n    m1une::ds::WaveletMatrix<int>\
+    \ _starts;\n\n   public:\n    explicit SubstringSearch(Sequence sequence)\n  \
+    \      : _lce(std::move(sequence)), _starts(_lce.suffix_array()) {}\n\n    int\
+    \ size() const { return _lce.size(); }\n    const LongestCommonExtension<Sequence>&\
     \ lce() const { return _lce; }\n\n    template <class Pattern>\n    std::pair<int,\
     \ int> equal_range(const Pattern& pattern) const {\n        return _lce.equal_range(pattern);\n\
     \    }\n\n    template <class Pattern>\n    int count_occurrences(const Pattern&\
@@ -518,37 +522,41 @@ data:
     \        }\n        value = static_cast<T>(negative ? U(0) - result : result);\n\
     \        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<std::is_floating_point_v<T>,\
     \ bool>\n    read(T& value) {\n        if (!skip_spaces()) return false;\n   \
-    \     int c = read_char_raw();\n        bool negative = false;\n        if (c\
-    \ == '-' || c == '+') {\n            negative = c == '-';\n            c = read_char_raw();\n\
-    \        }\n\n        long double result = 0;\n        while ('0' <= c && c <=\
-    \ '9') {\n            result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
-    \        }\n        if (c == '.') {\n            long double place = 0.1L;\n \
-    \           c = read_char_raw();\n            while ('0' <= c && c <= '9') {\n\
-    \                result += (c - '0') * place;\n                place *= 0.1L;\n\
-    \                c = read_char_raw();\n            }\n        }\n        if (c\
-    \ == 'e' || c == 'E') {\n            c = read_char_raw();\n            bool exponent_negative\
-    \ = false;\n            if (c == '-' || c == '+') {\n                exponent_negative\
-    \ = c == '-';\n                c = read_char_raw();\n            }\n         \
-    \   int exponent = 0;\n            while ('0' <= c && c <= '9') {\n          \
-    \      exponent = exponent * 10 + (c - '0');\n                c = read_char_raw();\n\
-    \            }\n            long double scale = 1;\n            long double power\
-    \ = 10;\n            while (exponent > 0) {\n                if (exponent & 1)\
-    \ scale *= power;\n                power *= power;\n                exponent >>=\
-    \ 1;\n            }\n            result = exponent_negative ? result / scale :\
-    \ result * scale;\n        }\n        value = static_cast<T>(negative ? -result\
-    \ : result);\n        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n\
-    \        internal::has_val_method_v<T>\n            && !internal::is_integral_v<T>\n\
-    \            && !internal::is_range_v<T>,\n        bool\n    >\n    read(T& value)\
-    \ {\n        long long x;\n        if (!read(x)) return false;\n        if constexpr\
-    \ (internal::has_static_mod_raw_v<T>) {\n            if (x >= 0 && uint64_t(x)\
-    \ < uint64_t(T::mod())) {\n                value = T::raw(uint32_t(x));\n    \
-    \        } else {\n                value = T(x);\n            }\n        } else\
-    \ {\n            value = T(x);\n        }\n        return true;\n    }\n\n   \
-    \ template <class First, class Second>\n    bool read(std::pair<First, Second>&\
-    \ value) {\n        if (!read(value.first)) return false;\n        return read(value.second);\n\
-    \    }\n\n    template <class Range>\n    std::enable_if_t<\n        internal::is_range_v<Range>\n\
-    \            && !internal::is_string_like_v<Range>,\n        bool\n    >\n   \
-    \ read(Range& range) {\n        using StoredValue = internal::range_stored_value_t<Range>;\n\
+    \     // Parse in place for ordinary tokens. Only a split token needs copying.\n\
+    \        const int begin = _position;\n        while (_position < _length && static_cast<unsigned\
+    \ char>(_buffer[_position]) > ' ') {\n            ++_position;\n        }\n  \
+    \      std::string token;\n        const char* first = _buffer + begin;\n    \
+    \    const char* last = _buffer + _position;\n        if (_position == _length)\
+    \ {\n            _position = begin;\n            if (!read(token)) return false;\n\
+    \            first = token.data();\n            last = first + token.size();\n\
+    \        } else {\n            ++_position;\n        }\n        if (*first ==\
+    \ '+') {\n            if (++first == last || *first == '-' || *first == '+') return\
+    \ false;\n        }\n\n        T parsed;\n        if constexpr (requires { std::from_chars(first,\
+    \ last, parsed, std::chars_format::general); }) {\n            const auto [end,\
+    \ ec] = std::from_chars(first, last, parsed, std::chars_format::general);\n  \
+    \          if (end != last || ec == std::errc::invalid_argument) return false;\n\
+    \            if (ec == std::errc()) {\n                value = parsed;\n     \
+    \           return true;\n            }\n        }\n        // Preserve signed\
+    \ underflow and overflow on range errors. Some\n        // standard libraries\
+    \ also lack floating-point from_chars overloads.\n        const std::string terminated(first,\
+    \ last);\n        char* end;\n        if constexpr (std::is_same_v<T, float>)\
+    \ parsed = std::strtof(terminated.c_str(), &end);\n        else if constexpr (std::is_same_v<T,\
+    \ double>) parsed = std::strtod(terminated.c_str(), &end);\n        else parsed\
+    \ = std::strtold(terminated.c_str(), &end);\n        if (end != terminated.data()\
+    \ + terminated.size()) return false;\n        value = parsed;\n        return\
+    \ true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::has_val_method_v<T>\n\
+    \            && !internal::is_integral_v<T>\n            && !internal::is_range_v<T>,\n\
+    \        bool\n    >\n    read(T& value) {\n        long long x;\n        if (!read(x))\
+    \ return false;\n        if constexpr (internal::has_static_mod_raw_v<T>) {\n\
+    \            if (x >= 0 && uint64_t(x) < uint64_t(T::mod())) {\n             \
+    \   value = T::raw(uint32_t(x));\n            } else {\n                value\
+    \ = T(x);\n            }\n        } else {\n            value = T(x);\n      \
+    \  }\n        return true;\n    }\n\n    template <class First, class Second>\n\
+    \    bool read(std::pair<First, Second>& value) {\n        if (!read(value.first))\
+    \ return false;\n        return read(value.second);\n    }\n\n    template <class\
+    \ Range>\n    std::enable_if_t<\n        internal::is_range_v<Range>\n       \
+    \     && !internal::is_string_like_v<Range>,\n        bool\n    >\n    read(Range&\
+    \ range) {\n        using StoredValue = internal::range_stored_value_t<Range>;\n\
     \        constexpr bool nested = internal::is_range_v<StoredValue>\n         \
     \                       && !internal::is_string_like_v<StoredValue>;\n\n     \
     \   for (auto&& value : range) {\n            if constexpr (std::is_same_v<StoredValue,\
@@ -613,8 +621,16 @@ data:
     \    write(T value) {\n        char digits[128];\n        auto [end, error] =\
     \ std::to_chars(\n            digits,\n            digits + sizeof(digits),\n\
     \            value,\n            _float_format,\n            _precision\n    \
-    \    );\n        if (error != std::errc()) std::abort();\n        for (const char*\
-    \ pointer = digits; pointer != end; pointer++) {\n            write_char(*pointer);\n\
+    \    );\n        if (error == std::errc::value_too_large) {\n            std::string\
+    \ large(2 * sizeof(digits), '\\0');\n            for (;;) {\n                auto\
+    \ [ptr, ec] = std::to_chars(large.data(), large.data() + large.size(),\n     \
+    \                                          value, _float_format, _precision);\n\
+    \                if (ec == std::errc()) {\n                    large.resize(ptr\
+    \ - large.data());\n                    write(large);\n                    return;\n\
+    \                }\n                if (ec != std::errc::value_too_large) std::abort();\n\
+    \                large.resize(large.size() * 2);\n            }\n        }\n \
+    \       if (error != std::errc()) std::abort();\n        for (const char* pointer\
+    \ = digits; pointer != end; pointer++) {\n            write_char(*pointer);\n\
     \        }\n    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::is_integral_v<T>\n\
     \            && !std::is_same_v<std::remove_cv_t<T>, bool>\n            && !std::is_same_v<std::remove_cv_t<T>,\
     \ char>\n    >\n    write(T value) {\n        using Raw = std::remove_cv_t<T>;\n\
@@ -696,18 +712,28 @@ data:
     ana\", 1, 5) == 1);\n    assert(banana.count_occurrences(\"\") == 7);\n    SubstringSearch\
     \ bytes(std::string(\"a\\0b\\xff\", 4));\n    assert(bytes.count_occurrences(\"\
     \\0b\") == 1);\n    assert(bytes.first_occurrence(\"\\xff\", 0, 4) == 3);\n  \
-    \  std::mt19937 rng(184);\n    for (int t = 0; t < 400; ++t) {\n        std::vector<int>\
-    \ s(rng() % 16), p(rng() % 7);\n        for (int& x : s) x = int(rng() % 4) -\
-    \ 2;\n        for (int& x : p) x = int(rng() % 4) - 2;\n        if (t % 2 && p.size()\
-    \ <= s.size()) {\n            std::copy_n(s.begin() + rng() % (s.size() - p.size()\
-    \ + 1), p.size(), p.begin());\n        }\n        check(s, p);\n        check(std::string(s.begin(),\
-    \ s.end()), std::string(p.begin(), p.end()));\n    }\n    SubstringSearch repeated(std::string(100000,\
-    \ 'a'));\n    assert(repeated.count_occurrences(std::string(40000, 'a')) == 60001);\n\
-    }\n\nint main() {\n    test_search();\n    m1une::utilities::FastInput in;\n \
-    \   m1une::utilities::FastOutput out;\n    std::string s, pattern;\n    int q;\n\
-    \    in >> s >> q;\n    const SubstringSearch index(std::move(s));\n    while\
-    \ (q--) {\n        in >> pattern;\n        out << int(index.first_occurrence(pattern,\
-    \ 0, index.size()) != -1) << '\\n';\n    }\n}\n"
+    \  std::string alphabet;\n    for (int i = 0; i < 256; ++i) alphabet += char(i);\n\
+    \    SubstringSearch all_bytes(alphabet + alphabet);\n    for (int i = 0; i <\
+    \ 256; ++i) {\n        std::vector<unsigned char> p{static_cast<unsigned char>(i)};\n\
+    \        assert(all_bytes.count_occurrences(p, 0, 512) == 2);\n        assert(all_bytes.first_occurrence(p,\
+    \ 1, 512) == (i == 0 ? 256 : i));\n        assert(all_bytes.equal_range(p) ==\
+    \ all_bytes.equal_range(std::string(1, char(i))));\n        assert(all_bytes.count_occurrences(std::vector<int>{i})\
+    \ == 2);\n    }\n    assert(all_bytes.equal_range(std::vector<int>{-1}) == std::make_pair(0,\
+    \ 0));\n    assert(all_bytes.equal_range(std::vector<int>{256}) == std::make_pair(512,\
+    \ 512));\n    assert(all_bytes.first_occurrence(std::vector<int>{254, 255, 0},\
+    \ 0, 512) == 254);\n    std::mt19937 rng(184);\n    for (int t = 0; t < 400; ++t)\
+    \ {\n        std::vector<int> s(rng() % 16), p(rng() % 7);\n        for (int&\
+    \ x : s) x = int(rng() % 4) - 2;\n        for (int& x : p) x = int(rng() % 4)\
+    \ - 2;\n        if (t % 2 && p.size() <= s.size()) {\n            std::copy_n(s.begin()\
+    \ + rng() % (s.size() - p.size() + 1), p.size(), p.begin());\n        }\n    \
+    \    check(s, p);\n        check(std::string(s.begin(), s.end()), std::string(p.begin(),\
+    \ p.end()));\n    }\n    SubstringSearch repeated(std::string(100000, 'a'));\n\
+    \    assert(repeated.count_occurrences(std::string(40000, 'a')) == 60001);\n}\n\
+    \nint main() {\n    test_search();\n    m1une::utilities::FastInput in;\n    m1une::utilities::FastOutput\
+    \ out;\n    std::string s, pattern;\n    int q;\n    in >> s >> q;\n    const\
+    \ SubstringSearch index(std::move(s));\n    while (q--) {\n        in >> pattern;\n\
+    \        out << int(index.first_occurrence(pattern, 0, index.size()) != -1) <<\
+    \ '\\n';\n    }\n}\n"
   code: "#define PROBLEM \"https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=ALDS1_14_D\"\
     \n\n#include \"../../string/substring_search.hpp\"\n#include \"../../utilities/fast_io.hpp\"\
     \n\n#include <algorithm>\n#include <cassert>\n#include <random>\n#include <string>\n\
@@ -730,18 +756,28 @@ data:
     \    assert(banana.count_occurrences(\"ana\", 1, 5) == 1);\n    assert(banana.count_occurrences(\"\
     \") == 7);\n    SubstringSearch bytes(std::string(\"a\\0b\\xff\", 4));\n    assert(bytes.count_occurrences(\"\
     \\0b\") == 1);\n    assert(bytes.first_occurrence(\"\\xff\", 0, 4) == 3);\n  \
-    \  std::mt19937 rng(184);\n    for (int t = 0; t < 400; ++t) {\n        std::vector<int>\
-    \ s(rng() % 16), p(rng() % 7);\n        for (int& x : s) x = int(rng() % 4) -\
-    \ 2;\n        for (int& x : p) x = int(rng() % 4) - 2;\n        if (t % 2 && p.size()\
-    \ <= s.size()) {\n            std::copy_n(s.begin() + rng() % (s.size() - p.size()\
-    \ + 1), p.size(), p.begin());\n        }\n        check(s, p);\n        check(std::string(s.begin(),\
-    \ s.end()), std::string(p.begin(), p.end()));\n    }\n    SubstringSearch repeated(std::string(100000,\
-    \ 'a'));\n    assert(repeated.count_occurrences(std::string(40000, 'a')) == 60001);\n\
-    }\n\nint main() {\n    test_search();\n    m1une::utilities::FastInput in;\n \
-    \   m1une::utilities::FastOutput out;\n    std::string s, pattern;\n    int q;\n\
-    \    in >> s >> q;\n    const SubstringSearch index(std::move(s));\n    while\
-    \ (q--) {\n        in >> pattern;\n        out << int(index.first_occurrence(pattern,\
-    \ 0, index.size()) != -1) << '\\n';\n    }\n}\n"
+    \  std::string alphabet;\n    for (int i = 0; i < 256; ++i) alphabet += char(i);\n\
+    \    SubstringSearch all_bytes(alphabet + alphabet);\n    for (int i = 0; i <\
+    \ 256; ++i) {\n        std::vector<unsigned char> p{static_cast<unsigned char>(i)};\n\
+    \        assert(all_bytes.count_occurrences(p, 0, 512) == 2);\n        assert(all_bytes.first_occurrence(p,\
+    \ 1, 512) == (i == 0 ? 256 : i));\n        assert(all_bytes.equal_range(p) ==\
+    \ all_bytes.equal_range(std::string(1, char(i))));\n        assert(all_bytes.count_occurrences(std::vector<int>{i})\
+    \ == 2);\n    }\n    assert(all_bytes.equal_range(std::vector<int>{-1}) == std::make_pair(0,\
+    \ 0));\n    assert(all_bytes.equal_range(std::vector<int>{256}) == std::make_pair(512,\
+    \ 512));\n    assert(all_bytes.first_occurrence(std::vector<int>{254, 255, 0},\
+    \ 0, 512) == 254);\n    std::mt19937 rng(184);\n    for (int t = 0; t < 400; ++t)\
+    \ {\n        std::vector<int> s(rng() % 16), p(rng() % 7);\n        for (int&\
+    \ x : s) x = int(rng() % 4) - 2;\n        for (int& x : p) x = int(rng() % 4)\
+    \ - 2;\n        if (t % 2 && p.size() <= s.size()) {\n            std::copy_n(s.begin()\
+    \ + rng() % (s.size() - p.size() + 1), p.size(), p.begin());\n        }\n    \
+    \    check(s, p);\n        check(std::string(s.begin(), s.end()), std::string(p.begin(),\
+    \ p.end()));\n    }\n    SubstringSearch repeated(std::string(100000, 'a'));\n\
+    \    assert(repeated.count_occurrences(std::string(40000, 'a')) == 60001);\n}\n\
+    \nint main() {\n    test_search();\n    m1une::utilities::FastInput in;\n    m1une::utilities::FastOutput\
+    \ out;\n    std::string s, pattern;\n    int q;\n    in >> s >> q;\n    const\
+    \ SubstringSearch index(std::move(s));\n    while (q--) {\n        in >> pattern;\n\
+    \        out << int(index.first_occurrence(pattern, 0, index.size()) != -1) <<\
+    \ '\\n';\n    }\n}\n"
   dependsOn:
   - string/substring_search.hpp
   - ds/wavelet_matrix/wavelet_matrix.hpp
@@ -754,7 +790,7 @@ data:
   isVerificationFile: true
   path: verify/string/substring_search.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 16:23:01+09:00'
+  timestamp: '2026-12-24 16:05:29+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/string/substring_search.test.cpp

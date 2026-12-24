@@ -313,7 +313,7 @@ data:
     \ T& a, const T& b) {\n        return a + b;\n    }\n\n    static constexpr T\
     \ inv(const T& x) {\n        return -x;\n    }\n};\n\n}  // namespace monoid\n\
     }  // namespace m1une\n\n\n#line 1 \"string/longest_common_extension.hpp\"\n\n\
-    \n\n#line 9 \"string/longest_common_extension.hpp\"\n\n#line 1 \"string/suffix_array.hpp\"\
+    \n\n#line 10 \"string/longest_common_extension.hpp\"\n\n#line 1 \"string/suffix_array.hpp\"\
     \n\n\n\n#line 7 \"string/suffix_array.hpp\"\n#include <numeric>\n#line 13 \"string/suffix_array.hpp\"\
     \n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n#line 8 \"\
     string/detail/symbols.hpp\"\n\nnamespace m1une::string::detail {\n\ntemplate <class\
@@ -416,7 +416,7 @@ data:
     \          sequence[i + common] == sequence[j + common]\n        ) {\n       \
     \     common++;\n        }\n        lcp[position] = common;\n        if (common\
     \ > 0) common--;\n    }\n    return lcp;\n}\n\n}  // namespace string\n}  // namespace\
-    \ m1une\n\n\n#line 12 \"string/longest_common_extension.hpp\"\n\nnamespace m1une\
+    \ m1une\n\n\n#line 13 \"string/longest_common_extension.hpp\"\n\nnamespace m1une\
     \ {\nnamespace string {\n\ntemplate <class Sequence = std::string>\nstruct LongestCommonExtension\
     \ {\n   private:\n    Sequence _sequence;\n    std::vector<int> _suffix_array;\n\
     \    std::vector<int> _rank;\n    m1une::ds::LinearRMQ<int> _lcp;\n\n    void\
@@ -446,49 +446,52 @@ data:
     \ are made.\n    template <class Pattern>\n    std::pair<int, int> equal_range(const\
     \ Pattern& pattern) const {\n        const auto& key = detail::symbols(pattern);\n\
     \        const int m = int(key.size()), n = size();\n        if (m == 0) return\
-    \ {0, n};\n        int l = 0, r = n, best = -1, matched = 0;\n        while (l\
-    \ < r) {\n            const int mid = l + (r - l) / 2;\n            const int\
-    \ pos = _suffix_array[mid];\n            if (matched && lcp(pos, _suffix_array[best])\
-    \ < matched) {\n                // The suffixes differ before the best match ends.\
-    \ Hence the\n                // order of these suffixes also orders mid relative\
-    \ to key.\n                if (mid < best) l = mid + 1;\n                else\
-    \ r = mid;\n                continue;\n            }\n            while (matched\
-    \ < m && matched < n - pos && _sequence[pos + matched] == key[matched]) {\n  \
-    \              ++matched;\n            }\n            best = mid;\n          \
-    \  if (matched == m) {\n                // Expand to the whole LCP interval without\
-    \ reading key again.\n                int hi = mid;\n                while (l\
-    \ < hi) {\n                    const int k = l + (hi - l) / 2;\n             \
-    \       if (lcp(pos, _suffix_array[k]) >= m) hi = k;\n                    else\
+    \ {0, n};\n        // Both equality and insertion order use the suffix array's\
+    \ alphabet.\n        // Keep wider numeric patterns intact, including out-of-range\
+    \ keys.\n        auto symbol = [](const auto& s, int i) -> decltype(auto) {\n\
+    \            using T = std::remove_cvref_t<decltype(s[i])>;\n            if constexpr\
+    \ (detail::is_byte_string<Sequence> && std::is_same_v<T, char>) {\n          \
+    \      return static_cast<unsigned char>(s[i]);\n            } else {\n      \
+    \          return s[i];\n            }\n        };\n        int l = 0, r = n,\
+    \ best = -1, matched = 0;\n        while (l < r) {\n            const int mid\
+    \ = l + (r - l) / 2;\n            const int pos = _suffix_array[mid];\n      \
+    \      if (matched && lcp(pos, _suffix_array[best]) < matched) {\n           \
+    \     // The suffixes differ before the best match ends. Hence the\n         \
+    \       // order of these suffixes also orders mid relative to key.\n        \
+    \        if (mid < best) l = mid + 1;\n                else r = mid;\n       \
+    \         continue;\n            }\n            while (matched < m && matched\
+    \ < n - pos &&\n                   symbol(_sequence, pos + matched) == symbol(key,\
+    \ matched)) {\n                ++matched;\n            }\n            best = mid;\n\
+    \            if (matched == m) {\n                // Expand to the whole LCP interval\
+    \ without reading key again.\n                int hi = mid;\n                while\
+    \ (l < hi) {\n                    const int k = l + (hi - l) / 2;\n          \
+    \          if (lcp(pos, _suffix_array[k]) >= m) hi = k;\n                    else\
     \ l = k + 1;\n                }\n                int lo = mid + 1;\n         \
     \       while (lo < r) {\n                    const int k = lo + (r - lo) / 2;\n\
     \                    if (lcp(pos, _suffix_array[k]) >= m) lo = k + 1;\n      \
     \              else r = k;\n                }\n                return {l, r};\n\
-    \            }\n            auto less = [&] {\n                if constexpr (detail::is_byte_string<Sequence>)\
-    \ {\n                    return static_cast<unsigned char>(_sequence[pos + matched])\
-    \ <\n                           static_cast<unsigned char>(key[matched]);\n  \
-    \              } else {\n                    return _sequence[pos + matched] <\
-    \ key[matched];\n                }\n            };\n            if (matched ==\
-    \ n - pos || less()) l = mid + 1;\n            else r = mid;\n        }\n    \
-    \    return {l, l};\n    }\n\n    template <class Pattern>\n    int count_occurrences(const\
-    \ Pattern& pattern) const {\n        if (detail::symbols(pattern).size() == 0)\
-    \ return size() + 1;\n        auto [l, r] = equal_range(pattern);\n        return\
-    \ r - l;\n    }\n\n    int compare_suffix(int i, int j) const {\n        int n\
-    \ = size();\n        assert(0 <= i && i <= n);\n        assert(0 <= j && j <=\
-    \ n);\n        if (i == j) return 0;\n        if (i == n) return -1;\n       \
-    \ if (j == n) return 1;\n        return _rank[i] < _rank[j] ? -1 : 1;\n    }\n\
-    \n    int compare(int l1, int r1, int l2, int r2) const {\n        int n = size();\n\
-    \        assert(0 <= l1 && l1 <= r1 && r1 <= n);\n        assert(0 <= l2 && l2\
-    \ <= r2 && r2 <= n);\n        int len1 = r1 - l1;\n        int len2 = r2 - l2;\n\
-    \        int common = longest_common_extension(l1, l2, std::min(len1, len2));\n\
-    \        if (common == len1 && common == len2) return 0;\n        if (common ==\
-    \ len1) return -1;\n        if (common == len2) return 1;\n        // A mismatch\
-    \ inside both ranges has the same order as the full suffixes.\n        return\
-    \ _rank[l1] < _rank[l2] ? -1 : 1;\n    }\n};\n\n}  // namespace string\n}  //\
-    \ namespace m1une\n\n\n#line 19 \"benchmarks/preprocessing.cpp\"\n\nusing Clock\
-    \ = std::chrono::steady_clock;\nusing Time = Clock::time_point;\nusing Hash =\
-    \ unsigned long long;\n\nvoid report(Time start, Time built, Hash checksum) {\n\
-    \    auto end = Clock::now();\n    double peak = -1;\n#if defined(__APPLE__) ||\
-    \ defined(__linux__)\n    rusage usage{};\n    if (getrusage(RUSAGE_SELF, &usage)\
+    \            }\n            if (matched == n - pos || symbol(_sequence, pos +\
+    \ matched) < symbol(key, matched)) l = mid + 1;\n            else r = mid;\n \
+    \       }\n        return {l, l};\n    }\n\n    template <class Pattern>\n   \
+    \ int count_occurrences(const Pattern& pattern) const {\n        if (detail::symbols(pattern).size()\
+    \ == 0) return size() + 1;\n        auto [l, r] = equal_range(pattern);\n    \
+    \    return r - l;\n    }\n\n    int compare_suffix(int i, int j) const {\n  \
+    \      int n = size();\n        assert(0 <= i && i <= n);\n        assert(0 <=\
+    \ j && j <= n);\n        if (i == j) return 0;\n        if (i == n) return -1;\n\
+    \        if (j == n) return 1;\n        return _rank[i] < _rank[j] ? -1 : 1;\n\
+    \    }\n\n    int compare(int l1, int r1, int l2, int r2) const {\n        int\
+    \ n = size();\n        assert(0 <= l1 && l1 <= r1 && r1 <= n);\n        assert(0\
+    \ <= l2 && l2 <= r2 && r2 <= n);\n        int len1 = r1 - l1;\n        int len2\
+    \ = r2 - l2;\n        int common = longest_common_extension(l1, l2, std::min(len1,\
+    \ len2));\n        if (common == len1 && common == len2) return 0;\n        if\
+    \ (common == len1) return -1;\n        if (common == len2) return 1;\n       \
+    \ // A mismatch inside both ranges has the same order as the full suffixes.\n\
+    \        return _rank[l1] < _rank[l2] ? -1 : 1;\n    }\n};\n\n}  // namespace\
+    \ string\n}  // namespace m1une\n\n\n#line 19 \"benchmarks/preprocessing.cpp\"\
+    \n\nusing Clock = std::chrono::steady_clock;\nusing Time = Clock::time_point;\n\
+    using Hash = unsigned long long;\n\nvoid report(Time start, Time built, Hash checksum)\
+    \ {\n    auto end = Clock::now();\n    double peak = -1;\n#if defined(__APPLE__)\
+    \ || defined(__linux__)\n    rusage usage{};\n    if (getrusage(RUSAGE_SELF, &usage)\
     \ == 0) {\n        peak = usage.ru_maxrss / 1024.0;\n#ifdef __APPLE__\n      \
     \  peak /= 1024;\n#endif\n    }\n#endif\n    std::printf(\"build=%.2f queries=%.2f\
     \ peak_MiB=%.2f checksum=%llu\\n\",\n                std::chrono::duration<double,\
@@ -568,7 +571,7 @@ data:
   isVerificationFile: false
   path: benchmarks/preprocessing.cpp
   requiredBy: []
-  timestamp: '2026-12-24 01:33:37+09:00'
+  timestamp: '2026-12-24 16:05:29+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: benchmarks/preprocessing.cpp

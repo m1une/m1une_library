@@ -158,37 +158,41 @@ data:
     \        }\n        value = static_cast<T>(negative ? U(0) - result : result);\n\
     \        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<std::is_floating_point_v<T>,\
     \ bool>\n    read(T& value) {\n        if (!skip_spaces()) return false;\n   \
-    \     int c = read_char_raw();\n        bool negative = false;\n        if (c\
-    \ == '-' || c == '+') {\n            negative = c == '-';\n            c = read_char_raw();\n\
-    \        }\n\n        long double result = 0;\n        while ('0' <= c && c <=\
-    \ '9') {\n            result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
-    \        }\n        if (c == '.') {\n            long double place = 0.1L;\n \
-    \           c = read_char_raw();\n            while ('0' <= c && c <= '9') {\n\
-    \                result += (c - '0') * place;\n                place *= 0.1L;\n\
-    \                c = read_char_raw();\n            }\n        }\n        if (c\
-    \ == 'e' || c == 'E') {\n            c = read_char_raw();\n            bool exponent_negative\
-    \ = false;\n            if (c == '-' || c == '+') {\n                exponent_negative\
-    \ = c == '-';\n                c = read_char_raw();\n            }\n         \
-    \   int exponent = 0;\n            while ('0' <= c && c <= '9') {\n          \
-    \      exponent = exponent * 10 + (c - '0');\n                c = read_char_raw();\n\
-    \            }\n            long double scale = 1;\n            long double power\
-    \ = 10;\n            while (exponent > 0) {\n                if (exponent & 1)\
-    \ scale *= power;\n                power *= power;\n                exponent >>=\
-    \ 1;\n            }\n            result = exponent_negative ? result / scale :\
-    \ result * scale;\n        }\n        value = static_cast<T>(negative ? -result\
-    \ : result);\n        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n\
-    \        internal::has_val_method_v<T>\n            && !internal::is_integral_v<T>\n\
-    \            && !internal::is_range_v<T>,\n        bool\n    >\n    read(T& value)\
-    \ {\n        long long x;\n        if (!read(x)) return false;\n        if constexpr\
-    \ (internal::has_static_mod_raw_v<T>) {\n            if (x >= 0 && uint64_t(x)\
-    \ < uint64_t(T::mod())) {\n                value = T::raw(uint32_t(x));\n    \
-    \        } else {\n                value = T(x);\n            }\n        } else\
-    \ {\n            value = T(x);\n        }\n        return true;\n    }\n\n   \
-    \ template <class First, class Second>\n    bool read(std::pair<First, Second>&\
-    \ value) {\n        if (!read(value.first)) return false;\n        return read(value.second);\n\
-    \    }\n\n    template <class Range>\n    std::enable_if_t<\n        internal::is_range_v<Range>\n\
-    \            && !internal::is_string_like_v<Range>,\n        bool\n    >\n   \
-    \ read(Range& range) {\n        using StoredValue = internal::range_stored_value_t<Range>;\n\
+    \     // Parse in place for ordinary tokens. Only a split token needs copying.\n\
+    \        const int begin = _position;\n        while (_position < _length && static_cast<unsigned\
+    \ char>(_buffer[_position]) > ' ') {\n            ++_position;\n        }\n  \
+    \      std::string token;\n        const char* first = _buffer + begin;\n    \
+    \    const char* last = _buffer + _position;\n        if (_position == _length)\
+    \ {\n            _position = begin;\n            if (!read(token)) return false;\n\
+    \            first = token.data();\n            last = first + token.size();\n\
+    \        } else {\n            ++_position;\n        }\n        if (*first ==\
+    \ '+') {\n            if (++first == last || *first == '-' || *first == '+') return\
+    \ false;\n        }\n\n        T parsed;\n        if constexpr (requires { std::from_chars(first,\
+    \ last, parsed, std::chars_format::general); }) {\n            const auto [end,\
+    \ ec] = std::from_chars(first, last, parsed, std::chars_format::general);\n  \
+    \          if (end != last || ec == std::errc::invalid_argument) return false;\n\
+    \            if (ec == std::errc()) {\n                value = parsed;\n     \
+    \           return true;\n            }\n        }\n        // Preserve signed\
+    \ underflow and overflow on range errors. Some\n        // standard libraries\
+    \ also lack floating-point from_chars overloads.\n        const std::string terminated(first,\
+    \ last);\n        char* end;\n        if constexpr (std::is_same_v<T, float>)\
+    \ parsed = std::strtof(terminated.c_str(), &end);\n        else if constexpr (std::is_same_v<T,\
+    \ double>) parsed = std::strtod(terminated.c_str(), &end);\n        else parsed\
+    \ = std::strtold(terminated.c_str(), &end);\n        if (end != terminated.data()\
+    \ + terminated.size()) return false;\n        value = parsed;\n        return\
+    \ true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::has_val_method_v<T>\n\
+    \            && !internal::is_integral_v<T>\n            && !internal::is_range_v<T>,\n\
+    \        bool\n    >\n    read(T& value) {\n        long long x;\n        if (!read(x))\
+    \ return false;\n        if constexpr (internal::has_static_mod_raw_v<T>) {\n\
+    \            if (x >= 0 && uint64_t(x) < uint64_t(T::mod())) {\n             \
+    \   value = T::raw(uint32_t(x));\n            } else {\n                value\
+    \ = T(x);\n            }\n        } else {\n            value = T(x);\n      \
+    \  }\n        return true;\n    }\n\n    template <class First, class Second>\n\
+    \    bool read(std::pair<First, Second>& value) {\n        if (!read(value.first))\
+    \ return false;\n        return read(value.second);\n    }\n\n    template <class\
+    \ Range>\n    std::enable_if_t<\n        internal::is_range_v<Range>\n       \
+    \     && !internal::is_string_like_v<Range>,\n        bool\n    >\n    read(Range&\
+    \ range) {\n        using StoredValue = internal::range_stored_value_t<Range>;\n\
     \        constexpr bool nested = internal::is_range_v<StoredValue>\n         \
     \                       && !internal::is_string_like_v<StoredValue>;\n\n     \
     \   for (auto&& value : range) {\n            if constexpr (std::is_same_v<StoredValue,\
@@ -253,8 +257,16 @@ data:
     \    write(T value) {\n        char digits[128];\n        auto [end, error] =\
     \ std::to_chars(\n            digits,\n            digits + sizeof(digits),\n\
     \            value,\n            _float_format,\n            _precision\n    \
-    \    );\n        if (error != std::errc()) std::abort();\n        for (const char*\
-    \ pointer = digits; pointer != end; pointer++) {\n            write_char(*pointer);\n\
+    \    );\n        if (error == std::errc::value_too_large) {\n            std::string\
+    \ large(2 * sizeof(digits), '\\0');\n            for (;;) {\n                auto\
+    \ [ptr, ec] = std::to_chars(large.data(), large.data() + large.size(),\n     \
+    \                                          value, _float_format, _precision);\n\
+    \                if (ec == std::errc()) {\n                    large.resize(ptr\
+    \ - large.data());\n                    write(large);\n                    return;\n\
+    \                }\n                if (ec != std::errc::value_too_large) std::abort();\n\
+    \                large.resize(large.size() * 2);\n            }\n        }\n \
+    \       if (error != std::errc()) std::abort();\n        for (const char* pointer\
+    \ = digits; pointer != end; pointer++) {\n            write_char(*pointer);\n\
     \        }\n    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::is_integral_v<T>\n\
     \            && !std::is_same_v<std::remove_cv_t<T>, bool>\n            && !std::is_same_v<std::remove_cv_t<T>,\
     \ char>\n    >\n    write(T value) {\n        using Raw = std::remove_cv_t<T>;\n\
@@ -323,96 +335,108 @@ data:
     \    return instance;\n}\n\n}  // namespace template_io\n}  // namespace m1une\n\
     \nusing ll = long long;\nusing u32 = unsigned int;\nusing u64 = unsigned long\
     \ long;\nusing i128 = __int128;\nusing u128 = unsigned __int128;\n#ifdef __SIZEOF_FLOAT128__\n\
-    using f128 = __float128;\n#endif\n\ntemplate <class T>\nconstexpr T infty = 0;\n\
-    template <>\nconstexpr int infty<int> = 1'000'000'000;\ntemplate <>\nconstexpr\
-    \ ll infty<ll> = ll(infty<int>) * infty<int> * 2;\ntemplate <>\nconstexpr u32\
-    \ infty<u32> = infty<int>;\ntemplate <>\nconstexpr u64 infty<u64> = infty<ll>;\n\
-    template <>\nconstexpr i128 infty<i128> = i128(infty<ll>) * infty<ll>;\ntemplate\
-    \ <>\nconstexpr double infty<double> = infty<ll>;\ntemplate <>\nconstexpr long\
-    \ double infty<long double> = infty<ll>;\n\nusing pi = pair<int, int>;\nusing\
-    \ pl = pair<ll, ll>;\nusing vi = vector<int>;\nusing vl = vector<ll>;\ntemplate\
-    \ <class T>\nusing vc = vector<T>;\ntemplate <class T>\nusing vvc = vector<vc<T>>;\n\
-    using vvi = vvc<int>;\nusing vvl = vvc<ll>;\ntemplate <class T>\nusing vvvc =\
-    \ vector<vvc<T>>;\ntemplate <class T>\nusing vvvvc = vector<vvvc<T>>;\ntemplate\
-    \ <class T>\nusing vvvvvc = vector<vvvvc<T>>;\ntemplate <class T>\nusing pqg =\
-    \ std::priority_queue<T, vector<T>, greater<T>>;\ntemplate <class T, class U>\n\
-    using umap = unordered_map<T, U>;\n\n// template <typename K>\n// using tree =\
-    \ __gnu_pbds::tree<K, __gnu_pbds::null_type, std::less<>,\n//                \
-    \               __gnu_pbds::rb_tree_tag,\n//                               __gnu_pbds::tree_order_statistics_node_update>;\n\
-    \n#define vv(type, name, h, ...) vector<vector<type>> name(h, vector<type>(__VA_ARGS__))\n\
-    #define vvv(type, name, h, w, ...) \\\n    vector<vector<vector<type>>> name(h,\
-    \ vector<vector<type>>(w, vector<type>(__VA_ARGS__)))\n#define vvvv(type, name,\
-    \ a, b, c, ...)         \\\n    vector<vector<vector<vector<type>>>> name( \\\n\
-    \        a, vector<vector<vector<type>>>(b, vector<vector<type>>(c, vector<type>(__VA_ARGS__))))\n\
-    \n#define overload4(a, b, c, d, e, ...) e\n#define overload3(a, b, c, d, ...)\
-    \ d\n\n// FOR(a) :=  for (ll _ = 0; _ < (ll)(a); ++_)\n// FOR(i, a) := for (ll\
-    \ i = 0; i < (ll)(a); ++i)\n// FOR(i, a, b) := for (ll i = (a); i < (ll)(b); ++i)\n\
-    // FOR(i, a, b, c) := for (ll i = (a); i < (ll)(b); i += (c))\n// FOR_R(a) :=\
-    \ for (ll i = (ll)(a) - 1; i >= 0; --i)\n// FOR_R(i, a) := for (ll i = (ll)(a)\
-    \ - 1; i >= 0; --i)\n// FOR_R(i, a, b) := for (ll i = (ll)(b) - 1; i >= (ll)(a);\
-    \ --i)\n#define FOR1(a) for (ll _ = 0; _ < (ll)(a); ++_)\n#define FOR2(i, a) for\
-    \ (ll i = 0; i < (ll)(a); ++i)\n#define FOR3(i, a, b) for (ll i = (a); i < (ll)(b);\
-    \ ++i)\n#define FOR4(i, a, b, c) for (ll i = (a); i < (ll)(b); i += (c))\n#define\
-    \ FOR1_R(a) for (ll i = (ll)(a) - 1; i >= 0; --i)\n#define FOR2_R(i, a) for (ll\
-    \ i = (ll)(a) - 1; i >= 0; --i)\n#define FOR3_R(i, a, b) for (ll i = (ll)(b) -\
-    \ 1; i >= (ll)(a); --i)\n#define FOR(...) overload4(__VA_ARGS__, FOR4, FOR3, FOR2,\
-    \ FOR1)(__VA_ARGS__)\n#define FOR_R(...) overload3(__VA_ARGS__, FOR3_R, FOR2_R,\
-    \ FOR1_R)(__VA_ARGS__)\n\n#define FORI1(a) for (int _ = 0; _ < (int)(a); ++_)\n\
-    #define FORI2(i, a) for (int i = 0; i < (int)(a); ++i)\n#define FORI3(i, a, b)\
-    \ for (int i = (a); i < (int)(b); ++i)\n#define FORI4(i, a, b, c) for (int i =\
-    \ (a); i < (int)(b); i += (c))\n#define FORI1_R(a) for (int i = (int)(a) - 1;\
-    \ i >= 0; --i)\n#define FORI2_R(i, a) for (int i = (int)(a) - 1; i >= 0; --i)\n\
-    #define FORI3_R(i, a, b) for (int i = (int)(b) - 1; i >= (int)(a); --i)\n#define\
-    \ FORI(...) overload4(__VA_ARGS__, FORI4, FORI3, FORI2, FORI1)(__VA_ARGS__)\n\
-    #define FORI_R(...) overload3(__VA_ARGS__, FORI3_R, FORI2_R, FORI1_R)(__VA_ARGS__)\n\
-    \n#define FOR_subset(t, s) for (int t = (s); t >= 0; t = (t == 0 ? -1 : (t - 1)\
-    \ & (s)))\n#define all(x) x.begin(), x.end()\n#define rall(x) x.rbegin(), x.rend()\n\
-    \nint popcnt(int x) {\n    return __builtin_popcount(x);\n}\nint popcnt(u32 x)\
-    \ {\n    return __builtin_popcount(x);\n}\nint popcnt(ll x) {\n    return __builtin_popcountll(x);\n\
-    }\nint popcnt(u64 x) {\n    return __builtin_popcountll(x);\n}\nint popcnt_mod_2(int\
-    \ x) {\n    return __builtin_parity(x);\n}\nint popcnt_mod_2(u32 x) {\n    return\
-    \ __builtin_parity(x);\n}\nint popcnt_mod_2(ll x) {\n    return __builtin_parityll(x);\n\
-    }\nint popcnt_mod_2(u64 x) {\n    return __builtin_parityll(x);\n}\nusing m1une::utilities::to_bitstring;\n\
-    \n// (0, 1, 2, 3, 4) -> (-1, 0, 1, 1, 2)\nint topbit(int x) {\n    return (x ==\
-    \ 0 ? -1 : 31 - __builtin_clz(x));\n}\nint topbit(u32 x) {\n    return (x == 0\
-    \ ? -1 : 31 - __builtin_clz(x));\n}\nint topbit(ll x) {\n    return (x == 0 ?\
-    \ -1 : 63 - __builtin_clzll(x));\n}\nint topbit(u64 x) {\n    return (x == 0 ?\
-    \ -1 : 63 - __builtin_clzll(x));\n}\n// (0, 1, 2, 3, 4) -> (-1, 0, 1, 0, 2)\n\
-    int lowbit(int x) {\n    return (x == 0 ? -1 : __builtin_ctz(x));\n}\nint lowbit(u32\
-    \ x) {\n    return (x == 0 ? -1 : __builtin_ctz(x));\n}\nint lowbit(ll x) {\n\
-    \    return (x == 0 ? -1 : __builtin_ctzll(x));\n}\nint lowbit(u64 x) {\n    return\
-    \ (x == 0 ? -1 : __builtin_ctzll(x));\n}\n\ntemplate <typename T>\nT floor(T a,\
-    \ T b) {\n    return m1une::math::floor_div(a, b);\n}\ntemplate <typename T>\n\
-    T ceil(T x, T y) {\n    return m1une::math::ceil_div(x, y);\n}\ntemplate <typename\
-    \ T>\nT bmod(T x, T y) {\n    return m1une::math::floor_divmod(x, y).second;\n\
-    }\ntemplate <typename T>\npair<T, T> divmod(T x, T y) {\n    return m1une::math::floor_divmod(x,\
-    \ y);\n}\n\ntemplate <typename T, typename U>\nT POW(U x_, int n) {\n    assert(n\
-    \ >= 0);\n    T x = x_;\n    T ret = 1;\n    while (n > 0) {\n        if (n &\
-    \ 1) ret *= x;\n        n >>= 1;\n        if (n) x *= x;\n    }\n    return ret;\n\
-    }\n\ntemplate <typename T, typename U>\nT SUM(const vector<U>& A) {\n    T sm\
-    \ = 0;\n    for (auto&& a : A) sm += a;\n    return sm;\n}\n\n#define LB(c, x)\
-    \ distance((c).begin(), lower_bound(all(c), (x)))\n#define UB(c, x) distance((c).begin(),\
-    \ upper_bound(all(c), (x)))\n#define UNIQUE(x) sort(all(x)), x.erase(unique(all(x)),\
-    \ x.end()), x.shrink_to_fit()\n\ntemplate <class T, class S>\ninline bool chmax(T&\
-    \ a, const S& b) {\n    return (a < b ? a = b, 1 : 0);\n}\ntemplate <class T,\
-    \ class S>\ninline bool chmin(T& a, const S& b) {\n    return (a > b ? a = b,\
-    \ 1 : 0);\n}\n\n// ? \u306F -1\nvc<int> s_to_vi(const string& S, char first_char)\
-    \ {\n    vc<int> A(S.size());\n    FOR(i, S.size()) {\n        A[i] = (S[i] !=\
-    \ '?' ? S[i] - first_char : -1);\n    }\n    return A;\n}\n\ntemplate <typename\
-    \ T, typename U>\nvector<T> cumsum(vector<U>& A, int off = 1) {\n    int N = A.size();\n\
-    \    vector<T> B(N + 1);\n    FOR(i, N) {\n        B[i + 1] = B[i] + A[i];\n \
-    \   }\n    if (off == 0) B.erase(B.begin());\n    return B;\n}\n\ntemplate <typename\
-    \ T>\nvector<int> argsort(const vector<T>& A) {\n    vector<int> ids(A.size());\n\
-    \    iota(all(ids), 0);\n    sort(all(ids), [&](int i, int j) { return (A[i] ==\
-    \ A[j] ? i < j : A[i] < A[j]); });\n    return ids;\n}\n\n// A[I[0]], A[I[1]],\
-    \ ...\ntemplate <typename T>\nvc<T> rearrange(const vc<T>& A, const vc<int>& I)\
-    \ {\n    vc<T> B(I.size());\n    FOR(i, I.size()) B[i] = A[I[i]];\n    return\
-    \ B;\n}\n\n// Prefer this overload to std::min(a, b, comp) only for a third value.\n\
-    template <class T, class U>\n    requires (!invocable<U&, const T&, const T&>\
-    \ && requires { typename common_type_t<T, U>; })\nconstexpr auto min(const T&\
-    \ a, const T& b, U c) {\n    using R = common_type_t<T, U>;\n    return std::min({R(a),\
-    \ R(b), R(c)});\n}\n\ntemplate <class... T>\nconstexpr auto min(T... a) {\n  \
-    \  using R = common_type_t<T...>;\n    return std::min(initializer_list<R>{R(a)...});\n\
+    using f128 = __float128;\n#endif\n\ntemplate <class T>\nconstexpr T infty = []()\
+    \ -> T {\n    using Limits = std::numeric_limits<T>;\n    static_assert(Limits::is_integer\
+    \ || std::is_floating_point_v<T>, \"unsupported infty type\");\n    if constexpr\
+    \ (Limits::is_integer && Limits::digits >= 122) {\n        return T(2'000'000'000'000'000'000LL)\
+    \ * T(2'000'000'000'000'000'000LL);\n    } else if constexpr (!Limits::is_integer\
+    \ || Limits::digits >= 61) {\n        return T(2'000'000'000'000'000'000LL);\n\
+    \    } else {\n        static_assert(Limits::digits >= 30, \"infty requires at\
+    \ least 30 value bits\");\n        return T(1'000'000'000);\n    }\n}();\n\nusing\
+    \ pi = pair<int, int>;\nusing pl = pair<ll, ll>;\nusing vi = vector<int>;\nusing\
+    \ vl = vector<ll>;\ntemplate <class T>\nusing vc = vector<T>;\ntemplate <class\
+    \ T>\nusing vvc = vector<vc<T>>;\nusing vvi = vvc<int>;\nusing vvl = vvc<ll>;\n\
+    template <class T>\nusing vvvc = vector<vvc<T>>;\ntemplate <class T>\nusing vvvvc\
+    \ = vector<vvvc<T>>;\ntemplate <class T>\nusing vvvvvc = vector<vvvvc<T>>;\ntemplate\
+    \ <class T>\nusing pqg = std::priority_queue<T, vector<T>, greater<T>>;\ntemplate\
+    \ <class T, class U>\nusing umap = unordered_map<T, U>;\n\n// template <typename\
+    \ K>\n// using tree = __gnu_pbds::tree<K, __gnu_pbds::null_type, std::less<>,\n\
+    //                               __gnu_pbds::rb_tree_tag,\n//                \
+    \               __gnu_pbds::tree_order_statistics_node_update>;\n\n#define vv(type,\
+    \ name, h, ...) vector<vector<type>> name(h, vector<type>(__VA_ARGS__))\n#define\
+    \ vvv(type, name, h, w, ...) \\\n    vector<vector<vector<type>>> name(h, vector<vector<type>>(w,\
+    \ vector<type>(__VA_ARGS__)))\n#define vvvv(type, name, a, b, c, ...)        \
+    \ \\\n    vector<vector<vector<vector<type>>>> name( \\\n        a, vector<vector<vector<type>>>(b,\
+    \ vector<vector<type>>(c, vector<type>(__VA_ARGS__))))\n\n#define overload4(a,\
+    \ b, c, d, e, ...) e\n#define overload3(a, b, c, d, ...) d\n\n// FOR(a) :=  for\
+    \ (ll _ = 0; _ < (ll)(a); ++_)\n// FOR(i, a) := for (ll i = 0; i < (ll)(a); ++i)\n\
+    // FOR(i, a, b) := for (ll i = (a); i < (ll)(b); ++i)\n// FOR(i, a, b, c) := for\
+    \ (ll i = (a); i < (ll)(b); i += (c))\n// FOR_R(a) := for (ll i = (ll)(a) - 1;\
+    \ i >= 0; --i)\n// FOR_R(i, a) := for (ll i = (ll)(a) - 1; i >= 0; --i)\n// FOR_R(i,\
+    \ a, b) := for (ll i = (ll)(b) - 1; i >= (ll)(a); --i)\n#define FOR1(a) for (ll\
+    \ _ = 0; _ < (ll)(a); ++_)\n#define FOR2(i, a) for (ll i = 0; i < (ll)(a); ++i)\n\
+    #define FOR3(i, a, b) for (ll i = (a); i < (ll)(b); ++i)\n#define FOR4(i, a, b,\
+    \ c) for (ll i = (a); i < (ll)(b); i += (c))\n#define FOR1_R(a) for (ll i = (ll)(a)\
+    \ - 1; i >= 0; --i)\n#define FOR2_R(i, a) for (ll i = (ll)(a) - 1; i >= 0; --i)\n\
+    #define FOR3_R(i, a, b) for (ll i = (ll)(b) - 1; i >= (ll)(a); --i)\n#define FOR(...)\
+    \ overload4(__VA_ARGS__, FOR4, FOR3, FOR2, FOR1)(__VA_ARGS__)\n#define FOR_R(...)\
+    \ overload3(__VA_ARGS__, FOR3_R, FOR2_R, FOR1_R)(__VA_ARGS__)\n\n#define FORI1(a)\
+    \ for (int _ = 0; _ < (int)(a); ++_)\n#define FORI2(i, a) for (int i = 0; i <\
+    \ (int)(a); ++i)\n#define FORI3(i, a, b) for (int i = (a); i < (int)(b); ++i)\n\
+    #define FORI4(i, a, b, c) for (int i = (a); i < (int)(b); i += (c))\n#define FORI1_R(a)\
+    \ for (int i = (int)(a) - 1; i >= 0; --i)\n#define FORI2_R(i, a) for (int i =\
+    \ (int)(a) - 1; i >= 0; --i)\n#define FORI3_R(i, a, b) for (int i = (int)(b) -\
+    \ 1; i >= (int)(a); --i)\n#define FORI(...) overload4(__VA_ARGS__, FORI4, FORI3,\
+    \ FORI2, FORI1)(__VA_ARGS__)\n#define FORI_R(...) overload3(__VA_ARGS__, FORI3_R,\
+    \ FORI2_R, FORI1_R)(__VA_ARGS__)\n\nnamespace m1une::template_detail {\n\n// A\
+    \ separate end flag lets zero occur exactly once, even for unsigned masks.\ntemplate\
+    \ <class T>\nstruct Submasks {\n    T mask;\n    struct Iterator {\n        T\
+    \ mask, current;\n        bool done = false;\n        T operator*() const { return\
+    \ current; }\n        bool operator!=(std::default_sentinel_t) const { return\
+    \ !done; }\n        void operator++() {\n            if (current == 0) done =\
+    \ true;\n            else current = (current - 1) & mask;\n        }\n    };\n\
+    \    Iterator begin() const {\n        static_assert(std::numeric_limits<T>::is_integer);\n\
+    \        assert(mask >= 0);\n        return {mask, mask};\n    }\n    std::default_sentinel_t\
+    \ end() const { return {}; }\n};\n\ntemplate <class T>\nconcept BitInteger = std::numeric_limits<T>::is_integer\
+    \ && !std::same_as<T, bool>;\n\ntemplate <BitInteger T>\nconstexpr auto bits(T\
+    \ x) {\n    if constexpr (sizeof(T) > 8) return u128(x);\n    else return std::make_unsigned_t<T>(x);\n\
+    }\n\n}  // namespace m1une::template_detail\n\n#define FOR_subset(t, s) for (auto\
+    \ t : m1une::template_detail::Submasks{(s)})\n#define all(x) x.begin(), x.end()\n\
+    #define rall(x) x.rbegin(), x.rend()\n\ntemplate <m1une::template_detail::BitInteger\
+    \ T>\nconstexpr int popcnt(T x) {\n    auto u = m1une::template_detail::bits(x);\n\
+    \    if constexpr (sizeof(T) > 8) return std::popcount(u64(u >> 64)) + std::popcount(u64(u));\n\
+    \    else return std::popcount(u);\n}\n\ntemplate <m1une::template_detail::BitInteger\
+    \ T>\nconstexpr int popcnt_mod_2(T x) {\n    return popcnt(x) & 1;\n}\n\nusing\
+    \ m1une::utilities::to_bitstring;\n\n// (0, 1, 2, 3, 4) -> (-1, 0, 1, 1, 2)\n\
+    template <m1une::template_detail::BitInteger T>\nconstexpr int topbit(T x) {\n\
+    \    auto u = m1une::template_detail::bits(x);\n    if constexpr (sizeof(T) >\
+    \ 8) {\n        if (u >> 64) return 63 + int(std::bit_width(u64(u >> 64)));\n\
+    \    }\n    return int(std::bit_width(u64(u))) - 1;\n}\n\n// (0, 1, 2, 3, 4) ->\
+    \ (-1, 0, 1, 0, 2)\ntemplate <m1une::template_detail::BitInteger T>\nconstexpr\
+    \ int lowbit(T x) {\n    auto u = m1une::template_detail::bits(x);\n    if (!u)\
+    \ return -1;\n    if constexpr (sizeof(T) > 8) {\n        if (!u64(u)) return\
+    \ 64 + std::countr_zero(u64(u >> 64));\n    }\n    return std::countr_zero(u64(u));\n\
+    }\n\ntemplate <typename T>\nT floor(T a, T b) {\n    return m1une::math::floor_div(a,\
+    \ b);\n}\ntemplate <typename T>\nT ceil(T x, T y) {\n    return m1une::math::ceil_div(x,\
+    \ y);\n}\ntemplate <typename T>\nT bmod(T x, T y) {\n    return m1une::math::floor_divmod(x,\
+    \ y).second;\n}\ntemplate <typename T>\npair<T, T> divmod(T x, T y) {\n    return\
+    \ m1une::math::floor_divmod(x, y);\n}\n\ntemplate <typename T, typename U>\nT\
+    \ POW(U x_, int n) {\n    assert(n >= 0);\n    T x = x_;\n    T ret = 1;\n   \
+    \ while (n > 0) {\n        if (n & 1) ret *= x;\n        n >>= 1;\n        if\
+    \ (n) x *= x;\n    }\n    return ret;\n}\n\ntemplate <typename T, typename U>\n\
+    T SUM(const vector<U>& A) {\n    T sm = 0;\n    for (auto&& a : A) sm += a;\n\
+    \    return sm;\n}\n\n#define LB(c, x) distance((c).begin(), lower_bound(all(c),\
+    \ (x)))\n#define UB(c, x) distance((c).begin(), upper_bound(all(c), (x)))\n#define\
+    \ UNIQUE(x) sort(all(x)), x.erase(unique(all(x)), x.end()), x.shrink_to_fit()\n\
+    \ntemplate <class T, class S>\ninline bool chmax(T& a, const S& b) {\n    return\
+    \ (a < b ? a = b, 1 : 0);\n}\ntemplate <class T, class S>\ninline bool chmin(T&\
+    \ a, const S& b) {\n    return (a > b ? a = b, 1 : 0);\n}\n\n// ? \u306F -1\n\
+    vc<int> s_to_vi(const string& S, char first_char) {\n    vc<int> A(S.size());\n\
+    \    FOR(i, S.size()) {\n        A[i] = (S[i] != '?' ? S[i] - first_char : -1);\n\
+    \    }\n    return A;\n}\n\ntemplate <typename T, typename U>\nvector<T> cumsum(vector<U>&\
+    \ A, int off = 1) {\n    int N = A.size();\n    vector<T> B(N + 1);\n    FOR(i,\
+    \ N) {\n        B[i + 1] = B[i] + A[i];\n    }\n    if (off == 0) B.erase(B.begin());\n\
+    \    return B;\n}\n\ntemplate <typename T>\nvector<int> argsort(const vector<T>&\
+    \ A) {\n    vector<int> ids(A.size());\n    iota(all(ids), 0);\n    sort(all(ids),\
+    \ [&](int i, int j) { return (A[i] == A[j] ? i < j : A[i] < A[j]); });\n    return\
+    \ ids;\n}\n\n// A[I[0]], A[I[1]], ...\ntemplate <typename T>\nvc<T> rearrange(const\
+    \ vc<T>& A, const vc<int>& I) {\n    vc<T> B(I.size());\n    FOR(i, I.size())\
+    \ B[i] = A[I[i]];\n    return B;\n}\n\n// Prefer this overload to std::min(a,\
+    \ b, comp) only for a third value.\ntemplate <class T, class U>\n    requires\
+    \ (!invocable<U&, const T&, const T&> && requires { typename common_type_t<T,\
+    \ U>; })\nconstexpr auto min(const T& a, const T& b, U c) {\n    using R = common_type_t<T,\
+    \ U>;\n    return std::min({R(a), R(b), R(c)});\n}\n\ntemplate <class... T>\n\
+    constexpr auto min(T... a) {\n    using R = common_type_t<T...>;\n    return std::min(initializer_list<R>{R(a)...});\n\
     }\n\n// Prefer this overload to std::max(a, b, comp) only for a third value.\n\
     template <class T, class U>\n    requires (!invocable<U&, const T&, const T&>\
     \ && requires { typename common_type_t<T, U>; })\nconstexpr auto max(const T&\
@@ -440,96 +464,108 @@ data:
     \    return instance;\n}\n\n}  // namespace template_io\n}  // namespace m1une\n\
     \nusing ll = long long;\nusing u32 = unsigned int;\nusing u64 = unsigned long\
     \ long;\nusing i128 = __int128;\nusing u128 = unsigned __int128;\n#ifdef __SIZEOF_FLOAT128__\n\
-    using f128 = __float128;\n#endif\n\ntemplate <class T>\nconstexpr T infty = 0;\n\
-    template <>\nconstexpr int infty<int> = 1'000'000'000;\ntemplate <>\nconstexpr\
-    \ ll infty<ll> = ll(infty<int>) * infty<int> * 2;\ntemplate <>\nconstexpr u32\
-    \ infty<u32> = infty<int>;\ntemplate <>\nconstexpr u64 infty<u64> = infty<ll>;\n\
-    template <>\nconstexpr i128 infty<i128> = i128(infty<ll>) * infty<ll>;\ntemplate\
-    \ <>\nconstexpr double infty<double> = infty<ll>;\ntemplate <>\nconstexpr long\
-    \ double infty<long double> = infty<ll>;\n\nusing pi = pair<int, int>;\nusing\
-    \ pl = pair<ll, ll>;\nusing vi = vector<int>;\nusing vl = vector<ll>;\ntemplate\
-    \ <class T>\nusing vc = vector<T>;\ntemplate <class T>\nusing vvc = vector<vc<T>>;\n\
-    using vvi = vvc<int>;\nusing vvl = vvc<ll>;\ntemplate <class T>\nusing vvvc =\
-    \ vector<vvc<T>>;\ntemplate <class T>\nusing vvvvc = vector<vvvc<T>>;\ntemplate\
-    \ <class T>\nusing vvvvvc = vector<vvvvc<T>>;\ntemplate <class T>\nusing pqg =\
-    \ std::priority_queue<T, vector<T>, greater<T>>;\ntemplate <class T, class U>\n\
-    using umap = unordered_map<T, U>;\n\n// template <typename K>\n// using tree =\
-    \ __gnu_pbds::tree<K, __gnu_pbds::null_type, std::less<>,\n//                \
-    \               __gnu_pbds::rb_tree_tag,\n//                               __gnu_pbds::tree_order_statistics_node_update>;\n\
-    \n#define vv(type, name, h, ...) vector<vector<type>> name(h, vector<type>(__VA_ARGS__))\n\
-    #define vvv(type, name, h, w, ...) \\\n    vector<vector<vector<type>>> name(h,\
-    \ vector<vector<type>>(w, vector<type>(__VA_ARGS__)))\n#define vvvv(type, name,\
-    \ a, b, c, ...)         \\\n    vector<vector<vector<vector<type>>>> name( \\\n\
-    \        a, vector<vector<vector<type>>>(b, vector<vector<type>>(c, vector<type>(__VA_ARGS__))))\n\
-    \n#define overload4(a, b, c, d, e, ...) e\n#define overload3(a, b, c, d, ...)\
-    \ d\n\n// FOR(a) :=  for (ll _ = 0; _ < (ll)(a); ++_)\n// FOR(i, a) := for (ll\
-    \ i = 0; i < (ll)(a); ++i)\n// FOR(i, a, b) := for (ll i = (a); i < (ll)(b); ++i)\n\
-    // FOR(i, a, b, c) := for (ll i = (a); i < (ll)(b); i += (c))\n// FOR_R(a) :=\
-    \ for (ll i = (ll)(a) - 1; i >= 0; --i)\n// FOR_R(i, a) := for (ll i = (ll)(a)\
-    \ - 1; i >= 0; --i)\n// FOR_R(i, a, b) := for (ll i = (ll)(b) - 1; i >= (ll)(a);\
-    \ --i)\n#define FOR1(a) for (ll _ = 0; _ < (ll)(a); ++_)\n#define FOR2(i, a) for\
-    \ (ll i = 0; i < (ll)(a); ++i)\n#define FOR3(i, a, b) for (ll i = (a); i < (ll)(b);\
-    \ ++i)\n#define FOR4(i, a, b, c) for (ll i = (a); i < (ll)(b); i += (c))\n#define\
-    \ FOR1_R(a) for (ll i = (ll)(a) - 1; i >= 0; --i)\n#define FOR2_R(i, a) for (ll\
-    \ i = (ll)(a) - 1; i >= 0; --i)\n#define FOR3_R(i, a, b) for (ll i = (ll)(b) -\
-    \ 1; i >= (ll)(a); --i)\n#define FOR(...) overload4(__VA_ARGS__, FOR4, FOR3, FOR2,\
-    \ FOR1)(__VA_ARGS__)\n#define FOR_R(...) overload3(__VA_ARGS__, FOR3_R, FOR2_R,\
-    \ FOR1_R)(__VA_ARGS__)\n\n#define FORI1(a) for (int _ = 0; _ < (int)(a); ++_)\n\
-    #define FORI2(i, a) for (int i = 0; i < (int)(a); ++i)\n#define FORI3(i, a, b)\
-    \ for (int i = (a); i < (int)(b); ++i)\n#define FORI4(i, a, b, c) for (int i =\
-    \ (a); i < (int)(b); i += (c))\n#define FORI1_R(a) for (int i = (int)(a) - 1;\
-    \ i >= 0; --i)\n#define FORI2_R(i, a) for (int i = (int)(a) - 1; i >= 0; --i)\n\
-    #define FORI3_R(i, a, b) for (int i = (int)(b) - 1; i >= (int)(a); --i)\n#define\
-    \ FORI(...) overload4(__VA_ARGS__, FORI4, FORI3, FORI2, FORI1)(__VA_ARGS__)\n\
-    #define FORI_R(...) overload3(__VA_ARGS__, FORI3_R, FORI2_R, FORI1_R)(__VA_ARGS__)\n\
-    \n#define FOR_subset(t, s) for (int t = (s); t >= 0; t = (t == 0 ? -1 : (t - 1)\
-    \ & (s)))\n#define all(x) x.begin(), x.end()\n#define rall(x) x.rbegin(), x.rend()\n\
-    \nint popcnt(int x) {\n    return __builtin_popcount(x);\n}\nint popcnt(u32 x)\
-    \ {\n    return __builtin_popcount(x);\n}\nint popcnt(ll x) {\n    return __builtin_popcountll(x);\n\
-    }\nint popcnt(u64 x) {\n    return __builtin_popcountll(x);\n}\nint popcnt_mod_2(int\
-    \ x) {\n    return __builtin_parity(x);\n}\nint popcnt_mod_2(u32 x) {\n    return\
-    \ __builtin_parity(x);\n}\nint popcnt_mod_2(ll x) {\n    return __builtin_parityll(x);\n\
-    }\nint popcnt_mod_2(u64 x) {\n    return __builtin_parityll(x);\n}\nusing m1une::utilities::to_bitstring;\n\
-    \n// (0, 1, 2, 3, 4) -> (-1, 0, 1, 1, 2)\nint topbit(int x) {\n    return (x ==\
-    \ 0 ? -1 : 31 - __builtin_clz(x));\n}\nint topbit(u32 x) {\n    return (x == 0\
-    \ ? -1 : 31 - __builtin_clz(x));\n}\nint topbit(ll x) {\n    return (x == 0 ?\
-    \ -1 : 63 - __builtin_clzll(x));\n}\nint topbit(u64 x) {\n    return (x == 0 ?\
-    \ -1 : 63 - __builtin_clzll(x));\n}\n// (0, 1, 2, 3, 4) -> (-1, 0, 1, 0, 2)\n\
-    int lowbit(int x) {\n    return (x == 0 ? -1 : __builtin_ctz(x));\n}\nint lowbit(u32\
-    \ x) {\n    return (x == 0 ? -1 : __builtin_ctz(x));\n}\nint lowbit(ll x) {\n\
-    \    return (x == 0 ? -1 : __builtin_ctzll(x));\n}\nint lowbit(u64 x) {\n    return\
-    \ (x == 0 ? -1 : __builtin_ctzll(x));\n}\n\ntemplate <typename T>\nT floor(T a,\
-    \ T b) {\n    return m1une::math::floor_div(a, b);\n}\ntemplate <typename T>\n\
-    T ceil(T x, T y) {\n    return m1une::math::ceil_div(x, y);\n}\ntemplate <typename\
-    \ T>\nT bmod(T x, T y) {\n    return m1une::math::floor_divmod(x, y).second;\n\
-    }\ntemplate <typename T>\npair<T, T> divmod(T x, T y) {\n    return m1une::math::floor_divmod(x,\
-    \ y);\n}\n\ntemplate <typename T, typename U>\nT POW(U x_, int n) {\n    assert(n\
-    \ >= 0);\n    T x = x_;\n    T ret = 1;\n    while (n > 0) {\n        if (n &\
-    \ 1) ret *= x;\n        n >>= 1;\n        if (n) x *= x;\n    }\n    return ret;\n\
-    }\n\ntemplate <typename T, typename U>\nT SUM(const vector<U>& A) {\n    T sm\
-    \ = 0;\n    for (auto&& a : A) sm += a;\n    return sm;\n}\n\n#define LB(c, x)\
-    \ distance((c).begin(), lower_bound(all(c), (x)))\n#define UB(c, x) distance((c).begin(),\
-    \ upper_bound(all(c), (x)))\n#define UNIQUE(x) sort(all(x)), x.erase(unique(all(x)),\
-    \ x.end()), x.shrink_to_fit()\n\ntemplate <class T, class S>\ninline bool chmax(T&\
-    \ a, const S& b) {\n    return (a < b ? a = b, 1 : 0);\n}\ntemplate <class T,\
-    \ class S>\ninline bool chmin(T& a, const S& b) {\n    return (a > b ? a = b,\
-    \ 1 : 0);\n}\n\n// ? \u306F -1\nvc<int> s_to_vi(const string& S, char first_char)\
-    \ {\n    vc<int> A(S.size());\n    FOR(i, S.size()) {\n        A[i] = (S[i] !=\
-    \ '?' ? S[i] - first_char : -1);\n    }\n    return A;\n}\n\ntemplate <typename\
-    \ T, typename U>\nvector<T> cumsum(vector<U>& A, int off = 1) {\n    int N = A.size();\n\
-    \    vector<T> B(N + 1);\n    FOR(i, N) {\n        B[i + 1] = B[i] + A[i];\n \
-    \   }\n    if (off == 0) B.erase(B.begin());\n    return B;\n}\n\ntemplate <typename\
-    \ T>\nvector<int> argsort(const vector<T>& A) {\n    vector<int> ids(A.size());\n\
-    \    iota(all(ids), 0);\n    sort(all(ids), [&](int i, int j) { return (A[i] ==\
-    \ A[j] ? i < j : A[i] < A[j]); });\n    return ids;\n}\n\n// A[I[0]], A[I[1]],\
-    \ ...\ntemplate <typename T>\nvc<T> rearrange(const vc<T>& A, const vc<int>& I)\
-    \ {\n    vc<T> B(I.size());\n    FOR(i, I.size()) B[i] = A[I[i]];\n    return\
-    \ B;\n}\n\n// Prefer this overload to std::min(a, b, comp) only for a third value.\n\
-    template <class T, class U>\n    requires (!invocable<U&, const T&, const T&>\
-    \ && requires { typename common_type_t<T, U>; })\nconstexpr auto min(const T&\
-    \ a, const T& b, U c) {\n    using R = common_type_t<T, U>;\n    return std::min({R(a),\
-    \ R(b), R(c)});\n}\n\ntemplate <class... T>\nconstexpr auto min(T... a) {\n  \
-    \  using R = common_type_t<T...>;\n    return std::min(initializer_list<R>{R(a)...});\n\
+    using f128 = __float128;\n#endif\n\ntemplate <class T>\nconstexpr T infty = []()\
+    \ -> T {\n    using Limits = std::numeric_limits<T>;\n    static_assert(Limits::is_integer\
+    \ || std::is_floating_point_v<T>, \"unsupported infty type\");\n    if constexpr\
+    \ (Limits::is_integer && Limits::digits >= 122) {\n        return T(2'000'000'000'000'000'000LL)\
+    \ * T(2'000'000'000'000'000'000LL);\n    } else if constexpr (!Limits::is_integer\
+    \ || Limits::digits >= 61) {\n        return T(2'000'000'000'000'000'000LL);\n\
+    \    } else {\n        static_assert(Limits::digits >= 30, \"infty requires at\
+    \ least 30 value bits\");\n        return T(1'000'000'000);\n    }\n}();\n\nusing\
+    \ pi = pair<int, int>;\nusing pl = pair<ll, ll>;\nusing vi = vector<int>;\nusing\
+    \ vl = vector<ll>;\ntemplate <class T>\nusing vc = vector<T>;\ntemplate <class\
+    \ T>\nusing vvc = vector<vc<T>>;\nusing vvi = vvc<int>;\nusing vvl = vvc<ll>;\n\
+    template <class T>\nusing vvvc = vector<vvc<T>>;\ntemplate <class T>\nusing vvvvc\
+    \ = vector<vvvc<T>>;\ntemplate <class T>\nusing vvvvvc = vector<vvvvc<T>>;\ntemplate\
+    \ <class T>\nusing pqg = std::priority_queue<T, vector<T>, greater<T>>;\ntemplate\
+    \ <class T, class U>\nusing umap = unordered_map<T, U>;\n\n// template <typename\
+    \ K>\n// using tree = __gnu_pbds::tree<K, __gnu_pbds::null_type, std::less<>,\n\
+    //                               __gnu_pbds::rb_tree_tag,\n//                \
+    \               __gnu_pbds::tree_order_statistics_node_update>;\n\n#define vv(type,\
+    \ name, h, ...) vector<vector<type>> name(h, vector<type>(__VA_ARGS__))\n#define\
+    \ vvv(type, name, h, w, ...) \\\n    vector<vector<vector<type>>> name(h, vector<vector<type>>(w,\
+    \ vector<type>(__VA_ARGS__)))\n#define vvvv(type, name, a, b, c, ...)        \
+    \ \\\n    vector<vector<vector<vector<type>>>> name( \\\n        a, vector<vector<vector<type>>>(b,\
+    \ vector<vector<type>>(c, vector<type>(__VA_ARGS__))))\n\n#define overload4(a,\
+    \ b, c, d, e, ...) e\n#define overload3(a, b, c, d, ...) d\n\n// FOR(a) :=  for\
+    \ (ll _ = 0; _ < (ll)(a); ++_)\n// FOR(i, a) := for (ll i = 0; i < (ll)(a); ++i)\n\
+    // FOR(i, a, b) := for (ll i = (a); i < (ll)(b); ++i)\n// FOR(i, a, b, c) := for\
+    \ (ll i = (a); i < (ll)(b); i += (c))\n// FOR_R(a) := for (ll i = (ll)(a) - 1;\
+    \ i >= 0; --i)\n// FOR_R(i, a) := for (ll i = (ll)(a) - 1; i >= 0; --i)\n// FOR_R(i,\
+    \ a, b) := for (ll i = (ll)(b) - 1; i >= (ll)(a); --i)\n#define FOR1(a) for (ll\
+    \ _ = 0; _ < (ll)(a); ++_)\n#define FOR2(i, a) for (ll i = 0; i < (ll)(a); ++i)\n\
+    #define FOR3(i, a, b) for (ll i = (a); i < (ll)(b); ++i)\n#define FOR4(i, a, b,\
+    \ c) for (ll i = (a); i < (ll)(b); i += (c))\n#define FOR1_R(a) for (ll i = (ll)(a)\
+    \ - 1; i >= 0; --i)\n#define FOR2_R(i, a) for (ll i = (ll)(a) - 1; i >= 0; --i)\n\
+    #define FOR3_R(i, a, b) for (ll i = (ll)(b) - 1; i >= (ll)(a); --i)\n#define FOR(...)\
+    \ overload4(__VA_ARGS__, FOR4, FOR3, FOR2, FOR1)(__VA_ARGS__)\n#define FOR_R(...)\
+    \ overload3(__VA_ARGS__, FOR3_R, FOR2_R, FOR1_R)(__VA_ARGS__)\n\n#define FORI1(a)\
+    \ for (int _ = 0; _ < (int)(a); ++_)\n#define FORI2(i, a) for (int i = 0; i <\
+    \ (int)(a); ++i)\n#define FORI3(i, a, b) for (int i = (a); i < (int)(b); ++i)\n\
+    #define FORI4(i, a, b, c) for (int i = (a); i < (int)(b); i += (c))\n#define FORI1_R(a)\
+    \ for (int i = (int)(a) - 1; i >= 0; --i)\n#define FORI2_R(i, a) for (int i =\
+    \ (int)(a) - 1; i >= 0; --i)\n#define FORI3_R(i, a, b) for (int i = (int)(b) -\
+    \ 1; i >= (int)(a); --i)\n#define FORI(...) overload4(__VA_ARGS__, FORI4, FORI3,\
+    \ FORI2, FORI1)(__VA_ARGS__)\n#define FORI_R(...) overload3(__VA_ARGS__, FORI3_R,\
+    \ FORI2_R, FORI1_R)(__VA_ARGS__)\n\nnamespace m1une::template_detail {\n\n// A\
+    \ separate end flag lets zero occur exactly once, even for unsigned masks.\ntemplate\
+    \ <class T>\nstruct Submasks {\n    T mask;\n    struct Iterator {\n        T\
+    \ mask, current;\n        bool done = false;\n        T operator*() const { return\
+    \ current; }\n        bool operator!=(std::default_sentinel_t) const { return\
+    \ !done; }\n        void operator++() {\n            if (current == 0) done =\
+    \ true;\n            else current = (current - 1) & mask;\n        }\n    };\n\
+    \    Iterator begin() const {\n        static_assert(std::numeric_limits<T>::is_integer);\n\
+    \        assert(mask >= 0);\n        return {mask, mask};\n    }\n    std::default_sentinel_t\
+    \ end() const { return {}; }\n};\n\ntemplate <class T>\nconcept BitInteger = std::numeric_limits<T>::is_integer\
+    \ && !std::same_as<T, bool>;\n\ntemplate <BitInteger T>\nconstexpr auto bits(T\
+    \ x) {\n    if constexpr (sizeof(T) > 8) return u128(x);\n    else return std::make_unsigned_t<T>(x);\n\
+    }\n\n}  // namespace m1une::template_detail\n\n#define FOR_subset(t, s) for (auto\
+    \ t : m1une::template_detail::Submasks{(s)})\n#define all(x) x.begin(), x.end()\n\
+    #define rall(x) x.rbegin(), x.rend()\n\ntemplate <m1une::template_detail::BitInteger\
+    \ T>\nconstexpr int popcnt(T x) {\n    auto u = m1une::template_detail::bits(x);\n\
+    \    if constexpr (sizeof(T) > 8) return std::popcount(u64(u >> 64)) + std::popcount(u64(u));\n\
+    \    else return std::popcount(u);\n}\n\ntemplate <m1une::template_detail::BitInteger\
+    \ T>\nconstexpr int popcnt_mod_2(T x) {\n    return popcnt(x) & 1;\n}\n\nusing\
+    \ m1une::utilities::to_bitstring;\n\n// (0, 1, 2, 3, 4) -> (-1, 0, 1, 1, 2)\n\
+    template <m1une::template_detail::BitInteger T>\nconstexpr int topbit(T x) {\n\
+    \    auto u = m1une::template_detail::bits(x);\n    if constexpr (sizeof(T) >\
+    \ 8) {\n        if (u >> 64) return 63 + int(std::bit_width(u64(u >> 64)));\n\
+    \    }\n    return int(std::bit_width(u64(u))) - 1;\n}\n\n// (0, 1, 2, 3, 4) ->\
+    \ (-1, 0, 1, 0, 2)\ntemplate <m1une::template_detail::BitInteger T>\nconstexpr\
+    \ int lowbit(T x) {\n    auto u = m1une::template_detail::bits(x);\n    if (!u)\
+    \ return -1;\n    if constexpr (sizeof(T) > 8) {\n        if (!u64(u)) return\
+    \ 64 + std::countr_zero(u64(u >> 64));\n    }\n    return std::countr_zero(u64(u));\n\
+    }\n\ntemplate <typename T>\nT floor(T a, T b) {\n    return m1une::math::floor_div(a,\
+    \ b);\n}\ntemplate <typename T>\nT ceil(T x, T y) {\n    return m1une::math::ceil_div(x,\
+    \ y);\n}\ntemplate <typename T>\nT bmod(T x, T y) {\n    return m1une::math::floor_divmod(x,\
+    \ y).second;\n}\ntemplate <typename T>\npair<T, T> divmod(T x, T y) {\n    return\
+    \ m1une::math::floor_divmod(x, y);\n}\n\ntemplate <typename T, typename U>\nT\
+    \ POW(U x_, int n) {\n    assert(n >= 0);\n    T x = x_;\n    T ret = 1;\n   \
+    \ while (n > 0) {\n        if (n & 1) ret *= x;\n        n >>= 1;\n        if\
+    \ (n) x *= x;\n    }\n    return ret;\n}\n\ntemplate <typename T, typename U>\n\
+    T SUM(const vector<U>& A) {\n    T sm = 0;\n    for (auto&& a : A) sm += a;\n\
+    \    return sm;\n}\n\n#define LB(c, x) distance((c).begin(), lower_bound(all(c),\
+    \ (x)))\n#define UB(c, x) distance((c).begin(), upper_bound(all(c), (x)))\n#define\
+    \ UNIQUE(x) sort(all(x)), x.erase(unique(all(x)), x.end()), x.shrink_to_fit()\n\
+    \ntemplate <class T, class S>\ninline bool chmax(T& a, const S& b) {\n    return\
+    \ (a < b ? a = b, 1 : 0);\n}\ntemplate <class T, class S>\ninline bool chmin(T&\
+    \ a, const S& b) {\n    return (a > b ? a = b, 1 : 0);\n}\n\n// ? \u306F -1\n\
+    vc<int> s_to_vi(const string& S, char first_char) {\n    vc<int> A(S.size());\n\
+    \    FOR(i, S.size()) {\n        A[i] = (S[i] != '?' ? S[i] - first_char : -1);\n\
+    \    }\n    return A;\n}\n\ntemplate <typename T, typename U>\nvector<T> cumsum(vector<U>&\
+    \ A, int off = 1) {\n    int N = A.size();\n    vector<T> B(N + 1);\n    FOR(i,\
+    \ N) {\n        B[i + 1] = B[i] + A[i];\n    }\n    if (off == 0) B.erase(B.begin());\n\
+    \    return B;\n}\n\ntemplate <typename T>\nvector<int> argsort(const vector<T>&\
+    \ A) {\n    vector<int> ids(A.size());\n    iota(all(ids), 0);\n    sort(all(ids),\
+    \ [&](int i, int j) { return (A[i] == A[j] ? i < j : A[i] < A[j]); });\n    return\
+    \ ids;\n}\n\n// A[I[0]], A[I[1]], ...\ntemplate <typename T>\nvc<T> rearrange(const\
+    \ vc<T>& A, const vc<int>& I) {\n    vc<T> B(I.size());\n    FOR(i, I.size())\
+    \ B[i] = A[I[i]];\n    return B;\n}\n\n// Prefer this overload to std::min(a,\
+    \ b, comp) only for a third value.\ntemplate <class T, class U>\n    requires\
+    \ (!invocable<U&, const T&, const T&> && requires { typename common_type_t<T,\
+    \ U>; })\nconstexpr auto min(const T& a, const T& b, U c) {\n    using R = common_type_t<T,\
+    \ U>;\n    return std::min({R(a), R(b), R(c)});\n}\n\ntemplate <class... T>\n\
+    constexpr auto min(T... a) {\n    using R = common_type_t<T...>;\n    return std::min(initializer_list<R>{R(a)...});\n\
     }\n\n// Prefer this overload to std::max(a, b, comp) only for a third value.\n\
     template <class T, class U>\n    requires (!invocable<U&, const T&, const T&>\
     \ && requires { typename common_type_t<T, U>; })\nconstexpr auto max(const T&\
@@ -560,7 +596,7 @@ data:
   - examples/stress/brute.cpp
   - examples/stress/gen.cpp
   - pch.hpp
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 16:05:29+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/utilities/template_fast_io.test.cpp

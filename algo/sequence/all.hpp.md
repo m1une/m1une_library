@@ -5,6 +5,9 @@ data:
     path: algo/sequence/distinct_subarray.hpp
     title: Maximal Distinct Subarrays
   - icon: ':heavy_check_mark:'
+    path: algo/sequence/interval_distinct_counts.hpp
+    title: Distinct Colors Covering Each Position
+  - icon: ':heavy_check_mark:'
     path: algo/sequence/inversion_count.hpp
     title: Inversion Count
   - icon: ':heavy_check_mark:'
@@ -16,6 +19,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: algo/sequence/mex.hpp
     title: Mex
+  - icon: ':heavy_check_mark:'
+    path: algo/sequence/monotone_stack.hpp
+    title: Previous and Next Smaller or Greater Elements
   - icon: ':heavy_check_mark:'
     path: algo/sequence/non_adjacent_selection.hpp
     title: Non-Adjacent Selection Sums
@@ -48,66 +54,104 @@ data:
   attributes:
     links: []
   bundledCode: "#line 1 \"algo/sequence/all.hpp\"\n\n\n\n#line 1 \"algo/sequence/distinct_subarray.hpp\"\
-    \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <limits>\n#include\
-    \ <numeric>\n#include <vector>\n\nnamespace m1une::algo {\n\nnamespace detail\
-    \ {\n\n// Link each position to the next equal key in one stable tie order.\n\
-    template <class Sequence, bool Start>\nstd::vector<int> distinct_limits(const\
-    \ Sequence& a) {\n    assert(a.size() < std::numeric_limits<int>::max());\n  \
-    \  int n = int(a.size());\n    std::vector<int> order(n), limit(n + 1, Start ?\
-    \ 0 : n);\n    std::iota(order.begin(), order.end(), 0);\n    std::sort(order.begin(),\
-    \ order.end(), [&](int i, int j) {\n        if (a[i] < a[j]) return true;\n  \
-    \      if (a[j] < a[i]) return false;\n        return i < j;\n    });\n    for\
-    \ (int k = 1; k < n; ++k) {\n        int i = order[k - 1], j = order[k];\n   \
-    \     if (a[i] < a[j]) continue;\n        if constexpr (Start) limit[j + 1] =\
-    \ i + 1;\n        else limit[i] = j;\n    }\n    if constexpr (Start) {\n    \
-    \    for (int r = 1; r <= n; ++r) limit[r] = std::max(limit[r], limit[r - 1]);\n\
-    \    } else {\n        for (int l = n; l-- > 0;) limit[l] = std::min(limit[l],\
-    \ limit[l + 1]);\n    }\n    return limit;\n}\n\n}  // namespace detail\n\ntemplate\
-    \ <class Sequence>\nstd::vector<int> distinct_subarray_ends(const Sequence& a)\
-    \ {\n    return detail::distinct_limits<Sequence, false>(a);\n}\n\ntemplate <class\
-    \ Sequence>\nstd::vector<int> distinct_subarray_starts(const Sequence& a) {\n\
-    \    return detail::distinct_limits<Sequence, true>(a);\n}\n\n}  // namespace\
-    \ m1une::algo\n\n\n#line 1 \"algo/sequence/inversion_count.hpp\"\n\n\n\n#line\
-    \ 5 \"algo/sequence/inversion_count.hpp\"\n\nnamespace m1une {\nnamespace algo\
-    \ {\n\n// Returns the number of pairs (i, j) with i < j and a[i] > a[j].\n// The\
-    \ vector is taken by value because merge sort rearranges it.\ntemplate <typename\
-    \ T>\nlong long inversion_count(std::vector<T> a) {\n    const int n = int(a.size());\n\
-    \    std::vector<T> temp = a;\n\n    auto merge_sort = [&](auto& self, int l,\
-    \ int r) -> long long {\n        if (r - l <= 1) return 0;\n\n        const int\
-    \ m = l + (r - l) / 2;\n        long long inv = self(self, l, m) + self(self,\
-    \ m, r);\n\n        int i = l;\n        int j = m;\n        int k = l;\n     \
-    \   while (i < m && j < r) {\n            if (!(a[j] < a[i])) {\n            \
-    \    temp[k++] = a[i++];\n            } else {\n                temp[k++] = a[j++];\n\
-    \                inv += m - i;\n            }\n        }\n\n        while (i <\
-    \ m) temp[k++] = a[i++];\n        while (j < r) temp[k++] = a[j++];\n\n      \
-    \  for (int p = l; p < r; ++p) {\n            a[p] = temp[p];\n        }\n\n \
-    \       return inv;\n    };\n\n    return merge_sort(merge_sort, 0, n);\n}\n\n\
-    }  // namespace algo\n}  // namespace m1une\n\n\n#line 1 \"algo/sequence/lis.hpp\"\
-    \n\n\n\n#line 7 \"algo/sequence/lis.hpp\"\n\nnamespace m1une {\nnamespace algo\
-    \ {\n\nnamespace lis_detail {\n\n// Traverse in either direction. Reversing both\
-    \ the order of indices and\n// the comparison yields lengths starting at each\
-    \ position without negation.\ntemplate <bool Reverse, bool Restore, class T>\n\
-    std::vector<int> scan(const std::vector<T>& a, bool strict) {\n    const int n\
-    \ = int(a.size());\n    std::vector<int> tails, data(n);\n    // In restoration\
-    \ mode tails becomes the output. Keep its capacity\n    // proportional to the\
-    \ LIS length even for a long decreasing input.\n    if constexpr (!Restore) tails.reserve(n);\n\
-    \    auto less = [&](int i, int j) {\n        if constexpr (Reverse) return a[j]\
-    \ < a[i];\n        else return a[i] < a[j];\n    };\n    for (int step = 0; step\
-    \ < n; ++step) {\n        const int i = Reverse ? n - 1 - step : step;\n     \
-    \   auto it = strict ? std::lower_bound(tails.begin(), tails.end(), i, less)\n\
-    \                         : std::upper_bound(tails.begin(), tails.end(), i, less);\n\
-    \        const int k = int(it - tails.begin());\n        if constexpr (Restore)\
-    \ data[i] = k ? tails[k - 1] : -1;\n        else data[i] = k + 1;\n        if\
-    \ (it == tails.end()) tails.push_back(i);\n        else *it = i;\n    }\n    if\
-    \ constexpr (!Restore) return data;\n    if (tails.empty()) return {};\n    int\
-    \ i = tails.back();\n    for (int k = int(tails.size()) - 1; k >= 0; --k) {\n\
-    \        tails[k] = i;\n        i = data[i];\n    }\n    return tails;\n}\n\n\
-    }  // namespace lis_detail\n\n// Returns zero-based indices. Set strict=false\
-    \ to allow equal neighbors.\ntemplate <class T>\nstd::vector<int> lis(const std::vector<T>&\
-    \ a, bool strict = true) {\n    return lis_detail::scan<false, true>(a, strict);\n\
-    }\n\ntemplate <class T>\nstd::vector<int> lis_dp(const std::vector<T>& a, bool\
-    \ strict = true) {\n    return lis_detail::scan<false, false>(a, strict);\n}\n\
-    \nstruct LisInfo {\n    int length = 0;\n    std::vector<int> ending, starting;\n\
+    \n\n\n\n#include <algorithm>\n#include <array>\n#include <cassert>\n#include <limits>\n\
+    #include <numeric>\n#include <type_traits>\n#include <vector>\n\nnamespace m1une::algo\
+    \ {\n\nnamespace detail {\n\n// Fold each repeated key's boundary into the running\
+    \ limit in scan order.\ntemplate <bool Start, class Position>\nstd::vector<int>\
+    \ scan_distinct_limits(int n, Position position) {\n    std::vector<int> limit(n\
+    \ + 1, Start ? 0 : n);\n    if constexpr (Start) {\n        for (int i = 0; i\
+    \ < n; ++i) {\n            int& last = position(i);\n            limit[i + 1]\
+    \ = std::max(limit[i], last);\n            last = i + 1;\n        }\n    } else\
+    \ {\n        for (int i = n; i-- > 0;) {\n            int& next = position(i);\n\
+    \            limit[i] = std::min(limit[i + 1], next);\n            next = i;\n\
+    \        }\n    }\n    return limit;\n}\n\ntemplate <bool Start, class Sequence>\n\
+    std::vector<int> dense_distinct_limits(const Sequence& a, int alphabet_size) {\n\
+    \    assert(a.size() < std::numeric_limits<int>::max() && alphabet_size >= 0);\n\
+    \    const int n = int(a.size());\n    std::vector<int> pos(alphabet_size, Start\
+    \ ? 0 : n);\n    return scan_distinct_limits<Start>(n, [&](int i) -> int& {\n\
+    \        assert(a[i] >= 0 && static_cast<std::size_t>(a[i]) < pos.size());\n \
+    \       return pos[a[i]];\n    });\n}\n\n// Link each position to the next equal\
+    \ key in one stable tie order.\ntemplate <class Sequence, bool Start>\nstd::vector<int>\
+    \ distinct_limits(const Sequence& a) {\n    assert(a.size() < std::numeric_limits<int>::max());\n\
+    \    int n = int(a.size());\n    using Key = std::remove_cvref_t<decltype(a[0])>;\n\
+    \    if constexpr (std::is_integral_v<Key> && sizeof(Key) == 1) {\n        std::array<int,\
+    \ 256> pos;\n        pos.fill(Start ? 0 : n);\n        return scan_distinct_limits<Start>(n,\
+    \ [&](int i) -> int& {\n            return pos[static_cast<unsigned char>(a[i])];\n\
+    \        });\n    }\n    std::vector<int> order(n), limit(n + 1, Start ? 0 : n);\n\
+    \    std::iota(order.begin(), order.end(), 0);\n    std::sort(order.begin(), order.end(),\
+    \ [&](int i, int j) {\n        if (a[i] < a[j]) return true;\n        if (a[j]\
+    \ < a[i]) return false;\n        return i < j;\n    });\n    for (int k = 1; k\
+    \ < n; ++k) {\n        int i = order[k - 1], j = order[k];\n        if (a[i] <\
+    \ a[j]) continue;\n        if constexpr (Start) limit[j + 1] = i + 1;\n      \
+    \  else limit[i] = j;\n    }\n    if constexpr (Start) {\n        for (int r =\
+    \ 1; r <= n; ++r) limit[r] = std::max(limit[r], limit[r - 1]);\n    } else {\n\
+    \        for (int l = n; l-- > 0;) limit[l] = std::min(limit[l], limit[l + 1]);\n\
+    \    }\n    return limit;\n}\n\n}  // namespace detail\n\ntemplate <class Sequence>\n\
+    std::vector<int> distinct_subarray_ends(const Sequence& a) {\n    return detail::distinct_limits<Sequence,\
+    \ false>(a);\n}\n\ntemplate <class Sequence>\nstd::vector<int> distinct_subarray_starts(const\
+    \ Sequence& a) {\n    return detail::distinct_limits<Sequence, true>(a);\n}\n\n\
+    template <class Sequence>\nstd::vector<int> distinct_subarray_ends(const Sequence&\
+    \ a, int alphabet_size) {\n    return detail::dense_distinct_limits<false>(a,\
+    \ alphabet_size);\n}\n\ntemplate <class Sequence>\nstd::vector<int> distinct_subarray_starts(const\
+    \ Sequence& a, int alphabet_size) {\n    return detail::dense_distinct_limits<true>(a,\
+    \ alphabet_size);\n}\n\n}  // namespace m1une::algo\n\n\n#line 1 \"algo/sequence/interval_distinct_counts.hpp\"\
+    \n\n\n\n#line 9 \"algo/sequence/interval_distinct_counts.hpp\"\n\nnamespace m1une::algo\
+    \ {\n\ntemplate <class Color = int>\nstruct ColoredInterval {\n    int l, r;\n\
+    \    Color color;\n};\n\n// Count distinct colors covering each position with\
+    \ half-open intervals.\ntemplate <class Color = int>\nstd::vector<int> interval_distinct_counts(int\
+    \ n, std::vector<ColoredInterval<Color>> intervals) {\n    assert(0 <= n && n\
+    \ < std::numeric_limits<int>::max());\n    assert(intervals.size() <= std::numeric_limits<int>::max());\n\
+    \    std::sort(intervals.begin(), intervals.end(), [](const auto& a, const auto&\
+    \ b) {\n        if (a.color < b.color) return true;\n        if (b.color < a.color)\
+    \ return false;\n        return a.l < b.l;\n    });\n\n    std::vector<int> delta(n\
+    \ + 1);\n    int end = 0;\n    for (int i = 0; i < int(intervals.size()); ++i)\
+    \ {\n        const auto& [l, r, color] = intervals[i];\n        assert(0 <= l\
+    \ && l <= r && r <= n);\n        if (i == 0 || intervals[i - 1].color < color)\
+    \ end = 0;\n        // Earlier intervals of this color already cover [l, min(end,\
+    \ r)).\n        const int start = std::max(l, end);\n        if (start < r) {\n\
+    \            ++delta[start];\n            --delta[r];\n            end = r;\n\
+    \        }\n    }\n    delta.pop_back();\n    std::partial_sum(delta.begin(),\
+    \ delta.end(), delta.begin());\n    return delta;\n}\n\n}  // namespace m1une::algo\n\
+    \n\n#line 1 \"algo/sequence/inversion_count.hpp\"\n\n\n\n#line 5 \"algo/sequence/inversion_count.hpp\"\
+    \n\nnamespace m1une {\nnamespace algo {\n\n// Returns the number of pairs (i,\
+    \ j) with i < j and a[i] > a[j].\n// The vector is taken by value because merge\
+    \ sort rearranges it.\ntemplate <typename T>\nlong long inversion_count(std::vector<T>\
+    \ a) {\n    const int n = int(a.size());\n    std::vector<T> temp = a;\n\n   \
+    \ auto merge_sort = [&](auto& self, int l, int r) -> long long {\n        if (r\
+    \ - l <= 1) return 0;\n\n        const int m = l + (r - l) / 2;\n        long\
+    \ long inv = self(self, l, m) + self(self, m, r);\n\n        int i = l;\n    \
+    \    int j = m;\n        int k = l;\n        while (i < m && j < r) {\n      \
+    \      if (!(a[j] < a[i])) {\n                temp[k++] = a[i++];\n          \
+    \  } else {\n                temp[k++] = a[j++];\n                inv += m - i;\n\
+    \            }\n        }\n\n        while (i < m) temp[k++] = a[i++];\n     \
+    \   while (j < r) temp[k++] = a[j++];\n\n        for (int p = l; p < r; ++p) {\n\
+    \            a[p] = temp[p];\n        }\n\n        return inv;\n    };\n\n   \
+    \ return merge_sort(merge_sort, 0, n);\n}\n\n}  // namespace algo\n}  // namespace\
+    \ m1une\n\n\n#line 1 \"algo/sequence/lis.hpp\"\n\n\n\n#line 7 \"algo/sequence/lis.hpp\"\
+    \n\nnamespace m1une {\nnamespace algo {\n\nnamespace lis_detail {\n\n// Traverse\
+    \ in either direction. Reversing both the order of indices and\n// the comparison\
+    \ yields lengths starting at each position without negation.\ntemplate <bool Reverse,\
+    \ bool Restore, class T>\nstd::vector<int> scan(const std::vector<T>& a, bool\
+    \ strict) {\n    const int n = int(a.size());\n    std::vector<int> tails, data(n);\n\
+    \    // In restoration mode tails becomes the output. Keep its capacity\n    //\
+    \ proportional to the LIS length even for a long decreasing input.\n    if constexpr\
+    \ (!Restore) tails.reserve(n);\n    auto less = [&](int i, int j) {\n        if\
+    \ constexpr (Reverse) return a[j] < a[i];\n        else return a[i] < a[j];\n\
+    \    };\n    for (int step = 0; step < n; ++step) {\n        const int i = Reverse\
+    \ ? n - 1 - step : step;\n        auto it = strict ? std::lower_bound(tails.begin(),\
+    \ tails.end(), i, less)\n                         : std::upper_bound(tails.begin(),\
+    \ tails.end(), i, less);\n        const int k = int(it - tails.begin());\n   \
+    \     if constexpr (Restore) data[i] = k ? tails[k - 1] : -1;\n        else data[i]\
+    \ = k + 1;\n        if (it == tails.end()) tails.push_back(i);\n        else *it\
+    \ = i;\n    }\n    if constexpr (!Restore) return data;\n    if (tails.empty())\
+    \ return {};\n    int i = tails.back();\n    for (int k = int(tails.size()) -\
+    \ 1; k >= 0; --k) {\n        tails[k] = i;\n        i = data[i];\n    }\n    return\
+    \ tails;\n}\n\n}  // namespace lis_detail\n\n// Returns zero-based indices. Set\
+    \ strict=false to allow equal neighbors.\ntemplate <class T>\nstd::vector<int>\
+    \ lis(const std::vector<T>& a, bool strict = true) {\n    return lis_detail::scan<false,\
+    \ true>(a, strict);\n}\n\ntemplate <class T>\nstd::vector<int> lis_dp(const std::vector<T>&\
+    \ a, bool strict = true) {\n    return lis_detail::scan<false, false>(a, strict);\n\
+    }\n\nstruct LisInfo {\n    int length = 0;\n    std::vector<int> ending, starting;\n\
     \    std::vector<int> candidates, required;\n};\n\nnamespace lis_detail {\n\n\
     template <class T>\nLisInfo classify(const std::vector<T>& a, bool strict) {\n\
     \    LisInfo result;\n    result.ending = lis_dp(a, strict);\n    result.starting\
@@ -163,43 +207,70 @@ data:
     \  intervals.erase(intervals.begin() + result_size, intervals.end());\n    return\
     \ intervals;\n}\n\n}  // namespace algo\n}  // namespace m1une\n\n\n#line 1 \"\
     algo/sequence/mex.hpp\"\n\n\n\n#line 5 \"algo/sequence/mex.hpp\"\n#include <cstdint>\n\
-    #line 7 \"algo/sequence/mex.hpp\"\n#include <type_traits>\n#line 9 \"algo/sequence/mex.hpp\"\
-    \n\nnamespace m1une {\nnamespace algo {\n\n// Returns the smallest nonnegative\
-    \ integer absent from values.\ntemplate <class T>\nint mex(const std::vector<T>&\
-    \ values) {\n    static_assert(\n        std::is_integral_v<T> && sizeof(T) <=\
-    \ sizeof(std::uintmax_t),\n        \"mex requires standard integral values\"\n\
-    \    );\n    assert(values.size() <= static_cast<std::size_t>(std::numeric_limits<int>::max()));\n\
+    #line 9 \"algo/sequence/mex.hpp\"\n\nnamespace m1une {\nnamespace algo {\n\n//\
+    \ Returns the smallest nonnegative integer absent from values.\ntemplate <class\
+    \ T>\nint mex(const std::vector<T>& values) {\n    static_assert(\n        std::is_integral_v<T>\
+    \ && sizeof(T) <= sizeof(std::uintmax_t),\n        \"mex requires standard integral\
+    \ values\"\n    );\n    assert(values.size() <= static_cast<std::size_t>(std::numeric_limits<int>::max()));\n\
     \    const int n = int(values.size());\n    std::vector<unsigned char> present(n,\
     \ 0);\n    for (T value : values) {\n        if constexpr (std::is_signed_v<T>)\
     \ {\n            if (value < 0) continue;\n        }\n        if (static_cast<std::uintmax_t>(value)\
     \ < static_cast<std::uintmax_t>(n)) {\n            present[int(value)] = 1;\n\
     \        }\n    }\n    int answer = 0;\n    while (answer < n && present[answer])\
     \ ++answer;\n    return answer;\n}\n\n}  // namespace algo\n}  // namespace m1une\n\
-    \n\n#line 1 \"algo/sequence/non_adjacent_selection.hpp\"\n\n\n\n#include <functional>\n\
-    #include <queue>\n#line 7 \"algo/sequence/non_adjacent_selection.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace algo {\n\nnamespace detail {\n\ntemplate <typename T>\nstruct\
-    \ NonAdjacentSelectionEntry {\n    T value;\n    int index;\n};\n\ntemplate <typename\
-    \ T, typename Better>\nstruct NonAdjacentSelectionCompare {\n    Better better;\n\
-    \n    bool operator()(\n        const NonAdjacentSelectionEntry<T>& lhs,\n   \
-    \     const NonAdjacentSelectionEntry<T>& rhs\n    ) const {\n        if (better(lhs.value,\
-    \ rhs.value)) return false;\n        if (better(rhs.value, lhs.value)) return\
-    \ true;\n        return lhs.index > rhs.index;\n    }\n};\n\ntemplate <typename\
-    \ T, typename Better>\nstd::vector<T> non_adjacent_selection_sums(const std::vector<T>&\
-    \ values, Better better) {\n    const int n = int(values.size());\n    std::vector<T>\
-    \ weight = values;\n    std::vector<int> left(n), right(n);\n    std::vector<char>\
-    \ alive(n, true);\n    for (int i = 0; i < n; ++i) {\n        left[i] = i - 1;\n\
-    \        right[i] = (i + 1 == n ? -1 : i + 1);\n    }\n\n    using Entry = NonAdjacentSelectionEntry<T>;\n\
-    \    using Compare = NonAdjacentSelectionCompare<T, Better>;\n    std::priority_queue<Entry,\
-    \ std::vector<Entry>, Compare> heap(Compare{better});\n    for (int i = 0; i <\
-    \ n; ++i) heap.push(Entry{weight[i], i});\n\n    std::vector<T> result;\n    result.reserve((n\
-    \ + 1) / 2);\n    T sum{};\n    while (int(result.size()) < (n + 1) / 2) {\n \
-    \       while (!alive[heap.top().index]) heap.pop();\n        const int current\
-    \ = heap.top().index;\n        heap.pop();\n\n        sum += weight[current];\n\
-    \        result.push_back(sum);\n\n        const int l = left[current];\n    \
-    \    const int r = right[current];\n        if (l != -1 && r != -1) {\n      \
-    \      weight[current] = weight[l] + weight[r] - weight[current];\n\n        \
-    \    const int ll = left[l];\n            const int rr = right[r];\n         \
-    \   alive[l] = false;\n            alive[r] = false;\n            left[current]\
+    \n\n#line 1 \"algo/sequence/monotone_stack.hpp\"\n\n\n\n#line 7 \"algo/sequence/monotone_stack.hpp\"\
+    \n\nnamespace m1une::algo {\n\nnamespace detail {\n\n// The answer at j links\
+    \ to the next candidate on the implicit stack.\n// Each skipped candidate is popped\
+    \ permanently.\ntemplate <bool Left, class Sequence, class Accept>\nstd::vector<int>\
+    \ nearest_indices(const Sequence& a, Accept accept) {\n    assert(a.size() <=\
+    \ std::numeric_limits<int>::max());\n    const int n = int(a.size());\n    std::vector<int>\
+    \ result(n);\n    constexpr int step = Left ? 1 : -1;\n    const int missing =\
+    \ Left ? -1 : n;\n    for (int i = Left ? 0 : n - 1; i != (Left ? n : -1); i +=\
+    \ step) {\n        int j = i - step;\n        while (j != missing && !accept(a[j],\
+    \ a[i])) j = result[j];\n        result[i] = j;\n    }\n    return result;\n}\n\
+    \n}  // namespace detail\n\ntemplate <class Sequence>\nstd::vector<int> previous_smaller(const\
+    \ Sequence& a) {\n    return detail::nearest_indices<true>(a, [](const auto& x,\
+    \ const auto& y) { return x < y; });\n}\n\ntemplate <class Sequence>\nstd::vector<int>\
+    \ previous_smaller_or_equal(const Sequence& a) {\n    return detail::nearest_indices<true>(a,\
+    \ [](const auto& x, const auto& y) { return !(y < x); });\n}\n\ntemplate <class\
+    \ Sequence>\nstd::vector<int> previous_greater(const Sequence& a) {\n    return\
+    \ detail::nearest_indices<true>(a, [](const auto& x, const auto& y) { return y\
+    \ < x; });\n}\n\ntemplate <class Sequence>\nstd::vector<int> previous_greater_or_equal(const\
+    \ Sequence& a) {\n    return detail::nearest_indices<true>(a, [](const auto& x,\
+    \ const auto& y) { return !(x < y); });\n}\n\ntemplate <class Sequence>\nstd::vector<int>\
+    \ next_smaller(const Sequence& a) {\n    return detail::nearest_indices<false>(a,\
+    \ [](const auto& x, const auto& y) { return x < y; });\n}\n\ntemplate <class Sequence>\n\
+    std::vector<int> next_smaller_or_equal(const Sequence& a) {\n    return detail::nearest_indices<false>(a,\
+    \ [](const auto& x, const auto& y) { return !(y < x); });\n}\n\ntemplate <class\
+    \ Sequence>\nstd::vector<int> next_greater(const Sequence& a) {\n    return detail::nearest_indices<false>(a,\
+    \ [](const auto& x, const auto& y) { return y < x; });\n}\n\ntemplate <class Sequence>\n\
+    std::vector<int> next_greater_or_equal(const Sequence& a) {\n    return detail::nearest_indices<false>(a,\
+    \ [](const auto& x, const auto& y) { return !(x < y); });\n}\n\n}  // namespace\
+    \ m1une::algo\n\n\n#line 1 \"algo/sequence/non_adjacent_selection.hpp\"\n\n\n\n\
+    #include <functional>\n#include <queue>\n#line 7 \"algo/sequence/non_adjacent_selection.hpp\"\
+    \n\nnamespace m1une {\nnamespace algo {\n\nnamespace detail {\n\ntemplate <typename\
+    \ T>\nstruct NonAdjacentSelectionEntry {\n    T value;\n    int index;\n};\n\n\
+    template <typename T, typename Better>\nstruct NonAdjacentSelectionCompare {\n\
+    \    Better better;\n\n    bool operator()(\n        const NonAdjacentSelectionEntry<T>&\
+    \ lhs,\n        const NonAdjacentSelectionEntry<T>& rhs\n    ) const {\n     \
+    \   if (better(lhs.value, rhs.value)) return false;\n        if (better(rhs.value,\
+    \ lhs.value)) return true;\n        return lhs.index > rhs.index;\n    }\n};\n\
+    \ntemplate <typename T, typename Better>\nstd::vector<T> non_adjacent_selection_sums(const\
+    \ std::vector<T>& values, Better better) {\n    const int n = int(values.size());\n\
+    \    std::vector<T> weight = values;\n    std::vector<int> left(n), right(n);\n\
+    \    std::vector<char> alive(n, true);\n    for (int i = 0; i < n; ++i) {\n  \
+    \      left[i] = i - 1;\n        right[i] = (i + 1 == n ? -1 : i + 1);\n    }\n\
+    \n    using Entry = NonAdjacentSelectionEntry<T>;\n    using Compare = NonAdjacentSelectionCompare<T,\
+    \ Better>;\n    std::priority_queue<Entry, std::vector<Entry>, Compare> heap(Compare{better});\n\
+    \    for (int i = 0; i < n; ++i) heap.push(Entry{weight[i], i});\n\n    std::vector<T>\
+    \ result;\n    result.reserve((n + 1) / 2);\n    T sum{};\n    while (int(result.size())\
+    \ < (n + 1) / 2) {\n        while (!alive[heap.top().index]) heap.pop();\n   \
+    \     const int current = heap.top().index;\n        heap.pop();\n\n        sum\
+    \ += weight[current];\n        result.push_back(sum);\n\n        const int l =\
+    \ left[current];\n        const int r = right[current];\n        if (l != -1 &&\
+    \ r != -1) {\n            weight[current] = weight[l] + weight[r] - weight[current];\n\
+    \n            const int ll = left[l];\n            const int rr = right[r];\n\
+    \            alive[l] = false;\n            alive[r] = false;\n            left[current]\
     \ = ll;\n            right[current] = rr;\n            if (ll != -1) right[ll]\
     \ = current;\n            if (rr != -1) left[rr] = current;\n            heap.push(Entry{weight[current],\
     \ current});\n        } else {\n            const int ll = (l == -1 ? -1 : left[l]);\n\
@@ -357,13 +428,15 @@ data:
     \   --right_count;\n        }\n        if (right_count == 0) break;\n\n      \
     \  const T candidate = left + right_sums[right_count - 1];\n        if (answer\
     \ < candidate) answer = candidate;\n    }\n    return answer;\n}\n\n}  // namespace\
-    \ algo\n}  // namespace m1une\n\n\n#line 16 \"algo/sequence/all.hpp\"\n\n\n"
+    \ algo\n}  // namespace m1une\n\n\n#line 18 \"algo/sequence/all.hpp\"\n\n\n"
   code: '#ifndef M1UNE_ALGO_SEQUENCE_ALL_HPP
 
     #define M1UNE_ALGO_SEQUENCE_ALL_HPP 1
 
 
     #include "distinct_subarray.hpp"
+
+    #include "interval_distinct_counts.hpp"
 
     #include "inversion_count.hpp"
 
@@ -372,6 +445,8 @@ data:
     #include "merge_intervals.hpp"
 
     #include "mex.hpp"
+
+    #include "monotone_stack.hpp"
 
     #include "non_adjacent_selection.hpp"
 
@@ -393,10 +468,12 @@ data:
     '
   dependsOn:
   - algo/sequence/distinct_subarray.hpp
+  - algo/sequence/interval_distinct_counts.hpp
   - algo/sequence/inversion_count.hpp
   - algo/sequence/lis.hpp
   - algo/sequence/merge_intervals.hpp
   - algo/sequence/mex.hpp
+  - algo/sequence/monotone_stack.hpp
   - algo/sequence/non_adjacent_selection.hpp
   - algo/sequence/number_of_subsequences.hpp
   - algo/sequence/occurrence_index.hpp
@@ -408,7 +485,7 @@ data:
   path: algo/sequence/all.hpp
   requiredBy:
   - algo/all.hpp
-  timestamp: '2026-12-24 15:15:53+09:00'
+  timestamp: '2026-12-24 16:05:29+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []
 documentation_of: algo/sequence/all.hpp
@@ -427,9 +504,11 @@ The public namespace is `m1une::algo`.
 | --- | --- |
 | [`algo/sequence/lis.hpp`](https://m1une.github.io/m1une_library/algo/sequence/lis.hpp) | LIS indices, ending and starting lengths, mandatory positions and weighted LIS. |
 | [`algo/sequence/distinct_subarray.hpp`](https://m1une.github.io/m1une_library/algo/sequence/distinct_subarray.hpp) | Maximal duplicate-free windows starting or ending at every boundary. |
+| [`algo/sequence/interval_distinct_counts.hpp`](https://m1une.github.io/m1une_library/algo/sequence/interval_distinct_counts.hpp) | Count distinct colors covering each position in a batch of intervals. |
 | [`algo/sequence/inversion_count.hpp`](https://m1une.github.io/m1une_library/algo/sequence/inversion_count.hpp) | Inversion count by merge sort. |
 | [`algo/sequence/merge_intervals.hpp`](https://m1une.github.io/m1une_library/algo/sequence/merge_intervals.hpp) | Union of half-open intervals. |
 | [`algo/sequence/mex.hpp`](https://m1une.github.io/m1une_library/algo/sequence/mex.hpp) | Smallest nonnegative integer missing from a sequence. |
+| [`algo/sequence/monotone_stack.hpp`](https://m1une.github.io/m1une_library/algo/sequence/monotone_stack.hpp) | Nearest smaller and greater indices on either side, with strict or inclusive comparisons. |
 | [`algo/sequence/non_adjacent_selection.hpp`](https://m1une.github.io/m1une_library/algo/sequence/non_adjacent_selection.hpp) | Maximum and minimum exact-count sums with no adjacent selections. |
 | [`algo/sequence/number_of_subsequences.hpp`](https://m1une.github.io/m1une_library/algo/sequence/number_of_subsequences.hpp) | Number of distinct nonempty subsequences. |
 | [`algo/sequence/occurrence_index.hpp`](https://m1une.github.io/m1une_library/algo/sequence/occurrence_index.hpp) | List or count positions of a value in a range and find its next or previous occurrence. |

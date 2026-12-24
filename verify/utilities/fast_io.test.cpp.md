@@ -110,37 +110,41 @@ data:
     \        }\n        value = static_cast<T>(negative ? U(0) - result : result);\n\
     \        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<std::is_floating_point_v<T>,\
     \ bool>\n    read(T& value) {\n        if (!skip_spaces()) return false;\n   \
-    \     int c = read_char_raw();\n        bool negative = false;\n        if (c\
-    \ == '-' || c == '+') {\n            negative = c == '-';\n            c = read_char_raw();\n\
-    \        }\n\n        long double result = 0;\n        while ('0' <= c && c <=\
-    \ '9') {\n            result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
-    \        }\n        if (c == '.') {\n            long double place = 0.1L;\n \
-    \           c = read_char_raw();\n            while ('0' <= c && c <= '9') {\n\
-    \                result += (c - '0') * place;\n                place *= 0.1L;\n\
-    \                c = read_char_raw();\n            }\n        }\n        if (c\
-    \ == 'e' || c == 'E') {\n            c = read_char_raw();\n            bool exponent_negative\
-    \ = false;\n            if (c == '-' || c == '+') {\n                exponent_negative\
-    \ = c == '-';\n                c = read_char_raw();\n            }\n         \
-    \   int exponent = 0;\n            while ('0' <= c && c <= '9') {\n          \
-    \      exponent = exponent * 10 + (c - '0');\n                c = read_char_raw();\n\
-    \            }\n            long double scale = 1;\n            long double power\
-    \ = 10;\n            while (exponent > 0) {\n                if (exponent & 1)\
-    \ scale *= power;\n                power *= power;\n                exponent >>=\
-    \ 1;\n            }\n            result = exponent_negative ? result / scale :\
-    \ result * scale;\n        }\n        value = static_cast<T>(negative ? -result\
-    \ : result);\n        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n\
-    \        internal::has_val_method_v<T>\n            && !internal::is_integral_v<T>\n\
-    \            && !internal::is_range_v<T>,\n        bool\n    >\n    read(T& value)\
-    \ {\n        long long x;\n        if (!read(x)) return false;\n        if constexpr\
-    \ (internal::has_static_mod_raw_v<T>) {\n            if (x >= 0 && uint64_t(x)\
-    \ < uint64_t(T::mod())) {\n                value = T::raw(uint32_t(x));\n    \
-    \        } else {\n                value = T(x);\n            }\n        } else\
-    \ {\n            value = T(x);\n        }\n        return true;\n    }\n\n   \
-    \ template <class First, class Second>\n    bool read(std::pair<First, Second>&\
-    \ value) {\n        if (!read(value.first)) return false;\n        return read(value.second);\n\
-    \    }\n\n    template <class Range>\n    std::enable_if_t<\n        internal::is_range_v<Range>\n\
-    \            && !internal::is_string_like_v<Range>,\n        bool\n    >\n   \
-    \ read(Range& range) {\n        using StoredValue = internal::range_stored_value_t<Range>;\n\
+    \     // Parse in place for ordinary tokens. Only a split token needs copying.\n\
+    \        const int begin = _position;\n        while (_position < _length && static_cast<unsigned\
+    \ char>(_buffer[_position]) > ' ') {\n            ++_position;\n        }\n  \
+    \      std::string token;\n        const char* first = _buffer + begin;\n    \
+    \    const char* last = _buffer + _position;\n        if (_position == _length)\
+    \ {\n            _position = begin;\n            if (!read(token)) return false;\n\
+    \            first = token.data();\n            last = first + token.size();\n\
+    \        } else {\n            ++_position;\n        }\n        if (*first ==\
+    \ '+') {\n            if (++first == last || *first == '-' || *first == '+') return\
+    \ false;\n        }\n\n        T parsed;\n        if constexpr (requires { std::from_chars(first,\
+    \ last, parsed, std::chars_format::general); }) {\n            const auto [end,\
+    \ ec] = std::from_chars(first, last, parsed, std::chars_format::general);\n  \
+    \          if (end != last || ec == std::errc::invalid_argument) return false;\n\
+    \            if (ec == std::errc()) {\n                value = parsed;\n     \
+    \           return true;\n            }\n        }\n        // Preserve signed\
+    \ underflow and overflow on range errors. Some\n        // standard libraries\
+    \ also lack floating-point from_chars overloads.\n        const std::string terminated(first,\
+    \ last);\n        char* end;\n        if constexpr (std::is_same_v<T, float>)\
+    \ parsed = std::strtof(terminated.c_str(), &end);\n        else if constexpr (std::is_same_v<T,\
+    \ double>) parsed = std::strtod(terminated.c_str(), &end);\n        else parsed\
+    \ = std::strtold(terminated.c_str(), &end);\n        if (end != terminated.data()\
+    \ + terminated.size()) return false;\n        value = parsed;\n        return\
+    \ true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::has_val_method_v<T>\n\
+    \            && !internal::is_integral_v<T>\n            && !internal::is_range_v<T>,\n\
+    \        bool\n    >\n    read(T& value) {\n        long long x;\n        if (!read(x))\
+    \ return false;\n        if constexpr (internal::has_static_mod_raw_v<T>) {\n\
+    \            if (x >= 0 && uint64_t(x) < uint64_t(T::mod())) {\n             \
+    \   value = T::raw(uint32_t(x));\n            } else {\n                value\
+    \ = T(x);\n            }\n        } else {\n            value = T(x);\n      \
+    \  }\n        return true;\n    }\n\n    template <class First, class Second>\n\
+    \    bool read(std::pair<First, Second>& value) {\n        if (!read(value.first))\
+    \ return false;\n        return read(value.second);\n    }\n\n    template <class\
+    \ Range>\n    std::enable_if_t<\n        internal::is_range_v<Range>\n       \
+    \     && !internal::is_string_like_v<Range>,\n        bool\n    >\n    read(Range&\
+    \ range) {\n        using StoredValue = internal::range_stored_value_t<Range>;\n\
     \        constexpr bool nested = internal::is_range_v<StoredValue>\n         \
     \                       && !internal::is_string_like_v<StoredValue>;\n\n     \
     \   for (auto&& value : range) {\n            if constexpr (std::is_same_v<StoredValue,\
@@ -205,8 +209,16 @@ data:
     \    write(T value) {\n        char digits[128];\n        auto [end, error] =\
     \ std::to_chars(\n            digits,\n            digits + sizeof(digits),\n\
     \            value,\n            _float_format,\n            _precision\n    \
-    \    );\n        if (error != std::errc()) std::abort();\n        for (const char*\
-    \ pointer = digits; pointer != end; pointer++) {\n            write_char(*pointer);\n\
+    \    );\n        if (error == std::errc::value_too_large) {\n            std::string\
+    \ large(2 * sizeof(digits), '\\0');\n            for (;;) {\n                auto\
+    \ [ptr, ec] = std::to_chars(large.data(), large.data() + large.size(),\n     \
+    \                                          value, _float_format, _precision);\n\
+    \                if (ec == std::errc()) {\n                    large.resize(ptr\
+    \ - large.data());\n                    write(large);\n                    return;\n\
+    \                }\n                if (ec != std::errc::value_too_large) std::abort();\n\
+    \                large.resize(large.size() * 2);\n            }\n        }\n \
+    \       if (error != std::errc()) std::abort();\n        for (const char* pointer\
+    \ = digits; pointer != end; pointer++) {\n            write_char(*pointer);\n\
     \        }\n    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::is_integral_v<T>\n\
     \            && !std::is_same_v<std::remove_cv_t<T>, bool>\n            && !std::is_same_v<std::remove_cv_t<T>,\
     \ char>\n    >\n    write(T value) {\n        using Raw = std::remove_cv_t<T>;\n\
@@ -268,183 +280,11 @@ data:
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
     \ m1une\n\n\n#line 4 \"verify/utilities/fast_io.test.cpp\"\n\n#include <cassert>\n\
-    #line 8 \"verify/utilities/fast_io.test.cpp\"\n#include <iomanip>\n#include <limits>\n\
-    #include <poll.h>\n#include <random>\n#include <signal.h>\n#include <sstream>\n\
-    #line 15 \"verify/utilities/fast_io.test.cpp\"\n#include <sys/wait.h>\n#line 19\
-    \ \"verify/utilities/fast_io.test.cpp\"\n\nvoid test_fast_input() {\n    std::FILE*\
-    \ file = std::tmpfile();\n    assert(file != nullptr);\n    std::fputs(\n    \
-    \    \" -123 456 token Z 1 -12.5 6.25e2 \"\n        \"-170141183460469231731687303715884105728\
-    \ \"\n        \"340282366920938463463374607431768211455\\n\",\n        file\n\
-    \    );\n    std::rewind(file);\n\n    m1une::utilities::FastInput input(file);\n\
-    \    int a;\n    unsigned int b;\n    std::string s;\n    char c;\n    bool flag;\n\
-    \    double decimal;\n    long double exponent;\n    __int128_t signed_wide;\n\
-    \    __uint128_t unsigned_wide;\n    assert(input.read(\n        a, b, s, c, flag,\
-    \ decimal, exponent, signed_wide, unsigned_wide\n    ));\n    assert(a == -123);\n\
-    \    assert(b == 456);\n    assert(s == \"token\");\n    assert(c == 'Z');\n \
-    \   assert(flag);\n    assert(decimal == -12.5);\n    assert(exponent == 625.0L);\n\
-    \    __int128_t signed_minimum = -(__int128_t(1) << 126);\n    signed_minimum\
-    \ *= 2;\n    assert(signed_wide == signed_minimum);\n    assert(unsigned_wide\
-    \ == ~__uint128_t(0));\n    std::fclose(file);\n}\n\nvoid test_integer_boundaries()\
-    \ {\n    using m1une::utilities::FastInput;\n    for (const char* tail : {\"-\"\
-    , \"+\", \"  \\r\\n\", \"x\", \"42x\", \"++4\"}) {\n        std::FILE* file =\
-    \ std::tmpfile();\n        assert(file);\n        std::string data(FastInput::buffer_size\
-    \ - 1, ' ');\n        data += \"-\" + std::string(FastInput::buffer_size, '0')\
-    \ + \"31\\r\\n\";\n        data += \"+42 x 7 2x 8 + 9 \u65E5\u672C\u8A9E \";\n\
-    \        data += char(0xff);\n        data += tail;\n        assert(std::fwrite(data.data(),\
-    \ 1, data.size(), file) == data.size());\n        std::rewind(file);\n       \
-    \ FastInput in(file);\n        int x = 0;\n        assert(in.read(x) && x == -31);\n\
-    \        assert(in.read(x) && x == 42);\n        for (int expected : {7, 8, 9})\
-    \ {\n            int before = x;\n            assert(!in.read(x) && x == before);\n\
-    \            assert(in.read(x) && x == expected);\n        }\n        std::string\
-    \ word;\n        assert(in.read(word) && word == \"\u65E5\u672C\u8A9E\");\n  \
-    \      assert(in.read_char_raw() == 255);\n        assert(!in.read(x) && x ==\
-    \ 9);\n        assert(!in.read(x) && in.read_char_raw() == EOF);\n        std::fclose(file);\n\
-    \    }\n}\n\nvoid test_large_string_io() {\n    const std::string large(m1une::utilities::FastInput::buffer_size\
-    \ + 123, 'x');\n    std::FILE* input_file = std::tmpfile();\n    assert(input_file\
-    \ != nullptr);\n    assert(std::fwrite(large.data(), 1, large.size(), input_file)\
-    \ == large.size());\n    std::fputs(\" tail\", input_file);\n    std::rewind(input_file);\n\
-    \n    m1une::utilities::FastInput input(input_file);\n    std::string actual,\
-    \ tail;\n    input >> actual >> tail;\n    assert(actual == large);\n    assert(tail\
-    \ == \"tail\");\n    std::fclose(input_file);\n\n    std::FILE* output_file =\
-    \ std::tmpfile();\n    assert(output_file != nullptr);\n    {\n        m1une::utilities::FastOutput\
-    \ output(output_file);\n        output << large;\n    }\n    assert(std::ftell(output_file)\
-    \ == long(large.size()));\n    std::rewind(output_file);\n    std::string written(large.size(),\
-    \ '\\0');\n    assert(std::fread(written.data(), 1, written.size(), output_file)\
-    \ == written.size());\n    assert(written == large);\n    std::fclose(output_file);\n\
-    }\n\nvoid test_pipe_input_does_not_wait_for_eof() {\n    int request[2];\n   \
-    \ int response[2];\n    assert(::pipe(request) == 0);\n    assert(::pipe(response)\
-    \ == 0);\n\n    const pid_t child = ::fork();\n    assert(child >= 0);\n    if\
-    \ (child == 0) {\n        ::close(request[1]);\n        ::close(response[0]);\n\
-    \        std::FILE* stream = ::fdopen(request[0], \"r\");\n        if (stream\
-    \ == nullptr) _exit(1);\n\n        m1une::utilities::FastInput input(stream);\n\
-    \        int value;\n        const bool ok = !input.read(value) && input.read(value)\
-    \ && value == 123456789;\n        if (ok) {\n            const char byte = 'x';\n\
-    \            if (::write(response[1], &byte, 1) != 1) _exit(1);\n        }\n \
-    \       std::fclose(stream);\n        ::close(response[1]);\n        _exit(ok\
-    \ ? 0 : 1);\n    }\n\n    ::close(request[0]);\n    ::close(response[1]);\n  \
-    \  const char query[] = \"x +123456789\\r\\n\";\n    assert(\n        ::write(request[1],\
-    \ query, sizeof(query) - 1)\n        == ssize_t(sizeof(query) - 1)\n    );\n\n\
-    \    pollfd event;\n    event.fd = response[0];\n    event.events = POLLIN;\n\
-    \    event.revents = 0;\n    const int ready = ::poll(&event, 1, 1000);\n\n  \
-    \  ::close(request[1]);\n    if (ready <= 0) ::kill(child, SIGKILL);\n    int\
-    \ status;\n    assert(::waitpid(child, &status, 0) == child);\n    assert(ready\
-    \ == 1);\n    assert((event.revents & POLLIN) != 0);\n    char byte;\n    assert(::read(response[0],\
-    \ &byte, 1) == 1);\n    assert(byte == 'x');\n    assert(WIFEXITED(status) &&\
-    \ WEXITSTATUS(status) == 0);\n    ::close(response[0]);\n}\n\nvoid test_fast_output()\
-    \ {\n    std::FILE* file = std::tmpfile();\n    assert(file != nullptr);\n\n \
-    \   {\n        m1une::utilities::FastOutput output(file);\n        output.println(\"\
-    answer\", -42, 17u);\n        output.println(false);\n        output.set_fixed(2);\n\
-    \        output.println(1.25);\n        __int128_t signed_minimum = -(__int128_t(1)\
-    \ << 126);\n        signed_minimum *= 2;\n        output.println(signed_minimum);\n\
-    \        output.println(~__uint128_t(0));\n        output.flush();\n    }\n\n\
-    \    std::rewind(file);\n    char buffer[256];\n    std::size_t length = std::fread(buffer,\
-    \ 1, sizeof(buffer), file);\n    std::string result(buffer, buffer + length);\n\
-    \    assert(\n        result\n        == \"answer -42 17\\n0\\n1.25\\n\"\n   \
-    \        \"-170141183460469231731687303715884105728\\n\"\n           \"340282366920938463463374607431768211455\\\
-    n\"\n    );\n    std::fclose(file);\n}\n\nvoid test_output_flush_reaches_pipe()\
-    \ {\n    int descriptors[2];\n    assert(::pipe(descriptors) == 0);\n    std::FILE*\
-    \ stream = ::fdopen(descriptors[1], \"w\");\n    assert(stream != nullptr);\n\n\
-    \    {\n        m1une::utilities::FastOutput output(stream);\n        output <<\
-    \ \"? 987654321\\n\";\n        output.flush();\n\n        pollfd event;\n    \
-    \    event.fd = descriptors[0];\n        event.events = POLLIN;\n        event.revents\
-    \ = 0;\n        assert(::poll(&event, 1, 1000) == 1);\n        assert((event.revents\
-    \ & POLLIN) != 0);\n\n        const char expected[] = \"? 987654321\\n\";\n  \
-    \      char actual[sizeof(expected) - 1];\n        assert(\n            ::read(descriptors[0],\
-    \ actual, sizeof(actual))\n            == ssize_t(sizeof(actual))\n        );\n\
-    \        assert(std::string(actual, actual + sizeof(actual)) == expected);\n \
-    \   }\n\n    std::fclose(stream);\n    ::close(descriptors[0]);\n}\n\nvoid test_stream_operators_ranges_and_pairs()\
-    \ {\n    std::FILE* input_file = std::tmpfile();\n    assert(input_file != nullptr);\n\
-    \    std::fputs(\n        \"2 3 1 2 3 4 5 6 label 7 8 9 10 11 12 13 14\",\n  \
-    \      input_file\n    );\n    std::rewind(input_file);\n\n    int h, w;\n   \
-    \ m1une::utilities::FastInput input(input_file);\n    input >> h >> w;\n    std::vector<std::vector<int>>\
-    \ matrix(h, std::vector<int>(w));\n    input >> matrix;\n    assert(matrix[0][0]\
-    \ == 1);\n    assert(matrix[1][2] == 6);\n\n    std::pair<std::string, int> item;\n\
-    \    input >> item;\n    assert(item.first == \"label\");\n    assert(item.second\
-    \ == 7);\n\n    std::vector<std::pair<int, int>> pairs(2);\n    input >> pairs;\n\
-    \    const std::pair<int, int> expected_first(8, 9);\n    const std::pair<int,\
-    \ int> expected_second(10, 11);\n    assert(pairs[0] == expected_first);\n   \
-    \ assert(pairs[1] == expected_second);\n\n    std::pair<std::vector<int>, int>\
-    \ grouped;\n    grouped.first.resize(2);\n    input >> grouped;\n    assert(grouped.first[0]\
-    \ == 12);\n    assert(grouped.first[1] == 13);\n    assert(grouped.second == 14);\n\
-    \    std::fclose(input_file);\n\n    std::FILE* output_file = std::tmpfile();\n\
-    \    assert(output_file != nullptr);\n    {\n        m1une::utilities::FastOutput\
-    \ output(output_file);\n        output << \"matrix\\n\" << matrix << '\\n';\n\
-    \        output << item << '\\n';\n        output << pairs << '\\n';\n       \
-    \ output << grouped << '\\n';\n        output.set_range_separator('\\n');\n  \
-    \      output << pairs << '\\n';\n        output.set_range_separator(' ');\n \
-    \       output << grouped.first << '\\n';\n        output.flush();\n    }\n\n\
-    \    std::rewind(output_file);\n    char buffer[128];\n    std::size_t length\
-    \ = std::fread(buffer, 1, sizeof(buffer), output_file);\n    std::string result(buffer,\
-    \ buffer + length);\n    assert(\n        result\n        == \"matrix\\n1 2 3\\\
-    n4 5 6\\nlabel 7\\n8 9 10 11\\n12 13 14\\n\"\n           \"8 9\\n10 11\\n12 13\\\
-    n\"\n    );\n    std::fclose(output_file);\n}\n\ntemplate <class Function>\nstd::string\
-    \ capture_output(Function function) {\n    std::FILE* file = std::tmpfile();\n\
-    \    assert(file != nullptr);\n    {\n        m1une::utilities::FastOutput output(file);\n\
-    \        function(output);\n    }\n    std::rewind(file);\n    std::string result;\n\
-    \    char buffer[4096];\n    while (const std::size_t length = std::fread(buffer,\
-    \ 1, sizeof(buffer), file)) {\n        result.append(buffer, length);\n    }\n\
-    \    std::fclose(file);\n    return result;\n}\n\nvoid test_aligned_output() {\n\
-    \    const std::vector<std::vector<int>> matrix = {\n        {1, -20, 300}, {4000,\
-    \ 5, -6}, {}, {7}\n    };\n    const auto original = matrix;\n    assert(capture_output([&](auto&\
-    \ output) {\n        output << \"aligned\\n\";\n        output.println_aligned(matrix);\n\
-    \        output << matrix << '\\n';\n        output.set_range_separator(',');\n\
-    \        output.write_aligned(matrix);\n        output << '!';\n        output.println_aligned(std::vector<std::vector<int>>{});\n\
-    \    }) == \"aligned\\n   1 -20 300\\n4000   5  -6\\n\\n   7\\n\"\n          \"\
-    1 -20 300\\n4000 5 -6\\n\\n7\\n\"\n          \"   1,-20,300\\n4000,  5, -6\\n\\\
-    n   7!\\n\");\n    assert(matrix == original);\n\n    const std::vector<std::vector<double>>\
-    \ decimals = {\n        {1.25, -0.5}, {100, 20.125}\n    };\n    assert(capture_output([&](auto&\
-    \ output) {\n        output.set_fixed(2);\n        output.println_aligned(decimals);\n\
-    \        output.set_general(3);\n        output.println_aligned(decimals);\n \
-    \   }) == \"  1.25 -0.50\\n100.00 20.12\\n1.25 -0.5\\n 100 20.1\\n\");\n\n   \
-    \ const std::vector<std::vector<std::string>> words = {\n        {\"x\", \"long\"\
-    }, {\"word\", \"y\"}\n    };\n    const std::vector<std::vector<bool>> flags =\
-    \ {\n        {true, false}, {false, true}\n    };\n    const int array[2][2] =\
-    \ { {1, 200}, {-30, 4} };\n    const std::array<std::array<char, 2>, 2> chars\
-    \ = {\n        std::array<char, 2>{'a', 'b'}, std::array<char, 2>{'c', 'd'}\n\
-    \    };\n    const std::vector<std::vector<std::pair<int, int>>> pairs = {\n \
-    \       {std::pair<int, int>(1, 2)}, {std::pair<int, int>(100, -3)}\n    };\n\
-    \    assert(capture_output([&](auto& output) {\n        output.println_aligned(words);\n\
-    \        output.println_aligned(flags);\n        output.println_aligned(array);\n\
-    \        output.println_aligned(chars);\n        output.println_aligned(pairs);\n\
-    \    }) == \"   x long\\nword    y\\n1 0\\n0 1\\n  1 200\\n-30   4\\na b\\nc d\\\
-    n\"\n          \"   1 2\\n100 -3\\n\");\n\n    __int128_t minimum = -(__int128_t(1)\
-    \ << 126);\n    minimum *= 2;\n    const std::vector<std::vector<__int128_t>>\
-    \ wide = { {minimum}, {0} };\n    const std::vector<std::vector<__uint128_t>>\
-    \ unsigned_wide = {\n        {~__uint128_t(0)}, {1}\n    };\n    assert(capture_output([&](auto&\
-    \ output) {\n        output.println_aligned(wide);\n        output.println_aligned(unsigned_wide);\n\
-    \    }) == \"-170141183460469231731687303715884105728\\n\"\n          + std::string(39,\
-    \ ' ') + \"0\\n\"\n          + \"340282366920938463463374607431768211455\\n\"\n\
-    \          + std::string(38, ' ') + \"1\\n\");\n\n    const std::string large(m1une::utilities::FastOutput::buffer_size\
-    \ + 123, 'x');\n    const std::vector<std::vector<std::string>> long_cells = {\
-    \ {large}, {\"y\"} };\n    assert(capture_output([&](auto& output) {\n       \
-    \ output.println_aligned(long_cells);\n        output.println(123456789);\n  \
-    \  }) == large + '\\n' + std::string(large.size() - 1, ' ') + \"y\\n123456789\\\
-    n\");\n}\n\nvoid test_random_aligned_output() {\n    std::mt19937 random(20261005);\n\
-    \    for (int trial = 0; trial < 200; ++trial) {\n        std::vector<std::vector<int>>\
-    \ matrix(random() % 9);\n        std::vector<int> widths(8);\n        for (auto&\
-    \ row : matrix) {\n            row.resize(random() % 9);\n            for (std::size_t\
-    \ j = 0; j < row.size(); ++j) {\n                row[j] = int(random() % 2000001)\
-    \ - 1000000;\n                if (random() % 10 == 0) row[j] = std::numeric_limits<int>::min();\n\
-    \                widths[j] = std::max(widths[j], int(std::to_string(row[j]).size()));\n\
-    \            }\n        }\n        std::ostringstream expected;\n        for (std::size_t\
-    \ i = 0; i < matrix.size(); ++i) {\n            if (i != 0) expected << '\\n';\n\
-    \            for (std::size_t j = 0; j < matrix[i].size(); ++j) {\n          \
-    \      if (j != 0) expected << ' ';\n                expected << std::setw(widths[j])\
-    \ << matrix[i][j];\n            }\n        }\n        assert(capture_output([&](auto&\
-    \ output) {\n            output.write_aligned(matrix);\n        }) == expected.str());\n\
-    \    }\n}\n\nint main() {\n    test_fast_input();\n    test_integer_boundaries();\n\
-    \    test_large_string_io();\n    test_pipe_input_does_not_wait_for_eof();\n \
-    \   test_fast_output();\n    test_output_flush_reaches_pipe();\n    test_stream_operators_ranges_and_pairs();\n\
-    \    test_aligned_output();\n    test_random_aligned_output();\n\n    m1une::utilities::FastInput\
-    \ input;\n    m1une::utilities::FastOutput output;\n\n    int t;\n    input >>\
-    \ t;\n    while (t--) {\n        __int128_t a, b;\n        input >> a >> b;\n\
-    \        output << a + b << '\\n';\n    }\n}\n"
-  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/many_aplusb_128bit\"\n\n\
-    #include \"../../utilities/fast_io.hpp\"\n\n#include <cassert>\n#include <array>\n\
-    #include <cstdio>\n#include <iomanip>\n#include <limits>\n#include <poll.h>\n\
-    #include <random>\n#include <signal.h>\n#include <sstream>\n#include <string>\n\
-    #include <sys/wait.h>\n#include <unistd.h>\n#include <utility>\n#include <vector>\n\
-    \nvoid test_fast_input() {\n    std::FILE* file = std::tmpfile();\n    assert(file\
+    #line 7 \"verify/utilities/fast_io.test.cpp\"\n#include <cmath>\n#line 9 \"verify/utilities/fast_io.test.cpp\"\
+    \n#include <iomanip>\n#include <limits>\n#include <poll.h>\n#include <random>\n\
+    #include <signal.h>\n#include <sstream>\n#line 16 \"verify/utilities/fast_io.test.cpp\"\
+    \n#include <sys/wait.h>\n#line 20 \"verify/utilities/fast_io.test.cpp\"\n\nvoid\
+    \ test_fast_input() {\n    std::FILE* file = std::tmpfile();\n    assert(file\
     \ != nullptr);\n    std::fputs(\n        \" -123 456 token Z 1 -12.5 6.25e2 \"\
     \n        \"-170141183460469231731687303715884105728 \"\n        \"340282366920938463463374607431768211455\\\
     n\",\n        file\n    );\n    std::rewind(file);\n\n    m1une::utilities::FastInput\
@@ -556,12 +396,30 @@ data:
     \        function(output);\n    }\n    std::rewind(file);\n    std::string result;\n\
     \    char buffer[4096];\n    while (const std::size_t length = std::fread(buffer,\
     \ 1, sizeof(buffer), file)) {\n        result.append(buffer, length);\n    }\n\
-    \    std::fclose(file);\n    return result;\n}\n\nvoid test_aligned_output() {\n\
-    \    const std::vector<std::vector<int>> matrix = {\n        {1, -20, 300}, {4000,\
-    \ 5, -6}, {}, {7}\n    };\n    const auto original = matrix;\n    assert(capture_output([&](auto&\
-    \ output) {\n        output << \"aligned\\n\";\n        output.println_aligned(matrix);\n\
-    \        output << matrix << '\\n';\n        output.set_range_separator(',');\n\
-    \        output.write_aligned(matrix);\n        output << '!';\n        output.println_aligned(std::vector<std::vector<int>>{});\n\
+    \    std::fclose(file);\n    return result;\n}\n\nvoid test_floating_boundaries()\
+    \ {\n    std::FILE* file = std::tmpfile();\n    assert(file);\n    std::string\
+    \ padding(m1une::utilities::FastInput::buffer_size - 4, ' ');\n    std::fwrite(padding.data(),\
+    \ 1, padding.size(), file);\n    std::fputs(\"+1.2345678901234567e+10 0.01 1e-310\
+    \ -0e9999 0e2147483648 -1e-9999 \"\n               \"+4.5E-2 1e+ +-2 123abc 5.0\"\
+    , file);\n    std::rewind(file);\n    m1une::utilities::FastInput in(file);\n\
+    \    double x;\n    assert(in.read(x) && x == 1.2345678901234567e10);\n    assert(in.read(x)\
+    \ && x == 0.01);\n    assert(in.read(x) && x == 1e-310);\n    assert(in.read(x)\
+    \ && x == 0 && std::signbit(x));\n    assert(in.read(x) && x == 0 && !std::signbit(x));\n\
+    \    assert(in.read(x) && x == 0 && std::signbit(x));\n    float f;\n    assert(in.read(f)\
+    \ && f == 0.045f);\n    for (int i = 0; i < 3; ++i) assert(!in.read(f) && f ==\
+    \ 0.045f);\n    assert(in.read(x) && x == 5.0 && !in.read(x));\n    std::fclose(file);\n\
+    \n    std::ostringstream expected;\n    expected << std::fixed << std::setprecision(6)\
+    \ << 1e130 << ' '\n             << std::setprecision(130) << 1.0 << ' '\n    \
+    \         << std::setprecision(512) << -std::numeric_limits<double>::max();\n\
+    \    assert(capture_output([](auto& out) {\n        out.set_fixed(6);\n      \
+    \  out << 1e130 << ' ';\n        out.set_fixed(130);\n        out << 1.0 << '\
+    \ ';\n        out.set_fixed(512);\n        out << -std::numeric_limits<double>::max();\n\
+    \    }) == expected.str());\n}\n\nvoid test_aligned_output() {\n    const std::vector<std::vector<int>>\
+    \ matrix = {\n        {1, -20, 300}, {4000, 5, -6}, {}, {7}\n    };\n    const\
+    \ auto original = matrix;\n    assert(capture_output([&](auto& output) {\n   \
+    \     output << \"aligned\\n\";\n        output.println_aligned(matrix);\n   \
+    \     output << matrix << '\\n';\n        output.set_range_separator(',');\n \
+    \       output.write_aligned(matrix);\n        output << '!';\n        output.println_aligned(std::vector<std::vector<int>>{});\n\
     \    }) == \"aligned\\n   1 -20 300\\n4000   5  -6\\n\\n   7\\n\"\n          \"\
     1 -20 300\\n4000 5 -6\\n\\n7\\n\"\n          \"   1,-20,300\\n4000,  5, -6\\n\\\
     n   7!\\n\");\n    assert(matrix == original);\n\n    const std::vector<std::vector<double>>\
@@ -605,9 +463,200 @@ data:
     \      if (j != 0) expected << ' ';\n                expected << std::setw(widths[j])\
     \ << matrix[i][j];\n            }\n        }\n        assert(capture_output([&](auto&\
     \ output) {\n            output.write_aligned(matrix);\n        }) == expected.str());\n\
-    \    }\n}\n\nint main() {\n    test_fast_input();\n    test_integer_boundaries();\n\
-    \    test_large_string_io();\n    test_pipe_input_does_not_wait_for_eof();\n \
-    \   test_fast_output();\n    test_output_flush_reaches_pipe();\n    test_stream_operators_ranges_and_pairs();\n\
+    \    }\n}\n\nint main() {\n    test_fast_input();\n    test_floating_boundaries();\n\
+    \    test_integer_boundaries();\n    test_large_string_io();\n    test_pipe_input_does_not_wait_for_eof();\n\
+    \    test_fast_output();\n    test_output_flush_reaches_pipe();\n    test_stream_operators_ranges_and_pairs();\n\
+    \    test_aligned_output();\n    test_random_aligned_output();\n\n    m1une::utilities::FastInput\
+    \ input;\n    m1une::utilities::FastOutput output;\n\n    int t;\n    input >>\
+    \ t;\n    while (t--) {\n        __int128_t a, b;\n        input >> a >> b;\n\
+    \        output << a + b << '\\n';\n    }\n}\n"
+  code: "#define PROBLEM \"https://judge.yosupo.jp/problem/many_aplusb_128bit\"\n\n\
+    #include \"../../utilities/fast_io.hpp\"\n\n#include <cassert>\n#include <array>\n\
+    #include <cmath>\n#include <cstdio>\n#include <iomanip>\n#include <limits>\n#include\
+    \ <poll.h>\n#include <random>\n#include <signal.h>\n#include <sstream>\n#include\
+    \ <string>\n#include <sys/wait.h>\n#include <unistd.h>\n#include <utility>\n#include\
+    \ <vector>\n\nvoid test_fast_input() {\n    std::FILE* file = std::tmpfile();\n\
+    \    assert(file != nullptr);\n    std::fputs(\n        \" -123 456 token Z 1\
+    \ -12.5 6.25e2 \"\n        \"-170141183460469231731687303715884105728 \"\n   \
+    \     \"340282366920938463463374607431768211455\\n\",\n        file\n    );\n\
+    \    std::rewind(file);\n\n    m1une::utilities::FastInput input(file);\n    int\
+    \ a;\n    unsigned int b;\n    std::string s;\n    char c;\n    bool flag;\n \
+    \   double decimal;\n    long double exponent;\n    __int128_t signed_wide;\n\
+    \    __uint128_t unsigned_wide;\n    assert(input.read(\n        a, b, s, c, flag,\
+    \ decimal, exponent, signed_wide, unsigned_wide\n    ));\n    assert(a == -123);\n\
+    \    assert(b == 456);\n    assert(s == \"token\");\n    assert(c == 'Z');\n \
+    \   assert(flag);\n    assert(decimal == -12.5);\n    assert(exponent == 625.0L);\n\
+    \    __int128_t signed_minimum = -(__int128_t(1) << 126);\n    signed_minimum\
+    \ *= 2;\n    assert(signed_wide == signed_minimum);\n    assert(unsigned_wide\
+    \ == ~__uint128_t(0));\n    std::fclose(file);\n}\n\nvoid test_integer_boundaries()\
+    \ {\n    using m1une::utilities::FastInput;\n    for (const char* tail : {\"-\"\
+    , \"+\", \"  \\r\\n\", \"x\", \"42x\", \"++4\"}) {\n        std::FILE* file =\
+    \ std::tmpfile();\n        assert(file);\n        std::string data(FastInput::buffer_size\
+    \ - 1, ' ');\n        data += \"-\" + std::string(FastInput::buffer_size, '0')\
+    \ + \"31\\r\\n\";\n        data += \"+42 x 7 2x 8 + 9 \u65E5\u672C\u8A9E \";\n\
+    \        data += char(0xff);\n        data += tail;\n        assert(std::fwrite(data.data(),\
+    \ 1, data.size(), file) == data.size());\n        std::rewind(file);\n       \
+    \ FastInput in(file);\n        int x = 0;\n        assert(in.read(x) && x == -31);\n\
+    \        assert(in.read(x) && x == 42);\n        for (int expected : {7, 8, 9})\
+    \ {\n            int before = x;\n            assert(!in.read(x) && x == before);\n\
+    \            assert(in.read(x) && x == expected);\n        }\n        std::string\
+    \ word;\n        assert(in.read(word) && word == \"\u65E5\u672C\u8A9E\");\n  \
+    \      assert(in.read_char_raw() == 255);\n        assert(!in.read(x) && x ==\
+    \ 9);\n        assert(!in.read(x) && in.read_char_raw() == EOF);\n        std::fclose(file);\n\
+    \    }\n}\n\nvoid test_large_string_io() {\n    const std::string large(m1une::utilities::FastInput::buffer_size\
+    \ + 123, 'x');\n    std::FILE* input_file = std::tmpfile();\n    assert(input_file\
+    \ != nullptr);\n    assert(std::fwrite(large.data(), 1, large.size(), input_file)\
+    \ == large.size());\n    std::fputs(\" tail\", input_file);\n    std::rewind(input_file);\n\
+    \n    m1une::utilities::FastInput input(input_file);\n    std::string actual,\
+    \ tail;\n    input >> actual >> tail;\n    assert(actual == large);\n    assert(tail\
+    \ == \"tail\");\n    std::fclose(input_file);\n\n    std::FILE* output_file =\
+    \ std::tmpfile();\n    assert(output_file != nullptr);\n    {\n        m1une::utilities::FastOutput\
+    \ output(output_file);\n        output << large;\n    }\n    assert(std::ftell(output_file)\
+    \ == long(large.size()));\n    std::rewind(output_file);\n    std::string written(large.size(),\
+    \ '\\0');\n    assert(std::fread(written.data(), 1, written.size(), output_file)\
+    \ == written.size());\n    assert(written == large);\n    std::fclose(output_file);\n\
+    }\n\nvoid test_pipe_input_does_not_wait_for_eof() {\n    int request[2];\n   \
+    \ int response[2];\n    assert(::pipe(request) == 0);\n    assert(::pipe(response)\
+    \ == 0);\n\n    const pid_t child = ::fork();\n    assert(child >= 0);\n    if\
+    \ (child == 0) {\n        ::close(request[1]);\n        ::close(response[0]);\n\
+    \        std::FILE* stream = ::fdopen(request[0], \"r\");\n        if (stream\
+    \ == nullptr) _exit(1);\n\n        m1une::utilities::FastInput input(stream);\n\
+    \        int value;\n        const bool ok = !input.read(value) && input.read(value)\
+    \ && value == 123456789;\n        if (ok) {\n            const char byte = 'x';\n\
+    \            if (::write(response[1], &byte, 1) != 1) _exit(1);\n        }\n \
+    \       std::fclose(stream);\n        ::close(response[1]);\n        _exit(ok\
+    \ ? 0 : 1);\n    }\n\n    ::close(request[0]);\n    ::close(response[1]);\n  \
+    \  const char query[] = \"x +123456789\\r\\n\";\n    assert(\n        ::write(request[1],\
+    \ query, sizeof(query) - 1)\n        == ssize_t(sizeof(query) - 1)\n    );\n\n\
+    \    pollfd event;\n    event.fd = response[0];\n    event.events = POLLIN;\n\
+    \    event.revents = 0;\n    const int ready = ::poll(&event, 1, 1000);\n\n  \
+    \  ::close(request[1]);\n    if (ready <= 0) ::kill(child, SIGKILL);\n    int\
+    \ status;\n    assert(::waitpid(child, &status, 0) == child);\n    assert(ready\
+    \ == 1);\n    assert((event.revents & POLLIN) != 0);\n    char byte;\n    assert(::read(response[0],\
+    \ &byte, 1) == 1);\n    assert(byte == 'x');\n    assert(WIFEXITED(status) &&\
+    \ WEXITSTATUS(status) == 0);\n    ::close(response[0]);\n}\n\nvoid test_fast_output()\
+    \ {\n    std::FILE* file = std::tmpfile();\n    assert(file != nullptr);\n\n \
+    \   {\n        m1une::utilities::FastOutput output(file);\n        output.println(\"\
+    answer\", -42, 17u);\n        output.println(false);\n        output.set_fixed(2);\n\
+    \        output.println(1.25);\n        __int128_t signed_minimum = -(__int128_t(1)\
+    \ << 126);\n        signed_minimum *= 2;\n        output.println(signed_minimum);\n\
+    \        output.println(~__uint128_t(0));\n        output.flush();\n    }\n\n\
+    \    std::rewind(file);\n    char buffer[256];\n    std::size_t length = std::fread(buffer,\
+    \ 1, sizeof(buffer), file);\n    std::string result(buffer, buffer + length);\n\
+    \    assert(\n        result\n        == \"answer -42 17\\n0\\n1.25\\n\"\n   \
+    \        \"-170141183460469231731687303715884105728\\n\"\n           \"340282366920938463463374607431768211455\\\
+    n\"\n    );\n    std::fclose(file);\n}\n\nvoid test_output_flush_reaches_pipe()\
+    \ {\n    int descriptors[2];\n    assert(::pipe(descriptors) == 0);\n    std::FILE*\
+    \ stream = ::fdopen(descriptors[1], \"w\");\n    assert(stream != nullptr);\n\n\
+    \    {\n        m1une::utilities::FastOutput output(stream);\n        output <<\
+    \ \"? 987654321\\n\";\n        output.flush();\n\n        pollfd event;\n    \
+    \    event.fd = descriptors[0];\n        event.events = POLLIN;\n        event.revents\
+    \ = 0;\n        assert(::poll(&event, 1, 1000) == 1);\n        assert((event.revents\
+    \ & POLLIN) != 0);\n\n        const char expected[] = \"? 987654321\\n\";\n  \
+    \      char actual[sizeof(expected) - 1];\n        assert(\n            ::read(descriptors[0],\
+    \ actual, sizeof(actual))\n            == ssize_t(sizeof(actual))\n        );\n\
+    \        assert(std::string(actual, actual + sizeof(actual)) == expected);\n \
+    \   }\n\n    std::fclose(stream);\n    ::close(descriptors[0]);\n}\n\nvoid test_stream_operators_ranges_and_pairs()\
+    \ {\n    std::FILE* input_file = std::tmpfile();\n    assert(input_file != nullptr);\n\
+    \    std::fputs(\n        \"2 3 1 2 3 4 5 6 label 7 8 9 10 11 12 13 14\",\n  \
+    \      input_file\n    );\n    std::rewind(input_file);\n\n    int h, w;\n   \
+    \ m1une::utilities::FastInput input(input_file);\n    input >> h >> w;\n    std::vector<std::vector<int>>\
+    \ matrix(h, std::vector<int>(w));\n    input >> matrix;\n    assert(matrix[0][0]\
+    \ == 1);\n    assert(matrix[1][2] == 6);\n\n    std::pair<std::string, int> item;\n\
+    \    input >> item;\n    assert(item.first == \"label\");\n    assert(item.second\
+    \ == 7);\n\n    std::vector<std::pair<int, int>> pairs(2);\n    input >> pairs;\n\
+    \    const std::pair<int, int> expected_first(8, 9);\n    const std::pair<int,\
+    \ int> expected_second(10, 11);\n    assert(pairs[0] == expected_first);\n   \
+    \ assert(pairs[1] == expected_second);\n\n    std::pair<std::vector<int>, int>\
+    \ grouped;\n    grouped.first.resize(2);\n    input >> grouped;\n    assert(grouped.first[0]\
+    \ == 12);\n    assert(grouped.first[1] == 13);\n    assert(grouped.second == 14);\n\
+    \    std::fclose(input_file);\n\n    std::FILE* output_file = std::tmpfile();\n\
+    \    assert(output_file != nullptr);\n    {\n        m1une::utilities::FastOutput\
+    \ output(output_file);\n        output << \"matrix\\n\" << matrix << '\\n';\n\
+    \        output << item << '\\n';\n        output << pairs << '\\n';\n       \
+    \ output << grouped << '\\n';\n        output.set_range_separator('\\n');\n  \
+    \      output << pairs << '\\n';\n        output.set_range_separator(' ');\n \
+    \       output << grouped.first << '\\n';\n        output.flush();\n    }\n\n\
+    \    std::rewind(output_file);\n    char buffer[128];\n    std::size_t length\
+    \ = std::fread(buffer, 1, sizeof(buffer), output_file);\n    std::string result(buffer,\
+    \ buffer + length);\n    assert(\n        result\n        == \"matrix\\n1 2 3\\\
+    n4 5 6\\nlabel 7\\n8 9 10 11\\n12 13 14\\n\"\n           \"8 9\\n10 11\\n12 13\\\
+    n\"\n    );\n    std::fclose(output_file);\n}\n\ntemplate <class Function>\nstd::string\
+    \ capture_output(Function function) {\n    std::FILE* file = std::tmpfile();\n\
+    \    assert(file != nullptr);\n    {\n        m1une::utilities::FastOutput output(file);\n\
+    \        function(output);\n    }\n    std::rewind(file);\n    std::string result;\n\
+    \    char buffer[4096];\n    while (const std::size_t length = std::fread(buffer,\
+    \ 1, sizeof(buffer), file)) {\n        result.append(buffer, length);\n    }\n\
+    \    std::fclose(file);\n    return result;\n}\n\nvoid test_floating_boundaries()\
+    \ {\n    std::FILE* file = std::tmpfile();\n    assert(file);\n    std::string\
+    \ padding(m1une::utilities::FastInput::buffer_size - 4, ' ');\n    std::fwrite(padding.data(),\
+    \ 1, padding.size(), file);\n    std::fputs(\"+1.2345678901234567e+10 0.01 1e-310\
+    \ -0e9999 0e2147483648 -1e-9999 \"\n               \"+4.5E-2 1e+ +-2 123abc 5.0\"\
+    , file);\n    std::rewind(file);\n    m1une::utilities::FastInput in(file);\n\
+    \    double x;\n    assert(in.read(x) && x == 1.2345678901234567e10);\n    assert(in.read(x)\
+    \ && x == 0.01);\n    assert(in.read(x) && x == 1e-310);\n    assert(in.read(x)\
+    \ && x == 0 && std::signbit(x));\n    assert(in.read(x) && x == 0 && !std::signbit(x));\n\
+    \    assert(in.read(x) && x == 0 && std::signbit(x));\n    float f;\n    assert(in.read(f)\
+    \ && f == 0.045f);\n    for (int i = 0; i < 3; ++i) assert(!in.read(f) && f ==\
+    \ 0.045f);\n    assert(in.read(x) && x == 5.0 && !in.read(x));\n    std::fclose(file);\n\
+    \n    std::ostringstream expected;\n    expected << std::fixed << std::setprecision(6)\
+    \ << 1e130 << ' '\n             << std::setprecision(130) << 1.0 << ' '\n    \
+    \         << std::setprecision(512) << -std::numeric_limits<double>::max();\n\
+    \    assert(capture_output([](auto& out) {\n        out.set_fixed(6);\n      \
+    \  out << 1e130 << ' ';\n        out.set_fixed(130);\n        out << 1.0 << '\
+    \ ';\n        out.set_fixed(512);\n        out << -std::numeric_limits<double>::max();\n\
+    \    }) == expected.str());\n}\n\nvoid test_aligned_output() {\n    const std::vector<std::vector<int>>\
+    \ matrix = {\n        {1, -20, 300}, {4000, 5, -6}, {}, {7}\n    };\n    const\
+    \ auto original = matrix;\n    assert(capture_output([&](auto& output) {\n   \
+    \     output << \"aligned\\n\";\n        output.println_aligned(matrix);\n   \
+    \     output << matrix << '\\n';\n        output.set_range_separator(',');\n \
+    \       output.write_aligned(matrix);\n        output << '!';\n        output.println_aligned(std::vector<std::vector<int>>{});\n\
+    \    }) == \"aligned\\n   1 -20 300\\n4000   5  -6\\n\\n   7\\n\"\n          \"\
+    1 -20 300\\n4000 5 -6\\n\\n7\\n\"\n          \"   1,-20,300\\n4000,  5, -6\\n\\\
+    n   7!\\n\");\n    assert(matrix == original);\n\n    const std::vector<std::vector<double>>\
+    \ decimals = {\n        {1.25, -0.5}, {100, 20.125}\n    };\n    assert(capture_output([&](auto&\
+    \ output) {\n        output.set_fixed(2);\n        output.println_aligned(decimals);\n\
+    \        output.set_general(3);\n        output.println_aligned(decimals);\n \
+    \   }) == \"  1.25 -0.50\\n100.00 20.12\\n1.25 -0.5\\n 100 20.1\\n\");\n\n   \
+    \ const std::vector<std::vector<std::string>> words = {\n        {\"x\", \"long\"\
+    }, {\"word\", \"y\"}\n    };\n    const std::vector<std::vector<bool>> flags =\
+    \ {\n        {true, false}, {false, true}\n    };\n    const int array[2][2] =\
+    \ { {1, 200}, {-30, 4} };\n    const std::array<std::array<char, 2>, 2> chars\
+    \ = {\n        std::array<char, 2>{'a', 'b'}, std::array<char, 2>{'c', 'd'}\n\
+    \    };\n    const std::vector<std::vector<std::pair<int, int>>> pairs = {\n \
+    \       {std::pair<int, int>(1, 2)}, {std::pair<int, int>(100, -3)}\n    };\n\
+    \    assert(capture_output([&](auto& output) {\n        output.println_aligned(words);\n\
+    \        output.println_aligned(flags);\n        output.println_aligned(array);\n\
+    \        output.println_aligned(chars);\n        output.println_aligned(pairs);\n\
+    \    }) == \"   x long\\nword    y\\n1 0\\n0 1\\n  1 200\\n-30   4\\na b\\nc d\\\
+    n\"\n          \"   1 2\\n100 -3\\n\");\n\n    __int128_t minimum = -(__int128_t(1)\
+    \ << 126);\n    minimum *= 2;\n    const std::vector<std::vector<__int128_t>>\
+    \ wide = { {minimum}, {0} };\n    const std::vector<std::vector<__uint128_t>>\
+    \ unsigned_wide = {\n        {~__uint128_t(0)}, {1}\n    };\n    assert(capture_output([&](auto&\
+    \ output) {\n        output.println_aligned(wide);\n        output.println_aligned(unsigned_wide);\n\
+    \    }) == \"-170141183460469231731687303715884105728\\n\"\n          + std::string(39,\
+    \ ' ') + \"0\\n\"\n          + \"340282366920938463463374607431768211455\\n\"\n\
+    \          + std::string(38, ' ') + \"1\\n\");\n\n    const std::string large(m1une::utilities::FastOutput::buffer_size\
+    \ + 123, 'x');\n    const std::vector<std::vector<std::string>> long_cells = {\
+    \ {large}, {\"y\"} };\n    assert(capture_output([&](auto& output) {\n       \
+    \ output.println_aligned(long_cells);\n        output.println(123456789);\n  \
+    \  }) == large + '\\n' + std::string(large.size() - 1, ' ') + \"y\\n123456789\\\
+    n\");\n}\n\nvoid test_random_aligned_output() {\n    std::mt19937 random(20261005);\n\
+    \    for (int trial = 0; trial < 200; ++trial) {\n        std::vector<std::vector<int>>\
+    \ matrix(random() % 9);\n        std::vector<int> widths(8);\n        for (auto&\
+    \ row : matrix) {\n            row.resize(random() % 9);\n            for (std::size_t\
+    \ j = 0; j < row.size(); ++j) {\n                row[j] = int(random() % 2000001)\
+    \ - 1000000;\n                if (random() % 10 == 0) row[j] = std::numeric_limits<int>::min();\n\
+    \                widths[j] = std::max(widths[j], int(std::to_string(row[j]).size()));\n\
+    \            }\n        }\n        std::ostringstream expected;\n        for (std::size_t\
+    \ i = 0; i < matrix.size(); ++i) {\n            if (i != 0) expected << '\\n';\n\
+    \            for (std::size_t j = 0; j < matrix[i].size(); ++j) {\n          \
+    \      if (j != 0) expected << ' ';\n                expected << std::setw(widths[j])\
+    \ << matrix[i][j];\n            }\n        }\n        assert(capture_output([&](auto&\
+    \ output) {\n            output.write_aligned(matrix);\n        }) == expected.str());\n\
+    \    }\n}\n\nint main() {\n    test_fast_input();\n    test_floating_boundaries();\n\
+    \    test_integer_boundaries();\n    test_large_string_io();\n    test_pipe_input_does_not_wait_for_eof();\n\
+    \    test_fast_output();\n    test_output_flush_reaches_pipe();\n    test_stream_operators_ranges_and_pairs();\n\
     \    test_aligned_output();\n    test_random_aligned_output();\n\n    m1une::utilities::FastInput\
     \ input;\n    m1une::utilities::FastOutput output;\n\n    int t;\n    input >>\
     \ t;\n    while (t--) {\n        __int128_t a, b;\n        input >> a >> b;\n\
@@ -617,7 +666,7 @@ data:
   isVerificationFile: true
   path: verify/utilities/fast_io.test.cpp
   requiredBy: []
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 16:05:29+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/utilities/fast_io.test.cpp

@@ -63,65 +63,70 @@ data:
     \ const T& x) const {\n        auto p = positions(0, r, x);\n        return p.empty()\
     \ ? -1 : p.back();\n    }\n};\n\ntemplate <class Sequence>\nOccurrenceIndex(const\
     \ Sequence&) -> OccurrenceIndex<typename Sequence::value_type>;\n\n}  // namespace\
-    \ m1une::algo\n\n\n#line 1 \"string/detail/hirschberg.hpp\"\n\n\n\n#line 6 \"\
-    string/detail/hirschberg.hpp\"\n\nnamespace m1une::string::detail {\n\n// Enumerate\
-    \ diagonal steps of one optimal alignment in increasing order.\n// Reuse both\
-    \ rows throughout the recursion, including on unbalanced splits.\ntemplate <bool\
-    \ Edit, class Equal, class Emit>\nvoid hirschberg(int n, int m, Equal equal, Emit\
-    \ emit) {\n    const bool flip = n < m;\n    if (flip) std::swap(n, m);\n    if\
-    \ (!m) return;\n    auto same = [&](int i, int j) { return flip ? equal(j, i)\
-    \ : equal(i, j); };\n    auto diagonal = [&](int i, int j) {\n        if (flip)\
-    \ emit(j, i);\n        else emit(i, j);\n    };\n    std::vector<int> front(m\
-    \ + 1), back(m + 1);\n    auto row = [&](std::vector<int>& dp, int i0, int j0,\
-    \ int h, int w, int step) {\n        for (int j = 0; j <= w; ++j) dp[j] = Edit\
-    \ ? j : 0;\n        for (int i = 0; i < h; ++i) {\n            int diag = dp[0];\n\
-    \            if constexpr (Edit) ++dp[0];\n            for (int j = 0; j < w;\
-    \ ++j) {\n                int up = dp[j + 1];\n                if (same(i0 + i\
-    \ * step, j0 + j * step)) dp[j + 1] = diag + !Edit;\n                else if constexpr\
-    \ (Edit) dp[j + 1] = 1 + std::min({diag, up, dp[j]});\n                else dp[j\
-    \ + 1] = std::max(up, dp[j]);\n                diag = up;\n            }\n   \
-    \     }\n    };\n    auto solve = [&](auto& self, int i, int r, int j, int t)\
-    \ -> void {\n        while (i < r && j < t && same(i, j)) diagonal(i++, j++);\n\
-    \        if (i == r || j == t) return;\n        if (r - i == 1 || t - j == 1)\
-    \ {\n            for (int x = i; x < r; ++x) {\n                for (int y = j;\
-    \ y < t; ++y) if (same(x, y)) {\n                    diagonal(x, y);\n       \
-    \             return;\n                }\n            }\n            if constexpr\
-    \ (Edit) diagonal(i, j);\n            return;\n        }\n        int mid = i\
-    \ + (r - i) / 2, w = t - j;\n        row(front, i, j, mid - i, w, 1);\n      \
-    \  row(back, r - 1, t - 1, r - mid, w, -1);\n        int cut = 0;\n        for\
-    \ (int k = 1; k <= w; ++k) {\n            int a = front[k] + back[w - k], b =\
-    \ front[cut] + back[w - cut];\n            if (Edit ? a < b : a > b) cut = k;\n\
-    \        }\n        self(self, i, mid, j, j + cut);\n        self(self, mid, r,\
-    \ j + cut, t);\n    };\n    solve(solve, 0, n, 0, m);\n}\n\n}  // namespace m1une::string::detail\n\
-    \n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#include <cstddef>\n#include\
-    \ <string>\n#line 8 \"string/detail/symbols.hpp\"\n\nnamespace m1une::string::detail\
-    \ {\n\ntemplate <class Sequence>\nconstexpr const Sequence& symbols(const Sequence&\
-    \ sequence) {\n    return sequence;\n}\n\n// A literal includes a trailing null\
-    \ in its array extent. Keep embedded nulls\n// and all characters in non-terminated\
-    \ buffers.\ntemplate <std::size_t N>\nconstexpr std::string_view symbols(const\
-    \ char (&text)[N]) {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\ntemplate\
-    \ <int FirstCharacter, class Symbol>\nconstexpr int symbol_code(const Symbol&\
-    \ symbol) {\n    if constexpr (FirstCharacter >= 0 && std::is_same_v<Symbol, char>)\
-    \ {\n        return static_cast<unsigned char>(symbol);\n    } else {\n      \
-    \  return int(symbol);\n    }\n}\n\ntemplate <class Sequence>\ninline constexpr\
-    \ bool is_byte_string = std::is_same_v<Sequence, std::string> ||\n           \
-    \                            std::is_same_v<Sequence, std::string_view>;\n\n//\
-    \ Match std::string and suffix_array for byte strings. Generic sequences\n// retain\
-    \ their element ordering, including vectors of signed characters.\ntemplate <class\
-    \ Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t i, std::size_t\
-    \ j) {\n    if constexpr (is_byte_string<Sequence>) {\n        return static_cast<unsigned\
-    \ char>(text[i]) < static_cast<unsigned char>(text[j]);\n    } else {\n      \
-    \  return text[i] < text[j];\n    }\n}\n\n}  // namespace m1une::string::detail\n\
-    \n\n#line 17 \"string/longest_common_subsequence.hpp\"\n\nnamespace m1une {\n\
-    namespace string {\n\nstruct LongestCommonSubsequence {\n    std::vector<std::pair<int,\
-    \ int>> matches;\n\n    int length() const {\n        return int(matches.size());\n\
-    \    }\n\n    bool empty() const {\n        return matches.empty();\n    }\n\n\
-    \    std::vector<int> first_indices() const {\n        std::vector<int> result;\n\
-    \        result.reserve(matches.size());\n        for (auto [i, j] : matches)\
-    \ {\n            (void)j;\n            result.push_back(i);\n        }\n     \
-    \   return result;\n    }\n\n    std::vector<int> second_indices() const {\n \
-    \       std::vector<int> result;\n        result.reserve(matches.size());\n  \
-    \      for (auto [i, j] : matches) {\n            (void)i;\n            result.push_back(j);\n\
+    \ m1une::algo\n\n\n#line 1 \"string/detail/hirschberg.hpp\"\n\n\n\n#line 5 \"\
+    string/detail/hirschberg.hpp\"\n#include <cstddef>\n#line 8 \"string/detail/hirschberg.hpp\"\
+    \n\nnamespace m1une::string::detail {\n\n// Compute just the final row, overwriting\
+    \ a reusable buffer.\ntemplate <bool Edit, class Equal>\nvoid alignment_row(std::vector<int>&\
+    \ dp, int h, int w, Equal equal) {\n    for (int j = 0; j <= w; ++j) dp[j] = Edit\
+    \ ? j : 0;\n    for (int i = 0; i < h; ++i) {\n        int diag = dp[0];\n   \
+    \     if constexpr (Edit) ++dp[0];\n        for (int j = 0; j < w; ++j) {\n  \
+    \          int up = dp[j + 1];\n            if (equal(i, j)) dp[j + 1] = diag\
+    \ + !Edit;\n            else if constexpr (Edit) dp[j + 1] = 1 + std::min({diag,\
+    \ up, dp[j]});\n            else dp[j + 1] = std::max(up, dp[j]);\n          \
+    \  diag = up;\n        }\n    }\n}\n\n// Enumerate diagonal steps of one optimal\
+    \ alignment in increasing order.\n// Reuse both rows throughout the recursion,\
+    \ including on unbalanced splits.\ntemplate <bool Edit, class Equal, class Emit,\
+    \ class FastRow = std::nullptr_t>\nvoid hirschberg(int n, int m, Equal equal,\
+    \ Emit emit, FastRow fast_row = nullptr) {\n    const bool flip = n < m;\n   \
+    \ if (flip) std::swap(n, m);\n    if (!m) return;\n    auto same = [&](int i,\
+    \ int j) { return flip ? equal(j, i) : equal(i, j); };\n    auto diagonal = [&](int\
+    \ i, int j) {\n        if (flip) emit(j, i);\n        else emit(i, j);\n    };\n\
+    \    std::vector<int> front(m + 1), back(m + 1);\n    auto row = [&](std::vector<int>&\
+    \ dp, int i0, int j0, int h, int w, int step) {\n        if constexpr (!std::is_same_v<FastRow,\
+    \ std::nullptr_t>) {\n            if (fast_row(dp, i0, j0, h, w, step)) return;\n\
+    \        }\n        alignment_row<Edit>(dp, h, w, [&](int i, int j) {\n      \
+    \      return same(i0 + i * step, j0 + j * step);\n        });\n    };\n    auto\
+    \ solve = [&](auto& self, int i, int r, int j, int t) -> void {\n        while\
+    \ (i < r && j < t && same(i, j)) diagonal(i++, j++);\n        if (i == r || j\
+    \ == t) return;\n        if (r - i == 1 || t - j == 1) {\n            for (int\
+    \ x = i; x < r; ++x) {\n                for (int y = j; y < t; ++y) if (same(x,\
+    \ y)) {\n                    diagonal(x, y);\n                    return;\n  \
+    \              }\n            }\n            if constexpr (Edit) diagonal(i, j);\n\
+    \            return;\n        }\n        int mid = i + (r - i) / 2, w = t - j;\n\
+    \        row(front, i, j, mid - i, w, 1);\n        row(back, r - 1, t - 1, r -\
+    \ mid, w, -1);\n        int cut = 0;\n        for (int k = 1; k <= w; ++k) {\n\
+    \            int a = front[k] + back[w - k], b = front[cut] + back[w - cut];\n\
+    \            if (Edit ? a < b : a > b) cut = k;\n        }\n        self(self,\
+    \ i, mid, j, j + cut);\n        self(self, mid, r, j + cut, t);\n    };\n    solve(solve,\
+    \ 0, n, 0, m);\n}\n\n}  // namespace m1une::string::detail\n\n\n#line 1 \"string/detail/symbols.hpp\"\
+    \n\n\n\n#line 5 \"string/detail/symbols.hpp\"\n#include <string>\n#line 8 \"string/detail/symbols.hpp\"\
+    \n\nnamespace m1une::string::detail {\n\ntemplate <class Sequence>\nconstexpr\
+    \ const Sequence& symbols(const Sequence& sequence) {\n    return sequence;\n\
+    }\n\n// A literal includes a trailing null in its array extent. Keep embedded\
+    \ nulls\n// and all characters in non-terminated buffers.\ntemplate <std::size_t\
+    \ N>\nconstexpr std::string_view symbols(const char (&text)[N]) {\n    return\
+    \ {text, N - (text[N - 1] == '\\0')};\n}\n\ntemplate <int FirstCharacter, class\
+    \ Symbol>\nconstexpr int symbol_code(const Symbol& symbol) {\n    if constexpr\
+    \ (FirstCharacter >= 0 && std::is_same_v<Symbol, char>) {\n        return static_cast<unsigned\
+    \ char>(symbol);\n    } else {\n        return int(symbol);\n    }\n}\n\ntemplate\
+    \ <class Sequence>\ninline constexpr bool is_byte_string = std::is_same_v<Sequence,\
+    \ std::string> ||\n                                       std::is_same_v<Sequence,\
+    \ std::string_view>;\n\n// Match std::string and suffix_array for byte strings.\
+    \ Generic sequences\n// retain their element ordering, including vectors of signed\
+    \ characters.\ntemplate <class Sequence>\nconstexpr bool symbol_less(const Sequence&\
+    \ text, std::size_t i, std::size_t j) {\n    if constexpr (is_byte_string<Sequence>)\
+    \ {\n        return static_cast<unsigned char>(text[i]) < static_cast<unsigned\
+    \ char>(text[j]);\n    } else {\n        return text[i] < text[j];\n    }\n}\n\
+    \n}  // namespace m1une::string::detail\n\n\n#line 17 \"string/longest_common_subsequence.hpp\"\
+    \n\nnamespace m1une {\nnamespace string {\n\nstruct LongestCommonSubsequence {\n\
+    \    std::vector<std::pair<int, int>> matches;\n\n    int length() const {\n \
+    \       return int(matches.size());\n    }\n\n    bool empty() const {\n     \
+    \   return matches.empty();\n    }\n\n    std::vector<int> first_indices() const\
+    \ {\n        std::vector<int> result;\n        result.reserve(matches.size());\n\
+    \        for (auto [i, j] : matches) {\n            (void)j;\n            result.push_back(i);\n\
+    \        }\n        return result;\n    }\n\n    std::vector<int> second_indices()\
+    \ const {\n        std::vector<int> result;\n        result.reserve(matches.size());\n\
+    \        for (auto [i, j] : matches) {\n            (void)i;\n            result.push_back(j);\n\
     \        }\n        return result;\n    }\n\n    template <class Sequence>\n \
     \   std::vector<std::remove_cv_t<std::remove_reference_t<decltype(std::declval<const\
     \ Sequence&>()[0])>>>\n    values_from_first(const Sequence& first) const {\n\
@@ -135,46 +140,55 @@ data:
     \ Sequence&>()[0])>>;\n        std::vector<Value> result;\n        result.reserve(matches.size());\n\
     \        for (auto [i, j] : matches) {\n            (void)i;\n            result.push_back(second[j]);\n\
     \        }\n        return result;\n    }\n};\n\nnamespace detail {\n\n// Bit\
-    \ i records whether extending the prefix to i + 1 raises the DP value.\ninline\
-    \ int byte_lcs_length(std::string_view a, std::string_view b) {\n    if (a.size()\
-    \ > b.size()) std::swap(a, b);\n    using Word = std::uint64_t;\n    const std::size_t\
-    \ words = (a.size() + 63) / 64;\n    std::array<int, 256> row;\n    row.fill(-1);\n\
-    \    int alphabet = 0;\n    for (unsigned char c : a) {\n        if (row[c] ==\
-    \ -1) row[c] = alphabet++;\n    }\n    std::vector<Word> matches(alphabet * words),\
-    \ dp(words);\n    for (std::size_t i = 0; i < a.size(); i++) {\n        int r\
-    \ = row[static_cast<unsigned char>(a[i])];\n        matches[r * words + i / 64]\
-    \ |= Word(1) << (i % 64);\n    }\n    for (unsigned char c : b) {\n        if\
-    \ (row[c] == -1) continue;\n        const Word* mask = matches.data() + row[c]\
-    \ * words;\n        // x & ~(x - ((dp << 1) | 1)), with carry and borrow across\
-    \ words.\n        Word carry = 1, borrow = 0;\n        for (std::size_t i = 0;\
-    \ i < words; i++) {\n            const Word x = dp[i] | mask[i];\n           \
-    \ const Word y = (dp[i] << 1) | carry;\n            carry = dp[i] >> 63;\n   \
-    \         const Word diff = x - y - borrow;\n            borrow = x < y || (x\
-    \ == y && borrow);\n            dp[i] = x & ~diff;\n        }\n    }\n    int\
-    \ length = 0;\n    for (Word word : dp) length += std::popcount(word);\n    return\
-    \ length;\n}\n\n}  // namespace detail\n\ntemplate <class FirstSequence, class\
-    \ SecondSequence>\nint longest_common_subsequence_length(const FirstSequence&\
-    \ first, const SecondSequence& second) {\n    const auto& a = detail::symbols(first);\n\
-    \    const auto& b = detail::symbols(second);\n    const int n = int(a.size());\n\
-    \    const int m = int(b.size());\n    if (n == 0 || m == 0) return 0;\n    if\
-    \ constexpr (detail::is_byte_string<std::remove_cvref_t<decltype(a)>> &&\n   \
-    \               detail::is_byte_string<std::remove_cvref_t<decltype(b)>>) {\n\
-    \        if (std::min(n, m) >= 64) {\n            return detail::byte_lcs_length(a,\
-    \ b);\n        }\n    }\n    if (m <= n) {\n        std::vector<int> dp(m + 1,\
-    \ 0);\n        for (int i = 0; i < n; i++) {\n            int diagonal = 0;\n\
-    \            for (int j = 0; j < m; j++) {\n                int up = dp[j + 1];\n\
-    \                if (first[i] == second[j]) {\n                    dp[j + 1] =\
-    \ diagonal + 1;\n                } else {\n                    dp[j + 1] = std::max(dp[j\
-    \ + 1], dp[j]);\n                }\n                diagonal = up;\n         \
-    \   }\n        }\n        return dp[m];\n    } else {\n        std::vector<int>\
-    \ dp(n + 1, 0);\n        for (int j = 0; j < m; j++) {\n            int diagonal\
-    \ = 0;\n            for (int i = 0; i < n; i++) {\n                int up = dp[i\
-    \ + 1];\n                if (first[i] == second[j]) {\n                    dp[i\
-    \ + 1] = diagonal + 1;\n                } else {\n                    dp[i + 1]\
-    \ = std::max(dp[i + 1], dp[i]);\n                }\n                diagonal =\
-    \ up;\n            }\n        }\n        return dp[n];\n    }\n}\n\n// dp[i][j]\
-    \ is the LCS length of first[0, i) and second[0, j).\ntemplate <class FirstSequence,\
-    \ class SecondSequence>\nstd::vector<std::vector<int>> longest_common_subsequence_dp(\n\
+    \ j records whether extending the column prefix to j + 1 raises the\n// value.\
+    \ A step of -1 computes the suffix row without reversing either input.\ninline\
+    \ std::vector<std::uint64_t> byte_lcs_bits(\n    const char* rows, int h, const\
+    \ char* columns, int w, int step = 1\n) {\n    using Word = std::uint64_t;\n \
+    \   const std::size_t words = (std::size_t(w) + 63) / 64;\n    std::array<int,\
+    \ 256> row;\n    row.fill(-1);\n    int alphabet = 0;\n    for (int j = 0; j <\
+    \ w; ++j) {\n        unsigned char c = columns[j * step];\n        if (row[c]\
+    \ == -1) row[c] = alphabet++;\n    }\n    std::vector<Word> matches(alphabet *\
+    \ words), dp(words);\n    for (int j = 0; j < w; ++j) {\n        int r = row[static_cast<unsigned\
+    \ char>(columns[j * step])];\n        matches[r * words + j / 64] |= Word(1) <<\
+    \ (j % 64);\n    }\n    for (int k = 0; k < h; ++k) {\n        unsigned char c\
+    \ = rows[k * step];\n        if (row[c] == -1) continue;\n        const Word*\
+    \ mask = matches.data() + row[c] * words;\n        // x & ~(x - ((dp << 1) | 1)),\
+    \ with carry and borrow across words.\n        Word carry = 1, borrow = 0;\n \
+    \       for (std::size_t i = 0; i < words; i++) {\n            const Word x =\
+    \ dp[i] | mask[i];\n            const Word y = (dp[i] << 1) | carry;\n       \
+    \     carry = dp[i] >> 63;\n            const Word diff = x - y - borrow;\n  \
+    \          borrow = x < y || (x == y && borrow);\n            dp[i] = x & ~diff;\n\
+    \        }\n    }\n    return dp;\n}\n\ninline void byte_lcs_row(std::vector<int>&\
+    \ dp, const char* rows, int h,\n                         const char* columns,\
+    \ int w, int step = 1) {\n    const auto bits = byte_lcs_bits(rows, h, columns,\
+    \ w, step);\n    dp[0] = 0;\n    for (int j = 0; j < w; ++j) {\n        dp[j +\
+    \ 1] = dp[j] + int((bits[j / 64] >> (j % 64)) & 1);\n    }\n}\n\ntemplate <class\
+    \ A, class B>\ninline constexpr bool byte_lcs_inputs = is_byte_string<std::remove_cvref_t<A>>\
+    \ &&\n                                        is_byte_string<std::remove_cvref_t<B>>;\n\
+    \n}  // namespace detail\n\ntemplate <class FirstSequence, class SecondSequence>\n\
+    int longest_common_subsequence_length(const FirstSequence& first, const SecondSequence&\
+    \ second) {\n    const auto& a = detail::symbols(first);\n    const auto& b =\
+    \ detail::symbols(second);\n    const int n = int(a.size());\n    const int m\
+    \ = int(b.size());\n    if (n == 0 || m == 0) return 0;\n    if constexpr (detail::byte_lcs_inputs<decltype(a),\
+    \ decltype(b)>) {\n        if (std::min(n, m) >= 64) {\n            const auto\
+    \ bits = n >= m ? detail::byte_lcs_bits(a.data(), n, b.data(), m)\n          \
+    \                           : detail::byte_lcs_bits(b.data(), m, a.data(), n);\n\
+    \            int length = 0;\n            for (auto word : bits) length += std::popcount(word);\n\
+    \            return length;\n        }\n    }\n    std::vector<int> dp(std::min(n,\
+    \ m) + 1);\n    if (m <= n) {\n        detail::alignment_row<false>(dp, n, m,\
+    \ [&](int i, int j) { return a[i] == b[j]; });\n    } else {\n        detail::alignment_row<false>(dp,\
+    \ m, n, [&](int i, int j) { return a[j] == b[i]; });\n    }\n    return dp.back();\n\
+    }\n\n// Entry j is LCS(first, second[0, j)). The column sequence stays fixed.\n\
+    template <class A, class B>\nstd::vector<int> longest_common_subsequence_prefix_lengths(const\
+    \ A& first, const B& second) {\n    const auto& a = detail::symbols(first);\n\
+    \    const auto& b = detail::symbols(second);\n    const int n = int(a.size()),\
+    \ m = int(b.size());\n    std::vector<int> dp(m + 1);\n    if (!n || !m) return\
+    \ dp;\n    if constexpr (detail::byte_lcs_inputs<decltype(a), decltype(b)>) {\n\
+    \        if (m >= 64 && n >= 16) {\n            detail::byte_lcs_row(dp, a.data(),\
+    \ n, b.data(), m);\n            return dp;\n        }\n    }\n    detail::alignment_row<false>(dp,\
+    \ n, m, [&](int i, int j) { return a[i] == b[j]; });\n    return dp;\n}\n\n//\
+    \ dp[i][j] is the LCS length of first[0, i) and second[0, j).\ntemplate <class\
+    \ FirstSequence, class SecondSequence>\nstd::vector<std::vector<int>> longest_common_subsequence_dp(\n\
     \    const FirstSequence& first,\n    const SecondSequence& second\n) {\n    int\
     \ n = int(detail::symbols(first).size());\n    int m = int(detail::symbols(second).size());\n\
     \    std::vector<std::vector<int>> dp(n + 1, std::vector<int>(m + 1, 0));\n  \
@@ -194,11 +208,20 @@ data:
     \ result.matches.end());\n    return result;\n}\n\ntemplate <class A, class B>\n\
     LongestCommonSubsequence longest_common_subsequence_linear_space(const A& first,\
     \ const B& second) {\n    const auto& a = detail::symbols(first);\n    const auto&\
-    \ b = detail::symbols(second);\n    LongestCommonSubsequence result;\n    detail::hirschberg<false>(int(a.size()),\
-    \ int(b.size()),\n        [&](int i, int j) { return a[i] == b[j]; },\n      \
-    \  [&](int i, int j) { result.matches.emplace_back(i, j); });\n    return result;\n\
-    }\n\nnamespace detail {\n\ntemplate <bool Restore, class A, class B>\nauto sparse_lcs(const\
-    \ A& a, const B& b) {\n    using Key = std::common_type_t<decltype(a[0]), decltype(b[0])>;\n\
+    \ b = detail::symbols(second);\n    LongestCommonSubsequence result;\n    auto\
+    \ equal = [&](int i, int j) { return a[i] == b[j]; };\n    auto emit = [&](int\
+    \ i, int j) { result.matches.emplace_back(i, j); };\n    if constexpr (detail::byte_lcs_inputs<decltype(a),\
+    \ decltype(b)>) {\n        // Match Hirschberg's orientation so the work buffers\
+    \ use the shorter side.\n        std::string_view rows = a, columns = b;\n   \
+    \     if (rows.size() < columns.size()) std::swap(rows, columns);\n        auto\
+    \ fast_row = [&](std::vector<int>& dp, int i, int j, int h, int w, int step) {\n\
+    \            if (w < 128 || h < 16) return false;\n            detail::byte_lcs_row(dp,\
+    \ rows.data() + i, h, columns.data() + j, w, step);\n            return true;\n\
+    \        };\n        detail::hirschberg<false>(int(a.size()), int(b.size()), equal,\
+    \ emit, fast_row);\n    } else {\n        detail::hirschberg<false>(int(a.size()),\
+    \ int(b.size()), equal, emit);\n    }\n    return result;\n}\n\nnamespace detail\
+    \ {\n\ntemplate <bool Restore, class A, class B>\nauto sparse_lcs(const A& a,\
+    \ const B& b) {\n    using Key = std::common_type_t<decltype(a[0]), decltype(b[0])>;\n\
     \    auto index = [&] {\n        if constexpr (std::is_same_v<Key, std::remove_cvref_t<decltype(b[0])>>)\
     \ {\n            return algo::OccurrenceIndex<Key>(b);\n        } else {\n   \
     \         return algo::OccurrenceIndex<Key>(std::vector<Key>(b.begin(), b.end()));\n\
@@ -253,46 +276,55 @@ data:
     \ Sequence&>()[0])>>;\n        std::vector<Value> result;\n        result.reserve(matches.size());\n\
     \        for (auto [i, j] : matches) {\n            (void)i;\n            result.push_back(second[j]);\n\
     \        }\n        return result;\n    }\n};\n\nnamespace detail {\n\n// Bit\
-    \ i records whether extending the prefix to i + 1 raises the DP value.\ninline\
-    \ int byte_lcs_length(std::string_view a, std::string_view b) {\n    if (a.size()\
-    \ > b.size()) std::swap(a, b);\n    using Word = std::uint64_t;\n    const std::size_t\
-    \ words = (a.size() + 63) / 64;\n    std::array<int, 256> row;\n    row.fill(-1);\n\
-    \    int alphabet = 0;\n    for (unsigned char c : a) {\n        if (row[c] ==\
-    \ -1) row[c] = alphabet++;\n    }\n    std::vector<Word> matches(alphabet * words),\
-    \ dp(words);\n    for (std::size_t i = 0; i < a.size(); i++) {\n        int r\
-    \ = row[static_cast<unsigned char>(a[i])];\n        matches[r * words + i / 64]\
-    \ |= Word(1) << (i % 64);\n    }\n    for (unsigned char c : b) {\n        if\
-    \ (row[c] == -1) continue;\n        const Word* mask = matches.data() + row[c]\
-    \ * words;\n        // x & ~(x - ((dp << 1) | 1)), with carry and borrow across\
-    \ words.\n        Word carry = 1, borrow = 0;\n        for (std::size_t i = 0;\
-    \ i < words; i++) {\n            const Word x = dp[i] | mask[i];\n           \
-    \ const Word y = (dp[i] << 1) | carry;\n            carry = dp[i] >> 63;\n   \
-    \         const Word diff = x - y - borrow;\n            borrow = x < y || (x\
-    \ == y && borrow);\n            dp[i] = x & ~diff;\n        }\n    }\n    int\
-    \ length = 0;\n    for (Word word : dp) length += std::popcount(word);\n    return\
-    \ length;\n}\n\n}  // namespace detail\n\ntemplate <class FirstSequence, class\
-    \ SecondSequence>\nint longest_common_subsequence_length(const FirstSequence&\
-    \ first, const SecondSequence& second) {\n    const auto& a = detail::symbols(first);\n\
-    \    const auto& b = detail::symbols(second);\n    const int n = int(a.size());\n\
-    \    const int m = int(b.size());\n    if (n == 0 || m == 0) return 0;\n    if\
-    \ constexpr (detail::is_byte_string<std::remove_cvref_t<decltype(a)>> &&\n   \
-    \               detail::is_byte_string<std::remove_cvref_t<decltype(b)>>) {\n\
-    \        if (std::min(n, m) >= 64) {\n            return detail::byte_lcs_length(a,\
-    \ b);\n        }\n    }\n    if (m <= n) {\n        std::vector<int> dp(m + 1,\
-    \ 0);\n        for (int i = 0; i < n; i++) {\n            int diagonal = 0;\n\
-    \            for (int j = 0; j < m; j++) {\n                int up = dp[j + 1];\n\
-    \                if (first[i] == second[j]) {\n                    dp[j + 1] =\
-    \ diagonal + 1;\n                } else {\n                    dp[j + 1] = std::max(dp[j\
-    \ + 1], dp[j]);\n                }\n                diagonal = up;\n         \
-    \   }\n        }\n        return dp[m];\n    } else {\n        std::vector<int>\
-    \ dp(n + 1, 0);\n        for (int j = 0; j < m; j++) {\n            int diagonal\
-    \ = 0;\n            for (int i = 0; i < n; i++) {\n                int up = dp[i\
-    \ + 1];\n                if (first[i] == second[j]) {\n                    dp[i\
-    \ + 1] = diagonal + 1;\n                } else {\n                    dp[i + 1]\
-    \ = std::max(dp[i + 1], dp[i]);\n                }\n                diagonal =\
-    \ up;\n            }\n        }\n        return dp[n];\n    }\n}\n\n// dp[i][j]\
-    \ is the LCS length of first[0, i) and second[0, j).\ntemplate <class FirstSequence,\
-    \ class SecondSequence>\nstd::vector<std::vector<int>> longest_common_subsequence_dp(\n\
+    \ j records whether extending the column prefix to j + 1 raises the\n// value.\
+    \ A step of -1 computes the suffix row without reversing either input.\ninline\
+    \ std::vector<std::uint64_t> byte_lcs_bits(\n    const char* rows, int h, const\
+    \ char* columns, int w, int step = 1\n) {\n    using Word = std::uint64_t;\n \
+    \   const std::size_t words = (std::size_t(w) + 63) / 64;\n    std::array<int,\
+    \ 256> row;\n    row.fill(-1);\n    int alphabet = 0;\n    for (int j = 0; j <\
+    \ w; ++j) {\n        unsigned char c = columns[j * step];\n        if (row[c]\
+    \ == -1) row[c] = alphabet++;\n    }\n    std::vector<Word> matches(alphabet *\
+    \ words), dp(words);\n    for (int j = 0; j < w; ++j) {\n        int r = row[static_cast<unsigned\
+    \ char>(columns[j * step])];\n        matches[r * words + j / 64] |= Word(1) <<\
+    \ (j % 64);\n    }\n    for (int k = 0; k < h; ++k) {\n        unsigned char c\
+    \ = rows[k * step];\n        if (row[c] == -1) continue;\n        const Word*\
+    \ mask = matches.data() + row[c] * words;\n        // x & ~(x - ((dp << 1) | 1)),\
+    \ with carry and borrow across words.\n        Word carry = 1, borrow = 0;\n \
+    \       for (std::size_t i = 0; i < words; i++) {\n            const Word x =\
+    \ dp[i] | mask[i];\n            const Word y = (dp[i] << 1) | carry;\n       \
+    \     carry = dp[i] >> 63;\n            const Word diff = x - y - borrow;\n  \
+    \          borrow = x < y || (x == y && borrow);\n            dp[i] = x & ~diff;\n\
+    \        }\n    }\n    return dp;\n}\n\ninline void byte_lcs_row(std::vector<int>&\
+    \ dp, const char* rows, int h,\n                         const char* columns,\
+    \ int w, int step = 1) {\n    const auto bits = byte_lcs_bits(rows, h, columns,\
+    \ w, step);\n    dp[0] = 0;\n    for (int j = 0; j < w; ++j) {\n        dp[j +\
+    \ 1] = dp[j] + int((bits[j / 64] >> (j % 64)) & 1);\n    }\n}\n\ntemplate <class\
+    \ A, class B>\ninline constexpr bool byte_lcs_inputs = is_byte_string<std::remove_cvref_t<A>>\
+    \ &&\n                                        is_byte_string<std::remove_cvref_t<B>>;\n\
+    \n}  // namespace detail\n\ntemplate <class FirstSequence, class SecondSequence>\n\
+    int longest_common_subsequence_length(const FirstSequence& first, const SecondSequence&\
+    \ second) {\n    const auto& a = detail::symbols(first);\n    const auto& b =\
+    \ detail::symbols(second);\n    const int n = int(a.size());\n    const int m\
+    \ = int(b.size());\n    if (n == 0 || m == 0) return 0;\n    if constexpr (detail::byte_lcs_inputs<decltype(a),\
+    \ decltype(b)>) {\n        if (std::min(n, m) >= 64) {\n            const auto\
+    \ bits = n >= m ? detail::byte_lcs_bits(a.data(), n, b.data(), m)\n          \
+    \                           : detail::byte_lcs_bits(b.data(), m, a.data(), n);\n\
+    \            int length = 0;\n            for (auto word : bits) length += std::popcount(word);\n\
+    \            return length;\n        }\n    }\n    std::vector<int> dp(std::min(n,\
+    \ m) + 1);\n    if (m <= n) {\n        detail::alignment_row<false>(dp, n, m,\
+    \ [&](int i, int j) { return a[i] == b[j]; });\n    } else {\n        detail::alignment_row<false>(dp,\
+    \ m, n, [&](int i, int j) { return a[j] == b[i]; });\n    }\n    return dp.back();\n\
+    }\n\n// Entry j is LCS(first, second[0, j)). The column sequence stays fixed.\n\
+    template <class A, class B>\nstd::vector<int> longest_common_subsequence_prefix_lengths(const\
+    \ A& first, const B& second) {\n    const auto& a = detail::symbols(first);\n\
+    \    const auto& b = detail::symbols(second);\n    const int n = int(a.size()),\
+    \ m = int(b.size());\n    std::vector<int> dp(m + 1);\n    if (!n || !m) return\
+    \ dp;\n    if constexpr (detail::byte_lcs_inputs<decltype(a), decltype(b)>) {\n\
+    \        if (m >= 64 && n >= 16) {\n            detail::byte_lcs_row(dp, a.data(),\
+    \ n, b.data(), m);\n            return dp;\n        }\n    }\n    detail::alignment_row<false>(dp,\
+    \ n, m, [&](int i, int j) { return a[i] == b[j]; });\n    return dp;\n}\n\n//\
+    \ dp[i][j] is the LCS length of first[0, i) and second[0, j).\ntemplate <class\
+    \ FirstSequence, class SecondSequence>\nstd::vector<std::vector<int>> longest_common_subsequence_dp(\n\
     \    const FirstSequence& first,\n    const SecondSequence& second\n) {\n    int\
     \ n = int(detail::symbols(first).size());\n    int m = int(detail::symbols(second).size());\n\
     \    std::vector<std::vector<int>> dp(n + 1, std::vector<int>(m + 1, 0));\n  \
@@ -312,11 +344,20 @@ data:
     \ result.matches.end());\n    return result;\n}\n\ntemplate <class A, class B>\n\
     LongestCommonSubsequence longest_common_subsequence_linear_space(const A& first,\
     \ const B& second) {\n    const auto& a = detail::symbols(first);\n    const auto&\
-    \ b = detail::symbols(second);\n    LongestCommonSubsequence result;\n    detail::hirschberg<false>(int(a.size()),\
-    \ int(b.size()),\n        [&](int i, int j) { return a[i] == b[j]; },\n      \
-    \  [&](int i, int j) { result.matches.emplace_back(i, j); });\n    return result;\n\
-    }\n\nnamespace detail {\n\ntemplate <bool Restore, class A, class B>\nauto sparse_lcs(const\
-    \ A& a, const B& b) {\n    using Key = std::common_type_t<decltype(a[0]), decltype(b[0])>;\n\
+    \ b = detail::symbols(second);\n    LongestCommonSubsequence result;\n    auto\
+    \ equal = [&](int i, int j) { return a[i] == b[j]; };\n    auto emit = [&](int\
+    \ i, int j) { result.matches.emplace_back(i, j); };\n    if constexpr (detail::byte_lcs_inputs<decltype(a),\
+    \ decltype(b)>) {\n        // Match Hirschberg's orientation so the work buffers\
+    \ use the shorter side.\n        std::string_view rows = a, columns = b;\n   \
+    \     if (rows.size() < columns.size()) std::swap(rows, columns);\n        auto\
+    \ fast_row = [&](std::vector<int>& dp, int i, int j, int h, int w, int step) {\n\
+    \            if (w < 128 || h < 16) return false;\n            detail::byte_lcs_row(dp,\
+    \ rows.data() + i, h, columns.data() + j, w, step);\n            return true;\n\
+    \        };\n        detail::hirschberg<false>(int(a.size()), int(b.size()), equal,\
+    \ emit, fast_row);\n    } else {\n        detail::hirschberg<false>(int(a.size()),\
+    \ int(b.size()), equal, emit);\n    }\n    return result;\n}\n\nnamespace detail\
+    \ {\n\ntemplate <bool Restore, class A, class B>\nauto sparse_lcs(const A& a,\
+    \ const B& b) {\n    using Key = std::common_type_t<decltype(a[0]), decltype(b[0])>;\n\
     \    auto index = [&] {\n        if constexpr (std::is_same_v<Key, std::remove_cvref_t<decltype(b[0])>>)\
     \ {\n            return algo::OccurrenceIndex<Key>(b);\n        } else {\n   \
     \         return algo::OccurrenceIndex<Key>(std::vector<Key>(b.begin(), b.end()));\n\
@@ -352,7 +393,7 @@ data:
   path: string/longest_common_subsequence.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-12-24 15:15:53+09:00'
+  timestamp: '2026-12-24 16:05:29+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp
@@ -399,6 +440,7 @@ Let $N$ = `first.size()` and $M$ = `second.size()`.
 | Function | Description | Complexity |
 | --- | --- | --- |
 | `int longest_common_subsequence_length(const FirstSequence& first, const SecondSequence& second)` | Returns the LCS length. | $O(NM)$ time, $O(\min(N, M))$ memory |
+| `template <class A, class B> std::vector<int> longest_common_subsequence_prefix_lengths(const A& first, const B& second)` | Last row only. Entry j compares all of first with `second[0,j)`. | $O(1+M+NM)$ time and $O(1+M)$ memory |
 | `std::vector<std::vector<int>> longest_common_subsequence_dp(const FirstSequence& first, const SecondSequence& second)` | Returns all prefix lengths. Entry `dp[i][j]` is the LCS length of `first[0,i)` and `second[0,j)`. | $O((N+1)(M+1))$ time and memory |
 | `LongestCommonSubsequence longest_common_subsequence(const FirstSequence& first, const SecondSequence& second)` | Returns one LCS as matched index pairs. | $O(NM)$ time and memory |
 
@@ -410,6 +452,15 @@ number of distinct bytes in the shorter string. This takes
 $O(S+(T+D)W+256)$ time and $O((D+1)W+256)$ auxiliary words.
 
 ## Prefix queries
+
+Use `longest_common_subsequence_prefix_lengths` to obtain the final row
+directly. The second input always provides the columns, including when
+it is longer. For byte strings with $M\ge64$ and $N\ge16$, the row uses
+bit-parallel DP and expands the increments by prefix summation. With
+$W=\lceil M/64\rceil$ and D distinct bytes in the second input this takes
+$O(M+(N+D)W+256)$ time and $O((D+1)W+256)$ words beyond the result.
+The length-only API skips that expansion and keeps the shorter input
+as the column sequence.
 
 The table has `N + 1` rows and `M + 1` columns. Row zero and column zero
 represent empty prefixes. Each lookup takes $O(1)$. For offline queries
@@ -424,7 +475,11 @@ where the second range may start later, see
 
 int main() {
     std::vector<int> a{1, 3, 2, 4}, b{3, 1, 2};
+    auto last = m1une::string::longest_common_subsequence_prefix_lengths(a, b);
+    std::vector<int> expected{0, 1, 1, 2};
+    assert(last == expected);
     const auto dp = m1une::string::longest_common_subsequence_dp(a, b);
+    assert(last == dp.back());
     assert(dp[0][3] == 0);
     assert(dp[2][2] == 1);
     assert(dp[3][3] == 2);
@@ -455,7 +510,11 @@ int main() {
 
 ## Low memory and sparse matches
 
-Choose Hirschberg for restoration when the full table is too large. The two rows take $O(\min(N,M))$ space plus a logarithmic recursion stack. Ties can yield different valid indices.
+Choose Hirschberg for restoration when the full table is too large. It keeps two rows and a logarithmic recursion stack. For byte strings it
+computes large forward and reverse rows in 64-bit words, expanding only
+those rows needed for the split. The two rows and temporary masks together
+take $O(\min(N,M)+1)$ space for a fixed byte alphabet. Overlapping ties can
+yield different valid indices from full-table restoration.
 
 Hunt–Szymanski is useful for permutations or large alphabets. Let $R$ count all equal pairs of positions and $M$ be the second length. Equality must agree with the strict weak ordering of the common element type after conversion. The common type must preserve equality. If the second element type needs
 conversion, the second sequence must also provide `begin()` and `end()`.

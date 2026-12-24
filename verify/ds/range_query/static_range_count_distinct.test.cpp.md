@@ -29,49 +29,72 @@ data:
   bundledCode: "#line 1 \"verify/ds/range_query/static_range_count_distinct.test.cpp\"\
     \n#define PROBLEM \"https://judge.yosupo.jp/problem/static_range_count_distinct\"\
     \n\n#line 1 \"algo/sequence/distinct_subarray.hpp\"\n\n\n\n#include <algorithm>\n\
-    #include <cassert>\n#include <limits>\n#include <numeric>\n#include <vector>\n\
-    \nnamespace m1une::algo {\n\nnamespace detail {\n\n// Link each position to the\
-    \ next equal key in one stable tie order.\ntemplate <class Sequence, bool Start>\n\
-    std::vector<int> distinct_limits(const Sequence& a) {\n    assert(a.size() < std::numeric_limits<int>::max());\n\
-    \    int n = int(a.size());\n    std::vector<int> order(n), limit(n + 1, Start\
-    \ ? 0 : n);\n    std::iota(order.begin(), order.end(), 0);\n    std::sort(order.begin(),\
-    \ order.end(), [&](int i, int j) {\n        if (a[i] < a[j]) return true;\n  \
-    \      if (a[j] < a[i]) return false;\n        return i < j;\n    });\n    for\
-    \ (int k = 1; k < n; ++k) {\n        int i = order[k - 1], j = order[k];\n   \
-    \     if (a[i] < a[j]) continue;\n        if constexpr (Start) limit[j + 1] =\
-    \ i + 1;\n        else limit[i] = j;\n    }\n    if constexpr (Start) {\n    \
-    \    for (int r = 1; r <= n; ++r) limit[r] = std::max(limit[r], limit[r - 1]);\n\
-    \    } else {\n        for (int l = n; l-- > 0;) limit[l] = std::min(limit[l],\
-    \ limit[l + 1]);\n    }\n    return limit;\n}\n\n}  // namespace detail\n\ntemplate\
-    \ <class Sequence>\nstd::vector<int> distinct_subarray_ends(const Sequence& a)\
-    \ {\n    return detail::distinct_limits<Sequence, false>(a);\n}\n\ntemplate <class\
-    \ Sequence>\nstd::vector<int> distinct_subarray_starts(const Sequence& a) {\n\
-    \    return detail::distinct_limits<Sequence, true>(a);\n}\n\n}  // namespace\
-    \ m1une::algo\n\n\n#line 1 \"ds/range_query/static_range_count_distinct.hpp\"\n\
-    \n\n\n#line 1 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n\n\n\n#line 5 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\
+    #include <array>\n#include <cassert>\n#include <limits>\n#include <numeric>\n\
+    #include <type_traits>\n#include <vector>\n\nnamespace m1une::algo {\n\nnamespace\
+    \ detail {\n\n// Fold each repeated key's boundary into the running limit in scan\
+    \ order.\ntemplate <bool Start, class Position>\nstd::vector<int> scan_distinct_limits(int\
+    \ n, Position position) {\n    std::vector<int> limit(n + 1, Start ? 0 : n);\n\
+    \    if constexpr (Start) {\n        for (int i = 0; i < n; ++i) {\n         \
+    \   int& last = position(i);\n            limit[i + 1] = std::max(limit[i], last);\n\
+    \            last = i + 1;\n        }\n    } else {\n        for (int i = n; i--\
+    \ > 0;) {\n            int& next = position(i);\n            limit[i] = std::min(limit[i\
+    \ + 1], next);\n            next = i;\n        }\n    }\n    return limit;\n}\n\
+    \ntemplate <bool Start, class Sequence>\nstd::vector<int> dense_distinct_limits(const\
+    \ Sequence& a, int alphabet_size) {\n    assert(a.size() < std::numeric_limits<int>::max()\
+    \ && alphabet_size >= 0);\n    const int n = int(a.size());\n    std::vector<int>\
+    \ pos(alphabet_size, Start ? 0 : n);\n    return scan_distinct_limits<Start>(n,\
+    \ [&](int i) -> int& {\n        assert(a[i] >= 0 && static_cast<std::size_t>(a[i])\
+    \ < pos.size());\n        return pos[a[i]];\n    });\n}\n\n// Link each position\
+    \ to the next equal key in one stable tie order.\ntemplate <class Sequence, bool\
+    \ Start>\nstd::vector<int> distinct_limits(const Sequence& a) {\n    assert(a.size()\
+    \ < std::numeric_limits<int>::max());\n    int n = int(a.size());\n    using Key\
+    \ = std::remove_cvref_t<decltype(a[0])>;\n    if constexpr (std::is_integral_v<Key>\
+    \ && sizeof(Key) == 1) {\n        std::array<int, 256> pos;\n        pos.fill(Start\
+    \ ? 0 : n);\n        return scan_distinct_limits<Start>(n, [&](int i) -> int&\
+    \ {\n            return pos[static_cast<unsigned char>(a[i])];\n        });\n\
+    \    }\n    std::vector<int> order(n), limit(n + 1, Start ? 0 : n);\n    std::iota(order.begin(),\
+    \ order.end(), 0);\n    std::sort(order.begin(), order.end(), [&](int i, int j)\
+    \ {\n        if (a[i] < a[j]) return true;\n        if (a[j] < a[i]) return false;\n\
+    \        return i < j;\n    });\n    for (int k = 1; k < n; ++k) {\n        int\
+    \ i = order[k - 1], j = order[k];\n        if (a[i] < a[j]) continue;\n      \
+    \  if constexpr (Start) limit[j + 1] = i + 1;\n        else limit[i] = j;\n  \
+    \  }\n    if constexpr (Start) {\n        for (int r = 1; r <= n; ++r) limit[r]\
+    \ = std::max(limit[r], limit[r - 1]);\n    } else {\n        for (int l = n; l--\
+    \ > 0;) limit[l] = std::min(limit[l], limit[l + 1]);\n    }\n    return limit;\n\
+    }\n\n}  // namespace detail\n\ntemplate <class Sequence>\nstd::vector<int> distinct_subarray_ends(const\
+    \ Sequence& a) {\n    return detail::distinct_limits<Sequence, false>(a);\n}\n\
+    \ntemplate <class Sequence>\nstd::vector<int> distinct_subarray_starts(const Sequence&\
+    \ a) {\n    return detail::distinct_limits<Sequence, true>(a);\n}\n\ntemplate\
+    \ <class Sequence>\nstd::vector<int> distinct_subarray_ends(const Sequence& a,\
+    \ int alphabet_size) {\n    return detail::dense_distinct_limits<false>(a, alphabet_size);\n\
+    }\n\ntemplate <class Sequence>\nstd::vector<int> distinct_subarray_starts(const\
+    \ Sequence& a, int alphabet_size) {\n    return detail::dense_distinct_limits<true>(a,\
+    \ alphabet_size);\n}\n\n}  // namespace m1une::algo\n\n\n#line 1 \"ds/range_query/static_range_count_distinct.hpp\"\
+    \n\n\n\n#line 1 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n\n\n\n#line 5 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\
     \n#include <bit>\n#line 7 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n#include <concepts>\n\
     #include <cstdint>\n#line 10 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n#include\
-    \ <optional>\n#include <type_traits>\n#include <utility>\n#line 14 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\
-    \n\n#line 1 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n\n\n#line 5 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\
-    \n#include <cstddef>\n#line 8 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n\
-    #if defined(__AVX2__) || defined(__BMI2__)\n#include <immintrin.h>\n#endif\n\n\
-    namespace m1une {\nnamespace ds {\nnamespace detail {\n\nstruct WaveletMatrixBitVector\
-    \ {\n    std::vector<std::uint64_t> bits;\n    std::vector<int> prefix;\n\n  \
-    \  WaveletMatrixBitVector() = default;\n\n    explicit WaveletMatrixBitVector(int\
-    \ n)\n        : bits(((std::size_t(n) + 63) >> 6) + 1, 0),\n          prefix(bits.size(),\
-    \ 0) {}\n\n    // Pack one bit from each of at most 64 keys, lowest index first.\n\
-    \    template <class Word>\n    static std::uint64_t extract_bits(\n        const\
-    \ Word* values,\n        int count,\n        int shift\n    ) {\n        std::uint64_t\
-    \ result = 0;\n        int i = 0;\n#if defined(__AVX2__)\n        if constexpr\
-    \ (sizeof(Word) == 8) {\n            __m128i left = _mm_cvtsi32_si128(63 - shift);\n\
-    \            for (; i + 4 <= count; i += 4) {\n                __m256i data =\
+    \ <optional>\n#line 12 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n#include <utility>\n\
+    #line 14 \"ds/wavelet_matrix/wavelet_matrix.hpp\"\n\n#line 1 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\
+    \n\n\n\n#line 5 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n#include <cstddef>\n\
+    #line 8 \"ds/detail/wavelet_matrix_bit_vector.hpp\"\n\n#if defined(__AVX2__) ||\
+    \ defined(__BMI2__)\n#include <immintrin.h>\n#endif\n\nnamespace m1une {\nnamespace\
+    \ ds {\nnamespace detail {\n\nstruct WaveletMatrixBitVector {\n    std::vector<std::uint64_t>\
+    \ bits;\n    std::vector<int> prefix;\n\n    WaveletMatrixBitVector() = default;\n\
+    \n    explicit WaveletMatrixBitVector(int n)\n        : bits(((std::size_t(n)\
+    \ + 63) >> 6) + 1, 0),\n          prefix(bits.size(), 0) {}\n\n    // Pack one\
+    \ bit from each of at most 64 keys, lowest index first.\n    template <class Word>\n\
+    \    static std::uint64_t extract_bits(\n        const Word* values,\n       \
+    \ int count,\n        int shift\n    ) {\n        std::uint64_t result = 0;\n\
+    \        int i = 0;\n#if defined(__AVX2__)\n        if constexpr (sizeof(Word)\
+    \ == 8) {\n            __m128i left = _mm_cvtsi32_si128(63 - shift);\n       \
+    \     for (; i + 4 <= count; i += 4) {\n                __m256i data = _mm256_loadu_si256(\n\
+    \                    reinterpret_cast<const __m256i*>(values + i)\n          \
+    \      );\n                data = _mm256_sll_epi64(data, left);\n            \
+    \    int mask = _mm256_movemask_pd(_mm256_castsi256_pd(data));\n             \
+    \   result |= std::uint64_t(mask) << i;\n            }\n        } else if constexpr\
+    \ (sizeof(Word) == 4) {\n            __m128i left = _mm_cvtsi32_si128(31 - shift);\n\
+    \            for (; i + 8 <= count; i += 8) {\n                __m256i data =\
     \ _mm256_loadu_si256(\n                    reinterpret_cast<const __m256i*>(values\
-    \ + i)\n                );\n                data = _mm256_sll_epi64(data, left);\n\
-    \                int mask = _mm256_movemask_pd(_mm256_castsi256_pd(data));\n \
-    \               result |= std::uint64_t(mask) << i;\n            }\n        }\
-    \ else if constexpr (sizeof(Word) == 4) {\n            __m128i left = _mm_cvtsi32_si128(31\
-    \ - shift);\n            for (; i + 8 <= count; i += 8) {\n                __m256i\
-    \ data = _mm256_loadu_si256(\n                    reinterpret_cast<const __m256i*>(values\
     \ + i)\n                );\n                data = _mm256_sll_epi32(data, left);\n\
     \                int mask = _mm256_movemask_ps(_mm256_castsi256_ps(data));\n \
     \               result |= std::uint64_t(mask) << i;\n            }\n        }\n\
@@ -214,11 +237,11 @@ data:
     \  if (left == right) return 0;\n        return _previous.range_freq(left, right,\
     \ left);\n    }\n\n    int count_distinct(int left, int right) const {\n     \
     \   return query(left, right);\n    }\n};\n\n}  // namespace ds\n}  // namespace\
-    \ m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 5 \"utilities/fast_io.hpp\"\
-    \n#include <array>\n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\
-    \n#include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n\
-    #include <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n\
-    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
+    \ m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\
+    \n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n\
+    #include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include\
+    \ <cstring>\n#include <iterator>\n#include <string>\n#include <sys/stat.h>\n#line\
+    \ 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
     \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
     \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
     \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
@@ -309,37 +332,41 @@ data:
     \        }\n        value = static_cast<T>(negative ? U(0) - result : result);\n\
     \        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<std::is_floating_point_v<T>,\
     \ bool>\n    read(T& value) {\n        if (!skip_spaces()) return false;\n   \
-    \     int c = read_char_raw();\n        bool negative = false;\n        if (c\
-    \ == '-' || c == '+') {\n            negative = c == '-';\n            c = read_char_raw();\n\
-    \        }\n\n        long double result = 0;\n        while ('0' <= c && c <=\
-    \ '9') {\n            result = result * 10 + (c - '0');\n            c = read_char_raw();\n\
-    \        }\n        if (c == '.') {\n            long double place = 0.1L;\n \
-    \           c = read_char_raw();\n            while ('0' <= c && c <= '9') {\n\
-    \                result += (c - '0') * place;\n                place *= 0.1L;\n\
-    \                c = read_char_raw();\n            }\n        }\n        if (c\
-    \ == 'e' || c == 'E') {\n            c = read_char_raw();\n            bool exponent_negative\
-    \ = false;\n            if (c == '-' || c == '+') {\n                exponent_negative\
-    \ = c == '-';\n                c = read_char_raw();\n            }\n         \
-    \   int exponent = 0;\n            while ('0' <= c && c <= '9') {\n          \
-    \      exponent = exponent * 10 + (c - '0');\n                c = read_char_raw();\n\
-    \            }\n            long double scale = 1;\n            long double power\
-    \ = 10;\n            while (exponent > 0) {\n                if (exponent & 1)\
-    \ scale *= power;\n                power *= power;\n                exponent >>=\
-    \ 1;\n            }\n            result = exponent_negative ? result / scale :\
-    \ result * scale;\n        }\n        value = static_cast<T>(negative ? -result\
-    \ : result);\n        return true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n\
-    \        internal::has_val_method_v<T>\n            && !internal::is_integral_v<T>\n\
-    \            && !internal::is_range_v<T>,\n        bool\n    >\n    read(T& value)\
-    \ {\n        long long x;\n        if (!read(x)) return false;\n        if constexpr\
-    \ (internal::has_static_mod_raw_v<T>) {\n            if (x >= 0 && uint64_t(x)\
-    \ < uint64_t(T::mod())) {\n                value = T::raw(uint32_t(x));\n    \
-    \        } else {\n                value = T(x);\n            }\n        } else\
-    \ {\n            value = T(x);\n        }\n        return true;\n    }\n\n   \
-    \ template <class First, class Second>\n    bool read(std::pair<First, Second>&\
-    \ value) {\n        if (!read(value.first)) return false;\n        return read(value.second);\n\
-    \    }\n\n    template <class Range>\n    std::enable_if_t<\n        internal::is_range_v<Range>\n\
-    \            && !internal::is_string_like_v<Range>,\n        bool\n    >\n   \
-    \ read(Range& range) {\n        using StoredValue = internal::range_stored_value_t<Range>;\n\
+    \     // Parse in place for ordinary tokens. Only a split token needs copying.\n\
+    \        const int begin = _position;\n        while (_position < _length && static_cast<unsigned\
+    \ char>(_buffer[_position]) > ' ') {\n            ++_position;\n        }\n  \
+    \      std::string token;\n        const char* first = _buffer + begin;\n    \
+    \    const char* last = _buffer + _position;\n        if (_position == _length)\
+    \ {\n            _position = begin;\n            if (!read(token)) return false;\n\
+    \            first = token.data();\n            last = first + token.size();\n\
+    \        } else {\n            ++_position;\n        }\n        if (*first ==\
+    \ '+') {\n            if (++first == last || *first == '-' || *first == '+') return\
+    \ false;\n        }\n\n        T parsed;\n        if constexpr (requires { std::from_chars(first,\
+    \ last, parsed, std::chars_format::general); }) {\n            const auto [end,\
+    \ ec] = std::from_chars(first, last, parsed, std::chars_format::general);\n  \
+    \          if (end != last || ec == std::errc::invalid_argument) return false;\n\
+    \            if (ec == std::errc()) {\n                value = parsed;\n     \
+    \           return true;\n            }\n        }\n        // Preserve signed\
+    \ underflow and overflow on range errors. Some\n        // standard libraries\
+    \ also lack floating-point from_chars overloads.\n        const std::string terminated(first,\
+    \ last);\n        char* end;\n        if constexpr (std::is_same_v<T, float>)\
+    \ parsed = std::strtof(terminated.c_str(), &end);\n        else if constexpr (std::is_same_v<T,\
+    \ double>) parsed = std::strtod(terminated.c_str(), &end);\n        else parsed\
+    \ = std::strtold(terminated.c_str(), &end);\n        if (end != terminated.data()\
+    \ + terminated.size()) return false;\n        value = parsed;\n        return\
+    \ true;\n    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::has_val_method_v<T>\n\
+    \            && !internal::is_integral_v<T>\n            && !internal::is_range_v<T>,\n\
+    \        bool\n    >\n    read(T& value) {\n        long long x;\n        if (!read(x))\
+    \ return false;\n        if constexpr (internal::has_static_mod_raw_v<T>) {\n\
+    \            if (x >= 0 && uint64_t(x) < uint64_t(T::mod())) {\n             \
+    \   value = T::raw(uint32_t(x));\n            } else {\n                value\
+    \ = T(x);\n            }\n        } else {\n            value = T(x);\n      \
+    \  }\n        return true;\n    }\n\n    template <class First, class Second>\n\
+    \    bool read(std::pair<First, Second>& value) {\n        if (!read(value.first))\
+    \ return false;\n        return read(value.second);\n    }\n\n    template <class\
+    \ Range>\n    std::enable_if_t<\n        internal::is_range_v<Range>\n       \
+    \     && !internal::is_string_like_v<Range>,\n        bool\n    >\n    read(Range&\
+    \ range) {\n        using StoredValue = internal::range_stored_value_t<Range>;\n\
     \        constexpr bool nested = internal::is_range_v<StoredValue>\n         \
     \                       && !internal::is_string_like_v<StoredValue>;\n\n     \
     \   for (auto&& value : range) {\n            if constexpr (std::is_same_v<StoredValue,\
@@ -404,8 +431,16 @@ data:
     \    write(T value) {\n        char digits[128];\n        auto [end, error] =\
     \ std::to_chars(\n            digits,\n            digits + sizeof(digits),\n\
     \            value,\n            _float_format,\n            _precision\n    \
-    \    );\n        if (error != std::errc()) std::abort();\n        for (const char*\
-    \ pointer = digits; pointer != end; pointer++) {\n            write_char(*pointer);\n\
+    \    );\n        if (error == std::errc::value_too_large) {\n            std::string\
+    \ large(2 * sizeof(digits), '\\0');\n            for (;;) {\n                auto\
+    \ [ptr, ec] = std::to_chars(large.data(), large.data() + large.size(),\n     \
+    \                                          value, _float_format, _precision);\n\
+    \                if (ec == std::errc()) {\n                    large.resize(ptr\
+    \ - large.data());\n                    write(large);\n                    return;\n\
+    \                }\n                if (ec != std::errc::value_too_large) std::abort();\n\
+    \                large.resize(large.size() * 2);\n            }\n        }\n \
+    \       if (error != std::errc()) std::abort();\n        for (const char* pointer\
+    \ = digits; pointer != end; pointer++) {\n            write_char(*pointer);\n\
     \        }\n    }\n\n    template <class T>\n    std::enable_if_t<\n        internal::is_integral_v<T>\n\
     \            && !std::is_same_v<std::remove_cv_t<T>, bool>\n            && !std::is_same_v<std::remove_cv_t<T>,\
     \ char>\n    >\n    write(T value) {\n        using Raw = std::remove_cv_t<T>;\n\
@@ -467,8 +502,9 @@ data:
     \ T>\n    FastOutput& operator<<(const T& value) {\n        write(value);\n  \
     \      return *this;\n    }\n};\n\n}  // namespace utilities\n}  // namespace\
     \ m1une\n\n\n#line 6 \"verify/ds/range_query/static_range_count_distinct.test.cpp\"\
-    \n\n#line 11 \"verify/ds/range_query/static_range_count_distinct.test.cpp\"\n\n\
-    namespace {\n\nint brute(const std::vector<int>& values, int left, int right)\
+    \n\n#line 11 \"verify/ds/range_query/static_range_count_distinct.test.cpp\"\n\
+    #include <string_view>\n#line 13 \"verify/ds/range_query/static_range_count_distinct.test.cpp\"\
+    \n\nnamespace {\n\nint brute(const std::vector<int>& values, int left, int right)\
     \ {\n    std::vector<int> distinct(values.begin() + left, values.begin() + right);\n\
     \    std::sort(distinct.begin(), distinct.end());\n    return int(std::unique(distinct.begin(),\
     \ distinct.end()) - distinct.begin());\n}\n\nvoid test_randomized() {\n    m1une::ds::StaticRangeCountDistinct<int>\
@@ -480,16 +516,22 @@ data:
     \ value : values) value = int(random() % 21) - 10;\n        m1une::ds::StaticRangeCountDistinct<int>\
     \ structure(values);\n        assert(structure.size() == n);\n        auto ends\
     \ = m1une::algo::distinct_subarray_ends(values);\n        auto starts = m1une::algo::distinct_subarray_starts(values);\n\
-    \        assert(ends[n] == n && starts[0] == 0);\n\n        for (int query = 0;\
-    \ query < 500; query++) {\n            int left = int(random() % std::uint64_t(n\
-    \ + 1));\n            int right = int(random() % std::uint64_t(n + 1));\n    \
-    \        if (right < left) std::swap(left, right);\n            int expected =\
-    \ brute(values, left, right);\n            assert((ends[left] >= right) == (expected\
-    \ == right - left));\n            assert((starts[right] <= left) == (expected\
-    \ == right - left));\n            assert(structure.query(left, right) == expected);\n\
-    \            assert(structure.count_distinct(left, right) == expected);\n    \
-    \    }\n    }\n}\n\n}  // namespace\n\nint main() {\n    test_randomized();\n\n\
-    \    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput output;\n\
+    \        assert(ends[n] == n && starts[0] == 0);\n        std::vector<int> dense(n);\n\
+    \        std::string bytes(n, '\\0');\n        for (int i = 0; i < n; ++i) {\n\
+    \            dense[i] = values[i] + 10;\n            bytes[i] = char(values[i]);\n\
+    \        }\n        assert(ends == m1une::algo::distinct_subarray_ends(dense,\
+    \ 21));\n        assert(starts == m1une::algo::distinct_subarray_starts(dense,\
+    \ 21));\n        assert(ends == m1une::algo::distinct_subarray_ends(bytes));\n\
+    \        assert(starts == m1une::algo::distinct_subarray_starts(std::string_view(bytes)));\n\
+    \n        for (int query = 0; query < 500; query++) {\n            int left =\
+    \ int(random() % std::uint64_t(n + 1));\n            int right = int(random()\
+    \ % std::uint64_t(n + 1));\n            if (right < left) std::swap(left, right);\n\
+    \            int expected = brute(values, left, right);\n            assert((ends[left]\
+    \ >= right) == (expected == right - left));\n            assert((starts[right]\
+    \ <= left) == (expected == right - left));\n            assert(structure.query(left,\
+    \ right) == expected);\n            assert(structure.count_distinct(left, right)\
+    \ == expected);\n        }\n    }\n}\n\n}  // namespace\n\nint main() {\n    test_randomized();\n\
+    \n    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput output;\n\
     \n    int n = 0, query_count = 0;\n    input.read(n, query_count);\n    std::vector<int>\
     \ values(n);\n    for (int& value : values) input.read(value);\n\n    m1une::ds::StaticRangeCountDistinct<int>\
     \ structure(values);\n    auto ends = m1une::algo::distinct_subarray_ends(values);\n\
@@ -499,12 +541,12 @@ data:
   code: "#define PROBLEM \"https://judge.yosupo.jp/problem/static_range_count_distinct\"\
     \n\n#include \"../../../algo/sequence/distinct_subarray.hpp\"\n#include \"../../../ds/range_query/static_range_count_distinct.hpp\"\
     \n#include \"../../../utilities/fast_io.hpp\"\n\n#include <algorithm>\n#include\
-    \ <cassert>\n#include <cstdint>\n#include <vector>\n\nnamespace {\n\nint brute(const\
-    \ std::vector<int>& values, int left, int right) {\n    std::vector<int> distinct(values.begin()\
-    \ + left, values.begin() + right);\n    std::sort(distinct.begin(), distinct.end());\n\
-    \    return int(std::unique(distinct.begin(), distinct.end()) - distinct.begin());\n\
-    }\n\nvoid test_randomized() {\n    m1une::ds::StaticRangeCountDistinct<int> empty;\n\
-    \    assert(empty.empty());\n    assert(empty.size() == 0);\n    assert(empty.query(0,\
+    \ <cassert>\n#include <cstdint>\n#include <string>\n#include <string_view>\n#include\
+    \ <vector>\n\nnamespace {\n\nint brute(const std::vector<int>& values, int left,\
+    \ int right) {\n    std::vector<int> distinct(values.begin() + left, values.begin()\
+    \ + right);\n    std::sort(distinct.begin(), distinct.end());\n    return int(std::unique(distinct.begin(),\
+    \ distinct.end()) - distinct.begin());\n}\n\nvoid test_randomized() {\n    m1une::ds::StaticRangeCountDistinct<int>\
+    \ empty;\n    assert(empty.empty());\n    assert(empty.size() == 0);\n    assert(empty.query(0,\
     \ 0) == 0);\n\n    std::uint64_t state = 1618033988ULL;\n    auto random = [&]()\
     \ {\n        state ^= state << 7;\n        state ^= state >> 9;\n        return\
     \ state;\n    };\n\n    for (int trial = 0; trial < 500; trial++) {\n        int\
@@ -512,16 +554,22 @@ data:
     \ value : values) value = int(random() % 21) - 10;\n        m1une::ds::StaticRangeCountDistinct<int>\
     \ structure(values);\n        assert(structure.size() == n);\n        auto ends\
     \ = m1une::algo::distinct_subarray_ends(values);\n        auto starts = m1une::algo::distinct_subarray_starts(values);\n\
-    \        assert(ends[n] == n && starts[0] == 0);\n\n        for (int query = 0;\
-    \ query < 500; query++) {\n            int left = int(random() % std::uint64_t(n\
-    \ + 1));\n            int right = int(random() % std::uint64_t(n + 1));\n    \
-    \        if (right < left) std::swap(left, right);\n            int expected =\
-    \ brute(values, left, right);\n            assert((ends[left] >= right) == (expected\
-    \ == right - left));\n            assert((starts[right] <= left) == (expected\
-    \ == right - left));\n            assert(structure.query(left, right) == expected);\n\
-    \            assert(structure.count_distinct(left, right) == expected);\n    \
-    \    }\n    }\n}\n\n}  // namespace\n\nint main() {\n    test_randomized();\n\n\
-    \    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput output;\n\
+    \        assert(ends[n] == n && starts[0] == 0);\n        std::vector<int> dense(n);\n\
+    \        std::string bytes(n, '\\0');\n        for (int i = 0; i < n; ++i) {\n\
+    \            dense[i] = values[i] + 10;\n            bytes[i] = char(values[i]);\n\
+    \        }\n        assert(ends == m1une::algo::distinct_subarray_ends(dense,\
+    \ 21));\n        assert(starts == m1une::algo::distinct_subarray_starts(dense,\
+    \ 21));\n        assert(ends == m1une::algo::distinct_subarray_ends(bytes));\n\
+    \        assert(starts == m1une::algo::distinct_subarray_starts(std::string_view(bytes)));\n\
+    \n        for (int query = 0; query < 500; query++) {\n            int left =\
+    \ int(random() % std::uint64_t(n + 1));\n            int right = int(random()\
+    \ % std::uint64_t(n + 1));\n            if (right < left) std::swap(left, right);\n\
+    \            int expected = brute(values, left, right);\n            assert((ends[left]\
+    \ >= right) == (expected == right - left));\n            assert((starts[right]\
+    \ <= left) == (expected == right - left));\n            assert(structure.query(left,\
+    \ right) == expected);\n            assert(structure.count_distinct(left, right)\
+    \ == expected);\n        }\n    }\n}\n\n}  // namespace\n\nint main() {\n    test_randomized();\n\
+    \n    m1une::utilities::FastInput input;\n    m1une::utilities::FastOutput output;\n\
     \n    int n = 0, query_count = 0;\n    input.read(n, query_count);\n    std::vector<int>\
     \ values(n);\n    for (int& value : values) input.read(value);\n\n    m1une::ds::StaticRangeCountDistinct<int>\
     \ structure(values);\n    auto ends = m1une::algo::distinct_subarray_ends(values);\n\
@@ -537,7 +585,7 @@ data:
   isVerificationFile: true
   path: verify/ds/range_query/static_range_count_distinct.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 15:15:53+09:00'
+  timestamp: '2026-12-24 16:05:29+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/ds/range_query/static_range_count_distinct.test.cpp

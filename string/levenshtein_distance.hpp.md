@@ -25,56 +25,62 @@ data:
     links: []
   bundledCode: "#line 1 \"string/levenshtein_distance.hpp\"\n\n\n\n#include <algorithm>\n\
     #include <cassert>\n#include <vector>\n\n#line 1 \"string/detail/hirschberg.hpp\"\
-    \n\n\n\n#line 6 \"string/detail/hirschberg.hpp\"\n\nnamespace m1une::string::detail\
-    \ {\n\n// Enumerate diagonal steps of one optimal alignment in increasing order.\n\
-    // Reuse both rows throughout the recursion, including on unbalanced splits.\n\
-    template <bool Edit, class Equal, class Emit>\nvoid hirschberg(int n, int m, Equal\
-    \ equal, Emit emit) {\n    const bool flip = n < m;\n    if (flip) std::swap(n,\
+    \n\n\n\n#line 5 \"string/detail/hirschberg.hpp\"\n#include <cstddef>\n#include\
+    \ <type_traits>\n#line 8 \"string/detail/hirschberg.hpp\"\n\nnamespace m1une::string::detail\
+    \ {\n\n// Compute just the final row, overwriting a reusable buffer.\ntemplate\
+    \ <bool Edit, class Equal>\nvoid alignment_row(std::vector<int>& dp, int h, int\
+    \ w, Equal equal) {\n    for (int j = 0; j <= w; ++j) dp[j] = Edit ? j : 0;\n\
+    \    for (int i = 0; i < h; ++i) {\n        int diag = dp[0];\n        if constexpr\
+    \ (Edit) ++dp[0];\n        for (int j = 0; j < w; ++j) {\n            int up =\
+    \ dp[j + 1];\n            if (equal(i, j)) dp[j + 1] = diag + !Edit;\n       \
+    \     else if constexpr (Edit) dp[j + 1] = 1 + std::min({diag, up, dp[j]});\n\
+    \            else dp[j + 1] = std::max(up, dp[j]);\n            diag = up;\n \
+    \       }\n    }\n}\n\n// Enumerate diagonal steps of one optimal alignment in\
+    \ increasing order.\n// Reuse both rows throughout the recursion, including on\
+    \ unbalanced splits.\ntemplate <bool Edit, class Equal, class Emit, class FastRow\
+    \ = std::nullptr_t>\nvoid hirschberg(int n, int m, Equal equal, Emit emit, FastRow\
+    \ fast_row = nullptr) {\n    const bool flip = n < m;\n    if (flip) std::swap(n,\
     \ m);\n    if (!m) return;\n    auto same = [&](int i, int j) { return flip ?\
     \ equal(j, i) : equal(i, j); };\n    auto diagonal = [&](int i, int j) {\n   \
     \     if (flip) emit(j, i);\n        else emit(i, j);\n    };\n    std::vector<int>\
     \ front(m + 1), back(m + 1);\n    auto row = [&](std::vector<int>& dp, int i0,\
-    \ int j0, int h, int w, int step) {\n        for (int j = 0; j <= w; ++j) dp[j]\
-    \ = Edit ? j : 0;\n        for (int i = 0; i < h; ++i) {\n            int diag\
-    \ = dp[0];\n            if constexpr (Edit) ++dp[0];\n            for (int j =\
-    \ 0; j < w; ++j) {\n                int up = dp[j + 1];\n                if (same(i0\
-    \ + i * step, j0 + j * step)) dp[j + 1] = diag + !Edit;\n                else\
-    \ if constexpr (Edit) dp[j + 1] = 1 + std::min({diag, up, dp[j]});\n         \
-    \       else dp[j + 1] = std::max(up, dp[j]);\n                diag = up;\n  \
-    \          }\n        }\n    };\n    auto solve = [&](auto& self, int i, int r,\
-    \ int j, int t) -> void {\n        while (i < r && j < t && same(i, j)) diagonal(i++,\
-    \ j++);\n        if (i == r || j == t) return;\n        if (r - i == 1 || t -\
-    \ j == 1) {\n            for (int x = i; x < r; ++x) {\n                for (int\
-    \ y = j; y < t; ++y) if (same(x, y)) {\n                    diagonal(x, y);\n\
-    \                    return;\n                }\n            }\n            if\
-    \ constexpr (Edit) diagonal(i, j);\n            return;\n        }\n        int\
-    \ mid = i + (r - i) / 2, w = t - j;\n        row(front, i, j, mid - i, w, 1);\n\
-    \        row(back, r - 1, t - 1, r - mid, w, -1);\n        int cut = 0;\n    \
-    \    for (int k = 1; k <= w; ++k) {\n            int a = front[k] + back[w - k],\
-    \ b = front[cut] + back[w - cut];\n            if (Edit ? a < b : a > b) cut =\
-    \ k;\n        }\n        self(self, i, mid, j, j + cut);\n        self(self, mid,\
-    \ r, j + cut, t);\n    };\n    solve(solve, 0, n, 0, m);\n}\n\n}  // namespace\
-    \ m1une::string::detail\n\n\n#line 1 \"string/detail/symbols.hpp\"\n\n\n\n#include\
-    \ <cstddef>\n#include <string>\n#include <string_view>\n#include <type_traits>\n\
-    \nnamespace m1une::string::detail {\n\ntemplate <class Sequence>\nconstexpr const\
-    \ Sequence& symbols(const Sequence& sequence) {\n    return sequence;\n}\n\n//\
-    \ A literal includes a trailing null in its array extent. Keep embedded nulls\n\
-    // and all characters in non-terminated buffers.\ntemplate <std::size_t N>\nconstexpr\
-    \ std::string_view symbols(const char (&text)[N]) {\n    return {text, N - (text[N\
-    \ - 1] == '\\0')};\n}\n\ntemplate <int FirstCharacter, class Symbol>\nconstexpr\
-    \ int symbol_code(const Symbol& symbol) {\n    if constexpr (FirstCharacter >=\
-    \ 0 && std::is_same_v<Symbol, char>) {\n        return static_cast<unsigned char>(symbol);\n\
-    \    } else {\n        return int(symbol);\n    }\n}\n\ntemplate <class Sequence>\n\
-    inline constexpr bool is_byte_string = std::is_same_v<Sequence, std::string> ||\n\
-    \                                       std::is_same_v<Sequence, std::string_view>;\n\
-    \n// Match std::string and suffix_array for byte strings. Generic sequences\n\
-    // retain their element ordering, including vectors of signed characters.\ntemplate\
-    \ <class Sequence>\nconstexpr bool symbol_less(const Sequence& text, std::size_t\
-    \ i, std::size_t j) {\n    if constexpr (is_byte_string<Sequence>) {\n       \
-    \ return static_cast<unsigned char>(text[i]) < static_cast<unsigned char>(text[j]);\n\
-    \    } else {\n        return text[i] < text[j];\n    }\n}\n\n}  // namespace\
-    \ m1une::string::detail\n\n\n#line 10 \"string/levenshtein_distance.hpp\"\n\n\
-    namespace m1une {\nnamespace string {\n\nnamespace levenshtein_distance_detail\
+    \ int j0, int h, int w, int step) {\n        if constexpr (!std::is_same_v<FastRow,\
+    \ std::nullptr_t>) {\n            if (fast_row(dp, i0, j0, h, w, step)) return;\n\
+    \        }\n        alignment_row<Edit>(dp, h, w, [&](int i, int j) {\n      \
+    \      return same(i0 + i * step, j0 + j * step);\n        });\n    };\n    auto\
+    \ solve = [&](auto& self, int i, int r, int j, int t) -> void {\n        while\
+    \ (i < r && j < t && same(i, j)) diagonal(i++, j++);\n        if (i == r || j\
+    \ == t) return;\n        if (r - i == 1 || t - j == 1) {\n            for (int\
+    \ x = i; x < r; ++x) {\n                for (int y = j; y < t; ++y) if (same(x,\
+    \ y)) {\n                    diagonal(x, y);\n                    return;\n  \
+    \              }\n            }\n            if constexpr (Edit) diagonal(i, j);\n\
+    \            return;\n        }\n        int mid = i + (r - i) / 2, w = t - j;\n\
+    \        row(front, i, j, mid - i, w, 1);\n        row(back, r - 1, t - 1, r -\
+    \ mid, w, -1);\n        int cut = 0;\n        for (int k = 1; k <= w; ++k) {\n\
+    \            int a = front[k] + back[w - k], b = front[cut] + back[w - cut];\n\
+    \            if (Edit ? a < b : a > b) cut = k;\n        }\n        self(self,\
+    \ i, mid, j, j + cut);\n        self(self, mid, r, j + cut, t);\n    };\n    solve(solve,\
+    \ 0, n, 0, m);\n}\n\n}  // namespace m1une::string::detail\n\n\n#line 1 \"string/detail/symbols.hpp\"\
+    \n\n\n\n#line 5 \"string/detail/symbols.hpp\"\n#include <string>\n#include <string_view>\n\
+    #line 8 \"string/detail/symbols.hpp\"\n\nnamespace m1une::string::detail {\n\n\
+    template <class Sequence>\nconstexpr const Sequence& symbols(const Sequence& sequence)\
+    \ {\n    return sequence;\n}\n\n// A literal includes a trailing null in its array\
+    \ extent. Keep embedded nulls\n// and all characters in non-terminated buffers.\n\
+    template <std::size_t N>\nconstexpr std::string_view symbols(const char (&text)[N])\
+    \ {\n    return {text, N - (text[N - 1] == '\\0')};\n}\n\ntemplate <int FirstCharacter,\
+    \ class Symbol>\nconstexpr int symbol_code(const Symbol& symbol) {\n    if constexpr\
+    \ (FirstCharacter >= 0 && std::is_same_v<Symbol, char>) {\n        return static_cast<unsigned\
+    \ char>(symbol);\n    } else {\n        return int(symbol);\n    }\n}\n\ntemplate\
+    \ <class Sequence>\ninline constexpr bool is_byte_string = std::is_same_v<Sequence,\
+    \ std::string> ||\n                                       std::is_same_v<Sequence,\
+    \ std::string_view>;\n\n// Match std::string and suffix_array for byte strings.\
+    \ Generic sequences\n// retain their element ordering, including vectors of signed\
+    \ characters.\ntemplate <class Sequence>\nconstexpr bool symbol_less(const Sequence&\
+    \ text, std::size_t i, std::size_t j) {\n    if constexpr (is_byte_string<Sequence>)\
+    \ {\n        return static_cast<unsigned char>(text[i]) < static_cast<unsigned\
+    \ char>(text[j]);\n    } else {\n        return text[i] < text[j];\n    }\n}\n\
+    \n}  // namespace m1une::string::detail\n\n\n#line 10 \"string/levenshtein_distance.hpp\"\
+    \n\nnamespace m1une {\nnamespace string {\n\nnamespace levenshtein_distance_detail\
     \ {\n\ntemplate <class RowSequence, class ColumnSequence>\nint solve(const RowSequence&\
     \ rows, const ColumnSequence& columns) {\n    int row_count = int(rows.size());\n\
     \    int column_count = int(columns.size());\n    std::vector<int> distance(column_count\
@@ -234,7 +240,7 @@ data:
   path: string/levenshtein_distance.hpp
   requiredBy:
   - string/all.hpp
-  timestamp: '2026-12-24 15:15:53+09:00'
+  timestamp: '2026-12-24 16:05:29+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp

@@ -169,6 +169,9 @@ data:
       path: algo/sequence/distinct_subarray.hpp
       title: Maximal Distinct Subarrays
     - icon: ':heavy_check_mark:'
+      path: algo/sequence/interval_distinct_counts.hpp
+      title: Distinct Colors Covering Each Position
+    - icon: ':heavy_check_mark:'
       path: algo/sequence/inversion_count.hpp
       title: Inversion Count
     - icon: ':heavy_check_mark:'
@@ -180,6 +183,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: algo/sequence/mex.hpp
       title: Mex
+    - icon: ':heavy_check_mark:'
+      path: algo/sequence/monotone_stack.hpp
+      title: Previous and Next Smaller or Greater Elements
     - icon: ':heavy_check_mark:'
       path: algo/sequence/non_adjacent_selection.hpp
       title: Non-Adjacent Selection Sums
@@ -964,6 +970,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: graph/namori.hpp
       title: Namori Graph Decomposition
+    - icon: ':heavy_check_mark:'
+      path: graph/order_constraints.hpp
+      title: Strict and Non-strict Order Constraints
     - icon: ':heavy_check_mark:'
       path: graph/range_edge_graph.hpp
       title: Range Edge Graph
@@ -1760,11 +1769,17 @@ data:
   - name: verify/algo/sequence
     pages:
     - icon: ':heavy_check_mark:'
+      path: verify/algo/sequence/interval_distinct_counts.test.cpp
+      title: verify/algo/sequence/interval_distinct_counts.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/algo/sequence/longest_increasing_subsequence.test.cpp
       title: verify/algo/sequence/longest_increasing_subsequence.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/algo/sequence/merge_intervals.test.cpp
       title: verify/algo/sequence/merge_intervals.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/algo/sequence/monotone_stack.test.cpp
+      title: verify/algo/sequence/monotone_stack.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/algo/sequence/non_adjacent_selection.test.cpp
       title: verify/algo/sequence/non_adjacent_selection.test.cpp
@@ -2508,6 +2523,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/graph/namori.test.cpp
       title: verify/graph/namori.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/graph/order_constraints.test.cpp
+      title: verify/graph/order_constraints.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/graph/range_edge_graph.test.cpp
       title: verify/graph/range_edge_graph.test.cpp

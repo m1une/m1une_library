@@ -132,6 +132,9 @@ data:
     path: graph/namori.hpp
     title: Namori Graph Decomposition
   - icon: ':heavy_check_mark:'
+    path: graph/order_constraints.hpp
+    title: Strict and Non-strict Order Constraints
+  - icon: ':heavy_check_mark:'
     path: graph/range_edge_graph.hpp
     title: Range Edge Graph
   - icon: ':heavy_check_mark:'
@@ -426,6 +429,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/namori.test.cpp
     title: verify/graph/namori.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/order_constraints.test.cpp
+    title: verify/graph/order_constraints.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
@@ -751,6 +757,7 @@ data:
   - graph/replacement_paths.hpp
   - graph/counting_eulerian_circuits.hpp
   - graph/kruskal.hpp
+  - graph/order_constraints.hpp
   - graph/dijkstra.hpp
   - graph/dfs.hpp
   - graph/complement_connected_components.hpp
@@ -848,6 +855,7 @@ data:
   - verify/graph/grid_bfs.test.cpp
   - verify/graph/kruskal_reconstruction_tree.test.cpp
   - verify/graph/block_cut_tree.test.cpp
+  - verify/graph/order_constraints.test.cpp
   - verify/graph/two_edge_connected_components.test.cpp
   - verify/graph/two_edge_connected_components.test.cpp
   - verify/graph/counting_spanning_tree_directed.test.cpp

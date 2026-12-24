@@ -11,6 +11,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: graph/directed.hpp
     title: Directed Graph Algorithms
+  - icon: ':heavy_check_mark:'
+    path: graph/order_constraints.hpp
+    title: Strict and Non-strict Order Constraints
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/graph/functional_graph.test.cpp
@@ -21,6 +24,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/incremental_scc.test.cpp
     title: verify/graph/incremental_scc.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/order_constraints.test.cpp
+    title: verify/graph/order_constraints.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
@@ -106,17 +112,33 @@ data:
     \ v) const {\n        assert(0 <= u && u < int(comp.size()));\n        assert(0\
     \ <= v && v < int(comp.size()));\n        return comp[u] == comp[v];\n    }\n\n\
     \    template <class T>\n    Graph<int> dag(const Graph<T>& g) const {\n     \
-    \   std::vector<std::pair<int, int>> edges;\n        for (int v = 0; v < g.size();\
-    \ v++) {\n            for (const auto& e : g[v]) {\n                if (!e.alive)\
-    \ continue;\n                int a = comp[e.from], b = comp[e.to];\n         \
-    \       if (a != b) edges.emplace_back(a, b);\n            }\n        }\n    \
-    \    std::sort(edges.begin(), edges.end());\n        edges.erase(std::unique(edges.begin(),\
-    \ edges.end()), edges.end());\n\n        Graph<int> result(count);\n        for\
-    \ (auto [a, b] : edges) result.add_directed_edge(a, b);\n        return result;\n\
-    \    }\n};\n\ntemplate <class T>\nSccResult strongly_connected_components(const\
-    \ Graph<T>& g) {\n    const int n = g.size();\n    std::vector<std::vector<int>>\
-    \ reverse_graph(n);\n    for (int vertex = 0; vertex < n; vertex++) {\n      \
-    \  for (const auto& edge : g[vertex]) {\n            if (edge.alive) reverse_graph[edge.to].push_back(vertex);\n\
+    \   assert(int(comp.size()) == g.size());\n        // Deduplicate while scanning\
+    \ each component. Store only distinct edges.\n        std::vector<int> last(count,\
+    \ -1), offset(count + 1), to;\n        bool sorted = true;\n        for (int a\
+    \ = 0; a < count; ++a) {\n            int previous = -1;\n            for (int\
+    \ v : groups[a]) {\n                for (const auto& e : g[v]) {\n           \
+    \         if (!e.alive) continue;\n                    int b = comp[e.to];\n \
+    \                   if (a == b || last[b] == a) continue;\n                  \
+    \  last[b] = a;\n                    if (previous > b) sorted = false;\n     \
+    \               previous = b;\n                    to.push_back(b);\n        \
+    \        }\n            }\n            offset[a + 1] = int(to.size());\n     \
+    \   }\n\n        if (!sorted) {\n            // Group sources by destination,\
+    \ then scatter in increasing\n            // destination order to retain lexicographic\
+    \ edge IDs.\n            std::fill(last.begin(), last.end(), 0);\n           \
+    \ for (int b : to) ++last[b];\n            for (int b = 1; b < count; ++b) last[b]\
+    \ += last[b - 1];\n            std::vector<int> from(to.size());\n           \
+    \ for (int a = 0; a < count; ++a) {\n                for (int i = offset[a]; i\
+    \ < offset[a + 1]; ++i) from[--last[to[i]]] = a;\n            }\n            auto\
+    \ cursor = offset;\n            for (int b = 0; b < count; ++b) {\n          \
+    \      int end = b + 1 < count ? last[b + 1] : int(to.size());\n             \
+    \   for (int i = last[b]; i < end; ++i) to[cursor[from[i]]++] = b;\n         \
+    \   }\n        }\n        Graph<int> result(count);\n        for (int a = 0; a\
+    \ < count; ++a) {\n            for (int i = offset[a]; i < offset[a + 1]; ++i)\
+    \ result.add_directed_edge(a, to[i]);\n        }\n        return result;\n   \
+    \ }\n};\n\ntemplate <class T>\nSccResult strongly_connected_components(const Graph<T>&\
+    \ g) {\n    const int n = g.size();\n    std::vector<std::vector<int>> reverse_graph(n);\n\
+    \    for (int vertex = 0; vertex < n; vertex++) {\n        for (const auto& edge\
+    \ : g[vertex]) {\n            if (edge.alive) reverse_graph[edge.to].push_back(vertex);\n\
     \        }\n    }\n\n    std::vector<char> seen(n, false);\n    std::vector<int>\
     \ order;\n    order.reserve(n);\n    std::vector<std::pair<int, std::size_t>>\
     \ dfs_stack;\n    for (int start = 0; start < n; start++) {\n        if (seen[start])\
@@ -148,17 +170,33 @@ data:
     \ groups;\n\n    bool same(int u, int v) const {\n        assert(0 <= u && u <\
     \ int(comp.size()));\n        assert(0 <= v && v < int(comp.size()));\n      \
     \  return comp[u] == comp[v];\n    }\n\n    template <class T>\n    Graph<int>\
-    \ dag(const Graph<T>& g) const {\n        std::vector<std::pair<int, int>> edges;\n\
-    \        for (int v = 0; v < g.size(); v++) {\n            for (const auto& e\
-    \ : g[v]) {\n                if (!e.alive) continue;\n                int a =\
-    \ comp[e.from], b = comp[e.to];\n                if (a != b) edges.emplace_back(a,\
-    \ b);\n            }\n        }\n        std::sort(edges.begin(), edges.end());\n\
-    \        edges.erase(std::unique(edges.begin(), edges.end()), edges.end());\n\n\
-    \        Graph<int> result(count);\n        for (auto [a, b] : edges) result.add_directed_edge(a,\
-    \ b);\n        return result;\n    }\n};\n\ntemplate <class T>\nSccResult strongly_connected_components(const\
-    \ Graph<T>& g) {\n    const int n = g.size();\n    std::vector<std::vector<int>>\
-    \ reverse_graph(n);\n    for (int vertex = 0; vertex < n; vertex++) {\n      \
-    \  for (const auto& edge : g[vertex]) {\n            if (edge.alive) reverse_graph[edge.to].push_back(vertex);\n\
+    \ dag(const Graph<T>& g) const {\n        assert(int(comp.size()) == g.size());\n\
+    \        // Deduplicate while scanning each component. Store only distinct edges.\n\
+    \        std::vector<int> last(count, -1), offset(count + 1), to;\n        bool\
+    \ sorted = true;\n        for (int a = 0; a < count; ++a) {\n            int previous\
+    \ = -1;\n            for (int v : groups[a]) {\n                for (const auto&\
+    \ e : g[v]) {\n                    if (!e.alive) continue;\n                 \
+    \   int b = comp[e.to];\n                    if (a == b || last[b] == a) continue;\n\
+    \                    last[b] = a;\n                    if (previous > b) sorted\
+    \ = false;\n                    previous = b;\n                    to.push_back(b);\n\
+    \                }\n            }\n            offset[a + 1] = int(to.size());\n\
+    \        }\n\n        if (!sorted) {\n            // Group sources by destination,\
+    \ then scatter in increasing\n            // destination order to retain lexicographic\
+    \ edge IDs.\n            std::fill(last.begin(), last.end(), 0);\n           \
+    \ for (int b : to) ++last[b];\n            for (int b = 1; b < count; ++b) last[b]\
+    \ += last[b - 1];\n            std::vector<int> from(to.size());\n           \
+    \ for (int a = 0; a < count; ++a) {\n                for (int i = offset[a]; i\
+    \ < offset[a + 1]; ++i) from[--last[to[i]]] = a;\n            }\n            auto\
+    \ cursor = offset;\n            for (int b = 0; b < count; ++b) {\n          \
+    \      int end = b + 1 < count ? last[b + 1] : int(to.size());\n             \
+    \   for (int i = last[b]; i < end; ++i) to[cursor[from[i]]++] = b;\n         \
+    \   }\n        }\n        Graph<int> result(count);\n        for (int a = 0; a\
+    \ < count; ++a) {\n            for (int i = offset[a]; i < offset[a + 1]; ++i)\
+    \ result.add_directed_edge(a, to[i]);\n        }\n        return result;\n   \
+    \ }\n};\n\ntemplate <class T>\nSccResult strongly_connected_components(const Graph<T>&\
+    \ g) {\n    const int n = g.size();\n    std::vector<std::vector<int>> reverse_graph(n);\n\
+    \    for (int vertex = 0; vertex < n; vertex++) {\n        for (const auto& edge\
+    \ : g[vertex]) {\n            if (edge.alive) reverse_graph[edge.to].push_back(vertex);\n\
     \        }\n    }\n\n    std::vector<char> seen(n, false);\n    std::vector<int>\
     \ order;\n    order.reserve(n);\n    std::vector<std::pair<int, std::size_t>>\
     \ dfs_stack;\n    for (int start = 0; start < n; start++) {\n        if (seen[start])\
@@ -190,13 +228,15 @@ data:
   path: graph/scc.hpp
   requiredBy:
   - graph/all.hpp
+  - graph/order_constraints.hpp
   - graph/directed.hpp
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-24 16:05:29+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/incremental_scc.test.cpp
+  - verify/graph/order_constraints.test.cpp
   - verify/graph/scc.test.cpp
   - verify/graph/functional_graph.test.cpp
 documentation_of: graph/scc.hpp
@@ -214,8 +254,9 @@ components.
 Use SCC when you need to reason about mutual reachability, directed cycles,
 2-SAT-style implications, or DP over the condensation graph.
 
-This implementation is based on Tarjan's DFS lowlink method and runs in linear
-time.
+The implementation uses Kosaraju's algorithm with iterative DFS on the
+original and reversed graphs. Both passes skip disabled edges. Decomposition
+takes $O(N+M)$ time and space, where M includes disabled edges.
 
 ## Graph Orientation
 
@@ -265,13 +306,19 @@ returned DAG has an edge `comp[u] -> comp[v]`. Therefore each DAG edge means
 some vertex in `groups[to]`".
 
 Duplicate edges between the same pair of components are removed. The returned
-graph has type `Graph<int>` and its edge costs are all `1`.
+graph has type `Graph<int>` and its edge costs are all `1`. Edge IDs follow lexicographic order of
+the component pairs. Use the graph that was decomposed with the same active
+edges. The scan marks destinations per source component, then uses counting
+sort if needed. For K components and D distinct edges between components,
+the additional storage is $O(K+D)$.
 
 ## Functions
 
 | Function | Signature | Description | Complexity |
 | --- | --- | --- | --- |
 | `strongly_connected_components` | `template <class T> SccResult strongly_connected_components(const Graph<T>& g)` | Returns component ids and groups. | $O(N + M)$ |
+| `same` | `bool same(int u, int v) const` | Compare the component IDs. | $O(1)$ |
+| `dag` | `template <class T> Graph<int> dag(const Graph<T>& g) const` | Construct the condensation graph. | $O(N+M)$ |
 
 ## Example
 

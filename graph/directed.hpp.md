@@ -74,6 +74,9 @@ data:
     path: graph/matrix_tree_theorem.hpp
     title: Matrix-Tree Theorem
   - icon: ':heavy_check_mark:'
+    path: graph/order_constraints.hpp
+    title: Strict and Non-strict Order Constraints
+  - icon: ':heavy_check_mark:'
     path: graph/scc.hpp
     title: Strongly Connected Components
   - icon: ':heavy_check_mark:'
@@ -1609,24 +1612,41 @@ data:
     \ std::vector<EdgeEvent>().swap(current);\n        self(self, std::move(earlier),\
     \ left, middle);\n        self(self, std::move(later), middle, right);\n    };\n\
     \    divide(divide, std::move(events), 0, edge_count + 1);\n    return merge_time;\n\
-    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/scc.hpp\"\
-    \n\n\n\n#line 9 \"graph/scc.hpp\"\n\n#line 11 \"graph/scc.hpp\"\n\nnamespace m1une\
+    }\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 1 \"graph/order_constraints.hpp\"\
+    \n\n\n\n#line 8 \"graph/order_constraints.hpp\"\n\n#line 1 \"graph/scc.hpp\"\n\
+    \n\n\n#line 9 \"graph/scc.hpp\"\n\n#line 11 \"graph/scc.hpp\"\n\nnamespace m1une\
     \ {\nnamespace graph {\n\nstruct SccResult {\n    int count;\n    std::vector<int>\
     \ comp;\n    std::vector<std::vector<int>> groups;\n\n    bool same(int u, int\
     \ v) const {\n        assert(0 <= u && u < int(comp.size()));\n        assert(0\
     \ <= v && v < int(comp.size()));\n        return comp[u] == comp[v];\n    }\n\n\
     \    template <class T>\n    Graph<int> dag(const Graph<T>& g) const {\n     \
-    \   std::vector<std::pair<int, int>> edges;\n        for (int v = 0; v < g.size();\
-    \ v++) {\n            for (const auto& e : g[v]) {\n                if (!e.alive)\
-    \ continue;\n                int a = comp[e.from], b = comp[e.to];\n         \
-    \       if (a != b) edges.emplace_back(a, b);\n            }\n        }\n    \
-    \    std::sort(edges.begin(), edges.end());\n        edges.erase(std::unique(edges.begin(),\
-    \ edges.end()), edges.end());\n\n        Graph<int> result(count);\n        for\
-    \ (auto [a, b] : edges) result.add_directed_edge(a, b);\n        return result;\n\
-    \    }\n};\n\ntemplate <class T>\nSccResult strongly_connected_components(const\
-    \ Graph<T>& g) {\n    const int n = g.size();\n    std::vector<std::vector<int>>\
-    \ reverse_graph(n);\n    for (int vertex = 0; vertex < n; vertex++) {\n      \
-    \  for (const auto& edge : g[vertex]) {\n            if (edge.alive) reverse_graph[edge.to].push_back(vertex);\n\
+    \   assert(int(comp.size()) == g.size());\n        // Deduplicate while scanning\
+    \ each component. Store only distinct edges.\n        std::vector<int> last(count,\
+    \ -1), offset(count + 1), to;\n        bool sorted = true;\n        for (int a\
+    \ = 0; a < count; ++a) {\n            int previous = -1;\n            for (int\
+    \ v : groups[a]) {\n                for (const auto& e : g[v]) {\n           \
+    \         if (!e.alive) continue;\n                    int b = comp[e.to];\n \
+    \                   if (a == b || last[b] == a) continue;\n                  \
+    \  last[b] = a;\n                    if (previous > b) sorted = false;\n     \
+    \               previous = b;\n                    to.push_back(b);\n        \
+    \        }\n            }\n            offset[a + 1] = int(to.size());\n     \
+    \   }\n\n        if (!sorted) {\n            // Group sources by destination,\
+    \ then scatter in increasing\n            // destination order to retain lexicographic\
+    \ edge IDs.\n            std::fill(last.begin(), last.end(), 0);\n           \
+    \ for (int b : to) ++last[b];\n            for (int b = 1; b < count; ++b) last[b]\
+    \ += last[b - 1];\n            std::vector<int> from(to.size());\n           \
+    \ for (int a = 0; a < count; ++a) {\n                for (int i = offset[a]; i\
+    \ < offset[a + 1]; ++i) from[--last[to[i]]] = a;\n            }\n            auto\
+    \ cursor = offset;\n            for (int b = 0; b < count; ++b) {\n          \
+    \      int end = b + 1 < count ? last[b + 1] : int(to.size());\n             \
+    \   for (int i = last[b]; i < end; ++i) to[cursor[from[i]]++] = b;\n         \
+    \   }\n        }\n        Graph<int> result(count);\n        for (int a = 0; a\
+    \ < count; ++a) {\n            for (int i = offset[a]; i < offset[a + 1]; ++i)\
+    \ result.add_directed_edge(a, to[i]);\n        }\n        return result;\n   \
+    \ }\n};\n\ntemplate <class T>\nSccResult strongly_connected_components(const Graph<T>&\
+    \ g) {\n    const int n = g.size();\n    std::vector<std::vector<int>> reverse_graph(n);\n\
+    \    for (int vertex = 0; vertex < n; vertex++) {\n        for (const auto& edge\
+    \ : g[vertex]) {\n            if (edge.alive) reverse_graph[edge.to].push_back(vertex);\n\
     \        }\n    }\n\n    std::vector<char> seen(n, false);\n    std::vector<int>\
     \ order;\n    order.reserve(n);\n    std::vector<std::pair<int, std::size_t>>\
     \ dfs_stack;\n    for (int start = 0; start < n; start++) {\n        if (seen[start])\
@@ -1651,6 +1671,20 @@ data:
     \ continue;\n                comp[to] = component;\n                stack.push_back(to);\n\
     \            }\n        }\n    }\n\n    return SccResult{int(groups.size()), std::move(comp),\
     \ std::move(groups)};\n}\n\n}  // namespace graph\n}  // namespace m1une\n\n\n\
+    #line 10 \"graph/order_constraints.hpp\"\n\nnamespace m1une::graph {\n\n// Each\
+    \ active edge u -> v encodes x[u] + cost <= x[v], with cost 0 or 1.\n// Return\
+    \ the componentwise least nonnegative integer solution, if it exists.\ninline\
+    \ std::optional<std::vector<int>> solve_order_constraints(const Graph<int>& g)\
+    \ {\n    const auto scc = strongly_connected_components(g);\n    std::vector<int>\
+    \ lower(scc.count), answer(g.size());\n    // Components are already topologically\
+    \ ordered. No condensed graph needed.\n    for (int c = 0; c < scc.count; ++c)\
+    \ {\n        for (int u : scc.groups[c]) {\n            answer[u] = lower[c];\n\
+    \            for (const auto& e : g[u]) {\n                if (!e.alive) continue;\n\
+    \                assert(e.cost == 0 || e.cost == 1);\n                const int\
+    \ d = scc.comp[e.to];\n                if (c == d) {\n                    if (e.cost\
+    \ == 1) return std::nullopt;\n                } else {\n                    lower[d]\
+    \ = std::max(lower[d], lower[c] + e.cost);\n                }\n            }\n\
+    \        }\n    }\n    return answer;\n}\n\n}  // namespace m1une::graph\n\n\n\
     #line 1 \"graph/shortest_path.hpp\"\n\n\n\n#line 1 \"graph/bellman_ford.hpp\"\n\
     \n\n\n#line 9 \"graph/bellman_ford.hpp\"\n\n#line 11 \"graph/bellman_ford.hpp\"\
     \n\nnamespace m1une {\nnamespace graph {\n\ntemplate <class T>\nstruct BellmanFordResult\
@@ -2230,7 +2264,7 @@ data:
     \    assert(_solved && _satisfiable);\n        return _answer;\n    }\n\n    bool\
     \ value(int variable) const {\n        assert(_solved && _satisfiable);\n    \
     \    assert(0 <= variable && variable < _n);\n        return _answer[variable];\n\
-    \    }\n};\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 17 \"graph/directed.hpp\"\
+    \    }\n};\n\n}  // namespace graph\n}  // namespace m1une\n\n\n#line 18 \"graph/directed.hpp\"\
     \n\n\n"
   code: '#ifndef M1UNE_GRAPH_DIRECTED_HPP
 
@@ -2256,6 +2290,8 @@ data:
     #include "incremental_scc.hpp"
 
     #include "matrix_tree_theorem.hpp"
+
+    #include "order_constraints.hpp"
 
     #include "scc.hpp"
 
@@ -2289,6 +2325,7 @@ data:
   - graph/eulerian_trail.hpp
   - graph/functional_graph.hpp
   - graph/incremental_scc.hpp
+  - graph/order_constraints.hpp
   - graph/scc.hpp
   - graph/shortest_path.hpp
   - graph/bellman_ford.hpp
@@ -2306,7 +2343,7 @@ data:
   path: graph/directed.hpp
   requiredBy:
   - graph/all.hpp
-  timestamp: '2026-12-24 15:15:53+09:00'
+  timestamp: '2026-12-24 16:05:29+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
@@ -2335,6 +2372,7 @@ depends on edge direction.
 | [`graph/directed_mst.hpp`](https://m1une.github.io/m1une_library/graph/directed_mst.hpp) | Directed rooted graph | Minimum-cost spanning arborescence with edge reconstruction. |
 | [`graph/matrix_tree_theorem.hpp`](https://m1une.github.io/m1une_library/graph/matrix_tree_theorem.hpp) | Directed rooted graph | Counts weighted inward and outward spanning arborescences. |
 | [`graph/scc.hpp`](https://m1une.github.io/m1une_library/graph/scc.hpp) | Directed only | Strongly connected components and condensation DAG. |
+| [`graph/order_constraints.hpp`](https://m1une.github.io/m1une_library/graph/order_constraints.hpp) | Directed only | Least nonnegative integer solution for strict and non-strict order constraints. |
 | [`graph/incremental_scc.hpp`](https://m1une.github.io/m1une_library/graph/incremental_scc.hpp) | Directed only | Offline SCC merge times under edge insertions. |
 | [`graph/functional_graph.hpp`](https://m1une.github.io/m1une_library/graph/functional_graph.hpp) | One successor per vertex | Linear-time cycles and meeting classes, optional binary lifting for jumps and exact meeting times. |
 | [`graph/two_sat.hpp`](https://m1une.github.io/m1une_library/graph/two_sat.hpp) | Implication graph | 2-SAT clauses, satisfiability, and one assignment. |

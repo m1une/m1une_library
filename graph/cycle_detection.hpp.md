@@ -25,6 +25,9 @@ data:
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/order_constraints.test.cpp
+    title: verify/graph/order_constraints.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
   _isVerificationFailed: false
@@ -223,6 +226,7 @@ data:
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/cycle_detection.test.cpp
+  - verify/graph/order_constraints.test.cpp
   - verify/graph/cycle_detection_undirected.test.cpp
 documentation_of: graph/cycle_detection.hpp
 layout: document
