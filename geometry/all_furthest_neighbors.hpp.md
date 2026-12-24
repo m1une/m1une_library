@@ -306,11 +306,11 @@ data:
   timestamp: '2026-12-24 02:09:52+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/geometry/point_data.test.cpp
-  - verify/geometry/geometry_algorithms.test.cpp
-  - verify/geometry/all_furthest_neighbors.test.cpp
   - verify/geometry/centroid.test.cpp
+  - verify/geometry/all_furthest_neighbors.test.cpp
+  - verify/geometry/geometry_algorithms.test.cpp
   - verify/geometry/rational.test.cpp
+  - verify/geometry/point_data.test.cpp
 documentation_of: geometry/all_furthest_neighbors.hpp
 layout: document
 title: All Furthest Neighbors of a Convex Polygon

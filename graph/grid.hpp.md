@@ -259,8 +259,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
   - verify/graph/grid_bfs.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/grid.hpp
 layout: document
 title: Grid

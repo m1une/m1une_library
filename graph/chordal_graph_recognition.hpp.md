@@ -243,9 +243,9 @@ data:
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/graph/chordal_graph_recognition.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/chordal_graph_recognition.test.cpp
 documentation_of: graph/chordal_graph_recognition.hpp
 layout: document
 title: Chordal Graph Recognition

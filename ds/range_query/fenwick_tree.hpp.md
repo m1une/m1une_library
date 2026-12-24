@@ -184,37 +184,37 @@ data:
   isVerificationFile: false
   path: ds/range_query/fenwick_tree.hpp
   requiredBy:
-  - ds/range_query/range_add_fenwick_tree.hpp
-  - ds/range_query/offline_rectangle_add_rectangle_sum.hpp
-  - benchmarks/library.cpp
-  - geometry/all.hpp
   - geometry/manhattan_segment_intersections.hpp
-  - graph/tree/all.hpp
-  - graph/tree/path_sum.hpp
+  - geometry/all.hpp
+  - ds/range_query/offline_rectangle_add_rectangle_sum.hpp
+  - ds/range_query/range_add_fenwick_tree.hpp
+  - benchmarks/library.cpp
   - graph/all.hpp
-  - string/all.hpp
+  - graph/tree/path_sum.hpp
+  - graph/tree/all.hpp
   - string/aho_corasick_weights.hpp
+  - string/all.hpp
   timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/segtree/segment_tree_over_time.test.cpp
+  - verify/geometry/centroid.test.cpp
+  - verify/geometry/geometry_algorithms.test.cpp
+  - verify/geometry/rational.test.cpp
+  - verify/geometry/point_data.test.cpp
+  - verify/geometry/manhattan_segment_intersections.test.cpp
   - verify/ds/range_query/range_add_fenwick_tree.test.cpp
   - verify/ds/range_query/offline_rectangle_add_rectangle_sum.test.cpp
   - verify/ds/range_query/fenwick_tree.test.cpp
-  - verify/geometry/point_data.test.cpp
-  - verify/geometry/geometry_algorithms.test.cpp
-  - verify/geometry/manhattan_segment_intersections.test.cpp
-  - verify/geometry/centroid.test.cpp
-  - verify/geometry/rational.test.cpp
+  - verify/ds/segtree/segment_tree_over_time.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/tree/vertex_add_subtree_sum.test.cpp
+  - verify/graph/tree/vertex_add_path_sum.test.cpp
+  - verify/graph/tree/path_add.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/dsu_on_tree.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
   - verify/algo/offline/mo.test.cpp
   - verify/algo/offline/parallel_binary_search.test.cpp
-  - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/tree/vertex_add_path_sum.test.cpp
-  - verify/graph/tree/dsu_on_tree.test.cpp
-  - verify/graph/tree/vertex_add_subtree_sum.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/tree/path_add.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
   - verify/string/string_algorithms.test.cpp
   - verify/string/aho_corasick.test.cpp
 documentation_of: ds/range_query/fenwick_tree.hpp

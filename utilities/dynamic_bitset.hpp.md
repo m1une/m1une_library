@@ -260,17 +260,17 @@ data:
   isVerificationFile: false
   path: utilities/dynamic_bitset.hpp
   requiredBy:
-  - graph/dag.hpp
-  - graph/dag_reachability.hpp
-  - graph/all.hpp
   - graph/directed.hpp
+  - graph/all.hpp
+  - graph/dag_reachability.hpp
+  - graph/dag.hpp
   timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/utilities/dynamic_bitset.test.cpp
+  - verify/graph/dag_algorithms.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/dag_algorithms.test.cpp
 documentation_of: utilities/dynamic_bitset.hpp
 layout: document
 title: Dynamic Bitset

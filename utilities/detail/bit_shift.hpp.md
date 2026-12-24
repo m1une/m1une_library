@@ -103,25 +103,25 @@ data:
   path: utilities/detail/bit_shift.hpp
   requiredBy:
   - utilities/dynamic_bitset.hpp
+  - graph/directed.hpp
+  - graph/all.hpp
+  - graph/dag_reachability.hpp
+  - graph/dag.hpp
   - algo/all.hpp
-  - algo/dp/knapsack.hpp
   - algo/dp/subset_sum.hpp
   - algo/dp/all.hpp
-  - graph/dag.hpp
-  - graph/dag_reachability.hpp
-  - graph/all.hpp
-  - graph/directed.hpp
+  - algo/dp/knapsack.hpp
   timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/utilities/dynamic_bitset.test.cpp
-  - verify/algo/dp/bounded_knapsack.test.cpp
-  - verify/algo/dp/subset_sum.test.cpp
-  - verify/algo/dp/zero_one_knapsack.test.cpp
-  - verify/algo/dp/knapsack.test.cpp
+  - verify/graph/dag_algorithms.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/dag_algorithms.test.cpp
+  - verify/algo/dp/knapsack.test.cpp
+  - verify/algo/dp/zero_one_knapsack.test.cpp
+  - verify/algo/dp/subset_sum.test.cpp
+  - verify/algo/dp/bounded_knapsack.test.cpp
 documentation_of: utilities/detail/bit_shift.hpp
 layout: document
 redirect_from:

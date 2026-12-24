@@ -146,10 +146,10 @@ data:
   timestamp: '2026-12-20 20:52:56+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/optimization/hungarian.test.cpp
   - verify/optimization/integer_lp.test.cpp
-  - verify/optimization/simplex.test.cpp
+  - verify/optimization/hungarian.test.cpp
   - verify/optimization/project_selection.test.cpp
+  - verify/optimization/simplex.test.cpp
 documentation_of: optimization/hungarian.hpp
 layout: document
 title: Hungarian Algorithm

@@ -71,8 +71,8 @@ data:
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/segtree/range_update_range_product.test.cpp
   - verify/ds/interval_set/interval_map.test.cpp
+  - verify/ds/segtree/range_update_range_product.test.cpp
   - verify/monoid/commutative_flags.test.cpp
   - verify/monoid/commutative_flags.test.cpp
 documentation_of: monoid/power.hpp

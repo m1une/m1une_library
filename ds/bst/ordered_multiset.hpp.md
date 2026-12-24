@@ -444,9 +444,9 @@ data:
   timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/ds/rollback_counterparts.test.cpp
   - verify/ds/bst/ordered_multiset.test.cpp
   - verify/ds/bst/ordered_multiset_sum.test.cpp
-  - verify/ds/rollback_counterparts.test.cpp
 documentation_of: ds/bst/ordered_multiset.hpp
 layout: document
 title: Ordered Multiset

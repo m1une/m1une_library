@@ -71,18 +71,18 @@ data:
   isVerificationFile: false
   path: utilities/bitstring.hpp
   requiredBy:
-  - template.hpp
   - main.cpp
   - examples/stress/main.cpp
+  - examples/stress/gen.cpp
   - examples/stress/wrong.cpp
   - examples/stress/brute.cpp
-  - examples/stress/gen.cpp
   - pch.hpp
+  - template.hpp
   timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/utilities/template_fast_io.test.cpp
   - verify/utilities/bitstring.test.cpp
+  - verify/utilities/template_fast_io.test.cpp
 documentation_of: utilities/bitstring.hpp
 layout: document
 title: Integer to Bit String

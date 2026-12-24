@@ -1141,8 +1141,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/exponential_polynomial_sum.test.cpp
-  - verify/math/math_algorithms.test.cpp
   - verify/math/exponential_polynomial_sum_limit.test.cpp
+  - verify/math/math_algorithms.test.cpp
 documentation_of: math/exponential_polynomial_sum.hpp
 layout: document
 title: Exponential Polynomial Sums

@@ -160,52 +160,52 @@ data:
   isVerificationFile: false
   path: math/bit_ceil.hpp
   requiredBy:
-  - ds/segtree/rollback_lazy_segtree.hpp
-  - ds/segtree/segtree_beats.hpp
-  - ds/segtree/lazy_segtree.hpp
-  - ds/segtree/rollback_segtree_beats.hpp
+  - ds/range_query/range_sort_range_composite.hpp
   - ds/segtree/segtree.hpp
   - ds/segtree/dual_segtree.hpp
-  - ds/segtree/dual_segtree_2d.hpp
+  - ds/segtree/rollback_lazy_segtree.hpp
+  - ds/segtree/lazy_segtree.hpp
+  - ds/segtree/rollback_segtree_beats.hpp
+  - ds/segtree/segtree_beats.hpp
   - ds/segtree/segtree_2d.hpp
-  - ds/range_query/range_sort_range_composite.hpp
+  - ds/segtree/dual_segtree_2d.hpp
   - benchmarks/library.cpp
   - math/all.hpp
-  - graph/tree/lazy_path_product.hpp
-  - graph/tree/all.hpp
-  - graph/tree/path_product.hpp
-  - graph/tree/common_interval_decomposition_tree.hpp
   - graph/all.hpp
+  - graph/tree/lazy_path_product.hpp
+  - graph/tree/path_product.hpp
+  - graph/tree/all.hpp
+  - graph/tree/common_interval_decomposition_tree.hpp
   timestamp: '2026-12-19 02:03:40+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/rollback_counterparts.test.cpp
-  - verify/ds/segtree/segtree.test.cpp
-  - verify/ds/segtree/segtree.test.cpp
-  - verify/ds/segtree/range_update_range_product.test.cpp
-  - verify/ds/segtree/rollback_lazy_segtree.test.cpp
+  - verify/ds/interval_set/interval_map.test.cpp
+  - verify/ds/range_query/sparse_table.test.cpp
+  - verify/ds/range_query/range_sort_range_composite.test.cpp
   - verify/ds/segtree/segtree_2d.test.cpp
-  - verify/ds/segtree/dual_segtree_2d.test.cpp
+  - verify/ds/segtree/range_add_range_min.test.cpp
+  - verify/ds/segtree/rollback_lazy_segtree.test.cpp
   - verify/ds/segtree/lazy_segtree.test.cpp
   - verify/ds/segtree/segtree_beats.test.cpp
   - verify/ds/segtree/dual_segtree.test.cpp
-  - verify/ds/segtree/range_add_range_min.test.cpp
-  - verify/ds/range_query/range_sort_range_composite.test.cpp
-  - verify/ds/range_query/sparse_table.test.cpp
-  - verify/ds/interval_set/interval_map.test.cpp
-  - verify/monoid/commutative_flags.test.cpp
+  - verify/ds/segtree/dual_segtree_2d.test.cpp
+  - verify/ds/segtree/segtree.test.cpp
+  - verify/ds/segtree/segtree.test.cpp
+  - verify/ds/segtree/range_update_range_product.test.cpp
+  - verify/acted_monoid/range_add_range_gcd.test.cpp
+  - verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
+  - verify/acted_monoid/range_add_range_max_count.test.cpp
   - verify/math/math_algorithms.test.cpp
   - verify/beats_acted_monoid/range_chmin_chmax_add_range_sum.test.cpp
   - verify/beats_acted_monoid/range_bitwise_and_or_range_sum.test.cpp
-  - verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
-  - verify/acted_monoid/range_add_range_max_count.test.cpp
-  - verify/acted_monoid/range_add_range_gcd.test.cpp
+  - verify/monoid/commutative_flags.test.cpp
   - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/tree/vertex_set_path_composite.test.cpp
+  - verify/graph/tree/lazy_path_product.test.cpp
   - verify/graph/tree/vertex_add_path_sum.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/common_interval_decomposition_tree.test.cpp
-  - verify/graph/tree/vertex_set_path_composite.test.cpp
-  - verify/graph/tree/lazy_path_product.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: math/bit_ceil.hpp
 layout: document

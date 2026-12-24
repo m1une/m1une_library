@@ -198,9 +198,9 @@ data:
   isVerificationFile: false
   path: graph/tree/euler_tour.hpp
   requiredBy:
-  - graph/tree/tree.hpp
-  - graph/tree/all.hpp
   - graph/all.hpp
+  - graph/tree/all.hpp
+  - graph/tree/tree.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:

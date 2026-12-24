@@ -338,22 +338,22 @@ data:
   isVerificationFile: false
   path: graph/tree/heavy_light_decomposition.hpp
   requiredBy:
-  - graph/tree/lazy_path_product.hpp
-  - graph/tree/mo_on_tree.hpp
-  - graph/tree/all.hpp
-  - graph/tree/path_product.hpp
   - graph/all.hpp
+  - graph/tree/lazy_path_product.hpp
+  - graph/tree/path_product.hpp
+  - graph/tree/all.hpp
+  - graph/tree/mo_on_tree.hpp
   timestamp: '2026-12-24 01:33:37+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/tree/vertex_set_path_composite.test.cpp
+  - verify/graph/tree/jump_on_tree.test.cpp
+  - verify/graph/tree/lca.test.cpp
+  - verify/graph/tree/lazy_path_product.test.cpp
   - verify/graph/tree/vertex_add_path_sum.test.cpp
   - verify/graph/tree/mo_on_tree.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/tree/lca.test.cpp
-  - verify/graph/tree/jump_on_tree.test.cpp
-  - verify/graph/tree/vertex_set_path_composite.test.cpp
-  - verify/graph/tree/lazy_path_product.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/heavy_light_decomposition.hpp
 layout: document

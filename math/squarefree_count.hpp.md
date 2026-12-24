@@ -246,8 +246,8 @@ data:
   timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/squarefree_count.test.cpp
   - verify/math/math_algorithms.test.cpp
+  - verify/math/squarefree_count.test.cpp
 documentation_of: math/squarefree_count.hpp
 layout: document
 title: Squarefree Count

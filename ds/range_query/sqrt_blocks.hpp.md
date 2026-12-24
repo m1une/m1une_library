@@ -173,8 +173,8 @@ data:
   timestamp: '2026-12-24 01:33:37+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/range_query/sqrt_blocks.test.cpp
   - verify/ds/range_query/range_linear_add_range_min.test.cpp
+  - verify/ds/range_query/sqrt_blocks.test.cpp
 documentation_of: ds/range_query/sqrt_blocks.hpp
 layout: document
 title: Custom Square-Root Blocks

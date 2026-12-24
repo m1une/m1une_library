@@ -159,8 +159,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/dsu/unionfind_with_potential.test.cpp
-  - verify/ds/dsu/unionfind_with_potential_non_commutative_group.test.cpp
   - verify/ds/dsu/potentialized_dsu.test.cpp
+  - verify/ds/dsu/unionfind_with_potential_non_commutative_group.test.cpp
 documentation_of: ds/dsu/potentialized_dsu.hpp
 layout: document
 title: Potentialized DSU

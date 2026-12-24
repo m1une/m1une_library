@@ -2220,11 +2220,17 @@ data:
       path: verify/game/game_algorithms.test.cpp
       title: verify/game/game_algorithms.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/game/memoized_grundy.test.cpp
+      title: verify/game/memoized_grundy.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/game/nim_product.test.cpp
       title: verify/game/nim_product.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/game/partisan_minimax.test.cpp
       title: verify/game/partisan_minimax.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/game/split_grundy.test.cpp
+      title: verify/game/split_grundy.test.cpp
   - name: verify/geometry
     pages:
     - icon: ':heavy_check_mark:'

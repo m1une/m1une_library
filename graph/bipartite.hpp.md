@@ -754,20 +754,20 @@ data:
   isVerificationFile: false
   path: graph/bipartite.hpp
   requiredBy:
-  - graph/dag.hpp
-  - graph/undirected.hpp
-  - graph/dag_path_cover.hpp
-  - graph/all.hpp
   - graph/directed.hpp
+  - graph/undirected.hpp
+  - graph/all.hpp
+  - graph/dag_path_cover.hpp
+  - graph/dag.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/bipartite_independent_set.test.cpp
+  - verify/graph/bipartite_edge_coloring.test.cpp
   - verify/graph/bipartite_matching.test.cpp
   - verify/graph/dag_algorithms.test.cpp
-  - verify/graph/bipartite_edge_coloring.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/bipartite_independent_set.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/bipartite.hpp
 layout: document
 title: Bipartite Graph

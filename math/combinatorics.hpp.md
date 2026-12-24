@@ -180,42 +180,42 @@ data:
   isVerificationFile: false
   path: math/combinatorics.hpp
   requiredBy:
-  - math/prefix_sum_of_binom.hpp
-  - math/fps/all.hpp
-  - math/fps/shift_sampling_points.hpp
-  - math/all.hpp
-  - math/all.hpp
-  - math/bernoulli.hpp
-  - math/combinatorial_sequences.hpp
   - math/factorial_large.hpp
+  - math/combinatorial_sequences.hpp
+  - math/all.hpp
+  - math/all.hpp
+  - math/fps/shift_sampling_points.hpp
+  - math/fps/all.hpp
+  - math/bernoulli.hpp
   - math/exponential_polynomial_sum.hpp
+  - math/prefix_sum_of_binom.hpp
   - graph/counting.hpp
   - graph/all.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/math/bell_number.test.cpp
+  - verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
+  - verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
+  - verify/math/exponential_polynomial_sum.test.cpp
+  - verify/math/bernoulli_utilities.test.cpp
+  - verify/math/exponential_polynomial_sum_limit.test.cpp
+  - verify/math/factorial_large.test.cpp
+  - verify/math/bernoulli_number.test.cpp
+  - verify/math/many_factorials.test.cpp
+  - verify/math/stirling_number_of_the_first_kind.test.cpp
   - verify/math/prefix_sum_of_binom.test.cpp
-  - verify/math/stirling_number_of_the_second_kind.test.cpp
   - verify/math/fps/fps_algorithms.test.cpp
   - verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
-  - verify/math/exponential_polynomial_sum.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/math_algorithms.test.cpp
   - verify/math/sharp_p_subset_sum.test.cpp
-  - verify/math/stirling_number_of_the_first_kind.test.cpp
+  - verify/math/stirling_number_of_the_second_kind.test.cpp
   - verify/math/prefix_sum_of_binom_randomized.test.cpp
   - verify/math/prefix_sum_of_binom_randomized.test.cpp
-  - verify/math/bernoulli_utilities.test.cpp
-  - verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
-  - verify/math/bell_number.test.cpp
-  - verify/math/math_algorithms.test.cpp
-  - verify/math/math_algorithms.test.cpp
-  - verify/math/bernoulli_number.test.cpp
-  - verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
-  - verify/math/factorial_large.test.cpp
-  - verify/math/many_factorials.test.cpp
-  - verify/math/exponential_polynomial_sum_limit.test.cpp
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_counting.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
 documentation_of: math/combinatorics.hpp
 layout: document
 title: Combinatorics

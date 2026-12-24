@@ -164,8 +164,8 @@ data:
   timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/string/string_algorithms.test.cpp
   - verify/string/prefix_substring_lcs.test.cpp
+  - verify/string/string_algorithms.test.cpp
 documentation_of: string/prefix_substring_lcs.hpp
 layout: document
 title: Prefix-Substring LCS

@@ -252,21 +252,21 @@ data:
   isVerificationFile: false
   path: graph/dijkstra.hpp
   requiredBy:
-  - graph/undirected.hpp
-  - graph/shortest_path.hpp
-  - graph/all.hpp
-  - graph/replacement_paths.hpp
-  - graph/colored_dijkstra.hpp
   - graph/directed.hpp
+  - graph/undirected.hpp
+  - graph/replacement_paths.hpp
+  - graph/all.hpp
+  - graph/colored_dijkstra.hpp
+  - graph/shortest_path.hpp
   timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
   - verify/graph/dijkstra_custom_cost.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/replacement_paths.test.cpp
   - verify/graph/shortest_path.test.cpp
   - verify/graph/shortest_path.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/dijkstra.hpp
 layout: document
 title: Dijkstra

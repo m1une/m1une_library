@@ -507,8 +507,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
   - verify/graph/replacement_paths.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/replacement_paths.hpp
 layout: document
 title: Replacement Paths

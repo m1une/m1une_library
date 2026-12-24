@@ -396,9 +396,9 @@ data:
   timestamp: '2026-12-24 16:05:29+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/string/prefix_substring_lcs.test.cpp
   - verify/string/string_algorithms.test.cpp
   - verify/string/longest_common_subsequence.test.cpp
-  - verify/string/prefix_substring_lcs.test.cpp
 documentation_of: string/longest_common_subsequence.hpp
 layout: document
 title: Longest Common Subsequence

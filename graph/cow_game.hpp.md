@@ -269,10 +269,10 @@ data:
   isVerificationFile: false
   path: graph/cow_game.hpp
   requiredBy:
-  - graph/undirected.hpp
-  - graph/shortest_path.hpp
-  - graph/all.hpp
   - graph/directed.hpp
+  - graph/undirected.hpp
+  - graph/all.hpp
+  - graph/shortest_path.hpp
   timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:

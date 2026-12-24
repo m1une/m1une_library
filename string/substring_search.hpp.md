@@ -469,8 +469,8 @@ data:
   timestamp: '2026-12-24 16:05:29+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/string/string_algorithms.test.cpp
   - verify/string/substring_search.test.cpp
+  - verify/string/string_algorithms.test.cpp
 documentation_of: string/substring_search.hpp
 layout: document
 title: Substring Search in a Text Interval

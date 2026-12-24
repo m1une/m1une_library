@@ -726,9 +726,9 @@ data:
   isVerificationFile: false
   path: graph/shortest_path.hpp
   requiredBy:
+  - graph/directed.hpp
   - graph/undirected.hpp
   - graph/all.hpp
-  - graph/directed.hpp
   timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:

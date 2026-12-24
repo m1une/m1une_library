@@ -305,25 +305,25 @@ data:
   isVerificationFile: false
   path: graph/tree/rooted_tree.hpp
   requiredBy:
-  - graph/tree/tree.hpp
+  - graph/all.hpp
   - graph/tree/all.hpp
   - graph/tree/range_contour_query.hpp
-  - graph/all.hpp
+  - graph/tree/tree.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/tree/vertex_add_path_sum.test.cpp
-  - verify/graph/tree/tree_cumulative_sum.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
-  - verify/graph/tree/path_order_statistics.test.cpp
-  - verify/graph/tree/lca.test.cpp
   - verify/graph/tree/vertex_set_path_composite.test.cpp
-  - verify/graph/tree/path_add.test.cpp
+  - verify/graph/tree/lca.test.cpp
   - verify/graph/tree/lazy_path_product.test.cpp
-  - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
+  - verify/graph/tree/vertex_add_path_sum.test.cpp
   - verify/graph/tree/active_vertices.test.cpp
+  - verify/graph/tree/path_add.test.cpp
+  - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/path_order_statistics.test.cpp
+  - verify/graph/tree/tree_cumulative_sum.test.cpp
+  - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/rooted_tree.hpp
 layout: document

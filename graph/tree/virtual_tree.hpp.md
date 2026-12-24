@@ -337,14 +337,14 @@ data:
   isVerificationFile: false
   path: graph/tree/virtual_tree.hpp
   requiredBy:
-  - graph/tree/all.hpp
   - graph/all.hpp
+  - graph/tree/all.hpp
   timestamp: '2026-12-24 01:33:37+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/lca.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/virtual_tree.hpp
 layout: document

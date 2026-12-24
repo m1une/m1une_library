@@ -8,10 +8,25 @@ data:
   - icon: ':warning:'
     path: algo/sequence/all.hpp
     title: Sequence Algorithms All
+  - icon: ':heavy_check_mark:'
+    path: game/all.hpp
+    title: Game Library
+  - icon: ':heavy_check_mark:'
+    path: game/grundy.hpp
+    title: Grundy Numbers
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
     path: verify/ds/bst/mex_multiset.test.cpp
     title: verify/ds/bst/mex_multiset.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/game/game_algorithms.test.cpp
+    title: verify/game/game_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/game/memoized_grundy.test.cpp
+    title: verify/game/memoized_grundy.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/game/split_grundy.test.cpp
+    title: verify/game/split_grundy.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -49,11 +64,16 @@ data:
   isVerificationFile: false
   path: algo/sequence/mex.hpp
   requiredBy:
-  - algo/all.hpp
+  - game/all.hpp
+  - game/grundy.hpp
   - algo/sequence/all.hpp
+  - algo/all.hpp
   timestamp: '2026-10-06 02:15:41+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/game/split_grundy.test.cpp
+  - verify/game/memoized_grundy.test.cpp
+  - verify/game/game_algorithms.test.cpp
   - verify/ds/bst/mex_multiset.test.cpp
 documentation_of: algo/sequence/mex.hpp
 layout: document

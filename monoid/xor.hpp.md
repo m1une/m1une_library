@@ -56,18 +56,18 @@ data:
   isVerificationFile: false
   path: monoid/xor.hpp
   requiredBy:
-  - ds/dynamic_connectivity/all.hpp
   - ds/dynamic_connectivity/offline_dynamic_bipartiteness.hpp
+  - ds/dynamic_connectivity/all.hpp
   timestamp: '2026-07-21 20:17:47+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/ds/dsu/potentialized_dsu.test.cpp
+  - verify/ds/dsu/persistent_potentialized_dsu.test.cpp
   - verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
   - verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
-  - verify/ds/dsu/persistent_potentialized_dsu.test.cpp
-  - verify/ds/dsu/potentialized_dsu.test.cpp
   - verify/monoid/commutative_flags.test.cpp
-  - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
   - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
+  - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
 documentation_of: monoid/xor.hpp
 layout: document
 title: Bitwise XOR Monoid

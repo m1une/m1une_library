@@ -284,38 +284,38 @@ data:
   isVerificationFile: false
   path: math/matrix/matrix.hpp
   requiredBy:
-  - math/matrix/adjugate.hpp
-  - math/matrix/determinant_mod.hpp
-  - math/matrix/all.hpp
-  - math/matrix/characteristic_polynomial.hpp
   - math/matrix/pfaffian.hpp
+  - math/matrix/determinant_mod.hpp
   - math/matrix/linear_algebra.hpp
+  - math/matrix/all.hpp
+  - math/matrix/adjugate.hpp
   - math/matrix/hafnian.hpp
+  - math/matrix/characteristic_polynomial.hpp
   - math/all.hpp
+  - graph/directed.hpp
   - graph/undirected.hpp
   - graph/all.hpp
-  - graph/counting_eulerian_circuits.hpp
-  - graph/directed.hpp
   - graph/matrix_tree_theorem.hpp
+  - graph/counting_eulerian_circuits.hpp
   timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/geometry/rational.test.cpp
+  - verify/math/matrix/matrix_rank.test.cpp
   - verify/math/matrix/sparse_determinant.test.cpp
   - verify/math/matrix/pfaffian.test.cpp
-  - verify/math/matrix/matrix_det.test.cpp
-  - verify/math/matrix/matrix.test.cpp
-  - verify/math/matrix/system_of_linear_equations.test.cpp
-  - verify/math/matrix/matrix_rank.test.cpp
-  - verify/math/matrix/adjugate.test.cpp
+  - verify/math/matrix/hafnian.test.cpp
   - verify/math/matrix/characteristic_polynomial.test.cpp
   - verify/math/matrix/matrix_det_arbitrary_mod.test.cpp
   - verify/math/matrix/matrix_product.test.cpp
-  - verify/math/matrix/hafnian.test.cpp
+  - verify/math/matrix/system_of_linear_equations.test.cpp
+  - verify/math/matrix/matrix_det.test.cpp
+  - verify/math/matrix/adjugate.test.cpp
+  - verify/math/matrix/matrix.test.cpp
   - verify/math/matrix/inverse_matrix.test.cpp
   - verify/math/math_algorithms.test.cpp
-  - verify/geometry/rational.test.cpp
-  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/counting_spanning_tree_undirected.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/counting_eulerian_circuits.test.cpp
   - verify/graph/counting_spanning_tree_directed.test.cpp

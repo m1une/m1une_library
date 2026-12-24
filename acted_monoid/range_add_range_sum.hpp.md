@@ -88,15 +88,15 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/rollback_counterparts.test.cpp
-  - verify/ds/segtree/dynamic_lazy_segtree.test.cpp
-  - verify/ds/segtree/persistent_lazy_segtree.test.cpp
-  - verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
-  - verify/ds/dynamic_tree/lazy_link_cut_tree.test.cpp
+  - verify/ds/persistent_release.test.cpp
+  - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array.test.cpp
+  - verify/ds/persistent_cow.test.cpp
   - verify/ds/dynamic_tree/euler_tour_tree.test.cpp
   - verify/ds/dynamic_tree/lazy_path_link_cut_tree.test.cpp
-  - verify/ds/dynamic_array/persistent_dynamic_lazy_monoid_array.test.cpp
-  - verify/ds/persistent_release.test.cpp
-  - verify/ds/persistent_cow.test.cpp
+  - verify/ds/dynamic_tree/lazy_link_cut_tree.test.cpp
+  - verify/ds/segtree/dynamic_lazy_segtree.test.cpp
+  - verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
+  - verify/ds/segtree/persistent_lazy_segtree.test.cpp
   - verify/monoid/commutative_flags.test.cpp
   - verify/graph/tree/lazy_path_product.test.cpp
 documentation_of: acted_monoid/range_add_range_sum.hpp

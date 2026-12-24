@@ -745,13 +745,13 @@ data:
   isVerificationFile: false
   path: math/fps/product_of_polynomials.hpp
   requiredBy:
-  - math/fps/all.hpp
   - math/all.hpp
+  - math/fps/all.hpp
   timestamp: '2026-12-24 00:55:11+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/fps/product_of_polynomials.test.cpp
   - verify/math/fps/fps_algorithms.test.cpp
+  - verify/math/fps/product_of_polynomials.test.cpp
   - verify/math/math_algorithms.test.cpp
 documentation_of: math/fps/product_of_polynomials.hpp
 layout: document

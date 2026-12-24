@@ -219,18 +219,18 @@ data:
   isVerificationFile: false
   path: math/number_theory.hpp
   requiredBy:
-  - math/mod_of_linear.hpp
-  - math/all.hpp
   - math/binomial_coefficient_mod.hpp
+  - math/all.hpp
+  - math/mod_of_linear.hpp
   timestamp: '2026-07-01 22:14:13+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/binomial_coefficient_mod.test.cpp
   - verify/math/floor_sum.test.cpp
-  - verify/math/mod_of_linear.test.cpp
-  - verify/math/generalized_floor_sum.test.cpp
   - verify/math/extended_gcd.test.cpp
+  - verify/math/mod_of_linear.test.cpp
   - verify/math/math_algorithms.test.cpp
+  - verify/math/generalized_floor_sum.test.cpp
+  - verify/math/binomial_coefficient_mod.test.cpp
 documentation_of: math/number_theory.hpp
 layout: document
 title: Number Theory

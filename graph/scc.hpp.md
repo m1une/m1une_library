@@ -227,18 +227,18 @@ data:
   isVerificationFile: false
   path: graph/scc.hpp
   requiredBy:
-  - graph/all.hpp
-  - graph/order_constraints.hpp
   - graph/directed.hpp
+  - graph/order_constraints.hpp
+  - graph/all.hpp
   timestamp: '2026-12-24 16:05:29+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/incremental_scc.test.cpp
   - verify/graph/order_constraints.test.cpp
   - verify/graph/scc.test.cpp
+  - verify/graph/incremental_scc.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/functional_graph.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/scc.hpp
 layout: document
 title: Strongly Connected Components

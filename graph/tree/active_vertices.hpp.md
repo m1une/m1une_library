@@ -531,15 +531,15 @@ data:
   isVerificationFile: false
   path: graph/tree/active_vertices.hpp
   requiredBy:
-  - graph/tree/all.hpp
   - graph/all.hpp
+  - graph/tree/all.hpp
   timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/distance_frequency.test.cpp
   - verify/graph/tree/active_vertices.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/active_vertices.hpp
 layout: document

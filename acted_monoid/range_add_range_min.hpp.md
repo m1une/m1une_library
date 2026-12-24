@@ -72,14 +72,14 @@ data:
   isVerificationFile: false
   path: acted_monoid/range_add_range_min.hpp
   requiredBy:
+  - graph/all.hpp
   - graph/tree/all.hpp
   - graph/tree/common_interval_decomposition_tree.hpp
-  - graph/all.hpp
   timestamp: '2026-07-21 20:17:47+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/segtree/range_add_range_min.test.cpp
   - verify/ds/dynamic_tree/euler_tour_tree.test.cpp
+  - verify/ds/segtree/range_add_range_min.test.cpp
   - verify/monoid/commutative_flags.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp

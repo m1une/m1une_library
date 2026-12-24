@@ -158,17 +158,17 @@ data:
   isVerificationFile: false
   path: ds/detail/persistent_point_index.hpp
   requiredBy:
-  - ds/segtree/persistent_frequency_segtree.hpp
   - ds/range_query/static_range_mex.hpp
+  - ds/segtree/persistent_frequency_segtree.hpp
   - benchmarks/library.cpp
-  - graph/tree/path_order_statistics.hpp
-  - graph/tree/all.hpp
   - graph/all.hpp
+  - graph/tree/all.hpp
+  - graph/tree/path_order_statistics.hpp
   timestamp: '2026-12-22 21:01:00+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/segtree/persistent_frequency_segtree.test.cpp
   - verify/ds/range_query/static_range_mex.test.cpp
+  - verify/ds/segtree/persistent_frequency_segtree.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/path_order_statistics.test.cpp

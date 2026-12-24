@@ -171,9 +171,9 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
   - verify/graph/doubling_jump_on_tree.test.cpp
   - verify/graph/doubling.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/doubling.hpp
 layout: document
 title: Doubling with Monoid Aggregates

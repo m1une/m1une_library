@@ -310,17 +310,17 @@ data:
   - ds/range_query/range_lis_query.hpp
   - ds/range_query/static_rectangle_count.hpp
   - benchmarks/library.cpp
-  - string/substring_search.hpp
   - string/all.hpp
+  - string/substring_search.hpp
   timestamp: '2026-12-22 20:41:11+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/range_query/static_rectangle_count.test.cpp
-  - verify/ds/range_query/static_range_count_distinct.test.cpp
-  - verify/ds/range_query/range_lis_query.test.cpp
   - verify/ds/wavelet_matrix/wavelet_matrix.test.cpp
-  - verify/string/string_algorithms.test.cpp
+  - verify/ds/range_query/static_rectangle_count.test.cpp
+  - verify/ds/range_query/range_lis_query.test.cpp
+  - verify/ds/range_query/static_range_count_distinct.test.cpp
   - verify/string/substring_search.test.cpp
+  - verify/string/string_algorithms.test.cpp
 documentation_of: ds/wavelet_matrix/wavelet_matrix.hpp
 layout: document
 title: Wavelet Matrix

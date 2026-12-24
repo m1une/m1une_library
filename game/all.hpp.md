@@ -2,6 +2,9 @@
 data:
   _extendedDependsOn:
   - icon: ':heavy_check_mark:'
+    path: algo/sequence/mex.hpp
+    title: Mex
+  - icon: ':heavy_check_mark:'
     path: game/green_hackenbush.hpp
     title: Green Hackenbush
   - icon: ':heavy_check_mark:'
@@ -60,28 +63,74 @@ data:
     \    return result;\n}\n\ninline bool green_hackenbush_first_player_wins(\n  \
     \  const std::vector<int>& parent\n) {\n    return green_hackenbush_grundy(parent)\
     \ != 0;\n}\n\n}  // namespace game\n}  // namespace m1une\n\n\n#line 1 \"game/grundy.hpp\"\
-    \n\n\n\n#line 5 \"game/grundy.hpp\"\n#include <queue>\n#line 7 \"game/grundy.hpp\"\
-    \n\nnamespace m1une {\nnamespace game {\n\n// graph[v] contains the states reachable\
-    \ from v in one move.\n// The graph must be a DAG.\ntemplate <typename Graph>\n\
-    std::vector<int> grundy_numbers(const Graph& graph) {\n    const int size = int(graph.size());\n\
-    \    std::vector<int> indegree(size);\n    for (int vertex = 0; vertex < size;\
-    \ ++vertex) {\n        for (int next : graph[vertex]) {\n            assert(0\
-    \ <= next && next < size);\n            indegree[next]++;\n        }\n    }\n\n\
-    \    std::queue<int> queue;\n    for (int vertex = 0; vertex < size; ++vertex)\
-    \ {\n        if (indegree[vertex] == 0) queue.push(vertex);\n    }\n    std::vector<int>\
-    \ order;\n    order.reserve(size);\n    while (!queue.empty()) {\n        const\
-    \ int vertex = queue.front();\n        queue.pop();\n        order.push_back(vertex);\n\
-    \        for (int next : graph[vertex]) {\n            if (--indegree[next] ==\
-    \ 0) queue.push(next);\n        }\n    }\n    assert(int(order.size()) == size);\n\
-    \n    std::vector<int> grundy(size);\n    std::vector<int> seen(size + 1, -1);\n\
-    \    for (int position = size - 1; position >= 0; --position) {\n        const\
-    \ int vertex = order[position];\n        for (int next : graph[vertex]) {\n  \
-    \          const int value = grundy[next];\n            if (value <= size) seen[value]\
-    \ = vertex;\n        }\n        while (grundy[vertex] <= size && seen[grundy[vertex]]\
-    \ == vertex) {\n            grundy[vertex]++;\n        }\n    }\n    return grundy;\n\
-    }\n\n}  // namespace game\n}  // namespace m1une\n\n\n#line 1 \"game/minimax.hpp\"\
-    \n\n\n\n#line 6 \"game/minimax.hpp\"\n#include <utility>\n#line 8 \"game/minimax.hpp\"\
-    \n\nnamespace m1une {\nnamespace game {\n\ntemplate <typename T>\nstruct MinimaxResult\
+    \n\n\n\n#include <bit>\n#line 7 \"game/grundy.hpp\"\n#include <initializer_list>\n\
+    #include <map>\n#include <queue>\n#include <utility>\n#line 12 \"game/grundy.hpp\"\
+    \n\n#line 1 \"algo/sequence/mex.hpp\"\n\n\n\n#line 6 \"algo/sequence/mex.hpp\"\
+    \n#include <limits>\n#include <type_traits>\n#line 9 \"algo/sequence/mex.hpp\"\
+    \n\nnamespace m1une {\nnamespace algo {\n\n// Returns the smallest nonnegative\
+    \ integer absent from values.\ntemplate <class T>\nint mex(const std::vector<T>&\
+    \ values) {\n    static_assert(\n        std::is_integral_v<T> && sizeof(T) <=\
+    \ sizeof(std::uintmax_t),\n        \"mex requires standard integral values\"\n\
+    \    );\n    assert(values.size() <= static_cast<std::size_t>(std::numeric_limits<int>::max()));\n\
+    \    const int n = int(values.size());\n    std::vector<unsigned char> present(n,\
+    \ 0);\n    for (T value : values) {\n        if constexpr (std::is_signed_v<T>)\
+    \ {\n            if (value < 0) continue;\n        }\n        if (static_cast<std::uintmax_t>(value)\
+    \ < static_cast<std::uintmax_t>(n)) {\n            present[int(value)] = 1;\n\
+    \        }\n    }\n    int answer = 0;\n    while (answer < n && present[answer])\
+    \ ++answer;\n    return answer;\n}\n\n}  // namespace algo\n}  // namespace m1une\n\
+    \n\n#line 14 \"game/grundy.hpp\"\n\nnamespace m1une {\nnamespace game {\n\n//\
+    \ graph[v] contains the states reachable from v in one move.\n// The graph must\
+    \ be a DAG.\ntemplate <typename Graph>\nstd::vector<int> grundy_numbers(const\
+    \ Graph& graph) {\n    const int size = int(graph.size());\n    std::vector<int>\
+    \ indegree(size);\n    for (int vertex = 0; vertex < size; ++vertex) {\n     \
+    \   for (int next : graph[vertex]) {\n            assert(0 <= next && next < size);\n\
+    \            indegree[next]++;\n        }\n    }\n\n    std::queue<int> queue;\n\
+    \    for (int vertex = 0; vertex < size; ++vertex) {\n        if (indegree[vertex]\
+    \ == 0) queue.push(vertex);\n    }\n    std::vector<int> order;\n    order.reserve(size);\n\
+    \    while (!queue.empty()) {\n        const int vertex = queue.front();\n   \
+    \     queue.pop();\n        order.push_back(vertex);\n        for (int next :\
+    \ graph[vertex]) {\n            if (--indegree[next] == 0) queue.push(next);\n\
+    \        }\n    }\n    assert(int(order.size()) == size);\n\n    std::vector<int>\
+    \ grundy(size);\n    std::vector<int> seen(size + 1, -1);\n    for (int position\
+    \ = size - 1; position >= 0; --position) {\n        const int vertex = order[position];\n\
+    \        for (int next : graph[vertex]) {\n            const int value = grundy[next];\n\
+    \            if (value <= size) seen[value] = vertex;\n        }\n        while\
+    \ (grundy[vertex] <= size && seen[grundy[vertex]] == vertex) {\n            grundy[vertex]++;\n\
+    \        }\n    }\n    return grundy;\n}\n\n// Generate moves on demand for a\
+    \ finite acyclic game with ordered states.\ntemplate <class State, class Generate>\n\
+    class MemoizedGrundy {\n    Generate _generate;\n    std::map<State, int> _table;\n\
+    \n    // Each active state has its own mex. Copies of add share that state.\n\
+    \    struct Add {\n        MemoizedGrundy& game;\n        std::uint64_t& seen;\n\
+    \        std::vector<int>& large;\n\n        void mark(int value) const {\n  \
+    \          if (value < 64) seen |= std::uint64_t(1) << value;\n            else\
+    \ large.push_back(value - 64);\n        }\n\n        void operator()(const State&\
+    \ next) const {\n            mark(game(next));\n        }\n\n        // One move\
+    \ leaves independent games. Explicit State parameters let\n        // callers\
+    \ use braced positions such as add({l, i}, {j, k}, {m, r}).\n        void operator()(const\
+    \ State& a, const State& b) const {\n            mark(game(a) ^ game(b));\n  \
+    \      }\n\n        void operator()(const State& a, const State& b, const State&\
+    \ c) const {\n            mark(game(a) ^ game(b) ^ game(c));\n        }\n\n  \
+    \      template <class... Rest>\n        void operator()(const State& a, const\
+    \ State& b, const State& c,\n                        const State& d, const Rest&...\
+    \ rest) const {\n            mark(game(a) ^ game(b) ^ game(c) ^ (game(d) ^ ...\
+    \ ^ game(rest)));\n        }\n\n        template <class Range = std::initializer_list<State>>\n\
+    \        void sum(Range&& states) const {\n            int value = 0;\n      \
+    \      for (const auto& state : states) value ^= game(state);\n            mark(value);\n\
+    \        }\n    };\n\n   public:\n    explicit MemoizedGrundy(Generate generate)\
+    \ : _generate(std::move(generate)) {}\n\n    int operator()(const State& state)\
+    \ {\n        // Map entries stay valid while recursive calls insert more states.\n\
+    \        auto [it, inserted] = _table.try_emplace(state, -1);\n        if (!inserted)\
+    \ {\n            assert(it->second >= 0 && \"cyclic Grundy transition\");\n  \
+    \          return it->second;\n        }\n        std::uint64_t seen = 0;\n  \
+    \      std::vector<int> large;\n        _generate(it->first, Add{*this, seen,\
+    \ large});\n        int value = std::countr_one(seen);\n        if (value == 64)\
+    \ value += m1une::algo::mex(large);\n        it->second = value;\n        return\
+    \ value;\n    }\n\n    const std::map<State, int>& table() const {\n        return\
+    \ _table;\n    }\n};\n\ntemplate <class State, class Generate>\nMemoizedGrundy<State,\
+    \ Generate> make_grundy(Generate generate) {\n    return MemoizedGrundy<State,\
+    \ Generate>(std::move(generate));\n}\n\n}  // namespace game\n}  // namespace\
+    \ m1une\n\n\n#line 1 \"game/minimax.hpp\"\n\n\n\n#line 8 \"game/minimax.hpp\"\n\
+    \nnamespace m1une {\nnamespace game {\n\ntemplate <typename T>\nstruct MinimaxResult\
     \ {\n    std::vector<T> value;\n    std::vector<int> move;\n};\n\ntemplate <typename\
     \ T>\nMinimaxResult<T> dag_minimax(\n    const std::vector<std::vector<int>>&\
     \ graph,\n    const std::vector<T>& terminal_value,\n    const std::vector<bool>&\
@@ -107,19 +156,18 @@ data:
     \ (improves) {\n                value[vertex] = value[next];\n               \
     \ move[vertex] = next;\n            }\n        }\n    }\n    return {std::move(value),\
     \ std::move(move)};\n}\n\n}  // namespace game\n}  // namespace m1une\n\n\n#line\
-    \ 1 \"game/nim.hpp\"\n\n\n\n#include <iterator>\n#include <optional>\n#include\
-    \ <type_traits>\n#line 8 \"game/nim.hpp\"\n\nnamespace m1une {\nnamespace game\
-    \ {\n\ntemplate <typename T>\nstruct NimMove {\n    int heap;\n    T new_size;\n\
-    };\n\ntemplate <typename Iterator>\nauto nim_sum(Iterator first, Iterator last)\
-    \ {\n    using T = typename std::iterator_traits<Iterator>::value_type;\n    T\
-    \ result{};\n    while (first != last) {\n        result ^= *first;\n        ++first;\n\
-    \    }\n    return result;\n}\n\ntemplate <typename Range>\nauto nim_sum(const\
-    \ Range& heaps) {\n    using std::begin;\n    using std::end;\n    return nim_sum(begin(heaps),\
-    \ end(heaps));\n}\n\ntemplate <typename Range>\nbool nim_first_player_wins(const\
-    \ Range& heaps) {\n    return nim_sum(heaps) != 0;\n}\n\ntemplate <typename Range>\n\
-    auto nim_winning_move(const Range& heaps) {\n    using std::begin;\n    using\
-    \ std::end;\n    using T = std::decay_t<decltype(*begin(heaps))>;\n\n    const\
-    \ T sum = nim_sum(heaps);\n    if (sum == 0) return std::optional<NimMove<T>>{};\n\
+    \ 1 \"game/nim.hpp\"\n\n\n\n#include <iterator>\n#include <optional>\n#line 8\
+    \ \"game/nim.hpp\"\n\nnamespace m1une {\nnamespace game {\n\ntemplate <typename\
+    \ T>\nstruct NimMove {\n    int heap;\n    T new_size;\n};\n\ntemplate <typename\
+    \ Iterator>\nauto nim_sum(Iterator first, Iterator last) {\n    using T = typename\
+    \ std::iterator_traits<Iterator>::value_type;\n    T result{};\n    while (first\
+    \ != last) {\n        result ^= *first;\n        ++first;\n    }\n    return result;\n\
+    }\n\ntemplate <typename Range>\nauto nim_sum(const Range& heaps) {\n    using\
+    \ std::begin;\n    using std::end;\n    return nim_sum(begin(heaps), end(heaps));\n\
+    }\n\ntemplate <typename Range>\nbool nim_first_player_wins(const Range& heaps)\
+    \ {\n    return nim_sum(heaps) != 0;\n}\n\ntemplate <typename Range>\nauto nim_winning_move(const\
+    \ Range& heaps) {\n    using std::begin;\n    using std::end;\n    using T = std::decay_t<decltype(*begin(heaps))>;\n\
+    \n    const T sum = nim_sum(heaps);\n    if (sum == 0) return std::optional<NimMove<T>>{};\n\
     \    int index = 0;\n    for (\n        auto iterator = begin(heaps);\n      \
     \  iterator != end(heaps);\n        ++iterator, ++index\n    ) {\n        const\
     \ T new_size = *iterator ^ sum;\n        if (new_size < *iterator) return std::optional(NimMove<T>{index,\
@@ -151,45 +199,45 @@ data:
     \ T new_size = *iterator ^ sum;\n        if (new_size < *iterator) return std::optional(NimMove<T>{index,\
     \ new_size});\n    }\n    return std::optional<NimMove<T>>{};\n}\n\n}  // namespace\
     \ game\n}  // namespace m1une\n\n\n#line 1 \"game/nim_product.hpp\"\n\n\n\n#include\
-    \ <array>\n#line 7 \"game/nim_product.hpp\"\n#include <limits>\n\nnamespace m1une\
-    \ {\nnamespace game {\nnamespace internal {\n\ninline uint64_t nim_product_small(uint64_t\
-    \ x, uint64_t y) {\n    if (x < 2 || y < 2) return x * y;\n\n    int shift = 1;\n\
-    \    const uint64_t largest = x | y;\n    while ((uint64_t(1) << (shift * 2))\
-    \ <= largest) shift *= 2;\n    const uint64_t mask = (uint64_t(1) << shift) -\
-    \ 1;\n    const uint64_t x_high = x >> shift;\n    const uint64_t x_low = x &\
-    \ mask;\n    const uint64_t y_high = y >> shift;\n    const uint64_t y_low = y\
-    \ & mask;\n\n    const uint64_t high_product = nim_product_small(x_high, y_high);\n\
-    \    const uint64_t low_product = nim_product_small(x_low, y_low);\n    const\
-    \ uint64_t mixed_product =\n        nim_product_small(x_high ^ x_low, y_high ^\
-    \ y_low);\n    return ((mixed_product ^ low_product) << shift) ^ low_product\n\
-    \           ^ nim_product_small(high_product, uint64_t(1) << (shift - 1));\n}\n\
-    \ninline const std::array<uint8_t, 1 << 16>& nim_product_8_table() {\n    static\
-    \ const auto table = [] {\n        std::array<uint8_t, 1 << 16> result{};\n  \
-    \      for (int x = 0; x < 256; ++x) {\n            for (int y = 0; y < 256; ++y)\
-    \ {\n                result[(x << 8) | y] = uint8_t(nim_product_small(x, y));\n\
-    \            }\n        }\n        return result;\n    }();\n    return table;\n\
-    }\n\ninline uint64_t nim_product_8(uint64_t x, uint64_t y) {\n    return nim_product_8_table()[(x\
-    \ << 8) | y];\n}\n\ntemplate <int Bits>\ninline uint64_t nim_product_fixed(uint64_t\
-    \ x, uint64_t y) {\n    if constexpr (Bits == 8) {\n        return nim_product_8(x,\
-    \ y);\n    } else {\n        constexpr int shift = Bits / 2;\n        constexpr\
-    \ uint64_t mask = (uint64_t(1) << shift) - 1;\n        const uint64_t x_high =\
-    \ x >> shift;\n        const uint64_t x_low = x & mask;\n        const uint64_t\
-    \ y_high = y >> shift;\n        const uint64_t y_low = y & mask;\n\n        const\
-    \ uint64_t high_product =\n            nim_product_fixed<shift>(x_high, y_high);\n\
-    \        const uint64_t low_product = nim_product_fixed<shift>(x_low, y_low);\n\
-    \        const uint64_t mixed_product = nim_product_fixed<shift>(\n          \
-    \  x_high ^ x_low,\n            y_high ^ y_low\n        );\n        return ((mixed_product\
-    \ ^ low_product) << shift) ^ low_product\n               ^ nim_product_fixed<shift>(\n\
-    \                   high_product,\n                   uint64_t(1) << (shift -\
-    \ 1)\n               );\n    }\n}\n\n}  // namespace internal\n\ninline uint64_t\
-    \ nim_product(uint64_t x, uint64_t y) {\n    return internal::nim_product_fixed<64>(x,\
-    \ y);\n}\n\ninline uint64_t nim_power(uint64_t base, uint64_t exponent) {\n  \
-    \  uint64_t result = 1;\n    while (exponent != 0) {\n        if (exponent & 1)\
-    \ result = nim_product(result, base);\n        base = nim_product(base, base);\n\
-    \        exponent >>= 1;\n    }\n    return result;\n}\n\ninline uint64_t nim_inverse(uint64_t\
-    \ value) {\n    assert(value != 0);\n    return nim_power(value, std::numeric_limits<uint64_t>::max()\
-    \ - 1);\n}\n\ninline uint64_t nim_quotient(uint64_t numerator, uint64_t denominator)\
-    \ {\n    assert(denominator != 0);\n    return nim_product(numerator, nim_inverse(denominator));\n\
+    \ <array>\n#line 8 \"game/nim_product.hpp\"\n\nnamespace m1une {\nnamespace game\
+    \ {\nnamespace internal {\n\ninline uint64_t nim_product_small(uint64_t x, uint64_t\
+    \ y) {\n    if (x < 2 || y < 2) return x * y;\n\n    int shift = 1;\n    const\
+    \ uint64_t largest = x | y;\n    while ((uint64_t(1) << (shift * 2)) <= largest)\
+    \ shift *= 2;\n    const uint64_t mask = (uint64_t(1) << shift) - 1;\n    const\
+    \ uint64_t x_high = x >> shift;\n    const uint64_t x_low = x & mask;\n    const\
+    \ uint64_t y_high = y >> shift;\n    const uint64_t y_low = y & mask;\n\n    const\
+    \ uint64_t high_product = nim_product_small(x_high, y_high);\n    const uint64_t\
+    \ low_product = nim_product_small(x_low, y_low);\n    const uint64_t mixed_product\
+    \ =\n        nim_product_small(x_high ^ x_low, y_high ^ y_low);\n    return ((mixed_product\
+    \ ^ low_product) << shift) ^ low_product\n           ^ nim_product_small(high_product,\
+    \ uint64_t(1) << (shift - 1));\n}\n\ninline const std::array<uint8_t, 1 << 16>&\
+    \ nim_product_8_table() {\n    static const auto table = [] {\n        std::array<uint8_t,\
+    \ 1 << 16> result{};\n        for (int x = 0; x < 256; ++x) {\n            for\
+    \ (int y = 0; y < 256; ++y) {\n                result[(x << 8) | y] = uint8_t(nim_product_small(x,\
+    \ y));\n            }\n        }\n        return result;\n    }();\n    return\
+    \ table;\n}\n\ninline uint64_t nim_product_8(uint64_t x, uint64_t y) {\n    return\
+    \ nim_product_8_table()[(x << 8) | y];\n}\n\ntemplate <int Bits>\ninline uint64_t\
+    \ nim_product_fixed(uint64_t x, uint64_t y) {\n    if constexpr (Bits == 8) {\n\
+    \        return nim_product_8(x, y);\n    } else {\n        constexpr int shift\
+    \ = Bits / 2;\n        constexpr uint64_t mask = (uint64_t(1) << shift) - 1;\n\
+    \        const uint64_t x_high = x >> shift;\n        const uint64_t x_low = x\
+    \ & mask;\n        const uint64_t y_high = y >> shift;\n        const uint64_t\
+    \ y_low = y & mask;\n\n        const uint64_t high_product =\n            nim_product_fixed<shift>(x_high,\
+    \ y_high);\n        const uint64_t low_product = nim_product_fixed<shift>(x_low,\
+    \ y_low);\n        const uint64_t mixed_product = nim_product_fixed<shift>(\n\
+    \            x_high ^ x_low,\n            y_high ^ y_low\n        );\n       \
+    \ return ((mixed_product ^ low_product) << shift) ^ low_product\n            \
+    \   ^ nim_product_fixed<shift>(\n                   high_product,\n          \
+    \         uint64_t(1) << (shift - 1)\n               );\n    }\n}\n\n}  // namespace\
+    \ internal\n\ninline uint64_t nim_product(uint64_t x, uint64_t y) {\n    return\
+    \ internal::nim_product_fixed<64>(x, y);\n}\n\ninline uint64_t nim_power(uint64_t\
+    \ base, uint64_t exponent) {\n    uint64_t result = 1;\n    while (exponent !=\
+    \ 0) {\n        if (exponent & 1) result = nim_product(result, base);\n      \
+    \  base = nim_product(base, base);\n        exponent >>= 1;\n    }\n    return\
+    \ result;\n}\n\ninline uint64_t nim_inverse(uint64_t value) {\n    assert(value\
+    \ != 0);\n    return nim_power(value, std::numeric_limits<uint64_t>::max() - 1);\n\
+    }\n\ninline uint64_t nim_quotient(uint64_t numerator, uint64_t denominator) {\n\
+    \    assert(denominator != 0);\n    return nim_product(numerator, nim_inverse(denominator));\n\
     }\n\n}  // namespace game\n}  // namespace m1une\n\n\n#line 1 \"game/partisan_game.hpp\"\
     \n\n\n\n#line 7 \"game/partisan_game.hpp\"\n\nnamespace m1une {\nnamespace game\
     \ {\n\nenum class PartisanOutcome { Left, Right, Next, Previous };\n\ninline std::vector<PartisanOutcome>\
@@ -319,6 +367,7 @@ data:
   dependsOn:
   - game/green_hackenbush.hpp
   - game/grundy.hpp
+  - algo/sequence/mex.hpp
   - game/minimax.hpp
   - game/nim.hpp
   - game/nim_product.hpp
@@ -329,7 +378,7 @@ data:
   isVerificationFile: false
   path: game/all.hpp
   requiredBy: []
-  timestamp: '2026-08-24 02:13:00+09:00'
+  timestamp: '2026-12-24 23:21:54+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/game/game_algorithms.test.cpp
@@ -349,7 +398,7 @@ title: Game Library
 | --- | --- |
 | [`game/nim.hpp`](https://m1une.github.io/m1une_library/game/nim.hpp) | Ordinary and misere Nim outcomes and winning moves. |
 | [`game/nim_product.hpp`](https://m1une.github.io/m1une_library/game/nim_product.hpp) | 64-bit nimber multiplication, powers, inverses, and quotients. |
-| [`game/grundy.hpp`](https://m1une.github.io/m1une_library/game/grundy.hpp) | Linear-time Sprague-Grundy numbers for finite DAG games. |
+| [`game/grundy.hpp`](https://m1une.github.io/m1une_library/game/grundy.hpp) | `make_grundy<State>` for memoized exploration and split moves, or `grundy_numbers` for an explicit DAG. |
 | [`game/retrograde_analysis.hpp`](https://m1une.github.io/m1une_library/game/retrograde_analysis.hpp) | Win/lose/draw classification and strategy recovery for finite directed games, including cycles. |
 | [`game/partisan_game.hpp`](https://m1une.github.io/m1une_library/game/partisan_game.hpp) | Four outcome classes for finite short partisan games. |
 | [`game/minimax.hpp`](https://m1une.github.io/m1une_library/game/minimax.hpp) | Backward-induction values and optimal moves for scoring games on DAGs. |

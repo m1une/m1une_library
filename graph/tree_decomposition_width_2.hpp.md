@@ -184,8 +184,8 @@ data:
   timestamp: '2026-12-24 02:09:52+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/tree_decomposition_width_2.test.cpp
   - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/tree_decomposition_width_2.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree_decomposition_width_2.hpp
 layout: document

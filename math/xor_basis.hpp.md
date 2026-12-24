@@ -134,8 +134,8 @@ data:
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/math_algorithms.test.cpp
   - verify/math/xor_basis.test.cpp
+  - verify/math/math_algorithms.test.cpp
 documentation_of: math/xor_basis.hpp
 layout: document
 title: XOR Basis

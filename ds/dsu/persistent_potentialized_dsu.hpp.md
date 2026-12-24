@@ -332,9 +332,9 @@ data:
   timestamp: '2026-12-20 19:03:22+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/dsu/persistent_potentialized_dsu.test.cpp
   - verify/ds/persistent_release.test.cpp
   - verify/ds/persistent_cow.test.cpp
+  - verify/ds/dsu/persistent_potentialized_dsu.test.cpp
 documentation_of: ds/dsu/persistent_potentialized_dsu.hpp
 layout: document
 title: Persistent Potentialized DSU

@@ -249,16 +249,16 @@ data:
   isVerificationFile: false
   path: graph/colored_dijkstra.hpp
   requiredBy:
-  - graph/undirected.hpp
-  - graph/shortest_path.hpp
-  - graph/all.hpp
   - graph/directed.hpp
+  - graph/undirected.hpp
+  - graph/all.hpp
+  - graph/shortest_path.hpp
   timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
   - verify/graph/shortest_path.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/colored_dijkstra.hpp
 layout: document
 title: Multi-source Dijkstra by source color
