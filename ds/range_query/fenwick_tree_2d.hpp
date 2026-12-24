@@ -4,7 +4,9 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
+#include <numeric>
 #include <tuple>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -33,6 +35,59 @@ class FenwickTree2D {
         std::sort(points.begin(), points.end());
         points.erase(std::unique(points.begin(), points.end()), points.end());
         return points;
+    }
+
+    template <class Point>
+    void build_rows(const std::vector<Point>& points) {
+        _xs.clear();
+        for (const auto& point : _points) {
+            if (_xs.empty() || _xs.back() != point.first) _xs.push_back(point.first);
+        }
+        const std::size_t n = _xs.size();
+        _ys.assign(n + 1, {});
+        _data.assign(n + 1, {});
+        std::vector<std::size_t> order(points.size());
+        std::iota(order.begin(), order.end(), std::size_t(0));
+        std::sort(order.begin(), order.end(), [&](std::size_t i, std::size_t j) {
+            return std::get<1>(points[i]) < std::get<1>(points[j]);
+        });
+
+        // All rows receive their y-coordinates in sorted order. Count each
+        // distinct y once per row so duplicate-heavy inputs stay compact.
+        std::vector<std::size_t> row(points.size()), count(n + 1), last(n + 1, points.size());
+        for (auto i : order) {
+            const auto& x = std::get<0>(points[i]);
+            row[i] = std::lower_bound(_xs.begin(), _xs.end(), x) - _xs.begin() + 1;
+            for (auto k = row[i]; k <= n; k += k & -k) {
+                if (last[k] != points.size() &&
+                    std::get<1>(points[last[k]]) == std::get<1>(points[i])) break;
+                ++count[k];
+                last[k] = i;
+            }
+        }
+        for (std::size_t k = 1; k <= n; ++k) {
+            _ys[k].reserve(count[k]);
+            _data[k].assign(count[k] + 1, Cell{});
+        }
+        for (auto i : order) {
+            const auto& y = std::get<1>(points[i]);
+            for (auto k = row[i]; k <= n; k += k & -k) {
+                auto& ys = _ys[k];
+                if (ys.empty() || ys.back() != y) ys.push_back(y);
+                if constexpr (std::is_same_v<Point, weighted_point_type>) {
+                    _data[k][ys.size()] += std::get<2>(points[i]);
+                }
+            }
+        }
+        if constexpr (std::is_same_v<Point, weighted_point_type>) {
+            // Linear Fenwick build in every row.
+            for (auto& data : _data) {
+                for (std::size_t j = 1; j < data.size(); ++j) {
+                    auto parent = j + (j & -j);
+                    if (parent < data.size()) data[parent] += data[j];
+                }
+            }
+        }
     }
 
     Cell prefix_sum_by_x_count(std::size_t x_count, const Y& y_upper) const {
@@ -73,32 +128,7 @@ class FenwickTree2D {
 
     void build(std::vector<point_type> points) {
         _points = normalize_points(std::move(points));
-        _xs.clear();
-        _xs.reserve(_points.size());
-        for (const auto& [x, y] : _points) {
-            (void)y;
-            if (_xs.empty() || _xs.back() != x) _xs.push_back(x);
-        }
-
-        const std::size_t x_size = _xs.size();
-        _ys.assign(x_size + 1, {});
-        for (const auto& [x, y] : _points) {
-            std::size_t x_index = std::size_t(
-                std::lower_bound(_xs.begin(), _xs.end(), x) - _xs.begin()
-            ) + 1;
-            while (x_index <= x_size) {
-                _ys[x_index].push_back(y);
-                x_index += x_index & -x_index;
-            }
-        }
-
-        _data.assign(x_size + 1, {});
-        for (std::size_t x_index = 1; x_index <= x_size; x_index++) {
-            std::vector<Y>& ys = _ys[x_index];
-            std::sort(ys.begin(), ys.end());
-            ys.erase(std::unique(ys.begin(), ys.end()), ys.end());
-            _data[x_index].assign(ys.size() + 1, Cell{});
-        }
+        build_rows(_points);
     }
 
     void build(const std::vector<weighted_point_type>& points) {
@@ -108,8 +138,8 @@ class FenwickTree2D {
             (void)value;
             coordinates.emplace_back(x, y);
         }
-        build(std::move(coordinates));
-        for (const auto& [x, y, value] : points) add(x, y, value);
+        _points = normalize_points(std::move(coordinates));
+        build_rows(points);
     }
 
     int size() const {

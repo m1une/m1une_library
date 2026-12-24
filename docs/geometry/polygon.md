@@ -198,7 +198,7 @@ circumference. Results are sorted by normalized `begin`; a wrapping arc has an
 | `polygon_area(polygon)` | Returns absolute area as `long double`. | $O(N)$ |
 | `polygon_centroid(polygon, eps)` | Returns the centroid of a uniformly filled polygon, or `nullopt` for zero area. | $O(N)$ |
 | `polygon_center_of_gravity(polygon, eps)` | Alias of `polygon_centroid`. | $O(N)$ |
-| `is_simple_polygon(polygon, eps)` | Tests whether polygon edges only meet at adjacent endpoints. | $O(N^2)$ |
+| `is_simple_polygon(polygon, eps)` | Tests whether polygon edges only meet at adjacent endpoints. | $O(N\log N)$ for exact coordinates, $O(N^2)$ for floating point |
 | `triangulate_polygon(polygon, eps)` | Ear-clips a simple polygon, or returns `nullopt` when triangulation fails. | $O(N^2)$ |
 | `point_in_polygon(polygon, point, eps)` | Classifies a point against any simple polygon. | $O(N)$ |
 | `clip(line/ray/segment, Polygon, eps)` | Returns parameter intervals belonging to the selected polygon set. | $O(N \log N)$ |
@@ -264,6 +264,12 @@ polygons, in clockwise or counterclockwise order.
 For optimized containment, cuts, diameter, intersection construction,
 Minkowski sums, and other convex-only operations, include
 [`geometry/convex_polygon.hpp`](https://m1une.github.io/m1une_library/geometry/convex_polygon.hpp).
+
+For exact coordinates, `is_simple_polygon` sweeps vertices in lexicographic
+order and tests neighboring active edges. This handles vertical edges,
+overlap and nonadjacent endpoint contacts. Floating-point input uses
+pairwise tests with `eps`, since tolerance-based comparison cannot safely
+order the active edges.
 
 To partition a simple polygon into convex pieces, include
 [`geometry/convex_decomposition.hpp`](https://m1une.github.io/m1une_library/geometry/convex_decomposition.hpp). It provides a

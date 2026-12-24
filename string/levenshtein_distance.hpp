@@ -3,6 +3,8 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cstdint>
+#include <type_traits>
 #include <vector>
 
 #include "detail/hirschberg.hpp"
@@ -79,6 +81,50 @@ int solve_bounded(const RowSequence& rows, const ColumnSequence& columns,
     return previous[column_count - previous_left];
 }
 
+// Myers' bit-vector DP. Each bit stores the sign of a vertical
+// difference. The horizontal difference at a word boundary is the
+// incoming carry of the next word, including carries of -1.
+template <class Text, class Pattern>
+int byte_distance(const Text& text, const Pattern& pattern) {
+    using Word = std::uint64_t;
+    const int m = int(pattern.size());
+    if (!m) return int(text.size());
+    const int words = 1 + (m - 1) / 64;
+    int row[256] = {};
+    int rows = 1;  // Absent symbols share the all-zero mask.
+    for (int i = 0; i < m; ++i) {
+        int& index = row[static_cast<unsigned char>(pattern[i])];
+        if (!index) index = rows++;
+    }
+    std::vector<Word> masks(std::size_t(rows) * words), positive(words, ~Word(0)), negative(words);
+    for (int i = 0; i < m; ++i) {
+        int index = row[static_cast<unsigned char>(pattern[i])];
+        masks[std::size_t(index) * words + i / 64] |= Word(1) << (i % 64);
+    }
+    int score = m;
+    for (int i = 0; i < int(text.size()); ++i) {
+        int index = row[static_cast<unsigned char>(text[i])];
+        const Word* mask = masks.data() + std::size_t(index) * words;
+        int carry = 1;
+        for (int j = 0; j < words; ++j) {
+            Word p = positive[j], n = negative[j];
+            Word vertical = mask[j] | n;
+            Word eq = mask[j] | Word(carry < 0);
+            Word horizontal = (((eq & p) + p) ^ p) | eq;
+            Word plus = n | ~(horizontal | p), minus = p & horizontal;
+            int high = j + 1 == words ? (m - 1) % 64 : 63;
+            int next = int((plus >> high) & 1) - int((minus >> high) & 1);
+            plus = (plus << 1) | Word(carry > 0);
+            minus = (minus << 1) | Word(carry < 0);
+            positive[j] = minus | ~(vertical | plus);
+            negative[j] = plus & vertical;
+            carry = next;
+        }
+        score += carry;
+    }
+    return score;
+}
+
 }  // namespace levenshtein_distance_detail
 
 // Entry [i][j] compares the first i symbols of a with the first j of b.
@@ -105,6 +151,14 @@ template <class Sequence1, class Sequence2>
 int levenshtein_distance(const Sequence1& a, const Sequence2& b) {
     const auto& first = detail::symbols(a);
     const auto& second = detail::symbols(b);
+    using A = std::remove_cvref_t<decltype(first[0])>;
+    using B = std::remove_cvref_t<decltype(second[0])>;
+    if constexpr (std::is_same_v<A, B> && std::is_integral_v<A> && sizeof(A) == 1) {
+        if (first.size() < second.size()) {
+            return levenshtein_distance_detail::byte_distance(second, first);
+        }
+        return levenshtein_distance_detail::byte_distance(first, second);
+    }
     if (first.size() < second.size()) {
         return levenshtein_distance_detail::solve(second, first);
     }

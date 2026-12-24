@@ -46,6 +46,12 @@ The tree stores $N(H+1)$ values across levels and $U$ distinct values for
 order statistics. Enabling sums adds $NH$ sorted prefix sums and $N+1$
 prefix sums in input order.
 
+Fractional cascading adds a bit per merged element and a rank index per
+level. Each bit records which child supplied the element. After a binary
+search at the root, rank queries translate both slice boundaries to the
+child arrays in constant time. Order statistics still binary search the
+distinct values.
+
 ## Interface
 
 All index ranges are zero-based and half-open.
@@ -66,19 +72,19 @@ class MergeSortTree;
 | `bool empty() const` | Returns whether the sequence is empty. | $O(1)$ |
 | `const_reference get(int position) const` | Returns the original value at `position`. | $O(1)$ |
 | `const_reference operator[](int position) const` | Equivalent to `get(position)`. | $O(1)$ |
-| `int count_less(int left, int right, const T& upper) const` | Counts values less than `upper` in `[left, right)`. | $O(\log^2 N)$ |
-| `int count_less_equal(int left, int right, const T& upper) const` | Counts values at most `upper` in `[left, right)`. | $O(\log^2 N)$ |
-| `int count(int left, int right, const T& value) const` | Counts values equivalent to `value` in `[left, right)`. | $O(\log^2 N)$ |
-| `int count(int left, int right, const T& lower, const T& upper) const` | Counts values in `[lower, upper)` within `[left, right)`. | $O(\log^2 N)$ |
+| `int count_less(int left, int right, const T& upper) const` | Counts values less than `upper` in `[left, right)`. | $O(\log N)$ |
+| `int count_less_equal(int left, int right, const T& upper) const` | Counts values at most `upper` in `[left, right)`. | $O(\log N)$ |
+| `int count(int left, int right, const T& value) const` | Counts values equivalent to `value` in `[left, right)`. | $O(\log N)$ |
+| `int count(int left, int right, const T& lower, const T& upper) const` | Counts values in `[lower, upper)` within `[left, right)`. | $O(\log N)$ |
 | `Sum range_sum(int left, int right) const` | Returns the sum of all values in `[left, right)`. | $O(1)$ |
-| `Sum sum_less(int left, int right, const T& upper) const` | Sums values less than `upper` in `[left, right)`. | $O(\log^2 N)$ |
-| `Sum sum_less_equal(int left, int right, const T& upper) const` | Sums values at most `upper` in `[left, right)`. | $O(\log^2 N)$ |
-| `Sum sum(int left, int right, const T& value) const` | Sums values equivalent to `value` in `[left, right)`. | $O(\log^2 N)$ |
-| `Sum sum(int left, int right, const T& lower, const T& upper) const` | Sums values in `[lower, upper)` within `[left, right)`. | $O(\log^2 N)$ |
-| `T kth_smallest(int left, int right, int k) const` | Returns the zero-based `k`-th smallest value. | $O(\log U\log^2 N)$ |
-| `T kth_largest(int left, int right, int k) const` | Returns the zero-based `k`-th largest value. | $O(\log U\log^2 N)$ |
-| `std::optional<T> prev_value(int left, int right, const T& upper) const` | Returns the greatest value less than `upper`, or `nullopt`. | $O(\log^2 N)$ |
-| `std::optional<T> next_value(int left, int right, const T& lower) const` | Returns the smallest value at least `lower`, or `nullopt`. | $O(\log^2 N)$ |
+| `Sum sum_less(int left, int right, const T& upper) const` | Sums values less than `upper` in `[left, right)`. | $O(\log N)$ |
+| `Sum sum_less_equal(int left, int right, const T& upper) const` | Sums values at most `upper` in `[left, right)`. | $O(\log N)$ |
+| `Sum sum(int left, int right, const T& value) const` | Sums values equivalent to `value` in `[left, right)`. | $O(\log N)$ |
+| `Sum sum(int left, int right, const T& lower, const T& upper) const` | Sums values in `[lower, upper)` within `[left, right)`. | $O(\log N)$ |
+| `T kth_smallest(int left, int right, int k) const` | Returns the zero-based `k`-th smallest value. | $O(\log U\log N)$ |
+| `T kth_largest(int left, int right, int k) const` | Returns the zero-based `k`-th largest value. | $O(\log U\log N)$ |
+| `std::optional<T> prev_value(int left, int right, const T& upper) const` | Returns the greatest value less than `upper`, or `nullopt`. | $O(\log N)$ |
+| `std::optional<T> next_value(int left, int right, const T& lower) const` | Returns the smallest value at least `lower`, or `nullopt`. | $O(\log N)$ |
 
 The order-statistic methods require `0 <= k < right - left`. Empty ranges are
 valid for every count, sum, and predecessor/successor query. All sum methods

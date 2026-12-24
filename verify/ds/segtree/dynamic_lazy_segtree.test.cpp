@@ -10,7 +10,7 @@
 
 #include "../../../acted_monoid/range_add_range_sum.hpp"
 #include "../../../acted_monoid/range_affine_range_sum.hpp"
-#include "../../../acted_monoid/range_ap_add_range_sum.hpp"
+#include "../../../acted_monoid/range_linear_add_range_sum.hpp"
 #include "../../../math/modint.hpp"
 
 namespace {
@@ -64,7 +64,7 @@ void test_range_add() {
 }
 
 void test_arithmetic_progression() {
-    using AM = m1une::acted_monoid::RangeApAddRangeSum<long long>;
+    using AM = m1une::acted_monoid::RangeLinearAddRangeSum<long long>;
     m1une::ds::DynamicLazySegtree<AM, int> seg(-20, 21, AM::make(0));
 
     AM::operator_type first;

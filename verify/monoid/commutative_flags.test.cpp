@@ -23,9 +23,9 @@
 #include "../../acted_monoid/range_affine_range_min_max.hpp"
 #include "../../acted_monoid/range_affine_range_sum.hpp"
 #include "../../acted_monoid/range_affine_range_sum_of_squares.hpp"
-#include "../../acted_monoid/range_ap_add_range_sum.hpp"
-#include "../../acted_monoid/range_ap_update_range_sum.hpp"
-#include "../../acted_monoid/range_ap_update_range_min_max.hpp"
+#include "../../acted_monoid/range_linear_add_range_sum.hpp"
+#include "../../acted_monoid/range_linear_update_range_sum.hpp"
+#include "../../acted_monoid/range_linear_update_range_min_max.hpp"
 #include "../../acted_monoid/range_bitwise_and_or_xor_range_sum.hpp"
 #include "../../acted_monoid/range_flip_range_binary_inversion.hpp"
 #include "../../acted_monoid/range_flip_range_sum.hpp"
@@ -183,7 +183,7 @@ static_assert(m1une::acted_monoid::RangeAddRangeSum<int>::commutative);
 static_assert(m1une::acted_monoid::RangeAffineRangeMinMax<int>::commutative);
 static_assert(m1une::acted_monoid::RangeAffineRangeSum<int>::commutative);
 static_assert(m1une::acted_monoid::RangeAffineRangeSumOfSquares<int>::commutative);
-static_assert(m1une::acted_monoid::RangeApUpdateRangeMinMax<int>::commutative);
+static_assert(m1une::acted_monoid::RangeLinearUpdateRangeMinMax<int>::commutative);
 static_assert(m1une::acted_monoid::RangeBitwiseAndOrXorRangeSum<int>::commutative);
 static_assert(m1une::acted_monoid::RangeFlipRangeSum<int>::commutative);
 static_assert(m1une::acted_monoid::RangeMulRangeSum<int>::commutative);
@@ -199,8 +199,8 @@ static_assert(CommutativeBeatsWrapper::commutative);
 
 static_assert(!m1une::acted_monoid::RangeAddRangeArgMax<int>::commutative);
 static_assert(!m1une::acted_monoid::RangeAddRangeArgMin<int>::commutative);
-static_assert(!m1une::acted_monoid::RangeApAddRangeSum<int>::commutative);
-static_assert(!m1une::acted_monoid::RangeApUpdateRangeSum<int>::commutative);
+static_assert(!m1une::acted_monoid::RangeLinearAddRangeSum<int>::commutative);
+static_assert(!m1une::acted_monoid::RangeLinearUpdateRangeSum<int>::commutative);
 static_assert(!m1une::acted_monoid::RangeFlipRangeBinaryInversion<int>::commutative);
 static_assert(!m1une::acted_monoid::RangeUpdateRangeLongestTrue::commutative);
 static_assert(!m1une::acted_monoid::RangeUpdateRangeMaxSubarray<int>::commutative);
@@ -215,7 +215,7 @@ static_assert(m1une::acted_monoid::RangeAddRangeMax<int>::operator_commutative);
 static_assert(m1une::acted_monoid::RangeAddRangeMin<int>::operator_commutative);
 static_assert(m1une::acted_monoid::RangeAddRangeMinCount<int>::operator_commutative);
 static_assert(m1une::acted_monoid::RangeAddRangeSum<int>::operator_commutative);
-static_assert(m1une::acted_monoid::RangeApAddRangeSum<int>::operator_commutative);
+static_assert(m1une::acted_monoid::RangeLinearAddRangeSum<int>::operator_commutative);
 static_assert(m1une::acted_monoid::RangeFlipRangeBinaryInversion<int>::operator_commutative);
 static_assert(m1une::acted_monoid::RangeFlipRangeSum<int>::operator_commutative);
 static_assert(m1une::acted_monoid::RangeMulRangeSum<int>::operator_commutative);
@@ -228,8 +228,8 @@ static_assert(CommutativeOperatorBeatsWrapper::operator_commutative);
 static_assert(!m1une::acted_monoid::RangeAffineRangeMinMax<int>::operator_commutative);
 static_assert(!m1une::acted_monoid::RangeAffineRangeSum<int>::operator_commutative);
 static_assert(!m1une::acted_monoid::RangeAffineRangeSumOfSquares<int>::operator_commutative);
-static_assert(!m1une::acted_monoid::RangeApUpdateRangeMinMax<int>::operator_commutative);
-static_assert(!m1une::acted_monoid::RangeApUpdateRangeSum<int>::operator_commutative);
+static_assert(!m1une::acted_monoid::RangeLinearUpdateRangeMinMax<int>::operator_commutative);
+static_assert(!m1une::acted_monoid::RangeLinearUpdateRangeSum<int>::operator_commutative);
 static_assert(!m1une::acted_monoid::RangeBitwiseAndOrXorRangeSum<int>::operator_commutative);
 static_assert(!m1une::acted_monoid::RangeUpdateRangeLongestTrue::operator_commutative);
 static_assert(!m1une::acted_monoid::RangeUpdateRangeMax<int>::operator_commutative);
@@ -291,7 +291,7 @@ void test_laws() {
     auto freq = [] { return std::pair<int, long long>{small(), 1 + rng() % 5}; };
     auto pair = [] { return std::pair<int, int>{small(), small()}; };
     auto sum = [](auto x) { return std::tuple(x.sum, x.size); };
-    auto ap = [](auto x) { return std::tuple(x.sum, x.size, x.ord_sum); };
+    auto linear = [](auto x) { return std::tuple(x.sum, x.size, x.ord_sum); };
     auto run = [](auto x) { return std::tuple(x.len, x.max_len, x.l_len, x.r_len); };
     for (int i = 0; i < 1000; ++i) {
         check_monoid<M::Add<int>>(small);
@@ -312,14 +312,14 @@ void test_laws() {
         using Mul = A::RangeMulRangeSum<int>;
         using Set = A::RangeUpdateRangeSum<long long>;
         using Affine = A::RangeAffineRangeSum<int>;
-        using ApAdd = A::RangeApAddRangeSum<int>;
-        using ApSet = A::RangeApUpdateRangeSum<int>;
+        using LinearAdd = A::RangeLinearAddRangeSum<int>;
+        using LinearSet = A::RangeLinearUpdateRangeSum<int>;
         check_action<Add>([] { return Add::make(small()); }, small, sum);
         check_action<Mul>([] { return Mul::make(small()); }, small);
         check_action<Set>([] { return Set::make(small()); }, small, sum);
         check_action<Affine>([] { return Affine::make(small()); }, pair, sum);
-        check_action<ApAdd>([] { return ApAdd::make(small()); }, pair, ap);
-        check_action<ApSet>([] { return ApSet::make(small()); }, pair, ap);
+        check_action<LinearAdd>([] { return LinearAdd::make(small()); }, pair, linear);
+        check_action<LinearSet>([] { return LinearSet::make(small()); }, pair, linear);
     }
 }
 
@@ -398,7 +398,7 @@ int main() {
     static_assert(m1une::monoid::power<Product>(50000, 1) == 50000);
     static_assert(Assign::mapping(50000, Assign::make(1)).product == 50000);
     test_min_max_identity<m1une::acted_monoid::RangeAffineRangeMinMax<int>>();
-    test_min_max_identity<m1une::acted_monoid::RangeApUpdateRangeMinMax<int>>();
+    test_min_max_identity<m1une::acted_monoid::RangeLinearUpdateRangeMinMax<int>>();
     test_laws();
     test_large_counts();
     int a, b;

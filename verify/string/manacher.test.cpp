@@ -9,6 +9,22 @@
 
 void test_range() {
     std::mt19937 rng(2241);
+    // Repeated palindromic prefixes cross several series and digit boundaries.
+    std::string text = "a";
+    for (int k = 0; k < 10; ++k) text = text + char('b' + k) + text;
+    auto radii = m1une::string::manacher(text);
+    const m1une::string::RangeLongestPalindrome index(radii);
+    for (int t = 0; t < 500; ++t) {
+        int l = int(rng() % text.size()), r = int(rng() % text.size()) + 1;
+        if (l > r) std::swap(l, r);
+        int left = l, best = 0;
+        for (int c = 2 * l + 1; c < 2 * r; ++c) {
+            int len = c % 2 ? 2 * radii.odd[c / 2] - 1 : 2 * radii.even[c / 2];
+            len = std::min({len, c - 2 * l, 2 * r - c});
+            if (len > best) best = len, left = (c - len) / 2;
+        }
+        assert(index.longest(l, r) == std::pair(left, left + best));
+    }
     for (int t = 0; t < 250; ++t) {
         int n = t % 22;
         std::vector<int> a(n);

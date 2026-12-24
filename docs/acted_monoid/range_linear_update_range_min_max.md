@@ -1,6 +1,6 @@
 ---
-title: Range AP Update Range Min Max
-documentation_of: ../../acted_monoid/range_ap_update_range_min_max.hpp
+title: Range Linear Update Range Min Max
+documentation_of: ../../acted_monoid/range_linear_update_range_min_max.hpp
 ---
 
 ## Overview
@@ -10,11 +10,16 @@ queries the minimum and maximum values in a range.
 
 The operator replaces existing elements with a linear function $f(i) = a \cdot i + b$, where $i$ is the zero-based order inside the updated range.
 
-### Mathematical Mechanism
+### Why assignment works
 
-Unlike AP Addition (which cannot support Min/Max queries because the sum of an arbitrary curve and a line is unpredictable), AP **Update** completely overwrites the segment data with a perfectly straight line.
+Assignment replaces every element. The new values form an arithmetic
+progression, so evaluating its two endpoints gives both extrema in $O(1)$.
 
-Because a linear function is monotonic, the minimum and maximum values over any continuous range occur at the boundary endpoints. Therefore, by storing the segment `size`, the new Min/Max can be computed in $O(1)$ time by evaluating the local endpoints.
+For addition, the old minimum, maximum and length alone are insufficient.
+For example, adding $0,1$ to $0,1$ gives a minimum of $0$, while adding
+the same progression to $1,0$ gives a minimum of $1$. For linear addition
+with minimum queries, use
+[RangeLinearAddRangeMin](https://m1une.github.io/m1une_library/ds/range_query/range_linear_add_range_min.hpp).
 
 An aggregate is empty exactly when `size == 0`. A range containing only
 `MinId` values still receives assignments. All computed endpoints must fit in `T`.
@@ -27,7 +32,7 @@ An aggregate is empty exactly when `size == 0`. A range containing only
 
 ## Data Structure
 
-* `using value_type = RangeApUpdateRangeMinMaxNode<T>;`
+* `using value_type = RangeLinearUpdateRangeMinMaxNode<T>;`
   The state maintained in each segment tree node:
   * `min_val`: The minimum scalar within the range.
   * `max_val`: The maximum scalar within the range.
@@ -48,7 +53,7 @@ Leaf nodes are initialized with `make(val)` or by constructing a data structure 
 ## Interface and Complexity
 
 ```cpp
-using value_type = RangeApUpdateRangeMinMaxNode<T>;
+using value_type = RangeLinearUpdateRangeMinMaxNode<T>;
 using operator_type = std::optional<std::pair<T, T>>;
 ```
 
@@ -70,13 +75,13 @@ Bounds count operations on the stored scalar type as $O(1)$; account for its cos
 
 ```cpp
 #include "ds/segtree/lazy_segtree.hpp"
-#include "acted_monoid/range_ap_update_range_min_max.hpp"
+#include "acted_monoid/range_linear_update_range_min_max.hpp"
 #include <iostream>
 #include <vector>
 #include <optional>
 #include <utility>
 
-using AM = m1une::acted_monoid::RangeApUpdateRangeMinMax<long long>;
+using AM = m1une::acted_monoid::RangeLinearUpdateRangeMinMax<long long>;
 
 int main() {
     std::vector<long long> A = {10, 5, 20, 15, 30};

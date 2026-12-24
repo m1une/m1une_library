@@ -12,7 +12,9 @@ input with `add_edge`.
 The structure stores parent/depth/subtree metadata, Euler-tour intervals, binary
 lifting tables, LCA queries, path restoration, and weighted distances.
 
-Inactive graph edges are ignored.
+Inactive graph edges are ignored. An extra $O(N)$ words store longest-child
+paths extended toward the root. After the largest power-of-two jump that
+fits, the remaining ancestor lies on the landing vertex's extended path.
 
 ## Construction
 
@@ -56,7 +58,7 @@ for this query.
 | `int log()` | Returns the number of binary-lifting levels. | $O(1)$ |
 | `bool is_ancestor(u, v)` | Returns whether `u` is an ancestor of `v`. | $O(1)$ |
 | `bool in_subtree(v, u)` | Returns whether `v` is in the subtree of `u`. | $O(1)$ |
-| `int kth_ancestor(v, k)` | Returns the `k`-th ancestor of `v`, or `-1`. | $O(\log N)$ |
+| `int kth_ancestor(int v, int k) const` | Returns the `k`-th ancestor of `v`, or `-1` above the root. | $O(1)$ |
 | `int lca(u, v)` | Returns the lowest common ancestor. | $O(\log N)$ |
 | `int dist_edges(u, v)` | Returns the number of edges on the path. | $O(\log N)$ |
 | `T dist_cost(u, v)` | Returns the sum of edge costs on the path. | $O(\log N)$ |

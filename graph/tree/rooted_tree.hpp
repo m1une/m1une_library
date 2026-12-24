@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "../graph.hpp"
+#include "detail/level_ancestor.hpp"
 #include "detail/path_sum.hpp"
 
 namespace m1une {
@@ -30,6 +31,7 @@ struct RootedTree {
    private:
     int _n;
     int _log;
+    internal::AncestorLadders _ladders;
 
     void check_vertex(int v) const {
         assert(0 <= v && v < _n);
@@ -59,7 +61,10 @@ struct RootedTree {
         order.reserve(_n);
         up.assign(_log, std::vector<int>(_n, -1));
 
-        if (_n == 0) return;
+        if (_n == 0) {
+            _ladders = {};
+            return;
+        }
         assert(0 <= root && root < _n);
 
         struct Frame {
@@ -105,6 +110,7 @@ struct RootedTree {
                 tout[v] = timer;
             }
         }
+        _ladders.build(order, parent, depth);
     }
 
     int size() const {
@@ -132,16 +138,8 @@ struct RootedTree {
     int kth_ancestor(int v, int k) const {
         check_vertex(v);
         assert(0 <= k);
-        int bit = 0;
-        while (k > 0 && v != -1) {
-            if (k & 1) {
-                if (_log <= bit) return -1;
-                v = up[bit][v];
-            }
-            k >>= 1;
-            bit++;
-        }
-        return v;
+        if (k > depth[v]) return -1;
+        return _ladders.ancestor(up, v, k);
     }
 
     int lca(int u, int v) const {

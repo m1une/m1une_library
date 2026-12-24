@@ -1,6 +1,6 @@
 ---
-title: Range AP Add Range Sum
-documentation_of: ../../acted_monoid/range_ap_add_range_sum.hpp
+title: Range Linear Add Range Sum
+documentation_of: ../../acted_monoid/range_linear_add_range_sum.hpp
 ---
 
 ## Overview
@@ -21,7 +21,7 @@ To apply a global formula on `[l, r)`, convert it to range-local form first: `a 
 ## Interface and Complexity
 
 ```cpp
-using value_type = RangeApAddRangeSumNode<T>;
+using value_type = RangeLinearAddRangeSumNode<T>;
 using operator_type = std::pair<T, T>;
 ```
 
@@ -43,11 +43,11 @@ Bounds count operations on the stored scalar type as $O(1)$; account for its cos
 
 ```cpp
 #include "ds/segtree/lazy_segtree.hpp"
-#include "acted_monoid/range_ap_add_range_sum.hpp"
+#include "acted_monoid/range_linear_add_range_sum.hpp"
 #include <iostream>
 #include <vector>
 
-using AM = m1une::acted_monoid::RangeApAddRangeSum<long long>;
+using AM = m1une::acted_monoid::RangeLinearAddRangeSum<long long>;
 
 int main() {
     std::vector<long long> A = {0, 0, 0, 0, 0};

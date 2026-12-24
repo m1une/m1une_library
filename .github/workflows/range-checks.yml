@@ -77,7 +77,7 @@ on:
       - 'algo/offline/parallel_binary_search.hpp'
       - 'verify/algo/offline/parallel_binary_search.test.cpp'
       - 'acted_monoid/range_affine_range_min_max.hpp'
-      - 'acted_monoid/range_ap_update_range_min_max.hpp'
+      - 'acted_monoid/range_linear_*.hpp'
       - 'verify/monoid/commutative_flags.test.cpp'
       - 'ds/segtree/lazy_segtree.hpp'
       - 'ds/detail/fenwick_value.hpp'

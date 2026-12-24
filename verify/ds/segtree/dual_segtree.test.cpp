@@ -4,7 +4,9 @@
 
 #include "../../../ds/segtree/dual_segtree.hpp"
 
-#include <bits/stdc++.h>
+#include <array>
+#include <cassert>
+#include <vector>
 
 #include "../../../math/modint.hpp"
 #include "../../../monoid/affine.hpp"
@@ -35,6 +37,9 @@ struct CountedAdd {
 void test_pending_updates() {
     m1une::ds::DualSegtree<CountedAdd> seg(8);
     seg.apply(0, 8, {CountedAdd::Item{3}});
+    assert(seg.to_vector(8, 8).empty());
+    auto part = seg.to_vector(2, 5);
+    for (int i = 0; i < 3; ++i) assert(part[i][0].value == 3);
     auto x = seg.get(2);
     assert(x[0].value == 3);
     int calls = CountedAdd::calls;

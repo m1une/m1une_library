@@ -36,7 +36,18 @@ void randomized_test() {
         expected[{x, y}] = 0;
     }
 
-    m1une::ds::Segtree2D<Sum> seg(points);
+    points.push_back(points.front());
+    std::vector<std::tuple<int, int, long long>> weights;
+    for (const auto& point : points) {
+        int value = int(random() % 101) - 50;
+        weights.emplace_back(point.first, point.second, value);
+        expected[point] = value;
+    }
+    m1une::ds::Segtree2D<Sum> seg(weights);
+    for (const auto& [point, value] : expected) {
+        assert(seg.get(point.first, point.second) == value);
+    }
+    assert(seg.prod(-8, 8, -8, 8) == seg.all_prod());
     assert(seg.size() == int(expected.size()));
     assert(!seg.contains_point(100, 100));
     assert(seg.get(100, 100) == 0);

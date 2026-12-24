@@ -13,8 +13,11 @@ walk, and find the first meeting of two synchronized walkers.
 
 Use `FunctionalGraphDecomposition` for cycles, component sizes, distances to
 cycles and grouping walkers that will eventually meet. It takes linear time
-and space. `FunctionalGraph` adds binary lifting for jumps, directed distances
-and the exact meeting time.
+and space. `FunctionalGraph` adds binary lifting and longest-child ladders.
+One power-of-two jump and one ladder lookup cover any distance within a
+tree. A destination off the cycle is reachable exactly when advancing by
+the depth difference lands on it. On a cycle, positions wrap modulo its
+length. The lifting table remains available for synchronized meeting queries.
 
 Construct either from a successor array. `successor[v]` is the vertex
 reached after one step from `v`. Self-loops and disconnected components are
@@ -63,12 +66,12 @@ onwards belong to `FunctionalGraph`.
 | `cycle_by_component` | `const std::vector<int>& cycle_by_component(int component_id) const` | Returns a const reference to the cycle vertices in successor order, with each vertex appearing once. | $O(1)$ |
 | `orbit_size` | `int orbit_size(int vertex) const` | Returns the number of distinct vertices visited before the walk first repeats. | $O(1)$ |
 | `meeting_class` | `int meeting_class(int vertex) const` | Returns the ID of the cycle vertex that will meet this walker when both start at time zero. | $O(1)$ |
-| `jump` | `int jump(int vertex, std::uint64_t steps) const` | Returns the vertex reached after exactly `steps` successor edges. | $O(\log N)$ |
-| `distance` | `long long distance(int from, int to) const` | Returns the minimum number of successor edges from `from` to `to`, or `-1` if `to` is unreachable. | $O(\log N)$ |
-| `reachable` | `bool reachable(int from, int to) const` | Tests directed reachability along successor edges. | $O(\log N)$ |
-| `path` | `std::vector<int> path(int from, int to) const` | Returns the minimum directed path including both endpoints, or an empty vector if unreachable. | $O(D + \log N)$ time and $O(D)$ output memory, where $D$ is the returned distance |
+| `jump` | `int jump(int vertex, std::uint64_t steps) const` | Returns the vertex reached after exactly `steps` successor edges. | $O(1)$ |
+| `distance` | `long long distance(int from, int to) const` | Returns the minimum number of successor edges from `from` to `to`, or `-1` if `to` is unreachable. | $O(1)$ |
+| `reachable` | `bool reachable(int from, int to) const` | Tests directed reachability along successor edges. | $O(1)$ |
+| `path` | `std::vector<int> path(int from, int to) const` | Returns the minimum directed path including both endpoints, or an empty vector if unreachable. | $O(D+1)$ time and $O(D+1)$ output memory, where $D$ is the returned distance |
 | `orbit` | `std::vector<int> orbit(int vertex) const` | Returns the distinct vertices of the walk in order, stopping immediately before the first repetition. | $O(K)$ time and output memory, where $K$ is `orbit_size(vertex)` |
-| `visit_count` | `std::uint64_t visit_count(int from, int to, std::uint64_t step_count) const` | Counts times `t` in `[0, step_count)` for which the walk from `from` is at `to`. | $O(\log N)$ |
+| `visit_count` | `std::uint64_t visit_count(int from, int to, std::uint64_t step_count) const` | Counts times `t` in `[0, step_count)` for which the walk from `from` is at `to`. | $O(1)$ |
 | `first_meeting_time` | `long long first_meeting_time(int first, int second) const` | Returns the minimum `t` such that both synchronized walks occupy the same vertex after `t` steps, or `-1` if they never meet. | $O(\log N)$ |
 | `first_meeting_vertex` | `int first_meeting_vertex(int first, int second) const` | Returns the vertex at the first synchronized meeting, or `-1` if none exists. | $O(\log N)$ |
 
@@ -82,13 +85,13 @@ Vertices with indegree zero are repeatedly removed. The vertices left behind
 are exactly the directed cycles. A traversal over reverse edges then assigns
 each removed vertex to its cycle entry and records its distance from the cycle.
 
-Binary lifting handles the acyclic prefix of a walk. Once a walk reaches its
+A binary jump and a ladder lookup handle the acyclic prefix of a walk. Once a walk reaches its
 cycle, `jump` reduces the remaining 64-bit step count modulo the cycle length.
 This avoids storing 64 ancestors per vertex while still accepting every
 `std::uint64_t` step count.
 
 For a target outside a cycle, a walk can visit it at most once. For a target on
-a cycle, subsequent visits are separated by the cycle length; `visit_count`
+a cycle, subsequent visits are separated by the cycle length. `visit_count`
 uses this fact after finding the first visit.
 
 Two synchronized walks can merge before reaching a cycle only when they have

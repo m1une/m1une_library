@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdint>
 #include "../../utilities/fast_io.hpp"
+#include <random>
 #include <vector>
 
 namespace {
@@ -102,7 +103,31 @@ long double triangle_area(
     ) / 2;
 }
 
+void test_simple_sweep() {
+    auto naive = [](const std::vector<P>& p) {
+        int n = int(p.size());
+        for (int i = 0; i < n; ++i) {
+            P a = p[i], b = p[(i + 1) % n], c = p[(i + 2) % n];
+            if (a == b || (!orientation(a, b, c) && dot(b - a, c - b) < 0)) return false;
+            for (int j = i + 2; j < n; ++j) {
+                if ((j + 1) % n == i) continue;
+                if (intersects(Segment<long long>{a, b},
+                               Segment<long long>{p[j], p[(j + 1) % n]})) return false;
+            }
+        }
+        return true;
+    };
+    std::mt19937 rng(781);
+    for (int t = 0; t < 6000; ++t) {
+        std::vector<P> p(3 + rng() % 16);
+        int bound = 3 + t % 17;
+        for (auto& point : p) point = P(rng() % bound, rng() % bound);
+        assert(is_simple_polygon(p) == naive(p));
+    }
+}
+
 void test_centroid_and_triangulation() {
+    test_simple_sweep();
     std::vector<P> rectangle = square(0, 0, 4, 2);
     auto rectangle_centroid = polygon_centroid(rectangle);
     assert(rectangle_centroid.has_value());

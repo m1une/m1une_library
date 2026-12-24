@@ -6,9 +6,12 @@
 #include <cassert>
 #include <cmath>
 #include <cstddef>
+#include <iterator>
 #include <limits>
+#include <numeric>
 #include <numbers>
 #include <optional>
+#include <set>
 #include <type_traits>
 #include <vector>
 
@@ -230,6 +233,64 @@ std::optional<Point<long double>> polygon_center_of_gravity(
     return polygon_centroid(polygon, eps);
 }
 
+namespace polygon_detail {
+
+// Lexicographic event order is an infinitesimal shear of the plane.
+// Vertical edges need no special events or division.
+template <PointRecord P>
+bool simple_sweep(const std::vector<P>& polygon) {
+    using T = typename P::coordinate_type;
+    const std::size_t n = polygon.size();
+    auto point = [&](std::size_t i) -> const Point<T>& { return polygon[i]; };
+    std::vector<std::size_t> order(n);
+    std::iota(order.begin(), order.end(), std::size_t(0));
+    std::sort(order.begin(), order.end(), [&](auto a, auto b) { return point(a) < point(b); });
+    for (std::size_t i = 1; i < n; ++i) {
+        if (point(order[i - 1]) == point(order[i])) return false;
+    }
+
+    auto ends = [&](std::size_t i) {
+        return std::minmax(point(i), point((i + 1) % n));
+    };
+    // Compare at the later left endpoint. Active edges keep this order
+    // up to the first intersection, which is tested as soon as its two
+    // edges become neighbors. At a shared start compare outgoing slopes.
+    auto below = [&](std::size_t i, std::size_t j) {
+        auto [a, b] = ends(i);
+        auto [c, d] = ends(j);
+        if (a < c) return orientation(a, b, c) >= 0;
+        if (c < a) return orientation(c, d, a) < 0;
+        return orientation(a, b, d) > 0;
+    };
+    auto conflict = [&](std::size_t i, std::size_t j) {
+        std::size_t u = (i + 1) % n, v = (j + 1) % n;
+        if (u == j || v == i) return false;
+        return intersects(Segment<T>{point(i), point(u)}, Segment<T>{point(j), point(v)});
+    };
+    std::set<std::size_t, decltype(below)> active(below);
+    std::vector<typename decltype(active)::iterator> position(n);
+    for (auto v : order) {
+        std::size_t prev = (v + n - 1) % n;
+        for (auto i : {prev, v}) {
+            if (ends(i).second != point(v)) continue;
+            auto next = active.erase(position[i]);
+            if (next != active.begin() && next != active.end() &&
+                conflict(*std::prev(next), *next)) return false;
+        }
+        for (auto i : {prev, v}) {
+            if (ends(i).first != point(v)) continue;
+            auto [it, inserted] = active.insert(i);
+            if (!inserted) return false;
+            position[i] = it;
+            if (it != active.begin() && conflict(*std::prev(it), i)) return false;
+            if (std::next(it) != active.end() && conflict(i, *std::next(it))) return false;
+        }
+    }
+    return true;
+}
+
+}  // namespace polygon_detail
+
 template <PointRecord P>
 bool is_simple_polygon(
     const std::vector<P>& polygon,
@@ -243,13 +304,16 @@ bool is_simple_polygon(
         const Point<T>& current = polygon[index];
         const Point<T>& next = polygon[(index + 1) % size];
         if (current == next) return false;
-        if (
-            orientation(previous, current, next, eps) == 0 &&
-            sign<T>(dot(current - previous, next - current), eps) < 0
-        ) {
-            return false;
+        if (orientation(previous, current, next, eps) == 0) {
+            if constexpr (ExactCoordinate<T>) {
+                if ((previous < current) == (next < current)) return false;
+            } else if (sign<T>(dot(current - previous, next - current), eps) < 0) {
+                return false;
+            }
         }
     }
+    if constexpr (ExactCoordinate<T>) return polygon_detail::simple_sweep(polygon);
+    // Epsilon comparisons do not give a strict ordering for the sweep.
     for (std::size_t first_index = 0; first_index < size; ++first_index) {
         Segment<T> first{
             polygon[first_index],

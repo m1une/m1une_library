@@ -45,13 +45,18 @@ using weighted_point_type = std::tuple<X, Y, T>;
 
 ## Interface
 
+$N$ counts input points including duplicates. Construction sorts the points
+by y-coordinate once, distributes them to the outer Fenwick rows in that
+order and builds each inner Fenwick array in linear time. It uses $O(N)$
+temporary storage beyond the finished structure.
+
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `FenwickTree2D()` | Constructs an empty tree. | $O(1)$ |
-| `FenwickTree2D(std::vector<point_type> points)` | Registers the points with initial value zero. Duplicate coordinates are removed. | $O(N\log^2 N)$ |
-| `FenwickTree2D(const std::vector<weighted_point_type>& points)` | Registers the coordinates and adds every supplied weight. Weights at duplicate coordinates are summed. | $O(N\log^2 N)$ |
-| `void build(std::vector<point_type> points)` | Rebuilds from registered coordinates and resets all values to zero. | $O(N\log^2 N)$ |
-| `void build(const std::vector<weighted_point_type>& points)` | Rebuilds and adds all supplied weights. | $O(N\log^2 N)$ |
+| `FenwickTree2D(std::vector<point_type> points)` | Registers the points with initial value zero. Duplicate coordinates are removed. | $O(N\log N)$ |
+| `FenwickTree2D(const std::vector<weighted_point_type>& points)` | Registers the coordinates and adds every supplied weight. Weights at duplicate coordinates are summed. | $O(N\log N)$ |
+| `void build(std::vector<point_type> points)` | Rebuilds from registered coordinates and resets all values to zero. | $O(N\log N)$ |
+| `void build(const std::vector<weighted_point_type>& points)` | Rebuilds and adds all supplied weights. | $O(N\log N)$ |
 | `int size() const` | Returns the number of distinct registered points. | $O(1)$ |
 | `bool empty() const` | Returns whether no points are registered. | $O(1)$ |
 | `int x_size() const` | Returns the number of distinct registered x-coordinates. | $O(1)$ |

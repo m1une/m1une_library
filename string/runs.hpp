@@ -3,10 +3,13 @@
 
 #include <algorithm>
 #include <set>
+#include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 #include "detail/symbols.hpp"
+#include "longest_common_extension.hpp"
 
 namespace m1une {
 namespace string {
@@ -20,6 +23,50 @@ struct Run {
 };
 
 namespace internal {
+
+inline std::vector<Run> byte_runs(const std::string& s) {
+    int n = int(s.size());
+    if (n < 2) return {};
+    LongestCommonExtension forward(s), backward(std::string(s.rbegin(), s.rend()));
+    std::vector<Run> runs;
+    std::vector<int> stack;
+    for (int pass = 0; pass < 2; ++pass) {
+        // Reverse the alphabet, keeping the empty suffix smallest.
+        std::vector<int> inverse;
+        if (pass) {
+            std::string reversed = s;
+            for (char& c : reversed) c = char(255 - static_cast<unsigned char>(c));
+            auto sa = suffix_array(reversed);
+            inverse.resize(n);
+            for (int i = 0; i < n; ++i) inverse[sa[i]] = i;
+        }
+        const auto& rank = pass ? inverse : forward.rank();
+        stack.clear();
+        for (int i = n - 1; i >= 0; --i) {
+            // The next smaller suffix bounds the longest Lyndon word at i.
+            while (!stack.empty() && rank[stack.back()] > rank[i]) stack.pop_back();
+            int j = stack.empty() ? n : stack.back();
+            stack.push_back(i);
+            int period = j - i;
+            int left = backward.longest_common_extension(n - i, n - j);
+            if (left >= period) continue;  // Already covered one period earlier.
+            int right = forward.longest_common_extension(i, j);
+            if (left + right >= period) runs.push_back({period, i - left, j + right});
+        }
+    }
+    // Stable radix sort preserves the public (period, left, right) order.
+    std::vector<Run> tmp(runs.size());
+    std::vector<int> count(n + 2);
+    for (auto key : {&Run::right, &Run::left, &Run::period}) {
+        std::fill(count.begin(), count.end(), 0);
+        for (const auto& run : runs) ++count[run.*key + 1];
+        for (int i = 1; i <= n; ++i) count[i] += count[i - 1];
+        for (const auto& run : runs) tmp[count[run.*key]++] = run;
+        tmp.swap(runs);
+    }
+    runs.erase(std::unique(runs.begin(), runs.end()), runs.end());
+    return runs;
+}
 
 template <class Sequence>
 class RunEnumerator {
@@ -141,7 +188,19 @@ class RunEnumerator {
 // sorted lexicographically by (period, left, right).
 template <class Sequence>
 std::vector<Run> enumerate_runs(const Sequence& sequence) {
-    return internal::RunEnumerator(detail::symbols(sequence)).enumerate();
+    const auto& s = detail::symbols(sequence);
+    using T = std::remove_cvref_t<decltype(s[0])>;
+    if constexpr (std::is_integral_v<T> && sizeof(T) == 1) {
+        if constexpr (std::is_same_v<std::remove_cvref_t<decltype(s)>, std::string>) {
+            return internal::byte_runs(s);
+        } else {
+            std::string bytes(s.size(), '\0');
+            for (int i = 0; i < int(s.size()); ++i) bytes[i] = char(s[i]);
+            return internal::byte_runs(bytes);
+        }
+    } else {
+        return internal::RunEnumerator(s).enumerate();
+    }
 }
 
 }  // namespace string

@@ -3,13 +3,10 @@
 
 #include <algorithm>
 #include <cassert>
-#include <numeric>
 #include <utility>
 #include <vector>
 
-#include "../../acted_monoid/range_add_range_min.hpp"
 #include "../../ds/range_query/linear_rmq.hpp"
-#include "../../ds/segtree/lazy_segtree.hpp"
 
 namespace m1une::tree {
 
@@ -74,29 +71,39 @@ struct CommonIntervalDecompositionTree {
         leaf.resize(n);
         if (n == 0) return;
         nodes.reserve(2 * n - 1);
-        std::vector<int> starts(n);
-        for (int x : p) {
-            assert(0 <= x && x < n && !starts[x]);
-            starts[x] = 1;
-        }
-        std::iota(starts.begin(), starts.end(), 0);
-        using AddMin = m1une::acted_monoid::RangeAddRangeMin<int>;
-        m1une::ds::LazySegtree<AddMin> score(std::move(starts));
-        std::vector<int> maxima, minima, forest;
+        std::vector<int> inverse(n, -1);
         for (int i = 0; i < n; ++i) {
-            // For l <= i, score[l] = l + max(p[l..i]) - min(p[l..i]).
-            // This is at least i, with equality exactly for common intervals.
-            auto update = [&](std::vector<int>& stack, bool maximum) {
-                while (!stack.empty() && (p[stack.back()] < p[i]) == maximum) {
-                    const int j = stack.back();
-                    stack.pop_back();
-                    const int l = stack.empty() ? 0 : stack.back() + 1;
-                    score.apply(l, j + 1, maximum ? p[i] - p[j] : p[j] - p[i]);
+            assert(0 <= p[i] && p[i] < n && inverse[p[i]] == -1);
+            inverse[p[i]] = i;
+        }
+        ds::LinearRMQ<int> first_pos(inverse);
+        for (int& x : inverse) x = -x;
+        ds::LinearRMQ<int> last_pos(std::move(inverse));
+
+        // Crossing a gap between two adjacent values forces every value
+        // between them to occur inside the interval. Their union over the
+        // gaps is exactly the value span of the interval.
+        struct Candidate {
+            int start;
+            int required;  // Rightmost position forced up to the next start.
+        };
+        std::vector<Candidate> candidates;
+        std::vector<int> forest;
+        for (int i = 0; i < n; ++i) {
+            if (i) {
+                auto [lo, hi] = std::minmax(p[i - 1], p[i]);
+                int first = first_pos.prod(lo, hi + 1);
+                int required = -last_pos.prod(lo, hi + 1);
+                // A start after first can never work again. Carry its
+                // pending right boundary into the preceding group.
+                while (!candidates.empty() && candidates.back().start > first) {
+                    required = std::max(required, candidates.back().required);
+                    candidates.pop_back();
                 }
-                stack.push_back(i);
-            };
-            update(maxima, true);
-            update(minima, false);
+                assert(!candidates.empty());
+                auto& top = candidates.back();
+                top.required = std::max(top.required, required);
+            }
             int cur = leaf[i] = size();
             nodes.push_back({i, i + 1, p[i], p[i] + 1, Kind::Leaf});
             while (!forest.empty()) {
@@ -126,8 +133,14 @@ struct CommonIntervalDecompositionTree {
 
                 // The shortest longer common suffix must take whole blocks.
                 // A cut inside a block would give a shorter common suffix.
-                const int l = score.min_left(b.l, [i](int x) { return x > i; }) - 1;
-                if (l < 0) break;
+                // Starts swallowed by a completed block have no pending
+                // requirements. If the latest start needs a future point,
+                // every earlier start needs that point as well.
+                while (!candidates.empty() && candidates.back().start >= b.l) {
+                    candidates.pop_back();
+                }
+                if (candidates.empty() || candidates.back().required > i) break;
+                const int l = candidates.back().start;
                 int first = int(forest.size());
                 int lo = b.lo, hi = b.hi;
                 while (first > 0 && nodes[forest[first - 1]].l >= l) {
@@ -146,6 +159,11 @@ struct CommonIntervalDecompositionTree {
                 forest.resize(first);
                 cur = id;
             }
+            int start = nodes[cur].l;
+            while (!candidates.empty() && candidates.back().start >= start) {
+                candidates.pop_back();
+            }
+            candidates.push_back({start, i});
             forest.push_back(cur);
         }
         assert(forest.size() == 1);

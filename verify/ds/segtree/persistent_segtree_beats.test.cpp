@@ -12,7 +12,7 @@
 #include <vector>
 
 #include "../../../acted_monoid/range_affine_range_sum.hpp"
-#include "../../../acted_monoid/range_ap_add_range_sum.hpp"
+#include "../../../acted_monoid/range_linear_add_range_sum.hpp"
 #include "../../../math/modint.hpp"
 #include "../../../utilities/fast_io.hpp"
 
@@ -96,8 +96,8 @@ struct ChminRangeSum {
     }
 };
 
-struct RangeApAddRangeSumBeats
-    : m1une::acted_monoid::RangeApAddRangeSum<long long> {
+struct RangeLinearAddRangeSumBeats
+    : m1une::acted_monoid::RangeLinearAddRangeSum<long long> {
     static bool can_apply(
         const operator_type&,
         const value_type&
@@ -286,7 +286,7 @@ void test_randomized_persistence() {
 
 void test_index_aware_action() {
     using Seg =
-        m1une::ds::PersistentSegtreeBeats<RangeApAddRangeSumBeats>;
+        m1une::ds::PersistentSegtreeBeats<RangeLinearAddRangeSumBeats>;
     Seg original(std::vector<long long>{1, 2, 3, 4, 5});
     Seg updated = original.apply(1, 5, std::pair<long long, long long>(2, 3));
     std::vector<long long> expected{1, 5, 8, 11, 14};

@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "../../../acted_monoid/range_affine_range_sum.hpp"
-#include "../../../acted_monoid/range_ap_add_range_sum.hpp"
+#include "../../../acted_monoid/range_linear_add_range_sum.hpp"
 #include "../../../acted_monoid/range_bitwise_and_or_xor_range_sum.hpp"
 #include "../../../ds/segtree/rollback_lazy_segtree.hpp"
 #include "../../../math/modint.hpp"
@@ -66,6 +66,9 @@ void randomized_test(MakeAction make_action, ApplyScalar apply_scalar) {
             Scalar sum = 0;
             for (int i = left; i < right; ++i) sum += expected[i];
             assert(query.prod(left, right).sum == sum);
+            auto part = query.to_vector(left, right);
+            assert(int(part.size()) == right - left);
+            for (int i = left; i < right; ++i) assert(part[i - left].sum == expected[i]);
             assert(seg.snapshot_count() == int(states.size()));
             if (n > 0) {
                 int pos = int(random() % n);
@@ -87,10 +90,10 @@ void test_queries() {
         },
         [](const auto& f, mint x, int) { return f.first * x + f.second; }
     );
-    using AP = m1une::acted_monoid::RangeApAddRangeSum<long long>;
-    randomized_test<AP, long long>(
+    using Linear = m1une::acted_monoid::RangeLinearAddRangeSum<long long>;
+    randomized_test<Linear, long long>(
         [](auto& random) {
-            return AP::operator_type{int(random() % 11) - 5, int(random() % 21) - 10};
+            return Linear::operator_type{int(random() % 11) - 5, int(random() % 21) - 10};
         },
         [](const auto& f, long long x, int ordinal) {
             return x + f.first * ordinal + f.second;

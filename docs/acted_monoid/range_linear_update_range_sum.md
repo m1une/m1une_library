@@ -1,6 +1,6 @@
 ---
-title: Range AP Update Range Sum
-documentation_of: ../../acted_monoid/range_ap_update_range_sum.hpp
+title: Range Linear Update Range Sum
+documentation_of: ../../acted_monoid/range_linear_update_range_sum.hpp
 ---
 
 ## Overview
@@ -14,14 +14,14 @@ The operator replaces existing elements with $f(i) = a \cdot i + b$, where $i$ i
 
 ### Important Usage Note
 
-Similar to `RangeApAddRangeSum`, the node state (`value_type`) tracks `size` and the sum of relative orders (`ord_sum`), enabling $O(1)$ block updates.
+Similar to `RangeLinearAddRangeSum`, the node state (`value_type`) tracks `size` and the sum of relative orders (`ord_sum`), enabling $O(1)$ block updates.
 
 To apply a global formula on `[l, r)`, convert it to range-local form first: `a * global_i + b` becomes `a * local_i + (a * l + b)`. The `operator_type` relies on `std::optional` to safely designate the "no operation" state.
 
 ## Interface and Complexity
 
 ```cpp
-using value_type = RangeApUpdateRangeSumNode<T>;
+using value_type = RangeLinearUpdateRangeSumNode<T>;
 using operator_type = std::optional<std::pair<T, T>>;
 ```
 
@@ -43,11 +43,11 @@ Bounds count operations on the stored scalar type as $O(1)$; account for its cos
 
 ```cpp
 #include "ds/segtree/lazy_segtree.hpp"
-#include "acted_monoid/range_ap_update_range_sum.hpp"
+#include "acted_monoid/range_linear_update_range_sum.hpp"
 #include <iostream>
 #include <vector>
 
-using AM = m1une::acted_monoid::RangeApUpdateRangeSum<long long>;
+using AM = m1une::acted_monoid::RangeLinearUpdateRangeSum<long long>;
 
 int main() {
     std::vector<long long> A = {10, 20, 30, 40, 50};

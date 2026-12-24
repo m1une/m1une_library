@@ -31,8 +31,14 @@ int levenshtein_distance(
 | Function | Description | Complexity |
 | --- | --- | --- |
 | `template <class Sequence1, class Sequence2> std::vector<std::vector<int>> levenshtein_distance_dp(const Sequence1& a, const Sequence2& b)` | Returns edit distances for all prefix pairs. | $O((N+1)(M+1))$ time and memory. |
-| `levenshtein_distance(first, second)` | Returns the unit-cost edit distance. | $O(NM)$ time and $O(\min(N,M))$ memory. |
-| `levenshtein_distance(first, second, max_distance)` | Returns the distance if it is at most $K$; otherwise returns $K+1$. | $O(K(N+M))$ time for $K>0$ and $O(\min(N,M,K))$ memory. |
+| `levenshtein_distance(first, second)` | Returns the unit-cost edit distance. | $O(L\lceil S/64\rceil)$ word operations for bytes, $O(NM)$ time otherwise. Both use $O(S+1)$ memory. |
+| `levenshtein_distance(first, second, max_distance)` | Returns the distance if it is at most $K$ and $K+1$ otherwise. | $O(K(N+M))$ time for $K>0$ and $O(\min(N,M,K))$ memory. |
+
+Let $L=\max(N,M)$ and $S=\min(N,M)$. When both sequences have the same
+one-byte integral element type, the unbounded distance uses Myers'
+bit-vector algorithm. It packs 64 differences per word and builds masks
+only for symbols present in the shorter sequence. Mixed element types and
+other equality-comparable values use row DP.
 
 Empty sequences are supported. In particular, the distance from an empty
 sequence to a sequence of length $N$ is $N$.

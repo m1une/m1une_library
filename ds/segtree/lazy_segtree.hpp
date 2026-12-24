@@ -238,9 +238,15 @@ struct LazySegtree {
     // Returns the elements in the range [l, r) as a vector.
     std::vector<T> to_vector(int l, int r) {
         assert(0 <= l && l <= r && r <= _n);
+        if (l == r) return {};
+        // Push intersecting nodes top down, visiting each at most once.
+        for (int h = _log; h > 0; --h) {
+            int first = (_size + l) >> h, last = (_size + r - 1) >> h;
+            for (int k = first; k <= last; ++k) push(k);
+        }
         std::vector<T> res;
         res.reserve(r - l);
-        for (int i = l; i < r; i++) res.push_back(get(i));
+        for (int i = l; i < r; i++) res.push_back(_d[_size + i]);
         return res;
     }
 

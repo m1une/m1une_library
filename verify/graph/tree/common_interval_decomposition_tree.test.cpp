@@ -92,7 +92,7 @@ int main() {
     for (int n = 1; n <= 16; ++n) {
         std::vector<int> p(n);
         std::iota(p.begin(), p.end(), 0);
-        if (n <= 6) {
+        if (n <= 7) {
             do { check(p); } while (std::next_permutation(p.begin(), p.end()));
         } else {
             for (int k = 0; k < 60; ++k) {

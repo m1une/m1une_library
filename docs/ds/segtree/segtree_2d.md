@@ -104,7 +104,7 @@ Creates a two-dimensional segment tree with the given weighted points.
 
 Each tuple represents `(x, y, value)`.
 
-If duplicate coordinates are given, the last `set` performed by the constructor determines the final value.
+If duplicate coordinates are given, the last tuple at each point determines its value.
 
 ## Methods
 
@@ -112,14 +112,14 @@ Let $P$ count the input points including duplicates, $N$ the distinct
 points and $X_N$ the distinct x-coordinates. A rectangle query visits
 $O(\log X_N)$ canonical nodes of the outer segment tree.
 
-The empty constructor takes $O(1)$ time. The coordinate constructors take
-$O(P \log P + N \log^2 N)$ time, including sorting and deduplication.
-The weighted constructor also performs $P$ point assignments, taking
-$O(P \log^2 N)$ additional time.
+The empty constructor takes $O(1)$ time. Both coordinate and weighted
+construction take $O(P\log P)$ time. Each internal node merges its
+children's sorted y-coordinates. Weighted construction fills leaf values
+in input order and builds the inner trees from the bottom up.
 
 | Method                                                             | Description                                                                                 | Complexity      |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- | --------------- |
-| `void build(std::vector<std::pair<X, Y>> points)`                  | Rebuilds the data structure from registered points. All values are reset to `Monoid::id()`. | $O(P \log P + N \log^2 N)$ |
+| `void build(std::vector<std::pair<X, Y>> points)`                  | Rebuilds the data structure from registered points. All values are reset to `Monoid::id()`. | $O(P \log P)$ |
 | `int size() const`                                                 | Returns the number of registered distinct points.                                           | $O(1)$          |
 | `bool empty() const`                                               | Returns whether no point is registered.                                                     | $O(1)$          |
 | `int x_size() const`                                               | Returns the number of distinct x-coordinates.                                               | $O(1)$          |

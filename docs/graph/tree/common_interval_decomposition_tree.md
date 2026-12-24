@@ -43,20 +43,26 @@ all common intervals recursively.
 | Method | Description | Time |
 | --- | --- | --- |
 | `CommonIntervalDecompositionTree()` | Creates an empty tree. | $O(1)$ |
-| `explicit CommonIntervalDecompositionTree(const std::vector<int>& p)` | Builds from a permutation. | $O(N\log N)$ |
-| `void build(const std::vector<int>& p)` | Replaces the tree, invalidating earlier IDs and references. | $O(N_{old}+N\log N)$ |
+| `explicit CommonIntervalDecompositionTree(const std::vector<int>& p)` | Builds from a permutation. | $O(N)$ |
+| `void build(const std::vector<int>& p)` | Replaces the tree, invalidating earlier IDs and references. | $O(N_{old}+N)$ |
 | `int size() const` | Returns the number of nodes, at most `2*N-1` for nonempty input. | $O(1)$ |
 | `bool empty() const` | Tests whether the tree has no nodes. | $O(1)$ |
 | `long long count_common_intervals() const` | Counts all nonempty common intervals, including singletons. | $O(N)$ |
 | `template <class F> void for_each_common_interval(F f) const` | Calls `f(l, r)` exactly once per nonempty common interval `[l, r)`. | $O(M)$ for $M$ intervals and constant-time callbacks |
 | `bool Node::is_linear() const` | True for leaves and both monotone kinds. | $O(1)$ |
 
-Construction uses $O(N)$ space. During a sweep ending at position `i`,
-two monotone stacks maintain changes to the maximum and minimum for each
-possible start `l`. A lazy segment tree stores `l + max - min`. The value
-equals `i` exactly for a common interval. Searching for the rightmost such
-start before the current block finds the shortest larger common suffix.
-The implementation merges blocks iteratively, including on deep trees.
+Construction uses $O(N)$ space. Each gap between adjacent positions
+forces every value between their two values to belong to any common
+interval crossing the gap. The union of these requirements spans all
+values from the interval minimum to its maximum.
+
+Two range minima on the inverse permutation and its negation give the
+leftmost and rightmost required positions for each gap. A stack discards
+starts that have missed a required position on the left. If its latest
+start still needs a future position, all earlier starts need it too.
+Otherwise the latest start gives the shortest larger common suffix.
+Each step pushes once and each stack entry is popped at most once. The implementation
+merges blocks iteratively, including on deep trees.
 
 ## Counting and querying intervals
 

@@ -70,7 +70,7 @@ void test_randomized() {
     };
 
     for (int trial = 0; trial < 500; trial++) {
-        int size = int(random() % 60);
+        int size = trial % 3 ? int(random() % 60) : 63 + int(random() % 76);
         std::vector<int> values(size);
         for (int& value : values) value = int(random() % 41) - 20;
         m1une::ds::MergeSortTree<int> tree(values);

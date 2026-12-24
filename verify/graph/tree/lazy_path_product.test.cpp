@@ -2,7 +2,7 @@
 
 #include "../../../acted_monoid/range_add_range_sum.hpp"
 #include "../../../acted_monoid/range_affine_range_sum.hpp"
-#include "../../../acted_monoid/range_ap_add_range_sum.hpp"
+#include "../../../acted_monoid/range_linear_add_range_sum.hpp"
 #include "../../../acted_monoid/range_flip_range_binary_inversion.hpp"
 #include "../../../graph/tree/lazy_path_product.hpp"
 #include "../../../graph/tree/rooted_tree.hpp"
@@ -26,7 +26,7 @@ void check() {
         std::vector<long long> a(n - Edge), b(n - Edge);
         std::vector<int> bits(n - Edge);
         LazyTreePathProduct<RangeAffineRangeSum<long long>, int, Edge> affine(g, a, root);
-        LazyTreePathProduct<RangeApAddRangeSum<long long>, int, Edge> ap(g, b, root);
+        LazyTreePathProduct<RangeLinearAddRangeSum<long long>, int, Edge> linear(g, b, root);
         LazyTreePathProduct<RangeFlipRangeBinaryInversion<>, int, Edge> flip(g, bits, root);
         for (int step = 0; step < 300; ++step) {
             int u = rng() % n, v = rng() % n;
@@ -48,10 +48,10 @@ void check() {
             if (step % 11 == 0 && !a.empty()) {
                 const int i = rng() % a.size();
                 affine.set(i, a[i] = step);
-                ap.apply(i, {1, 7});
+                linear.apply(i, {1, 7});
                 b[i] += 7;
                 flip.set(i, bits[i] = rng() % 2);
-                assert(affine.get(i).sum == a[i] && ap.get(i).sum == b[i]);
+                assert(affine.get(i).sum == a[i] && linear.get(i).sum == b[i]);
                 assert(flip.get(i).ones == bits[i]);
             }
             if (kind == 0) {
@@ -79,8 +79,8 @@ void check() {
                     assert(x.sum == sum);
                     return x.size <= k;
                 };
-                assert(ap.max_prefix(u, v, short_enough) == k);
-                assert(ap.first_false(u, v, short_enough) == (k == int(ids.size()) ? -1 : ids[k]));
+                assert(linear.max_prefix(u, v, short_enough) == k);
+                assert(linear.first_false(u, v, short_enough) == (k == int(ids.size()) ? -1 : ids[k]));
             }
             if (rng() % 2) {
                 int mul = int(rng() % 3) - 1, add = int(rng() % 31) - 15;
@@ -90,7 +90,7 @@ void check() {
                     if (kind == 2) tree.subtree_apply(u, v, f);
                 };
                 update(affine, std::pair{mul, add});
-                update(ap, std::pair{add, mul});
+                update(linear, std::pair{add, mul});
                 update(flip, true);
                 int j = 0;
                 for (int i : ids) {
@@ -111,7 +111,7 @@ void check() {
                     if (bits[i]) ++ones;
                     else inv += ones;
                 }
-                assert(query(affine).sum == sa && query(ap).sum == sb);
+                assert(query(affine).sum == sa && query(linear).sum == sb);
                 const auto x = query(flip);
                 assert(x.ones == ones && x.inversions == inv && x.zeros + ones == int(ids.size()));
             }

@@ -55,6 +55,15 @@ std::vector<m1une::string::Run> naive_runs(const std::string& text) {
 }
 
 void test_edge_cases() {
+    struct Symbol {
+        int value;
+        bool operator==(const Symbol&) const = default;
+    };
+    std::string bytes("\0\xff\0\xff\0\xff", 6);
+    std::vector<Symbol> symbols;
+    for (char c : bytes) symbols.push_back({int(c)});
+    assert(m1une::string::enumerate_runs(bytes) == naive_runs(bytes));
+    assert(m1une::string::enumerate_runs(symbols) == naive_runs(bytes));
     std::string empty;
     assert(m1une::string::enumerate_runs(empty).empty());
     assert(m1une::string::enumerate_runs(std::string("a")).empty());
@@ -93,7 +102,7 @@ void test_randomized() {
     for (int trial = 0; trial < 5000; trial++) {
         int n = int(random() % 14);
         std::string text(n, 'a');
-        for (char& character : text) character = char('a' + random() % 4);
+        for (char& character : text) character = char(85 * (random() % 4));
         assert(m1une::string::enumerate_runs(text) == naive_runs(text));
     }
 }

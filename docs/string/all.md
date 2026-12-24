@@ -61,7 +61,8 @@ lexicographic order must be exact and the extra memory fits.
 | Restore an LCS with two working rows | [`longest_common_subsequence_linear_space`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp#low-memory-and-sparse-matches) | $O(NM)$ |
 | LCS when only $R$ pairs of symbols match | [`sparse_longest_common_subsequence`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp#low-memory-and-sparse-matches) | $O((N+M+R)\log(M+2))$ |
 | Matched indices of one LCS | [`longest_common_subsequence`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp) | $O(NM)$ |
-| Distance or sequence of single-symbol edits | [`levenshtein_edit_script`](https://m1une.github.io/m1une_library/string/levenshtein_distance.hpp#restoring-the-edits) | $O((N+1)(M+1))$ |
+| Edit distance for byte strings of lengths $N\ge M$ | [`levenshtein_distance`](https://m1une.github.io/m1une_library/string/levenshtein_distance.hpp) | $O(N\lceil M/64\rceil)$ word operations |
+| Restore a sequence of single-symbol edits | [`levenshtein_edit_script`](https://m1une.github.io/m1une_library/string/levenshtein_distance.hpp#restoring-the-edits) | $O((N+1)(M+1))$ |
 | Longest contiguous match | [`longest_common_substring`](https://m1une.github.io/m1une_library/string/longest_common_substring.hpp) | $O(N+M)$ for byte strings |
 
 ### Palindromes
@@ -69,7 +70,7 @@ lexicographic order must be exact and the extra memory fits.
 | Goal | Use | Cost |
 | --- | --- | --- |
 | Find all palindrome radii or test whether a fixed text's interval is a palindrome | [`manacher`](https://m1une.github.io/m1une_library/string/manacher.hpp) | $O(N)$ build, $O(1)$ per interval |
-| Find a longest palindrome contained in an interval | [`RangeLongestPalindrome`](https://m1une.github.io/m1une_library/string/range_longest_palindrome.hpp) | $O(N)$ build, $O(\log N)$ per query |
+| Find a longest palindrome contained in an interval | [`RangeLongestPalindrome`](https://m1une.github.io/m1une_library/string/range_longest_palindrome.hpp) | $O(N)$ build, $O(1)$ per query |
 | Split into the fewest palindromes | [`minimum_palindrome_partition`](https://m1une.github.io/m1une_library/string/palindrome_partition.hpp) | $O(N\log(N+1))$ |
 | Count distinct palindromes as the text grows at the back | [`Eertree`](https://m1une.github.io/m1une_library/string/eertree.hpp) | Amortized $O(1)$ per append |
 | Maintain distinct palindromes while pushing or popping at either end | [`DequeEertree`](https://m1une.github.io/m1une_library/string/deque_eertree.hpp) | Amortized $O(1)$ per operation |

@@ -97,6 +97,15 @@ void test_randomized() {
         m1une::ds::FenwickTree2D<long long> fenwick(points);
         std::map<Point, long long> expected;
         for (const Point& point : points) expected[point] = 0;
+        if (trial % 2) {
+            std::vector<std::tuple<int, int, long long>> weighted;
+            for (auto [x, y] : points) {
+                int value = int(random() % 101) - 50;
+                weighted.emplace_back(x, y, value);
+                expected[{x, y}] += value;
+            }
+            fenwick.build(weighted);
+        }
         assert(fenwick.size() == int(expected.size()));
 
         std::vector<Point> distinct_points;

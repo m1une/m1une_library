@@ -34,7 +34,7 @@ For point assignments alone see
   start the action at the given offset and `AM::op_reverse(f, length)` to
   reverse a segment of the action. For bidirectional storage, the aggregate
   must also provide its length through `AM::size(x)` or `x.size`.
-  [Arithmetic progression addition](https://m1une.github.io/m1une_library/acted_monoid/range_ap_add_range_sum.hpp)
+  [Arithmetic progression addition](https://m1une.github.io/m1une_library/acted_monoid/range_linear_add_range_sum.hpp)
   supports these operations.
 
 ## Order and roots

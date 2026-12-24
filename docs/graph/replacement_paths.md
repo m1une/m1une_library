@@ -57,15 +57,14 @@ and no edges, the edge result is empty, and the vertex result contains one
 
 ## Functions
 
-Let $N$ be the number of vertices, $M$ the number of logical edges, and $K$ the
-number of edges in the fixed path.
+Let $N$ be the number of vertices and $M$ the number of logical edges.
 
 | Function | Signature | Description | Complexity |
 | --- | --- | --- | --- |
 | `edge_replacement_paths` | `template <class T> EdgeReplacementPathsResult<T> edge_replacement_paths(const Graph<T>& g, int s, int t, T inf = std::numeric_limits<T>::max() / T(4))` | Selects one shortest path and processes every path-edge failure. | $O((N+M)\log N)$ time, $O(N+M)$ memory. |
 | `edge_replacement_paths` | `template <class T> EdgeReplacementPathsResult<T> edge_replacement_paths(const Graph<T>& g, const GraphPath& path, T inf = std::numeric_limits<T>::max() / T(4))` | Processes every edge failure on the exact supplied shortest path. | $O((N+M)\log N)$ time, $O(N+M)$ memory. |
-| `vertex_replacement_paths` | `template <class T> VertexReplacementPathsResult<T> vertex_replacement_paths(const Graph<T>& g, int s, int t, T inf = std::numeric_limits<T>::max() / T(4))` | Selects one shortest path and processes every path-vertex failure. | $O(K(N+M)\log N)$ time, $O(N+M)$ memory. |
-| `vertex_replacement_paths` | `template <class T> VertexReplacementPathsResult<T> vertex_replacement_paths(const Graph<T>& g, const GraphPath& path, T inf = std::numeric_limits<T>::max() / T(4))` | Processes every vertex failure on the exact supplied shortest path. | $O(K(N+M)\log N)$ time, $O(N+M)$ memory. |
+| `vertex_replacement_paths` | `template <class T> VertexReplacementPathsResult<T> vertex_replacement_paths(const Graph<T>& g, int s, int t, T inf = std::numeric_limits<T>::max() / T(4))` | Selects one shortest path and processes every path-vertex failure. | $O((N+M)\log N)$ time, $O(N+M)$ memory. |
+| `vertex_replacement_paths` | `template <class T> VertexReplacementPathsResult<T> vertex_replacement_paths(const Graph<T>& g, const GraphPath& path, T inf = std::numeric_limits<T>::max() / T(4))` | Processes every vertex failure on the exact supplied shortest path. | $O((N+M)\log N)$ time, $O(N+M)$ memory. |
 
 All additions saturate at `inf`. Choose `inf` larger than every finite answer
 that must be represented.
@@ -102,14 +101,26 @@ The exact logical ids in `path.edges` are excluded as detour edges: a failed
 edge cannot replace itself. A parallel edge has a different id and remains a
 valid detour, even when its endpoints and cost are equal.
 
-For a vertex $p_i$, an edge between blocks $a<b$ can similarly participate in
-a bypass only for internal indices $a<i<b$, the integer range $[a+1,b)$, when
-its prefix and suffix avoid $p_i$. Unlike edge failure, these one-edge ranges
-are not complete: an optimal vertex-avoiding route can enter the failed
-vertex's tree block through one detour edge and leave through another without
-visiting the failed vertex. The current vertex solver therefore uses a proven
-Dijkstra run that ignores each path vertex rather than making an incorrect
-near-linear claim.
+## Vertex Algorithm
+
+For a failed internal vertex $p_i$, split the blocks into those before $i$,
+block $i$ itself and those after $i$. In any detour, take the first visit
+to a later block and the last visit to an earlier block before it.
+
+* A single crossing edge from block $a$ to block $b$ skips all failures
+  in $[a+1,b)$. Apply the same distance formula by range `chmin`.
+* Otherwise the intermediate vertices all belong to block $i$ and avoid
+  $p_i$. For each edge entering from an earlier block, initialize its
+  destination with the source distance plus the edge cost. Run one
+  multi-source Dijkstra over the disjoint block interiors, excluding the
+  path vertices. At each exit into a later block, add the edge cost and
+  the remaining distance to $t$.
+
+The shortest tree prefix stays in earlier blocks. A shortest suffix from
+a vertex in block $b>i$ also avoids $p_i$. Going through $p_i$ would cost
+at least twice the positive distance from $p_i$ to $p_b$ more than going
+back to $p_b$ along the tree and following the fixed path. Thus both
+constructions give valid routes and together cover an optimal detour.
 
 ## Preconditions
 

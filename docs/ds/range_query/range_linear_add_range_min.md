@@ -8,7 +8,10 @@ documentation_of: ../../../ds/range_query/range_linear_add_range_min.hpp
 `m1une::ds::RangeLinearAddRangeMin<T>` adds `a*i + b` at every index `i`
 in `[l, r)`, then answers minimum and leftmost minimum-position queries.
 The index is **absolute**. To add `a*(i-l) + c`, pass `c - a*l` as the
-intercept if it fits.
+intercept if it fits. For example, `add(3, 6, 2, -1)` adds $5,7,9$.
+The [linear acted monoids](https://m1une.github.io/m1une_library/acted_monoid/concept.hpp#affine-functions-and-arithmetic-progressions)
+use an offset from the left endpoint, so their tag for this progression
+is `{2, 5}`.
 
 ## Requirements and representation
 
@@ -18,28 +21,42 @@ The array length must fit in `int`. Every resulting element must fit in
 for lazy coefficients, evaluation and slope comparisons. Intermediate
 expressions must fit that type.
 
-Each [square-root block](https://m1une.github.io/m1une_library/ds/range_query/sqrt_blocks.hpp)
-keeps the lower convex hull of points `(i, value[i])`. Adding a line to
-the entire block preserves the hull and changes only two coefficients.
-A binary search along this hull finds the leftmost minimum. Partial
-updates materialize and rebuild only the affected boundary blocks.
+Represent each element by the point $(i,A_i)$. Each internal node of a
+segment tree stores just the lower common tangent between the two child
+hulls, as an edge joining one point in each child. Adding a line to the
+whole interval preserves the endpoints of this edge, so the node can
+defer the update using two coefficients.
+
+* For a partial update, rebuild each affected ancestor by finding a new
+  tangent. One step discards half of one child interval. This costs
+  $O(\log k)$ for a node covering $k$ elements.
+* For a fully covered query node, follow the right child if the edge
+  slopes down to the right. Otherwise follow the left child. A horizontal
+  edge goes left to preserve the smallest index. Queries carry pending
+  coefficients as they descend and never modify the tree.
+* Both operations visit $O(\log N)$ boundary or fully covered nodes.
+  Building bottom-up costs $O(N)$ because the sum over heights of
+  $O(Nh/2^h)$ is linear.
+
+See the [Library Checker reference solution](https://github.com/yosupo06/library-checker-problems/blob/master/data_structure/range_linear_add_range_min/sol/correct.cpp)
+for the same bridge search.
 
 ## Methods
 
-Let $B$ be the block size, defaulting to $\lceil\sqrt N\rceil$ for
-nonempty input. The structure uses $O(N)$ space. All indices are zero-based.
-Updates modify the object in place. Both queries require a nonempty interval.
+Let $L=\log(N+2)$. The structure uses $O(N)$ space. All indices are
+zero-based. Updates modify the object in place. Both minimum queries
+require a nonempty interval.
 
 | Method | Description | Time |
 | --- | --- | --- |
-| `explicit RangeLinearAddRangeMin(std::vector<T> values, int block_size = -1)` | Builds from the initial values. A nonpositive block size selects the default. | $O(N)$ |
+| `explicit RangeLinearAddRangeMin(std::vector<T> values)` | Builds from the initial values. | $O(N)$ |
 | `int size() const` | Returns the array length. | $O(1)$ |
 | `bool empty() const` | Tests whether the array is empty. | $O(1)$ |
-| `T get(int i) const` | Reads the current value. | $O(1)$ |
-| `void set(int i, T value)` | Assigns the value at `i`. | $O(B)$ |
-| `void add(int l, int r, T a, T b)` | Adds `a*i + b` on `[l, r)`. Empty updates have no effect. | $O(B+N/B)$ |
-| `T min(int l, int r) const` | Returns the minimum on `[l, r)`. | $O(B+(N/B)\log(B+1))$ |
-| `int argmin(int l, int r) const` | Returns the smallest original index attaining that minimum. | $O(B+(N/B)\log(B+1))$ |
+| `T get(int i) const` | Reads the current value. | $O(L)$ |
+| `void set(int i, T value)` | Assigns the value at `i`. | $O(L^2)$ |
+| `void add(int l, int r, T a, T b)` | Adds `a*i + b` on `[l, r)`. Empty updates have no effect. | $O(L^2)$ |
+| `T min(int l, int r) const` | Returns the minimum on `[l, r)`. | $O(L^2)$ |
+| `int argmin(int l, int r) const` | Returns the smallest original index attaining that minimum. | $O(L^2)$ |
 
 ## Example
 

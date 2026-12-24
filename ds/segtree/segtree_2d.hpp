@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <iterator>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -125,8 +126,26 @@ public:
 
         build(std::move(coords));
 
+        // Last assignment wins for repeated coordinates. Fill only the
+        // leaves, then combine equal y-coordinates from the two children.
         for (const auto& [x, y, value] : points) {
-            set(x, y, value);
+            int k = _size + x_index(x);
+            _d[k][_ys[k].size() + y_index(k, y)] = value;
+        }
+        for (int k = 2 * _size - 1; k > 0; --k) {
+            int m = int(_ys[k].size());
+            if (k < _size) {
+                for (int child : {2 * k, 2 * k + 1}) {
+                    int j = 0, len = int(_ys[child].size());
+                    for (int i = 0; i < len; ++i) {
+                        while (_ys[k][j] < _ys[child][i]) ++j;
+                        _d[k][m + j] = Monoid::op(_d[k][m + j], _d[child][len + i]);
+                    }
+                }
+            }
+            for (int i = m - 1; i > 0; --i) {
+                _d[k][i] = Monoid::op(_d[k][2 * i], _d[k][2 * i + 1]);
+            }
         }
     }
 
@@ -149,18 +168,20 @@ public:
         _ys.assign(2 * _size, {});
         _d.assign(2 * _size, {});
 
+        // The normalized points already have sorted, distinct leaf rows.
+        int leaf = _size - 1;
         for (const auto& [x, y] : points) {
-            int xi = int(std::lower_bound(_xs.begin(), _xs.end(), x) - _xs.begin());
-            for (int k = xi + _size; k; k >>= 1) {
-                _ys[k].push_back(y);
-            }
+            if (leaf < _size || _xs[leaf - _size] != x) ++leaf;
+            _ys[leaf].push_back(y);
         }
-
-        for (int k = 1; k < 2 * _size; k++) {
-            auto& ys = _ys[k];
-            std::sort(ys.begin(), ys.end());
-            ys.erase(std::unique(ys.begin(), ys.end()), ys.end());
-            _d[k].assign(2 * ys.size(), Monoid::id());
+        for (int k = _size - 1; k > 0; --k) {
+            const auto& a = _ys[2 * k];
+            const auto& b = _ys[2 * k + 1];
+            _ys[k].reserve(a.size() + b.size());
+            std::set_union(a.begin(), a.end(), b.begin(), b.end(), std::back_inserter(_ys[k]));
+        }
+        for (int k = 1; k < 2 * _size; ++k) {
+            _d[k].assign(2 * _ys[k].size(), Monoid::id());
         }
     }
 

@@ -8,6 +8,8 @@
 #include <utility>
 #include <vector>
 
+#include "tree/detail/level_ancestor.hpp"
+
 namespace m1une {
 namespace graph {
 
@@ -157,16 +159,11 @@ struct FunctionalGraphDecomposition {
 struct FunctionalGraph : FunctionalGraphDecomposition {
    private:
     std::vector<std::vector<int>> _up;
+    tree::internal::AncestorLadders _ladders;
 
     int advance_before_cycle(int vertex, int steps) const {
         assert(0 <= steps && steps <= distance_to_cycle[vertex]);
-        int bit = 0;
-        while (steps > 0) {
-            if (steps & 1) vertex = _up[bit][vertex];
-            steps >>= 1;
-            bit++;
-        }
-        return vertex;
+        return _ladders.ancestor(_up, vertex, steps);
     }
 
    public:
@@ -187,6 +184,22 @@ struct FunctionalGraph : FunctionalGraphDecomposition {
                 _up[bit][vertex] = _up[bit - 1][_up[bit - 1][vertex]];
             }
         }
+        // Ignore cycle edges when ordering the reverse forest.
+        std::vector<int> order;
+        order.reserve(n);
+        for (const auto& cycle : cycles) {
+            order.insert(order.end(), cycle.begin(), cycle.end());
+        }
+        if (int(order.size()) == n) {
+            _ladders = {};
+            return;
+        }
+        for (int i = 0; i < n; ++i) {
+            for (int v : predecessors[order[i]]) {
+                if (distance_to_cycle[v]) order.push_back(v);
+            }
+        }
+        _ladders.build(order, successor, distance_to_cycle);
     }
 
     // Row k contains the successor after 2^k steps.

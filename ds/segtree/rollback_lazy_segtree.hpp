@@ -185,19 +185,34 @@ struct RollbackLazySegtree {
 
     T all_prod() const { return _journal[1].value; }
 
-    std::vector<T> to_vector() {
-        for (int node = 1; node < _size; ++node) push(node);
-        std::vector<T> result;
-        result.reserve(_n);
-        for (int index = 0; index < _n; ++index) result.push_back(_journal[_size + index].value);
-        return result;
-    }
+    std::vector<T> to_vector() const { return to_vector(0, _n); }
 
-    std::vector<T> to_vector(int left, int right) {
+    std::vector<T> to_vector(int left, int right) const {
         assert(0 <= left && left <= right && right <= _n);
+        if (left == right) return {};
         std::vector<T> result;
         result.reserve(right - left);
-        for (int index = left; index < right; ++index) result.push_back(get(index));
+        // Carry pending actions to the leaves without touching the journal.
+        auto collect = [&](auto&& self, int node, int start, int length,
+                           const F& inherited, bool active) -> void {
+            const Node& current = _journal[node];
+            if (length == 1) {
+                result.push_back(active ? mapping_at(inherited, current.value, 0) : current.value);
+                return;
+            }
+            F lazy = inherited;
+            if (current.has_lazy) {
+                lazy = active ? ActedMonoid::op_comp(inherited, current.lazy) : current.lazy;
+                active = true;
+            }
+            int half = length / 2, middle = start + half;
+            if (left < middle) self(self, node << 1, start, half, lazy, active);
+            if (middle < right) {
+                self(self, node << 1 | 1, middle, half,
+                     active ? shift_operator(lazy, half) : lazy, active);
+            }
+        };
+        collect(collect, 1, 0, _size, ActedMonoid::op_id(), false);
         return result;
     }
 

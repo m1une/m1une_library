@@ -122,6 +122,21 @@ void test_parallel_edges_and_inactive_edges() {
 }
 
 void test_detour_intervals_and_disconnections() {
+    // Both ends of 3--4 belong to the block of the deleted vertex 1.
+    // No edge jumps from block 0 directly to block 2.
+    {
+        Graph<int> g(5);
+        g.add_edge(0, 1, 1);
+        g.add_edge(1, 2, 1);
+        g.add_edge(1, 3, 1);
+        g.add_edge(1, 4, 1);
+        g.add_edge(3, 4, 1);
+        g.add_edge(0, 3, 4);
+        g.add_edge(4, 2, 4);
+        auto result = m1une::graph::vertex_replacement_paths(g, 0, 2);
+        assert(result.replacement_dist[1] == 9);
+        compare_with_brute(g, result.path);
+    }
     Graph<long long> g(9);
     int e0 = g.add_edge(0, 1, 1);
     int e1 = g.add_edge(1, 2, 1);

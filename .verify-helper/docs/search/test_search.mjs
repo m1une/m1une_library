@@ -100,9 +100,12 @@ for (const [query, expected] of Object.entries({
     "カタラン数": "math/combinatorial_sequences.hpp",
     "完全順列": "math/combinatorial_sequences.hpp",
     "区間加算区間和": "acted_monoid/range_add_range_sum.hpp",
-    "等差数列": "acted_monoid/range_ap_add_range_sum.hpp",
-    "等差数列加算": "acted_monoid/range_ap_add_range_sum.hpp",
-    "等差数列代入": "acted_monoid/range_ap_update_range_sum.hpp",
+    "等差数列": "acted_monoid/range_linear_add_range_sum.hpp",
+    "等差数列加算": "acted_monoid/range_linear_add_range_sum.hpp",
+    "等差数列代入": "acted_monoid/range_linear_update_range_sum.hpp",
+    "等差数列代入区間最小値": "acted_monoid/range_linear_update_range_min_max.hpp",
+    "等差数列加算区間最小値": "ds/range_query/range_linear_add_range_min.hpp",
+    "RangeLinearAddRangeSum": "acted_monoid/range_linear_add_range_sum.hpp",
     "segtree": "ds/segtree/segtree.hpp",
     "LazySegtree": "ds/segtree/lazy_segtree.hpp",
     "lazy_seg": "ds/segtree/lazy_segtree.hpp",
@@ -210,7 +213,7 @@ for (const page of pages) {
 }
 assert(paths("部分和").includes("algo/dp/knapsack.hpp"));
 assert(paths("部分和").includes("algo/dp/subset_sum.hpp"));
-assert(paths("等差数列").includes("acted_monoid/range_ap_update_range_sum.hpp"));
+assert(paths("等差数列").includes("acted_monoid/range_linear_update_range_sum.hpp"));
 assert(search(index, "expander")[0].guide);
 const boundary = search(index, "max_right");
 assert(boundary.every(hit => hit.reason.kind === "Method" && hit.reason.text === "max_right"));

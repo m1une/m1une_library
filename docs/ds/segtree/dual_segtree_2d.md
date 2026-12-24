@@ -41,7 +41,9 @@ Coordinate constructors initialize every distinct point with `Monoid::id()`.
 The weighted constructor combines values at duplicate coordinates with
 `Monoid::op`. `build` discards all previous points, values, and updates.
 
-Construction takes $O(N\log^2 N)$ time and $O(N\log N)$ memory.
+Construction and `build` merge the sorted y-coordinates of each pair
+of children. For $N$ input points including duplicates, both take
+$O(N\log N)$ time and memory. The empty constructor takes $O(1)$ time.
 
 ## Methods
 

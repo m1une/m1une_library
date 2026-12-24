@@ -5,12 +5,15 @@
 #include <cassert>
 #include <concepts>
 #include <cstddef>
+#include <cstdint>
 #include <iterator>
 #include <limits>
 #include <optional>
 #include <type_traits>
 #include <utility>
 #include <vector>
+
+#include "../detail/wavelet_matrix_bit_vector.hpp"
 
 namespace m1une {
 namespace ds {
@@ -33,6 +36,7 @@ class MergeSortTree {
     struct Level {
         std::vector<T> values;
         std::vector<StoredSum> prefix;
+        detail::WaveletMatrixBitVector from_right;
     };
 
     struct Node {
@@ -40,7 +44,6 @@ class MergeSortTree {
         int offset, length;
 
         Iterator begin() const { return level.values.begin() + offset; }
-        Iterator end() const { return begin() + length; }
 
         // Inclusive prefixes restart at each run, with no extra zero slot.
         Sum prefix(int count) const requires(supports_sum) {
@@ -55,17 +58,50 @@ class MergeSortTree {
     std::vector<T> _sorted_values;
     std::vector<StoredSum> _original_prefix_sum;
 
+    int lower_rank(const T& value) const {
+        const auto& row = _levels.back().values;
+        return int(std::lower_bound(row.begin(), row.end(), value) - row.begin());
+    }
+
+    int upper_rank(const T& value) const {
+        const auto& row = _levels.back().values;
+        return int(std::upper_bound(row.begin(), row.end(), value) - row.begin());
+    }
+
+    // [lo, hi) is a slice of the current sorted run. Rank on the merge
+    // bits maps it to both children without another binary search.
     template <class Callback>
-    void visit(int left, int right, Callback&& callback) const {
-        int height = 0;
-        while (left < right) {
-            int width = 1 << height;
-            if (left & 1) callback(Node{_levels[height], left++ * width, width});
-            if (right & 1) callback(Node{_levels[height], --right * width, width});
-            left >>= 1;
-            right >>= 1;
-            ++height;
-        }
+    void visit(int left, int right, int lo, int hi, Callback callback) const {
+        if (left == right || lo == hi) return;
+        auto descend = [&](auto&& self, int h, int start, int end, int a, int b) -> void {
+            if (a == b) return;
+            const auto& row = _levels[h];
+            if (left <= start && end <= right) {
+                callback(Node{row, start, end - start}, a, b);
+                return;
+            }
+            int mid = start + (1 << (h - 1));
+            // Earlier runs are complete, so exactly start/2 bits are set.
+            int ra = a == 0 ? 0 : row.from_right.rank1(start + a) - start / 2;
+            int rb = row.from_right.rank1(start + b) - start / 2;
+            if (left < mid) self(self, h - 1, start, std::min(mid, end), a - ra, b - rb);
+            if (mid < right) self(self, h - 1, mid, end, ra, rb);
+        };
+        descend(descend, int(_levels.size()) - 1, 0, _n, lo, hi);
+    }
+
+    int count_slice(int left, int right, int lo, int hi) const {
+        int result = 0;
+        visit(left, right, lo, hi, [&](const Node&, int a, int b) { result += b - a; });
+        return result;
+    }
+
+    Sum sum_slice(int left, int right, int lo, int hi) const requires(supports_sum) {
+        Sum result{};
+        visit(left, right, lo, hi, [&](const Node& node, int a, int b) {
+            result = result + (node.prefix(b) - node.prefix(a));
+        });
+        return result;
     }
 
     static bool equivalent(const T& left, const T& right) {
@@ -87,17 +123,26 @@ class MergeSortTree {
 
         const std::size_t n = values.size();
         // Singletons use the input values directly for filtered sums.
-        _levels.push_back(Level{values, {}});
+        _levels.push_back(Level{values, {}, {}});
         for (std::size_t half = 1; half < n; half *= 2) {
             const auto width = 2 * half;
             auto& row = _levels.emplace_back();
             const auto& prev = _levels[_levels.size() - 2].values;
             row.values.reserve(n);
+            row.from_right = detail::WaveletMatrixBitVector(_n);
             for (std::size_t start = 0; start < n; start += width) {
-                auto mid = prev.begin() + std::min(n, start + half);
-                auto last = prev.begin() + std::min(n, start + width);
-                std::merge(prev.begin() + start, mid, mid, last, std::back_inserter(row.values));
+                std::size_t mid = std::min(n, start + half), end = std::min(n, start + width);
+                std::size_t a = start, b = mid;
+                for (std::size_t i = start; i < end; ++i) {
+                    if (a == mid || (b < end && prev[b] < prev[a])) {
+                        row.from_right.bits[i >> 6] |= std::uint64_t(1) << (i & 63);
+                        row.values.push_back(prev[b++]);
+                    } else {
+                        row.values.push_back(prev[a++]);
+                    }
+                }
             }
+            row.from_right.build();
             if constexpr (supports_sum) {
                 row.prefix.reserve(n);
                 for (std::size_t start = 0; start < n; start += width) {
@@ -133,42 +178,23 @@ class MergeSortTree {
 
     int count_less(int left, int right, const T& upper) const {
         assert(0 <= left && left <= right && right <= _n);
-        int result = 0;
-        visit(left, right, [&](const Node& node) {
-            result += int(std::lower_bound(node.begin(), node.end(), upper) - node.begin());
-        });
-        return result;
+        return count_slice(left, right, 0, lower_rank(upper));
     }
 
     int count_less_equal(int left, int right, const T& upper) const {
         assert(0 <= left && left <= right && right <= _n);
-        int result = 0;
-        visit(left, right, [&](const Node& node) {
-            result += int(std::upper_bound(node.begin(), node.end(), upper) - node.begin());
-        });
-        return result;
+        return count_slice(left, right, 0, upper_rank(upper));
     }
 
     int count(int left, int right, const T& value) const {
         assert(0 <= left && left <= right && right <= _n);
-        int result = 0;
-        visit(left, right, [&](const Node& node) {
-            auto range = std::equal_range(node.begin(), node.end(), value);
-            result += int(range.second - range.first);
-        });
-        return result;
+        return count_slice(left, right, lower_rank(value), upper_rank(value));
     }
 
     int count(int left, int right, const T& lower, const T& upper) const {
         assert(0 <= left && left <= right && right <= _n);
         if (!(lower < upper)) return 0;
-        int result = 0;
-        visit(left, right, [&](const Node& node) {
-            auto first = std::lower_bound(node.begin(), node.end(), lower);
-            auto last = std::lower_bound(node.begin(), node.end(), upper);
-            result += int(last - first);
-        });
-        return result;
+        return count_slice(left, right, lower_rank(lower), lower_rank(upper));
     }
 
     Sum range_sum(int left, int right) const requires(supports_sum) {
@@ -178,51 +204,24 @@ class MergeSortTree {
 
     Sum sum_less(int left, int right, const T& upper) const requires(supports_sum) {
         assert(0 <= left && left <= right && right <= _n);
-        Sum result{};
-        visit(left, right, [&](const Node& node) {
-            auto iterator = std::lower_bound(node.begin(), node.end(), upper);
-            int position = int(iterator - node.begin());
-            result = result + node.prefix(position);
-        });
-        return result;
+        return sum_slice(left, right, 0, lower_rank(upper));
     }
 
     Sum sum_less_equal(int left, int right, const T& upper) const requires(supports_sum) {
         assert(0 <= left && left <= right && right <= _n);
-        Sum result{};
-        visit(left, right, [&](const Node& node) {
-            auto iterator = std::upper_bound(node.begin(), node.end(), upper);
-            int position = int(iterator - node.begin());
-            result = result + node.prefix(position);
-        });
-        return result;
+        return sum_slice(left, right, 0, upper_rank(upper));
     }
 
     Sum sum(int left, int right, const T& value) const requires(supports_sum) {
         assert(0 <= left && left <= right && right <= _n);
-        Sum result{};
-        visit(left, right, [&](const Node& node) {
-            auto range = std::equal_range(node.begin(), node.end(), value);
-            int first = int(range.first - node.begin());
-            int last = int(range.second - node.begin());
-            result = result + (node.prefix(last) - node.prefix(first));
-        });
-        return result;
+        return sum_slice(left, right, lower_rank(value), upper_rank(value));
     }
 
     Sum sum(int left, int right, const T& lower, const T& upper) const
         requires(supports_sum) {
         assert(0 <= left && left <= right && right <= _n);
         if (!(lower < upper)) return Sum{};
-        Sum result{};
-        visit(left, right, [&](const Node& node) {
-            auto first_iterator = std::lower_bound(node.begin(), node.end(), lower);
-            auto last_iterator = std::lower_bound(node.begin(), node.end(), upper);
-            int first = int(first_iterator - node.begin());
-            int last = int(last_iterator - node.begin());
-            result = result + (node.prefix(last) - node.prefix(first));
-        });
-        return result;
+        return sum_slice(left, right, lower_rank(lower), lower_rank(upper));
     }
 
     T kth_smallest(int left, int right, int k) const {
@@ -250,10 +249,8 @@ class MergeSortTree {
     std::optional<T> prev_value(int left, int right, const T& upper) const {
         assert(0 <= left && left <= right && right <= _n);
         std::optional<T> result;
-        visit(left, right, [&](const Node& node) {
-            auto iterator = std::lower_bound(node.begin(), node.end(), upper);
-            if (iterator == node.begin()) return;
-            --iterator;
+        visit(left, right, 0, lower_rank(upper), [&](const Node& node, int, int b) {
+            auto iterator = node.begin() + b - 1;
             if (!result || *result < *iterator) result = *iterator;
         });
         return result;
@@ -262,9 +259,8 @@ class MergeSortTree {
     std::optional<T> next_value(int left, int right, const T& lower) const {
         assert(0 <= left && left <= right && right <= _n);
         std::optional<T> result;
-        visit(left, right, [&](const Node& node) {
-            auto iterator = std::lower_bound(node.begin(), node.end(), lower);
-            if (iterator == node.end()) return;
+        visit(left, right, lower_rank(lower), _n, [&](const Node& node, int a, int) {
+            auto iterator = node.begin() + a;
             if (!result || *iterator < *result) result = *iterator;
         });
         return result;

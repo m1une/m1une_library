@@ -10,9 +10,9 @@
 #include <utility>
 #include <vector>
 
-#include "../../../acted_monoid/range_ap_add_range_sum.hpp"
+#include "../../../acted_monoid/range_linear_add_range_sum.hpp"
 
-using AM = m1une::acted_monoid::RangeApAddRangeSum<long long>;
+using AM = m1une::acted_monoid::RangeLinearAddRangeSum<long long>;
 using Node = AM::value_type;
 using Array = m1une::ds::PersistentDynamicLazyMonoidArray<AM>;
 

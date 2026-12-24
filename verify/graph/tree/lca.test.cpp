@@ -103,6 +103,19 @@ void check_paths(const m1une::graph::Graph<>& g, const Lca<>& index) {
 }
 
 void check() {
+    // Unbalanced branches and a disconnected vertex.
+    m1une::graph::Graph<> forest(1032);
+    for (int v = 1; v <= 1030; ++v) forest.add_edge(v < 800 ? v - 1 : v / 2, v);
+    m1une::tree::RootedTree rooted(forest);
+    for (int v : rooted.order) {
+        int p = v;
+        for (int k = 0; k <= rooted.depth[v]; ++k) {
+            assert(rooted.kth_ancestor(v, k) == p);
+            p = rooted.parent[p];
+        }
+        assert(rooted.kth_ancestor(v, rooted.depth[v] + 1) == -1);
+        assert(rooted.kth_ancestor(v, 1 << 30) == -1);
+    }
     std::mt19937 rng(42);
     Lca<> index;
     assert(index.empty());

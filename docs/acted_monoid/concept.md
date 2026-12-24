@@ -54,7 +54,7 @@ real update. `std::nullopt` leaves the interval unchanged.
 ### Affine functions and arithmetic progressions
 
 For an affine update, pass `{a, b}` to replace each value $v$ by $av+b$.
-For an arithmetic progression (AP), the pair describes $a(i-l)+b$ at
+For a linear update (an arithmetic progression), the pair describes $a(i-l)+b$ at
 index $i$. Its first term is $b$ even when $l$ is nonzero.
 
 | Update | Query | Type `AM` | Result |
@@ -62,13 +62,18 @@ index $i$. Its first term is $b$ even when $l$ is nonzero.
 | Affine | Sum | [`RangeAffineRangeSum<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_affine_range_sum.hpp) | `q.sum` |
 | Affine | Sum and sum of squares | [`RangeAffineRangeSumOfSquares<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_affine_range_sum_of_squares.hpp) | `q.sum`, `q.sum_sq` |
 | Affine | Both extrema | [`RangeAffineRangeMinMax<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_affine_range_min_max.hpp) | `q.min_val`, `q.max_val` |
-| Add AP | Sum | [`RangeApAddRangeSum<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_ap_add_range_sum.hpp) | `q.sum` |
-| Assign AP | Sum | [`RangeApUpdateRangeSum<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_ap_update_range_sum.hpp) | `q.sum` |
-| Assign AP | Both extrema | [`RangeApUpdateRangeMinMax<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_ap_update_range_min_max.hpp) | `q.min_val`, `q.max_val` |
+| Add $a(i-l)+b$ | Sum | [`RangeLinearAddRangeSum<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_linear_add_range_sum.hpp) | `q.sum` |
+| Assign $a(i-l)+b$ | Sum | [`RangeLinearUpdateRangeSum<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_linear_update_range_sum.hpp) | `q.sum` |
+| Assign $a(i-l)+b$ | Both extrema | [`RangeLinearUpdateRangeMinMax<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_linear_update_range_min_max.hpp) | `q.min_val`, `q.max_val` |
 {: .choice-list}
 
-For AP assignment, pass `std::pair<T, T>{a, b}` to construct the optional
+For linear assignment, pass `std::pair<T, T>{a, b}` to construct the optional
 tag. For example, assigning the pair $(2,5)$ on $[3,6)$ writes $5,7,9$.
+
+For linear **addition** with minimum queries, use the standalone
+[RangeLinearAddRangeMin](https://m1une.github.io/m1une_library/ds/range_query/range_linear_add_range_min.hpp).
+It uses absolute indices. To add the same $5,7,9$ on $[3,6)$, call
+`add(3, 6, 2, -1)`.
 
 ### Bits and masks
 

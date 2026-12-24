@@ -26,7 +26,7 @@
 #include <vector>
 
 #include "../../acted_monoid/range_add_range_sum.hpp"
-#include "../../acted_monoid/range_ap_add_range_sum.hpp"
+#include "../../acted_monoid/range_linear_add_range_sum.hpp"
 #include "../../beats_acted_monoid/range_chmin_chmax_add_range_sum.hpp"
 #include "../../monoid/add.hpp"
 
@@ -215,8 +215,8 @@ void test_array_reuse_and_rollback() {
 
 void test_dynamic_arrays() {
     {
-        using AP = m1une::acted_monoid::RangeApAddRangeSum<long long>;
-        m1une::ds::RollbackDynamicLazyMonoidArray<AP> a(15, AP::make(0));
+        using Linear = m1une::acted_monoid::RangeLinearAddRangeSum<long long>;
+        m1une::ds::RollbackDynamicLazyMonoidArray<Linear> a(15, Linear::make(0));
         const auto& view = a;
         std::vector<long long> expected(15);
         std::mt19937 random(42);

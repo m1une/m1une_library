@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <iterator>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -123,21 +124,21 @@ public:
         _ys.assign(2 * _size, {});
         _lazy.assign(2 * _size, {});
 
+        // The normalized points already have sorted, distinct leaf rows.
+        int leaf = _size - 1;
         for (const auto& [x, y] : points) {
-            int x_position =
-                int(std::lower_bound(_xs.begin(), _xs.end(), x) - _xs.begin());
-            for (int node = x_position + _size; node; node >>= 1) {
-                _ys[node].push_back(y);
-            }
+            if (leaf < _size || _xs[leaf - _size] != x) ++leaf;
+            _ys[leaf].push_back(y);
         }
-
-        for (int node = 1; node < 2 * _size; node++) {
-            auto& ys = _ys[node];
-            std::sort(ys.begin(), ys.end());
-            ys.erase(std::unique(ys.begin(), ys.end()), ys.end());
-            _lazy[node].assign(2 * ys.size(), Monoid::id());
+        for (int k = _size - 1; k > 0; --k) {
+            const auto& a = _ys[2 * k];
+            const auto& b = _ys[2 * k + 1];
+            _ys[k].reserve(a.size() + b.size());
+            std::set_union(a.begin(), a.end(), b.begin(), b.end(), std::back_inserter(_ys[k]));
         }
-
+        for (int k = 1; k < 2 * _size; ++k) {
+            _lazy[k].assign(2 * _ys[k].size(), Monoid::id());
+        }
         _values.resize(_n);
         for (int x_position = 0; x_position < _n; x_position++) {
             _values[x_position].assign(_ys[x_position + _size].size(), Monoid::id());

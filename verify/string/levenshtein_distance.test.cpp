@@ -6,6 +6,7 @@
 #include <cassert>
 #include <cstdint>
 #include "../../utilities/fast_io.hpp"
+#include <random>
 #include <string>
 #include <vector>
 
@@ -45,6 +46,25 @@ void check_script(S s, const S& t, int expected) {
 }
 
 void test_edge_cases() {
+    std::mt19937 rng(319);
+    for (int n : {1, 63, 64, 65, 127, 128, 129}) {
+        for (int m : {63, 64, 65, 131, 313}) {
+            std::string a(n, '\0'), b(m, '\0');
+            for (int alphabet : {1, 2, 256}) {
+                for (auto& c : a) c = char(rng() % alphabet);
+                for (auto& c : b) c = char(rng() % alphabet);
+                a[0] = char(255);
+                int d = naive_distance(a, b);
+                assert(m1une::string::levenshtein_distance(a, b) == d);
+                assert(m1une::string::levenshtein_distance(b, a) == d);
+                assert(m1une::string::levenshtein_distance(a, b, d) == d);
+                if (m == 65) check_script(a, b, d);
+            }
+        }
+    }
+    std::vector<signed char> a = {-1};
+    std::vector<unsigned char> b = {255};
+    assert(m1une::string::levenshtein_distance(a, b) == 1);
     check_script(std::vector<int>{1, 2, 3}, std::vector<int>{3, 4}, 3);
     check_script(std::string("a\0b", 3), std::string(), 3);
     check_script(std::string(), std::string("abcd"), 4);

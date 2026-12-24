@@ -93,6 +93,18 @@ long long naive_first_meeting_time(
 }
 
 void test_focused_cases() {
+    std::vector<int> chain(1031);
+    for (int i = 1; i < int(chain.size()); ++i) chain[i] = i - 1;
+    m1une::graph::FunctionalGraph tail(chain);
+    for (int k = 0; k <= 1030; ++k) {
+        assert(tail.jump(1030, k) == 1030 - k);
+        assert(tail.distance(1030, k) == 1030 - k);
+        assert(!k || !tail.reachable(0, k));
+    }
+    tail.build({1, 0});
+    assert(tail.jump(1, 65537) == 0);
+    tail.build(chain);
+    assert(tail.jump(1030, 1023) == 7);
     const std::vector<int> successor = {1, 2, 0, 2, 3, 6, 5, 6, 3};
     m1une::graph::FunctionalGraph graph(successor);
 

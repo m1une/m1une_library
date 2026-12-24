@@ -3,9 +3,7 @@
 
 #include <algorithm>
 #include <cassert>
-#include <functional>
 #include <limits>
-#include <queue>
 #include <utility>
 #include <vector>
 
@@ -64,15 +62,13 @@ DijkstraResult<T> replacement_paths_dijkstra(const Graph<T>& g, int s, T inf) {
     result.parent_edge.assign(n, -1);
     result.inf = inf;
 
-    using P = std::pair<T, int>;
-    std::priority_queue<P, std::vector<P>, std::greater<P>> que;
+    DijkstraHeap<T> que(result.dist, n);
     result.dist[s] = T(0);
     result.reached[s] = true;
-    que.emplace(T(0), s);
+    que.push_or_decrease(s);
     while (!que.empty()) {
-        auto [d, v] = que.top();
-        que.pop();
-        if (result.dist[v] != d) continue;
+        int v = que.pop_min();
+        T d = result.dist[v];
         for (const auto& e : g[v]) {
             if (!e.alive) continue;
             T nd = replacement_paths_safe_add(d, e.cost, inf);
@@ -81,7 +77,7 @@ DijkstraResult<T> replacement_paths_dijkstra(const Graph<T>& g, int s, T inf) {
             result.dist[e.to] = nd;
             result.parent[e.to] = v;
             result.parent_edge[e.to] = e.id;
-            que.emplace(nd, e.to);
+            que.push_or_decrease(e.to);
         }
     }
     return result;
@@ -288,39 +284,46 @@ std::vector<T> replacement_paths_solve_edges(const ReplacementPathsData<T>& data
 }
 
 template <class T>
-T replacement_paths_without_vertex(const Graph<T>& g, int s, int t, int removed, T inf) {
-    if (s == removed || t == removed) return inf;
-    std::vector<T> dist(g.size(), inf);
-    using P = std::pair<T, int>;
-    std::priority_queue<P, std::vector<P>, std::greater<P>> que;
-    dist[s] = T(0);
-    que.emplace(T(0), s);
-    while (!que.empty()) {
-        auto [d, v] = que.top();
-        que.pop();
-        if (dist[v] != d) continue;
-        for (const auto& e : g[v]) {
-            if (!e.alive || e.to == removed) continue;
-            T nd = replacement_paths_safe_add(d, e.cost, inf);
-            if (dist[e.to] <= nd) continue;
-            dist[e.to] = nd;
-            que.emplace(nd, e.to);
-        }
-    }
-    return dist[t];
-}
-
-template <class T>
 std::vector<T> replacement_paths_solve_vertices(const Graph<T>& g,
                                                 const ReplacementPathsData<T>& data) {
-    // One edge can cross an edge cut, but a vertex-avoiding path may enter and
-    // leave the failed vertex's tree block through two different detour edges.
-    int path_size = int(data.path.vertices.size());
-    std::vector<T> answer(path_size, data.inf);
-    int s = data.path.vertices.front();
-    int t = data.path.vertices.back();
-    for (int i = 1; i + 1 < path_size; i++) {
-        answer[i] = replacement_paths_without_vertex(g, s, t, data.path.vertices[i], data.inf);
+    const auto& path = data.path.vertices;
+    const auto& block = data.block;
+    int k = int(path.size());
+    ReplacementPathsRangeChmin<T> direct(k, data.inf);
+    std::vector<T> dist(g.size(), data.inf);
+    DijkstraHeap<T> heap(dist, g.size());
+    auto add = [&](T a, T b) { return replacement_paths_safe_add(a, b, data.inf); };
+    auto relax = [&](int v, T d) {
+        if (d >= dist[v]) return;
+        dist[v] = d;
+        heap.push_or_decrease(v);
+    };
+
+    // A crossing edge skips every strictly intermediate block. It can
+    // also be the entrance to the block of the failed vertex itself.
+    for (const auto& e : data.edge_by_id) {
+        if (!e.alive) continue;
+        int u = e.from, v = e.to;
+        if (block[u] < 0 || block[v] < 0 || block[u] == block[v]) continue;
+        if (block[u] > block[v]) std::swap(u, v);
+        int a = block[u], b = block[v];
+        T d = add(data.dist_s[u], e.cost);
+        if (a + 1 < b) direct.apply(a + 1, b, add(d, data.dist_t[v]));
+        if (b + 1 < k && v != path[b]) relax(v, d);
+    }
+
+    // Between the last earlier block and the first later block a detour
+    // stays in block i minus path[i]. All these searches are disjoint.
+    auto answer = direct.values(k);
+    while (!heap.empty()) {
+        int v = heap.pop_min(), i = block[v];
+        for (const auto& e : g[v]) {
+            if (!e.alive) continue;
+            int u = e.to;
+            T d = add(dist[v], e.cost);
+            if (block[u] == i && u != path[i]) relax(u, d);
+            if (block[u] > i) answer[i] = std::min(answer[i], add(d, data.dist_t[u]));
+        }
     }
     return answer;
 }
