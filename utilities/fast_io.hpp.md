@@ -34,6 +34,9 @@ data:
     path: verify/acted_monoid/range_add_range_max_count.test.cpp
     title: verify/acted_monoid/range_add_range_max_count.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/acted_monoid/range_chmin_chmax.test.cpp
+    title: verify/acted_monoid/range_chmin_chmax.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/algo/dp/bounded_knapsack.test.cpp
     title: verify/algo/dp/bounded_knapsack.test.cpp
   - icon: ':heavy_check_mark:'
@@ -1423,6 +1426,12 @@ data:
     path: verify/utilities/random_testing.test.cpp
     title: verify/utilities/random_testing.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/utilities/ring.test.cpp
+    title: verify/utilities/ring.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/utilities/ring_index.test.cpp
+    title: verify/utilities/ring_index.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/utilities/shifted_array.test.cpp
     title: verify/utilities/shifted_array.test.cpp
   - icon: ':heavy_check_mark:'
@@ -2103,6 +2112,7 @@ data:
   - verify/utilities/bigint_addition.test.cpp
   - verify/utilities/bigint_multiplication.test.cpp
   - verify/utilities/bigint_gcd.test.cpp
+  - verify/utilities/ring_index.test.cpp
   - verify/utilities/template_fast_io.test.cpp
   - verify/utilities/dynamic_bitset.test.cpp
   - verify/utilities/parser.test.cpp
@@ -2118,6 +2128,7 @@ data:
   - verify/utilities/random_testing.test.cpp
   - verify/utilities/dice.test.cpp
   - verify/utilities/arrow_dice.test.cpp
+  - verify/utilities/ring.test.cpp
   - verify/math/prefix_sum_of_binom.test.cpp
   - verify/math/rational_approximation.test.cpp
   - verify/math/repunit.test.cpp
@@ -2296,6 +2307,7 @@ data:
   - verify/geometry/circle_polygon_intersection_area.test.cpp
   - verify/geometry/farthest_pair.test.cpp
   - verify/geometry/segment_intersection_point.test.cpp
+  - verify/acted_monoid/range_chmin_chmax.test.cpp
   - verify/acted_monoid/range_add_range_max_count.test.cpp
   - verify/acted_monoid/range_add_range_gcd.test.cpp
   - verify/algo/dp/bounded_knapsack.test.cpp

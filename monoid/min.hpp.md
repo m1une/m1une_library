@@ -2,10 +2,22 @@
 data:
   _extendedDependsOn: []
   _extendedRequiredBy:
+  - icon: ':heavy_check_mark:'
+    path: acted_monoid/range_chmax_range_min.hpp
+    title: Range Chmax Range Min
+  - icon: ':heavy_check_mark:'
+    path: acted_monoid/range_chmin_range_max.hpp
+    title: Range Chmin Range Max
+  - icon: ':heavy_check_mark:'
+    path: acted_monoid/range_chmin_range_min.hpp
+    title: Range Chmin Range Min
   - icon: ':warning:'
     path: benchmarks/library.cpp
     title: benchmarks/library.cpp
   _extendedVerifiedWith:
+  - icon: ':heavy_check_mark:'
+    path: verify/acted_monoid/range_chmin_chmax.test.cpp
+    title: verify/acted_monoid/range_chmin_chmax.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/range_query/sparse_table.test.cpp
     title: verify/ds/range_query/sparse_table.test.cpp
@@ -41,11 +53,15 @@ data:
   path: monoid/min.hpp
   requiredBy:
   - benchmarks/library.cpp
+  - acted_monoid/range_chmin_range_max.hpp
+  - acted_monoid/range_chmax_range_min.hpp
+  - acted_monoid/range_chmin_range_min.hpp
   timestamp: '2026-07-21 20:17:47+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/range_query/sparse_table.test.cpp
   - verify/monoid/commutative_flags.test.cpp
+  - verify/acted_monoid/range_chmin_chmax.test.cpp
 documentation_of: monoid/min.hpp
 layout: document
 title: Min Monoid

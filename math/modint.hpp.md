@@ -726,6 +726,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/utilities/bigint_multiplication.test.cpp
     title: verify/utilities/bigint_multiplication.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/utilities/ring_index.test.cpp
+    title: verify/utilities/ring_index.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -1053,6 +1056,7 @@ data:
   - verify/utilities/bigint_addition.test.cpp
   - verify/utilities/bigint_multiplication.test.cpp
   - verify/utilities/bigint_gcd.test.cpp
+  - verify/utilities/ring_index.test.cpp
   - verify/utilities/basic_utilities.test.cpp
   - verify/math/prefix_sum_of_binom.test.cpp
   - verify/math/repunit.test.cpp

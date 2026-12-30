@@ -43,6 +43,18 @@ data:
       path: acted_monoid/range_bitwise_and_or_xor_range_sum.hpp
       title: Range Bitwise AND/OR/XOR Range Sum
     - icon: ':heavy_check_mark:'
+      path: acted_monoid/range_chmax_range_max.hpp
+      title: Range Chmax Range Max
+    - icon: ':heavy_check_mark:'
+      path: acted_monoid/range_chmax_range_min.hpp
+      title: Range Chmax Range Min
+    - icon: ':heavy_check_mark:'
+      path: acted_monoid/range_chmin_range_max.hpp
+      title: Range Chmin Range Max
+    - icon: ':heavy_check_mark:'
+      path: acted_monoid/range_chmin_range_min.hpp
+      title: Range Chmin Range Min
+    - icon: ':heavy_check_mark:'
       path: acted_monoid/range_flip_range_binary_inversion.hpp
       title: Range Flip Range Binary Inversion
     - icon: ':heavy_check_mark:'
@@ -90,6 +102,11 @@ data:
     - icon: ':heavy_check_mark:'
       path: acted_monoid/wrapper.hpp
       title: Acted Monoid Wrapper
+  - name: acted_monoid/internal
+    pages:
+    - icon: ':heavy_check_mark:'
+      path: acted_monoid/internal/range_extremum.hpp
+      title: acted_monoid/internal/range_extremum.hpp
   - name: algo
     pages:
     - icon: ':warning:'
@@ -1719,6 +1736,12 @@ data:
       path: utilities/random_testing.hpp
       title: Random Testing
     - icon: ':heavy_check_mark:'
+      path: utilities/ring.hpp
+      title: Ring
+    - icon: ':heavy_check_mark:'
+      path: utilities/ring_index.hpp
+      title: Ring Index
+    - icon: ':heavy_check_mark:'
       path: utilities/shifted_array.hpp
       title: Shifted Array
     - icon: ':heavy_check_mark:'
@@ -1752,6 +1775,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
       title: verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/acted_monoid/range_chmin_chmax.test.cpp
+      title: verify/acted_monoid/range_chmin_chmax.test.cpp
   - name: verify/algo/dp
     pages:
     - icon: ':heavy_check_mark:'
@@ -3269,6 +3295,12 @@ data:
       path: verify/utilities/random_testing.test.cpp
       title: verify/utilities/random_testing.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/utilities/ring.test.cpp
+      title: verify/utilities/ring.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/utilities/ring_index.test.cpp
+      title: verify/utilities/ring_index.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/utilities/shifted_array.test.cpp
       title: verify/utilities/shifted_array.test.cpp
     - icon: ':heavy_check_mark:'
@@ -3312,7 +3344,7 @@ button to copy the `#include` line.
 | Number theory and counting | [Congruences and floor sums](https://m1une.github.io/m1une_library/math/number_theory.hpp#choosing-a-number-theory-function) and [counting sequences](https://m1une.github.io/m1une_library/math/combinatorial_sequences.hpp#choosing-a-counting-sequence) |
 | Polynomials | [FPS formula tables](https://m1une.github.io/m1une_library/math/fps/all.hpp#choosing-an-fps-operation), [linear recurrences](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp#choosing-a-recurrence-algorithm), and [convolution](https://m1une.github.io/m1une_library/math/fps/all.hpp#choosing-a-convolution) |
 | Geometry | [Coordinates, point sets, polygons, and circles](https://m1une.github.io/m1une_library/geometry/all.hpp#choosing-a-geometry-algorithm) |
-| Array utilities | [Coordinate compression](https://m1une.github.io/m1une_library/utilities/compressor.hpp), [dynamic bitset](https://m1une.github.io/m1une_library/utilities/dynamic_bitset.hpp), [integer to bit string](https://m1une.github.io/m1une_library/utilities/bitstring.hpp), and [shifted indices](https://m1une.github.io/m1une_library/utilities/shifted_array.hpp) |
+| Array utilities | [Coordinate compression](https://m1une.github.io/m1une_library/utilities/compressor.hpp), [dynamic bitset](https://m1une.github.io/m1une_library/utilities/dynamic_bitset.hpp), [integer to bit string](https://m1une.github.io/m1une_library/utilities/bitstring.hpp), [shifted indices](https://m1une.github.io/m1une_library/utilities/shifted_array.hpp), and [circular arrays](https://m1une.github.io/m1une_library/utilities/ring.hpp) |
 | Contest tools | [Contest template](https://m1une.github.io/m1une_library/guide.html#contest-template), [Fast I/O](https://m1une.github.io/m1une_library/utilities/fast_io.hpp), [submission tools](https://m1une.github.io/m1une_library/guide.html#submission-tools), and [stress testing](https://m1une.github.io/m1une_library/utilities/random_testing.hpp) |
 | Other domains | [Games](https://m1une.github.io/m1une_library/game/all.hpp), [matroids](https://m1une.github.io/m1une_library/matroid/all.hpp), [optimization](https://m1une.github.io/m1une_library/optimization/all.hpp), and [heuristics](https://m1une.github.io/m1une_library/heuristic/all.hpp) |
 

@@ -58,6 +58,9 @@ data:
     path: verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
     title: verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/acted_monoid/range_chmin_chmax.test.cpp
+    title: verify/acted_monoid/range_chmin_chmax.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/beats_acted_monoid/range_bitwise_and_or_range_sum.test.cpp
     title: verify/beats_acted_monoid/range_bitwise_and_or_range_sum.test.cpp
   - icon: ':heavy_check_mark:'
@@ -129,6 +132,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/monoid/commutative_flags.test.cpp
     title: verify/monoid/commutative_flags.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/utilities/ring_index.test.cpp
+    title: verify/utilities/ring_index.test.cpp
   _isVerificationFailed: false
   _pathExtension: hpp
   _verificationStatusIcon: ':heavy_check_mark:'
@@ -187,9 +193,11 @@ data:
   - verify/ds/range_query/sparse_table.test.cpp
   - verify/ds/interval_set/interval_map.test.cpp
   - verify/monoid/commutative_flags.test.cpp
+  - verify/utilities/ring_index.test.cpp
   - verify/math/math_algorithms.test.cpp
   - verify/beats_acted_monoid/range_chmin_chmax_add_range_sum.test.cpp
   - verify/beats_acted_monoid/range_bitwise_and_or_range_sum.test.cpp
+  - verify/acted_monoid/range_chmin_chmax.test.cpp
   - verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
   - verify/acted_monoid/range_add_range_max_count.test.cpp
   - verify/acted_monoid/range_add_range_gcd.test.cpp
