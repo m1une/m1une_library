@@ -10,7 +10,9 @@
 
 using Mint = m1une::math::modint998244353;
 using m1une::fps::binomial_convolution;
+using m1une::fps::binomial_transform;
 using m1une::fps::from_egf;
+using m1une::fps::inverse_binomial_transform;
 using m1une::fps::to_egf;
 
 template <class T>
@@ -31,6 +33,17 @@ void check() {
             for (int j = 0; j < m; ++j) expected[i + j] += comb.binom(i + j, i) * a[i] * b[j];
         }
         assert(binomial_convolution(a, b) == expected);
+        T shift = trial % 4 ? T(rng()) : T(0);
+        std::vector<T> transformed(n);
+        for (int i = 0; i < n; ++i) {
+            T power = 1;
+            for (int j = i; j >= 0; --j) {
+                transformed[i] += comb.binom(i, j) * power * a[j];
+                power *= shift;
+            }
+        }
+        assert(binomial_transform(a, shift) == transformed);
+        assert(inverse_binomial_transform(transformed, shift) == a);
     }
 }
 
@@ -48,7 +61,10 @@ int main() {
         powers[i] = Mint(i).pow(n);
         signs[i] = i % 2 ? -1 : 1;
     }
-    auto counts = binomial_convolution(std::move(powers), std::move(signs));
-    counts.resize(n + 1);
+    auto counts = inverse_binomial_transform(powers);
+    assert(binomial_transform(counts) == powers);
+    auto direct = binomial_convolution(std::move(powers), std::move(signs));
+    direct.resize(n + 1);
+    assert(direct == counts);
     out.println(to_egf(std::move(counts)));
 }

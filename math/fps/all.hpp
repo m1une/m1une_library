@@ -1,6 +1,7 @@
 #ifndef M1UNE_FPS_ALL_HPP
 #define M1UNE_FPS_ALL_HPP 1
 
+#include "bivariate_formal_power_series.hpp"
 #include "composition.hpp"
 #include "compositional_inverse.hpp"
 #include "convolution.hpp"
@@ -16,9 +17,11 @@
 #include "middle_product.hpp"
 #include "multipoint_evaluation.hpp"
 #include "polynomial_factorization.hpp"
+#include "polynomial_pow_mod.hpp"
 #include "polynomial_roots.hpp"
 #include "power_projection.hpp"
 #include "product_of_polynomials.hpp"
+#include "rational_function.hpp"
 #include "relaxed_convolution.hpp"
 #include "semi_relaxed_convolution.hpp"
 #include "shift_sampling_points.hpp"

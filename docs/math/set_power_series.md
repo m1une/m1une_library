@@ -7,21 +7,22 @@ documentation_of: ../../math/set_power_series.hpp
 
 A set power series stores one coefficient for every subset of an `n`-element
 ground set. Subsets are represented by masks, so a series has exactly `2^n`
-coefficients. Multiplication is subset convolution:
+coefficients. Multiplication is defined by subset convolution.
 
 $$
 (fg)[S] = \sum_{T \subseteq S} f[T]g[S \setminus T].
 $$
 
 This header provides division, inverse, exponential, logarithm, integer power,
-and normalized square root under that multiplication. The exponential and
+normalized square root, [polynomial composition and power projection](https://m1une.github.io/m1une_library/math/set_power_series.hpp#composition-and-power-projection)
+under that multiplication. The exponential and
 logarithm are mutually inverse on series with constant coefficients zero and
 one, respectively.
 
 ## Requirements and Behavior
 
-Every input vector must be nonempty and have power-of-two size. Invalid sizes
-assert.
+Every set series must be nonempty and have power-of-two size. The outer
+polynomial in a composition can have any length. Invalid sizes assert.
 
 `T` must provide ordinary construction, equality, addition, subtraction, and
 multiplication. Division and inverse additionally require division in `T` and a
@@ -54,8 +55,76 @@ exponential builds one variable at a time, and the logarithm solves the inverse
 subset-convolution problem at each level. Geometrically increasing levels keep
 the total bound at $O(n^2 2^n)$.
 
+## Composition and power projection
+
+Use `m1une::math::set_power_series_compose(f, s)` to evaluate an ordinary
+polynomial $f$ at a set series $s$. For example, $f(x)=x^3$ returns the
+subset convolution of three copies of $s$.
+
+Power projection computes a weighted sum for each power $0\le k<M$.
+
+$$
+r_k=\sum_S w[S]\, (s^k)[S].
+$$
+
+The two-argument overload returns $(s^k)[U]$ for the full set $U$.
+The zeroth power is $1$ at the empty set and $0$ everywhere else.
+All three functions accept arbitrary `s[0]` and work over a commutative
+ring with integer conversion. They require no division. Use modular
+integers for counts that may overflow a machine integer.
+
+Here $M$ is the length of `polynomial` or the nonnegative `count`. The
+namespace is `m1une::math`.
+
+| Signature | Result | Time |
+| --- | --- | --- |
+| `template <class T> std::vector<T> set_power_series_compose(const std::vector<T>& polynomial, const std::vector<T>& series)` | All $2^n$ coefficients of $f(s)$. An empty polynomial gives all zeroes. | $O((n+1)^2 2^n+(n+1)M)$ |
+| `template <class T> std::vector<T> set_power_series_power_projection(const std::vector<T>& series, std::vector<T> weights, int count)` | The first $M$ weighted powers. Require `weights.size() == series.size()`. | $O((n+1)^2 2^n+(n+1)M)$ |
+| `template <class T> std::vector<T> set_power_series_power_projection(const std::vector<T>& series, int count)` | The first $M$ full-set coefficients. | $O((n+1)^2 2^n+(n+1)M)$ |
+
+Working memory is $O((n+1)2^n)$ excluding the output. The input series
+and polynomial stay unchanged. Projection takes the weights by value so
+`std::move(weights)` can transfer their buffer. A count of zero gives an empty
+vector. When `s[0] == 0`, powers above $n$ vanish. Composition then reads
+at most $n+1$ outer coefficients and projection can fill the remaining
+outputs with zeroes.
+
+For a new variable $u$ with $u^2=0$, the update
+$f(a+ub)=f(a)+ubf'(a)$ uses a single subset convolution for its high
+half. Keeping the remaining derivatives allows the same step for each
+variable. Power projection applies the transposed updates in reverse order.
+
+### Counting colorings
+
+If $s[S]$ indicates that $S$ is a nonempty independent vertex set,
+$(s^k)[U]$ counts partitions into $k$ ordered color classes. Divide by
+$k!$ to get the coefficients of the chromatic polynomial in the
+[falling factorial basis](https://m1une.github.io/m1une_library/math/fps/multipoint_evaluation.hpp#newton-basis-conversion).
+
+<!-- verify-run -->
+```cpp
+#include "math/set_power_series.hpp"
+#include "math/modint.hpp"
+#include <cassert>
+
+int main() {
+    using namespace m1une::math;
+    using Mint = modint998244353;
+    // Independent sets of one edge, excluding the empty set.
+    std::vector<Mint> s = {0, 1, 1, 0};
+    auto ways = set_power_series_power_projection(s, 4);
+    assert(ways[1] == 0 && ways[2] == 2 && ways[3] == 0);
+    std::vector<Mint> weights = {1, 2, 3, 4};
+    auto weighted = set_power_series_power_projection(s, weights, 3);
+    assert(weighted[0] == 1 && weighted[1] == 5 && weighted[2] == 8);
+    std::vector<Mint> f = {1, 2, 3};
+    assert(set_power_series_compose(f, s)[3] == 6);
+}
+```
+
 ## Example
 
+<!-- verify-run -->
 ```cpp
 #include "math/modint.hpp"
 #include "math/set_power_series.hpp"

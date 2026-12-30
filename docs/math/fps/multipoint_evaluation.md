@@ -5,11 +5,13 @@ documentation_of: ../../../math/fps/multipoint_evaluation.hpp
 
 ## Overview
 
-This header provides a subproduct tree for two related polynomial operations:
+Use a subproduct tree to evaluate and interpolate polynomials or change basis.
 
-* multipoint evaluation computes $f(x_i)$ for many points $x_i$;
-* interpolation constructs the unique polynomial $f$ of degree less than $N$
+* Multipoint evaluation computes $f(x_i)$ for many points $x_i$.
+* Interpolation constructs the unique polynomial $f$ of degree less than $N$
   such that $f(x_i) = y_i$ for every point-value pair.
+* [Newton basis conversion](https://m1une.github.io/m1une_library/math/fps/multipoint_evaluation.hpp#newton-basis-conversion)
+  rewrites the coefficients in the basis determined by the ordered points.
 
 Building `SubproductTree` once is useful when several polynomials are evaluated
 at the same points. The free functions provide the same operations when the
@@ -94,16 +96,22 @@ struct SubproductTree {
         const FormalPowerSeries<Mint>& polynomial) const;
     FormalPowerSeries<Mint> interpolate(
         const std::vector<Mint>& values) const;
+    std::vector<Mint> monomial_to_newton(
+        const std::vector<Mint>& coefficients) const;
+    FormalPowerSeries<Mint> newton_to_monomial(
+        const std::vector<Mint>& coefficients) const;
 };
 ```
 
 | Method | Description | Complexity |
 | --- | --- | --- |
-| `SubproductTree(points)` | Builds the product tree for `points`. | $O(N \log^2 N)$ |
+| `explicit SubproductTree(const std::vector<Mint>& points)` | Builds the product tree for `points`. | $O(N \log^2 N)$ |
 | `int size() const` | Returns the number of points. | $O(1)$ |
 | `const Fps& product() const` | Returns $\prod_i (x - x_i)$. For no points, returns the constant polynomial $1$. | $O(1)$ |
-| `evaluate(polynomial) const` | Returns `polynomial(points[i])` for every point. | $O(D \log D + N \log^2 N)$ |
-| `interpolate(values) const` | Returns the polynomial of degree less than $N$ whose value at `points[i]` is `values[i]`. | $O(N \log^2 N)$ |
+| `std::vector<Mint> evaluate(const Fps& polynomial) const` | Returns `polynomial(points[i])` for every point. | $O(D \log D + N \log^2 N)$ |
+| `Fps interpolate(const std::vector<Mint>& values) const` | Returns the polynomial of degree less than $N$ whose value at `points[i]` is `values[i]`. | $O(N \log^2 N)$ |
+| `std::vector<Mint> monomial_to_newton(const std::vector<Mint>& coefficients) const` | Convert ordinary coefficients to Newton coefficients. | $O(N\log^2 N)$ |
+| `Fps newton_to_monomial(const std::vector<Mint>& coefficients) const` | Convert Newton coefficients to ordinary coefficients. | $O(N\log^2 N)$ |
 
 If $D \le N$, evaluation simplifies to $O(N \log^2 N)$. The tree itself uses
 $O(N \log N)$ memory. Evaluation and interpolation use
@@ -132,8 +140,55 @@ corresponding operation. Their bounds are therefore:
 
 | Function | Complexity |
 | --- | --- |
-| `multipoint_evaluate` | $O(D \log D + N \log^2 N)$ |
-| `polynomial_interpolate` | $O(N \log^2 N)$ |
+| `template <class Mint> std::vector<Mint> multipoint_evaluate(const FormalPowerSeries<Mint>& polynomial, const std::vector<Mint>& points)` | $O(D \log D + N \log^2 N)$ |
+| `template <class Mint> FormalPowerSeries<Mint> polynomial_interpolate(const std::vector<Mint>& points, const std::vector<Mint>& values)` | $O(N \log^2 N)$ |
+
+## Newton basis conversion
+
+For an ordered list of $N$ nodes $p_i$, convert between $a$ and $b$ in
+
+$$
+\sum_{i=0}^{N-1}a_i x^i =
+\sum_{i=0}^{N-1}b_i\prod_{j=0}^{i-1}(x-p_j).
+$$
+
+Supply exactly $N$ coefficients. Nodes may repeat. The final node does
+not affect the result. Omitting the nodes uses $p_j=j$, giving the falling
+factorial basis $1,x,x(x-1),\ldots$. All calls preserve trailing zeroes,
+return an empty result for $N=0$ and leave the inputs unchanged.
+
+| Free function in `m1une::fps` | Time |
+| --- | --- |
+| `template <class Mint> std::vector<Mint> monomial_to_newton(const std::vector<Mint>& coefficients, const std::vector<Mint>& nodes)` | $O(N\log^2 N)$ |
+| `template <class Mint> std::vector<Mint> monomial_to_newton(const std::vector<Mint>& coefficients)` | $O(N\log^2 N)$ |
+| `template <class Mint> FormalPowerSeries<Mint> newton_to_monomial(const std::vector<Mint>& coefficients, const std::vector<Mint>& nodes)` | $O(N\log^2 N)$ |
+| `template <class Mint> FormalPowerSeries<Mint> newton_to_monomial(const std::vector<Mint>& coefficients)` | $O(N\log^2 N)$ |
+
+These calls require the modular arithmetic supported by
+[`FormalPowerSeries`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp).
+They use $O(N\log N)$ space including the tree. Conversion to Newton
+coefficients uses a reversed series quotient and middle products.
+Conversion back combines adjacent blocks as $f_L+P_L f_R$.
+
+<!-- verify-run -->
+```cpp
+#include "math/fps/multipoint_evaluation.hpp"
+#include <cassert>
+
+int main() {
+    using namespace m1une::fps;
+    using Mint = m1une::math::modint998244353;
+    std::vector<Mint> square = {0, 0, 1};
+    std::vector<Mint> falling = {0, 1, 1};  // x^2 = x + x(x-1)
+    assert(monomial_to_newton(square) == falling);
+    assert(newton_to_monomial(falling) == square);
+
+    SubproductTree<Mint> tree({2, 2, 2});
+    std::vector<Mint> shifted = {4, 4, 1};  // in powers of (x-2)
+    assert(tree.monomial_to_newton(square) == shifted);
+    assert(tree.newton_to_monomial(shifted) == square);
+}
+```
 
 ## Reusing a Subproduct Tree
 

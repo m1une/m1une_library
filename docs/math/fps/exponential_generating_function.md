@@ -29,6 +29,8 @@ sequence and $L$ the output length for a convolution of two sequences.
 | `template <class Mint> std::vector<Mint> from_egf(std::vector<Mint> coefficients)` | Multiply entry $i$ by $i!$. | $O(N+1)$ |
 | `template <class Mint> std::vector<Mint> from_egf(std::vector<Mint> coefficients, const math::Combinatorics<Mint>& comb)` | Reuse factorials from `comb`. | $O(N+1)$ |
 | `template <class Mint> std::vector<Mint> binomial_convolution(std::vector<Mint> a, std::vector<Mint> b)` | Return the binomial sums $c_k$, treating missing terms as zero. | $O(L\log(L+1)+1)$ with fast convolution |
+| `template <class Mint> std::vector<Mint> binomial_transform(std::vector<Mint> values, std::type_identity_t<Mint> shift = 1)` | Multiply the EGF by $e^{sx}$ and recover the first $N$ counts. | $O(N\log(N+1)+1)$ with fast convolution |
+| `template <class Mint> std::vector<Mint> inverse_binomial_transform(std::vector<Mint> values, std::type_identity_t<Mint> shift = 1)` | Undo the transform with the same shift $s$. | $O(N\log(N+1)+1)$ with fast convolution |
 
 Use a prime modulus $p$ with $N\le p$ and $L\le p$. If supplied,
 [`comb`](https://m1une.github.io/m1une_library/math/combinatorics.hpp)
@@ -38,6 +40,21 @@ Binomial convolution returns an empty vector if either input is empty.
 Otherwise $L=|a|+|b|-1$ and the usual
 [convolution limits and costs](https://m1une.github.io/m1une_library/math/fps/convolution.hpp#complexity)
 apply. It takes $O(L)$ working space.
+
+## Binomial transform
+
+Let $s=$ `shift`. The forward and inverse transforms preserve the input
+length and use $O(N+1)$ working space. Their formulas are
+
+$$
+b_n=\sum_{i=0}^n\binom{n}{i}s^{n-i}a_i,\qquad
+a_n=\sum_{i=0}^n\binom{n}{i}(-s)^{n-i}b_i.
+$$
+
+The default $s=1$ gives the usual binomial transform and inclusion-exclusion
+inverse. In particular, the inverse of $f(0), f(1), \ldots$ gives the
+forward differences $\Delta^n f(0)$. For a polynomial these are $n!$ times
+its [falling factorial coefficients](https://m1une.github.io/m1une_library/math/fps/multipoint_evaluation.hpp#newton-basis-conversion).
 
 ## Example
 
@@ -55,6 +72,10 @@ int main() {
     assert(f[2] * 2 == 1 && from_egf(f) == a);
     auto c = binomial_convolution(a, a);
     assert(c[2] == 4);  // 1 + 2 + 1
+    std::vector<Mint> squares = {0, 1, 4, 9};
+    std::vector<Mint> differences = {0, 1, 2, 0};
+    assert(inverse_binomial_transform(squares) == differences);
+    assert(binomial_transform(differences) == squares);
 
     // Set partitions have EGF exp(exp(x) - 1).
     std::vector<Mint> block = {0, 1, 1, 1, 1};

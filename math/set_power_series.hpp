@@ -210,6 +210,116 @@ std::vector<T> set_power_series_sqrt(const std::vector<T>& series) {
     );
 }
 
+// Evaluate an ordinary polynomial at a set series. Derivatives above order
+// n cannot contribute because a product of n+1 nonconstant terms vanishes.
+template <class T>
+std::vector<T> set_power_series_compose(
+    const std::vector<T>& polynomial, const std::vector<T>& series
+) {
+    assert(set_power_series_detail::is_power_of_two(series.size()));
+    if (polynomial.empty()) return std::vector<T>(series.size());
+    const int n = std::countr_zero(series.size());
+    const int degree = int(std::min<std::size_t>(n, polynomial.size() - 1));
+    std::vector<T> shifted(degree + 1);
+    if (series[0] == T{}) {
+        std::copy_n(polynomial.begin(), degree + 1, shifted.begin());
+    } else {
+        // Truncated Horner evaluation of f(c+x), including high outer terms.
+        for (auto it = polynomial.rbegin(); it != polynomial.rend(); ++it) {
+            for (int j = degree; j > 0; --j) {
+                shifted[j] = shifted[j] * series[0] + shifted[j - 1];
+            }
+            shifted[0] = shifted[0] * series[0] + *it;
+        }
+    }
+
+    std::vector<std::vector<T>> derivatives(degree + 1);
+    T factorial = 1;
+    for (int j = 0; j <= degree; ++j) {
+        if (j) factorial *= T(j);
+        derivatives[j].push_back(shifted[j] * factorial);
+    }
+    // f^(j)(a + x_i b) = f^(j)(a) + x_i b f^(j+1)(a).
+    for (int i = 0; i < n; ++i) {
+        const std::size_t half = std::size_t(1) << i;
+        std::vector<T> high(series.begin() + half, series.begin() + 2 * half);
+        for (int j = 0; j <= std::min(degree, n - i - 1); ++j) {
+            auto& row = derivatives[j];
+            if (j == degree) {
+                row.resize(2 * half);
+            } else {
+                auto next = subset_convolution(high, derivatives[j + 1]);
+                row.insert(row.end(), next.begin(), next.end());
+            }
+        }
+    }
+    return std::move(derivatives[0]);
+}
+
+// Return the dot products of weights with series^k, 0 <= k < count.
+template <class T>
+std::vector<T> set_power_series_power_projection(
+    const std::vector<T>& series, std::vector<T> weights, int count
+) {
+    assert(set_power_series_detail::is_power_of_two(series.size()));
+    assert(weights.size() == series.size() && count >= 0);
+    if (!count) return {};
+    const int n = std::countr_zero(series.size());
+    const int degree = std::min(n, count - 1);
+    std::vector<std::vector<T>> rows(degree + 1);
+    rows[0] = std::move(weights);
+    // Transpose each derivative update in reverse order. Complementing
+    // every mask before and after a subset product transposes it.
+    for (int i = n - 1; i >= 0; --i) {
+        const std::size_t half = std::size_t(1) << i;
+        std::vector<T> high(series.begin() + half, series.begin() + 2 * half);
+        for (int j = std::min(degree, n - 1 - i); j >= 0; --j) {
+            auto& row = rows[j];
+            if (j < degree) {
+                std::vector<T> top(row.rbegin(), row.rbegin() + half);
+                auto next = subset_convolution(high, std::move(top));
+                auto& dest = rows[j + 1];
+                if (dest.empty()) dest.resize(half);
+                for (std::size_t mask = 0; mask < half; ++mask) {
+                    dest[mask] += next[half - 1 - mask];
+                }
+            }
+            row.resize(half);
+        }
+    }
+    std::vector<T> answer(count);
+    if (series[0] == T{}) {
+        T factorial = 1;
+        for (int j = 0; j <= degree; ++j) {
+            if (j) factorial *= T(j);
+            answer[j] = rows[j][0] * factorial;
+        }
+        return answer;
+    }
+    // The j-th derivative of x^k at c evolves by the product rule.
+    std::vector<T> derivative(degree + 1);
+    derivative[0] = 1;
+    for (int k = 0; k < count; ++k) {
+        for (int j = std::min(k, degree); j >= 0; --j) {
+            answer[k] += rows[j][0] * derivative[j];
+        }
+        for (int j = std::min(k + 1, degree); j > 0; --j) {
+            derivative[j] = series[0] * derivative[j] + T(j) * derivative[j - 1];
+        }
+        derivative[0] *= series[0];
+    }
+    return answer;
+}
+
+// Special case for the coefficient of the full set.
+template <class T>
+std::vector<T> set_power_series_power_projection(const std::vector<T>& series, int count) {
+    assert(set_power_series_detail::is_power_of_two(series.size()));
+    std::vector<T> weights(series.size());
+    weights.back() = T(1);
+    return set_power_series_power_projection(series, std::move(weights), count);
+}
+
 }  // namespace math
 }  // namespace m1une
 

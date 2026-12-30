@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "half_gcd.hpp"
+#include "polynomial_pow_mod.hpp"
 
 namespace m1une {
 namespace fps {
@@ -23,22 +24,6 @@ struct PolynomialRootsRandom {
         return state;
     }
 };
-
-template <class Mint>
-FormalPowerSeries<Mint> polynomial_roots_power_mod(
-    FormalPowerSeries<Mint> base, uint64_t exponent,
-    const FormalPowerSeries<Mint>& modulus) {
-    using Fps = FormalPowerSeries<Mint>;
-    Fps result(1, Mint(1));
-    result %= modulus;
-    base %= modulus;
-    while (exponent > 0) {
-        if (exponent & 1) result = (result * base) % modulus;
-        exponent >>= 1;
-        if (exponent > 0) base = (base * base) % modulus;
-    }
-    return result;
-}
 
 }  // namespace internal
 
@@ -62,7 +47,7 @@ std::vector<Mint> polynomial_roots(
 
     Fps x(2);
     x[1] = Mint(1);
-    Fps frobenius = internal::polynomial_roots_power_mod(x, modulus, polynomial);
+    Fps frobenius = polynomial_pow_mod(x, modulus, polynomial);
     frobenius -= x;
     frobenius.shrink();
     Fps linear_part = polynomial_gcd(polynomial, frobenius);
@@ -84,7 +69,7 @@ std::vector<Mint> polynomial_roots(
             Fps shifted_x(2);
             shifted_x[0] = Mint(random() % modulus);
             shifted_x[1] = Mint(1);
-            Fps separator = internal::polynomial_roots_power_mod(
+            Fps separator = polynomial_pow_mod(
                 std::move(shifted_x), (modulus - 1) / 2, current);
             if (separator.empty()) separator.resize(1);
             separator[0] -= Mint(1);

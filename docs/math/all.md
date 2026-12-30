@@ -91,7 +91,7 @@ includes all of them. The default namespace is `m1une::math`, with
 | [`math/bitwise_convolution.hpp`](https://m1une.github.io/m1une_library/math/bitwise_convolution.hpp) | Combine indices by bitwise OR, AND or XOR. |
 | [`math/divisor_convolution.hpp`](https://m1une.github.io/m1une_library/math/divisor_convolution.hpp) | Combine positive indices by GCD or LCM. |
 | [`math/subset_convolution.hpp`](https://m1une.github.io/m1une_library/math/subset_convolution.hpp) | Combine disjoint subsets by union. |
-| [`math/set_power_series.hpp`](https://m1une.github.io/m1une_library/math/set_power_series.hpp) | Inverse, division, exp, log, powers and normalized square roots under subset convolution. |
+| [`math/set_power_series.hpp`](https://m1une.github.io/m1une_library/math/set_power_series.hpp) | Inverse, division, exp, log, powers, normalized square roots, polynomial composition and power projection under subset convolution. |
 | [`math/multivariate_convolution.hpp`](https://m1une.github.io/m1une_library/math/multivariate_convolution.hpp) | Truncated or cyclic convolution on multidimensional grids. |
 | [`math/zeta_mobius_transform.hpp`](https://m1une.github.io/m1une_library/math/zeta_mobius_transform.hpp) | Zeta and Möbius transforms over subsets, supersets, divisors or multiples. |
 {: .header-list}

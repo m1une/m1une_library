@@ -70,6 +70,10 @@ length-$n$ polynomials, usually $O(n\log n)$.
   `f.mul_binomial(k, a)` or `f.div_binomial(k, a)`.
 * For counts on labeled objects, use [`to_egf` and `from_egf`](https://m1une.github.io/m1une_library/math/fps/exponential_generating_function.hpp)
   to divide and multiply coefficient $i$ by $i!$.
+* For $\sum_{i=0}^n \binom{n}{i}a_i$ at every index, use [`binomial_transform(a)`](https://m1une.github.io/m1une_library/math/fps/exponential_generating_function.hpp#binomial-transform).
+  Use `inverse_binomial_transform(a)` for inclusion-exclusion.
+* For $1/f(x,y)$ modulo $(x^N,y^M)$, call [`bivariate_fps_inv(f)`](https://m1une.github.io/m1une_library/math/fps/bivariate_formal_power_series.hpp)
+  on an $N\times M$ table with `f[0][0] != 0`.
 
 ### Dense and sparse series
 
@@ -132,6 +136,12 @@ $w=y-1$ to get the same equation and $[x^4]y=[x^4]w$.
 
 ### Coefficients and recurrence terms
 
+To combine several fractions, call
+[`sum_of_rational_functions(terms)`](https://m1une.github.io/m1une_library/math/fps/rational_function.hpp)
+and pass the resulting pair to `coefficient_of_rational` or `div_series`.
+For $\sum_i w_i a_i^k$ over $0\le k<m$, use
+[`weighted_power_sums(a, w, m)`](https://m1une.github.io/m1une_library/math/fps/rational_function.hpp#weighted-power-sums).
+
 | Desired value | Call | Time |
 | --- | --- | --- |
 | $[x^k]\frac{P(x)}{Q(x)}$ with $Q(0)\ne 0$ | [`coefficient_of_rational(P, Q, k)`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp) | $O(M(d)\log k)$ |
@@ -158,20 +168,27 @@ polynomial quotient. For a series quotient with $g_0\ne 0$, use
 | $f(x+c)$ | [`f.taylor_shift(c)`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#polynomial-operations) | `f.size()` below $p$ |
 | $f=qg+r$ with $\deg r<\deg g$ or $r=0$ | [`f.divmod(g)`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#polynomial-operations) | $g\ne 0$ |
 | $fh\equiv 1\pmod g$ | [`polynomial_inv_mod(f, g)`](https://m1une.github.io/m1une_library/math/fps/half_gcd.hpp) | $g\ne 0$, returns `std::nullopt` if impossible |
+| $f^k\bmod g$ | [`polynomial_pow_mod(f, k, g)`](https://m1une.github.io/m1une_library/math/fps/polynomial_pow_mod.hpp) | $g\ne 0$, unsigned 64-bit exponent |
+| Convert between ordinary and Newton coefficients | [`monomial_to_newton(a, nodes)` or `newton_to_monomial(b, nodes)`](https://m1une.github.io/m1une_library/math/fps/multipoint_evaluation.hpp#newton-basis-conversion) | One node per coefficient. Omit `nodes` for falling factorials. |
 | $y_i=f(x_i)$ or recover $f$ from $(x_i,y_i)$ | [`multipoint_evaluate` or `polynomial_interpolate`](https://m1une.github.io/m1une_library/math/fps/multipoint_evaluation.hpp) | Interpolation needs distinct points. |
 | $y_i=f(ar^i)$ or recover $f$ from these values | [`multipoint_evaluate_geometric` or `polynomial_interpolate_geometric`](https://m1une.github.io/m1une_library/math/fps/geometric_sequence_evaluation.hpp) | For interpolation at two or more points, $a,r\ne 0$ and points must be distinct. |
 | All distinct $a$ with $f(a)=0$ in the field | [`polynomial_roots`](https://m1une.github.io/m1une_library/math/fps/polynomial_roots.hpp) | $f\ne 0$ |
 | $f=c\prod_i p_i^{e_i}$ with monic irreducible $p_i$ | [`polynomial_factorize`](https://m1une.github.io/m1une_library/math/fps/polynomial_factorization.hpp) | $f\ne 0$ |
 
+For polynomials in square-zero variables indexed by subsets, use
+[set power series composition and power projection](https://m1une.github.io/m1une_library/math/set_power_series.hpp#composition-and-power-projection)
+from `math/set_power_series.hpp`.
+
 ## Included Headers
 
 | Header | Contents |
 | --- | --- |
+| [`math/fps/bivariate_formal_power_series.hpp`](https://m1une.github.io/m1une_library/math/fps/bivariate_formal_power_series.hpp) | Rectangular prefix of a bivariate series inverse. |
 | [`math/fps/composition.hpp`](https://m1une.github.io/m1une_library/math/fps/composition.hpp) | Fast truncated formal power series composition. |
 | [`math/fps/compositional_inverse.hpp`](https://m1une.github.io/m1une_library/math/fps/compositional_inverse.hpp) | Fast inversion under formal power series composition. |
 | [`math/fps/convolution.hpp`](https://m1une.github.io/m1une_library/math/fps/convolution.hpp) | Naive, NTT, and CRT-based convolution. |
 | [`math/fps/convolution_ll.hpp`](https://m1une.github.io/m1une_library/math/fps/convolution_ll.hpp) | Exact signed 64-bit convolution using three NTT primes. |
-| [`math/fps/exponential_generating_function.hpp`](https://m1une.github.io/m1une_library/math/fps/exponential_generating_function.hpp) | EGF conversion and binomial convolution for labeled objects. |
+| [`math/fps/exponential_generating_function.hpp`](https://m1une.github.io/m1une_library/math/fps/exponential_generating_function.hpp) | EGF conversion, binomial convolution and binomial transforms. |
 | [`math/fps/floating_point_convolution.hpp`](https://m1une.github.io/m1une_library/math/fps/floating_point_convolution.hpp) | FFT convolution for real, complex, and rounded integral coefficients. |
 | [`math/fps/formal_power_series.hpp`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp) | Formal power series operations and polynomial utilities. |
 | [`math/fps/geometric_sequence_evaluation.hpp`](https://m1une.github.io/m1une_library/math/fps/geometric_sequence_evaluation.hpp) | Fast evaluation and interpolation on geometric progressions. |
@@ -180,11 +197,13 @@ polynomial quotient. For a series quotient with $g_0\ne 0$, use
 | [`math/fps/lagrange_inversion.hpp`](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp) | Coefficients from the Lagrange inversion and Lagrange-Bürmann formulas. |
 | [`math/fps/linear_recurrence.hpp`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp) | Berlekamp-Massey and linear-recurrence term evaluation. |
 | [`math/fps/middle_product.hpp`](https://m1une.github.io/m1une_library/math/fps/middle_product.hpp) | Sliding dot products with a fixed kernel. |
-| [`math/fps/multipoint_evaluation.hpp`](https://m1une.github.io/m1une_library/math/fps/multipoint_evaluation.hpp) | Multipoint evaluation and polynomial interpolation. |
+| [`math/fps/multipoint_evaluation.hpp`](https://m1une.github.io/m1une_library/math/fps/multipoint_evaluation.hpp) | Multipoint evaluation, polynomial interpolation and Newton basis conversion. |
 | [`math/fps/polynomial_factorization.hpp`](https://m1une.github.io/m1une_library/math/fps/polynomial_factorization.hpp) | Factorization into monic irreducible polynomials over a prime field. |
+| [`math/fps/polynomial_pow_mod.hpp`](https://m1une.github.io/m1une_library/math/fps/polynomial_pow_mod.hpp) | Binary exponentiation modulo a polynomial. |
 | [`math/fps/polynomial_roots.hpp`](https://m1une.github.io/m1une_library/math/fps/polynomial_roots.hpp) | Distinct roots of a polynomial over a finite prime field. |
 | [`math/fps/power_projection.hpp`](https://m1une.github.io/m1une_library/math/fps/power_projection.hpp) | Extract a fixed coefficient from successive powers of a series. |
 | [`math/fps/product_of_polynomials.hpp`](https://m1une.github.io/m1une_library/math/fps/product_of_polynomials.hpp) | Product of many polynomials with an optional degree limit. |
+| [`math/fps/rational_function.hpp`](https://m1une.github.io/m1une_library/math/fps/rational_function.hpp) | Sums of rational functions and weighted power sums. |
 | [`math/fps/relaxed_convolution.hpp`](https://m1une.github.io/m1une_library/math/fps/relaxed_convolution.hpp) | Online product of two streams of modular coefficients. |
 | [`math/fps/semi_relaxed_convolution.hpp`](https://m1une.github.io/m1une_library/math/fps/semi_relaxed_convolution.hpp) | Online product with one fixed factor. |
 | [`math/fps/shift_sampling_points.hpp`](https://m1une.github.io/m1une_library/math/fps/shift_sampling_points.hpp) | Evaluate a polynomial at a shifted sequence of consecutive points from sample values. |

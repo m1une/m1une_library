@@ -1,10 +1,12 @@
 #ifndef M1UNE_FPS_MULTIPOINT_EVALUATION_HPP
 #define M1UNE_FPS_MULTIPOINT_EVALUATION_HPP 1
 
+#include <algorithm>
 #include <cassert>
 #include <vector>
 
 #include "formal_power_series.hpp"
+#include "middle_product.hpp"
 
 namespace m1une {
 namespace fps {
@@ -83,6 +85,63 @@ struct SubproductTree {
         polynomial[1].resize(point_count_);
         return polynomial[1];
     }
+
+    // b_i = [t^(n-1-i)] rev(f) / product_{j<=i} (1 - points[j] t).
+    // Start with all factors in the denominator. For a left child cancel
+    // its right sibling's factors. The right child is already correct.
+    std::vector<Mint> monomial_to_newton(const std::vector<Mint>& coefficients) const {
+        assert(int(coefficients.size()) == size());
+        if (!size()) return {};
+        Fps reversed(coefficients.rbegin(), coefficients.rend());
+        auto result = reversed.div_series(product().reversed()).reversed();
+        auto visit = [&](auto&& self, int node, int first, int count) -> void {
+            if (count <= 32) {
+                for (int last = first + count - 1; last > first; --last) {
+                    for (int i = first; i < last; ++i) {
+                        result[i] -= points_[last] * result[i + 1];
+                    }
+                }
+                return;
+            }
+            const int left = int(product_[2 * node].size()) - 1;
+            if (left < count) {
+                auto begin = result.begin() + first;
+                auto low = middle_product(std::vector<Mint>(begin, begin + count),
+                                          product_[2 * node + 1].reversed());
+                std::copy(low.begin(), low.end(), begin);
+                self(self, 2 * node + 1, first + left, count - left);
+            }
+            self(self, 2 * node, first, left);
+        };
+        visit(visit, 1, 0, size());
+        return result;
+    }
+
+    Fps newton_to_monomial(const std::vector<Mint>& coefficients) const {
+        assert(int(coefficients.size()) == size());
+        if (!size()) return {};
+        auto build = [&](auto&& self, int node, int first, int count) -> Fps {
+            if (count <= 32) {
+                Fps result(count);
+                for (int i = count - 1; i >= 0; --i) {
+                    Mint a = points_[first + i];
+                    for (int j = count - 1 - i; j > 0; --j) {
+                        result[j] = result[j - 1] - a * result[j];
+                    }
+                    result[0] = coefficients[first + i] - a * result[0];
+                }
+                return result;
+            }
+            const int left = int(product_[2 * node].size()) - 1;
+            Fps low = self(self, 2 * node, first, left);
+            if (left == count) return low;
+            Fps high = self(self, 2 * node + 1, first + left, count - left);
+            Fps result = convolution(product_[2 * node], high);
+            result += low;
+            return result;
+        };
+        return build(build, 1, 0, size());
+    }
 };
 
 template <class Mint>
@@ -95,6 +154,41 @@ template <class Mint>
 FormalPowerSeries<Mint> polynomial_interpolate(const std::vector<Mint>& points,
                                                const std::vector<Mint>& values) {
     return SubproductTree<Mint>(points).interpolate(values);
+}
+
+namespace internal {
+
+template <class Mint>
+SubproductTree<Mint> falling_factorial_tree(int n) {
+    std::vector<Mint> nodes(n);
+    for (int i = 0; i < n; ++i) nodes[i] = Mint(i);
+    return SubproductTree<Mint>(nodes);
+}
+
+}  // namespace internal
+
+template <class Mint>
+std::vector<Mint> monomial_to_newton(const std::vector<Mint>& coefficients,
+                                      const std::vector<Mint>& nodes) {
+    return SubproductTree<Mint>(nodes).monomial_to_newton(coefficients);
+}
+
+template <class Mint>
+std::vector<Mint> monomial_to_newton(const std::vector<Mint>& coefficients) {
+    return internal::falling_factorial_tree<Mint>(int(coefficients.size()))
+        .monomial_to_newton(coefficients);
+}
+
+template <class Mint>
+FormalPowerSeries<Mint> newton_to_monomial(const std::vector<Mint>& coefficients,
+                                            const std::vector<Mint>& nodes) {
+    return SubproductTree<Mint>(nodes).newton_to_monomial(coefficients);
+}
+
+template <class Mint>
+FormalPowerSeries<Mint> newton_to_monomial(const std::vector<Mint>& coefficients) {
+    return internal::falling_factorial_tree<Mint>(int(coefficients.size()))
+        .newton_to_monomial(coefficients);
 }
 
 }  // namespace fps
