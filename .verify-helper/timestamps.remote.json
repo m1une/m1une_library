@@ -2,6 +2,7 @@
 "verify/acted_monoid/range_add_range_gcd.test.cpp": "2026-12-25 01:10:31 +0900",
 "verify/acted_monoid/range_add_range_max_count.test.cpp": "2026-12-25 01:10:31 +0900",
 "verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp": "2026-12-25 01:10:31 +0900",
+"verify/acted_monoid/range_chmin_chmax.test.cpp": "2026-12-30 22:30:14 +0900",
 "verify/algo/dp/bounded_knapsack.test.cpp": "2026-12-24 16:05:29 +0900",
 "verify/algo/dp/knapsack.test.cpp": "2026-12-24 16:05:29 +0900",
 "verify/algo/dp/knuth_optimization.test.cpp": "2026-10-30 15:56:19 +0900",
@@ -482,6 +483,8 @@
 "verify/utilities/parser.test.cpp": "2026-12-24 16:05:29 +0900",
 "verify/utilities/random_generators.test.cpp": "2026-12-24 16:05:29 +0900",
 "verify/utilities/random_testing.test.cpp": "2026-12-24 16:05:29 +0900",
+"verify/utilities/ring.test.cpp": "2026-12-30 22:30:14 +0900",
+"verify/utilities/ring_index.test.cpp": "2026-12-30 22:30:14 +0900",
 "verify/utilities/shifted_array.test.cpp": "2026-12-24 16:05:29 +0900",
 "verify/utilities/template_fast_io.test.cpp": "2026-12-24 23:54:53 +0900"
 }
