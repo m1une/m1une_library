@@ -18,6 +18,12 @@ data:
     path: graph/all.hpp
     title: Graph All
   - icon: ':heavy_check_mark:'
+    path: graph/all.hpp
+    title: Graph All
+  - icon: ':heavy_check_mark:'
+    path: graph/counting.hpp
+    title: Graph Counting
+  - icon: ':heavy_check_mark:'
     path: graph/counting.hpp
     title: Graph Counting
   - icon: ':heavy_check_mark:'
@@ -45,11 +51,17 @@ data:
     path: math/fps/all.hpp
     title: Formal Power Series All
   - icon: ':heavy_check_mark:'
+    path: math/fps/bivariate_formal_power_series.hpp
+    title: Bivariate Formal Power Series Inverse
+  - icon: ':heavy_check_mark:'
     path: math/fps/composition.hpp
     title: Formal Power Series Composition
   - icon: ':heavy_check_mark:'
     path: math/fps/compositional_inverse.hpp
     title: Compositional Inverse of Formal Power Series
+  - icon: ':heavy_check_mark:'
+    path: math/fps/exponential_generating_function.hpp
+    title: Exponential Generating Functions and Binomial Convolution
   - icon: ':heavy_check_mark:'
     path: math/fps/geometric_sequence_evaluation.hpp
     title: Geometric-Sequence Polynomial Evaluation and Interpolation
@@ -69,11 +81,17 @@ data:
     path: math/fps/polynomial_factorization.hpp
     title: Polynomial Factorization
   - icon: ':heavy_check_mark:'
+    path: math/fps/polynomial_pow_mod.hpp
+    title: Polynomial Modular Exponentiation
+  - icon: ':heavy_check_mark:'
     path: math/fps/polynomial_roots.hpp
     title: Polynomial Roots over a Finite Field
   - icon: ':heavy_check_mark:'
     path: math/fps/power_projection.hpp
     title: Power Projection
+  - icon: ':heavy_check_mark:'
+    path: math/fps/rational_function.hpp
+    title: Sums of Rational Functions and Weighted Power Sums
   - icon: ':heavy_check_mark:'
     path: math/fps/solve_fps_equation.hpp
     title: Solve Formal Power Series Equation
@@ -91,8 +109,17 @@ data:
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/graph_algorithms.test.cpp
+    title: verify/graph/graph_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/graph_counting.test.cpp
     title: verify/graph/graph_counting.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/graph_counting.test.cpp
+    title: verify/graph/graph_counting.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/range_edge_graph.test.cpp
+    title: verify/graph/range_edge_graph.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
@@ -106,11 +133,17 @@ data:
     path: verify/math/bernoulli_utilities.test.cpp
     title: verify/math/bernoulli_utilities.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/chromatic_polynomial.test.cpp
+    title: verify/math/chromatic_polynomial.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/exponential_polynomial_sum.test.cpp
     title: verify/math/exponential_polynomial_sum.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/exponential_polynomial_sum_limit.test.cpp
     title: verify/math/exponential_polynomial_sum_limit.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/fps/bivariate_formal_power_series.test.cpp
+    title: verify/math/fps/bivariate_formal_power_series.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/composition.test.cpp
     title: verify/math/fps/composition.test.cpp
@@ -126,6 +159,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
     title: verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/fps/exponential_generating_function.test.cpp
+    title: verify/math/fps/exponential_generating_function.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/find_linear_recurrence.test.cpp
     title: verify/math/fps/find_linear_recurrence.test.cpp
@@ -163,6 +199,9 @@ data:
     path: verify/math/fps/multipoint_evaluation_geometric.test.cpp
     title: verify/math/fps/multipoint_evaluation_geometric.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/fps/newton_basis.test.cpp
+    title: verify/math/fps/newton_basis.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/fps/polynomial_factorization.test.cpp
     title: verify/math/fps/polynomial_factorization.test.cpp
   - icon: ':heavy_check_mark:'
@@ -171,6 +210,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/polynomial_interpolation_geometric.test.cpp
     title: verify/math/fps/polynomial_interpolation_geometric.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/fps/polynomial_pow_mod.test.cpp
+    title: verify/math/fps/polynomial_pow_mod.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/polynomial_roots.test.cpp
     title: verify/math/fps/polynomial_roots.test.cpp
@@ -189,6 +231,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/product_of_polynomials.test.cpp
     title: verify/math/fps/product_of_polynomials.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/fps/rational_function.test.cpp
+    title: verify/math/fps/rational_function.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/sqrt_of_formal_power_series.test.cpp
     title: verify/math/fps/sqrt_of_formal_power_series.test.cpp
@@ -929,31 +974,78 @@ data:
     \        result[i] = Mint::raw(uint32_t(value));\n    }\n    return result;\n\
     }\n\n}  // namespace fps\n}  // namespace m1une\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\
     #undef M1UNE_FPS_HAS_X86_SIMD\n#endif\n\n\n#line 13 \"math/fps/formal_power_series.hpp\"\
-    \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nstruct FormalPowerSeries\
-    \ : std::vector<Mint> {\n    using std::vector<Mint>::vector;\n    using Fps =\
-    \ FormalPowerSeries;\n\n    FormalPowerSeries() = default;\n    FormalPowerSeries(const\
-    \ std::vector<Mint>& values) : std::vector<Mint>(values) {}\n    FormalPowerSeries(std::vector<Mint>&&\
+    \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nusing SparseFormalPowerSeries\
+    \ = std::vector<std::pair<int, Mint>>;\n\nnamespace internal {\n\ntemplate <class\
+    \ Mint>\nvoid assert_valid_sparse_fps(const SparseFormalPowerSeries<Mint>& terms)\
+    \ {\n#ifndef NDEBUG\n    int previous = -1;\n    for (const auto& [degree, coefficient]\
+    \ : terms) {\n        assert(previous < degree && coefficient != Mint(0));\n \
+    \       previous = degree;\n    }\n#else\n    (void)terms;\n#endif\n}\n\n}  //\
+    \ namespace internal\n\ntemplate <class Mint>\nstruct FormalPowerSeries : std::vector<Mint>\
+    \ {\n    using std::vector<Mint>::vector;\n    using Fps = FormalPowerSeries;\n\
+    \n    FormalPowerSeries() = default;\n    FormalPowerSeries(const std::vector<Mint>&\
+    \ values) : std::vector<Mint>(values) {}\n    FormalPowerSeries(std::vector<Mint>&&\
     \ values) : std::vector<Mint>(std::move(values)) {}\n\n    Fps& shrink() {\n \
     \       while (!this->empty() && this->back() == Mint(0)) this->pop_back();\n\
     \        return *this;\n    }\n\n    Fps pre(int degree) const {\n        assert(degree\
     \ >= 0);\n        Fps result(this->begin(), this->begin() + std::min<int>(degree,\
     \ this->size()));\n        result.resize(degree);\n        return result;\n  \
-    \  }\n\n    Fps reversed(int size = -1) const {\n        Fps result = *this;\n\
-    \        if (size >= 0) result.resize(size);\n        std::reverse(result.begin(),\
-    \ result.end());\n        return result;\n    }\n\n    Fps& operator+=(const Fps&\
-    \ rhs) {\n        if (this->size() < rhs.size()) this->resize(rhs.size());\n \
-    \       for (int i = 0; i < int(rhs.size()); i++) (*this)[i] += rhs[i];\n    \
-    \    return *this;\n    }\n\n    Fps& operator-=(const Fps& rhs) {\n        if\
-    \ (this->size() < rhs.size()) this->resize(rhs.size());\n        for (int i =\
-    \ 0; i < int(rhs.size()); i++) (*this)[i] -= rhs[i];\n        return *this;\n\
-    \    }\n\n    Fps& operator*=(const Fps& rhs) {\n        std::vector<Mint> lhs(this->begin(),\
-    \ this->end());\n        *this = convolution(lhs, rhs);\n        return *this;\n\
-    \    }\n\n    Fps& operator*=(Mint rhs) {\n        for (Mint& value : *this) value\
-    \ *= rhs;\n        return *this;\n    }\n\n    Fps& operator/=(Mint rhs) {\n \
-    \       return *this *= rhs.inv();\n    }\n\n    Fps& operator<<=(int shift) {\n\
-    \        assert(shift >= 0);\n        this->insert(this->begin(), shift, Mint(0));\n\
-    \        return *this;\n    }\n\n    Fps& operator>>=(int shift) {\n        assert(shift\
-    \ >= 0);\n        if (shift >= int(this->size())) {\n            this->clear();\n\
+    \  }\n\n    // Multiply modulo x^degree. Clip both operands before sizing the\
+    \ transform.\n    Fps mul_trunc(const Fps& rhs, int degree = -1) const {\n   \
+    \     assert(degree >= -1);\n        if (degree == -1) degree = int(this->size());\n\
+    \        const int n = std::min(degree, int(this->size()));\n        const int\
+    \ m = std::min(degree, int(rhs.size()));\n        if (!n || !m) return Fps(degree);\n\
+    \        if (std::min(n, m) <= 32) {\n            Fps result(degree);\n      \
+    \      for (int i = 0; i < n; ++i) {\n                for (int j = 0; j < std::min(m,\
+    \ degree - i); ++j) {\n                    result[i + j] += (*this)[i] * rhs[j];\n\
+    \                }\n            }\n            return result;\n        }\n   \
+    \     Fps left, right;\n        if (n < int(this->size())) left = pre(n);\n  \
+    \      if (this != &rhs && m < int(rhs.size())) right = rhs.pre(m);\n        const\
+    \ Fps& a = left.empty() ? *this : left;\n        const Fps& b = this == &rhs ?\
+    \ a : (right.empty() ? rhs : right);\n        Fps result = convolution(a, b);\n\
+    \        result.resize(degree);\n        return result;\n    }\n\n    // Unlike\
+    \ polynomial operator/, this computes the quotient at x = 0.\n    Fps div_series(const\
+    \ Fps& rhs, int degree = -1) const {\n        assert(degree >= -1);\n        if\
+    \ (degree == -1) degree = int(this->size());\n        if (!degree) return {};\n\
+    \        assert(!rhs.empty() && rhs[0] != Mint(0));\n        if (this->empty())\
+    \ return Fps(degree);\n        if (rhs.size() == 1) return pre(degree) / rhs[0];\n\
+    \        return mul_trunc(rhs.inv(degree), degree);\n    }\n\n    // The following\
+    \ updates keep the current precision. Descending order\n    // reads the original\
+    \ coefficients, ascending order reads the quotient.\n    Fps& mul_sparse(const\
+    \ SparseFormalPowerSeries<Mint>& terms) {\n        internal::assert_valid_sparse_fps(terms);\n\
+    \        for (int i = int(this->size()) - 1; i >= 0; --i) {\n            Mint\
+    \ value = 0;\n            for (const auto& [d, c] : terms) {\n               \
+    \ if (d > i) break;\n                value += c * (*this)[i - d];\n          \
+    \  }\n            (*this)[i] = value;\n        }\n        return *this;\n    }\n\
+    \n    Fps& div_sparse(const SparseFormalPowerSeries<Mint>& terms) {\n        internal::assert_valid_sparse_fps(terms);\n\
+    \        if (this->empty()) return *this;\n        assert(!terms.empty() && terms[0].first\
+    \ == 0);\n        const Mint inverse = terms[0].second.inv();\n        for (int\
+    \ i = 0; i < int(this->size()); ++i) {\n            Mint value = (*this)[i];\n\
+    \            for (int j = 1; j < int(terms.size()) && terms[j].first <= i; ++j)\
+    \ {\n                value -= terms[j].second * (*this)[i - terms[j].first];\n\
+    \            }\n            (*this)[i] = value * inverse;\n        }\n       \
+    \ return *this;\n    }\n\n    // Multiply or divide by 1 + a*x^k.\n    Fps& mul_binomial(int\
+    \ k, Mint a = 1) {\n        assert(k >= 0);\n        if (!k) return *this *= Mint(1)\
+    \ + a;\n        for (int i = int(this->size()) - 1; i >= k; --i) (*this)[i] +=\
+    \ a * (*this)[i - k];\n        return *this;\n    }\n\n    Fps& div_binomial(int\
+    \ k, Mint a = 1) {\n        assert(k >= 0);\n        if (!k && !this->empty())\
+    \ return *this /= Mint(1) + a;\n        for (int i = k; i < int(this->size());\
+    \ ++i) (*this)[i] -= a * (*this)[i - k];\n        return *this;\n    }\n\n   \
+    \ Fps reversed(int size = -1) const {\n        Fps result = *this;\n        if\
+    \ (size >= 0) result.resize(size);\n        std::reverse(result.begin(), result.end());\n\
+    \        return result;\n    }\n\n    Fps& operator+=(const Fps& rhs) {\n    \
+    \    if (this->size() < rhs.size()) this->resize(rhs.size());\n        for (int\
+    \ i = 0; i < int(rhs.size()); i++) (*this)[i] += rhs[i];\n        return *this;\n\
+    \    }\n\n    Fps& operator-=(const Fps& rhs) {\n        if (this->size() < rhs.size())\
+    \ this->resize(rhs.size());\n        for (int i = 0; i < int(rhs.size()); i++)\
+    \ (*this)[i] -= rhs[i];\n        return *this;\n    }\n\n    Fps& operator*=(const\
+    \ Fps& rhs) {\n        std::vector<Mint> lhs(this->begin(), this->end());\n  \
+    \      *this = convolution(lhs, rhs);\n        return *this;\n    }\n\n    Fps&\
+    \ operator*=(Mint rhs) {\n        for (Mint& value : *this) value *= rhs;\n  \
+    \      return *this;\n    }\n\n    Fps& operator/=(Mint rhs) {\n        return\
+    \ *this *= rhs.inv();\n    }\n\n    Fps& operator<<=(int shift) {\n        assert(shift\
+    \ >= 0);\n        this->insert(this->begin(), shift, Mint(0));\n        return\
+    \ *this;\n    }\n\n    Fps& operator>>=(int shift) {\n        assert(shift >=\
+    \ 0);\n        if (shift >= int(this->size())) {\n            this->clear();\n\
     \        } else {\n            this->erase(this->begin(), this->begin() + shift);\n\
     \        }\n        return *this;\n    }\n\n    Fps operator+() const {\n    \
     \    return *this;\n    }\n\n    Fps operator-() const {\n        Fps result =\
@@ -1009,7 +1101,7 @@ data:
     \ result.pre(degree);\n    }\n\n    Fps log(int degree = -1) const {\n       \
     \ if (degree < 0) degree = int(this->size());\n        assert(degree >= 0);\n\
     \        if (degree == 0) return {};\n        assert(!this->empty() && (*this)[0]\
-    \ == Mint(1));\n        return (derivative() * inv(degree)).pre(degree - 1).integral();\n\
+    \ == Mint(1));\n        return derivative().div_series(*this, degree - 1).integral();\n\
     \    }\n\n    Fps exp(int degree = -1) const {\n        if (degree < 0) degree\
     \ = int(this->size());\n        assert(degree >= 0);\n        if (degree == 0)\
     \ return {};\n        assert(this->empty() || (*this)[0] == Mint(0));\n\n    \
@@ -1073,7 +1165,13 @@ data:
     \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n#include\
     \ <optional>\n#include <utility>\n#include <vector>\n\n#include \"../modular_square_root.hpp\"\
     \n#include \"convolution.hpp\"\n\nnamespace m1une {\nnamespace fps {\n\ntemplate\
-    \ <class Mint>\nstruct FormalPowerSeries : std::vector<Mint> {\n    using std::vector<Mint>::vector;\n\
+    \ <class Mint>\nusing SparseFormalPowerSeries = std::vector<std::pair<int, Mint>>;\n\
+    \nnamespace internal {\n\ntemplate <class Mint>\nvoid assert_valid_sparse_fps(const\
+    \ SparseFormalPowerSeries<Mint>& terms) {\n#ifndef NDEBUG\n    int previous =\
+    \ -1;\n    for (const auto& [degree, coefficient] : terms) {\n        assert(previous\
+    \ < degree && coefficient != Mint(0));\n        previous = degree;\n    }\n#else\n\
+    \    (void)terms;\n#endif\n}\n\n}  // namespace internal\n\ntemplate <class Mint>\n\
+    struct FormalPowerSeries : std::vector<Mint> {\n    using std::vector<Mint>::vector;\n\
     \    using Fps = FormalPowerSeries;\n\n    FormalPowerSeries() = default;\n  \
     \  FormalPowerSeries(const std::vector<Mint>& values) : std::vector<Mint>(values)\
     \ {}\n    FormalPowerSeries(std::vector<Mint>&& values) : std::vector<Mint>(std::move(values))\
@@ -1081,55 +1179,96 @@ data:
     \ Mint(0)) this->pop_back();\n        return *this;\n    }\n\n    Fps pre(int\
     \ degree) const {\n        assert(degree >= 0);\n        Fps result(this->begin(),\
     \ this->begin() + std::min<int>(degree, this->size()));\n        result.resize(degree);\n\
-    \        return result;\n    }\n\n    Fps reversed(int size = -1) const {\n  \
-    \      Fps result = *this;\n        if (size >= 0) result.resize(size);\n    \
-    \    std::reverse(result.begin(), result.end());\n        return result;\n   \
-    \ }\n\n    Fps& operator+=(const Fps& rhs) {\n        if (this->size() < rhs.size())\
+    \        return result;\n    }\n\n    // Multiply modulo x^degree. Clip both operands\
+    \ before sizing the transform.\n    Fps mul_trunc(const Fps& rhs, int degree =\
+    \ -1) const {\n        assert(degree >= -1);\n        if (degree == -1) degree\
+    \ = int(this->size());\n        const int n = std::min(degree, int(this->size()));\n\
+    \        const int m = std::min(degree, int(rhs.size()));\n        if (!n || !m)\
+    \ return Fps(degree);\n        if (std::min(n, m) <= 32) {\n            Fps result(degree);\n\
+    \            for (int i = 0; i < n; ++i) {\n                for (int j = 0; j\
+    \ < std::min(m, degree - i); ++j) {\n                    result[i + j] += (*this)[i]\
+    \ * rhs[j];\n                }\n            }\n            return result;\n  \
+    \      }\n        Fps left, right;\n        if (n < int(this->size())) left =\
+    \ pre(n);\n        if (this != &rhs && m < int(rhs.size())) right = rhs.pre(m);\n\
+    \        const Fps& a = left.empty() ? *this : left;\n        const Fps& b = this\
+    \ == &rhs ? a : (right.empty() ? rhs : right);\n        Fps result = convolution(a,\
+    \ b);\n        result.resize(degree);\n        return result;\n    }\n\n    //\
+    \ Unlike polynomial operator/, this computes the quotient at x = 0.\n    Fps div_series(const\
+    \ Fps& rhs, int degree = -1) const {\n        assert(degree >= -1);\n        if\
+    \ (degree == -1) degree = int(this->size());\n        if (!degree) return {};\n\
+    \        assert(!rhs.empty() && rhs[0] != Mint(0));\n        if (this->empty())\
+    \ return Fps(degree);\n        if (rhs.size() == 1) return pre(degree) / rhs[0];\n\
+    \        return mul_trunc(rhs.inv(degree), degree);\n    }\n\n    // The following\
+    \ updates keep the current precision. Descending order\n    // reads the original\
+    \ coefficients, ascending order reads the quotient.\n    Fps& mul_sparse(const\
+    \ SparseFormalPowerSeries<Mint>& terms) {\n        internal::assert_valid_sparse_fps(terms);\n\
+    \        for (int i = int(this->size()) - 1; i >= 0; --i) {\n            Mint\
+    \ value = 0;\n            for (const auto& [d, c] : terms) {\n               \
+    \ if (d > i) break;\n                value += c * (*this)[i - d];\n          \
+    \  }\n            (*this)[i] = value;\n        }\n        return *this;\n    }\n\
+    \n    Fps& div_sparse(const SparseFormalPowerSeries<Mint>& terms) {\n        internal::assert_valid_sparse_fps(terms);\n\
+    \        if (this->empty()) return *this;\n        assert(!terms.empty() && terms[0].first\
+    \ == 0);\n        const Mint inverse = terms[0].second.inv();\n        for (int\
+    \ i = 0; i < int(this->size()); ++i) {\n            Mint value = (*this)[i];\n\
+    \            for (int j = 1; j < int(terms.size()) && terms[j].first <= i; ++j)\
+    \ {\n                value -= terms[j].second * (*this)[i - terms[j].first];\n\
+    \            }\n            (*this)[i] = value * inverse;\n        }\n       \
+    \ return *this;\n    }\n\n    // Multiply or divide by 1 + a*x^k.\n    Fps& mul_binomial(int\
+    \ k, Mint a = 1) {\n        assert(k >= 0);\n        if (!k) return *this *= Mint(1)\
+    \ + a;\n        for (int i = int(this->size()) - 1; i >= k; --i) (*this)[i] +=\
+    \ a * (*this)[i - k];\n        return *this;\n    }\n\n    Fps& div_binomial(int\
+    \ k, Mint a = 1) {\n        assert(k >= 0);\n        if (!k && !this->empty())\
+    \ return *this /= Mint(1) + a;\n        for (int i = k; i < int(this->size());\
+    \ ++i) (*this)[i] -= a * (*this)[i - k];\n        return *this;\n    }\n\n   \
+    \ Fps reversed(int size = -1) const {\n        Fps result = *this;\n        if\
+    \ (size >= 0) result.resize(size);\n        std::reverse(result.begin(), result.end());\n\
+    \        return result;\n    }\n\n    Fps& operator+=(const Fps& rhs) {\n    \
+    \    if (this->size() < rhs.size()) this->resize(rhs.size());\n        for (int\
+    \ i = 0; i < int(rhs.size()); i++) (*this)[i] += rhs[i];\n        return *this;\n\
+    \    }\n\n    Fps& operator-=(const Fps& rhs) {\n        if (this->size() < rhs.size())\
     \ this->resize(rhs.size());\n        for (int i = 0; i < int(rhs.size()); i++)\
-    \ (*this)[i] += rhs[i];\n        return *this;\n    }\n\n    Fps& operator-=(const\
-    \ Fps& rhs) {\n        if (this->size() < rhs.size()) this->resize(rhs.size());\n\
-    \        for (int i = 0; i < int(rhs.size()); i++) (*this)[i] -= rhs[i];\n   \
-    \     return *this;\n    }\n\n    Fps& operator*=(const Fps& rhs) {\n        std::vector<Mint>\
-    \ lhs(this->begin(), this->end());\n        *this = convolution(lhs, rhs);\n \
-    \       return *this;\n    }\n\n    Fps& operator*=(Mint rhs) {\n        for (Mint&\
-    \ value : *this) value *= rhs;\n        return *this;\n    }\n\n    Fps& operator/=(Mint\
-    \ rhs) {\n        return *this *= rhs.inv();\n    }\n\n    Fps& operator<<=(int\
-    \ shift) {\n        assert(shift >= 0);\n        this->insert(this->begin(), shift,\
-    \ Mint(0));\n        return *this;\n    }\n\n    Fps& operator>>=(int shift) {\n\
-    \        assert(shift >= 0);\n        if (shift >= int(this->size())) {\n    \
-    \        this->clear();\n        } else {\n            this->erase(this->begin(),\
-    \ this->begin() + shift);\n        }\n        return *this;\n    }\n\n    Fps\
-    \ operator+() const {\n        return *this;\n    }\n\n    Fps operator-() const\
-    \ {\n        Fps result = *this;\n        for (Mint& value : result) value = Mint(0)\
-    \ - value;\n        return result;\n    }\n\n    friend Fps operator+(Fps lhs,\
-    \ const Fps& rhs) {\n        return lhs += rhs;\n    }\n\n    friend Fps operator-(Fps\
-    \ lhs, const Fps& rhs) {\n        return lhs -= rhs;\n    }\n\n    friend Fps\
-    \ operator*(Fps lhs, const Fps& rhs) {\n        return lhs *= rhs;\n    }\n\n\
-    \    friend Fps operator*(Fps lhs, Mint rhs) {\n        return lhs *= rhs;\n \
-    \   }\n\n    friend Fps operator*(Mint lhs, Fps rhs) {\n        return rhs *=\
-    \ lhs;\n    }\n\n    friend Fps operator/(Fps lhs, Mint rhs) {\n        return\
-    \ lhs /= rhs;\n    }\n\n    friend Fps operator<<(Fps lhs, int shift) {\n    \
-    \    return lhs <<= shift;\n    }\n\n    friend Fps operator>>(Fps lhs, int shift)\
-    \ {\n        return lhs >>= shift;\n    }\n\n    Fps derivative() const {\n  \
-    \      if (this->empty()) return {};\n        Fps result(this->size() - 1);\n\
-    \        for (int i = 1; i < int(this->size()); i++) result[i - 1] = (*this)[i]\
-    \ * Mint(i);\n        return result;\n    }\n\n    Fps integral() const {\n  \
-    \      Fps result(this->size() + 1);\n        if (this->empty()) return result;\n\
-    \        assert(this->size() < Mint::mod());\n\n        std::vector<Mint> inverse(this->size()\
-    \ + 1);\n        inverse[1] = 1;\n        for (int i = 2; i <= int(this->size());\
-    \ i++) {\n            inverse[i] = Mint(0) - Mint(Mint::mod() / uint32_t(i)) *\
-    \ inverse[Mint::mod() % uint32_t(i)];\n        }\n        for (int i = 0; i <\
-    \ int(this->size()); i++) result[i + 1] = (*this)[i] * inverse[i + 1];\n     \
-    \   return result;\n    }\n\n    Mint evaluate(Mint x) const {\n        Mint result\
-    \ = 0;\n        for (auto it = this->rbegin(); it != this->rend(); ++it) result\
-    \ = result * x + *it;\n        return result;\n    }\n\n    Fps inv(int degree\
-    \ = -1) const {\n        if (degree < 0) degree = int(this->size());\n       \
-    \ assert(degree >= 0);\n        if (degree == 0) return {};\n        assert(!this->empty()\
-    \ && (*this)[0] != Mint(0));\n\n        Fps result(1, (*this)[0].inv());\n   \
-    \     for (int size = 1; size < degree; size <<= 1) {\n            const int next_size\
-    \ = std::min(size << 1, degree);\n            const int transform_size = size\
-    \ << 1;\n            if (size >= 32 && (Mint::mod() - 1) % uint32_t(transform_size)\
-    \ == 0) {\n                // Newton's g <- g(2-fg), restricted to the newly determined\n\
+    \ (*this)[i] -= rhs[i];\n        return *this;\n    }\n\n    Fps& operator*=(const\
+    \ Fps& rhs) {\n        std::vector<Mint> lhs(this->begin(), this->end());\n  \
+    \      *this = convolution(lhs, rhs);\n        return *this;\n    }\n\n    Fps&\
+    \ operator*=(Mint rhs) {\n        for (Mint& value : *this) value *= rhs;\n  \
+    \      return *this;\n    }\n\n    Fps& operator/=(Mint rhs) {\n        return\
+    \ *this *= rhs.inv();\n    }\n\n    Fps& operator<<=(int shift) {\n        assert(shift\
+    \ >= 0);\n        this->insert(this->begin(), shift, Mint(0));\n        return\
+    \ *this;\n    }\n\n    Fps& operator>>=(int shift) {\n        assert(shift >=\
+    \ 0);\n        if (shift >= int(this->size())) {\n            this->clear();\n\
+    \        } else {\n            this->erase(this->begin(), this->begin() + shift);\n\
+    \        }\n        return *this;\n    }\n\n    Fps operator+() const {\n    \
+    \    return *this;\n    }\n\n    Fps operator-() const {\n        Fps result =\
+    \ *this;\n        for (Mint& value : result) value = Mint(0) - value;\n      \
+    \  return result;\n    }\n\n    friend Fps operator+(Fps lhs, const Fps& rhs)\
+    \ {\n        return lhs += rhs;\n    }\n\n    friend Fps operator-(Fps lhs, const\
+    \ Fps& rhs) {\n        return lhs -= rhs;\n    }\n\n    friend Fps operator*(Fps\
+    \ lhs, const Fps& rhs) {\n        return lhs *= rhs;\n    }\n\n    friend Fps\
+    \ operator*(Fps lhs, Mint rhs) {\n        return lhs *= rhs;\n    }\n\n    friend\
+    \ Fps operator*(Mint lhs, Fps rhs) {\n        return rhs *= lhs;\n    }\n\n  \
+    \  friend Fps operator/(Fps lhs, Mint rhs) {\n        return lhs /= rhs;\n   \
+    \ }\n\n    friend Fps operator<<(Fps lhs, int shift) {\n        return lhs <<=\
+    \ shift;\n    }\n\n    friend Fps operator>>(Fps lhs, int shift) {\n        return\
+    \ lhs >>= shift;\n    }\n\n    Fps derivative() const {\n        if (this->empty())\
+    \ return {};\n        Fps result(this->size() - 1);\n        for (int i = 1; i\
+    \ < int(this->size()); i++) result[i - 1] = (*this)[i] * Mint(i);\n        return\
+    \ result;\n    }\n\n    Fps integral() const {\n        Fps result(this->size()\
+    \ + 1);\n        if (this->empty()) return result;\n        assert(this->size()\
+    \ < Mint::mod());\n\n        std::vector<Mint> inverse(this->size() + 1);\n  \
+    \      inverse[1] = 1;\n        for (int i = 2; i <= int(this->size()); i++) {\n\
+    \            inverse[i] = Mint(0) - Mint(Mint::mod() / uint32_t(i)) * inverse[Mint::mod()\
+    \ % uint32_t(i)];\n        }\n        for (int i = 0; i < int(this->size()); i++)\
+    \ result[i + 1] = (*this)[i] * inverse[i + 1];\n        return result;\n    }\n\
+    \n    Mint evaluate(Mint x) const {\n        Mint result = 0;\n        for (auto\
+    \ it = this->rbegin(); it != this->rend(); ++it) result = result * x + *it;\n\
+    \        return result;\n    }\n\n    Fps inv(int degree = -1) const {\n     \
+    \   if (degree < 0) degree = int(this->size());\n        assert(degree >= 0);\n\
+    \        if (degree == 0) return {};\n        assert(!this->empty() && (*this)[0]\
+    \ != Mint(0));\n\n        Fps result(1, (*this)[0].inv());\n        for (int size\
+    \ = 1; size < degree; size <<= 1) {\n            const int next_size = std::min(size\
+    \ << 1, degree);\n            const int transform_size = size << 1;\n        \
+    \    if (size >= 32 && (Mint::mod() - 1) % uint32_t(transform_size) == 0) {\n\
+    \                // Newton's g <- g(2-fg), restricted to the newly determined\n\
     \                // half.  Keeping g in the frequency domain avoids two general\n\
     \                // convolutions and their 2x larger padding.\n              \
     \  std::vector<Mint> transformed_f(transform_size);\n                std::copy_n(this->begin(),\
@@ -1152,7 +1291,7 @@ data:
     \ result.pre(degree);\n    }\n\n    Fps log(int degree = -1) const {\n       \
     \ if (degree < 0) degree = int(this->size());\n        assert(degree >= 0);\n\
     \        if (degree == 0) return {};\n        assert(!this->empty() && (*this)[0]\
-    \ == Mint(1));\n        return (derivative() * inv(degree)).pre(degree - 1).integral();\n\
+    \ == Mint(1));\n        return derivative().div_series(*this, degree - 1).integral();\n\
     \    }\n\n    Fps exp(int degree = -1) const {\n        if (degree < 0) degree\
     \ = int(this->size());\n        assert(degree >= 0);\n        if (degree == 0)\
     \ return {};\n        assert(this->empty() || (*this)[0] == Mint(0));\n\n    \
@@ -1228,8 +1367,12 @@ data:
   - math/fps/all.hpp
   - math/fps/all.hpp
   - math/fps/lagrange_inversion.hpp
+  - math/fps/exponential_generating_function.hpp
+  - math/fps/polynomial_pow_mod.hpp
   - math/fps/compositional_inverse.hpp
+  - math/fps/rational_function.hpp
   - math/fps/multipoint_evaluation.hpp
+  - math/fps/bivariate_formal_power_series.hpp
   - math/fps/polynomial_factorization.hpp
   - math/fps/sparse_formal_power_series.hpp
   - math/fps/solve_fps_equation.hpp
@@ -1243,11 +1386,14 @@ data:
   - math/exponential_polynomial_sum.hpp
   - math/newton_method.hpp
   - graph/counting.hpp
+  - graph/counting.hpp
   - graph/all.hpp
-  timestamp: '2026-12-20 17:36:51+09:00'
+  - graph/all.hpp
+  timestamp: '2026-12-30 21:51:28+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/stirling_number_of_the_second_kind.test.cpp
+  - verify/math/fps/exponential_generating_function.test.cpp
   - verify/math/fps/product_of_polynomials.test.cpp
   - verify/math/fps/compositional_inverse.test.cpp
   - verify/math/fps/log_of_formal_power_series_sparse.test.cpp
@@ -1258,6 +1404,7 @@ data:
   - verify/math/fps/fps_algorithms.test.cpp
   - verify/math/fps/find_linear_recurrence.test.cpp
   - verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/polynomial_pow_mod.test.cpp
   - verify/math/fps/inv_of_formal_power_series_sparse.test.cpp
   - verify/math/fps/polynomial_interpolation.test.cpp
   - verify/math/fps/inv_of_formal_power_series.test.cpp
@@ -1274,6 +1421,9 @@ data:
   - verify/math/fps/polynomial_roots.test.cpp
   - verify/math/fps/multipoint_evaluation.test.cpp
   - verify/math/fps/polynomial_taylor_shift.test.cpp
+  - verify/math/fps/newton_basis.test.cpp
+  - verify/math/fps/rational_function.test.cpp
+  - verify/math/fps/bivariate_formal_power_series.test.cpp
   - verify/math/fps/pow_of_formal_power_series.test.cpp
   - verify/math/fps/exp_of_formal_power_series.test.cpp
   - verify/math/exponential_polynomial_sum.test.cpp
@@ -1281,6 +1431,7 @@ data:
   - verify/math/stirling_number_of_the_first_kind.test.cpp
   - verify/math/bernoulli_utilities.test.cpp
   - verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
+  - verify/math/chromatic_polynomial.test.cpp
   - verify/math/newton_method.test.cpp
   - verify/math/bell_number.test.cpp
   - verify/math/math_algorithms.test.cpp
@@ -1291,7 +1442,10 @@ data:
   - verify/math/partition_function.test.cpp
   - verify/math/exponential_polynomial_sum_limit.test.cpp
   - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/graph_counting.test.cpp
   - verify/graph/graph_counting.test.cpp
 documentation_of: math/fps/formal_power_series.hpp
 layout: document
@@ -1342,6 +1496,71 @@ Here, `n` is the number of coefficients involved in the operation.
 | `f.derivative()` | Formal derivative. | $O(n)$ |
 | `f.integral()` | Formal integral with constant term zero. | $O(n)$ |
 | `f.evaluate(x)` | Evaluates by Horner's method. | $O(n)$ |
+
+## Truncated products and quotients
+
+Use `f.div_series(g, n)` to expand a fraction at zero. For example,
+$1/(1-x)$ gives $n$ ones. The polynomial quotient `f / g` of the same
+inputs is zero. Each method returns exactly $n$ coefficients, including
+trailing zeros. Both leave their inputs unchanged. An omitted precision or
+`-1` uses `f.size()`. Precision zero gives an empty result.
+
+| Method | Result | Time |
+| --- | --- | --- |
+| `Fps mul_trunc(const Fps& rhs, int degree = -1) const` | Product modulo $x^n$, clipping both operands before multiplication. | $O(n\log(n+1)+1)$ |
+| `Fps div_series(const Fps& rhs, int degree = -1) const` | Quotient modulo $x^n$. For positive precision `rhs[0]` must be invertible. | $O(n\log(n+1)+1)$ |
+
+These bounds assume [fast convolution](https://m1une.github.io/m1une_library/math/fps/convolution.hpp#complexity).
+
+## In-place sparse products and quotients
+
+These methods update `f` modulo $x^n$ for $n=$ `f.size()`, preserve its length
+and return `*this`. Set the precision with `resize` before the first update.
+The [sparse representation](https://m1une.github.io/m1une_library/math/fps/sparse_formal_power_series.hpp)
+lists $s$ pairs of strictly increasing nonnegative degrees and nonzero
+coefficients. Here terms with degree at least $n$ are ignored.
+
+| Method | Effect | Time |
+| --- | --- | --- |
+| `Fps& mul_sparse(const SparseFormalPowerSeries<Mint>& terms)` | Multiply by the sparse series. An empty list zeroes the result. | $O((n+1)(s+1))$ |
+| `Fps& div_sparse(const SparseFormalPowerSeries<Mint>& terms)` | Divide by the sparse series. For $n>0$ the first term must be an invertible constant. | $O((n+1)(s+1))$ |
+| `Fps& mul_binomial(int k, Mint a = 1)` | Multiply by $1+ax^k$. | $O(1+\max(0,n-k))$ |
+| `Fps& div_binomial(int k, Mint a = 1)` | Divide by $1+ax^k$. | $O(1+\max(0,n-k))$ |
+
+All four updates use $O(1)$ extra space. Require $k\ge 0$. At $k=0$ the
+factor is the scalar $1+a$, which must be invertible for division at
+positive precision.
+
+### Bounded multiplicities
+
+A weight of 2 used at most three times contributes
+$(1-x^8)/(1-x^2)=1+x^2+x^4+x^6$.
+
+<!-- verify-run -->
+```cpp
+#include "math/fps/formal_power_series.hpp"
+#include <cassert>
+
+int main() {
+    using Mint = m1une::math::modint998244353;
+    using Fps = m1une::fps::FormalPowerSeries<Mint>;
+    Fps f(10);
+    f[0] = 1;
+    f.mul_binomial(8, -1).div_binomial(2, -1);
+    assert(f[6] == 1 && f[8] == 0);
+    m1une::fps::SparseFormalPowerSeries<Mint> g;
+    g.emplace_back(0, 1);
+    g.emplace_back(3, 2);
+    Fps h = f;
+    h.mul_sparse(g);
+    assert(h[5] == 2);
+    h.div_sparse(g);
+    assert(h == f);
+    Fps divisor = {1, -1};
+    Fps q = f.div_series(divisor, 7);
+    assert(q[6] == 4 && q.mul_trunc(divisor) == f.pre(7));
+}
+```
 
 ## Series Functions
 

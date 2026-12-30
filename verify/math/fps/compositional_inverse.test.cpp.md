@@ -17,6 +17,9 @@ data:
     path: math/fps/internal/ntt998_faster.hpp
     title: math/fps/internal/ntt998_faster.hpp
   - icon: ':heavy_check_mark:'
+    path: math/fps/middle_product.hpp
+    title: Middle Product
+  - icon: ':heavy_check_mark:'
     path: math/fps/power_projection.hpp
     title: Power Projection
   - icon: ':heavy_check_mark:'
@@ -1008,31 +1011,78 @@ data:
     \        result[i] = Mint::raw(uint32_t(value));\n    }\n    return result;\n\
     }\n\n}  // namespace fps\n}  // namespace m1une\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\
     #undef M1UNE_FPS_HAS_X86_SIMD\n#endif\n\n\n#line 13 \"math/fps/formal_power_series.hpp\"\
-    \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nstruct FormalPowerSeries\
-    \ : std::vector<Mint> {\n    using std::vector<Mint>::vector;\n    using Fps =\
-    \ FormalPowerSeries;\n\n    FormalPowerSeries() = default;\n    FormalPowerSeries(const\
-    \ std::vector<Mint>& values) : std::vector<Mint>(values) {}\n    FormalPowerSeries(std::vector<Mint>&&\
+    \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nusing SparseFormalPowerSeries\
+    \ = std::vector<std::pair<int, Mint>>;\n\nnamespace internal {\n\ntemplate <class\
+    \ Mint>\nvoid assert_valid_sparse_fps(const SparseFormalPowerSeries<Mint>& terms)\
+    \ {\n#ifndef NDEBUG\n    int previous = -1;\n    for (const auto& [degree, coefficient]\
+    \ : terms) {\n        assert(previous < degree && coefficient != Mint(0));\n \
+    \       previous = degree;\n    }\n#else\n    (void)terms;\n#endif\n}\n\n}  //\
+    \ namespace internal\n\ntemplate <class Mint>\nstruct FormalPowerSeries : std::vector<Mint>\
+    \ {\n    using std::vector<Mint>::vector;\n    using Fps = FormalPowerSeries;\n\
+    \n    FormalPowerSeries() = default;\n    FormalPowerSeries(const std::vector<Mint>&\
+    \ values) : std::vector<Mint>(values) {}\n    FormalPowerSeries(std::vector<Mint>&&\
     \ values) : std::vector<Mint>(std::move(values)) {}\n\n    Fps& shrink() {\n \
     \       while (!this->empty() && this->back() == Mint(0)) this->pop_back();\n\
     \        return *this;\n    }\n\n    Fps pre(int degree) const {\n        assert(degree\
     \ >= 0);\n        Fps result(this->begin(), this->begin() + std::min<int>(degree,\
     \ this->size()));\n        result.resize(degree);\n        return result;\n  \
-    \  }\n\n    Fps reversed(int size = -1) const {\n        Fps result = *this;\n\
-    \        if (size >= 0) result.resize(size);\n        std::reverse(result.begin(),\
-    \ result.end());\n        return result;\n    }\n\n    Fps& operator+=(const Fps&\
-    \ rhs) {\n        if (this->size() < rhs.size()) this->resize(rhs.size());\n \
-    \       for (int i = 0; i < int(rhs.size()); i++) (*this)[i] += rhs[i];\n    \
-    \    return *this;\n    }\n\n    Fps& operator-=(const Fps& rhs) {\n        if\
-    \ (this->size() < rhs.size()) this->resize(rhs.size());\n        for (int i =\
-    \ 0; i < int(rhs.size()); i++) (*this)[i] -= rhs[i];\n        return *this;\n\
-    \    }\n\n    Fps& operator*=(const Fps& rhs) {\n        std::vector<Mint> lhs(this->begin(),\
-    \ this->end());\n        *this = convolution(lhs, rhs);\n        return *this;\n\
-    \    }\n\n    Fps& operator*=(Mint rhs) {\n        for (Mint& value : *this) value\
-    \ *= rhs;\n        return *this;\n    }\n\n    Fps& operator/=(Mint rhs) {\n \
-    \       return *this *= rhs.inv();\n    }\n\n    Fps& operator<<=(int shift) {\n\
-    \        assert(shift >= 0);\n        this->insert(this->begin(), shift, Mint(0));\n\
-    \        return *this;\n    }\n\n    Fps& operator>>=(int shift) {\n        assert(shift\
-    \ >= 0);\n        if (shift >= int(this->size())) {\n            this->clear();\n\
+    \  }\n\n    // Multiply modulo x^degree. Clip both operands before sizing the\
+    \ transform.\n    Fps mul_trunc(const Fps& rhs, int degree = -1) const {\n   \
+    \     assert(degree >= -1);\n        if (degree == -1) degree = int(this->size());\n\
+    \        const int n = std::min(degree, int(this->size()));\n        const int\
+    \ m = std::min(degree, int(rhs.size()));\n        if (!n || !m) return Fps(degree);\n\
+    \        if (std::min(n, m) <= 32) {\n            Fps result(degree);\n      \
+    \      for (int i = 0; i < n; ++i) {\n                for (int j = 0; j < std::min(m,\
+    \ degree - i); ++j) {\n                    result[i + j] += (*this)[i] * rhs[j];\n\
+    \                }\n            }\n            return result;\n        }\n   \
+    \     Fps left, right;\n        if (n < int(this->size())) left = pre(n);\n  \
+    \      if (this != &rhs && m < int(rhs.size())) right = rhs.pre(m);\n        const\
+    \ Fps& a = left.empty() ? *this : left;\n        const Fps& b = this == &rhs ?\
+    \ a : (right.empty() ? rhs : right);\n        Fps result = convolution(a, b);\n\
+    \        result.resize(degree);\n        return result;\n    }\n\n    // Unlike\
+    \ polynomial operator/, this computes the quotient at x = 0.\n    Fps div_series(const\
+    \ Fps& rhs, int degree = -1) const {\n        assert(degree >= -1);\n        if\
+    \ (degree == -1) degree = int(this->size());\n        if (!degree) return {};\n\
+    \        assert(!rhs.empty() && rhs[0] != Mint(0));\n        if (this->empty())\
+    \ return Fps(degree);\n        if (rhs.size() == 1) return pre(degree) / rhs[0];\n\
+    \        return mul_trunc(rhs.inv(degree), degree);\n    }\n\n    // The following\
+    \ updates keep the current precision. Descending order\n    // reads the original\
+    \ coefficients, ascending order reads the quotient.\n    Fps& mul_sparse(const\
+    \ SparseFormalPowerSeries<Mint>& terms) {\n        internal::assert_valid_sparse_fps(terms);\n\
+    \        for (int i = int(this->size()) - 1; i >= 0; --i) {\n            Mint\
+    \ value = 0;\n            for (const auto& [d, c] : terms) {\n               \
+    \ if (d > i) break;\n                value += c * (*this)[i - d];\n          \
+    \  }\n            (*this)[i] = value;\n        }\n        return *this;\n    }\n\
+    \n    Fps& div_sparse(const SparseFormalPowerSeries<Mint>& terms) {\n        internal::assert_valid_sparse_fps(terms);\n\
+    \        if (this->empty()) return *this;\n        assert(!terms.empty() && terms[0].first\
+    \ == 0);\n        const Mint inverse = terms[0].second.inv();\n        for (int\
+    \ i = 0; i < int(this->size()); ++i) {\n            Mint value = (*this)[i];\n\
+    \            for (int j = 1; j < int(terms.size()) && terms[j].first <= i; ++j)\
+    \ {\n                value -= terms[j].second * (*this)[i - terms[j].first];\n\
+    \            }\n            (*this)[i] = value * inverse;\n        }\n       \
+    \ return *this;\n    }\n\n    // Multiply or divide by 1 + a*x^k.\n    Fps& mul_binomial(int\
+    \ k, Mint a = 1) {\n        assert(k >= 0);\n        if (!k) return *this *= Mint(1)\
+    \ + a;\n        for (int i = int(this->size()) - 1; i >= k; --i) (*this)[i] +=\
+    \ a * (*this)[i - k];\n        return *this;\n    }\n\n    Fps& div_binomial(int\
+    \ k, Mint a = 1) {\n        assert(k >= 0);\n        if (!k && !this->empty())\
+    \ return *this /= Mint(1) + a;\n        for (int i = k; i < int(this->size());\
+    \ ++i) (*this)[i] -= a * (*this)[i - k];\n        return *this;\n    }\n\n   \
+    \ Fps reversed(int size = -1) const {\n        Fps result = *this;\n        if\
+    \ (size >= 0) result.resize(size);\n        std::reverse(result.begin(), result.end());\n\
+    \        return result;\n    }\n\n    Fps& operator+=(const Fps& rhs) {\n    \
+    \    if (this->size() < rhs.size()) this->resize(rhs.size());\n        for (int\
+    \ i = 0; i < int(rhs.size()); i++) (*this)[i] += rhs[i];\n        return *this;\n\
+    \    }\n\n    Fps& operator-=(const Fps& rhs) {\n        if (this->size() < rhs.size())\
+    \ this->resize(rhs.size());\n        for (int i = 0; i < int(rhs.size()); i++)\
+    \ (*this)[i] -= rhs[i];\n        return *this;\n    }\n\n    Fps& operator*=(const\
+    \ Fps& rhs) {\n        std::vector<Mint> lhs(this->begin(), this->end());\n  \
+    \      *this = convolution(lhs, rhs);\n        return *this;\n    }\n\n    Fps&\
+    \ operator*=(Mint rhs) {\n        for (Mint& value : *this) value *= rhs;\n  \
+    \      return *this;\n    }\n\n    Fps& operator/=(Mint rhs) {\n        return\
+    \ *this *= rhs.inv();\n    }\n\n    Fps& operator<<=(int shift) {\n        assert(shift\
+    \ >= 0);\n        this->insert(this->begin(), shift, Mint(0));\n        return\
+    \ *this;\n    }\n\n    Fps& operator>>=(int shift) {\n        assert(shift >=\
+    \ 0);\n        if (shift >= int(this->size())) {\n            this->clear();\n\
     \        } else {\n            this->erase(this->begin(), this->begin() + shift);\n\
     \        }\n        return *this;\n    }\n\n    Fps operator+() const {\n    \
     \    return *this;\n    }\n\n    Fps operator-() const {\n        Fps result =\
@@ -1088,7 +1138,7 @@ data:
     \ result.pre(degree);\n    }\n\n    Fps log(int degree = -1) const {\n       \
     \ if (degree < 0) degree = int(this->size());\n        assert(degree >= 0);\n\
     \        if (degree == 0) return {};\n        assert(!this->empty() && (*this)[0]\
-    \ == Mint(1));\n        return (derivative() * inv(degree)).pre(degree - 1).integral();\n\
+    \ == Mint(1));\n        return derivative().div_series(*this, degree - 1).integral();\n\
     \    }\n\n    Fps exp(int degree = -1) const {\n        if (degree < 0) degree\
     \ = int(this->size());\n        assert(degree >= 0);\n        if (degree == 0)\
     \ return {};\n        assert(this->empty() || (*this)[0] == Mint(0));\n\n    \
@@ -1147,10 +1197,34 @@ data:
     \      power *= shift;\n        }\n        Fps product = left * right;\n     \
     \   Fps result(n);\n        for (int i = 0; i < n; i++) result[i] = product[n\
     \ - 1 - i] * inverse_factorial[i];\n        return result;\n    }\n};\n\n}  //\
-    \ namespace fps\n}  // namespace m1une\n\n\n#line 12 \"math/fps/composition.hpp\"\
-    \n\nnamespace m1une {\nnamespace fps {\n\nnamespace internal {\n\ntemplate <class\
-    \ Mint>\nusing CompositionMatrix = std::vector<std::vector<Mint>>;\n\ntemplate\
-    \ <class Mint>\nCompositionMatrix<Mint> composition_convolution_2d(const CompositionMatrix<Mint>&\
+    \ namespace fps\n}  // namespace m1une\n\n\n#line 1 \"math/fps/middle_product.hpp\"\
+    \n\n\n\n#line 9 \"math/fps/middle_product.hpp\"\n\n#line 11 \"math/fps/middle_product.hpp\"\
+    \n\nnamespace m1une::fps {\n\n// All complete windows, in order: result[i] = sum_j\
+    \ values[i+j] * kernel[j].\ntemplate <class Mint>\nstd::vector<Mint> middle_product(const\
+    \ std::vector<Mint>& values,\n                                 const std::vector<Mint>&\
+    \ kernel) {\n    if (kernel.size() > values.size()) return {};\n    if (kernel.empty())\
+    \ return std::vector<Mint>(values.size() + 1);\n    assert(values.size() <= (1u\
+    \ << 30));\n    const int n = int(values.size()), m = int(kernel.size());\n  \
+    \  const int count = n - m + 1;\n    if (std::min(count, m) <= 32) {\n       \
+    \ std::vector<Mint> result(count);\n        for (int i = 0; i < count; ++i) {\n\
+    \            for (int j = 0; j < m; ++j) result[i] += values[i + j] * kernel[j];\n\
+    \        }\n        return result;\n    }\n\n    // Only positions [m-1,n) of\
+    \ the product with the reversed kernel matter.\n    // A cyclic transform of length\
+    \ >= n wraps into [0,m-1) exclusively.\n    if constexpr (internal::has_static_modulus<Mint>::value)\
+    \ {\n        const auto length = std::bit_ceil(unsigned(n));\n        if ((Mint::mod()\
+    \ - 1) % length == 0) {\n            std::vector<Mint> a(length), b(length);\n\
+    \            std::copy(values.begin(), values.end(), a.begin());\n           \
+    \ std::reverse_copy(kernel.begin(), kernel.end(), b.begin());\n            internal::ntt(a,\
+    \ false);\n            internal::ntt(b, false);\n            for (unsigned i =\
+    \ 0; i < length; ++i) a[i] *= b[i];\n            internal::ntt(a, true);\n   \
+    \         return std::vector<Mint>(a.begin() + m - 1, a.begin() + n);\n      \
+    \  }\n    }\n    const std::vector<Mint> reversed(kernel.rbegin(), kernel.rend());\n\
+    \    const auto product = m1une::fps::convolution(values, reversed);\n    return\
+    \ std::vector<Mint>(product.begin() + m - 1, product.begin() + n);\n}\n\n}  //\
+    \ namespace m1une::fps\n\n\n#line 13 \"math/fps/composition.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace fps {\n\nnamespace internal {\n\ntemplate <class Mint>\n\
+    using CompositionMatrix = std::vector<std::vector<Mint>>;\n\ntemplate <class Mint>\n\
+    CompositionMatrix<Mint> composition_convolution_2d(const CompositionMatrix<Mint>&\
     \ lhs,\n                                                   const CompositionMatrix<Mint>&\
     \ rhs) {\n    const int lhs_height = int(lhs.size());\n    const int rhs_height\
     \ = int(rhs.size());\n    const int lhs_width = int(lhs[0].size());\n    const\
@@ -1165,41 +1239,19 @@ data:
     \ flattened_rhs);\n    CompositionMatrix<Mint> result(height, std::vector<Mint>(width));\n\
     \    for (int i = 0; i < height; i++) {\n        std::copy_n(flattened_result.begin()\
     \ + std::size_t(i) * width, width,\n                    result[i].begin());\n\
-    \    }\n    return result;\n}\n\n// result[i] = sum_j kernel[j] * values[i + j]\n\
-    template <class Mint>\nstd::vector<Mint> composition_middle_product(const std::vector<Mint>&\
-    \ values,\n                                             const std::vector<Mint>&\
-    \ kernel) {\n    assert(values.size() >= kernel.size() && !kernel.empty());\n\
-    \    const int kernel_size = int(kernel.size());\n    const int result_size =\
-    \ int(values.size()) - kernel_size + 1;\n    if (std::min(kernel_size, result_size)\
-    \ <= 32) {\n        std::vector<Mint> result(result_size);\n        for (int i\
-    \ = 0; i < result_size; i++) {\n            for (int j = 0; j < kernel_size; j++)\
-    \ result[i] += kernel[j] * values[i + j];\n        }\n        return result;\n\
-    \    }\n\n    int transform_size = 1;\n    while ((transform_size << 1) <= int(values.size())\
-    \ * 2 - 1) transform_size <<= 1;\n    if ((Mint::mod() - 1) % uint32_t(transform_size)\
-    \ == 0) {\n        std::vector<Mint> transformed_values(transform_size);\n   \
-    \     std::vector<Mint> transformed_kernel(transform_size);\n        std::copy(values.begin(),\
-    \ values.end(), transformed_values.begin());\n        std::reverse_copy(kernel.begin(),\
-    \ kernel.end(), transformed_kernel.begin());\n        ntt(transformed_values,\
-    \ false);\n        ntt(transformed_kernel, false);\n        for (int i = 0; i\
-    \ < transform_size; i++) transformed_values[i] *= transformed_kernel[i];\n   \
-    \     ntt(transformed_values, true);\n        return std::vector<Mint>(transformed_values.begin()\
-    \ + kernel_size - 1,\n                                 transformed_values.begin()\
-    \ + int(values.size()));\n    }\n\n    std::vector<Mint> reversed_kernel(kernel.rbegin(),\
-    \ kernel.rend());\n    std::vector<Mint> product = convolution(values, reversed_kernel);\n\
-    \    return std::vector<Mint>(product.begin() + kernel_size - 1,\n           \
-    \                  product.begin() + int(values.size()));\n}\n\n}  // namespace\
-    \ internal\n\n// Returns outer(inner(x)) modulo x^degree. Formal composition requires\
-    \ inner(0) = 0.\ntemplate <class Mint>\nFormalPowerSeries<Mint> compose(const\
-    \ FormalPowerSeries<Mint>& outer,\n                                const FormalPowerSeries<Mint>&\
-    \ inner, int degree = -1) {\n    using Matrix = internal::CompositionMatrix<Mint>;\n\
-    \    if (degree < 0) degree = int(outer.size());\n    assert(degree >= 0);\n \
-    \   if (degree == 0) return {};\n    assert(inner.empty() || inner[0] == Mint(0));\n\
-    \n    FormalPowerSeries<Mint> coefficients = outer.pre(degree);\n    FormalPowerSeries<Mint>\
-    \ argument = inner.pre(degree);\n\n    auto transpose_power_projection = [&](auto&&\
-    \ self, Matrix denominator) -> Matrix {\n        const int x_degree = int(denominator.size())\
-    \ - 1;\n        const int y_degree = int(denominator[0].size()) - 1;\n       \
-    \ if (x_degree == 0) {\n            Matrix result(1, std::vector<Mint>(y_degree\
-    \ + 1));\n            std::copy(coefficients.begin(), coefficients.end(), result[0].begin());\n\
+    \    }\n    return result;\n}\n\n}  // namespace internal\n\n// Returns outer(inner(x))\
+    \ modulo x^degree. Formal composition requires inner(0) = 0.\ntemplate <class\
+    \ Mint>\nFormalPowerSeries<Mint> compose(const FormalPowerSeries<Mint>& outer,\n\
+    \                                const FormalPowerSeries<Mint>& inner, int degree\
+    \ = -1) {\n    using Matrix = internal::CompositionMatrix<Mint>;\n    if (degree\
+    \ < 0) degree = int(outer.size());\n    assert(degree >= 0);\n    if (degree ==\
+    \ 0) return {};\n    assert(inner.empty() || inner[0] == Mint(0));\n\n    FormalPowerSeries<Mint>\
+    \ coefficients = outer.pre(degree);\n    FormalPowerSeries<Mint> argument = inner.pre(degree);\n\
+    \n    auto transpose_power_projection = [&](auto&& self, Matrix denominator) ->\
+    \ Matrix {\n        const int x_degree = int(denominator.size()) - 1;\n      \
+    \  const int y_degree = int(denominator[0].size()) - 1;\n        if (x_degree\
+    \ == 0) {\n            Matrix result(1, std::vector<Mint>(y_degree + 1));\n  \
+    \          std::copy(coefficients.begin(), coefficients.end(), result[0].begin());\n\
     \            return result;\n        }\n\n        Matrix conjugate = denominator;\n\
     \        for (int i = 1; i <= x_degree; i += 2) {\n            for (Mint& value\
     \ : conjugate[i]) value = Mint(0) - value;\n        }\n        Matrix reduced\
@@ -1215,7 +1267,7 @@ data:
     \ flattened_conjugate(std::size_t(x_degree + 1) * block_width);\n        for (int\
     \ i = 0; i <= x_degree; i++) {\n            std::copy(conjugate[i].begin(), conjugate[i].end(),\n\
     \                      flattened_conjugate.begin() + std::size_t(i) * block_width);\n\
-    \        }\n        std::vector<Mint> middle =\n            internal::composition_middle_product(expanded,\
+    \        }\n        std::vector<Mint> middle =\n            middle_product(expanded,\
     \ flattened_conjugate);\n\n        Matrix result(x_degree + 1, std::vector<Mint>(y_degree\
     \ + 1));\n        for (int i = 0; i <= x_degree; i++) {\n            std::copy_n(middle.begin()\
     \ + std::size_t(i) * block_width, y_degree + 1,\n                        result[i].begin());\n\
@@ -1410,12 +1462,13 @@ data:
   - math/fps/convolution.hpp
   - math/fps/internal/ntt998_faster.hpp
   - math/modint.hpp
+  - math/fps/middle_product.hpp
   - math/fps/power_projection.hpp
   - math/modint.hpp
   isVerificationFile: true
   path: verify/math/fps/compositional_inverse.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-30 21:51:28+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/fps/compositional_inverse.test.cpp

@@ -5,6 +5,9 @@ data:
     path: math/combinatorics.hpp
     title: Combinatorics
   - icon: ':heavy_check_mark:'
+    path: math/combinatorics.hpp
+    title: Combinatorics
+  - icon: ':heavy_check_mark:'
     path: math/exponential_polynomial_sum.hpp
     title: Exponential Polynomial Sums
   - icon: ':heavy_check_mark:'
@@ -16,6 +19,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: math/fps/internal/ntt998_faster.hpp
     title: math/fps/internal/ntt998_faster.hpp
+  - icon: ':heavy_check_mark:'
+    path: math/fps/lagrange_interpolation.hpp
+    title: Lagrange Interpolation on an Arithmetic Progression
   - icon: ':heavy_check_mark:'
     path: math/modint.hpp
     title: ModInt
@@ -778,31 +784,78 @@ data:
     \        result[i] = Mint::raw(uint32_t(value));\n    }\n    return result;\n\
     }\n\n}  // namespace fps\n}  // namespace m1une\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\
     #undef M1UNE_FPS_HAS_X86_SIMD\n#endif\n\n\n#line 13 \"math/fps/formal_power_series.hpp\"\
-    \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nstruct FormalPowerSeries\
-    \ : std::vector<Mint> {\n    using std::vector<Mint>::vector;\n    using Fps =\
-    \ FormalPowerSeries;\n\n    FormalPowerSeries() = default;\n    FormalPowerSeries(const\
-    \ std::vector<Mint>& values) : std::vector<Mint>(values) {}\n    FormalPowerSeries(std::vector<Mint>&&\
+    \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nusing SparseFormalPowerSeries\
+    \ = std::vector<std::pair<int, Mint>>;\n\nnamespace internal {\n\ntemplate <class\
+    \ Mint>\nvoid assert_valid_sparse_fps(const SparseFormalPowerSeries<Mint>& terms)\
+    \ {\n#ifndef NDEBUG\n    int previous = -1;\n    for (const auto& [degree, coefficient]\
+    \ : terms) {\n        assert(previous < degree && coefficient != Mint(0));\n \
+    \       previous = degree;\n    }\n#else\n    (void)terms;\n#endif\n}\n\n}  //\
+    \ namespace internal\n\ntemplate <class Mint>\nstruct FormalPowerSeries : std::vector<Mint>\
+    \ {\n    using std::vector<Mint>::vector;\n    using Fps = FormalPowerSeries;\n\
+    \n    FormalPowerSeries() = default;\n    FormalPowerSeries(const std::vector<Mint>&\
+    \ values) : std::vector<Mint>(values) {}\n    FormalPowerSeries(std::vector<Mint>&&\
     \ values) : std::vector<Mint>(std::move(values)) {}\n\n    Fps& shrink() {\n \
     \       while (!this->empty() && this->back() == Mint(0)) this->pop_back();\n\
     \        return *this;\n    }\n\n    Fps pre(int degree) const {\n        assert(degree\
     \ >= 0);\n        Fps result(this->begin(), this->begin() + std::min<int>(degree,\
     \ this->size()));\n        result.resize(degree);\n        return result;\n  \
-    \  }\n\n    Fps reversed(int size = -1) const {\n        Fps result = *this;\n\
-    \        if (size >= 0) result.resize(size);\n        std::reverse(result.begin(),\
-    \ result.end());\n        return result;\n    }\n\n    Fps& operator+=(const Fps&\
-    \ rhs) {\n        if (this->size() < rhs.size()) this->resize(rhs.size());\n \
-    \       for (int i = 0; i < int(rhs.size()); i++) (*this)[i] += rhs[i];\n    \
-    \    return *this;\n    }\n\n    Fps& operator-=(const Fps& rhs) {\n        if\
-    \ (this->size() < rhs.size()) this->resize(rhs.size());\n        for (int i =\
-    \ 0; i < int(rhs.size()); i++) (*this)[i] -= rhs[i];\n        return *this;\n\
-    \    }\n\n    Fps& operator*=(const Fps& rhs) {\n        std::vector<Mint> lhs(this->begin(),\
-    \ this->end());\n        *this = convolution(lhs, rhs);\n        return *this;\n\
-    \    }\n\n    Fps& operator*=(Mint rhs) {\n        for (Mint& value : *this) value\
-    \ *= rhs;\n        return *this;\n    }\n\n    Fps& operator/=(Mint rhs) {\n \
-    \       return *this *= rhs.inv();\n    }\n\n    Fps& operator<<=(int shift) {\n\
-    \        assert(shift >= 0);\n        this->insert(this->begin(), shift, Mint(0));\n\
-    \        return *this;\n    }\n\n    Fps& operator>>=(int shift) {\n        assert(shift\
-    \ >= 0);\n        if (shift >= int(this->size())) {\n            this->clear();\n\
+    \  }\n\n    // Multiply modulo x^degree. Clip both operands before sizing the\
+    \ transform.\n    Fps mul_trunc(const Fps& rhs, int degree = -1) const {\n   \
+    \     assert(degree >= -1);\n        if (degree == -1) degree = int(this->size());\n\
+    \        const int n = std::min(degree, int(this->size()));\n        const int\
+    \ m = std::min(degree, int(rhs.size()));\n        if (!n || !m) return Fps(degree);\n\
+    \        if (std::min(n, m) <= 32) {\n            Fps result(degree);\n      \
+    \      for (int i = 0; i < n; ++i) {\n                for (int j = 0; j < std::min(m,\
+    \ degree - i); ++j) {\n                    result[i + j] += (*this)[i] * rhs[j];\n\
+    \                }\n            }\n            return result;\n        }\n   \
+    \     Fps left, right;\n        if (n < int(this->size())) left = pre(n);\n  \
+    \      if (this != &rhs && m < int(rhs.size())) right = rhs.pre(m);\n        const\
+    \ Fps& a = left.empty() ? *this : left;\n        const Fps& b = this == &rhs ?\
+    \ a : (right.empty() ? rhs : right);\n        Fps result = convolution(a, b);\n\
+    \        result.resize(degree);\n        return result;\n    }\n\n    // Unlike\
+    \ polynomial operator/, this computes the quotient at x = 0.\n    Fps div_series(const\
+    \ Fps& rhs, int degree = -1) const {\n        assert(degree >= -1);\n        if\
+    \ (degree == -1) degree = int(this->size());\n        if (!degree) return {};\n\
+    \        assert(!rhs.empty() && rhs[0] != Mint(0));\n        if (this->empty())\
+    \ return Fps(degree);\n        if (rhs.size() == 1) return pre(degree) / rhs[0];\n\
+    \        return mul_trunc(rhs.inv(degree), degree);\n    }\n\n    // The following\
+    \ updates keep the current precision. Descending order\n    // reads the original\
+    \ coefficients, ascending order reads the quotient.\n    Fps& mul_sparse(const\
+    \ SparseFormalPowerSeries<Mint>& terms) {\n        internal::assert_valid_sparse_fps(terms);\n\
+    \        for (int i = int(this->size()) - 1; i >= 0; --i) {\n            Mint\
+    \ value = 0;\n            for (const auto& [d, c] : terms) {\n               \
+    \ if (d > i) break;\n                value += c * (*this)[i - d];\n          \
+    \  }\n            (*this)[i] = value;\n        }\n        return *this;\n    }\n\
+    \n    Fps& div_sparse(const SparseFormalPowerSeries<Mint>& terms) {\n        internal::assert_valid_sparse_fps(terms);\n\
+    \        if (this->empty()) return *this;\n        assert(!terms.empty() && terms[0].first\
+    \ == 0);\n        const Mint inverse = terms[0].second.inv();\n        for (int\
+    \ i = 0; i < int(this->size()); ++i) {\n            Mint value = (*this)[i];\n\
+    \            for (int j = 1; j < int(terms.size()) && terms[j].first <= i; ++j)\
+    \ {\n                value -= terms[j].second * (*this)[i - terms[j].first];\n\
+    \            }\n            (*this)[i] = value * inverse;\n        }\n       \
+    \ return *this;\n    }\n\n    // Multiply or divide by 1 + a*x^k.\n    Fps& mul_binomial(int\
+    \ k, Mint a = 1) {\n        assert(k >= 0);\n        if (!k) return *this *= Mint(1)\
+    \ + a;\n        for (int i = int(this->size()) - 1; i >= k; --i) (*this)[i] +=\
+    \ a * (*this)[i - k];\n        return *this;\n    }\n\n    Fps& div_binomial(int\
+    \ k, Mint a = 1) {\n        assert(k >= 0);\n        if (!k && !this->empty())\
+    \ return *this /= Mint(1) + a;\n        for (int i = k; i < int(this->size());\
+    \ ++i) (*this)[i] -= a * (*this)[i - k];\n        return *this;\n    }\n\n   \
+    \ Fps reversed(int size = -1) const {\n        Fps result = *this;\n        if\
+    \ (size >= 0) result.resize(size);\n        std::reverse(result.begin(), result.end());\n\
+    \        return result;\n    }\n\n    Fps& operator+=(const Fps& rhs) {\n    \
+    \    if (this->size() < rhs.size()) this->resize(rhs.size());\n        for (int\
+    \ i = 0; i < int(rhs.size()); i++) (*this)[i] += rhs[i];\n        return *this;\n\
+    \    }\n\n    Fps& operator-=(const Fps& rhs) {\n        if (this->size() < rhs.size())\
+    \ this->resize(rhs.size());\n        for (int i = 0; i < int(rhs.size()); i++)\
+    \ (*this)[i] -= rhs[i];\n        return *this;\n    }\n\n    Fps& operator*=(const\
+    \ Fps& rhs) {\n        std::vector<Mint> lhs(this->begin(), this->end());\n  \
+    \      *this = convolution(lhs, rhs);\n        return *this;\n    }\n\n    Fps&\
+    \ operator*=(Mint rhs) {\n        for (Mint& value : *this) value *= rhs;\n  \
+    \      return *this;\n    }\n\n    Fps& operator/=(Mint rhs) {\n        return\
+    \ *this *= rhs.inv();\n    }\n\n    Fps& operator<<=(int shift) {\n        assert(shift\
+    \ >= 0);\n        this->insert(this->begin(), shift, Mint(0));\n        return\
+    \ *this;\n    }\n\n    Fps& operator>>=(int shift) {\n        assert(shift >=\
+    \ 0);\n        if (shift >= int(this->size())) {\n            this->clear();\n\
     \        } else {\n            this->erase(this->begin(), this->begin() + shift);\n\
     \        }\n        return *this;\n    }\n\n    Fps operator+() const {\n    \
     \    return *this;\n    }\n\n    Fps operator-() const {\n        Fps result =\
@@ -858,7 +911,7 @@ data:
     \ result.pre(degree);\n    }\n\n    Fps log(int degree = -1) const {\n       \
     \ if (degree < 0) degree = int(this->size());\n        assert(degree >= 0);\n\
     \        if (degree == 0) return {};\n        assert(!this->empty() && (*this)[0]\
-    \ == Mint(1));\n        return (derivative() * inv(degree)).pre(degree - 1).integral();\n\
+    \ == Mint(1));\n        return derivative().div_series(*this, degree - 1).integral();\n\
     \    }\n\n    Fps exp(int degree = -1) const {\n        if (degree < 0) degree\
     \ = int(this->size());\n        assert(degree >= 0);\n        if (degree == 0)\
     \ return {};\n        assert(this->empty() || (*this)[0] == Mint(0));\n\n    \
@@ -917,37 +970,59 @@ data:
     \      power *= shift;\n        }\n        Fps product = left * right;\n     \
     \   Fps result(n);\n        for (int i = 0; i < n; i++) result[i] = product[n\
     \ - 1 - i] * inverse_factorial[i];\n        return result;\n    }\n};\n\n}  //\
-    \ namespace fps\n}  // namespace m1une\n\n\n#line 1 \"math/prime_sieve.hpp\"\n\
-    \n\n\n#line 8 \"math/prime_sieve.hpp\"\n\nnamespace m1une {\nnamespace math {\n\
-    \nstruct PrimeSieve {\n   private:\n    int _limit;\n    std::vector<int> _min_prime_factor;\n\
-    \    std::vector<int> _primes;\n\n   public:\n    explicit PrimeSieve(int limit\
-    \ = 0) : _limit(0) {\n        assert(limit >= 0);\n        _limit = limit;\n \
-    \       _min_prime_factor.assign(limit + 1, 0);\n        if (limit >= 1) _min_prime_factor[1]\
-    \ = 1;\n        for (int value = 2; value <= limit; value++) {\n            if\
-    \ (_min_prime_factor[value] == 0) {\n                _min_prime_factor[value]\
-    \ = value;\n                _primes.push_back(value);\n            }\n       \
-    \     for (int prime : _primes) {\n                if (prime > _min_prime_factor[value]\
-    \ || value > limit / prime) break;\n                _min_prime_factor[value *\
-    \ prime] = prime;\n            }\n        }\n    }\n\n    int limit() const {\n\
-    \        return _limit;\n    }\n\n    const std::vector<int>& primes() const {\n\
-    \        return _primes;\n    }\n\n    const std::vector<int>& min_prime_factors()\
-    \ const {\n        return _min_prime_factor;\n    }\n\n    bool is_prime(int value)\
-    \ const {\n        assert(0 <= value && value <= _limit);\n        return value\
-    \ >= 2 && _min_prime_factor[value] == value;\n    }\n\n    int min_prime_factor(int\
-    \ value) const {\n        assert(2 <= value && value <= _limit);\n        return\
-    \ _min_prime_factor[value];\n    }\n\n    std::vector<std::pair<int, int>> factorize(int\
-    \ value) const {\n        assert(1 <= value && value <= _limit);\n        std::vector<std::pair<int,\
-    \ int>> result;\n        while (value > 1) {\n            const int prime = _min_prime_factor[value];\n\
-    \            int exponent = 0;\n            do {\n                value /= prime;\n\
-    \                exponent++;\n            } while (value > 1 && _min_prime_factor[value]\
-    \ == prime);\n            result.emplace_back(prime, exponent);\n        }\n \
-    \       return result;\n    }\n\n    std::vector<int> divisors(int value) const\
-    \ {\n        std::vector<int> result = {1};\n        for (const auto& factor :\
-    \ factorize(value)) {\n            const int current_size = int(result.size());\n\
-    \            int power = 1;\n            for (int exponent = 1; exponent <= factor.second;\
-    \ exponent++) {\n                power *= factor.first;\n                for (int\
-    \ i = 0; i < current_size; i++) {\n                    result.push_back(result[i]\
-    \ * power);\n                }\n            }\n        }\n        std::sort(result.begin(),\
+    \ namespace fps\n}  // namespace m1une\n\n\n#line 1 \"math/fps/lagrange_interpolation.hpp\"\
+    \n\n\n\n#line 8 \"math/fps/lagrange_interpolation.hpp\"\n\n#line 10 \"math/fps/lagrange_interpolation.hpp\"\
+    \n\nnamespace m1une::fps {\n\nnamespace internal {\n\n// Reuse the samples as\
+    \ prefix-product storage. The backward pass includes\n// the sign (-1)^(d-i) of\
+    \ the denominator in the suffix product.\ntemplate <class Mint>\nMint lagrange_at_consecutive(std::vector<Mint>&\
+    \ values, Mint x,\n                             const math::Combinatorics<Mint>&\
+    \ comb) {\n    const int d = int(values.size()) - 1;\n    assert(d >= 0 && comb.maximum()\
+    \ >= d);\n    if (x.val() < values.size()) return values[x.val()];\n    Mint prefix\
+    \ = 1;\n    for (int i = 0; i <= d; ++i) {\n        values[i] *= prefix * comb.inverse_factorial(i)\
+    \ * comb.inverse_factorial(d - i);\n        prefix *= x - Mint(i);\n    }\n  \
+    \  Mint result = 0, suffix = 1;\n    for (int i = d; i >= 0; --i) {\n        result\
+    \ += suffix * values[i];\n        suffix *= Mint(i) - x;\n    }\n    return result;\n\
+    }\n\n}  // namespace internal\n\n// Given values[i] = f(start + i*step), return\
+    \ f(x) for deg f < values.size().\ntemplate <class Mint>\nMint lagrange_interpolate(const\
+    \ std::vector<Mint>& values, std::type_identity_t<Mint> x,\n                 \
+    \         std::type_identity_t<Mint> start = 0,\n                          std::type_identity_t<Mint>\
+    \ step = 1) {\n    assert(!values.empty() && values.size() <= Mint::mod());\n\
+    \    if (values.size() == 1) return values[0];\n    assert(step != Mint(0));\n\
+    \    x -= start;\n    if (step != Mint(1)) x /= step;\n    if (x.val() < values.size())\
+    \ return values[x.val()];\n    math::Combinatorics<Mint> comb(int(values.size())\
+    \ - 1);\n    auto work = values;\n    return internal::lagrange_at_consecutive(work,\
+    \ x, comb);\n}\n\n}  // namespace m1une::fps\n\n\n#line 1 \"math/prime_sieve.hpp\"\
+    \n\n\n\n#line 8 \"math/prime_sieve.hpp\"\n\nnamespace m1une {\nnamespace math\
+    \ {\n\nstruct PrimeSieve {\n   private:\n    int _limit;\n    std::vector<int>\
+    \ _min_prime_factor;\n    std::vector<int> _primes;\n\n   public:\n    explicit\
+    \ PrimeSieve(int limit = 0) : _limit(0) {\n        assert(limit >= 0);\n     \
+    \   _limit = limit;\n        _min_prime_factor.assign(limit + 1, 0);\n       \
+    \ if (limit >= 1) _min_prime_factor[1] = 1;\n        for (int value = 2; value\
+    \ <= limit; value++) {\n            if (_min_prime_factor[value] == 0) {\n   \
+    \             _min_prime_factor[value] = value;\n                _primes.push_back(value);\n\
+    \            }\n            for (int prime : _primes) {\n                if (prime\
+    \ > _min_prime_factor[value] || value > limit / prime) break;\n              \
+    \  _min_prime_factor[value * prime] = prime;\n            }\n        }\n    }\n\
+    \n    int limit() const {\n        return _limit;\n    }\n\n    const std::vector<int>&\
+    \ primes() const {\n        return _primes;\n    }\n\n    const std::vector<int>&\
+    \ min_prime_factors() const {\n        return _min_prime_factor;\n    }\n\n  \
+    \  bool is_prime(int value) const {\n        assert(0 <= value && value <= _limit);\n\
+    \        return value >= 2 && _min_prime_factor[value] == value;\n    }\n\n  \
+    \  int min_prime_factor(int value) const {\n        assert(2 <= value && value\
+    \ <= _limit);\n        return _min_prime_factor[value];\n    }\n\n    std::vector<std::pair<int,\
+    \ int>> factorize(int value) const {\n        assert(1 <= value && value <= _limit);\n\
+    \        std::vector<std::pair<int, int>> result;\n        while (value > 1) {\n\
+    \            const int prime = _min_prime_factor[value];\n            int exponent\
+    \ = 0;\n            do {\n                value /= prime;\n                exponent++;\n\
+    \            } while (value > 1 && _min_prime_factor[value] == prime);\n     \
+    \       result.emplace_back(prime, exponent);\n        }\n        return result;\n\
+    \    }\n\n    std::vector<int> divisors(int value) const {\n        std::vector<int>\
+    \ result = {1};\n        for (const auto& factor : factorize(value)) {\n     \
+    \       const int current_size = int(result.size());\n            int power =\
+    \ 1;\n            for (int exponent = 1; exponent <= factor.second; exponent++)\
+    \ {\n                power *= factor.first;\n                for (int i = 0; i\
+    \ < current_size; i++) {\n                    result.push_back(result[i] * power);\n\
+    \                }\n            }\n        }\n        std::sort(result.begin(),\
     \ result.end());\n        return result;\n    }\n\n    int totient(int value)\
     \ const {\n        assert(1 <= value && value <= _limit);\n        int result\
     \ = value;\n        for (const auto& factor : factorize(value)) {\n          \
@@ -967,7 +1042,7 @@ data:
     \            const int prime = _min_prime_factor[value];\n            const int\
     \ reduced = value / prime;\n            result[value] = reduced % prime == 0 ?\
     \ 0 : -result[reduced];\n        }\n        return result;\n    }\n};\n\n}  //\
-    \ namespace math\n}  // namespace m1une\n\n\n#line 12 \"math/exponential_polynomial_sum.hpp\"\
+    \ namespace math\n}  // namespace m1une\n\n\n#line 13 \"math/exponential_polynomial_sum.hpp\"\
     \n\nnamespace m1une::math {\n\nnamespace exponential_sum_detail {\n\ntemplate\
     \ <class Mint>\nvoid check_degree(int degree) {\n    assert(0 <= degree && degree\
     \ <= std::numeric_limits<int>::max() - 2);\n    assert(std::uint64_t(degree) +\
@@ -987,33 +1062,24 @@ data:
     \ - 1;\n    Mint result = 0, factor = 1;\n    for (int i = 0; i < order; ++i)\
     \ {\n        result += factor * comb.binom(order, i) * sums[order - i];\n    \
     \    factor *= -r;\n    }\n    return result / (Mint(1) - r).pow(order);\n}\n\n\
-    // Lagrange interpolation at consecutive nodes, consuming the samples.\ntemplate\
-    \ <class Mint>\nMint evaluate(std::vector<Mint>& values, Mint x, const Combinatorics<Mint>&\
-    \ comb) {\n    const int d = int(values.size()) - 1;\n    if (x.val() <= static_cast<std::uint32_t>(d))\
-    \ return values[x.val()];\n    Mint prefix = 1;\n    for (int i = 0; i <= d; ++i)\
-    \ {\n        values[i] *= prefix * comb.inverse_factorial(i) * comb.inverse_factorial(d\
-    \ - i);\n        prefix *= x - Mint(i);\n    }\n    Mint result = 0, suffix =\
-    \ 1;\n    for (int i = d; i >= 0; --i) {\n        result += suffix * values[i];\n\
-    \        suffix *= Mint(i) - x;  // Incorporate (-1)^(d-i) in the next weight.\n\
-    \    }\n    return result;\n}\n\n// The exponential generating function is (1-r^n\
-    \ exp(nx))/(1-r exp(x)).\n// At r=1 remove the common factor -x. The infinite\
-    \ sum uses numerator 1.\ntemplate <class Mint>\nstd::vector<Mint> moments(Mint\
-    \ r, int maximum, long long n, bool infinite) {\n    check_degree<Mint>(maximum);\n\
-    \    assert(n >= 0 && (!infinite || r != Mint(1)));\n    const int len = maximum\
-    \ + 1;\n    if (!infinite && !n) return std::vector<Mint>(len);\n    if (r ==\
-    \ Mint(0)) {\n        std::vector<Mint> result(len);\n        result[0] = 1;\n\
-    \        return result;\n    }\n    const bool ordinary = r == Mint(1);\n    Combinatorics<Mint>\
-    \ comb(len);\n    fps::FormalPowerSeries<Mint> denominator(len);\n    for (int\
-    \ i = 0; i < len; ++i) {\n        denominator[i] = ordinary ? comb.inverse_factorial(i\
-    \ + 1) : -r * comb.inverse_factorial(i);\n    }\n    if (!ordinary) denominator[0]\
-    \ += Mint(1);\n    auto result = denominator.inv(len);\n    if (!infinite) {\n\
-    \        Mint power = ordinary ? Mint(n) : -r.pow(n);\n        // Reuse the denominator\
-    \ buffer for the numerator.\n        for (int i = 0; i < len; ++i) {\n       \
-    \     denominator[i] = power * comb.inverse_factorial(i + int(ordinary));\n  \
-    \          power *= Mint(n);\n        }\n        if (!ordinary) denominator[0]\
-    \ += Mint(1);\n        result *= denominator;\n        result.resize(len);\n \
-    \   }\n    for (int i = 0; i < len; ++i) result[i] *= comb.factorial(i);\n   \
-    \ return result;\n}\n\ntemplate <class Mint>\nMint combine(Mint r, const std::vector<Mint>&\
+    // The exponential generating function is (1-r^n exp(nx))/(1-r exp(x)).\n// At\
+    \ r=1 remove the common factor -x. The infinite sum uses numerator 1.\ntemplate\
+    \ <class Mint>\nstd::vector<Mint> moments(Mint r, int maximum, long long n, bool\
+    \ infinite) {\n    check_degree<Mint>(maximum);\n    assert(n >= 0 && (!infinite\
+    \ || r != Mint(1)));\n    const int len = maximum + 1;\n    if (!infinite && !n)\
+    \ return std::vector<Mint>(len);\n    if (r == Mint(0)) {\n        std::vector<Mint>\
+    \ result(len);\n        result[0] = 1;\n        return result;\n    }\n    const\
+    \ bool ordinary = r == Mint(1);\n    Combinatorics<Mint> comb(len);\n    fps::FormalPowerSeries<Mint>\
+    \ denominator(len);\n    for (int i = 0; i < len; ++i) {\n        denominator[i]\
+    \ = ordinary ? comb.inverse_factorial(i + 1) : -r * comb.inverse_factorial(i);\n\
+    \    }\n    if (!ordinary) denominator[0] += Mint(1);\n    auto result = denominator.inv(len);\n\
+    \    if (!infinite) {\n        Mint power = ordinary ? Mint(n) : -r.pow(n);\n\
+    \        // Reuse the denominator buffer for the numerator.\n        for (int\
+    \ i = 0; i < len; ++i) {\n            denominator[i] = power * comb.inverse_factorial(i\
+    \ + int(ordinary));\n            power *= Mint(n);\n        }\n        if (!ordinary)\
+    \ denominator[0] += Mint(1);\n        result *= denominator;\n        result.resize(len);\n\
+    \    }\n    for (int i = 0; i < len; ++i) result[i] *= comb.factorial(i);\n  \
+    \  return result;\n}\n\ntemplate <class Mint>\nMint combine(Mint r, const std::vector<Mint>&\
     \ coefficients, long long n, bool infinite) {\n    assert(n >= 0 && (!infinite\
     \ || r != Mint(1)));\n    if (coefficients.empty() || (!infinite && !n)) return\
     \ 0;\n    if (r == Mint(0)) return coefficients[0];\n    assert(coefficients.size()\
@@ -1027,16 +1093,16 @@ data:
     \ 0;\n    const int count = n <= degree + 1 ? int(n) : degree + 1;\n    auto sums\
     \ = exponential_sum_detail::samples(r, degree, count);\n    if (n == count) return\
     \ sums.back();\n    Combinatorics<Mint> comb(degree + 1);\n    if (r == Mint(1))\
-    \ return exponential_sum_detail::evaluate(sums, Mint(n), comb);\n\n    const Mint\
-    \ c = exponential_sum_detail::constant(r, sums, comb);\n    sums.pop_back();\n\
+    \ return fps::internal::lagrange_at_consecutive(sums, Mint(n), comb);\n\n    const\
+    \ Mint c = exponential_sum_detail::constant(r, sums, comb);\n    sums.pop_back();\n\
     \    const Mint inverse = r.inv();\n    Mint power = 1;\n    for (auto& s : sums)\
     \ {\n        s = (s - c) * power;\n        power *= inverse;\n    }\n    return\
-    \ c + r.pow(n) * exponential_sum_detail::evaluate(sums, Mint(n), comb);\n}\n\n\
-    template <class Mint>\nMint exponential_power_sum_limit(Mint r, int degree) {\n\
-    \    exponential_sum_detail::check_degree<Mint>(degree);\n    assert(r != Mint(1));\n\
-    \    if (!degree) return (Mint(1) - r).inv();\n    if (r == Mint(0)) return 0;\n\
-    \    auto sums = exponential_sum_detail::samples(r, degree, degree + 1);\n   \
-    \ return exponential_sum_detail::constant(r, sums, Combinatorics<Mint>(degree\
+    \ c + r.pow(n) * fps::internal::lagrange_at_consecutive(sums, Mint(n), comb);\n\
+    }\n\ntemplate <class Mint>\nMint exponential_power_sum_limit(Mint r, int degree)\
+    \ {\n    exponential_sum_detail::check_degree<Mint>(degree);\n    assert(r !=\
+    \ Mint(1));\n    if (!degree) return (Mint(1) - r).inv();\n    if (r == Mint(0))\
+    \ return 0;\n    auto sums = exponential_sum_detail::samples(r, degree, degree\
+    \ + 1);\n    return exponential_sum_detail::constant(r, sums, Combinatorics<Mint>(degree\
     \ + 1));\n}\n\ntemplate <class Mint>\nstd::vector<Mint> exponential_power_sums(Mint\
     \ r, int maximum, long long n) {\n    return exponential_sum_detail::moments(r,\
     \ maximum, n, false);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> exponential_power_sums_limit(Mint\
@@ -1355,13 +1421,15 @@ data:
   - math/fps/convolution.hpp
   - math/fps/internal/ntt998_faster.hpp
   - math/modint.hpp
+  - math/fps/lagrange_interpolation.hpp
+  - math/combinatorics.hpp
   - math/prime_sieve.hpp
   - math/modint.hpp
   - utilities/fast_io.hpp
   isVerificationFile: true
   path: verify/math/exponential_polynomial_sum_limit.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-30 21:51:28+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/exponential_polynomial_sum_limit.test.cpp

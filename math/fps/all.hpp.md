@@ -5,6 +5,9 @@ data:
     path: math/combinatorics.hpp
     title: Combinatorics
   - icon: ':heavy_check_mark:'
+    path: math/fps/bivariate_formal_power_series.hpp
+    title: Bivariate Formal Power Series Inverse
+  - icon: ':heavy_check_mark:'
     path: math/fps/composition.hpp
     title: Formal Power Series Composition
   - icon: ':heavy_check_mark:'
@@ -14,8 +17,14 @@ data:
     path: math/fps/convolution.hpp
     title: Convolution
   - icon: ':heavy_check_mark:'
+    path: math/fps/convolution.hpp
+    title: Convolution
+  - icon: ':heavy_check_mark:'
     path: math/fps/convolution_ll.hpp
     title: Long Long Convolution
+  - icon: ':heavy_check_mark:'
+    path: math/fps/exponential_generating_function.hpp
+    title: Exponential Generating Functions and Binomial Convolution
   - icon: ':heavy_check_mark:'
     path: math/fps/floating_point_convolution.hpp
     title: Floating-Point Convolution
@@ -35,17 +44,29 @@ data:
     path: math/fps/internal/ntt998_faster.hpp
     title: math/fps/internal/ntt998_faster.hpp
   - icon: ':heavy_check_mark:'
+    path: math/fps/internal/online_convolution.hpp
+    title: math/fps/internal/online_convolution.hpp
+  - icon: ':heavy_check_mark:'
+    path: math/fps/lagrange_interpolation.hpp
+    title: Lagrange Interpolation on an Arithmetic Progression
+  - icon: ':heavy_check_mark:'
     path: math/fps/lagrange_inversion.hpp
     title: Lagrange Inversion Formula
   - icon: ':heavy_check_mark:'
     path: math/fps/linear_recurrence.hpp
     title: Linear Recurrences and Bostan-Mori
   - icon: ':heavy_check_mark:'
+    path: math/fps/middle_product.hpp
+    title: Middle Product
+  - icon: ':heavy_check_mark:'
     path: math/fps/multipoint_evaluation.hpp
     title: Multipoint Evaluation and Interpolation
   - icon: ':heavy_check_mark:'
     path: math/fps/polynomial_factorization.hpp
     title: Polynomial Factorization
+  - icon: ':heavy_check_mark:'
+    path: math/fps/polynomial_pow_mod.hpp
+    title: Polynomial Modular Exponentiation
   - icon: ':heavy_check_mark:'
     path: math/fps/polynomial_roots.hpp
     title: Polynomial Roots over a Finite Field
@@ -56,8 +77,14 @@ data:
     path: math/fps/product_of_polynomials.hpp
     title: Product of Polynomial Sequence
   - icon: ':heavy_check_mark:'
+    path: math/fps/rational_function.hpp
+    title: Sums of Rational Functions and Weighted Power Sums
+  - icon: ':heavy_check_mark:'
     path: math/fps/relaxed_convolution.hpp
     title: Relaxed Convolution
+  - icon: ':heavy_check_mark:'
+    path: math/fps/semi_relaxed_convolution.hpp
+    title: Semi-Relaxed Convolution
   - icon: ':heavy_check_mark:'
     path: math/fps/shift_sampling_points.hpp
     title: Shift of Sampling Points of a Polynomial
@@ -92,19 +119,20 @@ data:
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     links: []
-  bundledCode: "#line 1 \"math/fps/all.hpp\"\n\n\n\n#line 1 \"math/fps/composition.hpp\"\
-    \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <cstddef>\n#include\
-    \ <cstdint>\n#include <utility>\n#include <vector>\n\n#line 1 \"math/fps/formal_power_series.hpp\"\
-    \n\n\n\n#line 7 \"math/fps/formal_power_series.hpp\"\n#include <optional>\n#line\
-    \ 10 \"math/fps/formal_power_series.hpp\"\n\n#line 1 \"math/modular_square_root.hpp\"\
-    \n\n\n\n#include <bit>\n#line 8 \"math/modular_square_root.hpp\"\n\nnamespace\
-    \ m1une {\nnamespace math {\n\nnamespace internal {\n\ninline uint64_t modular_square_root_multiply(uint64_t\
-    \ lhs, uint64_t rhs, uint64_t mod) {\n    return static_cast<uint64_t>(static_cast<unsigned\
-    \ __int128>(lhs) * rhs % mod);\n}\n\ninline uint64_t modular_square_root_power(uint64_t\
-    \ base, uint64_t exponent, uint64_t mod) {\n    uint64_t result = 1 % mod;\n \
-    \   while (exponent > 0) {\n        if (exponent & 1) result = modular_square_root_multiply(result,\
-    \ base, mod);\n        base = modular_square_root_multiply(base, base, mod);\n\
-    \        exponent >>= 1;\n    }\n    return result;\n}\n\n}  // namespace internal\n\
+  bundledCode: "#line 1 \"math/fps/all.hpp\"\n\n\n\n#line 1 \"math/fps/bivariate_formal_power_series.hpp\"\
+    \n\n\n\n#include <algorithm>\n#include <bit>\n#include <cassert>\n#include <cstddef>\n\
+    #include <vector>\n\n#line 1 \"math/fps/formal_power_series.hpp\"\n\n\n\n#line\
+    \ 6 \"math/fps/formal_power_series.hpp\"\n#include <cstdint>\n#include <optional>\n\
+    #include <utility>\n#line 10 \"math/fps/formal_power_series.hpp\"\n\n#line 1 \"\
+    math/modular_square_root.hpp\"\n\n\n\n#line 8 \"math/modular_square_root.hpp\"\
+    \n\nnamespace m1une {\nnamespace math {\n\nnamespace internal {\n\ninline uint64_t\
+    \ modular_square_root_multiply(uint64_t lhs, uint64_t rhs, uint64_t mod) {\n \
+    \   return static_cast<uint64_t>(static_cast<unsigned __int128>(lhs) * rhs % mod);\n\
+    }\n\ninline uint64_t modular_square_root_power(uint64_t base, uint64_t exponent,\
+    \ uint64_t mod) {\n    uint64_t result = 1 % mod;\n    while (exponent > 0) {\n\
+    \        if (exponent & 1) result = modular_square_root_multiply(result, base,\
+    \ mod);\n        base = modular_square_root_multiply(base, base, mod);\n     \
+    \   exponent >>= 1;\n    }\n    return result;\n}\n\n}  // namespace internal\n\
     \n// Returns x such that x * x = value (mod prime), or nullopt when no such x\
     \ exists.\n// The modulus must be prime.\ninline std::optional<uint64_t> modular_square_root(uint64_t\
     \ value, uint64_t prime) {\n    assert(prime >= 2);\n    value %= prime;\n   \
@@ -793,31 +821,78 @@ data:
     \        result[i] = Mint::raw(uint32_t(value));\n    }\n    return result;\n\
     }\n\n}  // namespace fps\n}  // namespace m1une\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\
     #undef M1UNE_FPS_HAS_X86_SIMD\n#endif\n\n\n#line 13 \"math/fps/formal_power_series.hpp\"\
-    \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nstruct FormalPowerSeries\
-    \ : std::vector<Mint> {\n    using std::vector<Mint>::vector;\n    using Fps =\
-    \ FormalPowerSeries;\n\n    FormalPowerSeries() = default;\n    FormalPowerSeries(const\
-    \ std::vector<Mint>& values) : std::vector<Mint>(values) {}\n    FormalPowerSeries(std::vector<Mint>&&\
+    \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nusing SparseFormalPowerSeries\
+    \ = std::vector<std::pair<int, Mint>>;\n\nnamespace internal {\n\ntemplate <class\
+    \ Mint>\nvoid assert_valid_sparse_fps(const SparseFormalPowerSeries<Mint>& terms)\
+    \ {\n#ifndef NDEBUG\n    int previous = -1;\n    for (const auto& [degree, coefficient]\
+    \ : terms) {\n        assert(previous < degree && coefficient != Mint(0));\n \
+    \       previous = degree;\n    }\n#else\n    (void)terms;\n#endif\n}\n\n}  //\
+    \ namespace internal\n\ntemplate <class Mint>\nstruct FormalPowerSeries : std::vector<Mint>\
+    \ {\n    using std::vector<Mint>::vector;\n    using Fps = FormalPowerSeries;\n\
+    \n    FormalPowerSeries() = default;\n    FormalPowerSeries(const std::vector<Mint>&\
+    \ values) : std::vector<Mint>(values) {}\n    FormalPowerSeries(std::vector<Mint>&&\
     \ values) : std::vector<Mint>(std::move(values)) {}\n\n    Fps& shrink() {\n \
     \       while (!this->empty() && this->back() == Mint(0)) this->pop_back();\n\
     \        return *this;\n    }\n\n    Fps pre(int degree) const {\n        assert(degree\
     \ >= 0);\n        Fps result(this->begin(), this->begin() + std::min<int>(degree,\
     \ this->size()));\n        result.resize(degree);\n        return result;\n  \
-    \  }\n\n    Fps reversed(int size = -1) const {\n        Fps result = *this;\n\
-    \        if (size >= 0) result.resize(size);\n        std::reverse(result.begin(),\
-    \ result.end());\n        return result;\n    }\n\n    Fps& operator+=(const Fps&\
-    \ rhs) {\n        if (this->size() < rhs.size()) this->resize(rhs.size());\n \
-    \       for (int i = 0; i < int(rhs.size()); i++) (*this)[i] += rhs[i];\n    \
-    \    return *this;\n    }\n\n    Fps& operator-=(const Fps& rhs) {\n        if\
-    \ (this->size() < rhs.size()) this->resize(rhs.size());\n        for (int i =\
-    \ 0; i < int(rhs.size()); i++) (*this)[i] -= rhs[i];\n        return *this;\n\
-    \    }\n\n    Fps& operator*=(const Fps& rhs) {\n        std::vector<Mint> lhs(this->begin(),\
-    \ this->end());\n        *this = convolution(lhs, rhs);\n        return *this;\n\
-    \    }\n\n    Fps& operator*=(Mint rhs) {\n        for (Mint& value : *this) value\
-    \ *= rhs;\n        return *this;\n    }\n\n    Fps& operator/=(Mint rhs) {\n \
-    \       return *this *= rhs.inv();\n    }\n\n    Fps& operator<<=(int shift) {\n\
-    \        assert(shift >= 0);\n        this->insert(this->begin(), shift, Mint(0));\n\
-    \        return *this;\n    }\n\n    Fps& operator>>=(int shift) {\n        assert(shift\
-    \ >= 0);\n        if (shift >= int(this->size())) {\n            this->clear();\n\
+    \  }\n\n    // Multiply modulo x^degree. Clip both operands before sizing the\
+    \ transform.\n    Fps mul_trunc(const Fps& rhs, int degree = -1) const {\n   \
+    \     assert(degree >= -1);\n        if (degree == -1) degree = int(this->size());\n\
+    \        const int n = std::min(degree, int(this->size()));\n        const int\
+    \ m = std::min(degree, int(rhs.size()));\n        if (!n || !m) return Fps(degree);\n\
+    \        if (std::min(n, m) <= 32) {\n            Fps result(degree);\n      \
+    \      for (int i = 0; i < n; ++i) {\n                for (int j = 0; j < std::min(m,\
+    \ degree - i); ++j) {\n                    result[i + j] += (*this)[i] * rhs[j];\n\
+    \                }\n            }\n            return result;\n        }\n   \
+    \     Fps left, right;\n        if (n < int(this->size())) left = pre(n);\n  \
+    \      if (this != &rhs && m < int(rhs.size())) right = rhs.pre(m);\n        const\
+    \ Fps& a = left.empty() ? *this : left;\n        const Fps& b = this == &rhs ?\
+    \ a : (right.empty() ? rhs : right);\n        Fps result = convolution(a, b);\n\
+    \        result.resize(degree);\n        return result;\n    }\n\n    // Unlike\
+    \ polynomial operator/, this computes the quotient at x = 0.\n    Fps div_series(const\
+    \ Fps& rhs, int degree = -1) const {\n        assert(degree >= -1);\n        if\
+    \ (degree == -1) degree = int(this->size());\n        if (!degree) return {};\n\
+    \        assert(!rhs.empty() && rhs[0] != Mint(0));\n        if (this->empty())\
+    \ return Fps(degree);\n        if (rhs.size() == 1) return pre(degree) / rhs[0];\n\
+    \        return mul_trunc(rhs.inv(degree), degree);\n    }\n\n    // The following\
+    \ updates keep the current precision. Descending order\n    // reads the original\
+    \ coefficients, ascending order reads the quotient.\n    Fps& mul_sparse(const\
+    \ SparseFormalPowerSeries<Mint>& terms) {\n        internal::assert_valid_sparse_fps(terms);\n\
+    \        for (int i = int(this->size()) - 1; i >= 0; --i) {\n            Mint\
+    \ value = 0;\n            for (const auto& [d, c] : terms) {\n               \
+    \ if (d > i) break;\n                value += c * (*this)[i - d];\n          \
+    \  }\n            (*this)[i] = value;\n        }\n        return *this;\n    }\n\
+    \n    Fps& div_sparse(const SparseFormalPowerSeries<Mint>& terms) {\n        internal::assert_valid_sparse_fps(terms);\n\
+    \        if (this->empty()) return *this;\n        assert(!terms.empty() && terms[0].first\
+    \ == 0);\n        const Mint inverse = terms[0].second.inv();\n        for (int\
+    \ i = 0; i < int(this->size()); ++i) {\n            Mint value = (*this)[i];\n\
+    \            for (int j = 1; j < int(terms.size()) && terms[j].first <= i; ++j)\
+    \ {\n                value -= terms[j].second * (*this)[i - terms[j].first];\n\
+    \            }\n            (*this)[i] = value * inverse;\n        }\n       \
+    \ return *this;\n    }\n\n    // Multiply or divide by 1 + a*x^k.\n    Fps& mul_binomial(int\
+    \ k, Mint a = 1) {\n        assert(k >= 0);\n        if (!k) return *this *= Mint(1)\
+    \ + a;\n        for (int i = int(this->size()) - 1; i >= k; --i) (*this)[i] +=\
+    \ a * (*this)[i - k];\n        return *this;\n    }\n\n    Fps& div_binomial(int\
+    \ k, Mint a = 1) {\n        assert(k >= 0);\n        if (!k && !this->empty())\
+    \ return *this /= Mint(1) + a;\n        for (int i = k; i < int(this->size());\
+    \ ++i) (*this)[i] -= a * (*this)[i - k];\n        return *this;\n    }\n\n   \
+    \ Fps reversed(int size = -1) const {\n        Fps result = *this;\n        if\
+    \ (size >= 0) result.resize(size);\n        std::reverse(result.begin(), result.end());\n\
+    \        return result;\n    }\n\n    Fps& operator+=(const Fps& rhs) {\n    \
+    \    if (this->size() < rhs.size()) this->resize(rhs.size());\n        for (int\
+    \ i = 0; i < int(rhs.size()); i++) (*this)[i] += rhs[i];\n        return *this;\n\
+    \    }\n\n    Fps& operator-=(const Fps& rhs) {\n        if (this->size() < rhs.size())\
+    \ this->resize(rhs.size());\n        for (int i = 0; i < int(rhs.size()); i++)\
+    \ (*this)[i] -= rhs[i];\n        return *this;\n    }\n\n    Fps& operator*=(const\
+    \ Fps& rhs) {\n        std::vector<Mint> lhs(this->begin(), this->end());\n  \
+    \      *this = convolution(lhs, rhs);\n        return *this;\n    }\n\n    Fps&\
+    \ operator*=(Mint rhs) {\n        for (Mint& value : *this) value *= rhs;\n  \
+    \      return *this;\n    }\n\n    Fps& operator/=(Mint rhs) {\n        return\
+    \ *this *= rhs.inv();\n    }\n\n    Fps& operator<<=(int shift) {\n        assert(shift\
+    \ >= 0);\n        this->insert(this->begin(), shift, Mint(0));\n        return\
+    \ *this;\n    }\n\n    Fps& operator>>=(int shift) {\n        assert(shift >=\
+    \ 0);\n        if (shift >= int(this->size())) {\n            this->clear();\n\
     \        } else {\n            this->erase(this->begin(), this->begin() + shift);\n\
     \        }\n        return *this;\n    }\n\n    Fps operator+() const {\n    \
     \    return *this;\n    }\n\n    Fps operator-() const {\n        Fps result =\
@@ -873,7 +948,7 @@ data:
     \ result.pre(degree);\n    }\n\n    Fps log(int degree = -1) const {\n       \
     \ if (degree < 0) degree = int(this->size());\n        assert(degree >= 0);\n\
     \        if (degree == 0) return {};\n        assert(!this->empty() && (*this)[0]\
-    \ == Mint(1));\n        return (derivative() * inv(degree)).pre(degree - 1).integral();\n\
+    \ == Mint(1));\n        return derivative().div_series(*this, degree - 1).integral();\n\
     \    }\n\n    Fps exp(int degree = -1) const {\n        if (degree < 0) degree\
     \ = int(this->size());\n        assert(degree >= 0);\n        if (degree == 0)\
     \ return {};\n        assert(this->empty() || (*this)[0] == Mint(0));\n\n    \
@@ -932,10 +1007,70 @@ data:
     \      power *= shift;\n        }\n        Fps product = left * right;\n     \
     \   Fps result(n);\n        for (int i = 0; i < n; i++) result[i] = product[n\
     \ - 1 - i] * inverse_factorial[i];\n        return result;\n    }\n};\n\n}  //\
-    \ namespace fps\n}  // namespace m1une\n\n\n#line 12 \"math/fps/composition.hpp\"\
-    \n\nnamespace m1une {\nnamespace fps {\n\nnamespace internal {\n\ntemplate <class\
-    \ Mint>\nusing CompositionMatrix = std::vector<std::vector<Mint>>;\n\ntemplate\
-    \ <class Mint>\nCompositionMatrix<Mint> composition_convolution_2d(const CompositionMatrix<Mint>&\
+    \ namespace fps\n}  // namespace m1une\n\n\n#line 11 \"math/fps/bivariate_formal_power_series.hpp\"\
+    \n\nnamespace m1une::fps {\n\n// Invert f[i][j] = [x^i y^j] f modulo (x^n, y^m).\n\
+    template <class Mint>\nstd::vector<std::vector<Mint>> bivariate_fps_inv(const\
+    \ std::vector<std::vector<Mint>>& f) {\n    assert(!f.empty() && !f[0].empty()\
+    \ && f[0][0] != Mint(0));\n    assert(f.size() <= (1u << 30) && f[0].size() <=\
+    \ (1u << 30));\n    const int n = int(f.size()), m = int(f[0].size());\n    for\
+    \ ([[maybe_unused]] const auto& row : f) assert(int(row.size()) == m);\n    using\
+    \ Fps = FormalPowerSeries<Mint>;\n    using Row = std::vector<Mint>;\n    std::vector<Row>\
+    \ g;\n    g.reserve(n);\n    if (m == 1) {\n        Fps column(n);\n        for\
+    \ (int i = 0; i < n; ++i) column[i] = f[i][0];\n        for (Mint x : column.inv())\
+    \ g.emplace_back(1, x);\n        return g;\n    }\n    g.push_back(Fps(f[0]).inv());\n\
+    \n    // Padding keeps products in y from carrying into the next x degree.\n \
+    \   const std::size_t stride = 2 * std::size_t(m) - 1;\n    assert(n == 1 || n\
+    \ * stride <= (1u << 29));\n    for (int h = 1; h < n; h *= 2) {\n        const\
+    \ int end = std::min(2 * h, n);\n        const std::size_t length = end * stride;\n\
+    \        const std::size_t transform = std::bit_ceil(length);\n        const bool\
+    \ cyclic = transform >= 64 && (Mint::mod() - 1) % transform == 0;\n        Row\
+    \ a(cyclic ? transform : length), b(cyclic ? transform : h * stride);\n      \
+    \  for (int i = 0; i < end; ++i) {\n            std::copy_n(f[i].begin(), m, a.begin()\
+    \ + i * stride);\n        }\n        for (int i = 0; i < h; ++i) {\n         \
+    \   std::copy_n(g[i].begin(), m, b.begin() + i * stride);\n        }\n       \
+    \ // Only rows [h,end) are needed in both products. With a cyclic\n        //\
+    \ transform of length >= end*stride, every wrapped term lands below h.\n     \
+    \   if (cyclic) internal::ntt(b, false);\n        auto multiply_by_g = [&] {\n\
+    \            if (cyclic) {\n                internal::ntt(a, false);\n       \
+    \         for (std::size_t i = 0; i < transform; ++i) a[i] *= b[i];\n        \
+    \        internal::ntt(a, true);\n            } else {\n                a = m1une::fps::convolution(a,\
+    \ b);\n                a.resize(length);\n            }\n        };\n        multiply_by_g();\n\
+    \        // g <- g - (fg - 1)g. The low h rows of fg - 1 are already zero.\n \
+    \       std::fill_n(a.begin(), h * stride, Mint(0));\n        for (int i = h;\
+    \ i < end; ++i) {\n            std::fill(a.begin() + i * stride + m, a.begin()\
+    \ + (i + 1) * stride, Mint(0));\n        }\n        std::fill(a.begin() + length,\
+    \ a.end(), Mint(0));\n        multiply_by_g();\n        for (int i = h; i < end;\
+    \ ++i) {\n            auto& row = g.emplace_back(m);\n            for (int j =\
+    \ 0; j < m; ++j) row[j] = Mint(0) - a[i * stride + j];\n        }\n    }\n   \
+    \ return g;\n}\n\n}  // namespace m1une::fps\n\n\n#line 1 \"math/fps/composition.hpp\"\
+    \n\n\n\n#line 10 \"math/fps/composition.hpp\"\n\n#line 1 \"math/fps/middle_product.hpp\"\
+    \n\n\n\n#line 9 \"math/fps/middle_product.hpp\"\n\n#line 11 \"math/fps/middle_product.hpp\"\
+    \n\nnamespace m1une::fps {\n\n// All complete windows, in order: result[i] = sum_j\
+    \ values[i+j] * kernel[j].\ntemplate <class Mint>\nstd::vector<Mint> middle_product(const\
+    \ std::vector<Mint>& values,\n                                 const std::vector<Mint>&\
+    \ kernel) {\n    if (kernel.size() > values.size()) return {};\n    if (kernel.empty())\
+    \ return std::vector<Mint>(values.size() + 1);\n    assert(values.size() <= (1u\
+    \ << 30));\n    const int n = int(values.size()), m = int(kernel.size());\n  \
+    \  const int count = n - m + 1;\n    if (std::min(count, m) <= 32) {\n       \
+    \ std::vector<Mint> result(count);\n        for (int i = 0; i < count; ++i) {\n\
+    \            for (int j = 0; j < m; ++j) result[i] += values[i + j] * kernel[j];\n\
+    \        }\n        return result;\n    }\n\n    // Only positions [m-1,n) of\
+    \ the product with the reversed kernel matter.\n    // A cyclic transform of length\
+    \ >= n wraps into [0,m-1) exclusively.\n    if constexpr (internal::has_static_modulus<Mint>::value)\
+    \ {\n        const auto length = std::bit_ceil(unsigned(n));\n        if ((Mint::mod()\
+    \ - 1) % length == 0) {\n            std::vector<Mint> a(length), b(length);\n\
+    \            std::copy(values.begin(), values.end(), a.begin());\n           \
+    \ std::reverse_copy(kernel.begin(), kernel.end(), b.begin());\n            internal::ntt(a,\
+    \ false);\n            internal::ntt(b, false);\n            for (unsigned i =\
+    \ 0; i < length; ++i) a[i] *= b[i];\n            internal::ntt(a, true);\n   \
+    \         return std::vector<Mint>(a.begin() + m - 1, a.begin() + n);\n      \
+    \  }\n    }\n    const std::vector<Mint> reversed(kernel.rbegin(), kernel.rend());\n\
+    \    const auto product = m1une::fps::convolution(values, reversed);\n    return\
+    \ std::vector<Mint>(product.begin() + m - 1, product.begin() + n);\n}\n\n}  //\
+    \ namespace m1une::fps\n\n\n#line 13 \"math/fps/composition.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace fps {\n\nnamespace internal {\n\ntemplate <class Mint>\n\
+    using CompositionMatrix = std::vector<std::vector<Mint>>;\n\ntemplate <class Mint>\n\
+    CompositionMatrix<Mint> composition_convolution_2d(const CompositionMatrix<Mint>&\
     \ lhs,\n                                                   const CompositionMatrix<Mint>&\
     \ rhs) {\n    const int lhs_height = int(lhs.size());\n    const int rhs_height\
     \ = int(rhs.size());\n    const int lhs_width = int(lhs[0].size());\n    const\
@@ -950,41 +1085,19 @@ data:
     \ flattened_rhs);\n    CompositionMatrix<Mint> result(height, std::vector<Mint>(width));\n\
     \    for (int i = 0; i < height; i++) {\n        std::copy_n(flattened_result.begin()\
     \ + std::size_t(i) * width, width,\n                    result[i].begin());\n\
-    \    }\n    return result;\n}\n\n// result[i] = sum_j kernel[j] * values[i + j]\n\
-    template <class Mint>\nstd::vector<Mint> composition_middle_product(const std::vector<Mint>&\
-    \ values,\n                                             const std::vector<Mint>&\
-    \ kernel) {\n    assert(values.size() >= kernel.size() && !kernel.empty());\n\
-    \    const int kernel_size = int(kernel.size());\n    const int result_size =\
-    \ int(values.size()) - kernel_size + 1;\n    if (std::min(kernel_size, result_size)\
-    \ <= 32) {\n        std::vector<Mint> result(result_size);\n        for (int i\
-    \ = 0; i < result_size; i++) {\n            for (int j = 0; j < kernel_size; j++)\
-    \ result[i] += kernel[j] * values[i + j];\n        }\n        return result;\n\
-    \    }\n\n    int transform_size = 1;\n    while ((transform_size << 1) <= int(values.size())\
-    \ * 2 - 1) transform_size <<= 1;\n    if ((Mint::mod() - 1) % uint32_t(transform_size)\
-    \ == 0) {\n        std::vector<Mint> transformed_values(transform_size);\n   \
-    \     std::vector<Mint> transformed_kernel(transform_size);\n        std::copy(values.begin(),\
-    \ values.end(), transformed_values.begin());\n        std::reverse_copy(kernel.begin(),\
-    \ kernel.end(), transformed_kernel.begin());\n        ntt(transformed_values,\
-    \ false);\n        ntt(transformed_kernel, false);\n        for (int i = 0; i\
-    \ < transform_size; i++) transformed_values[i] *= transformed_kernel[i];\n   \
-    \     ntt(transformed_values, true);\n        return std::vector<Mint>(transformed_values.begin()\
-    \ + kernel_size - 1,\n                                 transformed_values.begin()\
-    \ + int(values.size()));\n    }\n\n    std::vector<Mint> reversed_kernel(kernel.rbegin(),\
-    \ kernel.rend());\n    std::vector<Mint> product = convolution(values, reversed_kernel);\n\
-    \    return std::vector<Mint>(product.begin() + kernel_size - 1,\n           \
-    \                  product.begin() + int(values.size()));\n}\n\n}  // namespace\
-    \ internal\n\n// Returns outer(inner(x)) modulo x^degree. Formal composition requires\
-    \ inner(0) = 0.\ntemplate <class Mint>\nFormalPowerSeries<Mint> compose(const\
-    \ FormalPowerSeries<Mint>& outer,\n                                const FormalPowerSeries<Mint>&\
-    \ inner, int degree = -1) {\n    using Matrix = internal::CompositionMatrix<Mint>;\n\
-    \    if (degree < 0) degree = int(outer.size());\n    assert(degree >= 0);\n \
-    \   if (degree == 0) return {};\n    assert(inner.empty() || inner[0] == Mint(0));\n\
-    \n    FormalPowerSeries<Mint> coefficients = outer.pre(degree);\n    FormalPowerSeries<Mint>\
-    \ argument = inner.pre(degree);\n\n    auto transpose_power_projection = [&](auto&&\
-    \ self, Matrix denominator) -> Matrix {\n        const int x_degree = int(denominator.size())\
-    \ - 1;\n        const int y_degree = int(denominator[0].size()) - 1;\n       \
-    \ if (x_degree == 0) {\n            Matrix result(1, std::vector<Mint>(y_degree\
-    \ + 1));\n            std::copy(coefficients.begin(), coefficients.end(), result[0].begin());\n\
+    \    }\n    return result;\n}\n\n}  // namespace internal\n\n// Returns outer(inner(x))\
+    \ modulo x^degree. Formal composition requires inner(0) = 0.\ntemplate <class\
+    \ Mint>\nFormalPowerSeries<Mint> compose(const FormalPowerSeries<Mint>& outer,\n\
+    \                                const FormalPowerSeries<Mint>& inner, int degree\
+    \ = -1) {\n    using Matrix = internal::CompositionMatrix<Mint>;\n    if (degree\
+    \ < 0) degree = int(outer.size());\n    assert(degree >= 0);\n    if (degree ==\
+    \ 0) return {};\n    assert(inner.empty() || inner[0] == Mint(0));\n\n    FormalPowerSeries<Mint>\
+    \ coefficients = outer.pre(degree);\n    FormalPowerSeries<Mint> argument = inner.pre(degree);\n\
+    \n    auto transpose_power_projection = [&](auto&& self, Matrix denominator) ->\
+    \ Matrix {\n        const int x_degree = int(denominator.size()) - 1;\n      \
+    \  const int y_degree = int(denominator[0].size()) - 1;\n        if (x_degree\
+    \ == 0) {\n            Matrix result(1, std::vector<Mint>(y_degree + 1));\n  \
+    \          std::copy(coefficients.begin(), coefficients.end(), result[0].begin());\n\
     \            return result;\n        }\n\n        Matrix conjugate = denominator;\n\
     \        for (int i = 1; i <= x_degree; i += 2) {\n            for (Mint& value\
     \ : conjugate[i]) value = Mint(0) - value;\n        }\n        Matrix reduced\
@@ -1000,7 +1113,7 @@ data:
     \ flattened_conjugate(std::size_t(x_degree + 1) * block_width);\n        for (int\
     \ i = 0; i <= x_degree; i++) {\n            std::copy(conjugate[i].begin(), conjugate[i].end(),\n\
     \                      flattened_conjugate.begin() + std::size_t(i) * block_width);\n\
-    \        }\n        std::vector<Mint> middle =\n            internal::composition_middle_product(expanded,\
+    \        }\n        std::vector<Mint> middle =\n            middle_product(expanded,\
     \ flattened_conjugate);\n\n        Matrix result(x_degree + 1, std::vector<Mint>(y_degree\
     \ + 1));\n        for (int i = 0; i <= x_degree; i++) {\n            std::copy_n(middle.begin()\
     \ + std::size_t(i) * block_width, y_degree + 1,\n                        result[i].begin());\n\
@@ -1124,9 +1237,80 @@ data:
     \        assert(std::numeric_limits<long long>::min() <= centered);\n        assert(centered\
     \ <= std::numeric_limits<long long>::max());\n        result[index] = static_cast<long\
     \ long>(centered);\n    }\n    return result;\n}\n\n}  // namespace fps\n}  //\
-    \ namespace m1une\n\n\n#line 1 \"math/fps/floating_point_convolution.hpp\"\n\n\
-    \n\n#line 6 \"math/fps/floating_point_convolution.hpp\"\n#include <cmath>\n#include\
-    \ <complex>\n#include <concepts>\n#include <numbers>\n#line 12 \"math/fps/floating_point_convolution.hpp\"\
+    \ namespace m1une\n\n\n#line 1 \"math/fps/exponential_generating_function.hpp\"\
+    \n\n\n\n#line 9 \"math/fps/exponential_generating_function.hpp\"\n\n#line 1 \"\
+    math/combinatorics.hpp\"\n\n\n\n#line 7 \"math/combinatorics.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace math {\n\ntemplate <class Mint>\nstruct Combinatorics {\n\
+    \   private:\n    std::vector<Mint> _factorial;\n    std::vector<Mint> _inverse_factorial;\n\
+    \n   public:\n    explicit Combinatorics(int maximum = 0) : _factorial(1, Mint(1)),\
+    \ _inverse_factorial(1, Mint(1)) {\n        ensure(maximum);\n    }\n\n    int\
+    \ maximum() const {\n        return int(_factorial.size()) - 1;\n    }\n\n   \
+    \ void ensure(int maximum) {\n        assert(maximum >= 0);\n        assert(static_cast<uint64_t>(maximum)\
+    \ < Mint::mod());\n        if (maximum <= this->maximum()) return;\n\n       \
+    \ const int old_maximum = this->maximum();\n        _factorial.resize(maximum\
+    \ + 1);\n        _inverse_factorial.resize(maximum + 1);\n        for (int i =\
+    \ old_maximum + 1; i <= maximum; i++) {\n            _factorial[i] = _factorial[i\
+    \ - 1] * Mint(i);\n        }\n        _inverse_factorial[maximum] = _factorial[maximum].inv();\n\
+    \        for (int i = maximum; i > old_maximum; i--) {\n            _inverse_factorial[i\
+    \ - 1] = _inverse_factorial[i] * Mint(i);\n        }\n    }\n\n    const std::vector<Mint>&\
+    \ factorials() const {\n        return _factorial;\n    }\n\n    const std::vector<Mint>&\
+    \ inverse_factorials() const {\n        return _inverse_factorial;\n    }\n\n\
+    \    Mint factorial(int n) const {\n        assert(0 <= n && n <= maximum());\n\
+    \        return _factorial[n];\n    }\n\n    Mint inverse_factorial(int n) const\
+    \ {\n        assert(0 <= n && n <= maximum());\n        return _inverse_factorial[n];\n\
+    \    }\n\n    Mint inverse(int n) const {\n        assert(1 <= n && n <= maximum());\n\
+    \        return _factorial[n - 1] * _inverse_factorial[n];\n    }\n\n    Mint\
+    \ binom(int n, int k) const {\n        if (k < 0 || k > n) return Mint(0);\n \
+    \       assert(n <= maximum());\n        return _factorial[n] * _inverse_factorial[k]\
+    \ * _inverse_factorial[n - k];\n    }\n\n    Mint perm(int n, int k) const {\n\
+    \        if (k < 0 || k > n) return Mint(0);\n        assert(n <= maximum());\n\
+    \        return _factorial[n] * _inverse_factorial[n - k];\n    }\n\n    Mint\
+    \ multiset(int types, int count) const {\n        if (types < 0 || count < 0)\
+    \ return Mint(0);\n        if (types == 0) return Mint(count == 0);\n        const\
+    \ long long total = static_cast<long long>(types) + count - 1;\n        assert(total\
+    \ <= maximum());\n        return binom(static_cast<int>(total), count);\n    }\n\
+    \n    Mint catalan(int n) const {\n        assert(n >= 0);\n        const long\
+    \ long doubled = 2LL * n;\n        assert(doubled <= maximum());\n        return\
+    \ binom(int(doubled), n) - binom(int(doubled), n + 1);\n    }\n};\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 12 \"math/fps/exponential_generating_function.hpp\"\
+    \n\nnamespace m1une::fps {\n\n// Change between a sequence a[n] and the ordinary\
+    \ coefficients of its\n// exponential generating function sum a[n] x^n / n!.\n\
+    template <class Mint>\nFormalPowerSeries<Mint> to_egf(std::vector<Mint> values,\n\
+    \                               const math::Combinatorics<Mint>& comb) {\n   \
+    \ assert(values.size() <= std::size_t(comb.maximum()) + 1);\n    for (int i =\
+    \ 0; i < int(values.size()); ++i) values[i] *= comb.inverse_factorial(i);\n  \
+    \  return FormalPowerSeries<Mint>(std::move(values));\n}\n\ntemplate <class Mint>\n\
+    FormalPowerSeries<Mint> to_egf(std::vector<Mint> values) {\n    assert(values.size()\
+    \ <= Mint::mod());\n    Mint factorial = 1;\n    for (int i = 2; i < int(values.size());\
+    \ ++i) factorial *= Mint(i);\n    Mint inverse = factorial.inv();\n    for (int\
+    \ i = int(values.size()) - 1; i >= 2; --i) {\n        values[i] *= inverse;\n\
+    \        inverse *= Mint(i);\n    }\n    return FormalPowerSeries<Mint>(std::move(values));\n\
+    }\n\ntemplate <class Mint>\nstd::vector<Mint> from_egf(std::vector<Mint> coefficients,\n\
+    \                           const math::Combinatorics<Mint>& comb) {\n    assert(coefficients.size()\
+    \ <= std::size_t(comb.maximum()) + 1);\n    for (int i = 0; i < int(coefficients.size());\
+    \ ++i) coefficients[i] *= comb.factorial(i);\n    return coefficients;\n}\n\n\
+    template <class Mint>\nstd::vector<Mint> from_egf(std::vector<Mint> coefficients)\
+    \ {\n    assert(coefficients.size() <= Mint::mod());\n    Mint factorial = 1;\n\
+    \    for (int i = 2; i < int(coefficients.size()); ++i) {\n        factorial *=\
+    \ Mint(i);\n        coefficients[i] *= factorial;\n    }\n    return coefficients;\n\
+    }\n\n// c[k] = sum_i binom(k,i) a[i] b[k-i].\ntemplate <class Mint>\nstd::vector<Mint>\
+    \ binomial_convolution(std::vector<Mint> a, std::vector<Mint> b) {\n    if (a.empty()\
+    \ || b.empty()) return {};\n    assert(a.size() + b.size() - 1 <= Mint::mod());\n\
+    \    auto left = to_egf(std::move(a));\n    auto right = to_egf(std::move(b));\n\
+    \    return from_egf(m1une::fps::convolution(left, right));\n}\n\n// b[n] = sum_i\
+    \ binom(n,i) a[i] shift^(n-i). Multiply the EGF by exp(shift*x).\ntemplate <class\
+    \ Mint>\nstd::vector<Mint> binomial_transform(std::vector<Mint> values,\n    \
+    \                                  std::type_identity_t<Mint> shift = 1) {\n \
+    \   assert(values.size() <= Mint::mod());\n    if (values.size() < 2 || shift\
+    \ == Mint(0)) return values;\n    std::vector<Mint> powers(values.size(), Mint(1));\n\
+    \    for (int i = 1; i < int(powers.size()); ++i) powers[i] = powers[i - 1] *\
+    \ shift;\n    auto f = to_egf(std::move(values));\n    return from_egf(f.mul_trunc(to_egf(std::move(powers))));\n\
+    }\n\ntemplate <class Mint>\nstd::vector<Mint> inverse_binomial_transform(std::vector<Mint>\
+    \ values,\n                                              std::type_identity_t<Mint>\
+    \ shift = 1) {\n    return binomial_transform(std::move(values), Mint(0) - shift);\n\
+    }\n\n}  // namespace m1une::fps\n\n\n#line 1 \"math/fps/floating_point_convolution.hpp\"\
+    \n\n\n\n#line 6 \"math/fps/floating_point_convolution.hpp\"\n#include <cmath>\n\
+    #include <complex>\n#include <concepts>\n#include <numbers>\n#line 12 \"math/fps/floating_point_convolution.hpp\"\
     \n\nnamespace m1une {\nnamespace fps {\n\nnamespace floating_point_convolution_detail\
     \ {\n\ntemplate <std::floating_point Real>\nvoid fft(std::vector<std::complex<Real>>&\
     \ values, bool inverse) {\n    int size = int(values.size());\n    for (int index\
@@ -1183,7 +1367,7 @@ data:
     \ = 0; index < result.size(); ++index) {\n        result[index] = static_cast<Integer>(std::round(real_result[index]));\n\
     \    }\n    return result;\n}\n\n}  // namespace fps\n}  // namespace m1une\n\n\
     \n#line 1 \"math/fps/geometric_sequence_evaluation.hpp\"\n\n\n\n#line 8 \"math/fps/geometric_sequence_evaluation.hpp\"\
-    \n\n#line 10 \"math/fps/geometric_sequence_evaluation.hpp\"\n\nnamespace m1une\
+    \n\n#line 11 \"math/fps/geometric_sequence_evaluation.hpp\"\n\nnamespace m1une\
     \ {\nnamespace fps {\n\nnamespace internal {\n\ntemplate <class Mint>\nstd::vector<Mint>\
     \ geometric_triangular_powers(Mint ratio, int count) {\n    assert(count >= 0);\n\
     \    std::vector<Mint> result(count);\n    if (count == 0) return result;\n  \
@@ -1196,33 +1380,23 @@ data:
     \        prefix[i + 1] = prefix[i] * values[i];\n    }\n\n    std::vector<Mint>\
     \ result(count);\n    Mint inverse_suffix = prefix[count].inv();\n    for (int\
     \ i = count - 1; i >= 0; --i) {\n        result[i] = prefix[i] * inverse_suffix;\n\
-    \        inverse_suffix *= values[i];\n    }\n    return result;\n}\n\ntemplate\
-    \ <class Mint>\nstd::vector<Mint> geometric_middle_product(const std::vector<Mint>&\
-    \ first,\n                                           std::vector<Mint> second)\
-    \ {\n    assert(first.size() >= second.size());\n    if (second.empty()) return\
-    \ std::vector<Mint>(first.size() + 1);\n    std::reverse(second.begin(), second.end());\n\
-    \    const std::vector<Mint> product = convolution(first, second);\n    const\
-    \ int result_size = int(first.size() - second.size() + 1);\n    return std::vector<Mint>(product.begin()\
-    \ + second.size() - 1,\n                             product.begin() + second.size()\
-    \ - 1 + result_size);\n}\n\n}  // namespace internal\n\ntemplate <class Mint>\n\
-    std::vector<Mint> multipoint_evaluate_geometric(\n    const FormalPowerSeries<Mint>&\
-    \ polynomial, Mint initial, Mint ratio, int count) {\n    assert(count >= 0);\n\
-    \    if (count == 0) return {};\n    if (polynomial.empty()) return std::vector<Mint>(count);\n\
-    \    if (initial == Mint(0)) return std::vector<Mint>(count, polynomial[0]);\n\
-    \    if (ratio == Mint(0)) {\n        std::vector<Mint> result(count, polynomial[0]);\n\
-    \        result[0] = polynomial.evaluate(initial);\n        return result;\n \
-    \   }\n\n    const int coefficient_count = int(polynomial.size());\n    std::vector<Mint>\
-    \ scaled(polynomial.begin(), polynomial.end());\n    Mint initial_power = Mint(1);\n\
-    \    for (Mint& coefficient : scaled) {\n        coefficient *= initial_power;\n\
-    \        initial_power *= initial;\n    }\n\n    const std::vector<Mint> chirp\
-    \ = internal::geometric_triangular_powers(\n        ratio, coefficient_count +\
-    \ count - 1);\n    const std::vector<Mint> inverse_chirp = internal::geometric_triangular_powers(\n\
+    \        inverse_suffix *= values[i];\n    }\n    return result;\n}\n\n}  // namespace\
+    \ internal\n\ntemplate <class Mint>\nstd::vector<Mint> multipoint_evaluate_geometric(\n\
+    \    const FormalPowerSeries<Mint>& polynomial, Mint initial, Mint ratio, int\
+    \ count) {\n    assert(count >= 0);\n    if (count == 0) return {};\n    if (polynomial.empty())\
+    \ return std::vector<Mint>(count);\n    if (initial == Mint(0)) return std::vector<Mint>(count,\
+    \ polynomial[0]);\n    if (ratio == Mint(0)) {\n        std::vector<Mint> result(count,\
+    \ polynomial[0]);\n        result[0] = polynomial.evaluate(initial);\n       \
+    \ return result;\n    }\n\n    const int coefficient_count = int(polynomial.size());\n\
+    \    std::vector<Mint> scaled(polynomial.begin(), polynomial.end());\n    Mint\
+    \ initial_power = Mint(1);\n    for (Mint& coefficient : scaled) {\n        coefficient\
+    \ *= initial_power;\n        initial_power *= initial;\n    }\n\n    const std::vector<Mint>\
+    \ chirp = internal::geometric_triangular_powers(\n        ratio, coefficient_count\
+    \ + count - 1);\n    const std::vector<Mint> inverse_chirp = internal::geometric_triangular_powers(\n\
     \        ratio.inv(), std::max(coefficient_count, count));\n    for (int i = 0;\
-    \ i < coefficient_count; ++i) scaled[i] *= inverse_chirp[i];\n    std::reverse(scaled.begin(),\
-    \ scaled.end());\n\n    const std::vector<Mint> product = convolution(scaled,\
-    \ chirp);\n    std::vector<Mint> result(count);\n    for (int i = 0; i < count;\
-    \ ++i) {\n        result[i] = product[coefficient_count - 1 + i] * inverse_chirp[i];\n\
-    \    }\n    return result;\n}\n\ntemplate <class Mint>\nFormalPowerSeries<Mint>\
+    \ i < coefficient_count; ++i) scaled[i] *= inverse_chirp[i];\n    auto result\
+    \ = middle_product(chirp, scaled);\n    for (int i = 0; i < count; ++i) result[i]\
+    \ *= inverse_chirp[i];\n    return result;\n}\n\ntemplate <class Mint>\nFormalPowerSeries<Mint>\
     \ polynomial_interpolate_geometric(\n    const std::vector<Mint>& values, Mint\
     \ initial, Mint ratio) {\n    using Fps = FormalPowerSeries<Mint>;\n    const\
     \ int count = int(values.size());\n    if (count == 0) return {};\n    if (count\
@@ -1243,26 +1417,25 @@ data:
     \                       inverse_difference[i] * inverse_difference[count - 1 -\
     \ i];\n        if (i & 1) weighted[i] = Mint(0) - weighted[i];\n        weighted[i]\
     \ *= inverse_chirp[i];\n    }\n\n    std::vector<Mint> coefficients =\n      \
-    \  internal::geometric_middle_product(chirp, weighted);\n    for (int i = 0; i\
-    \ < count; ++i) coefficients[i] *= inverse_chirp[i];\n\n    std::vector<Mint>\
-    \ product_polynomial(count);\n    product_polynomial[0] = Mint(1);\n    for (int\
-    \ i = 1; i < count; ++i) {\n        product_polynomial[i] = chirp[i] * complete_product\
-    \ * inverse_difference[i] *\n                                inverse_difference[count\
-    \ - i];\n        if (i & 1) product_polynomial[i] = Mint(0) - product_polynomial[i];\n\
-    \    }\n    coefficients = convolution(coefficients, product_polynomial);\n  \
-    \  coefficients.resize(count);\n\n    std::reverse(coefficients.begin(), coefficients.end());\n\
-    \    const Mint inverse_initial = initial.inv();\n    Mint inverse_initial_power\
-    \ = Mint(1);\n    for (Mint& coefficient : coefficients) {\n        coefficient\
-    \ *= inverse_initial_power;\n        inverse_initial_power *= inverse_initial;\n\
-    \    }\n    return Fps(std::move(coefficients));\n}\n\n}  // namespace fps\n}\
-    \  // namespace m1une\n\n\n#line 1 \"math/fps/half_gcd.hpp\"\n\n\n\n#line 7 \"\
-    math/fps/half_gcd.hpp\"\n\n#line 9 \"math/fps/half_gcd.hpp\"\n\nnamespace m1une\
-    \ {\nnamespace fps {\n\ntemplate <class Mint>\nstruct PolynomialMatrix2x2 {\n\
-    \    using Fps = FormalPowerSeries<Mint>;\n\n    Fps a00;\n    Fps a01;\n    Fps\
-    \ a10;\n    Fps a11;\n\n    static PolynomialMatrix2x2 identity() {\n        return\
-    \ PolynomialMatrix2x2{Fps(1, Mint(1)), Fps(), Fps(), Fps(1, Mint(1))};\n    }\n\
-    \n    std::pair<Fps, Fps> apply(const Fps& first, const Fps& second) const {\n\
-    \        Fps result_first = a00 * first + a01 * second;\n        Fps result_second\
+    \  middle_product(chirp, weighted);\n    for (int i = 0; i < count; ++i) coefficients[i]\
+    \ *= inverse_chirp[i];\n\n    std::vector<Mint> product_polynomial(count);\n \
+    \   product_polynomial[0] = Mint(1);\n    for (int i = 1; i < count; ++i) {\n\
+    \        product_polynomial[i] = chirp[i] * complete_product * inverse_difference[i]\
+    \ *\n                                inverse_difference[count - i];\n        if\
+    \ (i & 1) product_polynomial[i] = Mint(0) - product_polynomial[i];\n    }\n  \
+    \  coefficients = convolution(coefficients, product_polynomial);\n    coefficients.resize(count);\n\
+    \n    std::reverse(coefficients.begin(), coefficients.end());\n    const Mint\
+    \ inverse_initial = initial.inv();\n    Mint inverse_initial_power = Mint(1);\n\
+    \    for (Mint& coefficient : coefficients) {\n        coefficient *= inverse_initial_power;\n\
+    \        inverse_initial_power *= inverse_initial;\n    }\n    return Fps(std::move(coefficients));\n\
+    }\n\n}  // namespace fps\n}  // namespace m1une\n\n\n#line 1 \"math/fps/half_gcd.hpp\"\
+    \n\n\n\n#line 7 \"math/fps/half_gcd.hpp\"\n\n#line 9 \"math/fps/half_gcd.hpp\"\
+    \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nstruct PolynomialMatrix2x2\
+    \ {\n    using Fps = FormalPowerSeries<Mint>;\n\n    Fps a00;\n    Fps a01;\n\
+    \    Fps a10;\n    Fps a11;\n\n    static PolynomialMatrix2x2 identity() {\n \
+    \       return PolynomialMatrix2x2{Fps(1, Mint(1)), Fps(), Fps(), Fps(1, Mint(1))};\n\
+    \    }\n\n    std::pair<Fps, Fps> apply(const Fps& first, const Fps& second) const\
+    \ {\n        Fps result_first = a00 * first + a01 * second;\n        Fps result_second\
     \ = a10 * first + a11 * second;\n        result_first.shrink();\n        result_second.shrink();\n\
     \        return std::make_pair(std::move(result_first), std::move(result_second));\n\
     \    }\n\n    friend PolynomialMatrix2x2 operator*(const PolynomialMatrix2x2&\
@@ -1329,11 +1502,32 @@ data:
     \ {\n    modulus.shrink();\n    assert(!modulus.empty());\n    auto result = polynomial_extended_gcd(polynomial,\
     \ modulus);\n    if (result.gcd.size() != 1) return std::nullopt;\n    return\
     \ result.x % modulus;\n}\n\n}  // namespace fps\n}  // namespace m1une\n\n\n#line\
-    \ 1 \"math/fps/lagrange_inversion.hpp\"\n\n\n\n#line 7 \"math/fps/lagrange_inversion.hpp\"\
-    \n\n#line 9 \"math/fps/lagrange_inversion.hpp\"\n\nnamespace m1une {\nnamespace\
-    \ fps {\n\ntemplate <class Mint>\nMint lagrange_inversion_coefficient(const FormalPowerSeries<Mint>&\
-    \ phi, int degree) {\n    assert(1 <= degree && uint32_t(degree) < Mint::mod());\n\
-    \    assert(!phi.empty() && phi[0] != Mint(0));\n\n    FormalPowerSeries<Mint>\
+    \ 1 \"math/fps/lagrange_interpolation.hpp\"\n\n\n\n#line 8 \"math/fps/lagrange_interpolation.hpp\"\
+    \n\n#line 10 \"math/fps/lagrange_interpolation.hpp\"\n\nnamespace m1une::fps {\n\
+    \nnamespace internal {\n\n// Reuse the samples as prefix-product storage. The\
+    \ backward pass includes\n// the sign (-1)^(d-i) of the denominator in the suffix\
+    \ product.\ntemplate <class Mint>\nMint lagrange_at_consecutive(std::vector<Mint>&\
+    \ values, Mint x,\n                             const math::Combinatorics<Mint>&\
+    \ comb) {\n    const int d = int(values.size()) - 1;\n    assert(d >= 0 && comb.maximum()\
+    \ >= d);\n    if (x.val() < values.size()) return values[x.val()];\n    Mint prefix\
+    \ = 1;\n    for (int i = 0; i <= d; ++i) {\n        values[i] *= prefix * comb.inverse_factorial(i)\
+    \ * comb.inverse_factorial(d - i);\n        prefix *= x - Mint(i);\n    }\n  \
+    \  Mint result = 0, suffix = 1;\n    for (int i = d; i >= 0; --i) {\n        result\
+    \ += suffix * values[i];\n        suffix *= Mint(i) - x;\n    }\n    return result;\n\
+    }\n\n}  // namespace internal\n\n// Given values[i] = f(start + i*step), return\
+    \ f(x) for deg f < values.size().\ntemplate <class Mint>\nMint lagrange_interpolate(const\
+    \ std::vector<Mint>& values, std::type_identity_t<Mint> x,\n                 \
+    \         std::type_identity_t<Mint> start = 0,\n                          std::type_identity_t<Mint>\
+    \ step = 1) {\n    assert(!values.empty() && values.size() <= Mint::mod());\n\
+    \    if (values.size() == 1) return values[0];\n    assert(step != Mint(0));\n\
+    \    x -= start;\n    if (step != Mint(1)) x /= step;\n    if (x.val() < values.size())\
+    \ return values[x.val()];\n    math::Combinatorics<Mint> comb(int(values.size())\
+    \ - 1);\n    auto work = values;\n    return internal::lagrange_at_consecutive(work,\
+    \ x, comb);\n}\n\n}  // namespace m1une::fps\n\n\n#line 1 \"math/fps/lagrange_inversion.hpp\"\
+    \n\n\n\n#line 7 \"math/fps/lagrange_inversion.hpp\"\n\n#line 9 \"math/fps/lagrange_inversion.hpp\"\
+    \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nMint lagrange_inversion_coefficient(const\
+    \ FormalPowerSeries<Mint>& phi, int degree) {\n    assert(1 <= degree && uint32_t(degree)\
+    \ < Mint::mod());\n    assert(!phi.empty() && phi[0] != Mint(0));\n\n    FormalPowerSeries<Mint>\
     \ power = phi.pre(degree).pow(degree, degree);\n    return power[degree - 1] /\
     \ Mint(degree);\n}\n\ntemplate <class Mint>\nMint lagrange_burmann_coefficient(const\
     \ FormalPowerSeries<Mint>& phi,\n                                  const FormalPowerSeries<Mint>&\
@@ -1429,8 +1623,8 @@ data:
     \        shift = std::move(square);\n    }\n    const Fps product = shift.reversed()\
     \ * prefix;\n    return std::vector<Mint>(product.begin() + d - 1, product.begin()\
     \ + length);\n}\n\n}  // namespace fps\n}  // namespace m1une\n\n\n#line 1 \"\
-    math/fps/multipoint_evaluation.hpp\"\n\n\n\n#line 6 \"math/fps/multipoint_evaluation.hpp\"\
-    \n\n#line 8 \"math/fps/multipoint_evaluation.hpp\"\n\nnamespace m1une {\nnamespace\
+    math/fps/multipoint_evaluation.hpp\"\n\n\n\n#line 7 \"math/fps/multipoint_evaluation.hpp\"\
+    \n\n#line 10 \"math/fps/multipoint_evaluation.hpp\"\n\nnamespace m1une {\nnamespace\
     \ fps {\n\ntemplate <class Mint>\nstruct SubproductTree {\n    using Fps = FormalPowerSeries<Mint>;\n\
     \n   private:\n    int point_count_;\n    int leaf_count_;\n    std::vector<Mint>\
     \ points_;\n    std::vector<Fps> product_;\n\n   public:\n    explicit SubproductTree(const\
@@ -1464,14 +1658,62 @@ data:
     \ node--) {\n            polynomial[node] = polynomial[node << 1] * product_[node\
     \ << 1 | 1] +\n                               polynomial[node << 1 | 1] * product_[node\
     \ << 1];\n        }\n        polynomial[1].resize(point_count_);\n        return\
-    \ polynomial[1];\n    }\n};\n\ntemplate <class Mint>\nstd::vector<Mint> multipoint_evaluate(const\
-    \ FormalPowerSeries<Mint>& polynomial,\n                                     \
-    \ const std::vector<Mint>& points) {\n    return SubproductTree<Mint>(points).evaluate(polynomial);\n\
-    }\n\ntemplate <class Mint>\nFormalPowerSeries<Mint> polynomial_interpolate(const\
+    \ polynomial[1];\n    }\n\n    // b_i = [t^(n-1-i)] rev(f) / product_{j<=i} (1\
+    \ - points[j] t).\n    // Start with all factors in the denominator. For a left\
+    \ child cancel\n    // its right sibling's factors. The right child is already\
+    \ correct.\n    std::vector<Mint> monomial_to_newton(const std::vector<Mint>&\
+    \ coefficients) const {\n        assert(int(coefficients.size()) == size());\n\
+    \        if (!size()) return {};\n        Fps reversed(coefficients.rbegin(),\
+    \ coefficients.rend());\n        auto result = reversed.div_series(product().reversed()).reversed();\n\
+    \        auto visit = [&](auto&& self, int node, int first, int count) -> void\
+    \ {\n            if (count <= 32) {\n                for (int last = first + count\
+    \ - 1; last > first; --last) {\n                    for (int i = first; i < last;\
+    \ ++i) {\n                        result[i] -= points_[last] * result[i + 1];\n\
+    \                    }\n                }\n                return;\n         \
+    \   }\n            const int left = int(product_[2 * node].size()) - 1;\n    \
+    \        if (left < count) {\n                auto begin = result.begin() + first;\n\
+    \                auto low = middle_product(std::vector<Mint>(begin, begin + count),\n\
+    \                                          product_[2 * node + 1].reversed());\n\
+    \                std::copy(low.begin(), low.end(), begin);\n                self(self,\
+    \ 2 * node + 1, first + left, count - left);\n            }\n            self(self,\
+    \ 2 * node, first, left);\n        };\n        visit(visit, 1, 0, size());\n \
+    \       return result;\n    }\n\n    Fps newton_to_monomial(const std::vector<Mint>&\
+    \ coefficients) const {\n        assert(int(coefficients.size()) == size());\n\
+    \        if (!size()) return {};\n        auto build = [&](auto&& self, int node,\
+    \ int first, int count) -> Fps {\n            if (count <= 32) {\n           \
+    \     Fps result(count);\n                for (int i = count - 1; i >= 0; --i)\
+    \ {\n                    Mint a = points_[first + i];\n                    for\
+    \ (int j = count - 1 - i; j > 0; --j) {\n                        result[j] = result[j\
+    \ - 1] - a * result[j];\n                    }\n                    result[0]\
+    \ = coefficients[first + i] - a * result[0];\n                }\n            \
+    \    return result;\n            }\n            const int left = int(product_[2\
+    \ * node].size()) - 1;\n            Fps low = self(self, 2 * node, first, left);\n\
+    \            if (left == count) return low;\n            Fps high = self(self,\
+    \ 2 * node + 1, first + left, count - left);\n            Fps result = convolution(product_[2\
+    \ * node], high);\n            result += low;\n            return result;\n  \
+    \      };\n        return build(build, 1, 0, size());\n    }\n};\n\ntemplate <class\
+    \ Mint>\nstd::vector<Mint> multipoint_evaluate(const FormalPowerSeries<Mint>&\
+    \ polynomial,\n                                      const std::vector<Mint>&\
+    \ points) {\n    return SubproductTree<Mint>(points).evaluate(polynomial);\n}\n\
+    \ntemplate <class Mint>\nFormalPowerSeries<Mint> polynomial_interpolate(const\
     \ std::vector<Mint>& points,\n                                               const\
     \ std::vector<Mint>& values) {\n    return SubproductTree<Mint>(points).interpolate(values);\n\
-    }\n\n}  // namespace fps\n}  // namespace m1une\n\n\n#line 1 \"math/fps/polynomial_factorization.hpp\"\
-    \n\n\n\n#line 9 \"math/fps/polynomial_factorization.hpp\"\n\n#line 11 \"math/fps/polynomial_factorization.hpp\"\
+    }\n\nnamespace internal {\n\ntemplate <class Mint>\nSubproductTree<Mint> falling_factorial_tree(int\
+    \ n) {\n    std::vector<Mint> nodes(n);\n    for (int i = 0; i < n; ++i) nodes[i]\
+    \ = Mint(i);\n    return SubproductTree<Mint>(nodes);\n}\n\n}  // namespace internal\n\
+    \ntemplate <class Mint>\nstd::vector<Mint> monomial_to_newton(const std::vector<Mint>&\
+    \ coefficients,\n                                      const std::vector<Mint>&\
+    \ nodes) {\n    return SubproductTree<Mint>(nodes).monomial_to_newton(coefficients);\n\
+    }\n\ntemplate <class Mint>\nstd::vector<Mint> monomial_to_newton(const std::vector<Mint>&\
+    \ coefficients) {\n    return internal::falling_factorial_tree<Mint>(int(coefficients.size()))\n\
+    \        .monomial_to_newton(coefficients);\n}\n\ntemplate <class Mint>\nFormalPowerSeries<Mint>\
+    \ newton_to_monomial(const std::vector<Mint>& coefficients,\n                \
+    \                            const std::vector<Mint>& nodes) {\n    return SubproductTree<Mint>(nodes).newton_to_monomial(coefficients);\n\
+    }\n\ntemplate <class Mint>\nFormalPowerSeries<Mint> newton_to_monomial(const std::vector<Mint>&\
+    \ coefficients) {\n    return internal::falling_factorial_tree<Mint>(int(coefficients.size()))\n\
+    \        .newton_to_monomial(coefficients);\n}\n\n}  // namespace fps\n}  // namespace\
+    \ m1une\n\n\n#line 1 \"math/fps/polynomial_factorization.hpp\"\n\n\n\n#line 9\
+    \ \"math/fps/polynomial_factorization.hpp\"\n\n#line 11 \"math/fps/polynomial_factorization.hpp\"\
     \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nstruct PolynomialFactor\
     \ {\n    FormalPowerSeries<Mint> polynomial;\n    int multiplicity;\n};\n\ntemplate\
     \ <class Mint>\nstruct PolynomialFactorization {\n    Mint leading_coefficient;\n\
@@ -1589,25 +1831,46 @@ data:
     \ && merged.back().polynomial == factor.polynomial) {\n            merged.back().multiplicity\
     \ += factor.multiplicity;\n        } else {\n            merged.push_back(std::move(factor));\n\
     \        }\n    }\n    return {leading_coefficient, std::move(merged)};\n}\n\n\
-    }  // namespace fps\n}  // namespace m1une\n\n\n#line 1 \"math/fps/polynomial_roots.hpp\"\
-    \n\n\n\n#line 9 \"math/fps/polynomial_roots.hpp\"\n\n#line 11 \"math/fps/polynomial_roots.hpp\"\
+    }  // namespace fps\n}  // namespace m1une\n\n\n#line 1 \"math/fps/polynomial_pow_mod.hpp\"\
+    \n\n\n\n#line 9 \"math/fps/polynomial_pow_mod.hpp\"\n\n#line 11 \"math/fps/polynomial_pow_mod.hpp\"\
+    \n\nnamespace m1une::fps {\n\n// Remainder of base^exponent modulo modulus, with\
+    \ trailing zeroes removed.\ntemplate <class Mint>\nFormalPowerSeries<Mint> polynomial_pow_mod(FormalPowerSeries<Mint>\
+    \ base,\n                                           std::uint64_t exponent,\n\
+    \                                           FormalPowerSeries<Mint> modulus) {\n\
+    \    using Fps = FormalPowerSeries<Mint>;\n    modulus.shrink();\n    assert(!modulus.empty());\n\
+    \    const int d = int(modulus.size()) - 1;\n    if (!d) return {};\n    if (!exponent)\
+    \ return Fps{Mint(1)};\n    base.shrink();\n    const Mint inverse_leading = modulus.back().inv();\n\
+    \    Fps reciprocal;\n    auto reduce = [&](Fps value) {\n        const int high\
+    \ = int(value.size()) - d;\n        if (high <= 0) return value;\n        if (std::min(high,\
+    \ d) <= 32) {\n            for (int i = high - 1; i >= 0; --i) {\n           \
+    \     Mint scale = value[d + i] * inverse_leading;\n                for (int j\
+    \ = 0; j < d; ++j) value[i + j] -= scale * modulus[j];\n            }\n      \
+    \  } else {\n            // The first reduction may have a long dividend. All\
+    \ later\n            // products have degree at most 2d-2 and share this reciprocal.\n\
+    \            if (reciprocal.empty()) reciprocal = modulus.reversed().inv(std::max(high,\
+    \ d - 1));\n            Fps top(value.rbegin(), value.rbegin() + high);\n    \
+    \        Fps quotient = top.mul_trunc(reciprocal, high);\n            std::reverse(quotient.begin(),\
+    \ quotient.end());\n            auto low = quotient.mul_trunc(modulus, d);\n \
+    \           for (int i = 0; i < d; ++i) value[i] -= low[i];\n        }\n     \
+    \   value.resize(d);\n        value.shrink();\n        return value;\n    };\n\
+    \    base = reduce(std::move(base));\n    if (base.empty() || exponent == 1) return\
+    \ base;\n    Fps result = base;\n    for (int bit = int(std::bit_width(exponent))\
+    \ - 2; bit >= 0; --bit) {\n        result = reduce(m1une::fps::convolution(result,\
+    \ result));\n        if ((exponent >> bit) & 1) result = reduce(m1une::fps::convolution(result,\
+    \ base));\n        if (result.empty()) break;\n    }\n    return result;\n}\n\n\
+    }  // namespace m1une::fps\n\n\n#line 1 \"math/fps/polynomial_roots.hpp\"\n\n\n\
+    \n#line 9 \"math/fps/polynomial_roots.hpp\"\n\n#line 12 \"math/fps/polynomial_roots.hpp\"\
     \n\nnamespace m1une {\nnamespace fps {\n\nnamespace internal {\n\nstruct PolynomialRootsRandom\
     \ {\n    uint64_t state;\n\n    uint64_t operator()() {\n        state ^= state\
-    \ << 7;\n        state ^= state >> 9;\n        return state;\n    }\n};\n\ntemplate\
-    \ <class Mint>\nFormalPowerSeries<Mint> polynomial_roots_power_mod(\n    FormalPowerSeries<Mint>\
-    \ base, uint64_t exponent,\n    const FormalPowerSeries<Mint>& modulus) {\n  \
-    \  using Fps = FormalPowerSeries<Mint>;\n    Fps result(1, Mint(1));\n    result\
-    \ %= modulus;\n    base %= modulus;\n    while (exponent > 0) {\n        if (exponent\
-    \ & 1) result = (result * base) % modulus;\n        exponent >>= 1;\n        if\
-    \ (exponent > 0) base = (base * base) % modulus;\n    }\n    return result;\n\
-    }\n\n}  // namespace internal\n\ntemplate <class Mint>\nstd::vector<Mint> polynomial_roots(\n\
+    \ << 7;\n        state ^= state >> 9;\n        return state;\n    }\n};\n\n} \
+    \ // namespace internal\n\ntemplate <class Mint>\nstd::vector<Mint> polynomial_roots(\n\
     \    FormalPowerSeries<Mint> polynomial,\n    uint64_t seed = 88172645463325252ULL)\
     \ {\n    using Fps = FormalPowerSeries<Mint>;\n    polynomial.shrink();\n    assert(!polynomial.empty());\n\
     \    if (polynomial.size() == 1) return {};\n\n    const uint64_t modulus = Mint::mod();\n\
     \    if (modulus == 2) {\n        std::vector<Mint> result;\n        if (polynomial.evaluate(Mint(0))\
     \ == Mint(0)) result.push_back(Mint(0));\n        if (polynomial.evaluate(Mint(1))\
     \ == Mint(0)) result.push_back(Mint(1));\n        return result;\n    }\n    assert(modulus\
-    \ & 1);\n\n    Fps x(2);\n    x[1] = Mint(1);\n    Fps frobenius = internal::polynomial_roots_power_mod(x,\
+    \ & 1);\n\n    Fps x(2);\n    x[1] = Mint(1);\n    Fps frobenius = polynomial_pow_mod(x,\
     \ modulus, polynomial);\n    frobenius -= x;\n    frobenius.shrink();\n    Fps\
     \ linear_part = polynomial_gcd(polynomial, frobenius);\n    if (linear_part.size()\
     \ <= 1) return {};\n\n    if (seed == 0) seed = 88172645463325252ULL;\n    internal::PolynomialRootsRandom\
@@ -1617,7 +1880,7 @@ data:
     \ - current[0]) / current[1]);\n            return;\n        }\n\n        Fps\
     \ divisor;\n        do {\n            Fps shifted_x(2);\n            shifted_x[0]\
     \ = Mint(random() % modulus);\n            shifted_x[1] = Mint(1);\n         \
-    \   Fps separator = internal::polynomial_roots_power_mod(\n                std::move(shifted_x),\
+    \   Fps separator = polynomial_pow_mod(\n                std::move(shifted_x),\
     \ (modulus - 1) / 2, current);\n            if (separator.empty()) separator.resize(1);\n\
     \            separator[0] -= Mint(1);\n            separator.shrink();\n     \
     \       divisor = polynomial_gcd(current, separator);\n        } while (divisor.size()\
@@ -1650,137 +1913,193 @@ data:
     \        truncate(polys[i]);\n        queue.push(i);\n    }\n    auto& result\
     \ = polys[queue.top()];\n    if (scalar != Mint(1)) for (auto& x : result) x *=\
     \ scalar;\n    return std::move(result);\n}\n\n}  // namespace m1une::fps\n\n\n\
-    #line 1 \"math/fps/relaxed_convolution.hpp\"\n\n\n\n#line 7 \"math/fps/relaxed_convolution.hpp\"\
-    \n#include <span>\n#line 9 \"math/fps/relaxed_convolution.hpp\"\n\n#line 11 \"\
-    math/fps/relaxed_convolution.hpp\"\n\nnamespace m1une::fps {\n\n// Online Cauchy\
-    \ product. The next input pair can depend on all earlier outputs.\ntemplate <class\
-    \ Mint>\nclass RelaxedConvolution {\n    using Poly = std::vector<Mint>;\n   \
-    \ // Direct products stay cheaper for longer when convolution needs CRT.\n   \
-    \ static constexpr int block = [] {\n        if constexpr (internal::has_static_modulus<Mint>::value)\
-    \ {\n            if ((Mint::mod() - 1) % 64 == 0) return 32;\n        }\n    \
-    \    return 256;\n    }();\n\n    Poly _a, _b, _c;\n    // Level k stores the\
-    \ transformed prefixes of length block * 2^k.\n    // Equal prefixes share a transform,\
-    \ even if the streams later diverge.\n    struct Prefix {\n        Poly a, b;\n\
-    \        const Poly& second() const { return b.empty() ? a : b; }\n    };\n  \
-    \  std::vector<Prefix> _prefix;\n\n    // At a power of two, circular convolution\
-    \ folds the high half onto\n    // the already known low half. Keep the transforms\
-    \ for later blocks.\n    void extend_ntt(int n) {\n        auto& p = _prefix.emplace_back();\n\
-    \        p.a = _a;\n        internal::ntt(p.a, false);\n        if (_a != _b)\
-    \ {\n            p.b = _b;\n            internal::ntt(p.b, false);\n        }\n\
-    \        Poly product(n);\n        const auto& b = p.second();\n        for (int\
-    \ i = 0; i < n; ++i) product[i] = p.a[i] * b[i];\n        internal::ntt(product,\
-    \ true);\n        for (int i = 0; i < n; ++i) _c[n + i] = product[i] - _c[i];\n\
-    \    }\n\n    // Multiply the last w entries by the opposite prefix of length\
-    \ 2w.\n    // In a cyclic product of length 2w only the discarded low half wraps.\n\
-    \    void add_middle_ntt(int n, int w) {\n        const int level = std::countr_zero(unsigned(2\
-    \ * w / block));\n        const auto& p = _prefix[level];\n        auto transform\
-    \ = [w](const Poly& a) {\n            Poly f(2 * w);\n            std::copy(a.end()\
-    \ - w, a.end(), f.begin());\n            internal::ntt(f, false);\n          \
-    \  return f;\n        };\n        auto x = transform(_a);\n        if (p.b.empty()\
-    \ && std::equal(_a.end() - w, _a.end(), _b.end() - w)) {\n            for (int\
-    \ i = 0; i < 2 * w; ++i) x[i] *= p.a[i] + p.a[i];\n        } else {\n        \
-    \    auto y = transform(_b);\n            const auto& b = p.second();\n      \
-    \      for (int i = 0; i < 2 * w; ++i) x[i] = x[i] * b[i] + y[i] * p.a[i];\n \
-    \       }\n        internal::ntt(x, true);\n        for (int i = 0; i < w; ++i)\
-    \ _c[n + i] += x[w + i];\n    }\n\n    // Account for terms with max(i,j) in [n-w,n)\
-    \ and i+j in [n,n+w).\n    // Each pair in different blocks has exactly one such\
-    \ dyadic split.\n    // When n > w the other index is below 2w <= n-w.\n    void\
-    \ prepare(int n) {\n        const int w = n & -n;\n        if (n == w) _c.resize(2\
-    \ * n);\n        if constexpr (internal::has_static_modulus<Mint>::value) {\n\
-    \            if ((Mint::mod() - 1) % (n == w ? n : 2 * w) == 0) {\n          \
-    \      if (n == w) extend_ntt(n);\n                else add_middle_ntt(n, w);\n\
-    \                return;\n            }\n        }\n\n        // Let the ordinary\
-    \ convolution choose its CRT or blocked fallback.\n        if (n == w) {\n   \
-    \         auto product = m1une::fps::convolution(_a, _b);\n            std::copy(product.begin()\
-    \ + n, product.end(), _c.begin() + n);\n        } else {\n            auto add\
-    \ = [&](const Poly& a, const Poly& b) {\n                auto product = m1une::fps::convolution(\n\
-    \                    Poly(a.end() - w, a.end()), Poly(b.begin(), b.begin() + 2\
-    \ * w));\n                for (int i = 0; i < w; ++i) _c[n + i] += product[w +\
-    \ i];\n            };\n            add(_a, _b);\n            add(_b, _a);\n  \
-    \      }\n    }\n\n   public:\n    RelaxedConvolution() = default;\n    explicit\
-    \ RelaxedConvolution(int capacity) { reserve(capacity); }\n\n    int size() const\
-    \ { return int(_a.size()); }\n    bool empty() const { return _a.empty(); }\n\n\
-    \    void reserve(int capacity) {\n        assert(0 <= capacity && capacity <=\
-    \ (1 << 30));\n        _a.reserve(capacity);\n        _b.reserve(capacity);\n\
-    \        _c.reserve(std::bit_ceil(unsigned(capacity)));\n    }\n\n    void clear()\
-    \ {\n        _a.clear();\n        _b.clear();\n        _c.clear();\n        _prefix.clear();\n\
-    \    }\n\n    // Append a[n], b[n] and return the now final coefficient c[n].\n\
-    \    Mint push(Mint a, Mint b) {\n        const int n = size();\n        assert(n\
-    \ < (1 << 30));\n        if (n >= block && n % block == 0) prepare(n);\n     \
-    \   _a.push_back(a);\n        _b.push_back(b);\n        // Only terms with the\
-    \ later input in the current block remain.\n        if (n < block) {\n       \
-    \     Mint value = 0;\n            for (int i = 0; i <= n; ++i) value += _a[i]\
-    \ * _b[n - i];\n            _c.push_back(value);\n        } else {\n         \
-    \   Mint value = _c[n];\n            for (int i = 0; i <= n % block; ++i) {\n\
-    \                value += _a[i] * _b[n - i] + _b[i] * _a[n - i];\n           \
-    \ }\n            _c[n] = value;\n        }\n        return _c[n];\n    }\n\n \
-    \   Mint operator[](int i) const {\n        assert(0 <= i && i < size());\n  \
-    \      return _c[i];\n    }\n\n    std::span<const Mint> coefficients() const\
-    \ { return {_c.data(), _a.size()}; }\n};\n\n}  // namespace m1une::fps\n\n\n#line\
-    \ 1 \"math/fps/shift_sampling_points.hpp\"\n\n\n\n#line 8 \"math/fps/shift_sampling_points.hpp\"\
-    \n\n#line 1 \"math/combinatorics.hpp\"\n\n\n\n#line 7 \"math/combinatorics.hpp\"\
-    \n\nnamespace m1une {\nnamespace math {\n\ntemplate <class Mint>\nstruct Combinatorics\
-    \ {\n   private:\n    std::vector<Mint> _factorial;\n    std::vector<Mint> _inverse_factorial;\n\
-    \n   public:\n    explicit Combinatorics(int maximum = 0) : _factorial(1, Mint(1)),\
-    \ _inverse_factorial(1, Mint(1)) {\n        ensure(maximum);\n    }\n\n    int\
-    \ maximum() const {\n        return int(_factorial.size()) - 1;\n    }\n\n   \
-    \ void ensure(int maximum) {\n        assert(maximum >= 0);\n        assert(static_cast<uint64_t>(maximum)\
-    \ < Mint::mod());\n        if (maximum <= this->maximum()) return;\n\n       \
-    \ const int old_maximum = this->maximum();\n        _factorial.resize(maximum\
-    \ + 1);\n        _inverse_factorial.resize(maximum + 1);\n        for (int i =\
-    \ old_maximum + 1; i <= maximum; i++) {\n            _factorial[i] = _factorial[i\
-    \ - 1] * Mint(i);\n        }\n        _inverse_factorial[maximum] = _factorial[maximum].inv();\n\
-    \        for (int i = maximum; i > old_maximum; i--) {\n            _inverse_factorial[i\
-    \ - 1] = _inverse_factorial[i] * Mint(i);\n        }\n    }\n\n    const std::vector<Mint>&\
-    \ factorials() const {\n        return _factorial;\n    }\n\n    const std::vector<Mint>&\
-    \ inverse_factorials() const {\n        return _inverse_factorial;\n    }\n\n\
-    \    Mint factorial(int n) const {\n        assert(0 <= n && n <= maximum());\n\
-    \        return _factorial[n];\n    }\n\n    Mint inverse_factorial(int n) const\
-    \ {\n        assert(0 <= n && n <= maximum());\n        return _inverse_factorial[n];\n\
-    \    }\n\n    Mint inverse(int n) const {\n        assert(1 <= n && n <= maximum());\n\
-    \        return _factorial[n - 1] * _inverse_factorial[n];\n    }\n\n    Mint\
-    \ binom(int n, int k) const {\n        if (k < 0 || k > n) return Mint(0);\n \
-    \       assert(n <= maximum());\n        return _factorial[n] * _inverse_factorial[k]\
-    \ * _inverse_factorial[n - k];\n    }\n\n    Mint perm(int n, int k) const {\n\
-    \        if (k < 0 || k > n) return Mint(0);\n        assert(n <= maximum());\n\
-    \        return _factorial[n] * _inverse_factorial[n - k];\n    }\n\n    Mint\
-    \ multiset(int types, int count) const {\n        if (types < 0 || count < 0)\
-    \ return Mint(0);\n        if (types == 0) return Mint(count == 0);\n        const\
-    \ long long total = static_cast<long long>(types) + count - 1;\n        assert(total\
-    \ <= maximum());\n        return binom(static_cast<int>(total), count);\n    }\n\
-    \n    Mint catalan(int n) const {\n        assert(n >= 0);\n        const long\
-    \ long doubled = 2LL * n;\n        assert(doubled <= maximum());\n        return\
-    \ binom(int(doubled), n) - binom(int(doubled), n + 1);\n    }\n};\n\n}  // namespace\
-    \ math\n}  // namespace m1une\n\n\n#line 11 \"math/fps/shift_sampling_points.hpp\"\
-    \n\nnamespace m1une {\nnamespace fps {\n\n// Given f(0), ..., f(n-1), return f(start),\
-    \ ..., f(start+count-1).\ntemplate <class Mint>\nstd::vector<Mint> shift_sampling_points(const\
-    \ std::vector<Mint>& values,\n                                        std::type_identity_t<Mint>\
+    #line 1 \"math/fps/rational_function.hpp\"\n\n\n\n#line 10 \"math/fps/rational_function.hpp\"\
+    \n\n#line 12 \"math/fps/rational_function.hpp\"\n\nnamespace m1une::fps {\n\n\
+    // Exact numerator and product denominator. No coprimality or nonzero\n// constant\
+    \ term is required, and common factors are not cancelled.\ntemplate <class Mint>\n\
+    std::pair<FormalPowerSeries<Mint>, FormalPowerSeries<Mint>> sum_of_rational_functions(\n\
+    \    std::vector<std::pair<FormalPowerSeries<Mint>, FormalPowerSeries<Mint>>>\
+    \ terms\n) {\n    using Fps = FormalPowerSeries<Mint>;\n    if (terms.empty())\
+    \ return {Fps(), Fps{1}};\n    // The sum of the leaf sizes bounds both degrees\
+    \ after a merge. Combine\n    // the two lightest groups first to avoid repeated\
+    \ large products.\n    using Item = std::pair<std::size_t, std::size_t>;\n   \
+    \ std::vector<Item> items;\n    items.reserve(terms.size());\n    for (std::size_t\
+    \ i = 0; i < terms.size(); ++i) {\n        auto& [p, q] = terms[i];\n        p.shrink();\n\
+    \        q.shrink();\n        assert(!q.empty());\n        items.emplace_back(std::max(p.size(),\
+    \ q.size()), i);\n    }\n    auto greater = [](Item a, Item b) { return a > b;\
+    \ };\n    std::priority_queue<Item, std::vector<Item>, decltype(greater)> queue(greater,\
+    \ std::move(items));\n    while (queue.size() > 1) {\n        auto [a, i] = queue.top();\n\
+    \        queue.pop();\n        auto [b, j] = queue.top();\n        queue.pop();\n\
+    \        auto& [p, q] = terms[i];\n        const auto& [r, s] = terms[j];\n  \
+    \      p = convolution(p, s);\n        p += Fps(convolution(r, q));\n        p.shrink();\n\
+    \        q = convolution(q, s);\n        terms[j] = {};\n        queue.emplace(a\
+    \ + b, i);\n    }\n    return std::move(terms[queue.top().second]);\n}\n\n// [x^k]\
+    \ sum_i weights[i]/(1 - bases[i]*x), for k in [0,count).\ntemplate <class Mint>\n\
+    std::vector<Mint> weighted_power_sums(const std::vector<Mint>& bases,\n      \
+    \                                const std::vector<Mint>& weights, int count)\
+    \ {\n    assert(bases.size() == weights.size() && count >= 0);\n    using Fps\
+    \ = FormalPowerSeries<Mint>;\n    std::vector<Mint> result(count);\n    if (!count)\
+    \ return result;\n    if (count <= 32 || bases.size() <= 32) {\n        for (std::size_t\
+    \ i = 0; i < bases.size(); ++i) {\n            Mint term = weights[i];\n     \
+    \       for (auto& value : result) {\n                value += term;\n       \
+    \         term *= bases[i];\n            }\n        }\n        return result;\n\
+    \    }\n    // A short requested prefix should not require a denominator as long\n\
+    \    // as the entire input. Each block contributes its own prefix.\n    for (std::size_t\
+    \ first = 0; first < bases.size(); first += count) {\n        const std::size_t\
+    \ end = std::min(bases.size(), first + count);\n        std::vector<std::pair<Fps,\
+    \ Fps>> terms;\n        terms.reserve(end - first);\n        for (std::size_t\
+    \ i = first; i < end; ++i) {\n            if (weights[i] != Mint(0)) terms.emplace_back(Fps{weights[i]},\
+    \ Fps{1, -bases[i]});\n        }\n        if (terms.empty()) continue;\n     \
+    \   auto [p, q] = sum_of_rational_functions(std::move(terms));\n        auto block\
+    \ = p.div_series(q, count);\n        for (int k = 0; k < count; ++k) result[k]\
+    \ += block[k];\n    }\n    return result;\n}\n\n}  // namespace m1une::fps\n\n\
+    \n#line 1 \"math/fps/relaxed_convolution.hpp\"\n\n\n\n#line 7 \"math/fps/relaxed_convolution.hpp\"\
+    \n#include <span>\n#line 9 \"math/fps/relaxed_convolution.hpp\"\n\n#line 1 \"\
+    math/fps/internal/online_convolution.hpp\"\n\n\n\n#line 6 \"math/fps/internal/online_convolution.hpp\"\
+    \n\n#line 8 \"math/fps/internal/online_convolution.hpp\"\n\nnamespace m1une::fps::internal\
+    \ {\n\n// Direct products stay cheaper for longer when convolution needs CRT.\n\
+    template <class Mint>\ninline constexpr int online_convolution_block = [] {\n\
+    \    if constexpr (has_static_modulus<Mint>::value) {\n        if ((Mint::mod()\
+    \ - 1) % 64 == 0) return 32;\n    }\n    return 256;\n}();\n\ntemplate <class\
+    \ Mint>\nstd::vector<Mint> ntt_tail(const std::vector<Mint>& values, int w) {\n\
+    \    std::vector<Mint> f(2 * w);\n    std::copy(values.end() - w, values.end(),\
+    \ f.begin());\n    ntt(f, false);\n    return f;\n}\n\n}  // namespace m1une::fps::internal\n\
+    \n\n#line 12 \"math/fps/relaxed_convolution.hpp\"\n\nnamespace m1une::fps {\n\n\
+    // Online Cauchy product. The next input pair can depend on all earlier outputs.\n\
+    template <class Mint>\nclass RelaxedConvolution {\n    using Poly = std::vector<Mint>;\n\
+    \    static constexpr int block = internal::online_convolution_block<Mint>;\n\n\
+    \    Poly _a, _b, _c;\n    // Level k stores the transformed prefixes of length\
+    \ block * 2^k.\n    // Equal prefixes share a transform, even if the streams later\
+    \ diverge.\n    struct Prefix {\n        Poly a, b;\n        const Poly& second()\
+    \ const { return b.empty() ? a : b; }\n    };\n    std::vector<Prefix> _prefix;\n\
+    \n    // At a power of two, circular convolution folds the high half onto\n  \
+    \  // the already known low half. Keep the transforms for later blocks.\n    void\
+    \ extend_ntt(int n) {\n        auto& p = _prefix.emplace_back();\n        p.a\
+    \ = _a;\n        internal::ntt(p.a, false);\n        if (_a != _b) {\n       \
+    \     p.b = _b;\n            internal::ntt(p.b, false);\n        }\n        Poly\
+    \ product(n);\n        const auto& b = p.second();\n        for (int i = 0; i\
+    \ < n; ++i) product[i] = p.a[i] * b[i];\n        internal::ntt(product, true);\n\
+    \        for (int i = 0; i < n; ++i) _c[n + i] = product[i] - _c[i];\n    }\n\n\
+    \    // Multiply the last w entries by the opposite prefix of length 2w.\n   \
+    \ // In a cyclic product of length 2w only the discarded low half wraps.\n   \
+    \ void add_middle_ntt(int n, int w) {\n        const int level = std::countr_zero(unsigned(2\
+    \ * w / block));\n        const auto& p = _prefix[level];\n        auto x = internal::ntt_tail(_a,\
+    \ w);\n        if (p.b.empty() && std::equal(_a.end() - w, _a.end(), _b.end()\
+    \ - w)) {\n            for (int i = 0; i < 2 * w; ++i) x[i] *= p.a[i] + p.a[i];\n\
+    \        } else {\n            auto y = internal::ntt_tail(_b, w);\n         \
+    \   const auto& b = p.second();\n            for (int i = 0; i < 2 * w; ++i) x[i]\
+    \ = x[i] * b[i] + y[i] * p.a[i];\n        }\n        internal::ntt(x, true);\n\
+    \        for (int i = 0; i < w; ++i) _c[n + i] += x[w + i];\n    }\n\n    // Account\
+    \ for terms with max(i,j) in [n-w,n) and i+j in [n,n+w).\n    // Each pair in\
+    \ different blocks has exactly one such dyadic split.\n    // When n > w the other\
+    \ index is below 2w <= n-w.\n    void prepare(int n) {\n        const int w =\
+    \ n & -n;\n        if (n == w) _c.resize(2 * n);\n        if constexpr (internal::has_static_modulus<Mint>::value)\
+    \ {\n            if ((Mint::mod() - 1) % (n == w ? n : 2 * w) == 0) {\n      \
+    \          if (n == w) extend_ntt(n);\n                else add_middle_ntt(n,\
+    \ w);\n                return;\n            }\n        }\n\n        // Let the\
+    \ ordinary convolution choose its CRT or blocked fallback.\n        if (n == w)\
+    \ {\n            auto product = m1une::fps::convolution(_a, _b);\n           \
+    \ std::copy(product.begin() + n, product.end(), _c.begin() + n);\n        } else\
+    \ {\n            auto add = [&](const Poly& a, const Poly& b) {\n            \
+    \    auto product = m1une::fps::convolution(\n                    Poly(a.end()\
+    \ - w, a.end()), Poly(b.begin(), b.begin() + 2 * w));\n                for (int\
+    \ i = 0; i < w; ++i) _c[n + i] += product[w + i];\n            };\n          \
+    \  add(_a, _b);\n            add(_b, _a);\n        }\n    }\n\n   public:\n  \
+    \  RelaxedConvolution() = default;\n    explicit RelaxedConvolution(int capacity)\
+    \ { reserve(capacity); }\n\n    int size() const { return int(_a.size()); }\n\
+    \    bool empty() const { return _a.empty(); }\n\n    void reserve(int capacity)\
+    \ {\n        assert(0 <= capacity && capacity <= (1 << 30));\n        _a.reserve(capacity);\n\
+    \        _b.reserve(capacity);\n        _c.reserve(std::bit_ceil(unsigned(capacity)));\n\
+    \    }\n\n    void clear() {\n        _a.clear();\n        _b.clear();\n     \
+    \   _c.clear();\n        _prefix.clear();\n    }\n\n    // Append a[n], b[n] and\
+    \ return the now final coefficient c[n].\n    Mint push(Mint a, Mint b) {\n  \
+    \      const int n = size();\n        assert(n < (1 << 30));\n        if (n >=\
+    \ block && n % block == 0) prepare(n);\n        _a.push_back(a);\n        _b.push_back(b);\n\
+    \        // Only terms with the later input in the current block remain.\n   \
+    \     if (n < block) {\n            Mint value = 0;\n            for (int i =\
+    \ 0; i <= n; ++i) value += _a[i] * _b[n - i];\n            _c.push_back(value);\n\
+    \        } else {\n            Mint value = _c[n];\n            for (int i = 0;\
+    \ i <= n % block; ++i) {\n                value += _a[i] * _b[n - i] + _b[i] *\
+    \ _a[n - i];\n            }\n            _c[n] = value;\n        }\n        return\
+    \ _c[n];\n    }\n\n    Mint operator[](int i) const {\n        assert(0 <= i &&\
+    \ i < size());\n        return _c[i];\n    }\n\n    std::span<const Mint> coefficients()\
+    \ const { return {_c.data(), _a.size()}; }\n};\n\n}  // namespace m1une::fps\n\
+    \n\n#line 1 \"math/fps/semi_relaxed_convolution.hpp\"\n\n\n\n#line 10 \"math/fps/semi_relaxed_convolution.hpp\"\
+    \n\n#line 13 \"math/fps/semi_relaxed_convolution.hpp\"\n\nnamespace m1une::fps\
+    \ {\n\n// Online product of a fixed, zero-extended kernel and a growing stream.\n\
+    template <class Mint>\nclass SemiRelaxedConvolution {\n    using Poly = std::vector<Mint>;\n\
+    \    static constexpr int block = internal::online_convolution_block<Mint>;\n\
+    \    Poly _kernel, _input, _output;\n    std::vector<Poly> _prefix;\n    int _max_width;\n\
+    \n    // At the split n, transfer contributions from [n-w,n) into [n,n+w).\n \
+    \   // Once w covers the kernel, no still earlier input can reach this block.\n\
+    \    void prepare(int n) {\n        const int w = std::min(n & -n, _max_width);\n\
+    \        const int len = std::min(2 * w, int(_kernel.size()));\n        if (int(_output.size())\
+    \ < n + w) _output.resize(n + w);\n        if constexpr (internal::has_static_modulus<Mint>::value)\
+    \ {\n            if ((Mint::mod() - 1) % (2 * w) == 0) {\n                const\
+    \ int level = std::countr_zero(unsigned(w / block));\n                if (level\
+    \ == int(_prefix.size())) {\n                    auto& p = _prefix.emplace_back(2\
+    \ * w);\n                    std::copy_n(_kernel.begin(), len, p.begin());\n \
+    \                   internal::ntt(p, false);\n                }\n            \
+    \    // Only the low half of this cyclic product can wrap.\n                auto\
+    \ a = internal::ntt_tail(_input, w);\n                const auto& p = _prefix[level];\n\
+    \                for (int i = 0; i < 2 * w; ++i) a[i] *= p[i];\n             \
+    \   internal::ntt(a, true);\n                for (int i = 0; i < w; ++i) _output[n\
+    \ + i] += a[w + i];\n                return;\n            }\n        }\n     \
+    \   auto product = m1une::fps::convolution(\n            Poly(_input.end() - w,\
+    \ _input.end()), Poly(_kernel.begin(), _kernel.begin() + len));\n        for (int\
+    \ i = 0; i < std::min(w, len - 1); ++i) _output[n + i] += product[w + i];\n  \
+    \  }\n\n   public:\n    explicit SemiRelaxedConvolution(std::vector<Mint> kernel,\
+    \ int capacity = 0)\n        : _kernel(std::move(kernel)) {\n        assert(_kernel.size()\
+    \ <= (1u << 30));\n        _max_width = int(std::bit_ceil(unsigned(_kernel.size())));\n\
+    \        reserve(capacity);\n    }\n\n    int size() const { return int(_input.size());\
+    \ }\n    bool empty() const { return _input.empty(); }\n    const std::vector<Mint>&\
+    \ kernel() const { return _kernel; }\n\n    void reserve(int capacity) {\n   \
+    \     assert(0 <= capacity && capacity <= (1 << 30));\n        _input.reserve(capacity);\n\
+    \        _output.reserve(std::bit_ceil(unsigned(capacity)));\n    }\n\n    //\
+    \ The kernel and its transforms are valid for the next stream as well.\n    void\
+    \ clear() {\n        _input.clear();\n        _output.clear();\n    }\n\n    Mint\
+    \ push(Mint value) {\n        const int n = size();\n        assert(n < (1 <<\
+    \ 30));\n        const bool small = _kernel.size() <= block;\n        if (!small\
+    \ && n && n % block == 0) prepare(n);\n        _input.push_back(value);\n    \
+    \    if (int(_output.size()) == n) _output.emplace_back();\n        const int\
+    \ count = small ? std::min(n + 1, int(_kernel.size())) : n % block + 1;\n    \
+    \    Mint result = _output[n];\n        for (int i = 0; i < count; ++i) result\
+    \ += _kernel[i] * _input[n - i];\n        return _output[n] = result;\n    }\n\
+    \n    Mint operator[](int i) const {\n        assert(0 <= i && i < size());\n\
+    \        return _output[i];\n    }\n\n    std::span<const Mint> coefficients()\
+    \ const { return {_output.data(), _input.size()}; }\n};\n\n}  // namespace m1une::fps\n\
+    \n\n#line 1 \"math/fps/shift_sampling_points.hpp\"\n\n\n\n#line 9 \"math/fps/shift_sampling_points.hpp\"\
+    \n\n#line 13 \"math/fps/shift_sampling_points.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ fps {\n\n// Given f(0), ..., f(n-1), return f(start), ..., f(start+count-1).\n\
+    template <class Mint>\nstd::vector<Mint> shift_sampling_points(const std::vector<Mint>&\
+    \ values,\n                                        std::type_identity_t<Mint>\
     \ start, int count) {\n    assert(!values.empty() && values.size() <= Mint::mod());\n\
     \    assert(count >= 0 && values.size() <= std::size_t(std::numeric_limits<int>::max()\
     \ - count));\n    const int n = int(values.size());\n    if (!count) return {};\n\
-    \    if (n == 1) return std::vector<Mint>(count, values[0]);\n    if (start.val()\
-    \ < values.size() && count <= n - int(start.val())) {\n        auto first = values.begin()\
-    \ + start.val();\n        return std::vector<Mint>(first, first + count);\n  \
-    \  }\n\n    math::Combinatorics<Mint> comb(n - 1);\n    std::vector<Mint> weighted(n);\n\
-    \    for (int j = 0; j < n; ++j) {\n        Mint w = values[j] * comb.inverse_factorial(j)\
-    \ * comb.inverse_factorial(n - 1 - j);\n        weighted[j] = (n - 1 - j) & 1\
-    \ ? Mint(0) - w : w;\n    }\n\n    // Batch-invert all nonzero differences. Omit\
-    \ zero factors from the\n    // sliding product and copy known samples directly\
-    \ at coincident points.\n    const int length = n + count - 1;\n    const Mint\
-    \ first = start - Mint(n - 1);\n    std::vector<Mint> inverse(length);\n    Mint\
-    \ product = 1, window = 1;\n    for (int i = 0; i < length; ++i) {\n        inverse[i]\
-    \ = product;\n        const Mint x = first + Mint(i);\n        if (x != Mint(0))\
-    \ product *= x;\n        if (i == n - 1) window = product;\n    }\n    Mint suffix\
-    \ = product.inv();\n    for (int i = length - 1; i >= 0; --i) {\n        const\
-    \ Mint x = first + Mint(i);\n        if (x == Mint(0)) inverse[i] = 0;\n     \
-    \   else {\n            inverse[i] *= suffix;\n            suffix *= x;\n    \
-    \    }\n    }\n    const auto sums = convolution(weighted, inverse);\n    std::vector<Mint>\
-    \ result(count);\n    for (int i = 0; i < count; ++i) {\n        const Mint x\
-    \ = start + Mint(i);\n        result[i] = x.val() < values.size() ? values[x.val()]\
-    \ : window * sums[n - 1 + i];\n        if (inverse[i] != Mint(0)) window *= inverse[i];\n\
-    \        if (x + Mint(1) != Mint(0)) window *= x + Mint(1);\n    }\n    return\
-    \ result;\n}\n\n}  // namespace fps\n}  // namespace m1une\n\n\n#line 1 \"math/fps/solve_fps_equation.hpp\"\
-    \n\n\n\n#line 6 \"math/fps/solve_fps_equation.hpp\"\n\n#line 1 \"math/newton_method.hpp\"\
+    \    if (n == 1) return std::vector<Mint>(count, values[0]);\n    if (count ==\
+    \ 1) return {lagrange_interpolate(values, start)};\n    if (start.val() < values.size()\
+    \ && count <= n - int(start.val())) {\n        auto first = values.begin() + start.val();\n\
+    \        return std::vector<Mint>(first, first + count);\n    }\n\n    math::Combinatorics<Mint>\
+    \ comb(n - 1);\n    std::vector<Mint> weighted(n);\n    for (int j = 0; j < n;\
+    \ ++j) {\n        Mint w = values[j] * comb.inverse_factorial(j) * comb.inverse_factorial(n\
+    \ - 1 - j);\n        weighted[n - 1 - j] = (n - 1 - j) & 1 ? Mint(0) - w : w;\n\
+    \    }\n\n    // Batch-invert all nonzero differences. Omit zero factors from\
+    \ the\n    // sliding product and copy known samples directly at coincident points.\n\
+    \    const int length = n + count - 1;\n    const Mint first = start - Mint(n\
+    \ - 1);\n    std::vector<Mint> inverse(length);\n    Mint product = 1, window\
+    \ = 1;\n    for (int i = 0; i < length; ++i) {\n        inverse[i] = product;\n\
+    \        const Mint x = first + Mint(i);\n        if (x != Mint(0)) product *=\
+    \ x;\n        if (i == n - 1) window = product;\n    }\n    Mint suffix = product.inv();\n\
+    \    for (int i = length - 1; i >= 0; --i) {\n        const Mint x = first + Mint(i);\n\
+    \        if (x == Mint(0)) inverse[i] = 0;\n        else {\n            inverse[i]\
+    \ *= suffix;\n            suffix *= x;\n        }\n    }\n    const auto sums\
+    \ = middle_product(inverse, weighted);\n    std::vector<Mint> result(count);\n\
+    \    for (int i = 0; i < count; ++i) {\n        const Mint x = start + Mint(i);\n\
+    \        result[i] = x.val() < values.size() ? values[x.val()] : window * sums[i];\n\
+    \        if (inverse[i] != Mint(0)) window *= inverse[i];\n        if (x + Mint(1)\
+    \ != Mint(0)) window *= x + Mint(1);\n    }\n    return result;\n}\n\n}  // namespace\
+    \ fps\n}  // namespace m1une\n\n\n#line 1 \"math/fps/solve_fps_equation.hpp\"\n\
+    \n\n\n#line 6 \"math/fps/solve_fps_equation.hpp\"\n\n#line 1 \"math/newton_method.hpp\"\
     \n\n\n\n#line 5 \"math/newton_method.hpp\"\n\n#line 7 \"math/newton_method.hpp\"\
     \n\nnamespace m1une {\nnamespace math {\n\nnamespace newton_method_detail {\n\n\
     template <class T>\nstruct DefaultQuotient {\n    template <class Numerator, class\
@@ -1827,18 +2146,15 @@ data:
     \     function,\n        derivative\n    );\n}\n\n}  // namespace fps\n}  // namespace\
     \ m1une\n\n\n#line 1 \"math/fps/sparse_formal_power_series.hpp\"\n\n\n\n#line\
     \ 9 \"math/fps/sparse_formal_power_series.hpp\"\n\n#line 11 \"math/fps/sparse_formal_power_series.hpp\"\
-    \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nusing SparseFormalPowerSeries\
-    \ = std::vector<std::pair<int, Mint>>;\n\nnamespace internal {\n\ntemplate <class\
+    \n\nnamespace m1une {\nnamespace fps {\n\nnamespace internal {\n\ntemplate <class\
     \ Mint>\nvoid assert_valid_sparse_fps(const SparseFormalPowerSeries<Mint>& terms,\
-    \ int degree) {\n    int previous_degree = -1;\n    for (const auto& [term_degree,\
-    \ coefficient] : terms) {\n        assert(0 <= term_degree && previous_degree\
-    \ < term_degree && term_degree < degree);\n        assert(coefficient != Mint(0));\n\
-    \        previous_degree = term_degree;\n    }\n}\n\ntemplate <class Mint>\nstd::vector<Mint>\
-    \ sparse_integer_inverses(int degree) {\n    assert(degree >= 0 && uint32_t(degree)\
-    \ < Mint::mod());\n    std::vector<Mint> inverse(degree);\n    if (degree <= 1)\
-    \ return inverse;\n    inverse[1] = Mint(1);\n    for (int i = 2; i < degree;\
-    \ i++) {\n        const uint32_t quotient = Mint::mod() / uint32_t(i);\n     \
-    \   const uint32_t remainder = Mint::mod() % uint32_t(i);\n        inverse[i]\
+    \ int degree) {\n    assert_valid_sparse_fps(terms);\n    assert(terms.empty()\
+    \ || terms.back().first < degree);\n    (void)degree;\n}\n\ntemplate <class Mint>\n\
+    std::vector<Mint> sparse_integer_inverses(int degree) {\n    assert(degree >=\
+    \ 0 && uint32_t(degree) < Mint::mod());\n    std::vector<Mint> inverse(degree);\n\
+    \    if (degree <= 1) return inverse;\n    inverse[1] = Mint(1);\n    for (int\
+    \ i = 2; i < degree; i++) {\n        const uint32_t quotient = Mint::mod() / uint32_t(i);\n\
+    \        const uint32_t remainder = Mint::mod() % uint32_t(i);\n        inverse[i]\
     \ = Mint(0) - Mint(quotient) * inverse[remainder];\n    }\n    return inverse;\n\
     }\n\ntemplate <class Mint>\nFormalPowerSeries<Mint> sparse_unit_pow(const SparseFormalPowerSeries<Mint>&\
     \ terms,\n                                        Mint exponent, int degree) {\n\
@@ -1853,14 +2169,9 @@ data:
     }\n\n}  // namespace internal\n\ntemplate <class Mint>\nFormalPowerSeries<Mint>\
     \ sparse_fps_inv(const SparseFormalPowerSeries<Mint>& terms,\n               \
     \                        int degree) {\n    assert(degree >= 0);\n    if (degree\
-    \ == 0) return {};\n    internal::assert_valid_sparse_fps(terms, degree);\n  \
-    \  assert(!terms.empty() && terms[0].first == 0);\n\n    const Mint inverse_constant\
-    \ = terms[0].second.inv();\n    FormalPowerSeries<Mint> result(degree);\n    result[0]\
-    \ = inverse_constant;\n    for (int n = 1; n < degree; n++) {\n        Mint coefficient\
-    \ = 0;\n        for (int i = 1; i < int(terms.size()) && terms[i].first <= n;\
-    \ i++) {\n            coefficient -= terms[i].second * result[n - terms[i].first];\n\
-    \        }\n        result[n] = coefficient * inverse_constant;\n    }\n    return\
-    \ result;\n}\n\ntemplate <class Mint>\nFormalPowerSeries<Mint> sparse_fps_log(const\
+    \ == 0) return {};\n    assert(!terms.empty() && terms.back().first < degree);\n\
+    \    FormalPowerSeries<Mint> result(degree);\n    result[0] = 1;\n    result.div_sparse(terms);\n\
+    \    return result;\n}\n\ntemplate <class Mint>\nFormalPowerSeries<Mint> sparse_fps_log(const\
     \ SparseFormalPowerSeries<Mint>& terms,\n                                    \
     \   int degree) {\n    assert(degree >= 0);\n    if (degree == 0) return {};\n\
     \    assert(uint32_t(degree) < Mint::mod());\n    internal::assert_valid_sparse_fps(terms,\
@@ -1918,11 +2229,13 @@ data:
     \n    FormalPowerSeries<Mint> result(degree);\n    const int offset = leading_degree\
     \ / 2;\n    for (int i = 0; i < normalized_degree; i++) {\n        result[offset\
     \ + i] = unit[i] * *leading_root;\n    }\n    return result;\n}\n\n}  // namespace\
-    \ fps\n}  // namespace m1une\n\n\n#line 23 \"math/fps/all.hpp\"\n\n\n"
+    \ fps\n}  // namespace m1une\n\n\n#line 30 \"math/fps/all.hpp\"\n\n\n"
   code: '#ifndef M1UNE_FPS_ALL_HPP
 
     #define M1UNE_FPS_ALL_HPP 1
 
+
+    #include "bivariate_formal_power_series.hpp"
 
     #include "composition.hpp"
 
@@ -1932,6 +2245,8 @@ data:
 
     #include "convolution_ll.hpp"
 
+    #include "exponential_generating_function.hpp"
+
     #include "floating_point_convolution.hpp"
 
     #include "formal_power_series.hpp"
@@ -1940,13 +2255,19 @@ data:
 
     #include "half_gcd.hpp"
 
+    #include "lagrange_interpolation.hpp"
+
     #include "lagrange_inversion.hpp"
 
     #include "linear_recurrence.hpp"
 
+    #include "middle_product.hpp"
+
     #include "multipoint_evaluation.hpp"
 
     #include "polynomial_factorization.hpp"
+
+    #include "polynomial_pow_mod.hpp"
 
     #include "polynomial_roots.hpp"
 
@@ -1954,7 +2275,11 @@ data:
 
     #include "product_of_polynomials.hpp"
 
+    #include "rational_function.hpp"
+
     #include "relaxed_convolution.hpp"
+
+    #include "semi_relaxed_convolution.hpp"
 
     #include "shift_sampling_points.hpp"
 
@@ -1967,27 +2292,36 @@ data:
 
     '
   dependsOn:
-  - math/fps/composition.hpp
+  - math/fps/bivariate_formal_power_series.hpp
   - math/fps/formal_power_series.hpp
   - math/modular_square_root.hpp
   - math/fps/convolution.hpp
   - math/fps/internal/ntt998_faster.hpp
   - math/modint.hpp
+  - math/fps/composition.hpp
+  - math/fps/middle_product.hpp
   - math/fps/compositional_inverse.hpp
   - math/fps/power_projection.hpp
   - math/fps/convolution_ll.hpp
+  - math/fps/exponential_generating_function.hpp
+  - math/combinatorics.hpp
   - math/fps/floating_point_convolution.hpp
   - math/fps/geometric_sequence_evaluation.hpp
   - math/fps/half_gcd.hpp
+  - math/fps/lagrange_interpolation.hpp
   - math/fps/lagrange_inversion.hpp
   - math/fps/linear_recurrence.hpp
   - math/fps/multipoint_evaluation.hpp
   - math/fps/polynomial_factorization.hpp
+  - math/fps/polynomial_pow_mod.hpp
   - math/fps/polynomial_roots.hpp
   - math/fps/product_of_polynomials.hpp
+  - math/fps/rational_function.hpp
   - math/fps/relaxed_convolution.hpp
+  - math/fps/internal/online_convolution.hpp
+  - math/fps/convolution.hpp
+  - math/fps/semi_relaxed_convolution.hpp
   - math/fps/shift_sampling_points.hpp
-  - math/combinatorics.hpp
   - math/fps/solve_fps_equation.hpp
   - math/newton_method.hpp
   - math/fps/formal_power_series.hpp
@@ -1996,7 +2330,7 @@ data:
   path: math/fps/all.hpp
   requiredBy:
   - math/all.hpp
-  timestamp: '2026-12-30 19:22:59+09:00'
+  timestamp: '2026-12-30 22:09:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/fps/fps_algorithms.test.cpp
@@ -2020,6 +2354,9 @@ and let $L$ be the smallest power of two at least $R$.
 | --- | --- | --- |
 | Coefficients modulo a prime, e.g. $998244353$ or $10^9+7$ | [`convolution`](https://m1une.github.io/m1une_library/math/fps/convolution.hpp) | Use modular integers. The modulus and $L$ determine the algorithm. |
 | Both inputs can depend on earlier product coefficients | [`RelaxedConvolution`](https://m1une.github.io/m1une_library/math/fps/relaxed_convolution.hpp) | Push one pair per degree. The first $N$ outputs take $O(N\log^2(N+1))$ time. |
+| One input is fixed and the other arrives online | [`SemiRelaxedConvolution`](https://m1une.github.io/m1une_library/math/fps/semi_relaxed_convolution.hpp) | Construct with the fixed kernel, then push one coefficient at a time. |
+| Dot product with every complete window | [`middle_product`](https://m1une.github.io/m1une_library/math/fps/middle_product.hpp) | Supply the kernel in its original order. |
+| Product with weights $\binom{k}{i}$ for each pair $i+j=k$ | [`binomial_convolution`](https://m1une.github.io/m1une_library/math/fps/exponential_generating_function.hpp) | The output length must be at most the prime modulus. |
 | Product of many polynomials, optionally through degree $D$ | [`product_of_polynomials`](https://m1une.github.io/m1une_library/math/fps/product_of_polynomials.hpp) | The degree bound is inclusive. |
 | Exact signed integer coefficients | [`convolution_ll`](https://m1une.github.io/m1une_library/math/fps/convolution_ll.hpp) | Every output must fit in `long long` and $L\le 2^{24}$. |
 | Approximate real or complex coefficients | [`convolution_fft`](https://m1une.github.io/m1une_library/math/fps/floating_point_convolution.hpp) | Choose `float`, `double`, `long double` or the corresponding `std::complex` type. |
@@ -2060,6 +2397,20 @@ The tables assume a static odd prime modulus $p$, supported transform
 lengths and $0<n<p$. These are convenient common conditions. Individual
 functions may allow more. Let $M(n)$ be the cost of multiplying two
 length-$n$ polynomials, usually $O(n\log n)$.
+
+### Working at a fixed precision
+
+* [`f.mul_trunc(g, n)` and `f.div_series(g, n)`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#truncated-products-and-quotients)
+  return exactly $n$ coefficients of the product or quotient.
+* [`f.mul_sparse(terms)` and `f.div_sparse(terms)`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#in-place-sparse-products-and-quotients)
+  keep the current length and update `f` in place. For $1+ax^k$, use
+  `f.mul_binomial(k, a)` or `f.div_binomial(k, a)`.
+* For counts on labeled objects, use [`to_egf` and `from_egf`](https://m1une.github.io/m1une_library/math/fps/exponential_generating_function.hpp)
+  to divide and multiply coefficient $i$ by $i!$.
+* For $\sum_{i=0}^n \binom{n}{i}a_i$ at every index, use [`binomial_transform(a)`](https://m1une.github.io/m1une_library/math/fps/exponential_generating_function.hpp#binomial-transform).
+  Use `inverse_binomial_transform(a)` for inclusion-exclusion.
+* For $1/f(x,y)$ modulo $(x^N,y^M)$, call [`bivariate_fps_inv(f)`](https://m1une.github.io/m1une_library/math/fps/bivariate_formal_power_series.hpp)
+  on an $N\times M$ table with `f[0][0] != 0`.
 
 ### Dense and sparse series
 
@@ -2122,6 +2473,12 @@ $w=y-1$ to get the same equation and $[x^4]y=[x^4]w$.
 
 ### Coefficients and recurrence terms
 
+To combine several fractions, call
+[`sum_of_rational_functions(terms)`](https://m1une.github.io/m1une_library/math/fps/rational_function.hpp)
+and pass the resulting pair to `coefficient_of_rational` or `div_series`.
+For $\sum_i w_i a_i^k$ over $0\le k<m$, use
+[`weighted_power_sums(a, w, m)`](https://m1une.github.io/m1une_library/math/fps/rational_function.hpp#weighted-power-sums).
+
 | Desired value | Call | Time |
 | --- | --- | --- |
 | $[x^k]\frac{P(x)}{Q(x)}$ with $Q(0)\ne 0$ | [`coefficient_of_rational(P, Q, k)`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp) | $O(M(d)\log k)$ |
@@ -2138,40 +2495,54 @@ finds a shortest fitting recurrence in $O(n^2)$. See the [worked comparison of a
 
 These operate on whole polynomials. In particular, `f / g` computes a
 polynomial quotient. For a series quotient with $g_0\ne 0$, use
-`(f * g.inv(n)).pre(n)`.
+[`f.div_series(g, n)`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#truncated-products-and-quotients).
 
 | Desired result | Call | Requirement |
 | --- | --- | --- |
 | $f^{\prime}(x)$ or $\int_0^x f(t)\,dt$ | [`f.derivative()` or `f.integral()`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#basic-operations) | Integration divides by the new exponents. |
 | $f(c+i)$ for $0\le i<m$ from $f(0),\ldots,f(n-1)$ | [`shift_sampling_points(values, c, m)`](https://m1une.github.io/m1une_library/math/fps/shift_sampling_points.hpp) | $\deg f<n\le p$ |
+| $f(x)$ from $n$ values at equally spaced points | [`lagrange_interpolate(values, x, start, step)`](https://m1une.github.io/m1une_library/math/fps/lagrange_interpolation.hpp) | $O(n)$ time for one point. Require $\deg f < n$. |
 | $f(x+c)$ | [`f.taylor_shift(c)`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#polynomial-operations) | `f.size()` below $p$ |
 | $f=qg+r$ with $\deg r<\deg g$ or $r=0$ | [`f.divmod(g)`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#polynomial-operations) | $g\ne 0$ |
 | $fh\equiv 1\pmod g$ | [`polynomial_inv_mod(f, g)`](https://m1une.github.io/m1une_library/math/fps/half_gcd.hpp) | $g\ne 0$, returns `std::nullopt` if impossible |
+| $f^k\bmod g$ | [`polynomial_pow_mod(f, k, g)`](https://m1une.github.io/m1une_library/math/fps/polynomial_pow_mod.hpp) | $g\ne 0$, unsigned 64-bit exponent |
+| Convert between ordinary and Newton coefficients | [`monomial_to_newton(a, nodes)` or `newton_to_monomial(b, nodes)`](https://m1une.github.io/m1une_library/math/fps/multipoint_evaluation.hpp#newton-basis-conversion) | One node per coefficient. Omit `nodes` for falling factorials. |
 | $y_i=f(x_i)$ or recover $f$ from $(x_i,y_i)$ | [`multipoint_evaluate` or `polynomial_interpolate`](https://m1une.github.io/m1une_library/math/fps/multipoint_evaluation.hpp) | Interpolation needs distinct points. |
 | $y_i=f(ar^i)$ or recover $f$ from these values | [`multipoint_evaluate_geometric` or `polynomial_interpolate_geometric`](https://m1une.github.io/m1une_library/math/fps/geometric_sequence_evaluation.hpp) | For interpolation at two or more points, $a,r\ne 0$ and points must be distinct. |
 | All distinct $a$ with $f(a)=0$ in the field | [`polynomial_roots`](https://m1une.github.io/m1une_library/math/fps/polynomial_roots.hpp) | $f\ne 0$ |
 | $f=c\prod_i p_i^{e_i}$ with monic irreducible $p_i$ | [`polynomial_factorize`](https://m1une.github.io/m1une_library/math/fps/polynomial_factorization.hpp) | $f\ne 0$ |
 
+For polynomials in square-zero variables indexed by subsets, use
+[set power series composition and power projection](https://m1une.github.io/m1une_library/math/set_power_series.hpp#composition-and-power-projection)
+from `math/set_power_series.hpp`.
+
 ## Included Headers
 
 | Header | Contents |
 | --- | --- |
+| [`math/fps/bivariate_formal_power_series.hpp`](https://m1une.github.io/m1une_library/math/fps/bivariate_formal_power_series.hpp) | Rectangular prefix of a bivariate series inverse. |
 | [`math/fps/composition.hpp`](https://m1une.github.io/m1une_library/math/fps/composition.hpp) | Fast truncated formal power series composition. |
 | [`math/fps/compositional_inverse.hpp`](https://m1une.github.io/m1une_library/math/fps/compositional_inverse.hpp) | Fast inversion under formal power series composition. |
 | [`math/fps/convolution.hpp`](https://m1une.github.io/m1une_library/math/fps/convolution.hpp) | Naive, NTT, and CRT-based convolution. |
 | [`math/fps/convolution_ll.hpp`](https://m1une.github.io/m1une_library/math/fps/convolution_ll.hpp) | Exact signed 64-bit convolution using three NTT primes. |
+| [`math/fps/exponential_generating_function.hpp`](https://m1une.github.io/m1une_library/math/fps/exponential_generating_function.hpp) | EGF conversion, binomial convolution and binomial transforms. |
 | [`math/fps/floating_point_convolution.hpp`](https://m1une.github.io/m1une_library/math/fps/floating_point_convolution.hpp) | FFT convolution for real, complex, and rounded integral coefficients. |
 | [`math/fps/formal_power_series.hpp`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp) | Formal power series operations and polynomial utilities. |
 | [`math/fps/geometric_sequence_evaluation.hpp`](https://m1une.github.io/m1une_library/math/fps/geometric_sequence_evaluation.hpp) | Fast evaluation and interpolation on geometric progressions. |
 | [`math/fps/half_gcd.hpp`](https://m1une.github.io/m1une_library/math/fps/half_gcd.hpp) | Fast half-GCD, polynomial GCD, extended GCD, and modular inverse. |
+| [`math/fps/lagrange_interpolation.hpp`](https://m1une.github.io/m1une_library/math/fps/lagrange_interpolation.hpp) | Linear-time evaluation at one point from equally spaced samples. |
 | [`math/fps/lagrange_inversion.hpp`](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp) | Coefficients from the Lagrange inversion and Lagrange-Bürmann formulas. |
 | [`math/fps/linear_recurrence.hpp`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp) | Berlekamp-Massey and linear-recurrence term evaluation. |
-| [`math/fps/multipoint_evaluation.hpp`](https://m1une.github.io/m1une_library/math/fps/multipoint_evaluation.hpp) | Multipoint evaluation and polynomial interpolation. |
+| [`math/fps/middle_product.hpp`](https://m1une.github.io/m1une_library/math/fps/middle_product.hpp) | Sliding dot products with a fixed kernel. |
+| [`math/fps/multipoint_evaluation.hpp`](https://m1une.github.io/m1une_library/math/fps/multipoint_evaluation.hpp) | Multipoint evaluation, polynomial interpolation and Newton basis conversion. |
 | [`math/fps/polynomial_factorization.hpp`](https://m1une.github.io/m1une_library/math/fps/polynomial_factorization.hpp) | Factorization into monic irreducible polynomials over a prime field. |
+| [`math/fps/polynomial_pow_mod.hpp`](https://m1une.github.io/m1une_library/math/fps/polynomial_pow_mod.hpp) | Binary exponentiation modulo a polynomial. |
 | [`math/fps/polynomial_roots.hpp`](https://m1une.github.io/m1une_library/math/fps/polynomial_roots.hpp) | Distinct roots of a polynomial over a finite prime field. |
 | [`math/fps/power_projection.hpp`](https://m1une.github.io/m1une_library/math/fps/power_projection.hpp) | Extract a fixed coefficient from successive powers of a series. |
 | [`math/fps/product_of_polynomials.hpp`](https://m1une.github.io/m1une_library/math/fps/product_of_polynomials.hpp) | Product of many polynomials with an optional degree limit. |
+| [`math/fps/rational_function.hpp`](https://m1une.github.io/m1une_library/math/fps/rational_function.hpp) | Sums of rational functions and weighted power sums. |
 | [`math/fps/relaxed_convolution.hpp`](https://m1une.github.io/m1une_library/math/fps/relaxed_convolution.hpp) | Online product of two streams of modular coefficients. |
+| [`math/fps/semi_relaxed_convolution.hpp`](https://m1une.github.io/m1une_library/math/fps/semi_relaxed_convolution.hpp) | Online product with one fixed factor. |
 | [`math/fps/shift_sampling_points.hpp`](https://m1une.github.io/m1une_library/math/fps/shift_sampling_points.hpp) | Evaluate a polynomial at a shifted sequence of consecutive points from sample values. |
 | [`math/fps/solve_fps_equation.hpp`](https://m1une.github.io/m1une_library/math/fps/solve_fps_equation.hpp) | Newton lifting for equations over formal power series. |
 | [`math/fps/sparse_formal_power_series.hpp`](https://m1une.github.io/m1une_library/math/fps/sparse_formal_power_series.hpp) | Sparse inverse, logarithm, exponential, power, and square root. |

@@ -10,14 +10,23 @@ data:
     title: Set Power Series
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
+    path: verify/math/chromatic_polynomial.test.cpp
+    title: verify/math/chromatic_polynomial.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/math_algorithms.test.cpp
     title: verify/math/math_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/set_power_series_compose.test.cpp
+    title: verify/math/set_power_series_compose.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/set_power_series_exp.test.cpp
     title: verify/math/set_power_series_exp.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/set_power_series_log.test.cpp
     title: verify/math/set_power_series_log.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/set_power_series_power_projection.test.cpp
+    title: verify/math/set_power_series_power_projection.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/subset_convolution.test.cpp
     title: verify/math/subset_convolution.test.cpp
@@ -117,9 +126,12 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/set_power_series_log.test.cpp
+  - verify/math/set_power_series_power_projection.test.cpp
+  - verify/math/chromatic_polynomial.test.cpp
   - verify/math/math_algorithms.test.cpp
   - verify/math/set_power_series_exp.test.cpp
   - verify/math/subset_convolution.test.cpp
+  - verify/math/set_power_series_compose.test.cpp
 documentation_of: math/subset_convolution.hpp
 layout: document
 title: Subset Convolution

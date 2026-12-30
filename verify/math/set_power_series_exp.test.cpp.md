@@ -269,18 +269,74 @@ data:
     \    const std::vector<T>& series,\n    long long exponent\n) {\n    return set_power_series_detail::normalized_power(\n\
     \        series,\n        T(exponent)\n    );\n}\n\ntemplate <class T>\nstd::vector<T>\
     \ set_power_series_sqrt(const std::vector<T>& series) {\n    return set_power_series_detail::normalized_power(\n\
-    \        series,\n        T(1) / T(2)\n    );\n}\n\n}  // namespace math\n}  //\
-    \ namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\n\n\n\n#line 6 \"utilities/fast_io.hpp\"\
-    \n#include <cerrno>\n#include <charconv>\n#line 9 \"utilities/fast_io.hpp\"\n\
-    #include <cstdio>\n#include <cstdlib>\n#line 12 \"utilities/fast_io.hpp\"\n#include\
-    \ <cstring>\n#line 14 \"utilities/fast_io.hpp\"\n#include <string>\n#include <sys/stat.h>\n\
-    #line 18 \"utilities/fast_io.hpp\"\n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\
-    \n\nnamespace m1une {\nnamespace utilities {\n\nstruct FastOutput;\n\nnamespace\
-    \ internal {\n\n// Shared with the convenience helpers in template.hpp.\ninline\
-    \ FastOutput* standard_output_instance = nullptr;\n\n// Detect std::begin(x),\
-    \ std::end(x).\ntemplate <class T, class = void>\nstruct is_range : std::false_type\
-    \ {};\n\ntemplate <class T>\nstruct is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n\
-    \    decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
+    \        series,\n        T(1) / T(2)\n    );\n}\n\n// Evaluate an ordinary polynomial\
+    \ at a set series. Derivatives above order\n// n cannot contribute because a product\
+    \ of n+1 nonconstant terms vanishes.\ntemplate <class T>\nstd::vector<T> set_power_series_compose(\n\
+    \    const std::vector<T>& polynomial, const std::vector<T>& series\n) {\n   \
+    \ assert(set_power_series_detail::is_power_of_two(series.size()));\n    if (polynomial.empty())\
+    \ return std::vector<T>(series.size());\n    const int n = std::countr_zero(series.size());\n\
+    \    const int degree = int(std::min<std::size_t>(n, polynomial.size() - 1));\n\
+    \    std::vector<T> shifted(degree + 1);\n    if (series[0] == T{}) {\n      \
+    \  std::copy_n(polynomial.begin(), degree + 1, shifted.begin());\n    } else {\n\
+    \        // Truncated Horner evaluation of f(c+x), including high outer terms.\n\
+    \        for (auto it = polynomial.rbegin(); it != polynomial.rend(); ++it) {\n\
+    \            for (int j = degree; j > 0; --j) {\n                shifted[j] =\
+    \ shifted[j] * series[0] + shifted[j - 1];\n            }\n            shifted[0]\
+    \ = shifted[0] * series[0] + *it;\n        }\n    }\n\n    std::vector<std::vector<T>>\
+    \ derivatives(degree + 1);\n    T factorial = 1;\n    for (int j = 0; j <= degree;\
+    \ ++j) {\n        if (j) factorial *= T(j);\n        derivatives[j].push_back(shifted[j]\
+    \ * factorial);\n    }\n    // f^(j)(a + x_i b) = f^(j)(a) + x_i b f^(j+1)(a).\n\
+    \    for (int i = 0; i < n; ++i) {\n        const std::size_t half = std::size_t(1)\
+    \ << i;\n        std::vector<T> high(series.begin() + half, series.begin() + 2\
+    \ * half);\n        for (int j = 0; j <= std::min(degree, n - i - 1); ++j) {\n\
+    \            auto& row = derivatives[j];\n            if (j == degree) {\n   \
+    \             row.resize(2 * half);\n            } else {\n                auto\
+    \ next = subset_convolution(high, derivatives[j + 1]);\n                row.insert(row.end(),\
+    \ next.begin(), next.end());\n            }\n        }\n    }\n    return std::move(derivatives[0]);\n\
+    }\n\n// Return the dot products of weights with series^k, 0 <= k < count.\ntemplate\
+    \ <class T>\nstd::vector<T> set_power_series_power_projection(\n    const std::vector<T>&\
+    \ series, std::vector<T> weights, int count\n) {\n    assert(set_power_series_detail::is_power_of_two(series.size()));\n\
+    \    assert(weights.size() == series.size() && count >= 0);\n    if (!count) return\
+    \ {};\n    const int n = std::countr_zero(series.size());\n    const int degree\
+    \ = std::min(n, count - 1);\n    std::vector<std::vector<T>> rows(degree + 1);\n\
+    \    rows[0] = std::move(weights);\n    // Transpose each derivative update in\
+    \ reverse order. Complementing\n    // every mask before and after a subset product\
+    \ transposes it.\n    for (int i = n - 1; i >= 0; --i) {\n        const std::size_t\
+    \ half = std::size_t(1) << i;\n        std::vector<T> high(series.begin() + half,\
+    \ series.begin() + 2 * half);\n        for (int j = std::min(degree, n - 1 - i);\
+    \ j >= 0; --j) {\n            auto& row = rows[j];\n            if (j < degree)\
+    \ {\n                std::vector<T> top(row.rbegin(), row.rbegin() + half);\n\
+    \                auto next = subset_convolution(high, std::move(top));\n     \
+    \           auto& dest = rows[j + 1];\n                if (dest.empty()) dest.resize(half);\n\
+    \                for (std::size_t mask = 0; mask < half; ++mask) {\n         \
+    \           dest[mask] += next[half - 1 - mask];\n                }\n        \
+    \    }\n            row.resize(half);\n        }\n    }\n    std::vector<T> answer(count);\n\
+    \    if (series[0] == T{}) {\n        T factorial = 1;\n        for (int j = 0;\
+    \ j <= degree; ++j) {\n            if (j) factorial *= T(j);\n            answer[j]\
+    \ = rows[j][0] * factorial;\n        }\n        return answer;\n    }\n    //\
+    \ The j-th derivative of x^k at c evolves by the product rule.\n    std::vector<T>\
+    \ derivative(degree + 1);\n    derivative[0] = 1;\n    for (int k = 0; k < count;\
+    \ ++k) {\n        for (int j = std::min(k, degree); j >= 0; --j) {\n         \
+    \   answer[k] += rows[j][0] * derivative[j];\n        }\n        for (int j =\
+    \ std::min(k + 1, degree); j > 0; --j) {\n            derivative[j] = series[0]\
+    \ * derivative[j] + T(j) * derivative[j - 1];\n        }\n        derivative[0]\
+    \ *= series[0];\n    }\n    return answer;\n}\n\n// Special case for the coefficient\
+    \ of the full set.\ntemplate <class T>\nstd::vector<T> set_power_series_power_projection(const\
+    \ std::vector<T>& series, int count) {\n    assert(set_power_series_detail::is_power_of_two(series.size()));\n\
+    \    std::vector<T> weights(series.size());\n    weights.back() = T(1);\n    return\
+    \ set_power_series_power_projection(series, std::move(weights), count);\n}\n\n\
+    }  // namespace math\n}  // namespace m1une\n\n\n#line 1 \"utilities/fast_io.hpp\"\
+    \n\n\n\n#line 6 \"utilities/fast_io.hpp\"\n#include <cerrno>\n#include <charconv>\n\
+    #line 9 \"utilities/fast_io.hpp\"\n#include <cstdio>\n#include <cstdlib>\n#line\
+    \ 12 \"utilities/fast_io.hpp\"\n#include <cstring>\n#line 14 \"utilities/fast_io.hpp\"\
+    \n#include <string>\n#include <sys/stat.h>\n#line 18 \"utilities/fast_io.hpp\"\
+    \n#include <unistd.h>\n#line 20 \"utilities/fast_io.hpp\"\n\nnamespace m1une {\n\
+    namespace utilities {\n\nstruct FastOutput;\n\nnamespace internal {\n\n// Shared\
+    \ with the convenience helpers in template.hpp.\ninline FastOutput* standard_output_instance\
+    \ = nullptr;\n\n// Detect std::begin(x), std::end(x).\ntemplate <class T, class\
+    \ = void>\nstruct is_range : std::false_type {};\n\ntemplate <class T>\nstruct\
+    \ is_range<T, std::void_t<\n    decltype(std::begin(std::declval<T&>())),\n  \
+    \  decltype(std::end(std::declval<T&>()))\n>> : std::true_type {};\n\ntemplate\
     \ <class T>\ninline constexpr bool is_range_v = is_range<T>::value;\n\ntemplate\
     \ <class T>\nusing range_reference_t = decltype(*std::begin(std::declval<T&>()));\n\
     \ntemplate <class T>\nusing range_value_t = std::remove_cv_t<std::remove_reference_t<range_reference_t<T>>>;\n\
@@ -642,7 +698,7 @@ data:
   isVerificationFile: true
   path: verify/math/set_power_series_exp.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-30 22:09:21+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/set_power_series_exp.test.cpp

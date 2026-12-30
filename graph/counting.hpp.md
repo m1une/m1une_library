@@ -5,11 +5,20 @@ data:
     path: math/combinatorics.hpp
     title: Combinatorics
   - icon: ':heavy_check_mark:'
+    path: math/combinatorics.hpp
+    title: Combinatorics
+  - icon: ':heavy_check_mark:'
     path: math/fps/convolution.hpp
     title: Convolution
   - icon: ':heavy_check_mark:'
     path: math/fps/convolution.hpp
     title: Convolution
+  - icon: ':heavy_check_mark:'
+    path: math/fps/exponential_generating_function.hpp
+    title: Exponential Generating Functions and Binomial Convolution
+  - icon: ':heavy_check_mark:'
+    path: math/fps/formal_power_series.hpp
+    title: Formal Power Series
   - icon: ':heavy_check_mark:'
     path: math/fps/formal_power_series.hpp
     title: Formal Power Series
@@ -703,7 +712,43 @@ data:
     \        value = (value + mod1_mod2_target * (second % target_mod)) % target_mod;\n\
     \        result[i] = Mint::raw(uint32_t(value));\n    }\n    return result;\n\
     }\n\n}  // namespace fps\n}  // namespace m1une\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\
-    #undef M1UNE_FPS_HAS_X86_SIMD\n#endif\n\n\n#line 1 \"math/fps/formal_power_series.hpp\"\
+    #undef M1UNE_FPS_HAS_X86_SIMD\n#endif\n\n\n#line 1 \"math/fps/exponential_generating_function.hpp\"\
+    \n\n\n\n#line 5 \"math/fps/exponential_generating_function.hpp\"\n#include <cstddef>\n\
+    #line 9 \"math/fps/exponential_generating_function.hpp\"\n\n#line 1 \"math/combinatorics.hpp\"\
+    \n\n\n\n#line 7 \"math/combinatorics.hpp\"\n\nnamespace m1une {\nnamespace math\
+    \ {\n\ntemplate <class Mint>\nstruct Combinatorics {\n   private:\n    std::vector<Mint>\
+    \ _factorial;\n    std::vector<Mint> _inverse_factorial;\n\n   public:\n    explicit\
+    \ Combinatorics(int maximum = 0) : _factorial(1, Mint(1)), _inverse_factorial(1,\
+    \ Mint(1)) {\n        ensure(maximum);\n    }\n\n    int maximum() const {\n \
+    \       return int(_factorial.size()) - 1;\n    }\n\n    void ensure(int maximum)\
+    \ {\n        assert(maximum >= 0);\n        assert(static_cast<uint64_t>(maximum)\
+    \ < Mint::mod());\n        if (maximum <= this->maximum()) return;\n\n       \
+    \ const int old_maximum = this->maximum();\n        _factorial.resize(maximum\
+    \ + 1);\n        _inverse_factorial.resize(maximum + 1);\n        for (int i =\
+    \ old_maximum + 1; i <= maximum; i++) {\n            _factorial[i] = _factorial[i\
+    \ - 1] * Mint(i);\n        }\n        _inverse_factorial[maximum] = _factorial[maximum].inv();\n\
+    \        for (int i = maximum; i > old_maximum; i--) {\n            _inverse_factorial[i\
+    \ - 1] = _inverse_factorial[i] * Mint(i);\n        }\n    }\n\n    const std::vector<Mint>&\
+    \ factorials() const {\n        return _factorial;\n    }\n\n    const std::vector<Mint>&\
+    \ inverse_factorials() const {\n        return _inverse_factorial;\n    }\n\n\
+    \    Mint factorial(int n) const {\n        assert(0 <= n && n <= maximum());\n\
+    \        return _factorial[n];\n    }\n\n    Mint inverse_factorial(int n) const\
+    \ {\n        assert(0 <= n && n <= maximum());\n        return _inverse_factorial[n];\n\
+    \    }\n\n    Mint inverse(int n) const {\n        assert(1 <= n && n <= maximum());\n\
+    \        return _factorial[n - 1] * _inverse_factorial[n];\n    }\n\n    Mint\
+    \ binom(int n, int k) const {\n        if (k < 0 || k > n) return Mint(0);\n \
+    \       assert(n <= maximum());\n        return _factorial[n] * _inverse_factorial[k]\
+    \ * _inverse_factorial[n - k];\n    }\n\n    Mint perm(int n, int k) const {\n\
+    \        if (k < 0 || k > n) return Mint(0);\n        assert(n <= maximum());\n\
+    \        return _factorial[n] * _inverse_factorial[n - k];\n    }\n\n    Mint\
+    \ multiset(int types, int count) const {\n        if (types < 0 || count < 0)\
+    \ return Mint(0);\n        if (types == 0) return Mint(count == 0);\n        const\
+    \ long long total = static_cast<long long>(types) + count - 1;\n        assert(total\
+    \ <= maximum());\n        return binom(static_cast<int>(total), count);\n    }\n\
+    \n    Mint catalan(int n) const {\n        assert(n >= 0);\n        const long\
+    \ long doubled = 2LL * n;\n        assert(doubled <= maximum());\n        return\
+    \ binom(int(doubled), n) - binom(int(doubled), n + 1);\n    }\n};\n\n}  // namespace\
+    \ math\n}  // namespace m1une\n\n\n#line 1 \"math/fps/formal_power_series.hpp\"\
     \n\n\n\n#line 10 \"math/fps/formal_power_series.hpp\"\n\n#line 1 \"math/modular_square_root.hpp\"\
     \n\n\n\n#include <bit>\n#line 8 \"math/modular_square_root.hpp\"\n\nnamespace\
     \ m1une {\nnamespace math {\n\nnamespace internal {\n\ninline uint64_t modular_square_root_multiply(uint64_t\
@@ -741,31 +786,78 @@ data:
     \                                 static_cast<uint64_t>(Mint::mod()));\n    if\
     \ (!root.has_value()) return std::nullopt;\n    return Mint(*root);\n}\n\n}  //\
     \ namespace math\n}  // namespace m1une\n\n\n#line 13 \"math/fps/formal_power_series.hpp\"\
-    \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nstruct FormalPowerSeries\
-    \ : std::vector<Mint> {\n    using std::vector<Mint>::vector;\n    using Fps =\
-    \ FormalPowerSeries;\n\n    FormalPowerSeries() = default;\n    FormalPowerSeries(const\
-    \ std::vector<Mint>& values) : std::vector<Mint>(values) {}\n    FormalPowerSeries(std::vector<Mint>&&\
+    \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nusing SparseFormalPowerSeries\
+    \ = std::vector<std::pair<int, Mint>>;\n\nnamespace internal {\n\ntemplate <class\
+    \ Mint>\nvoid assert_valid_sparse_fps(const SparseFormalPowerSeries<Mint>& terms)\
+    \ {\n#ifndef NDEBUG\n    int previous = -1;\n    for (const auto& [degree, coefficient]\
+    \ : terms) {\n        assert(previous < degree && coefficient != Mint(0));\n \
+    \       previous = degree;\n    }\n#else\n    (void)terms;\n#endif\n}\n\n}  //\
+    \ namespace internal\n\ntemplate <class Mint>\nstruct FormalPowerSeries : std::vector<Mint>\
+    \ {\n    using std::vector<Mint>::vector;\n    using Fps = FormalPowerSeries;\n\
+    \n    FormalPowerSeries() = default;\n    FormalPowerSeries(const std::vector<Mint>&\
+    \ values) : std::vector<Mint>(values) {}\n    FormalPowerSeries(std::vector<Mint>&&\
     \ values) : std::vector<Mint>(std::move(values)) {}\n\n    Fps& shrink() {\n \
     \       while (!this->empty() && this->back() == Mint(0)) this->pop_back();\n\
     \        return *this;\n    }\n\n    Fps pre(int degree) const {\n        assert(degree\
     \ >= 0);\n        Fps result(this->begin(), this->begin() + std::min<int>(degree,\
     \ this->size()));\n        result.resize(degree);\n        return result;\n  \
-    \  }\n\n    Fps reversed(int size = -1) const {\n        Fps result = *this;\n\
-    \        if (size >= 0) result.resize(size);\n        std::reverse(result.begin(),\
-    \ result.end());\n        return result;\n    }\n\n    Fps& operator+=(const Fps&\
-    \ rhs) {\n        if (this->size() < rhs.size()) this->resize(rhs.size());\n \
-    \       for (int i = 0; i < int(rhs.size()); i++) (*this)[i] += rhs[i];\n    \
-    \    return *this;\n    }\n\n    Fps& operator-=(const Fps& rhs) {\n        if\
-    \ (this->size() < rhs.size()) this->resize(rhs.size());\n        for (int i =\
-    \ 0; i < int(rhs.size()); i++) (*this)[i] -= rhs[i];\n        return *this;\n\
-    \    }\n\n    Fps& operator*=(const Fps& rhs) {\n        std::vector<Mint> lhs(this->begin(),\
-    \ this->end());\n        *this = convolution(lhs, rhs);\n        return *this;\n\
-    \    }\n\n    Fps& operator*=(Mint rhs) {\n        for (Mint& value : *this) value\
-    \ *= rhs;\n        return *this;\n    }\n\n    Fps& operator/=(Mint rhs) {\n \
-    \       return *this *= rhs.inv();\n    }\n\n    Fps& operator<<=(int shift) {\n\
-    \        assert(shift >= 0);\n        this->insert(this->begin(), shift, Mint(0));\n\
-    \        return *this;\n    }\n\n    Fps& operator>>=(int shift) {\n        assert(shift\
-    \ >= 0);\n        if (shift >= int(this->size())) {\n            this->clear();\n\
+    \  }\n\n    // Multiply modulo x^degree. Clip both operands before sizing the\
+    \ transform.\n    Fps mul_trunc(const Fps& rhs, int degree = -1) const {\n   \
+    \     assert(degree >= -1);\n        if (degree == -1) degree = int(this->size());\n\
+    \        const int n = std::min(degree, int(this->size()));\n        const int\
+    \ m = std::min(degree, int(rhs.size()));\n        if (!n || !m) return Fps(degree);\n\
+    \        if (std::min(n, m) <= 32) {\n            Fps result(degree);\n      \
+    \      for (int i = 0; i < n; ++i) {\n                for (int j = 0; j < std::min(m,\
+    \ degree - i); ++j) {\n                    result[i + j] += (*this)[i] * rhs[j];\n\
+    \                }\n            }\n            return result;\n        }\n   \
+    \     Fps left, right;\n        if (n < int(this->size())) left = pre(n);\n  \
+    \      if (this != &rhs && m < int(rhs.size())) right = rhs.pre(m);\n        const\
+    \ Fps& a = left.empty() ? *this : left;\n        const Fps& b = this == &rhs ?\
+    \ a : (right.empty() ? rhs : right);\n        Fps result = convolution(a, b);\n\
+    \        result.resize(degree);\n        return result;\n    }\n\n    // Unlike\
+    \ polynomial operator/, this computes the quotient at x = 0.\n    Fps div_series(const\
+    \ Fps& rhs, int degree = -1) const {\n        assert(degree >= -1);\n        if\
+    \ (degree == -1) degree = int(this->size());\n        if (!degree) return {};\n\
+    \        assert(!rhs.empty() && rhs[0] != Mint(0));\n        if (this->empty())\
+    \ return Fps(degree);\n        if (rhs.size() == 1) return pre(degree) / rhs[0];\n\
+    \        return mul_trunc(rhs.inv(degree), degree);\n    }\n\n    // The following\
+    \ updates keep the current precision. Descending order\n    // reads the original\
+    \ coefficients, ascending order reads the quotient.\n    Fps& mul_sparse(const\
+    \ SparseFormalPowerSeries<Mint>& terms) {\n        internal::assert_valid_sparse_fps(terms);\n\
+    \        for (int i = int(this->size()) - 1; i >= 0; --i) {\n            Mint\
+    \ value = 0;\n            for (const auto& [d, c] : terms) {\n               \
+    \ if (d > i) break;\n                value += c * (*this)[i - d];\n          \
+    \  }\n            (*this)[i] = value;\n        }\n        return *this;\n    }\n\
+    \n    Fps& div_sparse(const SparseFormalPowerSeries<Mint>& terms) {\n        internal::assert_valid_sparse_fps(terms);\n\
+    \        if (this->empty()) return *this;\n        assert(!terms.empty() && terms[0].first\
+    \ == 0);\n        const Mint inverse = terms[0].second.inv();\n        for (int\
+    \ i = 0; i < int(this->size()); ++i) {\n            Mint value = (*this)[i];\n\
+    \            for (int j = 1; j < int(terms.size()) && terms[j].first <= i; ++j)\
+    \ {\n                value -= terms[j].second * (*this)[i - terms[j].first];\n\
+    \            }\n            (*this)[i] = value * inverse;\n        }\n       \
+    \ return *this;\n    }\n\n    // Multiply or divide by 1 + a*x^k.\n    Fps& mul_binomial(int\
+    \ k, Mint a = 1) {\n        assert(k >= 0);\n        if (!k) return *this *= Mint(1)\
+    \ + a;\n        for (int i = int(this->size()) - 1; i >= k; --i) (*this)[i] +=\
+    \ a * (*this)[i - k];\n        return *this;\n    }\n\n    Fps& div_binomial(int\
+    \ k, Mint a = 1) {\n        assert(k >= 0);\n        if (!k && !this->empty())\
+    \ return *this /= Mint(1) + a;\n        for (int i = k; i < int(this->size());\
+    \ ++i) (*this)[i] -= a * (*this)[i - k];\n        return *this;\n    }\n\n   \
+    \ Fps reversed(int size = -1) const {\n        Fps result = *this;\n        if\
+    \ (size >= 0) result.resize(size);\n        std::reverse(result.begin(), result.end());\n\
+    \        return result;\n    }\n\n    Fps& operator+=(const Fps& rhs) {\n    \
+    \    if (this->size() < rhs.size()) this->resize(rhs.size());\n        for (int\
+    \ i = 0; i < int(rhs.size()); i++) (*this)[i] += rhs[i];\n        return *this;\n\
+    \    }\n\n    Fps& operator-=(const Fps& rhs) {\n        if (this->size() < rhs.size())\
+    \ this->resize(rhs.size());\n        for (int i = 0; i < int(rhs.size()); i++)\
+    \ (*this)[i] -= rhs[i];\n        return *this;\n    }\n\n    Fps& operator*=(const\
+    \ Fps& rhs) {\n        std::vector<Mint> lhs(this->begin(), this->end());\n  \
+    \      *this = convolution(lhs, rhs);\n        return *this;\n    }\n\n    Fps&\
+    \ operator*=(Mint rhs) {\n        for (Mint& value : *this) value *= rhs;\n  \
+    \      return *this;\n    }\n\n    Fps& operator/=(Mint rhs) {\n        return\
+    \ *this *= rhs.inv();\n    }\n\n    Fps& operator<<=(int shift) {\n        assert(shift\
+    \ >= 0);\n        this->insert(this->begin(), shift, Mint(0));\n        return\
+    \ *this;\n    }\n\n    Fps& operator>>=(int shift) {\n        assert(shift >=\
+    \ 0);\n        if (shift >= int(this->size())) {\n            this->clear();\n\
     \        } else {\n            this->erase(this->begin(), this->begin() + shift);\n\
     \        }\n        return *this;\n    }\n\n    Fps operator+() const {\n    \
     \    return *this;\n    }\n\n    Fps operator-() const {\n        Fps result =\
@@ -821,7 +913,7 @@ data:
     \ result.pre(degree);\n    }\n\n    Fps log(int degree = -1) const {\n       \
     \ if (degree < 0) degree = int(this->size());\n        assert(degree >= 0);\n\
     \        if (degree == 0) return {};\n        assert(!this->empty() && (*this)[0]\
-    \ == Mint(1));\n        return (derivative() * inv(degree)).pre(degree - 1).integral();\n\
+    \ == Mint(1));\n        return derivative().div_series(*this, degree - 1).integral();\n\
     \    }\n\n    Fps exp(int degree = -1) const {\n        if (degree < 0) degree\
     \ = int(this->size());\n        assert(degree >= 0);\n        if (degree == 0)\
     \ return {};\n        assert(this->empty() || (*this)[0] == Mint(0));\n\n    \
@@ -880,58 +972,53 @@ data:
     \      power *= shift;\n        }\n        Fps product = left * right;\n     \
     \   Fps result(n);\n        for (int i = 0; i < n; i++) result[i] = product[n\
     \ - 1 - i] * inverse_factorial[i];\n        return result;\n    }\n};\n\n}  //\
-    \ namespace fps\n}  // namespace m1une\n\n\n#line 1 \"math/combinatorics.hpp\"\
-    \n\n\n\n#line 7 \"math/combinatorics.hpp\"\n\nnamespace m1une {\nnamespace math\
-    \ {\n\ntemplate <class Mint>\nstruct Combinatorics {\n   private:\n    std::vector<Mint>\
-    \ _factorial;\n    std::vector<Mint> _inverse_factorial;\n\n   public:\n    explicit\
-    \ Combinatorics(int maximum = 0) : _factorial(1, Mint(1)), _inverse_factorial(1,\
-    \ Mint(1)) {\n        ensure(maximum);\n    }\n\n    int maximum() const {\n \
-    \       return int(_factorial.size()) - 1;\n    }\n\n    void ensure(int maximum)\
-    \ {\n        assert(maximum >= 0);\n        assert(static_cast<uint64_t>(maximum)\
-    \ < Mint::mod());\n        if (maximum <= this->maximum()) return;\n\n       \
-    \ const int old_maximum = this->maximum();\n        _factorial.resize(maximum\
-    \ + 1);\n        _inverse_factorial.resize(maximum + 1);\n        for (int i =\
-    \ old_maximum + 1; i <= maximum; i++) {\n            _factorial[i] = _factorial[i\
-    \ - 1] * Mint(i);\n        }\n        _inverse_factorial[maximum] = _factorial[maximum].inv();\n\
-    \        for (int i = maximum; i > old_maximum; i--) {\n            _inverse_factorial[i\
-    \ - 1] = _inverse_factorial[i] * Mint(i);\n        }\n    }\n\n    const std::vector<Mint>&\
-    \ factorials() const {\n        return _factorial;\n    }\n\n    const std::vector<Mint>&\
-    \ inverse_factorials() const {\n        return _inverse_factorial;\n    }\n\n\
-    \    Mint factorial(int n) const {\n        assert(0 <= n && n <= maximum());\n\
-    \        return _factorial[n];\n    }\n\n    Mint inverse_factorial(int n) const\
-    \ {\n        assert(0 <= n && n <= maximum());\n        return _inverse_factorial[n];\n\
-    \    }\n\n    Mint inverse(int n) const {\n        assert(1 <= n && n <= maximum());\n\
-    \        return _factorial[n - 1] * _inverse_factorial[n];\n    }\n\n    Mint\
-    \ binom(int n, int k) const {\n        if (k < 0 || k > n) return Mint(0);\n \
-    \       assert(n <= maximum());\n        return _factorial[n] * _inverse_factorial[k]\
-    \ * _inverse_factorial[n - k];\n    }\n\n    Mint perm(int n, int k) const {\n\
-    \        if (k < 0 || k > n) return Mint(0);\n        assert(n <= maximum());\n\
-    \        return _factorial[n] * _inverse_factorial[n - k];\n    }\n\n    Mint\
-    \ multiset(int types, int count) const {\n        if (types < 0 || count < 0)\
-    \ return Mint(0);\n        if (types == 0) return Mint(count == 0);\n        const\
-    \ long long total = static_cast<long long>(types) + count - 1;\n        assert(total\
-    \ <= maximum());\n        return binom(static_cast<int>(total), count);\n    }\n\
-    \n    Mint catalan(int n) const {\n        assert(n >= 0);\n        const long\
-    \ long doubled = 2LL * n;\n        assert(doubled <= maximum());\n        return\
-    \ binom(int(doubled), n) - binom(int(doubled), n + 1);\n    }\n};\n\n}  // namespace\
-    \ math\n}  // namespace m1une\n\n\n#line 13 \"graph/counting.hpp\"\n\nnamespace\
+    \ namespace fps\n}  // namespace m1une\n\n\n#line 12 \"math/fps/exponential_generating_function.hpp\"\
+    \n\nnamespace m1une::fps {\n\n// Change between a sequence a[n] and the ordinary\
+    \ coefficients of its\n// exponential generating function sum a[n] x^n / n!.\n\
+    template <class Mint>\nFormalPowerSeries<Mint> to_egf(std::vector<Mint> values,\n\
+    \                               const math::Combinatorics<Mint>& comb) {\n   \
+    \ assert(values.size() <= std::size_t(comb.maximum()) + 1);\n    for (int i =\
+    \ 0; i < int(values.size()); ++i) values[i] *= comb.inverse_factorial(i);\n  \
+    \  return FormalPowerSeries<Mint>(std::move(values));\n}\n\ntemplate <class Mint>\n\
+    FormalPowerSeries<Mint> to_egf(std::vector<Mint> values) {\n    assert(values.size()\
+    \ <= Mint::mod());\n    Mint factorial = 1;\n    for (int i = 2; i < int(values.size());\
+    \ ++i) factorial *= Mint(i);\n    Mint inverse = factorial.inv();\n    for (int\
+    \ i = int(values.size()) - 1; i >= 2; --i) {\n        values[i] *= inverse;\n\
+    \        inverse *= Mint(i);\n    }\n    return FormalPowerSeries<Mint>(std::move(values));\n\
+    }\n\ntemplate <class Mint>\nstd::vector<Mint> from_egf(std::vector<Mint> coefficients,\n\
+    \                           const math::Combinatorics<Mint>& comb) {\n    assert(coefficients.size()\
+    \ <= std::size_t(comb.maximum()) + 1);\n    for (int i = 0; i < int(coefficients.size());\
+    \ ++i) coefficients[i] *= comb.factorial(i);\n    return coefficients;\n}\n\n\
+    template <class Mint>\nstd::vector<Mint> from_egf(std::vector<Mint> coefficients)\
+    \ {\n    assert(coefficients.size() <= Mint::mod());\n    Mint factorial = 1;\n\
+    \    for (int i = 2; i < int(coefficients.size()); ++i) {\n        factorial *=\
+    \ Mint(i);\n        coefficients[i] *= factorial;\n    }\n    return coefficients;\n\
+    }\n\n// c[k] = sum_i binom(k,i) a[i] b[k-i].\ntemplate <class Mint>\nstd::vector<Mint>\
+    \ binomial_convolution(std::vector<Mint> a, std::vector<Mint> b) {\n    if (a.empty()\
+    \ || b.empty()) return {};\n    assert(a.size() + b.size() - 1 <= Mint::mod());\n\
+    \    auto left = to_egf(std::move(a));\n    auto right = to_egf(std::move(b));\n\
+    \    return from_egf(m1une::fps::convolution(left, right));\n}\n\n// b[n] = sum_i\
+    \ binom(n,i) a[i] shift^(n-i). Multiply the EGF by exp(shift*x).\ntemplate <class\
+    \ Mint>\nstd::vector<Mint> binomial_transform(std::vector<Mint> values,\n    \
+    \                                  std::type_identity_t<Mint> shift = 1) {\n \
+    \   assert(values.size() <= Mint::mod());\n    if (values.size() < 2 || shift\
+    \ == Mint(0)) return values;\n    std::vector<Mint> powers(values.size(), Mint(1));\n\
+    \    for (int i = 1; i < int(powers.size()); ++i) powers[i] = powers[i - 1] *\
+    \ shift;\n    auto f = to_egf(std::move(values));\n    return from_egf(f.mul_trunc(to_egf(std::move(powers))));\n\
+    }\n\ntemplate <class Mint>\nstd::vector<Mint> inverse_binomial_transform(std::vector<Mint>\
+    \ values,\n                                              std::type_identity_t<Mint>\
+    \ shift = 1) {\n    return binomial_transform(std::move(values), Mint(0) - shift);\n\
+    }\n\n}  // namespace m1une::fps\n\n\n#line 14 \"graph/counting.hpp\"\n\nnamespace\
     \ m1une {\nnamespace graph {\n\nnamespace graph_counting_detail {\n\ntemplate\
     \ <class Mint>\nusing Fps = fps::FormalPowerSeries<Mint>;\n\ntemplate <class Mint>\n\
     void assert_maximum(int maximum) {\n    assert(maximum >= 0);\n    assert(static_cast<uint64_t>(maximum)\
     \ < Mint::mod());\n}\n\ntemplate <class Mint>\nMint inverse_two() {\n    assert(Mint::mod()\
     \ != 2);\n    return Mint(2).inv();\n}\n\ntemplate <class Mint>\nstd::vector<Mint>\
-    \ to_egf(\n    std::vector<Mint> values,\n    const math::Combinatorics<Mint>&\
-    \ combinations\n) {\n    for (int i = 0; i < int(values.size()); i++) {\n    \
-    \    values[i] *= combinations.inverse_factorial(i);\n    }\n    return values;\n\
-    }\n\ntemplate <class Mint>\nstd::vector<Mint> from_egf(\n    std::vector<Mint>\
-    \ coefficients,\n    const math::Combinatorics<Mint>& combinations\n) {\n    for\
-    \ (int i = 0; i < int(coefficients.size()); i++) {\n        coefficients[i] *=\
-    \ combinations.factorial(i);\n    }\n    return coefficients;\n}\n\ntemplate <class\
-    \ Mint>\nstd::vector<Mint> two_to_binom2(int maximum) {\n    std::vector<Mint>\
-    \ result(maximum + 1);\n    result[0] = 1;\n    Mint multiplier = 1;\n    for\
-    \ (int n = 1; n <= maximum; n++) {\n        result[n] = result[n - 1] * multiplier;\n\
-    \        multiplier += multiplier;\n    }\n    return result;\n}\n\ntemplate <class\
-    \ Mint>\nFps<Mint> colored_bipartite_egf(\n    int maximum,\n    const math::Combinatorics<Mint>&\
+    \ two_to_binom2(int maximum) {\n    std::vector<Mint> result(maximum + 1);\n \
+    \   result[0] = 1;\n    Mint multiplier = 1;\n    for (int n = 1; n <= maximum;\
+    \ n++) {\n        result[n] = result[n - 1] * multiplier;\n        multiplier\
+    \ += multiplier;\n    }\n    return result;\n}\n\ntemplate <class Mint>\nFps<Mint>\
+    \ colored_bipartite_egf(\n    int maximum,\n    const math::Combinatorics<Mint>&\
     \ combinations\n) {\n    const Mint half = inverse_two<Mint>();\n\n    Fps<Mint>\
     \ kernel(maximum + 1);\n    kernel[0] = 1;\n    Mint multiplier = 1;\n    for\
     \ (int i = 1; i <= maximum; i++) {\n        kernel[i] = kernel[i - 1] * multiplier;\n\
@@ -945,18 +1032,18 @@ data:
     \ graph_counting_detail::two_to_binom2<Mint>(maximum);\n}\n\ntemplate <class Mint>\n\
     std::vector<Mint> count_labeled_connected_graphs(int maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n\
     \    math::Combinatorics<Mint> combinations(maximum);\n\n    graph_counting_detail::Fps<Mint>\
-    \ egf =\n        graph_counting_detail::to_egf(count_labeled_undirected_graphs<Mint>(maximum),\
-    \ combinations);\n    egf = egf.log(maximum + 1);\n    return graph_counting_detail::from_egf(std::move(egf),\
-    \ combinations);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> count_labeled_trees(int\
-    \ maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n\n  \
-    \  std::vector<Mint> result(maximum + 1);\n    for (int n = 1; n <= maximum; n++)\
-    \ {\n        result[n] = (n == 1 ? Mint(1) : Mint(n).pow(n - 2));\n    }\n   \
-    \ return result;\n}\n\ntemplate <class Mint>\nstd::vector<Mint> count_labeled_forests(int\
-    \ maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n    math::Combinatorics<Mint>\
+    \ egf =\n        fps::to_egf(count_labeled_undirected_graphs<Mint>(maximum), combinations);\n\
+    \    egf = egf.log(maximum + 1);\n    return fps::from_egf(std::move(egf), combinations);\n\
+    }\n\ntemplate <class Mint>\nstd::vector<Mint> count_labeled_trees(int maximum)\
+    \ {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n\n    std::vector<Mint>\
+    \ result(maximum + 1);\n    for (int n = 1; n <= maximum; n++) {\n        result[n]\
+    \ = (n == 1 ? Mint(1) : Mint(n).pow(n - 2));\n    }\n    return result;\n}\n\n\
+    template <class Mint>\nstd::vector<Mint> count_labeled_forests(int maximum) {\n\
+    \    graph_counting_detail::assert_maximum<Mint>(maximum);\n    math::Combinatorics<Mint>\
     \ combinations(maximum);\n\n    graph_counting_detail::Fps<Mint> egf =\n     \
-    \   graph_counting_detail::to_egf(count_labeled_trees<Mint>(maximum), combinations);\n\
-    \    egf = egf.exp(maximum + 1);\n    return graph_counting_detail::from_egf(std::move(egf),\
-    \ combinations);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> count_labeled_unicyclic_connected_graphs(int\
+    \   fps::to_egf(count_labeled_trees<Mint>(maximum), combinations);\n    egf =\
+    \ egf.exp(maximum + 1);\n    return fps::from_egf(std::move(egf), combinations);\n\
+    }\n\ntemplate <class Mint>\nstd::vector<Mint> count_labeled_unicyclic_connected_graphs(int\
     \ maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n    math::Combinatorics<Mint>\
     \ combinations(maximum);\n    using Fps = graph_counting_detail::Fps<Mint>;\n\n\
     \    Fps rooted_tree_egf(maximum + 1);\n    for (int n = 1; n <= maximum; n++)\
@@ -967,25 +1054,25 @@ data:
     \ 1);\n    for (Mint& coefficient : egf) coefficient = Mint(0) - coefficient;\n\
     \    egf -= rooted_tree_egf;\n    egf -= ((rooted_tree_egf * rooted_tree_egf).pre(maximum\
     \ + 1) *\n            graph_counting_detail::inverse_two<Mint>());\n    egf *=\
-    \ graph_counting_detail::inverse_two<Mint>();\n    return graph_counting_detail::from_egf(std::move(egf),\
+    \ graph_counting_detail::inverse_two<Mint>();\n    return fps::from_egf(std::move(egf),\
     \ combinations);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> count_labeled_connected_eulerian_graphs(int\
     \ maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n    math::Combinatorics<Mint>\
     \ combinations(maximum);\n\n    std::vector<Mint> all_even(maximum + 1);\n   \
     \ all_even[0] = 1;\n    if (maximum >= 1) {\n        std::vector<Mint> shifted\
     \ = count_labeled_undirected_graphs<Mint>(maximum - 1);\n        for (int n =\
     \ 1; n <= maximum; n++) all_even[n] = shifted[n - 1];\n    }\n\n    graph_counting_detail::Fps<Mint>\
-    \ egf =\n        graph_counting_detail::to_egf(std::move(all_even), combinations);\n\
-    \    egf = egf.log(maximum + 1);\n    return graph_counting_detail::from_egf(std::move(egf),\
-    \ combinations);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> count_labeled_connected_bipartite_graphs(int\
+    \ egf =\n        fps::to_egf(std::move(all_even), combinations);\n    egf = egf.log(maximum\
+    \ + 1);\n    return fps::from_egf(std::move(egf), combinations);\n}\n\ntemplate\
+    \ <class Mint>\nstd::vector<Mint> count_labeled_connected_bipartite_graphs(int\
     \ maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n    math::Combinatorics<Mint>\
     \ combinations(maximum);\n\n    graph_counting_detail::Fps<Mint> egf =\n     \
     \   graph_counting_detail::colored_bipartite_egf(maximum, combinations).log(maximum\
-    \ + 1);\n    egf *= graph_counting_detail::inverse_two<Mint>();\n    return graph_counting_detail::from_egf(std::move(egf),\
+    \ + 1);\n    egf *= graph_counting_detail::inverse_two<Mint>();\n    return fps::from_egf(std::move(egf),\
     \ combinations);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> count_labeled_bipartite_graphs(int\
     \ maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n    math::Combinatorics<Mint>\
     \ combinations(maximum);\n\n    std::optional<graph_counting_detail::Fps<Mint>>\
     \ egf =\n        graph_counting_detail::colored_bipartite_egf(maximum, combinations).sqrt(maximum\
-    \ + 1);\n    assert(egf.has_value());\n    return graph_counting_detail::from_egf(std::move(*egf),\
+    \ + 1);\n    assert(egf.has_value());\n    return fps::from_egf(std::move(*egf),\
     \ combinations);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> count_labeled_directed_graphs(int\
     \ maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n\n  \
     \  std::vector<Mint> result(maximum + 1);\n    result[0] = 1;\n    Mint multiplier\
@@ -1015,8 +1102,8 @@ data:
     template <class Mint>\nstd::vector<Mint> count_labeled_strongly_connected_tournaments(int\
     \ maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n    math::Combinatorics<Mint>\
     \ combinations(maximum);\n\n    graph_counting_detail::Fps<Mint> egf =\n     \
-    \   graph_counting_detail::to_egf(count_labeled_tournaments<Mint>(maximum), combinations);\n\
-    \    egf = egf.inv(maximum + 1);\n    if (!egf.empty()) egf[0] = 0;\n    for (int\
+    \   fps::to_egf(count_labeled_tournaments<Mint>(maximum), combinations);\n   \
+    \ egf = egf.inv(maximum + 1);\n    if (!egf.empty()) egf[0] = 0;\n    for (int\
     \ n = 0; n <= maximum; n++) {\n        egf[n] = Mint(0) - egf[n] * combinations.factorial(n);\n\
     \    }\n    return egf;\n}\n\ntemplate <class Mint>\nstd::vector<Mint> count_unlabeled_rooted_trees(int\
     \ maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n\n  \
@@ -1040,50 +1127,43 @@ data:
     \ m1une\n\n\n"
   code: "#ifndef M1UNE_GRAPH_COUNTING_HPP\n#define M1UNE_GRAPH_COUNTING_HPP 1\n\n\
     #include <cassert>\n#include <cstdint>\n#include <optional>\n#include <utility>\n\
-    #include <vector>\n\n#include \"../math/fps/convolution.hpp\"\n#include \"../math/fps/formal_power_series.hpp\"\
-    \n#include \"../math/combinatorics.hpp\"\n\nnamespace m1une {\nnamespace graph\
-    \ {\n\nnamespace graph_counting_detail {\n\ntemplate <class Mint>\nusing Fps =\
-    \ fps::FormalPowerSeries<Mint>;\n\ntemplate <class Mint>\nvoid assert_maximum(int\
-    \ maximum) {\n    assert(maximum >= 0);\n    assert(static_cast<uint64_t>(maximum)\
-    \ < Mint::mod());\n}\n\ntemplate <class Mint>\nMint inverse_two() {\n    assert(Mint::mod()\
-    \ != 2);\n    return Mint(2).inv();\n}\n\ntemplate <class Mint>\nstd::vector<Mint>\
-    \ to_egf(\n    std::vector<Mint> values,\n    const math::Combinatorics<Mint>&\
-    \ combinations\n) {\n    for (int i = 0; i < int(values.size()); i++) {\n    \
-    \    values[i] *= combinations.inverse_factorial(i);\n    }\n    return values;\n\
-    }\n\ntemplate <class Mint>\nstd::vector<Mint> from_egf(\n    std::vector<Mint>\
-    \ coefficients,\n    const math::Combinatorics<Mint>& combinations\n) {\n    for\
-    \ (int i = 0; i < int(coefficients.size()); i++) {\n        coefficients[i] *=\
-    \ combinations.factorial(i);\n    }\n    return coefficients;\n}\n\ntemplate <class\
-    \ Mint>\nstd::vector<Mint> two_to_binom2(int maximum) {\n    std::vector<Mint>\
-    \ result(maximum + 1);\n    result[0] = 1;\n    Mint multiplier = 1;\n    for\
-    \ (int n = 1; n <= maximum; n++) {\n        result[n] = result[n - 1] * multiplier;\n\
-    \        multiplier += multiplier;\n    }\n    return result;\n}\n\ntemplate <class\
-    \ Mint>\nFps<Mint> colored_bipartite_egf(\n    int maximum,\n    const math::Combinatorics<Mint>&\
-    \ combinations\n) {\n    const Mint half = inverse_two<Mint>();\n\n    Fps<Mint>\
-    \ kernel(maximum + 1);\n    kernel[0] = 1;\n    Mint multiplier = 1;\n    for\
-    \ (int i = 1; i <= maximum; i++) {\n        kernel[i] = kernel[i - 1] * multiplier;\n\
-    \        multiplier *= half;\n    }\n    for (int i = 0; i <= maximum; i++) {\n\
-    \        kernel[i] *= combinations.inverse_factorial(i);\n    }\n\n    Fps<Mint>\
-    \ result = (kernel * kernel).pre(maximum + 1);\n    std::vector<Mint> edge_powers\
-    \ = two_to_binom2<Mint>(maximum);\n    for (int i = 0; i <= maximum; i++) result[i]\
-    \ *= edge_powers[i];\n    return result;\n}\n\n}  // namespace graph_counting_detail\n\
-    \ntemplate <class Mint>\nstd::vector<Mint> count_labeled_undirected_graphs(int\
+    #include <vector>\n\n#include \"../math/fps/convolution.hpp\"\n#include \"../math/fps/exponential_generating_function.hpp\"\
+    \n#include \"../math/fps/formal_power_series.hpp\"\n#include \"../math/combinatorics.hpp\"\
+    \n\nnamespace m1une {\nnamespace graph {\n\nnamespace graph_counting_detail {\n\
+    \ntemplate <class Mint>\nusing Fps = fps::FormalPowerSeries<Mint>;\n\ntemplate\
+    \ <class Mint>\nvoid assert_maximum(int maximum) {\n    assert(maximum >= 0);\n\
+    \    assert(static_cast<uint64_t>(maximum) < Mint::mod());\n}\n\ntemplate <class\
+    \ Mint>\nMint inverse_two() {\n    assert(Mint::mod() != 2);\n    return Mint(2).inv();\n\
+    }\n\ntemplate <class Mint>\nstd::vector<Mint> two_to_binom2(int maximum) {\n \
+    \   std::vector<Mint> result(maximum + 1);\n    result[0] = 1;\n    Mint multiplier\
+    \ = 1;\n    for (int n = 1; n <= maximum; n++) {\n        result[n] = result[n\
+    \ - 1] * multiplier;\n        multiplier += multiplier;\n    }\n    return result;\n\
+    }\n\ntemplate <class Mint>\nFps<Mint> colored_bipartite_egf(\n    int maximum,\n\
+    \    const math::Combinatorics<Mint>& combinations\n) {\n    const Mint half =\
+    \ inverse_two<Mint>();\n\n    Fps<Mint> kernel(maximum + 1);\n    kernel[0] =\
+    \ 1;\n    Mint multiplier = 1;\n    for (int i = 1; i <= maximum; i++) {\n   \
+    \     kernel[i] = kernel[i - 1] * multiplier;\n        multiplier *= half;\n \
+    \   }\n    for (int i = 0; i <= maximum; i++) {\n        kernel[i] *= combinations.inverse_factorial(i);\n\
+    \    }\n\n    Fps<Mint> result = (kernel * kernel).pre(maximum + 1);\n    std::vector<Mint>\
+    \ edge_powers = two_to_binom2<Mint>(maximum);\n    for (int i = 0; i <= maximum;\
+    \ i++) result[i] *= edge_powers[i];\n    return result;\n}\n\n}  // namespace\
+    \ graph_counting_detail\n\ntemplate <class Mint>\nstd::vector<Mint> count_labeled_undirected_graphs(int\
     \ maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n    return\
     \ graph_counting_detail::two_to_binom2<Mint>(maximum);\n}\n\ntemplate <class Mint>\n\
     std::vector<Mint> count_labeled_connected_graphs(int maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n\
     \    math::Combinatorics<Mint> combinations(maximum);\n\n    graph_counting_detail::Fps<Mint>\
-    \ egf =\n        graph_counting_detail::to_egf(count_labeled_undirected_graphs<Mint>(maximum),\
-    \ combinations);\n    egf = egf.log(maximum + 1);\n    return graph_counting_detail::from_egf(std::move(egf),\
-    \ combinations);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> count_labeled_trees(int\
-    \ maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n\n  \
-    \  std::vector<Mint> result(maximum + 1);\n    for (int n = 1; n <= maximum; n++)\
-    \ {\n        result[n] = (n == 1 ? Mint(1) : Mint(n).pow(n - 2));\n    }\n   \
-    \ return result;\n}\n\ntemplate <class Mint>\nstd::vector<Mint> count_labeled_forests(int\
-    \ maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n    math::Combinatorics<Mint>\
+    \ egf =\n        fps::to_egf(count_labeled_undirected_graphs<Mint>(maximum), combinations);\n\
+    \    egf = egf.log(maximum + 1);\n    return fps::from_egf(std::move(egf), combinations);\n\
+    }\n\ntemplate <class Mint>\nstd::vector<Mint> count_labeled_trees(int maximum)\
+    \ {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n\n    std::vector<Mint>\
+    \ result(maximum + 1);\n    for (int n = 1; n <= maximum; n++) {\n        result[n]\
+    \ = (n == 1 ? Mint(1) : Mint(n).pow(n - 2));\n    }\n    return result;\n}\n\n\
+    template <class Mint>\nstd::vector<Mint> count_labeled_forests(int maximum) {\n\
+    \    graph_counting_detail::assert_maximum<Mint>(maximum);\n    math::Combinatorics<Mint>\
     \ combinations(maximum);\n\n    graph_counting_detail::Fps<Mint> egf =\n     \
-    \   graph_counting_detail::to_egf(count_labeled_trees<Mint>(maximum), combinations);\n\
-    \    egf = egf.exp(maximum + 1);\n    return graph_counting_detail::from_egf(std::move(egf),\
-    \ combinations);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> count_labeled_unicyclic_connected_graphs(int\
+    \   fps::to_egf(count_labeled_trees<Mint>(maximum), combinations);\n    egf =\
+    \ egf.exp(maximum + 1);\n    return fps::from_egf(std::move(egf), combinations);\n\
+    }\n\ntemplate <class Mint>\nstd::vector<Mint> count_labeled_unicyclic_connected_graphs(int\
     \ maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n    math::Combinatorics<Mint>\
     \ combinations(maximum);\n    using Fps = graph_counting_detail::Fps<Mint>;\n\n\
     \    Fps rooted_tree_egf(maximum + 1);\n    for (int n = 1; n <= maximum; n++)\
@@ -1094,25 +1174,25 @@ data:
     \ 1);\n    for (Mint& coefficient : egf) coefficient = Mint(0) - coefficient;\n\
     \    egf -= rooted_tree_egf;\n    egf -= ((rooted_tree_egf * rooted_tree_egf).pre(maximum\
     \ + 1) *\n            graph_counting_detail::inverse_two<Mint>());\n    egf *=\
-    \ graph_counting_detail::inverse_two<Mint>();\n    return graph_counting_detail::from_egf(std::move(egf),\
+    \ graph_counting_detail::inverse_two<Mint>();\n    return fps::from_egf(std::move(egf),\
     \ combinations);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> count_labeled_connected_eulerian_graphs(int\
     \ maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n    math::Combinatorics<Mint>\
     \ combinations(maximum);\n\n    std::vector<Mint> all_even(maximum + 1);\n   \
     \ all_even[0] = 1;\n    if (maximum >= 1) {\n        std::vector<Mint> shifted\
     \ = count_labeled_undirected_graphs<Mint>(maximum - 1);\n        for (int n =\
     \ 1; n <= maximum; n++) all_even[n] = shifted[n - 1];\n    }\n\n    graph_counting_detail::Fps<Mint>\
-    \ egf =\n        graph_counting_detail::to_egf(std::move(all_even), combinations);\n\
-    \    egf = egf.log(maximum + 1);\n    return graph_counting_detail::from_egf(std::move(egf),\
-    \ combinations);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> count_labeled_connected_bipartite_graphs(int\
+    \ egf =\n        fps::to_egf(std::move(all_even), combinations);\n    egf = egf.log(maximum\
+    \ + 1);\n    return fps::from_egf(std::move(egf), combinations);\n}\n\ntemplate\
+    \ <class Mint>\nstd::vector<Mint> count_labeled_connected_bipartite_graphs(int\
     \ maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n    math::Combinatorics<Mint>\
     \ combinations(maximum);\n\n    graph_counting_detail::Fps<Mint> egf =\n     \
     \   graph_counting_detail::colored_bipartite_egf(maximum, combinations).log(maximum\
-    \ + 1);\n    egf *= graph_counting_detail::inverse_two<Mint>();\n    return graph_counting_detail::from_egf(std::move(egf),\
+    \ + 1);\n    egf *= graph_counting_detail::inverse_two<Mint>();\n    return fps::from_egf(std::move(egf),\
     \ combinations);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> count_labeled_bipartite_graphs(int\
     \ maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n    math::Combinatorics<Mint>\
     \ combinations(maximum);\n\n    std::optional<graph_counting_detail::Fps<Mint>>\
     \ egf =\n        graph_counting_detail::colored_bipartite_egf(maximum, combinations).sqrt(maximum\
-    \ + 1);\n    assert(egf.has_value());\n    return graph_counting_detail::from_egf(std::move(*egf),\
+    \ + 1);\n    assert(egf.has_value());\n    return fps::from_egf(std::move(*egf),\
     \ combinations);\n}\n\ntemplate <class Mint>\nstd::vector<Mint> count_labeled_directed_graphs(int\
     \ maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n\n  \
     \  std::vector<Mint> result(maximum + 1);\n    result[0] = 1;\n    Mint multiplier\
@@ -1142,8 +1222,8 @@ data:
     template <class Mint>\nstd::vector<Mint> count_labeled_strongly_connected_tournaments(int\
     \ maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n    math::Combinatorics<Mint>\
     \ combinations(maximum);\n\n    graph_counting_detail::Fps<Mint> egf =\n     \
-    \   graph_counting_detail::to_egf(count_labeled_tournaments<Mint>(maximum), combinations);\n\
-    \    egf = egf.inv(maximum + 1);\n    if (!egf.empty()) egf[0] = 0;\n    for (int\
+    \   fps::to_egf(count_labeled_tournaments<Mint>(maximum), combinations);\n   \
+    \ egf = egf.inv(maximum + 1);\n    if (!egf.empty()) egf[0] = 0;\n    for (int\
     \ n = 0; n <= maximum; n++) {\n        egf[n] = Mint(0) - egf[n] * combinations.factorial(n);\n\
     \    }\n    return egf;\n}\n\ntemplate <class Mint>\nstd::vector<Mint> count_unlabeled_rooted_trees(int\
     \ maximum) {\n    graph_counting_detail::assert_maximum<Mint>(maximum);\n\n  \
@@ -1169,15 +1249,18 @@ data:
   - math/fps/convolution.hpp
   - math/fps/internal/ntt998_faster.hpp
   - math/modint.hpp
+  - math/fps/exponential_generating_function.hpp
+  - math/combinatorics.hpp
   - math/fps/formal_power_series.hpp
   - math/modular_square_root.hpp
   - math/fps/convolution.hpp
+  - math/fps/formal_power_series.hpp
   - math/combinatorics.hpp
   isVerificationFile: false
   path: graph/counting.hpp
   requiredBy:
   - graph/all.hpp
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-30 22:09:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp

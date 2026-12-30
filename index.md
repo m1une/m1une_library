@@ -1301,6 +1301,9 @@ data:
       path: math/fps/all.hpp
       title: Formal Power Series All
     - icon: ':heavy_check_mark:'
+      path: math/fps/bivariate_formal_power_series.hpp
+      title: Bivariate Formal Power Series Inverse
+    - icon: ':heavy_check_mark:'
       path: math/fps/composition.hpp
       title: Formal Power Series Composition
     - icon: ':heavy_check_mark:'
@@ -1312,6 +1315,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: math/fps/convolution_ll.hpp
       title: Long Long Convolution
+    - icon: ':heavy_check_mark:'
+      path: math/fps/exponential_generating_function.hpp
+      title: Exponential Generating Functions and Binomial Convolution
     - icon: ':heavy_check_mark:'
       path: math/fps/floating_point_convolution.hpp
       title: Floating-Point Convolution
@@ -1325,17 +1331,26 @@ data:
       path: math/fps/half_gcd.hpp
       title: Polynomial Half-GCD
     - icon: ':heavy_check_mark:'
+      path: math/fps/lagrange_interpolation.hpp
+      title: Lagrange Interpolation on an Arithmetic Progression
+    - icon: ':heavy_check_mark:'
       path: math/fps/lagrange_inversion.hpp
       title: Lagrange Inversion Formula
     - icon: ':heavy_check_mark:'
       path: math/fps/linear_recurrence.hpp
       title: Linear Recurrences and Bostan-Mori
     - icon: ':heavy_check_mark:'
+      path: math/fps/middle_product.hpp
+      title: Middle Product
+    - icon: ':heavy_check_mark:'
       path: math/fps/multipoint_evaluation.hpp
       title: Multipoint Evaluation and Interpolation
     - icon: ':heavy_check_mark:'
       path: math/fps/polynomial_factorization.hpp
       title: Polynomial Factorization
+    - icon: ':heavy_check_mark:'
+      path: math/fps/polynomial_pow_mod.hpp
+      title: Polynomial Modular Exponentiation
     - icon: ':heavy_check_mark:'
       path: math/fps/polynomial_roots.hpp
       title: Polynomial Roots over a Finite Field
@@ -1346,8 +1361,14 @@ data:
       path: math/fps/product_of_polynomials.hpp
       title: Product of Polynomial Sequence
     - icon: ':heavy_check_mark:'
+      path: math/fps/rational_function.hpp
+      title: Sums of Rational Functions and Weighted Power Sums
+    - icon: ':heavy_check_mark:'
       path: math/fps/relaxed_convolution.hpp
       title: Relaxed Convolution
+    - icon: ':heavy_check_mark:'
+      path: math/fps/semi_relaxed_convolution.hpp
+      title: Semi-Relaxed Convolution
     - icon: ':heavy_check_mark:'
       path: math/fps/shift_sampling_points.hpp
       title: Shift of Sampling Points of a Polynomial
@@ -1362,6 +1383,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: math/fps/internal/ntt998_faster.hpp
       title: math/fps/internal/ntt998_faster.hpp
+    - icon: ':heavy_check_mark:'
+      path: math/fps/internal/online_convolution.hpp
+      title: math/fps/internal/online_convolution.hpp
   - name: math/matrix
     pages:
     - icon: ':heavy_check_mark:'
@@ -2724,6 +2748,9 @@ data:
       path: verify/math/bitwise_convolution.test.cpp
       title: verify/math/bitwise_convolution.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/math/chromatic_polynomial.test.cpp
+      title: verify/math/chromatic_polynomial.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/math/counting_primes.test.cpp
       title: verify/math/counting_primes.test.cpp
     - icon: ':heavy_check_mark:'
@@ -2826,11 +2853,17 @@ data:
       path: verify/math/repunit.test.cpp
       title: verify/math/repunit.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/math/set_power_series_compose.test.cpp
+      title: verify/math/set_power_series_compose.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/math/set_power_series_exp.test.cpp
       title: verify/math/set_power_series_exp.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/math/set_power_series_log.test.cpp
       title: verify/math/set_power_series_log.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/math/set_power_series_power_projection.test.cpp
+      title: verify/math/set_power_series_power_projection.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/math/sharp_p_subset_sum.test.cpp
       title: verify/math/sharp_p_subset_sum.test.cpp
@@ -2885,6 +2918,9 @@ data:
   - name: verify/math/fps
     pages:
     - icon: ':heavy_check_mark:'
+      path: verify/math/fps/bivariate_formal_power_series.test.cpp
+      title: verify/math/fps/bivariate_formal_power_series.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/math/fps/composition.test.cpp
       title: verify/math/fps/composition.test.cpp
     - icon: ':heavy_check_mark:'
@@ -2911,6 +2947,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
       title: verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/math/fps/exponential_generating_function.test.cpp
+      title: verify/math/fps/exponential_generating_function.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/math/fps/find_linear_recurrence.test.cpp
       title: verify/math/fps/find_linear_recurrence.test.cpp
@@ -2948,6 +2987,9 @@ data:
       path: verify/math/fps/multipoint_evaluation_geometric.test.cpp
       title: verify/math/fps/multipoint_evaluation_geometric.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/math/fps/newton_basis.test.cpp
+      title: verify/math/fps/newton_basis.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/math/fps/polynomial_factorization.test.cpp
       title: verify/math/fps/polynomial_factorization.test.cpp
     - icon: ':heavy_check_mark:'
@@ -2956,6 +2998,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/math/fps/polynomial_interpolation_geometric.test.cpp
       title: verify/math/fps/polynomial_interpolation_geometric.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/math/fps/polynomial_pow_mod.test.cpp
+      title: verify/math/fps/polynomial_pow_mod.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/math/fps/polynomial_roots.test.cpp
       title: verify/math/fps/polynomial_roots.test.cpp
@@ -2975,8 +3020,14 @@ data:
       path: verify/math/fps/product_of_polynomials.test.cpp
       title: verify/math/fps/product_of_polynomials.test.cpp
     - icon: ':heavy_check_mark:'
+      path: verify/math/fps/rational_function.test.cpp
+      title: verify/math/fps/rational_function.test.cpp
+    - icon: ':heavy_check_mark:'
       path: verify/math/fps/relaxed_convolution.test.cpp
       title: verify/math/fps/relaxed_convolution.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/math/fps/semi_relaxed_convolution.test.cpp
+      title: verify/math/fps/semi_relaxed_convolution.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
       title: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp

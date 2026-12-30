@@ -11,6 +11,9 @@ data:
     path: math/fps/internal/ntt998_faster.hpp
     title: math/fps/internal/ntt998_faster.hpp
   - icon: ':heavy_check_mark:'
+    path: math/fps/middle_product.hpp
+    title: Middle Product
+  - icon: ':heavy_check_mark:'
     path: math/modint.hpp
     title: ModInt
   - icon: ':heavy_check_mark:'
@@ -25,14 +28,23 @@ data:
     title: Formal Power Series All
   _extendedVerifiedWith:
   - icon: ':heavy_check_mark:'
+    path: verify/math/chromatic_polynomial.test.cpp
+    title: verify/math/chromatic_polynomial.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/fps/fps_algorithms.test.cpp
     title: verify/math/fps/fps_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/multipoint_evaluation.test.cpp
     title: verify/math/fps/multipoint_evaluation.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/fps/newton_basis.test.cpp
+    title: verify/math/fps/newton_basis.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/fps/polynomial_interpolation.test.cpp
     title: verify/math/fps/polynomial_interpolation.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/fps/rational_function.test.cpp
+    title: verify/math/fps/rational_function.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/math_algorithms.test.cpp
     title: verify/math/math_algorithms.test.cpp
@@ -41,10 +53,10 @@ data:
   _verificationStatusIcon: ':heavy_check_mark:'
   attributes:
     links: []
-  bundledCode: "#line 1 \"math/fps/multipoint_evaluation.hpp\"\n\n\n\n#include <cassert>\n\
-    #include <vector>\n\n#line 1 \"math/fps/formal_power_series.hpp\"\n\n\n\n#include\
-    \ <algorithm>\n#line 6 \"math/fps/formal_power_series.hpp\"\n#include <cstdint>\n\
-    #include <optional>\n#include <utility>\n#line 10 \"math/fps/formal_power_series.hpp\"\
+  bundledCode: "#line 1 \"math/fps/multipoint_evaluation.hpp\"\n\n\n\n#include <algorithm>\n\
+    #include <cassert>\n#include <vector>\n\n#line 1 \"math/fps/formal_power_series.hpp\"\
+    \n\n\n\n#line 6 \"math/fps/formal_power_series.hpp\"\n#include <cstdint>\n#include\
+    \ <optional>\n#include <utility>\n#line 10 \"math/fps/formal_power_series.hpp\"\
     \n\n#line 1 \"math/modular_square_root.hpp\"\n\n\n\n#include <bit>\n#line 8 \"\
     math/modular_square_root.hpp\"\n\nnamespace m1une {\nnamespace math {\n\nnamespace\
     \ internal {\n\ninline uint64_t modular_square_root_multiply(uint64_t lhs, uint64_t\
@@ -742,31 +754,78 @@ data:
     \        result[i] = Mint::raw(uint32_t(value));\n    }\n    return result;\n\
     }\n\n}  // namespace fps\n}  // namespace m1une\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\
     #undef M1UNE_FPS_HAS_X86_SIMD\n#endif\n\n\n#line 13 \"math/fps/formal_power_series.hpp\"\
-    \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nstruct FormalPowerSeries\
-    \ : std::vector<Mint> {\n    using std::vector<Mint>::vector;\n    using Fps =\
-    \ FormalPowerSeries;\n\n    FormalPowerSeries() = default;\n    FormalPowerSeries(const\
-    \ std::vector<Mint>& values) : std::vector<Mint>(values) {}\n    FormalPowerSeries(std::vector<Mint>&&\
+    \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nusing SparseFormalPowerSeries\
+    \ = std::vector<std::pair<int, Mint>>;\n\nnamespace internal {\n\ntemplate <class\
+    \ Mint>\nvoid assert_valid_sparse_fps(const SparseFormalPowerSeries<Mint>& terms)\
+    \ {\n#ifndef NDEBUG\n    int previous = -1;\n    for (const auto& [degree, coefficient]\
+    \ : terms) {\n        assert(previous < degree && coefficient != Mint(0));\n \
+    \       previous = degree;\n    }\n#else\n    (void)terms;\n#endif\n}\n\n}  //\
+    \ namespace internal\n\ntemplate <class Mint>\nstruct FormalPowerSeries : std::vector<Mint>\
+    \ {\n    using std::vector<Mint>::vector;\n    using Fps = FormalPowerSeries;\n\
+    \n    FormalPowerSeries() = default;\n    FormalPowerSeries(const std::vector<Mint>&\
+    \ values) : std::vector<Mint>(values) {}\n    FormalPowerSeries(std::vector<Mint>&&\
     \ values) : std::vector<Mint>(std::move(values)) {}\n\n    Fps& shrink() {\n \
     \       while (!this->empty() && this->back() == Mint(0)) this->pop_back();\n\
     \        return *this;\n    }\n\n    Fps pre(int degree) const {\n        assert(degree\
     \ >= 0);\n        Fps result(this->begin(), this->begin() + std::min<int>(degree,\
     \ this->size()));\n        result.resize(degree);\n        return result;\n  \
-    \  }\n\n    Fps reversed(int size = -1) const {\n        Fps result = *this;\n\
-    \        if (size >= 0) result.resize(size);\n        std::reverse(result.begin(),\
-    \ result.end());\n        return result;\n    }\n\n    Fps& operator+=(const Fps&\
-    \ rhs) {\n        if (this->size() < rhs.size()) this->resize(rhs.size());\n \
-    \       for (int i = 0; i < int(rhs.size()); i++) (*this)[i] += rhs[i];\n    \
-    \    return *this;\n    }\n\n    Fps& operator-=(const Fps& rhs) {\n        if\
-    \ (this->size() < rhs.size()) this->resize(rhs.size());\n        for (int i =\
-    \ 0; i < int(rhs.size()); i++) (*this)[i] -= rhs[i];\n        return *this;\n\
-    \    }\n\n    Fps& operator*=(const Fps& rhs) {\n        std::vector<Mint> lhs(this->begin(),\
-    \ this->end());\n        *this = convolution(lhs, rhs);\n        return *this;\n\
-    \    }\n\n    Fps& operator*=(Mint rhs) {\n        for (Mint& value : *this) value\
-    \ *= rhs;\n        return *this;\n    }\n\n    Fps& operator/=(Mint rhs) {\n \
-    \       return *this *= rhs.inv();\n    }\n\n    Fps& operator<<=(int shift) {\n\
-    \        assert(shift >= 0);\n        this->insert(this->begin(), shift, Mint(0));\n\
-    \        return *this;\n    }\n\n    Fps& operator>>=(int shift) {\n        assert(shift\
-    \ >= 0);\n        if (shift >= int(this->size())) {\n            this->clear();\n\
+    \  }\n\n    // Multiply modulo x^degree. Clip both operands before sizing the\
+    \ transform.\n    Fps mul_trunc(const Fps& rhs, int degree = -1) const {\n   \
+    \     assert(degree >= -1);\n        if (degree == -1) degree = int(this->size());\n\
+    \        const int n = std::min(degree, int(this->size()));\n        const int\
+    \ m = std::min(degree, int(rhs.size()));\n        if (!n || !m) return Fps(degree);\n\
+    \        if (std::min(n, m) <= 32) {\n            Fps result(degree);\n      \
+    \      for (int i = 0; i < n; ++i) {\n                for (int j = 0; j < std::min(m,\
+    \ degree - i); ++j) {\n                    result[i + j] += (*this)[i] * rhs[j];\n\
+    \                }\n            }\n            return result;\n        }\n   \
+    \     Fps left, right;\n        if (n < int(this->size())) left = pre(n);\n  \
+    \      if (this != &rhs && m < int(rhs.size())) right = rhs.pre(m);\n        const\
+    \ Fps& a = left.empty() ? *this : left;\n        const Fps& b = this == &rhs ?\
+    \ a : (right.empty() ? rhs : right);\n        Fps result = convolution(a, b);\n\
+    \        result.resize(degree);\n        return result;\n    }\n\n    // Unlike\
+    \ polynomial operator/, this computes the quotient at x = 0.\n    Fps div_series(const\
+    \ Fps& rhs, int degree = -1) const {\n        assert(degree >= -1);\n        if\
+    \ (degree == -1) degree = int(this->size());\n        if (!degree) return {};\n\
+    \        assert(!rhs.empty() && rhs[0] != Mint(0));\n        if (this->empty())\
+    \ return Fps(degree);\n        if (rhs.size() == 1) return pre(degree) / rhs[0];\n\
+    \        return mul_trunc(rhs.inv(degree), degree);\n    }\n\n    // The following\
+    \ updates keep the current precision. Descending order\n    // reads the original\
+    \ coefficients, ascending order reads the quotient.\n    Fps& mul_sparse(const\
+    \ SparseFormalPowerSeries<Mint>& terms) {\n        internal::assert_valid_sparse_fps(terms);\n\
+    \        for (int i = int(this->size()) - 1; i >= 0; --i) {\n            Mint\
+    \ value = 0;\n            for (const auto& [d, c] : terms) {\n               \
+    \ if (d > i) break;\n                value += c * (*this)[i - d];\n          \
+    \  }\n            (*this)[i] = value;\n        }\n        return *this;\n    }\n\
+    \n    Fps& div_sparse(const SparseFormalPowerSeries<Mint>& terms) {\n        internal::assert_valid_sparse_fps(terms);\n\
+    \        if (this->empty()) return *this;\n        assert(!terms.empty() && terms[0].first\
+    \ == 0);\n        const Mint inverse = terms[0].second.inv();\n        for (int\
+    \ i = 0; i < int(this->size()); ++i) {\n            Mint value = (*this)[i];\n\
+    \            for (int j = 1; j < int(terms.size()) && terms[j].first <= i; ++j)\
+    \ {\n                value -= terms[j].second * (*this)[i - terms[j].first];\n\
+    \            }\n            (*this)[i] = value * inverse;\n        }\n       \
+    \ return *this;\n    }\n\n    // Multiply or divide by 1 + a*x^k.\n    Fps& mul_binomial(int\
+    \ k, Mint a = 1) {\n        assert(k >= 0);\n        if (!k) return *this *= Mint(1)\
+    \ + a;\n        for (int i = int(this->size()) - 1; i >= k; --i) (*this)[i] +=\
+    \ a * (*this)[i - k];\n        return *this;\n    }\n\n    Fps& div_binomial(int\
+    \ k, Mint a = 1) {\n        assert(k >= 0);\n        if (!k && !this->empty())\
+    \ return *this /= Mint(1) + a;\n        for (int i = k; i < int(this->size());\
+    \ ++i) (*this)[i] -= a * (*this)[i - k];\n        return *this;\n    }\n\n   \
+    \ Fps reversed(int size = -1) const {\n        Fps result = *this;\n        if\
+    \ (size >= 0) result.resize(size);\n        std::reverse(result.begin(), result.end());\n\
+    \        return result;\n    }\n\n    Fps& operator+=(const Fps& rhs) {\n    \
+    \    if (this->size() < rhs.size()) this->resize(rhs.size());\n        for (int\
+    \ i = 0; i < int(rhs.size()); i++) (*this)[i] += rhs[i];\n        return *this;\n\
+    \    }\n\n    Fps& operator-=(const Fps& rhs) {\n        if (this->size() < rhs.size())\
+    \ this->resize(rhs.size());\n        for (int i = 0; i < int(rhs.size()); i++)\
+    \ (*this)[i] -= rhs[i];\n        return *this;\n    }\n\n    Fps& operator*=(const\
+    \ Fps& rhs) {\n        std::vector<Mint> lhs(this->begin(), this->end());\n  \
+    \      *this = convolution(lhs, rhs);\n        return *this;\n    }\n\n    Fps&\
+    \ operator*=(Mint rhs) {\n        for (Mint& value : *this) value *= rhs;\n  \
+    \      return *this;\n    }\n\n    Fps& operator/=(Mint rhs) {\n        return\
+    \ *this *= rhs.inv();\n    }\n\n    Fps& operator<<=(int shift) {\n        assert(shift\
+    \ >= 0);\n        this->insert(this->begin(), shift, Mint(0));\n        return\
+    \ *this;\n    }\n\n    Fps& operator>>=(int shift) {\n        assert(shift >=\
+    \ 0);\n        if (shift >= int(this->size())) {\n            this->clear();\n\
     \        } else {\n            this->erase(this->begin(), this->begin() + shift);\n\
     \        }\n        return *this;\n    }\n\n    Fps operator+() const {\n    \
     \    return *this;\n    }\n\n    Fps operator-() const {\n        Fps result =\
@@ -822,7 +881,7 @@ data:
     \ result.pre(degree);\n    }\n\n    Fps log(int degree = -1) const {\n       \
     \ if (degree < 0) degree = int(this->size());\n        assert(degree >= 0);\n\
     \        if (degree == 0) return {};\n        assert(!this->empty() && (*this)[0]\
-    \ == Mint(1));\n        return (derivative() * inv(degree)).pre(degree - 1).integral();\n\
+    \ == Mint(1));\n        return derivative().div_series(*this, degree - 1).integral();\n\
     \    }\n\n    Fps exp(int degree = -1) const {\n        if (degree < 0) degree\
     \ = int(this->size());\n        assert(degree >= 0);\n        if (degree == 0)\
     \ return {};\n        assert(this->empty() || (*this)[0] == Mint(0));\n\n    \
@@ -881,8 +940,32 @@ data:
     \      power *= shift;\n        }\n        Fps product = left * right;\n     \
     \   Fps result(n);\n        for (int i = 0; i < n; i++) result[i] = product[n\
     \ - 1 - i] * inverse_factorial[i];\n        return result;\n    }\n};\n\n}  //\
-    \ namespace fps\n}  // namespace m1une\n\n\n#line 8 \"math/fps/multipoint_evaluation.hpp\"\
-    \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nstruct SubproductTree\
+    \ namespace fps\n}  // namespace m1une\n\n\n#line 1 \"math/fps/middle_product.hpp\"\
+    \n\n\n\n#line 9 \"math/fps/middle_product.hpp\"\n\n#line 11 \"math/fps/middle_product.hpp\"\
+    \n\nnamespace m1une::fps {\n\n// All complete windows, in order: result[i] = sum_j\
+    \ values[i+j] * kernel[j].\ntemplate <class Mint>\nstd::vector<Mint> middle_product(const\
+    \ std::vector<Mint>& values,\n                                 const std::vector<Mint>&\
+    \ kernel) {\n    if (kernel.size() > values.size()) return {};\n    if (kernel.empty())\
+    \ return std::vector<Mint>(values.size() + 1);\n    assert(values.size() <= (1u\
+    \ << 30));\n    const int n = int(values.size()), m = int(kernel.size());\n  \
+    \  const int count = n - m + 1;\n    if (std::min(count, m) <= 32) {\n       \
+    \ std::vector<Mint> result(count);\n        for (int i = 0; i < count; ++i) {\n\
+    \            for (int j = 0; j < m; ++j) result[i] += values[i + j] * kernel[j];\n\
+    \        }\n        return result;\n    }\n\n    // Only positions [m-1,n) of\
+    \ the product with the reversed kernel matter.\n    // A cyclic transform of length\
+    \ >= n wraps into [0,m-1) exclusively.\n    if constexpr (internal::has_static_modulus<Mint>::value)\
+    \ {\n        const auto length = std::bit_ceil(unsigned(n));\n        if ((Mint::mod()\
+    \ - 1) % length == 0) {\n            std::vector<Mint> a(length), b(length);\n\
+    \            std::copy(values.begin(), values.end(), a.begin());\n           \
+    \ std::reverse_copy(kernel.begin(), kernel.end(), b.begin());\n            internal::ntt(a,\
+    \ false);\n            internal::ntt(b, false);\n            for (unsigned i =\
+    \ 0; i < length; ++i) a[i] *= b[i];\n            internal::ntt(a, true);\n   \
+    \         return std::vector<Mint>(a.begin() + m - 1, a.begin() + n);\n      \
+    \  }\n    }\n    const std::vector<Mint> reversed(kernel.rbegin(), kernel.rend());\n\
+    \    const auto product = m1une::fps::convolution(values, reversed);\n    return\
+    \ std::vector<Mint>(product.begin() + m - 1, product.begin() + n);\n}\n\n}  //\
+    \ namespace m1une::fps\n\n\n#line 10 \"math/fps/multipoint_evaluation.hpp\"\n\n\
+    namespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nstruct SubproductTree\
     \ {\n    using Fps = FormalPowerSeries<Mint>;\n\n   private:\n    int point_count_;\n\
     \    int leaf_count_;\n    std::vector<Mint> points_;\n    std::vector<Fps> product_;\n\
     \n   public:\n    explicit SubproductTree(const std::vector<Mint>& points)\n \
@@ -916,18 +999,67 @@ data:
     \ node--) {\n            polynomial[node] = polynomial[node << 1] * product_[node\
     \ << 1 | 1] +\n                               polynomial[node << 1 | 1] * product_[node\
     \ << 1];\n        }\n        polynomial[1].resize(point_count_);\n        return\
-    \ polynomial[1];\n    }\n};\n\ntemplate <class Mint>\nstd::vector<Mint> multipoint_evaluate(const\
-    \ FormalPowerSeries<Mint>& polynomial,\n                                     \
-    \ const std::vector<Mint>& points) {\n    return SubproductTree<Mint>(points).evaluate(polynomial);\n\
-    }\n\ntemplate <class Mint>\nFormalPowerSeries<Mint> polynomial_interpolate(const\
+    \ polynomial[1];\n    }\n\n    // b_i = [t^(n-1-i)] rev(f) / product_{j<=i} (1\
+    \ - points[j] t).\n    // Start with all factors in the denominator. For a left\
+    \ child cancel\n    // its right sibling's factors. The right child is already\
+    \ correct.\n    std::vector<Mint> monomial_to_newton(const std::vector<Mint>&\
+    \ coefficients) const {\n        assert(int(coefficients.size()) == size());\n\
+    \        if (!size()) return {};\n        Fps reversed(coefficients.rbegin(),\
+    \ coefficients.rend());\n        auto result = reversed.div_series(product().reversed()).reversed();\n\
+    \        auto visit = [&](auto&& self, int node, int first, int count) -> void\
+    \ {\n            if (count <= 32) {\n                for (int last = first + count\
+    \ - 1; last > first; --last) {\n                    for (int i = first; i < last;\
+    \ ++i) {\n                        result[i] -= points_[last] * result[i + 1];\n\
+    \                    }\n                }\n                return;\n         \
+    \   }\n            const int left = int(product_[2 * node].size()) - 1;\n    \
+    \        if (left < count) {\n                auto begin = result.begin() + first;\n\
+    \                auto low = middle_product(std::vector<Mint>(begin, begin + count),\n\
+    \                                          product_[2 * node + 1].reversed());\n\
+    \                std::copy(low.begin(), low.end(), begin);\n                self(self,\
+    \ 2 * node + 1, first + left, count - left);\n            }\n            self(self,\
+    \ 2 * node, first, left);\n        };\n        visit(visit, 1, 0, size());\n \
+    \       return result;\n    }\n\n    Fps newton_to_monomial(const std::vector<Mint>&\
+    \ coefficients) const {\n        assert(int(coefficients.size()) == size());\n\
+    \        if (!size()) return {};\n        auto build = [&](auto&& self, int node,\
+    \ int first, int count) -> Fps {\n            if (count <= 32) {\n           \
+    \     Fps result(count);\n                for (int i = count - 1; i >= 0; --i)\
+    \ {\n                    Mint a = points_[first + i];\n                    for\
+    \ (int j = count - 1 - i; j > 0; --j) {\n                        result[j] = result[j\
+    \ - 1] - a * result[j];\n                    }\n                    result[0]\
+    \ = coefficients[first + i] - a * result[0];\n                }\n            \
+    \    return result;\n            }\n            const int left = int(product_[2\
+    \ * node].size()) - 1;\n            Fps low = self(self, 2 * node, first, left);\n\
+    \            if (left == count) return low;\n            Fps high = self(self,\
+    \ 2 * node + 1, first + left, count - left);\n            Fps result = convolution(product_[2\
+    \ * node], high);\n            result += low;\n            return result;\n  \
+    \      };\n        return build(build, 1, 0, size());\n    }\n};\n\ntemplate <class\
+    \ Mint>\nstd::vector<Mint> multipoint_evaluate(const FormalPowerSeries<Mint>&\
+    \ polynomial,\n                                      const std::vector<Mint>&\
+    \ points) {\n    return SubproductTree<Mint>(points).evaluate(polynomial);\n}\n\
+    \ntemplate <class Mint>\nFormalPowerSeries<Mint> polynomial_interpolate(const\
     \ std::vector<Mint>& points,\n                                               const\
     \ std::vector<Mint>& values) {\n    return SubproductTree<Mint>(points).interpolate(values);\n\
-    }\n\n}  // namespace fps\n}  // namespace m1une\n\n\n"
+    }\n\nnamespace internal {\n\ntemplate <class Mint>\nSubproductTree<Mint> falling_factorial_tree(int\
+    \ n) {\n    std::vector<Mint> nodes(n);\n    for (int i = 0; i < n; ++i) nodes[i]\
+    \ = Mint(i);\n    return SubproductTree<Mint>(nodes);\n}\n\n}  // namespace internal\n\
+    \ntemplate <class Mint>\nstd::vector<Mint> monomial_to_newton(const std::vector<Mint>&\
+    \ coefficients,\n                                      const std::vector<Mint>&\
+    \ nodes) {\n    return SubproductTree<Mint>(nodes).monomial_to_newton(coefficients);\n\
+    }\n\ntemplate <class Mint>\nstd::vector<Mint> monomial_to_newton(const std::vector<Mint>&\
+    \ coefficients) {\n    return internal::falling_factorial_tree<Mint>(int(coefficients.size()))\n\
+    \        .monomial_to_newton(coefficients);\n}\n\ntemplate <class Mint>\nFormalPowerSeries<Mint>\
+    \ newton_to_monomial(const std::vector<Mint>& coefficients,\n                \
+    \                            const std::vector<Mint>& nodes) {\n    return SubproductTree<Mint>(nodes).newton_to_monomial(coefficients);\n\
+    }\n\ntemplate <class Mint>\nFormalPowerSeries<Mint> newton_to_monomial(const std::vector<Mint>&\
+    \ coefficients) {\n    return internal::falling_factorial_tree<Mint>(int(coefficients.size()))\n\
+    \        .newton_to_monomial(coefficients);\n}\n\n}  // namespace fps\n}  // namespace\
+    \ m1une\n\n\n"
   code: "#ifndef M1UNE_FPS_MULTIPOINT_EVALUATION_HPP\n#define M1UNE_FPS_MULTIPOINT_EVALUATION_HPP\
-    \ 1\n\n#include <cassert>\n#include <vector>\n\n#include \"formal_power_series.hpp\"\
-    \n\nnamespace m1une {\nnamespace fps {\n\ntemplate <class Mint>\nstruct SubproductTree\
-    \ {\n    using Fps = FormalPowerSeries<Mint>;\n\n   private:\n    int point_count_;\n\
-    \    int leaf_count_;\n    std::vector<Mint> points_;\n    std::vector<Fps> product_;\n\
+    \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <vector>\n\n#include\
+    \ \"formal_power_series.hpp\"\n#include \"middle_product.hpp\"\n\nnamespace m1une\
+    \ {\nnamespace fps {\n\ntemplate <class Mint>\nstruct SubproductTree {\n    using\
+    \ Fps = FormalPowerSeries<Mint>;\n\n   private:\n    int point_count_;\n    int\
+    \ leaf_count_;\n    std::vector<Mint> points_;\n    std::vector<Fps> product_;\n\
     \n   public:\n    explicit SubproductTree(const std::vector<Mint>& points)\n \
     \       : point_count_(points.size()), leaf_count_(1), points_(points) {\n   \
     \     while (leaf_count_ < point_count_) leaf_count_ <<= 1;\n        product_.resize(leaf_count_\
@@ -959,30 +1091,82 @@ data:
     \ node--) {\n            polynomial[node] = polynomial[node << 1] * product_[node\
     \ << 1 | 1] +\n                               polynomial[node << 1 | 1] * product_[node\
     \ << 1];\n        }\n        polynomial[1].resize(point_count_);\n        return\
-    \ polynomial[1];\n    }\n};\n\ntemplate <class Mint>\nstd::vector<Mint> multipoint_evaluate(const\
-    \ FormalPowerSeries<Mint>& polynomial,\n                                     \
-    \ const std::vector<Mint>& points) {\n    return SubproductTree<Mint>(points).evaluate(polynomial);\n\
-    }\n\ntemplate <class Mint>\nFormalPowerSeries<Mint> polynomial_interpolate(const\
+    \ polynomial[1];\n    }\n\n    // b_i = [t^(n-1-i)] rev(f) / product_{j<=i} (1\
+    \ - points[j] t).\n    // Start with all factors in the denominator. For a left\
+    \ child cancel\n    // its right sibling's factors. The right child is already\
+    \ correct.\n    std::vector<Mint> monomial_to_newton(const std::vector<Mint>&\
+    \ coefficients) const {\n        assert(int(coefficients.size()) == size());\n\
+    \        if (!size()) return {};\n        Fps reversed(coefficients.rbegin(),\
+    \ coefficients.rend());\n        auto result = reversed.div_series(product().reversed()).reversed();\n\
+    \        auto visit = [&](auto&& self, int node, int first, int count) -> void\
+    \ {\n            if (count <= 32) {\n                for (int last = first + count\
+    \ - 1; last > first; --last) {\n                    for (int i = first; i < last;\
+    \ ++i) {\n                        result[i] -= points_[last] * result[i + 1];\n\
+    \                    }\n                }\n                return;\n         \
+    \   }\n            const int left = int(product_[2 * node].size()) - 1;\n    \
+    \        if (left < count) {\n                auto begin = result.begin() + first;\n\
+    \                auto low = middle_product(std::vector<Mint>(begin, begin + count),\n\
+    \                                          product_[2 * node + 1].reversed());\n\
+    \                std::copy(low.begin(), low.end(), begin);\n                self(self,\
+    \ 2 * node + 1, first + left, count - left);\n            }\n            self(self,\
+    \ 2 * node, first, left);\n        };\n        visit(visit, 1, 0, size());\n \
+    \       return result;\n    }\n\n    Fps newton_to_monomial(const std::vector<Mint>&\
+    \ coefficients) const {\n        assert(int(coefficients.size()) == size());\n\
+    \        if (!size()) return {};\n        auto build = [&](auto&& self, int node,\
+    \ int first, int count) -> Fps {\n            if (count <= 32) {\n           \
+    \     Fps result(count);\n                for (int i = count - 1; i >= 0; --i)\
+    \ {\n                    Mint a = points_[first + i];\n                    for\
+    \ (int j = count - 1 - i; j > 0; --j) {\n                        result[j] = result[j\
+    \ - 1] - a * result[j];\n                    }\n                    result[0]\
+    \ = coefficients[first + i] - a * result[0];\n                }\n            \
+    \    return result;\n            }\n            const int left = int(product_[2\
+    \ * node].size()) - 1;\n            Fps low = self(self, 2 * node, first, left);\n\
+    \            if (left == count) return low;\n            Fps high = self(self,\
+    \ 2 * node + 1, first + left, count - left);\n            Fps result = convolution(product_[2\
+    \ * node], high);\n            result += low;\n            return result;\n  \
+    \      };\n        return build(build, 1, 0, size());\n    }\n};\n\ntemplate <class\
+    \ Mint>\nstd::vector<Mint> multipoint_evaluate(const FormalPowerSeries<Mint>&\
+    \ polynomial,\n                                      const std::vector<Mint>&\
+    \ points) {\n    return SubproductTree<Mint>(points).evaluate(polynomial);\n}\n\
+    \ntemplate <class Mint>\nFormalPowerSeries<Mint> polynomial_interpolate(const\
     \ std::vector<Mint>& points,\n                                               const\
     \ std::vector<Mint>& values) {\n    return SubproductTree<Mint>(points).interpolate(values);\n\
-    }\n\n}  // namespace fps\n}  // namespace m1une\n\n#endif  // M1UNE_FPS_MULTIPOINT_EVALUATION_HPP\n"
+    }\n\nnamespace internal {\n\ntemplate <class Mint>\nSubproductTree<Mint> falling_factorial_tree(int\
+    \ n) {\n    std::vector<Mint> nodes(n);\n    for (int i = 0; i < n; ++i) nodes[i]\
+    \ = Mint(i);\n    return SubproductTree<Mint>(nodes);\n}\n\n}  // namespace internal\n\
+    \ntemplate <class Mint>\nstd::vector<Mint> monomial_to_newton(const std::vector<Mint>&\
+    \ coefficients,\n                                      const std::vector<Mint>&\
+    \ nodes) {\n    return SubproductTree<Mint>(nodes).monomial_to_newton(coefficients);\n\
+    }\n\ntemplate <class Mint>\nstd::vector<Mint> monomial_to_newton(const std::vector<Mint>&\
+    \ coefficients) {\n    return internal::falling_factorial_tree<Mint>(int(coefficients.size()))\n\
+    \        .monomial_to_newton(coefficients);\n}\n\ntemplate <class Mint>\nFormalPowerSeries<Mint>\
+    \ newton_to_monomial(const std::vector<Mint>& coefficients,\n                \
+    \                            const std::vector<Mint>& nodes) {\n    return SubproductTree<Mint>(nodes).newton_to_monomial(coefficients);\n\
+    }\n\ntemplate <class Mint>\nFormalPowerSeries<Mint> newton_to_monomial(const std::vector<Mint>&\
+    \ coefficients) {\n    return internal::falling_factorial_tree<Mint>(int(coefficients.size()))\n\
+    \        .newton_to_monomial(coefficients);\n}\n\n}  // namespace fps\n}  // namespace\
+    \ m1une\n\n#endif  // M1UNE_FPS_MULTIPOINT_EVALUATION_HPP\n"
   dependsOn:
   - math/fps/formal_power_series.hpp
   - math/modular_square_root.hpp
   - math/fps/convolution.hpp
   - math/fps/internal/ntt998_faster.hpp
   - math/modint.hpp
+  - math/fps/middle_product.hpp
   isVerificationFile: false
   path: math/fps/multipoint_evaluation.hpp
   requiredBy:
   - math/fps/all.hpp
   - math/all.hpp
-  timestamp: '2026-12-20 17:36:51+09:00'
+  timestamp: '2026-12-30 22:09:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/fps/fps_algorithms.test.cpp
   - verify/math/fps/polynomial_interpolation.test.cpp
   - verify/math/fps/multipoint_evaluation.test.cpp
+  - verify/math/fps/newton_basis.test.cpp
+  - verify/math/fps/rational_function.test.cpp
+  - verify/math/chromatic_polynomial.test.cpp
   - verify/math/math_algorithms.test.cpp
 documentation_of: math/fps/multipoint_evaluation.hpp
 layout: document
@@ -991,11 +1175,13 @@ title: Multipoint Evaluation and Interpolation
 
 ## Overview
 
-This header provides a subproduct tree for two related polynomial operations:
+Use a subproduct tree to evaluate and interpolate polynomials or change basis.
 
-* multipoint evaluation computes $f(x_i)$ for many points $x_i$;
-* interpolation constructs the unique polynomial $f$ of degree less than $N$
+* Multipoint evaluation computes $f(x_i)$ for many points $x_i$.
+* Interpolation constructs the unique polynomial $f$ of degree less than $N$
   such that $f(x_i) = y_i$ for every point-value pair.
+* [Newton basis conversion](https://m1une.github.io/m1une_library/math/fps/multipoint_evaluation.hpp#newton-basis-conversion)
+  rewrites the coefficients in the basis determined by the ordered points.
 
 Building `SubproductTree` once is useful when several polynomials are evaluated
 at the same points. The free functions provide the same operations when the
@@ -1080,16 +1266,22 @@ struct SubproductTree {
         const FormalPowerSeries<Mint>& polynomial) const;
     FormalPowerSeries<Mint> interpolate(
         const std::vector<Mint>& values) const;
+    std::vector<Mint> monomial_to_newton(
+        const std::vector<Mint>& coefficients) const;
+    FormalPowerSeries<Mint> newton_to_monomial(
+        const std::vector<Mint>& coefficients) const;
 };
 ```
 
 | Method | Description | Complexity |
 | --- | --- | --- |
-| `SubproductTree(points)` | Builds the product tree for `points`. | $O(N \log^2 N)$ |
+| `explicit SubproductTree(const std::vector<Mint>& points)` | Builds the product tree for `points`. | $O(N \log^2 N)$ |
 | `int size() const` | Returns the number of points. | $O(1)$ |
 | `const Fps& product() const` | Returns $\prod_i (x - x_i)$. For no points, returns the constant polynomial $1$. | $O(1)$ |
-| `evaluate(polynomial) const` | Returns `polynomial(points[i])` for every point. | $O(D \log D + N \log^2 N)$ |
-| `interpolate(values) const` | Returns the polynomial of degree less than $N$ whose value at `points[i]` is `values[i]`. | $O(N \log^2 N)$ |
+| `std::vector<Mint> evaluate(const Fps& polynomial) const` | Returns `polynomial(points[i])` for every point. | $O(D \log D + N \log^2 N)$ |
+| `Fps interpolate(const std::vector<Mint>& values) const` | Returns the polynomial of degree less than $N$ whose value at `points[i]` is `values[i]`. | $O(N \log^2 N)$ |
+| `std::vector<Mint> monomial_to_newton(const std::vector<Mint>& coefficients) const` | Convert ordinary coefficients to Newton coefficients. | $O(N\log^2 N)$ |
+| `Fps newton_to_monomial(const std::vector<Mint>& coefficients) const` | Convert Newton coefficients to ordinary coefficients. | $O(N\log^2 N)$ |
 
 If $D \le N$, evaluation simplifies to $O(N \log^2 N)$. The tree itself uses
 $O(N \log N)$ memory. Evaluation and interpolation use
@@ -1118,8 +1310,55 @@ corresponding operation. Their bounds are therefore:
 
 | Function | Complexity |
 | --- | --- |
-| `multipoint_evaluate` | $O(D \log D + N \log^2 N)$ |
-| `polynomial_interpolate` | $O(N \log^2 N)$ |
+| `template <class Mint> std::vector<Mint> multipoint_evaluate(const FormalPowerSeries<Mint>& polynomial, const std::vector<Mint>& points)` | $O(D \log D + N \log^2 N)$ |
+| `template <class Mint> FormalPowerSeries<Mint> polynomial_interpolate(const std::vector<Mint>& points, const std::vector<Mint>& values)` | $O(N \log^2 N)$ |
+
+## Newton basis conversion
+
+For an ordered list of $N$ nodes $p_i$, convert between $a$ and $b$ in
+
+$$
+\sum_{i=0}^{N-1}a_i x^i =
+\sum_{i=0}^{N-1}b_i\prod_{j=0}^{i-1}(x-p_j).
+$$
+
+Supply exactly $N$ coefficients. Nodes may repeat. The final node does
+not affect the result. Omitting the nodes uses $p_j=j$, giving the falling
+factorial basis $1,x,x(x-1),\ldots$. All calls preserve trailing zeroes,
+return an empty result for $N=0$ and leave the inputs unchanged.
+
+| Free function in `m1une::fps` | Time |
+| --- | --- |
+| `template <class Mint> std::vector<Mint> monomial_to_newton(const std::vector<Mint>& coefficients, const std::vector<Mint>& nodes)` | $O(N\log^2 N)$ |
+| `template <class Mint> std::vector<Mint> monomial_to_newton(const std::vector<Mint>& coefficients)` | $O(N\log^2 N)$ |
+| `template <class Mint> FormalPowerSeries<Mint> newton_to_monomial(const std::vector<Mint>& coefficients, const std::vector<Mint>& nodes)` | $O(N\log^2 N)$ |
+| `template <class Mint> FormalPowerSeries<Mint> newton_to_monomial(const std::vector<Mint>& coefficients)` | $O(N\log^2 N)$ |
+
+These calls require the modular arithmetic supported by
+[`FormalPowerSeries`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp).
+They use $O(N\log N)$ space including the tree. Conversion to Newton
+coefficients uses a reversed series quotient and middle products.
+Conversion back combines adjacent blocks as $f_L+P_L f_R$.
+
+<!-- verify-run -->
+```cpp
+#include "math/fps/multipoint_evaluation.hpp"
+#include <cassert>
+
+int main() {
+    using namespace m1une::fps;
+    using Mint = m1une::math::modint998244353;
+    std::vector<Mint> square = {0, 0, 1};
+    std::vector<Mint> falling = {0, 1, 1};  // x^2 = x + x(x-1)
+    assert(monomial_to_newton(square) == falling);
+    assert(newton_to_monomial(falling) == square);
+
+    SubproductTree<Mint> tree({2, 2, 2});
+    std::vector<Mint> shifted = {4, 4, 1};  // in powers of (x-2)
+    assert(tree.monomial_to_newton(square) == shifted);
+    assert(tree.newton_to_monomial(shifted) == square);
+}
+```
 
 ## Reusing a Subproduct Tree
 

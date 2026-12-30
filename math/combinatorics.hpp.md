@@ -6,6 +6,12 @@ data:
     path: graph/all.hpp
     title: Graph All
   - icon: ':heavy_check_mark:'
+    path: graph/all.hpp
+    title: Graph All
+  - icon: ':heavy_check_mark:'
+    path: graph/counting.hpp
+    title: Graph Counting
+  - icon: ':heavy_check_mark:'
     path: graph/counting.hpp
     title: Graph Counting
   - icon: ':heavy_check_mark:'
@@ -24,11 +30,20 @@ data:
     path: math/exponential_polynomial_sum.hpp
     title: Exponential Polynomial Sums
   - icon: ':heavy_check_mark:'
+    path: math/exponential_polynomial_sum.hpp
+    title: Exponential Polynomial Sums
+  - icon: ':heavy_check_mark:'
     path: math/factorial_large.hpp
     title: Large Factorials and Binomial Coefficients
   - icon: ':heavy_check_mark:'
     path: math/fps/all.hpp
     title: Formal Power Series All
+  - icon: ':heavy_check_mark:'
+    path: math/fps/exponential_generating_function.hpp
+    title: Exponential Generating Functions and Binomial Convolution
+  - icon: ':heavy_check_mark:'
+    path: math/fps/lagrange_interpolation.hpp
+    title: Lagrange Interpolation on an Arithmetic Progression
   - icon: ':heavy_check_mark:'
     path: math/fps/shift_sampling_points.hpp
     title: Shift of Sampling Points of a Polynomial
@@ -40,8 +55,17 @@ data:
     path: verify/graph/graph_algorithms.test.cpp
     title: verify/graph/graph_algorithms.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/graph_algorithms.test.cpp
+    title: verify/graph/graph_algorithms.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/graph_counting.test.cpp
     title: verify/graph/graph_counting.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/graph_counting.test.cpp
+    title: verify/graph/graph_counting.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/range_edge_graph.test.cpp
+    title: verify/graph/range_edge_graph.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/range_edge_graph.test.cpp
     title: verify/graph/range_edge_graph.test.cpp
@@ -58,11 +82,20 @@ data:
     path: verify/math/exponential_polynomial_sum.test.cpp
     title: verify/math/exponential_polynomial_sum.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/exponential_polynomial_sum.test.cpp
+    title: verify/math/exponential_polynomial_sum.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/exponential_polynomial_sum_limit.test.cpp
+    title: verify/math/exponential_polynomial_sum_limit.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/exponential_polynomial_sum_limit.test.cpp
     title: verify/math/exponential_polynomial_sum_limit.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/factorial_large.test.cpp
     title: verify/math/factorial_large.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/fps/exponential_generating_function.test.cpp
+    title: verify/math/fps/exponential_generating_function.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/fps_algorithms.test.cpp
     title: verify/math/fps/fps_algorithms.test.cpp
@@ -182,22 +215,29 @@ data:
   requiredBy:
   - math/prefix_sum_of_binom.hpp
   - math/fps/all.hpp
+  - math/fps/exponential_generating_function.hpp
   - math/fps/shift_sampling_points.hpp
+  - math/fps/lagrange_interpolation.hpp
   - math/all.hpp
   - math/all.hpp
   - math/bernoulli.hpp
   - math/combinatorial_sequences.hpp
   - math/factorial_large.hpp
   - math/exponential_polynomial_sum.hpp
+  - math/exponential_polynomial_sum.hpp
   - graph/counting.hpp
+  - graph/counting.hpp
+  - graph/all.hpp
   - graph/all.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/prefix_sum_of_binom.test.cpp
   - verify/math/stirling_number_of_the_second_kind.test.cpp
+  - verify/math/fps/exponential_generating_function.test.cpp
   - verify/math/fps/fps_algorithms.test.cpp
   - verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
+  - verify/math/exponential_polynomial_sum.test.cpp
   - verify/math/exponential_polynomial_sum.test.cpp
   - verify/math/sharp_p_subset_sum.test.cpp
   - verify/math/stirling_number_of_the_first_kind.test.cpp
@@ -213,8 +253,12 @@ data:
   - verify/math/factorial_large.test.cpp
   - verify/math/many_factorials.test.cpp
   - verify/math/exponential_polynomial_sum_limit.test.cpp
+  - verify/math/exponential_polynomial_sum_limit.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/graph_counting.test.cpp
   - verify/graph/graph_counting.test.cpp
 documentation_of: math/combinatorics.hpp
 layout: document

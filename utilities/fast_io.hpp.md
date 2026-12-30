@@ -919,6 +919,9 @@ data:
     path: verify/math/bitwise_convolution.test.cpp
     title: verify/math/bitwise_convolution.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/chromatic_polynomial.test.cpp
+    title: verify/math/chromatic_polynomial.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/counting_primes.test.cpp
     title: verify/math/counting_primes.test.cpp
   - icon: ':heavy_check_mark:'
@@ -955,6 +958,9 @@ data:
     path: verify/math/floor_sum.test.cpp
     title: verify/math/floor_sum.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/fps/bivariate_formal_power_series.test.cpp
+    title: verify/math/fps/bivariate_formal_power_series.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/fps/composition.test.cpp
     title: verify/math/fps/composition.test.cpp
   - icon: ':heavy_check_mark:'
@@ -981,6 +987,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
     title: verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/fps/exponential_generating_function.test.cpp
+    title: verify/math/fps/exponential_generating_function.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/find_linear_recurrence.test.cpp
     title: verify/math/fps/find_linear_recurrence.test.cpp
@@ -1018,6 +1027,9 @@ data:
     path: verify/math/fps/multipoint_evaluation_geometric.test.cpp
     title: verify/math/fps/multipoint_evaluation_geometric.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/fps/newton_basis.test.cpp
+    title: verify/math/fps/newton_basis.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/fps/polynomial_factorization.test.cpp
     title: verify/math/fps/polynomial_factorization.test.cpp
   - icon: ':heavy_check_mark:'
@@ -1026,6 +1038,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/polynomial_interpolation_geometric.test.cpp
     title: verify/math/fps/polynomial_interpolation_geometric.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/fps/polynomial_pow_mod.test.cpp
+    title: verify/math/fps/polynomial_pow_mod.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/polynomial_roots.test.cpp
     title: verify/math/fps/polynomial_roots.test.cpp
@@ -1045,8 +1060,14 @@ data:
     path: verify/math/fps/product_of_polynomials.test.cpp
     title: verify/math/fps/product_of_polynomials.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/fps/rational_function.test.cpp
+    title: verify/math/fps/rational_function.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/fps/relaxed_convolution.test.cpp
     title: verify/math/fps/relaxed_convolution.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/fps/semi_relaxed_convolution.test.cpp
+    title: verify/math/fps/semi_relaxed_convolution.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
     title: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
@@ -1174,11 +1195,17 @@ data:
     path: verify/math/repunit.test.cpp
     title: verify/math/repunit.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/set_power_series_compose.test.cpp
+    title: verify/math/set_power_series_compose.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/set_power_series_exp.test.cpp
     title: verify/math/set_power_series_exp.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/set_power_series_log.test.cpp
     title: verify/math/set_power_series_log.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/set_power_series_power_projection.test.cpp
+    title: verify/math/set_power_series_power_projection.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/sharp_p_subset_sum.test.cpp
     title: verify/math/sharp_p_subset_sum.test.cpp
@@ -2116,6 +2143,7 @@ data:
   - verify/math/stirling_number_of_the_second_kind.test.cpp
   - verify/math/binomial_coefficient_mod.test.cpp
   - verify/math/floor_sum.test.cpp
+  - verify/math/fps/exponential_generating_function.test.cpp
   - verify/math/fps/product_of_polynomials.test.cpp
   - verify/math/fps/compositional_inverse.test.cpp
   - verify/math/fps/log_of_formal_power_series_sparse.test.cpp
@@ -2126,6 +2154,7 @@ data:
   - verify/math/fps/fps_algorithms.test.cpp
   - verify/math/fps/find_linear_recurrence.test.cpp
   - verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/polynomial_pow_mod.test.cpp
   - verify/math/fps/inv_of_formal_power_series_sparse.test.cpp
   - verify/math/fps/polynomial_interpolation.test.cpp
   - verify/math/fps/convolution_ll.test.cpp
@@ -2147,7 +2176,11 @@ data:
   - verify/math/fps/polynomial_taylor_shift.test.cpp
   - verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
   - verify/math/fps/convolution_mod_1000000007.test.cpp
+  - verify/math/fps/newton_basis.test.cpp
   - verify/math/fps/floating_point_convolution.test.cpp
+  - verify/math/fps/rational_function.test.cpp
+  - verify/math/fps/semi_relaxed_convolution.test.cpp
+  - verify/math/fps/bivariate_formal_power_series.test.cpp
   - verify/math/fps/pow_of_formal_power_series.test.cpp
   - verify/math/fps/exp_of_formal_power_series.test.cpp
   - verify/math/tetration.test.cpp
@@ -2166,6 +2199,7 @@ data:
   - verify/math/counting_primes.test.cpp
   - verify/math/divisor_convolution.test.cpp
   - verify/math/sharp_p_subset_sum.test.cpp
+  - verify/math/set_power_series_power_projection.test.cpp
   - verify/math/primitive_root.test.cpp
   - verify/math/mod_of_linear.test.cpp
   - verify/math/stirling_number_of_the_first_kind.test.cpp
@@ -2175,6 +2209,7 @@ data:
   - verify/math/lcm_convolution.test.cpp
   - verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
   - verify/math/yosupo_factorize.test.cpp
+  - verify/math/chromatic_polynomial.test.cpp
   - verify/math/stern_brocot_tree.test.cpp
   - verify/math/newton_method.test.cpp
   - verify/math/lucas.test.cpp
@@ -2193,6 +2228,7 @@ data:
   - verify/math/zeta_mobius_transform.test.cpp
   - verify/math/subset_convolution.test.cpp
   - verify/math/enumerate_primes.test.cpp
+  - verify/math/set_power_series_compose.test.cpp
   - verify/math/bernoulli_number.test.cpp
   - verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
   - verify/math/discrete_logarithm.test.cpp

@@ -14,6 +14,12 @@ data:
     path: math/fps/internal/ntt998_faster.hpp
     title: math/fps/internal/ntt998_faster.hpp
   - icon: ':heavy_check_mark:'
+    path: math/fps/lagrange_interpolation.hpp
+    title: Lagrange Interpolation on an Arithmetic Progression
+  - icon: ':heavy_check_mark:'
+    path: math/fps/middle_product.hpp
+    title: Middle Product
+  - icon: ':heavy_check_mark:'
     path: math/fps/shift_sampling_points.hpp
     title: Shift of Sampling Points of a Polynomial
   - icon: ':heavy_check_mark:'
@@ -38,9 +44,9 @@ data:
   bundledCode: "#line 1 \"verify/math/factorial_large.test.cpp\"\n#define PROBLEM\
     \ \"https://judge.yosupo.jp/problem/factorial\"\n\n#line 1 \"math/factorial_large.hpp\"\
     \n\n\n\n#include <algorithm>\n#include <cassert>\n#include <cstdint>\n#include\
-    \ <vector>\n\n#line 1 \"math/fps/shift_sampling_points.hpp\"\n\n\n\n#line 5 \"\
+    \ <vector>\n\n#line 1 \"math/fps/shift_sampling_points.hpp\"\n\n\n\n#line 6 \"\
     math/fps/shift_sampling_points.hpp\"\n#include <limits>\n#include <type_traits>\n\
-    #line 8 \"math/fps/shift_sampling_points.hpp\"\n\n#line 1 \"math/combinatorics.hpp\"\
+    #line 9 \"math/fps/shift_sampling_points.hpp\"\n\n#line 1 \"math/combinatorics.hpp\"\
     \n\n\n\n#line 7 \"math/combinatorics.hpp\"\n\nnamespace m1une {\nnamespace math\
     \ {\n\ntemplate <class Mint>\nstruct Combinatorics {\n   private:\n    std::vector<Mint>\
     \ _factorial;\n    std::vector<Mint> _inverse_factorial;\n\n   public:\n    explicit\
@@ -74,10 +80,33 @@ data:
     \n    Mint catalan(int n) const {\n        assert(n >= 0);\n        const long\
     \ long doubled = 2LL * n;\n        assert(doubled <= maximum());\n        return\
     \ binom(int(doubled), n) - binom(int(doubled), n + 1);\n    }\n};\n\n}  // namespace\
-    \ math\n}  // namespace m1une\n\n\n#line 1 \"math/fps/convolution.hpp\"\n\n\n\n\
-    #line 5 \"math/fps/convolution.hpp\"\n#include <array>\n#line 8 \"math/fps/convolution.hpp\"\
-    \n#include <cstring>\n#include <new>\n#line 11 \"math/fps/convolution.hpp\"\n\
-    #include <utility>\n#line 13 \"math/fps/convolution.hpp\"\n\n#if defined(__GNUC__)\
+    \ math\n}  // namespace m1une\n\n\n#line 1 \"math/fps/lagrange_interpolation.hpp\"\
+    \n\n\n\n#line 6 \"math/fps/lagrange_interpolation.hpp\"\n#include <utility>\n\
+    #line 8 \"math/fps/lagrange_interpolation.hpp\"\n\n#line 10 \"math/fps/lagrange_interpolation.hpp\"\
+    \n\nnamespace m1une::fps {\n\nnamespace internal {\n\n// Reuse the samples as\
+    \ prefix-product storage. The backward pass includes\n// the sign (-1)^(d-i) of\
+    \ the denominator in the suffix product.\ntemplate <class Mint>\nMint lagrange_at_consecutive(std::vector<Mint>&\
+    \ values, Mint x,\n                             const math::Combinatorics<Mint>&\
+    \ comb) {\n    const int d = int(values.size()) - 1;\n    assert(d >= 0 && comb.maximum()\
+    \ >= d);\n    if (x.val() < values.size()) return values[x.val()];\n    Mint prefix\
+    \ = 1;\n    for (int i = 0; i <= d; ++i) {\n        values[i] *= prefix * comb.inverse_factorial(i)\
+    \ * comb.inverse_factorial(d - i);\n        prefix *= x - Mint(i);\n    }\n  \
+    \  Mint result = 0, suffix = 1;\n    for (int i = d; i >= 0; --i) {\n        result\
+    \ += suffix * values[i];\n        suffix *= Mint(i) - x;\n    }\n    return result;\n\
+    }\n\n}  // namespace internal\n\n// Given values[i] = f(start + i*step), return\
+    \ f(x) for deg f < values.size().\ntemplate <class Mint>\nMint lagrange_interpolate(const\
+    \ std::vector<Mint>& values, std::type_identity_t<Mint> x,\n                 \
+    \         std::type_identity_t<Mint> start = 0,\n                          std::type_identity_t<Mint>\
+    \ step = 1) {\n    assert(!values.empty() && values.size() <= Mint::mod());\n\
+    \    if (values.size() == 1) return values[0];\n    assert(step != Mint(0));\n\
+    \    x -= start;\n    if (step != Mint(1)) x /= step;\n    if (x.val() < values.size())\
+    \ return values[x.val()];\n    math::Combinatorics<Mint> comb(int(values.size())\
+    \ - 1);\n    auto work = values;\n    return internal::lagrange_at_consecutive(work,\
+    \ x, comb);\n}\n\n}  // namespace m1une::fps\n\n\n#line 1 \"math/fps/middle_product.hpp\"\
+    \n\n\n\n#line 5 \"math/fps/middle_product.hpp\"\n#include <bit>\n#line 9 \"math/fps/middle_product.hpp\"\
+    \n\n#line 1 \"math/fps/convolution.hpp\"\n\n\n\n#line 5 \"math/fps/convolution.hpp\"\
+    \n#include <array>\n#line 8 \"math/fps/convolution.hpp\"\n#include <cstring>\n\
+    #include <new>\n#line 13 \"math/fps/convolution.hpp\"\n\n#if defined(__GNUC__)\
     \ && !defined(__clang__) && \\\n    (defined(__x86_64__) || defined(__i386__))\
     \ && \\\n    !defined(M1UNE_FPS_DISABLE_X86_SIMD)\n#include <immintrin.h>\n#define\
     \ M1UNE_FPS_HAS_X86_SIMD 1\n// Defer target selection until compilation. The documentation\
@@ -735,44 +764,67 @@ data:
     \        value = (value + mod1_mod2_target * (second % target_mod)) % target_mod;\n\
     \        result[i] = Mint::raw(uint32_t(value));\n    }\n    return result;\n\
     }\n\n}  // namespace fps\n}  // namespace m1une\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\
-    #undef M1UNE_FPS_HAS_X86_SIMD\n#endif\n\n\n#line 11 \"math/fps/shift_sampling_points.hpp\"\
-    \n\nnamespace m1une {\nnamespace fps {\n\n// Given f(0), ..., f(n-1), return f(start),\
+    #undef M1UNE_FPS_HAS_X86_SIMD\n#endif\n\n\n#line 11 \"math/fps/middle_product.hpp\"\
+    \n\nnamespace m1une::fps {\n\n// All complete windows, in order: result[i] = sum_j\
+    \ values[i+j] * kernel[j].\ntemplate <class Mint>\nstd::vector<Mint> middle_product(const\
+    \ std::vector<Mint>& values,\n                                 const std::vector<Mint>&\
+    \ kernel) {\n    if (kernel.size() > values.size()) return {};\n    if (kernel.empty())\
+    \ return std::vector<Mint>(values.size() + 1);\n    assert(values.size() <= (1u\
+    \ << 30));\n    const int n = int(values.size()), m = int(kernel.size());\n  \
+    \  const int count = n - m + 1;\n    if (std::min(count, m) <= 32) {\n       \
+    \ std::vector<Mint> result(count);\n        for (int i = 0; i < count; ++i) {\n\
+    \            for (int j = 0; j < m; ++j) result[i] += values[i + j] * kernel[j];\n\
+    \        }\n        return result;\n    }\n\n    // Only positions [m-1,n) of\
+    \ the product with the reversed kernel matter.\n    // A cyclic transform of length\
+    \ >= n wraps into [0,m-1) exclusively.\n    if constexpr (internal::has_static_modulus<Mint>::value)\
+    \ {\n        const auto length = std::bit_ceil(unsigned(n));\n        if ((Mint::mod()\
+    \ - 1) % length == 0) {\n            std::vector<Mint> a(length), b(length);\n\
+    \            std::copy(values.begin(), values.end(), a.begin());\n           \
+    \ std::reverse_copy(kernel.begin(), kernel.end(), b.begin());\n            internal::ntt(a,\
+    \ false);\n            internal::ntt(b, false);\n            for (unsigned i =\
+    \ 0; i < length; ++i) a[i] *= b[i];\n            internal::ntt(a, true);\n   \
+    \         return std::vector<Mint>(a.begin() + m - 1, a.begin() + n);\n      \
+    \  }\n    }\n    const std::vector<Mint> reversed(kernel.rbegin(), kernel.rend());\n\
+    \    const auto product = m1une::fps::convolution(values, reversed);\n    return\
+    \ std::vector<Mint>(product.begin() + m - 1, product.begin() + n);\n}\n\n}  //\
+    \ namespace m1une::fps\n\n\n#line 13 \"math/fps/shift_sampling_points.hpp\"\n\n\
+    namespace m1une {\nnamespace fps {\n\n// Given f(0), ..., f(n-1), return f(start),\
     \ ..., f(start+count-1).\ntemplate <class Mint>\nstd::vector<Mint> shift_sampling_points(const\
     \ std::vector<Mint>& values,\n                                        std::type_identity_t<Mint>\
     \ start, int count) {\n    assert(!values.empty() && values.size() <= Mint::mod());\n\
     \    assert(count >= 0 && values.size() <= std::size_t(std::numeric_limits<int>::max()\
     \ - count));\n    const int n = int(values.size());\n    if (!count) return {};\n\
-    \    if (n == 1) return std::vector<Mint>(count, values[0]);\n    if (start.val()\
-    \ < values.size() && count <= n - int(start.val())) {\n        auto first = values.begin()\
-    \ + start.val();\n        return std::vector<Mint>(first, first + count);\n  \
-    \  }\n\n    math::Combinatorics<Mint> comb(n - 1);\n    std::vector<Mint> weighted(n);\n\
-    \    for (int j = 0; j < n; ++j) {\n        Mint w = values[j] * comb.inverse_factorial(j)\
-    \ * comb.inverse_factorial(n - 1 - j);\n        weighted[j] = (n - 1 - j) & 1\
-    \ ? Mint(0) - w : w;\n    }\n\n    // Batch-invert all nonzero differences. Omit\
-    \ zero factors from the\n    // sliding product and copy known samples directly\
-    \ at coincident points.\n    const int length = n + count - 1;\n    const Mint\
-    \ first = start - Mint(n - 1);\n    std::vector<Mint> inverse(length);\n    Mint\
-    \ product = 1, window = 1;\n    for (int i = 0; i < length; ++i) {\n        inverse[i]\
-    \ = product;\n        const Mint x = first + Mint(i);\n        if (x != Mint(0))\
-    \ product *= x;\n        if (i == n - 1) window = product;\n    }\n    Mint suffix\
-    \ = product.inv();\n    for (int i = length - 1; i >= 0; --i) {\n        const\
-    \ Mint x = first + Mint(i);\n        if (x == Mint(0)) inverse[i] = 0;\n     \
-    \   else {\n            inverse[i] *= suffix;\n            suffix *= x;\n    \
-    \    }\n    }\n    const auto sums = convolution(weighted, inverse);\n    std::vector<Mint>\
-    \ result(count);\n    for (int i = 0; i < count; ++i) {\n        const Mint x\
-    \ = start + Mint(i);\n        result[i] = x.val() < values.size() ? values[x.val()]\
-    \ : window * sums[n - 1 + i];\n        if (inverse[i] != Mint(0)) window *= inverse[i];\n\
-    \        if (x + Mint(1) != Mint(0)) window *= x + Mint(1);\n    }\n    return\
-    \ result;\n}\n\n}  // namespace fps\n}  // namespace m1une\n\n\n#line 10 \"math/factorial_large.hpp\"\
-    \n\nnamespace m1une::math {\n\nnamespace large_factorial_detail {\n\nconstexpr\
-    \ int block_size(std::uint32_t n) {\n    int b = 1;\n    while (4LL * b * b <=\
-    \ n) b *= 2;\n    return b;\n}\n\n// Return (i*B)! for i = 0..count. B is a power\
-    \ of two.\n// Store samples at x = 0..d of F_d(x) = product_{j=1..d} (B*x+j).\n\
-    template <class Mint>\nstd::vector<Mint> blocks(int b, int count) {\n    const\
-    \ Mint step = Mint(b).inv();\n    std::vector<Mint> samples = {Mint(1), Mint(b\
-    \ + 1)};\n    for (int d = 1; d < b; d *= 2) {\n        // F_{2d}(x) = F_d(x)\
-    \ F_d(x + d/B).\n        auto right = fps::shift_sampling_points(samples, step\
-    \ * Mint(d), 2 * d + 1);\n        auto extra = fps::shift_sampling_points(samples,\
+    \    if (n == 1) return std::vector<Mint>(count, values[0]);\n    if (count ==\
+    \ 1) return {lagrange_interpolate(values, start)};\n    if (start.val() < values.size()\
+    \ && count <= n - int(start.val())) {\n        auto first = values.begin() + start.val();\n\
+    \        return std::vector<Mint>(first, first + count);\n    }\n\n    math::Combinatorics<Mint>\
+    \ comb(n - 1);\n    std::vector<Mint> weighted(n);\n    for (int j = 0; j < n;\
+    \ ++j) {\n        Mint w = values[j] * comb.inverse_factorial(j) * comb.inverse_factorial(n\
+    \ - 1 - j);\n        weighted[n - 1 - j] = (n - 1 - j) & 1 ? Mint(0) - w : w;\n\
+    \    }\n\n    // Batch-invert all nonzero differences. Omit zero factors from\
+    \ the\n    // sliding product and copy known samples directly at coincident points.\n\
+    \    const int length = n + count - 1;\n    const Mint first = start - Mint(n\
+    \ - 1);\n    std::vector<Mint> inverse(length);\n    Mint product = 1, window\
+    \ = 1;\n    for (int i = 0; i < length; ++i) {\n        inverse[i] = product;\n\
+    \        const Mint x = first + Mint(i);\n        if (x != Mint(0)) product *=\
+    \ x;\n        if (i == n - 1) window = product;\n    }\n    Mint suffix = product.inv();\n\
+    \    for (int i = length - 1; i >= 0; --i) {\n        const Mint x = first + Mint(i);\n\
+    \        if (x == Mint(0)) inverse[i] = 0;\n        else {\n            inverse[i]\
+    \ *= suffix;\n            suffix *= x;\n        }\n    }\n    const auto sums\
+    \ = middle_product(inverse, weighted);\n    std::vector<Mint> result(count);\n\
+    \    for (int i = 0; i < count; ++i) {\n        const Mint x = start + Mint(i);\n\
+    \        result[i] = x.val() < values.size() ? values[x.val()] : window * sums[i];\n\
+    \        if (inverse[i] != Mint(0)) window *= inverse[i];\n        if (x + Mint(1)\
+    \ != Mint(0)) window *= x + Mint(1);\n    }\n    return result;\n}\n\n}  // namespace\
+    \ fps\n}  // namespace m1une\n\n\n#line 10 \"math/factorial_large.hpp\"\n\nnamespace\
+    \ m1une::math {\n\nnamespace large_factorial_detail {\n\nconstexpr int block_size(std::uint32_t\
+    \ n) {\n    int b = 1;\n    while (4LL * b * b <= n) b *= 2;\n    return b;\n\
+    }\n\n// Return (i*B)! for i = 0..count. B is a power of two.\n// Store samples\
+    \ at x = 0..d of F_d(x) = product_{j=1..d} (B*x+j).\ntemplate <class Mint>\nstd::vector<Mint>\
+    \ blocks(int b, int count) {\n    const Mint step = Mint(b).inv();\n    std::vector<Mint>\
+    \ samples = {Mint(1), Mint(b + 1)};\n    for (int d = 1; d < b; d *= 2) {\n  \
+    \      // F_{2d}(x) = F_d(x) F_d(x + d/B).\n        auto right = fps::shift_sampling_points(samples,\
+    \ step * Mint(d), 2 * d + 1);\n        auto extra = fps::shift_sampling_points(samples,\
     \ Mint(d + 1), d);\n        samples.insert(samples.end(), extra.begin(), extra.end());\n\
     \        for (int i = 0; i <= 2 * d; ++i) samples[i] *= right[i];\n    }\n   \
     \ if (count > b + 1) {\n        auto extra = fps::shift_sampling_points(samples,\
@@ -1113,6 +1165,8 @@ data:
   - math/factorial_large.hpp
   - math/fps/shift_sampling_points.hpp
   - math/combinatorics.hpp
+  - math/fps/lagrange_interpolation.hpp
+  - math/fps/middle_product.hpp
   - math/fps/convolution.hpp
   - math/fps/internal/ntt998_faster.hpp
   - math/modint.hpp
@@ -1121,7 +1175,7 @@ data:
   isVerificationFile: true
   path: verify/math/factorial_large.test.cpp
   requiredBy: []
-  timestamp: '2026-12-24 16:05:29+09:00'
+  timestamp: '2026-12-30 21:51:28+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/math/factorial_large.test.cpp
