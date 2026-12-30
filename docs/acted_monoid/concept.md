@@ -36,6 +36,23 @@ the third argument of `seg.apply(l, r, tag)`. Read the result from
 For both position queries, use a nonempty range. The stored offset
 `q.ord` starts at zero within the range.
 
+### Range chmin and chmax
+
+Pass the scalar bound `v` directly to `seg.apply(l, r, v)`. Each combination
+uses an ordinary lazy segment tree with one scalar per aggregate and tag.
+
+| Update | Query | Type `AM` | Result |
+| --- | --- | --- | --- |
+| $a_i\gets\min(a_i,v)$ | Minimum | [`RangeChminRangeMin<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_chmin_range_min.hpp) | `q` |
+| $a_i\gets\min(a_i,v)$ | Maximum | [`RangeChminRangeMax<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_chmin_range_max.hpp) | `q` |
+| $a_i\gets\max(a_i,v)$ | Minimum | [`RangeChmaxRangeMin<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_chmax_range_min.hpp) | `q` |
+| $a_i\gets\max(a_i,v)$ | Maximum | [`RangeChmaxRangeMax<T>`](https://m1une.github.io/m1une_library/acted_monoid/range_chmax_range_max.hpp) | `q` |
+{: .choice-list}
+
+Initialize from a vector of real values because each mapping preserves
+`AM::id()` for empty segments. For a mix of chmin, chmax and addition
+with range sums, see [`ChminChmaxAddSegtree`](https://m1une.github.io/m1une_library/ds/segtree/chmin_chmax_add_segtree.hpp).
+
 ### Assign a constant
 
 | Assign with tag | Query | Type `AM` | Result |

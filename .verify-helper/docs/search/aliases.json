@@ -3,6 +3,10 @@
   "acted_monoid/range_add_range_max_count.hpp": ["区間加算区間最大値と個数", "最大値の出現回数"],
   "acted_monoid/range_add_range_min_count.hpp": ["区間加算区間最小値と個数", "最小値の出現回数"],
   "acted_monoid/range_add_range_sum.hpp": ["区間加算区間和"],
+  "acted_monoid/range_chmax_range_max.hpp": ["区間chmax区間最大値", "区間下限制約区間最大値", "Range Chmax Range Max"],
+  "acted_monoid/range_chmax_range_min.hpp": ["区間chmax区間最小値", "区間下限制約区間最小値", "Range Chmax Range Min"],
+  "acted_monoid/range_chmin_range_max.hpp": ["区間chmin区間最大値", "区間上限制約区間最大値", "Range Chmin Range Max"],
+  "acted_monoid/range_chmin_range_min.hpp": ["区間chmin区間最小値", "区間上限制約区間最小値", "Range Chmin Range Min"],
   "acted_monoid/range_linear_add_range_sum.hpp": ["等差数列加算", "等差数列", "等差数列加算区間和", "Arithmetic progression addition"],
   "acted_monoid/range_linear_update_range_min_max.hpp": ["等差数列代入区間最小値", "等差数列代入区間最大値"],
   "acted_monoid/range_linear_update_range_sum.hpp": ["等差数列代入", "等差数列代入区間和", "Arithmetic progression assignment"],
@@ -194,5 +198,7 @@
   "string/trie.hpp": ["トライ木"],
   "string/z_algorithm.hpp": ["Z法", "Zアルゴリズム"],
   "utilities/bitstring.hpp": ["to_bitstring", "二進数", "2進数", "ビット列"],
-  "utilities/compressor.hpp": ["座標圧縮"]
+  "utilities/compressor.hpp": ["座標圧縮"],
+  "utilities/ring.hpp": ["円環", "円環配列", "循環配列", "配列回転", "巡回シフト", "Circular Array"],
+  "utilities/ring_index.hpp": ["円環距離", "円環区間", "円環の区間分割", "Circular Intervals"]
 }

@@ -211,6 +211,8 @@ containers, browse the [data structure index](https://m1une.github.io/m1une_libr
 | Range addition and range sum | [Range-add Fenwick tree](https://m1une.github.io/m1une_library/ds/range_query/range_add_fenwick_tree.hpp) | Addition, subtraction and multiplication by an index. |
 | Point assignment and range aggregate | [Segment tree](https://m1une.github.io/m1une_library/ds/segtree/segtree.hpp) | A monoid. |
 | Range update and range aggregate | [Lazy segment tree](https://m1une.github.io/m1une_library/ds/segtree/lazy_segtree.hpp) | An acted monoid whose updates apply to each aggregate. |
+| Range chmin or chmax with minimum or maximum queries | [Lazy tree actions](https://m1une.github.io/m1une_library/acted_monoid/concept.hpp#range-chmin-and-chmax) | Initialize from actual values. |
+| Circular indexing and constant-time rotation | [Ring](https://m1une.github.io/m1une_library/utilities/ring.hpp) | Use [RingIndex](https://m1une.github.io/m1une_library/utilities/ring_index.hpp) to split intervals over an existing segment tree. |
 | Range update and point query | [Dual segment tree](https://m1une.github.io/m1une_library/ds/segtree/dual_segtree.hpp) | A monoid that composes the updates. |
 | List or count occurrences of a value in a range | [OccurrenceIndex](https://m1une.github.io/m1une_library/algo/sequence/occurrence_index.hpp) | A static sequence with ordered keys. |
 | Skip a whole run of equal values from any position | [RunLengthIndex](https://m1une.github.io/m1une_library/algo/sequence/run_length_encoding.hpp) | A static sequence with equality comparison. |
