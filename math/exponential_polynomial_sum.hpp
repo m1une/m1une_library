@@ -8,6 +8,7 @@
 
 #include "combinatorics.hpp"
 #include "fps/formal_power_series.hpp"
+#include "fps/lagrange_interpolation.hpp"
 #include "prime_sieve.hpp"
 
 namespace m1une::math {
@@ -53,24 +54,6 @@ Mint constant(Mint r, const std::vector<Mint>& sums, const Combinatorics<Mint>& 
         factor *= -r;
     }
     return result / (Mint(1) - r).pow(order);
-}
-
-// Lagrange interpolation at consecutive nodes, consuming the samples.
-template <class Mint>
-Mint evaluate(std::vector<Mint>& values, Mint x, const Combinatorics<Mint>& comb) {
-    const int d = int(values.size()) - 1;
-    if (x.val() <= static_cast<std::uint32_t>(d)) return values[x.val()];
-    Mint prefix = 1;
-    for (int i = 0; i <= d; ++i) {
-        values[i] *= prefix * comb.inverse_factorial(i) * comb.inverse_factorial(d - i);
-        prefix *= x - Mint(i);
-    }
-    Mint result = 0, suffix = 1;
-    for (int i = d; i >= 0; --i) {
-        result += suffix * values[i];
-        suffix *= Mint(i) - x;  // Incorporate (-1)^(d-i) in the next weight.
-    }
-    return result;
 }
 
 // The exponential generating function is (1-r^n exp(nx))/(1-r exp(x)).
@@ -134,7 +117,7 @@ Mint exponential_power_sum(Mint r, int degree, long long n) {
     auto sums = exponential_sum_detail::samples(r, degree, count);
     if (n == count) return sums.back();
     Combinatorics<Mint> comb(degree + 1);
-    if (r == Mint(1)) return exponential_sum_detail::evaluate(sums, Mint(n), comb);
+    if (r == Mint(1)) return fps::internal::lagrange_at_consecutive(sums, Mint(n), comb);
 
     const Mint c = exponential_sum_detail::constant(r, sums, comb);
     sums.pop_back();
@@ -144,7 +127,7 @@ Mint exponential_power_sum(Mint r, int degree, long long n) {
         s = (s - c) * power;
         power *= inverse;
     }
-    return c + r.pow(n) * exponential_sum_detail::evaluate(sums, Mint(n), comb);
+    return c + r.pow(n) * fps::internal::lagrange_at_consecutive(sums, Mint(n), comb);
 }
 
 template <class Mint>

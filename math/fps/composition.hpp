@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "formal_power_series.hpp"
+#include "middle_product.hpp"
 
 namespace m1une {
 namespace fps {
@@ -46,42 +47,6 @@ CompositionMatrix<Mint> composition_convolution_2d(const CompositionMatrix<Mint>
                     result[i].begin());
     }
     return result;
-}
-
-// result[i] = sum_j kernel[j] * values[i + j]
-template <class Mint>
-std::vector<Mint> composition_middle_product(const std::vector<Mint>& values,
-                                             const std::vector<Mint>& kernel) {
-    assert(values.size() >= kernel.size() && !kernel.empty());
-    const int kernel_size = int(kernel.size());
-    const int result_size = int(values.size()) - kernel_size + 1;
-    if (std::min(kernel_size, result_size) <= 32) {
-        std::vector<Mint> result(result_size);
-        for (int i = 0; i < result_size; i++) {
-            for (int j = 0; j < kernel_size; j++) result[i] += kernel[j] * values[i + j];
-        }
-        return result;
-    }
-
-    int transform_size = 1;
-    while ((transform_size << 1) <= int(values.size()) * 2 - 1) transform_size <<= 1;
-    if ((Mint::mod() - 1) % uint32_t(transform_size) == 0) {
-        std::vector<Mint> transformed_values(transform_size);
-        std::vector<Mint> transformed_kernel(transform_size);
-        std::copy(values.begin(), values.end(), transformed_values.begin());
-        std::reverse_copy(kernel.begin(), kernel.end(), transformed_kernel.begin());
-        ntt(transformed_values, false);
-        ntt(transformed_kernel, false);
-        for (int i = 0; i < transform_size; i++) transformed_values[i] *= transformed_kernel[i];
-        ntt(transformed_values, true);
-        return std::vector<Mint>(transformed_values.begin() + kernel_size - 1,
-                                 transformed_values.begin() + int(values.size()));
-    }
-
-    std::vector<Mint> reversed_kernel(kernel.rbegin(), kernel.rend());
-    std::vector<Mint> product = convolution(values, reversed_kernel);
-    return std::vector<Mint>(product.begin() + kernel_size - 1,
-                             product.begin() + int(values.size()));
 }
 
 }  // namespace internal
@@ -133,7 +98,7 @@ FormalPowerSeries<Mint> compose(const FormalPowerSeries<Mint>& outer,
                       flattened_conjugate.begin() + std::size_t(i) * block_width);
         }
         std::vector<Mint> middle =
-            internal::composition_middle_product(expanded, flattened_conjugate);
+            middle_product(expanded, flattened_conjugate);
 
         Matrix result(x_degree + 1, std::vector<Mint>(y_degree + 1));
         for (int i = 0; i <= x_degree; i++) {

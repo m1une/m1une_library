@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "../math/fps/convolution.hpp"
+#include "../math/fps/exponential_generating_function.hpp"
 #include "../math/fps/formal_power_series.hpp"
 #include "../math/combinatorics.hpp"
 
@@ -29,28 +30,6 @@ template <class Mint>
 Mint inverse_two() {
     assert(Mint::mod() != 2);
     return Mint(2).inv();
-}
-
-template <class Mint>
-std::vector<Mint> to_egf(
-    std::vector<Mint> values,
-    const math::Combinatorics<Mint>& combinations
-) {
-    for (int i = 0; i < int(values.size()); i++) {
-        values[i] *= combinations.inverse_factorial(i);
-    }
-    return values;
-}
-
-template <class Mint>
-std::vector<Mint> from_egf(
-    std::vector<Mint> coefficients,
-    const math::Combinatorics<Mint>& combinations
-) {
-    for (int i = 0; i < int(coefficients.size()); i++) {
-        coefficients[i] *= combinations.factorial(i);
-    }
-    return coefficients;
 }
 
 template <class Mint>
@@ -103,9 +82,9 @@ std::vector<Mint> count_labeled_connected_graphs(int maximum) {
     math::Combinatorics<Mint> combinations(maximum);
 
     graph_counting_detail::Fps<Mint> egf =
-        graph_counting_detail::to_egf(count_labeled_undirected_graphs<Mint>(maximum), combinations);
+        fps::to_egf(count_labeled_undirected_graphs<Mint>(maximum), combinations);
     egf = egf.log(maximum + 1);
-    return graph_counting_detail::from_egf(std::move(egf), combinations);
+    return fps::from_egf(std::move(egf), combinations);
 }
 
 template <class Mint>
@@ -125,9 +104,9 @@ std::vector<Mint> count_labeled_forests(int maximum) {
     math::Combinatorics<Mint> combinations(maximum);
 
     graph_counting_detail::Fps<Mint> egf =
-        graph_counting_detail::to_egf(count_labeled_trees<Mint>(maximum), combinations);
+        fps::to_egf(count_labeled_trees<Mint>(maximum), combinations);
     egf = egf.exp(maximum + 1);
-    return graph_counting_detail::from_egf(std::move(egf), combinations);
+    return fps::from_egf(std::move(egf), combinations);
 }
 
 template <class Mint>
@@ -154,7 +133,7 @@ std::vector<Mint> count_labeled_unicyclic_connected_graphs(int maximum) {
     egf -= ((rooted_tree_egf * rooted_tree_egf).pre(maximum + 1) *
             graph_counting_detail::inverse_two<Mint>());
     egf *= graph_counting_detail::inverse_two<Mint>();
-    return graph_counting_detail::from_egf(std::move(egf), combinations);
+    return fps::from_egf(std::move(egf), combinations);
 }
 
 template <class Mint>
@@ -170,9 +149,9 @@ std::vector<Mint> count_labeled_connected_eulerian_graphs(int maximum) {
     }
 
     graph_counting_detail::Fps<Mint> egf =
-        graph_counting_detail::to_egf(std::move(all_even), combinations);
+        fps::to_egf(std::move(all_even), combinations);
     egf = egf.log(maximum + 1);
-    return graph_counting_detail::from_egf(std::move(egf), combinations);
+    return fps::from_egf(std::move(egf), combinations);
 }
 
 template <class Mint>
@@ -183,7 +162,7 @@ std::vector<Mint> count_labeled_connected_bipartite_graphs(int maximum) {
     graph_counting_detail::Fps<Mint> egf =
         graph_counting_detail::colored_bipartite_egf(maximum, combinations).log(maximum + 1);
     egf *= graph_counting_detail::inverse_two<Mint>();
-    return graph_counting_detail::from_egf(std::move(egf), combinations);
+    return fps::from_egf(std::move(egf), combinations);
 }
 
 template <class Mint>
@@ -194,7 +173,7 @@ std::vector<Mint> count_labeled_bipartite_graphs(int maximum) {
     std::optional<graph_counting_detail::Fps<Mint>> egf =
         graph_counting_detail::colored_bipartite_egf(maximum, combinations).sqrt(maximum + 1);
     assert(egf.has_value());
-    return graph_counting_detail::from_egf(std::move(*egf), combinations);
+    return fps::from_egf(std::move(*egf), combinations);
 }
 
 template <class Mint>
@@ -270,7 +249,7 @@ std::vector<Mint> count_labeled_strongly_connected_tournaments(int maximum) {
     math::Combinatorics<Mint> combinations(maximum);
 
     graph_counting_detail::Fps<Mint> egf =
-        graph_counting_detail::to_egf(count_labeled_tournaments<Mint>(maximum), combinations);
+        fps::to_egf(count_labeled_tournaments<Mint>(maximum), combinations);
     egf = egf.inv(maximum + 1);
     if (!egf.empty()) egf[0] = 0;
     for (int n = 0; n <= maximum; n++) {

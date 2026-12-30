@@ -16,7 +16,9 @@ $$
 Both next inputs can depend on $c_k$. This is useful for recurrences such
 as the Catalan numbers. If both complete inputs are already available,
 [`convolution`](https://m1une.github.io/m1une_library/math/fps/convolution.hpp)
-computes the full product in one call.
+computes the full product in one call. If only one input is known in advance,
+[`SemiRelaxedConvolution`](https://m1une.github.io/m1une_library/math/fps/semi_relaxed_convolution.hpp)
+reuses its transforms and accepts a single coefficient per push.
 
 ## Methods
 

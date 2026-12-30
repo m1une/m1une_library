@@ -15,6 +15,26 @@ namespace m1une {
 namespace fps {
 
 template <class Mint>
+using SparseFormalPowerSeries = std::vector<std::pair<int, Mint>>;
+
+namespace internal {
+
+template <class Mint>
+void assert_valid_sparse_fps(const SparseFormalPowerSeries<Mint>& terms) {
+#ifndef NDEBUG
+    int previous = -1;
+    for (const auto& [degree, coefficient] : terms) {
+        assert(previous < degree && coefficient != Mint(0));
+        previous = degree;
+    }
+#else
+    (void)terms;
+#endif
+}
+
+}  // namespace internal
+
+template <class Mint>
 struct FormalPowerSeries : std::vector<Mint> {
     using std::vector<Mint>::vector;
     using Fps = FormalPowerSeries;
@@ -33,6 +53,88 @@ struct FormalPowerSeries : std::vector<Mint> {
         Fps result(this->begin(), this->begin() + std::min<int>(degree, this->size()));
         result.resize(degree);
         return result;
+    }
+
+    // Multiply modulo x^degree. Clip both operands before sizing the transform.
+    Fps mul_trunc(const Fps& rhs, int degree = -1) const {
+        assert(degree >= -1);
+        if (degree == -1) degree = int(this->size());
+        const int n = std::min(degree, int(this->size()));
+        const int m = std::min(degree, int(rhs.size()));
+        if (!n || !m) return Fps(degree);
+        if (std::min(n, m) <= 32) {
+            Fps result(degree);
+            for (int i = 0; i < n; ++i) {
+                for (int j = 0; j < std::min(m, degree - i); ++j) {
+                    result[i + j] += (*this)[i] * rhs[j];
+                }
+            }
+            return result;
+        }
+        Fps left, right;
+        if (n < int(this->size())) left = pre(n);
+        if (this != &rhs && m < int(rhs.size())) right = rhs.pre(m);
+        const Fps& a = left.empty() ? *this : left;
+        const Fps& b = this == &rhs ? a : (right.empty() ? rhs : right);
+        Fps result = convolution(a, b);
+        result.resize(degree);
+        return result;
+    }
+
+    // Unlike polynomial operator/, this computes the quotient at x = 0.
+    Fps div_series(const Fps& rhs, int degree = -1) const {
+        assert(degree >= -1);
+        if (degree == -1) degree = int(this->size());
+        if (!degree) return {};
+        assert(!rhs.empty() && rhs[0] != Mint(0));
+        if (this->empty()) return Fps(degree);
+        if (rhs.size() == 1) return pre(degree) / rhs[0];
+        return mul_trunc(rhs.inv(degree), degree);
+    }
+
+    // The following updates keep the current precision. Descending order
+    // reads the original coefficients, ascending order reads the quotient.
+    Fps& mul_sparse(const SparseFormalPowerSeries<Mint>& terms) {
+        internal::assert_valid_sparse_fps(terms);
+        for (int i = int(this->size()) - 1; i >= 0; --i) {
+            Mint value = 0;
+            for (const auto& [d, c] : terms) {
+                if (d > i) break;
+                value += c * (*this)[i - d];
+            }
+            (*this)[i] = value;
+        }
+        return *this;
+    }
+
+    Fps& div_sparse(const SparseFormalPowerSeries<Mint>& terms) {
+        internal::assert_valid_sparse_fps(terms);
+        if (this->empty()) return *this;
+        assert(!terms.empty() && terms[0].first == 0);
+        const Mint inverse = terms[0].second.inv();
+        for (int i = 0; i < int(this->size()); ++i) {
+            Mint value = (*this)[i];
+            for (int j = 1; j < int(terms.size()) && terms[j].first <= i; ++j) {
+                value -= terms[j].second * (*this)[i - terms[j].first];
+            }
+            (*this)[i] = value * inverse;
+        }
+        return *this;
+    }
+
+    // Multiply or divide by 1 + a*x^k.
+    Fps& mul_binomial(int k, Mint a = 1) {
+        assert(k >= 0);
+        if (!k) return *this *= Mint(1) + a;
+        for (int i = int(this->size()) - 1; i >= k; --i) (*this)[i] += a * (*this)[i - k];
+        return *this;
+    }
+
+    Fps& div_binomial(int k, Mint a = 1) {
+        assert(k >= 0);
+        if (!k && !this->empty()) return *this /= Mint(1) + a;
+        for (int i = k; i < int(this->size()); ++i) (*this)[i] -= a * (*this)[i - k];
+        return *this;
     }
 
     Fps reversed(int size = -1) const {
@@ -203,7 +305,7 @@ struct FormalPowerSeries : std::vector<Mint> {
         assert(degree >= 0);
         if (degree == 0) return {};
         assert(!this->empty() && (*this)[0] == Mint(1));
-        return (derivative() * inv(degree)).pre(degree - 1).integral();
+        return derivative().div_series(*this, degree - 1).integral();
     }
 
     Fps exp(int degree = -1) const {

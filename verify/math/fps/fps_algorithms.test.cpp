@@ -100,6 +100,32 @@ void test_convolution() {
     assert_equal(m1une::fps::convolution(a, b), m1une::fps::convolution_naive(a, b));
 }
 
+template <class T>
+void test_truncated_arithmetic() {
+    using Series = m1une::fps::FormalPowerSeries<T>;
+    std::mt19937 rng(362123);
+    assert(Series().div_series({}, 0).empty());
+    for (int trial = 0; trial < 90; ++trial) {
+        int n = int(rng() % 150);
+        Series f(rng() % 175), g(1 + rng() % 155);
+        for (auto& x : f) x = rng();
+        for (auto& x : g) x = rng();
+        if (trial % 10 == 0) g.resize(1);
+        if (g[0] == T(0)) g[0] = 1;
+
+        auto naive = [&](const Series& a, const Series& b) {
+            Series result = m1une::fps::convolution_naive(a, b);
+            result.resize(n);
+            return result;
+        };
+        assert(f.mul_trunc(g, n) == naive(f, g));
+        assert(f.mul_trunc(f, n) == naive(f, f));
+        auto q = f.div_series(g, n);
+        assert(int(q.size()) == n && naive(q, g) == f.pre(n));
+        assert(f.div_series(g).mul_trunc(g) == f);
+    }
+}
+
 void test_series_functions() {
     Fps f(96);
     f[0] = 1;
@@ -222,6 +248,8 @@ int main() {
     m1une::utilities::FastOutput fast_output;
 
     test_convolution();
+    test_truncated_arithmetic<mint>();
+    test_truncated_arithmetic<mint1e9>();
     test_series_functions();
     test_polynomial_operations();
     test_multipoint_and_recurrence();

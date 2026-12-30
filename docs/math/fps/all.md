@@ -17,6 +17,9 @@ and let $L$ be the smallest power of two at least $R$.
 | --- | --- | --- |
 | Coefficients modulo a prime, e.g. $998244353$ or $10^9+7$ | [`convolution`](https://m1une.github.io/m1une_library/math/fps/convolution.hpp) | Use modular integers. The modulus and $L$ determine the algorithm. |
 | Both inputs can depend on earlier product coefficients | [`RelaxedConvolution`](https://m1une.github.io/m1une_library/math/fps/relaxed_convolution.hpp) | Push one pair per degree. The first $N$ outputs take $O(N\log^2(N+1))$ time. |
+| One input is fixed and the other arrives online | [`SemiRelaxedConvolution`](https://m1une.github.io/m1une_library/math/fps/semi_relaxed_convolution.hpp) | Construct with the fixed kernel, then push one coefficient at a time. |
+| Dot product with every complete window | [`middle_product`](https://m1une.github.io/m1une_library/math/fps/middle_product.hpp) | Supply the kernel in its original order. |
+| Product with weights $\binom{k}{i}$ for each pair $i+j=k$ | [`binomial_convolution`](https://m1une.github.io/m1une_library/math/fps/exponential_generating_function.hpp) | The output length must be at most the prime modulus. |
 | Product of many polynomials, optionally through degree $D$ | [`product_of_polynomials`](https://m1une.github.io/m1une_library/math/fps/product_of_polynomials.hpp) | The degree bound is inclusive. |
 | Exact signed integer coefficients | [`convolution_ll`](https://m1une.github.io/m1une_library/math/fps/convolution_ll.hpp) | Every output must fit in `long long` and $L\le 2^{24}$. |
 | Approximate real or complex coefficients | [`convolution_fft`](https://m1une.github.io/m1une_library/math/fps/floating_point_convolution.hpp) | Choose `float`, `double`, `long double` or the corresponding `std::complex` type. |
@@ -57,6 +60,16 @@ The tables assume a static odd prime modulus $p$, supported transform
 lengths and $0<n<p$. These are convenient common conditions. Individual
 functions may allow more. Let $M(n)$ be the cost of multiplying two
 length-$n$ polynomials, usually $O(n\log n)$.
+
+### Working at a fixed precision
+
+* [`f.mul_trunc(g, n)` and `f.div_series(g, n)`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#truncated-products-and-quotients)
+  return exactly $n$ coefficients of the product or quotient.
+* [`f.mul_sparse(terms)` and `f.div_sparse(terms)`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#in-place-sparse-products-and-quotients)
+  keep the current length and update `f` in place. For $1+ax^k$, use
+  `f.mul_binomial(k, a)` or `f.div_binomial(k, a)`.
+* For counts on labeled objects, use [`to_egf` and `from_egf`](https://m1une.github.io/m1une_library/math/fps/exponential_generating_function.hpp)
+  to divide and multiply coefficient $i$ by $i!$.
 
 ### Dense and sparse series
 
@@ -135,12 +148,13 @@ finds a shortest fitting recurrence in $O(n^2)$. See the [worked comparison of a
 
 These operate on whole polynomials. In particular, `f / g` computes a
 polynomial quotient. For a series quotient with $g_0\ne 0$, use
-`(f * g.inv(n)).pre(n)`.
+[`f.div_series(g, n)`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#truncated-products-and-quotients).
 
 | Desired result | Call | Requirement |
 | --- | --- | --- |
 | $f^{\prime}(x)$ or $\int_0^x f(t)\,dt$ | [`f.derivative()` or `f.integral()`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#basic-operations) | Integration divides by the new exponents. |
 | $f(c+i)$ for $0\le i<m$ from $f(0),\ldots,f(n-1)$ | [`shift_sampling_points(values, c, m)`](https://m1une.github.io/m1une_library/math/fps/shift_sampling_points.hpp) | $\deg f<n\le p$ |
+| $f(x)$ from $n$ values at equally spaced points | [`lagrange_interpolate(values, x, start, step)`](https://m1une.github.io/m1une_library/math/fps/lagrange_interpolation.hpp) | $O(n)$ time for one point. Require $\deg f < n$. |
 | $f(x+c)$ | [`f.taylor_shift(c)`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#polynomial-operations) | `f.size()` below $p$ |
 | $f=qg+r$ with $\deg r<\deg g$ or $r=0$ | [`f.divmod(g)`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#polynomial-operations) | $g\ne 0$ |
 | $fh\equiv 1\pmod g$ | [`polynomial_inv_mod(f, g)`](https://m1une.github.io/m1une_library/math/fps/half_gcd.hpp) | $g\ne 0$, returns `std::nullopt` if impossible |
@@ -157,18 +171,22 @@ polynomial quotient. For a series quotient with $g_0\ne 0$, use
 | [`math/fps/compositional_inverse.hpp`](https://m1une.github.io/m1une_library/math/fps/compositional_inverse.hpp) | Fast inversion under formal power series composition. |
 | [`math/fps/convolution.hpp`](https://m1une.github.io/m1une_library/math/fps/convolution.hpp) | Naive, NTT, and CRT-based convolution. |
 | [`math/fps/convolution_ll.hpp`](https://m1une.github.io/m1une_library/math/fps/convolution_ll.hpp) | Exact signed 64-bit convolution using three NTT primes. |
+| [`math/fps/exponential_generating_function.hpp`](https://m1une.github.io/m1une_library/math/fps/exponential_generating_function.hpp) | EGF conversion and binomial convolution for labeled objects. |
 | [`math/fps/floating_point_convolution.hpp`](https://m1une.github.io/m1une_library/math/fps/floating_point_convolution.hpp) | FFT convolution for real, complex, and rounded integral coefficients. |
 | [`math/fps/formal_power_series.hpp`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp) | Formal power series operations and polynomial utilities. |
 | [`math/fps/geometric_sequence_evaluation.hpp`](https://m1une.github.io/m1une_library/math/fps/geometric_sequence_evaluation.hpp) | Fast evaluation and interpolation on geometric progressions. |
 | [`math/fps/half_gcd.hpp`](https://m1une.github.io/m1une_library/math/fps/half_gcd.hpp) | Fast half-GCD, polynomial GCD, extended GCD, and modular inverse. |
+| [`math/fps/lagrange_interpolation.hpp`](https://m1une.github.io/m1une_library/math/fps/lagrange_interpolation.hpp) | Linear-time evaluation at one point from equally spaced samples. |
 | [`math/fps/lagrange_inversion.hpp`](https://m1une.github.io/m1une_library/math/fps/lagrange_inversion.hpp) | Coefficients from the Lagrange inversion and Lagrange-Bürmann formulas. |
 | [`math/fps/linear_recurrence.hpp`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp) | Berlekamp-Massey and linear-recurrence term evaluation. |
+| [`math/fps/middle_product.hpp`](https://m1une.github.io/m1une_library/math/fps/middle_product.hpp) | Sliding dot products with a fixed kernel. |
 | [`math/fps/multipoint_evaluation.hpp`](https://m1une.github.io/m1une_library/math/fps/multipoint_evaluation.hpp) | Multipoint evaluation and polynomial interpolation. |
 | [`math/fps/polynomial_factorization.hpp`](https://m1une.github.io/m1une_library/math/fps/polynomial_factorization.hpp) | Factorization into monic irreducible polynomials over a prime field. |
 | [`math/fps/polynomial_roots.hpp`](https://m1une.github.io/m1une_library/math/fps/polynomial_roots.hpp) | Distinct roots of a polynomial over a finite prime field. |
 | [`math/fps/power_projection.hpp`](https://m1une.github.io/m1une_library/math/fps/power_projection.hpp) | Extract a fixed coefficient from successive powers of a series. |
 | [`math/fps/product_of_polynomials.hpp`](https://m1une.github.io/m1une_library/math/fps/product_of_polynomials.hpp) | Product of many polynomials with an optional degree limit. |
 | [`math/fps/relaxed_convolution.hpp`](https://m1une.github.io/m1une_library/math/fps/relaxed_convolution.hpp) | Online product of two streams of modular coefficients. |
+| [`math/fps/semi_relaxed_convolution.hpp`](https://m1une.github.io/m1une_library/math/fps/semi_relaxed_convolution.hpp) | Online product with one fixed factor. |
 | [`math/fps/shift_sampling_points.hpp`](https://m1une.github.io/m1une_library/math/fps/shift_sampling_points.hpp) | Evaluate a polynomial at a shifted sequence of consecutive points from sample values. |
 | [`math/fps/solve_fps_equation.hpp`](https://m1une.github.io/m1une_library/math/fps/solve_fps_equation.hpp) | Newton lifting for equations over formal power series. |
 | [`math/fps/sparse_formal_power_series.hpp`](https://m1une.github.io/m1une_library/math/fps/sparse_formal_power_series.hpp) | Sparse inverse, logarithm, exponential, power, and square root. |

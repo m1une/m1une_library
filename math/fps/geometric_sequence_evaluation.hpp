@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "formal_power_series.hpp"
+#include "middle_product.hpp"
 
 namespace m1une {
 namespace fps {
@@ -45,18 +46,6 @@ std::vector<Mint> geometric_batch_inverse(const std::vector<Mint>& values) {
     return result;
 }
 
-template <class Mint>
-std::vector<Mint> geometric_middle_product(const std::vector<Mint>& first,
-                                           std::vector<Mint> second) {
-    assert(first.size() >= second.size());
-    if (second.empty()) return std::vector<Mint>(first.size() + 1);
-    std::reverse(second.begin(), second.end());
-    const std::vector<Mint> product = convolution(first, second);
-    const int result_size = int(first.size() - second.size() + 1);
-    return std::vector<Mint>(product.begin() + second.size() - 1,
-                             product.begin() + second.size() - 1 + result_size);
-}
-
 }  // namespace internal
 
 template <class Mint>
@@ -85,13 +74,8 @@ std::vector<Mint> multipoint_evaluate_geometric(
     const std::vector<Mint> inverse_chirp = internal::geometric_triangular_powers(
         ratio.inv(), std::max(coefficient_count, count));
     for (int i = 0; i < coefficient_count; ++i) scaled[i] *= inverse_chirp[i];
-    std::reverse(scaled.begin(), scaled.end());
-
-    const std::vector<Mint> product = convolution(scaled, chirp);
-    std::vector<Mint> result(count);
-    for (int i = 0; i < count; ++i) {
-        result[i] = product[coefficient_count - 1 + i] * inverse_chirp[i];
-    }
+    auto result = middle_product(chirp, scaled);
+    for (int i = 0; i < count; ++i) result[i] *= inverse_chirp[i];
     return result;
 }
 
@@ -134,7 +118,7 @@ FormalPowerSeries<Mint> polynomial_interpolate_geometric(
     }
 
     std::vector<Mint> coefficients =
-        internal::geometric_middle_product(chirp, weighted);
+        middle_product(chirp, weighted);
     for (int i = 0; i < count; ++i) coefficients[i] *= inverse_chirp[i];
 
     std::vector<Mint> product_polynomial(count);

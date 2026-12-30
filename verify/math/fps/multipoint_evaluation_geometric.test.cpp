@@ -19,7 +19,27 @@ uint64_t next_random(uint64_t& state) {
     return state;
 }
 
+template <class T>
+void check_middle_product() {
+    uint64_t rng = 8117;
+    for (int n : {0, 1, 31, 65, 127, 128, 129, 319}) {
+        std::vector<T> values(n);
+        for (auto& x : values) x = next_random(rng);
+        for (int m : {0, 1, n / 2, 33, n, n + 1}) {
+            std::vector<T> kernel(m);
+            for (auto& y : kernel) y = next_random(rng);
+            std::vector<T> expected(m <= n ? n - m + 1 : 0);
+            for (int i = 0; i + m <= n; ++i) {
+                for (int j = 0; j < m; ++j) expected[i] += values[i + j] * kernel[j];
+            }
+            assert(m1une::fps::middle_product(values, kernel) == expected);
+        }
+    }
+}
+
 void focused_tests() {
+    check_middle_product<Mint>();
+    check_middle_product<m1une::math::modint1000000007>();
     uint64_t random = 0x194e762a80bf53d1ULL;
     for (int iteration = 0; iteration < 200; ++iteration) {
         const int coefficient_count = 1 + next_random(random) % 25;

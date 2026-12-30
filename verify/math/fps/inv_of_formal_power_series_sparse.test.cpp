@@ -33,6 +33,33 @@ void randomized_test() {
         Sparse sparse = to_sparse(f);
         assert(m1une::fps::sparse_fps_inv(sparse, degree) == f.inv(degree));
 
+        Fps source(degree);
+        for (auto& x : source) x = rng();
+        Fps work = source;
+        sparse.emplace_back(degree + 2, 5);
+        work.mul_sparse(sparse);
+        assert(work == (source * f).pre(degree));
+        work.div_sparse(sparse);
+        assert(work == source);
+        sparse.erase(sparse.begin());
+        f[0] = 0;
+        work.mul_sparse(sparse);
+        assert(work == (source * f).pre(degree));
+
+        for (int k : {0, 1, int(rng() % degree), degree, degree + 1}) {
+            mint a = k == 0 ? mint(2) : mint(rng());
+            Fps factor(k + 1);
+            factor[0] = 1;
+            factor[k] += a;
+            work = source;
+            work.mul_binomial(k, a);
+            assert(work == (source * factor).pre(degree));
+            work.div_binomial(k, a);
+            assert(work == source);
+        }
+        work.mul_binomial(1).div_binomial(1);
+        assert(work == source);
+
         f[0] = 1;
         sparse = to_sparse(f);
         assert(m1une::fps::sparse_fps_log(sparse, degree) == f.log(degree));
@@ -57,6 +84,12 @@ void randomized_test() {
     }
 
     Sparse empty;
+    Fps zero;
+    zero.mul_sparse(empty).div_sparse(empty);
+    assert(zero.empty());
+    Fps erased(6, mint(1));
+    erased.mul_sparse(empty);
+    assert(erased == Fps(6));
     Fps one(8);
     one[0] = 1;
     assert(m1une::fps::sparse_fps_exp(empty, 8) == one);

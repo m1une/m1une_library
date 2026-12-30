@@ -20,7 +20,7 @@ from a finite prefix. All indices start at zero.
 
 If you need every term through $a_k$, a direct recurrence costs $O(kd)$
 after initialization. For a rational series, compute the first $k+1$
-coefficients with `(P * Q.inv(k + 1)).pre(k + 1)`.
+coefficients with [`P.div_series(Q, k + 1)`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#truncated-products-and-quotients).
 
 ### From a recurrence to the arguments
 

@@ -48,6 +48,71 @@ Here, `n` is the number of coefficients involved in the operation.
 | `f.integral()` | Formal integral with constant term zero. | $O(n)$ |
 | `f.evaluate(x)` | Evaluates by Horner's method. | $O(n)$ |
 
+## Truncated products and quotients
+
+Use `f.div_series(g, n)` to expand a fraction at zero. For example,
+$1/(1-x)$ gives $n$ ones. The polynomial quotient `f / g` of the same
+inputs is zero. Each method returns exactly $n$ coefficients, including
+trailing zeros. Both leave their inputs unchanged. An omitted precision or
+`-1` uses `f.size()`. Precision zero gives an empty result.
+
+| Method | Result | Time |
+| --- | --- | --- |
+| `Fps mul_trunc(const Fps& rhs, int degree = -1) const` | Product modulo $x^n$, clipping both operands before multiplication. | $O(n\log(n+1)+1)$ |
+| `Fps div_series(const Fps& rhs, int degree = -1) const` | Quotient modulo $x^n$. For positive precision `rhs[0]` must be invertible. | $O(n\log(n+1)+1)$ |
+
+These bounds assume [fast convolution](https://m1une.github.io/m1une_library/math/fps/convolution.hpp#complexity).
+
+## In-place sparse products and quotients
+
+These methods update `f` modulo $x^n$ for $n=$ `f.size()`, preserve its length
+and return `*this`. Set the precision with `resize` before the first update.
+The [sparse representation](https://m1une.github.io/m1une_library/math/fps/sparse_formal_power_series.hpp)
+lists $s$ pairs of strictly increasing nonnegative degrees and nonzero
+coefficients. Here terms with degree at least $n$ are ignored.
+
+| Method | Effect | Time |
+| --- | --- | --- |
+| `Fps& mul_sparse(const SparseFormalPowerSeries<Mint>& terms)` | Multiply by the sparse series. An empty list zeroes the result. | $O((n+1)(s+1))$ |
+| `Fps& div_sparse(const SparseFormalPowerSeries<Mint>& terms)` | Divide by the sparse series. For $n>0$ the first term must be an invertible constant. | $O((n+1)(s+1))$ |
+| `Fps& mul_binomial(int k, Mint a = 1)` | Multiply by $1+ax^k$. | $O(1+\max(0,n-k))$ |
+| `Fps& div_binomial(int k, Mint a = 1)` | Divide by $1+ax^k$. | $O(1+\max(0,n-k))$ |
+
+All four updates use $O(1)$ extra space. Require $k\ge 0$. At $k=0$ the
+factor is the scalar $1+a$, which must be invertible for division at
+positive precision.
+
+### Bounded multiplicities
+
+A weight of 2 used at most three times contributes
+$(1-x^8)/(1-x^2)=1+x^2+x^4+x^6$.
+
+<!-- verify-run -->
+```cpp
+#include "math/fps/formal_power_series.hpp"
+#include <cassert>
+
+int main() {
+    using Mint = m1une::math::modint998244353;
+    using Fps = m1une::fps::FormalPowerSeries<Mint>;
+    Fps f(10);
+    f[0] = 1;
+    f.mul_binomial(8, -1).div_binomial(2, -1);
+    assert(f[6] == 1 && f[8] == 0);
+    m1une::fps::SparseFormalPowerSeries<Mint> g;
+    g.emplace_back(0, 1);
+    g.emplace_back(3, 2);
+    Fps h = f;
+    h.mul_sparse(g);
+    assert(h[5] == 2);
+    h.div_sparse(g);
+    assert(h == f);
+    Fps divisor = {1, -1};
+    Fps q = f.div_series(divisor, 7);
+    assert(q[6] == 4 && q.mul_trunc(divisor) == f.pre(7));
+}
+```
+
 ## Series Functions
 
 | Method | Requirement | Result | Complexity |

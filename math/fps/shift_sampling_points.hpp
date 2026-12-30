@@ -1,13 +1,15 @@
 #ifndef M1UNE_FPS_SHIFT_SAMPLING_POINTS_HPP
 #define M1UNE_FPS_SHIFT_SAMPLING_POINTS_HPP 1
 
+#include <algorithm>
 #include <cassert>
 #include <limits>
 #include <type_traits>
 #include <vector>
 
 #include "../combinatorics.hpp"
-#include "convolution.hpp"
+#include "lagrange_interpolation.hpp"
+#include "middle_product.hpp"
 
 namespace m1une {
 namespace fps {
@@ -21,6 +23,7 @@ std::vector<Mint> shift_sampling_points(const std::vector<Mint>& values,
     const int n = int(values.size());
     if (!count) return {};
     if (n == 1) return std::vector<Mint>(count, values[0]);
+    if (count == 1) return {lagrange_interpolate(values, start)};
     if (start.val() < values.size() && count <= n - int(start.val())) {
         auto first = values.begin() + start.val();
         return std::vector<Mint>(first, first + count);
@@ -30,7 +33,7 @@ std::vector<Mint> shift_sampling_points(const std::vector<Mint>& values,
     std::vector<Mint> weighted(n);
     for (int j = 0; j < n; ++j) {
         Mint w = values[j] * comb.inverse_factorial(j) * comb.inverse_factorial(n - 1 - j);
-        weighted[j] = (n - 1 - j) & 1 ? Mint(0) - w : w;
+        weighted[n - 1 - j] = (n - 1 - j) & 1 ? Mint(0) - w : w;
     }
 
     // Batch-invert all nonzero differences. Omit zero factors from the
@@ -54,11 +57,11 @@ std::vector<Mint> shift_sampling_points(const std::vector<Mint>& values,
             suffix *= x;
         }
     }
-    const auto sums = convolution(weighted, inverse);
+    const auto sums = middle_product(inverse, weighted);
     std::vector<Mint> result(count);
     for (int i = 0; i < count; ++i) {
         const Mint x = start + Mint(i);
-        result[i] = x.val() < values.size() ? values[x.val()] : window * sums[n - 1 + i];
+        result[i] = x.val() < values.size() ? values[x.val()] : window * sums[i];
         if (inverse[i] != Mint(0)) window *= inverse[i];
         if (x + Mint(1) != Mint(0)) window *= x + Mint(1);
     }

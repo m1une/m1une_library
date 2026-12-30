@@ -17,6 +17,10 @@ using SparseFormalPowerSeries = std::vector<std::pair<int, Mint>>;
 Each pair is `(degree, coefficient)`. Terms must have strictly increasing
 degrees in `[0, n)`, and coefficients must be nonzero.
 
+For a dense series and a sparse factor, use the
+[in-place sparse products and quotients](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#in-place-sparse-products-and-quotients)
+on `FormalPowerSeries`. These include linear-time updates for $1+ax^k$.
+
 ## Interface
 
 Let `Sparse` denote `SparseFormalPowerSeries<Mint>` and `Fps` denote

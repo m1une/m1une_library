@@ -12,19 +12,13 @@
 namespace m1une {
 namespace fps {
 
-template <class Mint>
-using SparseFormalPowerSeries = std::vector<std::pair<int, Mint>>;
-
 namespace internal {
 
 template <class Mint>
 void assert_valid_sparse_fps(const SparseFormalPowerSeries<Mint>& terms, int degree) {
-    int previous_degree = -1;
-    for (const auto& [term_degree, coefficient] : terms) {
-        assert(0 <= term_degree && previous_degree < term_degree && term_degree < degree);
-        assert(coefficient != Mint(0));
-        previous_degree = term_degree;
-    }
+    assert_valid_sparse_fps(terms);
+    assert(terms.empty() || terms.back().first < degree);
+    (void)degree;
 }
 
 template <class Mint>
@@ -68,19 +62,10 @@ FormalPowerSeries<Mint> sparse_fps_inv(const SparseFormalPowerSeries<Mint>& term
                                        int degree) {
     assert(degree >= 0);
     if (degree == 0) return {};
-    internal::assert_valid_sparse_fps(terms, degree);
-    assert(!terms.empty() && terms[0].first == 0);
-
-    const Mint inverse_constant = terms[0].second.inv();
+    assert(!terms.empty() && terms.back().first < degree);
     FormalPowerSeries<Mint> result(degree);
-    result[0] = inverse_constant;
-    for (int n = 1; n < degree; n++) {
-        Mint coefficient = 0;
-        for (int i = 1; i < int(terms.size()) && terms[i].first <= n; i++) {
-            coefficient -= terms[i].second * result[n - terms[i].first];
-        }
-        result[n] = coefficient * inverse_constant;
-    }
+    result[0] = 1;
+    result.div_sparse(terms);
     return result;
 }
 

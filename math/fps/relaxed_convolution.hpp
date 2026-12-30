@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "convolution.hpp"
+#include "internal/online_convolution.hpp"
 
 namespace m1une::fps {
 
@@ -15,13 +16,7 @@ namespace m1une::fps {
 template <class Mint>
 class RelaxedConvolution {
     using Poly = std::vector<Mint>;
-    // Direct products stay cheaper for longer when convolution needs CRT.
-    static constexpr int block = [] {
-        if constexpr (internal::has_static_modulus<Mint>::value) {
-            if ((Mint::mod() - 1) % 64 == 0) return 32;
-        }
-        return 256;
-    }();
+    static constexpr int block = internal::online_convolution_block<Mint>;
 
     Poly _a, _b, _c;
     // Level k stores the transformed prefixes of length block * 2^k.
@@ -54,17 +49,11 @@ class RelaxedConvolution {
     void add_middle_ntt(int n, int w) {
         const int level = std::countr_zero(unsigned(2 * w / block));
         const auto& p = _prefix[level];
-        auto transform = [w](const Poly& a) {
-            Poly f(2 * w);
-            std::copy(a.end() - w, a.end(), f.begin());
-            internal::ntt(f, false);
-            return f;
-        };
-        auto x = transform(_a);
+        auto x = internal::ntt_tail(_a, w);
         if (p.b.empty() && std::equal(_a.end() - w, _a.end(), _b.end() - w)) {
             for (int i = 0; i < 2 * w; ++i) x[i] *= p.a[i] + p.a[i];
         } else {
-            auto y = transform(_b);
+            auto y = internal::ntt_tail(_b, w);
             const auto& b = p.second();
             for (int i = 0; i < 2 * w; ++i) x[i] = x[i] * b[i] + y[i] * p.a[i];
         }
