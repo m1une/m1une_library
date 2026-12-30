@@ -1045,6 +1045,9 @@ data:
     path: verify/math/fps/product_of_polynomials.test.cpp
     title: verify/math/fps/product_of_polynomials.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/math/fps/relaxed_convolution.test.cpp
+    title: verify/math/fps/relaxed_convolution.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
     title: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
   - icon: ':heavy_check_mark:'
@@ -2133,6 +2136,7 @@ data:
   - verify/math/fps/half_gcd.test.cpp
   - verify/math/fps/polynomial_factorization.test.cpp
   - verify/math/fps/log_of_formal_power_series.test.cpp
+  - verify/math/fps/relaxed_convolution.test.cpp
   - verify/math/fps/sqrt_of_formal_power_series_sparse.test.cpp
   - verify/math/fps/sqrt_of_formal_power_series.test.cpp
   - verify/math/fps/lagrange_inversion.test.cpp

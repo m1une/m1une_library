@@ -96,6 +96,9 @@ data:
     path: math/fps/product_of_polynomials.hpp
     title: Product of Polynomial Sequence
   - icon: ':heavy_check_mark:'
+    path: math/fps/relaxed_convolution.hpp
+    title: Relaxed Convolution
+  - icon: ':heavy_check_mark:'
     path: math/fps/shift_sampling_points.hpp
     title: Shift of Sampling Points of a Polynomial
   - icon: ':heavy_check_mark:'
@@ -486,6 +489,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/product_of_polynomials.test.cpp
     title: verify/math/fps/product_of_polynomials.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/math/fps/relaxed_convolution.test.cpp
+    title: verify/math/fps/relaxed_convolution.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
     title: verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
@@ -927,6 +933,7 @@ data:
   - math/fps/composition.hpp
   - math/fps/polynomial_roots.hpp
   - math/fps/formal_power_series.hpp
+  - math/fps/relaxed_convolution.hpp
   - math/fps/geometric_sequence_evaluation.hpp
   - math/fps/half_gcd.hpp
   - math/fps/all.hpp
@@ -1048,6 +1055,7 @@ data:
   - verify/math/fps/polynomial_factorization.test.cpp
   - verify/math/fps/log_of_formal_power_series.test.cpp
   - verify/math/fps/log_of_formal_power_series.test.cpp
+  - verify/math/fps/relaxed_convolution.test.cpp
   - verify/math/fps/sqrt_of_formal_power_series_sparse.test.cpp
   - verify/math/fps/sqrt_of_formal_power_series_sparse.test.cpp
   - verify/math/fps/sqrt_of_formal_power_series.test.cpp

@@ -56,6 +56,9 @@ data:
     path: math/fps/product_of_polynomials.hpp
     title: Product of Polynomial Sequence
   - icon: ':heavy_check_mark:'
+    path: math/fps/relaxed_convolution.hpp
+    title: Relaxed Convolution
+  - icon: ':heavy_check_mark:'
     path: math/fps/shift_sampling_points.hpp
     title: Shift of Sampling Points of a Polynomial
   - icon: ':heavy_check_mark:'
@@ -1647,7 +1650,74 @@ data:
     \        truncate(polys[i]);\n        queue.push(i);\n    }\n    auto& result\
     \ = polys[queue.top()];\n    if (scalar != Mint(1)) for (auto& x : result) x *=\
     \ scalar;\n    return std::move(result);\n}\n\n}  // namespace m1une::fps\n\n\n\
-    #line 1 \"math/fps/shift_sampling_points.hpp\"\n\n\n\n#line 8 \"math/fps/shift_sampling_points.hpp\"\
+    #line 1 \"math/fps/relaxed_convolution.hpp\"\n\n\n\n#line 7 \"math/fps/relaxed_convolution.hpp\"\
+    \n#include <span>\n#line 9 \"math/fps/relaxed_convolution.hpp\"\n\n#line 11 \"\
+    math/fps/relaxed_convolution.hpp\"\n\nnamespace m1une::fps {\n\n// Online Cauchy\
+    \ product. The next input pair can depend on all earlier outputs.\ntemplate <class\
+    \ Mint>\nclass RelaxedConvolution {\n    using Poly = std::vector<Mint>;\n   \
+    \ // Direct products stay cheaper for longer when convolution needs CRT.\n   \
+    \ static constexpr int block = [] {\n        if constexpr (internal::has_static_modulus<Mint>::value)\
+    \ {\n            if ((Mint::mod() - 1) % 64 == 0) return 32;\n        }\n    \
+    \    return 256;\n    }();\n\n    Poly _a, _b, _c;\n    // Level k stores the\
+    \ transformed prefixes of length block * 2^k.\n    // Equal prefixes share a transform,\
+    \ even if the streams later diverge.\n    struct Prefix {\n        Poly a, b;\n\
+    \        const Poly& second() const { return b.empty() ? a : b; }\n    };\n  \
+    \  std::vector<Prefix> _prefix;\n\n    // At a power of two, circular convolution\
+    \ folds the high half onto\n    // the already known low half. Keep the transforms\
+    \ for later blocks.\n    void extend_ntt(int n) {\n        auto& p = _prefix.emplace_back();\n\
+    \        p.a = _a;\n        internal::ntt(p.a, false);\n        if (_a != _b)\
+    \ {\n            p.b = _b;\n            internal::ntt(p.b, false);\n        }\n\
+    \        Poly product(n);\n        const auto& b = p.second();\n        for (int\
+    \ i = 0; i < n; ++i) product[i] = p.a[i] * b[i];\n        internal::ntt(product,\
+    \ true);\n        for (int i = 0; i < n; ++i) _c[n + i] = product[i] - _c[i];\n\
+    \    }\n\n    // Multiply the last w entries by the opposite prefix of length\
+    \ 2w.\n    // In a cyclic product of length 2w only the discarded low half wraps.\n\
+    \    void add_middle_ntt(int n, int w) {\n        const int level = std::countr_zero(unsigned(2\
+    \ * w / block));\n        const auto& p = _prefix[level];\n        auto transform\
+    \ = [w](const Poly& a) {\n            Poly f(2 * w);\n            std::copy(a.end()\
+    \ - w, a.end(), f.begin());\n            internal::ntt(f, false);\n          \
+    \  return f;\n        };\n        auto x = transform(_a);\n        if (p.b.empty()\
+    \ && std::equal(_a.end() - w, _a.end(), _b.end() - w)) {\n            for (int\
+    \ i = 0; i < 2 * w; ++i) x[i] *= p.a[i] + p.a[i];\n        } else {\n        \
+    \    auto y = transform(_b);\n            const auto& b = p.second();\n      \
+    \      for (int i = 0; i < 2 * w; ++i) x[i] = x[i] * b[i] + y[i] * p.a[i];\n \
+    \       }\n        internal::ntt(x, true);\n        for (int i = 0; i < w; ++i)\
+    \ _c[n + i] += x[w + i];\n    }\n\n    // Account for terms with max(i,j) in [n-w,n)\
+    \ and i+j in [n,n+w).\n    // Each pair in different blocks has exactly one such\
+    \ dyadic split.\n    // When n > w the other index is below 2w <= n-w.\n    void\
+    \ prepare(int n) {\n        const int w = n & -n;\n        if (n == w) _c.resize(2\
+    \ * n);\n        if constexpr (internal::has_static_modulus<Mint>::value) {\n\
+    \            if ((Mint::mod() - 1) % (n == w ? n : 2 * w) == 0) {\n          \
+    \      if (n == w) extend_ntt(n);\n                else add_middle_ntt(n, w);\n\
+    \                return;\n            }\n        }\n\n        // Let the ordinary\
+    \ convolution choose its CRT or blocked fallback.\n        if (n == w) {\n   \
+    \         auto product = m1une::fps::convolution(_a, _b);\n            std::copy(product.begin()\
+    \ + n, product.end(), _c.begin() + n);\n        } else {\n            auto add\
+    \ = [&](const Poly& a, const Poly& b) {\n                auto product = m1une::fps::convolution(\n\
+    \                    Poly(a.end() - w, a.end()), Poly(b.begin(), b.begin() + 2\
+    \ * w));\n                for (int i = 0; i < w; ++i) _c[n + i] += product[w +\
+    \ i];\n            };\n            add(_a, _b);\n            add(_b, _a);\n  \
+    \      }\n    }\n\n   public:\n    RelaxedConvolution() = default;\n    explicit\
+    \ RelaxedConvolution(int capacity) { reserve(capacity); }\n\n    int size() const\
+    \ { return int(_a.size()); }\n    bool empty() const { return _a.empty(); }\n\n\
+    \    void reserve(int capacity) {\n        assert(0 <= capacity && capacity <=\
+    \ (1 << 30));\n        _a.reserve(capacity);\n        _b.reserve(capacity);\n\
+    \        _c.reserve(std::bit_ceil(unsigned(capacity)));\n    }\n\n    void clear()\
+    \ {\n        _a.clear();\n        _b.clear();\n        _c.clear();\n        _prefix.clear();\n\
+    \    }\n\n    // Append a[n], b[n] and return the now final coefficient c[n].\n\
+    \    Mint push(Mint a, Mint b) {\n        const int n = size();\n        assert(n\
+    \ < (1 << 30));\n        if (n >= block && n % block == 0) prepare(n);\n     \
+    \   _a.push_back(a);\n        _b.push_back(b);\n        // Only terms with the\
+    \ later input in the current block remain.\n        if (n < block) {\n       \
+    \     Mint value = 0;\n            for (int i = 0; i <= n; ++i) value += _a[i]\
+    \ * _b[n - i];\n            _c.push_back(value);\n        } else {\n         \
+    \   Mint value = _c[n];\n            for (int i = 0; i <= n % block; ++i) {\n\
+    \                value += _a[i] * _b[n - i] + _b[i] * _a[n - i];\n           \
+    \ }\n            _c[n] = value;\n        }\n        return _c[n];\n    }\n\n \
+    \   Mint operator[](int i) const {\n        assert(0 <= i && i < size());\n  \
+    \      return _c[i];\n    }\n\n    std::span<const Mint> coefficients() const\
+    \ { return {_c.data(), _a.size()}; }\n};\n\n}  // namespace m1une::fps\n\n\n#line\
+    \ 1 \"math/fps/shift_sampling_points.hpp\"\n\n\n\n#line 8 \"math/fps/shift_sampling_points.hpp\"\
     \n\n#line 1 \"math/combinatorics.hpp\"\n\n\n\n#line 7 \"math/combinatorics.hpp\"\
     \n\nnamespace m1une {\nnamespace math {\n\ntemplate <class Mint>\nstruct Combinatorics\
     \ {\n   private:\n    std::vector<Mint> _factorial;\n    std::vector<Mint> _inverse_factorial;\n\
@@ -1848,7 +1918,7 @@ data:
     \n    FormalPowerSeries<Mint> result(degree);\n    const int offset = leading_degree\
     \ / 2;\n    for (int i = 0; i < normalized_degree; i++) {\n        result[offset\
     \ + i] = unit[i] * *leading_root;\n    }\n    return result;\n}\n\n}  // namespace\
-    \ fps\n}  // namespace m1une\n\n\n#line 22 \"math/fps/all.hpp\"\n\n\n"
+    \ fps\n}  // namespace m1une\n\n\n#line 23 \"math/fps/all.hpp\"\n\n\n"
   code: '#ifndef M1UNE_FPS_ALL_HPP
 
     #define M1UNE_FPS_ALL_HPP 1
@@ -1884,6 +1954,8 @@ data:
 
     #include "product_of_polynomials.hpp"
 
+    #include "relaxed_convolution.hpp"
+
     #include "shift_sampling_points.hpp"
 
     #include "solve_fps_equation.hpp"
@@ -1913,6 +1985,7 @@ data:
   - math/fps/polynomial_factorization.hpp
   - math/fps/polynomial_roots.hpp
   - math/fps/product_of_polynomials.hpp
+  - math/fps/relaxed_convolution.hpp
   - math/fps/shift_sampling_points.hpp
   - math/combinatorics.hpp
   - math/fps/solve_fps_equation.hpp
@@ -1923,7 +1996,7 @@ data:
   path: math/fps/all.hpp
   requiredBy:
   - math/all.hpp
-  timestamp: '2026-12-24 00:55:11+09:00'
+  timestamp: '2026-12-30 19:22:59+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/fps/fps_algorithms.test.cpp
@@ -1946,6 +2019,7 @@ and let $L$ be the smallest power of two at least $R$.
 | Desired result | Use | Check before calling |
 | --- | --- | --- |
 | Coefficients modulo a prime, e.g. $998244353$ or $10^9+7$ | [`convolution`](https://m1une.github.io/m1une_library/math/fps/convolution.hpp) | Use modular integers. The modulus and $L$ determine the algorithm. |
+| Both inputs can depend on earlier product coefficients | [`RelaxedConvolution`](https://m1une.github.io/m1une_library/math/fps/relaxed_convolution.hpp) | Push one pair per degree. The first $N$ outputs take $O(N\log^2(N+1))$ time. |
 | Product of many polynomials, optionally through degree $D$ | [`product_of_polynomials`](https://m1une.github.io/m1une_library/math/fps/product_of_polynomials.hpp) | The degree bound is inclusive. |
 | Exact signed integer coefficients | [`convolution_ll`](https://m1une.github.io/m1une_library/math/fps/convolution_ll.hpp) | Every output must fit in `long long` and $L\le 2^{24}$. |
 | Approximate real or complex coefficients | [`convolution_fft`](https://m1une.github.io/m1une_library/math/fps/floating_point_convolution.hpp) | Choose `float`, `double`, `long double` or the corresponding `std::complex` type. |
@@ -2097,6 +2171,7 @@ polynomial quotient. For a series quotient with $g_0\ne 0$, use
 | [`math/fps/polynomial_roots.hpp`](https://m1une.github.io/m1une_library/math/fps/polynomial_roots.hpp) | Distinct roots of a polynomial over a finite prime field. |
 | [`math/fps/power_projection.hpp`](https://m1une.github.io/m1une_library/math/fps/power_projection.hpp) | Extract a fixed coefficient from successive powers of a series. |
 | [`math/fps/product_of_polynomials.hpp`](https://m1une.github.io/m1une_library/math/fps/product_of_polynomials.hpp) | Product of many polynomials with an optional degree limit. |
+| [`math/fps/relaxed_convolution.hpp`](https://m1une.github.io/m1une_library/math/fps/relaxed_convolution.hpp) | Online product of two streams of modular coefficients. |
 | [`math/fps/shift_sampling_points.hpp`](https://m1une.github.io/m1une_library/math/fps/shift_sampling_points.hpp) | Evaluate a polynomial at a shifted sequence of consecutive points from sample values. |
 | [`math/fps/solve_fps_equation.hpp`](https://m1une.github.io/m1une_library/math/fps/solve_fps_equation.hpp) | Newton lifting for equations over formal power series. |
 | [`math/fps/sparse_formal_power_series.hpp`](https://m1une.github.io/m1une_library/math/fps/sparse_formal_power_series.hpp) | Sparse inverse, logarithm, exponential, power, and square root. |
