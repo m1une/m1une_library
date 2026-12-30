@@ -11,12 +11,14 @@ with no disabled edges, or an empty graph. Use nonnegative integer weights
 of type `T` (default `int`) with every path cost and requested total in range.
 
 `ActiveTreeDiameter` merges endpoint pairs in a segment tree. A farthest
-vertex is always among those endpoints. `NearestActiveVertex` uses the
-[centroid tree](https://m1une.github.io/m1une_library/graph/tree/centroid_decomposition.hpp).
-At the centroid separating a query from its nearest vertex, the path passes
-through the centroid, so checking the minimum from each ancestor suffices.
+vertex is always among those endpoints. `NearestActiveVertex` and
+`ActiveTreeDistanceSum` build a [vertex ranking](https://m1une.github.io/m1une_library/graph/tree/vertex_ranking.hpp)
+from the existing LCA traversal in linear time. The first common ancestor of
+a query and its nearest active vertex in the decomposition lies on their
+original path. Checking the nearest candidate at each ancestor therefore
+suffices.
 `ActiveTreeDistanceSum<T, Sum = long long>` keeps both counts and sums of
-distances at each centroid. A query excludes the child branch containing
+distances at each separator. A query excludes the child branch containing
 the query vertex to count every marked vertex exactly once. Choose `Sum`
 large enough for the sum from any vertex and the total over all unordered
 pairs, for example `__int128_t` on a large weighted tree.
@@ -24,7 +26,7 @@ pairs, for example `__int128_t` on a large weighted tree.
 the branch from the changed vertex to their connecting path.
 
 For $N$ vertices the diameter, distance sum and Steiner indexes each use
-$O(N)$ space. The nearest index stores a min-heap at each centroid. Each
+$O(N)$ space. The nearest index stores a min-heap at each separator. Each
 active vertex keeps its positions in the ancestor heaps so erasing a vertex
 removes its entries immediately. Vector capacities are reused. If $K$ distinct
 vertices have ever been inserted, space is $O(N+K\log(N+1))$. Repeated
@@ -36,8 +38,8 @@ Queries never mutate the indexes.
 | Signature | Behavior | Time |
 | --- | --- | --- |
 | `explicit ActiveTreeDiameter(const m1une::graph::Graph<T>& g)` | Build the diameter index. | $O(N)$ |
-| `explicit NearestActiveVertex(const m1une::graph::Graph<T>& g)` | Build the nearest index. | $O(N\log N)$ |
-| `explicit ActiveTreeDistanceSum(const m1une::graph::Graph<T>& g)` | Build the distance sum index. | $O(N\log N)$ |
+| `explicit NearestActiveVertex(const m1une::graph::Graph<T>& g)` | Build the nearest index. | $O(N)$ |
+| `explicit ActiveTreeDistanceSum(const m1une::graph::Graph<T>& g)` | Build the distance sum index. | $O(N)$ |
 | `explicit ActiveSteinerTree(const m1une::graph::Graph<T>& g)` | Build the subtree weight index. | $O(N)$ |
 | `int size() const` | Active count in any index. | $O(1)$ |
 | `bool contains(int v) const` | Is v active? | $O(\log N)$ for Steiner, $O(1)$ otherwise |

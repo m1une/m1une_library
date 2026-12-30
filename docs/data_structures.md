@@ -37,6 +37,7 @@ compares insertions, undo operations and arbitrary deletions.
 | Range addition and range sum | [Range-add Fenwick tree](https://m1une.github.io/m1une_library/ds/range_query/range_add_fenwick_tree.hpp) |
 | First missing nonnegative integer in a fixed array interval | [Static range mex](https://m1une.github.io/m1une_library/ds/range_query/static_range_mex.hpp) |
 | Select by rank across prefix histograms or branch from an earlier histogram | [Persistent frequency segment tree](https://m1une.github.io/m1une_library/ds/segtree/persistent_frequency_segtree.hpp) |
+| Query XOR extrema and ranks in an array interval or branch from an old multiset | [Persistent binary trie](https://m1une.github.io/m1une_library/ds/binary_trie/persistent_binary_trie.hpp) |
 | Apply events during specified time intervals with rollback | [Segment tree over time](https://m1une.github.io/m1une_library/ds/segtree/segment_tree_over_time.hpp) |
 | Test the active graph for odd cycles after edge updates | [Offline dynamic bipartiteness](https://m1une.github.io/m1une_library/ds/dynamic_connectivity/offline_dynamic_bipartiteness.hpp) |
 

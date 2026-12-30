@@ -10,8 +10,8 @@
 #include <utility>
 #include <vector>
 
-#include "centroid_decomposition.hpp"
 #include "lca.hpp"
+#include "vertex_ranking.hpp"
 
 namespace m1une::tree {
 
@@ -92,7 +92,7 @@ class ActiveTreeDiameter {
     }
 };
 
-// Each centroid has a min-heap for its decomposition subtree. An active
+// Each separator has a min-heap for its decomposition subtree. An active
 // vertex records one heap position for each ancestor, indexed by depth.
 template <class T = int>
 class NearestActiveVertex {
@@ -132,9 +132,9 @@ class NearestActiveVertex {
     explicit NearestActiveVertex(const m1une::graph::Graph<T>& g)
         : _lca(g), _heap(g.size()), _position(g.size()) {
         detail::check_active_tree(g, _lca);
-        CentroidDecomposition<T> cd(g);
-        _parent = std::move(cd.parent);
-        _depth = std::move(cd.depth);
+        VertexRanking ranking(_lca);
+        _parent = std::move(ranking.parent);
+        _depth = std::move(ranking.depth);
     }
 
     int size() const { return _count; }
@@ -184,7 +184,7 @@ class NearestActiveVertex {
 };
 
 // Sum distances to marked vertices. Each query counts a vertex at the first
-// shared centroid, subtracting the branch containing the query vertex.
+// shared separator, subtracting the branch containing the query vertex.
 template <class T = int, class Sum = long long>
 class ActiveTreeDistanceSum {
     Lca<T> _lca;
@@ -222,7 +222,7 @@ class ActiveTreeDistanceSum {
 
    public:
     explicit ActiveTreeDistanceSum(const m1une::graph::Graph<T>& g)
-        : _lca(g), _parent(CentroidDecomposition<T>(g).parent), _count(g.size()),
+        : _lca(g), _parent(VertexRanking(_lca).parent), _count(g.size()),
           _sum(g.size()), _to_parent(g.size()), _active(g.size()) {
         detail::check_active_tree(g, _lca);
     }

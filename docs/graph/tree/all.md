@@ -15,6 +15,13 @@ same graph container.
 Assume a fixed undirected tree with $N$ vertices and $N-1$ stored edges.
 The bounds assume constant-time operations on values and updates.
 
+### Counting paths through a separator
+
+Use [`VertexRanking`](https://m1une.github.io/m1une_library/graph/tree/vertex_ranking.hpp) for a logarithmic-height decomposition in
+$O(N)$ time. `subtree_xor_labels` alone suffices to count paths at each center
+independently. Use [`CentroidDecomposition`](https://m1une.github.io/m1une_library/graph/tree/centroid_decomposition.hpp)
+when the proof requires each child component to have at most half the size.
+
 ### Marked vertices
 
 For a changing subset of vertices on a fixed nonnegative tree, use
@@ -95,6 +102,7 @@ in the original edge ID order.
 | [`graph/tree/static_top_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/static_top_tree.hpp) | Dynamic one-root tree DP on a fixed tree using static top-tree clusters. |
 | [`graph/tree/rerooting_static_top_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/rerooting_static_top_tree.hpp) | Bidirectional static top-tree clusters for dynamic rerooting-DP solutions. |
 | [`graph/tree/centroid_decomposition.hpp`](https://m1une.github.io/m1une_library/graph/tree/centroid_decomposition.hpp) | Centroid decomposition for trees and forests. |
+| [`graph/tree/vertex_ranking.hpp`](https://m1une.github.io/m1une_library/graph/tree/vertex_ranking.hpp) | Linear-time XOR or minimum-height vertex ranking for forests. |
 | [`graph/tree/virtual_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/virtual_tree.hpp) | Virtual-tree compression for a selected vertex set. |
 | [`graph/tree/minimum_inversion_order.hpp`](https://m1une.github.io/m1une_library/graph/tree/minimum_inversion_order.hpp) | Minimum weighted inversion cost and a parent-before-child order. |
 | [`graph/tree/zero_one_on_tree.hpp`](https://m1une.github.io/m1une_library/graph/tree/zero_one_on_tree.hpp) | Minimum inversions in an ancestor-respecting order of binary-labeled vertices. |

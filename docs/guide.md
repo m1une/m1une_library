@@ -222,6 +222,7 @@ containers, browse the [data structure index](https://m1une.github.io/m1une_libr
 | Static range mex | [StaticRangeMex](https://m1une.github.io/m1une_library/ds/range_query/static_range_mex.hpp) | Online queries on a fixed integer array. |
 | Sliding median, sum of the smallest k or minimum absolute deviation sum | [OrderedMultisetSum](https://m1une.github.io/m1une_library/ds/bst/ordered_multiset.hpp#sliding-medians-and-sums) | Integer keys. No coordinate compression. |
 | Rank selection between versions | [PersistentFrequencySegtree](https://m1une.github.io/m1une_library/ds/segtree/persistent_frequency_segtree.hpp) | Two prefix histograms or compatible branches. |
+| Minimum XOR in an array interval or a past version | [PersistentBinaryTrie](https://m1une.github.io/m1une_library/ds/binary_trie/persistent_binary_trie.hpp) | Unsigned keys, including duplicates. |
 | Offline event lifetimes | [SegmentTreeOverTime](https://m1une.github.io/m1une_library/ds/segtree/segment_tree_over_time.hpp) | Requires snapshots and rollback. |
 | Static minimum and leftmost argmin | [Linear RMQ](https://m1une.github.io/m1une_library/ds/range_query/linear_rmq.hpp) | Linear preprocessing and space, constant-time nonempty queries. |
 | Static range minimum/maximum | [Sparse table](https://m1une.github.io/m1une_library/ds/range_query/sparse_table.hpp) | An idempotent monoid: `op(x, x) == x`. |

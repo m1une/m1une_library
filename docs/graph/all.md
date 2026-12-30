@@ -53,7 +53,7 @@ nonpositive weights and does not break ties by cardinality. Include
 | --- | --- | --- |
 | [`graph/graph.hpp`](https://m1une.github.io/m1une_library/graph/graph.hpp) | Container | `Graph<T>` and `Edge<T>` adjacency-list container. |
 | [`graph/dag.hpp`](https://m1une.github.io/m1une_library/graph/dag.hpp) | Directed DAG only | Ordering, shortest and longest paths, path counts, reachability, transitive reduction, and minimum path cover. |
-| [`graph/tree/all.hpp`](https://m1une.github.io/m1une_library/graph/tree/all.hpp) | Tree algorithms | Euler tours, rooted-tree metadata, LCA, HLD, Mo path queries, distance frequencies, Cartesian trees, virtual trees, tree hashing, rerooting DP, static top trees, and centroid decomposition. |
+| [`graph/tree/all.hpp`](https://m1une.github.io/m1une_library/graph/tree/all.hpp) | Tree algorithms | Euler tours, rooted-tree metadata, LCA, HLD, Mo path queries, distance frequencies, Cartesian trees, virtual trees, tree hashing, rerooting DP, static top trees, vertex ranking, and centroid decomposition. |
 | [`graph/flow/flow.hpp`](https://m1une.github.io/m1une_library/graph/flow/flow.hpp) | Flow networks | Max flow, min-cost flow, bounded flow, bounded min-cost flow, and Gomory-Hu trees. |
 | [`graph/counting.hpp`](https://m1une.github.io/m1une_library/graph/counting.hpp) | Counting formulas | Counts common labeled graph classes, tournaments, DAGs, and unlabeled trees by vertex number. |
 | [`graph/matrix_tree_theorem.hpp`](https://m1une.github.io/m1une_library/graph/matrix_tree_theorem.hpp) | Undirected or directed | Counts weighted spanning trees and rooted arborescences by determinant. |

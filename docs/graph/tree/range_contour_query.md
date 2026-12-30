@@ -20,8 +20,12 @@ The additive convenience wrappers preserve the familiar problem-specific API:
 * `VertexGetRangeContourAdd<T>` adds to all vertices at distances in
   `[left, right)` and retrieves one vertex value.
 
-Both structures use centroid decomposition, inclusion-exclusion, and Fenwick
-trees. The input must be a connected undirected tree built with `add_edge`.
+Both structures use [vertex ranking](https://m1une.github.io/m1une_library/graph/tree/vertex_ranking.hpp),
+inclusion-exclusion, and Fenwick trees. Traversing each separator's component
+records distances to all its descendants. The point-update structure groups
+initial values by distance and builds each Fenwick tree in linear time.
+
+The input must be a connected undirected tree built with `add_edge`.
 Edge costs are ignored; distance means the number of edges. Inactive edges are
 ignored when validating and building the tree.
 
@@ -37,7 +41,7 @@ ignored when validating and building the tree.
 The operation must be associative and commutative, `id()` must be its identity,
 and `inv(x)` must return the group inverse. `m1une::monoid::Add<T>` and
 `m1une::monoid::Xor<T>` are ready-made policies. Non-invertible operations such
-as minimum, maximum, GCD, AND, and OR are not supported because centroid
+as minimum, maximum, GCD, AND, and OR are not supported because
 inclusion-exclusion requires inverses.
 
 ## Interface
@@ -115,7 +119,7 @@ as names for `apply` and `prod`. `VertexGetRangeContourAdd<T>` wraps
 `VertexGetRangeContourApply<m1une::monoid::Add<T>>` and adds the point method
 `add` as a name for `point_apply`.
 
-An omitted `initial` vector initializes every value to `T{}`. An explicitly
+An omitted `initial` vector initializes every value to `Group::id()`. An explicitly
 provided vector must have one value per vertex. Empty trees are supported.
 Distance bounds must satisfy `0 <= left_distance <= right_distance`; bounds
 beyond the tree diameter are allowed and are clipped naturally.
@@ -125,9 +129,9 @@ beyond the tree diameter are allowed and are clipped naturally.
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `VertexApplyRangeContourProduct()` / `VertexGetRangeContourApply()` | Constructs an empty generic object. | $O(1)$ |
-| `template <class EdgeCost> explicit VertexApplyRangeContourProduct(const Graph<EdgeCost>& graph, const std::vector<T>& initial = {})` | Builds the point-apply/range-product structure. | $O(N\log^2 N)$ |
-| `template <class EdgeCost> explicit VertexGetRangeContourApply(const Graph<EdgeCost>& graph, const std::vector<T>& initial = {})` | Builds the range-apply/point-get structure. | $O(N\log^2 N)$ |
-| `template <class EdgeCost> void build(const Graph<EdgeCost>& graph, const std::vector<T>& initial = {})` | Replaces the current tree and values; available on both classes. | $O(N\log^2 N)$ |
+| `template <class EdgeCost> explicit VertexApplyRangeContourProduct(const Graph<EdgeCost>& graph, const std::vector<T>& initial = {})` | Builds the point-apply/range-product structure. | $O(N\log N)$ |
+| `template <class EdgeCost> explicit VertexGetRangeContourApply(const Graph<EdgeCost>& graph, const std::vector<T>& initial = {})` | Builds the range-apply/point-get structure. | $O(N\log N)$ |
+| `template <class EdgeCost> void build(const Graph<EdgeCost>& graph, const std::vector<T>& initial = {})` | Replaces the current tree and values in either class. | $O(N\log N)$ |
 | `int size() const` | Returns the number of vertices. | $O(1)$ |
 | `bool empty() const` | Returns whether the structure has no vertices. | $O(1)$ |
 | `T VertexApplyRangeContourProduct::get(int vertex) const` | Returns the current vertex value. | $O(1)$ |
@@ -142,8 +146,9 @@ beyond the tree diameter are allowed and are clipped naturally.
 | `T VertexAddRangeContourSum::sum(int vertex, int left_distance, int right_distance) const` | Additive alias of `prod`. | $O(\log^2 N)$ |
 | `void VertexGetRangeContourAdd::add(int vertex, const T& delta)` | Additive alias of `point_apply`. | $O(1)$ |
 
-Both structures use $O(N\log N)$ memory. Operations mutate the structure;
-queries do not.
+Both structures use $O(N\log N)$ memory. Build times assume $O(N)$ stored
+edges. With $M$ stored edges including disabled ones, building takes
+$O((N+M)\log(N+1))$ time. Queries leave the stored values unchanged.
 
 ## Example
 

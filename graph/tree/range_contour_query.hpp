@@ -8,8 +8,7 @@
 #include "../../monoid/add.hpp"
 #include "../../monoid/concept.hpp"
 #include "../graph.hpp"
-#include "centroid_decomposition.hpp"
-#include "rooted_tree.hpp"
+#include "vertex_ranking.hpp"
 
 namespace m1une {
 namespace tree {
@@ -17,7 +16,7 @@ namespace tree {
 namespace internal {
 
 struct RangeContourPathEntry {
-    int centroid;
+    int center;
     int distance;
     int subtree;
 };
@@ -54,32 +53,28 @@ struct RangeContourLayout {
         assert(active_edges == n - 1);
 #endif
 
-        RootedTree<EdgeCost> rooted(graph, 0);
-        assert(int(rooted.order.size()) == n);
-        CentroidDecomposition<EdgeCost> decomposition(graph);
+        VertexRanking ranking(graph);
+        assert(ranking.roots.size() == 1);
+        for (int v = 0; v < n; ++v) path[v].reserve(ranking.depth[v] + 1);
 
-        for (int vertex = 0; vertex < n; vertex++) {
-            int previous = -1;
-            for (
-                int centroid = vertex;
-                centroid != -1;
-                centroid = decomposition.parent[centroid]
-            ) {
-                int distance = rooted.dist_edges(vertex, centroid);
-                path[vertex].push_back(
-                    RangeContourPathEntry{centroid, distance, previous}
-                );
-                all_size[centroid] = std::max(
-                    all_size[centroid],
-                    distance + 1
-                );
-                if (previous != -1) {
-                    subtree_size[previous] = std::max(
-                        subtree_size[previous],
-                        distance + 1
-                    );
+        // Visit smaller ranks first. At each vertex the previous entry is
+        // the branch to exclude when aggregating through the new center.
+        struct Visit { int v, parent, distance; };
+        std::vector<Visit> stack;
+        for (auto it = ranking.order.rbegin(); it != ranking.order.rend(); ++it) {
+            int center = *it;
+            stack.push_back({center, -1, 0});
+            while (!stack.empty()) {
+                auto [v, parent, d] = stack.back();
+                stack.pop_back();
+                int child = path[v].empty() ? -1 : path[v].back().center;
+                path[v].push_back({center, d, child});
+                all_size[center] = std::max(all_size[center], d + 1);
+                if (child != -1) subtree_size[child] = std::max(subtree_size[child], d + 1);
+                for (const auto& e : graph[v]) {
+                    if (!e.alive || e.to == parent || ranking.rank[e.to] >= ranking.rank[center]) continue;
+                    stack.push_back({e.to, v, d + 1});
                 }
-                previous = centroid;
             }
         }
     }
@@ -113,6 +108,18 @@ class RangeContourFenwick {
 
     int size() const {
         return _n;
+    }
+
+    // Accumulate raw buckets before the linear Fenwick build.
+    void seed(int index, const T& value) {
+        _data[index + 1] = Group::op(_data[index + 1], value);
+    }
+
+    void finish_build() {
+        for (int i = 1; i <= _n; ++i) {
+            int j = i + (i & -i);
+            if (j <= _n) _data[j] = Group::op(_data[j], _data[i]);
+        }
     }
 
     void apply(int index, const T& value) {
@@ -182,7 +189,7 @@ class VertexApplyRangeContourProduct {
         assert(initial.empty() || int(initial.size()) == graph.size());
         _layout.build(graph);
         const int n = _layout.n;
-        _value.assign(n, Group::id());
+        _value = initial.empty() ? std::vector<T>(n, Group::id()) : initial;
         _all.assign(n, internal::RangeContourFenwick<Group>());
         _subtree.assign(n, internal::RangeContourFenwick<Group>());
         for (int index = 0; index < n; index++) {
@@ -195,8 +202,15 @@ class VertexApplyRangeContourProduct {
         }
         if (!initial.empty()) {
             for (int vertex = 0; vertex < n; vertex++) {
-                apply(vertex, initial[vertex]);
+                for (const auto& entry : _layout.path[vertex]) {
+                    _all[entry.center].seed(entry.distance, initial[vertex]);
+                    if (entry.subtree != -1) {
+                        _subtree[entry.subtree].seed(entry.distance, initial[vertex]);
+                    }
+                }
             }
+            for (auto& bit : _all) bit.finish_build();
+            for (auto& bit : _subtree) bit.finish_build();
         }
     }
 
@@ -217,7 +231,7 @@ class VertexApplyRangeContourProduct {
         check_vertex(vertex);
         _value[vertex] = Group::op(_value[vertex], value);
         for (const auto& entry : _layout.path[vertex]) {
-            _all[entry.centroid].apply(entry.distance, value);
+            _all[entry.center].apply(entry.distance, value);
             if (entry.subtree != -1) {
                 _subtree[entry.subtree].apply(entry.distance, value);
             }
@@ -238,7 +252,7 @@ class VertexApplyRangeContourProduct {
             int right = right_distance - entry.distance;
             result = Group::op(
                 result,
-                _all[entry.centroid].product(left, right)
+                _all[entry.center].product(left, right)
             );
             if (entry.subtree != -1) {
                 result = Group::op(
@@ -314,7 +328,7 @@ class VertexGetRangeContourApply {
         for (const auto& entry : _layout.path[vertex]) {
             result = Group::op(
                 result,
-                _all[entry.centroid].get(entry.distance)
+                _all[entry.center].get(entry.distance)
             );
             if (entry.subtree != -1) {
                 result = Group::op(
@@ -352,7 +366,7 @@ class VertexGetRangeContourApply {
         for (const auto& entry : _layout.path[vertex]) {
             int left = left_distance - entry.distance;
             int right = right_distance - entry.distance;
-            _all[entry.centroid].range_apply(left, right, value);
+            _all[entry.center].range_apply(left, right, value);
             if (entry.subtree != -1) {
                 _subtree[entry.subtree].range_apply(left, right, value);
             }

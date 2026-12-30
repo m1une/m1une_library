@@ -12,6 +12,10 @@ one centroid-tree root.
 The input uses `m1une::graph::Graph<T>` and should be built with `add_edge`.
 Inactive edges are ignored.
 
+For path counting or a short chain of separators, [VertexRanking](https://m1une.github.io/m1une_library/graph/tree/vertex_ranking.hpp)
+builds a decomposition in $O(N)$ time. Use the centroid tree here when each
+component after a split must contain at most half of the vertices.
+
 ## Public Members
 
 | Member | Type | Description |

@@ -26,6 +26,7 @@
 #include "static_top_tree.hpp"
 #include "tree.hpp"
 #include "tree_hash.hpp"
+#include "vertex_ranking.hpp"
 #include "virtual_tree.hpp"
 #include "zero_one_on_tree.hpp"
 

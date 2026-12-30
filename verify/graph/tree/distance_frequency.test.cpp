@@ -63,6 +63,12 @@ void test_edge_cases() {
         assert(path_frequency[static_cast<std::size_t>(distance)] == 100 - distance);
     }
 
+    Graph one_sided(128);
+    for (int i = 1; i < 128; ++i) one_sided.add_edge(i - 1, i);
+    one_sided.erase_edge(one_sided.add_edge(0, 127));
+    assert(m1une::tree::tree_distance_frequency(one_sided) ==
+           naive_distance_frequency(one_sided));
+
     Graph star(100);
     for (int vertex = 1; vertex < 100; vertex++) star.add_edge(0, vertex);
     const std::vector<long long> star_frequency =
