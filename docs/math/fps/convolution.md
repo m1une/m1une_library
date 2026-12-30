@@ -8,6 +8,10 @@ documentation_of: ../../../math/fps/convolution.hpp
 Fast polynomial convolution for static modular integer types such as
 `m1une::math::modint998244353`.
 
+When an input depends on earlier outputs, use
+[`RelaxedConvolution`](https://m1une.github.io/m1une_library/math/fps/relaxed_convolution.hpp)
+to compute the product one coefficient at a time.
+
 For exact signed `long long` coefficients rather than modular coefficients,
 use [`convolution_ll`](https://m1une.github.io/m1une_library/math/fps/convolution_ll.hpp).
 

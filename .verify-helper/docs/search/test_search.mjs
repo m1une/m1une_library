@@ -48,6 +48,8 @@ for (const [query, expected] of Object.entries({
     "stirling_numbers_first_kind_fixed_k": "math/combinatorial_sequences.hpp",
     "stirling_numbers_second_kind_fixed_k": "math/combinatorial_sequences.hpp",
     "product_of_polynomials": "math/fps/product_of_polynomials.hpp",
+    "オンライン畳み込み": "math/fps/relaxed_convolution.hpp",
+    "relaxed convolution": "math/fps/relaxed_convolution.hpp",
     "多項式列の積": "math/fps/product_of_polynomials.hpp",
     "exponential_power_sum": "math/exponential_polynomial_sum.hpp",
     "exponential_polynomial_sum_limit": "math/exponential_polynomial_sum.hpp",

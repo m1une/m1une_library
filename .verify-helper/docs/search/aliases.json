@@ -147,6 +147,7 @@
   "math/fps/multipoint_evaluation.hpp": ["多点評価", "多項式補間"],
   "math/fps/power_projection.hpp": ["Transposed Composition", "パワープロジェクション", "転置合成"],
   "math/fps/product_of_polynomials.hpp": ["多項式列の積", "多項式の総積", "Product of Polynomial Sequence"],
+  "math/fps/relaxed_convolution.hpp": ["オンライン畳み込み", "オンライン畳込み", "Online Convolution", "Online FFT", "Relaxed Multiplication"],
   "math/fps/sparse_formal_power_series.hpp": ["疎な形式的冪級数", "疎FPS"],
   "math/fps/shift_sampling_points.hpp": ["標本点の移動", "サンプリング点のシフト", "Shift Sampling Points"],
   "math/integer_division.hpp": ["整数除算", "切り上げ除算", "切り捨て除算", "負の除数"],

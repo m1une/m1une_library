@@ -16,6 +16,7 @@
 #include "polynomial_roots.hpp"
 #include "power_projection.hpp"
 #include "product_of_polynomials.hpp"
+#include "relaxed_convolution.hpp"
 #include "shift_sampling_points.hpp"
 #include "solve_fps_equation.hpp"
 #include "sparse_formal_power_series.hpp"
