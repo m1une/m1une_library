@@ -283,6 +283,9 @@ maximum xor queries in time proportional to the configured bit width.
 Each leaf records the multiplicity of its value. `xor_all(value)` lazily applies xor to
 every value already in the trie.
 
+Use [PersistentBinaryTrie](https://m1une.github.io/m1une_library/ds/binary_trie/persistent_binary_trie.hpp)
+to branch from a past multiset or query XOR results on array intervals.
+
 ## Template Parameters
 
 * `UInt`: An unsigned integer type. Defaults to `std::uint32_t`.

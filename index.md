@@ -306,6 +306,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: ds/binary_trie/binary_trie_monoid.hpp
       title: Binary Trie with Monoid
+    - icon: ':heavy_check_mark:'
+      path: ds/binary_trie/persistent_binary_trie.hpp
+      title: Persistent Binary Trie
   - name: ds/bst
     pages:
     - icon: ':heavy_check_mark:'
@@ -1125,6 +1128,9 @@ data:
       path: graph/tree/tree_hash.hpp
       title: Hash of Tree
     - icon: ':heavy_check_mark:'
+      path: graph/tree/vertex_ranking.hpp
+      title: Vertex Ranking and Linear-Time Tree Decomposition
+    - icon: ':heavy_check_mark:'
       path: graph/tree/virtual_tree.hpp
       title: Virtual Tree
     - icon: ':heavy_check_mark:'
@@ -1875,6 +1881,12 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/ds/binary_trie/binary_trie_monoid.test.cpp
       title: verify/ds/binary_trie/binary_trie_monoid.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/ds/binary_trie/persistent_binary_trie.test.cpp
+      title: verify/ds/binary_trie/persistent_binary_trie.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/ds/binary_trie/persistent_binary_trie_range_kth.test.cpp
+      title: verify/ds/binary_trie/persistent_binary_trie_range_kth.test.cpp
   - name: verify/ds/bst
     pages:
     - icon: ':heavy_check_mark:'
@@ -2668,6 +2680,9 @@ data:
     - icon: ':heavy_check_mark:'
       path: verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
       title: verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
+    - icon: ':heavy_check_mark:'
+      path: verify/graph/tree/vertex_ranking.test.cpp
+      title: verify/graph/tree/vertex_ranking.test.cpp
     - icon: ':heavy_check_mark:'
       path: verify/graph/tree/vertex_set_path_composite.test.cpp
       title: verify/graph/tree/vertex_set_path_composite.test.cpp

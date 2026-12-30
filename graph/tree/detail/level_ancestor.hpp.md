@@ -18,9 +18,6 @@ data:
     path: graph/tree/all.hpp
     title: Tree All
   - icon: ':heavy_check_mark:'
-    path: graph/tree/range_contour_query.hpp
-    title: Range Contour Query on Tree
-  - icon: ':heavy_check_mark:'
     path: graph/tree/rooted_tree.hpp
     title: Rooted Tree
   - icon: ':heavy_check_mark:'
@@ -66,12 +63,6 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/vertex_add_path_sum.test.cpp
     title: verify/graph/tree/vertex_add_path_sum.test.cpp
-  - icon: ':heavy_check_mark:'
-    path: verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
-    title: verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
-  - icon: ':heavy_check_mark:'
-    path: verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
-    title: verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/vertex_set_path_composite.test.cpp
     title: verify/graph/tree/vertex_set_path_composite.test.cpp
@@ -140,7 +131,6 @@ data:
   - graph/tree/rooted_tree.hpp
   - graph/tree/tree.hpp
   - graph/tree/all.hpp
-  - graph/tree/range_contour_query.hpp
   - graph/all.hpp
   - graph/all.hpp
   - graph/functional_graph.hpp
@@ -153,13 +143,11 @@ data:
   - verify/graph/tree/vertex_add_path_sum.test.cpp
   - verify/graph/tree/tree_cumulative_sum.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
   - verify/graph/tree/path_order_statistics.test.cpp
   - verify/graph/tree/lca.test.cpp
   - verify/graph/tree/vertex_set_path_composite.test.cpp
   - verify/graph/tree/path_add.test.cpp
   - verify/graph/tree/lazy_path_product.test.cpp
-  - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
   - verify/graph/tree/active_vertices.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp

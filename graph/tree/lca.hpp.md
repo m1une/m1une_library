@@ -88,6 +88,9 @@ data:
     path: verify/graph/tree/vertex_add_path_sum.test.cpp
     title: verify/graph/tree/vertex_add_path_sum.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/vertex_ranking.test.cpp
+    title: verify/graph/tree/vertex_ranking.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/two_edge_connected_components.test.cpp
     title: verify/graph/two_edge_connected_components.test.cpp
   _isVerificationFailed: false
@@ -397,6 +400,7 @@ data:
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/tree/vertex_ranking.test.cpp
   - verify/graph/tree/vertex_add_path_sum.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/distance_frequency.test.cpp

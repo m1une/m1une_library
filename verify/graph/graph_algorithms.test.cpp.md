@@ -329,6 +329,9 @@ data:
     path: graph/tree/tree_hash.hpp
     title: Hash of Tree
   - icon: ':heavy_check_mark:'
+    path: graph/tree/vertex_ranking.hpp
+    title: Vertex Ranking and Linear-Time Tree Decomposition
+  - icon: ':heavy_check_mark:'
     path: graph/tree/virtual_tree.hpp
     title: Virtual Tree
   - icon: ':heavy_check_mark:'
@@ -5514,50 +5517,10 @@ data:
     \  auto replacement_dist = internal::replacement_paths_solve_vertices(g, data);\n\
     \    return {path, replacement_dist, inf};\n}\n\n}  // namespace graph\n}  //\
     \ namespace m1une\n\n\n#line 1 \"graph/tree/all.hpp\"\n\n\n\n#line 1 \"graph/tree/active_vertices.hpp\"\
-    \n\n\n\n#line 12 \"graph/tree/active_vertices.hpp\"\n\n#line 1 \"graph/tree/centroid_decomposition.hpp\"\
-    \n\n\n\n#line 6 \"graph/tree/centroid_decomposition.hpp\"\n\n#line 8 \"graph/tree/centroid_decomposition.hpp\"\
-    \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct CentroidDecomposition\
-    \ {\n    int n;\n    std::vector<int> parent;\n    std::vector<int> depth;\n \
-    \   std::vector<int> order;\n    std::vector<int> roots;\n    std::vector<std::vector<int>>\
-    \ children;\n\n   private:\n    std::vector<int> _subtree_size;\n    std::vector<int>\
-    \ _work_parent;\n    std::vector<char> _removed;\n\n    void build_component(const\
-    \ m1une::graph::Graph<T>& g, int start, int p, int d) {\n        std::vector<int>\
-    \ nodes;\n        std::vector<int> stack = {start};\n        _work_parent[start]\
-    \ = -2;\n        while (!stack.empty()) {\n            int v = stack.back();\n\
-    \            stack.pop_back();\n            nodes.push_back(v);\n            for\
-    \ (const auto& e : g[v]) {\n                if (!e.alive || _removed[e.to]) continue;\n\
-    \                if (_work_parent[e.to] != -1) continue;\n                _work_parent[e.to]\
-    \ = v;\n                stack.push_back(e.to);\n            }\n        }\n\n \
-    \       for (int v : nodes) _subtree_size[v] = 1;\n        for (int i = int(nodes.size())\
-    \ - 1; i >= 0; i--) {\n            int v = nodes[i];\n            if (_work_parent[v]\
-    \ >= 0) _subtree_size[_work_parent[v]] += _subtree_size[v];\n        }\n\n   \
-    \     int total = int(nodes.size());\n        int centroid = start;\n        int\
-    \ best = total + 1;\n        for (int v : nodes) {\n            int largest =\
-    \ total - _subtree_size[v];\n            for (const auto& e : g[v]) {\n      \
-    \          if (!e.alive || _removed[e.to]) continue;\n                if (_work_parent[e.to]\
-    \ == v) largest = std::max(largest, _subtree_size[e.to]);\n            }\n   \
-    \         if (largest < best) {\n                best = largest;\n           \
-    \     centroid = v;\n            }\n        }\n\n        for (int v : nodes) _work_parent[v]\
-    \ = -1;\n\n        parent[centroid] = p;\n        depth[centroid] = d;\n     \
-    \   order.push_back(centroid);\n        if (p == -1) {\n            roots.push_back(centroid);\n\
-    \        } else {\n            children[p].push_back(centroid);\n        }\n \
-    \       _removed[centroid] = true;\n\n        for (const auto& e : g[centroid])\
-    \ {\n            if (!e.alive || _removed[e.to]) continue;\n            build_component(g,\
-    \ e.to, centroid, d + 1);\n        }\n    }\n\n   public:\n    CentroidDecomposition()\
-    \ : n(0) {}\n    explicit CentroidDecomposition(const m1une::graph::Graph<T>&\
-    \ g) {\n        build(g);\n    }\n\n    void build(const m1une::graph::Graph<T>&\
-    \ g) {\n        n = g.size();\n        parent.assign(n, -1);\n        depth.assign(n,\
-    \ -1);\n        order.clear();\n        order.reserve(n);\n        roots.clear();\n\
-    \        children.assign(n, {});\n        _subtree_size.assign(n, 0);\n      \
-    \  _work_parent.assign(n, -1);\n        _removed.assign(n, false);\n\n       \
-    \ for (int v = 0; v < n; v++) {\n            if (depth[v] == -1) build_component(g,\
-    \ v, -1, 0);\n        }\n    }\n\n    int size() const {\n        return n;\n\
-    \    }\n\n    bool empty() const {\n        return n == 0;\n    }\n\n    int root()\
-    \ const {\n        return roots.empty() ? -1 : roots[0];\n    }\n};\n\n}  // namespace\
-    \ tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/lca.hpp\"\n\n\n\n#line\
-    \ 11 \"graph/tree/lca.hpp\"\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\n\n\n\
-    \n#line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\ntemplate\
-    \ <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned>\
+    \n\n\n\n#line 12 \"graph/tree/active_vertices.hpp\"\n\n#line 1 \"graph/tree/lca.hpp\"\
+    \n\n\n\n#line 11 \"graph/tree/lca.hpp\"\n\n#line 1 \"ds/range_query/linear_rmq.hpp\"\
+    \n\n\n\n#line 9 \"ds/range_query/linear_rmq.hpp\"\n\nnamespace m1une::ds {\n\n\
+    template <class T>\nclass LinearRMQ {\n    std::vector<T> _values;\n    std::vector<unsigned>\
     \ _mask;\n    std::vector<std::vector<int>> _table;\n    int _width = 1;\n\n \
     \   // Candidates are passed in interval order. Keep the first on ties.\n    int\
     \ better(int a, int b) const {\n        return _values[b] < _values[a] ? b : a;\n\
@@ -5683,28 +5646,106 @@ data:
     \ u, int v) const {\n        int w = lca(u, v);\n        return internal::path_sum(dist[u],\
     \ dist[v], dist[w], dist[w]);\n    }\n\n    std::pair<int, int> subtree_range(int\
     \ v) const {\n        check_vertex(v);\n        return {tin[v], tout[v]};\n  \
-    \  }\n};\n\n}  // namespace tree\n}  // namespace m1une\n\n\n#line 15 \"graph/tree/active_vertices.hpp\"\
-    \n\nnamespace m1une::tree {\n\nnamespace detail {\ntemplate <class T>\nvoid check_active_tree(const\
-    \ m1une::graph::Graph<T>& g, const Lca<T>& lca) {\n    assert(g.edge_count() ==\
-    \ (g.size() ? g.size() - 1 : 0));\n    assert(int(lca.order.size()) == g.size());\n\
-    \    (void)g;\n    (void)lca;\n}\n}  // namespace detail\n\n// The diameter of\
-    \ a union is attained by two of the four input endpoints.\ntemplate <class T =\
-    \ int>\nclass ActiveTreeDiameter {\n   public:\n    struct Diameter {\n      \
-    \  int from = -1, to = -1;\n        T cost{};\n    };\n\n   private:\n    Lca<T>\
-    \ _lca;\n    std::vector<Diameter> _seg;\n    int _count = 0;\n\n    Diameter\
-    \ merge(const Diameter& a, const Diameter& b) const {\n        if (a.from == -1)\
-    \ return b;\n        if (b.from == -1) return a;\n        Diameter best = a.cost\
-    \ < b.cost ? b : a;\n        for (int u : {a.from, a.to}) {\n            for (int\
-    \ v : {b.from, b.to}) {\n                T d = _lca.dist_cost(u, v);\n       \
-    \         if (best.cost < d || best.from == best.to) best = {u, v, d};\n     \
-    \           if (b.from == b.to) break;\n            }\n            if (a.from\
-    \ == a.to) break;\n        }\n        return best;\n    }\n\n    bool set_active(int\
-    \ v, bool active) {\n        if (contains(v) == active) return false;\n      \
-    \  _count += active ? 1 : -1;\n        int i = _lca.size() + v;\n        _seg[i]\
-    \ = active ? Diameter{v, v, T{}} : Diameter{};\n        while ((i >>= 1) > 0)\
-    \ _seg[i] = merge(_seg[i * 2], _seg[i * 2 + 1]);\n        return true;\n    }\n\
-    \n   public:\n    explicit ActiveTreeDiameter(const m1une::graph::Graph<T>& g)\n\
-    \        : _lca(g), _seg(2 * g.size()) {\n        detail::check_active_tree(g,\
+    \  }\n};\n\n}  // namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/vertex_ranking.hpp\"\
+    \n\n\n\n#line 10 \"graph/tree/vertex_ranking.hpp\"\n\n#line 12 \"graph/tree/vertex_ranking.hpp\"\
+    \n\nnamespace m1une::tree {\n\ntemplate <class T> struct Lca;\n\nnamespace vertex_ranking_detail\
+    \ {\n\n// Root each component at its smallest vertex. Only a parent-before-child\n\
+    // order is needed. In particular no recursion on the input tree is needed.\n\
+    struct Forest {\n    std::vector<int> parent, order;\n\n    template <class T>\n\
+    \    explicit Forest(const graph::Graph<T>& g) : parent(g.size(), -2) {\n    \
+    \    order.reserve(g.size());\n        for (int root = 0; root < g.size(); ++root)\
+    \ {\n            if (parent[root] != -2) continue;\n            parent[root] =\
+    \ -1;\n            int start = int(order.size());\n            order.push_back(root);\n\
+    \            for (int i = start; i < int(order.size()); ++i) {\n             \
+    \   int u = order[i];\n                for (const auto& e : g[u]) {\n        \
+    \            if (!e.alive || e.to == parent[u]) continue;\n                  \
+    \  if (parent[e.to] != -2) {\n                        assert(false && \"expected\
+    \ an undirected forest\");\n                        continue;\n              \
+    \      }\n                    parent[e.to] = u;\n                    order.push_back(e.to);\n\
+    \                }\n            }\n        }\n    }\n\n    std::vector<int> sizes()\
+    \ const {\n        std::vector<int> size(parent.size(), 1);\n        for (auto\
+    \ it = order.rbegin(); it != order.rend(); ++it) {\n            if (parent[*it]\
+    \ >= 0) size[parent[*it]] += size[*it];\n        }\n        return size;\n   \
+    \ }\n};\n\ninline std::vector<int> xor_labels(const std::vector<int>& parent,\
+    \ const std::vector<int>& sizes) {\n    auto label = sizes;\n    for (int v =\
+    \ 0; v < int(parent.size()); ++v) {\n        if (parent[v] >= 0) label[parent[v]]\
+    \ ^= sizes[v];\n    }\n    return label;\n}\n\n// A set bit is a rank visible\
+    \ from above this subtree. A duplicate in\n// different branches forces a higher\
+    \ rank. Pick the first unused rank\n// above every duplicate, hiding all smaller\
+    \ ranks from the parent.\ninline std::vector<int> minimum_ranks(const Forest&\
+    \ forest) {\n    int n = int(forest.parent.size());\n    std::vector<unsigned>\
+    \ seen(n), repeated(n);\n    std::vector<int> rank(n);\n    for (auto it = forest.order.rbegin();\
+    \ it != forest.order.rend(); ++it) {\n        int u = *it, p = forest.parent[u];\n\
+    \        unsigned low = (1u << std::bit_width(repeated[u])) - 1;\n        unsigned\
+    \ visible = (seen[u] | low) + 1;\n        rank[u] = std::countr_zero(visible);\n\
+    \        if (p >= 0) {\n            repeated[p] |= seen[p] & visible;\n      \
+    \      seen[p] |= visible;\n        }\n    }\n    return rank;\n}\n\n}  // namespace\
+    \ vertex_ranking_detail\n\n// For independent path counting, start at c and only\
+    \ enter vertices\n// with label[v] < label[c]. Compare with c throughout the traversal.\n\
+    template <class T>\nstd::vector<int> subtree_xor_labels(const graph::Graph<T>&\
+    \ g) {\n    vertex_ranking_detail::Forest forest(g);\n    return vertex_ranking_detail::xor_labels(forest.parent,\
+    \ forest.sizes());\n}\n\n// Every connected set has a unique maximum rank. Removing\
+    \ that vertex\n// recursively gives a logarithmic-height forest, without a balance\
+    \ guarantee.\nstruct VertexRanking {\n    enum class Mode { SubtreeXor, MinimumHeight\
+    \ };\n\n    std::vector<int> rank, parent, depth, order, roots;\n\n    VertexRanking()\
+    \ = default;\n\n    template <class T>\n    explicit VertexRanking(const graph::Graph<T>&\
+    \ g, Mode mode = Mode::SubtreeXor) {\n        build(g, mode);\n    }\n\n    //\
+    \ Reuse a complete traversal, e.g. in an active vertex index.\n    template <class\
+    \ T>\n    explicit VertexRanking(const Lca<T>& tree) {\n        assert(int(tree.order.size())\
+    \ == tree.size());\n        build_xor(tree.parent, tree.order, tree.subtree_size);\n\
+    \    }\n\n    template <class T>\n    void build(const graph::Graph<T>& g, Mode\
+    \ mode = Mode::SubtreeXor) {\n        vertex_ranking_detail::Forest forest(g);\n\
+    \        if (mode == Mode::MinimumHeight) {\n            rank = vertex_ranking_detail::minimum_ranks(forest);\n\
+    \            link(forest.parent, forest.order);\n        } else {\n          \
+    \  build_xor(forest.parent, forest.order, forest.sizes());\n        }\n    }\n\
+    \n    int size() const { return int(rank.size()); }\n    bool empty() const {\
+    \ return rank.empty(); }\n    int root() const { return roots.empty() ? -1 : roots.front();\
+    \ }\n    int height() const { return _height; }\n\n   private:\n    int _height\
+    \ = 0;\n\n    void build_xor(const std::vector<int>& p, const std::vector<int>&\
+    \ traversal,\n                   const std::vector<int>& sizes) {\n        rank\
+    \ = vertex_ranking_detail::xor_labels(p, sizes);\n        for (int& x : rank)\
+    \ x = int(std::bit_width(unsigned(x))) - 1;\n        link(p, traversal);\n   \
+    \ }\n\n    // Only the two endpoint-to-root chains change when an edge is added.\n\
+    \    // Their ranks strictly increase, so recursion is logarithmic. Each\n   \
+    \ // comparison consumes a level of the smaller component maximum.\n    int meld(int\
+    \ u, int v) {\n        if (u < 0) return v;\n        if (v < 0) return u;\n  \
+    \      if (rank[u] > rank[v]) std::swap(u, v);\n        assert(rank[u] < rank[v]);\n\
+    \        parent[u] = meld(parent[u], v);\n        return u;\n    }\n\n    void\
+    \ link(const std::vector<int>& p, const std::vector<int>& traversal) {\n     \
+    \   parent.assign(size(), -1);\n        for (auto it = traversal.rbegin(); it\
+    \ != traversal.rend(); ++it) {\n            int u = *it;\n            if (p[u]\
+    \ >= 0) meld(p[u], u);\n        }\n        // Ranks can skip levels. Recover actual\
+    \ depths in descending rank order.\n        constexpr int bits = std::numeric_limits<unsigned>::digits;\n\
+    \        int offset[bits] = {};\n        for (int r : rank) ++offset[r];\n   \
+    \     int start = 0;\n        for (int r = bits - 1; r >= 0; --r) {\n        \
+    \    int count = offset[r];\n            offset[r] = start;\n            start\
+    \ += count;\n        }\n        order.resize(size());\n        for (int v = 0;\
+    \ v < size(); ++v) order[offset[rank[v]]++] = v;\n        depth.resize(size());\n\
+    \        roots.clear();\n        _height = 0;\n        for (int v : order) {\n\
+    \            if (parent[v] < 0) roots.push_back(v);\n            depth[v] = parent[v]\
+    \ < 0 ? 0 : depth[parent[v]] + 1;\n            _height = std::max(_height, depth[v]\
+    \ + 1);\n        }\n    }\n};\n\n}  // namespace m1une::tree\n\n\n#line 15 \"\
+    graph/tree/active_vertices.hpp\"\n\nnamespace m1une::tree {\n\nnamespace detail\
+    \ {\ntemplate <class T>\nvoid check_active_tree(const m1une::graph::Graph<T>&\
+    \ g, const Lca<T>& lca) {\n    assert(g.edge_count() == (g.size() ? g.size() -\
+    \ 1 : 0));\n    assert(int(lca.order.size()) == g.size());\n    (void)g;\n   \
+    \ (void)lca;\n}\n}  // namespace detail\n\n// The diameter of a union is attained\
+    \ by two of the four input endpoints.\ntemplate <class T = int>\nclass ActiveTreeDiameter\
+    \ {\n   public:\n    struct Diameter {\n        int from = -1, to = -1;\n    \
+    \    T cost{};\n    };\n\n   private:\n    Lca<T> _lca;\n    std::vector<Diameter>\
+    \ _seg;\n    int _count = 0;\n\n    Diameter merge(const Diameter& a, const Diameter&\
+    \ b) const {\n        if (a.from == -1) return b;\n        if (b.from == -1) return\
+    \ a;\n        Diameter best = a.cost < b.cost ? b : a;\n        for (int u : {a.from,\
+    \ a.to}) {\n            for (int v : {b.from, b.to}) {\n                T d =\
+    \ _lca.dist_cost(u, v);\n                if (best.cost < d || best.from == best.to)\
+    \ best = {u, v, d};\n                if (b.from == b.to) break;\n            }\n\
+    \            if (a.from == a.to) break;\n        }\n        return best;\n   \
+    \ }\n\n    bool set_active(int v, bool active) {\n        if (contains(v) == active)\
+    \ return false;\n        _count += active ? 1 : -1;\n        int i = _lca.size()\
+    \ + v;\n        _seg[i] = active ? Diameter{v, v, T{}} : Diameter{};\n       \
+    \ while ((i >>= 1) > 0) _seg[i] = merge(_seg[i * 2], _seg[i * 2 + 1]);\n     \
+    \   return true;\n    }\n\n   public:\n    explicit ActiveTreeDiameter(const m1une::graph::Graph<T>&\
+    \ g)\n        : _lca(g), _seg(2 * g.size()) {\n        detail::check_active_tree(g,\
     \ _lca);\n    }\n\n    int size() const { return _count; }\n    bool contains(int\
     \ v) const {\n        assert(0 <= v && v < _lca.size());\n        return _seg[_lca.size()\
     \ + v].from != -1;\n    }\n    bool insert(int v) { return set_active(v, true);\
@@ -5714,7 +5755,7 @@ data:
     \ {\n        assert(0 <= v && v < _lca.size());\n        if (!_count) return std::nullopt;\n\
     \        const auto& d = _seg[1];\n        T x = _lca.dist_cost(v, d.from), y\
     \ = _lca.dist_cost(v, d.to);\n        if (x < y) return std::pair{y, d.to};\n\
-    \        return std::pair{x, d.from};\n    }\n};\n\n// Each centroid has a min-heap\
+    \        return std::pair{x, d.from};\n    }\n};\n\n// Each separator has a min-heap\
     \ for its decomposition subtree. An active\n// vertex records one heap position\
     \ for each ancestor, indexed by depth.\ntemplate <class T = int>\nclass NearestActiveVertex\
     \ {\n    using Entry = std::pair<T, int>;\n    Lca<T> _lca;\n    std::vector<int>\
@@ -5732,8 +5773,8 @@ data:
     \ child;\n            }\n        }\n        place(c, i, x);\n    }\n\n   public:\n\
     \    explicit NearestActiveVertex(const m1une::graph::Graph<T>& g)\n        :\
     \ _lca(g), _heap(g.size()), _position(g.size()) {\n        detail::check_active_tree(g,\
-    \ _lca);\n        CentroidDecomposition<T> cd(g);\n        _parent = std::move(cd.parent);\n\
-    \        _depth = std::move(cd.depth);\n    }\n\n    int size() const { return\
+    \ _lca);\n        VertexRanking ranking(_lca);\n        _parent = std::move(ranking.parent);\n\
+    \        _depth = std::move(ranking.depth);\n    }\n\n    int size() const { return\
     \ _count; }\n    bool contains(int v) const {\n        assert(0 <= v && v < _lca.size());\n\
     \        return !_position[v].empty();\n    }\n\n    bool insert(int v) {\n  \
     \      if (contains(v)) return false;\n        _position[v].resize(_depth[v] +\
@@ -5753,9 +5794,9 @@ data:
     \            Entry candidate{_lca.dist_cost(u, v), u};\n            if (!best\
     \ || candidate < *best) best = candidate;\n        }\n        return best;\n \
     \   }\n};\n\n// Sum distances to marked vertices. Each query counts a vertex at\
-    \ the first\n// shared centroid, subtracting the branch containing the query vertex.\n\
-    template <class T = int, class Sum = long long>\nclass ActiveTreeDistanceSum {\n\
-    \    Lca<T> _lca;\n    std::vector<int> _parent, _count;\n    std::vector<Sum>\
+    \ the first\n// shared separator, subtracting the branch containing the query\
+    \ vertex.\ntemplate <class T = int, class Sum = long long>\nclass ActiveTreeDistanceSum\
+    \ {\n    Lca<T> _lca;\n    std::vector<int> _parent, _count;\n    std::vector<Sum>\
     \ _sum, _to_parent;\n    std::vector<char> _active;\n    Sum _pairs{};\n    int\
     \ _size = 0;\n\n    bool set_active(int v, bool active) {\n        if (contains(v)\
     \ == active) return false;\n        int delta = active ? 1 : -1;\n        _active[v]\
@@ -5770,48 +5811,47 @@ data:
     \            _count[c] += delta;\n            if (active) _sum[c] += d;\n    \
     \        else _sum[c] -= d;\n        }\n        return true;\n    }\n\n   public:\n\
     \    explicit ActiveTreeDistanceSum(const m1une::graph::Graph<T>& g)\n       \
-    \ : _lca(g), _parent(CentroidDecomposition<T>(g).parent), _count(g.size()),\n\
-    \          _sum(g.size()), _to_parent(g.size()), _active(g.size()) {\n       \
-    \ detail::check_active_tree(g, _lca);\n    }\n\n    int size() const { return\
-    \ _size; }\n    bool contains(int v) const {\n        assert(0 <= v && v < _lca.size());\n\
-    \        return _active[v];\n    }\n    bool insert(int v) { return set_active(v,\
-    \ true); }\n    bool erase(int v) { return set_active(v, false); }\n    Sum pair_sum()\
-    \ const { return _pairs; }\n\n    Sum sum(int v) const {\n        assert(0 <=\
-    \ v && v < _lca.size());\n        Sum result{};\n        for (int c = v, child\
-    \ = -1; c != -1; child = c, c = _parent[c]) {\n            int k = _count[c] -\
-    \ (child == -1 ? 0 : _count[child]);\n            result += _sum[c] - (child ==\
-    \ -1 ? Sum{} : _to_parent[child]);\n            result += Sum(_lca.dist_cost(c,\
-    \ v)) * k;\n        }\n        return result;\n    }\n};\n\n// In cyclic preorder,\
-    \ the path between the two neighbors contains the\n// attachment point of the\
-    \ new vertex to the old spanning subtree.\ntemplate <class T = int>\nclass ActiveSteinerTree\
-    \ {\n    Lca<T> _lca;\n    std::set<int> _order;\n    T _weight{};\n\n    T extra(int\
-    \ v, std::set<int>::const_iterator next) const {\n        if (_order.empty())\
-    \ return T{};\n        if (next == _order.end()) next = _order.begin();\n    \
-    \    auto prev = std::prev(next == _order.begin() ? _order.end() : next);\n  \
-    \      int x = _lca.project(_lca.order[*prev], _lca.order[*next], v);\n      \
-    \  return _lca.dist_cost(v, x);\n    }\n\n   public:\n    explicit ActiveSteinerTree(const\
-    \ m1une::graph::Graph<T>& g) : _lca(g) {\n        detail::check_active_tree(g,\
-    \ _lca);\n    }\n\n    int size() const { return int(_order.size()); }\n    T\
-    \ weight() const { return _weight; }\n    bool contains(int v) const {\n     \
-    \   assert(0 <= v && v < _lca.size());\n        return _order.contains(_lca.tin[v]);\n\
-    \    }\n\n    bool insert(int v) {\n        assert(0 <= v && v < _lca.size());\n\
-    \        int i = _lca.tin[v];\n        auto it = _order.lower_bound(i);\n    \
-    \    if (it != _order.end() && *it == i) return false;\n        _weight += extra(v,\
-    \ it);\n        _order.insert(it, i);\n        return true;\n    }\n\n    bool\
-    \ erase(int v) {\n        assert(0 <= v && v < _lca.size());\n        auto it\
-    \ = _order.find(_lca.tin[v]);\n        if (it == _order.end()) return false;\n\
-    \        _weight -= extra(v, _order.erase(it));\n        return true;\n    }\n\
-    };\n\n}  // namespace m1une::tree\n\n\n#line 1 \"graph/tree/cartesian_tree.hpp\"\
-    \n\n\n\n#line 10 \"graph/tree/cartesian_tree.hpp\"\n\n#line 12 \"graph/tree/cartesian_tree.hpp\"\
-    \n\nnamespace m1une {\nnamespace tree {\n\nstruct CartesianTree {\n    int root;\n\
-    \    std::vector<int> parent;\n    std::vector<int> left;\n    std::vector<int>\
-    \ right;\n\n   private:\n    int _n;\n\n    void check_vertex(int v) const {\n\
-    \        assert(0 <= v && v < _n);\n    }\n\n   public:\n    CartesianTree() :\
-    \ root(-1), _n(0) {}\n\n    template <class T, class Compare = std::less<T>>\n\
-    \    explicit CartesianTree(const std::vector<T>& a, Compare comp = Compare())\
-    \ : root(-1), _n(0) {\n        build(a, comp);\n    }\n\n    template <class T,\
-    \ class Compare = std::less<T>>\n    void build(const std::vector<T>& a, Compare\
-    \ comp = Compare()) {\n        assert(a.size() <= static_cast<std::size_t>(std::numeric_limits<int>::max()));\n\
+    \ : _lca(g), _parent(VertexRanking(_lca).parent), _count(g.size()),\n        \
+    \  _sum(g.size()), _to_parent(g.size()), _active(g.size()) {\n        detail::check_active_tree(g,\
+    \ _lca);\n    }\n\n    int size() const { return _size; }\n    bool contains(int\
+    \ v) const {\n        assert(0 <= v && v < _lca.size());\n        return _active[v];\n\
+    \    }\n    bool insert(int v) { return set_active(v, true); }\n    bool erase(int\
+    \ v) { return set_active(v, false); }\n    Sum pair_sum() const { return _pairs;\
+    \ }\n\n    Sum sum(int v) const {\n        assert(0 <= v && v < _lca.size());\n\
+    \        Sum result{};\n        for (int c = v, child = -1; c != -1; child = c,\
+    \ c = _parent[c]) {\n            int k = _count[c] - (child == -1 ? 0 : _count[child]);\n\
+    \            result += _sum[c] - (child == -1 ? Sum{} : _to_parent[child]);\n\
+    \            result += Sum(_lca.dist_cost(c, v)) * k;\n        }\n        return\
+    \ result;\n    }\n};\n\n// In cyclic preorder, the path between the two neighbors\
+    \ contains the\n// attachment point of the new vertex to the old spanning subtree.\n\
+    template <class T = int>\nclass ActiveSteinerTree {\n    Lca<T> _lca;\n    std::set<int>\
+    \ _order;\n    T _weight{};\n\n    T extra(int v, std::set<int>::const_iterator\
+    \ next) const {\n        if (_order.empty()) return T{};\n        if (next ==\
+    \ _order.end()) next = _order.begin();\n        auto prev = std::prev(next ==\
+    \ _order.begin() ? _order.end() : next);\n        int x = _lca.project(_lca.order[*prev],\
+    \ _lca.order[*next], v);\n        return _lca.dist_cost(v, x);\n    }\n\n   public:\n\
+    \    explicit ActiveSteinerTree(const m1une::graph::Graph<T>& g) : _lca(g) {\n\
+    \        detail::check_active_tree(g, _lca);\n    }\n\n    int size() const {\
+    \ return int(_order.size()); }\n    T weight() const { return _weight; }\n   \
+    \ bool contains(int v) const {\n        assert(0 <= v && v < _lca.size());\n \
+    \       return _order.contains(_lca.tin[v]);\n    }\n\n    bool insert(int v)\
+    \ {\n        assert(0 <= v && v < _lca.size());\n        int i = _lca.tin[v];\n\
+    \        auto it = _order.lower_bound(i);\n        if (it != _order.end() && *it\
+    \ == i) return false;\n        _weight += extra(v, it);\n        _order.insert(it,\
+    \ i);\n        return true;\n    }\n\n    bool erase(int v) {\n        assert(0\
+    \ <= v && v < _lca.size());\n        auto it = _order.find(_lca.tin[v]);\n   \
+    \     if (it == _order.end()) return false;\n        _weight -= extra(v, _order.erase(it));\n\
+    \        return true;\n    }\n};\n\n}  // namespace m1une::tree\n\n\n#line 1 \"\
+    graph/tree/cartesian_tree.hpp\"\n\n\n\n#line 10 \"graph/tree/cartesian_tree.hpp\"\
+    \n\n#line 12 \"graph/tree/cartesian_tree.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ tree {\n\nstruct CartesianTree {\n    int root;\n    std::vector<int> parent;\n\
+    \    std::vector<int> left;\n    std::vector<int> right;\n\n   private:\n    int\
+    \ _n;\n\n    void check_vertex(int v) const {\n        assert(0 <= v && v < _n);\n\
+    \    }\n\n   public:\n    CartesianTree() : root(-1), _n(0) {}\n\n    template\
+    \ <class T, class Compare = std::less<T>>\n    explicit CartesianTree(const std::vector<T>&\
+    \ a, Compare comp = Compare()) : root(-1), _n(0) {\n        build(a, comp);\n\
+    \    }\n\n    template <class T, class Compare = std::less<T>>\n    void build(const\
+    \ std::vector<T>& a, Compare comp = Compare()) {\n        assert(a.size() <= static_cast<std::size_t>(std::numeric_limits<int>::max()));\n\
     \        _n = int(a.size());\n        root = -1;\n        parent.assign(_n, -1);\n\
     \        left.assign(_n, -1);\n        right.assign(_n, -1);\n\n        std::vector<int>\
     \ stack;\n        stack.reserve(_n);\n        for (int i = 0; i < _n; i++) {\n\
@@ -5837,62 +5877,103 @@ data:
     \ = std::less<T>>\nCartesianTree cartesian_tree(const std::vector<T>& a, Compare\
     \ comp = Compare()) {\n    CartesianTree result;\n    result.build(a, comp);\n\
     \    return result;\n}\n\n}  // namespace tree\n}  // namespace m1une\n\n\n#line\
-    \ 1 \"graph/tree/common_interval_decomposition_tree.hpp\"\n\n\n\n#line 8 \"graph/tree/common_interval_decomposition_tree.hpp\"\
-    \n\n#line 10 \"graph/tree/common_interval_decomposition_tree.hpp\"\n\nnamespace\
-    \ m1une::tree {\n\n// Strong intervals of a permutation, ordered by inclusion.\n\
-    struct CommonIntervalDecompositionTree {\n    enum class Kind { Leaf, Increasing,\
-    \ Decreasing, Prime };\n\n    struct Node {\n        int l, r;    // Positions\
-    \ [l, r).\n        int lo, hi;  // Values [lo, hi).\n        Kind kind;\n    \
-    \    int parent = -1;\n        std::vector<int> children = {};\n\n        bool\
-    \ is_linear() const { return kind != Kind::Prime; }\n    };\n\n    int root =\
-    \ -1;\n    std::vector<Node> nodes;\n    std::vector<int> leaf;\n\n    CommonIntervalDecompositionTree()\
-    \ = default;\n    explicit CommonIntervalDecompositionTree(const std::vector<int>&\
-    \ p) {\n        build(p);\n    }\n\n    int size() const { return int(nodes.size());\
-    \ }\n    bool empty() const { return nodes.empty(); }\n\n    long long count_common_intervals()\
-    \ const {\n        long long total = 0;\n        for (const auto& node : nodes)\
-    \ {\n            const long long k = node.children.size();\n            total\
-    \ += k && node.is_linear() ? k * (k - 1) / 2 : 1;\n        }\n        return total;\n\
-    \    }\n\n    // Emit an interval at its smallest enclosing strong node.\n   \
-    \ template <class F>\n    void for_each_common_interval(F f) const {\n       \
-    \ for (const auto& node : nodes) {\n            const auto& children = node.children;\n\
-    \            if (children.empty() || !node.is_linear()) {\n                f(node.l,\
-    \ node.r);\n                continue;\n            }\n            const int k\
-    \ = int(children.size());\n            for (int i = 0; i < k; ++i) {\n       \
-    \         for (int j = i + 1; j < k; ++j) {\n                    f(nodes[children[i]].l,\
-    \ nodes[children[j]].r);\n                }\n            }\n        }\n    }\n\
-    \n    void build(const std::vector<int>& p) {\n        assert(p.size() <= (1u\
-    \ << 29));\n        const int n = int(p.size());\n        root = -1;\n       \
-    \ nodes.clear();\n        leaf.resize(n);\n        if (n == 0) return;\n     \
-    \   nodes.reserve(2 * n - 1);\n        std::vector<int> inverse(n, -1);\n    \
-    \    for (int i = 0; i < n; ++i) {\n            assert(0 <= p[i] && p[i] < n &&\
-    \ inverse[p[i]] == -1);\n            inverse[p[i]] = i;\n        }\n        ds::LinearRMQ<int>\
-    \ first_pos(inverse);\n        for (int& x : inverse) x = -x;\n        ds::LinearRMQ<int>\
-    \ last_pos(std::move(inverse));\n\n        // Crossing a gap between two adjacent\
-    \ values forces every value\n        // between them to occur inside the interval.\
-    \ Their union over the\n        // gaps is exactly the value span of the interval.\n\
-    \        struct Candidate {\n            int start;\n            int required;\
-    \  // Rightmost position forced up to the next start.\n        };\n        std::vector<Candidate>\
-    \ candidates;\n        std::vector<int> forest;\n        for (int i = 0; i < n;\
-    \ ++i) {\n            if (i) {\n                auto [lo, hi] = std::minmax(p[i\
-    \ - 1], p[i]);\n                int first = first_pos.prod(lo, hi + 1);\n    \
-    \            int required = -last_pos.prod(lo, hi + 1);\n                // A\
-    \ start after first can never work again. Carry its\n                // pending\
-    \ right boundary into the preceding group.\n                while (!candidates.empty()\
-    \ && candidates.back().start > first) {\n                    required = std::max(required,\
-    \ candidates.back().required);\n                    candidates.pop_back();\n \
-    \               }\n                assert(!candidates.empty());\n            \
-    \    auto& top = candidates.back();\n                top.required = std::max(top.required,\
-    \ required);\n            }\n            int cur = leaf[i] = size();\n       \
-    \     nodes.push_back({i, i + 1, p[i], p[i] + 1, Kind::Leaf});\n            while\
-    \ (!forest.empty()) {\n                const int prev = forest.back();\n     \
-    \           Node& a = nodes[prev];\n                const Node& b = nodes[cur];\n\
-    \                if (a.hi == b.lo || b.hi == a.lo) {\n                    // Flatten\
-    \ consecutive joins of the same direction.\n                    const Kind kind\
-    \ = a.hi == b.lo ? Kind::Increasing : Kind::Decreasing;\n                    forest.pop_back();\n\
-    \                    const int lo = std::min(a.lo, b.lo), hi = std::max(a.hi,\
-    \ b.hi);\n                    if (a.kind == kind) {\n                        a.r\
-    \ = b.r;\n                        a.lo = lo;\n                        a.hi = hi;\n\
-    \                        a.children.push_back(cur);\n                        nodes[cur].parent\
+    \ 1 \"graph/tree/centroid_decomposition.hpp\"\n\n\n\n#line 6 \"graph/tree/centroid_decomposition.hpp\"\
+    \n\n#line 8 \"graph/tree/centroid_decomposition.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ tree {\n\ntemplate <class T = int>\nstruct CentroidDecomposition {\n    int\
+    \ n;\n    std::vector<int> parent;\n    std::vector<int> depth;\n    std::vector<int>\
+    \ order;\n    std::vector<int> roots;\n    std::vector<std::vector<int>> children;\n\
+    \n   private:\n    std::vector<int> _subtree_size;\n    std::vector<int> _work_parent;\n\
+    \    std::vector<char> _removed;\n\n    void build_component(const m1une::graph::Graph<T>&\
+    \ g, int start, int p, int d) {\n        std::vector<int> nodes;\n        std::vector<int>\
+    \ stack = {start};\n        _work_parent[start] = -2;\n        while (!stack.empty())\
+    \ {\n            int v = stack.back();\n            stack.pop_back();\n      \
+    \      nodes.push_back(v);\n            for (const auto& e : g[v]) {\n       \
+    \         if (!e.alive || _removed[e.to]) continue;\n                if (_work_parent[e.to]\
+    \ != -1) continue;\n                _work_parent[e.to] = v;\n                stack.push_back(e.to);\n\
+    \            }\n        }\n\n        for (int v : nodes) _subtree_size[v] = 1;\n\
+    \        for (int i = int(nodes.size()) - 1; i >= 0; i--) {\n            int v\
+    \ = nodes[i];\n            if (_work_parent[v] >= 0) _subtree_size[_work_parent[v]]\
+    \ += _subtree_size[v];\n        }\n\n        int total = int(nodes.size());\n\
+    \        int centroid = start;\n        int best = total + 1;\n        for (int\
+    \ v : nodes) {\n            int largest = total - _subtree_size[v];\n        \
+    \    for (const auto& e : g[v]) {\n                if (!e.alive || _removed[e.to])\
+    \ continue;\n                if (_work_parent[e.to] == v) largest = std::max(largest,\
+    \ _subtree_size[e.to]);\n            }\n            if (largest < best) {\n  \
+    \              best = largest;\n                centroid = v;\n            }\n\
+    \        }\n\n        for (int v : nodes) _work_parent[v] = -1;\n\n        parent[centroid]\
+    \ = p;\n        depth[centroid] = d;\n        order.push_back(centroid);\n   \
+    \     if (p == -1) {\n            roots.push_back(centroid);\n        } else {\n\
+    \            children[p].push_back(centroid);\n        }\n        _removed[centroid]\
+    \ = true;\n\n        for (const auto& e : g[centroid]) {\n            if (!e.alive\
+    \ || _removed[e.to]) continue;\n            build_component(g, e.to, centroid,\
+    \ d + 1);\n        }\n    }\n\n   public:\n    CentroidDecomposition() : n(0)\
+    \ {}\n    explicit CentroidDecomposition(const m1une::graph::Graph<T>& g) {\n\
+    \        build(g);\n    }\n\n    void build(const m1une::graph::Graph<T>& g) {\n\
+    \        n = g.size();\n        parent.assign(n, -1);\n        depth.assign(n,\
+    \ -1);\n        order.clear();\n        order.reserve(n);\n        roots.clear();\n\
+    \        children.assign(n, {});\n        _subtree_size.assign(n, 0);\n      \
+    \  _work_parent.assign(n, -1);\n        _removed.assign(n, false);\n\n       \
+    \ for (int v = 0; v < n; v++) {\n            if (depth[v] == -1) build_component(g,\
+    \ v, -1, 0);\n        }\n    }\n\n    int size() const {\n        return n;\n\
+    \    }\n\n    bool empty() const {\n        return n == 0;\n    }\n\n    int root()\
+    \ const {\n        return roots.empty() ? -1 : roots[0];\n    }\n};\n\n}  // namespace\
+    \ tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/common_interval_decomposition_tree.hpp\"\
+    \n\n\n\n#line 8 \"graph/tree/common_interval_decomposition_tree.hpp\"\n\n#line\
+    \ 10 \"graph/tree/common_interval_decomposition_tree.hpp\"\n\nnamespace m1une::tree\
+    \ {\n\n// Strong intervals of a permutation, ordered by inclusion.\nstruct CommonIntervalDecompositionTree\
+    \ {\n    enum class Kind { Leaf, Increasing, Decreasing, Prime };\n\n    struct\
+    \ Node {\n        int l, r;    // Positions [l, r).\n        int lo, hi;  // Values\
+    \ [lo, hi).\n        Kind kind;\n        int parent = -1;\n        std::vector<int>\
+    \ children = {};\n\n        bool is_linear() const { return kind != Kind::Prime;\
+    \ }\n    };\n\n    int root = -1;\n    std::vector<Node> nodes;\n    std::vector<int>\
+    \ leaf;\n\n    CommonIntervalDecompositionTree() = default;\n    explicit CommonIntervalDecompositionTree(const\
+    \ std::vector<int>& p) {\n        build(p);\n    }\n\n    int size() const { return\
+    \ int(nodes.size()); }\n    bool empty() const { return nodes.empty(); }\n\n \
+    \   long long count_common_intervals() const {\n        long long total = 0;\n\
+    \        for (const auto& node : nodes) {\n            const long long k = node.children.size();\n\
+    \            total += k && node.is_linear() ? k * (k - 1) / 2 : 1;\n        }\n\
+    \        return total;\n    }\n\n    // Emit an interval at its smallest enclosing\
+    \ strong node.\n    template <class F>\n    void for_each_common_interval(F f)\
+    \ const {\n        for (const auto& node : nodes) {\n            const auto& children\
+    \ = node.children;\n            if (children.empty() || !node.is_linear()) {\n\
+    \                f(node.l, node.r);\n                continue;\n            }\n\
+    \            const int k = int(children.size());\n            for (int i = 0;\
+    \ i < k; ++i) {\n                for (int j = i + 1; j < k; ++j) {\n         \
+    \           f(nodes[children[i]].l, nodes[children[j]].r);\n                }\n\
+    \            }\n        }\n    }\n\n    void build(const std::vector<int>& p)\
+    \ {\n        assert(p.size() <= (1u << 29));\n        const int n = int(p.size());\n\
+    \        root = -1;\n        nodes.clear();\n        leaf.resize(n);\n       \
+    \ if (n == 0) return;\n        nodes.reserve(2 * n - 1);\n        std::vector<int>\
+    \ inverse(n, -1);\n        for (int i = 0; i < n; ++i) {\n            assert(0\
+    \ <= p[i] && p[i] < n && inverse[p[i]] == -1);\n            inverse[p[i]] = i;\n\
+    \        }\n        ds::LinearRMQ<int> first_pos(inverse);\n        for (int&\
+    \ x : inverse) x = -x;\n        ds::LinearRMQ<int> last_pos(std::move(inverse));\n\
+    \n        // Crossing a gap between two adjacent values forces every value\n \
+    \       // between them to occur inside the interval. Their union over the\n \
+    \       // gaps is exactly the value span of the interval.\n        struct Candidate\
+    \ {\n            int start;\n            int required;  // Rightmost position\
+    \ forced up to the next start.\n        };\n        std::vector<Candidate> candidates;\n\
+    \        std::vector<int> forest;\n        for (int i = 0; i < n; ++i) {\n   \
+    \         if (i) {\n                auto [lo, hi] = std::minmax(p[i - 1], p[i]);\n\
+    \                int first = first_pos.prod(lo, hi + 1);\n                int\
+    \ required = -last_pos.prod(lo, hi + 1);\n                // A start after first\
+    \ can never work again. Carry its\n                // pending right boundary into\
+    \ the preceding group.\n                while (!candidates.empty() && candidates.back().start\
+    \ > first) {\n                    required = std::max(required, candidates.back().required);\n\
+    \                    candidates.pop_back();\n                }\n             \
+    \   assert(!candidates.empty());\n                auto& top = candidates.back();\n\
+    \                top.required = std::max(top.required, required);\n          \
+    \  }\n            int cur = leaf[i] = size();\n            nodes.push_back({i,\
+    \ i + 1, p[i], p[i] + 1, Kind::Leaf});\n            while (!forest.empty()) {\n\
+    \                const int prev = forest.back();\n                Node& a = nodes[prev];\n\
+    \                const Node& b = nodes[cur];\n                if (a.hi == b.lo\
+    \ || b.hi == a.lo) {\n                    // Flatten consecutive joins of the\
+    \ same direction.\n                    const Kind kind = a.hi == b.lo ? Kind::Increasing\
+    \ : Kind::Decreasing;\n                    forest.pop_back();\n              \
+    \      const int lo = std::min(a.lo, b.lo), hi = std::max(a.hi, b.hi);\n     \
+    \               if (a.kind == kind) {\n                        a.r = b.r;\n  \
+    \                      a.lo = lo;\n                        a.hi = hi;\n      \
+    \                  a.children.push_back(cur);\n                        nodes[cur].parent\
     \ = prev;\n                        cur = prev;\n                    } else {\n\
     \                        const int id = size();\n                        nodes.push_back({a.l,\
     \ b.r, lo, hi, kind, -1, {prev, cur}});\n                        nodes[prev].parent\
@@ -6100,60 +6181,67 @@ data:
     \n\n\n\n#line 10 \"graph/tree/distance_frequency.hpp\"\n\n#line 14 \"graph/tree/distance_frequency.hpp\"\
     \n\nnamespace m1une {\nnamespace tree {\n\nnamespace distance_frequency_detail\
     \ {\n\ntemplate <class Mint, class T>\nstd::vector<Mint> count_ordered_pairs(\n\
-    \    const m1une::graph::Graph<T>& tree,\n    const CentroidDecomposition<T>&\
-    \ decomposition\n) {\n    const int size = tree.size();\n    std::vector<Mint>\
-    \ count(static_cast<std::size_t>(size));\n    std::vector<char> removed(std::size_t(size),\
-    \ false);\n    std::vector<Mint> histogram;\n    std::vector<std::pair<int, int>>\
-    \ stack;\n    std::vector<int> parent(std::size_t(size), -1);\n\n    for (int\
-    \ centroid : decomposition.order) {\n        std::vector<Mint> total(1, Mint(1));\n\
-    \        for (const auto& edge : tree[centroid]) {\n            if (!edge.alive\
-    \ || removed[std::size_t(edge.to)]) continue;\n\n            histogram.clear();\n\
-    \            stack.clear();\n            stack.emplace_back(edge.to, 1);\n   \
-    \         parent[std::size_t(edge.to)] = centroid;\n            while (!stack.empty())\
+    \    const m1une::graph::Graph<T>& tree,\n    const std::vector<int>& label\n\
+    ) {\n    const int size = tree.size();\n    std::vector<Mint> count(static_cast<std::size_t>(size));\n\
+    \    std::vector<Mint> histogram, longest, total;\n    std::vector<std::pair<int,\
+    \ int>> stack;\n    std::vector<int> parent(std::size_t(size), -1);\n\n    for\
+    \ (int center = 0; center < size; ++center) {\n        longest.clear();\n    \
+    \    total.assign(1, Mint(1));\n        for (const auto& edge : tree[center])\
+    \ {\n            if (!edge.alive || label[edge.to] >= label[center]) continue;\n\
+    \n            histogram.clear();\n            stack.clear();\n            stack.emplace_back(edge.to,\
+    \ 1);\n            parent[std::size_t(edge.to)] = center;\n            while (!stack.empty())\
     \ {\n                const auto [vertex, distance] = stack.back();\n         \
     \       stack.pop_back();\n                if (int(histogram.size()) <= distance)\
     \ {\n                    histogram.resize(std::size_t(distance + 1));\n      \
     \          }\n                histogram[std::size_t(distance)] += Mint(1);\n\n\
     \                for (const auto& next : tree[vertex]) {\n                   \
-    \ if (!next.alive || removed[std::size_t(next.to)]) continue;\n              \
-    \      if (next.to == parent[std::size_t(vertex)]) continue;\n               \
-    \     parent[std::size_t(next.to)] = vertex;\n                    stack.emplace_back(next.to,\
-    \ distance + 1);\n                }\n            }\n\n            if (total.size()\
-    \ < histogram.size()) {\n                total.resize(histogram.size());\n   \
-    \         }\n            for (std::size_t distance = 0; distance < histogram.size();\
-    \ distance++) {\n                total[distance] += histogram[distance];\n   \
-    \         }\n\n            const std::vector<Mint> within_component =\n      \
-    \          m1une::fps::convolution(histogram, histogram);\n            const std::size_t\
-    \ limit = std::min(count.size(), within_component.size());\n            for (std::size_t\
-    \ distance = 0; distance < limit; distance++) {\n                count[distance]\
-    \ -= within_component[distance];\n            }\n        }\n\n        const std::vector<Mint>\
-    \ through_centroid =\n            m1une::fps::convolution(total, total);\n   \
-    \     const std::size_t limit = std::min(count.size(), through_centroid.size());\n\
+    \ if (!next.alive || label[next.to] >= label[center]) continue;\n            \
+    \        if (next.to == parent[std::size_t(vertex)]) continue;\n             \
+    \       parent[std::size_t(next.to)] = vertex;\n                    stack.emplace_back(next.to,\
+    \ distance + 1);\n                }\n            }\n\n            // Keep one\
+    \ longest branch out of the sum to avoid squaring it.\n            if (longest.size()\
+    \ < histogram.size()) longest.swap(histogram);\n            if (histogram.empty())\
+    \ continue;\n            if (total.size() < histogram.size()) {\n            \
+    \    total.resize(histogram.size());\n            }\n            for (std::size_t\
+    \ distance = 0; distance < histogram.size(); distance++) {\n                total[distance]\
+    \ += histogram[distance];\n            }\n\n            const std::vector<Mint>\
+    \ within_component =\n                m1une::fps::convolution(histogram, histogram);\n\
+    \            const std::size_t limit = std::min(count.size(), within_component.size());\n\
+    \            for (std::size_t distance = 0; distance < limit; distance++) {\n\
+    \                count[distance] -= within_component[distance];\n            }\n\
+    \        }\n\n        // For the remaining sum T (including the center) and longest\
+    \ branch B,\n        // (T+B)^2 - B^2 = T*(T+2B). This also handles a long one-sided\
+    \ path.\n        if (longest.empty()) {\n            count[0] += Mint(1);\n  \
+    \          continue;\n        }\n        for (auto& x : longest) x += x;\n   \
+    \     for (std::size_t i = 0; i < total.size(); ++i) longest[i] += total[i];\n\
+    \        const std::vector<Mint> through_center =\n            m1une::fps::convolution(total,\
+    \ longest);\n        const std::size_t limit = std::min(count.size(), through_center.size());\n\
     \        for (std::size_t distance = 0; distance < limit; distance++) {\n    \
-    \        count[distance] += through_centroid[distance];\n        }\n        removed[std::size_t(centroid)]\
-    \ = true;\n    }\n    return count;\n}\n\ninline std::uint64_t combine_residues(std::uint32_t\
-    \ first, std::uint32_t second) {\n    using First = m1une::math::ModInt<998244353>;\n\
-    \    using Second = m1une::math::ModInt<924844033>;\n    static const std::uint64_t\
-    \ inverse = Second(First::mod()).inv().val();\n    const std::uint64_t offset\
-    \ =\n        (std::uint64_t(second) + Second::mod() - first % Second::mod()) %\n\
-    \        Second::mod();\n    const std::uint64_t multiplier = offset * inverse\
-    \ % Second::mod();\n    return std::uint64_t(first) + std::uint64_t(First::mod())\
-    \ * multiplier;\n}\n\n}  // namespace distance_frequency_detail\n\ntemplate <class\
-    \ T>\nstd::vector<long long> tree_distance_frequency(\n    const m1une::graph::Graph<T>&\
-    \ tree\n) {\n    const int size = tree.size();\n    assert(tree.edge_count() ==\
-    \ std::max(0, size - 1));\n    if (size == 0) return {};\n\n    const CentroidDecomposition<T>\
-    \ decomposition(tree);\n    assert(decomposition.roots.size() == 1);\n\n    using\
-    \ First = m1une::math::ModInt<998244353>;\n    using Second = m1une::math::ModInt<924844033>;\n\
+    \        count[distance] += through_center[distance];\n        }\n    }\n    return\
+    \ count;\n}\n\ninline std::uint64_t combine_residues(std::uint32_t first, std::uint32_t\
+    \ second) {\n    using First = m1une::math::ModInt<998244353>;\n    using Second\
+    \ = m1une::math::ModInt<924844033>;\n    static const std::uint64_t inverse =\
+    \ Second(First::mod()).inv().val();\n    const std::uint64_t offset =\n      \
+    \  (std::uint64_t(second) + Second::mod() - first % Second::mod()) %\n       \
+    \ Second::mod();\n    const std::uint64_t multiplier = offset * inverse % Second::mod();\n\
+    \    return std::uint64_t(first) + std::uint64_t(First::mod()) * multiplier;\n\
+    }\n\n}  // namespace distance_frequency_detail\n\ntemplate <class T>\nstd::vector<long\
+    \ long> tree_distance_frequency(\n    const m1une::graph::Graph<T>& tree\n) {\n\
+    \    const int size = tree.size();\n#ifndef NDEBUG\n    int active = 0;\n    for\
+    \ (int i = 0; i < tree.edge_count(); ++i) active += tree.is_edge_alive(i);\n \
+    \   assert(active == std::max(0, size - 1));\n#endif\n    if (size == 0) return\
+    \ {};\n\n    const auto label = subtree_xor_labels(tree);\n\n    using First =\
+    \ m1une::math::ModInt<998244353>;\n    using Second = m1une::math::ModInt<924844033>;\n\
     \    assert(\n        std::uint64_t(size) * std::uint64_t(size - 1) <\n      \
     \  std::uint64_t(First::mod()) * Second::mod()\n    );\n    const std::vector<First>\
     \ first =\n        distance_frequency_detail::count_ordered_pairs<First>(\n  \
-    \          tree,\n            decomposition\n        );\n    const std::vector<Second>\
+    \          tree,\n            label\n        );\n    const std::vector<Second>\
     \ second =\n        distance_frequency_detail::count_ordered_pairs<Second>(\n\
-    \            tree,\n            decomposition\n        );\n\n    std::vector<long\
-    \ long> result(static_cast<std::size_t>(size));\n    result[0] = size;\n    for\
-    \ (int distance = 1; distance < size; distance++) {\n        const std::uint64_t\
-    \ ordered =\n            distance_frequency_detail::combine_residues(\n      \
-    \          first[std::size_t(distance)].val(),\n                second[std::size_t(distance)].val()\n\
+    \            tree,\n            label\n        );\n\n    std::vector<long long>\
+    \ result(static_cast<std::size_t>(size));\n    result[0] = size;\n    for (int\
+    \ distance = 1; distance < size; distance++) {\n        const std::uint64_t ordered\
+    \ =\n            distance_frequency_detail::combine_residues(\n              \
+    \  first[std::size_t(distance)].val(),\n                second[std::size_t(distance)].val()\n\
     \            );\n        assert((ordered & 1) == 0);\n        result[std::size_t(distance)]\
     \ = static_cast<long long>(ordered / 2);\n    }\n    return result;\n}\n\n}  //\
     \ namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/dsu_on_tree.hpp\"\
@@ -7223,121 +7311,52 @@ data:
     \    }\n};\n\ntemplate <class T, class EdgeCost = int>\nusing TreeEdgePathSum\
     \ = TreePathSum<T, EdgeCost, true>;\n\n}  // namespace m1une::tree\n\n\n#line\
     \ 1 \"graph/tree/range_contour_query.hpp\"\n\n\n\n#line 7 \"graph/tree/range_contour_query.hpp\"\
-    \n\n#line 1 \"graph/tree/rooted_tree.hpp\"\n\n\n\n#line 7 \"graph/tree/rooted_tree.hpp\"\
-    \n\n#line 11 \"graph/tree/rooted_tree.hpp\"\n\nnamespace m1une {\nnamespace tree\
-    \ {\n\ntemplate <class T = int>\nstruct RootedTree {\n    using cost_type = T;\n\
-    \    using edge_type = m1une::graph::Edge<T>;\n\n    int root;\n    std::vector<int>\
-    \ parent;\n    std::vector<int> parent_edge;\n    std::vector<int> depth;\n  \
-    \  std::vector<T> dist;\n    std::vector<int> subtree_size;\n    std::vector<int>\
-    \ tin;\n    std::vector<int> tout;\n    std::vector<int> order;\n    std::vector<std::vector<int>>\
-    \ up;\n\n   private:\n    int _n;\n    int _log;\n    internal::AncestorLadders\
-    \ _ladders;\n\n    void check_vertex(int v) const {\n        assert(0 <= v &&\
-    \ v < _n);\n        assert(tin[v] != -1);\n    }\n\n   public:\n    RootedTree()\
-    \ : root(-1), _n(0), _log(0) {}\n    explicit RootedTree(const m1une::graph::Graph<T>&\
-    \ g, int root_ = 0) {\n        build(g, root_);\n    }\n\n    void build(const\
-    \ m1une::graph::Graph<T>& g, int root_ = 0) {\n        _n = g.size();\n      \
-    \  root = _n == 0 ? -1 : root_;\n        _log = 1;\n        while ((1U << _log)\
-    \ <= (unsigned int)(std::max(1, _n))) _log++;\n\n        parent.assign(_n, -1);\n\
-    \        parent_edge.assign(_n, -1);\n        depth.assign(_n, 0);\n        dist.assign(_n,\
-    \ T(0));\n        subtree_size.assign(_n, 0);\n        tin.assign(_n, -1);\n \
-    \       tout.assign(_n, -1);\n        order.clear();\n        order.reserve(_n);\n\
-    \        up.assign(_log, std::vector<int>(_n, -1));\n\n        if (_n == 0) {\n\
-    \            _ladders = {};\n            return;\n        }\n        assert(0\
-    \ <= root && root < _n);\n\n        struct Frame {\n            int v;\n     \
-    \       int state;\n        };\n\n        std::vector<char> visited(_n, false);\n\
-    \        std::vector<Frame> stack;\n        stack.push_back({root, 0});\n    \
-    \    visited[root] = true;\n        int timer = 0;\n\n        while (!stack.empty())\
-    \ {\n            Frame frame = stack.back();\n            stack.pop_back();\n\
-    \            int v = frame.v;\n            if (frame.state == 0) {\n         \
-    \       tin[v] = timer++;\n                order.push_back(v);\n             \
-    \   up[0][v] = parent[v];\n                for (int k = 1; k < _log; k++) {\n\
-    \                    int p = up[k - 1][v];\n                    up[k][v] = p ==\
-    \ -1 ? -1 : up[k - 1][p];\n                }\n\n                stack.push_back({v,\
-    \ 1});\n                const auto& adj = g[v];\n                for (int i =\
-    \ int(adj.size()) - 1; i >= 0; i--) {\n                    const auto& e = adj[i];\n\
-    \                    if (!e.alive) continue;\n                    if (visited[e.to])\
-    \ continue;\n                    visited[e.to] = true;\n                    parent[e.to]\
-    \ = v;\n                    parent_edge[e.to] = e.id;\n                    depth[e.to]\
-    \ = depth[v] + 1;\n                    dist[e.to] = dist[v] + e.cost;\n      \
-    \              stack.push_back({e.to, 0});\n                }\n            } else\
-    \ {\n                subtree_size[v]++;\n                if (parent[v] != -1)\
-    \ subtree_size[parent[v]] += subtree_size[v];\n                tout[v] = timer;\n\
-    \            }\n        }\n        _ladders.build(order, parent, depth);\n   \
-    \ }\n\n    int size() const {\n        return _n;\n    }\n\n    bool empty() const\
-    \ {\n        return _n == 0;\n    }\n\n    int log() const {\n        return _log;\n\
-    \    }\n\n    bool is_ancestor(int u, int v) const {\n        check_vertex(u);\n\
-    \        check_vertex(v);\n        return tin[u] <= tin[v] && tout[v] <= tout[u];\n\
-    \    }\n\n    bool in_subtree(int v, int u) const {\n        return is_ancestor(u,\
-    \ v);\n    }\n\n    int kth_ancestor(int v, int k) const {\n        check_vertex(v);\n\
-    \        assert(0 <= k);\n        if (k > depth[v]) return -1;\n        return\
-    \ _ladders.ancestor(up, v, k);\n    }\n\n    int lca(int u, int v) const {\n \
-    \       check_vertex(u);\n        check_vertex(v);\n        if (depth[u] < depth[v])\
-    \ std::swap(u, v);\n        u = kth_ancestor(u, depth[u] - depth[v]);\n      \
-    \  if (u == v) return u;\n        for (int k = _log - 1; k >= 0; k--) {\n    \
-    \        if (up[k][u] != up[k][v]) {\n                u = up[k][u];\n        \
-    \        v = up[k][v];\n            }\n        }\n        return parent[u];\n\
-    \    }\n\n    int dist_edges(int u, int v) const {\n        int w = lca(u, v);\n\
-    \        return depth[u] + depth[v] - 2 * depth[w];\n    }\n\n    T dist_cost(int\
-    \ u, int v) const {\n        int w = lca(u, v);\n        return internal::path_sum(dist[u],\
-    \ dist[v], dist[w], dist[w]);\n    }\n\n    int jump(int from, int to, int k)\
-    \ const {\n        check_vertex(from);\n        check_vertex(to);\n        assert(0\
-    \ <= k);\n        int w = lca(from, to);\n        int up_len = depth[from] - depth[w];\n\
-    \        int down_len = depth[to] - depth[w];\n        if (up_len + down_len <\
-    \ k) return -1;\n        if (k <= up_len) return kth_ancestor(from, k);\n    \
-    \    return kth_ancestor(to, down_len - (k - up_len));\n    }\n\n    std::vector<int>\
-    \ path(int u, int v) const {\n        check_vertex(u);\n        check_vertex(v);\n\
-    \        int w = lca(u, v);\n        std::vector<int> a, b;\n        for (int\
-    \ x = u; x != w; x = parent[x]) a.push_back(x);\n        a.push_back(w);\n   \
-    \     for (int x = v; x != w; x = parent[x]) b.push_back(x);\n        std::reverse(b.begin(),\
-    \ b.end());\n        a.insert(a.end(), b.begin(), b.end());\n        return a;\n\
-    \    }\n\n    std::vector<int> path_edges(int u, int v) const {\n        check_vertex(u);\n\
-    \        check_vertex(v);\n        int w = lca(u, v);\n        std::vector<int>\
-    \ a, b;\n        for (int x = u; x != w; x = parent[x]) a.push_back(parent_edge[x]);\n\
-    \        for (int x = v; x != w; x = parent[x]) b.push_back(parent_edge[x]);\n\
-    \        std::reverse(b.begin(), b.end());\n        a.insert(a.end(), b.begin(),\
-    \ b.end());\n        return a;\n    }\n\n    std::pair<int, int> subtree_range(int\
-    \ v) const {\n        check_vertex(v);\n        return {tin[v], tout[v]};\n  \
-    \  }\n\n    std::vector<int> subtree_vertices(int v) const {\n        check_vertex(v);\n\
-    \        return std::vector<int>(order.begin() + tin[v], order.begin() + tout[v]);\n\
-    \    }\n};\n\n}  // namespace tree\n}  // namespace m1une\n\n\n#line 13 \"graph/tree/range_contour_query.hpp\"\
-    \n\nnamespace m1une {\nnamespace tree {\n\nnamespace internal {\n\nstruct RangeContourPathEntry\
-    \ {\n    int centroid;\n    int distance;\n    int subtree;\n};\n\nstruct RangeContourLayout\
-    \ {\n    int n = 0;\n    std::vector<std::vector<RangeContourPathEntry>> path;\n\
-    \    std::vector<int> all_size;\n    std::vector<int> subtree_size;\n\n    template\
-    \ <class EdgeCost>\n    void build(const m1une::graph::Graph<EdgeCost>& graph)\
-    \ {\n        n = graph.size();\n        path.assign(n, {});\n        all_size.assign(n,\
-    \ 0);\n        subtree_size.assign(n, 0);\n        if (n == 0) return;\n\n#ifndef\
-    \ NDEBUG\n        std::vector<int> incidence(graph.edge_count(), 0);\n       \
-    \ for (int vertex = 0; vertex < n; vertex++) {\n            for (const auto& edge\
-    \ : graph[vertex]) {\n                if (!edge.alive) continue;\n           \
-    \     assert(0 <= edge.id && edge.id < graph.edge_count());\n                incidence[edge.id]++;\n\
-    \            }\n        }\n        int active_edges = 0;\n        for (int count\
-    \ : incidence) {\n            if (count == 0) continue;\n            assert(count\
-    \ == 2);\n            active_edges++;\n        }\n        assert(active_edges\
-    \ == n - 1);\n#endif\n\n        RootedTree<EdgeCost> rooted(graph, 0);\n     \
-    \   assert(int(rooted.order.size()) == n);\n        CentroidDecomposition<EdgeCost>\
-    \ decomposition(graph);\n\n        for (int vertex = 0; vertex < n; vertex++)\
-    \ {\n            int previous = -1;\n            for (\n                int centroid\
-    \ = vertex;\n                centroid != -1;\n                centroid = decomposition.parent[centroid]\n\
-    \            ) {\n                int distance = rooted.dist_edges(vertex, centroid);\n\
-    \                path[vertex].push_back(\n                    RangeContourPathEntry{centroid,\
-    \ distance, previous}\n                );\n                all_size[centroid]\
-    \ = std::max(\n                    all_size[centroid],\n                    distance\
-    \ + 1\n                );\n                if (previous != -1) {\n           \
-    \         subtree_size[previous] = std::max(\n                        subtree_size[previous],\n\
-    \                        distance + 1\n                    );\n              \
-    \  }\n                previous = centroid;\n            }\n        }\n    }\n\
-    };\n\ntemplate <m1une::monoid::IsCommutativeGroup Group>\nclass RangeContourFenwick\
-    \ {\n   public:\n    using T = typename Group::value_type;\n\n   private:\n  \
-    \  int _n = 0;\n    std::vector<T> _data;\n\n    T prefix_product(int right) const\
-    \ {\n        T result = Group::id();\n        while (right > 0) {\n          \
-    \  result = Group::op(result, _data[right]);\n            right -= right & -right;\n\
-    \        }\n        return result;\n    }\n\n   public:\n    RangeContourFenwick()\
+    \n\n#line 12 \"graph/tree/range_contour_query.hpp\"\n\nnamespace m1une {\nnamespace\
+    \ tree {\n\nnamespace internal {\n\nstruct RangeContourPathEntry {\n    int center;\n\
+    \    int distance;\n    int subtree;\n};\n\nstruct RangeContourLayout {\n    int\
+    \ n = 0;\n    std::vector<std::vector<RangeContourPathEntry>> path;\n    std::vector<int>\
+    \ all_size;\n    std::vector<int> subtree_size;\n\n    template <class EdgeCost>\n\
+    \    void build(const m1une::graph::Graph<EdgeCost>& graph) {\n        n = graph.size();\n\
+    \        path.assign(n, {});\n        all_size.assign(n, 0);\n        subtree_size.assign(n,\
+    \ 0);\n        if (n == 0) return;\n\n#ifndef NDEBUG\n        std::vector<int>\
+    \ incidence(graph.edge_count(), 0);\n        for (int vertex = 0; vertex < n;\
+    \ vertex++) {\n            for (const auto& edge : graph[vertex]) {\n        \
+    \        if (!edge.alive) continue;\n                assert(0 <= edge.id && edge.id\
+    \ < graph.edge_count());\n                incidence[edge.id]++;\n            }\n\
+    \        }\n        int active_edges = 0;\n        for (int count : incidence)\
+    \ {\n            if (count == 0) continue;\n            assert(count == 2);\n\
+    \            active_edges++;\n        }\n        assert(active_edges == n - 1);\n\
+    #endif\n\n        VertexRanking ranking(graph);\n        assert(ranking.roots.size()\
+    \ == 1);\n        for (int v = 0; v < n; ++v) path[v].reserve(ranking.depth[v]\
+    \ + 1);\n\n        // Visit smaller ranks first. At each vertex the previous entry\
+    \ is\n        // the branch to exclude when aggregating through the new center.\n\
+    \        struct Visit { int v, parent, distance; };\n        std::vector<Visit>\
+    \ stack;\n        for (auto it = ranking.order.rbegin(); it != ranking.order.rend();\
+    \ ++it) {\n            int center = *it;\n            stack.push_back({center,\
+    \ -1, 0});\n            while (!stack.empty()) {\n                auto [v, parent,\
+    \ d] = stack.back();\n                stack.pop_back();\n                int child\
+    \ = path[v].empty() ? -1 : path[v].back().center;\n                path[v].push_back({center,\
+    \ d, child});\n                all_size[center] = std::max(all_size[center], d\
+    \ + 1);\n                if (child != -1) subtree_size[child] = std::max(subtree_size[child],\
+    \ d + 1);\n                for (const auto& e : graph[v]) {\n                \
+    \    if (!e.alive || e.to == parent || ranking.rank[e.to] >= ranking.rank[center])\
+    \ continue;\n                    stack.push_back({e.to, v, d + 1});\n        \
+    \        }\n            }\n        }\n    }\n};\n\ntemplate <m1une::monoid::IsCommutativeGroup\
+    \ Group>\nclass RangeContourFenwick {\n   public:\n    using T = typename Group::value_type;\n\
+    \n   private:\n    int _n = 0;\n    std::vector<T> _data;\n\n    T prefix_product(int\
+    \ right) const {\n        T result = Group::id();\n        while (right > 0) {\n\
+    \            result = Group::op(result, _data[right]);\n            right -= right\
+    \ & -right;\n        }\n        return result;\n    }\n\n   public:\n    RangeContourFenwick()\
     \ : _data(1, Group::id()) {}\n\n    explicit RangeContourFenwick(int n)\n    \
     \    : _n(n), _data(n + 1, Group::id()) {\n        assert(0 <= n);\n    }\n\n\
-    \    int size() const {\n        return _n;\n    }\n\n    void apply(int index,\
-    \ const T& value) {\n        assert(0 <= index && index < _n);\n        for (index++;\
-    \ index <= _n; index += index & -index) {\n            _data[index] = Group::op(_data[index],\
+    \    int size() const {\n        return _n;\n    }\n\n    // Accumulate raw buckets\
+    \ before the linear Fenwick build.\n    void seed(int index, const T& value) {\n\
+    \        _data[index + 1] = Group::op(_data[index + 1], value);\n    }\n\n   \
+    \ void finish_build() {\n        for (int i = 1; i <= _n; ++i) {\n           \
+    \ int j = i + (i & -i);\n            if (j <= _n) _data[j] = Group::op(_data[j],\
+    \ _data[i]);\n        }\n    }\n\n    void apply(int index, const T& value) {\n\
+    \        assert(0 <= index && index < _n);\n        for (index++; index <= _n;\
+    \ index += index & -index) {\n            _data[index] = Group::op(_data[index],\
     \ value);\n        }\n    }\n\n    T product(int left, int right) const {\n  \
     \      left = std::max(left, 0);\n        right = std::min(right, _n);\n     \
     \   if (right <= left) return Group::id();\n        return Group::op(\n      \
@@ -7360,29 +7379,35 @@ data:
     \ <class EdgeCost>\n    void build(\n        const m1une::graph::Graph<EdgeCost>&\
     \ graph,\n        const std::vector<T>& initial = {}\n    ) {\n        assert(initial.empty()\
     \ || int(initial.size()) == graph.size());\n        _layout.build(graph);\n  \
-    \      const int n = _layout.n;\n        _value.assign(n, Group::id());\n    \
-    \    _all.assign(n, internal::RangeContourFenwick<Group>());\n        _subtree.assign(n,\
-    \ internal::RangeContourFenwick<Group>());\n        for (int index = 0; index\
-    \ < n; index++) {\n            _all[index] =\n                internal::RangeContourFenwick<Group>(_layout.all_size[index]);\n\
-    \            _subtree[index] =\n                internal::RangeContourFenwick<Group>(\n\
+    \      const int n = _layout.n;\n        _value = initial.empty() ? std::vector<T>(n,\
+    \ Group::id()) : initial;\n        _all.assign(n, internal::RangeContourFenwick<Group>());\n\
+    \        _subtree.assign(n, internal::RangeContourFenwick<Group>());\n       \
+    \ for (int index = 0; index < n; index++) {\n            _all[index] =\n     \
+    \           internal::RangeContourFenwick<Group>(_layout.all_size[index]);\n \
+    \           _subtree[index] =\n                internal::RangeContourFenwick<Group>(\n\
     \                    _layout.subtree_size[index]\n                );\n       \
     \ }\n        if (!initial.empty()) {\n            for (int vertex = 0; vertex\
-    \ < n; vertex++) {\n                apply(vertex, initial[vertex]);\n        \
-    \    }\n        }\n    }\n\n    int size() const {\n        return _layout.n;\n\
-    \    }\n\n    bool empty() const {\n        return size() == 0;\n    }\n\n   \
-    \ T get(int vertex) const {\n        check_vertex(vertex);\n        return _value[vertex];\n\
-    \    }\n\n    void apply(int vertex, const T& value) {\n        check_vertex(vertex);\n\
-    \        _value[vertex] = Group::op(_value[vertex], value);\n        for (const\
-    \ auto& entry : _layout.path[vertex]) {\n            _all[entry.centroid].apply(entry.distance,\
-    \ value);\n            if (entry.subtree != -1) {\n                _subtree[entry.subtree].apply(entry.distance,\
-    \ value);\n            }\n        }\n    }\n\n    void set(int vertex, const T&\
-    \ value) {\n        check_vertex(vertex);\n        apply(vertex, Group::op(Group::inv(_value[vertex]),\
+    \ < n; vertex++) {\n                for (const auto& entry : _layout.path[vertex])\
+    \ {\n                    _all[entry.center].seed(entry.distance, initial[vertex]);\n\
+    \                    if (entry.subtree != -1) {\n                        _subtree[entry.subtree].seed(entry.distance,\
+    \ initial[vertex]);\n                    }\n                }\n            }\n\
+    \            for (auto& bit : _all) bit.finish_build();\n            for (auto&\
+    \ bit : _subtree) bit.finish_build();\n        }\n    }\n\n    int size() const\
+    \ {\n        return _layout.n;\n    }\n\n    bool empty() const {\n        return\
+    \ size() == 0;\n    }\n\n    T get(int vertex) const {\n        check_vertex(vertex);\n\
+    \        return _value[vertex];\n    }\n\n    void apply(int vertex, const T&\
+    \ value) {\n        check_vertex(vertex);\n        _value[vertex] = Group::op(_value[vertex],\
+    \ value);\n        for (const auto& entry : _layout.path[vertex]) {\n        \
+    \    _all[entry.center].apply(entry.distance, value);\n            if (entry.subtree\
+    \ != -1) {\n                _subtree[entry.subtree].apply(entry.distance, value);\n\
+    \            }\n        }\n    }\n\n    void set(int vertex, const T& value) {\n\
+    \        check_vertex(vertex);\n        apply(vertex, Group::op(Group::inv(_value[vertex]),\
     \ value));\n    }\n\n    T prod(int vertex, int left_distance, int right_distance)\
     \ const {\n        check_vertex(vertex);\n        assert(0 <= left_distance &&\
     \ left_distance <= right_distance);\n        T result = Group::id();\n       \
     \ for (const auto& entry : _layout.path[vertex]) {\n            int left = left_distance\
     \ - entry.distance;\n            int right = right_distance - entry.distance;\n\
-    \            result = Group::op(\n                result,\n                _all[entry.centroid].product(left,\
+    \            result = Group::op(\n                result,\n                _all[entry.center].product(left,\
     \ right)\n            );\n            if (entry.subtree != -1) {\n           \
     \     result = Group::op(\n                    result,\n                    Group::inv(\n\
     \                        _subtree[entry.subtree].product(left, right)\n      \
@@ -7410,7 +7435,7 @@ data:
     \ bool empty() const {\n        return size() == 0;\n    }\n\n    T get(int vertex)\
     \ const {\n        check_vertex(vertex);\n        T result = _base[vertex];\n\
     \        for (const auto& entry : _layout.path[vertex]) {\n            result\
-    \ = Group::op(\n                result,\n                _all[entry.centroid].get(entry.distance)\n\
+    \ = Group::op(\n                result,\n                _all[entry.center].get(entry.distance)\n\
     \            );\n            if (entry.subtree != -1) {\n                result\
     \ = Group::op(\n                    result,\n                    Group::inv(\n\
     \                        _subtree[entry.subtree].get(entry.distance)\n       \
@@ -7424,7 +7449,7 @@ data:
     \        check_vertex(vertex);\n        assert(0 <= left_distance && left_distance\
     \ <= right_distance);\n        for (const auto& entry : _layout.path[vertex])\
     \ {\n            int left = left_distance - entry.distance;\n            int right\
-    \ = right_distance - entry.distance;\n            _all[entry.centroid].range_apply(left,\
+    \ = right_distance - entry.distance;\n            _all[entry.center].range_apply(left,\
     \ right, value);\n            if (entry.subtree != -1) {\n                _subtree[entry.subtree].range_apply(left,\
     \ right, value);\n            }\n        }\n    }\n};\n\ntemplate <class T>\n\
     class VertexAddRangeContourSum\n    : public VertexApplyRangeContourProduct<m1une::monoid::Add<T>>\
@@ -7694,7 +7719,83 @@ data:
     \          Rake, AddEdgeDown, AddEdgeUp, AddVertex)\n    -> RerootingStaticTopTree<T,\
     \ Vertex, std::invoke_result_t<AddVertex, Point, Vertex, int>, Point, CompressDown,\n\
     \                              CompressUp, Rake, AddEdgeDown, AddEdgeUp, AddVertex>;\n\
-    \n}  // namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/static_top_tree.hpp\"\
+    \n}  // namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/rooted_tree.hpp\"\
+    \n\n\n\n#line 7 \"graph/tree/rooted_tree.hpp\"\n\n#line 11 \"graph/tree/rooted_tree.hpp\"\
+    \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct RootedTree\
+    \ {\n    using cost_type = T;\n    using edge_type = m1une::graph::Edge<T>;\n\n\
+    \    int root;\n    std::vector<int> parent;\n    std::vector<int> parent_edge;\n\
+    \    std::vector<int> depth;\n    std::vector<T> dist;\n    std::vector<int> subtree_size;\n\
+    \    std::vector<int> tin;\n    std::vector<int> tout;\n    std::vector<int> order;\n\
+    \    std::vector<std::vector<int>> up;\n\n   private:\n    int _n;\n    int _log;\n\
+    \    internal::AncestorLadders _ladders;\n\n    void check_vertex(int v) const\
+    \ {\n        assert(0 <= v && v < _n);\n        assert(tin[v] != -1);\n    }\n\
+    \n   public:\n    RootedTree() : root(-1), _n(0), _log(0) {}\n    explicit RootedTree(const\
+    \ m1une::graph::Graph<T>& g, int root_ = 0) {\n        build(g, root_);\n    }\n\
+    \n    void build(const m1une::graph::Graph<T>& g, int root_ = 0) {\n        _n\
+    \ = g.size();\n        root = _n == 0 ? -1 : root_;\n        _log = 1;\n     \
+    \   while ((1U << _log) <= (unsigned int)(std::max(1, _n))) _log++;\n\n      \
+    \  parent.assign(_n, -1);\n        parent_edge.assign(_n, -1);\n        depth.assign(_n,\
+    \ 0);\n        dist.assign(_n, T(0));\n        subtree_size.assign(_n, 0);\n \
+    \       tin.assign(_n, -1);\n        tout.assign(_n, -1);\n        order.clear();\n\
+    \        order.reserve(_n);\n        up.assign(_log, std::vector<int>(_n, -1));\n\
+    \n        if (_n == 0) {\n            _ladders = {};\n            return;\n  \
+    \      }\n        assert(0 <= root && root < _n);\n\n        struct Frame {\n\
+    \            int v;\n            int state;\n        };\n\n        std::vector<char>\
+    \ visited(_n, false);\n        std::vector<Frame> stack;\n        stack.push_back({root,\
+    \ 0});\n        visited[root] = true;\n        int timer = 0;\n\n        while\
+    \ (!stack.empty()) {\n            Frame frame = stack.back();\n            stack.pop_back();\n\
+    \            int v = frame.v;\n            if (frame.state == 0) {\n         \
+    \       tin[v] = timer++;\n                order.push_back(v);\n             \
+    \   up[0][v] = parent[v];\n                for (int k = 1; k < _log; k++) {\n\
+    \                    int p = up[k - 1][v];\n                    up[k][v] = p ==\
+    \ -1 ? -1 : up[k - 1][p];\n                }\n\n                stack.push_back({v,\
+    \ 1});\n                const auto& adj = g[v];\n                for (int i =\
+    \ int(adj.size()) - 1; i >= 0; i--) {\n                    const auto& e = adj[i];\n\
+    \                    if (!e.alive) continue;\n                    if (visited[e.to])\
+    \ continue;\n                    visited[e.to] = true;\n                    parent[e.to]\
+    \ = v;\n                    parent_edge[e.to] = e.id;\n                    depth[e.to]\
+    \ = depth[v] + 1;\n                    dist[e.to] = dist[v] + e.cost;\n      \
+    \              stack.push_back({e.to, 0});\n                }\n            } else\
+    \ {\n                subtree_size[v]++;\n                if (parent[v] != -1)\
+    \ subtree_size[parent[v]] += subtree_size[v];\n                tout[v] = timer;\n\
+    \            }\n        }\n        _ladders.build(order, parent, depth);\n   \
+    \ }\n\n    int size() const {\n        return _n;\n    }\n\n    bool empty() const\
+    \ {\n        return _n == 0;\n    }\n\n    int log() const {\n        return _log;\n\
+    \    }\n\n    bool is_ancestor(int u, int v) const {\n        check_vertex(u);\n\
+    \        check_vertex(v);\n        return tin[u] <= tin[v] && tout[v] <= tout[u];\n\
+    \    }\n\n    bool in_subtree(int v, int u) const {\n        return is_ancestor(u,\
+    \ v);\n    }\n\n    int kth_ancestor(int v, int k) const {\n        check_vertex(v);\n\
+    \        assert(0 <= k);\n        if (k > depth[v]) return -1;\n        return\
+    \ _ladders.ancestor(up, v, k);\n    }\n\n    int lca(int u, int v) const {\n \
+    \       check_vertex(u);\n        check_vertex(v);\n        if (depth[u] < depth[v])\
+    \ std::swap(u, v);\n        u = kth_ancestor(u, depth[u] - depth[v]);\n      \
+    \  if (u == v) return u;\n        for (int k = _log - 1; k >= 0; k--) {\n    \
+    \        if (up[k][u] != up[k][v]) {\n                u = up[k][u];\n        \
+    \        v = up[k][v];\n            }\n        }\n        return parent[u];\n\
+    \    }\n\n    int dist_edges(int u, int v) const {\n        int w = lca(u, v);\n\
+    \        return depth[u] + depth[v] - 2 * depth[w];\n    }\n\n    T dist_cost(int\
+    \ u, int v) const {\n        int w = lca(u, v);\n        return internal::path_sum(dist[u],\
+    \ dist[v], dist[w], dist[w]);\n    }\n\n    int jump(int from, int to, int k)\
+    \ const {\n        check_vertex(from);\n        check_vertex(to);\n        assert(0\
+    \ <= k);\n        int w = lca(from, to);\n        int up_len = depth[from] - depth[w];\n\
+    \        int down_len = depth[to] - depth[w];\n        if (up_len + down_len <\
+    \ k) return -1;\n        if (k <= up_len) return kth_ancestor(from, k);\n    \
+    \    return kth_ancestor(to, down_len - (k - up_len));\n    }\n\n    std::vector<int>\
+    \ path(int u, int v) const {\n        check_vertex(u);\n        check_vertex(v);\n\
+    \        int w = lca(u, v);\n        std::vector<int> a, b;\n        for (int\
+    \ x = u; x != w; x = parent[x]) a.push_back(x);\n        a.push_back(w);\n   \
+    \     for (int x = v; x != w; x = parent[x]) b.push_back(x);\n        std::reverse(b.begin(),\
+    \ b.end());\n        a.insert(a.end(), b.begin(), b.end());\n        return a;\n\
+    \    }\n\n    std::vector<int> path_edges(int u, int v) const {\n        check_vertex(u);\n\
+    \        check_vertex(v);\n        int w = lca(u, v);\n        std::vector<int>\
+    \ a, b;\n        for (int x = u; x != w; x = parent[x]) a.push_back(parent_edge[x]);\n\
+    \        for (int x = v; x != w; x = parent[x]) b.push_back(parent_edge[x]);\n\
+    \        std::reverse(b.begin(), b.end());\n        a.insert(a.end(), b.begin(),\
+    \ b.end());\n        return a;\n    }\n\n    std::pair<int, int> subtree_range(int\
+    \ v) const {\n        check_vertex(v);\n        return {tin[v], tout[v]};\n  \
+    \  }\n\n    std::vector<int> subtree_vertices(int v) const {\n        check_vertex(v);\n\
+    \        return std::vector<int>(order.begin() + tin[v], order.begin() + tout[v]);\n\
+    \    }\n};\n\n}  // namespace tree\n}  // namespace m1une\n\n\n#line 1 \"graph/tree/static_top_tree.hpp\"\
     \n\n\n\n#line 10 \"graph/tree/static_top_tree.hpp\"\n\n#line 12 \"graph/tree/static_top_tree.hpp\"\
     \n\nnamespace m1une {\nnamespace tree {\n\nnamespace internal {\n\nenum class\
     \ StaticTopTreeNodeType {\n    Compress,\n    Rake,\n    AddEdge,\n    AddVertex,\n\
@@ -7952,7 +8053,7 @@ data:
     \ long>(result.cost);\n}\n\ntemplate <class T>\nlong long zero_one_on_tree(const\
     \ m1une::graph::Graph<T>& graph,\n                           const std::vector<int>&\
     \ value, int root = 0) {\n    return zero_one_on_tree(internal::inversion_parents(graph,\
-    \ root), value);\n}\n\n}  // namespace m1une::tree\n\n\n#line 31 \"graph/tree/all.hpp\"\
+    \ root), value);\n}\n\n}  // namespace m1une::tree\n\n\n#line 32 \"graph/tree/all.hpp\"\
     \n\n\n#line 1 \"graph/undirected.hpp\"\n\n\n\n#line 1 \"graph/biconnected_components.hpp\"\
     \n\n\n\n#line 6 \"graph/biconnected_components.hpp\"\n\n#line 8 \"graph/biconnected_components.hpp\"\
     \n\nnamespace m1une {\nnamespace graph {\n\nstruct BiconnectedComponentsResult\
@@ -10950,12 +11051,13 @@ data:
   - graph/replacement_paths.hpp
   - graph/tree/all.hpp
   - graph/tree/active_vertices.hpp
-  - graph/tree/centroid_decomposition.hpp
-  - graph/graph.hpp
   - graph/tree/lca.hpp
   - ds/range_query/linear_rmq.hpp
+  - graph/graph.hpp
   - graph/tree/detail/path_sum.hpp
+  - graph/tree/vertex_ranking.hpp
   - graph/tree/cartesian_tree.hpp
+  - graph/tree/centroid_decomposition.hpp
   - graph/tree/common_interval_decomposition_tree.hpp
   - graph/tree/cumulative_sum.hpp
   - monoid/add.hpp
@@ -10989,10 +11091,10 @@ data:
   - ds/range_query/fenwick_tree.hpp
   - ds/detail/fenwick_value.hpp
   - graph/tree/range_contour_query.hpp
-  - graph/tree/rooted_tree.hpp
-  - graph/tree/detail/level_ancestor.hpp
   - graph/tree/rerooting_dp.hpp
   - graph/tree/rerooting_static_top_tree.hpp
+  - graph/tree/rooted_tree.hpp
+  - graph/tree/detail/level_ancestor.hpp
   - graph/tree/static_top_tree.hpp
   - graph/tree/tree.hpp
   - graph/tree/tree_hash.hpp
@@ -11030,7 +11132,7 @@ data:
   isVerificationFile: true
   path: verify/graph/graph_algorithms.test.cpp
   requiredBy: []
-  timestamp: '2026-12-25 01:10:31+09:00'
+  timestamp: '2026-12-30 19:10:54+09:00'
   verificationStatus: TEST_ACCEPTED
   verifiedWith: []
 documentation_of: verify/graph/graph_algorithms.test.cpp

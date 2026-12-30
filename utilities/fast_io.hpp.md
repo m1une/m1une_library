@@ -163,6 +163,12 @@ data:
     path: verify/ds/binary_trie/binary_trie_monoid.test.cpp
     title: verify/ds/binary_trie/binary_trie_monoid.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/ds/binary_trie/persistent_binary_trie.test.cpp
+    title: verify/ds/binary_trie/persistent_binary_trie.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/binary_trie/persistent_binary_trie_range_kth.test.cpp
+    title: verify/ds/binary_trie/persistent_binary_trie_range_kth.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/ds/bst/mex_multiset.test.cpp
     title: verify/ds/bst/mex_multiset.test.cpp
   - icon: ':heavy_check_mark:'
@@ -876,6 +882,9 @@ data:
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
     title: verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/vertex_ranking.test.cpp
+    title: verify/graph/tree/vertex_ranking.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/graph/tree/vertex_set_path_composite.test.cpp
     title: verify/graph/tree/vertex_set_path_composite.test.cpp
@@ -1953,7 +1962,9 @@ data:
   - verify/ds/hash_table/hash_map_associative_array.test.cpp
   - verify/ds/hash_table/hash_map.test.cpp
   - verify/ds/hash_table/hash_set.test.cpp
+  - verify/ds/binary_trie/persistent_binary_trie.test.cpp
   - verify/ds/binary_trie/binary_trie.test.cpp
+  - verify/ds/binary_trie/persistent_binary_trie_range_kth.test.cpp
   - verify/ds/binary_trie/binary_trie_monoid.test.cpp
   - verify/ds/dsu/persistent_potentialized_dsu.test.cpp
   - verify/ds/dsu/unionfind_with_potential.test.cpp
@@ -2285,6 +2296,7 @@ data:
   - verify/graph/cow_game.test.cpp
   - verify/graph/enumerate_cliques.test.cpp
   - verify/graph/tree/minimum_inversion_order.test.cpp
+  - verify/graph/tree/vertex_ranking.test.cpp
   - verify/graph/tree/vertex_add_path_sum.test.cpp
   - verify/graph/tree/tree_diameter.test.cpp
   - verify/graph/tree/tree_cumulative_sum.test.cpp

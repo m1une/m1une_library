@@ -9,6 +9,9 @@ data:
     path: benchmarks/library.cpp
     title: benchmarks/library.cpp
   - icon: ':heavy_check_mark:'
+    path: ds/binary_trie/persistent_binary_trie.hpp
+    title: Persistent Binary Trie
+  - icon: ':heavy_check_mark:'
     path: ds/detail/persistent_point_index.hpp
     title: ds/detail/persistent_point_index.hpp
   - icon: ':heavy_check_mark:'
@@ -54,6 +57,12 @@ data:
     path: graph/tree/path_order_statistics.hpp
     title: Tree Path Order Statistics
   _extendedVerifiedWith:
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/binary_trie/persistent_binary_trie.test.cpp
+    title: verify/ds/binary_trie/persistent_binary_trie.test.cpp
+  - icon: ':heavy_check_mark:'
+    path: verify/ds/binary_trie/persistent_binary_trie_range_kth.test.cpp
+    title: verify/ds/binary_trie/persistent_binary_trie_range_kth.test.cpp
   - icon: ':heavy_check_mark:'
     path: verify/ds/persistent_cow.test.cpp
     title: verify/ds/persistent_cow.test.cpp
@@ -262,6 +271,7 @@ data:
   path: ds/segtree/dynamic_segtree_common.hpp
   requiredBy:
   - ds/detail/persistent_point_index.hpp
+  - ds/binary_trie/persistent_binary_trie.hpp
   - ds/segtree/rollback_dynamic_dual_segtree.hpp
   - ds/segtree/persistent_dynamic_segtree.hpp
   - ds/segtree/dynamic_lazy_segtree.hpp
@@ -282,6 +292,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/rollback_counterparts.test.cpp
+  - verify/ds/binary_trie/persistent_binary_trie.test.cpp
+  - verify/ds/binary_trie/persistent_binary_trie_range_kth.test.cpp
   - verify/ds/segtree/dynamic_segtree.test.cpp
   - verify/ds/segtree/persistent_dynamic_dual_segtree.test.cpp
   - verify/ds/segtree/dynamic_dual_segtree.test.cpp

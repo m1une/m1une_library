@@ -240,6 +240,9 @@ data:
     path: graph/tree/tree_hash.hpp
     title: Hash of Tree
   - icon: ':heavy_check_mark:'
+    path: graph/tree/vertex_ranking.hpp
+    title: Vertex Ranking and Linear-Time Tree Decomposition
+  - icon: ':heavy_check_mark:'
     path: graph/tree/virtual_tree.hpp
     title: Virtual Tree
   - icon: ':heavy_check_mark:'
@@ -553,6 +556,9 @@ data:
     path: verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
     title: verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
   - icon: ':heavy_check_mark:'
+    path: verify/graph/tree/vertex_ranking.test.cpp
+    title: verify/graph/tree/vertex_ranking.test.cpp
+  - icon: ':heavy_check_mark:'
     path: verify/graph/tree/vertex_set_path_composite.test.cpp
     title: verify/graph/tree/vertex_set_path_composite.test.cpp
   - icon: ':heavy_check_mark:'
@@ -728,6 +734,7 @@ data:
   - graph/tree/tree.hpp
   - graph/tree/path_order_statistics.hpp
   - graph/tree/euler_tour.hpp
+  - graph/tree/vertex_ranking.hpp
   - graph/tree/mo_on_tree.hpp
   - graph/tree/all.hpp
   - graph/tree/centroid_decomposition.hpp
@@ -814,6 +821,7 @@ data:
   - verify/graph/enumerate_cliques.test.cpp
   - verify/graph/enumerate_cliques.test.cpp
   - verify/graph/tree/minimum_inversion_order.test.cpp
+  - verify/graph/tree/vertex_ranking.test.cpp
   - verify/graph/tree/vertex_add_path_sum.test.cpp
   - verify/graph/tree/tree_diameter.test.cpp
   - verify/graph/tree/tree_diameter.test.cpp

@@ -5,8 +5,8 @@ data:
     path: graph/graph.hpp
     title: Graph
   - icon: ':heavy_check_mark:'
-    path: graph/tree/centroid_decomposition.hpp
-    title: Centroid Decomposition
+    path: graph/tree/vertex_ranking.hpp
+    title: Vertex Ranking and Linear-Time Tree Decomposition
   - icon: ':heavy_check_mark:'
     path: math/fps/convolution.hpp
     title: Convolution
@@ -706,17 +706,18 @@ data:
     \        value = (value + mod1_mod2_target * (second % target_mod)) % target_mod;\n\
     \        result[i] = Mint::raw(uint32_t(value));\n    }\n    return result;\n\
     }\n\n}  // namespace fps\n}  // namespace m1une\n\n#ifdef M1UNE_FPS_HAS_X86_SIMD\n\
-    #undef M1UNE_FPS_HAS_X86_SIMD\n#endif\n\n\n#line 1 \"graph/tree/centroid_decomposition.hpp\"\
-    \n\n\n\n#line 6 \"graph/tree/centroid_decomposition.hpp\"\n\n#line 1 \"graph/graph.hpp\"\
-    \n\n\n\n#line 7 \"graph/graph.hpp\"\n#include <limits>\n#line 10 \"graph/graph.hpp\"\
-    \n\nnamespace m1une {\nnamespace graph {\n\ntemplate <class T = int>\nstruct Edge\
-    \ {\n    using cost_type = T;\n\n    int from;\n    int to;\n    T cost;\n   \
-    \ int id;\n    bool alive;\n\n    Edge() : from(-1), to(-1), cost(T()), id(-1),\
-    \ alive(true) {}\n    Edge(int from_, int to_, T cost_ = T(1), int id_ = -1, bool\
-    \ alive_ = true)\n        : from(from_), to(to_), cost(cost_), id(id_), alive(alive_)\
-    \ {}\n\n    int other(int v) const {\n        assert(v == from || v == to);\n\
-    \        return from ^ to ^ v;\n    }\n};\n\ntemplate <class T = int>\nstruct\
-    \ Graph {\n    using edge_type = Edge<T>;\n    using cost_type = T;\n\n   private:\n\
+    #undef M1UNE_FPS_HAS_X86_SIMD\n#endif\n\n\n#line 1 \"graph/tree/vertex_ranking.hpp\"\
+    \n\n\n\n#line 5 \"graph/tree/vertex_ranking.hpp\"\n#include <bit>\n#line 7 \"\
+    graph/tree/vertex_ranking.hpp\"\n#include <limits>\n#line 10 \"graph/tree/vertex_ranking.hpp\"\
+    \n\n#line 1 \"graph/graph.hpp\"\n\n\n\n#line 10 \"graph/graph.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace graph {\n\ntemplate <class T = int>\nstruct Edge {\n    using\
+    \ cost_type = T;\n\n    int from;\n    int to;\n    T cost;\n    int id;\n   \
+    \ bool alive;\n\n    Edge() : from(-1), to(-1), cost(T()), id(-1), alive(true)\
+    \ {}\n    Edge(int from_, int to_, T cost_ = T(1), int id_ = -1, bool alive_ =\
+    \ true)\n        : from(from_), to(to_), cost(cost_), id(id_), alive(alive_) {}\n\
+    \n    int other(int v) const {\n        assert(v == from || v == to);\n      \
+    \  return from ^ to ^ v;\n    }\n};\n\ntemplate <class T = int>\nstruct Graph\
+    \ {\n    using edge_type = Edge<T>;\n    using cost_type = T;\n\n   private:\n\
     \    struct EdgePositions {\n        std::array<std::pair<int, int>, 2> value{};\n\
     \        int size = 0;\n\n        void push_back(std::pair<int, int> position)\
     \ {\n            assert(size < 2);\n            value[size++] = position;\n  \
@@ -773,164 +774,217 @@ data:
     \         result._g[e.to].push_back(edge_type(e.to, e.from, e.cost, e.id, e.alive));\n\
     \                if (0 <= e.id && e.id < _edge_count) result._edge_positions[e.id].push_back({e.to,\
     \ idx});\n            }\n        }\n        return result;\n    }\n};\n\n}  //\
-    \ namespace graph\n}  // namespace m1une\n\n\n#line 8 \"graph/tree/centroid_decomposition.hpp\"\
-    \n\nnamespace m1une {\nnamespace tree {\n\ntemplate <class T = int>\nstruct CentroidDecomposition\
-    \ {\n    int n;\n    std::vector<int> parent;\n    std::vector<int> depth;\n \
-    \   std::vector<int> order;\n    std::vector<int> roots;\n    std::vector<std::vector<int>>\
-    \ children;\n\n   private:\n    std::vector<int> _subtree_size;\n    std::vector<int>\
-    \ _work_parent;\n    std::vector<char> _removed;\n\n    void build_component(const\
-    \ m1une::graph::Graph<T>& g, int start, int p, int d) {\n        std::vector<int>\
-    \ nodes;\n        std::vector<int> stack = {start};\n        _work_parent[start]\
-    \ = -2;\n        while (!stack.empty()) {\n            int v = stack.back();\n\
-    \            stack.pop_back();\n            nodes.push_back(v);\n            for\
-    \ (const auto& e : g[v]) {\n                if (!e.alive || _removed[e.to]) continue;\n\
-    \                if (_work_parent[e.to] != -1) continue;\n                _work_parent[e.to]\
-    \ = v;\n                stack.push_back(e.to);\n            }\n        }\n\n \
-    \       for (int v : nodes) _subtree_size[v] = 1;\n        for (int i = int(nodes.size())\
-    \ - 1; i >= 0; i--) {\n            int v = nodes[i];\n            if (_work_parent[v]\
-    \ >= 0) _subtree_size[_work_parent[v]] += _subtree_size[v];\n        }\n\n   \
-    \     int total = int(nodes.size());\n        int centroid = start;\n        int\
-    \ best = total + 1;\n        for (int v : nodes) {\n            int largest =\
-    \ total - _subtree_size[v];\n            for (const auto& e : g[v]) {\n      \
-    \          if (!e.alive || _removed[e.to]) continue;\n                if (_work_parent[e.to]\
-    \ == v) largest = std::max(largest, _subtree_size[e.to]);\n            }\n   \
-    \         if (largest < best) {\n                best = largest;\n           \
-    \     centroid = v;\n            }\n        }\n\n        for (int v : nodes) _work_parent[v]\
-    \ = -1;\n\n        parent[centroid] = p;\n        depth[centroid] = d;\n     \
-    \   order.push_back(centroid);\n        if (p == -1) {\n            roots.push_back(centroid);\n\
-    \        } else {\n            children[p].push_back(centroid);\n        }\n \
-    \       _removed[centroid] = true;\n\n        for (const auto& e : g[centroid])\
-    \ {\n            if (!e.alive || _removed[e.to]) continue;\n            build_component(g,\
-    \ e.to, centroid, d + 1);\n        }\n    }\n\n   public:\n    CentroidDecomposition()\
-    \ : n(0) {}\n    explicit CentroidDecomposition(const m1une::graph::Graph<T>&\
-    \ g) {\n        build(g);\n    }\n\n    void build(const m1une::graph::Graph<T>&\
-    \ g) {\n        n = g.size();\n        parent.assign(n, -1);\n        depth.assign(n,\
-    \ -1);\n        order.clear();\n        order.reserve(n);\n        roots.clear();\n\
-    \        children.assign(n, {});\n        _subtree_size.assign(n, 0);\n      \
-    \  _work_parent.assign(n, -1);\n        _removed.assign(n, false);\n\n       \
-    \ for (int v = 0; v < n; v++) {\n            if (depth[v] == -1) build_component(g,\
-    \ v, -1, 0);\n        }\n    }\n\n    int size() const {\n        return n;\n\
-    \    }\n\n    bool empty() const {\n        return n == 0;\n    }\n\n    int root()\
-    \ const {\n        return roots.empty() ? -1 : roots[0];\n    }\n};\n\n}  // namespace\
-    \ tree\n}  // namespace m1une\n\n\n#line 14 \"graph/tree/distance_frequency.hpp\"\
-    \n\nnamespace m1une {\nnamespace tree {\n\nnamespace distance_frequency_detail\
-    \ {\n\ntemplate <class Mint, class T>\nstd::vector<Mint> count_ordered_pairs(\n\
-    \    const m1une::graph::Graph<T>& tree,\n    const CentroidDecomposition<T>&\
-    \ decomposition\n) {\n    const int size = tree.size();\n    std::vector<Mint>\
-    \ count(static_cast<std::size_t>(size));\n    std::vector<char> removed(std::size_t(size),\
-    \ false);\n    std::vector<Mint> histogram;\n    std::vector<std::pair<int, int>>\
-    \ stack;\n    std::vector<int> parent(std::size_t(size), -1);\n\n    for (int\
-    \ centroid : decomposition.order) {\n        std::vector<Mint> total(1, Mint(1));\n\
-    \        for (const auto& edge : tree[centroid]) {\n            if (!edge.alive\
-    \ || removed[std::size_t(edge.to)]) continue;\n\n            histogram.clear();\n\
-    \            stack.clear();\n            stack.emplace_back(edge.to, 1);\n   \
-    \         parent[std::size_t(edge.to)] = centroid;\n            while (!stack.empty())\
+    \ namespace graph\n}  // namespace m1une\n\n\n#line 12 \"graph/tree/vertex_ranking.hpp\"\
+    \n\nnamespace m1une::tree {\n\ntemplate <class T> struct Lca;\n\nnamespace vertex_ranking_detail\
+    \ {\n\n// Root each component at its smallest vertex. Only a parent-before-child\n\
+    // order is needed. In particular no recursion on the input tree is needed.\n\
+    struct Forest {\n    std::vector<int> parent, order;\n\n    template <class T>\n\
+    \    explicit Forest(const graph::Graph<T>& g) : parent(g.size(), -2) {\n    \
+    \    order.reserve(g.size());\n        for (int root = 0; root < g.size(); ++root)\
+    \ {\n            if (parent[root] != -2) continue;\n            parent[root] =\
+    \ -1;\n            int start = int(order.size());\n            order.push_back(root);\n\
+    \            for (int i = start; i < int(order.size()); ++i) {\n             \
+    \   int u = order[i];\n                for (const auto& e : g[u]) {\n        \
+    \            if (!e.alive || e.to == parent[u]) continue;\n                  \
+    \  if (parent[e.to] != -2) {\n                        assert(false && \"expected\
+    \ an undirected forest\");\n                        continue;\n              \
+    \      }\n                    parent[e.to] = u;\n                    order.push_back(e.to);\n\
+    \                }\n            }\n        }\n    }\n\n    std::vector<int> sizes()\
+    \ const {\n        std::vector<int> size(parent.size(), 1);\n        for (auto\
+    \ it = order.rbegin(); it != order.rend(); ++it) {\n            if (parent[*it]\
+    \ >= 0) size[parent[*it]] += size[*it];\n        }\n        return size;\n   \
+    \ }\n};\n\ninline std::vector<int> xor_labels(const std::vector<int>& parent,\
+    \ const std::vector<int>& sizes) {\n    auto label = sizes;\n    for (int v =\
+    \ 0; v < int(parent.size()); ++v) {\n        if (parent[v] >= 0) label[parent[v]]\
+    \ ^= sizes[v];\n    }\n    return label;\n}\n\n// A set bit is a rank visible\
+    \ from above this subtree. A duplicate in\n// different branches forces a higher\
+    \ rank. Pick the first unused rank\n// above every duplicate, hiding all smaller\
+    \ ranks from the parent.\ninline std::vector<int> minimum_ranks(const Forest&\
+    \ forest) {\n    int n = int(forest.parent.size());\n    std::vector<unsigned>\
+    \ seen(n), repeated(n);\n    std::vector<int> rank(n);\n    for (auto it = forest.order.rbegin();\
+    \ it != forest.order.rend(); ++it) {\n        int u = *it, p = forest.parent[u];\n\
+    \        unsigned low = (1u << std::bit_width(repeated[u])) - 1;\n        unsigned\
+    \ visible = (seen[u] | low) + 1;\n        rank[u] = std::countr_zero(visible);\n\
+    \        if (p >= 0) {\n            repeated[p] |= seen[p] & visible;\n      \
+    \      seen[p] |= visible;\n        }\n    }\n    return rank;\n}\n\n}  // namespace\
+    \ vertex_ranking_detail\n\n// For independent path counting, start at c and only\
+    \ enter vertices\n// with label[v] < label[c]. Compare with c throughout the traversal.\n\
+    template <class T>\nstd::vector<int> subtree_xor_labels(const graph::Graph<T>&\
+    \ g) {\n    vertex_ranking_detail::Forest forest(g);\n    return vertex_ranking_detail::xor_labels(forest.parent,\
+    \ forest.sizes());\n}\n\n// Every connected set has a unique maximum rank. Removing\
+    \ that vertex\n// recursively gives a logarithmic-height forest, without a balance\
+    \ guarantee.\nstruct VertexRanking {\n    enum class Mode { SubtreeXor, MinimumHeight\
+    \ };\n\n    std::vector<int> rank, parent, depth, order, roots;\n\n    VertexRanking()\
+    \ = default;\n\n    template <class T>\n    explicit VertexRanking(const graph::Graph<T>&\
+    \ g, Mode mode = Mode::SubtreeXor) {\n        build(g, mode);\n    }\n\n    //\
+    \ Reuse a complete traversal, e.g. in an active vertex index.\n    template <class\
+    \ T>\n    explicit VertexRanking(const Lca<T>& tree) {\n        assert(int(tree.order.size())\
+    \ == tree.size());\n        build_xor(tree.parent, tree.order, tree.subtree_size);\n\
+    \    }\n\n    template <class T>\n    void build(const graph::Graph<T>& g, Mode\
+    \ mode = Mode::SubtreeXor) {\n        vertex_ranking_detail::Forest forest(g);\n\
+    \        if (mode == Mode::MinimumHeight) {\n            rank = vertex_ranking_detail::minimum_ranks(forest);\n\
+    \            link(forest.parent, forest.order);\n        } else {\n          \
+    \  build_xor(forest.parent, forest.order, forest.sizes());\n        }\n    }\n\
+    \n    int size() const { return int(rank.size()); }\n    bool empty() const {\
+    \ return rank.empty(); }\n    int root() const { return roots.empty() ? -1 : roots.front();\
+    \ }\n    int height() const { return _height; }\n\n   private:\n    int _height\
+    \ = 0;\n\n    void build_xor(const std::vector<int>& p, const std::vector<int>&\
+    \ traversal,\n                   const std::vector<int>& sizes) {\n        rank\
+    \ = vertex_ranking_detail::xor_labels(p, sizes);\n        for (int& x : rank)\
+    \ x = int(std::bit_width(unsigned(x))) - 1;\n        link(p, traversal);\n   \
+    \ }\n\n    // Only the two endpoint-to-root chains change when an edge is added.\n\
+    \    // Their ranks strictly increase, so recursion is logarithmic. Each\n   \
+    \ // comparison consumes a level of the smaller component maximum.\n    int meld(int\
+    \ u, int v) {\n        if (u < 0) return v;\n        if (v < 0) return u;\n  \
+    \      if (rank[u] > rank[v]) std::swap(u, v);\n        assert(rank[u] < rank[v]);\n\
+    \        parent[u] = meld(parent[u], v);\n        return u;\n    }\n\n    void\
+    \ link(const std::vector<int>& p, const std::vector<int>& traversal) {\n     \
+    \   parent.assign(size(), -1);\n        for (auto it = traversal.rbegin(); it\
+    \ != traversal.rend(); ++it) {\n            int u = *it;\n            if (p[u]\
+    \ >= 0) meld(p[u], u);\n        }\n        // Ranks can skip levels. Recover actual\
+    \ depths in descending rank order.\n        constexpr int bits = std::numeric_limits<unsigned>::digits;\n\
+    \        int offset[bits] = {};\n        for (int r : rank) ++offset[r];\n   \
+    \     int start = 0;\n        for (int r = bits - 1; r >= 0; --r) {\n        \
+    \    int count = offset[r];\n            offset[r] = start;\n            start\
+    \ += count;\n        }\n        order.resize(size());\n        for (int v = 0;\
+    \ v < size(); ++v) order[offset[rank[v]]++] = v;\n        depth.resize(size());\n\
+    \        roots.clear();\n        _height = 0;\n        for (int v : order) {\n\
+    \            if (parent[v] < 0) roots.push_back(v);\n            depth[v] = parent[v]\
+    \ < 0 ? 0 : depth[parent[v]] + 1;\n            _height = std::max(_height, depth[v]\
+    \ + 1);\n        }\n    }\n};\n\n}  // namespace m1une::tree\n\n\n#line 14 \"\
+    graph/tree/distance_frequency.hpp\"\n\nnamespace m1une {\nnamespace tree {\n\n\
+    namespace distance_frequency_detail {\n\ntemplate <class Mint, class T>\nstd::vector<Mint>\
+    \ count_ordered_pairs(\n    const m1une::graph::Graph<T>& tree,\n    const std::vector<int>&\
+    \ label\n) {\n    const int size = tree.size();\n    std::vector<Mint> count(static_cast<std::size_t>(size));\n\
+    \    std::vector<Mint> histogram, longest, total;\n    std::vector<std::pair<int,\
+    \ int>> stack;\n    std::vector<int> parent(std::size_t(size), -1);\n\n    for\
+    \ (int center = 0; center < size; ++center) {\n        longest.clear();\n    \
+    \    total.assign(1, Mint(1));\n        for (const auto& edge : tree[center])\
+    \ {\n            if (!edge.alive || label[edge.to] >= label[center]) continue;\n\
+    \n            histogram.clear();\n            stack.clear();\n            stack.emplace_back(edge.to,\
+    \ 1);\n            parent[std::size_t(edge.to)] = center;\n            while (!stack.empty())\
     \ {\n                const auto [vertex, distance] = stack.back();\n         \
     \       stack.pop_back();\n                if (int(histogram.size()) <= distance)\
     \ {\n                    histogram.resize(std::size_t(distance + 1));\n      \
     \          }\n                histogram[std::size_t(distance)] += Mint(1);\n\n\
     \                for (const auto& next : tree[vertex]) {\n                   \
-    \ if (!next.alive || removed[std::size_t(next.to)]) continue;\n              \
-    \      if (next.to == parent[std::size_t(vertex)]) continue;\n               \
-    \     parent[std::size_t(next.to)] = vertex;\n                    stack.emplace_back(next.to,\
-    \ distance + 1);\n                }\n            }\n\n            if (total.size()\
-    \ < histogram.size()) {\n                total.resize(histogram.size());\n   \
-    \         }\n            for (std::size_t distance = 0; distance < histogram.size();\
-    \ distance++) {\n                total[distance] += histogram[distance];\n   \
-    \         }\n\n            const std::vector<Mint> within_component =\n      \
-    \          m1une::fps::convolution(histogram, histogram);\n            const std::size_t\
-    \ limit = std::min(count.size(), within_component.size());\n            for (std::size_t\
-    \ distance = 0; distance < limit; distance++) {\n                count[distance]\
-    \ -= within_component[distance];\n            }\n        }\n\n        const std::vector<Mint>\
-    \ through_centroid =\n            m1une::fps::convolution(total, total);\n   \
-    \     const std::size_t limit = std::min(count.size(), through_centroid.size());\n\
+    \ if (!next.alive || label[next.to] >= label[center]) continue;\n            \
+    \        if (next.to == parent[std::size_t(vertex)]) continue;\n             \
+    \       parent[std::size_t(next.to)] = vertex;\n                    stack.emplace_back(next.to,\
+    \ distance + 1);\n                }\n            }\n\n            // Keep one\
+    \ longest branch out of the sum to avoid squaring it.\n            if (longest.size()\
+    \ < histogram.size()) longest.swap(histogram);\n            if (histogram.empty())\
+    \ continue;\n            if (total.size() < histogram.size()) {\n            \
+    \    total.resize(histogram.size());\n            }\n            for (std::size_t\
+    \ distance = 0; distance < histogram.size(); distance++) {\n                total[distance]\
+    \ += histogram[distance];\n            }\n\n            const std::vector<Mint>\
+    \ within_component =\n                m1une::fps::convolution(histogram, histogram);\n\
+    \            const std::size_t limit = std::min(count.size(), within_component.size());\n\
+    \            for (std::size_t distance = 0; distance < limit; distance++) {\n\
+    \                count[distance] -= within_component[distance];\n            }\n\
+    \        }\n\n        // For the remaining sum T (including the center) and longest\
+    \ branch B,\n        // (T+B)^2 - B^2 = T*(T+2B). This also handles a long one-sided\
+    \ path.\n        if (longest.empty()) {\n            count[0] += Mint(1);\n  \
+    \          continue;\n        }\n        for (auto& x : longest) x += x;\n   \
+    \     for (std::size_t i = 0; i < total.size(); ++i) longest[i] += total[i];\n\
+    \        const std::vector<Mint> through_center =\n            m1une::fps::convolution(total,\
+    \ longest);\n        const std::size_t limit = std::min(count.size(), through_center.size());\n\
     \        for (std::size_t distance = 0; distance < limit; distance++) {\n    \
-    \        count[distance] += through_centroid[distance];\n        }\n        removed[std::size_t(centroid)]\
-    \ = true;\n    }\n    return count;\n}\n\ninline std::uint64_t combine_residues(std::uint32_t\
-    \ first, std::uint32_t second) {\n    using First = m1une::math::ModInt<998244353>;\n\
-    \    using Second = m1une::math::ModInt<924844033>;\n    static const std::uint64_t\
-    \ inverse = Second(First::mod()).inv().val();\n    const std::uint64_t offset\
-    \ =\n        (std::uint64_t(second) + Second::mod() - first % Second::mod()) %\n\
-    \        Second::mod();\n    const std::uint64_t multiplier = offset * inverse\
-    \ % Second::mod();\n    return std::uint64_t(first) + std::uint64_t(First::mod())\
-    \ * multiplier;\n}\n\n}  // namespace distance_frequency_detail\n\ntemplate <class\
-    \ T>\nstd::vector<long long> tree_distance_frequency(\n    const m1une::graph::Graph<T>&\
-    \ tree\n) {\n    const int size = tree.size();\n    assert(tree.edge_count() ==\
-    \ std::max(0, size - 1));\n    if (size == 0) return {};\n\n    const CentroidDecomposition<T>\
-    \ decomposition(tree);\n    assert(decomposition.roots.size() == 1);\n\n    using\
-    \ First = m1une::math::ModInt<998244353>;\n    using Second = m1une::math::ModInt<924844033>;\n\
+    \        count[distance] += through_center[distance];\n        }\n    }\n    return\
+    \ count;\n}\n\ninline std::uint64_t combine_residues(std::uint32_t first, std::uint32_t\
+    \ second) {\n    using First = m1une::math::ModInt<998244353>;\n    using Second\
+    \ = m1une::math::ModInt<924844033>;\n    static const std::uint64_t inverse =\
+    \ Second(First::mod()).inv().val();\n    const std::uint64_t offset =\n      \
+    \  (std::uint64_t(second) + Second::mod() - first % Second::mod()) %\n       \
+    \ Second::mod();\n    const std::uint64_t multiplier = offset * inverse % Second::mod();\n\
+    \    return std::uint64_t(first) + std::uint64_t(First::mod()) * multiplier;\n\
+    }\n\n}  // namespace distance_frequency_detail\n\ntemplate <class T>\nstd::vector<long\
+    \ long> tree_distance_frequency(\n    const m1une::graph::Graph<T>& tree\n) {\n\
+    \    const int size = tree.size();\n#ifndef NDEBUG\n    int active = 0;\n    for\
+    \ (int i = 0; i < tree.edge_count(); ++i) active += tree.is_edge_alive(i);\n \
+    \   assert(active == std::max(0, size - 1));\n#endif\n    if (size == 0) return\
+    \ {};\n\n    const auto label = subtree_xor_labels(tree);\n\n    using First =\
+    \ m1une::math::ModInt<998244353>;\n    using Second = m1une::math::ModInt<924844033>;\n\
     \    assert(\n        std::uint64_t(size) * std::uint64_t(size - 1) <\n      \
     \  std::uint64_t(First::mod()) * Second::mod()\n    );\n    const std::vector<First>\
     \ first =\n        distance_frequency_detail::count_ordered_pairs<First>(\n  \
-    \          tree,\n            decomposition\n        );\n    const std::vector<Second>\
+    \          tree,\n            label\n        );\n    const std::vector<Second>\
     \ second =\n        distance_frequency_detail::count_ordered_pairs<Second>(\n\
-    \            tree,\n            decomposition\n        );\n\n    std::vector<long\
-    \ long> result(static_cast<std::size_t>(size));\n    result[0] = size;\n    for\
-    \ (int distance = 1; distance < size; distance++) {\n        const std::uint64_t\
-    \ ordered =\n            distance_frequency_detail::combine_residues(\n      \
-    \          first[std::size_t(distance)].val(),\n                second[std::size_t(distance)].val()\n\
+    \            tree,\n            label\n        );\n\n    std::vector<long long>\
+    \ result(static_cast<std::size_t>(size));\n    result[0] = size;\n    for (int\
+    \ distance = 1; distance < size; distance++) {\n        const std::uint64_t ordered\
+    \ =\n            distance_frequency_detail::combine_residues(\n              \
+    \  first[std::size_t(distance)].val(),\n                second[std::size_t(distance)].val()\n\
     \            );\n        assert((ordered & 1) == 0);\n        result[std::size_t(distance)]\
     \ = static_cast<long long>(ordered / 2);\n    }\n    return result;\n}\n\n}  //\
     \ namespace tree\n}  // namespace m1une\n\n\n"
   code: "#ifndef M1UNE_TREE_DISTANCE_FREQUENCY_HPP\n#define M1UNE_TREE_DISTANCE_FREQUENCY_HPP\
     \ 1\n\n#include <algorithm>\n#include <cassert>\n#include <cstddef>\n#include\
     \ <cstdint>\n#include <utility>\n#include <vector>\n\n#include \"../../math/fps/convolution.hpp\"\
-    \n#include \"../../math/modint.hpp\"\n#include \"centroid_decomposition.hpp\"\n\
-    \nnamespace m1une {\nnamespace tree {\n\nnamespace distance_frequency_detail {\n\
-    \ntemplate <class Mint, class T>\nstd::vector<Mint> count_ordered_pairs(\n   \
-    \ const m1une::graph::Graph<T>& tree,\n    const CentroidDecomposition<T>& decomposition\n\
-    ) {\n    const int size = tree.size();\n    std::vector<Mint> count(static_cast<std::size_t>(size));\n\
-    \    std::vector<char> removed(std::size_t(size), false);\n    std::vector<Mint>\
-    \ histogram;\n    std::vector<std::pair<int, int>> stack;\n    std::vector<int>\
-    \ parent(std::size_t(size), -1);\n\n    for (int centroid : decomposition.order)\
-    \ {\n        std::vector<Mint> total(1, Mint(1));\n        for (const auto& edge\
-    \ : tree[centroid]) {\n            if (!edge.alive || removed[std::size_t(edge.to)])\
-    \ continue;\n\n            histogram.clear();\n            stack.clear();\n  \
-    \          stack.emplace_back(edge.to, 1);\n            parent[std::size_t(edge.to)]\
-    \ = centroid;\n            while (!stack.empty()) {\n                const auto\
-    \ [vertex, distance] = stack.back();\n                stack.pop_back();\n    \
-    \            if (int(histogram.size()) <= distance) {\n                    histogram.resize(std::size_t(distance\
-    \ + 1));\n                }\n                histogram[std::size_t(distance)]\
-    \ += Mint(1);\n\n                for (const auto& next : tree[vertex]) {\n   \
-    \                 if (!next.alive || removed[std::size_t(next.to)]) continue;\n\
-    \                    if (next.to == parent[std::size_t(vertex)]) continue;\n \
-    \                   parent[std::size_t(next.to)] = vertex;\n                 \
-    \   stack.emplace_back(next.to, distance + 1);\n                }\n          \
-    \  }\n\n            if (total.size() < histogram.size()) {\n                total.resize(histogram.size());\n\
-    \            }\n            for (std::size_t distance = 0; distance < histogram.size();\
-    \ distance++) {\n                total[distance] += histogram[distance];\n   \
-    \         }\n\n            const std::vector<Mint> within_component =\n      \
-    \          m1une::fps::convolution(histogram, histogram);\n            const std::size_t\
-    \ limit = std::min(count.size(), within_component.size());\n            for (std::size_t\
-    \ distance = 0; distance < limit; distance++) {\n                count[distance]\
-    \ -= within_component[distance];\n            }\n        }\n\n        const std::vector<Mint>\
-    \ through_centroid =\n            m1une::fps::convolution(total, total);\n   \
-    \     const std::size_t limit = std::min(count.size(), through_centroid.size());\n\
+    \n#include \"../../math/modint.hpp\"\n#include \"vertex_ranking.hpp\"\n\nnamespace\
+    \ m1une {\nnamespace tree {\n\nnamespace distance_frequency_detail {\n\ntemplate\
+    \ <class Mint, class T>\nstd::vector<Mint> count_ordered_pairs(\n    const m1une::graph::Graph<T>&\
+    \ tree,\n    const std::vector<int>& label\n) {\n    const int size = tree.size();\n\
+    \    std::vector<Mint> count(static_cast<std::size_t>(size));\n    std::vector<Mint>\
+    \ histogram, longest, total;\n    std::vector<std::pair<int, int>> stack;\n  \
+    \  std::vector<int> parent(std::size_t(size), -1);\n\n    for (int center = 0;\
+    \ center < size; ++center) {\n        longest.clear();\n        total.assign(1,\
+    \ Mint(1));\n        for (const auto& edge : tree[center]) {\n            if (!edge.alive\
+    \ || label[edge.to] >= label[center]) continue;\n\n            histogram.clear();\n\
+    \            stack.clear();\n            stack.emplace_back(edge.to, 1);\n   \
+    \         parent[std::size_t(edge.to)] = center;\n            while (!stack.empty())\
+    \ {\n                const auto [vertex, distance] = stack.back();\n         \
+    \       stack.pop_back();\n                if (int(histogram.size()) <= distance)\
+    \ {\n                    histogram.resize(std::size_t(distance + 1));\n      \
+    \          }\n                histogram[std::size_t(distance)] += Mint(1);\n\n\
+    \                for (const auto& next : tree[vertex]) {\n                   \
+    \ if (!next.alive || label[next.to] >= label[center]) continue;\n            \
+    \        if (next.to == parent[std::size_t(vertex)]) continue;\n             \
+    \       parent[std::size_t(next.to)] = vertex;\n                    stack.emplace_back(next.to,\
+    \ distance + 1);\n                }\n            }\n\n            // Keep one\
+    \ longest branch out of the sum to avoid squaring it.\n            if (longest.size()\
+    \ < histogram.size()) longest.swap(histogram);\n            if (histogram.empty())\
+    \ continue;\n            if (total.size() < histogram.size()) {\n            \
+    \    total.resize(histogram.size());\n            }\n            for (std::size_t\
+    \ distance = 0; distance < histogram.size(); distance++) {\n                total[distance]\
+    \ += histogram[distance];\n            }\n\n            const std::vector<Mint>\
+    \ within_component =\n                m1une::fps::convolution(histogram, histogram);\n\
+    \            const std::size_t limit = std::min(count.size(), within_component.size());\n\
+    \            for (std::size_t distance = 0; distance < limit; distance++) {\n\
+    \                count[distance] -= within_component[distance];\n            }\n\
+    \        }\n\n        // For the remaining sum T (including the center) and longest\
+    \ branch B,\n        // (T+B)^2 - B^2 = T*(T+2B). This also handles a long one-sided\
+    \ path.\n        if (longest.empty()) {\n            count[0] += Mint(1);\n  \
+    \          continue;\n        }\n        for (auto& x : longest) x += x;\n   \
+    \     for (std::size_t i = 0; i < total.size(); ++i) longest[i] += total[i];\n\
+    \        const std::vector<Mint> through_center =\n            m1une::fps::convolution(total,\
+    \ longest);\n        const std::size_t limit = std::min(count.size(), through_center.size());\n\
     \        for (std::size_t distance = 0; distance < limit; distance++) {\n    \
-    \        count[distance] += through_centroid[distance];\n        }\n        removed[std::size_t(centroid)]\
-    \ = true;\n    }\n    return count;\n}\n\ninline std::uint64_t combine_residues(std::uint32_t\
-    \ first, std::uint32_t second) {\n    using First = m1une::math::ModInt<998244353>;\n\
-    \    using Second = m1une::math::ModInt<924844033>;\n    static const std::uint64_t\
-    \ inverse = Second(First::mod()).inv().val();\n    const std::uint64_t offset\
-    \ =\n        (std::uint64_t(second) + Second::mod() - first % Second::mod()) %\n\
-    \        Second::mod();\n    const std::uint64_t multiplier = offset * inverse\
-    \ % Second::mod();\n    return std::uint64_t(first) + std::uint64_t(First::mod())\
-    \ * multiplier;\n}\n\n}  // namespace distance_frequency_detail\n\ntemplate <class\
-    \ T>\nstd::vector<long long> tree_distance_frequency(\n    const m1une::graph::Graph<T>&\
-    \ tree\n) {\n    const int size = tree.size();\n    assert(tree.edge_count() ==\
-    \ std::max(0, size - 1));\n    if (size == 0) return {};\n\n    const CentroidDecomposition<T>\
-    \ decomposition(tree);\n    assert(decomposition.roots.size() == 1);\n\n    using\
-    \ First = m1une::math::ModInt<998244353>;\n    using Second = m1une::math::ModInt<924844033>;\n\
+    \        count[distance] += through_center[distance];\n        }\n    }\n    return\
+    \ count;\n}\n\ninline std::uint64_t combine_residues(std::uint32_t first, std::uint32_t\
+    \ second) {\n    using First = m1une::math::ModInt<998244353>;\n    using Second\
+    \ = m1une::math::ModInt<924844033>;\n    static const std::uint64_t inverse =\
+    \ Second(First::mod()).inv().val();\n    const std::uint64_t offset =\n      \
+    \  (std::uint64_t(second) + Second::mod() - first % Second::mod()) %\n       \
+    \ Second::mod();\n    const std::uint64_t multiplier = offset * inverse % Second::mod();\n\
+    \    return std::uint64_t(first) + std::uint64_t(First::mod()) * multiplier;\n\
+    }\n\n}  // namespace distance_frequency_detail\n\ntemplate <class T>\nstd::vector<long\
+    \ long> tree_distance_frequency(\n    const m1une::graph::Graph<T>& tree\n) {\n\
+    \    const int size = tree.size();\n#ifndef NDEBUG\n    int active = 0;\n    for\
+    \ (int i = 0; i < tree.edge_count(); ++i) active += tree.is_edge_alive(i);\n \
+    \   assert(active == std::max(0, size - 1));\n#endif\n    if (size == 0) return\
+    \ {};\n\n    const auto label = subtree_xor_labels(tree);\n\n    using First =\
+    \ m1une::math::ModInt<998244353>;\n    using Second = m1une::math::ModInt<924844033>;\n\
     \    assert(\n        std::uint64_t(size) * std::uint64_t(size - 1) <\n      \
     \  std::uint64_t(First::mod()) * Second::mod()\n    );\n    const std::vector<First>\
     \ first =\n        distance_frequency_detail::count_ordered_pairs<First>(\n  \
-    \          tree,\n            decomposition\n        );\n    const std::vector<Second>\
+    \          tree,\n            label\n        );\n    const std::vector<Second>\
     \ second =\n        distance_frequency_detail::count_ordered_pairs<Second>(\n\
-    \            tree,\n            decomposition\n        );\n\n    std::vector<long\
-    \ long> result(static_cast<std::size_t>(size));\n    result[0] = size;\n    for\
-    \ (int distance = 1; distance < size; distance++) {\n        const std::uint64_t\
-    \ ordered =\n            distance_frequency_detail::combine_residues(\n      \
-    \          first[std::size_t(distance)].val(),\n                second[std::size_t(distance)].val()\n\
+    \            tree,\n            label\n        );\n\n    std::vector<long long>\
+    \ result(static_cast<std::size_t>(size));\n    result[0] = size;\n    for (int\
+    \ distance = 1; distance < size; distance++) {\n        const std::uint64_t ordered\
+    \ =\n            distance_frequency_detail::combine_residues(\n              \
+    \  first[std::size_t(distance)].val(),\n                second[std::size_t(distance)].val()\n\
     \            );\n        assert((ordered & 1) == 0);\n        result[std::size_t(distance)]\
     \ = static_cast<long long>(ordered / 2);\n    }\n    return result;\n}\n\n}  //\
     \ namespace tree\n}  // namespace m1une\n\n#endif  // M1UNE_TREE_DISTANCE_FREQUENCY_HPP\n"
@@ -939,14 +993,14 @@ data:
   - math/fps/internal/ntt998_faster.hpp
   - math/modint.hpp
   - math/modint.hpp
-  - graph/tree/centroid_decomposition.hpp
+  - graph/tree/vertex_ranking.hpp
   - graph/graph.hpp
   isVerificationFile: false
   path: graph/tree/distance_frequency.hpp
   requiredBy:
   - graph/tree/all.hpp
   - graph/all.hpp
-  timestamp: '2026-12-23 13:57:33+09:00'
+  timestamp: '2026-12-30 19:10:54+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
@@ -962,7 +1016,7 @@ title: Tree Distance Frequency
 
 `tree_distance_frequency` counts unordered pairs of vertices at every distance
 in an unweighted tree. It is useful when a problem asks for the complete
-distribution of path lengths rather than individual distance queries.
+distribution of path lengths.
 
 ```cpp
 #include "graph/tree/distance_frequency.hpp"
@@ -981,27 +1035,33 @@ std::vector<long long> tree_distance_frequency(
 
 | Function | Description | Complexity |
 | --- | --- | --- |
-| `tree_distance_frequency(tree)` | Returns the number of unordered vertex pairs at each edge distance. | $O(N \log^2 N)$ time and $O(N)$ additional memory |
+| `template <class T> std::vector<long long> tree_distance_frequency(const m1une::graph::Graph<T>& tree)` | Returns the number of unordered vertex pairs at each edge distance. | $O(N \log^2 N)$ time and $O(N)$ additional memory |
 
-For a tree with $N$ vertices, the result has length $N$:
+The result has one entry per possible distance from zero to $N-1$.
 
-* `result[0]` is $N$, counting each vertex paired with itself;
-* for `distance > 0`, `result[distance]` is the number of pairs `(u, v)` with
+* `result[0]` is $N$, counting each vertex paired with itself.
+* For `distance > 0`, `result[distance]` is the number of pairs `(u, v)` with
   `u < v` whose path contains exactly `distance` edges.
 
 The empty tree produces an empty vector. Otherwise, the graph must be a
 connected undirected tree with $N - 1$ active edges. Edge costs are ignored.
-The result is exact rather than reduced modulo a number.
+The time bound assumes $O(N)$ stored edges. Scanning disabled edges adds
+$O(\log(N+1))$ time per such edge.
+The result contains exact counts.
 
 ## Algorithm
 
-At each centroid, depth histograms are collected for the whole current
-component and for every component obtained by removing the centroid. Squaring
-the whole histogram and subtracting the component squares counts ordered pairs
-whose path passes through that centroid. Centroid decomposition makes every
-pair appear at exactly one level.
+The [subtree XOR labels](https://m1une.github.io/m1une_library/graph/tree/vertex_ranking.hpp)
+assign each path to its unique highest-labeled vertex. From a center `c`,
+collect distance histograms in branches reachable through smaller labels.
+The square of the total histogram minus the sum of the branch squares counts
+ordered pairs whose path goes through `c`.
 
-The histogram squares use NTT convolution under two prime moduli. Chinese
+Keep a deepest branch $B$ separate and let $T$ include the center and all
+other branches. Computing $(T+B)^2-B^2=T(T+2B)$ avoids squaring the longest
+histogram. Subtract the squares of the other branches as usual.
+
+The polynomial products use NTT convolution under two prime moduli. Chinese
 remaindering reconstructs the exact ordered-pair counts, which are then divided
 by two for positive distances.
 
