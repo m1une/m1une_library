@@ -1003,9 +1003,9 @@ data:
   timestamp: '2026-12-30 19:10:54+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/distance_frequency.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/distance_frequency.hpp
 layout: document
@@ -1046,7 +1046,7 @@ The result has one entry per possible distance from zero to $N-1$.
 The empty tree produces an empty vector. Otherwise, the graph must be a
 connected undirected tree with $N - 1$ active edges. Edge costs are ignored.
 The time bound assumes $O(N)$ stored edges. Scanning disabled edges adds
-$O(\log(N+1))$ time per such edge.
+$O(\log N)$ time per such edge.
 The result contains exact counts.
 
 ## Algorithm

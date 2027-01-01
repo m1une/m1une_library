@@ -235,56 +235,56 @@ data:
   isVerificationFile: false
   path: ds/range_query/linear_rmq.hpp
   requiredBy:
-  - benchmarks/preprocessing.cpp
-  - benchmarks/preprocessing.cpp
-  - benchmarks/library.cpp
   - graph/undirected.hpp
   - graph/undirected.hpp
-  - graph/tree/path_add.hpp
   - graph/tree/tree.hpp
   - graph/tree/path_order_statistics.hpp
-  - graph/tree/all.hpp
-  - graph/tree/active_vertices.hpp
-  - graph/tree/virtual_tree.hpp
-  - graph/tree/lca.hpp
+  - graph/tree/path_add.hpp
   - graph/tree/common_interval_decomposition_tree.hpp
+  - graph/tree/lca.hpp
+  - graph/tree/virtual_tree.hpp
   - graph/tree/path_sum.hpp
-  - graph/all.hpp
-  - graph/all.hpp
-  - graph/removal_connectivity.hpp
+  - graph/tree/active_vertices.hpp
+  - graph/tree/all.hpp
   - graph/kruskal_reconstruction_tree.hpp
+  - graph/removal_connectivity.hpp
+  - graph/all.hpp
+  - graph/all.hpp
+  - benchmarks/library.cpp
+  - benchmarks/preprocessing.cpp
+  - benchmarks/preprocessing.cpp
+  - string/longest_common_extension.hpp
   - string/substring_search.hpp
   - string/distinct_substring_index.hpp
-  - string/all.hpp
-  - string/longest_common_extension.hpp
-  - string/runs.hpp
   - string/range_longest_palindrome.hpp
+  - string/runs.hpp
+  - string/all.hpp
   timestamp: '2026-12-22 21:01:00+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/range_query/linear_rmq.test.cpp
-  - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/tree/vertex_ranking.test.cpp
-  - verify/graph/tree/vertex_add_path_sum.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/tree/distance_frequency.test.cpp
-  - verify/graph/tree/path_order_statistics.test.cpp
-  - verify/graph/tree/lca.test.cpp
-  - verify/graph/tree/common_interval_decomposition_tree.test.cpp
-  - verify/graph/tree/path_add.test.cpp
-  - verify/graph/tree/active_vertices.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
   - verify/graph/kruskal_reconstruction_tree.test.cpp
   - verify/graph/two_edge_connected_components.test.cpp
+  - verify/graph/tree/common_interval_decomposition_tree.test.cpp
+  - verify/graph/tree/distance_frequency.test.cpp
+  - verify/graph/tree/path_order_statistics.test.cpp
+  - verify/graph/tree/vertex_add_path_sum.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/active_vertices.test.cpp
+  - verify/graph/tree/path_add.test.cpp
+  - verify/graph/tree/lca.test.cpp
+  - verify/graph/tree/vertex_ranking.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/biconnected_components.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
   - verify/string/runs.test.cpp
   - verify/string/distinct_substring_index.test.cpp
-  - verify/string/string_algorithms.test.cpp
   - verify/string/substring_search.test.cpp
+  - verify/string/string_algorithms.test.cpp
   - verify/string/longest_common_extension.test.cpp
   - verify/string/manacher.test.cpp
+  - verify/ds/range_query/linear_rmq.test.cpp
 documentation_of: ds/range_query/linear_rmq.hpp
 layout: document
 title: Linear RMQ
@@ -336,8 +336,8 @@ int main() {
 
 ## Construction
 
-Each block has $B = \lfloor\log_2 N\rfloor + 1$ positions, except possibly
-the last. A monotone stack records suffix minima for every block prefix in one
+The block size $B$ is the bit width of $N$. The last block may be shorter.
+A monotone stack records suffix minima for every block prefix in one
 unsigned word. Each position enters once and leaves at most once. Masking off
 positions before the query start and finding the lowest set bit gives the
 leftmost minimum within a block. A sparse table on block minima covers the

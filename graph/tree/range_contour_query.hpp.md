@@ -532,10 +532,10 @@ data:
   timestamp: '2026-12-30 19:10:54+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
-  - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/range_contour_query.hpp
 layout: document
@@ -687,7 +687,7 @@ beyond the tree diameter are allowed and are clipped naturally.
 
 Both structures use $O(N\log N)$ memory. Build times assume $O(N)$ stored
 edges. With $M$ stored edges including disabled ones, building takes
-$O((N+M)\log(N+1))$ time. Queries leave the stored values unchanged.
+$O((N+M)\log N)$ time. Queries leave the stored values unchanged.
 
 ## Example
 

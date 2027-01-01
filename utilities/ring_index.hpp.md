@@ -123,8 +123,8 @@ data:
   timestamp: '2026-12-30 22:30:14+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/utilities/ring_index.test.cpp
   - verify/utilities/ring.test.cpp
+  - verify/utilities/ring_index.test.cpp
 documentation_of: utilities/ring_index.hpp
 layout: document
 title: Ring Index

@@ -134,15 +134,15 @@ data:
   isVerificationFile: false
   path: math/prime_sieve.hpp
   requiredBy:
-  - math/all.hpp
   - math/exponential_polynomial_sum.hpp
+  - math/all.hpp
   timestamp: '2026-06-20 09:18:49+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/exponential_polynomial_sum.test.cpp
-  - verify/math/math_algorithms.test.cpp
-  - verify/math/enumerate_primes.test.cpp
   - verify/math/exponential_polynomial_sum_limit.test.cpp
+  - verify/math/enumerate_primes.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/exponential_polynomial_sum.test.cpp
 documentation_of: math/prime_sieve.hpp
 layout: document
 title: Prime Sieve

@@ -935,9 +935,9 @@ data:
   timestamp: '2026-12-30 21:51:28+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/math_algorithms.test.cpp
   - verify/math/factorial_large.test.cpp
   - verify/math/many_factorials.test.cpp
+  - verify/math/math_algorithms.test.cpp
 documentation_of: math/factorial_large.hpp
 layout: document
 title: Large Factorials and Binomial Coefficients
@@ -966,17 +966,17 @@ factorials require `n < p`.
 
 ## Methods
 
-For a single query below $p$, let $m=1+\min(n,p-1-n)$. For the reusable
+For a single query below $p$, let $m=\min(n,p-1-n)$. For the reusable
 table let $B$ be the largest power of two at most $\sqrt{p-1}$, capped at
 2048. For $p\le 4096$ the table uses $B=1$ and direct multiplication.
-Write $S=B+\lfloor(p-1)/B\rfloor$ and $D$ for the number of base-$p$
+For the bounds, write $S=B+p/B$ and let $D$ count the base-$p$
 digits of `n`. Times assume fast convolution and constant-time modular
 multiplication. Modular inversion costs $O(\log p)$.
 
 | Method | Description | Time |
 | --- | --- | --- |
-| `template <class Mint> Mint factorial_large(long long n)` | Computes $n!$ without a persistent table. Uses $O(\sqrt m)$ space below $p$. | $O(\sqrt m\log(m+1)+\log p)$ below $p$, otherwise $O(1)$ |
-| `LargeFactorial()` | Precomputes factorials at multiples of $B$ in $O(S)$ space. | $O(S\log(S+1))$ |
+| `template <class Mint> Mint factorial_large(long long n)` | Computes $n!$ without a persistent table. Uses $O(\sqrt m)$ space below $p$. | $O(\sqrt m\log m+\log p)$ below $p$, otherwise $O(1)$ |
+| `LargeFactorial()` | Precomputes factorials at multiples of $B$ in $O(S)$ space. | $O(S\log S)$ |
 | `Mint factorial(long long n) const` | Uses a table lookup and at most $B-1$ multiplications. | $O(B)$ |
 | `Mint inverse_factorial(long long n) const` | Returns $1/n!$ below $p$. | $O(B+\log p)$ |
 | `Mint binom(long long n, long long k) const` | Returns $\binom nk$ by Lucas's theorem, or zero for `k < 0` or `k > n`. | $O(DB+\log p)$ |

@@ -3097,6 +3097,11 @@ array-based automata assume a fixed contiguous alphabet. The defaults for
 `AhoCorasick`, `SuffixAutomaton` and both eertrees accept lowercase English
 letters.
 
+**Memory per state.** With 32-bit `int`, the transition array alone takes
+104 bytes per state for 26 letters and 1 KiB for 256 byte values. At
+200,000 states this is about 20 MiB or 195 MiB, before other fields and
+unused capacity. Choose the smallest contiguous alphabet that covers the input.
+
 ### Pattern matching
 
 | Goal | Use | Time |
@@ -3104,7 +3109,7 @@ letters.
 | Find every occurrence of one pattern, including overlaps | [`kmp_search`](https://m1une.github.io/m1une_library/string/kmp.hpp) | $O(N+M)$ |
 | Compare the text's prefix with every suffix | [`z_algorithm`](https://m1une.github.io/m1une_library/string/z_algorithm.hpp) | $O(N)$ |
 | Report matches of many known patterns while scanning a text | [`AhoCorasick`](https://m1une.github.io/m1une_library/string/aho_corasick.hpp) | $O(N+Z)$ per scan after construction |
-| Switch individual patterns on and off during scanning | [`AhoCorasickWeights`](https://m1une.github.io/m1une_library/string/aho_corasick_weights.hpp) | $O(\log(K+1))$ per change or suffix sum |
+| Switch individual patterns on and off during scanning | [`AhoCorasickWeights`](https://m1une.github.io/m1une_library/string/aho_corasick_weights.hpp) | $O(\log K)$ per change or suffix sum |
 | Match a wildcard byte in either the text or the pattern | [`wildcard_pattern_matching`](https://m1une.github.io/m1une_library/string/wildcard_pattern_matching.hpp) | $O((N+M)\log(N+M))$ |
 
 For Aho-Corasick, insert all patterns before `build()`. With $K$ trie nodes
@@ -3130,16 +3135,21 @@ lexicographic order must be exact and the extra memory fits.
 
 ### Common subsequences and substrings
 
+Here $N$ and $M$ are the input lengths, $w=64$ is the word size in bits,
+and $\sigma=256$ is the byte alphabet size. Bit-parallel LCS and edit
+distance each initialize a table of $\sigma$ integers even for a single
+distinct byte. Short inputs that use ordinary LCS row DP skip this table.
+
 | Goal | Use | Time |
 | --- | --- | --- |
-| LCS length with a single row or bit-parallel DP | [`longest_common_subsequence_length`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp) | $O(NM)$ for general sequences |
-| LCS lengths for all prefix pairs | [`longest_common_subsequence_dp`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp#prefix-queries) | $O((N+1)(M+1))$ build, $O(1)$ per lookup |
+| LCS length with a single row or bit-parallel DP | [`longest_common_subsequence_length`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp) | $O(\sigma+NM/w)$ for byte strings of at least 64 bytes each, $O(NM)$ otherwise |
+| LCS lengths for all prefix pairs | [`longest_common_subsequence_dp`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp#prefix-queries) | $O(NM)$ build, $O(1)$ per lookup |
 | Restore an LCS with two working rows | [`longest_common_subsequence_linear_space`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp#low-memory-and-sparse-matches) | $O(NM)$ |
-| LCS when only $R$ pairs of symbols match | [`sparse_longest_common_subsequence`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp#low-memory-and-sparse-matches) | $O((N+M+R)\log(M+2))$ |
+| LCS when only $R$ pairs of symbols match | [`sparse_longest_common_subsequence`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp#low-memory-and-sparse-matches) | $O((N+M+R)\log M)$ |
 | Matched indices of one LCS | [`longest_common_subsequence`](https://m1une.github.io/m1une_library/string/longest_common_subsequence.hpp) | $O(NM)$ |
-| Edit distance for byte strings of lengths $N\ge M$ | [`levenshtein_distance`](https://m1une.github.io/m1une_library/string/levenshtein_distance.hpp) | $O(N\lceil M/64\rceil)$ word operations |
-| Restore a sequence of single-symbol edits | [`levenshtein_edit_script`](https://m1une.github.io/m1une_library/string/levenshtein_distance.hpp#restoring-the-edits) | $O((N+1)(M+1))$ |
-| Longest contiguous match | [`longest_common_substring`](https://m1une.github.io/m1une_library/string/longest_common_substring.hpp) | $O(N+M)$ for byte strings |
+| Edit distance for byte strings of lengths $N\ge M$ | [`levenshtein_distance`](https://m1une.github.io/m1une_library/string/levenshtein_distance.hpp) | $O(\sigma+NM/w)$ word operations |
+| Restore a sequence of single-symbol edits | [`levenshtein_edit_script`](https://m1une.github.io/m1une_library/string/levenshtein_distance.hpp#restoring-the-edits) | $O(NM)$ |
+| Longest contiguous match | [`longest_common_substring`](https://m1une.github.io/m1une_library/string/longest_common_substring.hpp) | $O(N+M+\sigma)$ for byte strings |
 
 ### Palindromes
 
@@ -3147,7 +3157,7 @@ lexicographic order must be exact and the extra memory fits.
 | --- | --- | --- |
 | Find all palindrome radii or test whether a fixed text's interval is a palindrome | [`manacher`](https://m1une.github.io/m1une_library/string/manacher.hpp) | $O(N)$ build, $O(1)$ per interval |
 | Find a longest palindrome contained in an interval | [`RangeLongestPalindrome`](https://m1une.github.io/m1une_library/string/range_longest_palindrome.hpp) | $O(N)$ build, $O(1)$ per query |
-| Split into the fewest palindromes | [`minimum_palindrome_partition`](https://m1une.github.io/m1une_library/string/palindrome_partition.hpp) | $O(N\log(N+1))$ |
+| Split into the fewest palindromes | [`minimum_palindrome_partition`](https://m1une.github.io/m1une_library/string/palindrome_partition.hpp) | $O(N\log N)$ |
 | Count distinct palindromes as the text grows at the back | [`Eertree`](https://m1une.github.io/m1une_library/string/eertree.hpp) | Amortized $O(1)$ per append |
 | Maintain distinct palindromes while pushing or popping at either end | [`DequeEertree`](https://m1une.github.io/m1une_library/string/deque_eertree.hpp) | Amortized $O(1)$ per operation |
 

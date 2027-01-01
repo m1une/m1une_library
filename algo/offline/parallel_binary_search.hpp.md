@@ -68,8 +68,8 @@ data:
   path: algo/offline/parallel_binary_search.hpp
   requiredBy:
   - benchmarks/library.cpp
-  - algo/all.hpp
   - algo/offline/all.hpp
+  - algo/all.hpp
   timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
@@ -118,7 +118,7 @@ the largest prefix it needs. Callers should use the returned answers and
 avoid relying on the final callback state. An empty query list runs no callbacks.
 Checks at the same prefix run in query-ID order.
 
-The worst case uses $O((E+Q+1)\log(E+2))$ time for constant-time callbacks
+The worst case uses $O((E+Q)\log E)$ time for constant-time callbacks
 and $O(E+Q)$ auxiliary memory. A round with largest midpoint $P$ calls
 `reset` once, `apply` exactly $P$ times and `check` once per unresolved query.
 The implementation reuses two flat arrays for the midpoint buckets.

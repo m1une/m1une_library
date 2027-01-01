@@ -787,9 +787,9 @@ data:
   timestamp: '2026-12-20 17:36:51+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/fps/fps_algorithms.test.cpp
-  - verify/math/fps/convolution_ll.test.cpp
   - verify/math/math_algorithms.test.cpp
+  - verify/math/fps/convolution_ll.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
 documentation_of: math/fps/convolution_ll.hpp
 layout: document
 title: Long Long Convolution
@@ -831,6 +831,12 @@ NTT length must not exceed $2^{24}$.
 
 Here $L$ is the output length rounded up to a power of two. Small inputs use
 the modular convolution implementation's quadratic cutoff.
+
+**Transform counts.** When both inputs have more than 32 coefficients,
+the three moduli require six forward transforms and three inverse transforms
+of length $L$. Reconstruction keeps all three residue vectors alongside
+the output. For an output length of $2^{20}$, those four arrays alone
+occupy 20 MiB with 32-bit residues and 64-bit results.
 
 ## Example
 

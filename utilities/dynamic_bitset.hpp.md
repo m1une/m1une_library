@@ -260,17 +260,17 @@ data:
   isVerificationFile: false
   path: utilities/dynamic_bitset.hpp
   requiredBy:
-  - graph/dag.hpp
   - graph/dag_reachability.hpp
-  - graph/all.hpp
   - graph/directed.hpp
+  - graph/dag.hpp
+  - graph/all.hpp
   timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/utilities/dynamic_bitset.test.cpp
+  - verify/graph/dag_algorithms.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/dag_algorithms.test.cpp
+  - verify/utilities/dynamic_bitset.test.cpp
 documentation_of: utilities/dynamic_bitset.hpp
 layout: document
 title: Dynamic Bitset
@@ -278,7 +278,7 @@ title: Dynamic Bitset
 
 ## Overview
 
-`DynamicBitset` stores $N$ bits in $\lceil N/64 \rceil$ machine words.
+`DynamicBitset` stores $N$ bits in $O(N/w)$ words of $w=64$ bits each.
 Bit zero is the least significant bit. Padding in the last word is always zero.
 Sizes and shift counts are nonnegative `int` values. A left shift moves bit
 `i` to `i + k`. Both shifts keep the size fixed, discard bits outside
@@ -293,32 +293,37 @@ For one-shot subset sum queries see the
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `DynamicBitset()` | Initializes an empty bitset of size `0`. | $O(1)$ |
-| `explicit DynamicBitset(int n, bool val = false)` | Initializes a bitset of size `n`. If `val` is `true`, all logical bits are set to `1`; otherwise they are set to `0`. | $O(N / 64)$ |
+| `explicit DynamicBitset(int n, bool val = false)` | Initializes a bitset of size `n`. If `val` is `true`, all logical bits are set to `1`; otherwise they are set to `0`. | $O(N/w)$ |
 | `int size() const` | Returns the logical number of bits. | $O(1)$ |
-| `void resize(int n, bool val = false)` | Keeps the common prefix and fills new bits with `val`. Truncated bits are discarded. | $O(1+\max(N,n)/64)$ worst case |
+| `void resize(int n, bool val = false)` | Keeps the common prefix and fills new bits with `val`. Truncated bits are discarded. | $O(\max(N,n)/w)$ worst case |
 | `bool test(int i) const` | Returns whether bit `i` is set. | $O(1)$ |
 | `void set(int i)` | Sets bit `i` to `true`. | $O(1)$ |
-| `void set()` | Sets all logical bits to `true`. | $O(N / 64)$ |
+| `void set()` | Sets all logical bits to `true`. | $O(N/w)$ |
 | `void reset(int i)` | Sets bit `i` to `false`. | $O(1)$ |
-| `void reset()` | Sets all bits to `false`. | $O(N / 64)$ |
+| `void reset()` | Sets all bits to `false`. | $O(N/w)$ |
 | `void flip(int i)` | Flips bit `i`. | $O(1)$ |
-| `void flip()` | Flips all logical bits. | $O(N / 64)$ |
-| `int popcount() const` | Returns the number of set bits. | $O(N / 64)$ |
-| `int count(int l, int r) const` | Counts set bits in `[l, r)`. | $O(1+(r-l)/64)$ |
-| `int find_first() const` | Returns the first set index or `-1`. | $O(1+N/64)$ |
-| `int find_next(int i) const` | Returns the next set index strictly after `i` or `-1`. Accepts `-1 <= i < N`. | $O(1+(N-i)/64)$ |
-| `int lowbit() const` | Returns the smallest index `i` such that bit `i` is set, or `-1` if no bit is set. | $O(N / 64)$ |
-| `int topbit() const` | Returns the largest index `i` such that bit `i` is set, or `-1` if no bit is set. | $O(N / 64)$ |
-| `bool any() const` | Returns `true` if at least one bit is set. | $O(N / 64)$ |
-| `bool all_set() const`, `bool all() const` | Returns `true` if all logical bits are set. For size `0`, this returns `true`. | $O(N / 64)$ |
-| `bool none() const` | Returns `true` if no bit is set. | $O(N / 64)$ |
-| `DynamicBitset& operator<<=(int k)`, `DynamicBitset& operator>>=(int k)` | Shifts in place. | $O(1+N/64)$ |
-| `DynamicBitset operator<<(DynamicBitset bits, int k)`, `DynamicBitset operator>>(DynamicBitset bits, int k)` | Returns a shifted copy. | $O(1+N/64)$ |
-| `DynamicBitset& or_shift_left(int k)` | Sets every bit reachable by shifting the original set bits left by `k`. Preserves the original set bits. | $O(1+N/64)$ time and $O(1)$ extra space |
-| `operator&=`, `operator\|=`, `operator^=` | Performs an in-place bitwise operation with another bitset of the same size. | $O(N / 64)$ |
-| `operator&`, `operator\|`, `operator^`, `operator~` | Returns the result of a bitwise operation. | $O(N / 64)$ |
+| `void flip()` | Flips all logical bits. | $O(N/w)$ |
+| `int popcount() const` | Returns the number of set bits. | $O(N/w)$ |
+| `int count(int l, int r) const` | Counts set bits in `[l, r)`. | $O((r-l)/w)$ |
+| `int find_first() const` | Returns the first set index or `-1`. | $O(N/w)$ |
+| `int find_next(int i) const` | Returns the next set index strictly after `i` or `-1`. Accepts `-1 <= i < N`. | $O((N-i)/w)$ |
+| `int lowbit() const` | Returns the smallest index `i` such that bit `i` is set, or `-1` if no bit is set. | $O(N/w)$ |
+| `int topbit() const` | Returns the largest index `i` such that bit `i` is set, or `-1` if no bit is set. | $O(N/w)$ |
+| `bool any() const` | Returns `true` if at least one bit is set. | $O(N/w)$ |
+| `bool all_set() const`, `bool all() const` | Returns `true` if all logical bits are set. For size `0`, this returns `true`. | $O(N/w)$ |
+| `bool none() const` | Returns `true` if no bit is set. | $O(N/w)$ |
+| `DynamicBitset& operator<<=(int k)`, `DynamicBitset& operator>>=(int k)` | Shifts in place. | $O(N/w)$ |
+| `DynamicBitset operator<<(DynamicBitset bits, int k)`, `DynamicBitset operator>>(DynamicBitset bits, int k)` | Returns a shifted copy. | $O(N/w)$ |
+| `DynamicBitset& or_shift_left(int k)` | Sets every bit reachable by shifting the original set bits left by `k`. Preserves the original set bits. | $O(N/w)$ time and $O(1)$ extra space |
+| `operator&=`, `operator\|=`, `operator^=` | Performs an in-place bitwise operation with another bitset of the same size. | $O(N/w)$ |
+| `operator&`, `operator\|`, `operator^`, `operator~` | Returns the result of a bitwise operation. | $O(N/w)$ |
 
 ## Notes
+
+**Cost of a full scan.** At $N=10^6$, the bit array occupies 15,625
+64-bit words (125,000 bytes). A full `popcount()` calls the population-count
+builtin once per word. A smaller range can use `count(l, r)` to visit only
+the words it intersects.
 
 With the contest template's `all(v)` macro, use `bits.all_set()`. Both
 spellings have the same behavior when the macro is absent.

@@ -1161,13 +1161,13 @@ data:
   timestamp: '2026-12-30 22:09:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/fps/fps_algorithms.test.cpp
-  - verify/math/fps/polynomial_interpolation.test.cpp
-  - verify/math/fps/multipoint_evaluation.test.cpp
-  - verify/math/fps/newton_basis.test.cpp
-  - verify/math/fps/rational_function.test.cpp
   - verify/math/chromatic_polynomial.test.cpp
   - verify/math/math_algorithms.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
+  - verify/math/fps/rational_function.test.cpp
+  - verify/math/fps/newton_basis.test.cpp
+  - verify/math/fps/multipoint_evaluation.test.cpp
+  - verify/math/fps/polynomial_interpolation.test.cpp
 documentation_of: math/fps/multipoint_evaluation.hpp
 layout: document
 title: Multipoint Evaluation and Interpolation

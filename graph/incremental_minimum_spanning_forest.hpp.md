@@ -286,8 +286,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
   - verify/graph/incremental_minimum_spanning_forest.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/incremental_minimum_spanning_forest.hpp
 layout: document
 title: Incremental Minimum Spanning Forest
@@ -322,7 +322,7 @@ The insertion count and the vertex and edge node indices must fit in `int`.
 | `int edge_count() const` | Returns the number of edges inserted so far. | $O(1)$ |
 | `int component_count() const` | Returns the number of components including isolated vertices. | $O(1)$ |
 | `Sum cost() const` | Returns the sum of forest edge costs. | $O(1)$ |
-| `int add_edge(int u, int v, const T& cost)` | Inserts an edge and returns the discarded ID, or `-1` when two components merge. | Amortized $O(\log(N+1))$ |
+| `int add_edge(int u, int v, const T& cost)` | Inserts an edge and returns the discarded ID, or `-1` when two components merge. | Amortized $O(\log N)$ |
 
 When an insertion closes a cycle, the largest `(cost, id)` on that cycle
 is discarded. Returning the new ID means the forest stayed unchanged.

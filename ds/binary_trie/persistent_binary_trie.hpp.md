@@ -297,8 +297,8 @@ data:
   timestamp: '2026-12-30 19:10:54+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/binary_trie/persistent_binary_trie.test.cpp
   - verify/ds/binary_trie/persistent_binary_trie_range_kth.test.cpp
+  - verify/ds/binary_trie/persistent_binary_trie.test.cpp
 documentation_of: ds/binary_trie/persistent_binary_trie.hpp
 layout: document
 title: Persistent Binary Trie
@@ -361,7 +361,7 @@ absent key. The returned `int` is the new version ID.
 | Signature | Behavior | Time |
 | --- | --- | --- |
 | `PersistentBinaryTrie()` | Create version 0. | $O(1)$ |
-| `explicit PersistentBinaryTrie(const std::vector<UInt>& values)` | Create the $N+1$ prefix versions, including the empty prefix. | $O(1+NB)$ |
+| `explicit PersistentBinaryTrie(const std::vector<UInt>& values)` | Create the $N+1$ prefix versions, including the empty prefix. | $O(NB)$ |
 | `int version_count() const` | Number of versions, including version 0. | $O(1)$ |
 | `int size(int id) const` | Count entries including duplicates. | $O(1)$ |
 | `bool empty(int id) const` | Check whether the version is empty. | $O(1)$ |

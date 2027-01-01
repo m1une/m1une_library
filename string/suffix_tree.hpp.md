@@ -340,8 +340,8 @@ data:
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/string/string_algorithms.test.cpp
   - verify/string/suffix_tree.test.cpp
+  - verify/string/string_algorithms.test.cpp
 documentation_of: string/suffix_tree.hpp
 layout: document
 title: Suffix Tree
@@ -360,6 +360,10 @@ The terminal symbol has index `AlphabetSize` and cannot occur in input.
 For a fixed alphabet of size $A$, construction takes $O(N)$ time, creates at most
 $\max(2, 2N + 1)$ nodes, and uses $O(NA)$ memory for fixed
 transition arrays.
+
+**Memory per node.** Each node, including each leaf, has an extra
+transition slot for the terminal symbol. With 32-bit `int`, the transition
+array alone uses 108 bytes for 26 letters and 1028 bytes for a byte alphabet.
 
 For byte strings, use `AlphabetSize = 256` and `FirstCharacter = 0`.
 When `FirstCharacter >= 0`, plain `char` symbols are converted to unsigned

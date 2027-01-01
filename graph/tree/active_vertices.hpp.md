@@ -573,10 +573,10 @@ data:
   timestamp: '2026-12-30 19:10:54+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/distance_frequency.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/active_vertices.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/active_vertices.hpp
 layout: document
@@ -609,7 +609,7 @@ For $N$ vertices the diameter, distance sum and Steiner indexes each use
 $O(N)$ space. The nearest index stores a min-heap at each separator. Each
 active vertex keeps its positions in the ancestor heaps so erasing a vertex
 removes its entries immediately. Vector capacities are reused. If $K$ distinct
-vertices have ever been inserted, space is $O(N+K\log(N+1))$. Repeated
+vertices have ever been inserted, space is $O(N+K\log N)$. Repeated
 updates to the same set of vertices cannot grow storage without bound.
 Queries never mutate the indexes.
 

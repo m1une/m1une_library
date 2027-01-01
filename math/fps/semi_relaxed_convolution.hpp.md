@@ -814,9 +814,9 @@ data:
   timestamp: '2026-12-30 21:51:28+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/math/math_algorithms.test.cpp
   - verify/math/fps/fps_algorithms.test.cpp
   - verify/math/fps/semi_relaxed_convolution.test.cpp
-  - verify/math/math_algorithms.test.cpp
 documentation_of: math/fps/semi_relaxed_convolution.hpp
 layout: document
 title: Semi-Relaxed Convolution
@@ -838,21 +838,21 @@ two growing inputs, use [`RelaxedConvolution`](https://m1une.github.io/m1une_lib
 
 ## Methods
 
-Let $N$ be the number of pushes, and $L=\min(N,K)+2$. The constructor
+Let $N$ be the number of pushes, and $L=\min(N,K)$. The constructor
 takes ownership of a copy of the kernel. Pass `std::move(kernel)` to transfer
 its buffer. A nonnegative `capacity` is an optional allocation hint.
 
 | Method | Behavior | Time |
 | --- | --- | --- |
-| `explicit SemiRelaxedConvolution(std::vector<Mint> kernel, int capacity = 0)` | Set the fixed kernel and start with an empty stream. | $O(K+1)$ including a copy, plus allocation |
-| `void reserve(int capacity)` | Reserve input and result buffers, preserving the stream. | $O(N+1)$ plus allocation |
+| `explicit SemiRelaxedConvolution(std::vector<Mint> kernel, int capacity = 0)` | Set the fixed kernel and start with an empty stream. | $O(K)$ including a copy, plus allocation |
+| `void reserve(int capacity)` | Reserve input and result buffers, preserving the stream. | $O(N)$ plus allocation |
 | `Mint push(Mint value)` | Append one term and return the next product coefficient. | Amortized $O(\log^2 L)$ |
 | `int size() const` | Number of pushes since construction or the last clear. | $O(1)$ |
 | `bool empty() const` | Whether the stream is empty. | $O(1)$ |
 | `const std::vector<Mint>& kernel() const` | Read the original fixed kernel. | $O(1)$ |
 | `Mint operator[](int i) const` | Read the finalized coefficient at `0 <= i < size()`. | $O(1)$ |
 | `std::span<const Mint> coefficients() const` | Read-only view of the finalized prefix. | $O(1)$ |
-| `void clear()` | Restart with the same kernel, cached transforms and buffer capacities. | $O(N+1)$ |
+| `void clear()` | Restart with the same kernel, cached transforms and buffer capacities. | $O(N)$ |
 
 Obtain a new coefficient view after `push`, `reserve` or `clear`.
 The total time for $N$ pushes is $O(N\log^2 L)$. A push at a block
@@ -863,12 +863,12 @@ Use a static prime modulus such as `modint998244353` or `modint1000000007`.
 `DynamicModInt` works with a fixed modulus for the lifetime of the object.
 Size, kernel length and capacity are limited to $2^{30}$ by index arithmetic.
 
-At each power-of-two block size $w$ the first $2w$ kernel entries, padded
+At each power-of-two block size $B$ the first $2B$ kernel entries, padded
 with zeros, are transformed at most once when the modulus supports that
 NTT length. Each new block then needs one forward and one inverse transform.
 Block sizes stop growing once a block spans the kernel. If the transform
 is unavailable, the [ordinary convolution limits and costs](https://m1une.github.io/m1une_library/math/fps/convolution.hpp#complexity)
-apply to inputs of lengths $w$ and $\min(2w,K)$. The time bounds assume
+apply to inputs of lengths $B$ and $\min(2B,K)$. The time bounds assume
 fast convolution.
 
 ## Example

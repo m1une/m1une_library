@@ -49,15 +49,15 @@ data:
   isVerificationFile: false
   path: monoid/max.hpp
   requiredBy:
-  - acted_monoid/range_chmax_range_max.hpp
   - acted_monoid/range_chmin_range_max.hpp
+  - acted_monoid/range_chmax_range_max.hpp
   - acted_monoid/range_chmax_range_min.hpp
   timestamp: '2026-07-21 20:17:47+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/range_query/sparse_table.test.cpp
   - verify/monoid/commutative_flags.test.cpp
   - verify/acted_monoid/range_chmin_chmax.test.cpp
+  - verify/ds/range_query/sparse_table.test.cpp
 documentation_of: monoid/max.hpp
 layout: document
 title: Max Monoid

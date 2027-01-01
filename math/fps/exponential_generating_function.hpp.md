@@ -1070,12 +1070,12 @@ data:
   timestamp: '2026-12-30 22:09:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/fps/exponential_generating_function.test.cpp
-  - verify/math/fps/fps_algorithms.test.cpp
   - verify/math/math_algorithms.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
+  - verify/math/fps/exponential_generating_function.test.cpp
+  - verify/graph/graph_counting.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/graph_counting.test.cpp
 documentation_of: math/fps/exponential_generating_function.hpp
 layout: document
 title: Exponential Generating Functions and Binomial Convolution
@@ -1102,13 +1102,13 @@ sequence and $L$ the output length for a convolution of two sequences.
 
 | Signature | Result | Time |
 | --- | --- | --- |
-| `template <class Mint> FormalPowerSeries<Mint> to_egf(std::vector<Mint> values)` | Divide entry $i$ by $i!$. | $O(N+1)$ |
-| `template <class Mint> FormalPowerSeries<Mint> to_egf(std::vector<Mint> values, const math::Combinatorics<Mint>& comb)` | Reuse inverse factorials from `comb`. | $O(N+1)$ |
-| `template <class Mint> std::vector<Mint> from_egf(std::vector<Mint> coefficients)` | Multiply entry $i$ by $i!$. | $O(N+1)$ |
-| `template <class Mint> std::vector<Mint> from_egf(std::vector<Mint> coefficients, const math::Combinatorics<Mint>& comb)` | Reuse factorials from `comb`. | $O(N+1)$ |
-| `template <class Mint> std::vector<Mint> binomial_convolution(std::vector<Mint> a, std::vector<Mint> b)` | Return the binomial sums $c_k$, treating missing terms as zero. | $O(L\log(L+1)+1)$ with fast convolution |
-| `template <class Mint> std::vector<Mint> binomial_transform(std::vector<Mint> values, std::type_identity_t<Mint> shift = 1)` | Multiply the EGF by $e^{sx}$ and recover the first $N$ counts. | $O(N\log(N+1)+1)$ with fast convolution |
-| `template <class Mint> std::vector<Mint> inverse_binomial_transform(std::vector<Mint> values, std::type_identity_t<Mint> shift = 1)` | Undo the transform with the same shift $s$. | $O(N\log(N+1)+1)$ with fast convolution |
+| `template <class Mint> FormalPowerSeries<Mint> to_egf(std::vector<Mint> values)` | Divide entry $i$ by $i!$. | $O(N)$ |
+| `template <class Mint> FormalPowerSeries<Mint> to_egf(std::vector<Mint> values, const math::Combinatorics<Mint>& comb)` | Reuse inverse factorials from `comb`. | $O(N)$ |
+| `template <class Mint> std::vector<Mint> from_egf(std::vector<Mint> coefficients)` | Multiply entry $i$ by $i!$. | $O(N)$ |
+| `template <class Mint> std::vector<Mint> from_egf(std::vector<Mint> coefficients, const math::Combinatorics<Mint>& comb)` | Reuse factorials from `comb`. | $O(N)$ |
+| `template <class Mint> std::vector<Mint> binomial_convolution(std::vector<Mint> a, std::vector<Mint> b)` | Return the binomial sums $c_k$, treating missing terms as zero. | $O(L\log L)$ with fast convolution |
+| `template <class Mint> std::vector<Mint> binomial_transform(std::vector<Mint> values, std::type_identity_t<Mint> shift = 1)` | Multiply the EGF by $e^{sx}$ and recover the first $N$ counts. | $O(N\log N)$ with fast convolution |
+| `template <class Mint> std::vector<Mint> inverse_binomial_transform(std::vector<Mint> values, std::type_identity_t<Mint> shift = 1)` | Undo the transform with the same shift $s$. | $O(N\log N)$ with fast convolution |
 
 Use a prime modulus $p$ with $N\le p$ and $L\le p$. If supplied,
 [`comb`](https://m1une.github.io/m1une_library/math/combinatorics.hpp)
@@ -1122,7 +1122,7 @@ apply. It takes $O(L)$ working space.
 ## Binomial transform
 
 Let $s=$ `shift`. The forward and inverse transforms preserve the input
-length and use $O(N+1)$ working space. Their formulas are
+length and use $O(N)$ working space. Their formulas are
 
 $$
 b_n=\sum_{i=0}^n\binom{n}{i}s^{n-i}a_i,\qquad

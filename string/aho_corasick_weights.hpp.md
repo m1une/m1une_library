@@ -283,8 +283,8 @@ data:
   timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/string/string_algorithms.test.cpp
   - verify/string/aho_corasick.test.cpp
+  - verify/string/string_algorithms.test.cpp
 documentation_of: string/aho_corasick_weights.hpp
 layout: document
 title: Dynamic pattern weights for Aho-Corasick
@@ -302,8 +302,8 @@ All $P$ pattern weights start at zero. Duplicate entries are independent. An emp
 | --- | --- | --- |
 | `explicit AhoCorasickWeights(const AhoCorasick<A, F>& ac)` | Index a built dictionary. | $O(K+P)$ |
 | `T get(int id) const` | Read the weight for an insertion ID. | $O(1)$ |
-| `void set(int id, T value)` | Replace a weight. Use zero to disable the entry. | $O(\log(K+1))$ |
-| `T sum(int state) const` | Sum the weights of all patterns ending at this state. | $O(\log(K+1))$ |
+| `void set(int id, T value)` | Replace a weight. Use zero to disable the entry. | $O(\log K)$ |
+| `T sum(int state) const` | Sum the weights of all patterns ending at this state. | $O(\log K)$ |
 
 ## Example
 

@@ -847,9 +847,9 @@ data:
   timestamp: '2026-12-30 21:51:28+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/fps/fps_algorithms.test.cpp
-  - verify/math/fps/relaxed_convolution.test.cpp
   - verify/math/math_algorithms.test.cpp
+  - verify/math/fps/relaxed_convolution.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
 documentation_of: math/fps/relaxed_convolution.hpp
 layout: document
 title: Relaxed Convolution
@@ -881,13 +881,13 @@ Let $N$ be the number of pairs pushed. No final length is required.
 | --- | --- | --- |
 | `RelaxedConvolution()` | Start with two empty inputs. | $O(1)$ |
 | `explicit RelaxedConvolution(int capacity)` | Start empty and reserve space for `capacity` pairs. | $O(1)$ plus allocation |
-| `void reserve(int capacity)` | Reserve input and result space, preserving all coefficients. | $O(N+1)$ plus allocation |
-| `Mint push(Mint a, Mint b)` | Append one pair and return the next product coefficient. | Amortized $O(\log^2(N+2))$ |
+| `void reserve(int capacity)` | Reserve input and result space, preserving all coefficients. | $O(N)$ plus allocation |
+| `Mint push(Mint a, Mint b)` | Append one pair and return the next product coefficient. | Amortized $O(\log^2 N)$ |
 | `int size() const` | Number of finalized coefficients. | $O(1)$ |
 | `bool empty() const` | Whether there are no input pairs. | $O(1)$ |
 | `Mint operator[](int i) const` | Read $c_i$ for `0 <= i < size()`. | $O(1)$ |
 | `std::span<const Mint> coefficients() const` | Read-only view of all finalized coefficients in increasing degree. | $O(1)$ |
-| `void clear()` | Discard both streams, all results and cached transforms. Retain the main buffer capacities. | $O(N+1)$ |
+| `void clear()` | Discard both streams, all results and cached transforms. Retain the main buffer capacities. | $O(N)$ |
 
 Obtain a fresh view after `push`, `reserve` or `clear`. For finite nonempty
 inputs of lengths $A,B$, supply zeros for missing terms and make $A+B-1$
@@ -928,9 +928,9 @@ such as `modint998244353` or `modint1000000007`. For `ModInt<p>` use a prime
 $p<2^{31}$. `DynamicModInt` uses the CRT fallback. Keep its modulus fixed
 throughout a stream.
 
-For $N\le 2^{24}$, the total time is $O(N\log^2(N+1))$ and space is $O(N)$
+For $N\le 2^{24}$, the total time is $O(N\log^2 N)$ and space is $O(N)$
 plus any extra reserved capacity. A single push at a block boundary can take
-$O(N\log(N+1))$ time. For longer streams the
+$O(N\log N)$ time. For longer streams the
 [transform limits and blocked convolution costs](https://m1une.github.io/m1une_library/math/fps/convolution.hpp#complexity)
 apply to each fallback product. Size and capacity must fit within $2^{30}$.
 

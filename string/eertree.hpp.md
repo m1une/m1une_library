@@ -215,15 +215,15 @@ data:
   isVerificationFile: false
   path: string/eertree.hpp
   requiredBy:
-  - string/all.hpp
   - string/palindrome_lexicographical_order.hpp
   - string/palindrome_partition.hpp
+  - string/all.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/string/eertree.test.cpp
+  - verify/string/eertree.test.cpp
   - verify/string/string_algorithms.test.cpp
-  - verify/string/eertree.test.cpp
-  - verify/string/eertree.test.cpp
   - verify/string/palindrome_lexicographical_order.test.cpp
 documentation_of: string/eertree.hpp
 layout: document
@@ -255,6 +255,10 @@ bytes. Explicitly signed integer symbols keep their numeric values.
 - `FirstCharacter`: character code mapped to transition zero, default `'a'`.
 
 For example, `Eertree<10, '0'>` accepts decimal digits.
+
+**Memory per palindrome.** Each new distinct palindrome gets a full
+transition array. With 32-bit `int`, this takes 104 bytes for lowercase
+letters or 1 KiB for a byte alphabet. Repeated occurrences share the node.
 
 ## Node Fields
 

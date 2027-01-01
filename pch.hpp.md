@@ -530,8 +530,8 @@ data:
   path: pch.hpp
   requiredBy:
   - main.cpp
-  - examples/stress/main.cpp
   - examples/stress/brute.cpp
+  - examples/stress/main.cpp
   timestamp: '2026-12-24 23:54:53+09:00'
   verificationStatus: LIBRARY_NO_TESTS
   verifiedWith: []

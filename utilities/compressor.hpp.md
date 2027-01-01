@@ -116,17 +116,17 @@ data:
   isVerificationFile: false
   path: utilities/compressor.hpp
   requiredBy:
-  - ds/range_query/static_range_count_distinct.hpp
-  - algo/all.hpp
   - algo/sequence/number_of_subsequences.hpp
   - algo/sequence/all.hpp
+  - algo/all.hpp
+  - ds/range_query/static_range_count_distinct.hpp
   timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/range_query/static_range_count_distinct.test.cpp
+  - verify/algo/sequence/number_of_subsequences.test.cpp
   - verify/utilities/compressor.test.cpp
   - verify/utilities/extra_utilities.test.cpp
-  - verify/algo/sequence/number_of_subsequences.test.cpp
+  - verify/ds/range_query/static_range_count_distinct.test.cpp
 documentation_of: utilities/compressor.hpp
 layout: document
 title: Compressor
@@ -161,7 +161,7 @@ Bounds assume constant-time comparisons and element operations.
 | `void build()` | Sorts and merges equivalent coordinates. | $O(N \log N)$ |
 | `int get(const T& value) const` | Returns the rank or throws `std::out_of_range` if absent. | $O(\log N)$ |
 | `std::optional<int> get_if(const T& value) const` | Returns the rank or `std::nullopt` if absent. | $O(\log N)$ |
-| `std::vector<int> compress(const std::vector<T>& values) const` | Applies `get` in input order. A missing value throws `std::out_of_range`. | $O(M \log(N+1))$ time and $O(M)$ output |
+| `std::vector<int> compress(const std::vector<T>& values) const` | Applies `get` in input order. A missing value throws `std::out_of_range`. | $O(M \log N)$ time and $O(M)$ output |
 | `int lower_bound(const T& value) const` | Returns the first rank that does not precede `value`, or `size()`. | $O(\log N)$ |
 | `int upper_bound(const T& value) const` | Returns the first rank strictly after `value`, or `size()`. | $O(\log N)$ |
 | `bool contains(const T& value) const` | Tests membership under the comparator. | $O(\log N)$ |

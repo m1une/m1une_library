@@ -406,25 +406,25 @@ data:
   isVerificationFile: false
   path: ds/segtree/lazy_segtree.hpp
   requiredBy:
-  - benchmarks/library.cpp
   - graph/tree/lazy_path_product.hpp
   - graph/tree/all.hpp
   - graph/all.hpp
+  - benchmarks/library.cpp
   timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/monoid/commutative_flags.test.cpp
+  - verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
+  - verify/acted_monoid/range_add_range_gcd.test.cpp
+  - verify/acted_monoid/range_add_range_max_count.test.cpp
+  - verify/acted_monoid/range_chmin_chmax.test.cpp
+  - verify/graph/tree/lazy_path_product.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
   - verify/ds/segtree/range_update_range_product.test.cpp
   - verify/ds/segtree/lazy_segtree.test.cpp
   - verify/ds/segtree/range_add_range_min.test.cpp
-  - verify/monoid/commutative_flags.test.cpp
-  - verify/acted_monoid/range_chmin_chmax.test.cpp
-  - verify/acted_monoid/range_bitwise_and_or_xor_range_sum.test.cpp
-  - verify/acted_monoid/range_add_range_max_count.test.cpp
-  - verify/acted_monoid/range_add_range_gcd.test.cpp
-  - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/tree/lazy_path_product.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
 documentation_of: ds/segtree/lazy_segtree.hpp
 layout: document
 title: Lazy Segment Tree
@@ -519,6 +519,11 @@ The bounded overloads only test products inside `[l, r)`. The predicate
 must accept the identity and remain false once it fails as the prefix
 or suffix grows. Both return `l` for an empty range. The searches may
 propagate pending actions while preserving all logical values.
+
+**Repeated point access.** After `get(p)`, an immediate `set(p, x)`
+skips all lazy mappings and tag compositions on the path. It still
+rebuilds the ancestor products. At $N=200000$, this takes 18 flag checks
+and 18 calls to `op`. The pending flags occupy 256 KiB for this size.
 
 ## Example
 

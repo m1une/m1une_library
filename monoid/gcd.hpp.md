@@ -48,8 +48,8 @@ data:
   timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/range_query/sparse_table.test.cpp
   - verify/monoid/commutative_flags.test.cpp
+  - verify/ds/range_query/sparse_table.test.cpp
 documentation_of: monoid/gcd.hpp
 layout: document
 title: GCD Monoid
@@ -76,7 +76,7 @@ Let $V$ bound the stored values. The monoid uses `value_type = T`.
 | --- | --- | --- |
 | `static constexpr T id()` | Returns zero. | $O(1)$ |
 | `static constexpr T make(T value)` | Returns the magnitude. Asserts that a signed input is above the minimum of `T`. | $O(1)$ |
-| `static constexpr T op(const T& a, const T& b)` | Returns the GCD of two nonnegative values. | $O(\log(V+2))$ |
+| `static constexpr T op(const T& a, const T& b)` | Returns the GCD of two nonnegative values. | $O(\log V)$ |
 
 ## Example
 

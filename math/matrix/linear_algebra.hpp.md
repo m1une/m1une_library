@@ -377,32 +377,32 @@ data:
   isVerificationFile: false
   path: math/matrix/linear_algebra.hpp
   requiredBy:
-  - math/matrix/all.hpp
   - math/all.hpp
-  - graph/undirected.hpp
-  - graph/all.hpp
+  - math/matrix/all.hpp
   - graph/counting_eulerian_circuits.hpp
+  - graph/undirected.hpp
   - graph/directed.hpp
   - graph/matrix_tree_theorem.hpp
+  - graph/all.hpp
   timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/math/math_algorithms.test.cpp
   - verify/math/matrix/sparse_determinant.test.cpp
   - verify/math/matrix/pfaffian.test.cpp
-  - verify/math/matrix/matrix_det.test.cpp
-  - verify/math/matrix/matrix.test.cpp
-  - verify/math/matrix/system_of_linear_equations.test.cpp
-  - verify/math/matrix/matrix_rank.test.cpp
-  - verify/math/matrix/adjugate.test.cpp
-  - verify/math/matrix/characteristic_polynomial.test.cpp
   - verify/math/matrix/inverse_matrix.test.cpp
-  - verify/math/math_algorithms.test.cpp
+  - verify/math/matrix/system_of_linear_equations.test.cpp
+  - verify/math/matrix/matrix.test.cpp
+  - verify/math/matrix/characteristic_polynomial.test.cpp
+  - verify/math/matrix/matrix_det.test.cpp
+  - verify/math/matrix/adjugate.test.cpp
+  - verify/math/matrix/matrix_rank.test.cpp
   - verify/geometry/rational.test.cpp
-  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/counting_spanning_tree_undirected.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/counting_eulerian_circuits.test.cpp
   - verify/graph/counting_spanning_tree_directed.test.cpp
+  - verify/graph/counting_eulerian_circuits.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
 documentation_of: math/matrix/linear_algebra.hpp
 layout: document
 title: Matrix Linear Algebra

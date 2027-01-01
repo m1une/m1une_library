@@ -303,9 +303,9 @@ data:
   timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/graph/kruskal_reconstruction_tree.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/kruskal_reconstruction_tree.test.cpp
 documentation_of: graph/kruskal_reconstruction_tree.hpp
 layout: document
 title: Kruskal Reconstruction Tree
@@ -341,7 +341,7 @@ uses $O(N+M)$ temporary space and the index stores $O(N)$ values.
 
 | Method | Result | Time |
 | --- | --- | --- |
-| `explicit KruskalReconstructionTree(const Graph<T>& graph)` | Builds the reconstruction forest and its query index. | $O(N+M\log(M+1))$ |
+| `explicit KruskalReconstructionTree(const Graph<T>& graph)` | Builds the reconstruction forest and its query index. | $O(N+M\log M)$ |
 | `int size() const` | Original vertex count. | $O(1)$ |
 | `const std::vector<Merge>& merges() const` | Merge records in construction order. | $O(1)$ |
 | `const std::vector<int>& order() const` | Original vertices in leaf order. | $O(1)$ |

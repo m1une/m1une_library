@@ -396,8 +396,8 @@ data:
   timestamp: '2026-12-20 19:03:22+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/rollback_counterparts.test.cpp
   - verify/ds/dynamic_array/dynamic_array.test.cpp
+  - verify/ds/rollback_counterparts.test.cpp
 documentation_of: ds/dynamic_array/dynamic_array.hpp
 layout: document
 title: Dynamic Array

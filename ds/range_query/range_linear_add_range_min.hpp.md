@@ -232,7 +232,7 @@ for the same bridge search.
 
 ## Methods
 
-Let $L=\log(N+2)$. The structure uses $O(N)$ space. All indices are
+For an array of length $N$, the structure uses $O(N)$ space. All indices are
 zero-based. Updates modify the object in place. Both minimum queries
 require a nonempty interval.
 
@@ -241,11 +241,11 @@ require a nonempty interval.
 | `explicit RangeLinearAddRangeMin(std::vector<T> values)` | Builds from the initial values. | $O(N)$ |
 | `int size() const` | Returns the array length. | $O(1)$ |
 | `bool empty() const` | Tests whether the array is empty. | $O(1)$ |
-| `T get(int i) const` | Reads the current value. | $O(L)$ |
-| `void set(int i, T value)` | Assigns the value at `i`. | $O(L^2)$ |
-| `void add(int l, int r, T a, T b)` | Adds `a*i + b` on `[l, r)`. Empty updates have no effect. | $O(L^2)$ |
-| `T min(int l, int r) const` | Returns the minimum on `[l, r)`. | $O(L^2)$ |
-| `int argmin(int l, int r) const` | Returns the smallest original index attaining that minimum. | $O(L^2)$ |
+| `T get(int i) const` | Reads the current value. | $O(\log N)$ |
+| `void set(int i, T value)` | Assigns the value at `i`. | $O(\log^2 N)$ |
+| `void add(int l, int r, T a, T b)` | Adds `a*i + b` on `[l, r)`. Empty updates have no effect. | $O(\log^2 N)$ |
+| `T min(int l, int r) const` | Returns the minimum on `[l, r)`. | $O(\log^2 N)$ |
+| `int argmin(int l, int r) const` | Returns the smallest original index attaining that minimum. | $O(\log^2 N)$ |
 
 ## Example
 

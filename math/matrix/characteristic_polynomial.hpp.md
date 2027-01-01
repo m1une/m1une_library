@@ -186,14 +186,14 @@ data:
   isVerificationFile: false
   path: math/matrix/characteristic_polynomial.hpp
   requiredBy:
-  - math/matrix/all.hpp
   - math/all.hpp
+  - math/matrix/all.hpp
   timestamp: '2026-12-22 21:39:17+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/math/math_algorithms.test.cpp
   - verify/math/matrix/matrix.test.cpp
   - verify/math/matrix/characteristic_polynomial.test.cpp
-  - verify/math/math_algorithms.test.cpp
 documentation_of: math/matrix/characteristic_polynomial.hpp
 layout: document
 title: Characteristic Polynomial

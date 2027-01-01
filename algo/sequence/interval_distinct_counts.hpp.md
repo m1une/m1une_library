@@ -59,8 +59,8 @@ data:
   isVerificationFile: false
   path: algo/sequence/interval_distinct_counts.hpp
   requiredBy:
-  - algo/all.hpp
   - algo/sequence/all.hpp
+  - algo/all.hpp
   timestamp: '2026-12-24 16:05:29+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
@@ -86,7 +86,7 @@ using a strict weak ordering by `<`. Equivalent keys represent the same color.
 
 | Signature | Behavior | Time |
 | --- | --- | --- |
-| `template <class Color = int> std::vector<int> interval_distinct_counts(int n, std::vector<ColoredInterval<Color>> intervals)` | Return n counts indexed by position. Sort the by-value argument. | $O(n+Q\log(Q+1))$ |
+| `template <class Color = int> std::vector<int> interval_distinct_counts(int n, std::vector<ColoredInterval<Color>> intervals)` | Return n counts indexed by position. Sort the by-value argument. | $O(n+Q\log Q)$ |
 
 The scan groups intervals by color and left endpoint. Within a group it
 adds only the newly covered suffix of each interval to a difference array.

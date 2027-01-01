@@ -52,16 +52,16 @@ data:
   isVerificationFile: false
   path: monoid/min.hpp
   requiredBy:
-  - benchmarks/library.cpp
+  - acted_monoid/range_chmin_range_min.hpp
   - acted_monoid/range_chmin_range_max.hpp
   - acted_monoid/range_chmax_range_min.hpp
-  - acted_monoid/range_chmin_range_min.hpp
+  - benchmarks/library.cpp
   timestamp: '2026-07-21 20:17:47+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/range_query/sparse_table.test.cpp
   - verify/monoid/commutative_flags.test.cpp
   - verify/acted_monoid/range_chmin_chmax.test.cpp
+  - verify/ds/range_query/sparse_table.test.cpp
 documentation_of: monoid/min.hpp
 layout: document
 title: Min Monoid

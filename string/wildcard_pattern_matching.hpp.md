@@ -794,6 +794,12 @@ An empty pattern matches at all `N + 1` positions. If the pattern is longer
 than the text, the result is empty. Characters are treated as bytes, so this
 function does not perform Unicode decoding.
 
+**Cost per search.** For a nonempty pattern that fits in the text, each
+search runs three convolutions under each of two moduli. All six run even
+if neither input contains a wildcard. For literal matches, use
+[`kmp_search`](https://m1une.github.io/m1une_library/string/kmp.hpp)
+to avoid the convolutions.
+
 ## Example
 
 ```cpp

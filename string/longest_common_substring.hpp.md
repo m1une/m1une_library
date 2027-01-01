@@ -272,9 +272,12 @@ maximum substrings exist, any one of them may be returned.
 | `LongestCommonSubstring longest_common_substring(const First& first, const Second& second)` | Finds one longest common substring. | $O((N + M) \log(N + M))$ |
 
 For two byte strings (`std::string`, `std::string_view` or character
-arrays), construction takes $O(N+M+256)$ time. Bytes map directly to
-symbols 1 through 256 and the separator is zero. Other sequences use
-coordinate compression. The memory usage is $O(N + M)$.
+arrays), construction takes $O(N+M+\sigma)$ time and space, where
+$\sigma=256$ is the byte alphabet size. Bytes map to symbols 1 through
+256 and the separator is zero. When $N+M>38$, the first SA-IS step uses
+two bucket arrays of 258 integers each, one entry per possible byte plus
+the separator and sentinel. Shorter inputs skip these arrays.
+Other sequences use coordinate compression and $O(N+M)$ space.
 
 ## Example
 

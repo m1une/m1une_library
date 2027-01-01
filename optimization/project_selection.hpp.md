@@ -397,15 +397,15 @@ data:
   isVerificationFile: false
   path: optimization/project_selection.hpp
   requiredBy:
-  - optimization/all.hpp
   - optimization/k_project_selection.hpp
+  - optimization/all.hpp
   timestamp: '2026-12-20 20:36:47+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/optimization/integer_lp.test.cpp
   - verify/optimization/simplex.test.cpp
-  - verify/optimization/k_project_selection.test.cpp
+  - verify/optimization/integer_lp.test.cpp
   - verify/optimization/project_selection.test.cpp
+  - verify/optimization/k_project_selection.test.cpp
 documentation_of: optimization/project_selection.hpp
 layout: document
 title: Project Selection

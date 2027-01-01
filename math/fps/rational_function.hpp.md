@@ -1021,9 +1021,9 @@ data:
   timestamp: '2026-12-30 22:09:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/math/math_algorithms.test.cpp
   - verify/math/fps/fps_algorithms.test.cpp
   - verify/math/fps/rational_function.test.cpp
-  - verify/math/math_algorithms.test.cpp
 documentation_of: math/fps/rational_function.hpp
 layout: document
 title: Sums of Rational Functions and Weighted Power Sums
@@ -1041,12 +1041,12 @@ The functions are in `m1une::fps`. In the signatures below `Fps` denotes
 `FormalPowerSeries<Mint>`. Use a static prime-field modular integer such as
 `m1une::math::modint998244353`. The bounds assume
 [fast convolution](https://m1une.github.io/m1une_library/math/fps/convolution.hpp#complexity).
-Write $M(d)=O(d\log(d+1))$ for multiplication of length-$d$ polynomials.
+Write $M(d)=O(d\log d)$ for multiplication of length-$d$ polynomials.
 
 | Signature | Result | Time |
 | --- | --- | --- |
-| `template <class Mint> std::pair<Fps, Fps> sum_of_rational_functions(std::vector<std::pair<Fps, Fps>> terms)` | Pair $(P,Q)$ representing $\sum_i P_i/Q_i$. | $O(1+M(L)\log(s+1))$ |
-| `template <class Mint> std::vector<Mint> weighted_power_sums(const std::vector<Mint>& bases, const std::vector<Mint>& weights, int count)` | $\sum_i w_i a_i^k$ for each $0\le k<C$. | $O(1+M(C)+N\log^2(\min(N,C)+2))$ |
+| `template <class Mint> std::pair<Fps, Fps> sum_of_rational_functions(std::vector<std::pair<Fps, Fps>> terms)` | Pair $(P,Q)$ representing $\sum_i P_i/Q_i$. | $O(M(L)\log s)$ |
+| `template <class Mint> std::vector<Mint> weighted_power_sums(const std::vector<Mint>& bases, const std::vector<Mint>& weights, int count)` | $\sum_i w_i a_i^k$ for each $0\le k<C$. | $O(M(C)+N\log^2\min(N,C))$ |
 
 ### Rational sums
 
@@ -1061,7 +1061,7 @@ $$
 
 An empty sum returns the zero polynomial and denominator $1$. The function
 merges the two smallest groups first and keeps common factors. It uses
-$O(L+1)$ space. Pass `std::move(terms)` to transfer the input buffers.
+$O(L)$ space. Pass `std::move(terms)` to transfer the input buffers.
 
 If $Q(0)\ne 0$, call [`P.div_series(Q, n)`](https://m1une.github.io/m1une_library/math/fps/formal_power_series.hpp#truncated-products-and-quotients)
 for a prefix or [`coefficient_of_rational(P, Q, k)`](https://m1une.github.io/m1une_library/math/fps/linear_recurrence.hpp)
@@ -1080,8 +1080,8 @@ $$
 $$
 
 It splits the bases into blocks of at most $C$ terms, so a short prefix
-uses $O(C+1)$ extra space. With at most 32 bases or requested terms,
-direct accumulation takes $O(1+C+NC)$ time.
+uses $O(C)$ extra space. With at most 32 bases or requested terms,
+direct accumulation takes $O(NC)$ time.
 
 ## Example
 

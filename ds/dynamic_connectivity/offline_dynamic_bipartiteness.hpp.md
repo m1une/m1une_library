@@ -324,8 +324,8 @@ data:
   timestamp: '2026-12-22 21:01:00+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
   - verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
+  - verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
 documentation_of: ds/dynamic_connectivity/offline_dynamic_bipartiteness.hpp
 layout: document
 title: Offline Dynamic Bipartiteness
@@ -351,7 +351,7 @@ Calling `solve()` preserves the log, so further operations can be appended.
 
 Let $N$ be the vertex count, $Q$ the operation count, $L$ the number of
 insertions and $K$ the number of queries. The solver uses
-$O(N+Q+L\log(Q+2))$ space. Edge and query IDs start at zero.
+$O(N+Q+L\log Q)$ space. Edge and query IDs start at zero.
 
 | Method | Description | Complexity |
 | --- | --- | --- |
@@ -361,13 +361,13 @@ $O(N+Q+L\log(Q+2))$ space. Edge and query IDs start at zero.
 | `int edge_count() const` | Counts insertions, including erased edges. | $O(1)$ |
 | `int query_count() const` | Counts recorded queries. | $O(1)$ |
 | `int operation_count() const` | Returns elapsed time. | $O(1)$ |
-| `void reserve_edges(int count)` | Reserves insertion records. | $O(1+L)$ |
-| `void reserve_queries(int count)` | Reserves query records. | $O(1+K)$ |
+| `void reserve_edges(int count)` | Reserves insertion records. | $O(L)$ |
+| `void reserve_queries(int count)` | Reserves query records. | $O(K)$ |
 | `bool edge_alive(int edge_id) const` | Tests whether an inserted edge is currently active. | $O(1)$ |
 | `int add_edge(int u, int v)` | Inserts an edge and returns its ID. | Amortized $O(1)$ |
 | `bool erase_edge(int edge_id)` | Removes one inserted edge. Returns false without advancing time if already erased. | $O(1)$ |
 | `int add_query()` | Records a whole-graph query and returns its ID. | Amortized $O(1)$ |
-| `std::vector<bool> solve() const` | Returns answers in query order. | $O(1+N+Q+L\log(Q+2)\log(N+2))$ |
+| `std::vector<bool> solve() const` | Returns answers in query order. | $O(N+Q+L\log Q\log N)$ |
 
 ## Example
 

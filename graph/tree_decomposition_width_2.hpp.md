@@ -228,7 +228,7 @@ construction uses $O(N+M)$ extra space. The output occupies $O(N)$ space.
 
 | Method | Description | Time |
 | --- | --- | --- |
-| `template <class T> std::optional<TreeDecompositionWidth2> tree_decomposition_width_2(const Graph<T>& g)` | Finds the decomposition or reports treewidth greater than two. | $O((N+M)\log(N+2))$ |
+| `template <class T> std::optional<TreeDecompositionWidth2> tree_decomposition_width_2(const Graph<T>& g)` | Finds the decomposition or reports treewidth greater than two. | $O((N+M)\log N)$ |
 | `Graph<> TreeDecompositionWidth2::tree() const` | Builds a new undirected graph on the bag IDs from `parent`. | $O(N)$ |
 
 ## Construction

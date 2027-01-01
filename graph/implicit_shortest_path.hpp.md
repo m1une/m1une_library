@@ -430,19 +430,19 @@ data:
   isVerificationFile: false
   path: graph/implicit_shortest_path.hpp
   requiredBy:
-  - graph/undirected.hpp
-  - graph/shortest_path.hpp
-  - graph/all.hpp
   - graph/grid.hpp
+  - graph/shortest_path.hpp
+  - graph/undirected.hpp
   - graph/directed.hpp
+  - graph/all.hpp
   timestamp: '2026-12-24 23:54:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/implicit_shortest_path.test.cpp
-  - verify/graph/bfs.test.cpp
   - verify/graph/grid_bfs.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/implicit_shortest_path.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/bfs.test.cpp
 documentation_of: graph/implicit_shortest_path.hpp
 layout: document
 title: Implicit Shortest Paths
@@ -532,21 +532,21 @@ including both endpoints, or an empty vector if no path exists.
 | `template <class Expand> int implicit_bfs_to(int n, const std::vector<int>& sources, int target, Expand expand, int max_distance = std::numeric_limits<int>::max())` | Target distance. | $O(n+M+K)$ |
 | `template <class Expand> std::vector<int> implicit_zero_one_bfs(int n, const std::vector<int>& sources, Expand expand)` | Distance vector. | $O(n+M+K)$ |
 | `template <class Expand> int implicit_zero_one_bfs_to(int n, const std::vector<int>& sources, int target, Expand expand, std::vector<int>* path = nullptr)` | Target distance and optional path. | $O(n+M+K)$ |
-| `template <class T = long long, class Expand> std::vector<T> implicit_dijkstra(int n, const std::vector<int>& sources, Expand expand)` | Distance vector. | $O((n+M)\log(n+2)+K)$ |
-| `template <class T = long long, class Expand> T implicit_dijkstra_to(int n, const std::vector<int>& sources, int target, Expand expand, std::vector<int>* path = nullptr)` | Target distance and optional path. | $O((n+M)\log(n+2)+K)$ |
+| `template <class T = long long, class Expand> std::vector<T> implicit_dijkstra(int n, const std::vector<int>& sources, Expand expand)` | Distance vector. | $O((n+M)\log n+K)$ |
+| `template <class T = long long, class Expand> T implicit_dijkstra_to(int n, const std::vector<int>& sources, int target, Expand expand, std::vector<int>* path = nullptr)` | Target distance and optional path. | $O((n+M)\log n+K)$ |
 
 ## Sparse states
 
-Let $V$ be the number of discovered states, $L=\log(V+2)$ and
-$P=\log(M+K+2)$. The times assume constant-cost key comparisons and copies.
+Let $V$ be the number of discovered states. The times assume constant-cost
+key comparisons and copies.
 BFS and 0-1 BFS use $O(V)$ extra space. Dijkstra stores the keys once in
 the map and may queue multiple tentative distances, using $O(V+M)$ space.
 
 | Signature | Result | Time |
 | --- | --- | --- |
-| `template <class State, class Expand> std::map<State, int> sparse_bfs(const std::vector<State>& sources, Expand expand)` | Reached states. | $O((K+M)L)$ |
-| `template <class State, class Expand> int sparse_bfs_to(const std::vector<State>& sources, const State& target, Expand expand)` | Target distance. | $O((K+M)L)$ |
-| `template <class State, class Expand> std::map<State, int> sparse_zero_one_bfs(const std::vector<State>& sources, Expand expand)` | Reached states. | $O((K+M)L)$ |
-| `template <class State, class Expand> int sparse_zero_one_bfs_to(const std::vector<State>& sources, const State& target, Expand expand)` | Target distance. | $O((K+M)L)$ |
-| `template <class State, class T = long long, class Expand> std::map<State, T> sparse_dijkstra(const std::vector<State>& sources, Expand expand)` | Reached states. | $O((K+M)P)$ |
-| `template <class State, class T = long long, class Expand> T sparse_dijkstra_to(const std::vector<State>& sources, const State& target, Expand expand)` | Target distance. | $O((K+M)P)$ |
+| `template <class State, class Expand> std::map<State, int> sparse_bfs(const std::vector<State>& sources, Expand expand)` | Reached states. | $O((K+M)\log V)$ |
+| `template <class State, class Expand> int sparse_bfs_to(const std::vector<State>& sources, const State& target, Expand expand)` | Target distance. | $O((K+M)\log V)$ |
+| `template <class State, class Expand> std::map<State, int> sparse_zero_one_bfs(const std::vector<State>& sources, Expand expand)` | Reached states. | $O((K+M)\log V)$ |
+| `template <class State, class Expand> int sparse_zero_one_bfs_to(const std::vector<State>& sources, const State& target, Expand expand)` | Target distance. | $O((K+M)\log V)$ |
+| `template <class State, class T = long long, class Expand> std::map<State, T> sparse_dijkstra(const std::vector<State>& sources, Expand expand)` | Reached states. | $O((K+M)\log(K+M))$ |
+| `template <class State, class T = long long, class Expand> T sparse_dijkstra_to(const std::vector<State>& sources, const State& target, Expand expand)` | Target distance. | $O((K+M)\log(K+M))$ |

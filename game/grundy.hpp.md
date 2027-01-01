@@ -154,9 +154,9 @@ data:
   timestamp: '2026-12-24 23:21:54+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/game/memoized_grundy.test.cpp
   - verify/game/split_grundy.test.cpp
   - verify/game/game_algorithms.test.cpp
+  - verify/game/memoized_grundy.test.cpp
 documentation_of: game/grundy.hpp
 layout: document
 title: Grundy Numbers
@@ -301,14 +301,14 @@ lifetime of the solver. Use `add` only during its generator call.
 | --- | --- | --- |
 | `template<class State, class Generate> MemoizedGrundy<State, Generate> make_grundy(Generate generate)` | Creates a solver with an empty table. | $O(1)$ plus storing the generator |
 | `explicit MemoizedGrundy(Generate generate)` | Constructs the solver directly. | $O(1)$ plus storing the generator |
-| `int operator()(const State& state)` | Returns the value, computing and caching missing states. | $O(\log(V+2))$ for a cache hit, total bound below |
+| `int operator()(const State& state)` | Returns the value, computing and caching missing states. | $O(\log V)$ for a cache hit, total bound below |
 | `const std::map<State, int>& table() const` | Returns a read-only reference to the table in key order. Later queries extend the same table. | $O(1)$ |
 
-Each move with $k$ components performs $k$ state lookups and $O(k+1)$
+Each move with $k$ components performs $k$ state lookups and $O(k)$
 additional work. Neither form of `add` builds a list of components internally.
 For $Q$ queries visiting $V$ distinct states, let $M$ be the number of moves
 and $C$ the total number of components across those moves. The solver takes
-$O((Q+C)\log(V+2)+M)$ time plus the generator's own work.
+$O((Q+C)\log V+M)$ time plus the generator's own work.
 This assumes constant-time state copies and comparisons. Account for the
 length of strings or vectors when evaluating those costs. The table stores
 $V$ keys and values. Each active call uses a 64-bit mask for values 0 through

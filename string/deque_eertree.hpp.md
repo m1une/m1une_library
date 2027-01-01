@@ -385,6 +385,10 @@ structure uses $O(N + QA)$ memory: deleted historical nodes are
 kept so internal node references remain stable. Calling `clear()` discards
 those historical nodes, while allocated vector capacity may be retained.
 
+**Memory after pops.** With 32-bit `int` and a byte alphabet, each
+historical node retains a 1 KiB transition array. For example, 100,000
+such nodes keep about 98 MiB of transitions even if the deque is now empty.
+
 `pop_front()` and `pop_back()` assert when called on an empty sequence. Symbols
 outside the configured alphabet also cause an assertion failure.
 

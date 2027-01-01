@@ -120,15 +120,15 @@ data:
   path: ds/segtree/segment_tree_over_time.hpp
   requiredBy:
   - ds/dynamic_connectivity/offline_dynamic_connectivity.hpp
-  - ds/dynamic_connectivity/all.hpp
   - ds/dynamic_connectivity/offline_dynamic_component_sum.hpp
   - ds/dynamic_connectivity/offline_dynamic_bipartiteness.hpp
+  - ds/dynamic_connectivity/all.hpp
   timestamp: '2026-12-22 21:01:00+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum.test.cpp
-  - verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
   - verify/ds/dynamic_connectivity/offline_dynamic_bipartiteness.test.cpp
+  - verify/ds/dynamic_connectivity/dynamic_connectivity.test.cpp
+  - verify/ds/dynamic_connectivity/dynamic_graph_vertex_add_component_sum.test.cpp
   - verify/ds/segtree/segment_tree_over_time.test.cpp
 documentation_of: ds/segtree/segment_tree_over_time.hpp
 layout: document
@@ -159,10 +159,10 @@ operations and leaves the event log available for another run.
 
 ## Methods
 
-Let $M$ be the number of events and $H=\log(T+2)$. Costs assume constant-time
+Let $M$ be the number of recorded events. Costs assume constant-time
 moves and callbacks, including amortized rollback per applied event. For
-other states add the actual costs of $O(MH)$ applications and $O(T)$
-snapshots, rollbacks and visits. Auxiliary space is $O(T+MH)$ plus state history.
+other states add the actual costs of $O(M\log T)$ applications and $O(T)$
+snapshots, rollbacks and visits. Auxiliary space is $O(T+M\log T)$ plus state history.
 
 | Method | Description | Complexity |
 | --- | --- | --- |
@@ -170,7 +170,7 @@ snapshots, rollbacks and visits. Auxiliary space is $O(T+MH)$ plus state history
 | `int size() const` | Returns the number of times. | $O(1)$ |
 | `int event_count() const` | Returns the number of recorded intervals. | $O(1)$ |
 | `void add(int l, int r, Event event)` | Records one event. | Amortized $O(1)$ |
-| `template <class State, class Apply, class Visit> void run(State& state, Apply apply, Visit visit) const` | Visits every time once, even with no active events. | $O(1+T+MH)$ |
+| `template <class State, class Apply, class Visit> void run(State& state, Apply apply, Visit visit) const` | Visits every time once, even with no active events. | $O(T+M\log T)$ |
 
 ## Example
 

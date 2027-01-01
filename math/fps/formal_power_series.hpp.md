@@ -1359,32 +1359,32 @@ data:
   isVerificationFile: false
   path: math/fps/formal_power_series.hpp
   requiredBy:
-  - math/fps/power_projection.hpp
-  - math/fps/composition.hpp
-  - math/fps/polynomial_roots.hpp
-  - math/fps/geometric_sequence_evaluation.hpp
-  - math/fps/half_gcd.hpp
-  - math/fps/all.hpp
-  - math/fps/all.hpp
-  - math/fps/lagrange_inversion.hpp
+  - math/exponential_polynomial_sum.hpp
+  - math/bernoulli.hpp
+  - math/newton_method.hpp
   - math/fps/exponential_generating_function.hpp
-  - math/fps/polynomial_pow_mod.hpp
+  - math/fps/polynomial_roots.hpp
+  - math/fps/composition.hpp
+  - math/fps/geometric_sequence_evaluation.hpp
+  - math/fps/power_projection.hpp
+  - math/fps/solve_fps_equation.hpp
+  - math/fps/sparse_formal_power_series.hpp
+  - math/fps/polynomial_factorization.hpp
+  - math/fps/half_gcd.hpp
+  - math/fps/bivariate_formal_power_series.hpp
   - math/fps/compositional_inverse.hpp
+  - math/fps/polynomial_pow_mod.hpp
+  - math/fps/lagrange_inversion.hpp
+  - math/fps/linear_recurrence.hpp
   - math/fps/rational_function.hpp
   - math/fps/multipoint_evaluation.hpp
-  - math/fps/bivariate_formal_power_series.hpp
-  - math/fps/polynomial_factorization.hpp
-  - math/fps/sparse_formal_power_series.hpp
-  - math/fps/solve_fps_equation.hpp
-  - math/fps/linear_recurrence.hpp
-  - math/all.hpp
-  - math/all.hpp
-  - math/all.hpp
+  - math/fps/all.hpp
+  - math/fps/all.hpp
   - math/partition_function.hpp
-  - math/bernoulli.hpp
   - math/combinatorial_sequences.hpp
-  - math/exponential_polynomial_sum.hpp
-  - math/newton_method.hpp
+  - math/all.hpp
+  - math/all.hpp
+  - math/all.hpp
   - graph/counting.hpp
   - graph/counting.hpp
   - graph/all.hpp
@@ -1392,61 +1392,61 @@ data:
   timestamp: '2026-12-30 21:51:28+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/stirling_number_of_the_second_kind.test.cpp
-  - verify/math/fps/exponential_generating_function.test.cpp
-  - verify/math/fps/product_of_polynomials.test.cpp
-  - verify/math/fps/compositional_inverse.test.cpp
-  - verify/math/fps/log_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/consecutive_terms_of_linear_recurrent_sequence.test.cpp
-  - verify/math/fps/composition.test.cpp
-  - verify/math/fps/polynomial_interpolation_geometric.test.cpp
-  - verify/math/fps/fps_algorithms.test.cpp
-  - verify/math/fps/fps_algorithms.test.cpp
-  - verify/math/fps/find_linear_recurrence.test.cpp
-  - verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/polynomial_pow_mod.test.cpp
-  - verify/math/fps/inv_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/polynomial_interpolation.test.cpp
-  - verify/math/fps/inv_of_formal_power_series.test.cpp
-  - verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp
-  - verify/math/fps/multipoint_evaluation_geometric.test.cpp
-  - verify/math/fps/half_gcd.test.cpp
-  - verify/math/fps/polynomial_factorization.test.cpp
-  - verify/math/fps/log_of_formal_power_series.test.cpp
-  - verify/math/fps/sqrt_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/sqrt_of_formal_power_series.test.cpp
-  - verify/math/fps/lagrange_inversion.test.cpp
-  - verify/math/fps/power_projection.test.cpp
-  - verify/math/fps/pow_of_formal_power_series_sparse.test.cpp
-  - verify/math/fps/polynomial_roots.test.cpp
-  - verify/math/fps/multipoint_evaluation.test.cpp
-  - verify/math/fps/polynomial_taylor_shift.test.cpp
-  - verify/math/fps/newton_basis.test.cpp
-  - verify/math/fps/rational_function.test.cpp
-  - verify/math/fps/bivariate_formal_power_series.test.cpp
-  - verify/math/fps/pow_of_formal_power_series.test.cpp
-  - verify/math/fps/exp_of_formal_power_series.test.cpp
-  - verify/math/exponential_polynomial_sum.test.cpp
-  - verify/math/sharp_p_subset_sum.test.cpp
-  - verify/math/stirling_number_of_the_first_kind.test.cpp
-  - verify/math/bernoulli_utilities.test.cpp
-  - verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
-  - verify/math/chromatic_polynomial.test.cpp
-  - verify/math/newton_method.test.cpp
-  - verify/math/bell_number.test.cpp
-  - verify/math/math_algorithms.test.cpp
-  - verify/math/math_algorithms.test.cpp
-  - verify/math/math_algorithms.test.cpp
   - verify/math/bernoulli_number.test.cpp
-  - verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
+  - verify/math/stirling_number_of_the_first_kind_fixed_k.test.cpp
+  - verify/math/bernoulli_utilities.test.cpp
   - verify/math/partition_function.test.cpp
   - verify/math/exponential_polynomial_sum_limit.test.cpp
+  - verify/math/stirling_number_of_the_first_kind.test.cpp
+  - verify/math/sharp_p_subset_sum.test.cpp
+  - verify/math/chromatic_polynomial.test.cpp
+  - verify/math/bell_number.test.cpp
+  - verify/math/stirling_number_of_the_second_kind.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/stirling_number_of_the_second_kind_fixed_k.test.cpp
+  - verify/math/fps/polynomial_taylor_shift.test.cpp
+  - verify/math/fps/pow_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/polynomial_factorization.test.cpp
+  - verify/math/fps/composition.test.cpp
+  - verify/math/fps/log_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/sqrt_of_formal_power_series.test.cpp
+  - verify/math/fps/lagrange_inversion.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
+  - verify/math/fps/log_of_formal_power_series.test.cpp
+  - verify/math/fps/power_projection.test.cpp
+  - verify/math/fps/product_of_polynomials.test.cpp
+  - verify/math/fps/sqrt_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/rational_function.test.cpp
+  - verify/math/fps/pow_of_formal_power_series.test.cpp
+  - verify/math/fps/kth_term_of_linearly_recurrent_sequence.test.cpp
+  - verify/math/fps/bivariate_formal_power_series.test.cpp
+  - verify/math/fps/inv_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/exponential_generating_function.test.cpp
+  - verify/math/fps/consecutive_terms_of_linear_recurrent_sequence.test.cpp
+  - verify/math/fps/inv_of_formal_power_series.test.cpp
+  - verify/math/fps/exp_of_formal_power_series_sparse.test.cpp
+  - verify/math/fps/newton_basis.test.cpp
+  - verify/math/fps/multipoint_evaluation.test.cpp
+  - verify/math/fps/multipoint_evaluation_geometric.test.cpp
+  - verify/math/fps/polynomial_interpolation.test.cpp
+  - verify/math/fps/half_gcd.test.cpp
+  - verify/math/fps/polynomial_roots.test.cpp
+  - verify/math/fps/polynomial_interpolation_geometric.test.cpp
+  - verify/math/fps/exp_of_formal_power_series.test.cpp
+  - verify/math/fps/polynomial_pow_mod.test.cpp
+  - verify/math/fps/compositional_inverse.test.cpp
+  - verify/math/fps/find_linear_recurrence.test.cpp
+  - verify/math/newton_method.test.cpp
+  - verify/math/exponential_polynomial_sum.test.cpp
+  - verify/graph/graph_counting.test.cpp
+  - verify/graph/graph_counting.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
   - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/graph_counting.test.cpp
-  - verify/graph/graph_counting.test.cpp
 documentation_of: math/fps/formal_power_series.hpp
 layout: document
 title: Formal Power Series
@@ -1507,8 +1507,8 @@ trailing zeros. Both leave their inputs unchanged. An omitted precision or
 
 | Method | Result | Time |
 | --- | --- | --- |
-| `Fps mul_trunc(const Fps& rhs, int degree = -1) const` | Product modulo $x^n$, clipping both operands before multiplication. | $O(n\log(n+1)+1)$ |
-| `Fps div_series(const Fps& rhs, int degree = -1) const` | Quotient modulo $x^n$. For positive precision `rhs[0]` must be invertible. | $O(n\log(n+1)+1)$ |
+| `Fps mul_trunc(const Fps& rhs, int degree = -1) const` | Product modulo $x^n$, clipping both operands before multiplication. | $O(n\log n)$ |
+| `Fps div_series(const Fps& rhs, int degree = -1) const` | Quotient modulo $x^n$. For positive precision `rhs[0]` must be invertible. | $O(n\log n)$ |
 
 These bounds assume [fast convolution](https://m1une.github.io/m1une_library/math/fps/convolution.hpp#complexity).
 
@@ -1522,10 +1522,10 @@ coefficients. Here terms with degree at least $n$ are ignored.
 
 | Method | Effect | Time |
 | --- | --- | --- |
-| `Fps& mul_sparse(const SparseFormalPowerSeries<Mint>& terms)` | Multiply by the sparse series. An empty list zeroes the result. | $O((n+1)(s+1))$ |
-| `Fps& div_sparse(const SparseFormalPowerSeries<Mint>& terms)` | Divide by the sparse series. For $n>0$ the first term must be an invertible constant. | $O((n+1)(s+1))$ |
-| `Fps& mul_binomial(int k, Mint a = 1)` | Multiply by $1+ax^k$. | $O(1+\max(0,n-k))$ |
-| `Fps& div_binomial(int k, Mint a = 1)` | Divide by $1+ax^k$. | $O(1+\max(0,n-k))$ |
+| `Fps& mul_sparse(const SparseFormalPowerSeries<Mint>& terms)` | Multiply by the sparse series. An empty list zeroes the result. | $O(ns)$ |
+| `Fps& div_sparse(const SparseFormalPowerSeries<Mint>& terms)` | Divide by the sparse series. For $n>0$ the first term must be an invertible constant. | $O(ns)$ |
+| `Fps& mul_binomial(int k, Mint a = 1)` | Multiply by $1+ax^k$. | $O(n-k)$ for $k<n$, otherwise $O(1)$ |
+| `Fps& div_binomial(int k, Mint a = 1)` | Divide by $1+ax^k$. | $O(n-k)$ for $k<n$, otherwise $O(1)$ |
 
 All four updates use $O(1)$ extra space. Require $k\ge 0$. At $k=0$ the
 factor is the scalar $1+a$, which must be invertible for division at

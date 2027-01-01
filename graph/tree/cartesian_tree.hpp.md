@@ -180,9 +180,9 @@ data:
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/cartesian_tree.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/cartesian_tree.hpp
 layout: document

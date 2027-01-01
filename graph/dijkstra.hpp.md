@@ -267,26 +267,26 @@ data:
   isVerificationFile: false
   path: graph/dijkstra.hpp
   requiredBy:
-  - graph/undirected.hpp
+  - graph/grid.hpp
   - graph/shortest_path.hpp
-  - graph/all.hpp
-  - graph/replacement_paths.hpp
+  - graph/undirected.hpp
+  - graph/directed.hpp
   - graph/implicit_shortest_path.hpp
   - graph/colored_dijkstra.hpp
-  - graph/grid.hpp
-  - graph/directed.hpp
+  - graph/replacement_paths.hpp
+  - graph/all.hpp
   timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/implicit_shortest_path.test.cpp
-  - verify/graph/bfs.test.cpp
   - verify/graph/grid_bfs.test.cpp
   - verify/graph/dijkstra_custom_cost.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/implicit_shortest_path.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/shortest_path.test.cpp
+  - verify/graph/shortest_path.test.cpp
+  - verify/graph/bfs.test.cpp
   - verify/graph/replacement_paths.test.cpp
-  - verify/graph/shortest_path.test.cpp
-  - verify/graph/shortest_path.test.cpp
 documentation_of: graph/dijkstra.hpp
 layout: document
 title: Dijkstra
@@ -341,7 +341,7 @@ The result contains these members:
 | --- | --- | --- | --- |
 | `dijkstra` | `template <class T> DijkstraResult<T> dijkstra(const Graph<T>& g, int s)` | Runs from one source. | $O((N + M) \log N)$ |
 | `dijkstra` | `template <class T> DijkstraResult<T> dijkstra(const Graph<T>& g, const std::vector<int>& sources)` | Runs from multiple sources. | $O((N + M) \log N)$ |
-| `dijkstra_with_initial_distances` | `template <class T> DijkstraResult<T> dijkstra_with_initial_distances(const Graph<T>& g, const std::vector<std::pair<int, T>>& sources)` | Each of the $K$ pairs gives a vertex and its starting cost. | $O((N + M + K) \log(N+1))$ |
+| `dijkstra_with_initial_distances` | `template <class T> DijkstraResult<T> dijkstra_with_initial_distances(const Graph<T>& g, const std::vector<std::pair<int, T>>& sources)` | Each of the $K$ pairs gives a vertex and its starting cost. | $O((N + M + K) \log N)$ |
 | `dijkstra` | `template <class T> DijkstraResult<T> dijkstra(const Graph<T>& g, int s, const T& inf)` | Compatibility overload that writes `inf` into unreachable `dist` entries after the search. | $O((N + M) \log N)$ |
 | `dijkstra` | `template <class T> DijkstraResult<T> dijkstra(const Graph<T>& g, const std::vector<int>& sources, const T& inf)` | Multi-source compatibility overload with an unreachable display value. | $O((N + M) \log N)$ |
 

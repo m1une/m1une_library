@@ -36,8 +36,8 @@ data:
   timestamp: '2026-07-21 20:17:47+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/range_query/sqrt_decomposition.test.cpp
   - verify/monoid/commutative_flags.test.cpp
+  - verify/ds/range_query/sqrt_decomposition.test.cpp
 documentation_of: monoid/or.hpp
 layout: document
 title: Bitwise OR Monoid

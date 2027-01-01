@@ -160,9 +160,9 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/monoid/commutative_flags.test.cpp
+  - verify/string/aoj_alds1_14_b.test.cpp
+  - verify/string/aoj_alds1_14_b.test.cpp
   - verify/string/string_algorithms.test.cpp
-  - verify/string/aoj_alds1_14_b.test.cpp
-  - verify/string/aoj_alds1_14_b.test.cpp
 documentation_of: string/rolling_hash.hpp
 layout: document
 title: Static Rolling Hash

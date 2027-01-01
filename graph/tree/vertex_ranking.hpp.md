@@ -281,21 +281,21 @@ data:
   isVerificationFile: false
   path: graph/tree/vertex_ranking.hpp
   requiredBy:
-  - graph/tree/all.hpp
-  - graph/tree/active_vertices.hpp
   - graph/tree/distance_frequency.hpp
   - graph/tree/range_contour_query.hpp
+  - graph/tree/active_vertices.hpp
+  - graph/tree/all.hpp
   - graph/all.hpp
   timestamp: '2026-12-30 19:10:54+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/tree/vertex_ranking.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
   - verify/graph/tree/distance_frequency.test.cpp
   - verify/graph/tree/vertex_add_range_contour_sum_on_tree.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/active_vertices.test.cpp
+  - verify/graph/tree/vertex_get_range_contour_add_on_tree.test.cpp
+  - verify/graph/tree/vertex_ranking.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/vertex_ranking.hpp
 layout: document
@@ -408,4 +408,4 @@ For minimum-height ranking, give each visible bit $i$ weight $i+2$. Creating
 a rank $h\ge 2$ consumes two copies of rank $h-1$ or at least one copy of
 each of $h-1$ and $h-2$, decreasing total weight by at least $h-1$.
 Smaller ranks increase it by at most two per vertex. Only the chain merge
-recurses, with $O(\log(N+1))$ stack depth.
+recurses, with $O(\log N)$ stack depth.

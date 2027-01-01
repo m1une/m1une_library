@@ -479,8 +479,8 @@ data:
   timestamp: '2026-12-24 23:54:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/range_query/static_rectangle_sum.test.cpp
   - verify/ds/wavelet_matrix/wavelet_matrix_sum.test.cpp
+  - verify/ds/range_query/static_rectangle_sum.test.cpp
 documentation_of: ds/wavelet_matrix/wavelet_matrix_sum.hpp
 layout: document
 title: Wavelet Matrix with Sums
@@ -519,7 +519,7 @@ compile time, with compact scalar fallbacks otherwise.
 subtraction. Choose a sufficiently wide type because arithmetic overflow is not
 checked.
 
-Let $B$ be the bit width of `T`. Let $L$ be the bit width of the difference between the largest and smallest
+Let $L$ be the bit width of the difference between the largest and smallest
 keys, computed in unsigned arithmetic. The matrix uses zero levels for equal
 keys. Even across zero, keys from `-1000` to `1000` need only 11 levels.
 If dropping common leading bits already achieves this width, construction

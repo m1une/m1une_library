@@ -288,6 +288,11 @@ bytes. Explicitly signed integer symbols keep their numeric values.
 
 For decimal strings, use `SuffixAutomaton<10, '0'>`.
 
+**Memory for clones.** Each clone copies a full transition array.
+With 32-bit `int` and a byte alphabet, that array takes 1 KiB per state.
+`reserve(100000)` reserves room for 200,000 states, so allow about 195 MiB
+for the transition arrays alone.
+
 ## State Fields
 
 | Field | Meaning |

@@ -314,21 +314,21 @@ data:
   isVerificationFile: false
   path: ds/wavelet_matrix/wavelet_matrix.hpp
   requiredBy:
-  - ds/range_query/static_range_count_distinct.hpp
-  - ds/range_query/range_lis_query.hpp
-  - ds/range_query/static_rectangle_count.hpp
   - benchmarks/library.cpp
   - string/substring_search.hpp
   - string/all.hpp
+  - ds/range_query/static_rectangle_count.hpp
+  - ds/range_query/static_range_count_distinct.hpp
+  - ds/range_query/range_lis_query.hpp
   timestamp: '2026-12-24 23:54:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/string/substring_search.test.cpp
+  - verify/string/string_algorithms.test.cpp
+  - verify/ds/wavelet_matrix/wavelet_matrix.test.cpp
+  - verify/ds/range_query/range_lis_query.test.cpp
   - verify/ds/range_query/static_rectangle_count.test.cpp
   - verify/ds/range_query/static_range_count_distinct.test.cpp
-  - verify/ds/range_query/range_lis_query.test.cpp
-  - verify/ds/wavelet_matrix/wavelet_matrix.test.cpp
-  - verify/string/string_algorithms.test.cpp
-  - verify/string/substring_search.test.cpp
 documentation_of: ds/wavelet_matrix/wavelet_matrix.hpp
 layout: document
 title: Wavelet Matrix
@@ -356,7 +356,6 @@ operations.
 
 * `T`: A non-`bool` integral type.
 
-Let $B$ be the bit width of `T`, such as 32 for `int` or 64 for `long long`.
 Let $L$ be the bit width of the difference between the largest and smallest
 keys, computed in unsigned arithmetic. The matrix uses zero levels for equal
 keys. Even across zero, keys from `-1000` to `1000` need only 11 levels.

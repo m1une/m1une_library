@@ -100,8 +100,8 @@ data:
   isVerificationFile: false
   path: algo/sequence/occurrence_index.hpp
   requiredBy:
-  - algo/all.hpp
   - algo/sequence/all.hpp
+  - algo/all.hpp
   - string/longest_common_subsequence.hpp
   - string/all.hpp
   timestamp: '2026-12-24 15:15:53+09:00'
@@ -109,8 +109,8 @@ data:
   verifiedWith:
   - verify/algo/sequence/occurrence_index.test.cpp
   - verify/string/string_algorithms.test.cpp
-  - verify/string/longest_common_subsequence.test.cpp
   - verify/string/prefix_substring_lcs.test.cpp
+  - verify/string/longest_common_subsequence.test.cpp
 documentation_of: algo/sequence/occurrence_index.hpp
 layout: document
 title: Occurrence Index
@@ -141,11 +141,11 @@ key in the entire input.
 | --- | --- | --- |
 | `template <class Sequence> explicit OccurrenceIndex(const Sequence& values)` | Builds a new index. | $O(N\log N)$ |
 | `int size() const` | Input length. | $O(1)$ |
-| `std::span<const int> positions(const T& x) const` | All positions of `x`, empty if absent. | $O(\log(D+1))$ |
-| `std::span<const int> positions(int l, int r, const T& x) const` | Matching positions in `[l,r)`. | $O(\log(D+1)+\log(F+1))$ |
-| `int count(int l, int r, const T& x) const` | Number of matches in `[l,r)`. | $O(\log(D+1)+\log(F+1))$ |
-| `int next(int l, const T& x) const` | First match at or after `l`, or `size()`. | $O(\log(D+1)+\log(F+1))$ |
-| `int prev(int r, const T& x) const` | Last match strictly before `r`, or `-1`. | $O(\log(D+1)+\log(F+1))$ |
+| `std::span<const int> positions(const T& x) const` | All positions of `x`, empty if absent. | $O(\log D)$ |
+| `std::span<const int> positions(int l, int r, const T& x) const` | Matching positions in `[l,r)`. | $O(\log D+\log F)$ |
+| `int count(int l, int r, const T& x) const` | Number of matches in `[l,r)`. | $O(\log D+\log F)$ |
+| `int next(int l, const T& x) const` | First match at or after `l`, or `size()`. | $O(\log D+\log F)$ |
+| `int prev(int r, const T& x) const` | Last match strictly before `r`, or `-1`. | $O(\log D+\log F)$ |
 
 ## Example
 

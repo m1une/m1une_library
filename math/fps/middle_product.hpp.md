@@ -802,31 +802,31 @@ data:
   isVerificationFile: false
   path: math/fps/middle_product.hpp
   requiredBy:
+  - math/factorial_large.hpp
   - math/fps/composition.hpp
   - math/fps/geometric_sequence_evaluation.hpp
-  - math/fps/all.hpp
-  - math/fps/compositional_inverse.hpp
   - math/fps/shift_sampling_points.hpp
+  - math/fps/compositional_inverse.hpp
   - math/fps/multipoint_evaluation.hpp
+  - math/fps/all.hpp
   - math/all.hpp
-  - math/factorial_large.hpp
   timestamp: '2026-12-30 21:51:28+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/fps/compositional_inverse.test.cpp
-  - verify/math/fps/composition.test.cpp
-  - verify/math/fps/polynomial_interpolation_geometric.test.cpp
-  - verify/math/fps/fps_algorithms.test.cpp
-  - verify/math/fps/polynomial_interpolation.test.cpp
-  - verify/math/fps/multipoint_evaluation_geometric.test.cpp
-  - verify/math/fps/multipoint_evaluation.test.cpp
-  - verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
-  - verify/math/fps/newton_basis.test.cpp
-  - verify/math/fps/rational_function.test.cpp
-  - verify/math/chromatic_polynomial.test.cpp
-  - verify/math/math_algorithms.test.cpp
   - verify/math/factorial_large.test.cpp
   - verify/math/many_factorials.test.cpp
+  - verify/math/chromatic_polynomial.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/fps/composition.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
+  - verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
+  - verify/math/fps/rational_function.test.cpp
+  - verify/math/fps/newton_basis.test.cpp
+  - verify/math/fps/multipoint_evaluation.test.cpp
+  - verify/math/fps/multipoint_evaluation_geometric.test.cpp
+  - verify/math/fps/polynomial_interpolation.test.cpp
+  - verify/math/fps/polynomial_interpolation_geometric.test.cpp
+  - verify/math/fps/compositional_inverse.test.cpp
 documentation_of: math/fps/middle_product.hpp
 layout: document
 title: Middle Product
@@ -849,11 +849,11 @@ sums and transposed polynomial multiplication.
 
 | Function in `m1une::fps` | Result | Time |
 | --- | --- | --- |
-| `template <class Mint> std::vector<Mint> middle_product(const std::vector<Mint>& values, const std::vector<Mint>& kernel)` | All complete window scores. Both inputs stay unchanged. | $O(N\log(N+1)+1)$ with fast convolution |
+| `template <class Mint> std::vector<Mint> middle_product(const std::vector<Mint>& values, const std::vector<Mint>& kernel)` | All complete window scores. Both inputs stay unchanged. | $O(N\log N)$ with fast convolution |
 
 An empty kernel gives $N+1$ zeroes. A longer kernel than the input gives an
 empty vector. Otherwise set $R=N-M+1$. If $\min(M,R)\le 32$, direct
-evaluation takes $O(MR)$ time. Space including the result is $O(N+1)$.
+evaluation takes $O(MR)$ time. Space including the result is $O(N)$.
 
 Use the modular integer types supported by
 [`convolution`](https://m1une.github.io/m1une_library/math/fps/convolution.hpp#complexity).

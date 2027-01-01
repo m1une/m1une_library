@@ -1138,9 +1138,9 @@ data:
   timestamp: '2026-12-30 21:51:28+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/fps/compositional_inverse.test.cpp
-  - verify/math/fps/fps_algorithms.test.cpp
   - verify/math/math_algorithms.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
+  - verify/math/fps/compositional_inverse.test.cpp
 documentation_of: math/fps/compositional_inverse.hpp
 layout: document
 title: Compositional Inverse of Formal Power Series

@@ -79,14 +79,14 @@ data:
   isVerificationFile: false
   path: ds/detail/static_rectangle_coordinates.hpp
   requiredBy:
-  - ds/range_query/static_rectangle_sum.hpp
-  - ds/range_query/static_rectangle_count.hpp
   - benchmarks/library.cpp
+  - ds/range_query/static_rectangle_count.hpp
+  - ds/range_query/static_rectangle_sum.hpp
   timestamp: '2026-12-22 20:19:48+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/range_query/static_rectangle_count.test.cpp
   - verify/ds/range_query/static_rectangle_sum.test.cpp
+  - verify/ds/range_query/static_rectangle_count.test.cpp
 documentation_of: ds/detail/static_rectangle_coordinates.hpp
 layout: document
 redirect_from:

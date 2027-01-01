@@ -52,10 +52,10 @@ data:
   isVerificationFile: false
   path: acted_monoid/internal/range_extremum.hpp
   requiredBy:
-  - acted_monoid/range_chmax_range_max.hpp
-  - acted_monoid/range_chmin_range_max.hpp
-  - acted_monoid/range_chmax_range_min.hpp
   - acted_monoid/range_chmin_range_min.hpp
+  - acted_monoid/range_chmin_range_max.hpp
+  - acted_monoid/range_chmax_range_max.hpp
+  - acted_monoid/range_chmax_range_min.hpp
   timestamp: '2026-12-30 22:30:14+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:

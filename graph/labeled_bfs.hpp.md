@@ -272,16 +272,16 @@ data:
   isVerificationFile: false
   path: graph/labeled_bfs.hpp
   requiredBy:
-  - graph/undirected.hpp
   - graph/shortest_path.hpp
-  - graph/all.hpp
+  - graph/undirected.hpp
   - graph/directed.hpp
+  - graph/all.hpp
   timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/graph/labeled_bfs.test.cpp
   - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
-  - verify/graph/labeled_bfs.test.cpp
 documentation_of: graph/labeled_bfs.hpp
 layout: document
 title: Labeled BFS
@@ -302,12 +302,12 @@ of length $d_v$ without requiring state arithmetic.
 
 | Signature | Behavior | Time |
 | --- | --- | --- |
-| `LexicographicBfsResult<T> lexicographic_bfs(const Graph<T>& g, int s)` | Rank paths layer by layer. | $O(M+N\log(N+1))$ |
+| `LexicographicBfsResult<T> lexicographic_bfs(const Graph<T>& g, int s)` | Rank paths layer by layer. | $O(M+N\log N)$ |
 | `AlternatingColorBfsResult alternating_color_bfs(const Graph<T>& g, int s)` | Find shortest valid walks with restoration. | $O(N+M)$ |
 | `std::vector<int> alternating_color_distances(const Graph<T>& g, int s)` | Return only the minimum hop counts. | $O(N+M)$ |
 | `bool reachable(int v) const` | Both results. Test reachability. | $O(1)$ |
-| `std::vector<int> path(int v) const` | Both results. Return vertices to a reachable target, including endpoints. | $O(1+d_v)$ |
-| `std::vector<int> edge_path(int v) const` | Alternating colors only. Return edge IDs to a reachable target. | $O(1+d_v)$ |
+| `std::vector<int> path(int v) const` | Both results. Return vertices to a reachable target, including endpoints. | $O(d_v)$ |
+| `std::vector<int> edge_path(int v) const` | Alternating colors only. Return edge IDs to a reachable target. | $O(d_v)$ |
 
 ## Example
 

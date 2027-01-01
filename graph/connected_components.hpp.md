@@ -172,9 +172,9 @@ data:
   isVerificationFile: false
   path: graph/connected_components.hpp
   requiredBy:
+  - graph/complement_connected_components.hpp
   - graph/undirected.hpp
   - graph/all.hpp
-  - graph/complement_connected_components.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:

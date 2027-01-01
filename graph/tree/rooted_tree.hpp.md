@@ -332,16 +332,16 @@ data:
   timestamp: '2026-12-25 01:10:31+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/tree/vertex_add_path_sum.test.cpp
-  - verify/graph/tree/tree_cumulative_sum.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/tree/path_order_statistics.test.cpp
-  - verify/graph/tree/lca.test.cpp
-  - verify/graph/tree/vertex_set_path_composite.test.cpp
-  - verify/graph/tree/path_add.test.cpp
   - verify/graph/tree/lazy_path_product.test.cpp
+  - verify/graph/tree/path_order_statistics.test.cpp
+  - verify/graph/tree/vertex_set_path_composite.test.cpp
+  - verify/graph/tree/vertex_add_path_sum.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
   - verify/graph/tree/active_vertices.test.cpp
+  - verify/graph/tree/tree_cumulative_sum.test.cpp
+  - verify/graph/tree/path_add.test.cpp
+  - verify/graph/tree/lca.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/rooted_tree.hpp
 layout: document

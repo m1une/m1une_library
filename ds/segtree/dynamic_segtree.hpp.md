@@ -363,8 +363,8 @@ data:
   timestamp: '2026-12-20 18:06:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/segtree/dynamic_segtree.test.cpp
   - verify/ds/segtree/point_set_range_composite_large_array.test.cpp
+  - verify/ds/segtree/dynamic_segtree.test.cpp
 documentation_of: ds/segtree/dynamic_segtree.hpp
 layout: document
 title: Dynamic Segment Tree

@@ -515,8 +515,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/ds/dynamic_array/persistent_dynamic_array.test.cpp
-  - verify/ds/persistent_release.test.cpp
   - verify/ds/persistent_cow.test.cpp
+  - verify/ds/persistent_release.test.cpp
 documentation_of: ds/dynamic_array/persistent_dynamic_array.hpp
 layout: document
 title: Persistent Dynamic Array

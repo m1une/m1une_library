@@ -1012,9 +1012,9 @@ data:
   timestamp: '2026-12-30 21:51:28+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/math/math_algorithms.test.cpp
   - verify/math/fps/fps_algorithms.test.cpp
   - verify/math/newton_method.test.cpp
-  - verify/math/math_algorithms.test.cpp
 documentation_of: math/fps/solve_fps_equation.hpp
 layout: document
 title: Solve Formal Power Series Equation

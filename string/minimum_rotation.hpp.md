@@ -83,13 +83,13 @@ data:
   isVerificationFile: false
   path: string/minimum_rotation.hpp
   requiredBy:
-  - string/all.hpp
   - string/lyndon_factorization.hpp
+  - string/all.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/string/string_algorithms.test.cpp
   - verify/string/minimum_rotation.test.cpp
+  - verify/string/string_algorithms.test.cpp
   - verify/string/lyndon_factorization.test.cpp
 documentation_of: string/minimum_rotation.hpp
 layout: document

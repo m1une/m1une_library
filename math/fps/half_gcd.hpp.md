@@ -1094,10 +1094,10 @@ data:
   timestamp: '2026-12-30 21:51:28+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/math/math_algorithms.test.cpp
   - verify/math/fps/fps_algorithms.test.cpp
   - verify/math/fps/half_gcd.test.cpp
   - verify/math/fps/polynomial_roots.test.cpp
-  - verify/math/math_algorithms.test.cpp
 documentation_of: math/fps/half_gcd.hpp
 layout: document
 title: Polynomial Half-GCD
@@ -1168,9 +1168,9 @@ std::optional<Fps> polynomial_inv_mod(const Fps& polynomial, Fps modulus);
 
 ## Methods
 
-Here, `n` is the larger normalized coefficient count and `M(n)` is the cost of
-multiplying degree-`n` polynomials. With the supplied NTT convolution,
-`M(n) = O(n log n)`.
+Here $n$ is the larger normalized coefficient count and $M(n)$ is the cost
+of multiplying degree-$n$ polynomials. With the supplied NTT convolution,
+$M(n)=O(n\log n)$.
 
 | Method | Result | Complexity |
 | --- | --- | --- |

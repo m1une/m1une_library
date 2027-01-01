@@ -1012,9 +1012,9 @@ data:
   timestamp: '2026-12-30 22:09:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/math/math_algorithms.test.cpp
   - verify/math/fps/fps_algorithms.test.cpp
   - verify/math/fps/bivariate_formal_power_series.test.cpp
-  - verify/math/math_algorithms.test.cpp
 documentation_of: math/fps/bivariate_formal_power_series.hpp
 layout: document
 title: Bivariate Formal Power Series Inverse
@@ -1036,7 +1036,7 @@ function $A$ with $A(0,0)=0$, set $f=1-A$ to obtain all path counts.
 
 | Signature in `m1une::fps` | Result | Time |
 | --- | --- | --- |
-| `template <class Mint> std::vector<std::vector<Mint>> bivariate_fps_inv(const std::vector<std::vector<Mint>>& f)` | Return the inverse with the same shape, leaving `f` unchanged. | $O(NM\log(NM+1))$ with fast convolution |
+| `template <class Mint> std::vector<std::vector<Mint>> bivariate_fps_inv(const std::vector<std::vector<Mint>>& f)` | Return the inverse with the same shape, leaving `f` unchanged. | $O(NM\log(NM))$ with fast convolution |
 
 Use a nonempty rectangular table with at least one column, a nonzero
 `f[0][0]` and a static prime-field modular integer such as `modint998244353`.

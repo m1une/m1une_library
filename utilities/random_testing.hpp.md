@@ -1113,8 +1113,8 @@ complete program executions.
 
 The files under
 [examples/stress](https://github.com/m1une/m1une_library/tree/main/examples/stress)
-count inversions: `main.cpp` uses the library's O(n log n) algorithm,
-`brute.cpp` uses O(n²) pair enumeration, and `gen.cpp` uses `Random`. Both
+count inversions. `main.cpp` uses the library's $O(n\log n)$ algorithm,
+`brute.cpp` enumerates pairs in $O(n^2)$ time, and `gen.cpp` uses `Random`. Both
 solutions use the usual `pch.hpp`, `solve()`, `scan`, and `print` workflow.
 `wrong.cpp` deliberately counts equal values as inversions.
 

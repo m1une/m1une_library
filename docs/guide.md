@@ -180,6 +180,7 @@ refers to the C++ API. Each page can override the defaults below.
 | $N$ | Number of elements or graph vertices; for one sequence, its length. |
 | $M$ | Number of logical graph edges; for two sequences, the second length. |
 | $Q$ | Number of queries or updates. |
+| $w$ | Number of bits in one machine word, typically 64. |
 | $K$, $B$, $H$ | A page-specific capacity, bit width, or history size; see that page. |
 
 Bounds are worst-case unless marked **amortized** (averaged over a sequence of
@@ -193,8 +194,21 @@ matrix product costs $O(D^3)$, so a segment-tree range product costs
 $O(D^3 \log N)$. Bit-count aggregates similarly introduce a factor of `BITS`.
 Callback and predicate costs must also be included when they are not constant.
 
-Complexity bounds omit additive constants. For zero or unit inputs, treat
-logarithmic factors as constant.
+Complexity bounds generally omit fixed factors, additive constants and rounding.
+Some pages name a fixed cost when it matters for small inputs or repeated
+calls. For example, $\sigma=256$ counts all possible bytes in a lookup table,
+even if the input uses only a few of them.
+
+For a tight time or memory limit, check the notes alongside the bounds.
+They give operation counts or storage estimates where the constants matter.
+For example, a byte lookup table may be allocated once per call or once
+per node. A packed array can also process a whole word in one loop iteration.
+
+Scanning $N$ packed bits takes $O(N/w)$ word operations.
+Count a partial word as one word. For small inputs, read size factors and
+logarithms in these bounds as at least one. Exact lengths and return values
+still include any required rounding.
+
 Numeric types must represent all intermediate values; choosing `long long`
 does not itself guarantee that sums or products cannot overflow.
 

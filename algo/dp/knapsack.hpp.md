@@ -474,14 +474,14 @@ data:
   isVerificationFile: false
   path: algo/dp/knapsack.hpp
   requiredBy:
-  - algo/all.hpp
   - algo/dp/all.hpp
+  - algo/all.hpp
   timestamp: '2026-12-24 15:15:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
+  - verify/algo/dp/knapsack.test.cpp
   - verify/algo/dp/bounded_knapsack.test.cpp
   - verify/algo/dp/zero_one_knapsack.test.cpp
-  - verify/algo/dp/knapsack.test.cpp
 documentation_of: algo/dp/knapsack.hpp
 layout: document
 title: Knapsack Helpers
@@ -506,14 +506,14 @@ For a small number of items and a large sum limit, see
 
 | Function | Description | Complexity |
 | --- | --- | --- |
-| `std::vector<char> subset_sum_reachable(const std::vector<int>& weights, int limit)` | Returns a vector where `result[s]` says whether sum `s` is reachable. | $O(NL / W + L)$ time, $O(L / W)$ working memory plus $O(L)$ returned memory |
-| `int subset_sum_max_value(const std::vector<int>& weights, int limit)` | Returns the maximum reachable subset sum not exceeding `limit`. | $O(NL / W)$ time, $O(L / W)$ memory |
-| `std::vector<Value> zero_one_knapsack_max_value(const std::vector<int>& weights, const std::vector<Value>& values, int capacity, Value neg_inf = std::numeric_limits<Value>::lowest() / Value(4))` | Selects each item at most once. | $O(N(C+1))$ time, $O(C+1)$ memory |
-| `std::vector<Value> bounded_knapsack_max_value(const std::vector<int>& weights, const std::vector<Value>& values, const std::vector<int>& counts, int capacity, Value neg_inf = std::numeric_limits<Value>::lowest() / Value(4))` | Selects up to `counts[i]` copies of each item. | $O(N(C+1))$ time, $O(C+1)$ memory |
-| `std::vector<Weight> zero_one_knapsack_min_weight_for_value(const std::vector<Weight>& weights, const std::vector<int>& values, int value_limit, Weight inf = std::numeric_limits<Weight>::max() / Weight(4))` | Minimizes weight at each exact value using each item at most once. | $O(N(V+1))$ time, $O(V+1)$ memory |
+| `std::vector<char> subset_sum_reachable(const std::vector<int>& weights, int limit)` | Returns a vector where `result[s]` says whether sum `s` is reachable. | $O(NL/w + L)$ time, $O(L/w)$ working memory plus $O(L)$ returned memory |
+| `int subset_sum_max_value(const std::vector<int>& weights, int limit)` | Returns the maximum reachable subset sum not exceeding `limit`. | $O(NL/w)$ time, $O(L/w)$ memory |
+| `std::vector<Value> zero_one_knapsack_max_value(const std::vector<int>& weights, const std::vector<Value>& values, int capacity, Value neg_inf = std::numeric_limits<Value>::lowest() / Value(4))` | Selects each item at most once. | $O(NC)$ time, $O(C)$ memory |
+| `std::vector<Value> bounded_knapsack_max_value(const std::vector<int>& weights, const std::vector<Value>& values, const std::vector<int>& counts, int capacity, Value neg_inf = std::numeric_limits<Value>::lowest() / Value(4))` | Selects up to `counts[i]` copies of each item. | $O(NC)$ time, $O(C)$ memory |
+| `std::vector<Weight> zero_one_knapsack_min_weight_for_value(const std::vector<Weight>& weights, const std::vector<int>& values, int value_limit, Weight inf = std::numeric_limits<Weight>::max() / Weight(4))` | Minimizes weight at each exact value using each item at most once. | $O(NV)$ time, $O(V)$ memory |
 
 Here $N$ is the item count, $L$ is `limit`, $C$ is `capacity`, $V$ is
-`value_limit`, and $W$ is the number of bits per unsigned machine word.
+`value_limit`, and $w$ is the bit width of `unsigned long long`.
 The item arrays must have equal lengths. Counts and limits must be nonnegative.
 `Value` and `Weight` default to `long long`.
 
@@ -537,6 +537,12 @@ For incremental updates, see
 Each weight can be selected at most once. Unlike `subset_sum_reachable`, it does
 not materialize all `limit + 1` answers, so its total memory remains packed.
 
+**Packed DP cost.** With $L=10^6$ and $w=64$, the working row takes
+15,626 words (125,008 bytes). Each shift visits at most that many words.
+`subset_sum_reachable` also writes 1,000,001 individual output bytes.
+Use `subset_sum_max_value` to skip this final expansion when only the
+largest reachable sum matters.
+
 ## Recovering a 0/1 selection
 
 Use a weight-indexed DP for small capacity $C$, or a value-indexed DP for
@@ -551,9 +557,9 @@ DP row and do no reconstruction work.
 
 | Function | Result | Time | Auxiliary space |
 | --- | --- | --- | --- |
-| `KnapsackResult<Value> zero_one_knapsack_with_restore(const std::vector<int>& weights, const std::vector<Value>& values, int capacity)` | Maximum value at weight at most `capacity`. | $O(N(C+1))$ | $O(C+1+\log(N+1))$ |
-| `KnapsackResult<int, Weight> zero_one_knapsack_by_value_with_restore(const std::vector<Weight>& weights, const std::vector<int>& values, std::type_identity_t<Weight> capacity)` | Maximum value under the weight limit, breaking ties by smaller weight. | $O((N+1)(V+1))$ | $O(V+1+\log(N+1))$ |
-| `std::optional<KnapsackResult<int, Weight>> zero_one_knapsack_min_weight_for_value_with_restore(const std::vector<Weight>& weights, const std::vector<int>& values, int target)` | Minimum weight for exact `target`, or `std::nullopt` when no representable solution exists. | $O(N(T+1))$ | $O(T+1+\log(N+1))$ |
+| `KnapsackResult<Value> zero_one_knapsack_with_restore(const std::vector<int>& weights, const std::vector<Value>& values, int capacity)` | Maximum value at weight at most `capacity`. | $O(NC)$ | $O(C+\log N)$ |
+| `KnapsackResult<int, Weight> zero_one_knapsack_by_value_with_restore(const std::vector<Weight>& weights, const std::vector<int>& values, std::type_identity_t<Weight> capacity)` | Maximum value under the weight limit, breaking ties by smaller weight. | $O(NV)$ | $O(V+\log N)$ |
+| `std::optional<KnapsackResult<int, Weight>> zero_one_knapsack_min_weight_for_value_with_restore(const std::vector<Weight>& weights, const std::vector<int>& values, int target)` | Minimum weight for exact `target`, or `std::nullopt` when no representable solution exists. | $O(NT)$ | $O(T+\log N)$ |
 
 The space bounds exclude the output. Require equal lengths fitting in
 `int` and nonnegative weights, capacity and target. The weight-indexed
@@ -599,10 +605,10 @@ produce a row. The last row equals the corresponding function without the
 
 | Function | Meaning of `dp[i][j]` | Time and memory |
 | --- | --- | --- |
-| `std::vector<std::vector<char>> subset_sum_reachable_dp(const std::vector<int>& weights, int limit)` | Whether the exact sum `j` is reachable. | $O((N+1)(L+1))$ |
-| `std::vector<std::vector<Value>> zero_one_knapsack_max_value_dp(const std::vector<int>& weights, const std::vector<Value>& values, int capacity)` | Best value at total weight at most `j`, using each item at most once. | $O((N+1)(C+1))$ |
-| `std::vector<std::vector<Value>> bounded_knapsack_max_value_dp(const std::vector<int>& weights, const std::vector<Value>& values, const std::vector<int>& counts, int capacity)` | Best value at capacity `j` with the given multiplicity limits. | $O((N+1)(C+1))$ |
-| `std::vector<std::vector<Weight>> zero_one_knapsack_min_weight_for_value_dp(const std::vector<Weight>& weights, const std::vector<int>& values, int value_limit, Weight inf = std::numeric_limits<Weight>::max() / Weight(4))` | Minimum weight for exact value `j`, or `inf` when unreachable. | $O((N+1)(V+1))$ |
+| `std::vector<std::vector<char>> subset_sum_reachable_dp(const std::vector<int>& weights, int limit)` | Whether the exact sum `j` is reachable. | $O(NL)$ |
+| `std::vector<std::vector<Value>> zero_one_knapsack_max_value_dp(const std::vector<int>& weights, const std::vector<Value>& values, int capacity)` | Best value at total weight at most `j`, using each item at most once. | $O(NC)$ |
+| `std::vector<std::vector<Value>> bounded_knapsack_max_value_dp(const std::vector<int>& weights, const std::vector<Value>& values, const std::vector<int>& counts, int capacity)` | Best value at capacity `j` with the given multiplicity limits. | $O(NC)$ |
+| `std::vector<std::vector<Weight>> zero_one_knapsack_min_weight_for_value_dp(const std::vector<Weight>& weights, const std::vector<int>& values, int value_limit, Weight inf = std::numeric_limits<Weight>::max() / Weight(4))` | Minimum weight for exact value `j`, or `inf` when unreachable. | $O(NV)$ |
 
 `Value` and `Weight` default to `long long`. The last column is included.
 Use an `inf` distinct from every feasible weight to detect unreachable states.
@@ -646,11 +652,11 @@ int main() {
 
 For an at-most capacity $C$, recover how many copies to take of each item. `BoundedKnapsackResult<Value>` has fields `Value value`, `int weight` and `std::vector<int> counts` in original item order. Counts and weights must be nonnegative. Take all profitable weight-zero items even when $C=0$. Values and feasible gains must fit `Value`.
 
-The split uses two monotone-queue DP rows. It releases both before recursing, using $O(N+C+1)$ space including the result. Use `bounded_knapsack_max_value` for just the last row.
+The split uses two monotone-queue DP rows. It releases both before recursing, using $O(N+C)$ space including the result. Use `bounded_knapsack_max_value` for just the last row.
 
 | Signature | Behavior | Time |
 | --- | --- | --- |
-| `BoundedKnapsackResult<Value> bounded_knapsack_with_restore(const std::vector<int>& weights, const std::vector<Value>& values, const std::vector<int>& counts, int capacity)` | Return one optimal choice and its total value and weight. | $O(1+N(C+1))$ |
+| `BoundedKnapsackResult<Value> bounded_knapsack_with_restore(const std::vector<int>& weights, const std::vector<Value>& values, const std::vector<int>& counts, int capacity)` | Return one optimal choice and its total value and weight. | $O(NC)$ |
 
 <!-- verify-run -->
 ```cpp

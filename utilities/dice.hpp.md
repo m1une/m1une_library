@@ -595,6 +595,11 @@ old south face is on top and the old top face points north.
 
 ## Operations
 
+Let $F=6$ be the number of faces and $R=24$ the number of cube orientations
+(six choices for the top face and four rotations around the vertical axis).
+Both are fixed. The tables show these factors to make repeated calls easier
+to estimate.
+
 | Operation | Description | Complexity |
 | --- | --- | --- |
 | `operator[](face)` | Accesses the value currently at `face`. | $O(1)$ |
@@ -606,9 +611,9 @@ old south face is on top and the old top face points north.
 | `roll(direction)` | Rolls using a `DiceDirection`. | $O(1)$ |
 | `rotate_clockwise()` | Rotates the die clockwise as viewed from above. | $O(1)$ |
 | `rotate_counterclockwise()` | Rotates it counterclockwise as viewed from above. | $O(1)$ |
-| `orientations()` | Returns the 24 spatial orientations. | $O(1)$ |
-| `orientation(top, south)` | Finds an orientation with the requested top and south values. | $O(1)$ |
-| `equivalent(other)` | Tests equality under an arbitrary spatial rotation. | $O(1)$ |
+| `orientations()` | Returns all $R$ orientations, each with $F$ face values. | $O(RF)$ |
+| `orientation(top, south)` | Finds an orientation with the requested top and south values. | $O(RF)$ |
+| `equivalent(other)` | Tests equality under an arbitrary spatial rotation. | $O(RF)$ |
 
 Rolling and rotation operations mutate the die and return `*this`, allowing
 calls such as `die.roll_north().roll_east()`. Ordinary `operator==` compares the
@@ -708,10 +713,10 @@ After that conversion, viewing direction is irrelevant.
 | Operation | Description | Complexity |
 | --- | --- | --- |
 | `arrow(face)` | Returns the direction of the arrow on `face`. | $O(1)$ |
-| `roll...()` / `rotate...()` | Rotates the die and all face arrows together. | $O(1)$ |
-| `orientations()` | Returns all 24 decorated orientations. | $O(1)$ |
-| `difference(other)` | Counts differing arrows with the current alignments. | $O(1)$ |
-| `distance(other)` | Returns the minimum difference under arbitrary rotation. | $O(1)$ |
+| `roll...()` / `rotate...()` | Rotates the die and all face arrows together. | $O(F)$ |
+| `orientations()` | Returns all $R$ decorated orientations. | $O(RF)$ |
+| `difference(other)` | Counts differing arrows with the current alignments. | $O(F)$ |
+| `distance(other)` | Returns the minimum difference over all orientations. | $O(RF)$ |
 | `from_net(grid, empty)` | Folds a character grid into an arrow die. | $O(HW)$ |
 
 `rotate_direction`, `rotate_direction_clockwise`, and
@@ -752,6 +757,12 @@ rotated before corresponding faces are compared:
 int answer = first.distance(second);
 ```
 
-Internally, this checks six faces in each of the 24 cube orientations. Comparing
-all pairs among $N$ dice therefore takes $O(24 \cdot 6 \cdot N^2)$ time, which
-is effectively $O(N^2)$.
+Each call to `distance` generates $R=24$ orientations of the first die and
+compares all $F=6$ arrows in each orientation, even after finding an exact
+match. That gives $RF=144$ arrow comparisons per call.
+
+Computing all $N^2$ entries of the distance matrix takes $O(RFN^2)$ time.
+For $N=1000$, that means 144 million arrow comparisons plus the work of
+generating the orientations. Since the distance is symmetric and the diagonal
+is zero, computing only the entries with $i<j$ reduces the comparison count
+to $RF\binom{N}{2}$.

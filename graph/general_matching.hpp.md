@@ -747,8 +747,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/library_checker_general_matching.test.cpp
   - verify/graph/graph_algorithms.test.cpp
+  - verify/graph/library_checker_general_matching.test.cpp
 documentation_of: graph/general_matching.hpp
 layout: document
 title: General Matching

@@ -872,19 +872,19 @@ data:
   isVerificationFile: false
   path: math/fps/shift_sampling_points.hpp
   requiredBy:
+  - math/factorial_large.hpp
   - math/fps/all.hpp
   - math/all.hpp
   - math/all.hpp
-  - math/factorial_large.hpp
   timestamp: '2026-12-30 21:51:28+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/fps/fps_algorithms.test.cpp
-  - verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
-  - verify/math/math_algorithms.test.cpp
-  - verify/math/math_algorithms.test.cpp
   - verify/math/factorial_large.test.cpp
   - verify/math/many_factorials.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/math_algorithms.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
+  - verify/math/fps/shift_of_sampling_points_of_polynomial.test.cpp
 documentation_of: math/fps/shift_sampling_points.hpp
 layout: document
 title: Shift of Sampling Points of a Polynomial

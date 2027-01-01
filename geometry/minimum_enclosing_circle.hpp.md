@@ -1491,10 +1491,10 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/geometry/point_data.test.cpp
-  - verify/geometry/geometry_algorithms.test.cpp
-  - verify/geometry/minimum_enclosing_circle.test.cpp
-  - verify/geometry/centroid.test.cpp
   - verify/geometry/rational.test.cpp
+  - verify/geometry/minimum_enclosing_circle.test.cpp
+  - verify/geometry/geometry_algorithms.test.cpp
+  - verify/geometry/centroid.test.cpp
 documentation_of: geometry/minimum_enclosing_circle.hpp
 layout: document
 title: Minimum Enclosing Circle

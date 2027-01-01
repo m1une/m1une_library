@@ -305,10 +305,10 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/convex/monge/monge_shortest_path.test.cpp
-  - verify/convex/monge/monge_dp_optimization.test.cpp
   - verify/convex/monge/anti_monge_shortest_path.test.cpp
   - verify/convex/monge/monge_algorithms.test.cpp
   - verify/convex/monge/ordered_matrix.test.cpp
+  - verify/convex/monge/monge_dp_optimization.test.cpp
 documentation_of: convex/monge_shortest_path.hpp
 layout: document
 title: Monge and Anti-Monge Forward DAG Shortest Paths

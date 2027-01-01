@@ -253,11 +253,11 @@ Ordering follows [suffix_array](https://m1une.github.io/m1une_library/string/suf
 
 | Signature | Behavior | Time |
 | --- | --- | --- |
-| `explicit DistinctSubstringIndex(const Sequence& text)` | Index a byte string in linear time or a generic sequence using coordinate compression. | $O(N\text{ or }N\log(N+1))$ |
+| `explicit DistinctSubstringIndex(const Sequence& text)` | Index the input, compressing generic sequences first. | $O(N)$ for byte strings, $O(N\log N)$ otherwise |
 | `long long size() const` | Count distinct nonempty substrings. | $O(1)$ |
-| `std::pair<int, int> kth(long long k) const` | Return a representative `[l,r)` of zero-based rank `k`, with `0 <= k < size()`. | $O(\log(N+1))$ |
-| `long long rank(int l, int r) const` | Find the zero-based rank of `[l,r)`, requiring `l < r`. | $O(\log(N+1))$ |
-| `int count_occurrences(int l, int r) const` | Count occurrences of nonempty `[l,r)` including overlaps. | $O(\log(N+1))$ |
+| `std::pair<int, int> kth(long long k) const` | Return a representative `[l,r)` of zero-based rank `k`, with `0 <= k < size()`. | $O(\log N)$ |
+| `long long rank(int l, int r) const` | Find the zero-based rank of `[l,r)`, requiring `l < r`. | $O(\log N)$ |
+| `int count_occurrences(int l, int r) const` | Count occurrences of nonempty `[l,r)` including overlaps. | $O(\log N)$ |
 
 ## Example
 

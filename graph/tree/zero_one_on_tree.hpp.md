@@ -187,9 +187,9 @@ data:
   timestamp: '2026-12-23 15:15:07+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/tree/minimum_inversion_order.test.cpp
   - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/tree/minimum_inversion_order.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
   - verify/graph/graph_algorithms.test.cpp
 documentation_of: graph/tree/zero_one_on_tree.hpp
 layout: document

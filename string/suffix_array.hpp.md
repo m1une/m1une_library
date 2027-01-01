@@ -257,24 +257,24 @@ data:
   path: string/suffix_array.hpp
   requiredBy:
   - benchmarks/preprocessing.cpp
-  - string/substring_search.hpp
-  - string/distinct_substring_index.hpp
-  - string/longest_common_substring.hpp
-  - string/all.hpp
   - string/longest_common_extension.hpp
+  - string/substring_search.hpp
   - string/palindrome_lexicographical_order.hpp
+  - string/longest_common_substring.hpp
+  - string/distinct_substring_index.hpp
   - string/runs.hpp
+  - string/all.hpp
   timestamp: '2026-12-23 13:57:33+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/runs.test.cpp
   - verify/string/distinct_substring_index.test.cpp
+  - verify/string/substring_search.test.cpp
   - verify/string/string_algorithms.test.cpp
   - verify/string/suffix_array.test.cpp
-  - verify/string/substring_search.test.cpp
-  - verify/string/longest_common_substring.test.cpp
-  - verify/string/longest_common_extension.test.cpp
   - verify/string/palindrome_lexicographical_order.test.cpp
+  - verify/string/longest_common_extension.test.cpp
+  - verify/string/longest_common_substring.test.cpp
 documentation_of: string/suffix_array.hpp
 layout: document
 title: Suffix Array and LCP Array
@@ -305,7 +305,12 @@ and element comparisons `<` and `==` must agree. `lcp_array` requires the suffix
 array of this same sequence, not just an arbitrary permutation of its indices.
 The length including the sentinel must fit in `int`. For the bounded overload
 require `0 <= upper <= INT_MAX - 2` and each key in `[0, upper]`.
-It uses $O(N+\mathrm{upper}+1)$ auxiliary space. Other overloads use $O(N)$.
+It uses $O(N+\mathrm{upper})$ auxiliary space. Other overloads use $O(N)$.
+
+The first SA-IS step uses two integer arrays indexed by symbol. For byte
+strings each has 257 entries (256 byte values and a sentinel), even if the text
+uses only one distinct byte. For bounded integers each has `upper + 2`
+entries. Inputs of length $N<40$ skip these arrays.
 
 ## Functions
 
@@ -314,7 +319,7 @@ It uses $O(N+\mathrm{upper}+1)$ auxiliary space. Other overloads use $O(N)$.
 | `std::vector<int> suffix_array(const std::string& text)` | Sorts suffixes by unsigned bytes, including embedded zeroes. | $O(N)$ |
 | `std::vector<int> suffix_array(std::string_view text)` | Sorts a byte view. | $O(N)$ |
 | `template <std::size_t N> std::vector<int> suffix_array(const char (&text)[N])` | Omits one final null if present. | $O(N)$ |
-| `std::vector<int> suffix_array(const std::vector<int>& sequence, int upper)` | Sorts integer keys using an inclusive upper bound. | $O(N+\mathrm{upper}+1)$ |
+| `std::vector<int> suffix_array(const std::vector<int>& sequence, int upper)` | Sorts integer keys using an inclusive upper bound. | $O(N+\mathrm{upper})$ |
 | `template <class Sequence> std::vector<int> suffix_array(const Sequence& sequence)` | Returns suffix starting positions in lexicographic order. | $O(N \log N)$ |
 | `template <class Sequence> std::vector<int> lcp_array(const Sequence& sequence, const std::vector<int>& suffixes)` | Returns LCP lengths of adjacent suffixes. The result has length `max(N - 1, 0)`. | $O(N)$ |
 

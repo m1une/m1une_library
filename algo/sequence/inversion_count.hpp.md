@@ -79,14 +79,14 @@ data:
   isVerificationFile: false
   path: algo/sequence/inversion_count.hpp
   requiredBy:
-  - examples/stress/main.cpp
-  - algo/all.hpp
   - algo/sequence/all.hpp
+  - algo/all.hpp
+  - examples/stress/main.cpp
   timestamp: '2026-12-24 23:54:53+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/range_query/range_inversion_count.test.cpp
   - verify/algo/sequence/sequence_algorithms.test.cpp
+  - verify/ds/range_query/range_inversion_count.test.cpp
 documentation_of: algo/sequence/inversion_count.hpp
 layout: document
 title: Inversion Count

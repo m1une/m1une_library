@@ -193,8 +193,8 @@ data:
   isVerificationFile: false
   path: algo/dp/subset_sum.hpp
   requiredBy:
-  - algo/all.hpp
   - algo/dp/all.hpp
+  - algo/all.hpp
   timestamp: '2026-12-23 16:23:01+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
@@ -241,7 +241,7 @@ the entire prefix DP. Query methods leave it unchanged. Targets outside
 | `int first_prefix(int sum) const` | Returns the shortest prefix length, or `-1` if unreachable. | $O(1)$ |
 | `bool reachable(int sum) const` | Tests the full input. | $O(1)$ |
 | `bool reachable_prefix(int length, int sum) const` | Tests `weights[0, length)`. Requires `0 <= length <= size()`. | $O(1)$ |
-| `std::optional<std::vector<int>> restore(int sum) const` | Returns increasing zero-based indices in the shortest prefix, or `std::nullopt` if unreachable. | $O(1+K)$ for $K$ returned indices |
+| `std::optional<std::vector<int>> restore(int sum) const` | Returns increasing zero-based indices in the shortest prefix, or `std::nullopt` if unreachable. | $O(K)$ for $K$ returned indices |
 
 If `reachable_prefix(i, s)` is true, all indices returned by `restore(s)`
 are less than `i`. For zero, the optional contains an empty vector.
@@ -254,23 +254,29 @@ through `limit` are recorded. Individual weights can exceed the limit, and
 the total need not fit in any integer type. `T` is an integral type, defaulting
 to `int`. Weights must be nonnegative and `limit` must be a nonnegative `int`.
 
-Let $B=\lceil(L+1)/64\rceil$. A packed shift records the predecessor only
-when a sum becomes reachable for the first time. The result stores two
+Let $L$ be `limit` and $w$ the bit width of `unsigned long long`.
+Each shift scans $O(L/w)$ words and records a predecessor only when
+a sum first becomes reachable. The result stores two
 integer arrays of length $L+1$ and keeps no reference or copy of the input.
 Queries use the same prefix convention as `SubsetSum`. A target outside
 `[0, limit]` is treated as unreachable.
 
+**Memory for reconstruction.** At $L=10^6$ with 32-bit `int` and $w=64$,
+the two result arrays together take 8,000,008 bytes. The packed working
+row needs only 125,008 bytes during construction. If you only need the
+largest reachable sum, `subset_sum_max_value` avoids both result arrays.
+
 | Method or function | Result | Time |
 | --- | --- | --- |
-| `BoundedSubsetSum(const std::vector<T>& weights, int limit)` | Builds the bounded tables. | $O(NB+L+1)$ |
-| `BoundedSubsetSum subset_sum_with_restore(const std::vector<T>& weights, int limit)` | Returns the same index by value. | $O(NB+L+1)$ |
+| `BoundedSubsetSum(const std::vector<T>& weights, int limit)` | Builds the bounded tables. | $O(NL/w+L)$ |
+| `BoundedSubsetSum subset_sum_with_restore(const std::vector<T>& weights, int limit)` | Returns the same index by value. | $O(NL/w+L)$ |
 | `int size() const` | Original number of items. | $O(1)$ |
 | `int limit() const` | Largest tracked target. | $O(1)$ |
 | `const std::vector<int>& first_prefixes() const` | Earliest prefix lengths by reference. | $O(1)$ |
 | `int first_prefix(int sum) const` | Earliest length or `-1`. | $O(1)$ |
 | `bool reachable(int sum) const` | Whether a tracked subset exists. | $O(1)$ |
 | `bool reachable_prefix(int length, int sum) const` | Whether the first `length` items suffice. Requires `0 <= length <= size()`. | $O(1)$ |
-| `std::optional<std::vector<int>> restore(int sum) const` | Increasing original indices, or `std::nullopt`. | $O(1+K)$ for $K$ indices |
+| `std::optional<std::vector<int>> restore(int sum) const` | Increasing original indices, or `std::nullopt`. | $O(K)$ for $K$ indices |
 
 ## Example
 

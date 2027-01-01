@@ -397,8 +397,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/string/string_algorithms.test.cpp
-  - verify/string/longest_common_subsequence.test.cpp
   - verify/string/prefix_substring_lcs.test.cpp
+  - verify/string/longest_common_subsequence.test.cpp
 documentation_of: string/longest_common_subsequence.hpp
 layout: document
 title: Longest Common Subsequence
@@ -435,30 +435,49 @@ them may be returned.
 
 ## Functions
 
-Let $N$ = `first.size()` and $M$ = `second.size()`.
+Let $N$ and $M$ be the lengths of the first and second sequences. The table
+gives the general bounds. Byte strings can use the faster paths below.
 
 | Function | Description | Complexity |
 | --- | --- | --- |
 | `int longest_common_subsequence_length(const FirstSequence& first, const SecondSequence& second)` | Returns the LCS length. | $O(NM)$ time, $O(\min(N, M))$ memory |
-| `template <class A, class B> std::vector<int> longest_common_subsequence_prefix_lengths(const A& first, const B& second)` | Last row only. Entry j compares all of first with `second[0,j)`. | $O(1+M+NM)$ time and $O(1+M)$ memory |
-| `std::vector<std::vector<int>> longest_common_subsequence_dp(const FirstSequence& first, const SecondSequence& second)` | Returns all prefix lengths. Entry `dp[i][j]` is the LCS length of `first[0,i)` and `second[0,j)`. | $O((N+1)(M+1))$ time and memory |
+| `template <class A, class B> std::vector<int> longest_common_subsequence_prefix_lengths(const A& first, const B& second)` | Last row only. Entry j compares all of first with `second[0,j)`. | $O(NM)$ time and $O(M)$ memory |
+| `std::vector<std::vector<int>> longest_common_subsequence_dp(const FirstSequence& first, const SecondSequence& second)` | Returns all prefix lengths. Entry `dp[i][j]` is the LCS length of `first[0,i)` and `second[0,j)`. | $O(NM)$ time and memory |
 | `LongestCommonSubsequence longest_common_subsequence(const FirstSequence& first, const SecondSequence& second)` | Returns one LCS as matched index pairs. | $O(NM)$ time and memory |
 
-The length-only function uses one DP row for general sequences. If both
-inputs are byte strings (`std::string`, `std::string_view` or character
-arrays) of at least 64 bytes each, it uses bit-parallel DP. Write
-$S=\min(N,M)$, $T=\max(N,M)$, $W=\lceil S/64\rceil$ and let $D$ be the
-number of distinct bytes in the shorter string. This takes
-$O(S+(T+D)W+256)$ time and $O((D+1)W+256)$ auxiliary words.
+### Bit-parallel DP for byte strings
+
+**Each bit-parallel call initializes a lookup table of $\sigma=256$ integers**
+(1 KiB with 32-bit `int`), even if the input contains only one distinct
+byte. The table maps byte values to masks. Only the $D$ distinct bytes
+in the column sequence get a mask, and the DP uses one more packed row.
+
+For two byte strings (`std::string`, `std::string_view` or character arrays),
+let $S=\min(N,M)$ and $w=64$ bits per word.
+
+| Function | When bit-parallel DP runs | Column sequence | Time | Extra space beyond the result |
+| --- | --- | --- | --- | --- |
+| `longest_common_subsequence_length` | $S\ge 64$ | Shorter input (second on ties) | $O(\sigma+NM/w)$ | $O(\sigma+DS/w)$ |
+| `longest_common_subsequence_prefix_lengths` | $N\ge 16$ and $M\ge 64$ | Second input | $O(\sigma+M+(N+D)M/w)$ | $O(\sigma+DM/w)$ |
+
+Below these thresholds, both functions skip the lookup table and use ordinary
+row DP for nonempty inputs. For example, with $N=M=64$ and only one distinct
+byte, the length query uses 256 `int` entries plus two 64-bit words. With
+$N=M=32$ it uses just one row of 33 `int` entries. The full-table functions
+`longest_common_subsequence_dp` and `longest_common_subsequence` always
+skip the byte lookup table.
+
+**Work per row.** With two 4096-byte strings, a length query visits
+at most 64 packed words per row, or 262,144 word iterations across
+all rows. Ordinary row DP updates 16,777,216 cells. The packed loop
+skips a row entirely when its byte is absent from the column sequence.
 
 ## Prefix queries
 
 Use `longest_common_subsequence_prefix_lengths` to obtain the final row
 directly. The second input always provides the columns, including when
-it is longer. For byte strings with $M\ge64$ and $N\ge16$, the row uses
-bit-parallel DP and expands the increments by prefix summation. With
-$W=\lceil M/64\rceil$ and D distinct bytes in the second input this takes
-$O(M+(N+D)W+256)$ time and $O((D+1)W+256)$ words beyond the result.
+it is longer. The bit-parallel version expands the packed increments by
+prefix summation to produce $M+1$ integers.
 The length-only API skips that expansion and keeps the shorter input
 as the column sequence.
 
@@ -510,10 +529,12 @@ int main() {
 
 ## Low memory and sparse matches
 
-Choose Hirschberg for restoration when the full table is too large. It keeps two rows and a logarithmic recursion stack. For byte strings it
-computes large forward and reverse rows in 64-bit words, expanding only
-those rows needed for the split. The two rows and temporary masks together
-take $O(\min(N,M)+1)$ space for a fixed byte alphabet. Overlapping ties can
+Choose Hirschberg for restoration when the full table is too large. It keeps
+two rows and a logarithmic recursion stack. For byte strings, each forward
+or reverse pass over at least 16 rows and 128 columns uses bit-parallel DP
+and initializes its own 256-entry lookup table. The passes run sequentially.
+The two rows and temporary masks together
+take $O(\min(N,M))$ space for a fixed byte alphabet. Overlapping ties can
 yield different valid indices from full-table restoration.
 
 Hunt–Szymanski is useful for permutations or large alphabets. Let $R$ count all equal pairs of positions and $M$ be the second length. Equality must agree with the strict weak ordering of the common element type after conversion. The common type must preserve equality. If the second element type needs
@@ -522,9 +543,9 @@ The length query needs $O(M)$ space. Restoration needs up to $O(M+R)$ space. If 
 
 | Signature | Behavior | Time |
 | --- | --- | --- |
-| `LongestCommonSubsequence longest_common_subsequence_linear_space(const A& first, const B& second)` | Return matched index pairs using Hirschberg. | $O(1+NM)$ |
-| `int sparse_longest_common_subsequence_length(const A& first, const B& second)` | Length without a predecessor history. | $O((N+M+R)\log(M+2))$ |
-| `LongestCommonSubsequence sparse_longest_common_subsequence(const A& first, const B& second)` | Restore via a strictly increasing subsequence of match positions. | $O((N+M+R)\log(M+2))$ |
+| `LongestCommonSubsequence longest_common_subsequence_linear_space(const A& first, const B& second)` | Return matched index pairs using Hirschberg. | $O(NM)$ |
+| `int sparse_longest_common_subsequence_length(const A& first, const B& second)` | Length without a predecessor history. | $O((N+M+R)\log M)$ |
+| `LongestCommonSubsequence sparse_longest_common_subsequence(const A& first, const B& second)` | Restore via a strictly increasing subsequence of match positions. | $O((N+M+R)\log M)$ |
 
 <!-- verify-run -->
 ```cpp

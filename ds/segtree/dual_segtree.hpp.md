@@ -251,6 +251,11 @@ argument. Queries push pending updates and are not `const`.
 | `std::vector<T> to_vector()` | Pushes all pending updates and returns all elements. | $O(N)$ |
 | `std::vector<T> to_vector(int l, int r)` | Pushes only nodes intersecting `[l, r)` and returns its elements. | $O(r-l+\log N)$ |
 
+**Repeated point access.** After `get(p)`, an immediate `set(p, x)`
+checks the same path with no calls to `Monoid::op`. At $N=200000$, that
+means 18 flag checks and no tag compositions. The pending flags occupy
+256 KiB for this size.
+
 ## Example
 
 ```cpp

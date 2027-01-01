@@ -333,15 +333,18 @@ int levenshtein_distance(
 
 | Function | Description | Complexity |
 | --- | --- | --- |
-| `template <class Sequence1, class Sequence2> std::vector<std::vector<int>> levenshtein_distance_dp(const Sequence1& a, const Sequence2& b)` | Returns edit distances for all prefix pairs. | $O((N+1)(M+1))$ time and memory. |
-| `levenshtein_distance(first, second)` | Returns the unit-cost edit distance. | $O(L\lceil S/64\rceil)$ word operations for bytes, $O(NM)$ time otherwise. Both use $O(S+1)$ memory. |
+| `template <class Sequence1, class Sequence2> std::vector<std::vector<int>> levenshtein_distance_dp(const Sequence1& a, const Sequence2& b)` | Returns edit distances for all prefix pairs. | $O(NM)$ time and memory. |
+| `levenshtein_distance(first, second)` | Returns the unit-cost edit distance. | For bytes, $O(\sigma+LS/w)$ time and $O(\sigma+DS/w)$ space. Otherwise $O(NM)$ time and $O(S)$ space. |
 | `levenshtein_distance(first, second, max_distance)` | Returns the distance if it is at most $K$ and $K+1$ otherwise. | $O(K(N+M))$ time for $K>0$ and $O(\min(N,M,K))$ memory. |
 
 Let $L=\max(N,M)$ and $S=\min(N,M)$. When both sequences have the same
 one-byte integral element type, the unbounded distance uses Myers'
-bit-vector algorithm. It packs 64 differences per word and builds masks
-only for symbols present in the shorter sequence. Mixed element types and
-other equality-comparable values use row DP.
+bit-vector algorithm. It packs $w=64$ differences per word. Even for two
+one-byte inputs it initializes a lookup table of $\sigma=256$ integers
+(1 KiB with 32-bit `int`). Each of the $D$ distinct bytes in the shorter
+sequence gets one mask. Absent bytes share a zero mask. An empty input
+skips the table, as do the bounded overload and ordinary row DP.
+Mixed element types and other equality-comparable values use row DP.
 
 Empty sequences are supported. In particular, the distance from an empty
 sequence to a sequence of length $N$ is $N$.
@@ -390,11 +393,11 @@ int main() {
 
 Use Hirschberg with unit insertion, deletion and replacement costs. Equal symbols are skipped. Each `LevenshteinEdit` stores a `Type` and the lengths `i, j` of the original input and target prefixes consumed before this edit. Apply edits in order at position `j` of the current sequence. Insert and replace use `second[j]`. Erase and replace consume `first[i]`.
 
-Working memory is $O(\min(N,M) + \log(N+M+1))$ beyond the returned edits. Distance-only queries never construct this script.
+Working memory is $O(\min(N,M) + \log(N+M))$ beyond the returned edits. Distance-only queries never construct this script.
 
 | Signature | Behavior | Time |
 | --- | --- | --- |
-| `std::vector<LevenshteinEdit> levenshtein_edit_script(const A& first, const B& second)` | Return one optimal sequence of edits, without unchanged positions. | $O((N+1)(M+1))$ |
+| `std::vector<LevenshteinEdit> levenshtein_edit_script(const A& first, const B& second)` | Return one optimal sequence of edits, without unchanged positions. | $O(NM)$ |
 
 <!-- verify-run -->
 ```cpp

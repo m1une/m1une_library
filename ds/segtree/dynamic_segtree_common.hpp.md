@@ -270,45 +270,45 @@ data:
   isVerificationFile: false
   path: ds/segtree/dynamic_segtree_common.hpp
   requiredBy:
-  - ds/detail/persistent_point_index.hpp
-  - ds/binary_trie/persistent_binary_trie.hpp
-  - ds/segtree/rollback_dynamic_dual_segtree.hpp
-  - ds/segtree/persistent_dynamic_segtree.hpp
-  - ds/segtree/dynamic_lazy_segtree.hpp
-  - ds/segtree/rollback_dynamic_segtree.hpp
-  - ds/segtree/persistent_dynamic_lazy_segtree.hpp
-  - ds/segtree/persistent_frequency_segtree.hpp
-  - ds/segtree/dynamic_dual_segtree.hpp
-  - ds/segtree/persistent_dynamic_dual_segtree.hpp
-  - ds/segtree/dynamic_segtree.hpp
-  - ds/segtree/rollback_dynamic_lazy_segtree.hpp
-  - ds/range_query/static_range_mex.hpp
-  - benchmarks/library.cpp
-  - benchmarks/library.cpp
   - graph/tree/path_order_statistics.hpp
   - graph/tree/all.hpp
   - graph/all.hpp
+  - benchmarks/library.cpp
+  - benchmarks/library.cpp
+  - ds/detail/persistent_point_index.hpp
+  - ds/binary_trie/persistent_binary_trie.hpp
+  - ds/segtree/persistent_frequency_segtree.hpp
+  - ds/segtree/rollback_dynamic_lazy_segtree.hpp
+  - ds/segtree/rollback_dynamic_segtree.hpp
+  - ds/segtree/persistent_dynamic_segtree.hpp
+  - ds/segtree/dynamic_lazy_segtree.hpp
+  - ds/segtree/dynamic_segtree.hpp
+  - ds/segtree/rollback_dynamic_dual_segtree.hpp
+  - ds/segtree/dynamic_dual_segtree.hpp
+  - ds/segtree/persistent_dynamic_dual_segtree.hpp
+  - ds/segtree/persistent_dynamic_lazy_segtree.hpp
+  - ds/range_query/static_range_mex.hpp
   timestamp: '2026-12-20 18:06:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/ds/rollback_counterparts.test.cpp
-  - verify/ds/binary_trie/persistent_binary_trie.test.cpp
+  - verify/monoid/commutative_flags.test.cpp
+  - verify/graph/tree/path_order_statistics.test.cpp
+  - verify/graph/tree/tree_algorithms.test.cpp
+  - verify/graph/range_edge_graph.test.cpp
+  - verify/graph/graph_algorithms.test.cpp
+  - verify/ds/persistent_cow.test.cpp
   - verify/ds/binary_trie/persistent_binary_trie_range_kth.test.cpp
-  - verify/ds/segtree/dynamic_segtree.test.cpp
-  - verify/ds/segtree/persistent_dynamic_dual_segtree.test.cpp
-  - verify/ds/segtree/dynamic_dual_segtree.test.cpp
+  - verify/ds/binary_trie/persistent_binary_trie.test.cpp
+  - verify/ds/rollback_counterparts.test.cpp
   - verify/ds/segtree/dynamic_lazy_segtree.test.cpp
   - verify/ds/segtree/persistent_dynamic_segtree.test.cpp
-  - verify/ds/segtree/point_set_range_composite_large_array.test.cpp
-  - verify/ds/segtree/persistent_frequency_segtree.test.cpp
   - verify/ds/segtree/persistent_dynamic_lazy_segtree.test.cpp
+  - verify/ds/segtree/point_set_range_composite_large_array.test.cpp
+  - verify/ds/segtree/dynamic_segtree.test.cpp
+  - verify/ds/segtree/dynamic_dual_segtree.test.cpp
+  - verify/ds/segtree/persistent_frequency_segtree.test.cpp
+  - verify/ds/segtree/persistent_dynamic_dual_segtree.test.cpp
   - verify/ds/range_query/static_range_mex.test.cpp
-  - verify/ds/persistent_cow.test.cpp
-  - verify/monoid/commutative_flags.test.cpp
-  - verify/graph/range_edge_graph.test.cpp
-  - verify/graph/tree/tree_algorithms.test.cpp
-  - verify/graph/tree/path_order_statistics.test.cpp
-  - verify/graph/graph_algorithms.test.cpp
 documentation_of: ds/segtree/dynamic_segtree_common.hpp
 layout: document
 redirect_from:

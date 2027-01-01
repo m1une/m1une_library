@@ -71,18 +71,18 @@ data:
   isVerificationFile: false
   path: utilities/bitstring.hpp
   requiredBy:
-  - template.hpp
   - main.cpp
-  - examples/stress/main.cpp
-  - examples/stress/wrong.cpp
-  - examples/stress/brute.cpp
-  - examples/stress/gen.cpp
   - pch.hpp
+  - template.hpp
+  - examples/stress/brute.cpp
+  - examples/stress/main.cpp
+  - examples/stress/gen.cpp
+  - examples/stress/wrong.cpp
   timestamp: '2026-12-22 22:26:03+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/utilities/template_fast_io.test.cpp
   - verify/utilities/bitstring.test.cpp
+  - verify/utilities/template_fast_io.test.cpp
 documentation_of: utilities/bitstring.hpp
 layout: document
 title: Integer to Bit String
@@ -99,7 +99,7 @@ title: Integer to Bit String
 
 | Method | Description | Complexity |
 | --- | --- | --- |
-| `template<class Integer> std::string to_bitstring(Integer value, int width = -1)` | Returns the digits without a prefix or separators. | $O(1+W)$ time, $O(W)$ output, $O(1)$ auxiliary space |
+| `template<class Integer> std::string to_bitstring(Integer value, int width = -1)` | Returns the digits without a prefix or separators. | $O(W)$ time, $O(W)$ output, $O(1)$ auxiliary space |
 
 $W$ is the number of output characters. The input can be a built-in integer,
 including signed and unsigned 128-bit integers on GCC and Clang.

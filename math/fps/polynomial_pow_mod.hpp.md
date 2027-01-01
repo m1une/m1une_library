@@ -1002,10 +1002,10 @@ data:
   timestamp: '2026-12-30 22:09:21+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/math/fps/fps_algorithms.test.cpp
-  - verify/math/fps/polynomial_pow_mod.test.cpp
-  - verify/math/fps/polynomial_roots.test.cpp
   - verify/math/math_algorithms.test.cpp
+  - verify/math/fps/fps_algorithms.test.cpp
+  - verify/math/fps/polynomial_roots.test.cpp
+  - verify/math/fps/polynomial_pow_mod.test.cpp
 documentation_of: math/fps/polynomial_pow_mod.hpp
 layout: document
 title: Polynomial Modular Exponentiation
@@ -1021,7 +1021,7 @@ a recurrence gives the weights of its initial terms in term $k$.
 
 | Signature in `m1une::fps` | Result | Time |
 | --- | --- | --- |
-| `template <class Mint> FormalPowerSeries<Mint> polynomial_pow_mod(FormalPowerSeries<Mint> base, std::uint64_t exponent, FormalPowerSeries<Mint> modulus)` | Remainder of `base` raised to `exponent` modulo `modulus`. | $O(M(B)+M(d+1)\log(k+2))$ |
+| `template <class Mint> FormalPowerSeries<Mint> polynomial_pow_mod(FormalPowerSeries<Mint> base, std::uint64_t exponent, FormalPowerSeries<Mint> modulus)` | Remainder of `base` raised to `exponent` modulo `modulus`. | $O(M(B)+M(d)\log k)$ |
 
 Use a static prime-field modular integer such as `modint998244353` and a
 nonzero modulus polynomial. Let $B$ be the total input length, $d$ the

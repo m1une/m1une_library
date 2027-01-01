@@ -118,9 +118,9 @@ data:
   timestamp: '2026-07-01 14:07:14+09:00'
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
-  - verify/matroid/matroid_intersection.test.cpp
   - verify/matroid/linear_matroid_intersection.test.cpp
   - verify/matroid/matroids.test.cpp
+  - verify/matroid/matroid_intersection.test.cpp
 documentation_of: matroid/linear_matroid.hpp
 layout: document
 title: Linear Matroid
@@ -132,7 +132,7 @@ title: Linear Matroid
 subset is independent exactly when its vectors are linearly independent.
 
 `BinaryLinearMatroid` is the faster specialization for vectors over
-$\mathbb{F}_2$ that fit in 64 bits.
+$\mathbb{F}_2$ that fit in one word of $w=64$ bits.
 
 Oracle inputs must contain distinct valid vector indices.
 
@@ -152,10 +152,10 @@ All input vectors must have the same dimension.
 | `int size() const` | Returns the number of ground elements. | $O(1)$ |
 | `int dimension() const` | Returns vector dimension $D$. | $O(1)$ |
 | `const std::vector<std::vector<Field>>& vectors() const` | Returns the vectors. | $O(1)$ |
-| `bool independent(const std::vector<int>& subset) const` | Tests independence by Gaussian elimination. | $O(\lvert S \rvertD^2)$ |
-| `bool operator()(const std::vector<int>& subset) const` | Independence-oracle shorthand. | $O(\lvert S \rvertD^2)$ |
+| `bool independent(const std::vector<int>& subset) const` | Tests independence by Gaussian elimination. | $O(\lvert S \rvert D^2)$ |
+| `bool operator()(const std::vector<int>& subset) const` | Independence-oracle shorthand. | $O(\lvert S \rvert D^2)$ |
 | `BinaryLinearMatroid(std::vector<std::uint64_t> vectors)` | Stores binary vectors. | $O(N)$ |
-| `bool BinaryLinearMatroid::independent(const std::vector<int>& subset) const` | Tests XOR-basis independence. | $O(64\lvert S \rvert)$ |
+| `bool BinaryLinearMatroid::independent(const std::vector<int>& subset) const` | Tests XOR-basis independence. | $O(w\lvert S \rvert)$ |
 
 `BinaryLinearMatroid` also provides `size()`, `dimension()`, `vectors()`, and
 `operator()` with the same meanings. Its `dimension()` returns `64`.

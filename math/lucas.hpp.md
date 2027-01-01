@@ -75,8 +75,8 @@ data:
   verificationStatus: LIBRARY_ALL_AC
   verifiedWith:
   - verify/math/lucas.test.cpp
-  - verify/math/math_algorithms.test.cpp
   - verify/math/many_factorials.test.cpp
+  - verify/math/math_algorithms.test.cpp
 documentation_of: math/lucas.hpp
 layout: document
 title: Lucas's Theorem

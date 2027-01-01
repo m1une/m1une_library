@@ -200,12 +200,12 @@ uses $P=W=100$ regardless of the lengths of the unused tails.
 | `void reserve(int query_capacity)` | Reserves storage for queries. | $O(Q)$ worst case |
 | `void clear()` | Removes all queries while preserving the two sequences. | $O(Q)$ |
 | `int add_query(int a, int b, int c)` | Records `LCS(first[0..a), second[b..c))` and returns its insertion-order ID. | Amortized $O(1)$ |
-| `std::vector<int> calculate() const` | Returns all recorded answers in insertion order. | $O(PW + (AW+Q)\log(W+2))$ |
+| `std::vector<int> calculate() const` | Returns all recorded answers in insertion order. | $O(PW + (AW+Q)\log W)$ |
 
 `calculate()` uses $O(P + W + Q)$ auxiliary memory. It does not mutate
 the object, so it may be called repeatedly. An empty prefix or empty
 substring has answer zero. If all queries are empty, the method returns
-in $O(1+Q)$ time without comparing symbols.
+in $O(Q)$ time without comparing symbols.
 
 Indices are zero-based and substring ranges are half-open. A query must satisfy
 `0 <= a <= N` and `0 <= b <= c <= M`.
