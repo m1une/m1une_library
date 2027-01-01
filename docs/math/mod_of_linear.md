@@ -44,8 +44,7 @@ int main() {
 Require `n >= 0` and `m > 0`. Both `a` and `b` may be any signed 64-bit
 integers. All ranks are zero-based. Queries leave the sequence unchanged
 and use $O(1)$ space apart from returned vectors. Sums and inversion counts
-are exact signed 128-bit integers. In the bounds below, $C=2+n+m$ and
-$\log m$ stands for $\log_2(m+1)$.
+are exact signed 128-bit integers. In the bounds below, $C=n+m$.
 
 | Method | Result | Time |
 | --- | --- | --- |
@@ -139,7 +138,7 @@ positions require `n > 0`. Bounds `0 <= l <= r <= m` refer to **residues**.
 The count includes every occurrence. Position searches by value interval return `-1`
 if no index matches. An empty sequence has count and sum zero.
 In the two sums of `k` terms, `0 <= k <= n` is a count. Equal residues are
-taken as many times as needed. All sums are exact. Let $C=2+n+m$ in the
+taken as many times as needed. All sums are exact. Let $C=n+m$ in the
 complexity bounds for the conditional and ranked sums.
 
 | Function | Result | Time |

@@ -49,8 +49,8 @@ int main() {
 
 ## Construction
 
-Each block has $B = \lfloor\log_2 N\rfloor + 1$ positions, except possibly
-the last. A monotone stack records suffix minima for every block prefix in one
+The block size $B$ is the bit width of $N$. The last block may be shorter.
+A monotone stack records suffix minima for every block prefix in one
 unsigned word. Each position enters once and leaves at most once. Masking off
 positions before the query start and finding the lowest set bit gives the
 leftmost minimum within a block. A sparse table on block minima covers the

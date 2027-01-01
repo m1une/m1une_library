@@ -30,7 +30,7 @@ Use `bfs4` or `bfs8` for distances without building edges or parent arrays.
 Supply cell IDs and a predicate `passable(row, col)`. Duplicate and blocked
 starts are ignored. Index the result by `id(i,j)`. A distance of -1 means
 blocked, unreachable or farther than the inclusive nonnegative limit.
-Both searches use O(HW) space. K denotes the number of supplied starts.
+Both searches use $O(HW)$ space. Let $K$ count the supplied starts.
 
 <!-- verify-run -->
 ```cpp
@@ -186,20 +186,20 @@ int main() {
 | `bfs8` | `template <class Passable> std::vector<int> bfs8(const std::vector<int>& sources, Passable passable, int max_distance = std::numeric_limits<int>::max()) const` | Minimum eight-way distances. | $O(HW+K)$ |
 | `bfs4_if` | `template <class CanMove> std::vector<int> bfs4_if(const std::vector<int>& sources, CanMove can_move, int max_distance = std::numeric_limits<int>::max()) const` | Distances with directed moves. | $O(HW+K)$ |
 | `bfs4_to` | `template <class Rule> int bfs4_to(const std::vector<int>& sources, int target, Rule rule, int max_distance = std::numeric_limits<int>::max()) const` | Target distance. | $O(HW+K)$ |
-| `restore_path4` | `template <class CanMove = AllowAll> std::vector<int> restore_path4(const std::vector<int>& dist, int target, CanMove can_move = {}) const` | Restore a BFS path of length $D$. | $O(D+1)$ |
-| `components4` | `template <class Passable> GridComponents components4(Passable passable) const` | Label passable regions. | $O(HW+1)$ |
+| `restore_path4` | `template <class CanMove = AllowAll> std::vector<int> restore_path4(const std::vector<int>& dist, int target, CanMove can_move = {}) const` | Restore a BFS path of length $D$. | $O(D)$ |
+| `components4` | `template <class Passable> GridComponents components4(Passable passable) const` | Label passable regions. | $O(HW)$ |
 | `zero_one_bfs4` | `template <class Cost> std::vector<int> zero_one_bfs4(const std::vector<int>& sources, Cost cost) const` | All distances. | $O(HW+K)$ |
 | `zero_one_bfs4_to` | `template <class Cost> int zero_one_bfs4_to(const std::vector<int>& sources, int target, Cost cost, std::vector<int>* path = nullptr) const` | Target distance and optional path. | $O(HW+K)$ |
-| `dijkstra4` | `template <class T = long long, class Cost> std::vector<T> dijkstra4(const std::vector<int>& sources, Cost cost) const` | All distances. | $O(HW\log(HW+2)+K)$ |
-| `dijkstra4_to` | `template <class T = long long, class Cost> T dijkstra4_to(const std::vector<int>& sources, int target, Cost cost, std::vector<int>* path = nullptr) const` | Target distance and optional path. | $O(HW\log(HW+2)+K)$ |
+| `dijkstra4` | `template <class T = long long, class Cost> std::vector<T> dijkstra4(const std::vector<int>& sources, Cost cost) const` | All distances. | $O(HW\log(HW)+K)$ |
+| `dijkstra4_to` | `template <class T = long long, class Cost> T dijkstra4_to(const std::vector<int>& sources, int target, Cost cost, std::vector<int>* path = nullptr) const` | Target distance and optional path. | $O(HW\log(HW)+K)$ |
 | `bfs8_if` | `template <class CanMove> std::vector<int> bfs8_if(const std::vector<int>& sources, CanMove can_move, int max_distance = std::numeric_limits<int>::max()) const` | Distances with directed moves. | $O(HW+K)$ |
 | `bfs8_to` | `template <class Rule> int bfs8_to(const std::vector<int>& sources, int target, Rule rule, int max_distance = std::numeric_limits<int>::max()) const` | Target distance. | $O(HW+K)$ |
-| `restore_path8` | `template <class CanMove = AllowAll> std::vector<int> restore_path8(const std::vector<int>& dist, int target, CanMove can_move = {}) const` | Restore a BFS path of length $D$. | $O(D+1)$ |
-| `components8` | `template <class Passable> GridComponents components8(Passable passable) const` | Label passable regions. | $O(HW+1)$ |
+| `restore_path8` | `template <class CanMove = AllowAll> std::vector<int> restore_path8(const std::vector<int>& dist, int target, CanMove can_move = {}) const` | Restore a BFS path of length $D$. | $O(D)$ |
+| `components8` | `template <class Passable> GridComponents components8(Passable passable) const` | Label passable regions. | $O(HW)$ |
 | `zero_one_bfs8` | `template <class Cost> std::vector<int> zero_one_bfs8(const std::vector<int>& sources, Cost cost) const` | All distances. | $O(HW+K)$ |
 | `zero_one_bfs8_to` | `template <class Cost> int zero_one_bfs8_to(const std::vector<int>& sources, int target, Cost cost, std::vector<int>* path = nullptr) const` | Target distance and optional path. | $O(HW+K)$ |
-| `dijkstra8` | `template <class T = long long, class Cost> std::vector<T> dijkstra8(const std::vector<int>& sources, Cost cost) const` | All distances. | $O(HW\log(HW+2)+K)$ |
-| `dijkstra8_to` | `template <class T = long long, class Cost> T dijkstra8_to(const std::vector<int>& sources, int target, Cost cost, std::vector<int>* path = nullptr) const` | Target distance and optional path. | $O(HW\log(HW+2)+K)$ |
+| `dijkstra8` | `template <class T = long long, class Cost> std::vector<T> dijkstra8(const std::vector<int>& sources, Cost cost) const` | All distances. | $O(HW\log(HW)+K)$ |
+| `dijkstra8_to` | `template <class T = long long, class Cost> T dijkstra8_to(const std::vector<int>& sources, int target, Cost cost, std::vector<int>* path = nullptr) const` | Target distance and optional path. | $O(HW\log(HW)+K)$ |
 | `graph4` | `Graph<int> graph4() const` | Builds an undirected 4-neighbor graph with all cells passable. | $O(H \cdot W)$ |
 | `graph8` | `Graph<int> graph8() const` | Builds an undirected 8-neighbor graph with all cells passable. | $O(H \cdot W)$ |
 | `graph4` | `template <class Passable> Graph<int> graph4(Passable passable) const` | Builds an undirected 4-neighbor graph using a passable predicate. | $O(H \cdot W)$ |

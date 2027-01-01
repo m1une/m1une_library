@@ -40,6 +40,10 @@ Let $K$ be the automaton node count, $P$ the pattern count, $\sigma$ the
 alphabet size, $N$ the text length, and $Z$ the number of reported
 occurrences.
 
+**Transition storage.** With 32-bit `int`, 200,000 nodes use about
+20 MiB for the transition arrays at $\sigma=26$ and 195 MiB at
+$\sigma=256$. This excludes failure links, pattern data and spare capacity.
+
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `insert(pattern)` | Inserts a pattern and returns its ID. | $O(\lvert pattern \rvert)$ |

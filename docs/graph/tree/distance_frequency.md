@@ -37,7 +37,7 @@ The result has one entry per possible distance from zero to $N-1$.
 The empty tree produces an empty vector. Otherwise, the graph must be a
 connected undirected tree with $N - 1$ active edges. Edge costs are ignored.
 The time bound assumes $O(N)$ stored edges. Scanning disabled edges adds
-$O(\log(N+1))$ time per such edge.
+$O(\log N)$ time per such edge.
 The result contains exact counts.
 
 ## Algorithm

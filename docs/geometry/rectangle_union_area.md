@@ -80,7 +80,7 @@ of events. Extra profile arrays are allocated only for this call. Space is $O(N)
 
 | Signature | Behavior | Time |
 | --- | --- | --- |
-| `RectangleUnionStats<T> rectangle_union_stats(const std::vector<AxisAlignedRectangle<T>>& rectangles)` | Compute all three values without modifying the input. | $O(N\log(N+1))$ |
+| `RectangleUnionStats<T> rectangle_union_stats(const std::vector<AxisAlignedRectangle<T>>& rectangles)` | Compute all three values without modifying the input. | $O(N\log N)$ |
 
 <!-- verify-run -->
 ```cpp

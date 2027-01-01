@@ -37,12 +37,11 @@ steiner_convex_decomposition(
 
 | Function | Result | Time | Memory |
 | --- | --- | --- | --- |
-| `steiner_convex_decomposition(polygon, eps)` | An exact partition into $R+1$ convex pieces. | $O(N + R^2\log(2N/R))$ | $O(N+R)$ |
+| `steiner_convex_decomposition(polygon, eps)` | An exact partition into $R+1$ convex pieces. | $O(N + R^2\log(N/R))$ | $O(N+R)$ |
 
 Here $N$ is the number of vertices after cleanup and $R$ is the number of
 reflex vertices. For $R=0$, the function returns the cleaned polygon as its
-only piece in $O(N)$ time; the logarithmic expression in the table applies
-when $R>0$.
+only piece in $O(N)$ time. For $R>0$, count $\log(N/R)$ as at least one.
 
 ## Piece-count guarantee
 

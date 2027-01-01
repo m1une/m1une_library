@@ -27,10 +27,10 @@ operations and leaves the event log available for another run.
 
 ## Methods
 
-Let $M$ be the number of events and $H=\log(T+2)$. Costs assume constant-time
+Let $M$ be the number of recorded events. Costs assume constant-time
 moves and callbacks, including amortized rollback per applied event. For
-other states add the actual costs of $O(MH)$ applications and $O(T)$
-snapshots, rollbacks and visits. Auxiliary space is $O(T+MH)$ plus state history.
+other states add the actual costs of $O(M\log T)$ applications and $O(T)$
+snapshots, rollbacks and visits. Auxiliary space is $O(T+M\log T)$ plus state history.
 
 | Method | Description | Complexity |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ snapshots, rollbacks and visits. Auxiliary space is $O(T+MH)$ plus state history
 | `int size() const` | Returns the number of times. | $O(1)$ |
 | `int event_count() const` | Returns the number of recorded intervals. | $O(1)$ |
 | `void add(int l, int r, Event event)` | Records one event. | Amortized $O(1)$ |
-| `template <class State, class Apply, class Visit> void run(State& state, Apply apply, Visit visit) const` | Visits every time once, even with no active events. | $O(1+T+MH)$ |
+| `template <class State, class Apply, class Visit> void run(State& state, Apply apply, Visit visit) const` | Visits every time once, even with no active events. | $O(T+M\log T)$ |
 
 ## Example
 

@@ -26,8 +26,8 @@ Equal values are not inversions.
 | `query(left, right)` | $O(\sqrt N)$ |
 
 Values require a strict weak ordering under `<`. The length must fit in `int`.
-The structure uses $O(N + N\sqrt N / 64)$ machine words with packed 64-bit
-masks. Construction also uses $O(N)$ temporary words.
+With $w=64$ bits per word, the structure uses $O(N + N\sqrt N/w)$ words.
+Construction also uses $O(N)$ temporary words.
 
 ## How It Works
 

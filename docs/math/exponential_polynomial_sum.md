@@ -39,12 +39,12 @@ in ascending degree order. None of the calls changes the input.
 
 | Function | Result | Time |
 | --- | --- | --- |
-| `Mint exponential_power_sum(Mint r, int degree, long long n)` | $\sum_{i<n} r^i i^d$ | $O(D+\log(n+1))$ |
+| `Mint exponential_power_sum(Mint r, int degree, long long n)` | $\sum_{i<n} r^i i^d$ | $O(D+\log n)$ |
 | `Mint exponential_power_sum_limit(Mint r, int degree)` | Rational sum for $i^d$. | $O(D)$ |
-| `Mint exponential_polynomial_sum(Mint r, const std::vector<Mint>& coefficients, long long n)` | $\sum_{i<n}r^iP(i)$ | $O(D\log(D+1)+\log(n+1))$ |
-| `Mint exponential_polynomial_sum_limit(Mint r, const std::vector<Mint>& coefficients)` | Rational sum for $P(i)$. | $O(D\log(D+1))$ |
-| `std::vector<Mint> exponential_power_sums(Mint r, int maximum, long long n)` | Entry $j$ is $\sum_{i<n} r^i i^j$. | $O(D\log(D+1)+\log(n+1))$ |
-| `std::vector<Mint> exponential_power_sums_limit(Mint r, int maximum)` | Entry $j$ is the rational sum for $i^j$. | $O(D\log(D+1))$ |
+| `Mint exponential_polynomial_sum(Mint r, const std::vector<Mint>& coefficients, long long n)` | $\sum_{i<n}r^iP(i)$ | $O(D\log D+\log n)$ |
+| `Mint exponential_polynomial_sum_limit(Mint r, const std::vector<Mint>& coefficients)` | Rational sum for $P(i)$. | $O(D\log D)$ |
+| `std::vector<Mint> exponential_power_sums(Mint r, int maximum, long long n)` | Entry $j$ is $\sum_{i<n} r^i i^j$. | $O(D\log D+\log n)$ |
+| `std::vector<Mint> exponential_power_sums_limit(Mint r, int maximum)` | Entry $j$ is the rational sum for $i^j$. | $O(D\log D)$ |
 
 ## Example
 
@@ -78,7 +78,7 @@ exactly $d+1$ times gives $(1-r)^{d+1}C$. This determines the rational limit
 $C$ from consecutive samples. Interpolating $Q$ at $n$ then gives the
 finite sum. At $r=1$, interpolate $S$ directly with degree at most $d+1$.
 The sieve computes $i^d$ by multiplying the powers of factors, with binary
-exponentiation only for primes. This takes $O(D+\pi(D)\log(D+1))=O(D)$
+exponentiation only for primes. This takes $O(D+\pi(D)\log D)=O(D)$
 field operations.
 
 For all degrees together the exponential generating function is

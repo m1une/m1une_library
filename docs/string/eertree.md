@@ -29,6 +29,10 @@ bytes. Explicitly signed integer symbols keep their numeric values.
 
 For example, `Eertree<10, '0'>` accepts decimal digits.
 
+**Memory per palindrome.** Each new distinct palindrome gets a full
+transition array. With 32-bit `int`, this takes 104 bytes for lowercase
+letters or 1 KiB for a byte alphabet. Repeated occurrences share the node.
+
 ## Node Fields
 
 | Field | Meaning |

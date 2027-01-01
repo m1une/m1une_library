@@ -14,13 +14,13 @@ ways to obtain a bounded sum.
 
 | Function | Result | Time |
 | --- | --- | --- |
-| `template <class Polynomial> Polynomial product_of_polynomials(std::vector<Polynomial> polys, int degree_limit = -1)` | Product in ascending coefficient order, optionally truncated. | $O(S+N\log(N+1)+\sum_j M(s_j))$ |
+| `template <class Polynomial> Polynomial product_of_polynomials(std::vector<Polynomial> polys, int degree_limit = -1)` | Product in ascending coefficient order, optionally truncated. | $O(S+N\log N+\sum_j M(s_j))$ |
 
 Here $N$ is the number of factors, $S$ is the total input length and
 $M(s_j)$ is the cost of the $j$-th convolution at output length $s_j$
 before truncation. For total degree $D$ and ordinary fast convolution,
-a full product takes $O(N\log(N+1)+(D+1)\log(D+2)\log(N+2))$ time.
-Storage is $O(N+S+1)$ including the input buffers. Pass `std::move(polys)`
+a full product takes $O(N\log N+D\log D\log N)$ time.
+Storage is $O(N+S)$ including the input buffers. Pass `std::move(polys)`
 to transfer those buffers. An lvalue is copied.
 
 ## Requirements and behavior

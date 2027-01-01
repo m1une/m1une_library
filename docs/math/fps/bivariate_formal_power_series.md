@@ -19,7 +19,7 @@ function $A$ with $A(0,0)=0$, set $f=1-A$ to obtain all path counts.
 
 | Signature in `m1une::fps` | Result | Time |
 | --- | --- | --- |
-| `template <class Mint> std::vector<std::vector<Mint>> bivariate_fps_inv(const std::vector<std::vector<Mint>>& f)` | Return the inverse with the same shape, leaving `f` unchanged. | $O(NM\log(NM+1))$ with fast convolution |
+| `template <class Mint> std::vector<std::vector<Mint>> bivariate_fps_inv(const std::vector<std::vector<Mint>>& f)` | Return the inverse with the same shape, leaving `f` unchanged. | $O(NM\log(NM))$ with fast convolution |
 
 Use a nonempty rectangular table with at least one column, a nonzero
 `f[0][0]` and a static prime-field modular integer such as `modint998244353`.

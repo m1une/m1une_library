@@ -42,7 +42,7 @@ the largest prefix it needs. Callers should use the returned answers and
 avoid relying on the final callback state. An empty query list runs no callbacks.
 Checks at the same prefix run in query-ID order.
 
-The worst case uses $O((E+Q+1)\log(E+2))$ time for constant-time callbacks
+The worst case uses $O((E+Q)\log E)$ time for constant-time callbacks
 and $O(E+Q)$ auxiliary memory. A round with largest midpoint $P$ calls
 `reset` once, `apply` exactly $P$ times and `check` once per unresolved query.
 The implementation reuses two flat arrays for the midpoint buckets.

@@ -88,9 +88,9 @@ public:
 | `int count(const X& left, const X& right, const Y& lower, const Y& upper) const` | Returns the point count in `[left,right) x [lower,upper)`. | $O(\log N+B)$ |
 | `Sum sum(const X& left, const X& right, const Y& lower, const Y& upper) const` | Returns the weight sum in `[left,right) x [lower,upper)`. | $O(\log N+B)$ |
 
-Here $B$ is the bit width of the largest compressed y-rank, or zero for
-empty input. Storage takes $O(N(1+B))$ words. Both queries require
-`left <= right` and `lower <= upper` and leave the structure unchanged.
+Let $B$ be the bit width of the largest compressed y-rank, counting at
+least one bit in space estimates. Storage takes $O(NB)$ words. Both queries
+require `left <= right` and `lower <= upper` and leave the structure unchanged.
 Empty rectangles return zero points and weight `Sum{}`.
 
 ## Example

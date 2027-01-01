@@ -12,12 +12,12 @@ Use `offline_dag_reachability(g, queries)` when the pairs are known in advance.
 Each pair is `(from, to)`. The returned vector contains one `0` or `1` per
 query in input order, including repeated pairs. Both endpoints must be valid
 zero-based vertex indices. The query count must fit in `int`. An empty query
-list still checks for cycles.
+list still checks for cycles in $O(N+M)$ time.
 
 The algorithm groups queries by distinct source or distinct target, whichever
-has fewer groups. Each pass handles up to 64 endpoints, propagating their bits
-forward in topological order for sources or backward for targets. It uses one
-64-bit word per vertex for the current batch.
+has fewer groups. Each pass handles up to $w$ endpoints using one word of
+$w=64$ bits per vertex. Bits propagate forward in topological order for
+sources or backward for targets.
 
 `dag_reachability` includes every zero-edge path, so `reachable(v, v)` is true.
 The table is most appropriate when many reachability queries justify quadratic
@@ -43,15 +43,23 @@ inactive edges are omitted. Costs do not affect reduction.
 
 Let $N$ be the vertex count, $M$ the number of stored adjacency entries,
 $Q$ the query count and $D$ the smaller of the distinct source and target counts.
+Count at least one pass for $D/w$, including the initial cycle check.
 
 | Function | Signature | Complexity |
 | --- | --- | --- |
-| `offline_dag_reachability` | `template<class T> std::optional<std::vector<char>> offline_dag_reachability(const Graph<T>& g, const std::vector<std::pair<int, int>>& queries)` | $O((N+M)(1+\lceil D/64\rceil)+Q)$ time and $O(N+Q)$ auxiliary memory |
-| `dag_reachability` | `template <class T> std::optional<DagReachability> dag_reachability(const Graph<T>& g)` | $O((N + M)\lceil N / 64\rceil)$ time and $O(N\lceil N / 64\rceil)$ memory |
-| `dag_transitive_reduction` | `template <class T> std::optional<DagTransitiveReductionResult<T>> dag_transitive_reduction(const Graph<T>& g)` | $O((N + M)\lceil N / 64\rceil + M\log M)$ time and $O(N\lceil N / 64\rceil + M)$ memory |
+| `offline_dag_reachability` | `template<class T> std::optional<std::vector<char>> offline_dag_reachability(const Graph<T>& g, const std::vector<std::pair<int, int>>& queries)` | $O((N+M)D/w+Q)$ time and $O(N+Q)$ auxiliary memory |
+| `dag_reachability` | `template <class T> std::optional<DagReachability> dag_reachability(const Graph<T>& g)` | $O((N+M)N/w)$ time and $O(N^2/w)$ memory |
+| `dag_transitive_reduction` | `template <class T> std::optional<DagTransitiveReductionResult<T>> dag_transitive_reduction(const Graph<T>& g)` | $O((N+M)N/w + M\log M)$ time and $O(N^2/w + M)$ memory |
 
 The sorting term is the sum of sorting outgoing edges at each vertex and is at
 most $O(M\log M)$.
+
+**Choosing between the two query methods.** At $N=32768$, the full
+reachability bitsets alone take 128 MiB. The offline method reuses a
+256 KiB array of vertex masks across batches, in addition to its graph
+and query bookkeeping. Even a million queries need only one propagation
+pass after topological sorting if they share at most 64 sources or at most
+64 targets.
 
 ## Example
 

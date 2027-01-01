@@ -68,9 +68,9 @@ std::optional<Fps> polynomial_inv_mod(const Fps& polynomial, Fps modulus);
 
 ## Methods
 
-Here, `n` is the larger normalized coefficient count and `M(n)` is the cost of
-multiplying degree-`n` polynomials. With the supplied NTT convolution,
-`M(n) = O(n log n)`.
+Here $n$ is the larger normalized coefficient count and $M(n)$ is the cost
+of multiplying degree-$n$ polynomials. With the supplied NTT convolution,
+$M(n)=O(n\log n)$.
 
 | Method | Result | Complexity |
 | --- | --- | --- |

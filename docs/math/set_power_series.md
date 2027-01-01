@@ -78,11 +78,11 @@ namespace is `m1une::math`.
 
 | Signature | Result | Time |
 | --- | --- | --- |
-| `template <class T> std::vector<T> set_power_series_compose(const std::vector<T>& polynomial, const std::vector<T>& series)` | All $2^n$ coefficients of $f(s)$. An empty polynomial gives all zeroes. | $O((n+1)^2 2^n+(n+1)M)$ |
-| `template <class T> std::vector<T> set_power_series_power_projection(const std::vector<T>& series, std::vector<T> weights, int count)` | The first $M$ weighted powers. Require `weights.size() == series.size()`. | $O((n+1)^2 2^n+(n+1)M)$ |
-| `template <class T> std::vector<T> set_power_series_power_projection(const std::vector<T>& series, int count)` | The first $M$ full-set coefficients. | $O((n+1)^2 2^n+(n+1)M)$ |
+| `template <class T> std::vector<T> set_power_series_compose(const std::vector<T>& polynomial, const std::vector<T>& series)` | All $2^n$ coefficients of $f(s)$. An empty polynomial gives all zeroes. | $O(n^2 2^n+nM)$ |
+| `template <class T> std::vector<T> set_power_series_power_projection(const std::vector<T>& series, std::vector<T> weights, int count)` | The first $M$ weighted powers. Require `weights.size() == series.size()`. | $O(n^2 2^n+nM)$ |
+| `template <class T> std::vector<T> set_power_series_power_projection(const std::vector<T>& series, int count)` | The first $M$ full-set coefficients. | $O(n^2 2^n+nM)$ |
 
-Working memory is $O((n+1)2^n)$ excluding the output. The input series
+Working memory is $O(n2^n)$ excluding the output. The input series
 and polynomial stay unchanged. Projection takes the weights by value so
 `std::move(weights)` can transfer their buffer. A count of zero gives an empty
 vector. When `s[0] == 0`, powers above $n$ vanish. Composition then reads

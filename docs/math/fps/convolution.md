@@ -66,12 +66,20 @@ two with $L\ge R$.
 | `convolution_ntt` | $O(L\log L)$ | $O(L)$ |
 | `convolution` (one NTT or CRT) | $O(L\log L)$ | $O(L)$ |
 
+**Transform counts.** For two distinct input vectors the single-modulus
+path uses two forward transforms and one inverse. Passing the same vector
+twice, as in `convolution(a, a)`, saves one forward transform on this path.
+Equal contents in separate vectors do not trigger this shortcut. The CRT
+path runs nine transforms plus coefficient reconstruction, even for a
+square. When the shorter input has at most 32 coefficients, `convolution`
+skips transforms altogether.
+
 All functions return a new vector and do not modify either input. Their
 additional memory usage is linear in the processed coefficient count. For
 `998244353`, inputs as large as the Library Checker `convolution_mod_large`
 limit ($2^{24}$ coefficients each) are split into blocks and processed with
-$T=2^{23}$-point NTTs. If $P=\lceil 2A/T\rceil$ and
-$Q=\lceil 2B/T\rceil$ are the block counts, this path takes
+$T=2^{23}$-point NTTs. Let $P$ and $Q$ count the blocks of up to $T/2$
+coefficients in the two inputs. This path takes
 $O((P+Q)T\log T+PQT)$ time and $O((P+Q)T+R)$ memory including the returned
 vector. Under the stated Library Checker bounds, $P,Q\le4$.
 

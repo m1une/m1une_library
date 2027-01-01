@@ -17,6 +17,10 @@ For a fixed alphabet of size $A$, construction takes $O(N)$ time, creates at mos
 $\max(2, 2N + 1)$ nodes, and uses $O(NA)$ memory for fixed
 transition arrays.
 
+**Memory per node.** Each node, including each leaf, has an extra
+transition slot for the terminal symbol. With 32-bit `int`, the transition
+array alone uses 108 bytes for 26 letters and 1028 bytes for a byte alphabet.
+
 For byte strings, use `AlphabetSize = 256` and `FirstCharacter = 0`.
 When `FirstCharacter >= 0`, plain `char` symbols are converted to unsigned
 bytes. Explicitly signed integer symbols keep their numeric values.

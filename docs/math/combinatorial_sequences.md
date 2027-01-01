@@ -18,7 +18,7 @@ entries indexed from $0$ through $n$.
 | Subsets of $N$ items with sum $t$ up to a limit $T$ | `subset_sum_counts<Mint>(weights, T)[t]` | $O(N+T\log T)$ |
 | Signed coefficient of $x^k$ in $x(x-1)\cdots(x-n+1)$ | `stirling_numbers_first_kind<Mint>(n)[k]` | $O(n\log n)$ |
 | Split $n$ distinct objects into exactly $k$ nonempty unlabeled groups | `stirling_numbers_second_kind<Mint>(n)[k]` | $O(n\log n)$ |
-| Signed first-kind or second-kind Stirling numbers for a fixed $k$ and all $i\le n$ | [Fixed columns](https://m1une.github.io/m1une_library/math/combinatorial_sequences.hpp#fixed-columns) | $O(n\log(n+1))$ |
+| Signed first-kind or second-kind Stirling numbers for a fixed $k$ and all $i\le n$ | [Fixed columns](https://m1une.github.io/m1une_library/math/combinatorial_sequences.hpp#fixed-columns) | $O(n\log n)$ |
 | Split $n$ distinct objects into any number of unlabeled groups | `bell_numbers<Mint>(n)[n]` | $O(n\log n)$ |
 | Write $n$ as an unordered sum of positive integers | `partition_function<Mint>(n)[n]` | $O(n\log n)$ |
 | Permutations of $n$ elements without fixed points | `derangement_numbers<Mint>(n)[n]` | $O(n)$ |
@@ -214,8 +214,8 @@ The first kind uses the same signs as the falling-factorial row.
 The exponential generating functions are $(\log(1+x))^k/k!$ and
 $(\exp(x)-1)^k/k!$. Factoring out $x^k$ before taking the power leaves
 $L=\max(0,N-k+1)$ coefficients to compute. With fast convolution, the
-running time is $O(N+1+L\log(L+1))$ and working space beyond the returned
-array is $O(L+1)$.
+running time is $O(N+L\log L)$ and working space beyond the returned
+array is $O(L)$.
 
 ## Bell Numbers
 
@@ -318,8 +318,8 @@ For other functions, $n$ is the nonnegative argument `maximum` or the row index.
 | `std::vector<Mint> subset_sum_counts(const std::vector<int>& weights, int limit)` | $a_i$ | $O(N+T\log T)$ |
 | `std::vector<Mint> stirling_numbers_first_kind(int n)` | $s(n,i)$ | $O(n\log n)$ |
 | `std::vector<Mint> stirling_numbers_second_kind(int n)` | $S(n,i)$ | $O(n\log n)$ |
-| `std::vector<Mint> stirling_numbers_first_kind_fixed_k(int maximum, int k)` | $s(i,k)$ | $O(n+1+L\log(L+1))$ |
-| `std::vector<Mint> stirling_numbers_second_kind_fixed_k(int maximum, int k)` | $S(i,k)$ | $O(n+1+L\log(L+1))$ |
+| `std::vector<Mint> stirling_numbers_first_kind_fixed_k(int maximum, int k)` | $s(i,k)$ | $O(n+L\log L)$ |
+| `std::vector<Mint> stirling_numbers_second_kind_fixed_k(int maximum, int k)` | $S(i,k)$ | $O(n+L\log L)$ |
 | `std::vector<Mint> partition_function(int maximum)` | $p(i)$ | $O(n\log n)$ |
 | `std::vector<Mint> partition_numbers(int maximum)` | $p(i)$, alias of `partition_function` | $O(n\log n)$ |
 | `std::vector<Mint> derangement_numbers(int maximum)` | $D_i$ | $O(n)$ |

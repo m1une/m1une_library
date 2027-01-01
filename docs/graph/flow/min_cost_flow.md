@@ -83,19 +83,19 @@ degrees, and a self-loop contributes two to its endpoint.
 ## Time Complexity
 
 Let $F$ be the number of shortest-path augmentations, $U$ the maximum residual
-capacity, and $W$ the number of bits in the integer distance key.
+capacity, and $w$ the width in bits of a radix-heap key.
 
-The successive-shortest-path path performs initial Bellman-Ford in $O(NM)$
-when negative residual costs need it. Each binary-heap shortest path takes
+The successive shortest path algorithm first runs Bellman–Ford in $O(NM)$
+time if there are negative residual costs. Each binary-heap shortest path takes
 $O(M\log N)$. For fixed-width integer `Cost`, the radix-heap bound is
-$O((N+M)W)$ per augmentation instead. Thus `slope`, and `flow` when it selects
+$O((N+M)w)$ per augmentation instead. Thus `slope`, and `flow` when it selects
 this path, take
 
 $$
 O(NM + FM\log N)
 $$
 
-with the binary heap, or $O(NM + F(N+M)W)$ with the radix heap. The $O(NM)$
+with the binary heap, or $O(NM + F(N+M)w)$ with the radix heap. The $O(NM)$
 term is skipped on a fresh graph whose original costs are all non-negative.
 
 The network-simplex path is guarded by at most a constant number of simplex

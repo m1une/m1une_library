@@ -69,7 +69,7 @@ onwards belong to `FunctionalGraph`.
 | `jump` | `int jump(int vertex, std::uint64_t steps) const` | Returns the vertex reached after exactly `steps` successor edges. | $O(1)$ |
 | `distance` | `long long distance(int from, int to) const` | Returns the minimum number of successor edges from `from` to `to`, or `-1` if `to` is unreachable. | $O(1)$ |
 | `reachable` | `bool reachable(int from, int to) const` | Tests directed reachability along successor edges. | $O(1)$ |
-| `path` | `std::vector<int> path(int from, int to) const` | Returns the minimum directed path including both endpoints, or an empty vector if unreachable. | $O(D+1)$ time and $O(D+1)$ output memory, where $D$ is the returned distance |
+| `path` | `std::vector<int> path(int from, int to) const` | Returns the minimum directed path including both endpoints, or an empty vector if unreachable. | $O(D)$ time and output space for $D$ returned vertices |
 | `orbit` | `std::vector<int> orbit(int vertex) const` | Returns the distinct vertices of the walk in order, stopping immediately before the first repetition. | $O(K)$ time and output memory, where $K$ is `orbit_size(vertex)` |
 | `visit_count` | `std::uint64_t visit_count(int from, int to, std::uint64_t step_count) const` | Counts times `t` in `[0, step_count)` for which the walk from `from` is at `to`. | $O(1)$ |
 | `first_meeting_time` | `long long first_meeting_time(int first, int second) const` | Returns the minimum `t` such that both synchronized walks occupy the same vertex after `t` steps, or `-1` if they never meet. | $O(\log N)$ |

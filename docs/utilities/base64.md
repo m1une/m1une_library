@@ -44,9 +44,9 @@ between 1 and the number of non-sign bits in the integer type.
 
 | Function | Description | Complexity |
 | --- | --- | --- |
-| `to_base64(values, bit_width)` | Packs all values and returns the unpadded Base64 text. | $O(N\lceil B/6\rceil)$ time and $O(\lceil NB / 6\rceil)$ output memory. |
-| `checked_from_base64<Integer>(text, count, bit_width)` | Decodes exactly `count` values, or returns `nullopt` if the text has an invalid character, wrong length, or nonzero padding bits. | $O(N\lceil B/6\rceil)$ time and $O(N)$ output memory. |
-| `from_base64<Integer>(text, count, bit_width)` | Decodes a known-valid embedded string; validity is asserted. | $O(N\lceil B/6\rceil)$ time and $O(N)$ output memory. |
+| `to_base64(values, bit_width)` | Packs all values and returns the unpadded Base64 text. | $O(NB)$ time and output memory. |
+| `checked_from_base64<Integer>(text, count, bit_width)` | Decodes exactly `count` values, or returns `nullopt` if the text has an invalid character, wrong length, or nonzero padding bits. | $O(NB)$ time and $O(N)$ output memory. |
+| `from_base64<Integer>(text, count, bit_width)` | Decodes a known-valid embedded string; validity is asserted. | $O(NB)$ time and $O(N)$ output memory. |
 
 Here $N$ is the sequence length and $B$ is `bit_width`. The implementation
 processes up to six bits per inner-loop iteration, so its running time is also

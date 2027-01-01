@@ -23,7 +23,7 @@ For an unchanged array, use
 ## Complexity
 
 Let $N$ be the array length, $Q$ the number of queries, and $U$ the number of
-point updates. Set $M = \max(1, N, Q, U)$.
+point updates. Set $M = \max(N,Q,U)$.
 
 **With the automatic block size and constant-time callbacks, the total time is
 $O(M^{5/3})$ for the entire batch.** This includes sorting and processing all
@@ -208,14 +208,14 @@ int main() {
 ## Advanced: Custom Block Size
 
 Normally, leave `block_size = 0`; the implementation chooses it automatically.
-A positive value overrides that choice, so the bound then depends on your
-chosen block size $B$:
+For a custom block size $B>0$, let $P$ count the blocks that cover
+the possible endpoints $0,\ldots,N$. For $B\le N$, $P=\Theta(N/B)$.
+For $B>N$, all endpoints share one block. The total time is
 
 $$
 O\left(
 Q\log Q + F\left[
-QB + N\left(1+\frac{N}{B}\right)
-+ U\left(1+\frac{N}{B}\right)^2
+QB + NP + UP^2
 \right]
 \right).
 $$

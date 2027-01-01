@@ -148,7 +148,7 @@ beyond the tree diameter are allowed and are clipped naturally.
 
 Both structures use $O(N\log N)$ memory. Build times assume $O(N)$ stored
 edges. With $M$ stored edges including disabled ones, building takes
-$O((N+M)\log(N+1))$ time. Queries leave the stored values unchanged.
+$O((N+M)\log N)$ time. Queries leave the stored values unchanged.
 
 ## Example
 

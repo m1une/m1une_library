@@ -20,11 +20,11 @@ sums and transposed polynomial multiplication.
 
 | Function in `m1une::fps` | Result | Time |
 | --- | --- | --- |
-| `template <class Mint> std::vector<Mint> middle_product(const std::vector<Mint>& values, const std::vector<Mint>& kernel)` | All complete window scores. Both inputs stay unchanged. | $O(N\log(N+1)+1)$ with fast convolution |
+| `template <class Mint> std::vector<Mint> middle_product(const std::vector<Mint>& values, const std::vector<Mint>& kernel)` | All complete window scores. Both inputs stay unchanged. | $O(N\log N)$ with fast convolution |
 
 An empty kernel gives $N+1$ zeroes. A longer kernel than the input gives an
 empty vector. Otherwise set $R=N-M+1$. If $\min(M,R)\le 32$, direct
-evaluation takes $O(MR)$ time. Space including the result is $O(N+1)$.
+evaluation takes $O(MR)$ time. Space including the result is $O(N)$.
 
 Use the modular integer types supported by
 [`convolution`](https://m1une.github.io/m1une_library/math/fps/convolution.hpp#complexity).

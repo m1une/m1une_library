@@ -51,8 +51,8 @@ $O(N^{1-1/K})$. Construction uses `std::nth_element`.
 | `template <class U = T> void set(int i, const U& value)` | Activates ID `i` or overwrites its current value. | $O(\log N)$ |
 | `void erase(int i)` | Deactivates ID `i`, including when already inactive. | $O(\log N)$ |
 | `T get(int i) const` | Reads the value or returns `AM::id()` if inactive. | $O(\log N)$ |
-| `void apply(const point_type& l, const point_type& r, const F& f)` | Updates active points in the box in place. | $O(V+1)$ |
-| `T prod(const point_type& l, const point_type& r) const` | Aggregates active points in the box, returning the identity for an empty result. | $O(V+1)$ |
+| `void apply(const point_type& l, const point_type& r, const F& f)` | Updates active points in the box in place. | $O(V)$ |
+| `T prod(const point_type& l, const point_type& r) const` | Aggregates active points in the box, returning the identity for an empty result. | $O(V)$ |
 
 ## Example
 

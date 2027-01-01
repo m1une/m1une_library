@@ -15,8 +15,8 @@ All $P$ pattern weights start at zero. Duplicate entries are independent. An emp
 | --- | --- | --- |
 | `explicit AhoCorasickWeights(const AhoCorasick<A, F>& ac)` | Index a built dictionary. | $O(K+P)$ |
 | `T get(int id) const` | Read the weight for an insertion ID. | $O(1)$ |
-| `void set(int id, T value)` | Replace a weight. Use zero to disable the entry. | $O(\log(K+1))$ |
-| `T sum(int state) const` | Sum the weights of all patterns ending at this state. | $O(\log(K+1))$ |
+| `void set(int id, T value)` | Replace a weight. Use zero to disable the entry. | $O(\log K)$ |
+| `T sum(int state) const` | Sum the weights of all patterns ending at this state. | $O(\log K)$ |
 
 ## Example
 

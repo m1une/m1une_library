@@ -93,6 +93,11 @@ must accept the identity and remain false once it fails as the prefix
 or suffix grows. Both return `l` for an empty range. The searches may
 propagate pending actions while preserving all logical values.
 
+**Repeated point access.** After `get(p)`, an immediate `set(p, x)`
+skips all lazy mappings and tag compositions on the path. It still
+rebuilds the ancestor products. At $N=200000$, this takes 18 flag checks
+and 18 calls to `op`. The pending flags occupy 256 KiB for this size.
+
 ## Example
 
 <!-- verify-run -->

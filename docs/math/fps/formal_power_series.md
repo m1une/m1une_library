@@ -58,8 +58,8 @@ trailing zeros. Both leave their inputs unchanged. An omitted precision or
 
 | Method | Result | Time |
 | --- | --- | --- |
-| `Fps mul_trunc(const Fps& rhs, int degree = -1) const` | Product modulo $x^n$, clipping both operands before multiplication. | $O(n\log(n+1)+1)$ |
-| `Fps div_series(const Fps& rhs, int degree = -1) const` | Quotient modulo $x^n$. For positive precision `rhs[0]` must be invertible. | $O(n\log(n+1)+1)$ |
+| `Fps mul_trunc(const Fps& rhs, int degree = -1) const` | Product modulo $x^n$, clipping both operands before multiplication. | $O(n\log n)$ |
+| `Fps div_series(const Fps& rhs, int degree = -1) const` | Quotient modulo $x^n$. For positive precision `rhs[0]` must be invertible. | $O(n\log n)$ |
 
 These bounds assume [fast convolution](https://m1une.github.io/m1une_library/math/fps/convolution.hpp#complexity).
 
@@ -73,10 +73,10 @@ coefficients. Here terms with degree at least $n$ are ignored.
 
 | Method | Effect | Time |
 | --- | --- | --- |
-| `Fps& mul_sparse(const SparseFormalPowerSeries<Mint>& terms)` | Multiply by the sparse series. An empty list zeroes the result. | $O((n+1)(s+1))$ |
-| `Fps& div_sparse(const SparseFormalPowerSeries<Mint>& terms)` | Divide by the sparse series. For $n>0$ the first term must be an invertible constant. | $O((n+1)(s+1))$ |
-| `Fps& mul_binomial(int k, Mint a = 1)` | Multiply by $1+ax^k$. | $O(1+\max(0,n-k))$ |
-| `Fps& div_binomial(int k, Mint a = 1)` | Divide by $1+ax^k$. | $O(1+\max(0,n-k))$ |
+| `Fps& mul_sparse(const SparseFormalPowerSeries<Mint>& terms)` | Multiply by the sparse series. An empty list zeroes the result. | $O(ns)$ |
+| `Fps& div_sparse(const SparseFormalPowerSeries<Mint>& terms)` | Divide by the sparse series. For $n>0$ the first term must be an invertible constant. | $O(ns)$ |
+| `Fps& mul_binomial(int k, Mint a = 1)` | Multiply by $1+ax^k$. | $O(n-k)$ for $k<n$, otherwise $O(1)$ |
+| `Fps& div_binomial(int k, Mint a = 1)` | Divide by $1+ax^k$. | $O(n-k)$ for $k<n$, otherwise $O(1)$ |
 
 All four updates use $O(1)$ extra space. Require $k\ge 0$. At $k=0$ the
 factor is the scalar $1+a$, which must be invertible for division at

@@ -32,7 +32,7 @@ Bounds assume constant-time comparisons and element operations.
 | `void build()` | Sorts and merges equivalent coordinates. | $O(N \log N)$ |
 | `int get(const T& value) const` | Returns the rank or throws `std::out_of_range` if absent. | $O(\log N)$ |
 | `std::optional<int> get_if(const T& value) const` | Returns the rank or `std::nullopt` if absent. | $O(\log N)$ |
-| `std::vector<int> compress(const std::vector<T>& values) const` | Applies `get` in input order. A missing value throws `std::out_of_range`. | $O(M \log(N+1))$ time and $O(M)$ output |
+| `std::vector<int> compress(const std::vector<T>& values) const` | Applies `get` in input order. A missing value throws `std::out_of_range`. | $O(M \log N)$ time and $O(M)$ output |
 | `int lower_bound(const T& value) const` | Returns the first rank that does not precede `value`, or `size()`. | $O(\log N)$ |
 | `int upper_bound(const T& value) const` | Returns the first rank strictly after `value`, or `size()`. | $O(\log N)$ |
 | `bool contains(const T& value) const` | Tests membership under the comparator. | $O(\log N)$ |

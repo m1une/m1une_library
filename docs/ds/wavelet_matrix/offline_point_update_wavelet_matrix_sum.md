@@ -81,7 +81,7 @@ positions and unregistered assignments trigger assertions in debug builds.
 | $C$ | Number of supplied candidate pairs, including duplicates. |
 | $M$ | Number of distinct position–key pairs, including the initial pairs. |
 | $V$ | Number of distinct keys across all $M$ pairs. |
-| $H$ | Number of levels, $\max(1,\lceil\log_2\max(1,V)\rceil)$. |
+| $H$ | Number of levels, $O(\log V)$. This is the bit width of $V-1$ for $V>1$ and one otherwise. |
 
 In the example, $N = 3$, $C = 2$, $M = 5$, $V = 5$ and $H = 3$.
 Count logarithmic factors as at least one. $M$ must fit in `int`.

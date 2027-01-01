@@ -15,7 +15,7 @@ Give one integer color per vertex. The result at `v` is a [TwoBestByColor](https
 
 | Signature | Behavior | Time |
 | --- | --- | --- |
-| `std::vector<algo::TwoBestByColor<std::pair<T, int>>> dijkstra_by_color(const Graph<T>& g, const std::vector<int>& sources, const std::vector<int>& color)` | Compute the best two distinct source colors at each vertex. | $O(S+(N+M)\log(N+1))$ |
+| `std::vector<algo::TwoBestByColor<std::pair<T, int>>> dijkstra_by_color(const Graph<T>& g, const std::vector<int>& sources, const std::vector<int>& color)` | Compute the best two distinct source colors at each vertex. | $O(S+(N+M)\log N)$ |
 
 ## Example
 

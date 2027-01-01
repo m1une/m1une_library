@@ -109,4 +109,4 @@ For minimum-height ranking, give each visible bit $i$ weight $i+2$. Creating
 a rank $h\ge 2$ consumes two copies of rank $h-1$ or at least one copy of
 each of $h-1$ and $h-2$, decreasing total weight by at least $h-1$.
 Smaller ranks increase it by at most two per vertex. Only the chain merge
-recurses, with $O(\log(N+1))$ stack depth.
+recurses, with $O(\log N)$ stack depth.

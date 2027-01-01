@@ -13,12 +13,12 @@ The default alphabet is lowercase English. Set `<A, F>` to accept codes in `[F,F
 
 | Signature | Behavior | Time |
 | --- | --- | --- |
-| `int minimum_palindrome_partition_count(const Sequence& text)` | Minimum number of pieces. | $O(N\log(N+1))$ |
-| `std::vector<int> minimum_palindrome_partition_dp(const Sequence& text)` | Minimum for every prefix `[0,i)`, including `dp[0] = 0`. | $O(N\log(N+1))$ |
-| `std::vector<std::pair<int, int>> minimum_palindrome_partition(const Sequence& text)` | One optimal partition as half-open intervals in input order. | $O(N\log(N+1))$ |
-| `int minimum_palindrome_partition_count(const Eertree<A, F>& tree)` | Minimum using an existing tree. | $O(N\log(N+1))$ |
-| `std::vector<int> minimum_palindrome_partition_dp(const Eertree<A, F>& tree)` | Prefix costs using an existing tree. | $O(N\log(N+1))$ |
-| `std::vector<std::pair<int, int>> minimum_palindrome_partition(const Eertree<A, F>& tree)` | Restore using an existing tree. | $O(N\log(N+1))$ |
+| `int minimum_palindrome_partition_count(const Sequence& text)` | Minimum number of pieces. | $O(N\log N)$ |
+| `std::vector<int> minimum_palindrome_partition_dp(const Sequence& text)` | Minimum for every prefix `[0,i)`, including `dp[0] = 0`. | $O(N\log N)$ |
+| `std::vector<std::pair<int, int>> minimum_palindrome_partition(const Sequence& text)` | One optimal partition as half-open intervals in input order. | $O(N\log N)$ |
+| `int minimum_palindrome_partition_count(const Eertree<A, F>& tree)` | Minimum using an existing tree. | $O(N\log N)$ |
+| `std::vector<int> minimum_palindrome_partition_dp(const Eertree<A, F>& tree)` | Prefix costs using an existing tree. | $O(N\log N)$ |
+| `std::vector<std::pair<int, int>> minimum_palindrome_partition(const Eertree<A, F>& tree)` | Restore using an existing tree. | $O(N\log N)$ |
 
 ## Example
 

@@ -33,7 +33,7 @@ uses $O(N+M)$ temporary space and the index stores $O(N)$ values.
 
 | Method | Result | Time |
 | --- | --- | --- |
-| `explicit KruskalReconstructionTree(const Graph<T>& graph)` | Builds the reconstruction forest and its query index. | $O(N+M\log(M+1))$ |
+| `explicit KruskalReconstructionTree(const Graph<T>& graph)` | Builds the reconstruction forest and its query index. | $O(N+M\log M)$ |
 | `int size() const` | Original vertex count. | $O(1)$ |
 | `const std::vector<Merge>& merges() const` | Merge records in construction order. | $O(1)$ |
 | `const std::vector<int>& order() const` | Original vertices in leaf order. | $O(1)$ |

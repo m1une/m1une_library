@@ -26,9 +26,9 @@ Constructors and read-only methods follow ordinary double-ended queue semantics.
 | `int snapshot()` | Registers the current state and returns its token. | Amortized $O(1)$ |
 | `int snapshot_count() const` | Returns the number of active snapshots. | $O(1)$ |
 | `void reserve_snapshots(int count)` | Reserves snapshot tokens. | $O(H)$ |
-| `void rollback(int state)` | Restores a snapshot. | $O(1+R)$ |
-| `void clear_history()` | Forgets saved states. | $O(1+F)$ |
-| `void release()` | Discards current and saved states. | $O(1+N+F)$ |
+| `void rollback(int state)` | Restores a snapshot. | $O(R)$ |
+| `void clear_history()` | Forgets saved states. | $O(F)$ |
+| `void release()` | Discards current and saved states. | $O(N+F)$ |
 
 $N$ is the current size and $H$ counts snapshots. $R$ counts undone changes
 and invalidated snapshots. $F$ counts all history entries, saved elements

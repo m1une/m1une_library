@@ -16,7 +16,7 @@ and let $L$ be the smallest power of two at least $R$.
 | Desired result | Use | Check before calling |
 | --- | --- | --- |
 | Coefficients modulo a prime, e.g. $998244353$ or $10^9+7$ | [`convolution`](https://m1une.github.io/m1une_library/math/fps/convolution.hpp) | Use modular integers. The modulus and $L$ determine the algorithm. |
-| Both inputs can depend on earlier product coefficients | [`RelaxedConvolution`](https://m1une.github.io/m1une_library/math/fps/relaxed_convolution.hpp) | Push one pair per degree. The first $N$ outputs take $O(N\log^2(N+1))$ time. |
+| Both inputs can depend on earlier product coefficients | [`RelaxedConvolution`](https://m1une.github.io/m1une_library/math/fps/relaxed_convolution.hpp) | Push one pair per degree. The first $N$ outputs take $O(N\log^2 N)$ time. |
 | One input is fixed and the other arrives online | [`SemiRelaxedConvolution`](https://m1une.github.io/m1une_library/math/fps/semi_relaxed_convolution.hpp) | Construct with the fixed kernel, then push one coefficient at a time. |
 | Dot product with every complete window | [`middle_product`](https://m1une.github.io/m1une_library/math/fps/middle_product.hpp) | Supply the kernel in its original order. |
 | Product with weights $\binom{k}{i}$ for each pair $i+j=k$ | [`binomial_convolution`](https://m1une.github.io/m1une_library/math/fps/exponential_generating_function.hpp) | The output length must be at most the prime modulus. |

@@ -29,9 +29,9 @@ Bounds assume constant-time element operations. Vector growth is amortized.
 | `int snapshot()` | Registers the current state and returns a positive token. | Amortized $O(1)$ |
 | `int snapshot_count() const` | Counts active snapshots. | $O(1)$ |
 | `void reserve_snapshots(int count)` | Reserves space for tokens. | $O(H)$ worst case |
-| `void rollback(int state)` | Restores a snapshot, undoing $U$ updates and dropping $D$ later tokens. | $O(1+U+D)$ |
-| `void clear_history()` | Forgets saved states without changing the stack. | $O(1+H+E+S)$ |
-| `void release()` | Clears the stack and its history. | $O(1+N+H+E+S)$ |
+| `void rollback(int state)` | Restores a snapshot, undoing $U$ updates and dropping $D$ later tokens. | $O(U+D)$ |
+| `void clear_history()` | Forgets saved states without changing the stack. | $O(H+E+S)$ |
+| `void release()` | Clears the stack and its history. | $O(N+H+E+S)$ |
 
 ## Snapshot Semantics
 

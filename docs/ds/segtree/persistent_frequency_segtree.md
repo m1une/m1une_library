@@ -13,10 +13,10 @@ one traversal.
 
 ## Requirements and behavior
 
-Choose `sigma >= 0`. Compress arbitrary keys first. Let
-$H = 1 + \lceil\log_2(\max(1,\mathrm{sigma}))\rceil$.
-Each insertion copies at most $H$ nodes and keeps all previous versions.
-Storage grows by $O(H)$ per insertion until the object is destroyed.
+Choose `sigma >= 0`. Compress arbitrary keys first. Let $\sigma$ be the
+size of the key universe. Each insertion copies one root-to-leaf path
+and keeps all previous versions. Storage grows by $O(\log \sigma)$ per
+insertion until the object is destroyed.
 Version counts, total nodes and the size of each histogram must fit in `int`.
 
 Version IDs are zero-based. `range_freq` returns a signed difference for
@@ -29,12 +29,12 @@ ancestor of `after`. Queries do not create versions.
 | Method | Description | Complexity |
 | --- | --- | --- |
 | `explicit PersistentFrequencySegtree(int sigma)` | Creates only the empty version. | $O(1)$ |
-| `PersistentFrequencySegtree(int sigma, const std::vector<int>& values)` | Creates all $N+1$ prefix versions. | $O(1+NH)$ |
+| `PersistentFrequencySegtree(int sigma, const std::vector<int>& values)` | Creates all $N+1$ prefix versions. | $O(N\log \sigma)$ |
 | `int version_count() const` | Counts all versions, including version zero. | $O(1)$ |
 | `int size(int version) const` | Returns total multiplicity. | $O(1)$ |
-| `int add(int version, int x, int count = 1)` | Inserts `count > 0` copies of `x` into a new branch and returns its ID. | Amortized $O(H)$ |
-| `int range_freq(int before, int after, int lower, int upper) const` | Returns the count in `[lower, upper)` in `after` minus that in `before`. Both bounds lie in `[0, sigma]`. | $O(H)$ |
-| `int kth_smallest(int before, int after, int k) const` | Selects rank `0 <= k < size(after) - size(before)` in the difference. | $O(H)$ |
+| `int add(int version, int x, int count = 1)` | Inserts `count > 0` copies of `x` into a new branch and returns its ID. | Amortized $O(\log \sigma)$ |
+| `int range_freq(int before, int after, int lower, int upper) const` | Returns the count in `[lower, upper)` in `after` minus that in `before`. Both bounds lie in `[0, sigma]`. | $O(\log \sigma)$ |
+| `int kth_smallest(int before, int after, int k) const` | Selects rank `0 <= k < size(after) - size(before)` in the difference. | $O(\log \sigma)$ |
 
 ## Example
 

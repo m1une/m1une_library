@@ -14,7 +14,7 @@ documentation_of: ../../utilities/bitstring.hpp
 
 | Method | Description | Complexity |
 | --- | --- | --- |
-| `template<class Integer> std::string to_bitstring(Integer value, int width = -1)` | Returns the digits without a prefix or separators. | $O(1+W)$ time, $O(W)$ output, $O(1)$ auxiliary space |
+| `template<class Integer> std::string to_bitstring(Integer value, int width = -1)` | Returns the digits without a prefix or separators. | $O(W)$ time, $O(W)$ output, $O(1)$ auxiliary space |
 
 $W$ is the number of output characters. The input can be a built-in integer,
 including signed and unsigned 128-bit integers on GCC and Clang.

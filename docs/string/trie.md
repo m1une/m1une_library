@@ -63,6 +63,11 @@ Let $L$ be the sequence length.
 Here $K$ is the allocated node count. Each `Node` exposes `child`,
 `subtree_count`, and `terminal_count`.
 
+**Memory per node.** With 32-bit `int`, `child` takes 104 bytes for
+26 letters or 1 KiB for 256 byte values, even at a leaf. For a large
+alphabet with few outgoing edges per node, consider
+[`MapTrie`](https://m1une.github.io/m1une_library/string/map_trie.hpp).
+
 ## Node IDs and erasure
 
 `node_id` is an integer handle. `null_node` denotes a missing path.

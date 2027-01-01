@@ -18,12 +18,12 @@ of length $d_v$ without requiring state arithmetic.
 
 | Signature | Behavior | Time |
 | --- | --- | --- |
-| `LexicographicBfsResult<T> lexicographic_bfs(const Graph<T>& g, int s)` | Rank paths layer by layer. | $O(M+N\log(N+1))$ |
+| `LexicographicBfsResult<T> lexicographic_bfs(const Graph<T>& g, int s)` | Rank paths layer by layer. | $O(M+N\log N)$ |
 | `AlternatingColorBfsResult alternating_color_bfs(const Graph<T>& g, int s)` | Find shortest valid walks with restoration. | $O(N+M)$ |
 | `std::vector<int> alternating_color_distances(const Graph<T>& g, int s)` | Return only the minimum hop counts. | $O(N+M)$ |
 | `bool reachable(int v) const` | Both results. Test reachability. | $O(1)$ |
-| `std::vector<int> path(int v) const` | Both results. Return vertices to a reachable target, including endpoints. | $O(1+d_v)$ |
-| `std::vector<int> edge_path(int v) const` | Alternating colors only. Return edge IDs to a reachable target. | $O(1+d_v)$ |
+| `std::vector<int> path(int v) const` | Both results. Return vertices to a reachable target, including endpoints. | $O(d_v)$ |
+| `std::vector<int> edge_path(int v) const` | Alternating colors only. Return edge IDs to a reachable target. | $O(d_v)$ |
 
 ## Example
 
